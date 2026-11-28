@@ -27,7 +27,7 @@ person typed on the page.
 1. **Code only.** `/beta` shows an email field and a code field. No page links
    the TestFlight public link, and mz turns that link off in App Store Connect.
 2. **Named batch codes.** mz makes codes on the admin page (`/admin`) with a
-   label (who it was for), a use limit and an optional end date. mz picks
+   label (who it was for), a use limit (50 by default) and an end date (30 days out by default, clear it for none). mz picks
    the word (at least 8 letters, case-insensitive). A code is an invitation,
    not a credential: it is stored readable so the admin page can show it, and
    a rate limit stops guessing. Close and take back work as for plan links.
