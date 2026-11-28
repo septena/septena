@@ -750,13 +750,14 @@ function validateDoing(surfaces, caps, entities) {
 // References (docs/TASK_REFERENCES_SPEC.md §8): a label and an icon per key
 // kind, the fallback for a kind this build does not know, the labels of the
 // roles that show one, and the copy of Add Reference.
-// The Review row (docs/REVIEW_SPEC.md §2): one age format per Review group but Faded.
+// The Review row (docs/REVIEW_SPEC.md §2): one age format per Review group but Tracked and Faded.
 function validateReviewRow(surfaces, dests, caps) {
   const r = surfaces.reviewRow;
   assert(r && r.featureId in caps.capabilities, "surfaces.json: reviewRow needs a known featureId");
   assert(Number.isInteger(r.contextMaxLines) && r.contextMaxLines > 0, "surfaces.json: reviewRow.contextMaxLines is not a positive integer");
   const review = dests.destinations.find((d) => d.id === "review");
-  const groups = (review?.groups ?? []).map((g) => g.id).filter((id) => id !== "faded");
+  // Tracked (ADR 0066) and Faded draw their own rows.
+  const groups = (review?.groups ?? []).map((g) => g.id).filter((id) => id !== "faded" && id !== "tracked");
   for (const id of groups) {
     const f = r.age?.[id]?.format;
     assert(typeof f === "string" && f.includes("{ago}"), `surfaces.json: reviewRow.age.${id}.format needs {ago}`);

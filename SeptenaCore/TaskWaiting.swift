@@ -118,7 +118,8 @@ struct ReviewRowContent: Equatable {
     case .working, .queued, .stopped:
       context = clean(newest?.note) ?? clean(newest?.question)
       stamp = newest?.ts
-    case .faded:
+    case .tracked, .faded:
+      // Tracked and Faded draw their own rows (docs/REVIEW_SPEC.md §2).
       context = nil
       stamp = nil
     }
