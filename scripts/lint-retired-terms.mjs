@@ -5,7 +5,8 @@
 // instead. This lint scans the same copy as lint-platform-copy.mjs
 // (scripts/lib/copy-scan.mjs): registry strings, backend/skill.md,
 // backend/onboard.md, TasksSkill.swift and skills/*/SKILL.md. Terms match as
-// whole words, ignoring case; a file name (docs/SEPTASK.md) is not a match.
+// whole words, ignoring case; a file name (docs/SEPTASK.md) or a URL scheme
+// (septask://) is not a match.
 // The site runs the same list over its rendered
 // pages (septena/site scripts/check-copy.mjs --rendered).
 //
@@ -34,7 +35,7 @@ if (errors.length) {
   process.exit(1);
 }
 const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const RULES = file.terms.map((t) => ({ ...t, re: new RegExp(`(?<![\\w/.-])${escape(t.term)}(?![\\w/-]|\\.\\w)`, "i") }));
+const RULES = file.terms.map((t) => ({ ...t, re: new RegExp(`(?<![\\w/.-])${escape(t.term)}(?![\\w/-]|\\.\\w|:\\/\\/)`, "i") }));
 
 const ALLOW = [
   { file: "registry/settings.json", path: "copy.ai_explainer[19].label", reason: "Whose turn it is in one conversation, not a list name." },
