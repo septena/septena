@@ -176,7 +176,12 @@ jobs:
           APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
           APPLE_API_ISSUER_ID: ${{ secrets.APPLE_API_ISSUER_ID }}
           ASC_APP_ID: "6836809027"
-        run: node scripts/testflight-preflight.mjs
+        # The build commit can be older than this workflow's commit (see
+        # "Pick the newest green main commit"), so the CI scripts come from
+        # the workflow's own commit.
+        run: |
+          mkdir -p "$RUNNER_TEMP/ci" && git archive "$GITHUB_SHA" scripts | tar -x -C "$RUNNER_TEMP/ci"
+          node "$RUNNER_TEMP/ci/scripts/testflight-preflight.mjs"
 
       - name: Import signing identities and API key
         if: steps.preflight.outputs.ready == 'true'
@@ -245,7 +250,7 @@ jobs:
             -exec /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' {}/Info.plist \; 2>/dev/null | sort -u | tr '\n' ' ')
           echo "Bundle ids: $BUNDLE_IDS"
           DIST_CERT_SERIAL="$DIST_CERT_SERIAL" BUNDLE_IDS="$BUNDLE_IDS" PROFILES_PLIST="$RUNNER_TEMP/profiles.plist" \
-            node scripts/ci-appstore-profiles.mjs
+            node "$RUNNER_TEMP/ci/scripts/ci-appstore-profiles.mjs"
 
       - name: Export and upload to App Store Connect
         if: steps.preflight.outputs.ready == 'true'
