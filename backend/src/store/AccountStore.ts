@@ -3,7 +3,7 @@ import type { Env } from "../env.js";
 import { randomId, sha256Base64Url } from "../util.js";
 import type { AccountSummary } from "./TaskStore.js";
 import { PlusLinks, type PlusLink, type PlusLinkClaim, type PlusLinkInput, type PlusLinkUse } from "./plusLinks.js";
-import { BetaInvites, parseUsage, type BetaAnswer, type BetaCode, type BetaCodeInput, type BetaJoinStart, type BetaTester, type BetaUsage } from "./betaInvites.js";
+import { BetaInvites, parseUsage, type BetaAnswer, type BetaCode, type BetaCodeInput, type BetaJoinStart, type BetaStory, type BetaStoryInput, type BetaStoryStatus, type BetaTester, type BetaUsage, type PublicQuote } from "./betaInvites.js";
 import { defaultAvatar, type StoredAvatar } from "./avatar.js";
 
 // AccountStore — global Durable Object (SQLite) holding the identity table
@@ -708,6 +708,43 @@ export class AccountStore extends DurableObject<Env> {
 
   betaAnswer(tokenHash: string, answer: BetaAnswer, now = Date.now()): boolean {
     return this.beta.answer(tokenHash, answer, now);
+  }
+
+  betaStoriesDue(joinedBefore: number): BetaTester[] {
+    return this.beta.storiesDue(joinedBefore);
+  }
+
+  betaTakeStory(email: string, tokenHash: string, now = Date.now()): boolean {
+    return this.beta.takeStory(email, tokenHash, now);
+  }
+
+  /// The tester behind a day-14 link, with their answers so far.
+  betaStoryForToken(tokenHash: string): { tester: BetaTester; story: BetaStory | null } | null {
+    const tester = this.beta.testerForStoryToken(tokenHash);
+    return tester ? { tester, story: this.beta.story(tester.email) } : null;
+  }
+
+  /// Null for an unknown token.
+  betaSaveStory(tokenHash: string, input: BetaStoryInput, now = Date.now()): BetaStory | null {
+    return this.ctx.storage.transactionSync(() => {
+      const tester = this.beta.testerForStoryToken(tokenHash);
+      if (!tester) return null;
+      const u = parseUsage(tester.usage);
+      return this.beta.saveStory(tester.email, input, u ? u.activeDays.w1 + u.activeDays.w2 : null, now);
+    });
+  }
+
+  /// The admin card: every story with a masked address and the day-7 answer.
+  betaStories(): (BetaStory & { mask: string; answer: BetaAnswer | null })[] {
+    return this.beta.stories().map((s) => ({ ...s, email: "", mask: maskEmail(s.email), answer: this.beta.tester(s.email)?.answer ?? null }));
+  }
+
+  betaModerateStory(id: string, change: { shown?: string | null; status?: BetaStoryStatus; featured?: boolean }, now = Date.now()): boolean {
+    return this.beta.moderateStory(id, change, now) !== null;
+  }
+
+  betaPublicQuotes(): PublicQuote[] {
+    return this.beta.publicQuotes();
   }
 
   betaInvited(): BetaTester[] {

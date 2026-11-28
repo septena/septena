@@ -101,7 +101,7 @@ import { notesHistoryRest } from "./notesHistoryRest.js";
 import { shares } from "./shares.js";
 import { projectStoreFor } from "../store/ProjectStore.js";
 import { tasksRest } from "./tasksRest.js";
-import { betaJoin, betaJoinPreflight, betaProgress, betaState, zBetaProgressBody, zBetaQuery } from "./beta.js";
+import { betaJoin, betaJoinPreflight, betaProgress, betaState, publicTestimonials, zBetaProgressBody, zBetaQuery } from "./beta.js";
 import { ERROR_FORMAT_HEADER, envelopeResponse } from "../errors.js";
 
 // Task backend API, mounted at /v1 (docs/SEPTASK_BACKEND.md in the app repo).
@@ -129,6 +129,8 @@ export const api = new Hono<{ Bindings: Env; Variables: Vars }>();
 // the web client), so it sits before the web client's middleware.
 api.options("/beta/join", betaJoinPreflight);
 api.post("/beta/join", betaJoin);
+// The beta quotes septena.app shows (spec §8): approved by mz, allowed by the tester.
+api.get("/testimonials", publicTestimonials);
 // CORS for browser clients (docs/WEB_CLIENT_SPEC.md §5).
 api.use("*", webCorsMiddleware);
 // Contact Support (ADR 0054): its own sender rules, signed in or not.

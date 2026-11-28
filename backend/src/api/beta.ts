@@ -4,7 +4,7 @@ import type { Env } from "../env.js";
 import { escapeHtml, logEvent, randomId, sha256Base64Url } from "../util.js";
 import { BETA_CHECKLIST, DESIGN_TOKENS } from "../generated/registries.js";
 import { accountStoreFor } from "../store/AccountStore.js";
-import { BETA_ANSWERS, type BetaAnswer, type BetaTester, type BetaUsage } from "../store/betaInvites.js";
+import { BETA_ANSWERS, BETA_NAME_STYLES, type BetaAnswer, type BetaNameStyle, type BetaStory, type BetaTester, type BetaUsage } from "../store/betaInvites.js";
 import { zPushBody, type Op } from "../store/ops.js";
 import { parseRef, taskRefId } from "../core/index.js";
 import { newTaskId } from "../tools/writeTasks.js";
@@ -220,7 +220,10 @@ export async function setBetaLaunch(env: Env, at: number): Promise<boolean> {
   for (const h of holders) {
     await storeFor(env, h.userId).putEntitlement(grantRow(plusLinkGrantId(h.linkId), "pro", expiresAt, "beta"), "admin");
   }
-  for (const t of await accounts.betaInvited()) await sendMail(env, t.email, launchMail(expiresAt, t.grantedUserId === null));
+  for (const t of await accounts.betaInvited()) {
+    const story = t.storySentAt !== null ? (await accounts.betaStoryForToken(t.storyTokenHash ?? ""))?.story : null;
+    await sendMail(env, t.email, launchMail(expiresAt, t.grantedUserId === null, t.storySentAt !== null && !story));
+  }
   logEvent("beta_launch_set", { accounts: holders.length });
   return true;
 }
@@ -246,6 +249,7 @@ export async function sweepBeta(env: Env, now = Date.now()): Promise<void> {
     await sendMail(env, t.email, checkinMail(t.grantedUserId === null));
   }
   await sendQuestions(env, now);
+  await sendStories(env, now);
 }
 
 // ---- the mails ----
@@ -315,10 +319,11 @@ export function checkinMail(unclaimed: boolean): Mail {
   ]);
 }
 
-export function launchMail(expiresAt: number, unclaimed: boolean): Mail {
+export function launchMail(expiresAt: number, unclaimed: boolean, storyOpen = false): Mail {
   return render("Your year of Pro has started", [
     { p: `Septena is out today, and your year of Pro runs until ${date(expiresAt)}. Thank you for testing it with me.` },
     ...(unclaimed ? [{ p: "It isn’t on an account yet. Sign in to Septena, then open the claim link in my first mail, “You’re in the Septena beta”." }] : []),
+    ...(storyOpen ? [{ p: `If you have a minute, the four questions in my mail “${STORY_SUBJECT}” are still open. The link in that mail still works.` }] : []),
     { p: "Michell" },
   ]);
 }
@@ -479,12 +484,12 @@ async function sendQuestions(env: Env, now: number): Promise<void> {
   }
 }
 
-function answerPage(title: string, main: string, status = 200): Response {
+function answerPage(title: string, main: string, status = 200, extraCss = ""): Response {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>${escapeHtml(title)}</title>
 <style>${PAGE_CSS}
   button { width: 100%; padding: 12px; border: 0; border-radius: 10px; background: ${BRAND.light}; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
-  form { margin: 0 0 14px; }
+  form { margin: 0 0 14px; }${extraCss}
 </style></head><body><main class="card">${main}</main></body></html>`;
   return new Response(html, {
     status,
@@ -527,4 +532,145 @@ export async function betaAnswerSave(c: Ctx): Promise<Response> {
   return answerPage("Septena", `<h1>Thank you</h1>
   <p>I have your answer. If something made you pick it, I would like to hear it.</p>
   <p><a href="${FEEDBACK}">Send a note</a></p>`);
+}
+
+// ---- the day-14 questions: a quote, if the tester wants (spec §8) ----
+
+const STORY_TOKEN_RE = /^bs_[A-Za-z0-9_-]{32}$/;
+export const BETA_STORY_AFTER_MS = 14 * 86_400_000;
+export const STORY_SUBJECT = "Four questions about your two weeks";
+const TEXT_MAX = 600;
+const QUOTE_MAX = 400;
+const NAME_MAX = 80;
+
+/// The questions, the same for every tester, in this order. Only `quote`
+/// can reach the site, and only with consent.
+export const STORY_QUESTIONS = [
+  { key: "usedFor", label: "What did you use Septena for?", hint: "Work, home, a side project. This stays with me." },
+  { key: "changed", label: "What changed for you, if anything?", hint: "This stays with me." },
+  { key: "almostStopped", label: "What almost made you stop?", hint: "This stays with me." },
+  { key: "quote", label: "What would you tell a friend about Septena?", hint: "One or two sentences. With your yes below, I may show it on septena.app." },
+] as const;
+
+const NAME_STYLE_LABEL: Record<BetaNameStyle, string> = {
+  full: "My full name",
+  initial: "First name and initial",
+  anonymous: "No name: “A beta tester”",
+};
+
+export function storyMail(url: string): Mail {
+  return render(STORY_SUBJECT, [
+    { p: "You have had Septena for two weeks. I ask everyone in the beta the same four questions now, so I can compare what people found." },
+    { ol: STORY_QUESTIONS.map((q) => q.label) },
+    { p: "Answer as many as you like. The last one is the only one I may show anyone, and only if you say yes. I may shorten it. Your year of Pro is yours either way." },
+    { button: "Answer the questions", href: url },
+    { p: "You can change or take back your answers later with the same link." },
+    { p: "Michell" },
+  ]);
+}
+
+/// Mails the questions to the testers who joined two weeks ago, once each.
+async function sendStories(env: Env, now: number): Promise<void> {
+  const accounts = accountStoreFor(env);
+  if (!accounts) return;
+  for (const t of await accounts.betaStoriesDue(now - BETA_STORY_AFTER_MS)) {
+    const token = `bs_${randomId(24)}`;
+    if (!(await accounts.betaTakeStory(t.email, await sha256Base64Url(token), now))) continue;
+    await sendMail(env, t.email, storyMail(`${env.API_PUBLIC_URL}/beta/story/${token}`));
+  }
+}
+
+const STORY_CSS = `
+  .card { max-width: 520px; }
+  label { display: block; font-size: 15px; font-weight: 600; margin: 0 0 4px; }
+  .hint { display: block; font-size: 13px; font-weight: 400; color: #777; margin: 0 0 6px; }
+  textarea, input[type=text] { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; padding: 9px 11px; border-radius: 9px;
+    border: 1px solid #d0d0d0; background: transparent; color: inherit; margin: 0 0 16px; }
+  textarea { min-height: 84px; resize: vertical; }
+  fieldset { border: 0; padding: 0; margin: 0 0 16px; }
+  .choice { display: flex; gap: 8px; align-items: baseline; font-weight: 400; margin: 0 0 6px; }
+  .err { color: #c0392b; }
+  @media (prefers-color-scheme: dark) { textarea, input[type=text] { border-color: #3a3a3a; } .hint { color: #888; } }`;
+
+function storyForm(token: string, story: BetaStory | null, error?: string): Response {
+  const v = (k: keyof BetaStory) => escapeHtml(String(story?.[k] ?? ""));
+  const style = story?.nameStyle ?? "initial";
+  const fields = STORY_QUESTIONS.map((q) => `<label for="${q.key}">${escapeHtml(q.label)}<span class="hint">${escapeHtml(q.hint)}</span></label>
+  <textarea id="${q.key}" name="${q.key}" maxlength="${q.key === "quote" ? QUOTE_MAX : TEXT_MAX}">${v(q.key)}</textarea>`).join("\n");
+  const styles = BETA_NAME_STYLES.map((s) => `<label class="choice"><input type="radio" name="nameStyle" value="${s}"${s === style ? " checked" : ""}> ${escapeHtml(NAME_STYLE_LABEL[s])}</label>`).join("");
+  return answerPage("Septena", `<h1>Four questions about your two weeks</h1>
+  <p>Answer as many as you like. Your year of Pro is yours either way.</p>
+  ${error ? `<p class="err">${escapeHtml(error)}</p>` : ""}
+  <form method="post" action="/beta/story/${token}">
+  ${fields}
+  <fieldset><label class="choice"><input type="checkbox" name="consent" value="yes"${story?.consent ? " checked" : ""}> Yes, you may show my answer to the last question on septena.app. You may shorten it.</label></fieldset>
+  <label for="name">Your name<span class="hint">Only used with the quote.</span></label>
+  <input type="text" id="name" name="name" maxlength="${NAME_MAX}" value="${v("name")}">
+  <fieldset><span class="hint">Show the quote with</span>${styles}</fieldset>
+  <label for="role">What you do, or where<span class="hint">Optional, for example “Product designer, Lisbon”.</span></label>
+  <input type="text" id="role" name="role" maxlength="${NAME_MAX}" value="${v("role")}">
+  <button type="submit">Send my answers</button>
+  </form>
+  <p class="small">To take your quote back, clear the box and send again.</p>`, 200, STORY_CSS);
+}
+
+async function storyToken(c: Ctx): Promise<{ token: string; hash: string } | null> {
+  const token = c.req.param("token") ?? "";
+  if (!STORY_TOKEN_RE.test(token)) return null;
+  const hash = await sha256Base64Url(token);
+  return (await accountStoreFor(c.env)?.betaStoryForToken(hash)) ? { token, hash } : null;
+}
+
+const optText = (max: number) => z.string().transform((s) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, "").trim())
+  .pipe(z.string().max(max)).transform((s) => s || null).optional().transform((s) => s ?? null);
+
+export const zStoryForm = z.object({
+  usedFor: optText(TEXT_MAX),
+  changed: optText(TEXT_MAX),
+  almostStopped: optText(TEXT_MAX),
+  quote: optText(QUOTE_MAX),
+  consent: z.literal("yes").optional().transform((v) => v === "yes"),
+  name: optText(NAME_MAX),
+  nameStyle: z.enum(BETA_NAME_STYLES).optional().transform((v) => v ?? "initial"),
+  role: optText(NAME_MAX),
+});
+
+/// GET /beta/story/:token: the form, with the tester's answers so far.
+/// Nothing is stored, so a mail scanner that opens the link answers nothing.
+export async function betaStoryPage(c: Ctx): Promise<Response> {
+  const t = await storyToken(c);
+  if (!t) return goneAnswer();
+  return storyForm(t.token, (await accountStoreFor(c.env)!.betaStoryForToken(t.hash))?.story ?? null);
+}
+
+/// POST /beta/story/:token: stores the answers; a later send replaces them.
+export async function betaStorySave(c: Ctx): Promise<Response> {
+  const t = await storyToken(c);
+  if (!t) return goneAnswer();
+  const raw = await c.req.parseBody();
+  const parsed = zStoryForm.safeParse(Object.fromEntries(Object.entries(raw).filter(([, v]) => typeof v === "string")));
+  const accounts = accountStoreFor(c.env)!;
+  const had = (await accounts.betaStoryForToken(t.hash))?.story ?? null;
+  if (!parsed.success) return storyForm(t.token, had, "One of the answers is too long. Shorten it and send again.");
+  const input = parsed.data;
+  if (!input.usedFor && !input.changed && !input.almostStopped && !input.quote) {
+    return storyForm(t.token, had, "Answer at least one question, then send.");
+  }
+  if (input.consent && !input.quote) return storyForm(t.token, had, "There is no quote to show yet. Answer the last question, or clear the box.");
+  await accounts.betaSaveStory(t.hash, input);
+  logEvent("beta_story", { consent: input.consent, quote: Boolean(input.quote) });
+  return answerPage("Septena", `<h1>Thank you</h1>
+  <p>I have your answers and I read every one.${input.consent ? " I may shorten your quote before it goes on septena.app." : ""}</p>
+  <p>You can change them, or take your quote back, with the link in my mail.</p>`);
+}
+
+// ---- GET /v1/testimonials: the quotes the site shows ----
+
+export async function publicTestimonials(c: Ctx): Promise<Response> {
+  const quotes = (await accountStoreFor(c.env)?.betaPublicQuotes()) ?? [];
+  const origin = c.req.header("Origin") ?? "";
+  const allow: Record<string, string> = ORIGINS.has(origin) || DEV_ORIGIN.test(origin) ? { "Access-Control-Allow-Origin": origin, Vary: "Origin" } : {};
+  return c.json({ testimonials: quotes.map((q) => ({ ...q, note: "Beta tester, given a free year of Pro" })) }, 200, {
+    ...allow, "Cache-Control": "public, max-age=300",
+  });
 }

@@ -10,7 +10,7 @@ import {
 import type { Row as TrafficRow, TrafficResult } from "./plausible.js";
 import type { MacRelease } from "./releases.js";
 import { BETA_CHECKLIST, DESIGN_TOKENS, SETTINGS_REGISTRY } from "../generated/registries.js";
-import { BETA_ANSWERS, type BetaAnswer, type BetaCode } from "../store/betaInvites.js";
+import { BETA_ANSWERS, shownName, type BetaAnswer, type BetaCode, type BetaStory } from "../store/betaInvites.js";
 import type { BetaTesterStats } from "../store/AccountStore.js";
 
 // The admin pages (docs/ADMIN_CONSOLE_SPEC.md §3). Each page is one HTML
@@ -63,6 +63,8 @@ export interface AdminView {
     newCode?: string;
     /// The one tester mz typed the email of (a POST, never a URL).
     lookup?: { email: string; tester: BetaTesterStats | null };
+    /// The day-14 answers, with a masked address (spec §8).
+    stories?: (BetaStory & { mask: string; answer: BetaAnswer | null })[];
   };
 }
 
@@ -458,7 +460,7 @@ function plansPage(v: AdminView): string {
 </form>
 <div style="margin-top:14px">${table(["Label", "Plan", "Lasts", "Used", "State", "Made", "Accounts", ""], v.links.filter((l) => !l.label.startsWith(BETA_LINK_PREFIX)).map((l) => linkRow(l, v.uses)), "No links yet.")}</div>`,
     "Close stops new people and keeps the plan for those who have it. Take back ends it. Beta testers’ own links are counted under Beta.")
-    + (v.beta ? betaCard(v.beta, v.now) : "");
+    + (v.beta ? betaCard(v.beta, v.now) + quotesCard(v.beta.stories ?? []) : "");
 }
 
 /// Each tester's plan link carries this label prefix (src/api/beta.ts).
@@ -566,6 +568,27 @@ ${table(["Tester", "Code", "Joined", "Pro on account", "Did", "Ticked", "Active 
 ${b.lookup ? betaLookup(b.lookup, now) : ""}
 <div style="margin-top:14px">${launch}</div>`,
     "A person joins on septena.app/beta with their email and a code. Apple sends the TestFlight invite; Septena sends the welcome mail with their Pro link. Counts only: what testers did and when, never what they wrote.");
+}
+
+/// The day-14 answers. mz reads all four, shortens the quote when it is
+/// long, and approves it for the site. The site shows only approved quotes
+/// the tester allowed.
+function quotesCard(stories: NonNullable<NonNullable<AdminView["beta"]>["stories"]>): string {
+  const shown = stories.filter((s) => s.status === "approved" && s.consent).length;
+  const rows = stories.map((s) => {
+    const answer = (label: string, text: string | null) => text ? `<p><span class="dim">${label}</span><br>${esc(text)}</p>` : "";
+    const statusOpts = (["pending", "approved", "hidden"] as const).map((st) => `<option value="${st}"${st === s.status ? " selected" : ""}>${st}</option>`).join("");
+    return `<div class="note"><b>${esc(shownName(s.name, s.nameStyle))}</b>${s.role && s.nameStyle !== "anonymous" ? `, ${esc(s.role)}` : ""}
+  <span class="dim"><code>${esc(s.mask)}</code> · ${day(s.submittedAt)} · ${s.activeDays ?? "?"} active days in weeks 1 and 2 · day 7: ${s.answer ? esc(ANSWER_WORDS[s.answer]) : "no answer"} · ${s.consent ? "may be shown" : "<b>private</b>"}</span>
+  ${answer("Used it for", s.usedFor)}${answer("What changed", s.changed)}${answer("Almost stopped", s.almostStopped)}${answer("To a friend", s.quote)}
+  ${s.consent && s.quote ? `<form method="post" action="/admin/beta/stories/${esc(s.id)}">
+    <label>Shortened for the site (empty shows their words)<textarea name="shown" maxlength="400" rows="2">${esc(s.shown ?? "")}</textarea></label>
+    <label>State<select name="status">${statusOpts}</select></label>
+    <label><input type="checkbox" name="featured" value="yes"${s.featured ? " checked" : ""}> Featured</label>
+    <button class="primary">Save</button></form>` : ""}</div>`;
+  });
+  return card("Beta quotes", rows.join("") || `<p class="dim">No answers yet. The four questions go out 14 days after a tester joins.</p>`,
+    `${stories.length} testers answered; ${stories.filter((s) => s.consent).length} allow a quote; ${shown} shown on septena.app. A tester who sends new words goes back to pending.`);
 }
 
 const codeLabel = (b: NonNullable<AdminView["beta"]>, id: string) => b.codes.find((c) => c.id === id)?.label ?? "";

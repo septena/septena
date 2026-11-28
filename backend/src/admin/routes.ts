@@ -14,7 +14,7 @@ import { signupView, signupsByEmail, signupsCsv } from "./signups.js";
 import { SERIES_DAYS, dayKey, recordMetrics } from "./metrics.js";
 import { forgetTraffic, trafficView } from "./plausible.js";
 import { macReleases } from "./releases.js";
-import { BETA_CODE_MAX_USES, BETA_CODE_RE, normalizeBetaCode } from "../store/betaInvites.js";
+import { BETA_CODE_MAX_USES, BETA_CODE_RE, BETA_STORY_STATUSES, normalizeBetaCode } from "../store/betaInvites.js";
 import { refreshBetaUsage, setBetaLaunch } from "../api/beta.js";
 
 // The admin page, https://api.septena.app/admin (ADR 0043, #198). It shows
@@ -72,7 +72,7 @@ async function renderPage(c: Ctx, page: AdminPage, opts: { query?: string; newUr
     need.traffic ? trafficView(c.env) : { state: "off" as const },
     need.releases ? macReleases(c.env) : [],
   ]);
-  const beta = need.links ? { ...(await accounts.listBetaCodes()), newCode: opts.newCode, lookup: opts.betaLookup } : undefined;
+  const beta = need.links ? { ...(await accounts.listBetaCodes()), stories: await accounts.betaStories(), newCode: opts.newCode, lookup: opts.betaLookup } : undefined;
   const view: AdminView = {
     admin: c.get("email"), accounts: list, links: plus.links, uses: plus.uses, signups, query, history, traffic, releases,
     emailSignups: found, emailUserId: identity?.userId ?? null, newUrl: opts.newUrl, error: opts.error, now, beta,
@@ -174,6 +174,23 @@ admin.post("/beta/tester", async (c) => {
   const fresh = tester ? await accounts?.betaTester(tester.email) : null;
   const shown = ref ? (fresh ? maskEmail(fresh.email) : "that tester") : email!.data!;
   return renderPage(c, "plans", { betaLookup: { email: shown, tester: fresh ? testerStats(fresh) : null } });
+});
+
+// One beta quote: mz's shortened version, approve, hide, feature
+// (BETA_ONBOARDING_SPEC §8). An empty shortened text shows the tester's words.
+const zStoryModeration = z.object({
+  shown: z.string().max(400).transform((s) => s.trim() || null),
+  status: z.enum(BETA_STORY_STATUSES),
+  featured: z.literal("yes").optional().transform((v) => v === "yes"),
+});
+
+admin.post("/beta/stories/:id", async (c) => {
+  const id = c.req.param("id");
+  const input = zStoryModeration.safeParse(await c.req.parseBody());
+  if (!/^bs_[A-Za-z0-9]{1,40}$/.test(id) || !input.success) return renderPage(c, "plans", { error: "A shortened quote is at most 400 characters." });
+  if (!(await accountStoreFor(c.env)?.betaModerateStory(id, input.data))) return c.notFound();
+  logEvent("beta_story_moderated", { status: input.data.status, featured: input.data.featured });
+  return back(c, "plans");
 });
 
 admin.post("/beta/launch", async (c) => {

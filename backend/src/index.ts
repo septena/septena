@@ -7,7 +7,7 @@ import { admin } from "./admin/routes.js";
 import { sweepAccounts } from "./admin/accounts.js";
 import { recordMetrics } from "./admin/metrics.js";
 import { sweepSupport } from "./support/routes.js";
-import { betaAnswerPage, betaAnswerSave, sweepBeta } from "./api/beta.js";
+import { betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave, sweepBeta } from "./api/beta.js";
 import * as oauth from "./shadow/oauth.js";
 import * as agentSignup from "./shadow/agentSignup.js";
 import { previewMcpHandler } from "./shadow/mcp.js";
@@ -108,6 +108,9 @@ app.get("/plus/:token/continue", plusContinue);
 // The day-7 beta question (src/api/beta.ts): GET shows, POST answers.
 app.get("/beta/answer/:token", betaAnswerPage);
 app.post("/beta/answer/:token", betaAnswerSave);
+// The day-14 beta questions (src/api/beta.ts): GET shows the form, POST saves.
+app.get("/beta/story/:token", betaStoryPage);
+app.post("/beta/story/:token", betaStorySave);
 app.post("/oauth/token", oauth.token);
 app.post("/oauth/revoke", oauth.revoke);
 
