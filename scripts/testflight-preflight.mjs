@@ -94,27 +94,24 @@ async function main() {
   const [owner, repo] = repository.split("/");
   if (!owner || !repo) throw new Error(`Invalid GITHUB_REPOSITORY: ${repository}`);
 
-  const branch = await githubJson(`/repos/${owner}/${repo}/branches/main`);
-  if (branch.commit.sha !== sourceSha) {
-    report({
-      ready: false,
-      reason: "main_moved",
-      detail: `main advanced to ${branch.commit.sha.slice(0, 12)} after this candidate was selected; run a new promotion.`,
-      sourceSha,
-      buildNumber,
-      marketingVersion,
-      group,
-    });
-    return;
+  // main is busy: CI for the chosen commit is often still running when a
+  // promotion starts, and main often moves on before it ends. Wait for that
+  // commit's CI (up to CI_WAIT_MINUTES) and build it; a newer commit gets a
+  // higher build number in its own promotion (septena#904).
+  const waitUntil = Date.now() + Number(process.env.CI_WAIT_MINUTES ?? 45) * 60_000;
+  let latestRun;
+  for (;;) {
+    const runs = await githubJson(
+      `/repos/${owner}/${repo}/actions/workflows/ci.yml/runs?head_sha=${encodeURIComponent(sourceSha)}&per_page=100`,
+    );
+    latestRun = (runs.workflow_runs ?? [])
+      .filter((run) => run.event === "push" && run.head_branch === "main" && run.head_sha === sourceSha)
+      .sort((left, right) => right.run_number - left.run_number)[0];
+    const pending = !latestRun || latestRun.status !== "completed";
+    if (!pending || Date.now() > waitUntil) break;
+    console.log(`CI for ${sourceSha.slice(0, 12)} is ${latestRun?.status ?? "not started"}; waiting.`);
+    await new Promise((resolve) => setTimeout(resolve, 30_000));
   }
-
-  const runs = await githubJson(
-    `/repos/${owner}/${repo}/actions/workflows/ci.yml/runs?head_sha=${encodeURIComponent(sourceSha)}&per_page=100`,
-  );
-  const pushRuns = (runs.workflow_runs ?? [])
-    .filter((run) => run.event === "push" && run.head_branch === "main" && run.head_sha === sourceSha)
-    .sort((left, right) => right.run_number - left.run_number);
-  const latestRun = pushRuns[0];
   if (!latestRun || latestRun.status !== "completed" || latestRun.conclusion !== "success") {
     const state = latestRun
       ? `${latestRun.status}${latestRun.conclusion ? ` (${latestRun.conclusion})` : ""}`
