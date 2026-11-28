@@ -323,7 +323,10 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     val liveAreas = liveIds(EntityNames.AREA)
                     val current = ListSortPreferences.fromSynced(graph.syncedSettings)
                     val next = current.setting(key, sort, liveProjects, liveAreas)
-                    if (next != current) graph.syncedSettingsMutator.set(RegistrySettingKeys.LIST_SORT, next.toJson())
+                    // Only the changed lists go to the backend, so another device's sorts survive (#827).
+                    if (next != current) {
+                        graph.syncedSettingsMutator.set(RegistrySettingKeys.LIST_SORT, next.toJson(), current.patchTo(next))
+                    }
                     next != current
                 }
             }.onSuccess { changed ->

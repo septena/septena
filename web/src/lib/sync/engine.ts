@@ -1803,11 +1803,17 @@ export class WebSyncEngine {
     return convo;
   }
 
-  async setSetting(key: string, value: unknown): Promise<void> {
+  /**
+   * Writes a synced setting. `patch` (only `listSort`, #827): the keys this write changed. The
+   * backend applies the patch and ignores the full `value`, which stays the local row and keeps
+   * the pull from overwriting this write while it waits.
+   */
+  async setSetting(key: string, value: unknown, patch?: Record<string, unknown>): Promise<void> {
     const row = { id: key, value };
+    const fields: Record<string, unknown> = patch ? { value, patch } : { value };
     await this.commit(
       [{ entity: "setting", action: "put", id: key, row }],
-      [{ clientOpId: newClientOpId(), op: "upsert", entity: "setting", id: key, fields: { value }, queuedAt: Date.now() }],
+      [{ clientOpId: newClientOpId(), op: "upsert", entity: "setting", id: key, fields, queuedAt: Date.now() }],
     );
   }
 

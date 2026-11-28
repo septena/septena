@@ -71,6 +71,18 @@ One synced record setting, `listSort` in `registry/settings.json`:
 - At most 256 entries. On write, a client drops keys for projects and areas
   that no longer exist.
 - Synced, like the sidebar order: every device shows the same sort.
+- **A write changes only the lists it names (#827).** A client pushes
+  `fields: { value, patch }`. `patch` holds the keys that changed: a list's
+  new sort, or null when the list went back to Manual or its project or area
+  is gone. The backend applies the patch to the stored record and ignores
+  `value`, so two devices that sort different lists both keep their choice,
+  in either order. `value` is the client's own full record: it stays the
+  local row, so a pull does not overwrite the write while it waits. Two
+  queued writes on one device merge their patches.
+- **Same list, two devices:** the write the backend applies last wins.
+- **Older clients** send `value` alone. It replaces the whole record, as
+  before #827. A patch sets the newest key last; over 256 entries the backend
+  drops the oldest keys the patch does not name.
 - `ui: false`: the choice lives in the list's own menu, not in Settings.
 
 ## 6. Interaction

@@ -165,7 +165,10 @@ refused. Today: `welcomeName`, `telemetryLevel` (retired, #436: accepted from ol
 tombstone would drop every later write, §6.4); `value: null` clears one.
 Why key/value rows and not one row of columns: conflicts stay per key (two
 devices changing two settings both win), and a new setting is one schema line
-with no table change. A pull carries setting rows only when the client asks
+with no table change. One record setting merges per key inside its value:
+`listSort` takes `fields.patch` (only the lists a write changed, null removes
+one) beside `value`, and the store applies the patch to the stored record
+(#827, docs/LIST_SORT_SPEC.md §5). A pull carries setting rows only when the client asks
 with `settings=1`, because builds before 2026-11-19 decode entities strictly.
 The app keeps these values in a blob in Septena's own defaults, NOT in the
 shared `SettingsEntity` row, which Septena Life still syncs through CloudKit

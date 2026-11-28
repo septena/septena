@@ -81,6 +81,17 @@ data class ListSortPreferences(val sorts: Map<String, String> = emptyMap()) {
 
     fun toJson(): JsonValue = JsonValue.ObjectValue(sorts.mapValues { JsonValue.StringValue(it.value) })
 
+    /**
+     * The keys that differ from this record to [next]: a changed list maps to its sort, a removed
+     * list (Manual, or a deleted project or area) to null. The push sends only these (#827).
+     */
+    fun patchTo(next: ListSortPreferences): JsonValue.ObjectValue {
+        val patch = LinkedHashMap<String, JsonValue>()
+        for (key in sorts.keys) if (key !in next.sorts) patch[key] = JsonValue.Null
+        for ((key, sort) in next.sorts) if (sorts[key] != sort) patch[key] = JsonValue.StringValue(sort)
+        return JsonValue.ObjectValue(patch)
+    }
+
     companion object {
         private const val PROJECT_PREFIX = "project:"
         private const val AREA_PREFIX = "area:"

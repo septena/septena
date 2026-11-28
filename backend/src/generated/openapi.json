@@ -6329,11 +6329,27 @@
                                       "type": "null"
                                     }
                                   ]
+                                },
+                                "patch": {
+                                  "type": "object",
+                                  "additionalProperties": {
+                                    "anyOf": [
+                                      {
+                                        "type": "string",
+                                        "enum": [
+                                          "when",
+                                          "deadline",
+                                          "title",
+                                          "created"
+                                        ]
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  }
                                 }
                               },
-                              "required": [
-                                "value"
-                              ],
                               "additionalProperties": false
                             }
                           },

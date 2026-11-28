@@ -66,6 +66,18 @@ export function nextListSortMap(
   return Object.fromEntries(entries.slice(-SETTING.maxEntries)) as ListSortMap;
 }
 
+/**
+ * The keys that differ between `prev` and `next`: a changed list maps to its sort, a removed
+ * list (Manual, or a deleted project or area) to null. The push sends it as `fields.patch`, so
+ * the backend changes only these lists and keeps the choices other devices made (#827).
+ */
+export function listSortPatch(prev: ListSortMap, next: ListSortMap): Record<string, Exclude<ListSort, "manual"> | null> {
+  const patch: Record<string, Exclude<ListSort, "manual"> | null> = {};
+  for (const key of Object.keys(prev)) if (!(key in next)) patch[key] = null;
+  for (const [key, sort] of Object.entries(next)) if (prev[key] !== sort) patch[key] = sort;
+  return patch;
+}
+
 /** "Sorted by <choice>" for the list header, localized. */
 export function sortedByLine(sort: ListSort, lang: string): string {
   const option = LIST_SORT_OPTIONS.find((o) => o.value === sort);

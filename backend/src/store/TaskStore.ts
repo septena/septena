@@ -12,6 +12,7 @@ import {
   createTableSQL,
   decodeRow,
   encodeValue,
+  mergeListSort,
   snapshotFits,
   type AgentCommentNotificationMode,
   type EntityName,
@@ -1044,6 +1045,12 @@ export class TaskStore extends DurableObject<Env> {
     }
 
     if (op.entity === "taskRef" && row && !row.deletedAt) this.dropSameRefIdentity(op, row as Record<string, unknown>);
+    // A Sort By patch changes only the lists it names (#827). The client's
+    // full `value` beside it may be stale, so the store ignores it.
+    if (op.entity === "setting" && op.id === "listSort" && op.fields.patch !== undefined) {
+      const stored = row ? decodeRow(spec, row as Record<string, unknown>).value ?? null : null;
+      op.fields = { value: mergeListSort(stored, op.fields.patch as Record<string, string | null>) };
+    }
     const names = Object.keys(op.fields);
     // Columns only the store writes, set when the row is inserted.
     let owned: Record<string, unknown> = {};
