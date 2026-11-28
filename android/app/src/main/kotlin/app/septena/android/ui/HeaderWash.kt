@@ -62,10 +62,49 @@ internal fun HeaderWashBackdrop(modifier: Modifier = Modifier, fadeHeight: Dp = 
     if (!appearance.hasActiveTexture || store == null) return
     val dayIso = store.dayIso()
     val dark = LocalSeptenaDarkTheme.current
-    val accent = FruitAccents.resolve(appearance.accentId).color(dark)
     val seed = remember(dayIso) { HeaderWashSeeds.dailySeed(dayIso) }
+    WashCanvas(
+        style = appearance.texture,
+        accent = FruitAccents.resolve(appearance.accentId).color(dark),
+        intensity = appearance.textureIntensity,
+        seed = seed,
+        drift = appearance.isSlowDrift,
+        fadeHeight = fadeHeight,
+        modifier = modifier,
+    )
+}
+
+/**
+ * The first run's backdrop (#814): the topography wash in the brand color (Persimmon under Colorful,
+ * `LocalMagicPlusColors`), whatever texture the user picked, because a new install has picked nothing.
+ * It drifts unless animations are off or Battery Saver is on, as on iPhone (`SeptaskFirstRunWash`).
+ */
+@Composable
+internal fun BrandWashBackdrop(modifier: Modifier = Modifier, fadeHeight: Dp = 360.dp) {
+    WashCanvas(
+        style = HeaderWashEngine.TOPOGRAPHY,
+        accent = LocalMagicPlusColors.current.fill,
+        intensity = 70,
+        seed = 7,
+        drift = true,
+        fadeHeight = fadeHeight,
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun WashCanvas(
+    style: String,
+    accent: Color,
+    intensity: Int,
+    seed: Int,
+    drift: Boolean,
+    fadeHeight: Dp,
+    modifier: Modifier,
+) {
+    val dark = LocalSeptenaDarkTheme.current
     val canAnimate = rememberMotionAllowed()
-    val animate = appearance.isSlowDrift && canAnimate
+    val animate = drift && canAnimate
     var accumulatedPhase by remember { mutableDoubleStateOf(0.0) }
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth().height(fadeHeight + 24.dp)) {
@@ -73,10 +112,10 @@ internal fun HeaderWashBackdrop(modifier: Modifier = Modifier, fadeHeight: Dp = 
         val heightDp = maxHeight.value
         val scale = min(LocalDensity.current.density, 2f)
         fun params(phase: Double) = HeaderWashParams(
-            style = appearance.texture,
+            style = style,
             isDark = dark,
             accent = accent,
-            intensity = appearance.textureIntensity,
+            intensity = intensity,
             seed = seed,
             phase = phase,
             fadeHeight = fadeHeight.value,
@@ -85,7 +124,7 @@ internal fun HeaderWashBackdrop(modifier: Modifier = Modifier, fadeHeight: Dp = 
 
         val bitmap = if (animate) {
             var frame by remember { mutableStateOf<ImageBitmap?>(null) }
-            LaunchedEffect(appearance, dark, seed, widthDp, heightDp, scale) {
+            LaunchedEffect(style, accent, intensity, seed, dark, widthDp, heightDp, scale) {
                 val buffers = HeaderWashBuffers()
                 val start = System.nanoTime()
                 val base = accumulatedPhase

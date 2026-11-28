@@ -2,7 +2,7 @@
   "version": 1,
   "description": "Semantic icon IDs mapped to Apple SF Symbols, Material Symbols (Android / Compose Desktop), and Lucide (Web).",
   "icons": {
-    "onboarding.welcome": { "sfSymbol": "sparkles", "material": "auto_awesome", "lucide": "sparkles" },
+    "onboarding.welcome": { "sfSymbol": "safari", "material": "explore", "lucide": "compass" },
     "onboarding.devices": { "sfSymbol": "laptopcomputer.and.iphone", "material": "devices", "lucide": "monitor-smartphone" },
     "onboarding.agent": { "sfSymbol": "bubble.left.and.text.bubble.right", "material": "forum", "lucide": "messages-square" },
     "onboarding.notes": { "sfSymbol": "note.text", "material": "sticky_note_2", "lucide": "sticky-note" },
