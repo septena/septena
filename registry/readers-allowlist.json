@@ -458,10 +458,6 @@
     "web:task.alerts": {
       "reason": "Web ships task reminders without referencing task.reminder / reminder registry IDs yet.",
       "issue": "#285"
-    },
-    "web:ai.discuss": {
-      "reason": "Web ships agent discuss threads without referencing conversationReply / discuss registry IDs yet.",
-      "issue": "#285"
     }
   }
 }

@@ -135,6 +135,7 @@ import { ContextMenu, type ContextMenuEntry, type ContextMenuState } from "./Con
 import { DateBoardPopover, anchorOf, type DateBoardAnchor } from "./DateBoard";
 import { FadeSweepModal } from "./FadeSweepModal";
 import { FirstRunModal } from "./FirstRunModal";
+import { seedStarterProject } from "@/lib/starterProject";
 import { HeaderWash } from "./HeaderWash";
 import { KeyboardShortcutsModal, formatShortcutKeycaps } from "./KeyboardShortcutsModal";
 import { SupportModal, supportKey } from "./SupportModal";
@@ -3689,7 +3690,6 @@ export function SeptenaApp() {
 
   const outboxCount = syncState.snapshot.outbox.length;
   const agentsPaused = Boolean(syncState.snapshot.settings.agentsPaused);
-  const getStartedDismissed = Boolean(syncState.snapshot.settings.getStartedDismissed);
   const hasAnyActiveTasks = syncState.snapshot.tasks.some((t) => !t.deletedAt && t.kind !== "heading");
   const todayIconColor = isColorfulAccent ? "var(--today-gold)" : "var(--accent)";
 
@@ -4740,44 +4740,8 @@ export function SeptenaApp() {
               </div>
             )}
 
-            {/* Get Started Notice on Today (synced getStartedDismissed) */}
-            {destination.kind === "smart" &&
-              destination.id === "today" &&
-              !getStartedDismissed &&
-              !hasAnyActiveTasks && (
-                <div className="mb-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/90 p-4 text-xs">
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="font-semibold text-[var(--text-primary)]">
-                      Get started with Septena
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void engine.setSetting("getStartedDismissed", true)}
-                      className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    >
-                      Dismiss
-                    </button>
-                  </div>
-                  <div className="space-y-1.5 text-[var(--text-secondary)]">
-                    <button
-                      type="button"
-                      onClick={() => setFirstRunOpen(true)}
-                      className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-[var(--bg-hover)]"
-                    >
-                      <span>Connect your agent — Let Claude work your list</span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={startNewTask}
-                      className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-[var(--bg-hover)]"
-                    >
-                      <span>Add your first task — Lands in Inbox at the top of Today</span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                    </button>
-                  </div>
-                </div>
-              )}
+            {/* The Get started checklist is retired (#812): the starter project's real tasks teach the same
+                steps. The synced getStartedDismissed key stays for older clients. */}
 
             {agentsPaused &&
               destination.kind === "smart" &&
@@ -5734,6 +5698,13 @@ export function SeptenaApp() {
         api={api}
         hasExistingTasks={hasAnyActiveTasks}
         onFinish={async () => {
+          // A new account gets the starter project once (#812). Read before the stamp: `onboardedAt`
+          // counts as prior use.
+          const seedsStarter =
+            !syncState.snapshot.settings.onboardedAt &&
+            !syncState.snapshot.tasks.some((t) => !t.deletedAt) &&
+            !syncState.snapshot.projects.some((p) => !p.deletedAt);
+          if (seedsStarter) await seedStarterProject(engine, lang).catch(() => undefined);
           await engine.setSetting("onboardedAt", new Date().toISOString());
           setFirstRunOpen(false);
           setDestination({ kind: "smart", id: "today" });

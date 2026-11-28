@@ -139,11 +139,10 @@ enum TaskNotices {
     // carry-over is daily noise the user dismisses every morning. Today's
     // rollover behavior (Ask vs. Clean slate, like Microsoft To Do's My Day)
     // decides what replaces it: #139. `rolledIn` stays for that work.
-    // Onboarding counts as the one explainer slot: never a tip and a
-    // checklist at once.
-    if let start = getStarted(context: context) {
-      out.append(start)
-    } else if let explainer = explainers(pool: pool).first {
+    // The Get started checklist is retired (#812): the starter project's
+    // real tasks teach the same steps. Its synced keys stay for older
+    // clients, and `getStarted(context:)` stays for them to read.
+    if let explainer = explainers(pool: pool).first {
       out.append(explainer)
     }
     // A notice whose capability does not ship here never shows (ADR 0015).
@@ -476,5 +475,42 @@ enum FirstSaveCue {
     guard UserDefaults.standard.bool(forKey: key) else { return nil }
     UserDefaults.standard.removeObject(forKey: key)
     return RegistryFirstRun.firstSaveCue
+  }
+}
+
+/// The "Welcome to Septena" starter project (#812,
+/// `RegistryFirstRun.starterProject`): a real, deletable project with real
+/// tasks, one of them carrying a seeded Discuss question with tap-to-answer
+/// options, so the first conversation needs no account and no agent.
+///
+/// It is seeded once per account. The first run calls `seed()` only when a
+/// new user finishes it (not "Welcome back") and the account shows no prior
+/// use, which includes the synced `onboardedAt` stamp that the same finish
+/// writes. So a relaunch, another device that signs in, or a deleted starter
+/// project never seeds it again. Android (`StarterProject.kt`) and the web
+/// (`starterProject.ts`) follow the same rule.
+@MainActor
+enum StarterProject {
+  static func seed() async {
+    let services = SeptenaServices.shared
+    let projects = services.projectsMutator
+    let tasks = services.taskMutator
+    guard let project = try? await projects.create(title: RegistryFirstRun.starterProjectTitle) else {
+      SeptenaLog.error("[StarterProject] project create failed", nil)
+      return
+    }
+    try? await projects.setNotes(id: project.id, notes: RegistryFirstRun.starterProjectNotes)
+    for item in RegistryFirstRun.starterTasks {
+      let task = tasks.create(title: item.title, project: project.id, today: item.today,
+                              notes: item.notes, atBottom: true)
+      if let question = item.question, !item.options.isEmpty {
+        // A provider turn with options: the Discuss card shows it as a
+        // question with one pill per option (ConversationCard).
+        tasks.appendConvoTurn(id: task.id, ConvoTurn(
+          seq: 0, role: .provider, step: .confirm, provider: .onDevice, confidence: 1,
+          question: question, options: item.options, chosen: nil, otherText: nil,
+          inReplyTo: nil, note: nil, ts: Date()))
+      }
+    }
   }
 }
