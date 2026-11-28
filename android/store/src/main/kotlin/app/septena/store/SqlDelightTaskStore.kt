@@ -11,6 +11,7 @@ import app.septena.core.SyncRecord
 import app.septena.core.SyncResultStatus
 import app.septena.core.SyncTurn
 import app.septena.core.SyncWireCodec
+import app.septena.core.SyncedSettingsMutator
 import app.septena.core.TaskStore
 import app.septena.core.WireTimestamp
 import app.septena.core.stringValue
@@ -472,7 +473,7 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
         val last = queries.selectLastRowOperation(operation.entity, operation.id).executeAsOneOrNull()
         if (last != null && last.kind == "upsert" && last.sent == 0L) {
             val lastFields = parseObject(last.payloadJson)
-            val mergedFields = lastFields + operation.fields
+            val mergedFields = mergeUpsertFields(lastFields, operation.fields)
             // The queued write holds the notes the server knows; its base is the older one.
             val base = if (RegistryEntityFields.Task.NOTES in lastFields) {
                 (SyncWireCodec.decodeOperation(last.operationJson) as? SyncOperation.Upsert)?.base
@@ -490,6 +491,26 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
         }
         if (last != null && last.kind == "delete" && last.sent == 0L) queries.deleteOutbox(last.clientOpId)
         insertOperation(operation, SyncWireCodec.encodeOperation(operation).canonicalJson(), notBefore)
+    }
+
+    /**
+     * The fields of two queued upserts of one row, the newer winning. A setting patch (#827)
+     * merges key by key, so two quick Sort By changes both reach the backend. When either write
+     * has no patch, the merged write replaces the value whole.
+     */
+    private fun mergeUpsertFields(
+        last: Map<String, JsonValue>,
+        incoming: Map<String, JsonValue>,
+    ): Map<String, JsonValue> {
+        val merged = (last + incoming).toMutableMap()
+        val lastPatch = last[SyncedSettingsMutator.PATCH_FIELD] as? JsonValue.ObjectValue
+        val newPatch = incoming[SyncedSettingsMutator.PATCH_FIELD] as? JsonValue.ObjectValue
+        if (lastPatch != null && newPatch != null) {
+            merged[SyncedSettingsMutator.PATCH_FIELD] = JsonValue.ObjectValue(lastPatch.fields + newPatch.fields)
+        } else {
+            merged.remove(SyncedSettingsMutator.PATCH_FIELD)
+        }
+        return merged
     }
 
     private fun enqueueDelete(operation: SyncOperation.Delete, notBefore: Instant, remoteKnown: Boolean) {
@@ -541,7 +562,7 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
                 val restoredFields = parseObject(row.fieldsJson).toMutableMap()
                 val remainingUpserts = pendingOperations.filterIsInstance<SyncOperation.Upsert>()
                     .filter { it.entity == operation.entity && it.id == operation.id }
-                for (field in operation.fields.keys) {
+                for (field in operation.fields.keys - SyncedSettingsMutator.PATCH_FIELD) {
                     val pendingValue = remainingUpserts.asReversed()
                         .firstOrNull { field in it.fields }
                         ?.fields
@@ -570,7 +591,9 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
         when (operation) {
             is SyncOperation.Upsert -> {
                 val existing = queries.selectShadow(operation.entity, operation.id).executeAsOneOrNull()
-                val fields = existing?.fieldsJson?.let(::parseObject).orEmpty() + operation.fields
+                // A setting patch is an op field, not a row field (#827): the pull brings the merged value.
+                val fields = existing?.fieldsJson?.let(::parseObject).orEmpty() +
+                    (operation.fields - SyncedSettingsMutator.PATCH_FIELD)
                 queries.upsertShadow(
                     entity = operation.entity,
                     id = operation.id,

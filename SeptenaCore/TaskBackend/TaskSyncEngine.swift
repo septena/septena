@@ -1843,21 +1843,35 @@ final class TaskSyncEngine {
       let old = shadow.map { TaskSyncJSON.decode($0.fields) } ?? [:]
       if shadow == nil, value.isNull { continue }
       if shadow != nil, (old["value"] ?? .null).canonical == value.canonical { continue }
-      enqueueSetting(key, value, store: store)
+      // Sort By (#827): send only the lists that changed since the shadow,
+      // so the backend keeps the lists another device sorted.
+      let patch = key == "listSort" // septena-lint:allow registry-id-literal
+        ? SeptaskSyncedSettings.recordPatch(from: old["value"] ?? .null, to: value) : nil
+      enqueueSetting(key, value, patch: patch, store: store)
       writeShadow(shadow, shadowKey, old: old, new: ["value": value], store: store)
       queued = true
     }
     return queued
   }
 
-  private func enqueueSetting(_ key: String, _ value: BackendJSON, store: TaskSyncStore) {
+  /// `patch`: the keys this write changed (`listSort` only, #827). The
+  /// backend applies it and ignores `value`; `value` stays in the payload so
+  /// a pull does not overwrite the queued write. Two queued patches merge;
+  /// when the queued write has none, the newer write replaces the value whole.
+  private func enqueueSetting(_ key: String, _ value: BackendJSON, patch: [String: BackendJSON]? = nil,
+                              store: TaskSyncStore) {
+    var payload: [String: BackendJSON] = ["value": value]
     if let last = store.lastRowOp(entity: BackendEntity.setting.rawValue, rowID: key),
        last.kind == TaskSyncOpKind.upsert, !last.sent {
-      last.payload = TaskSyncJSON.encode(["value": value])
+      if let patch, case .object(let queued)? = TaskSyncJSON.decode(last.payload)["patch"] {
+        payload["patch"] = .object(queued.merging(patch) { _, newer in newer })
+      }
+      last.payload = TaskSyncJSON.encode(payload)
       store.saveSoon()
     } else {
+      if let patch { payload["patch"] = .object(patch) }
       store.append(kind: TaskSyncOpKind.upsert, entity: BackendEntity.setting.rawValue, rowID: key,
-                   payload: ["value": value])
+                   payload: payload)
     }
   }
 

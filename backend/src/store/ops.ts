@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ENTITIES, ENTITY_NAMES, SETTING_KEYS, SETTING_VALUES, pushableFields, zId, type EntityName } from "./columns.js";
+import { ENTITIES, ENTITY_NAMES, LIST_SORT_PATCH, SETTING_KEYS, SETTING_VALUES, pushableFields, zId, type EntityName } from "./columns.js";
 import { DELETABLE_ENTITIES, ENTITY_ENUMS, ENTITY_LIMITS, ENTITY_PATTERNS } from "../generated/registries.js";
 
 // Wire shapes for POST /v1/sync/push (docs/SEPTASK_BACKEND.md §6.1).
@@ -25,13 +25,20 @@ const upsertOps = ENTITY_NAMES.filter((name) => name !== "setting").map((name) =
 
 // A setting upsert names its key as the id and carries only `value`, typed by
 // that key's schema (columns.ts `SETTING_VALUES`). Unknown keys fail.
+//
+// `listSort` also takes `patch` (#827): only the lists the client changed.
+// Clients from before #827 send `value` alone, the whole record, and it
+// replaces the stored record as before.
 const settingOps = SETTING_KEYS.map((key) =>
   z.object({
     clientOpId: zClientOpId,
     op: z.literal("upsert"),
     entity: z.literal("setting"),
     id: z.literal(key),
-    fields: z.object({ value: SETTING_VALUES[key].nullable() }).strict(),
+    fields: key === "listSort"
+      ? z.object({ value: SETTING_VALUES[key].nullable().optional(), patch: LIST_SORT_PATCH.optional() }).strict()
+        .refine((f) => f.value !== undefined || f.patch !== undefined, "expected value or patch")
+      : z.object({ value: SETTING_VALUES[key].nullable() }).strict(),
   }).strict(),
 );
 

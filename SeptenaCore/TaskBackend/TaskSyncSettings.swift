@@ -61,6 +61,21 @@ enum SeptaskSyncedSettings {
     return (try? JSONEncoder().encode(only)) ?? Data("{}".utf8)
   }
 
+  /// The keys of a record setting that differ from `old` to `new`: a changed
+  /// key maps to its new value, a removed key to null. Sort By sends it as
+  /// `fields.patch` (#827), so two devices that sort different lists both
+  /// keep their choice.
+  static func recordPatch(from old: BackendJSON, to new: BackendJSON) -> [String: BackendJSON] {
+    let before: [String: BackendJSON]
+    if case .object(let o) = old { before = o } else { before = [:] }
+    let after: [String: BackendJSON]
+    if case .object(let n) = new { after = n } else { after = [:] }
+    var patch: [String: BackendJSON] = [:]
+    for key in before.keys where after[key] == nil { patch[key] = .null }
+    for (key, value) in after where before[key] != value { patch[key] = value }
+    return patch
+  }
+
   // MARK: Key ⇄ field
 
   static func value(_ key: String, in s: AppSettings) -> BackendJSON {

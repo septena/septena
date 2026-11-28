@@ -84,6 +84,7 @@ import {
   LIST_SORT_SURFACE,
   listSortFor,
   listSortKey,
+  listSortPatch,
   nextListSortMap,
   readListSortMap,
   sortListItems,
@@ -1150,13 +1151,13 @@ export function SeptenaApp() {
     (sort: ListSort) => {
       if (!currentListSortKey) return;
       // A view change: not on the undo stack.
-      void engine.setSetting(
-        "listSort",
-        nextListSortMap(listSortMap, currentListSortKey, sort, {
-          projectIds: new Set(activeProjects.map((p) => p.id)),
-          areaIds: new Set(activeAreas.map((a) => a.id)),
-        }),
-      );
+      const next = nextListSortMap(listSortMap, currentListSortKey, sort, {
+        projectIds: new Set(activeProjects.map((p) => p.id)),
+        areaIds: new Set(activeAreas.map((a) => a.id)),
+      });
+      const patch = listSortPatch(listSortMap, next);
+      // Only the changed lists go to the backend, so another device's sorts survive (#827).
+      if (Object.keys(patch).length > 0) void engine.setSetting("listSort", next, patch);
     },
     [activeAreas, activeProjects, currentListSortKey, engine, listSortMap],
   );

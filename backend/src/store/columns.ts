@@ -145,6 +145,37 @@ export const SETTING_VALUES = {
     .refine((r) => Object.keys(r).length <= 256, "too many list sort entries"),
 } satisfies Record<string, z.ZodTypeAny>;
 
+/// A change to some keys of the `listSort` record (#827): a key with a value
+/// sets that list's sort, a key with null removes it (Manual). Keys the patch
+/// does not name keep their stored value, so two devices that sort different
+/// lists both keep their choice. A push sends it as `fields.patch`, next to
+/// the client's own full `value`, which the store ignores (TaskStore.apply).
+export const LIST_SORT_PATCH = z.record(
+  z.string().min(1).max(64),
+  z.enum(ENTITY_ENUMS.listSort).exclude(["manual"]).nullable(),
+).refine((r) => Object.keys(r).length <= 256, "too many list sort entries");
+
+/// The record after `patch`, applied to `current` (any stored value). A key
+/// the patch sets moves to the end, as the newest choice. Over 256 entries,
+/// the oldest keys the patch does not name go first.
+export function mergeListSort(current: unknown, patch: Record<string, string | null>): Record<string, string> {
+  const out = new Map<string, string>();
+  if (current && typeof current === "object" && !Array.isArray(current)) {
+    for (const [k, v] of Object.entries(current as Record<string, unknown>)) {
+      if (typeof v === "string") out.set(k, v);
+    }
+  }
+  for (const [k, v] of Object.entries(patch)) {
+    out.delete(k);
+    if (v !== null) out.set(k, v);
+  }
+  for (const k of out.keys()) {
+    if (out.size <= 256) break;
+    if (!(k in patch)) out.delete(k);
+  }
+  return Object.fromEntries(out);
+}
+
 export type SettingKey = keyof typeof SETTING_VALUES;
 export const SETTING_KEYS = Object.keys(SETTING_VALUES) as SettingKey[];
 
