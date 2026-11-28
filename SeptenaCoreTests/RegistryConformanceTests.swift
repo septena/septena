@@ -171,6 +171,7 @@ import Testing
         let created: String?
         let now: Date
         let today: String
+        let endState: String?
       }
       let name: String
       let input: Input
@@ -204,7 +205,8 @@ import Testing
         createdAt: i.createdAt,
         created: i.created,
         now: i.now,
-        today: i.today
+        today: i.today,
+        endState: i.endState
       )
       #expect(actual == c.expected, "shouldFade failed for: \(c.name)")
     }
