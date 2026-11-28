@@ -32,6 +32,27 @@ function settingsCopy(surface: keyof typeof SETTINGS_REGISTRY.copy, id: string, 
   return registryText(raw, language);
 }
 
+// The registry's steps change shape over time (#814 removed the connect step), so the modal reads them
+// through one loose shape instead of the generated literal type.
+interface FirstRunButton {
+  title: string;
+  action: string;
+}
+interface FirstRunStep {
+  id: string;
+  kind: string;
+  title: string;
+  body?: string;
+  platforms?: readonly string[];
+  points?: readonly { icon: string; title: string; detail: string }[];
+  returningTitle?: string;
+  returningBody?: string;
+  primary?: FirstRunButton;
+  secondary?: FirstRunButton;
+  afterDone?: FirstRunButton;
+}
+const FIRST_RUN_STEPS: readonly FirstRunStep[] = FIRST_RUN.steps;
+
 function formatTemplate(template: string, values: Record<string, string>): string {
   return template.replace(/\{([a-zA-Z0-9_]+)\}/g, (_, k: string) => values[k] ?? "");
 }
@@ -46,9 +67,9 @@ export function FirstRunModal({
 }: FirstRunModalProps) {
   const steps = useMemo(
     () =>
-      FIRST_RUN.steps.filter((s) => {
-        if ("platforms" in s && Array.isArray(s.platforms)) {
-          return (s.platforms as readonly string[]).includes("web");
+      FIRST_RUN_STEPS.filter((s) => {
+        if (s.platforms) {
+          return s.platforms.includes("web");
         }
         // Account step is skipped once signed in (web requires sign-in before shell).
         if (s.kind === "account") return false;
@@ -204,11 +225,11 @@ export function FirstRunModal({
                   {registryText(step.title, language)}
                 </h2>
                 <p className="mt-1 text-sm text-[var(--text-secondary)]">
-                  {registryText(step.body, language)}
+                  {registryText(step.body ?? "", language)}
                 </p>
               </div>
               <div className="space-y-3 pt-2">
-                {("points" in step ? step.points : []).map((pt) => (
+                {(step.points ?? []).map((pt) => (
                   <div key={pt.title} className="flex items-start gap-3">
                     <div className="mt-0.5 shrink-0">{renderPointIcon(pt.icon)}</div>
                     <div>
@@ -236,7 +257,7 @@ export function FirstRunModal({
                     {registryText(step.title, language)}
                   </h2>
                   <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    {registryText(step.body, language)}
+                    {registryText(step.body ?? "", language)}
                   </p>
                 </div>
               </div>
@@ -268,7 +289,7 @@ export function FirstRunModal({
                       {copiedWhich === "setup" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                       {copiedWhich === "setup"
                         ? copiedLabel
-                        : registryText("primary" in step ? step.primary.title : "Copy setup prompt", language)}
+                        : registryText(step.primary?.title ?? "Copy setup prompt", language)}
                     </button>
                   </div>
 
@@ -370,13 +391,13 @@ export function FirstRunModal({
               <CheckCircle2 className="mb-3 h-10 w-10 text-emerald-500" />
               <h2 className="text-xl font-semibold text-[var(--text-primary)]">
                 {registryText(
-                  hasExistingTasks && "returningTitle" in step ? step.returningTitle : step.title,
+                  hasExistingTasks ? step.returningTitle ?? step.title : step.title,
                   language,
                 )}
               </h2>
               <p className="mt-1.5 text-sm text-[var(--text-secondary)]">
                 {registryText(
-                  hasExistingTasks && "returningBody" in step ? step.returningBody : step.body,
+                  hasExistingTasks ? step.returningBody ?? step.body ?? "" : step.body ?? "",
                   language,
                 )}
               </p>
@@ -405,7 +426,7 @@ export function FirstRunModal({
                 className="rounded-lg bg-[var(--accent)] px-4 py-1.5 font-medium"
                 style={{ color: "var(--accent-check)" }}
               >
-                {registryText("primary" in step ? step.primary.title : "Open Today", language)}
+                {registryText(step.primary?.title ?? "Open Today", language)}
               </button>
             ) : step.kind === "connectAgent" ? (
               approved ? (
@@ -415,7 +436,7 @@ export function FirstRunModal({
                   className="rounded-lg bg-[var(--accent)] px-4 py-1.5 font-medium"
                   style={{ color: "var(--accent-check)" }}
                 >
-                  {registryText("afterDone" in step ? step.afterDone.title : "Continue", language)}
+                  {registryText(step.afterDone?.title ?? "Continue", language)}
                 </button>
               ) : (
                 <button
@@ -423,7 +444,7 @@ export function FirstRunModal({
                   onClick={() => setStepIdx((i) => Math.min(steps.length - 1, i + 1))}
                   className="rounded-lg bg-[var(--bg-hover)] px-3.5 py-1.5 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
-                  {registryText("secondary" in step ? step.secondary.title : "Skip", language)}
+                  {registryText(step.secondary?.title ?? "Skip", language)}
                 </button>
               )
             ) : (
@@ -431,14 +452,14 @@ export function FirstRunModal({
                 type="button"
                 onClick={() =>
                   // Arrival's "Open Today" finishes the first run (#814).
-                  "primary" in step && step.primary.action === "finish"
+                  step.primary?.action === "finish"
                     ? void handleFinish()
                     : setStepIdx((i) => Math.min(steps.length - 1, i + 1))
                 }
                 className="rounded-lg bg-[var(--accent)] px-4 py-1.5 font-medium"
                 style={{ color: "var(--accent-check)" }}
               >
-                {registryText("primary" in step ? step.primary.title : "Continue", language)}
+                {registryText(step.primary?.title ?? "Continue", language)}
               </button>
             )}
           </div>
