@@ -77,9 +77,10 @@
         "tasks_set_waiting",
         "tasks_list"
       ],
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "waiting",
+        "review"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -91,7 +92,9 @@
     },
     "review.tracked": {
       "title": "Tracked: tasks whose work goes on elsewhere, in Review",
-      "docs": { "pending": "https://github.com/septena/site/issues/84" },
+      "docs": [
+        "review"
+      ],
       "agent": [
         "tasks_set_endstate",
         "tasks_list"
@@ -114,9 +117,10 @@
         "tasks_agent_events",
         "tasks_set_assignee"
       ],
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "agent-delegation",
+        "review"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -132,9 +136,9 @@
         "tasks_list",
         "tasks_defer"
       ],
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "lists"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -149,9 +153,9 @@
       "agent": [
         "tasks_list"
       ],
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "lists"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -164,9 +168,10 @@
     "lists.sort": {
       "title": "Sort By",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "questions",
+        "lists"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -179,9 +184,9 @@
     "lists.repeating": {
       "title": "Repeating",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "lists"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -197,9 +202,9 @@
         "tasks_list",
         "tasks_complete"
       ],
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "lists"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -457,9 +462,10 @@
         "tasks_create",
         "tasks_get"
       ],
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "undo-and-history",
+        "task-page"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -526,9 +532,9 @@
     "task.share": {
       "title": "Share a task (title and notes) through the system share sheet",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "task-page"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -589,9 +595,10 @@
     "sharing.projects": {
       "title": "Share a project with other people (invite link, members, assign)",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "questions",
+        "shared-projects"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -634,9 +641,9 @@
     "edit.filing-suggestion": {
       "title": "On-device filing suggestion",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "discuss"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -699,9 +706,9 @@
         "tasks_get",
         "tasks_thread_get"
       ],
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "task-page"
+      ],
       "ios": "partial",
       "ipados": "partial",
       "macos": "partial",
@@ -714,9 +721,10 @@
     "mac.keyboard": {
       "title": "Keyboard-first shortcuts",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "keyboard-shortcuts",
+        "mac"
+      ],
       "ios": "not_applicable",
       "ipados": "ships",
       "macos": "ships",
@@ -729,9 +737,9 @@
     "mac.updates": {
       "title": "In-app updates (Sparkle)",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "mac"
+      ],
       "ios": "not_applicable",
       "ipados": "not_applicable",
       "macos": "ships",
@@ -759,9 +767,10 @@
     "import.reminders": {
       "title": "Apple Reminders into Inbox",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "import-and-export",
+        "fix-import"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -774,9 +783,10 @@
     "import.things": {
       "title": "One-time Things import",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "import-and-export",
+        "fix-import"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -810,9 +820,9 @@
     "ai.reach-dial": {
       "title": "Where AI runs",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "discuss"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -843,9 +853,9 @@
     "onboarding.first-run": {
       "title": "First run: one welcome, then Today and a starter project; sign in and import when asked",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "getting-started"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -890,9 +900,9 @@
     "account.delete": {
       "title": "Delete account",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "sync"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -905,9 +915,9 @@
     "account.avatar": {
       "title": "Edit your avatar: a photo, an emoji, or initials with a color",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "sync"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -920,9 +930,9 @@
     "account.sign-in-apple": {
       "title": "Sign in with Apple (creates an account)",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "sync"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -959,9 +969,9 @@
     "account.sign-in-email": {
       "title": "Sign in with an email code (creates an account)",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "sync"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -974,9 +984,9 @@
     "account.sign-in-device": {
       "title": "Sign in by approval from another signed-in device",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "sync"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -992,9 +1002,9 @@
         "tasks_create",
         "tasks_update"
       ],
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "dates"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1037,9 +1047,9 @@
     "system.shortcuts": {
       "title": "Siri and Shortcuts actions",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "siri-and-shortcuts"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1067,9 +1077,10 @@
     "data.import-export": {
       "title": "Export as JSON, Markdown or CSV; import JSON with a preview",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "import-and-export",
+        "fix-import"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1082,9 +1093,9 @@
     "agents.list": {
       "title": "Connected agents: list, name, disconnect",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "agent-controls"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1097,9 +1108,9 @@
     "settings.display": {
       "title": "Display, badge and privacy preferences",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "settings"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
@@ -1112,9 +1123,9 @@
     "support.contact": {
       "title": "Contact Support: a native form, with replies in the app",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/85"
-      },
+      "docs": [
+        "questions"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
