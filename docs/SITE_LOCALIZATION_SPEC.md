@@ -1,7 +1,7 @@
 # Site localization spec: language parity between the app and septena.app
 
-**Status:** proposal (2026-11-28). Needs mz's answers to §4 before Phase 1
-ships a visible change. The ADR (§5, step 1) records those answers.
+**Status:** accepted (2026-11-28). mz answered §4 on 2026-11-28. The ADR
+(§5, step 1) records the answers.
 Umbrella issue: #927. Label: `track:launch`.
 
 ## 1. Goal
@@ -42,27 +42,25 @@ no em dashes, no email address and no hardcoded instance lists.
    registry strings in that language and a cast person for that language.
 5. **Every guard runs per locale.** No em dashes, curly quotes, no platform
    names, no email address, claims tied to feature IDs, no hardcoded lists.
-6. **Machine translation is marked unreviewed** until a reviewer signs off.
-   The humanizer pass covers the English source. Other languages get a
-   native review instead.
+6. **Every translation is machine translation** (mz, D5). There is no
+   human review step and no "unreviewed" label. The humanizer pass covers
+   the English source. The per-locale guards (rule 5) are the check on
+   every other language.
 7. **Platforms ship together** (One PR, Three Shells). No new hard-coded
    copy on any shell.
 8. **A language is complete on every surface, or allowlisted with an
    issue.** Same pattern as `registry/readers-allowlist.json`.
 
-## 4. Decisions for mz
+## 4. Decisions (mz, 2026-11-28)
 
-Each has a proposed default. Phase 0 runs on the defaults. Phase 1 ships
-no visible change, so only the URL scheme blocks it.
-
-| # | Decision | Proposed default |
+| # | Decision | Answer |
 |---|---|---|
-| D1 | The ~10 languages: the 7 the app has, plus which 3? | Keep the 7. mz names the 3 additions before Phase 3. |
-| D2 | Site URL scheme | English at the root, other languages under a prefix (`/pt-br/…`). `hreflang` on every page, `x-default` to English. |
-| D3 | Which pages are translated | All marketing pages and help. Phase 2 starts with home, pricing, features, moving-in and help. |
-| D4 | Legal pages (privacy, terms) | English text, with a translated summary on top that says the English text governs. |
-| D5 | Reviewers | Machine translation first, then a native-speaker review per language. mz names the reviewer. |
-| D6 | A language still in review | Held back from the site and the language switcher until reviewed. |
+| D1 | Which languages | The 7 the app has: en, de, es, fr, it, nl, pt-BR. Default taken because mz's first ask was "the same languages the app has". A new language is a new issue that goes through the Phase 2 checklist. |
+| D2 | Site URL scheme | English at the root. Each other language under a short prefix: `/br` for pt-BR (mz), and `/de`, `/es`, `/fr`, `/it`, `/nl`. `hreflang` on every page uses the full tag (`pt-BR`), with `x-default` to English. |
+| D3 | Which pages are translated | All marketing pages and all help: every page a person needs for a complete experience in their language. |
+| D4 | Legal pages (privacy, terms) | Translated in full, like every other page, with one line at the top that says the English text governs. Agent's call, delegated by mz. |
+| D5 | Reviewers | None. Machine translation only (mz). |
+| D6 | A language not yet reviewed | Not applicable: no review step (D5). A language goes live when it passes the per-locale guards on every surface. |
 
 ## 5. Phases
 
@@ -84,20 +82,19 @@ Each phase goes to closure: PR, green CI, merge, deploy, report.
    - Ships with English as the only locale and no visible change.
 4. **Phase 2: pt-BR pilot, end to end** (#929).
    - App gaps closed on every shell.
-   - Site pages translated (D3) and reviewed (D5).
+   - Site pages translated (D3), machine only (D5).
    - A pt-BR cast person written natively that passes
      `scripts/registry-cast.mjs` (#385).
    - Scenes captured for the pt-BR person. The share cards follow.
-5. **Phase 3: the other languages** (#930). One PR per language, with
-   the Phase 2 checklist each time.
+5. **Phase 3: the other languages** (#930): de, es, fr, it and nl. One PR
+   per language, with the Phase 2 checklist each time.
 6. **Parity gate in CI** (#931). A language is complete on every
    surface, or allowlisted with an issue (§3 rule 8). Lands with Phase 1
    for the site and covers the app shells from Phase 0's counts.
 
-## 6. Open questions
+## 6. Defaults taken
 
-- Does the language switcher follow the browser language on first visit, or
-  only an explicit pick? Default: an explicit pick, with a one-line
-  suggestion banner when the browser language is available.
-- Do the App Store and Play Store listings (in `septena/studio`) join the
-  same gate? Default: yes, in Phase 3, as a separate issue there.
+- The language switcher follows an explicit pick only. On a first visit
+  whose browser language is available, a one-line banner suggests it.
+- The App Store and Play Store listings (in `septena/studio`) join the
+  same gate in Phase 3, as a separate issue there.

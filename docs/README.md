@@ -170,7 +170,7 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 | [CUSTOMIZATION_SPEC.md](CUSTOMIZATION_SPEC.md) | building (#196, ADR 0019; procedural Header Wash textures + exotic-fruit accents, C0–C4) |
 | [SETTINGS_FLATTEN_SPEC.md](SETTINGS_FLATTEN_SPEC.md) | superseded by SETTINGS_UX_SPEC.md |
 | [LOCALIZATION_PLAN.md](LOCALIZATION_PLAN.md) | pt-BR pilot done |
-| [SITE_LOCALIZATION_SPEC.md](SITE_LOCALIZATION_SPEC.md) | proposal (#927): septena.app in the app's languages, one source per string, P0 to P3 |
+| [SITE_LOCALIZATION_SPEC.md](SITE_LOCALIZATION_SPEC.md) | accepted (#927): septena.app in the app's languages, one source per string, P0 to P3 |
 
 ### Life OS
 
