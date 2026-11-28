@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Sign-in methods, their order per platform and the sign-in screen's copy (ADR 0047, docs/SIGN_IN_SURFACES_SPEC.md §3). Every client renders this one list. The screen is also the create-account screen: a first sign-in with a method that creates accounts makes one. Flow per platform: `native` is the platform's own flow (for email and device, the client draws the form itself), `web` is a redirect through api.septena.app in the system browser sheet, `none` means the platform cannot offer it (the reason is in `notes`). The `web` platform also covers the Claude connector's authorize page. Whether a method is turned on is not the registry's job: the backend lists the methods it has on in GET /v1/auth/methods, and a client hides the others. The Terms and Privacy URLs come from plans.json `legal`.",
+  "description": "Sign-in methods, their order per platform and the sign-in screen's copy (ADR 0047, docs/SIGN_IN_SURFACES_SPEC.md §3). Every client renders this one list. The screen is also the create-account screen: a first sign-in with a method that creates accounts makes one. Flow per platform: `native` is the platform's own flow (for email and device, the client draws the form itself), `web` is a redirect through api.septena.app in the system browser sheet, `none` means the platform cannot offer it (the reason is in `notes`). The `web` platform also covers the Claude connector's authorize page. Whether a method is turned on is not the registry's job: the backend lists the methods it has on in GET /v1/auth/methods, and a client hides the others. The Terms and Privacy URLs come from plans.json `legal`. `stage` is the web front door around the sign-in card (#815): the headline, a playable preview of a task question, and the link to the apps.",
   "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
   "methods": [
     {
@@ -73,6 +73,19 @@
     "termsLabel": "Terms of Use",
     "privacyLabel": "Privacy Policy",
     "loading": "Loading Septena"
+  },
+  "stage": {
+    "headline": "Tasks that think with you.",
+    "kicker": "Try it. Tap an answer.",
+    "task": "Plan the team offsite",
+    "speaker": "Agent",
+    "you": "You",
+    "question": "Which week should I plan for?",
+    "options": ["Next week", "In two weeks", "Next month"],
+    "reply": "{choice} it is. I’ll draft an agenda and show you before I change anything.",
+    "again": "Ask again",
+    "getApps": "Get Septena on every device",
+    "getAppsURL": "https://septena.app/download"
   },
   "email": {
     "emailLabel": "Email",

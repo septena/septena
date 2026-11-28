@@ -42,6 +42,7 @@ const FIELDS = {
     "codeExpired", "rateLimited", "network", "detail", "button", "manualDetail",
     "footer", "remove", "cancel", "addProvider", "addEmail", "addAppleDetail", "alreadyLinked",
     "lastMethod", "added", "removed", "loadFailed", "addFailed", "removeFailed",
+    "headline", "kicker", "task", "speaker", "you", "question", "options", "reply", "again", "getApps",
   ]),
   tokens: new Set(["name", "tag", "label"]),
   plans: new Set([
