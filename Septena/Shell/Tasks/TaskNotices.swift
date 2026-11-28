@@ -459,3 +459,22 @@ enum TaskNotices {
     UserDefaults.standard.set(seen.sorted(), forKey: seenKey)
   }
 }
+
+/// The one-time line after the first task saved on Today (#814,
+/// `RegistryFirstRun.firstSaveCue`). Finishing the first run as a new user
+/// arms it on this device; the first task saved on Today shows it as a toast
+/// and disarms it, so it never shows twice. Android keeps the same flag in
+/// `FirstRunState`.
+@MainActor
+enum FirstSaveCue {
+  private static let key = "septena.firstRun.firstSaveCue.v1"
+
+  static func arm() { UserDefaults.standard.set(true, forKey: key) }
+
+  /// The cue's text the first time, then nil.
+  static func take() -> String? {
+    guard UserDefaults.standard.bool(forKey: key) else { return nil }
+    UserDefaults.standard.removeObject(forKey: key)
+    return RegistryFirstRun.firstSaveCue
+  }
+}

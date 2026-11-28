@@ -329,6 +329,13 @@ final class AppearancePreferences {
     return persimmon
   }
 
+  /// The brand fruit's color as RGB: Persimmon under Colorful, else the
+  /// accent. The first run's wash draws in it (#814).
+  func brandRGB(isDark: Bool) -> RGBTriple {
+    let f = brandFruit
+    return RGBTriple.fromHex(isDark ? f.darkHex : f.lightHex)
+  }
+
   /// Fill for the Magic Plus orb: Persimmon under Colorful, else the accent.
   var magicPlusSwiftUIColor: Color {
     let f = brandFruit

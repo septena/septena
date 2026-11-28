@@ -586,36 +586,32 @@
         "icon": "onboarding.welcome",
         "title": "Welcome to Septena",
         "body": "Tasks that think with you.",
-        "points": [
+        "hints": [
           {
-            "icon": "onboarding.devices",
-            "title": "On every device",
-            "detail": "Your tasks stay in step on every device you sign in to."
-          },
-          {
-            "icon": "onboarding.agent",
-            "title": "Your agents do the work",
-            "detail": "You decide when it’s done."
-          },
-          {
-            "icon": "onboarding.notes",
-            "title": "Notes keep the context",
-            "detail": "Each project has notes, so you and your agents know what it’s for."
+            "platforms": [
+              "macos"
+            ],
+            "detail": "Press ⌃⌥Space anywhere to add a task"
           }
         ],
         "primary": {
-          "title": "Continue",
-          "action": "next"
-        }
+          "title": "Open Today",
+          "action": "finish"
+        },
+        "links": [
+          {
+            "title": "Already have an account? Sign in",
+            "action": "showSignIn"
+          },
+          {
+            "title": "Bring in your tasks",
+            "action": "importTasks"
+          }
+        ]
       },
       {
         "id": "account",
         "kind": "account",
-        "platforms": [
-          "ios",
-          "ipados",
-          "macos"
-        ],
         "icon": "onboarding.account",
         "title": "Sign in to sync",
         "body": "Sign in to keep your tasks in sync on all your devices and let your agents connect. Your first sign-in creates your account.",
@@ -627,60 +623,22 @@
         },
         "secondary": {
           "title": "Not now",
-          "action": "next"
-        }
-      },
-      {
-        "id": "accountDevice",
-        "kind": "account",
-        "platforms": [
-          "android"
-        ],
-        "icon": "onboarding.account",
-        "title": "Sign in to sync",
-        "body": "Sign in to keep your tasks in sync on all your devices and let your agents connect. Your first sign-in creates your account.",
-        "skipWhen": "signedIn",
-        "primary": {
-          "title": "Sign in",
-          "action": "signIn"
-        }
-      },
-      {
-        "id": "agentSetup",
-        "kind": "connectAgent",
-        "featureId": "agents.connector",
-        "icon": "list.agent",
-        "title": "Connect an agent",
-        "body": "Connect the agent you already use. You choose what it works on, and only you mark work done.",
-        "requires": "signedIn",
-        "completesGetStartedStep": "connectAI",
-        "primary": {
-          "title": "Copy setup prompt",
-          "action": "copySetupPrompt"
-        },
-        "secondary": {
-          "title": "Skip",
-          "action": "next"
-        },
-        "afterDone": {
-          "title": "Continue",
-          "action": "next"
+          "action": "finish"
         }
       },
       {
         "id": "done",
         "kind": "finish",
         "icon": "onboarding.done",
-        "title": "You’re all set",
-        "body": "Today shows what to do now. Anything you skipped stays on the Get started list.",
-        "returningTitle": "Welcome back",
-        "returningBody": "This account is already set up. Your tasks are syncing to this device.",
+        "title": "Welcome back",
+        "body": "This account is already set up. Your tasks are syncing to this device.",
         "primary": {
           "title": "Open Today",
           "action": "finish"
         }
       }
-    ]
+    ],
+    "firstSaveCue": "Your task is in the Inbox on Today. Add another with +."
   },
   "sharing": {
     "featureId": "sharing.projects",
@@ -795,7 +753,11 @@
   "avatar": {
     "featureId": "account.avatar",
     "title": "Avatar",
-    "kinds": ["photo", "emoji", "initials"],
+    "kinds": [
+      "photo",
+      "emoji",
+      "initials"
+    ],
     "maxPhotoBytes": 262144,
     "photoSize": 256,
     "maxInitials": 3,
@@ -1792,15 +1754,66 @@
     "featureId": "lists.today",
     "description": "The phone top bar (compact width): the buttons each screen shows, in order. Leading and trailing hold groups; where the system draws Liquid Glass each group is one capsule, elsewhere a group is plain icons side by side. An item shows only when its `when` holds, and a group with no item showing is left out. Search is always a group of its own. Sort By lives inside More, never as its own button. `when`: always; pageActions (the screen has actions for More: Sort By, New Project and the like); openStarred (the list has an open starred task; never on Starred, the Logbook, Recently Deleted or Faded). Wide layouts keep their own toolbars.",
     "items": [
-      { "button": "settings", "icon": "action.settings", "when": "always" },
-      { "button": "back", "icon": "action.go_back", "when": "always" },
-      { "button": "more", "icon": "action.more", "when": "pageActions" },
-      { "button": "star", "icon": "action.star", "when": "openStarred" },
-      { "button": "search", "icon": "action.search", "when": "always" }
+      {
+        "button": "settings",
+        "icon": "action.settings",
+        "when": "always"
+      },
+      {
+        "button": "back",
+        "icon": "action.go_back",
+        "when": "always"
+      },
+      {
+        "button": "more",
+        "icon": "action.more",
+        "when": "pageActions"
+      },
+      {
+        "button": "star",
+        "icon": "action.star",
+        "when": "openStarred"
+      },
+      {
+        "button": "search",
+        "icon": "action.search",
+        "when": "always"
+      }
     ],
     "screens": [
-      { "screen": "listsHome", "leading": [["settings"]], "trailing": [["more"], ["search"]] },
-      { "screen": "list", "leading": [["back"]], "trailing": [["more", "star"], ["search"]] }
+      {
+        "screen": "listsHome",
+        "leading": [
+          [
+            "settings"
+          ]
+        ],
+        "trailing": [
+          [
+            "more"
+          ],
+          [
+            "search"
+          ]
+        ]
+      },
+      {
+        "screen": "list",
+        "leading": [
+          [
+            "back"
+          ]
+        ],
+        "trailing": [
+          [
+            "more",
+            "star"
+          ],
+          [
+            "search"
+          ]
+        ]
+      }
     ]
   },
   "fadeSweep": {

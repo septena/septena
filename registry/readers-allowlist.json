@@ -137,10 +137,6 @@
       "reason": "Android FirstRunScreen iterates steps dynamically from registry/surfaces.json.",
       "issue": "#367"
     },
-    "RegistryFirstRunStepIds.ACCOUNT_DEVICE": {
-      "reason": "Android FirstRunScreen iterates steps dynamically from registry/surfaces.json.",
-      "issue": "#367"
-    },
     "RegistryTaskAttributeIds.PASTE": {
       "reason": "Apple-only clipboard paste attribute.",
       "issue": "#180"

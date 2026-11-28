@@ -825,7 +825,7 @@
       "watchos": "not_applicable"
     },
     "onboarding.first-run": {
-      "title": "First run: welcome, account, move in, connect Claude",
+      "title": "First run: one welcome, then Today; sign in and import when asked",
       "agent": "none",
       "docs": {
         "pending": "https://github.com/septena/site/issues/85"

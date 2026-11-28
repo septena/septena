@@ -429,7 +429,12 @@ export function FirstRunModal({
             ) : (
               <button
                 type="button"
-                onClick={() => setStepIdx((i) => Math.min(steps.length - 1, i + 1))}
+                onClick={() =>
+                  // Arrival's "Open Today" finishes the first run (#814).
+                  "primary" in step && step.primary.action === "finish"
+                    ? void handleFinish()
+                    : setStepIdx((i) => Math.min(steps.length - 1, i + 1))
+                }
                 className="rounded-lg bg-[var(--accent)] px-4 py-1.5 font-medium"
                 style={{ color: "var(--accent-check)" }}
               >

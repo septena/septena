@@ -74,7 +74,14 @@ class MainActivity : ComponentActivity() {
                         FirstRunState.Phase.Show -> Box(Modifier.fillMaxSize().safeDrawingPadding()) {
                             FirstRunScreen(graph)
                         }
-                        FirstRunState.Phase.Hidden -> if (signedIn) {
+                        // A device that never held an account opens Today signed out: the app works
+                        // signed out and queues every write (docs/ANDROID_CLIENT_SPEC.md §3), and the first
+                        // task comes before any account prompt (#814). Sign-in waits in Settings ▸ Account.
+                        // A device that had an account, or an invite link, still asks to sign in first.
+                        FirstRunState.Phase.Hidden -> if (
+                            signedIn ||
+                            (graph.credentials.lastUserId() == null && widgetAction !is WidgetLaunchAction.JoinShare)
+                        ) {
                             TaskHomeScreen(
                                 graph = graph,
                                 launchAction = widgetAction,

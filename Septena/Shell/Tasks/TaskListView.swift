@@ -4490,6 +4490,13 @@ struct TaskListView: View {
           ProjectChecklist.placeNewItem(id: saved.id, title: saved.title, project: pid,
                                         mutator: mutator, in: modelContext)
         }
+        // The first task a new user saves on Today: say once where it went (#814).
+        if wasDraft, filter == .today,
+           let saved = LocalCache.task(id: task.id, in: modelContext),
+           !saved.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           let cue = FirstSaveCue.take() {
+          showToast(cue)
+        }
         if LocalCache.task(id: task.id, in: modelContext) == nil {
           removeLocally(id: task.id)
           selection.remove(task.id)

@@ -446,6 +446,12 @@
       "surfaces.taskReferences.alreadyTask.title"
     ]
   },
+  "Already have an account? Sign in": {
+    "text": "Already have an account? Sign in",
+    "paths": [
+      "surfaces.firstRun.steps.welcome.links.0.title"
+    ]
+  },
   "Also in {name}": {
     "text": "Also in {name}",
     "placeholders": [
@@ -658,7 +664,8 @@
   "Bring in your tasks": {
     "text": "Bring in your tasks",
     "paths": [
-      "surfaces.notices.items.getStarted.steps.importTasks.title"
+      "surfaces.notices.items.getStarted.steps.importTasks.title",
+      "surfaces.firstRun.steps.welcome.links.1.title"
     ]
   },
   "Browser": {
@@ -969,14 +976,7 @@
   "Connect an agent": {
     "text": "Connect an agent",
     "paths": [
-      "settings.pages.agents.sections.connect.header",
-      "surfaces.firstRun.steps.agentSetup.title"
-    ]
-  },
-  "Connect the agent you already use. You choose what it works on, and only you mark work done.": {
-    "text": "Connect the agent you already use. You choose what it works on, and only you mark work done.",
-    "paths": [
-      "surfaces.firstRun.steps.agentSetup.body"
+      "settings.pages.agents.sections.connect.header"
     ]
   },
   "Connect your agent": {
@@ -1024,9 +1024,7 @@
   "Continue": {
     "text": "Continue",
     "paths": [
-      "settings.copy.sign_in_approval.continue.label",
-      "surfaces.firstRun.steps.welcome.primary.title",
-      "surfaces.firstRun.steps.agentSetup.afterDone.title"
+      "settings.copy.sign_in_approval.continue.label"
     ]
   },
   "Continue with Apple": {
@@ -1102,12 +1100,6 @@
     "text": "Copy URL",
     "paths": [
       "settings.copy.calendar_detail.copyUrl.label"
-    ]
-  },
-  "Copy setup prompt": {
-    "text": "Copy setup prompt",
-    "paths": [
-      "surfaces.firstRun.steps.agentSetup.primary.title"
     ]
   },
   "Could not add sign-in method.": {
@@ -1531,12 +1523,6 @@
     "text": "Each link works for one person and lasts 7 days.",
     "paths": [
       "surfaces.sharing.copy.inviteNote.label"
-    ]
-  },
-  "Each project has notes, so you and your agents know what it’s for.": {
-    "text": "Each project has notes, so you and your agents know what it’s for.",
-    "paths": [
-      "surfaces.firstRun.steps.welcome.points.2.detail"
     ]
   },
   "Early builds on TestFlight": {
@@ -2887,12 +2873,6 @@
       "surfaces.taskAttributes.notes.label"
     ]
   },
-  "Notes keep the context": {
-    "text": "Notes keep the context",
-    "paths": [
-      "surfaces.firstRun.steps.welcome.points.2.title"
-    ]
-  },
   "Nothing here yet": {
     "text": "Nothing here yet",
     "paths": [
@@ -2992,12 +2972,6 @@
       "surfaces.taskDetail.monthlyRules.1.title"
     ]
   },
-  "On every device": {
-    "text": "On every device",
-    "paths": [
-      "surfaces.firstRun.steps.welcome.points.0.title"
-    ]
-  },
   "On list": {
     "text": "On list",
     "paths": [
@@ -3087,6 +3061,7 @@
   "Open Today": {
     "text": "Open Today",
     "paths": [
+      "surfaces.firstRun.steps.welcome.primary.title",
       "surfaces.firstRun.steps.done.primary.title"
     ]
   },
@@ -3344,6 +3319,12 @@
     ],
     "paths": [
       "settings.copy.aiMode.useMyClaude.label"
+    ]
+  },
+  "Press ⌃⌥Space anywhere to add a task": {
+    "text": "Press ⌃⌥Space anywhere to add a task",
+    "paths": [
+      "surfaces.firstRun.steps.welcome.hints.0.detail"
     ]
   },
   "Preview and import a Septena JSON export": {
@@ -4222,7 +4203,6 @@
     "paths": [
       "settings.copy.syncStatus.needsSignIn.label",
       "surfaces.firstRun.steps.account.primary.title",
-      "surfaces.firstRun.steps.accountDevice.primary.title",
       "signIn.email.signIn"
     ]
   },
@@ -4269,15 +4249,13 @@
   "Sign in to keep your tasks in sync on all your devices and let your agents connect. Your first sign-in creates your account.": {
     "text": "Sign in to keep your tasks in sync on all your devices and let your agents connect. Your first sign-in creates your account.",
     "paths": [
-      "surfaces.firstRun.steps.account.body",
-      "surfaces.firstRun.steps.accountDevice.body"
+      "surfaces.firstRun.steps.account.body"
     ]
   },
   "Sign in to sync": {
     "text": "Sign in to sync",
     "paths": [
-      "surfaces.firstRun.steps.account.title",
-      "surfaces.firstRun.steps.accountDevice.title"
+      "surfaces.firstRun.steps.account.title"
     ]
   },
   "Sign in with {email}, then add {provider} in Settings.": {
@@ -4339,7 +4317,6 @@
   "Skip": {
     "text": "Skip",
     "paths": [
-      "surfaces.firstRun.steps.agentSetup.secondary.title",
       "surfaces.doing.stopNote.dismissTitle"
     ]
   },
@@ -4858,7 +4835,7 @@
   "This account is already set up. Your tasks are syncing to this device.": {
     "text": "This account is already set up. Your tasks are syncing to this device.",
     "paths": [
-      "surfaces.firstRun.steps.done.returningBody"
+      "surfaces.firstRun.steps.done.body"
     ]
   },
   "This code has expired. Get a new code and try again.": {
@@ -4997,12 +4974,6 @@
     "text": "Today can stay empty. Add a task when you want one.",
     "paths": [
       "destinations.destinations.today.emptyState.detail"
-    ]
-  },
-  "Today shows what to do now. Anything you skipped stays on the Get started list.": {
-    "text": "Today shows what to do now. Anything you skipped stays on the Get started list.",
-    "paths": [
-      "surfaces.firstRun.steps.done.body"
     ]
   },
   "Toggle Checklist Item": {
@@ -5299,7 +5270,7 @@
   "Welcome back": {
     "text": "Welcome back",
     "paths": [
-      "surfaces.firstRun.steps.done.returningTitle",
+      "surfaces.firstRun.steps.done.title",
       "plans.paywall.welcomeBack"
     ]
   },
@@ -5456,12 +5427,6 @@
       "surfaces.prompts.items.emptyTrash.message"
     ]
   },
-  "You decide when it’s done.": {
-    "text": "You decide when it’s done.",
-    "paths": [
-      "surfaces.firstRun.steps.welcome.points.1.detail"
-    ]
-  },
   "You do not need a card. After 14 days the account becomes a free account, and your tasks stay where they are.": {
     "text": "You do not need a card. After 14 days the account becomes a free account, and your tasks stay where they are.",
     "paths": [
@@ -5550,12 +5515,6 @@
     "text": "Your agent's questions, finished work and tasks in progress show up here, and so do tasks you are waiting on. Faded tasks do too.",
     "paths": [
       "destinations.destinations.review.emptyState.detail"
-    ]
-  },
-  "Your agents do the work": {
-    "text": "Your agents do the work",
-    "paths": [
-      "surfaces.firstRun.steps.welcome.points.1.title"
     ]
   },
   "Your attachments": {
@@ -5649,10 +5608,10 @@
       "settings.copy.delete_account.conversations.label"
     ]
   },
-  "Your tasks stay in step on every device you sign in to.": {
-    "text": "Your tasks stay in step on every device you sign in to.",
+  "Your task is in the Inbox on Today. Add another with +.": {
+    "text": "Your task is in the Inbox on Today. Add another with +.",
     "paths": [
-      "surfaces.firstRun.steps.welcome.points.0.detail"
+      "surfaces.firstRun.firstSaveCue"
     ]
   },
   "Your tasks, areas and projects": {
@@ -5671,12 +5630,6 @@
     "text": "Your turn: a question is waiting",
     "paths": [
       "settings.copy.ai_explainer.turnYours.label"
-    ]
-  },
-  "You’re all set": {
-    "text": "You’re all set",
-    "paths": [
-      "surfaces.firstRun.steps.done.title"
     ]
   },
   "Yuzu": {

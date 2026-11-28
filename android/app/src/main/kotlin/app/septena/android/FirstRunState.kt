@@ -95,6 +95,21 @@ class FirstRunState(
         }
     }
 
+    /**
+     * The one-time line after the first task saved on Today (#814, `firstRun.firstSaveCue`), as on Apple
+     * (`FirstSaveCue`): finishing the first run as a new user arms it; the first save on Today takes it.
+     */
+    fun armFirstSaveCue() {
+        preferences.edit().putBoolean(KEY_FIRST_SAVE_CUE, true).apply()
+    }
+
+    /** True once, the first time it is asked after [armFirstSaveCue]. */
+    fun takeFirstSaveCue(): Boolean {
+        if (!preferences.getBoolean(KEY_FIRST_SAVE_CUE, false)) return false
+        preferences.edit().remove(KEY_FIRST_SAVE_CUE).apply()
+        return true
+    }
+
     /** Settings ▸ About ▸ Show Welcome Again: this device only; the synced `onboardedAt` stays. */
     fun showAgain() {
         preferences.edit().putBoolean(KEY_FORCE, true).commit()
@@ -126,6 +141,7 @@ class FirstRunState(
         const val PREFS = "septena-first-run"
         const val KEY_COMPLETED = "completed"
         const val KEY_FORCE = "force"
+        const val KEY_FIRST_SAVE_CUE = "firstSaveCue"
         const val PULL_WAIT_MS = 8_000L
     }
 }

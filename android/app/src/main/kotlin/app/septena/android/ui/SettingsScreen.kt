@@ -415,6 +415,10 @@ private fun SettingsRegistryRow(
                         TextButton(onClick = onSignOut, enabled = !signingOut) {
                             Text(RegistryCatalog.actionTitle(RegistryActionIds.ACCOUNT_SIGN_OUT, languageTag = languageTag).orEmpty())
                         }
+                    } else {
+                        // Signed out on a device that opened Today without an account (#814): every way in,
+                        // as on Apple's Settings ▸ Account.
+                        SignInMethodsPanel(surfaceEnv.graph, languageTag)
                     }
                 }
                 "access_devices" -> AccessDevicesList(accessModel, signedIn, languageTag)

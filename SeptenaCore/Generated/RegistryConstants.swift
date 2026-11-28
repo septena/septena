@@ -117,7 +117,7 @@ enum RegistryRules {
 /// Semantic icon ID → SF Symbol lookup (`registry/icons.json`).
 enum RegistryIcons {
   static let sfSymbols: [String: String] = [
-    "onboarding.welcome": "sparkles",
+    "onboarding.welcome": "safari",
     "onboarding.devices": "laptopcomputer.and.iphone",
     "onboarding.agent": "bubble.left.and.text.bubble.right",
     "onboarding.notes": "note.text",
@@ -2462,8 +2462,6 @@ enum RegistrySupport {
 enum RegistryFirstRunStepID: String, CaseIterable, Hashable, Sendable {
   case welcome = "welcome"
   case account = "account"
-  case accountDevice = "accountDevice"
-  case agentSetup = "agentSetup"
   case done = "done"
 }
 
@@ -2472,6 +2470,8 @@ enum RegistryFirstRunActionID: String, CaseIterable, Hashable, Sendable {
   case next = "next"
   case finish = "finish"
   case signIn = "signIn"
+  case showSignIn = "showSignIn"
+  case importTasks = "importTasks"
   case importThings = "importThings"
   case importReminders = "importReminders"
   case copySetupPrompt = "copySetupPrompt"
@@ -2487,6 +2487,12 @@ struct RegistryFirstRunPoint: Sendable, Hashable {
   let icon: String
   let title: String
   let detail: String
+}
+
+/// One line a step shows only on `platforms` (empty: every platform).
+struct RegistryFirstRunHint: Sendable, Hashable {
+  let text: String
+  let platforms: [String]
 }
 
 struct RegistryFirstRunChoice: Sendable, Hashable, Identifiable {
@@ -2521,6 +2527,9 @@ struct RegistryFirstRunStep: Sendable, Hashable, Identifiable {
   let secondary: RegistryFirstRunButton?
   /// Replaces `secondary` once the step's work is done (paired, imported).
   let afterDone: RegistryFirstRunButton?
+  /// Quiet text buttons under the primary button.
+  let links: [RegistryFirstRunButton]
+  let hints: [RegistryFirstRunHint]
 }
 
 enum RegistryFirstRun {
@@ -2531,12 +2540,12 @@ enum RegistryFirstRun {
   static let backTitle: String = RegistryL10n.t("Back")
   static let setupPrompt: String = RegistryL10n.t("Set up Septena for me using https://septena.app/agents.md")
   static let firstPrompt: String = RegistryL10n.t("Set up my Septena areas, projects, and tasks by following https://api.septena.app/onboard.md")
+  /// The one-time line after the first task saved on Today (#814).
+  static let firstSaveCue: String = RegistryL10n.t("Your task is in the Inbox on Today. Add another with +.")
   static let steps: [RegistryFirstRunStep] = [
-    RegistryFirstRunStep(id: .welcome, kind: "intro", icon: "onboarding.welcome", title: RegistryL10n.t("Welcome to Septena"), body: RegistryL10n.t("Tasks that think with you."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [RegistryFirstRunPoint(icon: "onboarding.devices", title: RegistryL10n.t("On every device"), detail: RegistryL10n.t("Your tasks stay in step on every device you sign in to.")), RegistryFirstRunPoint(icon: "onboarding.agent", title: RegistryL10n.t("Your agents do the work"), detail: RegistryL10n.t("You decide when it’s done.")), RegistryFirstRunPoint(icon: "onboarding.notes", title: RegistryL10n.t("Notes keep the context"), detail: RegistryL10n.t("Each project has notes, so you and your agents know what it’s for."))], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Continue"), action: .next), secondary: nil, afterDone: nil),
-    RegistryFirstRunStep(id: .account, kind: "account", icon: "onboarding.account", title: RegistryL10n.t("Sign in to sync"), body: RegistryL10n.t("Sign in to keep your tasks in sync on all your devices and let your agents connect. Your first sign-in creates your account."), footnote: RegistryL10n.t("If you skip this, your tasks stay on this device until you sign in."), returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: ["ios", "ipados", "macos"], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Sign in"), action: .signIn), secondary: RegistryFirstRunButton(title: RegistryL10n.t("Not now"), action: .next), afterDone: nil),
-    RegistryFirstRunStep(id: .accountDevice, kind: "account", icon: "onboarding.account", title: RegistryL10n.t("Sign in to sync"), body: RegistryL10n.t("Sign in to keep your tasks in sync on all your devices and let your agents connect. Your first sign-in creates your account."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: ["android"], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Sign in"), action: .signIn), secondary: nil, afterDone: nil),
-    RegistryFirstRunStep(id: .agentSetup, kind: "connectAgent", icon: "list.agent", title: RegistryL10n.t("Connect an agent"), body: RegistryL10n.t("Connect the agent you already use. You choose what it works on, and only you mark work done."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: "signedIn", completesGetStartedStep: "connectAI", platforms: [], featureId: "agents.connector", points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Copy setup prompt"), action: .copySetupPrompt), secondary: RegistryFirstRunButton(title: RegistryL10n.t("Skip"), action: .next), afterDone: RegistryFirstRunButton(title: RegistryL10n.t("Continue"), action: .next)),
-    RegistryFirstRunStep(id: .done, kind: "finish", icon: "onboarding.done", title: RegistryL10n.t("You’re all set"), body: RegistryL10n.t("Today shows what to do now. Anything you skipped stays on the Get started list."), footnote: nil, returningTitle: RegistryL10n.t("Welcome back"), returningBody: RegistryL10n.t("This account is already set up. Your tasks are syncing to this device."), skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Open Today"), action: .finish), secondary: nil, afterDone: nil),
+    RegistryFirstRunStep(id: .welcome, kind: "intro", icon: "onboarding.welcome", title: RegistryL10n.t("Welcome to Septena"), body: RegistryL10n.t("Tasks that think with you."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Open Today"), action: .finish), secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("Already have an account? Sign in"), action: .showSignIn), RegistryFirstRunButton(title: RegistryL10n.t("Bring in your tasks"), action: .importTasks)], hints: [RegistryFirstRunHint(text: RegistryL10n.t("Press ⌃⌥Space anywhere to add a task"), platforms: ["macos"])]),
+    RegistryFirstRunStep(id: .account, kind: "account", icon: "onboarding.account", title: RegistryL10n.t("Sign in to sync"), body: RegistryL10n.t("Sign in to keep your tasks in sync on all your devices and let your agents connect. Your first sign-in creates your account."), footnote: RegistryL10n.t("If you skip this, your tasks stay on this device until you sign in."), returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Sign in"), action: .signIn), secondary: RegistryFirstRunButton(title: RegistryL10n.t("Not now"), action: .finish), afterDone: nil, links: [], hints: []),
+    RegistryFirstRunStep(id: .done, kind: "finish", icon: "onboarding.done", title: RegistryL10n.t("Welcome back"), body: RegistryL10n.t("This account is already set up. Your tasks are syncing to this device."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Open Today"), action: .finish), secondary: nil, afterDone: nil, links: [], hints: []),
   ]
 }
 
