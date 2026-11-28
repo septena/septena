@@ -32,7 +32,6 @@ import app.septena.core.RegistryCatalog
 import app.septena.core.RejectedSyncOperation
 import app.septena.core.SyncOperation
 import app.septena.core.generated.RegistryLinks
-import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.generated.RegistryTaskPageBlockIds
 import app.septena.core.stringValue
 import kotlinx.coroutines.Dispatchers
@@ -52,7 +51,7 @@ internal class SettingsSurfaceEnv(
 internal val SETTINGS_SURFACES = setOf(
     "about_header", "open_source", "open_help", CONTACT_SUPPORT, "privacy_explainer", "ai_explainer",
     "mcp_skills", "sync_diagnostics", "smart_lists_editor", "plus_offer", "calendar_detail",
-    "reset_get_started", "reset_first_run", DELETE_ACCOUNT,
+    "reset_first_run", DELETE_ACCOUNT,
     "sign_in_approval", "sign_in_methods", "claude_connector", "import_export",
 )
 
@@ -72,11 +71,6 @@ internal fun SettingsCustomSurface(
         CONTACT_SUPPORT -> ContactSupportRow(label, env, languageTag)
         "privacy_explainer" -> detail?.let { Text(it, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
         "ai_explainer" -> ExpandableRow(label) { AiExplainer(appName(context), languageTag) }
-        // Clears synced Get Started dismissal and completed steps (as Apple `SettingsMirror.resetGetStarted`).
-        "reset_get_started" -> ActionRow(label) {
-            env.onValueChange(RegistrySettingKeys.GET_STARTED_DISMISSED, JsonValue.Null)
-            env.onValueChange(RegistrySettingKeys.GET_STARTED_STEPS, JsonValue.Null)
-        }
         // This device only: the synced `onboardedAt` stays, so other devices are not asked again (as on iOS).
         "reset_first_run" -> ActionRow(label) { env.graph.firstRun.showAgain() }
         DELETE_ACCOUNT -> DeleteAccountRow(env.graph, env.signedIn, languageTag)

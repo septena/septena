@@ -638,7 +638,50 @@
         }
       }
     ],
-    "firstSaveCue": "Your task is in the Inbox on Today. Add another with +."
+    "firstSaveCue": "Your task is in the Inbox on Today. Add another with +.",
+    "starterProject": {
+      "title": "Welcome to Septena",
+      "body": "These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done.",
+      "tasks": [
+        {
+          "key": "discuss",
+          "title": "Tap Discuss on this task",
+          "detail": "Open this task to answer the question Septena asks you.",
+          "today": true,
+          "discuss": {
+            "body": "Want to see how Septena asks before it acts?",
+            "options": [
+              {
+                "label": "Show me"
+              },
+              {
+                "label": "Not now"
+              }
+            ]
+          }
+        },
+        {
+          "key": "capture",
+          "title": "Add a task with +",
+          "detail": "Type it and press Return. New tasks wait in the Inbox on Today until you plan them."
+        },
+        {
+          "key": "import",
+          "title": "Bring in your tasks from another app",
+          "detail": "Settings ▸ Import & Export moves your tasks in."
+        },
+        {
+          "key": "sync",
+          "title": "Sign in to sync every device",
+          "detail": "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card."
+        },
+        {
+          "key": "agent",
+          "title": "Connect your agent",
+          "detail": "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done."
+        }
+      ]
+    }
   },
   "sharing": {
     "featureId": "sharing.projects",

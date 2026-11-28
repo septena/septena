@@ -396,8 +396,14 @@ struct SeptaskFirstRunView: View {
   }
 
   private func finish() {
+    // A new account gets the starter project once (#812). Read before the
+    // stamp below: `onboardedAt` counts as prior use.
+    let seedsStarter = !returning
+      && settings.serverSettings?.onboardedAt == nil
+      && !SettingsMirror.accountHasExistingContent(context: modelContext)
     settings.markOnboardingComplete(now: dayClock.now, context: modelContext,
                                     engine: SeptenaServices.shared.ckEngine)
+    if seedsStarter { Task { await StarterProject.seed() } }
     // A new user gets one line after the first task saved on Today.
     if !returning { FirstSaveCue.arm() }
     onFinish()

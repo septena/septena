@@ -760,7 +760,6 @@ enum RegistrySettings {
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "contact_support", label: RegistryL10n.t("Contact Support"), detail: nil, iconId: "settings.feedback", sfSymbol: "paperplane", statusKey: nil, visibility: "always", platforms: nil, featureId: "support.contact"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "keyboard_shortcuts", label: RegistryL10n.t("Keyboard Shortcuts"), detail: nil, iconId: "settings.shortcuts", sfSymbol: "keyboard", statusKey: nil, visibility: "always", platforms: ["web"], featureId: "mac.keyboard"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "check_updates", label: RegistryL10n.t("Check for Updates…"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["macos", "windows", "linux"], featureId: "mac.updates"),
-        RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "reset_get_started", label: RegistryL10n.t("Show Get Started Again"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "reset_first_run", label: RegistryL10n.t("Show Welcome Again"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "onboarding.first-run"),
       ]),
       RegistrySettingsSection(id: "open_source", header: nil, footer: nil, platforms: nil, items: [
@@ -2566,6 +2565,17 @@ struct RegistryFirstRunStep: Sendable, Hashable, Identifiable {
   let hints: [RegistryFirstRunHint]
 }
 
+/// One task of the starter project (`firstRun.starterProject.tasks`, #812).
+struct RegistryStarterTask: Sendable, Hashable {
+  let key: String
+  let title: String
+  let notes: String?
+  let today: Bool
+  /// The question of the seeded Discuss turn, with its tap-to-answer options.
+  let question: String?
+  let options: [String]
+}
+
 enum RegistryFirstRun {
   static let featureId: String = "onboarding.first-run"
   /// The synced setting that records a finished first run, so a second device skips it.
@@ -2576,6 +2586,16 @@ enum RegistryFirstRun {
   static let firstPrompt: String = RegistryL10n.t("Set up my Septena areas, projects, and tasks by following https://api.septena.app/onboard.md")
   /// The one-time line after the first task saved on Today (#814).
   static let firstSaveCue: String = RegistryL10n.t("Your task is in the Inbox on Today. Add another with +.")
+  /// The starter project a new account gets once (#812).
+  static let starterProjectTitle: String = RegistryL10n.t("Welcome to Septena")
+  static let starterProjectNotes: String = RegistryL10n.t("These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done.")
+  static let starterTasks: [RegistryStarterTask] = [
+    RegistryStarterTask(key: "discuss", title: RegistryL10n.t("Tap Discuss on this task"), notes: RegistryL10n.t("Open this task to answer the question Septena asks you."), today: true, question: RegistryL10n.t("Want to see how Septena asks before it acts?"), options: [RegistryL10n.t("Show me"), RegistryL10n.t("Not now")]),
+    RegistryStarterTask(key: "capture", title: RegistryL10n.t("Add a task with +"), notes: RegistryL10n.t("Type it and press Return. New tasks wait in the Inbox on Today until you plan them."), today: false, question: nil, options: []),
+    RegistryStarterTask(key: "import", title: RegistryL10n.t("Bring in your tasks from another app"), notes: RegistryL10n.t("Settings ▸ Import & Export moves your tasks in."), today: false, question: nil, options: []),
+    RegistryStarterTask(key: "sync", title: RegistryL10n.t("Sign in to sync every device"), notes: RegistryL10n.t("Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card."), today: false, question: nil, options: []),
+    RegistryStarterTask(key: "agent", title: RegistryL10n.t("Connect your agent"), notes: RegistryL10n.t("Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done."), today: false, question: nil, options: []),
+  ]
   static let steps: [RegistryFirstRunStep] = [
     RegistryFirstRunStep(id: .welcome, kind: "intro", icon: "onboarding.welcome", title: RegistryL10n.t("Welcome to Septena"), body: RegistryL10n.t("Tasks that think with you."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Open Today"), action: .finish), secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("Already have an account? Sign in"), action: .showSignIn), RegistryFirstRunButton(title: RegistryL10n.t("Bring in your tasks"), action: .importTasks)], hints: [RegistryFirstRunHint(text: RegistryL10n.t("Press ⌃⌥Space anywhere to add a task"), platforms: ["macos"])]),
     RegistryFirstRunStep(id: .account, kind: "account", icon: "onboarding.account", title: RegistryL10n.t("Sign in to sync"), body: RegistryL10n.t("Sign in to keep your tasks in sync on all your devices and let your agents connect. Your first sign-in creates your account."), footnote: RegistryL10n.t("If you skip this, your tasks stay on this device until you sign in."), returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Sign in"), action: .signIn), secondary: RegistryFirstRunButton(title: RegistryL10n.t("Not now"), action: .finish), afterDone: nil, links: [], hints: []),

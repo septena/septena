@@ -5042,6 +5042,48 @@
         }
       }
     },
+    "Add a task with +" : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.1.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge mit + eine Aufgabe hinzu"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade una tarea con +"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez une tâche avec +"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi un’attività con +"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg een taak toe met +"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione uma tarefa com +"
+          }
+        }
+      }
+    },
     "Add another sign-in method before removing your last one." : {
       "comment" : "Generated from registry signIn.manage.lastMethod. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -8708,6 +8750,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importar suas tarefas"
+          }
+        }
+      }
+    },
+    "Bring in your tasks from another app" : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.2.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hol deine Aufgaben aus einer anderen App"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trae tus tareas de otra app"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importez vos tâches d’une autre app"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta le tue attività da un’altra app"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haal je taken uit een andere app"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traga suas tarefas de outro app"
           }
         }
       }
@@ -28449,6 +28533,48 @@
         }
       }
     },
+    "Open this task to answer the question Septena asks you." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne diese Aufgabe und beantworte die Frage, die Septena dir stellt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre esta tarea para responder la pregunta que te hace Septena."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez cette tâche pour répondre à la question que Septena vous pose."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri questa attività per rispondere alla domanda che Septena ti fa."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open deze taak om de vraag te beantwoorden die Septena je stelt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra esta tarefa para responder à pergunta que o Septena faz a você."
+          }
+        }
+      }
+    },
     "Open Today" : {
       "comment" : "Generated from registry surfaces.firstRun.steps.welcome.primary.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -35356,6 +35482,132 @@
         }
       }
     },
+    "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.3.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen ▸ Konto. Jedes neue Konto beginnt mit 14 Tagen Plus. Du brauchst keine Karte."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes ▸ Cuenta. Cada cuenta nueva empieza con 14 días de Plus. No necesitas tarjeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages ▸ Compte. Chaque nouveau compte commence avec 14 jours de Plus. Aucune carte n’est nécessaire."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni ▸ Account. Ogni nuovo account parte con 14 giorni di Plus. Non serve una carta."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instellingen ▸ Account. Elk nieuw account begint met 14 dagen Plus. Je hebt geen kaart nodig."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes ▸ Conta. Toda conta nova começa com 14 dias de Plus. Você não precisa de cartão."
+          }
+        }
+      }
+    },
+    "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.4.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen ▸ Agenten verbindet den Agenten, den du schon nutzt. Du entscheidest, woran er arbeitet, und nur du hakst es ab."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes ▸ Agentes conecta el agente que ya usas. Tú decides en qué trabaja y solo tú lo das por hecho."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages ▸ Agents connecte l’agent que vous utilisez déjà. Vous décidez sur quoi il travaille, et vous seul le marquez comme fait."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni ▸ Agenti collega l’agente che usi già. Decidi tu su cosa lavora, e solo tu lo segni come fatto."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instellingen ▸ Agents koppelt de agent die je al gebruikt. Jij bepaalt waaraan hij werkt, en alleen jij vinkt het af."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes ▸ Agentes conecta o agente que você já usa. Você decide no que ele trabalha, e só você marca como feito."
+          }
+        }
+      }
+    },
+    "Settings ▸ Import & Export moves your tasks in." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.2.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen ▸ Import und Export holt deine Aufgaben herein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes ▸ Importar y exportar trae tus tareas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages ▸ Importer et exporter fait venir vos tâches."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni ▸ Importa ed esporta porta dentro le tue attività."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instellingen ▸ Importeren en exporteren haalt je taken binnen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes ▸ Importar e exportar traz suas tarefas."
+          }
+        }
+      }
+    },
     "Settings…" : {
       "comment" : "Generated from registry actions.actions.app.settings.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -36283,6 +36535,48 @@
         }
       }
     },
+    "Show me" : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.0.discuss.options.0.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeig es mir"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muéstramelo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montrez-moi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fammi vedere"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laat zien"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar"
+          }
+        }
+      }
+    },
     "Show more" : {
       "comment" : "Generated from registry surfaces.placeNotes.showMore.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -36414,7 +36708,7 @@
       }
     },
     "Show Welcome Again" : {
-      "comment" : "Generated from registry settings.pages.about.sections.actions.items.5.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry settings.pages.about.sections.actions.items.4.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -36883,6 +37177,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entrar para sincronizar"
+          }
+        }
+      }
+    },
+    "Sign in to sync every device" : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.3.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich an, um jedes Gerät zu synchronisieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión para sincronizar cada dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous pour synchroniser chaque appareil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi per sincronizzare ogni dispositivo"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log in om elk apparaat te synchroniseren"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre para sincronizar cada dispositivo"
           }
         }
       }
@@ -39165,6 +39501,48 @@
         }
       }
     },
+    "Tap Discuss on this task" : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.0.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe bei dieser Aufgabe auf Besprechen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Conversar en esta tarea"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez Discuter sur cette tâche"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca Parlane su questa attività"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik bij deze taak op Overleggen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em Conversar nesta tarefa"
+          }
+        }
+      }
+    },
     "Target" : {
       "localizations" : {
         "pt-BR" : {
@@ -40842,6 +41220,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "As tarefas vão para Apagadas recentemente. Você pode desfazer."
+          }
+        }
+      }
+    },
+    "These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das sind echte Aufgaben zum Ausprobieren von Septena. Hake sie nach und nach ab oder lösche das Projekt, wenn du fertig bist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son tareas reales para probar Septena. Márcalas a medida que avanzas o elimina el proyecto cuando termines."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce sont de vraies tâches pour essayer Septena. Cochez-les au fur et à mesure, ou supprimez le projet quand vous avez fini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono attività vere per provare Septena. Spuntale man mano, oppure elimina il progetto quando hai finito."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit zijn echte taken om Septena uit te proberen. Vink ze af terwijl je bezig bent, of verwijder het project als je klaar bent."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "São tarefas reais para experimentar o Septena. Marque-as conforme avança ou apague o projeto quando terminar."
           }
         }
       }
@@ -42539,6 +42959,48 @@
         }
       }
     },
+    "Type it and press Return. New tasks wait in the Inbox on Today until you plan them." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe sie ein und drücke die Eingabetaste. Neue Aufgaben warten im Eingang auf Heute, bis du sie planst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escríbela y pulsa Intro. Las tareas nuevas esperan en la Bandeja de entrada de Hoy hasta que las planifiques."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez-la et appuyez sur Retour. Les nouvelles tâches attendent dans la boîte de réception d’Aujourd’hui jusqu’à ce que vous les planifiiez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivila e premi Invio. Le nuove attività aspettano nella Posta in arrivo di Oggi finché non le pianifichi."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typ hem en druk op Return. Nieuwe taken wachten in Postvak IN op Vandaag tot je ze plant."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite e pressione Return. Tarefas novas esperam na Caixa de entrada de Hoje até você planejá-las."
+          }
+        }
+      }
+    },
     "Type your answer" : {
       "comment" : "Generated from registry surfaces.prompts.text.conversationOther.placeholder. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -43602,6 +44064,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aguardando…"
+          }
+        }
+      }
+    },
+    "Want to see how Septena asks before it acts?" : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.0.discuss.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Möchtest du sehen, wie Septena fragt, bevor es handelt?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Quieres ver cómo Septena pregunta antes de actuar?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voulez-vous voir comment Septena demande avant d’agir ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuoi vedere come Septena chiede prima di agire?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wil je zien hoe Septena eerst vraagt voordat het iets doet?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quer ver como o Septena pergunta antes de agir?"
           }
         }
       }

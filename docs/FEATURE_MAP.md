@@ -67,7 +67,7 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | `ai.discuss` | Discuss: conversation on one task | ships | ships | ships | ships | partial | planned | planned | - | `tasks_thread_get`, `tasks_thread_append`, `tasks_set_acceptance`, `tasks_set_artifact`, `tasks_set_handoff` | `discuss` |
 | `ai.reach-dial` | Where AI runs | ships | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
 | `agents.connector` | Official MCP connector at api.septena.app/mcp | ships | ships | ships | ships | ships | planned | planned | - | `tasks_orientation` | `agent-delegation`, `what-to-expect` |
-| `onboarding.first-run` | First run: one welcome, then Today; sign in and import when asked | ships | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
+| `onboarding.first-run` | First run: one welcome, then Today and a starter project; sign in and import when asked | ships | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
 | `agents.stop-pause` | Stop one task, pause all agents | ships | ships | ships | ships | ships | planned | planned | - | `tasks_agent_events` | `agent-delegation` |
 | `sync.backend` | Sync through api.septena.app | ships | ships | ships | ships | ships | planned | planned | planned | none | `what-to-expect` |
 | `account.delete` | Delete account | ships | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |

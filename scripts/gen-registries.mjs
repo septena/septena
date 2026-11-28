@@ -557,6 +557,19 @@ function validateFirstRun(surfaces, icons, caps, settings) {
   assert(typeof fr.connectorUrl === "string" && fr.connectorUrl.startsWith("https://"), "surfaces.json: firstRun.connectorUrl must be an https URL");
   assert(typeof fr.prompts?.setup === "string" && typeof fr.prompts?.first === "string", "surfaces.json: firstRun.prompts needs setup and first");
   assert(typeof fr.firstSaveCue === "string" && fr.firstSaveCue.length > 0, "surfaces.json: firstRun.firstSaveCue missing");
+  // The starter project a new account gets (#812): real, deletable rows.
+  const sp = fr.starterProject;
+  assert(sp && typeof sp.title === "string" && sp.title.length > 0, "surfaces.json: firstRun.starterProject.title missing");
+  assert(Array.isArray(sp.tasks) && sp.tasks.length > 0, "surfaces.json: firstRun.starterProject.tasks missing");
+  const spKeys = new Set();
+  for (const t of sp.tasks) {
+    assert(typeof t.key === "string" && !spKeys.has(t.key), `surfaces.json: firstRun.starterProject task key "${t.key}" missing or repeated`);
+    spKeys.add(t.key);
+    assert(typeof t.title === "string" && t.title.length > 0, `surfaces.json: firstRun.starterProject.${t.key} missing title`);
+    if (t.discuss !== undefined) {
+      assert(typeof t.discuss.body === "string" && (t.discuss.options ?? []).length >= 2, `surfaces.json: firstRun.starterProject.${t.key}.discuss needs a body and two options`);
+    }
+  }
   const getStarted = surfaces.notices.items.find((n) => n.id === "getStarted");
   const stepIds = new Set((getStarted?.steps ?? []).map((st) => st.id));
   const platforms = new Set(caps.platforms);
@@ -2435,6 +2448,17 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  let hints: [RegistryFirstRunHint]");
   lines.push("}");
   lines.push("");
+  lines.push("/// One task of the starter project (`firstRun.starterProject.tasks`, #812).");
+  lines.push("struct RegistryStarterTask: Sendable, Hashable {");
+  lines.push("  let key: String");
+  lines.push("  let title: String");
+  lines.push("  let notes: String?");
+  lines.push("  let today: Bool");
+  lines.push("  /// The question of the seeded Discuss turn, with its tap-to-answer options.");
+  lines.push("  let question: String?");
+  lines.push("  let options: [String]");
+  lines.push("}");
+  lines.push("");
   lines.push("enum RegistryFirstRun {");
   lines.push(`  static let featureId: String = ${swiftStr(fr.featureId)}`);
   lines.push(`  /// The synced setting that records a finished first run, so a second device skips it.`);
@@ -2446,6 +2470,18 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push(`  static let firstPrompt: String = ${L(fr.prompts.first, fr.prompts, "first")}`);
   lines.push("  /// The one-time line after the first task saved on Today (#814).");
   lines.push(`  static let firstSaveCue: String = ${L(fr.firstSaveCue, fr, "firstSaveCue")}`);
+  {
+    const sp = fr.starterProject;
+    lines.push("  /// The starter project a new account gets once (#812).");
+    lines.push(`  static let starterProjectTitle: String = ${L(sp.title, sp, "title")}`);
+    lines.push(`  static let starterProjectNotes: String = ${L(sp.body, sp, "body")}`);
+    lines.push("  static let starterTasks: [RegistryStarterTask] = [");
+    for (const t of sp.tasks) {
+      const opts = (t.discuss?.options ?? []).map((o) => L(o.label, o, "label")).join(", ");
+      lines.push(`    RegistryStarterTask(key: ${swiftStr(t.key)}, title: ${L(t.title, t, "title")}, notes: ${LOpt(t.detail, t, "detail")}, today: ${t.today === true}, question: ${LOpt(t.discuss?.body, t.discuss ?? {}, "body")}, options: [${opts}]),`);
+    }
+    lines.push("  ]");
+  }
   lines.push("  static let steps: [RegistryFirstRunStep] = [");
   for (const st of fr.steps) {
     const points = (st.points ?? []).map((pt) => `RegistryFirstRunPoint(icon: ${swiftStr(pt.icon)}, title: ${L(pt.title, pt, "title")}, detail: ${L(pt.detail, pt, "detail")})`).join(", ");
