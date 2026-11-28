@@ -4611,6 +4611,18 @@ final class SeptaskKitTaskListController: NSViewController {
     // shrink and then everything snapped at once (glass backdrop restored,
     // selection wash back): the janky fold.
     refreshCardGeometry()
+    // Lay the composer out as the closed row before it shrinks (#848): one
+    // truncated title line, no more re-measuring. Flushed with animations off,
+    // as `beginComposing` does, so the title does not slide during the fold.
+    if let foldingCell = tableView.view(atColumn: 0, row: row, makeIfNecessary: false)
+        as? KitComposerCell {
+      foldingCell.prepareToFold()
+      NSAnimationContext.runAnimationGroup { ctx in
+        ctx.duration = 0
+        ctx.allowsImplicitAnimation = false
+        foldingCell.layoutSubtreeIfNeeded()
+      }
+    }
     foldingComposerIDs.insert(taskId)
     animateComposerHeight(ofRow: row, animated: animated, reveal: false) { [weak self] in
       guard let self else { return }
@@ -4794,14 +4806,17 @@ final class SeptaskKitTaskListController: NSViewController {
   /// shared by the initial wire-up and every post-pill refresh, so a stale
   /// closure never lingers after the task actually changes underneath it.
   private func bindComposerActions(_ cell: KitComposerCell, task: SeptenaTask) {
+    // Both height callbacks act only while THIS task is still the open row. A
+    // late callback from a folding or pooled cell would otherwise write its
+    // open height into `composerRowHeight` and cut the fold short (#848).
     cell.onNotesVisibilityChanged = { [weak self, weak cell] in
-      guard let self, let cell,
+      guard let self, let cell, self.composingTaskId == task.id,
             let row = self.rows.firstIndex(where: { $0.task?.id == task.id }) else { return }
       self.composerRowHeight = cell.expandedHeight
       self.animateComposerHeight(ofRow: row)
     }
     cell.onContentHeightChanged = { [weak self, weak cell] in
-      guard let self, let cell,
+      guard let self, let cell, self.composingTaskId == task.id,
             let row = self.rows.firstIndex(where: { $0.task?.id == task.id }) else { return }
       let next = cell.expandedHeight
       guard self.composerRowHeight != next else { return }
