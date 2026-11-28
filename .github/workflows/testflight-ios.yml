@@ -185,6 +185,10 @@ jobs:
           IDS=$(security find-identity -v -p codesigning "$KEYCHAIN")
           echo "$IDS" | grep -q '"Apple Development' || { echo "IOS_SIGNING_P12 has no Apple Development identity" >&2; exit 1; }
           echo "$IDS" | grep -q '"Apple Distribution' || { echo "IOS_SIGNING_P12 has no Apple Distribution identity" >&2; exit 1; }
+          # Public certificate details only, so a signing failure shows which
+          # identities the p12 holds (septena#904).
+          echo "$IDS"
+          security find-certificate -a -c "Apple Distribution" -p "$KEYCHAIN" | split -p 'BEGIN CERT' - "$RUNNER_TEMP/dc_" && for f in "$RUNNER_TEMP"/dc_*; do openssl x509 -in "$f" -noout -subject -serial -enddate; done
 
           KEY_PATH="$RUNNER_TEMP/AuthKey_${APPLE_API_KEY_ID}.p8"
           printf '%s\n' "$APPLE_API_KEY" > "$KEY_PATH"
