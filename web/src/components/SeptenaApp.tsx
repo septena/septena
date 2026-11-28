@@ -174,6 +174,8 @@ function sumRows(groups: Array<{ items: unknown[] }>): number {
 const NOTICES = SURFACES_CATALOG.notices.items;
 const AREA_PROJECTS_HEADING =
   SURFACES_CATALOG.prompts.placesScreen.labels.find((l) => l.id === "areaProjectsHeading")?.label ?? "Projects";
+/** Keyboard row id of the "New Project" line on an area page's project card. */
+const AREA_NEW_PROJECT_ROW = "new-project";
 const WEEKLY_SWEEP_NOTICE = NOTICES.find((n) => n.id === "weeklySweep")!;
 const FADED_PILE_NOTICE = NOTICES.find((n) => n.id === "fadedPile")!;
 
@@ -279,6 +281,8 @@ export function SeptenaApp() {
   const [destination, setDestination] = useState<ActiveDestination>({ kind: "smart", id: "today" });
   const [logbookTab, setLogbookTab] = useState<LogbookTab>("completed");
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  /** Keyboard selection on an area page's project card row (#850, #864). */
+  const [selectedNavRowId, setSelectedNavRowId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
   const lastEditorCloseAtRef = useRef<number>(0);
@@ -1334,12 +1338,35 @@ export function SeptenaApp() {
       .sort((a, b) => String(b.task.completedAt ?? "").localeCompare(String(a.task.completedAt ?? "")));
   }, [destination, evaluatedTasks, settleSnap, tagFilterId]);
 
-  // Area page: the area's active projects, in sidebar order, listed after the
-  // area's own tasks as links to each project page.
+  // Area page: the area's active projects, in sidebar order, on the project
+  // card above the area's own tasks (1:1 with AreaDetailView and Android).
   const areaPageProjects = useMemo(
     () => (destination.kind === "area" ? activeProjects.filter((p) => p.area === destination.id) : []),
     [activeProjects, destination],
   );
+
+  // Starts New Project in an area: the same creator as the sidebar's (#706).
+  const startNewProjectInArea = useCallback((areaId: string) => {
+    setCreatingAreaId(areaId);
+    setCreatingInsertIndex(null);
+    setNewContainerTitle("");
+    setCreatingKind("project");
+  }, []);
+
+  // The project card's rows in screen order: each project, then "New
+  // Project". They lead the area page's Up/Down order (#850), as on Apple.
+  const areaNavRowIds = useMemo(
+    () =>
+      destination.kind === "area"
+        ? [...areaPageProjects.map((p) => `project:${p.id}`), AREA_NEW_PROJECT_ROW]
+        : [],
+    [areaPageProjects, destination.kind],
+  );
+
+  // A task selection (click or keyboard) ends a project card selection.
+  useEffect(() => {
+    if (selectedTaskId) setSelectedNavRowId(null);
+  }, [selectedTaskId]);
 
   // On Today: foldable Inbox band at top (matching iOS/Mac, docs/TRIAGE_BAND_SPEC.md).
   const { todayInboxTasks, todayCommittedTasks } = useMemo(() => {
@@ -1425,6 +1452,19 @@ export function SeptenaApp() {
       setSelectedIds(new Set());
     },
     [handleChangePref],
+  );
+
+  // Return on a project card row does what its click does (#850, #864).
+  const activateAreaNavRow = useCallback(
+    (id: string) => {
+      if (destination.kind !== "area") return;
+      if (id === AREA_NEW_PROJECT_ROW) {
+        startNewProjectInArea(destination.id);
+      } else if (id.startsWith("project:")) {
+        navigateTo({ kind: "project", id: id.slice("project:".length) });
+      }
+    },
+    [destination, navigateTo, startNewProjectInArea],
   );
 
   const reviewGroupForSettle = useCallback(
@@ -1589,6 +1629,7 @@ export function SeptenaApp() {
     prevDestinationKeyRef.current = destinationKey;
     setShowContainerNotes(false);
     setSelectedIds(new Set());
+    setSelectedNavRowId(null);
     setAssigneeFilter(null);
   }, [destinationKey]);
 
@@ -2289,22 +2330,41 @@ export function SeptenaApp() {
         }
       }
 
-      if (e.key === "ArrowDown" && selectableTasks.length > 0) {
-        e.preventDefault();
-        const idx = selectableTasks.findIndex((t) => t.task.id === selectedTaskId);
-        const next = selectableTasks[Math.min(selectableTasks.length - 1, idx + 1)];
-        if (next) {
-          setSelectedTaskId(next.task.id);
-          setSelectedIds(new Set([next.task.id]));
+      // Up/Down walk the rows in screen order: an area page's project card
+      // rows first (#864), then the task rows.
+      const rowOrder = [
+        ...areaNavRowIds.map((id) => `nav:${id}`),
+        ...selectableTasks.map((t) => `task:${t.task.id}`),
+      ];
+      const selectRow = (row: string | undefined) => {
+        if (!row) return;
+        if (row.startsWith("nav:")) {
+          setSelectedNavRowId(row.slice(4));
+          setSelectedTaskId(null);
+          setSelectedIds(new Set());
+        } else {
+          const id = row.slice(5);
+          setSelectedNavRowId(null);
+          setSelectedTaskId(id);
+          setSelectedIds(new Set([id]));
         }
-      } else if (e.key === "ArrowUp" && selectableTasks.length > 0) {
+      };
+      const currentRow = selectedNavRowId
+        ? `nav:${selectedNavRowId}`
+        : selectedTaskId
+          ? `task:${selectedTaskId}`
+          : null;
+      const rowIdx = currentRow ? rowOrder.indexOf(currentRow) : -1;
+
+      if (e.key === "ArrowDown" && rowOrder.length > 0) {
         e.preventDefault();
-        const idx = selectableTasks.findIndex((t) => t.task.id === selectedTaskId);
-        const prev = selectableTasks[Math.max(0, idx <= 0 ? 0 : idx - 1)];
-        if (prev) {
-          setSelectedTaskId(prev.task.id);
-          setSelectedIds(new Set([prev.task.id]));
-        }
+        selectRow(rowOrder[Math.min(rowOrder.length - 1, rowIdx + 1)]);
+      } else if (e.key === "ArrowUp" && rowOrder.length > 0) {
+        e.preventDefault();
+        selectRow(rowOrder[rowIdx <= 0 ? 0 : rowIdx - 1]);
+      } else if (!primary && !e.altKey && !e.shiftKey && e.key === "Enter" && selectedNavRowId) {
+        e.preventDefault();
+        activateAreaNavRow(selectedNavRowId);
       } else if (!primary && !e.altKey && !e.shiftKey && e.key === "Enter" && selectedTaskId) {
         e.preventDefault();
         const selected = selectableTasks.find((v) => v.task.id === selectedTaskId);
@@ -2312,6 +2372,7 @@ export function SeptenaApp() {
       } else if (e.key === "Escape") {
         collapseInlineTask();
         setSelectedTaskId(null);
+        setSelectedNavRowId(null);
         setSelectedIds(new Set());
         setTaskPageId(null);
         setContextMenu(null);
@@ -2348,6 +2409,9 @@ export function SeptenaApp() {
     toggleExpanded,
     undoStack,
     selectableTasks,
+    areaNavRowIds,
+    selectedNavRowId,
+    activateAreaNavRow,
   ]);
 
   const lang = prefs.language;
@@ -4477,12 +4541,7 @@ export function SeptenaApp() {
             {destination.kind === "area" && (
               <button
                 type="button"
-                onClick={() => {
-                  setCreatingAreaId(destination.id);
-                  setCreatingInsertIndex(null);
-                  setNewContainerTitle("");
-                  setCreatingKind("project");
-                }}
+                onClick={() => startNewProjectInArea(destination.id)}
                 className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <Plus className="h-3 w-3" />
@@ -4936,6 +4995,66 @@ export function SeptenaApp() {
               </div>
             )}
 
+            {/* Area page: the project card above the area's own tasks (#864),
+                as AreaDetailView and Android draw it. One row per active project
+                in sidebar order, then the "New Project" line (#706). Always
+                shown, so the line is there before the first project. */}
+            {destination.kind === "area" && (
+              <section aria-label={registryText(AREA_PROJECTS_HEADING, lang)} className="pb-5">
+                {renderSectionHeader({ title: registryText(AREA_PROJECTS_HEADING, lang) })}
+                <div className={taskCardClass}>
+                  {areaPageProjects.map((proj) => {
+                    const stats = projectStats.get(proj.id) ?? { done: 0, total: 0 };
+                    const open = stats.total - stats.done;
+                    const selected = selectedNavRowId === `project:${proj.id}`;
+                    return (
+                      <a
+                        key={proj.id}
+                        href={destinationPath({ kind: "project", id: proj.id })}
+                        aria-current={selected ? "true" : undefined}
+                        onClick={(e) => {
+                          if (!isPlainLeftClick(e)) return;
+                          e.preventDefault();
+                          navigateTo({ kind: "project", id: proj.id });
+                        }}
+                        onContextMenu={(e) => openProjectContextMenu(e, proj)}
+                        className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-[15px] text-[var(--text-primary)] transition-colors ${
+                          selected ? "bg-[var(--bg-selected)]" : "hover:bg-[var(--bg-hover)]"
+                        }`}
+                      >
+                        <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center">
+                          {proj.checklistMode ? <span aria-hidden="true">☑</span> : <ProjectRing done={stats.done} total={stats.total} />}
+                        </span>
+                        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                          <span className="truncate font-semibold">{proj.title}</span>
+                          {renderSharedMark(proj, "h-3 w-3")}
+                        </span>
+                        {prefs.sidebarCounts && open > 0 && (
+                          <span className="font-mono-tabular text-[13px] text-[var(--text-muted)]">{open}</span>
+                        )}
+                        <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                      </a>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    aria-current={selectedNavRowId === AREA_NEW_PROJECT_ROW ? "true" : undefined}
+                    onClick={() => startNewProjectInArea(destination.id)}
+                    className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-[15px] text-[var(--text-secondary)] transition-colors ${
+                      selectedNavRowId === AREA_NEW_PROJECT_ROW ? "bg-[var(--bg-selected)]" : "hover:bg-[var(--bg-hover)]"
+                    }`}
+                  >
+                    <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center">
+                      <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="truncate">
+                      {registryText(ACTIONS_CATALOG.actions["area.newProject"].title, lang)}
+                    </span>
+                  </button>
+                </div>
+              </section>
+            )}
+
             {/* Task Lists — iOS grouped rounded cards on soft gray canvas */}
             {listedTasks.length === 0 && areaPageProjects.length > 0 ? null
               : listedTasks.length === 0 && projectHeadings.length === 0
@@ -5218,46 +5337,6 @@ export function SeptenaApp() {
               </div>
             ) : (
               <div className={taskCardClass}>{visibleTasks.map((i) => renderTaskRow(i))}</div>
-            )}
-
-            {areaPageProjects.length > 0 && (
-              <section aria-label={registryText(AREA_PROJECTS_HEADING, lang)} className={listedTasks.length > 0 ? "pt-5" : ""}>
-                {renderSectionHeader({
-                  leading: <Folder className="h-4 w-4 text-[var(--text-muted)]" />,
-                  title: registryText(AREA_PROJECTS_HEADING, lang),
-                  count: areaPageProjects.length,
-                })}
-                <div className={taskCardClass}>
-                  {areaPageProjects.map((proj) => {
-                    const stats = projectStats.get(proj.id) ?? { done: 0, total: 0 };
-                    const open = stats.total - stats.done;
-                    return (
-                      <a
-                        key={proj.id}
-                        href={destinationPath({ kind: "project", id: proj.id })}
-                        onClick={(e) => {
-                          if (!isPlainLeftClick(e)) return;
-                          e.preventDefault();
-                          navigateTo({ kind: "project", id: proj.id });
-                        }}
-                        onContextMenu={(e) => openProjectContextMenu(e, proj)}
-                        className="flex w-full items-center gap-2.5 px-3 py-2.5 text-[15px] text-[var(--text-primary)] transition-colors hover:bg-[var(--bg-hover)]"
-                      >
-                        <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center">
-                          {proj.checklistMode ? <span aria-hidden="true">☑</span> : <ProjectRing done={stats.done} total={stats.total} />}
-                        </span>
-                        <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                          <span className="truncate">{proj.title}</span>
-                          {renderSharedMark(proj, "h-3 w-3")}
-                        </span>
-                        {prefs.sidebarCounts && open > 0 && (
-                          <span className="font-mono-tabular text-[13px] text-[var(--text-muted)]">{open}</span>
-                        )}
-                      </a>
-                    );
-                  })}
-                </div>
-              </section>
             )}
 
             {savedCheckedItems.length > 0 && destination.kind === "project" && (() => {
