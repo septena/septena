@@ -913,8 +913,6 @@ private struct SeptaskAboutPane: View {
       #else
       EmptyView()
       #endif
-    case "reset_get_started":
-      Button { TaskNotices.resetGetStarted() } label: { label(item) }
     case "reset_first_run":
       // This device only: the synced `onboardedAt` stays, so other devices
       // are not asked again (`SettingsStore.resetWelcomeForTesting`).

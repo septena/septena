@@ -563,7 +563,6 @@
   "Share…": "Compartilhar…",
   "Sharing a project needs Plus": "É necessário ter o Plus para compartilhar um projeto",
   "Show / Hide Sidebar": "Mostrar / ocultar barra lateral",
-  "Show Get Started Again": "Mostrar Primeiros passos de novo",
   "Show Info": "Mostrar informações",
   "Show List": "Mostrar lista",
   "Show Sidebar": "Mostrar barra lateral",
@@ -848,5 +847,17 @@
   "Get Septena on every device": "Septena em todos os seus dispositivos",
   "Already have an account? Sign in": "Já tem uma conta? Entrar",
   "Press ⌃⌥Space anywhere to add a task": "Pressione ⌃⌥Espaço em qualquer lugar para adicionar uma tarefa",
-  "Your task is in the Inbox on Today. Add another with +.": "Sua tarefa está na Caixa de entrada de Hoje. Adicione outra com +."
+  "Your task is in the Inbox on Today. Add another with +.": "Sua tarefa está na Caixa de entrada de Hoje. Adicione outra com +.",
+  "These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done.": "São tarefas reais para experimentar o Septena. Marque-as conforme avança ou apague o projeto quando terminar.",
+  "Tap Discuss on this task": "Toque em Conversar nesta tarefa",
+  "Open this task to answer the question Septena asks you.": "Abra esta tarefa para responder à pergunta que o Septena faz a você.",
+  "Want to see how Septena asks before it acts?": "Quer ver como o Septena pergunta antes de agir?",
+  "Show me": "Mostrar",
+  "Add a task with +": "Adicione uma tarefa com +",
+  "Type it and press Return. New tasks wait in the Inbox on Today until you plan them.": "Digite e pressione Return. Tarefas novas esperam na Caixa de entrada de Hoje até você planejá-las.",
+  "Bring in your tasks from another app": "Traga suas tarefas de outro app",
+  "Settings ▸ Import & Export moves your tasks in.": "Ajustes ▸ Importar e exportar traz suas tarefas.",
+  "Sign in to sync every device": "Entre para sincronizar cada dispositivo",
+  "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card.": "Ajustes ▸ Conta. Toda conta nova começa com 14 dias de Plus. Você não precisa de cartão.",
+  "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": "Ajustes ▸ Agentes conecta o agente que você já usa. Você decide no que ele trabalha, e só você marca como feito."
 }

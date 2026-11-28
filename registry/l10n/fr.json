@@ -563,7 +563,6 @@
   "Share…": "Partager…",
   "Sharing a project needs Plus": "Le partage d’un projet nécessite Plus",
   "Show / Hide Sidebar": "Afficher / masquer la barre latérale",
-  "Show Get Started Again": "Réafficher Premiers pas",
   "Show Info": "Afficher les informations",
   "Show List": "Afficher la liste",
   "Show Sidebar": "Afficher la barre latérale",
@@ -848,5 +847,17 @@
   "Get Septena on every device": "Septena sur tous vos appareils",
   "Already have an account? Sign in": "Vous avez déjà un compte ? Se connecter",
   "Press ⌃⌥Space anywhere to add a task": "Appuyez sur ⌃⌥Espace n’importe où pour ajouter une tâche",
-  "Your task is in the Inbox on Today. Add another with +.": "Votre tâche est dans la boîte de réception d’Aujourd’hui. Ajoutez-en une autre avec +."
+  "Your task is in the Inbox on Today. Add another with +.": "Votre tâche est dans la boîte de réception d’Aujourd’hui. Ajoutez-en une autre avec +.",
+  "These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done.": "Ce sont de vraies tâches pour essayer Septena. Cochez-les au fur et à mesure, ou supprimez le projet quand vous avez fini.",
+  "Tap Discuss on this task": "Touchez Discuter sur cette tâche",
+  "Open this task to answer the question Septena asks you.": "Ouvrez cette tâche pour répondre à la question que Septena vous pose.",
+  "Want to see how Septena asks before it acts?": "Voulez-vous voir comment Septena demande avant d’agir ?",
+  "Show me": "Montrez-moi",
+  "Add a task with +": "Ajoutez une tâche avec +",
+  "Type it and press Return. New tasks wait in the Inbox on Today until you plan them.": "Saisissez-la et appuyez sur Retour. Les nouvelles tâches attendent dans la boîte de réception d’Aujourd’hui jusqu’à ce que vous les planifiiez.",
+  "Bring in your tasks from another app": "Importez vos tâches d’une autre app",
+  "Settings ▸ Import & Export moves your tasks in.": "Réglages ▸ Importer et exporter fait venir vos tâches.",
+  "Sign in to sync every device": "Connectez-vous pour synchroniser chaque appareil",
+  "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card.": "Réglages ▸ Compte. Chaque nouveau compte commence avec 14 jours de Plus. Aucune carte n’est nécessaire.",
+  "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": "Réglages ▸ Agents connecte l’agent que vous utilisez déjà. Vous décidez sur quoi il travaille, et vous seul le marquez comme fait."
 }

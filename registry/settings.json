@@ -1407,11 +1407,6 @@
             },
             {
               "kind": "customSurface",
-              "surface": "reset_get_started",
-              "label": "Show Get Started Again"
-            },
-            {
-              "kind": "customSurface",
               "surface": "reset_first_run",
               "label": "Show Welcome Again",
               "featureId": "onboarding.first-run"

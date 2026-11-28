@@ -2110,18 +2110,6 @@ export function SettingsModal({
           </button>
         );
 
-      case "reset_get_started":
-        return (
-          <button
-            type="button"
-            onClick={() => void engine.setSetting("getStartedDismissed", false)}
-            className="flex w-full items-center gap-2.5 py-2.5 text-left text-xs text-[var(--text-primary)] hover:opacity-80"
-          >
-            <RotateCcw className="h-4 w-4 text-[var(--text-muted)]" />
-            <span>{registryText(item.label ?? "Show Get Started Again", lang)}</span>
-          </button>
-        );
-
       case "reset_first_run":
         return (
           <button

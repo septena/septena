@@ -1714,6 +1714,18 @@ export class WebSyncEngine {
     );
   }
 
+  /**
+   * A question with tap-to-answer options, written by the app itself: the starter project's Discuss
+   * task (#812, `lib/starterProject.ts`). Agents write their own provider turns through the backend.
+   */
+  async appendProviderQuestion(taskId: string, question: string, options: string[]): Promise<void> {
+    const seq = this.nextTurnSeq(taskId);
+    const turn: WireTurn = { role: "provider", step: "confirm", question, options, ts: new Date().toISOString() };
+    const localTurn: TurnRow = { id: turnSyntheticId(taskId, seq), taskId, seq, ...turn };
+    const op: OutboxOp = { clientOpId: newClientOpId(), op: "appendTurn", taskId, turn, queuedAt: Date.now() };
+    await this.commit([{ entity: "turn", action: "put", id: localTurn.id, row: localTurn }], [op]);
+  }
+
   async appendUserTurn(
     taskId: string,
     input: {

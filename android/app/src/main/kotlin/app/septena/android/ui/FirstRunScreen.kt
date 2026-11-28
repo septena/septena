@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.septena.android.AndroidAppGraph
+import app.septena.android.StarterProject
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistryPlatformIds
@@ -188,8 +189,18 @@ fun FirstRunScreen(graph: AndroidAppGraph) {
 
     fun finish() {
         // A new user gets one line after the first task saved on Today.
-        if (!returning) graph.firstRun.armFirstSaveCue()
-        scope.launch { withContext(Dispatchers.IO) { graph.firstRun.markComplete(graph) } }
+        val newUser = !returning
+        if (newUser) graph.firstRun.armFirstSaveCue()
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                // A new account gets the starter project once (#812). Read before the stamp: `onboardedAt`
+                // counts as prior use. Seed before the stamp too: the stamp closes this screen.
+                if (newUser && !graph.firstRun.accountIsEstablished()) {
+                    runCatching { StarterProject.seed(graph, languageTag) }
+                }
+                graph.firstRun.markComplete(graph)
+            }
+        }
     }
 
     fun perform(action: String) {
