@@ -3547,22 +3547,6 @@ final class SeptaskKitTaskListController: NSViewController {
       }
       return
     }
-    if !completing.isEmpty || !reopening.isEmpty {
-      let completingIds = completing.map(\.id)
-      let reopeningIds = reopening.map(\.id)
-      let mutator = self.mutator
-      recordUndo(name: completingIds.isEmpty
-                    ? String(localized: "Reopen Task", comment: "SeptaskKit: undo action")
-                    : String(localized: "Complete Task", comment: "SeptaskKit: undo action"),
-                undo: {
-                  for id in completingIds { mutator.uncomplete(id: id) }
-                  for id in reopeningIds { mutator.complete(id: id) }
-                },
-                redo: {
-                  for id in completingIds { mutator.complete(id: id) }
-                  for id in reopeningIds { mutator.uncomplete(id: id) }
-                })
-    }
     guard !completing.isEmpty else {
       if isSettling {
         // Un-checking a row that is still lingering. It's on screen, restyled
@@ -3575,10 +3559,10 @@ final class SeptaskKitTaskListController: NSViewController {
         settlingIDs.subtract(reopening.map(\.id))
         inboxZeroTracker.cancelGesture(itemIDs: reopening.map(\.id))
         restyle(ids: reopening.map(\.id), to: .open)
-        for task in reopening { mutator.uncomplete(id: task.id) }
+        writeCompletion(completing: [], reopening: reopening)
         return
       }
-      for task in reopening { mutator.uncomplete(id: task.id) }
+      writeCompletion(completing: [], reopening: reopening)
       reload()
       return
     }
@@ -3589,11 +3573,7 @@ final class SeptaskKitTaskListController: NSViewController {
     default: dropsCompleted = true
     }
     guard dropsCompleted else {
-      for task in completing {
-        mutator.complete(id: task.id)
-        mutator.acknowledge(id: task.id)
-      }
-      for task in reopening { mutator.uncomplete(id: task.id) }
+      writeCompletion(completing: completing, reopening: reopening)
       reload()
       return
     }
@@ -3605,19 +3585,47 @@ final class SeptaskKitTaskListController: NSViewController {
     // — you see what you just did before it leaves.
     restyle(ids: completing.map(\.id), to: .done)
 
-    for task in completing {
-      mutator.complete(id: task.id)
-      mutator.acknowledge(id: task.id)
+    let landed = writeCompletion(completing: completing, reopening: reopening)
+    // A rolled-back completion (#826) leaves the task open: stop its linger
+    // and show it open again instead of letting it drop as done.
+    let failed = completing.map(\.id).filter { !landed.contains($0) }
+    if !failed.isEmpty {
+      settlingIDs.subtract(failed)
+      restyle(ids: failed, to: .open)
     }
-    for task in reopening { mutator.uncomplete(id: task.id) }
     beginSettle()
+  }
+
+  /// Writes the batch, then records ONE undo step for the ids whose write
+  /// committed (#826). A rolled-back write gets no undo entry: undoing it
+  /// would reopen or re-complete a row the store never changed. Returns the
+  /// completed ids that committed.
+  @discardableResult
+  private func writeCompletion(completing: [SeptenaTask], reopening: [SeptenaTask]) -> Set<String> {
+    let mutator = self.mutator
+    let completedIds = completing.map(\.id).filter { mutator.complete(id: $0) }
+    for id in completedIds { mutator.acknowledge(id: id) }
+    let reopenedIds = reopening.map(\.id).filter { mutator.uncomplete(id: $0) }
+    if !completedIds.isEmpty || !reopenedIds.isEmpty {
+      recordUndo(name: completedIds.isEmpty
+                    ? String(localized: "Reopen Task", comment: "SeptaskKit: undo action")
+                    : String(localized: "Complete Task", comment: "SeptaskKit: undo action"),
+                undo: {
+                  for id in completedIds { mutator.uncomplete(id: id) }
+                  for id in reopenedIds { mutator.complete(id: id) }
+                },
+                redo: {
+                  for id in completedIds { mutator.complete(id: id) }
+                  for id in reopenedIds { mutator.uncomplete(id: id) }
+                })
+    }
+    return Set(completedIds)
   }
 
   /// Cancel a batch with the same linger-then-drop path as `apply(completing:)`.
   /// Undo reopens via `uncomplete` (status → open), matching SwiftUI's cancel.
   private func applyCancel(_ tasks: [SeptenaTask]) {
     let ids = tasks.map(\.id)
-    TaskUndo.recordCancel(ids: ids, mutator: mutator)
 
     let dropsFinished: Bool
     switch filter {
@@ -3625,7 +3633,8 @@ final class SeptaskKitTaskListController: NSViewController {
     default: dropsFinished = true
     }
     guard dropsFinished else {
-      for id in ids { mutator.cancel(id: id) }
+      // Undo only what committed (#826).
+      TaskUndo.recordCancel(ids: ids.filter { mutator.cancel(id: $0) }, mutator: mutator)
       reload()
       return
     }
@@ -3634,7 +3643,13 @@ final class SeptaskKitTaskListController: NSViewController {
     settlingIDs.formUnion(ids)
     noteInboxGesture(ids: ids)
     restyle(ids: ids, to: .cancelled)
-    for id in ids { mutator.cancel(id: id) }
+    let landed = ids.filter { mutator.cancel(id: $0) }
+    TaskUndo.recordCancel(ids: landed, mutator: mutator)
+    // A rolled-back cancel (#826) keeps the row as it was.
+    for task in tasks where !landed.contains(task.id) {
+      settlingIDs.remove(task.id)
+      restyle(ids: [task.id], to: task.status)
+    }
     beginSettle()
   }
 

@@ -2,6 +2,7 @@ package app.septena.store
 
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import app.septena.core.JsonValue
+import app.septena.core.LocalWrite
 import app.septena.core.SyncChange
 import app.septena.core.SyncOperation
 import app.septena.core.SyncOperationResult
@@ -151,6 +152,53 @@ class SyncEngineStoreConformanceTest {
             } finally {
                 driver.close()
             }
+        }
+    }
+
+    /** #826: a completion and its next row land together, or neither does. */
+    fun batchWriteIsAllOrNothing() {
+        val driver = JdbcSqliteDriver(JdbcSqliteDriver.IN_MEMORY)
+        try {
+            SeptenaDatabase.Schema.create(driver)
+            val store = SqlDelightTaskStore(SeptenaDatabase(driver))
+            fun task(status: String) = mapOf(
+                "title" to JsonValue.StringValue("Water plants"),
+                "status" to JsonValue.StringValue(status),
+            )
+            fun write(id: String, status: String, opId: String, opRowId: String = id) = LocalWrite(
+                SyncRecord(RegistryEntityNames.TASK, id, task(status)),
+                SyncOperation.Upsert(opId, RegistryEntityNames.TASK, opRowId, task(status)),
+            )
+            runSuspending {
+                // A bad second write: nothing lands, not even the valid first one.
+                assertFailsWith<IllegalArgumentException>("mismatched op must refuse the batch") {
+                    runSuspending {
+                        store.writeLocalAndEnqueueAll(
+                            listOf(write("src", "done", "client-op-0001"), write("next", "open", "client-op-0002", opRowId = "other")),
+                        )
+                    }
+                }
+                assertNull(store.record(RegistryEntityNames.TASK, "src"), "failed batch writes no source row")
+                assertNull(store.record(RegistryEntityNames.TASK, "next"), "failed batch writes no successor row")
+                assertEquals(0, store.outboxCount(), "failed batch queues no op")
+
+                // A write that fails inside the transaction (an invalid op id) rolls back the first one.
+                assertFailsWith<IllegalArgumentException>("invalid op id must fail the batch") {
+                    runSuspending {
+                        store.writeLocalAndEnqueueAll(listOf(write("src", "done", "client-op-0005"), write("next", "open", "bad")))
+                    }
+                }
+                assertNull(store.record(RegistryEntityNames.TASK, "src"), "rolled-back batch keeps no source row")
+                assertNull(store.record(RegistryEntityNames.TASK, "next"), "rolled-back batch keeps no successor row")
+                assertEquals(0, store.outboxCount(), "rolled-back batch queues no op")
+
+                store.writeLocalAndEnqueueAll(listOf(write("src", "done", "client-op-0003"), write("next", "open", "client-op-0004")))
+                assertNotNull(store.record(RegistryEntityNames.TASK, "src"), "batch writes the source row")
+                assertNotNull(store.record(RegistryEntityNames.TASK, "next"), "batch writes the successor row")
+                assertEquals(2, store.outboxCount(), "batch queues both ops")
+            }
+        } finally {
+            driver.close()
         }
     }
 

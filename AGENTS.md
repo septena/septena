@@ -436,6 +436,10 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
      `TasksBackend.update` and `commitAndPush` return `Bool`
      (`@discardableResult`, so plain field writes keep their shape). Any caller
      that DESTROYS a row on the strength of a write must check it.
+     `complete`, `uncomplete` and `cancel` return `Bool` too (#826). A
+     repeating task's close and its next occurrence commit in ONE save
+     (`commitClosing`); Android does the same with
+     `TaskStore.writeLocalAndEnqueueAll`, web with one IndexedDB transaction.
   2. Purge needs evidence the user typed nothing, not just an empty store.
      On macOS read `KitComposerCell.pendingTitle` — the field contents survive
      a rolled-back save. On iOS gate the host's `onVanish` on `draft.canSave`.

@@ -4180,6 +4180,7 @@ struct TaskListView: View {
   private func applyCancel(_ id: String) {
     Haptics.warning()
     noteInboxGesture(ids: [id])
+    let previousStatus = currentTask(id: id)?.status ?? .open
     // Cancellation settles exactly like completion: the row lingers in place
     // for the beat (struck through + dimmed), then fades out and lives on in
     // the Logbook alongside completed work. Open the settle window BEFORE the
@@ -4193,7 +4194,12 @@ struct TaskListView: View {
     }
     motion.run(Theme.Motion.settle) { flipStatus(id: id, to: .cancelled) }
     model.noteCompleted(id, done: true)
-    mutator.cancel(id: id)
+    // A rolled-back cancel (#826) leaves the task open: no undo entry.
+    guard mutator.cancel(id: id) else {
+      model.settle.cancel(id)
+      motion.run(Theme.Motion.settle) { flipStatus(id: id, to: previousStatus) }
+      return
+    }
     // Shake / ⌘Z reopens it, same inverse the Mac shell uses.
     TaskUndo.recordCancel(ids: [id], mutator: mutator)
   }
@@ -5948,10 +5954,15 @@ struct TaskListView: View {
     }
     model.noteCompleted(task.id, done: newStatus == .done)
 
-    if newStatus == .done {
-      mutator.complete(id: task.id)
-    } else {
-      mutator.uncomplete(id: task.id)
+    let landed = newStatus == .done
+      ? mutator.complete(id: task.id)
+      : mutator.uncomplete(id: task.id)
+    // A rolled-back write (#826): put the row back and record no undo. The
+    // store did not change, so there is nothing to undo.
+    guard landed else {
+      model.settle.cancel(task.id)
+      motion.run(Theme.Motion.settle) { flipStatus(id: task.id, to: task.status) }
+      return
     }
     // The shared undo stack (`TaskUndo`) — this is what makes ⌘Z, shake, and
     // three-finger undo take back an accidental check on every surface, not

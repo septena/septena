@@ -2,6 +2,7 @@ package app.septena.store
 
 import app.cash.sqldelight.db.SqlDriver
 import app.septena.core.JsonValue
+import app.septena.core.LocalWrite
 import app.septena.core.QueuedOperation
 import app.septena.core.RejectedSyncOperation
 import app.septena.core.ShareRejections
@@ -155,33 +156,50 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
     }
 
     override suspend fun writeLocalAndEnqueue(record: SyncRecord, operation: SyncOperation, notBefore: Instant) {
-        require(record.entity in RegistryEntityNames.all) {
-            "Local record entity '${record.entity}' is not in the registry"
-        }
-        require(operation !is SyncOperation.AppendTurn) { "Append turns use appendTurnAndEnqueue" }
-        require(operation.entityId() == (record.entity to record.id)) {
-            "Operation row does not match the local record"
-        }
-        database.transaction {
-            val previous = queries.selectRecord(record.entity, record.id).executeAsOneOrNull()
-            val shadow = queries.selectShadow(record.entity, record.id).executeAsOneOrNull()
-            val remoteKnown = previous?.remoteKnown == 1L || shadow?.remoteKnown == 1L
-            queries.upsertRecord(
-                entity = record.entity,
-                id = record.id,
-                fields_json = encodeObject(record.fields),
-                revision = record.revision ?: previous?.revision,
-                updated_at = record.updatedAt ?: previous?.updatedAt,
-                deleted_at = record.deletedAt,
-                remote_known = if (remoteKnown) 1L else 0L,
-            )
-            when (operation) {
-                is SyncOperation.Upsert -> enqueueUpsert(operation, notBefore)
-                is SyncOperation.Delete -> enqueueDelete(operation, notBefore, remoteKnown)
-                is SyncOperation.AppendTurn -> error("Append turns use appendTurnAndEnqueue")
+        writeLocalAndEnqueueAll(listOf(LocalWrite(record, operation, notBefore)))
+    }
+
+    /** All rows and ops in one SQLite transaction (#826). Every write is checked before any lands. */
+    override suspend fun writeLocalAndEnqueueAll(writes: List<LocalWrite>) {
+        if (writes.isEmpty()) return
+        for ((record, operation) in writes) {
+            require(record.entity in RegistryEntityNames.all) {
+                "Local record entity '${record.entity}' is not in the registry"
+            }
+            require(operation !is SyncOperation.AppendTurn) { "Append turns use appendTurnAndEnqueue" }
+            require(operation.entityId() == (record.entity to record.id)) {
+                "Operation row does not match the local record"
             }
         }
-        invalidateCache(record.entity)
+        try {
+            database.transaction {
+                for (write in writes) writeInTransaction(write.record, write.operation, write.notBefore)
+            }
+        } finally {
+            // A rolled-back transaction can still have filled a cache inside it.
+            for (entity in writes.map { it.record.entity }.toSet()) invalidateCache(entity)
+        }
+    }
+
+    /** One row and its op; the caller holds the transaction. */
+    private fun writeInTransaction(record: SyncRecord, operation: SyncOperation, notBefore: Instant) {
+        val previous = queries.selectRecord(record.entity, record.id).executeAsOneOrNull()
+        val shadow = queries.selectShadow(record.entity, record.id).executeAsOneOrNull()
+        val remoteKnown = previous?.remoteKnown == 1L || shadow?.remoteKnown == 1L
+        queries.upsertRecord(
+            entity = record.entity,
+            id = record.id,
+            fields_json = encodeObject(record.fields),
+            revision = record.revision ?: previous?.revision,
+            updated_at = record.updatedAt ?: previous?.updatedAt,
+            deleted_at = record.deletedAt,
+            remote_known = if (remoteKnown) 1L else 0L,
+        )
+        when (operation) {
+            is SyncOperation.Upsert -> enqueueUpsert(operation, notBefore)
+            is SyncOperation.Delete -> enqueueDelete(operation, notBefore, remoteKnown)
+            is SyncOperation.AppendTurn -> error("Append turns use appendTurnAndEnqueue")
+        }
     }
 
     override suspend fun purgeLocalAndEnqueue(

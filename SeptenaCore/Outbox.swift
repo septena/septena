@@ -90,28 +90,33 @@ final class TaskMutator {
     cloudBackend?.restoreChecklistFields(id: id, from: expected, to: fields)
   }
 
-  func complete(id: String) {
+  /// Complete, uncomplete and cancel report whether the write committed
+  /// (#826). A gesture records its undo entry only when it did.
+  @discardableResult
+  func complete(id: String) -> Bool {
     guard let cloudBackend else {
       SeptenaLog.error("[TaskMutator] complete called before CK bound — dropping", nil)
-      return
+      return false
     }
-    cloudBackend.complete(id: id)
+    return cloudBackend.complete(id: id)
   }
 
-  func uncomplete(id: String) {
+  @discardableResult
+  func uncomplete(id: String) -> Bool {
     guard let cloudBackend else {
       SeptenaLog.error("[TaskMutator] uncomplete called before CK bound — dropping", nil)
-      return
+      return false
     }
-    cloudBackend.uncomplete(id: id)
+    return cloudBackend.uncomplete(id: id)
   }
 
-  func cancel(id: String) {
+  @discardableResult
+  func cancel(id: String) -> Bool {
     guard let cloudBackend else {
       SeptenaLog.error("[TaskMutator] cancel called before CK bound — dropping", nil)
-      return
+      return false
     }
-    cloudBackend.cancel(id: id)
+    return cloudBackend.cancel(id: id)
   }
 
   /// Soft-delete → Recently Deleted (recoverable; docs/RECENTLY_DELETED_SPEC.md).

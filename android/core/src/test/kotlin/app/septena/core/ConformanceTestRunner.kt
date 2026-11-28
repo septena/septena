@@ -32,6 +32,7 @@ object ConformanceTestRunner {
             rejectionReasonVectors()
         }
         FixedRepeatRescheduleConformanceTest().runAll()
+        RecurringCompletionCommitTest().runAll()
         NavigationHistoryTest().run {
             conformanceVectors()
             limitComesFromTheRegistry()
