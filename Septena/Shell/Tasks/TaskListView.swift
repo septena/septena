@@ -596,7 +596,6 @@ struct TaskListView: View {
   @State private var tagsByID: [String: TaskTag] = [:]
   @State private var checklistCounts: [String: (done: Int, total: Int)] = [:]
   @State private var fromRefKinds: [String: String] = [:]
-  @State private var issueRefs: [String: TaskRefRow] = [:]
   /// Review ▸ Tracked: each tracked task's link (`LocalCache.trackedLinkRefs`).
   @State private var trackedLinks: [String: TaskRefRow] = [:]
   /// The task whose Add Reference sheet is open (row menu).
@@ -1457,7 +1456,6 @@ struct TaskListView: View {
   /// The `from` reference icon and the Review rows' issue: one read each.
   private func refreshReferenceDecorations() {
     fromRefKinds = LocalCache.fromRefKinds(in: modelContext)
-    issueRefs = filter == .review ? LocalCache.newestIssueRefs(in: modelContext) : [:]
     trackedLinks = filter == .review ? LocalCache.trackedLinkRefs(in: modelContext) : [:]
   }
 
@@ -3014,36 +3012,34 @@ struct TaskListView: View {
         } else {
           groupHeader(icon: group.group?.sfSymbol ?? "circle",
                       title: group.group?.title ?? group.rawValue)
-          if group == .finished {
-            reviewRows(tasks)
-          } else {
-            cardedRows(tasks)
-          }
+          reviewRows(tasks, group: group)
         }
       }
     }
   }
 
-  /// Finished work rows (`needs_verify`, #87): each row carries Accept and Send
-  /// back right in the list. A tap opens the task page (pushed on iPhone, the
-  /// inspector on wide screens). It never expands inline: the review row's
-  /// layout is not a task row, so the inline editor broke it.
+  /// The rows of every Review group but Faded: one row design
+  /// (docs/REVIEW_SPEC.md §2, "The Review row", #854). Finished work rows
+  /// carry Accept and Send back. A tap opens the task page (pushed on iPhone,
+  /// the inspector on wide screens). It never expands inline: the Review row
+  /// is not a task row, so the inline editor would break it.
   @ViewBuilder
-  private func reviewRows(_ rows: [SeptenaTask]) -> some View {
+  private func reviewRows(_ rows: [SeptenaTask], group: ReviewGroup) -> some View {
     ForEach(Array(rows.enumerated()), id: \.element.id) { idx, task in
       let position = TaskCardPosition(index: idx, count: rows.count)
+      let finished = group == .finished
       ReviewTaskRow(
         task: task,
-        issue: issueRefs[task.id],
+        group: group,
         isSelected: selection.contains(task.id),
         listLabel: reviewListLabel(task),
         onOpen: { openPage(task) },
-        onAccept: { acceptReview(task) },
-        onSendBack: {
+        onAccept: finished ? { acceptReview(task) } : nil,
+        onSendBack: finished ? {
           // Send back needs a note: open the page with its field ready.
           AgentPromptRequests.shared.sendBackTaskID = task.id
           openPage(task)
-        }
+        } : nil
       )
       .asListRow()
       .taskCardChrome(position, isSelected: selection.contains(task.id))

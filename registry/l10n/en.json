@@ -5770,10 +5770,48 @@
       "tokens.fruitAccents.yuzu.name"
     ]
   },
+  "asked {ago}": {
+    "text": "asked {ago}",
+    "placeholders": [
+      "ago"
+    ],
+    "paths": [
+      "surfaces.reviewRow.age.questions.format"
+    ]
+  },
+  "handed over {ago}": {
+    "text": "handed over {ago}",
+    "placeholders": [
+      "ago"
+    ],
+    "paths": [
+      "surfaces.reviewRow.age.finished.format"
+    ]
+  },
   "iPhone or iPad": {
     "text": "iPhone or iPad",
     "paths": [
       "settings.copy.access_devices.deviceApplePhone.label"
+    ]
+  },
+  "started waiting {ago}": {
+    "text": "started waiting {ago}",
+    "placeholders": [
+      "ago"
+    ],
+    "paths": [
+      "surfaces.reviewRow.age.waiting.format"
+    ]
+  },
+  "updated {ago}": {
+    "text": "updated {ago}",
+    "placeholders": [
+      "ago"
+    ],
+    "paths": [
+      "surfaces.reviewRow.age.working.format",
+      "surfaces.reviewRow.age.queued.format",
+      "surfaces.reviewRow.age.stopped.format"
     ]
   },
   "you@example.com": {

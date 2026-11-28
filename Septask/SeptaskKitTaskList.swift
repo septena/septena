@@ -333,8 +333,6 @@ final class SeptaskKitTaskListController: NSViewController {
   private var attachmentCounts: [String: Int] = [:]
   /// The kind of a task's `from` reference, for the row icon.
   private var fromRefKinds: [String: String] = [:]
-  /// The newest `issue` reference of the Review rows.
-  private var issueRefs: [String: TaskRefRow] = [:]
   /// Review ▸ Tracked: each tracked task's link (`LocalCache.trackedLinkRefs`).
   private var trackedLinks: [String: TaskRefRow] = [:]
   private var tagsByID: [String: TaskTag] = [:]
@@ -1173,7 +1171,6 @@ final class SeptaskKitTaskListController: NSViewController {
     checklistCounts = LocalCache.checklistSummaryByTask(in: context)
     attachmentCounts = SeptenaServices.shared.taskAttachmentStore.attachmentCountsByTask()
     fromRefKinds = LocalCache.fromRefKinds(in: context)
-    issueRefs = filter == .review ? LocalCache.newestIssueRefs(in: context) : [:]
     trackedLinks = filter == .review ? LocalCache.trackedLinkRefs(in: context) : [:]
     tagsByID = LocalCache.tagsByID(in: context)
 
@@ -1205,8 +1202,10 @@ final class SeptaskKitTaskListController: NSViewController {
       for t in rawPool { for tid in t.tags { ids.insert(tid) } }
       for t in rawTriage { for tid in t.tags { ids.insert(tid) } }
       guard !ids.isEmpty else { return [] }
+      // A tag with no name would draw an empty pill under the title (#854).
       return ids
         .compactMap { tagsByID[$0] }
+        .filter { !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         .sorted { lhs, rhs in
           let lp = lhs.position ?? Int.max
           let rp = rhs.position ?? Int.max
@@ -1255,7 +1254,11 @@ final class SeptaskKitTaskListController: NSViewController {
       ? []
       : [.tagFilterBar(tags: listTags, active: Array(activeTagFilterIDs).sorted(),
                        share: activeProjectShare, activeAssignee: activeAssigneeFilter)]
-    let doRows = KitDoNotice.current().map(Row.doNotice)
+    // No title-area row draws without content (#854): a notice with no
+    // title would be an empty capsule under the page title.
+    let doRows = KitDoNotice.current()
+      .filter { !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+      .map(Row.doNotice)
     // "Sorted by …" right under the page title (docs/LIST_SORT_SPEC.md §6).
     let sortRows: [Row] = ListSort.indicator(listSort).map { [.sortIndicator($0)] } ?? []
     let titleRows: [Row] = (screenTitleRow().map { [$0] } ?? []) + sortRows + doRows + logbookBarRows + tagBarRows
@@ -2369,9 +2372,13 @@ final class SeptaskKitTaskListController: NSViewController {
     filter == .review && !task.isHeading && task.reviewGroup == .tracked
   }
 
-  /// A Finished work row of Review: it draws Accept and Send back.
-  private func isReviewRow(_ task: SeptenaTask) -> Bool {
-    filter == .review && !task.isHeading && task.conversation.needsHumanReview
+  /// The Review group whose one row design this task draws in (every
+  /// group but Tracked and Faded, docs/REVIEW_SPEC.md §2, #854), nil for a
+  /// task row.
+  private func reviewRowGroup(_ task: SeptenaTask) -> ReviewGroup? {
+    guard filter == .review, !task.isHeading, let group = task.reviewGroup,
+          group != .faded, group != .tracked else { return nil }
+    return group
   }
 
   /// The grouped open list — reference implementation is TaskListView's
@@ -5713,9 +5720,9 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       if isTrackedRow(task) {
         return KitTrackedTaskCell.height(for: task, link: trackedLinks[task.id])
       }
-      if isReviewRow(task) {
-        return KitReviewTaskCell.height(for: task, issue: issueRefs[task.id],
-                                        contextText: KitListPath.text(for: task, in: context),
+      if let group = reviewRowGroup(task) {
+        return KitReviewTaskCell.height(for: task, group: group,
+                                        contextText: KitListPath.text(for: task, in: context) ?? TaskFilter.triage.title,
                                         width: tableView.bounds.width)
       }
       return SeptaskKitTheme.rowHeight
@@ -6598,12 +6605,12 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
         cell.configure(with: task, link: trackedLinks[task.id])
         return cell
       }
-      if isReviewRow(task) {
+      if let group = reviewRowGroup(task) {
         let identifier = NSUserInterfaceItemIdentifier("reviewTaskCell")
         let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? KitReviewTaskCell
           ?? KitReviewTaskCell(identifier: identifier)
-        cell.configure(with: task, issue: issueRefs[task.id],
-                       contextText: KitListPath.text(for: task, in: context))
+        cell.configure(with: task, group: group,
+                       contextText: KitListPath.text(for: task, in: context) ?? TaskFilter.triage.title)
         cell.onAccept = { [weak self] id in self?.acceptReviewTask(id: id) }
         cell.onSendBack = { [weak self] id in self?.openSendBack(taskID: id) }
         return cell
@@ -7284,7 +7291,9 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       statusChip.isHidden = false
       statusChip.configure(symbol: "circle.dashed",
                            title: TaskFilter.faded.title)
-    } else if !done && task.isOnToday && filter != .today && task.deletedAt == nil && !task.isFaded {
+    } else if !done && task.isOnToday && filter != .today && task.deletedAt == nil && !task.isFaded
+                && task.deadlineState(today: DayClock.appToday) != .dueToday {
+      // A deadline of today already says "Today" in red: show Today once (#854).
       statusChip.isHidden = false
       statusChip.configure(symbol: "sun.max.fill",
                            title: TaskFilter.today.title)

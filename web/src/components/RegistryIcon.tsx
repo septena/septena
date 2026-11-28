@@ -1,6 +1,7 @@
 import {
   AlignLeft,
   ArrowUpDown,
+  BadgeCheck,
   Bell,
   Bot,
   Calendar,
@@ -47,6 +48,7 @@ import { ICONS } from "@/lib/generated/registries";
 const LUCIDE: Record<string, LucideIcon> = {
   "align-left": AlignLeft,
   "arrow-up-down": ArrowUpDown,
+  "badge-check": BadgeCheck,
   bell: Bell,
   bot: Bot,
   calendar: Calendar,

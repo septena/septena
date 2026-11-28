@@ -111,6 +111,7 @@ internal fun buildTaskListItem(
     var deadlineText: String? = null
     var deadlineIsRed = false
     var deadlineShowsFlag = false
+    var deadlineIsToday = false
     var scheduledText: String? = null
     var completedDateText: String? = null
 
@@ -127,6 +128,7 @@ internal fun buildTaskListItem(
             when (membership.dueState) {
                 TaskViewRules.DUE_TODAY -> {
                     deadlineText = todayLabel
+                    deadlineIsToday = true
                     deadlineIsRed = membership.deadlineRed
                     deadlineShowsFlag = false
                 }
@@ -231,6 +233,7 @@ internal fun buildTaskListItem(
         deadlineText = deadlineText,
         deadlineIsRed = deadlineIsRed,
         deadlineShowsFlag = deadlineShowsFlag,
+        deadlineIsToday = deadlineIsToday,
         scheduledText = scheduledText,
         completedDateText = completedDateText,
         timeSlotText = timeSlotText,

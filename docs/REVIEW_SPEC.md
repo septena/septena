@@ -56,6 +56,41 @@ Today), overdue tasks, and the Today rollover (§6 of the fade spec).
   inline. Faded rows expand inline like any other list.
 - Agent work that is done has no group: it is in the Logbook.
 
+### The Review row (#854)
+
+Every group but Tracked and Faded draws one row, on every platform. Faded
+keeps the standard task row, because its rows expand inline and complete
+like any list *(default)*. Tracked keeps its own row (title, note, issue
+link, above) until it moves onto this one (#924). The copy is
+`registry/surfaces.json` `reviewRow`.
+
+| Part | What it shows |
+|---|---|
+| Leading column | The group's icon (`destinations.json` `review.groups[].icon`) in the checkbox column, in secondary ink. No completion checkbox. |
+| Title | The task title, at most 2 lines. |
+| Context line | Questions: the open question (the last provider turn's `question`). Finished work: the hand-off note (`endStateNote`), or "Ready for review". Waiting: "Waiting on {name}" (`waiting.label`). Working, Queued, Stopped: the newest agent turn's text. At most `contextMaxLines` (2) lines, then truncated. Hidden when there is no text. The full text is on the task page. |
+| Meta line | The list as "Area › Project" (the area or the project alone, else Inbox), then " · " and the age: `reviewRow.age.<group>`. One line. |
+| Actions | Finished work only: Accept, then Send back, on their own line under the meta line. Questions open the task to answer, with no inline options. |
+
+- **Age.** Questions: "asked {ago}" from the question turn. Finished work:
+  "handed over {ago}" from `endStateAt`. Waiting: "started waiting {ago}"
+  from `waitingSince`, counted in days ("today", "yesterday", "5 days ago").
+  Working, Queued, Stopped: "updated {ago}" from the newest agent turn. `{ago}` is
+  the platform's full relative format ("4 hours ago", never "4 hr."). No
+  stamp, no age.
+- **No chips.** A Review row has no trailing chips: no date, Today,
+  conversation, tag or provenance glyph. Every Review row has a
+  conversation, so a conversation icon says nothing here.
+- **Group headers.** Each group has its own icon, none the same as the
+  screen title's (`list.review`). Finished work is `agent.handed_over`. All
+  headers draw their icon at one size and weight.
+- Every row has the same padding and the groups the same card spacing.
+- A tap, click or Return opens the task page. The row menu is the task's
+  usual menu (Accept and Send back on Finished work).
+
+**Today once on every row.** On any list, a task whose deadline is today
+shows the red "Today" deadline only. The Today pill hides.
+
 ## 3. Rules the store enforces
 
 An agent is any `mcp:` actor. The rules are in `TaskStore.agentRefusal`; the
