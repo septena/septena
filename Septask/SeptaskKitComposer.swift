@@ -165,6 +165,10 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// A deferred commit-and-collapse is queued. A second Return / Esc before
   /// it runs must not queue another.
   private var isClosing = false
+  /// The row is folding shut (`prepareToFold`). The title holds one
+  /// truncated line and nothing re-measures until `configure` opens the cell
+  /// again.
+  private var isFolding = false
 
   // MARK: - Height
 
@@ -506,10 +510,14 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     let inset = SeptaskKitLayout.inset(for: bounds.width)
     leadingConstraint.constant = inset + SeptaskKitLayout.rowLeadingPad
     trailingConstraint.constant = -(inset + 8)
-    super.layout()
     // Width can change on window resize — re-wrap and grow/shrink both fields.
-    // Defer the table notify so we don't re-enter layout via noteHeightOfRows.
-    if recomputeContentHeights(notify: false) {
+    // Measure BEFORE `super.layout()`, so the new height constraints apply in
+    // this pass. Changed after it, they dirtied layout from inside layout and
+    // forced a second pass. Defer the table notify so we don't re-enter
+    // layout via noteHeightOfRows.
+    let changed = recomputeContentHeights(notify: false)
+    super.layout()
+    if changed {
       DispatchQueue.main.async { [weak self] in
         self?.onContentHeightChanged?()
       }
@@ -533,6 +541,11 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   func configure(with task: SeptenaTask, listName: String?) {
     textUndo.removeAllActions()
     isClosing = false
+    // A pooled cell can come back from a fold: give the title its wrapping
+    // back before anything measures it.
+    isFolding = false
+    titleView.textContainer?.maximumNumberOfLines = 0
+    titleView.textContainer?.lineBreakMode = .byWordWrapping
     configuredTaskID = task.id
     committedTitle = task.title
     committedNotes = Self.normalizedNotes(task.notes)
@@ -863,7 +876,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// table has given the cell a width.
   @discardableResult
   private func recomputeContentHeights(notify: Bool) -> Bool {
-    guard let width = textColumnWidth else { return false }
+    guard !isFolding, let width = textColumnWidth else { return false }
     var changed = false
 
     let titleHeight = max(Self.titleLineHeight, measured(titleView, width: width))
@@ -907,6 +920,31 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
       view.frame = NSRect(x: 0, y: 0, width: width, height: clamped)
     }
     return height
+  }
+
+  /// The row is about to shrink to a closed row (#848). Lay the title out as
+  /// the closed row will show it: one line, tail-truncated, scrolled to the
+  /// top. A wrapped title otherwise kept its two-line frame inside a
+  /// one-line band while the row shrank, so the editor read as squeezed
+  /// until the fold's reload swapped in the task cell. Also stops the
+  /// height callbacks: a layout pass during the shrink must not re-measure
+  /// and write an open-row height for a row that is no longer composing.
+  /// `configure` undoes all of this when the cell opens again.
+  func prepareToFold() {
+    isFolding = true
+    onContentHeightChanged = nil
+    onNotesVisibilityChanged = nil
+    titleView.textContainer?.maximumNumberOfLines = 1
+    titleView.textContainer?.lineBreakMode = .byTruncatingTail
+    measuredTitleHeight = Self.titleLineHeight
+    titleHeightConstraint.constant = Self.titleLineHeight
+    if let width = textColumnWidth {
+      titleView.textContainer?.containerSize = CGSize(width: width, height: .greatestFiniteMagnitude)
+      titleView.frame = NSRect(x: 0, y: 0, width: width, height: Self.titleLineHeight)
+    }
+    titleView.setSelectedRange(NSRange(location: 0, length: 0))
+    titleScroll.contentView.scroll(to: .zero)
+    titleView.needsDisplay = true
   }
 
   // MARK: - Commit

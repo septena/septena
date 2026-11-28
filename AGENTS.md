@@ -415,6 +415,13 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   row, and native-`List` surfaces (sidebar) rename via an alert/the composer.
   Inline-edit-in-row is fine on iOS (no split-view focus war) and fine for a
   *non-selectable* dedicated row (the quick-add line).
+- **A folding Mac composer row lays out as the closed row.** The fold
+  shrinks the row with the `KitComposerCell` still on screen and swaps in the
+  task cell only at the end. `collapseComposer` calls `prepareToFold()` first:
+  one tail-truncated title line, no re-measuring, height callbacks off.
+  Without it a wrapped title kept its open frame in the one-line band (#848).
+  `configure` restores wrapping, so a pooled cell opens at full height. The
+  controller's height callbacks also check `composingTaskId == task.id`.
 - **A rolled-back save looks exactly like "the user typed nothing" — never
   purge on that evidence alone.** `StoreHealth.save` rolls the context back
   when a save fails, so the write is discarded and the row keeps its old
