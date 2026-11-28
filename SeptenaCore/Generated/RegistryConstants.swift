@@ -134,6 +134,7 @@ enum RegistryIcons {
     "agent.working": "ellipsis.circle",
     "agent.your_turn": "questionmark.bubble",
     "agent.stopped": "stop.circle",
+    "agent.handed_over": "checkmark.seal",
     "agent.done": "checkmark.circle",
     "list.upcoming": "calendar",
     "list.repeating": "arrow.clockwise",
@@ -1024,7 +1025,7 @@ enum RegistryDestinations {
   static let groups: [RegistryDestinationID: [RegistryDestinationGroup]] = [
     .review: [
       RegistryDestinationGroup(id: "questions", title: RegistryL10n.t("Questions"), iconId: "agent.your_turn", sfSymbol: "questionmark.bubble"),
-      RegistryDestinationGroup(id: "finished", title: RegistryL10n.t("Finished work"), iconId: "list.review", sfSymbol: "eye"),
+      RegistryDestinationGroup(id: "finished", title: RegistryL10n.t("Finished work"), iconId: "agent.handed_over", sfSymbol: "checkmark.seal"),
       RegistryDestinationGroup(id: "waiting", title: RegistryL10n.t("Waiting"), iconId: "list.waiting", sfSymbol: "hourglass"),
       RegistryDestinationGroup(id: "working", title: RegistryL10n.t("Working"), iconId: "agent.working", sfSymbol: "ellipsis.circle"),
       RegistryDestinationGroup(id: "queued", title: RegistryL10n.t("Queued"), iconId: "agent.queued", sfSymbol: "clock"),
@@ -2321,6 +2322,24 @@ enum RegistryWaiting {
   static let noCheckBackTitle: String = RegistryL10n.t("No date")
   /// The check-back date Waiting On… offers, in days from today.
   static let defaultCheckBackDays = 7
+}
+
+/// The one Review row (`registry/surfaces.json` `reviewRow`, docs/REVIEW_SPEC.md §2).
+enum RegistryReviewRow {
+  /// The context line shows at most this many lines, then truncates.
+  static let contextMaxLines = 2
+  /// The age on the meta line for a Review group id ("asked 4 hours ago"), nil for a group with no age.
+  static func age(group: String, ago: String) -> String? {
+    switch group {
+    case "questions": return RegistryL10n.format("asked %@", english: "asked %@", args: [ago])
+    case "finished": return RegistryL10n.format("handed over %@", english: "handed over %@", args: [ago])
+    case "waiting": return RegistryL10n.format("started waiting %@", english: "started waiting %@", args: [ago])
+    case "working": return RegistryL10n.format("updated %@", english: "updated %@", args: [ago])
+    case "queued": return RegistryL10n.format("updated %@", english: "updated %@", args: [ago])
+    case "stopped": return RegistryL10n.format("updated %@", english: "updated %@", args: [ago])
+    default: return nil
+    }
+  }
 }
 
 /// The notes on a project's or an area's page (`registry/surfaces.json` `placeNotes`).

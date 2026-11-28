@@ -147,6 +147,8 @@ export interface TaskRowItemProps {
   onSendReply: (note: string) => void;
   onAcceptReview: () => void;
   onSendBackReview: (note: string) => void;
+  /** Review ▸ Send back on a row opens the task page with the note field open (docs/REVIEW_SPEC.md §2). */
+  sendBackOpenInitially?: boolean;
   onStopAgent: () => void;
   onResumeAgent: () => void;
   onLoadHistory: () => Promise<ChangeEntry[]>;
@@ -293,7 +295,7 @@ function TaskCheckboxControl({
  * a row that is not selected, the accent disc with the accent's check ink on a
  * selected row. It stands in the checkbox's 22px column.
  */
-function SelectionMarkControl({
+export function SelectionMarkControl({
   isSelected,
   label,
   onToggle,
@@ -357,7 +359,7 @@ export function TaskDetailEditor({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [replyDraft, setReplyDraft] = useState("");
-  const [sendBackOpen, setSendBackOpen] = useState(false);
+  const [sendBackOpen, setSendBackOpen] = useState(Boolean(props.sendBackOpenInitially));
   const [sendBackNote, setSendBackNote] = useState("");
   const [showHistory, setShowHistory] = useState(isPageMode);
   const [historyRows, setHistoryRows] = useState<ChangeEntry[] | null>(null);
@@ -1292,17 +1294,19 @@ export function TaskRowItem(props: TaskRowItemProps) {
   const showFadedPill = Boolean(
     showsFadedIndicator && task.fadedAt && !isDeletedView && !isInactive,
   );
+  const deadlineYMD = task.deadline ? task.deadline.slice(0, 10) : null;
+  const deadlineIsToday = deadlineYMD === todayYMD;
+  // Today once on a row (docs/REVIEW_SPEC.md §2): a deadline of today shows
+  // the red "Today" deadline, so the Today pill hides.
   const showTodayPill = Boolean(
     !showFadedPill &&
       showsTodayIndicator &&
       isToday &&
       !isDeletedView &&
       !isInactive &&
-      !task.fadedAt,
+      !task.fadedAt &&
+      !deadlineIsToday,
   );
-
-  const deadlineYMD = task.deadline ? task.deadline.slice(0, 10) : null;
-  const deadlineIsToday = deadlineYMD === todayYMD;
   const scheduledYMD = task.scheduled ? task.scheduled.slice(0, 10) : null;
   const showScheduledDate = Boolean(
     !isInactive &&

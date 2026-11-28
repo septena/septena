@@ -62,6 +62,8 @@ The canonical row (see `HabitRow`, `SupplementRow`, `ChoreRow` in [NextItemsSect
 
 **Area pages** (mz, 2026-11-28, every platform): an area page lists only the area's own tasks (`project` is nil). A task in one of the area's projects shows on that project's page, never on the area page. Above the tasks, the page draws the project card under the `placesScreen` "Projects" heading: one row per active project in sidebar order (progress ring, title, open count, chevron) that opens the project, then the `area.newProject` "New Project" line at its foot, also when the area has no projects yet. Up/Down walk the card rows and then the task rows in screen order; Return on a project opens it, on "New Project" starts the create (#850, #864). The logged and faded footers follow the same split.
 
+**Review rows** (#854, every platform): every Review group but Faded draws one row. The leading control is the group's icon in the checkbox column, then the title, a context line of at most two lines and a meta line "Area › Project · asked 4 hours ago". It has no trailing chips. Finished work adds Accept and Send back under the meta line. The anatomy is `docs/REVIEW_SPEC.md` §2; the copy is `registry/surfaces.json` `reviewRow`.
+
 Read-only historical entries use `LogRow` ([LogRow.swift](../Septena/Shell/UI/LogRow.swift)): `[Optional status dot] [Title] [Detail] [Microglyph] [Spacer] [Recency]`. The leading dot is used by the per-item detail's recent timeline (done / skipped / missed); omit it elsewhere.
 
 ## 4. Color

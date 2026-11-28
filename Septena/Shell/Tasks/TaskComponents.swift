@@ -791,7 +791,9 @@ struct TaskRow: View {
     if showsFadedIndicator && task.isFaded {
       TaskStatusPill(symbol: "circle.dashed",
                      title: TaskFilter.faded.title)
-    } else if showsTodayIndicator && task.isOnToday && task.status == .open && task.deletedAt == nil && !task.isFaded {
+    } else if showsTodayIndicator && task.isOnToday && task.status == .open && task.deletedAt == nil && !task.isFaded
+                && task.deadlineState(today: clock.today) != .dueToday {
+      // A deadline of today already says "Today" in red: show Today once (#854).
       TaskStatusPill(symbol: "sun.max.fill",
                      title: TaskFilter.today.title)
     }

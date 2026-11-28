@@ -71,6 +71,7 @@ import {
 import {
   ACTIONS_CATALOG,
   DESIGN_TOKENS,
+  DESTINATIONS,
   GENERIC_EMPTY_STATE,
   SETTINGS_REGISTRY,
   SURFACES_CATALOG,
@@ -149,6 +150,8 @@ import { BootSplash } from "./BootSplash";
 import { SignInScreen } from "./SignInScreen";
 import { TaskPageDrawer } from "./TaskPageDrawer";
 import { WaitingOnDialog } from "./WaitingOnDialog";
+import { ReviewRow } from "./ReviewRow";
+import { reviewAge, reviewContext, reviewMeta } from "@/lib/reviewRow";
 import { MovePickerDialog } from "./MovePickerDialog";
 import { MemberAvatar, useAccountAvatar } from "./Avatar";
 import {
@@ -173,6 +176,8 @@ function sumRows(groups: Array<{ items: unknown[] }>): number {
 }
 
 const NOTICES = SURFACES_CATALOG.notices.items;
+/** The list name of a task in no area or project (the Inbox), on the Review row's meta line. */
+const INBOX_TITLE = DESTINATIONS.find((d) => d.id === "inbox")?.title ?? "Inbox";
 const AREA_PROJECTS_HEADING =
   SURFACES_CATALOG.prompts.placesScreen.labels.find((l) => l.id === "areaProjectsHeading")?.label ?? "Projects";
 /** Keyboard row id of the "New Project" line on an area page's project card. */
@@ -292,6 +297,11 @@ export function SeptenaApp() {
     setExpandedTaskId(null);
   }, []);
   const [taskPageId, setTaskPageId] = useState<string | null>(null);
+  /** Review ▸ Send back: the task page opens with its note field open. */
+  const [sendBackTaskId, setSendBackTaskId] = useState<string | null>(null);
+  useEffect(() => {
+    if (sendBackTaskId && taskPageId !== sendBackTaskId) setSendBackTaskId(null);
+  }, [sendBackTaskId, taskPageId]);
   const [inboxCollapsed, setInboxCollapsed] = useState(false);
   const [todayLoggedExpanded, setTodayLoggedExpanded] = useState(false);
   const [scopeLoggedExpandedIds, setScopeLoggedExpandedIds] = useState<Set<string>>(() => new Set());
@@ -2369,7 +2379,15 @@ export function SeptenaApp() {
       } else if (!primary && !e.altKey && !e.shiftKey && e.key === "Enter" && selectedTaskId) {
         e.preventDefault();
         const selected = selectableTasks.find((v) => v.task.id === selectedTaskId);
-        if (selected) toggleExpanded(selected.task);
+        // Review opens the task page for every group but Faded (docs/REVIEW_SPEC.md §2).
+        if (
+          selected &&
+          destination.kind === "smart" &&
+          destination.id === "review" &&
+          reviewGroupOf(selected.task, selected.convoState, shareForTask(selected.task)) !== "faded"
+        ) {
+          openTask(selected.task, "page");
+        } else if (selected) toggleExpanded(selected.task);
       } else if (e.key === "Escape") {
         collapseInlineTask();
         setSelectedTaskId(null);
@@ -2413,6 +2431,7 @@ export function SeptenaApp() {
     areaNavRowIds,
     selectedNavRowId,
     activateAreaNavRow,
+    shareForTask,
   ]);
 
   const lang = prefs.language;
@@ -3094,6 +3113,7 @@ export function SeptenaApp() {
       onSendReply: (note) => void engine.appendUserTurn(task.id, { step: "work", note }),
       onAcceptReview: () => void acceptReview(task),
       onSendBackReview: (note) => void sendBackReview(task, note),
+      sendBackOpenInitially: sendBackTaskId === task.id,
       onStopAgent: () => void engine.stopAgentOnTask(task.id),
       onResumeAgent: () => void engine.resumeAgentOnTask(task.id),
       onLoadHistory: () => api.getChanges("task", task.id),
@@ -3141,6 +3161,69 @@ export function SeptenaApp() {
   const renderTaskRow = (item: EvaluatedTask, hideContainerLabel = false) => (
     <TaskRowItem key={item.task.id} {...buildTaskRowProps(item, hideContainerLabel)} />
   );
+
+  // The one Review row (docs/REVIEW_SPEC.md §2, #854): every group but Faded.
+  // It keeps the task row's selection, menu and keyboard handlers; a plain
+  // click opens the task page, never the inline editor.
+  const reviewListLabel = (task: TaskRow): string => {
+    const project = task.project ? projectById.get(task.project) : undefined;
+    const areaId = project?.area ?? task.area ?? null;
+    const area = areaId ? areaById.get(areaId) : undefined;
+    const parts = [area?.title, project?.title].filter((t): t is string => Boolean(t && t.trim()));
+    return parts.length > 0 ? parts.join(" › ") : registryText(INBOX_TITLE, lang);
+  };
+
+  const renderReviewRow = (item: EvaluatedTask, group: { id: string; icon: string }) => {
+    const base = buildTaskRowProps(item);
+    const { task } = item;
+    const share = shareForTask(task);
+    const context = reviewContext(group.id, task, base.convo, base.turns, lang, share);
+    const age = reviewAge(group.id, task, base.convo, base.turns, todayYMD, Date.parse(nowIso), lang, share);
+    return (
+      <ReviewRow
+        key={task.id}
+        taskId={task.id}
+        title={task.title}
+        icon={group.icon}
+        context={context}
+        meta={reviewMeta(reviewListLabel(task), age)}
+        opacity={base.opacity}
+        selected={Boolean(base.selected)}
+        multiSelected={Boolean(base.multiSelected)}
+        selectionMarks={Boolean(base.selectionMarks)}
+        selectLabel={registryText(ACTIONS_CATALOG.actions["task.select"].title, lang)}
+        onToggleSelect={() => base.onToggleSelect?.()}
+        isFadingOut={base.isFadingOut}
+        onContextMenu={base.onContextMenu}
+        onRowClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey) {
+            base.onRowClick(e);
+            return;
+          }
+          setExpandedTaskId(null);
+          setSelectedIds(new Set([task.id]));
+          setSelectedTaskId(task.id);
+          openTask(task, "page");
+        }}
+        actions={
+          group.id === "finished"
+            ? {
+                acceptLabel: registryText(ACTIONS_CATALOG.actions["task.acceptReview"].title, lang),
+                sendBackLabel: registryText(ACTIONS_CATALOG.actions["task.sendBackReview"].title, lang),
+                onAccept: () => void acceptReview(task),
+                onSendBack: () => {
+                  // Send back needs a note: open the page with its field ready.
+                  setSendBackTaskId(task.id);
+                  setSelectedIds(new Set([task.id]));
+                  setSelectedTaskId(task.id);
+                  openTask(task, "page");
+                },
+              }
+            : undefined
+        }
+      />
+    );
+  };
 
   // iOS TaskCardChrome: 14px continuous rounded card on soft gray canvas with
   // hairline dividers; translucent frosted glass when a Header Wash is active.
@@ -5189,7 +5272,7 @@ export function SeptenaApp() {
                       <section key={group.id}>
                         {renderGroupHeader(group)}
                         <div className={taskCardClass}>
-                          {group.items.map((i) => renderTaskRow(i))}
+                          {group.items.map((i) => renderReviewRow(i, group))}
                         </div>
                       </section>
                     );

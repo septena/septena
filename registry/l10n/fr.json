@@ -846,5 +846,9 @@
   "€60 a year or €7 a month": "60 € par an ou 7 € par mois",
   "€7 a month": "7 € par mois",
   "It can wait. The rest is in your Logbook.": "Ça peut attendre. Le reste est dans votre Journal.",
-  "Today can stay empty. Add a task when you want one.": "Aujourd’hui peut rester vide. Ajoutez une tâche quand vous le souhaitez."
+  "Today can stay empty. Add a task when you want one.": "Aujourd’hui peut rester vide. Ajoutez une tâche quand vous le souhaitez.",
+  "asked {ago}": "question posée {ago}",
+  "handed over {ago}": "remis {ago}",
+  "started waiting {ago}": "attente commencée {ago}",
+  "updated {ago}": "mis à jour {ago}"
 }

@@ -112,10 +112,23 @@ data class TaskListItem(
     val hasAttachments: Boolean = false,
     /** On-device filing suggestion target title shown as a one-tap capsule on Inbox rows (#368). */
     val filingSuggestionLabel: String? = null,
-    /** Full untruncated agent review note (`endStateNote` or fallback) for Review's Finished work rows (#412). */
-    val reviewNote: String? = null,
-    /** Single-line Review metadata (`Area › Project · asked {ago} · artifact`). */
-    val reviewMeta: String? = null,
+    /** The deadline is today, so the row shows the red Today deadline and no Today pill (#854). */
+    val deadlineIsToday: Boolean = false,
+    /** Set on a Review row of every group but Faded: the row draws as [ReviewTaskCardRow] (docs/REVIEW_SPEC.md §2). */
+    val reviewRow: ReviewRowContent? = null,
+)
+
+/**
+ * The one Review row (docs/REVIEW_SPEC.md §2, #854): the group's icon in the checkbox column, the
+ * title, a context line and a meta line ("Area › Project · asked 4 hours ago"). [showsActions] is
+ * true on Finished work only: Accept and Send back.
+ */
+data class ReviewRowContent(
+    val iconKind: SeptenaIconKind,
+    val context: String?,
+    val meta: String,
+    val contextMaxLines: Int = 2,
+    val showsActions: Boolean = false,
 )
 
 /**
@@ -693,7 +706,7 @@ private fun LazyListScope.taskCardRows(
         }
         itemsIndexed(tasks.subList(start, end), key = { _, task -> "$keyPrefix:${task.id}" }) { offset, task ->
             val index = start + offset
-            if (task.reviewNote != null && onAcceptReview != null && onSendBackReview != null) {
+            if (task.reviewRow != null) {
                 ReviewTaskCardRow(
                     task = task,
                     position = positions[index],

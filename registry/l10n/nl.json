@@ -846,5 +846,9 @@
   "€60 a year or €7 a month": "€60 per jaar of €7 per maand",
   "€7 a month": "€7 per maand",
   "It can wait. The rest is in your Logbook.": "Het kan wachten. De rest staat in je Logboek.",
-  "Today can stay empty. Add a task when you want one.": "Vandaag mag leeg blijven. Voeg een taak toe wanneer je wilt."
+  "Today can stay empty. Add a task when you want one.": "Vandaag mag leeg blijven. Voeg een taak toe wanneer je wilt.",
+  "asked {ago}": "gevraagd {ago}",
+  "handed over {ago}": "overgedragen {ago}",
+  "started waiting {ago}": "begon met wachten {ago}",
+  "updated {ago}": "bijgewerkt {ago}"
 }

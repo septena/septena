@@ -16,6 +16,7 @@ import app.septena.core.SmartListResolver
 import app.septena.core.SmartListSection
 import app.septena.core.StructureOrder
 import app.septena.core.SyncRecord
+import app.septena.core.SyncTurn
 import app.septena.core.TaskAddedVia
 import app.septena.core.TaskConversation
 import app.septena.core.TaskFadeRules
@@ -33,6 +34,7 @@ import app.septena.core.generated.RegistryEntityNames as EntityNames
 import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.generated.RegistryTaskPageBlockIds
+import app.septena.ui.ReviewRowContent
 import app.septena.ui.SeptenaIconKind
 import app.septena.ui.TaskGroupHeader
 import app.septena.ui.TaskListItem
@@ -1548,31 +1550,38 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                         ?: record.fields[RegistryEntityFields.Task.POSITION].numberValue()
                     val positioned = PositionedTask(
                         when (resolvedLocation.destinationId) {
-                            RegistryDestinationIds.REVIEW -> if (groupHeader != reviewGroups[ReviewGroupIds.FINISHED]) {
-                                item.copy(group = groupHeader, position = rowPosition)
-                            } else {
-                                val note = conversation?.endStateNote?.trim()?.takeIf(String::isNotEmpty)
-                                    ?: reviewFallback
-                                val projTitle = snapshot.project?.let(projectTitles::get)
-                                val areaTitle = snapshot.area?.let(areaTitles::get)
-                                    ?: snapshot.project?.let(projectParentAreaTitle::get)
-                                val listLabel = when {
-                                    areaTitle != null && projTitle != null -> "$areaTitle › $projTitle"
-                                    projTitle != null -> projTitle
-                                    areaTitle != null -> areaTitle
-                                    else -> inboxLabel
+                            RegistryDestinationIds.REVIEW -> {
+                                // The one Review row (docs/REVIEW_SPEC.md §2, #854) for every group but Faded.
+                                val groupId = reviewGroups.entries.firstOrNull { it.value == groupHeader }?.key
+                                if (groupId == null || groupId == ReviewGroupIds.FADED) {
+                                    item.copy(group = groupHeader, position = rowPosition)
+                                } else {
+                                    item.copy(
+                                        group = groupHeader,
+                                        position = rowPosition,
+                                        reviewRow = reviewRowContent(
+                                            groupId = groupId,
+                                            snapshot = snapshot,
+                                            conversation = conversation,
+                                            turns = turnsByTask[snapshot.id].orEmpty(),
+                                            waitingName = snapshot.effectiveWaitingOn,
+                                            listLabel = run {
+                                                val projTitle = snapshot.project?.let(projectTitles::get)
+                                                val areaTitle = snapshot.area?.let(areaTitles::get)
+                                                    ?: snapshot.project?.let(projectParentAreaTitle::get)
+                                                when {
+                                                    areaTitle != null && projTitle != null -> "$areaTitle › $projTitle"
+                                                    projTitle != null -> projTitle
+                                                    areaTitle != null -> areaTitle
+                                                    else -> inboxLabel
+                                                }
+                                            },
+                                            reviewFallback = reviewFallback,
+                                            today = today,
+                                            now = now,
+                                        ),
+                                    )
                                 }
-                                val askedAgo = relativeAgo(conversation?.endStateAt)?.let { "asked $it" }
-                                val artifactTitle = (convoRecords[snapshot.id]?.fields?.get("artifact") as? JsonValue.ObjectValue)
-                                    ?.fields?.get("title")?.stringValue()?.trim()?.takeIf(String::isNotEmpty)
-                                val metaLine = listOfNotNull(listLabel, askedAgo, artifactTitle)
-                                    .joinToString(" · ")
-                                item.copy(
-                                    group = groupHeader,
-                                    position = rowPosition,
-                                    reviewNote = note,
-                                    reviewMeta = metaLine,
-                                )
                             }
                             RegistryDestinationIds.UPCOMING -> {
                                 val dayIso = membership.upcomingDay
@@ -1804,6 +1813,53 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     /** The group headers of a destination by group id, in the order registry/destinations.json lists them. */
+    /**
+     * The context and meta lines of a Review row (docs/REVIEW_SPEC.md §2). Questions: the open
+     * question, "asked {ago}". Finished work: the hand-off note, "handed over {ago}". Waiting:
+     * "Waiting on {name}", "started waiting {ago}" in days. Working, Queued, Stopped: the newest
+     * agent turn, "updated {ago}".
+     */
+    private fun reviewRowContent(
+        groupId: String,
+        snapshot: TaskSnapshot,
+        conversation: TaskConversation?,
+        turns: List<SyncTurn>,
+        waitingName: String?,
+        listLabel: String,
+        reviewFallback: String,
+        today: java.time.LocalDate,
+        now: java.time.Instant,
+    ): ReviewRowContent {
+        val languageTag = Locale.getDefault().toLanguageTag()
+        val provider = ReviewRowCopy.newestProviderTurn(turns)
+        val context: String?
+        val agoText: String?
+        when (groupId) {
+            ReviewGroupIds.FINISHED -> {
+                context = conversation?.endStateNote?.trim()?.takeIf(String::isNotEmpty) ?: reviewFallback
+                agoText = conversation?.endStateAt
+                    ?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }
+                    ?.let { ReviewRowCopy.relative(it, now) }
+            }
+            ReviewGroupIds.WAITING -> {
+                context = waitingName?.let { WaitingCopy.label(it, null, today, languageTag) }
+                agoText = ReviewRowCopy.daysSince(snapshot.effectiveWaitingSince, today)
+            }
+            else -> {
+                context = ReviewRowCopy.turnText(provider)
+                agoText = ReviewRowCopy.turnTime(provider)?.let { ReviewRowCopy.relative(it, now) }
+            }
+        }
+        val age = agoText?.let { ReviewRowCopy.age(groupId, it, languageTag) }
+        return ReviewRowContent(
+            iconKind = ReviewRowCopy.iconKind(groupId),
+            context = context,
+            meta = listOfNotNull(listLabel.takeIf(String::isNotBlank), age).joinToString(" · "),
+            contextMaxLines = ReviewRowCopy.contextMaxLines(),
+            showsActions = groupId == ReviewGroupIds.FINISHED,
+        )
+    }
+
     private fun groupHeaders(destinationId: String): LinkedHashMap<String?, TaskGroupHeader> {
         val groups = (RegistryCatalog.destination(destinationId)?.fields?.get("groups") as? JsonValue.ArrayValue)
             ?.values.orEmpty()
@@ -1812,7 +1868,12 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         for (group in groups) {
             val g = (group as? JsonValue.ObjectValue)?.fields ?: continue
             val id = g["id"].stringValue() ?: continue
-            out[id] = TaskGroupHeader(key = "$destinationId:$id", title = registryText(g["title"].stringValue() ?: id, languageTag))
+            out[id] = TaskGroupHeader(
+                key = "$destinationId:$id",
+                title = registryText(g["title"].stringValue() ?: id, languageTag),
+                // Each Review group draws its own icon (#854), none the same as the screen title's.
+                iconKind = if (destinationId == RegistryDestinationIds.REVIEW) ReviewRowCopy.iconKind(id) else SeptenaIconKind.None,
+            )
         }
         return out
     }

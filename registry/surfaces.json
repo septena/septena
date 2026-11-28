@@ -1820,5 +1820,19 @@
     "daysWithoutActivity": "{days} days without activity",
     "pastDate": "Past date",
     "noDate": "No date"
+  },
+  "reviewRow": {
+    "id": "reviewRow",
+    "featureId": "lists.review",
+    "description": "One row design for every Review group but Faded (docs/REVIEW_SPEC.md §2): the group's icon in the checkbox column, the title, a context line of at most contextMaxLines lines, and a meta line \"Area › Project · {age}\". {ago} is the full relative time (\"4 hours ago\", \"yesterday\").",
+    "contextMaxLines": 2,
+    "age": {
+      "questions": { "format": "asked {ago}" },
+      "finished": { "format": "handed over {ago}" },
+      "waiting": { "format": "started waiting {ago}" },
+      "working": { "format": "updated {ago}" },
+      "queued": { "format": "updated {ago}" },
+      "stopped": { "format": "updated {ago}" }
+    }
   }
 }

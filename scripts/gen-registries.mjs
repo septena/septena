@@ -750,6 +750,21 @@ function validateDoing(surfaces, caps, entities) {
 // References (docs/TASK_REFERENCES_SPEC.md §8): a label and an icon per key
 // kind, the fallback for a kind this build does not know, the labels of the
 // roles that show one, and the copy of Add Reference.
+// The Review row (docs/REVIEW_SPEC.md §2): one age format per Review group but Faded.
+function validateReviewRow(surfaces, dests, caps) {
+  const r = surfaces.reviewRow;
+  assert(r && r.featureId in caps.capabilities, "surfaces.json: reviewRow needs a known featureId");
+  assert(Number.isInteger(r.contextMaxLines) && r.contextMaxLines > 0, "surfaces.json: reviewRow.contextMaxLines is not a positive integer");
+  const review = dests.destinations.find((d) => d.id === "review");
+  const groups = (review?.groups ?? []).map((g) => g.id).filter((id) => id !== "faded");
+  for (const id of groups) {
+    const f = r.age?.[id]?.format;
+    assert(typeof f === "string" && f.includes("{ago}"), `surfaces.json: reviewRow.age.${id}.format needs {ago}`);
+  }
+  for (const id of Object.keys(r.age ?? {})) assert(groups.includes(id), `surfaces.json: reviewRow.age.${id} is not a Review group`);
+  for (const [p, v] of stringsOf(r, "reviewRow")) assert(!/[–—]/.test(v), `surfaces.json: ${p} contains an em or en dash`);
+}
+
 // Waiting (docs/REVIEW_SPEC.md §6): the row label, the sheet copy and the
 // check-back date the sheet offers.
 function validateWaiting(surfaces, caps) {
@@ -2245,6 +2260,24 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("}");
   lines.push("");
 
+  // 8a. The Review row (surfaces.json `reviewRow`, docs/REVIEW_SPEC.md §2)
+  const reviewRow = surfaces.reviewRow;
+  lines.push("/// The one Review row (`registry/surfaces.json` `reviewRow`, docs/REVIEW_SPEC.md §2).");
+  lines.push("enum RegistryReviewRow {");
+  lines.push("  /// The context line shows at most this many lines, then truncates.");
+  lines.push(`  static let contextMaxLines = ${reviewRow.contextMaxLines}`);
+  lines.push("  /// The age on the meta line for a Review group id (\"asked 4 hours ago\"), nil for a group with no age.");
+  lines.push("  static func age(group: String, ago: String) -> String? {");
+  lines.push("    switch group {");
+  for (const [id, node] of Object.entries(reviewRow.age)) {
+    lines.push(`    case ${swiftStr(id)}: return ${L10N.swiftTemplate(BY_KEY, tmplKey(node.format, node, "format")).body}`);
+  }
+  lines.push("    default: return nil");
+  lines.push("    }");
+  lines.push("  }");
+  lines.push("}");
+  lines.push("");
+
   // 8a. Project and area notes (surfaces.json `placeNotes`)
   const placeNotes = surfaces.placeNotes;
   lines.push("/// The notes on a project's or an area's page (`registry/surfaces.json` `placeNotes`).");
@@ -2723,7 +2756,7 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   const capsForClients = Object.fromEntries(Object.entries(caps.capabilities).map(([id, { docs, ...rest }]) => [id, rest]));
   lines.push(`export const CAPABILITIES = ${JSON.stringify(capsForClients)} as const;`);
   lines.push(`export const ACTIONS_CATALOG = ${JSON.stringify({ actions: actions.actions, contextMenus: actions.contextMenus, menuBar: actions.menuBar, shortcutsSheet: actions.shortcutsSheet })} as const;`);
-  lines.push(`export const SURFACES_CATALOG = ${JSON.stringify({ notices: surfaces.notices, prompts: surfaces.prompts, toasts: surfaces.toasts, taskAttributes: surfaces.taskAttributes, taskDateBoard: surfaces.taskDateBoard, taskPage: surfaces.taskPage, waiting: surfaces.waiting, sharing: surfaces.sharing, avatar: surfaces.avatar, accountSwitch: surfaces.accountSwitch, deviceSignIn: surfaces.deviceSignIn, quickFind: surfaces.quickFind, checklistProjects: surfaces.checklistProjects, listSort: surfaces.listSort, topBar: surfaces.topBar, support: surfaces.support, fadeSweep: surfaces.fadeSweep })} as const;`);
+  lines.push(`export const SURFACES_CATALOG = ${JSON.stringify({ notices: surfaces.notices, prompts: surfaces.prompts, toasts: surfaces.toasts, taskAttributes: surfaces.taskAttributes, taskDateBoard: surfaces.taskDateBoard, taskPage: surfaces.taskPage, waiting: surfaces.waiting, reviewRow: surfaces.reviewRow, sharing: surfaces.sharing, avatar: surfaces.avatar, accountSwitch: surfaces.accountSwitch, deviceSignIn: surfaces.deviceSignIn, quickFind: surfaces.quickFind, checklistProjects: surfaces.checklistProjects, listSort: surfaces.listSort, topBar: surfaces.topBar, support: surfaces.support, fadeSweep: surfaces.fadeSweep })} as const;`);
   lines.push(`export const FIRST_RUN = ${JSON.stringify(surfaces.firstRun)} as const;`);
   lines.push("/** Plan limits (registry/plans.json). The server's plan table: every gate reads these, never a plan name. */");
   lines.push(`export const PLAN_LIMITS = ${JSON.stringify(plans.limits)} as const;`);
@@ -3184,6 +3217,7 @@ validateActions(actions, icons, caps, destIds);
 validateSurfaces(surfaces, icons, caps, plans);
 validateTaskReferences(surfaces, icons, caps, entities);
 validateWaiting(surfaces, caps);
+validateReviewRow(surfaces, dests, caps);
 validatePlaceNotes(surfaces, caps);
 validateAvatar(surfaces, tokens, caps);
 validateTopBar(surfaces, icons, caps);
