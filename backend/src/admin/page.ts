@@ -541,7 +541,7 @@ function betaCard(b: NonNullable<AdminView["beta"]>, now: number): string {
   <label>Code<input name="code" minlength="8" maxlength="32" required pattern="[A-Za-z0-9]{8,32}" placeholder="FIRSTWAVE"></label>
   <label>Label<input name="label" maxlength="60" required placeholder="Friends, first wave"></label>
   <label>People<input name="maxUses" type="number" min="1" max="1000" value="50" required></label>
-  <label>Ends<input name="ends" type="date"></label>
+  <label>Ends<input name="ends" type="date" value="${new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)}"></label>
   <button class="primary">Make a code</button>
 </form>
 <div style="margin-top:14px">${table(["Code", "Label", "Joined", "Pro on an account", "State", "Ends", "Made", ""], rows, "No codes yet.")}</div>
