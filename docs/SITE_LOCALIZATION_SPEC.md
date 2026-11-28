@@ -1,0 +1,103 @@
+# Site localization spec: language parity between the app and septena.app
+
+**Status:** proposal (2026-11-28). Needs mz's answers to §4 before Phase 1
+ships a visible change. The ADR (§5, step 1) records those answers.
+Umbrella issue: #927. Label: `track:launch`.
+
+## 1. Goal
+
+Septena speaks the same languages everywhere. The app and septena.app ship
+in the same set of languages, about ten, and a person who reads the site in
+a language gets the app in that language too. Each string has one source of
+truth. No surface lags behind another without an issue that says why.
+
+## 2. Today (checked 2026-11-28)
+
+| Surface | Languages | Source | Coverage |
+|---|---|---|---|
+| Registry (shared product copy) | en + de, es, fr, it, nl, pt-BR | `registry/l10n/<lang>.json` (ADR 0020, `docs/REGISTRY_PLAN.md`) | ~800 of 912 strings per language |
+| iPhone, iPad, Mac | same 7 | `Septena/Localizable.xcstrings` | ~1,084 of 1,308 keys (it: 907) |
+| Android | same 7 | `android/app/src/main/res/values-<lang>/strings.xml` | not counted |
+| Web app | same 7 | reads `REGISTRY_L10N` | follows the registry |
+| septena.app | **English only** | hand-written copy in `app/`, `components/`, `content/*.json`; app strings through `scripts/sync-registry.mjs` into `design/` | `<html lang="en-GB">`, no locale routing, no hreflang, no page reads `registry/l10n` |
+
+The app history is in `docs/LOCALIZATION_PLAN.md` (pt-BR pilot done).
+
+The site also generates: the sitemap, `llms.txt`, Markdown twins
+(`scripts/md-twins.mjs`), share cards (`scripts/og-cards.mjs`), the press
+kit and the scene captures (`scripts/capture-scenes.mjs`). Its build guards
+are check-copy (roadmap words, platform names), claims tied to feature IDs,
+no em dashes, no email address and no hardcoded instance lists.
+
+## 3. Rules
+
+1. **One source per string.** Shared product copy lives in
+   `registry/l10n`. Site prose lives in a site-owned catalog with the same
+   key and file conventions. Nothing is translated in two places.
+2. **The cast is never translated** (ADR 0030, #385). A language gets its
+   own person, written natively with native tasks. The site's
+   `lib/task-ui/casting.ts` picks the person for the page's language.
+3. **Never translate user data or cast content.**
+4. **Scenes render in the page's language.** A localized scene needs the
+   registry strings in that language and a cast person for that language.
+5. **Every guard runs per locale.** No em dashes, curly quotes, no platform
+   names, no email address, claims tied to feature IDs, no hardcoded lists.
+6. **Machine translation is marked unreviewed** until a reviewer signs off.
+   The humanizer pass covers the English source. Other languages get a
+   native review instead.
+7. **Platforms ship together** (One PR, Three Shells). No new hard-coded
+   copy on any shell.
+8. **A language is complete on every surface, or allowlisted with an
+   issue.** Same pattern as `registry/readers-allowlist.json`.
+
+## 4. Decisions for mz
+
+Each has a proposed default. Phase 0 runs on the defaults. Phase 1 ships
+no visible change, so only the URL scheme blocks it.
+
+| # | Decision | Proposed default |
+|---|---|---|
+| D1 | The ~10 languages: the 7 the app has, plus which 3? | Keep the 7. mz names the 3 additions before Phase 3. |
+| D2 | Site URL scheme | English at the root, other languages under a prefix (`/pt-br/…`). `hreflang` on every page, `x-default` to English. |
+| D3 | Which pages are translated | All marketing pages and help. Phase 2 starts with home, pricing, features, moving-in and help. |
+| D4 | Legal pages (privacy, terms) | English text, with a translated summary on top that says the English text governs. |
+| D5 | Reviewers | Machine translation first, then a native-speaker review per language. mz names the reviewer. |
+| D6 | A language still in review | Held back from the site and the language switcher until reviewed. |
+
+## 5. Phases
+
+Each phase goes to closure: PR, green CI, merge, deploy, report.
+
+1. **ADR.** One translation source for app and site (§3), with mz's
+   answers to §4. Lands with Phase 0.
+2. **Phase 0: audit** (#928). Count the missing strings per language on
+   every shell (registry, xcstrings, Android, web). List every site string
+   source. Find hard-coded English that bypasses the registry on each shell.
+   Output: a table in this spec and one issue per gap that is too big for
+   the phase.
+3. **Phase 1: site infrastructure, English only** (septena/site#98).
+   - Locale routing and `hreflang`, per D2.
+   - Sitemap, `llms.txt`, Markdown twins and share cards per locale.
+   - Every guard (check-copy, claims, nav, structured data) runs per locale.
+   - The site reads `registry/l10n`, so scenes render in the page's language.
+   - The site prose moves into the site catalog.
+   - Ships with English as the only locale and no visible change.
+4. **Phase 2: pt-BR pilot, end to end** (#929).
+   - App gaps closed on every shell.
+   - Site pages translated (D3) and reviewed (D5).
+   - A pt-BR cast person written natively that passes
+     `scripts/registry-cast.mjs` (#385).
+   - Scenes captured for the pt-BR person. The share cards follow.
+5. **Phase 3: the other languages** (#930). One PR per language, with
+   the Phase 2 checklist each time.
+6. **Parity gate in CI** (#931). A language is complete on every
+   surface, or allowlisted with an issue (§3 rule 8). Lands with Phase 1
+   for the site and covers the app shells from Phase 0's counts.
+
+## 6. Open questions
+
+- Does the language switcher follow the browser language on first visit, or
+  only an explicit pick? Default: an explicit pick, with a one-line
+  suggestion banner when the browser language is available.
+- Do the App Store and Play Store listings (in `septena/studio`) join the
+  same gate? Default: yes, in Phase 3, as a separate issue there.
