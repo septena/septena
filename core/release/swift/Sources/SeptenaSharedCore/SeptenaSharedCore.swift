@@ -752,7 +752,7 @@ public struct ConversationState {
     public var agentStage: String?
     /**
      * The Review group this conversation puts an open task in: `finished`,
-     * `questions`, `tracked` (`decomposed`, ADR 0065), or none
+     * `questions`, `tracked` (`decomposed`, ADR 0066), or none
      * (`docs/REVIEW_SPEC.md` §1).
      */
     public var reviewGroup: String?
@@ -776,7 +776,7 @@ public struct ConversationState {
          */agentStage: String?, 
         /**
          * The Review group this conversation puts an open task in: `finished`,
-         * `questions`, `tracked` (`decomposed`, ADR 0065), or none
+         * `questions`, `tracked` (`decomposed`, ADR 0066), or none
          * (`docs/REVIEW_SPEC.md` §1).
          */reviewGroup: String?) {
         self.isTerminal = isTerminal
@@ -998,7 +998,7 @@ public struct FadeInput {
     public var today: String
     public var utcOffsetSeconds: Int32
     /**
-     * The conversation's end state. A tracked task (`decomposed`, ADR 0065)
+     * The conversation's end state. A tracked task (`decomposed`, ADR 0066)
      * is in no working list, so it never fades.
      */
     public var endState: String?
@@ -1010,7 +1010,7 @@ public struct FadeInput {
          * An agent added the task and the user has not accepted it (ADR 0039).
          */isProposal: Bool, touchedAt: String?, createdAt: String?, created: String?, now: String, today: String, utcOffsetSeconds: Int32, 
         /**
-         * The conversation's end state. A tracked task (`decomposed`, ADR 0065)
+         * The conversation's end state. A tracked task (`decomposed`, ADR 0066)
          * is in no working list, so it never fades.
          */endState: String? = nil) {
         self.isOpen = isOpen
@@ -2102,7 +2102,7 @@ public struct TaskSnapshot {
     public var assignedToOther: Bool
     /**
      * The conversation's end state. `decomposed` on an open task means the
-     * work goes on elsewhere: the task is tracked (ADR 0065) and leaves the
+     * work goes on elsewhere: the task is tracked (ADR 0066) and leaves the
      * working lists.
      */
     public var endState: String?
@@ -2131,7 +2131,7 @@ public struct TaskSnapshot {
          */assignedToOther: Bool, 
         /**
          * The conversation's end state. `decomposed` on an open task means the
-         * work goes on elsewhere: the task is tracked (ADR 0065) and leaves the
+         * work goes on elsewhere: the task is tracked (ADR 0066) and leaves the
          * working lists.
          */endState: String? = nil) {
         self.id = id
@@ -2419,7 +2419,7 @@ public struct TaskViewMembership {
     public var arrivedOnOwn: Bool
     /**
      * An open task whose work goes on elsewhere (`endState = decomposed`,
-     * ADR 0065). It is in Review > Tracked and in no working list: not in
+     * ADR 0066). It is in Review > Tracked and in no working list: not in
      * Upcoming, Anytime or an area or project list, and on Today only when
      * its deadline is due today or past.
      */
@@ -2446,7 +2446,7 @@ public struct TaskViewMembership {
          */arrivedOnOwn: Bool, 
         /**
          * An open task whose work goes on elsewhere (`endState = decomposed`,
-         * ADR 0065). It is in Review > Tracked and in no working list: not in
+         * ADR 0066). It is in Review > Tracked and in no working list: not in
          * Upcoming, Anytime or an area or project list, and on Today only when
          * its deadline is due today or past.
          */isTracked: Bool) {

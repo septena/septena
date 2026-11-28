@@ -1519,7 +1519,7 @@ data class ConversationState (
     var `agentStage`: kotlin.String?, 
     /**
      * The Review group this conversation puts an open task in: `finished`,
-     * `questions`, `tracked` (`decomposed`, ADR 0065), or none
+     * `questions`, `tracked` (`decomposed`, ADR 0066), or none
      * (`docs/REVIEW_SPEC.md` §1).
      */
     var `reviewGroup`: kotlin.String?
@@ -1638,7 +1638,7 @@ data class FadeInput (
     var `today`: kotlin.String, 
     var `utcOffsetSeconds`: kotlin.Int, 
     /**
-     * The conversation's end state. A tracked task (`decomposed`, ADR 0065)
+     * The conversation's end state. A tracked task (`decomposed`, ADR 0066)
      * is in no working list, so it never fades.
      */
     var `endState`: kotlin.String? = null
@@ -2183,7 +2183,7 @@ data class TaskSnapshot (
     var `assignedToOther`: kotlin.Boolean, 
     /**
      * The conversation's end state. `decomposed` on an open task means the
-     * work goes on elsewhere: the task is tracked (ADR 0065) and leaves the
+     * work goes on elsewhere: the task is tracked (ADR 0066) and leaves the
      * working lists.
      */
     var `endState`: kotlin.String? = null
@@ -2330,7 +2330,7 @@ data class TaskViewMembership (
     var `arrivedOnOwn`: kotlin.Boolean, 
     /**
      * An open task whose work goes on elsewhere (`endState = decomposed`,
-     * ADR 0065). It is in Review > Tracked and in no working list: not in
+     * ADR 0066). It is in Review > Tracked and in no working list: not in
      * Upcoming, Anytime or an area or project list, and on Today only when
      * its deadline is due today or past.
      */
