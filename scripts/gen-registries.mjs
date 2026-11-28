@@ -1085,6 +1085,11 @@ function validateSignIn(signIn, icons, caps, plans) {
   assert(signIn.manage?.addProvider?.includes("{provider}"), "sign-in.json: manage.addProvider needs {provider}");
   assert(signIn.errors.wrongCode?.other?.includes("{count}"), "sign-in.json: errors.wrongCode must be a plural with {count}");
   assert(plans.legal?.terms && plans.legal?.privacy, "sign-in.json: the Terms and Privacy URLs come from plans.json legal");
+  const st = signIn.stage;
+  assert(st && typeof st.headline === "string" && typeof st.question === "string", "sign-in.json: stage needs headline and question");
+  assert(Array.isArray(st.options) && st.options.length >= 2 && st.options.length <= 4, "sign-in.json: stage.options needs 2 to 4 answers");
+  assert(st.reply?.includes("{choice}"), "sign-in.json: stage.reply needs {choice}");
+  assert(/^https:\/\/septena\.app\//.test(st.getAppsURL ?? ""), "sign-in.json: stage.getAppsURL must be a septena.app URL");
 }
 
 // The code map (ADR 0050, AS9): public claims and the file that keeps each.
@@ -2738,7 +2743,7 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   lines.push("/** Upsell copy by moment id (registry/plans.json `upsells`). Server refusals quote it, so the words match the app. */");
   lines.push(`export const PLAN_UPSELLS = ${JSON.stringify(Object.fromEntries(plans.upsells.map((u) => [u.id, { title: u.title, detail: u.detail }])))} as const;`);
   lines.push("/** Sign-in methods, order per platform and screen copy (registry/sign-in.json, ADR 0047). Copy is English; localize with registryText(). GET /v1/auth/methods says which methods are on. */");
-  lines.push(`export const SIGN_IN = ${JSON.stringify({ platforms: bundle.signIn.platforms, methods: bundle.signIn.methods.map(({ notes, ...m }) => m), order: bundle.signIn.order, copy: bundle.signIn.copy, email: bundle.signIn.email, errors: bundle.signIn.errors, existingAccount: bundle.signIn.existingAccount, manage: bundle.signIn.manage, legal: plans.legal })} as const;`);
+  lines.push(`export const SIGN_IN = ${JSON.stringify({ platforms: bundle.signIn.platforms, methods: bundle.signIn.methods.map(({ notes, ...m }) => m), order: bundle.signIn.order, copy: bundle.signIn.copy, email: bundle.signIn.email, errors: bundle.signIn.errors, existingAccount: bundle.signIn.existingAccount, manage: bundle.signIn.manage, stage: bundle.signIn.stage, legal: plans.legal })} as const;`);
   lines.push("/** The beta checklist (registry/beta.json, ADR 0064). English. The backend serves it to testers; apps render what GET /v1/beta answers. */");
   lines.push(`export const BETA_CHECKLIST = ${JSON.stringify({ copy: bundle.beta.copy, project: bundle.beta.project, items: bundle.beta.items })} as const;`);
   lines.push("");

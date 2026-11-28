@@ -103,14 +103,14 @@ export function FirstRunModal({
 
   if (!open || !step) return null;
 
-  const closeLabel = registryText(
-    FIRST_RUN.chrome.find((c) => c.id === "close")?.label ?? "Close",
-    language,
-  );
-  const backLabel = registryText(
-    FIRST_RUN.chrome.find((c) => c.id === "back")?.label ?? "Back",
-    language,
-  );
+  // Every word comes from surfaces.json `firstRun` (#815): no English fallbacks here.
+  const chromeLabel = (id: string) => registryText(FIRST_RUN.chrome.find((c) => c.id === id)?.label ?? "", language);
+  const stepTitle = (key: "primary" | "secondary" | "afterDone") => {
+    const action = (step as unknown as Record<string, unknown> | undefined)?.[key] as { title?: string } | undefined;
+    return registryText(action?.title ?? "", language);
+  };
+  const closeLabel = chromeLabel("close");
+  const backLabel = chromeLabel("back");
   const copiedLabel = settingsCopy("claude_connector", "copied", language);
   const copyLabel = settingsCopy("claude_connector", "copy", language);
 
@@ -268,7 +268,7 @@ export function FirstRunModal({
                       {copiedWhich === "setup" ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                       {copiedWhich === "setup"
                         ? copiedLabel
-                        : registryText("primary" in step ? step.primary.title : "Copy setup prompt", language)}
+                        : stepTitle("primary")}
                     </button>
                   </div>
 
@@ -405,7 +405,7 @@ export function FirstRunModal({
                 className="rounded-lg bg-[var(--accent)] px-4 py-1.5 font-medium"
                 style={{ color: "var(--accent-check)" }}
               >
-                {registryText("primary" in step ? step.primary.title : "Open Today", language)}
+                {stepTitle("primary")}
               </button>
             ) : step.kind === "connectAgent" ? (
               approved ? (
@@ -415,7 +415,7 @@ export function FirstRunModal({
                   className="rounded-lg bg-[var(--accent)] px-4 py-1.5 font-medium"
                   style={{ color: "var(--accent-check)" }}
                 >
-                  {registryText("afterDone" in step ? step.afterDone.title : "Continue", language)}
+                  {stepTitle("afterDone")}
                 </button>
               ) : (
                 <button
@@ -423,7 +423,7 @@ export function FirstRunModal({
                   onClick={() => setStepIdx((i) => Math.min(steps.length - 1, i + 1))}
                   className="rounded-lg bg-[var(--bg-hover)] px-3.5 py-1.5 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 >
-                  {registryText("secondary" in step ? step.secondary.title : "Skip", language)}
+                  {stepTitle("secondary")}
                 </button>
               )
             ) : (
@@ -433,7 +433,7 @@ export function FirstRunModal({
                 className="rounded-lg bg-[var(--accent)] px-4 py-1.5 font-medium"
                 style={{ color: "var(--accent-check)" }}
               >
-                {registryText("primary" in step ? step.primary.title : "Continue", language)}
+                {stepTitle("primary")}
               </button>
             )}
           </div>
