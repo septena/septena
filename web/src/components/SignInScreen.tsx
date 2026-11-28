@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, RefreshCw, Smartphone } from "lucide-react";
 import { ApiError, SeptenaApiClient } from "@/lib/api/client";
-import { DESIGN_TOKENS, SIGN_IN, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
+import { DESIGN_TOKENS, PLAN_UI, SIGN_IN, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
 import { hexWithAlpha } from "@/lib/headerWash";
+import { planColors } from "@/lib/plans";
 import type { AuthMethodEntry, DeviceStartResponse, SessionResponse } from "@/lib/types";
 import { HeaderWash } from "./HeaderWash";
+import { PlanMark } from "./PlanLanguage";
 import { QrCode } from "./QrCode";
 import { RegistryIcon } from "./RegistryIcon";
 
@@ -205,145 +207,243 @@ export function SignInScreen({ api, language, isDark, dayISO, onSignedIn }: Sign
       : DESIGN_TOKENS.selection.emphasizedAlphaLight,
   );
   const brandStyle = {
+    ...planColors(brandFruit, isDark),
     ["--accent" as string]: brandAccent,
     ["--accent-check" as string]: brandCheck,
     ["--bg-selected" as string]: brandSelected,
     accentColor: brandAccent,
   } as CSSProperties;
+  const stage = SIGN_IN.stage;
 
+  // The split stage (#815): the brand side (wash, mark, headline, a preview
+  // to play with) and the sign-in card. Wide windows put them side by side;
+  // narrow ones stack the headline, the card, then the preview, so the
+  // sign-in methods stay near the top on a phone.
   return (
-    <main
-      className="relative flex min-h-screen items-center justify-center overflow-hidden bg-[var(--bg-canvas)] p-4"
-      style={brandStyle}
-    >
+    <main className="relative min-h-screen overflow-hidden bg-[var(--bg-canvas)]" style={brandStyle}>
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-96"
-        style={{
-          backgroundImage: `linear-gradient(to bottom, ${hexWithAlpha(brandAccent, isDark ? 0.14 : 0.09)}, transparent)`,
-        }}
-      />
-      <HeaderWash
-        style="topography"
-        isDark={isDark}
-        accentHex={brandAccent}
-        intensity={65}
-        motion="still"
-        dayISO={dayISO}
-        fullBleed
-      />
-      <div className="relative z-10 w-full max-w-[420px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 p-7 shadow-lg backdrop-blur-sm">
-        <div className="mb-5 flex items-center gap-3">
-          <img
-            src="/icon.svg"
-            alt=""
-            width={40}
-            height={40}
-            draggable={false}
-            className="h-10 w-10 shrink-0 select-none"
-          />
-          <div>
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[26rem] lg:inset-y-0 lg:right-auto lg:h-auto lg:w-1/2"
+      >
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage: `linear-gradient(to bottom, ${hexWithAlpha(brandAccent, isDark ? 0.16 : 0.1)}, transparent)`,
+          }}
+        />
+        <HeaderWash
+          style="topography"
+          isDark={isDark}
+          accentHex={brandAccent}
+          intensity={70}
+          motion="slowDrift"
+          dayISO={dayISO}
+          fullBleed
+        />
+      </div>
+
+      <div className="relative z-10 mx-auto grid min-h-screen w-full max-w-6xl grid-cols-1 content-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-x-16 lg:gap-y-8 lg:px-12">
+        <header className="lg:col-start-1 lg:row-start-1 lg:self-end">
+          <div className="flex items-center gap-3">
+            <img
+              src="/icon.svg"
+              alt=""
+              width={44}
+              height={44}
+              draggable={false}
+              className="h-11 w-11 shrink-0 select-none"
+            />
+            <span className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">Septena</span>
+          </div>
+          <p className="mt-6 max-w-md text-3xl font-semibold leading-tight tracking-tight text-[var(--text-primary)] sm:text-4xl">
+            {registryText(stage.headline, language)}
+          </p>
+        </header>
+
+        <section className="flex justify-center lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:items-center lg:justify-end">
+          <div className="w-full max-w-[420px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 p-7 shadow-lg backdrop-blur-sm">
             <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
               {registryText(SIGN_IN.copy.heading, language)}
             </h1>
-            <p className="text-xs text-[var(--text-muted)]">
+            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
               {registryText(SIGN_IN.copy.subheading, language)}
             </p>
-          </div>
-        </div>
 
-        {(methods === null || oidcBusy) && (
-          <div className="flex h-40 items-center justify-center rounded-xl bg-[var(--bg-sidebar)] text-[var(--text-muted)]">
-            <RefreshCw className="h-5 w-5 animate-spin" />
-          </div>
-        )}
-
-        {!oidcBusy && collision && (
-          <CollisionLinkForm
-            api={api}
-            language={language}
-            collision={collision}
-            onSignedIn={onSignedIn}
-            onCancel={() => setCollision(null)}
-          />
-        )}
-
-        {!oidcBusy && !collision && methods !== null && !deviceActive && hasPrimary && (
-          <>
-            {oidcError && (
-              <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">
-                {oidcError}
-              </p>
-            )}
-            {oidcMethods.length > 0 && (
-              <div className="mb-4 space-y-2">
-                {oidcMethods.map((id) => {
-                  const icon = SIGN_IN.methods.find((m) => m.id === id)?.icon ?? `auth.${id}`;
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      onClick={() => startOidc(id)}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-sidebar)]"
-                    >
-                      <RegistryIcon token={icon} className="h-4 w-4" />
-                      {methodTitle(id, language)}
-                    </button>
-                  );
-                })}
+            {methods !== null && hasPrimary && !collision && !deviceActive && (
+              <div className="mt-5 flex items-start gap-3 rounded-xl bg-[var(--bg-sidebar)] p-3">
+                <PlanMark tier="plus" size={32} />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-[var(--text-primary)]">
+                    {registryText(PLAN_UI.trial.title, language)}
+                  </p>
+                  <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
+                    {registryText(PLAN_UI.trial.detail, language)}
+                  </p>
+                </div>
               </div>
             )}
-            {hasEmail && (
-              <EmailSignIn api={api} language={language} onSignedIn={onSignedIn} onUnavailable={dropEmail} />
-            )}
-            {hasDevice && (
-              <button
-                type="button"
-                onClick={() => setShowDevice(true)}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-sidebar)]"
+
+            <div className="mt-5">
+              {(methods === null || oidcBusy) && (
+                <div className="flex h-40 items-center justify-center rounded-xl bg-[var(--bg-sidebar)] text-[var(--text-muted)]">
+                  <RefreshCw className="h-5 w-5 animate-spin" />
+                </div>
+              )}
+
+              {!oidcBusy && collision && (
+                <CollisionLinkForm
+                  api={api}
+                  language={language}
+                  collision={collision}
+                  onSignedIn={onSignedIn}
+                  onCancel={() => setCollision(null)}
+                />
+              )}
+
+              {!oidcBusy && !collision && methods !== null && !deviceActive && hasPrimary && (
+                <>
+                  {oidcError && (
+                    <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">
+                      {oidcError}
+                    </p>
+                  )}
+                  {oidcMethods.length > 0 && (
+                    <div className="mb-4 space-y-2">
+                      {oidcMethods.map((id) => {
+                        const icon = SIGN_IN.methods.find((m) => m.id === id)?.icon ?? `auth.${id}`;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => startOidc(id)}
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-sidebar)]"
+                          >
+                            <RegistryIcon token={icon} className="h-4 w-4" />
+                            {methodTitle(id, language)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {hasEmail && (
+                    <EmailSignIn api={api} language={language} onSignedIn={onSignedIn} onUnavailable={dropEmail} />
+                  )}
+                  {hasDevice && (
+                    <button
+                      type="button"
+                      onClick={() => setShowDevice(true)}
+                      className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-sidebar)]"
+                    >
+                      <RegistryIcon token="auth.device" className="h-4 w-4" />
+                      {methodTitle("device", language)}
+                    </button>
+                  )}
+                </>
+              )}
+
+              {!oidcBusy && !collision && deviceActive && (
+                <>
+                  {hasPrimary && (
+                    <button
+                      type="button"
+                      onClick={() => setShowDevice(false)}
+                      className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent)] hover:opacity-90"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                      {registryText(SIGN_IN.copy.heading, language)}
+                    </button>
+                  )}
+                  <DeviceApproval api={api} language={language} onSignedIn={onSignedIn} />
+                </>
+              )}
+            </div>
+
+            <p className="mt-5 text-center text-xs leading-relaxed text-[var(--text-muted)]">
+              {withLinks(registryText(SIGN_IN.copy.terms, language), links)}
+            </p>
+            <p className="mt-3 text-center text-xs">
+              <a
+                href={stage.getAppsURL}
+                className="font-medium text-[var(--text-secondary)] underline-offset-4 hover:text-[var(--accent)] hover:underline"
               >
-                <RegistryIcon token="auth.device" className="h-4 w-4" />
-                {methodTitle("device", language)}
-              </button>
-            )}
-          </>
-        )}
+                {registryText(stage.getApps, language)}
+              </a>
+            </p>
+          </div>
+        </section>
 
-        {!oidcBusy && !collision && deviceActive && (
-          <>
-            {hasPrimary && (
-              <button
-                type="button"
-                onClick={() => setShowDevice(false)}
-                className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent)] hover:opacity-90"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                {registryText(SIGN_IN.copy.heading, language)}
-              </button>
-            )}
-            <DeviceApproval api={api} language={language} onSignedIn={onSignedIn} />
-          </>
-        )}
-
-        {/* Only show when the server falls back to device-only approval, where a
-            new visitor has no existing app to approve this browser from. */}
-        {methods !== null && !hasPrimary && (
-          <p className="mt-5 text-center text-sm text-[var(--text-secondary)]">
-            New to Septena?{" "}
-            <a
-              href="https://septena.app/download"
-              className="font-medium text-[var(--accent)] underline-offset-4 hover:underline"
-            >
-              Get the app
-            </a>
-          </p>
-        )}
-
-        <p className="mt-5 text-center text-xs leading-relaxed text-[var(--text-muted)]">
-          {withLinks(registryText(SIGN_IN.copy.terms, language), links)}
-        </p>
+        <div className="lg:col-start-1 lg:row-start-2 lg:self-start">
+          <StagePreview language={language} />
+        </div>
       </div>
     </main>
+  );
+}
+
+// ── The playable preview on the brand side (#815) ─────────────────────────
+
+/**
+ * One task with an agent's question and tap-to-answer pills, drawn like a
+ * Discuss turn in the task row. It is local state only: nothing is sent.
+ */
+function StagePreview({ language }: { language: string }) {
+  const stage = SIGN_IN.stage;
+  const t = (key: string, vars?: Record<string, string | number>) => registryText(key, language, vars);
+  const [chosen, setChosen] = useState<string | null>(null);
+
+  return (
+    <div className="max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/90 p-4 shadow-lg backdrop-blur-sm">
+      <p className="text-xs font-medium text-[var(--accent)]">{t(stage.kicker)}</p>
+      <div className="mt-3 flex items-center gap-2.5">
+        <span aria-hidden="true" className="h-[18px] w-[18px] shrink-0 rounded-full border-[1.5px] border-[var(--text-muted)]" />
+        <p className="text-sm font-medium text-[var(--text-primary)]">{t(stage.task)}</p>
+      </div>
+      <div className="mt-3 space-y-2 text-sm" aria-live="polite">
+        <div className="mr-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-secondary)]">
+          <p className="mb-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)]">
+            <RegistryIcon token="list.agent" className="h-3 w-3" />
+            {t(stage.speaker)}
+          </p>
+          <p className="font-medium text-[var(--text-primary)]">{t(stage.question)}</p>
+          {chosen === null && (
+            <div className="mt-2 flex flex-wrap gap-1.5">
+              {stage.options.map((opt) => (
+                <button
+                  key={opt}
+                  type="button"
+                  onClick={() => setChosen(opt)}
+                  className="rounded-full border border-[var(--accent)]/40 bg-[var(--bg-selected)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] motion-safe:transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-check)]"
+                >
+                  {t(opt)}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        {chosen !== null && (
+          <>
+            <div className="ml-6 rounded-lg bg-[var(--bg-selected)] px-3 py-2 text-[var(--text-primary)]">
+              <p className="mb-0.5 text-[11px] font-medium text-[var(--text-muted)]">{t(stage.you)}</p>
+              <p className="font-medium">{t(chosen)}</p>
+            </div>
+            <div className="mr-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-secondary)]">
+              <p className="mb-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)]">
+                <RegistryIcon token="list.agent" className="h-3 w-3" />
+                {t(stage.speaker)}
+              </p>
+              <p>{t(stage.reply, { choice: t(chosen) })}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setChosen(null)}
+              className="text-xs font-medium text-[var(--accent)] hover:opacity-90"
+            >
+              {t(stage.again)}
+            </button>
+          </>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -693,7 +793,7 @@ function DeviceApproval({
       setStatus("waiting");
     } catch (err) {
       setStatus("error");
-      setErrorMessage(err instanceof Error ? err.message : "Could not reach api.septena.app");
+      setErrorMessage(err instanceof Error ? err.message : null);
     }
   }, [api]);
 
@@ -743,7 +843,7 @@ function DeviceApproval({
       } catch (err) {
         if (cancelled) return;
         setStatus("error");
-        setErrorMessage(err instanceof Error ? err.message : "Approval check failed");
+        setErrorMessage(err instanceof Error ? err.message : null);
       }
     };
 
@@ -797,7 +897,7 @@ function DeviceApproval({
           <p className="mb-3 text-sm text-[var(--text-secondary)]">
             {status === "denied" && "Sign-in was denied from the other device."}
             {status === "expired" && deviceSignInCopy("expired", language)}
-            {status === "error" && (errorMessage ?? "Could not start sign-in.")}
+            {status === "error" && (errorMessage ?? deviceSignInCopy("unreachable", language))}
           </p>
           <button
             type="button"
