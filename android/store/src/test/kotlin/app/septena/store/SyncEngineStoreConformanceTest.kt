@@ -174,7 +174,7 @@ class SyncEngineStoreConformanceTest {
                 assertFailsWith<IllegalArgumentException>("mismatched op must refuse the batch") {
                     runSuspending {
                         store.writeLocalAndEnqueueAll(
-                            listOf(write("src", "done", "op-1"), write("next", "open", "op-2", opRowId = "other")),
+                            listOf(write("src", "done", "client-op-0001"), write("next", "open", "client-op-0002", opRowId = "other")),
                         )
                     }
                 }
@@ -182,7 +182,17 @@ class SyncEngineStoreConformanceTest {
                 assertNull(store.record(RegistryEntityNames.TASK, "next"), "failed batch writes no successor row")
                 assertEquals(0, store.outboxCount(), "failed batch queues no op")
 
-                store.writeLocalAndEnqueueAll(listOf(write("src", "done", "op-3"), write("next", "open", "op-4")))
+                // A write that fails inside the transaction (an invalid op id) rolls back the first one.
+                assertFailsWith<IllegalArgumentException>("invalid op id must fail the batch") {
+                    runSuspending {
+                        store.writeLocalAndEnqueueAll(listOf(write("src", "done", "client-op-0005"), write("next", "open", "bad")))
+                    }
+                }
+                assertNull(store.record(RegistryEntityNames.TASK, "src"), "rolled-back batch keeps no source row")
+                assertNull(store.record(RegistryEntityNames.TASK, "next"), "rolled-back batch keeps no successor row")
+                assertEquals(0, store.outboxCount(), "rolled-back batch queues no op")
+
+                store.writeLocalAndEnqueueAll(listOf(write("src", "done", "client-op-0003"), write("next", "open", "client-op-0004")))
                 assertNotNull(store.record(RegistryEntityNames.TASK, "src"), "batch writes the source row")
                 assertNotNull(store.record(RegistryEntityNames.TASK, "next"), "batch writes the successor row")
                 assertEquals(2, store.outboxCount(), "batch queues both ops")
