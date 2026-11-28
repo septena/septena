@@ -7,6 +7,7 @@ object StoreConformanceTestRunner {
         val tests = SyncEngineStoreConformanceTest()
         tests.pulledRowVectors()
         tests.remoteAttachmentDeleteNotifiesListener()
+        tests.batchWriteIsAllOrNothing()
         println("Store conformance vectors passed")
     }
 }

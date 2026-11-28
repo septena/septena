@@ -618,9 +618,10 @@ class TaskMutator(
         RegistryValidator.requireValidUpsert(RegistryEntityNames.TASK, id, changes, insert = false)
         val updated = existing.changing(changes)
         val operation = SyncOperation.Upsert(ids.nextClientOpId(), RegistryEntityNames.TASK, id, changes)
-        store.writeLocalAndEnqueue(updated.asSyncRecord(), operation)
+        // The completion and the next row land in one transaction (#826): a failed write throws
+        // and leaves the task open with no next row, so the caller records no undo step.
+        store.writeLocalAndEnqueueAll(listOf(LocalWrite(updated.asSyncRecord(), operation)) + nextOccurrenceWrites(existing))
         endDoIfClosed(updated)
-        spawnNextOccurrence(existing)
         return updated
     }
 
@@ -647,11 +648,13 @@ class TaskMutator(
      * apps and the backend do. The core computes the next day, the row id and
      * its date fields, so a completion here and one on the phone or by an
      * agent converge on the same row. An existing row with that id is kept.
+     * Returns the writes, with its checklist; [complete] commits them with the
+     * completion in one transaction.
      */
-    private suspend fun spawnNextOccurrence(source: TaskRecord) {
+    private suspend fun nextOccurrenceWrites(source: TaskRecord): List<LocalWrite> {
         val f = source.fields
-        if (f[RegistryEntityFields.Task.RECURRENCE_PAUSED].booleanValue() == true) return
-        val rule = RecurrenceRules.fromFields(f) ?: return
+        if (f[RegistryEntityFields.Task.RECURRENCE_PAUSED].booleanValue() == true) return emptyList()
+        val rule = RecurrenceRules.fromFields(f) ?: return emptyList()
         val now = clock.now()
         val today = clock.today(now).toString()
         val next = RecurrenceRules.nextScheduledDate(
@@ -659,9 +662,9 @@ class TaskMutator(
             scheduled = f[RegistryEntityFields.Task.SCHEDULED].stringValue(),
             logicalScheduled = f[RegistryEntityFields.Task.RECURRENCE_ANCHOR_DATE].stringValue(),
             rule = rule,
-        ) ?: return
+        ) ?: return emptyList()
         val nextId = RecurrenceRules.occurrenceId(source.id, next)
-        if (store.record(RegistryEntityNames.TASK, nextId) != null) return
+        if (store.record(RegistryEntityNames.TASK, nextId) != null) return emptyList()
 
         val fields = linkedMapOf<String, JsonValue>(
             RegistryEntityFields.Task.STATUS to JsonValue.StringValue(app.septena.core.generated.RegistryEntityEnums.TaskStatus.OPEN),
@@ -699,7 +702,7 @@ class TaskMutator(
         dates.acknowledgedAt?.let { fields[RegistryEntityFields.Task.ACKNOWLEDGED_AT] = JsonValue.StringValue(it) }
         RegistryValidator.requireValidUpsert(RegistryEntityNames.TASK, nextId, fields, insert = true)
         val task = TaskRecord(nextId, fields)
-        store.writeLocalAndEnqueue(task.asSyncRecord(), task.toUpsert(ids.nextClientOpId()))
+        val writes = mutableListOf(LocalWrite(task.asSyncRecord(), task.toUpsert(ids.nextClientOpId())))
 
         // The open checklist comes along, unchecked, with ids every device derives alike.
         val items = store.records(RegistryEntityNames.CHECKLIST_ITEM)
@@ -718,11 +721,12 @@ class TaskMutator(
             )
             item.fields[RegistryEntityFields.ChecklistItem.POSITION]?.let { itemFields[RegistryEntityFields.ChecklistItem.POSITION] = it }
             RegistryValidator.requireValidUpsert(RegistryEntityNames.CHECKLIST_ITEM, itemId, itemFields, insert = true)
-            store.writeLocalAndEnqueue(
+            writes += LocalWrite(
                 SyncRecord(RegistryEntityNames.CHECKLIST_ITEM, itemId, itemFields),
                 SyncOperation.Upsert(ids.nextClientOpId(), RegistryEntityNames.CHECKLIST_ITEM, itemId, itemFields),
             )
         }
+        return writes
     }
 
     /** Clear the agent cue: the user engaged with an agent's row. No-op for other rows. */

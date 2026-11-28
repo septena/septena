@@ -128,6 +128,13 @@ open class SyncHttpFailure(
     val responseBody: String,
 ) : IOException("Septena sync returned HTTP $statusCode")
 
+/** One optimistic row and its outbox op, for [TaskStore.writeLocalAndEnqueueAll]. */
+data class LocalWrite(
+    val record: SyncRecord,
+    val operation: SyncOperation,
+    val notBefore: Instant = Instant.EPOCH,
+)
+
 /** Persistence contract. Each write method must store the row and its outbox op atomically. */
 interface TaskStore {
     suspend fun record(entity: String, id: String): SyncRecord?
@@ -142,6 +149,16 @@ interface TaskStore {
         operation: SyncOperation,
         notBefore: Instant = Instant.EPOCH,
     )
+
+    /**
+     * Persists every row and its op in ONE transaction: all land or none do (#826). A completed
+     * repeating task and its next row use this, so a failed write never leaves the next row
+     * without the completion, or the completion without the next row. Throws when nothing was
+     * written. The default writes one by one and is only for test fakes; a real store overrides it.
+     */
+    suspend fun writeLocalAndEnqueueAll(writes: List<LocalWrite>) {
+        for (write in writes) writeLocalAndEnqueue(write.record, write.operation, write.notBefore)
+    }
 
     /** Permanently removes a local row and enqueues an immediate delete op (Delete Permanently / Empty Trash). */
     suspend fun purgeLocalAndEnqueue(
