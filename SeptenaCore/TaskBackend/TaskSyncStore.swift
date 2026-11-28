@@ -288,14 +288,33 @@ final class TaskSyncStore {
     saveNow()
   }
 
-  func deleteEverything() {
+  /// Returns false when the save failed: the context rolls back, so the
+  /// outbox and the shadows are still there (#825).
+  @discardableResult
+  func deleteEverything() -> Bool {
+    // Queued writes still waiting for `saveSoon` land first, so the rollback
+    // below can only take back the deletes.
+    if context.hasChanges {
+      do { try context.save() } catch {
+        SeptenaLog.error("[TaskSync] queue save before wipe failed", error)
+        return false
+      }
+    }
     for op in (try? context.fetch(FetchDescriptor<TaskSyncOp>())) ?? [] {
       context.delete(op)
     }
     for row in (try? context.fetch(FetchDescriptor<TaskSyncShadow>())) ?? [] {
       context.delete(row)
     }
+    saveScheduled = false
+    do {
+      try context.save()
+    } catch {
+      SeptenaLog.error("[TaskSync] queue wipe failed", error)
+      context.rollback()
+      return false
+    }
     nextSeqValue = nil
-    saveNow()
+    return true
   }
 }
