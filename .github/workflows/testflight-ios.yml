@@ -114,10 +114,25 @@ jobs:
             exit 1
           fi
 
+      # main moves often and CI on main skips the commits that queue behind a
+      # running one, so the newest commit seldom has a finished CI run. A
+      # regular promotion builds the newest main commit whose CI passed
+      # (septena#904).
+      - name: Pick the newest green main commit
+        id: pick
+        if: steps.gate.outputs.ready == 'true' && github.event_name == 'workflow_dispatch' && (inputs.branch || '') == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          SHA=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/ci.yml/runs?branch=main&event=push&status=success&per_page=1" -q '.workflow_runs[0].head_sha')
+          [[ "$SHA" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no green CI run on main"; exit 1; }
+          echo "::notice::Building $SHA, the newest main commit with green CI."
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
       - uses: actions/checkout@v4
         if: steps.gate.outputs.ready == 'true'
         with:
-          ref: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.head_sha) || inputs.branch || 'refs/heads/main' }}
+          ref: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.head_sha) || inputs.branch || steps.pick.outputs.sha || 'refs/heads/main' }}
           fetch-depth: 0  # stamp-version.sh needs the full commit count
           persist-credentials: false
 

@@ -9,9 +9,9 @@ testers receive a small number of coherent updates.
 Plan a release window for Tuesday and Friday.
 
 1. Review the changes on `main` and the TestFlight notes.
-2. You do not need to wait for CI. The TestFlight workflow takes the newest
-   `main` commit, waits up to 45 minutes for that commit's **CI** run, and
-   archives only when it passed. A newer commit on `main` does not stop it.
+2. You do not need to wait for CI. The TestFlight workflow builds the newest
+   `main` commit whose **CI** run passed, and checks that run again before
+   archiving.
 3. In GitHub Actions, run **Septena iOS TestFlight** from the `main` ref and
    leave the `branch` input empty. This selects the latest `main` commit for
    the regular external beta build.
