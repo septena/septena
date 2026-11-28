@@ -26,7 +26,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -148,8 +150,17 @@ fun Modifier.selectableTaskRow(
     onLongClick = { if (selection.isActive) selection.onToggle(taskId) else onMenu() },
 )
 
-/** The selection wash on a selected row: the accent at low strength, ink stays normal. */
-const val SELECTION_WASH_ALPHA = 0.14f
+/**
+ * The selection wash on a selected row: the accent at `registry/tokens.json`
+ * `selection.emphasizedAlpha{Light,Dark}`, ink stays normal (#841). The host
+ * provides the token value through [LocalSelectionWashAlpha]; the default is
+ * the light token, for a host that does not.
+ */
+val LocalSelectionWashAlpha = staticCompositionLocalOf { 0.22f }
+
+/** The selection wash alpha in effect here ([LocalSelectionWashAlpha]). */
+val SELECTION_WASH_ALPHA: Float
+    @Composable @ReadOnlyComposable get() = LocalSelectionWashAlpha.current
 
 /** Icon kind for task row context-menu items (matches iOS `UIContextMenu` trailing symbols). */
 enum class TaskMenuActionIcon {

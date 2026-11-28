@@ -2707,6 +2707,18 @@ export function SeptenaApp() {
       hasPendingOp: pendingTaskIds.has(task.id),
       selected: selectedTaskId === task.id,
       multiSelected: selectedIds.has(task.id),
+      // Select mode (#841): two or more rows selected. Every row then shows
+      // the selection mark; a click on it is the ⌘-click of that row.
+      selectionMarks: selectedIds.size > 1,
+      onToggleSelect: () => {
+        setExpandedTaskId(null);
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          if (next.has(task.id)) next.delete(task.id);
+          else next.add(task.id);
+          return next;
+        });
+      },
       expanded: expandedTaskId === task.id,
       isDeletedView,
       isFadedView,

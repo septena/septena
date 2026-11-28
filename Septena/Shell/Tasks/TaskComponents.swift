@@ -218,9 +218,23 @@ struct TaskCheckboxSlot: View {
   let checkboxMatchID: String?
   let heroMatchNS: Namespace.ID?
   let heroMatchIsSource: Bool
+  /// Select mode (#841): non-nil draws the `SelectionMark` (selected or not)
+  /// in place of the checkbox, and a tap runs `onToggle`, which the list
+  /// routes to the selection.
+  var selectionMark: Bool? = nil
   let onToggle: () -> Void
 
   var body: some View {
+    if let selectionMark {
+      Button(action: onToggle) { SelectionMark(isSelected: selectionMark) }
+        .buttonStyle(.plain)
+        .focusable(false)
+    } else {
+      checkbox
+    }
+  }
+
+  private var checkbox: some View {
     TaskCheckbox(
       tint: tint,
       isDone: isDone,
@@ -271,9 +285,6 @@ struct CheckableRow<Leading: View, Trailing: View>: View {
   var isSelected: Bool = false
   /// Native `List(selection:)` cursor — keep title ink dark on the gray capsule.
   var isListSelected: Bool = false
-  /// Soften the leading checkbox while touch multi-select is active so the row
-  /// visually cues "tap anywhere to select" rather than "tap to complete".
-  var checkboxDimmed: Bool = false
   /// Rising-edge counter from `PromoteFlashStore` — plays a brief amber row wash.
   var promoteFlashTrigger: Int = 0
   /// Optional hero-animation anchors (`matchedGeometryEffect`): the Things-style
@@ -322,7 +333,7 @@ struct CheckableRow<Leading: View, Trailing: View>: View {
         .alignmentGuide(.rowTitleCenter) { d in d[VerticalAlignment.center] }
         // The leading control fades with the row, by the same amount (mz, 2026-11-20),
         // so a slipping task reads as one fading line. It stays tappable.
-        .opacity(TaskFade.rowOpacity(tenureFill) * (checkboxDimmed ? 0.45 : 1))
+        .opacity(TaskFade.rowOpacity(tenureFill))
 
       if let leadingEmoji {
         Text(leadingEmoji).font(.body)
@@ -411,7 +422,7 @@ extension CheckableRow where Leading == TaskCheckboxSlot {
     titleLineLimit: Int = 2,
     isSelected: Bool = false,
     isListSelected: Bool = false,
-    checkboxDimmed: Bool = false,
+    selectionMark: Bool? = nil,
     promoteFlashTrigger: Int = 0,
     titleMatchID: String? = nil,
     checkboxMatchID: String? = nil,
@@ -433,7 +444,6 @@ extension CheckableRow where Leading == TaskCheckboxSlot {
       titleLineLimit: titleLineLimit,
       isSelected: isSelected,
       isListSelected: isListSelected,
-      checkboxDimmed: checkboxDimmed,
       promoteFlashTrigger: promoteFlashTrigger,
       titleMatchID: titleMatchID,
       heroMatchNS: heroMatchNS,
@@ -451,6 +461,7 @@ extension CheckableRow where Leading == TaskCheckboxSlot {
           checkboxMatchID: checkboxMatchID,
           heroMatchNS: heroMatchNS,
           heroMatchIsSource: heroMatchIsSource,
+          selectionMark: selectionMark,
           onToggle: onToggle
         )
       },
@@ -648,8 +659,9 @@ struct TaskRow: View {
   var isSelected: Bool = false
   /// Native `List(selection:)` cursor on the deep task list.
   var isListSelected: Bool = false
-  /// Soften the checkbox during iOS touch multi-select mode.
-  var checkboxDimmed: Bool = false
+  /// Select mode (#841): non-nil shows the selection mark in place of the
+  /// checkbox, filled when true. `onToggle` then changes the selection.
+  var selectionMark: Bool? = nil
   /// The row was just checked and still holds its place (`SettleStore`). Its
   /// trailing cluster stays as it was, so the title never rewraps and the rows
   /// below do not move until the row leaves.
@@ -747,7 +759,7 @@ struct TaskRow: View {
       titleLineLimit: titleLineLimit,
       isSelected: isSelected,
       isListSelected: isListSelected,
-      checkboxDimmed: checkboxDimmed,
+      selectionMark: selectionMark,
       promoteFlashTrigger: promoteFlash.trigger(for: task.id),
       titleMatchID: titleMatchID,
       checkboxMatchID: checkboxMatchID,

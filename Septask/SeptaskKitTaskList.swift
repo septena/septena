@@ -5758,6 +5758,33 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       if let notice = cardRow.view(atColumn: 0) as? KitNoticeCell {
         notice.isRowSelected = tableView.selectedRowIndexes.contains(row)
       }
+      // Select mode (#841) starts and ends with the selection, so every
+      // on-screen task row re-reads its mark here.
+      (cardRow.view(atColumn: 0) as? SeptaskKitTaskCell)?
+        .setSelectionMark(selectionMark(forRow: row))
+    }
+  }
+
+  /// Select mode (#841): a multi-selection of two or more tasks. Every task row
+  /// then shows the selection mark in its checkbox column, filled on the
+  /// selected rows, the same as the touch Select mode on iPhone and Android.
+  private var showsSelectionMarks: Bool {
+    actionableSelection.count > 1
+  }
+
+  /// The mark `row` shows: nil outside select mode.
+  private func selectionMark(forRow row: Int) -> Bool? {
+    guard showsSelectionMarks else { return nil }
+    return tableView.selectedRowIndexes.contains(row)
+  }
+
+  /// A click on a row's selection mark: the ⌘-click of that row.
+  private func toggleSelectionMembership(id: String) {
+    guard let row = rows.firstIndex(where: { $0.task?.id == id }) else { return }
+    if tableView.selectedRowIndexes.contains(row) {
+      tableView.deselectRow(row)
+    } else {
+      tableView.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: true)
     }
   }
 
@@ -6492,6 +6519,8 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
         self?.applyFilingSuggestion(taskID: task.id)
       }
       cell.onToggle = { [weak self] id in self?.toggle(id: id) }
+      cell.onSelectionToggle = { [weak self] id in self?.toggleSelectionMembership(id: id) }
+      cell.setSelectionMark(selectionMark(forRow: row))
       // The list name after the title opens that list, as its group header does (#842).
       cell.onOpenContext = listContext.map { list in
         { [weak self] in self?.onNavigate?(.filter(list.target, title: list.title)) }
@@ -6595,6 +6624,9 @@ enum KitMotion {
 /// selection (CLAUDE.md trap).
 @MainActor
 final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
+  /// A click on the selection mark (#841): add the row to the selection or
+  /// take it out.
+  var onSelectionToggle: ((String) -> Void)?
   var onToggle: ((String) -> Void)?
   var onRename: ((String, String) -> Void)?
   /// Opens the list the title suffix names. Nil leaves the suffix plain text.
@@ -6653,6 +6685,10 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     checkbox.onToggle = { [weak self] in
       guard let self else { return }
       self.onToggle?(self.taskId)
+    }
+    checkbox.onSelectionToggle = { [weak self] in
+      guard let self else { return }
+      self.onSelectionToggle?(self.taskId)
     }
 
     // Single-line, truncate with ellipsis — denser list rhythm; full title
@@ -6950,6 +6986,12 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   /// Forwarded to the checkbox — the promote cue's ring half. Kept on the cell
   /// so the controller talks to one row object, not to its internals.
   func playTodayPromotePulse() { checkbox.playTodayPromotePulse() }
+
+  /// Select mode (#841): nil shows the checkbox, true / false the selection
+  /// mark of a selected / unselected row. Headings keep no mark.
+  func setSelectionMark(_ mark: Bool?) {
+    checkbox.selectionMark = checkbox.isHidden ? nil : mark
+  }
 
   /// The ordinary check-landing ring, played for a completion that happened
   /// on another device (`ghostCheckRemoteCompletions`) — the same pulse a

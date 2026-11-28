@@ -70,6 +70,10 @@ export interface TaskRowItemProps {
   hasPendingOp: boolean;
   selected: boolean;
   multiSelected?: boolean;
+  /** Select mode (#841, two or more rows selected): the row shows the selection mark in its checkbox column. */
+  selectionMarks?: boolean;
+  /** A click on the selection mark: adds the row to the selection or takes it out. */
+  onToggleSelect?: () => void;
   expanded: boolean;
   isDeletedView?: boolean;
   isFadedView?: boolean;
@@ -278,6 +282,44 @@ function TaskCheckboxControl({
             className="pointer-events-none absolute -top-[3px] -right-[3px] h-[7px] w-[7px] rounded-full bg-[var(--accent)] ring-[1.5px] ring-[var(--bg-card)]"
           />
         )}
+      </span>
+    </button>
+  );
+}
+
+/**
+ * The selection mark in select mode (#841), the same mark every platform draws
+ * (registry/icons.json `selection.mark`): an empty ring in the checkbox ink on
+ * a row that is not selected, the accent disc with the accent's check ink on a
+ * selected row. It stands in the checkbox's 22px column.
+ */
+function SelectionMarkControl({
+  isSelected,
+  label,
+  onToggle,
+}: {
+  isSelected: boolean;
+  label: string;
+  onToggle: (e: React.MouseEvent) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={isSelected}
+      aria-label={label}
+      onClick={onToggle}
+      className="flex h-[22px] w-[22px] shrink-0 items-center justify-center"
+    >
+      <span
+        className={`flex h-[18px] w-[18px] items-center justify-center rounded-full border-[1.4px] transition-colors ${
+          isSelected
+            ? "border-[var(--accent)] bg-[var(--accent)]"
+            : "border-[var(--checkbox-stroke)]"
+        }`}
+        style={isSelected ? { color: "var(--accent-check)" } : undefined}
+      >
+        {isSelected && <Check className="h-[11px] w-[11px] stroke-[3]" />}
       </span>
     </button>
   );
@@ -1185,6 +1227,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
     hasPendingOp,
     selected,
     multiSelected = false,
+    selectionMarks = false,
     expanded,
     isDeletedView,
     isFadedView,
@@ -1301,7 +1344,16 @@ export function TaskRowItem(props: TaskRowItemProps) {
               : "hover:bg-[var(--bg-hover)]"
           }`}
         >
-          {!isDeletedView && (
+          {selectionMarks ? (
+            <SelectionMarkControl
+              isSelected={multiSelected}
+              label={registryText(ACTIONS_CATALOG.actions["task.select"].title, props.lang)}
+              onToggle={(e) => {
+                e.stopPropagation();
+                props.onToggleSelect?.();
+              }}
+            />
+          ) : !isDeletedView && (
             <TaskCheckboxControl
               isDone={isDone}
               isCancelled={isCancelled}
