@@ -129,6 +129,10 @@ final class TaskSyncEngine {
   static let doSessionsReadyKey = "septena.taskSync.doSessionsReady"
   /// Backend user id of the last sign-in, compared on the next sign-in.
   static let lastUserKey = "septena.taskSync.lastUserID"
+  /// True while a session for another account is stored but not adopted:
+  /// from the sign-in until the user's answer and the wipe are done (#825).
+  /// A launch that finds it true signs that session out (`start`).
+  static let unadoptedSessionKey = "septena.taskSync.unadoptedSession"
   @ObservationIgnored private static let issueCap = 200
 
   /// Optional lifecycle hooks for remote push token registration/cleanup
@@ -158,6 +162,16 @@ final class TaskSyncEngine {
   /// Thrown by `signIn` when the user kept the other account's tasks. Not an
   /// error to show: the sign-in did what the user chose.
   struct AccountSwitchDeclined: Error {}
+
+  /// Thrown by `signIn` when the user chose Replace and the local wipe did
+  /// not save (#825). The new session is signed out and the previous
+  /// account stays the owner of this device's data. Signing in again asks
+  /// again and retries the wipe.
+  struct AccountSwitchFailed: LocalizedError {
+    var errorDescription: String? {
+      "The tasks on this device could not be removed, so nothing was replaced. Sign in again to try once more."
+    }
+  }
 
   /// Asks the user before a sign-in with another account replaces the tasks on
   /// this device. The app sets it (`SeptaskAccountSwitchPrompt`). When it is
@@ -197,6 +211,19 @@ final class TaskSyncEngine {
   /// Called from `SeptenaServices.start()`. No-op outside Septena.
   func start() {
     guard !isRunning, !DemoSeedMode.isOn else { return }
+    if UserDefaults.standard.bool(forKey: Self.unadoptedSessionKey) {
+      // The app quit while another account's session waited for the
+      // account-switch answer or the wipe (#825). That session never owned
+      // this device's data: sign it out before any sync can push the
+      // previous account's outbox with it. The user signs in again.
+      Task { @MainActor in
+        await self.client.signOut()
+        UserDefaults.standard.set(false, forKey: Self.unadoptedSessionKey)
+        SeptenaLog.info("[TaskSync] signed out a session that was never adopted")
+        self.start()
+      }
+      return
+    }
     guard let store = store() else { return }
     if !settingsReady || !taskRefsReady || !doSessionsReady {
       // Pulls before this build skipped setting, reference and Do rows, and
@@ -1647,29 +1674,48 @@ final class TaskSyncEngine {
     // No stored id (the first sign-in on this device, or a session from a
     // build before this check): keep the local data, as before.
     if let last = lastUserID, last != userID {
-      // Another account: the tasks here are the previous account's. Ask
-      // before removing them, unless there is nothing to remove (#575).
+      // Another account: the tasks here are the previous account's. The new
+      // session is stored but not adopted until the answer and the wipe are
+      // done; a launch in between signs it out (#825).
+      UserDefaults.standard.set(true, forKey: Self.unadoptedSessionKey)
+      // Ask before removing them, unless there is nothing to remove (#575).
       let summary = accountSwitchSummary()
       if summary.tasks > 0 || summary.unsent > 0 {
         let choice = await Self.confirmAccountSwitch?(summary) ?? .cancel
         guard choice == .replace else {
-          await client.signOut()
-          signedIn = TaskBackendClient.hasSession
+          await dropUnadoptedSession()
           SeptenaLog.info("[TaskSync] another account signed in; the user kept this device's tasks")
           throw AccountSwitchDeclined()
         }
       }
-      wipeLocalTaskData()
+      let outcome = wipeLocalTaskData()
+      guard outcome == .wiped else {
+        // Fail closed (#825): the previous account stays the owner, the new
+        // session goes, and nothing syncs with it. `.rowsKept` changed
+        // nothing; `.outboxKept` keeps the queued edits for the previous
+        // account. A new sign-in asks again and retries the wipe.
+        await dropUnadoptedSession()
+        SeptenaLog.error("[TaskSync] account switch stopped: the local wipe did not save (\(outcome))")
+        throw AccountSwitchFailed()
+      }
       SeptenaLog.info("[TaskSync] signed in as another account; local task data wiped")
     }
     let changedAccount = lastUserID != userID
     lastUserID = userID
+    UserDefaults.standard.set(false, forKey: Self.unadoptedSessionKey)
     signedIn = TaskBackendClient.hasSession
     lastError = nil
     // Today's upsell notices read the plan (spec §3.2).
     Task { @MainActor in await PlanStatus.shared.refresh() }
     AvatarStore.shared.accountSignedIn(changedAccount: changedAccount)
     Self.onSignInHook?()
+  }
+
+  /// Signs out a session `signIn` did not adopt. `lastUserID` stays.
+  private func dropUnadoptedSession() async {
+    await client.signOut()
+    UserDefaults.standard.set(false, forKey: Self.unadoptedSessionKey)
+    signedIn = TaskBackendClient.hasSession
   }
 
   /// Ends the session on this device. Local tasks and the outbox stay: edits
@@ -1747,30 +1793,58 @@ final class TaskSyncEngine {
       start()
       throw error
     }
-    wipeLocalTaskData()
-    lastUserID = nil
+    let outcome = wipeLocalTaskData()
     signedIn = TaskBackendClient.hasSession
     AvatarStore.shared.clear()
+    guard outcome == .wiped else {
+      // The account is gone on the server, so this does not throw. The
+      // deleted account's id stays as the last user: the next sign-in sees
+      // another account, asks, and retries the wipe (#825).
+      lastError = AccountSwitchFailed().errorDescription
+      SeptenaLog.error("[TaskSync] account deleted; the local wipe did not save (\(outcome))")
+      return
+    }
+    lastUserID = nil
     SeptenaLog.info("[TaskSync] account deleted; local task data wiped")
   }
 
   /// Object-by-object deletes through the context, never `delete(model:)`:
   /// a batch delete leaves objects the context already holds registered,
   /// and the next read of one of them traps (see `TaskSyncStore`).
-  private func wipeLocalTaskData() {
+  ///
+  /// The order is `AccountWipePlan` (#825): the row save first, attachment
+  /// files only after it committed, then the outbox. A rolled-back row save
+  /// changes nothing and returns `.rowsKept`.
+  @discardableResult
+  private func wipeLocalTaskData() -> AccountWipePlan.Outcome {
     let context = main
-    for a in (try? context.fetch(FetchDescriptor<TaskAttachmentEntity>())) ?? [] {
-      if let url = TaskAttachmentFiles.url(for: a) { try? FileManager.default.removeItem(at: url) }
-      context.delete(a)
-    }
-    for c in (try? context.fetch(FetchDescriptor<TaskChecklistItemEntity>())) ?? [] { context.delete(c) }
-    for r in (try? context.fetch(FetchDescriptor<TaskRefEntity>())) ?? [] { context.delete(r) }
-    for s in (try? context.fetch(FetchDescriptor<DoSessionEntity>())) ?? [] { context.delete(s) }
-    for t in (try? context.fetch(FetchDescriptor<TaskEntity>())) ?? [] { context.delete(t) }
-    for p in (try? context.fetch(FetchDescriptor<ProjectEntity>())) ?? [] { context.delete(p) }
-    for a in (try? context.fetch(FetchDescriptor<AreaEntity>())) ?? [] { context.delete(a) }
-    for t in (try? context.fetch(FetchDescriptor<TagEntity>())) ?? [] { context.delete(t) }
-    _ = StoreHealth.save(context, op: "taskSync.wipe")
+    let plan = AccountWipePlan(
+      stageRowDeletes: {
+        var files: [URL] = []
+        for a in (try? context.fetch(FetchDescriptor<TaskAttachmentEntity>())) ?? [] {
+          if let url = TaskAttachmentFiles.url(for: a) { files.append(url) }
+          context.delete(a)
+        }
+        for c in (try? context.fetch(FetchDescriptor<TaskChecklistItemEntity>())) ?? [] { context.delete(c) }
+        for r in (try? context.fetch(FetchDescriptor<TaskRefEntity>())) ?? [] { context.delete(r) }
+        for s in (try? context.fetch(FetchDescriptor<DoSessionEntity>())) ?? [] { context.delete(s) }
+        for t in (try? context.fetch(FetchDescriptor<TaskEntity>())) ?? [] { context.delete(t) }
+        for p in (try? context.fetch(FetchDescriptor<ProjectEntity>())) ?? [] { context.delete(p) }
+        for a in (try? context.fetch(FetchDescriptor<AreaEntity>())) ?? [] { context.delete(a) }
+        for t in (try? context.fetch(FetchDescriptor<TagEntity>())) ?? [] { context.delete(t) }
+        return files
+      },
+      saveRows: { StoreHealth.save(context, op: "taskSync.wipe") },
+      removeFile: { try? FileManager.default.removeItem(at: $0) },
+      clearOutbox: { [weak self] in self?.store()?.deleteEverything() ?? false },
+      clearAccountState: { [weak self] in self?.clearAccountScopedState() }
+    )
+    return plan.run()
+  }
+
+  /// Everything account-scoped besides the rows and the outbox. Runs once the
+  /// rows are gone, so the next sign-in pulls from rev 0.
+  private func clearAccountScopedState() {
     // Account switch / delete: clear cached per-account synced settings and
     // smart-list mirrors so the previous account cannot leak into the next one.
     SeptaskSyncedSettings.clearLocal()
@@ -1783,7 +1857,6 @@ final class TaskSyncEngine {
     #if os(iOS)
     WatchBridge.shared.accountChanged()
     #endif
-    store()?.deleteEverything()
     since = 0
     settingsReady = false
     lastPull = nil

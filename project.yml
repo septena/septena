@@ -625,6 +625,7 @@ targets:
       - path: SeptenaCore/TaskBackend/TaskBackendWire.swift
       - path: SeptenaCore/TaskBackend/TaskSyncSettings.swift
       - path: SeptenaCore/TaskBackend/PlusAccountOwnership.swift
+      - path: SeptenaCore/TaskBackend/AccountWipePlan.swift
       - path: SeptenaCore/AppSettings.swift
       - path: SeptenaCore/Generated/RegistryConstants.swift
       - path: SeptenaCore/NavigationHistory.swift
