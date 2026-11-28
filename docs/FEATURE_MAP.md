@@ -22,14 +22,14 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | `lists.inbox` | Inbox band on Today | ships | ships | ships | ships | ships | planned | planned | partial | `tasks_list` | `capture` |
 | `lists.today` | Today | ships | ships | ships | ships | ships | planned | planned | partial | `tasks_list`, `tasks_move_to_today` | `today` |
 | `lists.review` | Review (questions, finished work, agent work in progress, faded tasks) | ships | ships | ships | ships | ships | planned | planned | - | `tasks_list`, `tasks_set_endstate` | `agent-delegation` |
-| `review.waiting` | Waiting: work handed to a person, in Review | ships | ships | ships | ships | ships | planned | planned | - | `tasks_set_waiting`, `tasks_list` | [pending](https://github.com/septena/site/issues/85) |
-| `review.tracked` | Tracked: tasks whose work goes on elsewhere, in Review | ships | ships | ships | ships | ships | planned | planned | - | `tasks_set_endstate`, `tasks_list` | [pending](https://github.com/septena/site/issues/84) |
-| `lists.agent` | Agent work by stage (Working, Queued, Stopped groups in Review) | ships | ships | ships | ships | ships | planned | planned | - | `tasks_pending_reasoning`, `tasks_claim`, `tasks_release`, `tasks_agent_events`, `tasks_set_assignee` | [pending](https://github.com/septena/site/issues/85) |
-| `lists.upcoming` | Upcoming | ships | ships | ships | ships | ships | planned | planned | - | `tasks_list`, `tasks_defer` | [pending](https://github.com/septena/site/issues/85) |
-| `lists.anytime` | Anytime | ships | ships | ships | ships | ships | planned | planned | - | `tasks_list` | [pending](https://github.com/septena/site/issues/85) |
-| `lists.sort` | Sort By | ships | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
-| `lists.repeating` | Repeating | ships | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
-| `lists.logbook` | Logbook | ships | ships | ships | ships | ships | planned | planned | - | `tasks_list`, `tasks_complete` | [pending](https://github.com/septena/site/issues/85) |
+| `review.waiting` | Waiting: work handed to a person, in Review | ships | ships | ships | ships | ships | planned | planned | - | `tasks_set_waiting`, `tasks_list` | `waiting`, `review` |
+| `review.tracked` | Tracked: tasks whose work goes on elsewhere, in Review | ships | ships | ships | ships | ships | planned | planned | - | `tasks_set_endstate`, `tasks_list` | `review` |
+| `lists.agent` | Agent work by stage (Working, Queued, Stopped groups in Review) | ships | ships | ships | ships | ships | planned | planned | - | `tasks_pending_reasoning`, `tasks_claim`, `tasks_release`, `tasks_agent_events`, `tasks_set_assignee` | `agent-delegation`, `review` |
+| `lists.upcoming` | Upcoming | ships | ships | ships | ships | ships | planned | planned | - | `tasks_list`, `tasks_defer` | `lists` |
+| `lists.anytime` | Anytime | ships | ships | ships | ships | ships | planned | planned | - | `tasks_list` | `lists` |
+| `lists.sort` | Sort By | ships | ships | ships | ships | ships | planned | planned | - | none | `questions`, `lists` |
+| `lists.repeating` | Repeating | ships | ships | ships | ships | ships | planned | planned | - | none | `lists` |
+| `lists.logbook` | Logbook | ships | ships | ships | ships | ships | planned | planned | - | `tasks_list`, `tasks_complete` | `lists` |
 | `lists.faded` | Faded group of Review | ships | ships | ships | ships | ships | planned | planned | - | `tasks_list` | `fade` |
 | `lists.starred` | Starred list | ships | ships | ships | ships | ships | planned | planned | - | `tasks_create`, `tasks_update` | `tags-and-checklists` |
 | `lists.recently-deleted` | Recently Deleted (30 days) | ships | ships | ships | ships | ships | planned | planned | - | none | `undo-and-history`, `what-to-expect` |
@@ -43,49 +43,49 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | `task.do` | Do: one task now, on every screen | ships | ships | ships | planned | ships | planned | planned | planned | none | `do` |
 | `task.references` | References: the email, link, issue or task that a task is about | ships | ships | ships | ships | ships | planned | planned | - | `tasks_find_by_ref`, `tasks_create`, `tasks_update` | `references` |
 | `task.history` | Per-task change history | ships | ships | ships | ships | ships | planned | planned | - | `tasks_history`, `tasks_activity` | `undo-and-history` |
-| `task.provenance` | Who added a task: you or a named agent, on the row and the task page | ships | ships | ships | ships | ships | planned | planned | - | `tasks_create`, `tasks_get` | [pending](https://github.com/septena/site/issues/85) |
+| `task.provenance` | Who added a task: you or a named agent, on the row and the task page | ships | ships | ships | ships | ships | planned | planned | - | `tasks_create`, `tasks_get` | `undo-and-history`, `task-page` |
 | `task.aging` | Aging fade across open lists | ships | ships | ships | ships | ships | planned | planned | - | none | `fade`, `what-to-expect` |
 | `task.checklists` | Checklists inside a task | ships | ships | ships | ships | ships | planned | planned | - | `tasks_checklist_add`, `tasks_checklist_update`, `tasks_checklist_delete` | `tags-and-checklists` |
 | `task.tags` | Tags | ships | ships | ships | ships | ships | planned | planned | - | `tasks_list_tags`, `tasks_create`, `tasks_update` | `tags-and-checklists` |
-| `task.share` | Share a task (title and notes) through the system share sheet | ships | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
+| `task.share` | Share a task (title and notes) through the system share sheet | ships | ships | ships | ships | ships | planned | planned | - | none | `task-page` |
 | `task.alerts` | Timed reminders | ships | ships | ships | ships | ships | planned | planned | - | `tasks_create`, `tasks_update` | `dates` |
 | `fade.sweep` | Fade pass, Faded pile and weekly sweep | ships | ships | ships | ships | ships | planned | planned | - | none | `fade` |
 | `capture.quick-add` | Quick Add sheet | ships | ships | - | ships | ships | - | - | - | none | `capture` |
-| `sharing.projects` | Share a project with other people (invite link, members, assign) | ships | ships | ships | planned | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
+| `sharing.projects` | Share a project with other people (invite link, members, assign) | ships | ships | ships | planned | ships | planned | planned | - | none | `questions`, `shared-projects` |
 | `capture.share-target` | Share into Inbox | ships | ships | - | ships | ships | planned | planned | - | none | `capture` |
 | `capture.quick-entry` | Quick Entry global panel | - | - | ships | - | - | planned | planned | - | none | `capture` |
-| `edit.filing-suggestion` | On-device filing suggestion | ships | ships | ships | - | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
+| `edit.filing-suggestion` | On-device filing suggestion | ships | ships | ships | - | ships | planned | planned | - | none | `discuss` |
 | `edit.undo` | Shared undo history | ships | ships | ships | ships | ships | planned | planned | - | none | `undo-and-history` |
 | `edit.multi-select` | Select multiple tasks | ships | ships | ships | ships | ships | planned | planned | - | none | `undo-and-history` |
 | `find.quick-find` | Quick Find | ships | ships | ships | ships | ships | planned | planned | - | `tasks_search` | `find` |
-| `task.page` | Task page (ADR 0029) | partial | partial | partial | partial | partial | planned | planned | partial | `tasks_get`, `tasks_thread_get` | [pending](https://github.com/septena/site/issues/85) |
-| `mac.keyboard` | Keyboard-first shortcuts | - | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
-| `mac.updates` | In-app updates (Sparkle) | - | - | ships | - | - | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
+| `task.page` | Task page (ADR 0029) | partial | partial | partial | partial | partial | planned | planned | partial | `tasks_get`, `tasks_thread_get` | `task-page` |
+| `mac.keyboard` | Keyboard-first shortcuts | - | ships | ships | ships | ships | planned | planned | - | none | `keyboard-shortcuts`, `mac` |
+| `mac.updates` | In-app updates (Sparkle) | - | - | ships | - | - | planned | planned | - | none | `mac` |
 | `calendar.events` | Calendar events in Today and Upcoming | ships | ships | ships | planned | ships | planned | planned | - | none | `calendar` |
-| `import.reminders` | Apple Reminders into Inbox | ships | ships | ships | - | - | - | - | - | none | [pending](https://github.com/septena/site/issues/85) |
-| `import.things` | One-time Things import | ships | ships | ships | - | - | - | - | - | none | [pending](https://github.com/septena/site/issues/85) |
+| `import.reminders` | Apple Reminders into Inbox | ships | ships | ships | - | - | - | - | - | none | `import-and-export`, `fix-import` |
+| `import.things` | One-time Things import | ships | ships | ships | - | - | - | - | - | none | `import-and-export`, `fix-import` |
 | `ai.discuss` | Discuss: conversation on one task | ships | ships | ships | ships | partial | planned | planned | - | `tasks_thread_get`, `tasks_thread_append`, `tasks_set_acceptance`, `tasks_set_artifact`, `tasks_set_handoff` | `discuss` |
-| `ai.reach-dial` | Where AI runs | ships | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
+| `ai.reach-dial` | Where AI runs | ships | ships | ships | ships | ships | planned | planned | - | none | `discuss` |
 | `agents.connector` | Official MCP connector at api.septena.app/mcp | ships | ships | ships | ships | ships | planned | planned | - | `tasks_orientation` | `agent-delegation`, `what-to-expect` |
-| `onboarding.first-run` | First run: one welcome, then Today and a starter project; sign in and import when asked | ships | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
+| `onboarding.first-run` | First run: one welcome, then Today and a starter project; sign in and import when asked | ships | ships | ships | ships | ships | planned | planned | - | none | `getting-started` |
 | `agents.stop-pause` | Stop one task, pause all agents | ships | ships | ships | ships | ships | planned | planned | - | `tasks_agent_events` | `agent-delegation` |
 | `sync.backend` | Sync through api.septena.app | ships | ships | ships | ships | ships | planned | planned | planned | none | `what-to-expect` |
-| `account.delete` | Delete account | ships | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
-| `account.avatar` | Edit your avatar: a photo, an emoji, or initials with a color | ships | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
-| `account.sign-in-apple` | Sign in with Apple (creates an account) | ships | ships | ships | planned | planned | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
+| `account.delete` | Delete account | ships | ships | ships | ships | ships | planned | planned | - | none | `sync` |
+| `account.avatar` | Edit your avatar: a photo, an emoji, or initials with a color | ships | ships | ships | ships | ships | planned | planned | - | none | `sync` |
+| `account.sign-in-apple` | Sign in with Apple (creates an account) | ships | ships | ships | planned | planned | planned | planned | - | none | `sync` |
 | `account.sign-in-google` | Sign in with Google (creates an account) | planned | planned | planned | planned | planned | planned | planned | - | none | - |
 | `account.sign-in-microsoft` | Sign in with Microsoft (creates an account) | planned | planned | planned | planned | planned | planned | planned | - | none | - |
-| `account.sign-in-email` | Sign in with an email code (creates an account) | ships | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
-| `account.sign-in-device` | Sign in by approval from another signed-in device | ships | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
-| `task.times` | Start time and duration on a task | ships | ships | ships | ships | ships | planned | planned | - | `tasks_create`, `tasks_update` | [pending](https://github.com/septena/site/issues/85) |
+| `account.sign-in-email` | Sign in with an email code (creates an account) | ships | ships | ships | ships | ships | planned | planned | - | none | `sync` |
+| `account.sign-in-device` | Sign in by approval from another signed-in device | ships | ships | ships | ships | ships | planned | planned | - | none | `sync` |
+| `task.times` | Start time and duration on a task | ships | ships | ships | ships | ships | planned | planned | - | `tasks_create`, `tasks_update` | `dates` |
 | `calendar.feed` | Private read-only calendar feed (.ics) | ships | ships | ships | ships | ships | planned | planned | - | none | `calendar` |
 | `widgets.tasks` | Today and Upcoming widgets | ships | ships | ships | - | ships | planned | planned | - | none | `widgets-and-watch` |
-| `system.shortcuts` | Siri and Shortcuts actions | ships | ships | ships | - | - | - | - | - | none | [pending](https://github.com/septena/site/issues/85) |
+| `system.shortcuts` | Siri and Shortcuts actions | ships | ships | ships | - | - | - | - | - | none | `siri-and-shortcuts` |
 | `watch.app` | Apple Watch app | - | - | - | - | - | - | - | ships | none | `widgets-and-watch` |
-| `data.import-export` | Export as JSON, Markdown or CSV; import JSON with a preview | ships | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
-| `agents.list` | Connected agents: list, name, disconnect | ships | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
-| `settings.display` | Display, badge and privacy preferences | ships | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
-| `support.contact` | Contact Support: a native form, with replies in the app | ships | ships | ships | ships | ships | planned | planned | - | none | [pending](https://github.com/septena/site/issues/85) |
+| `data.import-export` | Export as JSON, Markdown or CSV; import JSON with a preview | ships | ships | ships | ships | ships | planned | planned | - | none | `import-and-export`, `fix-import` |
+| `agents.list` | Connected agents: list, name, disconnect | ships | ships | ships | ships | ships | planned | planned | - | none | `agent-controls` |
+| `settings.display` | Display, badge and privacy preferences | ships | ships | ships | ships | ships | planned | planned | - | none | `settings` |
+| `support.contact` | Contact Support: a native form, with replies in the app | ships | ships | ships | ships | ships | planned | planned | - | none | `questions` |
 | `appearance.accents` | Accent colors (Colorful and the fruit accents) | ships | ships | ships | ships | ships | planned | planned | - | none | `appearance` |
 | `appearance.textures` | Header textures with intensity and slow drift | ships | ships | ships | ships | ships | planned | planned | - | none | `appearance` |
 | `appearance.mode` | Light, dark or system appearance | ships | ships | ships | ships | ships | planned | planned | - | none | `appearance` |
