@@ -5,28 +5,7 @@
 // use a separate version train and keep their existing approval boundary.
 
 import { appendFileSync } from "node:fs";
-import { createPrivateKey, sign } from "node:crypto";
-
-const env = (name) => {
-  const value = process.env[name];
-  if (!value) throw new Error(`${name} is not set`);
-  return value;
-};
-
-const b64url = (value) => Buffer.from(value).toString("base64url");
-
-function appStoreToken() {
-  const now = Math.floor(Date.now() / 1000);
-  const keyId = env("APPLE_API_KEY_ID");
-  const issuer = env("APPLE_API_ISSUER_ID");
-  const header = b64url(JSON.stringify({ alg: "ES256", kid: keyId, typ: "JWT" }));
-  const claims = b64url(JSON.stringify({ iss: issuer, iat: now, exp: now + 15 * 60, aud: "appstoreconnect-v1" }));
-  const signature = sign("sha256", Buffer.from(`${header}.${claims}`), {
-    key: createPrivateKey(env("APPLE_API_KEY")),
-    dsaEncoding: "ieee-p1363",
-  });
-  return `${header}.${claims}.${b64url(signature)}`;
-}
+import { appStoreToken, env } from "./lib/app-store-connect.mjs";
 
 function setOutput(key, value) {
   const line = `${key}=${value}\n`;

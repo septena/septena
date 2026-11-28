@@ -1,0 +1,75 @@
+#!/usr/bin/env node
+// Install an App Store provisioning profile for each bundle id of the
+// archive, made with the Apple Distribution certificate CI holds, and write
+// the bundle-id-to-profile map for a manual-signing export (septena#904).
+//
+// Automatic signing at export stopped working on 2026-11-27: Xcode asked for
+// cloud signing, which the API key may not use. A profile made through the
+// API with our own certificate needs no cloud signing.
+//
+// It reuses the profile "Septena CI App Store <bundle id>" while that profile
+// is active and holds the certificate, and makes a new one otherwise.
+//
+// Env: APPLE_API_KEY, APPLE_API_KEY_ID, APPLE_API_ISSUER_ID,
+//      DIST_CERT_SERIAL (hex, from openssl), BUNDLE_IDS (space separated),
+//      PROFILES_PLIST (path to write the <dict> of bundle id -> profile name).
+
+import { mkdirSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { ascJson, env } from "./lib/app-store-connect.mjs";
+
+const PREFIX = "Septena CI App Store";
+
+async function distributionCertificate(serial) {
+  const certs = await ascJson("GET", "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=200");
+  const want = serial.replace(/^0+/, "").toUpperCase();
+  const match = certs.data.find((c) => (c.attributes.serialNumber ?? "").replace(/^0+/, "").toUpperCase() === want);
+  if (!match) throw new Error(`No Apple Distribution certificate on the team has serial ${serial}`);
+  return match.id;
+}
+
+async function bundleResource(identifier) {
+  const found = await ascJson("GET", `/v1/bundleIds?filter[identifier]=${encodeURIComponent(identifier)}&limit=200`);
+  const match = found.data.find((b) => b.attributes.identifier === identifier);
+  if (!match) throw new Error(`No App ID ${identifier} on the team`);
+  return match.id;
+}
+
+async function profileFor(identifier, certId) {
+  const name = `${PREFIX} ${identifier}`;
+  const found = await ascJson(
+    "GET",
+    `/v1/profiles?filter[name]=${encodeURIComponent(name)}&filter[profileType]=IOS_APP_STORE&include=certificates&limit=50`,
+  );
+  const usable = found.data.find((p) =>
+    p.attributes.name === name &&
+    p.attributes.profileState === "ACTIVE" &&
+    (p.relationships?.certificates?.data ?? []).some((c) => c.id === certId));
+  if (usable) return usable;
+  const made = await ascJson("POST", "/v1/profiles", {
+    data: {
+      type: "profiles",
+      attributes: { name, profileType: "IOS_APP_STORE" },
+      relationships: {
+        bundleId: { data: { type: "bundleIds", id: await bundleResource(identifier) } },
+        certificates: { data: [{ type: "certificates", id: certId }] },
+      },
+    },
+  });
+  console.log(`Made profile ${name}.`);
+  return made.data;
+}
+
+const certId = await distributionCertificate(env("DIST_CERT_SERIAL"));
+const dir = join(homedir(), "Library/MobileDevice/Provisioning Profiles");
+mkdirSync(dir, { recursive: true });
+const entries = [];
+for (const identifier of env("BUNDLE_IDS").split(/\s+/).filter(Boolean)) {
+  const profile = await profileFor(identifier, certId);
+  const { uuid, name, profileContent } = profile.attributes;
+  writeFileSync(join(dir, `${uuid}.mobileprovision`), Buffer.from(profileContent, "base64"));
+  entries.push(`    <key>${identifier}</key><string>${name}</string>`);
+  console.log(`Installed ${name}.`);
+}
+writeFileSync(env("PROFILES_PLIST"), `<dict>\n${entries.join("\n")}\n  </dict>\n`);
