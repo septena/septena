@@ -1,6 +1,6 @@
 # 0064. The beta is by invite code, and the thank-you follows the email
 
-- Status: accepted (2026-11-28), amended 2026-11-28 (seeded project, measured use)
+- Status: accepted (2026-11-28), amended 2026-11-28 (seeded project, measured use; the day-14 questions and quotes)
 - Date: 2026-11-28
 - Deciders: mz (product), agent (mechanism)
 - Extends: [ADR 0043](0043-plus-links-and-a-counts-only-admin-page.md) (plan links, admin page),
@@ -96,3 +96,20 @@ measurement are in the spec, §7.
 - Spec: `docs/BETA_ONBOARDING_SPEC.md`
 - Site page: septena/site `app/beta/page.tsx`
 - TestFlight upload and group: `scripts/testflight-distribute.mjs`
+
+## Amendment 2 (2026-11-28): the day-14 questions and the quotes
+
+mz decided on 2026-11-28:
+
+10. **One fixed ask for every tester.** On day 14 every tester gets the same
+    four questions (spec §8). Only the last one, "what would you tell a
+    friend", can be shown, and only with the tester's yes.
+11. **Not a condition.** The Pro year never depends on an answer. `/beta`
+    says that we will ask for a quote and that it is optional. Every quote
+    on the site says the tester got a free year of Pro.
+12. **mz may edit a quote down** for the site without asking again. The form
+    tells the tester this before they say yes. New words from the tester go
+    back to pending.
+13. **Own store, not the community worker.** The quotes live with the tester
+    rows in `AccountStore`. The old `community-worker` testimonial table
+    (Septena Life identities) is not used for the beta.

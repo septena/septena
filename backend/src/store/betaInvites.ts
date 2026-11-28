@@ -56,6 +56,61 @@ export interface BetaTester {
   answerTokenHash: string | null;
   answer: BetaAnswer | null;
   answeredAt: number | null;
+  /// The day-14 questions (BETA_ONBOARDING_SPEC §8): only a hash of the link token.
+  storySentAt: number | null;
+  storyTokenHash: string | null;
+}
+
+/// A tester's answers to the day-14 questions, and what may be shown of
+/// them. The four answers are the tester's words. `shown` is the quote as
+/// mz edits it down for the site; null shows `quote` as written.
+export interface BetaStoryInput {
+  usedFor: string | null;
+  changed: string | null;
+  almostStopped: string | null;
+  quote: string | null;
+  /// The tester allows the quote on septena.app. Off withdraws it.
+  consent: boolean;
+  name: string | null;
+  nameStyle: BetaNameStyle;
+  role: string | null;
+}
+
+export const BETA_NAME_STYLES = ["full", "initial", "anonymous"] as const;
+export type BetaNameStyle = (typeof BETA_NAME_STYLES)[number];
+export const BETA_STORY_STATUSES = ["pending", "approved", "hidden"] as const;
+export type BetaStoryStatus = (typeof BETA_STORY_STATUSES)[number];
+
+export interface BetaStory extends BetaStoryInput {
+  /// Opaque and random: the site and the admin form use it, never the email.
+  id: string;
+  email: string;
+  shown: string | null;
+  status: BetaStoryStatus;
+  featured: boolean;
+  /// Active days in weeks 1 and 2 when the answers came in (content-free).
+  activeDays: number | null;
+  submittedAt: number;
+  updatedAt: number;
+  approvedAt: number | null;
+}
+
+/// One quote as the site shows it: no email, no private answers.
+export interface PublicQuote {
+  id: string;
+  quote: string;
+  name: string;
+  role: string | null;
+  featured: boolean;
+  since: number;
+}
+
+/// The name a quote carries: the full name, "Ana P." or "A beta tester".
+export function shownName(name: string | null, style: BetaNameStyle): string {
+  const parts = (name ?? "").trim().split(/\s+/).filter(Boolean);
+  if (style === "anonymous" || parts.length === 0) return "A beta tester";
+  if (style === "full") return parts.join(" ");
+  return parts.length === 1 ? parts[0] : `${parts[0]} ${parts[parts.length - 1][0].toUpperCase()}.`;
 }
 
 export const BETA_ANSWERS = ["very", "somewhat", "not"] as const;
@@ -117,14 +172,18 @@ export type BetaJoinStart =
 
 const CODE_COLS = "id, code, label, maxUses, useCount, endsAt, createdAt, closedAt";
 const TESTER_COLS = "email, codeId, joinedAt, ascState, ascTesterId, planLinkId, planLinkHash, grantedUserId, grantedAt, welcomeSentAt, checkinSentAt, "
-  + "seededAt, seedProjectId, seedTaskIds, cardDismissedAt, usage, usageAt, questionSentAt, answerTokenHash, answer, answeredAt";
+  + "seededAt, seedProjectId, seedTaskIds, cardDismissedAt, usage, usageAt, questionSentAt, answerTokenHash, answer, answeredAt, storySentAt, storyTokenHash";
+const STORY_COLS = "id, email, usedFor, changed, almostStopped, quote, consent, name, nameStyle, role, shown, status, featured, activeDays, submittedAt, updatedAt, approvedAt";
 
 /// Columns added after the table shipped (`migrate`).
 const ADDED_TESTER_COLS: [string, string][] = [
   ["seededAt", "INTEGER"], ["seedProjectId", "TEXT"], ["seedTaskIds", "TEXT"], ["cardDismissedAt", "INTEGER"],
   ["usage", "TEXT"], ["usageAt", "INTEGER"], ["questionSentAt", "INTEGER"], ["answerTokenHash", "TEXT"],
-  ["answer", "TEXT"], ["answeredAt", "INTEGER"],
+  ["answer", "TEXT"], ["answeredAt", "INTEGER"], ["storySentAt", "INTEGER"], ["storyTokenHash", "TEXT"],
 ];
+
+const storyRow = (r: Record<string, SqlStorageValue>): BetaStory =>
+  ({ ...r, consent: r.consent === 1, featured: r.featured === 1 }) as unknown as BetaStory;
 
 export class BetaInvites {
   private sql: SqlStorage;
@@ -154,10 +213,17 @@ export class BetaInvites {
         PRIMARY KEY (userId, key)
       );
       CREATE INDEX IF NOT EXISTS beta_testers_user ON beta_testers(grantedUserId);
+      CREATE TABLE IF NOT EXISTS beta_stories (
+        email TEXT PRIMARY KEY, id TEXT NOT NULL UNIQUE, usedFor TEXT, changed TEXT, almostStopped TEXT, quote TEXT,
+        consent INTEGER NOT NULL DEFAULT 0, name TEXT, nameStyle TEXT NOT NULL DEFAULT 'initial', role TEXT,
+        shown TEXT, status TEXT NOT NULL DEFAULT 'pending', featured INTEGER NOT NULL DEFAULT 0,
+        activeDays INTEGER, submittedAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, approvedAt INTEGER
+      );
     `);
     const have = new Set(this.sql.exec<{ name: string }>("PRAGMA table_info(beta_testers)").toArray().map((r) => r.name));
     for (const [name, type] of ADDED_TESTER_COLS) if (!have.has(name)) this.sql.exec(`ALTER TABLE beta_testers ADD COLUMN ${name} ${type}`);
     this.sql.exec("CREATE INDEX IF NOT EXISTS beta_testers_answer ON beta_testers(answerTokenHash)");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS beta_testers_story ON beta_testers(storyTokenHash)");
     // The in-app checklist screen is gone (the seeded project replaced it).
     // Its one value that still matters, the closed welcome card, moves to
     // the tester row; the ticks and "I used it" go.
@@ -368,6 +434,88 @@ export class BetaInvites {
 
   hasAnswerToken(tokenHash: string): boolean {
     return this.sql.exec("SELECT 1 FROM beta_testers WHERE answerTokenHash = ?", tokenHash).toArray().length > 0;
+  }
+
+  // ---- the day-14 questions (BETA_ONBOARDING_SPEC §8) ----
+
+  /// Testers whose day-14 questions are due: invited, joined before
+  /// `joinedBefore`, not asked yet.
+  storiesDue(joinedBefore: number, limit = 50): BetaTester[] {
+    return this.sql.exec(
+      `SELECT ${TESTER_COLS} FROM beta_testers WHERE ascState = 'invited' AND storySentAt IS NULL AND joinedAt < ? ORDER BY joinedAt LIMIT ?`,
+      joinedBefore, limit,
+    ).toArray().map((r) => ({ ...r }) as unknown as BetaTester);
+  }
+
+  /// Marks the questions sent with the link's token hash. False when another
+  /// sweep took it first.
+  takeStory(email: string, tokenHash: string, now: number): boolean {
+    return this.sql.exec(
+      "UPDATE beta_testers SET storySentAt = ?, storyTokenHash = ? WHERE email = ? AND storySentAt IS NULL", now, tokenHash, email,
+    ).rowsWritten > 0;
+  }
+
+  testerForStoryToken(tokenHash: string): BetaTester | null {
+    const r = this.sql.exec(`SELECT ${TESTER_COLS} FROM beta_testers WHERE storyTokenHash = ?`, tokenHash).toArray()[0];
+    return r ? { ...r } as unknown as BetaTester : null;
+  }
+
+  story(email: string): BetaStory | null {
+    const r = this.sql.exec(`SELECT ${STORY_COLS} FROM beta_stories WHERE email = ?`, email).toArray()[0];
+    return r ? storyRow(r) : null;
+  }
+
+  /// The tester's answers; a later send replaces them. New words go back to
+  /// pending, so nothing mz has not read reaches the site, and mz's edit of
+  /// the old quote goes. Withdrawn consent alone keeps the rest.
+  saveStory(email: string, input: BetaStoryInput, activeDays: number | null, now: number): BetaStory {
+    const had = this.story(email);
+    const sameWords = had !== null && had.quote === input.quote;
+    const status: BetaStoryStatus = sameWords ? had.status : "pending";
+    this.sql.exec(
+      `INSERT INTO beta_stories (id, email, usedFor, changed, almostStopped, quote, consent, name, nameStyle, role, shown, status, featured, activeDays, submittedAt, updatedAt, approvedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, 'pending', 0, ?, ?, ?, NULL)
+       ON CONFLICT(email) DO UPDATE SET usedFor = excluded.usedFor, changed = excluded.changed, almostStopped = excluded.almostStopped,
+         quote = excluded.quote, consent = excluded.consent, name = excluded.name, nameStyle = excluded.nameStyle, role = excluded.role,
+         shown = ?, status = ?, featured = ?, approvedAt = ?, updatedAt = excluded.updatedAt`,
+      `bs_${randomId(12).replace(/[^A-Za-z0-9]/g, "x")}`, email, input.usedFor, input.changed, input.almostStopped, input.quote, input.consent ? 1 : 0, input.name, input.nameStyle, input.role,
+      activeDays, now, now,
+      sameWords ? had.shown : null, status, sameWords && had.featured ? 1 : 0, sameWords ? had.approvedAt : null,
+    );
+    return this.story(email)!;
+  }
+
+  /// Every story, newest first (the admin card).
+  stories(): BetaStory[] {
+    return this.sql.exec(`SELECT ${STORY_COLS} FROM beta_stories ORDER BY submittedAt DESC`).toArray().map(storyRow);
+  }
+
+  /// mz's decision on one story: the edited quote, the state, featured.
+  moderateStory(id: string, change: { shown?: string | null; status?: BetaStoryStatus; featured?: boolean }, now: number): BetaStory | null {
+    const r = this.sql.exec(`SELECT ${STORY_COLS} FROM beta_stories WHERE id = ?`, id).toArray()[0];
+    if (!r) return null;
+    const had = storyRow(r);
+    const email = had.email;
+    const status = change.status ?? had.status;
+    this.sql.exec(
+      "UPDATE beta_stories SET shown = ?, status = ?, featured = ?, approvedAt = ? WHERE email = ?",
+      change.shown !== undefined ? change.shown : had.shown, status,
+      (change.featured ?? had.featured) ? 1 : 0,
+      status === "approved" ? (had.approvedAt ?? now) : null, email,
+    );
+    return this.story(email);
+  }
+
+  /// The quotes the site shows: approved by mz, allowed by the tester, with
+  /// words. `id` is opaque so no address reaches the page.
+  publicQuotes(): PublicQuote[] {
+    return this.stories()
+      .filter((s) => s.status === "approved" && s.consent && (s.shown ?? s.quote ?? "").trim())
+      .sort((a, b) => Number(b.featured) - Number(a.featured) || (b.approvedAt ?? 0) - (a.approvedAt ?? 0))
+      .map((s) => ({
+        id: s.id, quote: (s.shown ?? s.quote)!.trim(), name: shownName(s.name, s.nameStyle),
+        role: s.nameStyle === "anonymous" ? null : s.role, featured: s.featured, since: s.approvedAt ?? s.updatedAt,
+      }));
   }
 
   /// Account deletion: the grant, the seed and what the account did go

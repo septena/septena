@@ -26,6 +26,7 @@ ships: testers do not need it, and TestFlight tells them.
 | 6 | The app, for a week | Their own list, an agent, Review | Nothing new in the app |
 | 7 | Day 4, their inbox | The check-in mail (§4.3) | Backend cron, once per tester |
 | 8 | `/support?from=beta` | The Support form, marked as beta | Starlings Septena inbox |
+| 8b | Day 14, their inbox | The four questions (§8), the same for every tester | Backend cron, once per tester |
 | 9 | Launch day | The launch mail (§4.4) | mz sets the launch date on `/admin`; every beta grant gets its end date |
 
 ## 2. Data and API (backend)
@@ -355,3 +356,60 @@ longer depends on it.
 `POST /v1/beta/progress` takes only `{ dismissCard: true }` and answers 204,
 or 404 for a non-tester. The item ticks, “I tried it” and “I used it this
 week” are gone: ticking is the task's own checkbox.
+
+## 8. The day-14 questions and the quotes
+
+mz, 2026-11-28 (ADR 0064 amendment 2): every tester gets the same four
+questions at the same point, so the answers compare, and the quotes on
+septena.app come only from testers who allowed them. Answering is never a
+condition: the Pro year is the tester's either way, and `/beta` says so.
+
+### 8.1 The mail and the form
+
+On day 14 after the join, the hourly sweep mails every invited tester once:
+**Four questions about your two weeks**, with one link
+(`api.septena.app/beta/story/<token>`). The token is random per tester; only
+its hash is stored (`storyTokenHash`, `storySentAt` on the tester row). GET
+shows the form and stores nothing, so a mail scanner answers nothing. POST
+stores the answers; a later send replaces them. The launch mail adds one
+line for a tester who got the questions and never answered.
+
+The questions, in this order, from `STORY_QUESTIONS` in `backend/src/api/beta.ts`:
+
+1. What did you use Septena for? (private)
+2. What changed for you, if anything? (private)
+3. What almost made you stop? (private, always)
+4. What would you tell a friend about Septena? (the quote, at most 400 characters)
+
+Then: a box "Yes, you may show my answer to the last question on
+septena.app. You may shorten it.", the name, how to show it (full name,
+first name and initial, or "A beta tester") and an optional role or place.
+Clearing the box and sending again takes the quote back. At least one answer
+is needed; the box needs a quote.
+
+### 8.2 Storage
+
+`beta_stories` in `AccountStore`, one row per tester email: `id` (random,
+`bs_…`, the only handle outside the store), the four answers, `consent`,
+`name`, `nameStyle`, `role`, `shown` (mz's edit), `status`
+(`pending` | `approved` | `hidden`), `featured`, `activeDays` (weeks 1 and 2
+at the time of sending, content-free), `submittedAt`, `updatedAt`,
+`approvedAt`. Account deletion keeps the row: it belongs to the email, like
+the day-7 answer. A tester removes the quote with the box.
+
+### 8.3 Edits and approval
+
+mz reads every answer on the admin Plans page (card "Beta quotes", masked
+address, the day-7 answer, active days). mz may edit a quote down for the
+site (`shown`) without asking the tester again: the form says so. New words
+from the tester put the row back to `pending` and drop mz's edit. Nothing
+shows until mz approves it.
+
+### 8.4 The site
+
+`GET api.septena.app/v1/testimonials` (public, CORS for septena.app,
+cached 5 minutes) answers the approved quotes the tester allowed, featured
+first: `id`, `quote` (`shown` or the words as written), `name` (from
+`nameStyle`), `role`, `featured`, `since`, and `note` ("Beta tester, given a
+free year of Pro"). The site shows the note with every quote. No email and
+no private answer leaves the store.

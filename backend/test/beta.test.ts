@@ -6,7 +6,8 @@ installWorkerTestHooks();
 
 // The beta by invite code (ADR 0064, docs/BETA_ONBOARDING_SPEC.md).
 
-const { betaJoin, grantBetaAtSignIn, setBetaLaunch, sweepBeta, afterJoin, betaState, betaProgress, betaAnswerPage, betaAnswerSave, zBetaProgressBody } = await import("../src/api/beta.ts");
+const { betaJoin, grantBetaAtSignIn, setBetaLaunch, sweepBeta, afterJoin, betaState, betaProgress, betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave, publicTestimonials, zBetaProgressBody, STORY_SUBJECT } = await import("../src/api/beta.ts");
+const { shownName } = await import("../src/store/betaInvites.ts");
 const { BETA_CHECKLIST } = await import("../src/generated/registries.ts");
 const { testerStats } = await import("../src/store/AccountStore.ts");
 const { renderAdmin, betaFunnel } = await import("../src/admin/page.ts");
@@ -508,6 +509,73 @@ describe("The checklist in the app", () => {
     assert.equal((html.match(/ana@example\.com/g) ?? []).length, 1, "only the looked-up address, once");
     const noLookup = renderAdmin("plans", { ...view, beta: { ...listed } } as never);
     assert.ok(!noLookup.includes("ana@example.com"));
+  });
+});
+
+describe("The day-14 questions and the quotes", () => {
+  async function setup() {
+    const h = await harness();
+    h.accounts.createBetaCode({ code: "FIRSTWAVE", label: "Friends", maxUses: 5, endsAt: null });
+    fakeApple();
+    await h.join({ email: "ana@example.com", code: "FIRSTWAVE" });
+    const app = new Hono();
+    app.get("/beta/story/:token", betaStoryPage as never);
+    app.post("/beta/story/:token", betaStorySave as never);
+    app.get("/v1/testimonials", publicTestimonials as never);
+    const call = (path: string, init?: RequestInit) => app.fetch(new Request(`${ORIGIN}${path}`, init), h.env, { waitUntil() {}, passThroughOnException() {} } as never);
+    return { ...h, call };
+  }
+
+  it("asks every tester once, on day 14, and stores answers only on a POST", async () => {
+    const h = await setup();
+    await sweepBeta(h.env, Date.now() + 13 * DAY);
+    assert.equal(h.mails.filter((m) => m.subject === STORY_SUBJECT).length, 0, "not before day 14");
+    await sweepBeta(h.env, Date.now() + 15 * DAY);
+    await sweepBeta(h.env, Date.now() + 16 * DAY);
+    const asked = h.mails.filter((m) => m.subject === STORY_SUBJECT);
+    assert.equal(asked.length, 1);
+    assert.doesNotMatch(asked[0].text + asked[0].html, /[—–]/);
+    assert.match(asked[0].text, /yours either way/, "the Pro year never depends on it");
+    const token = /\/beta\/story\/(bs_[A-Za-z0-9_-]{32})/.exec(asked[0].text)![1];
+
+    const form = await h.call(`/beta/story/${token}`);
+    assert.equal(form.status, 200);
+    assert.match(await form.text(), /What almost made you stop/);
+    assert.equal(h.accounts.betaStories().length, 0, "opening the link stores nothing");
+    assert.equal((await h.call(`/beta/story/bs_${"x".repeat(32)}`)).status, 404);
+
+    const post = (fields: Record<string, string>) => h.call(`/beta/story/${token}`, { method: "POST", body: new URLSearchParams(fields) });
+    assert.match(await (await post({})).text(), /at least one question/);
+    assert.match(await (await post({ usedFor: "work", consent: "yes" })).text(), /no quote to show/);
+    await post({ usedFor: "Client work", almostStopped: "Sync on day one", quote: "It keeps my agents honest.", consent: "yes", name: "Ana Pereira", nameStyle: "initial", role: "Designer" });
+    const [story] = h.accounts.betaStories();
+    assert.equal(story.status, "pending");
+    assert.equal(story.email, "", "the admin rows carry no address");
+    const list = async () => ((await (await h.call("/v1/testimonials", { headers: { Origin: "https://septena.app" } })).json()) as { testimonials: { quote: string; name: string; role: string | null; note: string }[] }).testimonials;
+    assert.deepEqual(await list(), [], "nothing shows before mz approves");
+
+    assert.ok(h.accounts.betaModerateStory(story.id, { shown: "Keeps my agents honest.", status: "approved" }));
+    const shown = await list();
+    assert.equal(shown.length, 1);
+    assert.equal(shown[0].quote, "Keeps my agents honest.", "mz may shorten it");
+    assert.equal(shown[0].name, "Ana P.");
+    assert.equal(shown[0].role, "Designer");
+    assert.match(shown[0].note, /free year of Pro/, "every quote says what the tester got");
+    assert.ok(!JSON.stringify(shown).includes("Sync on day one"), "the private answers stay private");
+
+    await post({ usedFor: "Client work", quote: "It keeps my agents honest.", name: "Ana Pereira" });
+    assert.deepEqual(await list(), [], "clearing the box takes the quote back");
+    await post({ quote: "Different words now.", consent: "yes", name: "Ana Pereira" });
+    assert.equal(h.accounts.betaStories()[0].status, "pending", "new words go back to pending");
+    assert.equal(h.accounts.betaStories()[0].shown, null, "and mz's old edit goes");
+  });
+
+  it("names a quote the way the tester chose", () => {
+    assert.equal(shownName("Ana Pereira", "full"), "Ana Pereira");
+    assert.equal(shownName("Ana Pereira", "initial"), "Ana P.");
+    assert.equal(shownName("Ana", "initial"), "Ana");
+    assert.equal(shownName("Ana Pereira", "anonymous"), "A beta tester");
+    assert.equal(shownName(null, "full"), "A beta tester");
   });
 });
 
