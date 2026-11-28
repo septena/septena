@@ -4627,6 +4627,10 @@ final class SeptaskKitTaskListController: NSViewController {
           nil)
       }
       recordNewTaskUndo(id: taskId)
+      // The first task a new user saves on Today: say once where it went (#814).
+      if filter == .today, let cue = FirstSaveCue.take() {
+        toastStore.show(cue)
+      }
       // A new Checklist item with no heading joins the core's suggested group.
       if case .project(let project) = filter, checklistMode(project) != nil,
          let created = LocalCache.task(id: taskId, in: context), created.heading == nil {

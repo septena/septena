@@ -154,7 +154,7 @@ internal class NoiseVolume(seed: Int) {
 }
 
 internal object HeaderWashEngine {
-    private const val TOPOGRAPHY = "topography"
+    internal const val TOPOGRAPHY = "topography"
     private const val FIELD_MATRIX = "fieldMatrix"
     private const val STIPPLE_DRIFT = "stippleDrift"
     private const val RIDGES = "ridges"

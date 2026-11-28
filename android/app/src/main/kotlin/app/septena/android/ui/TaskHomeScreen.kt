@@ -348,6 +348,29 @@ fun TaskHomeScreen(
         languageTag = languageTag,
     ).orEmpty()
 
+    // The first task a new user saves on Today: say once where it went (#814, Apple `FirstSaveCue`). A new
+    // task is an inline draft; it is saved when its foldout closes with a title.
+    var lastExpandedId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(expandedTaskId) {
+        val closed = lastExpandedId
+        lastExpandedId = expandedTaskId
+        if (closed == null || closed !in inlineDraftIds) return@LaunchedEffect
+        val onToday = (state.location as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.TODAY
+        if (!onToday) return@LaunchedEffect
+        val titled = withContext(Dispatchers.IO) {
+            graph.taskStore.record(RegistryEntityNames.TASK, closed)
+                ?.takeIf { it.deletedAt == null }
+                ?.fields?.get(RegistryEntityFields.Task.TITLE).stringValue()
+                ?.isNotBlank() == true
+        }
+        if (titled && graph.firstRun.takeFirstSaveCue()) {
+            undoSnackbarHostState.showSnackbar(
+                message = firstSaveCueText(languageTag),
+                withDismissAction = true,
+                duration = SnackbarDuration.Short,
+            )
+        }
+    }
     LaunchedEffect(graph, undoSnackbarHostState, undoTitle, undoMessage) {
         var lastEditId = graph.taskUndoHistory.state.value.latestEditId
         graph.taskUndoHistory.state.collect { undoState ->
