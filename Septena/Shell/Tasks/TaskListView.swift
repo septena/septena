@@ -358,6 +358,15 @@ struct TaskListView: View {
     #endif
   }
 
+  /// Select mode (#841): the touch Select mode, or a pointer multi-selection
+  /// of two or more tasks. Every task row then shows the selection mark in its
+  /// checkbox column, as on Mac, Android and web.
+  private var showsSelectionMarks: Bool {
+    if touchSelectionActive { return true }
+    guard usesSelectionModel else { return false }
+    return selection.lazy.filter { !Self.isNonTaskRow($0) }.prefix(2).count > 1
+  }
+
   private var allowsTouchMultiSelect: Bool {
     #if os(iOS)
     !showingRecentlyDeleted && expandedEditId == nil
@@ -4741,7 +4750,7 @@ struct TaskListView: View {
       showsTodayIndicator: filter != .today,
       showsFadedIndicator: !isInFadedPile(task),
       isListSelected: selection.contains(task.id),
-      checkboxDimmed: touchSelectionActive,
+      selectionMark: showsSelectionMarks ? selection.contains(task.id) : nil,
       isSettling: model.settle.isSettling(task.id),
       showsOwnAssignee: {
         if case .project = filter { return true }
@@ -4759,6 +4768,8 @@ struct TaskListView: View {
         if touchSelectionActive {
           Haptics.selection()
           toggleTouchSelection(task.id)
+        } else if showsSelectionMarks {
+          togglePointerSelection(task.id)
         } else {
           toggle(task)
         }
@@ -5118,6 +5129,16 @@ struct TaskListView: View {
     }
     syncMultiSelectChrome()
     #endif
+  }
+
+  /// The selection mark of a pointer multi-selection: adds `id` to the
+  /// selection or takes it out, as a ⌘-click does.
+  private func togglePointerSelection(_ id: String) {
+    if selection.contains(id) {
+      selection.remove(id)
+    } else {
+      selection.insert(id)
+    }
   }
 
   private func selectAllOrClearVisibleTasks() {

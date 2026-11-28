@@ -62,6 +62,45 @@ struct InsetSelectionBackground: View {
   }
 }
 
+// MARK: - Selection mark
+
+/// The mark that stands in a row's checkbox column in select mode (#841): an
+/// empty ring on a row that is not selected, the accent disc with the accent's
+/// check ink on a selected row. The row under it wears `Theme.listSelectionFill`
+/// as usual; the mark is the second cue, never a second highlight colour.
+///
+/// The glyphs are `registry/icons.json` `selection.mark` (off / on), so every
+/// platform draws the same mark. Select mode is the touch Select mode, or a
+/// pointer multi-selection of two or more rows.
+struct SelectionMark: View {
+  let isSelected: Bool
+
+  #if os(macOS)
+  private static let size: CGFloat = 15
+  #else
+  private static let size: CGFloat = 20
+  #endif
+
+  var body: some View {
+    let symbol = RegistryIcons.sfSymbol(for: "selection.mark", on: isSelected)
+    Group {
+      if isSelected {
+        Image(systemName: symbol)
+          .symbolRenderingMode(.palette)
+          .foregroundStyle(Theme.checkboxCheck, Theme.checkboxFill)
+      } else {
+        Image(systemName: symbol)
+          .foregroundStyle(Theme.checkboxStroke)
+      }
+    }
+    .font(.system(size: Self.size, weight: .regular))
+    .frame(width: Theme.checkboxTap, height: Theme.checkboxTap)
+    .contentShape(Rectangle())
+    .accessibilityLabel(RegistryActions.title(.taskSelect))
+    .accessibilityAddTraits(isSelected ? .isSelected : [])
+  }
+}
+
 // MARK: - Pressed navigation target
 
 /// A press on a navigation target IS the selection, shown at once.

@@ -38,6 +38,7 @@ import app.septena.core.stringValue
 import app.septena.ui.CompletionMotionConfig
 import app.septena.ui.LocalCompletionMotion
 import app.septena.ui.LocalMagicPlusColor
+import app.septena.ui.LocalSelectionWashAlpha
 
 /** The appearance store, for the Settings picker. Null outside [SeptenaAndroidTheme]. */
 val LocalAppearanceStore = staticCompositionLocalOf<AppearanceStore?> { null }
@@ -113,6 +114,7 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
         LocalSeptenaDarkTheme provides darkTheme,
         LocalMagicPlusColors provides MagicPlusColors(themeColors.magicPlus, themeColors.magicPlusInk),
         LocalMagicPlusColor provides themeColors.magicPlus,
+        LocalSelectionWashAlpha provides themeColors.selectionAlpha,
         LocalCompletionMotion provides CompletionMotionConfig(
             fadeOutMs = RegistryCompletionMotion.FADE_OUT_MS,
             checkPopMs = RegistryCompletionMotion.CHECK_POP_MS,

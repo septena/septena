@@ -49,13 +49,19 @@ final class KitCheckboxView: NSButton {
   var cornerDot = false { didSet { syncDisplay() } }
   /// A fresh, unacknowledged agent-created row — the cue ring.
   var agentCue = false { didSet { syncDisplay() } }
+  /// Select mode (#841, a multi-selection of two or more rows): non-nil draws
+  /// the selection mark (`registry/icons.json` `selection.mark`) in place of
+  /// the box, filled when true. A click then runs `onSelectionToggle`.
+  var selectionMark: Bool? = nil { didSet { if selectionMark != oldValue { syncDisplay() } } }
   var onToggle: (() -> Void)?
+  var onSelectionToggle: (() -> Void)?
 
   override var isEnabled: Bool {
     didSet { standardBox.isEnabled = isEnabled }
   }
 
   private var usesStandardBox: Bool {
+    if selectionMark != nil { return false }
     if isDone && !AppearancePreferences.shared.isColorful { return false }
     return isDone || !isDashed
   }
@@ -114,8 +120,8 @@ final class KitCheckboxView: NSButton {
     if useStandard {
       standardBox.state = isDone ? .on : .off
     }
-    cueOverlay.cornerDot = !isDone && cornerDot
-    cueOverlay.agentCue = !isDone && agentCue
+    cueOverlay.cornerDot = selectionMark == nil && !isDone && cornerDot
+    cueOverlay.agentCue = selectionMark == nil && !isDone && agentCue
     cueOverlay.isHidden = !cueOverlay.cornerDot && !cueOverlay.agentCue
     cueOverlay.needsDisplay = !cueOverlay.isHidden
     needsDisplay = true
@@ -129,6 +135,10 @@ final class KitCheckboxView: NSButton {
   }
 
   @objc private func fire() {
+    if selectionMark != nil {
+      onSelectionToggle?()
+      return
+    }
     // Celebrate on the way IN only, like SwiftUI's `playFeel()` — unchecking
     // is a correction, not an achievement. `isDone` is still the pre-toggle
     // state here, so this fires exactly once per completion.
@@ -203,6 +213,13 @@ final class KitCheckboxView: NSButton {
   /// VoiceOver: real checkbox role + shared `TaskA11y` vocabulary. Press
   /// activates `onToggle` (same as a mouse click on the box).
   private func refreshAccessibility() {
+    if let selectionMark {
+      kitA11yElement(
+        role: .checkBox,
+        label: RegistryActions.title(.taskSelect),
+        value: selectionMark ? 1 : 0)
+      return
+    }
     kitA11yElement(
       role: .checkBox,
       label: TaskA11y.checkboxLabel(),
@@ -216,6 +233,10 @@ final class KitCheckboxView: NSButton {
   }
 
   override func draw(_ dirtyRect: NSRect) {
+    if let selectionMark {
+      drawSelectionMark(isSelected: selectionMark)
+      return
+    }
     guard !usesStandardBox else { return }
 
     let box = NSRect(x: (bounds.width - Self.boxSize) / 2,
@@ -246,6 +267,28 @@ final class KitCheckboxView: NSButton {
     }
     SeptaskKitTheme.checkboxStroke.setStroke()
     path.stroke()
+  }
+}
+
+extension KitCheckboxView {
+  /// Diameter of the selection mark glyph. Matches `SelectionMark` on macOS.
+  fileprivate static let markPointSize: CGFloat = 15
+
+  /// The SwiftUI `SelectionMark`, drawn: an empty ring in the open-box ink, or
+  /// the accent disc with the accent's check ink.
+  fileprivate func drawSelectionMark(isSelected: Bool) {
+    let name = RegistryIcons.sfSymbol(for: "selection.mark", on: isSelected)
+    var config = NSImage.SymbolConfiguration(pointSize: Self.markPointSize, weight: .regular)
+    config = config.applying(isSelected
+      ? NSImage.SymbolConfiguration(paletteColors: [SeptaskKitTheme.checkboxCheck, SeptaskKitTheme.checkboxFill])
+      : NSImage.SymbolConfiguration(paletteColors: [SeptaskKitTheme.checkboxStroke]))
+    guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+      .withSymbolConfiguration(config) else { return }
+    let size = image.size
+    let rect = NSRect(x: (bounds.width - size.width) / 2,
+                      y: (bounds.height - size.height) / 2,
+                      width: size.width, height: size.height)
+    image.draw(in: rect)
   }
 }
 

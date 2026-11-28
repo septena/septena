@@ -160,6 +160,7 @@ enum RegistryIcons {
     "action.copy": "doc.on.doc",
     "action.paste": "doc.on.clipboard",
     "action.duplicate": "plus.square.on.square",
+    "selection.mark": "circle",
     "action.complete": "checkmark.circle",
     "action.do": "play.circle",
     "action.do_stop": "pause.circle",
@@ -280,6 +281,7 @@ enum RegistryIcons {
 
   /// Filled variants (`icons.json` `sfSymbolOn`) a control shows while it is on.
   static let sfSymbolsOn: [String: String] = [
+    "selection.mark": "checkmark.circle.fill",
     "action.do": "play.circle.fill",
     "action.star": "star.fill",
   ]
