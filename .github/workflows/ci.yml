@@ -54,6 +54,9 @@ jobs:
       - name: Build SeptaskMac (macOS)
         run: xcodebuild -scheme SeptaskMac -destination 'platform=macOS' -configuration Debug $SIGNING build
 
+      - name: Build SeptaskMacStore (macOS, App Store build)
+        run: xcodebuild -scheme SeptaskMacStore -destination 'platform=macOS' -configuration Debug $SIGNING build
+
       - name: Build SeptaskWatch (watchOS)
         run: xcodebuild -scheme SeptaskWatch -destination 'generic/platform=watchOS' -configuration Debug $SIGNING build
 

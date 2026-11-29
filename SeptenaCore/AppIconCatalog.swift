@@ -183,11 +183,15 @@ enum AppIconCatalog {
     app.applicationIconImage = image
     app.dockTile.display()
 
+    // The store-installed bundle is read-only to the app (sandbox, owned by
+    // root), so the Mac App Store build changes the running Dock icon only.
+    #if !MAC_APP_STORE
     let bundlePath = Bundle.main.bundlePath
     let homeApps = (NSHomeDirectory() as NSString).appendingPathComponent("Applications/")
     if bundlePath.hasPrefix("/Applications/") || bundlePath.hasPrefix(homeApps) {
       NSWorkspace.shared.setIcon(isDefaultLight ? nil : image, forFile: bundlePath, options: [])
     }
+    #endif
   }
 
   /// Renders the canonical Septena Upright Compass icon into a 1024×1024

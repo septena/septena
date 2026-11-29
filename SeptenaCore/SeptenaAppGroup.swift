@@ -46,8 +46,15 @@ public enum SeptenaAppGroup {
   /// runtime access (this type, `SharedTaskCapture`, the store move) was
   /// necessary but NOT sufficient. Do not re-add the entitlement to a Mac
   /// target unless that target embeds an extension that needs the container.
+  ///
+  /// The Mac App Store build and its widgets (`MAC_APP_STORE`) are sandboxed.
+  /// The app-group entitlement waives the App Data prompt for a sandboxed
+  /// app, so they use the real group (docs/MAC_APP_STORE_SPEC.md). The
+  /// download's widgets are sandboxed too, but reach `com.septena.shared`
+  /// through a temporary exception, so the flag is the channel, not the
+  /// sandbox.
   private static var suiteName: String {
-    #if os(macOS)
+    #if os(macOS) && !MAC_APP_STORE
     "com.septena.shared"
     #else
     suite

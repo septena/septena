@@ -265,7 +265,7 @@ final class SeptaskMacAppDelegate: NSObject, NSApplicationDelegate {
     Task { @MainActor in await SeptaskKitFirstRunWindow.presentIfNeeded() }
     // Sparkle starts scheduled checks when the controller is created. Local
     // Debug builds intentionally have no update key and must not prompt.
-    #if !DEBUG
+    #if !DEBUG && !MAC_APP_STORE
     if SeptaskUpdater.isConfigured { _ = SeptaskUpdater.shared }
     #endif
     Task { @MainActor in await SeptaskLaunch.run(settings: SeptaskMacRuntime.settings) }

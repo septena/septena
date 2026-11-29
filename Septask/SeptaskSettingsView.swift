@@ -926,7 +926,8 @@ private struct SeptaskAboutPane: View {
         }
       }
     case "check_updates":
-      #if os(macOS)
+      // The store build updates through the App Store: no item.
+      #if os(macOS) && !MAC_APP_STORE
       Button {
         Task { @MainActor in SeptaskUpdater.shared.checkForUpdates() }
       } label: {
