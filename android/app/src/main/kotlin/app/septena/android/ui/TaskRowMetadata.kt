@@ -31,7 +31,8 @@ import java.util.Locale
 internal data class TaskRowMetadataCatalog(
     val checklistCounts: Map<String, Pair<Int, Int>> = emptyMap(),
     val tagNames: Map<String, String> = emptyMap(),
-    val attachmentTaskIds: Set<String> = emptySet(),
+    /** How many live files each task has, by task id. */
+    val attachmentCounts: Map<String, Int> = emptyMap(),
     /** The shared projects, by project id. */
     val shares: Map<String, ProjectShare> = emptyMap(),
     /** Tasks an agent handed over for the user to check. */
@@ -60,18 +61,17 @@ internal data class TaskRowMetadataCatalog(
                     put(row.id, name)
                 }
             }
-            val attachments = buildSet {
-                for (row in store.records(EntityNames.ATTACHMENT)) {
-                    if (row.deletedAt != null) continue
-                    val taskId = row.fields[RegistryEntityFields.Attachment.TASK_ID].stringValue() ?: continue
-                    add(taskId)
-                }
+            val attachments = mutableMapOf<String, Int>()
+            for (row in store.records(EntityNames.ATTACHMENT)) {
+                if (row.deletedAt != null) continue
+                val taskId = row.fields[RegistryEntityFields.Attachment.TASK_ID].stringValue() ?: continue
+                attachments[taskId] = (attachments[taskId] ?: 0) + 1
             }
             val convos = store.records(EntityNames.CONVO)
             return TaskRowMetadataCatalog(
                 checklistCounts = checklist,
                 tagNames = tags,
-                attachmentTaskIds = attachments,
+                attachmentCounts = attachments,
                 shares = ProjectShare.byProject(store),
                 reviewTaskIds = convos
                     .filter { TaskConversation.needsHumanReview(it) }
@@ -108,9 +108,9 @@ internal fun buildTaskListItem(
     val overdueLabel = RegistryCatalog.taskDateBoardOverdueLabel(languageTag)
 
     // Deadline / Scheduled / Completed date — matches iOS `TaskRow.trailingDate`.
+    // A deadline always carries its flag (ADR 0068): red today or overdue, muted otherwise.
     var deadlineText: String? = null
     var deadlineIsRed = false
-    var deadlineShowsFlag = false
     var deadlineIsToday = false
     var scheduledText: String? = null
     var completedDateText: String? = null
@@ -130,24 +130,22 @@ internal fun buildTaskListItem(
                     deadlineText = todayLabel
                     deadlineIsToday = true
                     deadlineIsRed = membership.deadlineRed
-                    deadlineShowsFlag = false
                 }
                 TaskViewRules.DUE_OVERDUE -> {
                     deadlineText = overdueLabel
                     deadlineIsRed = membership.deadlineRed
-                    deadlineShowsFlag = false
                 }
                 else -> {
                     deadlineText = formatShortLocalDay(dueDay, today, todayLabel, tomorrowLabel, languageTag)
                     deadlineIsRed = false
-                    deadlineShowsFlag = true
                 }
             }
         } else {
             val schedDay = snapshot.scheduled?.let { parseIsoDay(it) }
             if (schedDay != null) {
-                val coveredByTodayPill = showTodayIndicator && membership.isOnToday && !isFaded && !schedDay.isAfter(today)
-                if (!coveredByTodayPill && (showTodayIndicator || schedDay.isAfter(today))) {
+                // The Today sun in the box (ADR 0068) already says "today".
+                val coveredByTodayMark = showTodayIndicator && membership.isOnToday && !isFaded && !schedDay.isAfter(today)
+                if (!coveredByTodayMark && (showTodayIndicator || schedDay.isAfter(today))) {
                     scheduledText = formatShortLocalDay(schedDay, today, todayLabel, tomorrowLabel, languageTag)
                 }
             }
@@ -180,7 +178,7 @@ internal fun buildTaskListItem(
     }
 
     val hasNotes = !record.fields[RegistryEntityFields.Task.NOTES].stringValue().isNullOrBlank()
-    val hasAttachments = record.id in catalog.attachmentTaskIds
+    val attachmentCount = catalog.attachmentCounts[record.id] ?: 0
     val agent = if (TaskProvenance.isAgentAuthored(snapshot.source)) {
         TaskProvenance.addedByName(snapshot.source, snapshot.sourceClient)
     } else {
@@ -232,7 +230,6 @@ internal fun buildTaskListItem(
         isInReview = isOpen && record.id in catalog.reviewTaskIds,
         deadlineText = deadlineText,
         deadlineIsRed = deadlineIsRed,
-        deadlineShowsFlag = deadlineShowsFlag,
         deadlineIsToday = deadlineIsToday,
         scheduledText = scheduledText,
         completedDateText = completedDateText,
@@ -244,7 +241,9 @@ internal fun buildTaskListItem(
         reminderIsPastDue = reminderIsPastDue,
         isRepeating = snapshot.recurrenceUnit != null,
         hasNotes = hasNotes,
-        hasAttachments = hasAttachments,
+        attachmentCount = attachmentCount,
+        isCancelled = snapshot.status == RegistryEntityEnums.TaskStatus.CANCELLED,
+        isProposal = TaskProvenance.isProposal(snapshot.source, snapshot.acknowledgedAt),
     )
 }
 

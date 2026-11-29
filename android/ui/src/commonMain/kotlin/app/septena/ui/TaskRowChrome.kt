@@ -27,7 +27,14 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.InlineTextContent
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.ui.text.Placeholder
+import androidx.compose.ui.text.PlaceholderVerticalAlign
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.unit.em
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -293,6 +300,8 @@ fun SeptenaTaskCheckbox(
     isSelectionCircle: Boolean = false,
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
+    /** A mark centered inside the empty box (the Today sun, ADR 0068); hidden once checked. */
+    innerMark: (@Composable () -> Unit)? = null,
 ) {
     val motion = LocalCompletionMotion.current
     val fillColor = MaterialTheme.colorScheme.primary
@@ -437,6 +446,7 @@ fun SeptenaTaskCheckbox(
                 }
             }
         }
+        if (innerMark != null && !checked) innerMark()
     }
 }
 
@@ -574,8 +584,10 @@ fun TaskCardRow(
     /** Opens the list the subtitle names ([TaskListItem.subtitleTargetKey]). Null keeps it plain text. */
     onOpenSubtitle: ((String) -> Unit)? = null,
 ) {
-    // Today once on a row (#854): a deadline of today shows the red Today deadline, so the pill hides.
-    val showTodayPill = showTodayIndicator && task.isOnToday && !task.isCompleted && !task.isFaded && !task.deadlineIsToday
+    // The row draws its parts from the registry anatomy (surfaces.json `taskRow`, ADR 0068).
+    val anatomy = LocalTaskRowAnatomy.current
+    // Today is a sun in the box (ADR 0068 §3); a deadline of today shows the red Today deadline instead (#854).
+    val todayMark = anatomy.boxMark(TaskRowPartKind.BoxToday)?.takeIf { task.showsTodayMark(showTodayIndicator) }
     val showFadedPill = showFadedIndicator && task.isFaded && !task.isCompleted
     var menuExpanded by remember(task.id) { mutableStateOf(false) }
     val selecting = selection.isActive
@@ -584,6 +596,7 @@ fun TaskCardRow(
     val isBeingDragged = reorderDrag != null && reorderDrag.isDragging && task.id in reorderDrag.draggedIds
     val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.80f)
     val overdueRed = if (isDark) Color(0xFFFF453A) else Color(0xFFFF3B30)
+    val ink = TaskRowInk(muted = mutedInk, todayAccent = todayTint, overdueRed = overdueRed)
     val showSubtitleLine = task.subtitle != null || task.assigneeName != null || task.waitingText != null || task.tagNames.isNotEmpty() || task.filingSuggestionLabel != null
     val hasLeadingSlot = selecting || canComplete || task.isCompleted
 
@@ -659,13 +672,58 @@ fun TaskCardRow(
                                 accessibilityLabel = completeTitle,
                                 isDark = isDark,
                                 onToggle = { if (!task.isCompleted || task.isSettling) onComplete(task.id) },
+                                innerMark = if (todayMark != null) {
+                                    {
+                                        RegistryIconGlyph(
+                                            material = todayMark.material,
+                                            tint = ink.token(todayMark.color),
+                                            size = 9.dp,
+                                        )
+                                    }
+                                } else {
+                                    null
+                                },
                             )
                         }
                         Spacer(modifier = Modifier.width(TaskCardMetrics.IconTextGap))
                     }
 
+                    // Notes and added-by-agent glyphs sit inline at the end of the title's
+                    // last line (`taskRow.titleEnd`), never at the right edge.
+                    val titleEnd = anatomy.titleEnd.filter { part ->
+                        when (part.kind) {
+                            TaskRowPartKind.Notes -> task.hasNotes && task.agentName == null
+                            TaskRowPartKind.AddedByAgent -> task.agentName != null
+                            else -> false
+                        }
+                    }
+                    val titleText = buildAnnotatedString {
+                        append(task.title)
+                        titleEnd.forEach { part ->
+                            val description = if (part.kind == TaskRowPartKind.AddedByAgent) task.agentName else null
+                            appendInlineContent(part.kind.name, alternateText = description?.takeIf(String::isNotBlank) ?: " ")
+                        }
+                    }
+                    val titleInline = titleEnd.associate { part ->
+                        part.kind.name to InlineTextContent(
+                            Placeholder(
+                                width = 1.2.em,
+                                height = 1.em,
+                                placeholderVerticalAlign = PlaceholderVerticalAlign.Center,
+                            ),
+                        ) {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+                                RegistryIconGlyph(
+                                    material = part.material,
+                                    tint = ink.token(part.color),
+                                    size = if (part.kind == TaskRowPartKind.AddedByAgent) 13.dp else 11.dp,
+                                )
+                            }
+                        }
+                    }
                     Text(
-                        text = task.title,
+                        text = titleText,
+                        inlineContent = titleInline,
                         style = MaterialTheme.typography.bodyLarge.copy(
                             fontSize = 16.sp,
                             lineHeight = 21.sp,
@@ -681,154 +739,23 @@ fun TaskCardRow(
                         modifier = Modifier.weight(1f),
                     )
 
-                    // Trailing metadata cluster (exact iOS order; row menu lives on long-press).
+                    // Trailing cluster in registry order (`taskRow.trailing`); the row menu lives on long-press.
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.padding(start = 8.dp),
                     ) {
-                        if (showTodayPill) {
-                            StatusGlassPill(
-                                label = todayTitle,
-                                iconKind = SeptenaIconKind.Today,
-                                iconTint = todayTint,
-                                isDark = isDark,
-                            )
-                        } else if (showFadedPill && fadedTitle.isNotEmpty()) {
-                            StatusGlassPill(
-                                label = fadedTitle,
-                                iconKind = SeptenaIconKind.Faded,
-                                iconTint = mutedInk,
-                                isDark = isDark,
-                            )
-                        }
-
-                        // Deadline / Scheduled / Completed date.
-                        when {
-                            task.deadlineText != null -> {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                ) {
-                                    if (task.deadlineShowsFlag) {
-                                        DeadlineFlagGlyph(tint = mutedInk, size = 11.dp)
-                                    }
-                                    Text(
-                                        text = task.deadlineText,
-                                        fontSize = 12.sp,
-                                        lineHeight = 14.sp,
-                                        fontWeight = if (task.deadlineIsRed) FontWeight.SemiBold else FontWeight.Normal,
-                                        color = if (task.deadlineIsRed) overdueRed else mutedInk,
-                                        maxLines = 1,
-                                    )
-                                }
-                            }
-                            task.scheduledText != null -> {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                ) {
-                                    CalendarSmallGlyph(tint = mutedInk, size = 11.dp)
-                                    Text(
-                                        text = task.scheduledText,
-                                        fontSize = 12.sp,
-                                        lineHeight = 14.sp,
-                                        color = mutedInk,
-                                        maxLines = 1,
-                                    )
-                                }
-                            }
-                            task.completedDateText != null -> {
-                                Text(
-                                    text = task.completedDateText,
-                                    fontSize = 12.sp,
-                                    lineHeight = 14.sp,
-                                    color = mutedInk,
-                                    maxLines = 1,
+                        anatomy.trailing.forEach { part ->
+                            if (part.kind !in TaskRowPartKind.secondLine) {
+                                TaskRowTrailingItem(
+                                    part = part,
+                                    task = task,
+                                    ink = ink,
+                                    isDark = isDark,
+                                    fadedTitle = fadedTitle,
+                                    showFadedPill = showFadedPill,
                                 )
                             }
-                        }
-
-                        // Scheduled time slot (`14:00` or `14:00–15:00`, feature `task.times`).
-                        if (!task.isCompleted && task.timeSlotText != null) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                ClockSmallGlyph(tint = mutedInk, size = 11.dp)
-                                Text(
-                                    text = task.timeSlotText,
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 13.sp,
-                                    color = mutedInk,
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-
-                        // Checklist summary (`done/total`).
-                        if (task.checklistTotal > 0) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                ChecklistSmallGlyph(tint = mutedInk, size = 11.dp)
-                                Text(
-                                    text = "${task.checklistDone}/${task.checklistTotal}",
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 13.sp,
-                                    color = mutedInk,
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-
-                        // Timed reminder badge (bell + time; red when past due).
-                        task.reminderText?.let { reminder ->
-                            val bellTint = if (task.reminderIsPastDue) overdueRed else mutedInk
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(2.dp),
-                            ) {
-                                BellSmallGlyph(tint = bellTint, size = 11.dp)
-                                Text(
-                                    text = reminder,
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 13.sp,
-                                    fontWeight = if (task.reminderIsPastDue) FontWeight.Medium else FontWeight.Normal,
-                                    color = bellTint,
-                                    maxLines = 1,
-                                )
-                            }
-                        }
-
-                        // Repeat glyph.
-                        if (task.isRepeating) {
-                            RepeatSmallGlyph(tint = mutedInk, size = 12.dp)
-                        }
-
-                        // Starred indicator (gold star).
-                        if (task.isStarred) {
-                            StarGlyph(filled = true, tint = todayTint, size = 12.dp)
-                        }
-
-                        // Notes glyph (suppressed when agent-authored, matching iOS).
-                        if (task.hasNotes && task.agentName == null) {
-                            NotesSmallGlyph(tint = mutedInk, size = 11.dp)
-                        }
-
-                        // Attachment indicator.
-                        if (task.hasAttachments) {
-                            AttachmentSmallGlyph(tint = mutedInk, size = 11.dp)
-                        }
-
-                        // Agent provenance: dialogue bubble with sparkles (iOS `text.bubble.badge.sparkles`).
-                        task.agentName?.let { name ->
-                            AgentSparkleBubbleGlyph(
-                                tint = mutedInk,
-                                size = 14.dp,
-                                modifier = Modifier.semantics { contentDescription = name },
-                            )
                         }
                     }
                 }
@@ -865,44 +792,34 @@ fun TaskCardRow(
                                 modifier = Modifier.align(Alignment.CenterVertically).then(openSubtitle),
                             )
                         }
-                        task.assigneeName?.let { assignee ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                modifier = Modifier.align(Alignment.CenterVertically),
-                            ) {
-                                PersonSmallGlyph(tint = mutedInk, size = 11.dp)
-                                Text(
-                                    text = assignee,
-                                    fontSize = 12.5.sp,
-                                    lineHeight = 16.sp,
-                                    color = mutedInk,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
+                        // Waiting, assignee and tags: registry order, on this meta line.
+                        anatomy.trailing.forEach { part ->
+                            when (part.kind) {
+                                TaskRowPartKind.Waiting, TaskRowPartKind.Assignee -> {
+                                    val text = if (part.kind == TaskRowPartKind.Waiting) task.waitingText else task.assigneeName
+                                    if (text != null) {
+                                        Box(modifier = Modifier.align(Alignment.CenterVertically)) {
+                                            TaskRowPillItem(part, text, iconTint = ink.token(part.color), isDark = isDark)
+                                        }
+                                    }
+                                }
+                                TaskRowPartKind.Tags -> {
+                                    val visibleTags = task.tagNames.take(2)
+                                    val overflowCount = (task.tagNames.size - visibleTags.size).coerceAtLeast(0)
+                                    visibleTags.forEach { tag ->
+                                        TagOutlineChip(text = tag, tint = mutedInk)
+                                    }
+                                    // The +N count is a count: mono.
+                                    if (overflowCount > 0) {
+                                        Text(
+                                            text = "+$overflowCount",
+                                            style = taskRowMetaStyle(TaskRowFace.Mono, fontSize = 11.sp, lineHeight = 14.sp),
+                                            color = mutedInk,
+                                            modifier = Modifier.align(Alignment.CenterVertically),
+                                        )
+                                    }
+                                }
                             }
-                        }
-                        task.waitingText?.let { waiting ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                                modifier = Modifier.align(Alignment.CenterVertically),
-                            ) {
-                                PersonSmallGlyph(tint = mutedInk, size = 11.dp)
-                                Text(
-                                    text = waiting,
-                                    fontSize = 12.5.sp,
-                                    lineHeight = 16.sp,
-                                    color = mutedInk,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                        }
-                        val visibleTags = task.tagNames.take(2)
-                        val overflowCount = (task.tagNames.size - visibleTags.size).coerceAtLeast(0)
-                        visibleTags.forEach { tag ->
-                            TagOutlineChip(text = tag, tint = mutedInk)
                         }
                         if (task.filingSuggestionLabel != null && onApplyFilingSuggestion != null && !selecting) {
                             val accent = MaterialTheme.colorScheme.primary
@@ -924,15 +841,6 @@ fun TaskCardRow(
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
                                 )
                             }
-                        }
-                        if (overflowCount > 0) {
-                            Text(
-                                text = "+$overflowCount",
-                                fontSize = 11.sp,
-                                lineHeight = 14.sp,
-                                color = mutedInk,
-                                modifier = Modifier.align(Alignment.CenterVertically),
-                            )
                         }
                     }
                 }
@@ -1090,45 +998,6 @@ private fun Modifier.draggableTaskRow(
                 }
             }
         }
-}
-
-@Composable
-private fun StatusGlassPill(
-    label: String,
-    iconKind: SeptenaIconKind,
-    iconTint: Color,
-    isDark: Boolean,
-) {
-    val bg = if (isDark) {
-        Color.White.copy(alpha = 0.08f)
-    } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
-    }
-    val border = if (isDark) {
-        Color.White.copy(alpha = 0.12f)
-    } else {
-        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-    }
-    Surface(
-        color = bg,
-        shape = CircleShape,
-        modifier = Modifier.border(0.5.dp, border, CircleShape),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(3.dp),
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-        ) {
-            SeptenaGlyph(kind = iconKind, tint = iconTint, size = 10.dp)
-            Text(
-                text = label,
-                fontSize = 11.sp,
-                lineHeight = 13.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
-        }
-    }
 }
 
 @Composable

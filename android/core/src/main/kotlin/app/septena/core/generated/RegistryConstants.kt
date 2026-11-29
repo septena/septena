@@ -2427,6 +2427,32 @@ object RegistryTaskPageBlockIds {
     const val TASK_PAGE_HISTORY: String = "taskPage.history"
 }
 
+/** Stable IDs generated from the canonical registry: RegistryTaskRowIds. */
+object RegistryTaskRowIds {
+    const val TASK_ROW_BOX_TODAY: String = "taskRow.box.today"
+    const val TASK_ROW_NOTES: String = "taskRow.notes"
+    const val TASK_ROW_ADDED_BY_AGENT: String = "taskRow.addedByAgent"
+    const val TASK_ROW_RESTORE: String = "taskRow.restore"
+    const val TASK_ROW_FADED_ACTIONS: String = "taskRow.fadedActions"
+    const val TASK_ROW_ACCEPT: String = "taskRow.accept"
+    const val TASK_ROW_FADED: String = "taskRow.faded"
+    const val TASK_ROW_TRACKED: String = "taskRow.tracked"
+    const val TASK_ROW_TRACKED_LINK: String = "taskRow.trackedLink"
+    const val TASK_ROW_WAITING: String = "taskRow.waiting"
+    const val TASK_ROW_ASSIGNEE: String = "taskRow.assignee"
+    const val TASK_ROW_COMPLETED: String = "taskRow.completed"
+    const val TASK_ROW_CANCELLED: String = "taskRow.cancelled"
+    const val TASK_ROW_DEADLINE: String = "taskRow.deadline"
+    const val TASK_ROW_SCHEDULED: String = "taskRow.scheduled"
+    const val TASK_ROW_TIME: String = "taskRow.time"
+    const val TASK_ROW_CHECKLIST: String = "taskRow.checklist"
+    const val TASK_ROW_TAGS: String = "taskRow.tags"
+    const val TASK_ROW_ATTACHMENTS: String = "taskRow.attachments"
+    const val TASK_ROW_REMINDER: String = "taskRow.reminder"
+    const val TASK_ROW_REPEAT: String = "taskRow.repeat"
+    const val TASK_ROW_STARRED: String = "taskRow.starred"
+}
+
 /** Stable IDs generated from the canonical registry: RegistrySurfaceIds. */
 object RegistrySurfaceIds {
     const val TASK_PAGE: String = "taskPage"

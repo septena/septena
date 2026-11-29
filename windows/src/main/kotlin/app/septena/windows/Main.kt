@@ -21,6 +21,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,6 +37,7 @@ import app.septena.core.RegistryCatalog
 import app.septena.core.QuickFindSearch
 import app.septena.core.QuickFindTarget
 import app.septena.core.SystemDayClock
+import app.septena.core.TaskRowItem
 import app.septena.core.TaskRecord
 import app.septena.core.asTaskRecord
 import app.septena.core.generated.RegistryActionIds
@@ -43,8 +45,14 @@ import app.septena.core.generated.RegistryDestinationIds
 import app.septena.core.generated.RegistryPlacesScreenIds
 import app.septena.core.generated.RegistryPromptIds
 import app.septena.core.generated.RegistrySurfaceIds
+import app.septena.core.generated.RegistryTaskRowIds
 import app.septena.core.stringValue
 import app.septena.ui.CollapsibleTaskGroup
+import app.septena.ui.LocalTaskRowAnatomy
+import app.septena.ui.TaskRowAnatomy
+import app.septena.ui.TaskRowFace
+import app.septena.ui.TaskRowPart
+import app.septena.ui.TaskRowPartKind
 import app.septena.ui.TaskGroupHeader
 import app.septena.ui.TaskHomeContent
 import app.septena.ui.TaskMenuActionIcon
@@ -77,9 +85,13 @@ fun main() {
                         } else false
                     },
                 ) {
+                    // The task row anatomy (surfaces.json `taskRow`, ADR 0068), read once.
+                    val taskRowAnatomy = remember { registryTaskRowAnatomy() }
                     MaterialTheme {
-                        Surface(Modifier.fillMaxSize()) {
-                            DesktopTasks(workspace, transport, findRequests, onBusyChange = { busy = it })
+                        CompositionLocalProvider(LocalTaskRowAnatomy provides taskRowAnatomy) {
+                            Surface(Modifier.fillMaxSize()) {
+                                DesktopTasks(workspace, transport, findRequests, onBusyChange = { busy = it })
+                            }
                         }
                     }
                 }
@@ -88,6 +100,51 @@ fun main() {
     } finally {
         directory.toFile().deleteRecursively()
     }
+}
+
+/** The task row anatomy from the registry (`RegistryCatalog.taskRow`, ADR 0068), for the shared row. */
+private fun registryTaskRowAnatomy(): TaskRowAnatomy {
+    val spec = RegistryCatalog.taskRow()
+    fun TaskRowItem.part() = TaskRowPart(
+        kind = taskRowPartKind(id),
+        form = form,
+        face = if (face == "mono") TaskRowFace.Mono else TaskRowFace.Sans,
+        material = material,
+        color = color,
+        alertColor = alertColor,
+    )
+    return TaskRowAnatomy(
+        boxMarks = spec.boxMarks.map { it.part() },
+        titleEnd = spec.titleEnd.map { it.part() },
+        trailing = spec.trailing.map { it.part() },
+    )
+}
+
+/** The row part kind for registry id [id] (`RegistryTaskRowIds`); an unknown id draws nothing. */
+private fun taskRowPartKind(id: String): TaskRowPartKind = when (id) {
+    RegistryTaskRowIds.TASK_ROW_BOX_TODAY -> TaskRowPartKind.BoxToday
+    RegistryTaskRowIds.TASK_ROW_NOTES -> TaskRowPartKind.Notes
+    RegistryTaskRowIds.TASK_ROW_ADDED_BY_AGENT -> TaskRowPartKind.AddedByAgent
+    RegistryTaskRowIds.TASK_ROW_RESTORE -> TaskRowPartKind.Restore
+    RegistryTaskRowIds.TASK_ROW_FADED_ACTIONS -> TaskRowPartKind.FadedActions
+    RegistryTaskRowIds.TASK_ROW_ACCEPT -> TaskRowPartKind.Accept
+    RegistryTaskRowIds.TASK_ROW_FADED -> TaskRowPartKind.Faded
+    RegistryTaskRowIds.TASK_ROW_TRACKED -> TaskRowPartKind.Tracked
+    RegistryTaskRowIds.TASK_ROW_TRACKED_LINK -> TaskRowPartKind.TrackedLink
+    RegistryTaskRowIds.TASK_ROW_WAITING -> TaskRowPartKind.Waiting
+    RegistryTaskRowIds.TASK_ROW_ASSIGNEE -> TaskRowPartKind.Assignee
+    RegistryTaskRowIds.TASK_ROW_COMPLETED -> TaskRowPartKind.Completed
+    RegistryTaskRowIds.TASK_ROW_CANCELLED -> TaskRowPartKind.Cancelled
+    RegistryTaskRowIds.TASK_ROW_DEADLINE -> TaskRowPartKind.Deadline
+    RegistryTaskRowIds.TASK_ROW_SCHEDULED -> TaskRowPartKind.Scheduled
+    RegistryTaskRowIds.TASK_ROW_TIME -> TaskRowPartKind.Time
+    RegistryTaskRowIds.TASK_ROW_CHECKLIST -> TaskRowPartKind.Checklist
+    RegistryTaskRowIds.TASK_ROW_TAGS -> TaskRowPartKind.Tags
+    RegistryTaskRowIds.TASK_ROW_ATTACHMENTS -> TaskRowPartKind.Attachments
+    RegistryTaskRowIds.TASK_ROW_REMINDER -> TaskRowPartKind.Reminder
+    RegistryTaskRowIds.TASK_ROW_REPEAT -> TaskRowPartKind.Repeat
+    RegistryTaskRowIds.TASK_ROW_STARRED -> TaskRowPartKind.Starred
+    else -> TaskRowPartKind.Unknown
 }
 
 private data class NameEditor(

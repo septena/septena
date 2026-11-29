@@ -3251,6 +3251,9 @@ function generateKotlinCore(bundle) {
     RegistryFirstRunStepIds: surfaces.firstRun.steps.map((s) => s.id),
     RegistryTaskAttributeIds: surfaces.taskAttributes.map((a) => a.id),
     RegistryTaskPageBlockIds: surfaces.taskPage.blocks.map((b) => b.id),
+    // The task row parts (`taskRow`, ADR 0068): box marks, title-end glyphs, trailing items.
+    RegistryTaskRowIds: [...(surfaces.taskRow?.box?.marks ?? []), ...(surfaces.taskRow?.titleEnd ?? []), ...(surfaces.taskRow?.trailing ?? [])]
+      .map((part) => part.id),
     // Top-level surfaces looked up by id (taskRowMenu, taskSelection, ...).
     RegistrySurfaceIds: Object.values(surfaces)
       .filter((v) => v && typeof v === "object" && !Array.isArray(v) && typeof v.id === "string")
