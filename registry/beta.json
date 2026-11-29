@@ -97,6 +97,22 @@
       ],
       "title": "[Capture](/workflows/capture) from anywhere",
       "try": "Add a task from wherever you are: Quick Entry, Quick Add or the share sheet."
+    },
+    {
+      "id": "feedback",
+      "kind": "ask",
+      "features": [
+        "support.contact"
+      ],
+      "title": "[Send feedback](/support) from any screen",
+      "try": "Press the feedback button, or Send Beta Feedback at the top of Settings. Tell me what broke, what confused you or what worked well. The screenshot shows me where you were."
+    },
+    {
+      "id": "quote",
+      "kind": "ask",
+      "features": [],
+      "title": "Answer the [two-week questions](/beta)",
+      "try": "Around day 14 I mail you four short questions about how it went. The last one asks for a line I could quote on septena.app. You decide if I may use it."
     }
   ]
 }

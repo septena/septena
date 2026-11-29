@@ -113,3 +113,13 @@ mz decided on 2026-11-28:
 13. **Own store, not the community worker.** The quotes live with the tester
     rows in `AccountStore`. The old `community-worker` testimonial table
     (Septena Life identities) is not used for the beta.
+
+## Amendment 3 (2026-11-29): feedback and the quote on the checklist
+
+mz decided on 2026-11-29:
+
+14. **Two asks join the checklist:** send feedback, and answer the day-14
+    questions. They are not app parts, so they name no feature. Testers
+    seeded before get them added to their project.
+15. **Testers get a floating feedback button** and a top Settings row, with
+    diagnostics always on (ADR 0054 amendment 1, `docs/SUPPORT_SPEC.md` §11).

@@ -16,8 +16,11 @@ import { forgetTraffic, trafficView } from "./plausible.js";
 import { macReleases } from "./releases.js";
 import { BETA_CODE_MAX_USES, BETA_CODE_RE, BETA_STORY_STATUSES, normalizeBetaCode } from "../store/betaInvites.js";
 import { refreshBetaUsage, setBetaLaunch } from "../api/beta.js";
+import { QUEUE_STATUSES, supportStoreFor, type QueueStatus } from "../support/store.js";
 
-// The admin page, https://api.septena.app/admin (ADR 0043, #198). It shows
+// The admin page, https://api.septena.app/admin (ADR 0043, #198). The
+// Feedback page shows the support queue with its content (ADR 0054
+// amendment 1); the other pages show
 // counts, dates and plans, never content. Its only writes are plans:
 // links (make, close, take back) and one grant per account (give, take back). Cloudflare Access is in front, and the Worker checks
 // the Access token itself. Fail closed: anything missing answers 404.
@@ -53,7 +56,15 @@ const NEEDS: Record<AdminPage, { accounts?: true; links?: true; signups?: true; 
   plans: { accounts: true, links: true },
   accounts: { accounts: true },
   signups: { signups: true },
+  feedback: {},
 };
+
+async function feedbackView(env: Env, status: QueueStatus | null): Promise<AdminView["feedback"]> {
+  const stub = supportStoreFor(env);
+  if (!stub) return undefined;
+  const [items, counts] = await Promise.all([stub.queue({ status: status ?? undefined, limit: 200 }), stub.queueCounts()]);
+  return { items, counts, status };
+}
 
 async function renderPage(c: Ctx, page: AdminPage, opts: { query?: string; newUrl?: string; newCode?: string; error?: string; betaLookup?: { email: string; tester: BetaTesterStats | null } } = {}): Promise<Response> {
   const accounts = accountStoreFor(c.env);
@@ -76,11 +87,33 @@ async function renderPage(c: Ctx, page: AdminPage, opts: { query?: string; newUr
   const view: AdminView = {
     admin: c.get("email"), accounts: list, links: plus.links, uses: plus.uses, signups, query, history, traffic, releases,
     emailSignups: found, emailUserId: identity?.userId ?? null, newUrl: opts.newUrl, error: opts.error, now, beta,
+    feedback: page === "feedback" ? await feedbackView(c.env, zQueueStatus.safeParse(c.req.query("status")).data ?? null) : undefined,
   };
   return new Response(renderAdmin(page, view), { status: opts.error ? 400 : 200, headers: PAGE_HEADERS });
 }
 
 for (const p of ADMIN_PAGES) admin.get(p.path || "/", (c) => renderPage(c, p.id));
+
+const zQueueStatus = z.enum(QUEUE_STATUSES);
+
+// The one queue (docs/SUPPORT_SPEC.md §11.5): the screenshot and the status.
+admin.get("/feedback/:id/screenshot", async (c) => {
+  const key = await supportStoreFor(c.env)?.screenshotKey(c.req.param("id"));
+  if (!key) return c.notFound();
+  const obj = await c.env.ATTACHMENTS.get(key);
+  if (!obj) return c.notFound();
+  return new Response(obj.body, { headers: {
+    "Content-Type": obj.httpMetadata?.contentType ?? "application/octet-stream",
+    "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'",
+  } });
+});
+
+admin.post("/feedback/:id", async (c) => {
+  const status = zQueueStatus.safeParse((await c.req.parseBody()).status);
+  if (!status.success) return renderPage(c, "feedback", { error: "Pick a status." });
+  const ok = await supportStoreFor(c.env)?.setStatus(c.req.param("id"), status.data);
+  return ok ? back(c, "feedback") : c.notFound();
+});
 
 // A search is a POST so an email address never lands in a URL or a log.
 admin.post("/search", async (c) => renderPage(c, "accounts", { query: String((await c.req.parseBody()).q ?? "") }));

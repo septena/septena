@@ -12,6 +12,7 @@ import type { MacRelease } from "./releases.js";
 import { BETA_CHECKLIST, DESIGN_TOKENS, SETTINGS_REGISTRY } from "../generated/registries.js";
 import { BETA_ANSWERS, shownName, type BetaAnswer, type BetaCode, type BetaStory } from "../store/betaInvites.js";
 import type { BetaTesterStats } from "../store/AccountStore.js";
+import { QUEUE_STATUSES, type QueueItem, type QueueStatus } from "../support/store.js";
 
 // The admin pages (docs/ADMIN_CONSOLE_SPEC.md §3). Each page is one HTML
 // document: no script, no external file. Every value goes through `esc`.
@@ -25,6 +26,7 @@ export const ADMIN_PAGES = [
   { id: "plans", path: "/plans", title: "Plans" },
   { id: "accounts", path: "/accounts", title: "Accounts" },
   { id: "signups", path: "/signups", title: "Signups" },
+  { id: "feedback", path: "/feedback", title: "Feedback" },
 ] as const;
 export type AdminPage = (typeof ADMIN_PAGES)[number]["id"];
 
@@ -36,7 +38,7 @@ export const PAGE_HEADERS = {
   "Cache-Control": "no-store",
   "Referrer-Policy": "same-origin",
   "X-Robots-Tag": "noindex, nofollow",
-  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src https://septena.app data:; frame-src https://plausible.io; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https://septena.app data:; frame-src https://plausible.io; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
 };
 
 export interface AdminView {
@@ -66,6 +68,8 @@ export interface AdminView {
     /// The day-14 answers, with a masked address (spec §8).
     stories?: (BetaStory & { mask: string; answer: BetaAnswer | null })[];
   };
+  /// The one support queue (docs/SUPPORT_SPEC.md §11.5).
+  feedback?: { items: QueueItem[]; counts: Record<QueueStatus, number>; status: QueueStatus | null };
 }
 
 const CSS = `
@@ -639,8 +643,37 @@ function signupsPage(v: AdminView): string {
     + card("Latest 50", signupTable(sg.latest));
 }
 
+const SOURCE_WORDS: Record<QueueItem["source"], string> = { app: "Contact Support", beta: "Beta feedback", testflight: "TestFlight" };
+
+/// The one queue: every message from the apps, beta testers and TestFlight,
+/// newest first. mz answers in Starlings; the status here says where the
+/// work on it stands. Agents get this queue later (spec §11.5).
+function feedbackPage(v: AdminView): string {
+  const f = v.feedback;
+  if (!f) return card("Feedback", `<p class="warn">The support store does not answer.</p>`);
+  const filters = [`<a href="/admin/feedback"${f.status === null ? ' aria-current="page"' : ""}>All</a>`,
+    ...QUEUE_STATUSES.map((st) => `<a href="/admin/feedback?status=${st}"${f.status === st ? ' aria-current="page"' : ""}>${st} (${f.counts[st]})</a>`)].join(" · ");
+  const rows = f.items.map((m) => {
+    let d: Record<string, unknown> = {};
+    try { d = m.diagnostics ? JSON.parse(m.diagnostics) as Record<string, unknown> : {}; } catch { d = {}; }
+    const { appLog, extra, ...rest } = d as { appLog?: string; extra?: Record<string, unknown> };
+    const meta = Object.entries({ ...rest, ...(extra ?? {}) }).map(([k, val]) => `<code>${esc(k)}</code> ${esc(String(val))}`).join(" · ");
+    const opts = QUEUE_STATUSES.map((st) => `<option value="${st}"${st === m.status ? " selected" : ""}>${st}</option>`).join("");
+    const who = m.reporterRef.startsWith("user:") ? `account <code>${esc(m.reporterRef.slice(5))}</code>` : esc(m.email ?? "signed out");
+    return `<div class="note"><b>${esc(SOURCE_WORDS[m.source])}</b> <span class="dim">${day(m.createdAt)} · ${who} · ${m.state === "sent" ? "in Starlings" : "not yet in Starlings"}${m.replies ? ` · ${m.replies} replies` : ""}</span>
+  <p style="white-space:pre-wrap">${esc(m.text)}</p>
+  ${m.screenshot ? `<a href="/admin/feedback/${esc(m.id)}/screenshot"><img src="/admin/feedback/${esc(m.id)}/screenshot" alt="Screenshot" style="max-width:240px;max-height:240px;border-radius:8px;border:1px solid var(--line)"></a>` : ""}
+  ${meta ? `<p class="dim" style="font-size:12px">${meta}</p>` : ""}
+  ${appLog ? `<details><summary class="dim">App log</summary><pre style="white-space:pre-wrap;font-size:11px">${esc(appLog)}</pre></details>` : ""}
+  <form method="post" action="/admin/feedback/${esc(m.id)}"><label>Status<select name="status">${opts}</select></label><button>Save</button></form></div>`;
+  });
+  return card("Feedback", `<p>${filters}</p>${rows.join("") || `<p class="dim">Nothing here.</p>`}`,
+    "Every message from Contact Support, the beta feedback button and TestFlight, newest first. Replies are written in Starlings.");
+}
+
 const PAGES: Record<AdminPage, (v: AdminView) => string> = {
   overview: overviewPage, website: websitePage, product: productPage, plans: plansPage, accounts: accountsPage, signups: signupsPage,
+  feedback: feedbackPage,
 };
 
 export function renderAdmin(page: AdminPage, v: AdminView): string {

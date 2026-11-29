@@ -231,7 +231,12 @@ that holds a tester's Pro grant gets any of this. No badges, no reminders.
 
 - **The items** live in `registry/beta.json`: inbox-today, do,
   second-device, fade, connect-agent, review-stop, discuss, move-in, siri,
-  capture. The `project` block holds the project's title and notes.
+  capture, feedback, quote. The last two (2026-11-29) are asks, not app
+  parts: `"kind": "ask"` lets an item name no feature.
+- **New items reach testers who were seeded before them.** On `GET /v1/beta`
+  and in the hourly sweep, an item missing from `seedTaskIds` is added to
+  the seeded project at the end, when that project still exists and is not
+  deleted. A project the tester deleted stays gone. The `project` block holds the project's title and notes.
 - **When:** the first time a tester's grant lands on an account
   (`claimPlusLink`, which the sign-in grant also runs), `GET /v1/beta` for a
   tester who has none yet (testers granted before seeding shipped), and the
@@ -274,6 +279,8 @@ or an agent that was disconnected still counts).
 | move-in | A task with `addedVia` "import". |
 | siri | A task with `addedVia` "shortcut". |
 | capture | A task with `addedVia` "quick_entry", "quick_add" or "share". |
+| feedback | The tester's first inbound message in `SupportStore` (Contact Support, the beta feedback button, or TestFlight feedback from the tester's email). |
+| quote | The tester's day-14 answers saved (`beta_stories.submittedAt`), with or without a quote. |
 
 **Ticked** = the seeded task for the item is done.
 

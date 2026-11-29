@@ -8,6 +8,7 @@ import { BETA_ANSWERS, BETA_NAME_STYLES, type BetaAnswer, type BetaNameStyle, ty
 import { zPushBody, type Op } from "../store/ops.js";
 import { parseRef, taskRefId } from "../core/index.js";
 import { newTaskId } from "../tools/writeTasks.js";
+import { supportStoreFor } from "../support/store.js";
 import { PAGE_CSS } from "../shadow/oauth.js";
 import { grantRow } from "../entitlement/entitlement.js";
 import { plusLinkGrantId } from "../store/plusLinks.js";
@@ -64,7 +65,7 @@ async function ascToken(env: Env): Promise<string> {
   return `${head}.${body}.${b64url(sig)}`;
 }
 
-async function asc(env: Env, method: string, path: string, body?: unknown): Promise<{ ok: boolean; status: number; json: any }> {
+export async function asc(env: Env, method: string, path: string, body?: unknown): Promise<{ ok: boolean; status: number; json: any }> {
   const res = await fetch(`https://api.appstoreconnect.apple.com${path}`, {
     method,
     headers: { Authorization: `Bearer ${await ascToken(env)}`, "Content-Type": "application/json" },
@@ -356,9 +357,7 @@ export const BETA_SEED_ACTOR = "system:beta";
 export function betaSeedOps(now = new Date()): { ops: Op[]; projectId: string; taskIds: Record<string, string> } {
   const at = now.toISOString();
   const day = at.slice(0, 10);
-  const base = `beta-${randomId(12).replace(/[^A-Za-z0-9_-]/g, "x")}`;
-  let n = 0;
-  const opId = () => `${base}-${n++}`;
+  const opId = opIds();
   const projectId = newTaskId();
   const ops: Op[] = [{
     clientOpId: opId(), op: "upsert", entity: "project", id: projectId,
@@ -366,26 +365,69 @@ export function betaSeedOps(now = new Date()): { ops: Op[]; projectId: string; t
   }];
   const taskIds: Record<string, string> = {};
   BETA_CHECKLIST.items.forEach((item, i) => {
-    let id = newTaskId();
-    while (id === projectId || Object.values(taskIds).includes(id)) id = newTaskId();
-    taskIds[item.id] = id;
-    ops.push({
-      clientOpId: opId(), op: "upsert", entity: "task", id,
-      fields: {
-        title: plainTitle(item.title), status: "open", project: projectId, notes: item.try,
-        created: day, createdAt: at, touchedAt: at, source: "app", position: i + 1,
-      },
-    });
-    titleLinks(item.title).forEach((link, j) => {
-      const key = parseRef(link.url).key;
-      ops.push({
-        clientOpId: opId(), op: "upsert", entity: "taskRef", id: taskRefId(id, key, 0),
-        fields: { taskId: id, key, role: "about", snapshot: { title: link.label, url: link.url }, position: j + 1, createdAt: at },
-      });
-    });
+    taskIds[item.id] = itemOps(ops, opId, item, i + 1, projectId, new Set([projectId, ...Object.values(taskIds)]), at);
   });
   zPushBody.parse({ ops });
   return { ops, projectId, taskIds };
+}
+
+function opIds(): () => string {
+  const base = `beta-${randomId(12).replace(/[^A-Za-z0-9_-]/g, "x")}`;
+  let n = 0;
+  return () => `${base}-${n++}`;
+}
+
+/// One item's task and its references, pushed onto `ops`. Answers the task id.
+function itemOps(ops: Op[], opId: () => string, item: (typeof BETA_CHECKLIST.items)[number], position: number, projectId: string, taken: Set<string>, at: string): string {
+  let id = newTaskId();
+  while (taken.has(id)) id = newTaskId();
+  ops.push({
+    clientOpId: opId(), op: "upsert", entity: "task", id,
+    fields: {
+      title: plainTitle(item.title), status: "open", project: projectId, notes: item.try,
+      created: at.slice(0, 10), createdAt: at, touchedAt: at, source: "app", position,
+    },
+  });
+  titleLinks(item.title).forEach((link, j) => {
+    const key = parseRef(link.url).key;
+    ops.push({
+      clientOpId: opId(), op: "upsert", entity: "taskRef", id: taskRefId(id, key, 0),
+      fields: { taskId: id, key, role: "about", snapshot: { title: link.label, url: link.url }, position: j + 1, createdAt: at },
+    });
+  });
+  return id;
+}
+
+/// Items added to the registry after a tester was seeded (spec §7.1): their
+/// tasks go at the end of the seeded project, when it still exists. A
+/// project the tester deleted stays gone. Never throws.
+export async function topUpBetaProject(env: Env, tester: BetaTester, now = new Date()): Promise<BetaTester> {
+  if (!tester.grantedUserId || !tester.seedProjectId || !tester.seedTaskIds) return tester;
+  const taskIds = JSON.parse(tester.seedTaskIds) as Record<string, string>;
+  const missing = BETA_CHECKLIST.items.map((item, i) => ({ item, i })).filter(({ item }) => !(item.id in taskIds));
+  if (!missing.length) return tester;
+  try {
+    const store = storeFor(env, tester.grantedUserId);
+    if (!(await store.projectLive(tester.seedProjectId))) return tester;
+    const at = now.toISOString();
+    const opId = opIds();
+    const ops: Op[] = [];
+    const taken = new Set([tester.seedProjectId, ...Object.values(taskIds)]);
+    for (const { item, i } of missing) {
+      const id = itemOps(ops, opId, item, i + 1, tester.seedProjectId, taken, at);
+      taken.add(id);
+      taskIds[item.id] = id;
+    }
+    zPushBody.parse({ ops });
+    const { result } = await store.push(ops, BETA_SEED_ACTOR, "beta checklist");
+    if (result.results.some((r) => r.status !== "applied")) throw new Error("refused");
+    await accountStoreFor(env)?.betaFinishSeed(tester.email, tester.seedProjectId, taskIds);
+    logEvent("beta_topped_up", { items: missing.length });
+    return { ...tester, seedTaskIds: JSON.stringify(taskIds) };
+  } catch (e) {
+    logEvent("beta_top_up_failed", { error: String(e) });
+    return tester;
+  }
 }
 
 /// Seeds the beta project into a tester's account, once. Never throws: a
@@ -415,13 +457,22 @@ export async function seedBetaProject(env: Env, userId: string): Promise<void> {
 /// tester's.
 export async function refreshBetaUsage(env: Env, tester: BetaTester, now = Date.now()): Promise<BetaUsage | null> {
   const accounts = accountStoreFor(env);
-  if (!accounts || !tester.grantedUserId) return null;
-  const usage = await storeFor(env, tester.grantedUserId).betaUsage({
+  const userId = tester.grantedUserId;
+  if (!accounts || !userId) return null;
+  tester = await topUpBetaProject(env, tester);
+  const usage = await storeFor(env, userId).betaUsage({
     seededTaskIds: tester.seedTaskIds ? JSON.parse(tester.seedTaskIds) as Record<string, string> : {},
     seededProjectId: tester.seedProjectId,
     joinedAt: tester.joinedAt,
     now,
   });
+  // The two asks (spec §7.2) are measured outside the task store.
+  const [feedbackAt, story] = await Promise.all([
+    supportStoreFor(env)?.firstInboundAt(`user:${userId}`).catch(() => null) ?? null,
+    accounts.betaStory(tester.email).catch(() => null),
+  ]);
+  usage.did.feedback = feedbackAt ?? null;
+  usage.did.quote = story?.submittedAt ?? null;
   return accounts.betaSaveUsage(tester.email, usage, now);
 }
 

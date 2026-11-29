@@ -937,9 +937,12 @@ function validateBeta(beta, caps) {
     assert(links.length > 0, `beta.json: ${item.id} title needs at least one link to its septena.app page`);
     for (const [, label, href] of links) assert(label && /^\/[a-z0-9/-]+$/.test(href), `beta.json: ${item.id} link "${label}" needs a septena.app path`);
     assert(!/[[\]()]/.test(item.title.replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")), `beta.json: ${item.id} title has a stray bracket`);
-    assert(Array.isArray(item.features) && item.features.length > 0, `beta.json: ${item.id} needs features`);
+    // An "ask" (send feedback, answer the day-14 questions) is not an app
+    // part, so it may name no feature. Every other item names shipping ones.
+    assert(item.kind === undefined || item.kind === "ask", `beta.json: ${item.id} kind must be "ask" or absent`);
+    assert(Array.isArray(item.features) && (item.kind === "ask" || item.features.length > 0), `beta.json: ${item.id} needs features`);
     for (const f of item.features) assert(f in caps.capabilities, `beta.json: ${item.id} unknown feature "${f}"`);
-    assert(item.features.some((f) => caps.platforms.some((p) => caps.capabilities[f][p] === "ships")), `beta.json: ${item.id} ships on no platform`);
+    if (item.kind !== "ask") assert(item.features.some((f) => caps.platforms.some((p) => caps.capabilities[f][p] === "ships")), `beta.json: ${item.id} ships on no platform`);
   }
   for (const [p, v] of stringsOf(beta, "beta")) assert(!/[–—]/.test(v), `beta.json: ${p} contains an em or en dash`);
 }

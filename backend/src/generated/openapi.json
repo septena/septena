@@ -8369,7 +8369,9 @@
                           "ipados",
                           "macos",
                           "android",
-                          "web"
+                          "web",
+                          "windows",
+                          "linux"
                         ]
                       },
                       "osVersion": {
@@ -8411,10 +8413,90 @@
                         "type": "integer",
                         "minimum": 0,
                         "maximum": 1000000
+                      },
+                      "locale": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "timeZone": {
+                        "type": "string",
+                        "maxLength": 60
+                      },
+                      "screen": {
+                        "type": "string",
+                        "maxLength": 120
+                      },
+                      "openTaskId": {
+                        "type": "string",
+                        "maxLength": 80
+                      },
+                      "network": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "freeDiskMB": {
+                        "type": "integer",
+                        "minimum": 0
+                      },
+                      "appearance": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "windowSize": {
+                        "type": "string",
+                        "maxLength": 40
+                      },
+                      "pendingWrites": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 10000000
+                      },
+                      "appLog": {
+                        "type": "string",
+                        "maxLength": 16000
+                      },
+                      "extra": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 500
+                            },
+                            {
+                              "type": "number"
+                            },
+                            {
+                              "type": "boolean"
+                            }
+                          ]
+                        }
                       }
                     },
                     "required": [
                       "platform"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "screenshot": {
+                    "type": "object",
+                    "properties": {
+                      "type": {
+                        "type": "string",
+                        "enum": [
+                          "image/png",
+                          "image/jpeg"
+                        ]
+                      },
+                      "data": {
+                        "type": "string",
+                        "maxLength": 6990512,
+                        "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+                      }
+                    },
+                    "required": [
+                      "type",
+                      "data"
                     ],
                     "additionalProperties": false
                   }

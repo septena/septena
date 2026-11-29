@@ -172,7 +172,8 @@ Work in `envisioning/starlings`:
 | SUP2 | septena | #676 Native Contact Support on every client | SUP1 |
 | SUP3 | septena-site | septena-site#41 `/support` form, no address on any page | ST1 |
 | SUP4 | septena + septena-site | septena-site#42 App Store text | SUP2, SUP3 |
-| SUP5 | septena | #677 Get Help on error alerts, push on reply, screenshots | SUP2 |
+| SUP5 | septena | #677 Get Help on error alerts, push on reply | SUP2 |
+| SUP6 | septena + site | §11: screenshots, beta feedback, TestFlight, one queue | SUP2 |
 
 ## 9. What mz does by hand
 
@@ -190,3 +191,74 @@ Work in `envisioning/starlings`:
 | Reply notice mail carries the reply text | Yes |
 | A signed-out conversation moves to the account at sign-in | Yes |
 | Help pages matched in the app before Send | Later; v1 shows a link to Help |
+
+## 11. Screenshots, beta feedback, TestFlight and one queue
+
+mz, 2026-11-29 ([ADR 0054](adr/0054-support-lands-in-starlings.md)
+amendment 1). Status: accepted.
+
+### 11.1 A screenshot on every message
+
+- Contact Support gets **Add screenshot** on every client, for everyone. The
+  app takes a picture of its own window as the form opens (no system
+  permission) and shows it as a thumbnail. The sender keeps it, removes it,
+  or picks another image. One image per message, PNG or JPEG, at most 5 MB.
+- `POST /v1/support/messages` takes `screenshot: { type, data }` (base64).
+  The backend stores the bytes in R2 (`ATTACHMENTS`, key
+  `support/<message_id>.<ext>`) and deletes them with the row at retention.
+- Starlings gets a link to the image, not the bytes:
+  `https://api.septena.app/admin/feedback/<id>/screenshot`, behind Cloudflare
+  Access. The Starlings wire (§7) does not change.
+
+### 11.2 Beta feedback
+
+For an account that holds a beta tester's grant ([ADR 0064](adr/0064-beta-by-invite-code-tied-to-email.md)):
+
+- **A floating feedback button** on every screen. It opens Contact Support
+  with the screenshot of the screen the tester was on. A long press (right
+  click on Mac and desktop) offers Hide. Settings brings it back.
+- **A top row in Settings**, Send Beta Feedback, that opens the same form.
+- **On Mac:** Help ▸ Send Beta Feedback…, from the registry action
+  `app.betaFeedback`.
+- **Diagnostics are always on and the toggle is hidden** for a tester. The
+  privacy policy and the `/beta` page say so. Everybody else keeps the
+  toggle, off by default (§4).
+- The backend marks a message `beta` when the sender's account holds a
+  tester grant. It never trusts the client for this.
+
+### 11.3 What diagnostics hold
+
+Everything about the device, the app and the account. Never task content:
+task titles and notes reach us only through the screenshot, which the sender
+sees before Send.
+
+- §4's list, plus: locale, time zone, the screen the sender was on, the id
+  of the open task, app log lines of the session (at most 16,000
+  characters; the apps never log task text), network type, free disk,
+  appearance, window size, pending writes.
+- `extra`: up to 40 more platform keys, each a string, number or boolean.
+
+### 11.4 TestFlight feedback
+
+TestFlight lets a tester send a screenshot and a comment, and sends crash
+reports. An hourly job reads both from the App Store Connect API
+(`betaFeedbackScreenshotSubmissions`, `betaFeedbackCrashSubmissions`) for
+app `ASC_APP_ID` and stores each one as an inbound message with source
+`testflight`. It copies the screenshot into R2 (Apple's URLs expire) and
+forwards it to Starlings like an app message. The tester's email decides the
+sender: a beta tester's account gets `user:<id>`, so a reply shows in their
+app. Anyone else gets `testflight:<sha256 of the email>`.
+
+It uses the App Store Connect key the beta join already uses (`ASC_*`,
+ADR 0064), so it needs no new secret. Without that key the job does nothing.
+
+### 11.5 One queue
+
+`SupportStore` is the one queue for every inbound item: app messages, beta
+feedback and TestFlight. Each row has `source` (`app`, `beta`,
+`testflight`) and `status` (`new`, `working`, `done`, `closed`).
+`/admin/feedback` lists the queue, newest first, with the screenshot, the
+diagnostics and a status form. Starlings stays where mz writes replies.
+
+Later (issue): agent access to the queue, so Claude can pick up a bug, make
+the GitHub issue or the fix, and set the status.
