@@ -35,11 +35,14 @@ Set up 2026-11-19 so planned work keeps moving without mz.
   that origin changed are also dirty here, do not pull, stash or reset: other
   sessions' uncommitted work lives there. Report it first and work only on
   docs-only issues that touch none of those files.
-- **Push:** allowed (mz, 2026-11-19). After the run's commits, `git fetch`,
-  merge `origin/main` (never rebase shared history, never force), and
-  `git push origin main`. A merge conflict you cannot resolve with certainty
-  → leave it unpushed and report it first. The repo is public and open source
-  (MIT): everything pushed is public.
+- **Push:** allowed (mz, 2026-11-19), through a pull request. Since
+  2026-11-27 a ruleset on `main` refuses direct pushes ("Changes must be made
+  through a pull request"). Push the `wt/` branch, open a PR, wait for its
+  checks, then `gh pr merge` (never `--auto` here: it merges at once). Merge
+  `origin/main` into the branch first (never rebase shared history, never
+  force). A merge conflict you cannot resolve with certainty → leave it
+  unpushed and report it first. The repo is public and open source (MIT):
+  everything pushed is public.
 - **Product names (ADR 0007):** the task app is **Septena**; the life OS is
   **Septena Life**, on the back burner (fixes only). "Septask" is the old
   working name. It stays only in code identifiers until #856 removes it, and
@@ -166,22 +169,22 @@ first inside each. Skip an issue whose body says it needs ("Needs", "Depends on"
 
 1. `gh issue edit N --add-label agent:building`.
 2. Re-check the issue against current code and `git log`.
-3. **Docs-only change** (only `docs/**` or `*.md`): edit in the main
-   checkout, commit only your paths
-   (`git commit -m "…" -- <paths>`). No build. The committer-cron is dead
+3. **Docs-only change** (only `docs/**` or `*.md`): work in a
+   `scripts/wt-new` worktree like a code change, and ship it as a PR (§0
+   "Push"). No build. The committer-cron is dead
    (since 2026-09-14): the factory commits its own work. Push only as
    §0 "Push" allows.
 4. **Code change:** `scripts/wt-new factory-<date>-<N>`, work and commit there.
    Gate in the worktree on the Mac scheme
    (`scripts/build.sh SeptaskMac 'platform=macOS'`); a
    worktree builds without `Config/Secrets.xcconfig` (checked 2026-11-21).
-   Integrate with `scripts/wt-done --prebuilt --no-push factory-<date>-<N>`:
-   it merges into `main`, rebuilds the Mac scheme on the merged tree only
-   when `main` moved since the branch (else the worktree gate stands), and
-   removes the worktree and branch. Push once at the end (§0 "Push"). If
-   integration is not possible (main dirty, a merge conflict, a red merged
-   tree), leave the work committed on its `wt/` branch, comment the branch
-   name on the issue, and report it. Never force it.
+   Ship it as a PR (§0 "Push"); CI is the compile gate for Android, web
+   and the backend. After the merge, remove the worktree. If the PR cannot
+   merge (a merge conflict, red CI you cannot fix), leave the work on its
+   `wt/` branch, comment the PR on the issue, and report it. Never force it.
+   The committed `Septena.xcodeproj` can lag `project.yml`: when the Mac
+   build cannot find a file, run `xcodegen generate` and commit the project
+   in its own commit.
 5. One commit per issue, body ending `Fixes #N` and the attribution trailer.
 6. Outcomes:
    - Done → remove `agent:building`; the commit closes the issue when it
