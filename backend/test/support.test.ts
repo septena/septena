@@ -20,8 +20,14 @@ async function harness(opts: { starlings?: (req: Request) => Promise<Response> }
   const kv = new Map<string, string>();
   const mails: { to: string; subject: string; text: string }[] = [];
   const sent: { headers: Headers; body: string }[] = [];
+  const r2 = new Map<string, { bytes: Uint8Array; type?: string }>();
   const env = {
     APP_INTAKE_KEY: KEY_HEX,
+    API_PUBLIC_URL: "https://api.septena.app",
+    ATTACHMENTS: {
+      async put(k: string, v: Uint8Array, o?: { httpMetadata?: { contentType?: string } }) { r2.set(k, { bytes: v, type: o?.httpMetadata?.contentType }); },
+      async delete(keys: string | string[]) { for (const k of [keys].flat()) r2.delete(k); },
+    },
     STARLINGS_INTAKE_URL: "https://starlings.test/api/support/app-intake",
     STATE: {
       async get(k: string) { return kv.get(k) ?? null; },
@@ -45,7 +51,7 @@ async function harness(opts: { starlings?: (req: Request) => Promise<Response> }
     await Promise.all(waits.splice(0));
     return res;
   };
-  return { env, store, call, mails, sent, restore: () => { globalThis.fetch = realFetch; } };
+  return { env, store, r2, call, mails, sent, restore: () => { globalThis.fetch = realFetch; } };
 }
 
 function post(body: unknown, key = supportKey(0)) {
@@ -82,7 +88,7 @@ describe("support signatures", () => {
   });
 
   it("send a report with platform, version and build when diagnostics are on, a message otherwise", () => {
-    const base = { id: "m1", reporterRef: "install:abc", text: "Help", email: "a@example.com", name: null };
+    const base = { id: "m1", reporterRef: "install:abc", text: "Help", email: "a@example.com", name: null, source: "app" as const, screenshot: null };
     assert.deepEqual(intakeBody({ ...base, diagnostics: null }), {
       message_id: "m1", kind: "message", reporter: { ref: "install:abc", email: "a@example.com" }, text: "Help",
     });
@@ -193,6 +199,57 @@ describe("POST /v1/support/replies", () => {
   });
 });
 
+describe("screenshots, beta and the queue (spec §11)", () => {
+  const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]).toString("base64");
+
+  it("stores a screenshot in R2 and links it for Starlings", async () => {
+    const h = await harness();
+    try {
+      const id = crypto.randomUUID();
+      const res = await h.call("/v1/support/messages", post({ message_id: id, text: "Look", email: "a@b.co", screenshot: { type: "image/png", data: PNG },
+        diagnostics: { platform: "ios", screen: "Today", locale: "en_NL", appLog: "line", extra: { theme: "colorful" } } }));
+      assert.equal(res.status, 202);
+      assert.equal(h.r2.get(`support/${id}.png`)?.type, "image/png");
+      const sent = JSON.parse(h.sent[0]!.body);
+      assert.match(sent.text, new RegExp(`Screenshot: https://api.septena.app/admin/feedback/${id}/screenshot`));
+      assert.match(sent.text, /screen Today/);
+      assert.equal(await h.store.screenshotKey(id), `support/${id}.png`);
+    } finally { h.restore(); }
+  });
+
+  it("refuses an image that is not what its type says", async () => {
+    const h = await harness();
+    try {
+      const res = await h.call("/v1/support/messages", post({ message_id: crypto.randomUUID(), text: "x", email: "a@b.co",
+        screenshot: { type: "image/jpeg", data: PNG } }));
+      assert.equal(res.status, 400);
+      assert.equal(h.r2.size, 0);
+    } finally { h.restore(); }
+  });
+
+  it("lists the queue newest first, counts it and sets a status", async () => {
+    const { store } = await createTestSupportStore();
+    store.addInbound({ id: "a", reporterRef: "user:u", text: "A", email: null, name: null, diagnostics: null, source: "beta", now: 1 });
+    store.addInbound({ id: "b", reporterRef: "testflight:x", text: "B", email: null, name: null, diagnostics: null, source: "testflight", screenshot: "support/b.jpg", now: 2 });
+    assert.deepEqual(store.queue({ limit: 10 }).map((m) => [m.id, m.source, m.status]), [["b", "testflight", "new"], ["a", "beta", "new"]]);
+    assert.equal(store.setStatus("a", "working"), true);
+    assert.equal(store.setStatus("nope", "done"), false);
+    assert.deepEqual(store.queueCounts(), { new: 1, working: 1, done: 0, closed: 0 });
+    assert.deepEqual(store.queue({ status: "working", limit: 10 }).map((m) => m.id), ["a"]);
+    assert.equal(store.firstInboundAt("user:u"), 1);
+    assert.deepEqual(store.purgeBefore(3), { purged: 2, screenshots: ["support/b.jpg"] });
+  });
+
+  it("maps TestFlight attributes to diagnostics", async () => {
+    const { testflightDiagnostics } = await import("../src/support/testflight.ts");
+    const d = testflightDiagnostics({ appPlatform: "IOS", deviceFamily: "IPAD", deviceModel: "iPad16,3", osVersion: "26.1", locale: "en-NL",
+      timeZone: "Europe/Amsterdam", connectionType: "WIFI", diskBytesAvailable: 2 * 1_048_576, screenWidthInPoints: 1024, screenHeightInPoints: 1366,
+      batteryPercentage: 80, architecture: "arm64e" }, "2310");
+    assert.deepEqual(d, { platform: "ipados", osVersion: "26.1", deviceModel: "iPad16,3", build: 2310, locale: "en-NL", timeZone: "Europe/Amsterdam",
+      network: "WIFI", freeDiskMB: 2, windowSize: "1024x1366", extra: { architecture: "arm64e", batteryPercentage: 80, deviceFamily: "IPAD" } });
+  });
+});
+
 describe("SupportStore", () => {
   it("moves a signed-out conversation to the account, and a later reply to the old ref lands there", async () => {
     const { store } = await createTestSupportStore();
@@ -206,6 +263,6 @@ describe("SupportStore", () => {
   it("purges rows past retention", async () => {
     const { store } = await createTestSupportStore();
     store.addInbound({ id: "old", reporterRef: "install:k", text: "Hi", email: null, name: null, diagnostics: null, now: 1 });
-    assert.equal(store.purgeBefore(2), 1);
+    assert.equal(store.purgeBefore(2).purged, 1);
   });
 });

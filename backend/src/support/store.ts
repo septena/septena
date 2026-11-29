@@ -5,6 +5,7 @@
 
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "../env.js";
+import type { SupportSource } from "./starlings.js";
 
 export const SUPPORT_STORE_NAME = "support";
 /** Rows older than this are deleted by the cron (spec §5, Retention). */
@@ -12,6 +13,9 @@ export const SUPPORT_RETENTION_MS = 365 * 86_400_000;
 
 export type SupportDirection = "in" | "out";
 export type SupportState = "pending" | "sent";
+/** Where an inbound item is in the one queue (spec §11.5). */
+export const QUEUE_STATUSES = ["new", "working", "done", "closed"] as const;
+export type QueueStatus = (typeof QUEUE_STATUSES)[number];
 
 export interface SupportMessage {
   id: string;
@@ -31,6 +35,9 @@ export interface PendingMessage {
   email: string | null;
   name: string | null;
   diagnostics: string | null;
+  source: SupportSource;
+  /** The R2 key of the screenshot, or null. */
+  screenshot: string | null;
 }
 
 export interface InboundInput {
@@ -40,7 +47,25 @@ export interface InboundInput {
   email: string | null;
   name: string | null;
   diagnostics: string | null;
+  source?: SupportSource;
+  screenshot?: string | null;
   now: number;
+}
+
+/** One inbound item as the admin queue shows it. */
+export interface QueueItem {
+  id: string;
+  reporterRef: string;
+  text: string;
+  email: string | null;
+  name: string | null;
+  diagnostics: string | null;
+  source: SupportSource;
+  screenshot: string | null;
+  status: QueueStatus;
+  state: SupportState;
+  createdAt: number;
+  replies: number;
 }
 
 type Row = {
@@ -55,6 +80,9 @@ type Row = {
   state: SupportState;
   created_at: number;
   read_at: number | null;
+  source: SupportSource | null;
+  screenshot: string | null;
+  status: QueueStatus | null;
 };
 
 function toMessage(row: Row): SupportMessage {
@@ -105,6 +133,12 @@ export class SupportStore extends DurableObject<Env> {
         to_ref   TEXT NOT NULL
       );
     `);
+    // Spec §11: the source, the screenshot and the queue status of each row.
+    const cols = new Set(this.sql.exec<{ name: string }>("PRAGMA table_info(support_messages)").toArray().map((r) => r.name));
+    for (const [name, type] of [["source", "TEXT"], ["screenshot", "TEXT"], ["status", "TEXT"]] as const) {
+      if (!cols.has(name)) this.sql.exec(`ALTER TABLE support_messages ADD COLUMN ${name} ${type}`);
+    }
+    this.sql.exec("CREATE INDEX IF NOT EXISTS support_messages_queue ON support_messages (direction, created_at)");
   }
 
   private row(id: string): Row | null {
@@ -117,9 +151,10 @@ export class SupportStore extends DurableObject<Env> {
     // Another sender's id is a conflict, never a read of their message.
     if (existing) return existing.reporter_ref === input.reporterRef ? { message: toMessage(existing), created: false } : { conflict: true };
     this.sql.exec(
-      `INSERT INTO support_messages (id, reporter_ref, direction, text, email, name, diagnostics, author_name, state, created_at, read_at)
-       VALUES (?, ?, 'in', ?, ?, ?, ?, NULL, 'pending', ?, ?)`,
+      `INSERT INTO support_messages (id, reporter_ref, direction, text, email, name, diagnostics, author_name, state, created_at, read_at, source, screenshot, status)
+       VALUES (?, ?, 'in', ?, ?, ?, ?, NULL, 'pending', ?, ?, ?, ?, 'new')`,
       input.id, input.reporterRef, input.text, input.email, input.name, input.diagnostics, input.now, input.now,
+      input.source ?? "app", input.screenshot ?? null,
     );
     return { message: toMessage(this.row(input.id)!), created: true };
   }
@@ -183,7 +218,55 @@ export class SupportStore extends DurableObject<Env> {
       limit,
     ).toArray().map((row) => ({
       id: row.id, reporterRef: row.reporter_ref, text: row.text, email: row.email, name: row.name, diagnostics: row.diagnostics,
+      source: row.source ?? "app", screenshot: row.screenshot,
     }));
+  }
+
+  /** True when an inbound row with this id exists (any sender). */
+  has(id: string): boolean {
+    return this.row(id) !== null;
+  }
+
+  /** The first inbound message of a sender, or null (the beta checklist). */
+  firstInboundAt(reporterRef: string): number | null {
+    const row = this.sql.exec<{ v: number | null }>(
+      "SELECT MIN(created_at) AS v FROM support_messages WHERE reporter_ref = ? AND direction = 'in'", reporterRef,
+    ).toArray()[0];
+    return row?.v ?? null;
+  }
+
+  /** The one queue (spec §11.5): inbound items, newest first. */
+  queue(input: { status?: QueueStatus; limit: number }): QueueItem[] {
+    const where = input.status ? "AND COALESCE(m.status, 'new') = ?" : "";
+    const args: SqlStorageValue[] = input.status ? [input.status, input.limit] : [input.limit];
+    return this.sql.exec<Row & { replies: number }>(
+      `SELECT m.*, (SELECT COUNT(*) FROM support_messages r WHERE r.reporter_ref = m.reporter_ref AND r.direction = 'out' AND r.created_at > m.created_at) AS replies
+         FROM support_messages m WHERE m.direction = 'in' ${where} ORDER BY m.created_at DESC LIMIT ?`,
+      ...args,
+    ).toArray().map((row) => ({
+      id: row.id, reporterRef: row.reporter_ref, text: row.text, email: row.email, name: row.name, diagnostics: row.diagnostics,
+      source: row.source ?? "app", screenshot: row.screenshot, status: row.status ?? "new", state: row.state,
+      createdAt: row.created_at, replies: Number(row.replies ?? 0),
+    }));
+  }
+
+  /** Counts of the queue by status. */
+  queueCounts(): Record<QueueStatus, number> {
+    const out: Record<QueueStatus, number> = { new: 0, working: 0, done: 0, closed: 0 };
+    for (const r of this.sql.exec<{ s: QueueStatus; n: number }>(
+      "SELECT COALESCE(status, 'new') AS s, COUNT(*) AS n FROM support_messages WHERE direction = 'in' GROUP BY 1",
+    ).toArray()) if (r.s in out) out[r.s] = Number(r.n);
+    return out;
+  }
+
+  /** Sets an inbound item's queue status. False when there is no such item. */
+  setStatus(id: string, status: QueueStatus): boolean {
+    return this.sql.exec("UPDATE support_messages SET status = ? WHERE id = ? AND direction = 'in'", status, id).rowsWritten > 0;
+  }
+
+  /** The R2 key of an item's screenshot, or null. */
+  screenshotKey(id: string): string | null {
+    return this.row(id)?.screenshot ?? null;
   }
 
   /** A signed-out conversation joins the account at sign-in (spec §5). */
@@ -200,7 +283,12 @@ export class SupportStore extends DurableObject<Env> {
     return this.sql.exec<{ to_ref: string }>("SELECT to_ref FROM support_aliases WHERE from_ref = ?", ref).toArray()[0]?.to_ref ?? ref;
   }
 
-  purgeBefore(cutoff: number): number {
-    return this.sql.exec("DELETE FROM support_messages WHERE created_at < ?", cutoff).rowsWritten;
+  /** Deletes rows past retention. Returns the count and the screenshot keys to delete from R2. */
+  purgeBefore(cutoff: number): { purged: number; screenshots: string[] } {
+    const screenshots = this.sql.exec<{ k: string }>(
+      "SELECT screenshot AS k FROM support_messages WHERE created_at < ? AND screenshot IS NOT NULL", cutoff,
+    ).toArray().map((r) => r.k);
+    const purged = this.sql.exec("DELETE FROM support_messages WHERE created_at < ?", cutoff).rowsWritten;
+    return { purged, screenshots };
   }
 }

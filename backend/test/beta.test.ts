@@ -6,7 +6,7 @@ installWorkerTestHooks();
 
 // The beta by invite code (ADR 0064, docs/BETA_ONBOARDING_SPEC.md).
 
-const { betaJoin, grantBetaAtSignIn, setBetaLaunch, sweepBeta, afterJoin, betaState, betaProgress, betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave, publicTestimonials, zBetaProgressBody, STORY_SUBJECT } = await import("../src/api/beta.ts");
+const { betaJoin, grantBetaAtSignIn, setBetaLaunch, sweepBeta, refreshBetaUsage, afterJoin, betaState, betaProgress, betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave, publicTestimonials, zBetaProgressBody, STORY_SUBJECT } = await import("../src/api/beta.ts");
 const { shownName } = await import("../src/store/betaInvites.ts");
 const { BETA_CHECKLIST } = await import("../src/generated/registries.ts");
 const { testerStats } = await import("../src/store/AccountStore.ts");
@@ -276,6 +276,26 @@ describe("The checklist in the app", () => {
     const projects = h.store.readProjects("all", 50);
     assert.equal(projects.filter((p) => p.title === "Septena beta").length, 0);
     assert.equal(h.accounts.betaTester("ana@example.com")!.seedProjectId, t.seedProjectId);
+  });
+
+  it("adds new checklist items to a tester seeded before them, and never to a deleted project", async () => {
+    const h = await tester();
+    const t = h.accounts.betaTester("ana@example.com")!;
+    const map = JSON.parse(t.seedTaskIds!) as Record<string, string>;
+    // The seed as it was before the two asks.
+    const { feedback, quote, ...older } = map;
+    h.store.push([feedback, quote].map((id, i) => ({ clientOpId: `del-ask-${i}`, op: "delete" as const, entity: "task" as const, id })), "app:septask-ios");
+    h.accounts.betaFinishSeed("ana@example.com", t.seedProjectId!, older);
+    await refreshBetaUsage(h.env, h.accounts.betaTester("ana@example.com")!);
+    const now = JSON.parse(h.accounts.betaTester("ana@example.com")!.seedTaskIds!) as Record<string, string>;
+    assert.deepEqual(Object.keys(now).sort(), BETA_CHECKLIST.items.map((i) => i.id).sort());
+    assert.equal(h.store.readTask(now.feedback)!.task.title, "Send feedback from any screen");
+    assert.equal(h.store.readTask(now.quote)!.task.project, t.seedProjectId);
+
+    h.accounts.betaFinishSeed("ana@example.com", t.seedProjectId!, older);
+    h.store.push([{ clientOpId: "del-project-2", op: "delete", entity: "project", id: t.seedProjectId! }], "app:septask-ios");
+    await refreshBetaUsage(h.env, h.accounts.betaTester("ana@example.com")!);
+    assert.ok(!("feedback" in JSON.parse(h.accounts.betaTester("ana@example.com")!.seedTaskIds!)), "a deleted project stays as it was");
   });
 
   it("seeds a tester granted before seeding shipped, on their next GET", async () => {

@@ -678,6 +678,11 @@ export class AccountStore extends DurableObject<Env> {
     this.beta.finishSeed(email, projectId, taskIds);
   }
 
+  /// The tester's day-14 answers, or null.
+  betaStory(email: string): BetaStory | null {
+    return this.beta.story(email);
+  }
+
   betaDropSeed(email: string): void {
     this.beta.dropSeed(email);
   }

@@ -19,9 +19,14 @@ const FORWARD_TIMEOUT_MS = 10_000;
 
 export type Direction = "intake" | "reply";
 
-export const SUPPORT_PLATFORMS = ["ios", "ipados", "macos", "android", "web"] as const;
+export const SUPPORT_PLATFORMS = ["ios", "ipados", "macos", "android", "web", "windows", "linux"] as const;
+export const SUPPORT_SOURCES = ["app", "beta", "testflight"] as const;
+export type SupportSource = (typeof SUPPORT_SOURCES)[number];
 
-/// What the app sends with "Include diagnostics" on (spec §4). Never task content.
+const zExtraValue = z.union([z.string().max(500), z.number().finite(), z.boolean()]);
+
+/// What the app sends as diagnostics (spec §4 and §11.3). Device, app and
+/// account metadata, never task content. A beta tester's app always sends it.
 export const zDiagnostics = z.object({
   platform: z.enum(SUPPORT_PLATFORMS),
   osVersion: z.string().trim().max(40).optional(),
@@ -34,6 +39,20 @@ export const zDiagnostics = z.object({
   lastSyncError: z.string().trim().max(80).optional(),
   lastSyncRequestId: z.string().trim().max(80).optional(),
   storeFailures: z.number().int().nonnegative().max(1_000_000).optional(),
+  locale: z.string().trim().max(40).optional(),
+  timeZone: z.string().trim().max(60).optional(),
+  screen: z.string().trim().max(120).optional(),
+  openTaskId: z.string().trim().max(80).optional(),
+  network: z.string().trim().max(40).optional(),
+  freeDiskMB: z.number().int().nonnegative().optional(),
+  appearance: z.string().trim().max(40).optional(),
+  windowSize: z.string().trim().max(40).optional(),
+  pendingWrites: z.number().int().nonnegative().max(10_000_000).optional(),
+  /// Log lines of the session. The apps never log task text.
+  appLog: z.string().max(16_000).optional(),
+  /// Up to 40 more platform keys.
+  extra: z.record(z.string().regex(/^[A-Za-z][A-Za-z0-9_.-]{0,59}$/), zExtraValue)
+    .refine((r) => Object.keys(r).length <= 40, "at most 40 extra keys").optional(),
 }).strict();
 export type Diagnostics = z.infer<typeof zDiagnostics>;
 
@@ -79,8 +98,13 @@ export async function verify(
   return crypto.subtle.verify("HMAC", await hmacKey(key, "verify"), mac, new TextEncoder().encode(signedString(direction, input.timestamp, input.rawBody)));
 }
 
+/** The admin link to a message's screenshot (spec §11.1): behind Access. */
+export function screenshotLink(env: Pick<Env, "API_PUBLIC_URL">, id: string): string {
+  return `${new URL(env.API_PUBLIC_URL || "https://api.septena.app").origin}/admin/feedback/${encodeURIComponent(id)}/screenshot`;
+}
+
 /** The appIntakeSubmissionSchema body for one stored message. */
-export function intakeBody(message: PendingMessage): Record<string, unknown> {
+export function intakeBody(message: PendingMessage, env: Pick<Env, "API_PUBLIC_URL"> = { API_PUBLIC_URL: "" }): Record<string, unknown> {
   let diagnostics: Diagnostics | null = null;
   if (message.diagnostics) {
     const parsed = zDiagnostics.safeParse(JSON.parse(message.diagnostics));
@@ -89,14 +113,20 @@ export function intakeBody(message: PendingMessage): Record<string, unknown> {
   const reporter: Record<string, string> = { ref: message.reporterRef };
   if (message.name) reporter.name = message.name;
   if (message.email) reporter.email = message.email;
-  const text = diagnostics ? `${message.text}\n\n${diagnosticsLine(diagnostics)}` : message.text;
-  const body: Record<string, unknown> = { message_id: message.id, kind: diagnostics ? "report" : "message", reporter, text };
-  if (diagnostics) {
+  const lines = [message.text];
+  const tag = message.source === "testflight" ? "TestFlight feedback" : message.source === "beta" ? "Beta feedback" : null;
+  if (tag) lines.push(tag);
+  if (message.screenshot) lines.push(`Screenshot: ${screenshotLink(env, message.id)}`);
+  if (diagnostics) lines.push(diagnosticsLine(diagnostics));
+  const body: Record<string, unknown> = { message_id: message.id, kind: diagnostics ? "report" : "message", reporter, text: lines.join("\n\n") };
+  if (diagnostics && SUPPORT_PLATFORMS.slice(0, 5).includes(diagnostics.platform)) {
     body.report = {
       platform: diagnostics.platform,
       ...(diagnostics.appVersion ? { app_version: diagnostics.appVersion } : {}),
       ...(diagnostics.build !== undefined ? { build: diagnostics.build } : {}),
     };
+  } else if (diagnostics) {
+    body.kind = "message";
   }
   return body;
 }
@@ -115,6 +145,12 @@ export function diagnosticsLine(d: Diagnostics): string {
     d.lastSyncError ? `sync error ${d.lastSyncError}` : null,
     d.lastSyncRequestId ? `request ${d.lastSyncRequestId}` : null,
     d.storeFailures ? `${d.storeFailures} failed saves` : null,
+    d.locale ?? null,
+    d.timeZone ?? null,
+    d.screen ? `screen ${d.screen}` : null,
+    d.openTaskId ? `task ${d.openTaskId}` : null,
+    d.network ? `network ${d.network}` : null,
+    d.pendingWrites ? `${d.pendingWrites} pending writes` : null,
   ].filter(Boolean).join(" · ") || "diagnostics: none";
 }
 
@@ -125,7 +161,7 @@ export async function forward(env: Env, message: PendingMessage, fetcher: typeof
     logEvent("support_forward", { ok: false, reason: "not_configured" });
     return false;
   }
-  const raw = JSON.stringify(intakeBody(message));
+  const raw = JSON.stringify(intakeBody(message, env));
   const timestamp = String(Date.now());
   try {
     const res = await fetcher(env.STARLINGS_INTAKE_URL || DEFAULT_INTAKE_URL, {

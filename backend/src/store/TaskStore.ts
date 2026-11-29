@@ -2563,6 +2563,11 @@ export class TaskStore extends DurableObject<Env> {
     ).toArray().map((r) => decodeRow(ENTITIES.area, r) as Row);
   }
 
+  /// True when the project exists and is not deleted (the beta top-up).
+  projectLive(id: string): boolean {
+    return this.sql.exec("SELECT 1 FROM projects WHERE id = ? AND deletedAt IS NULL", id).toArray().length > 0;
+  }
+
   readProjects(status: "active" | "done" | "cancelled" | "all", limit: number): Row[] {
     const n = Math.min(Math.max(limit, 1), 500);
     const order = "ORDER BY (position IS NULL OR position = 0), NULLIF(position, 0), lower(title), id LIMIT ?";
