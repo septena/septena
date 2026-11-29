@@ -148,7 +148,8 @@ interface RegistryPage {
   sections: readonly RegistrySection[];
 }
 
-const DESKTOP_TABS = SETTINGS_REGISTRY.desktopTabs;
+// The Beta tab (SUPPORT_SPEC §11.2) is hidden on web until its surfaces ship.
+const DESKTOP_TABS = SETTINGS_REGISTRY.desktopTabs.filter((t) => t.id !== "beta");
 const PAGES = SETTINGS_REGISTRY.pages as readonly RegistryPage[];
 const PAGE_BY_ID = new Map<string, RegistryPage>(PAGES.map((p) => [p.id, p]));
 const TAB_BY_ID = new Map<string, (typeof DESKTOP_TABS)[number]>(DESKTOP_TABS.map((t) => [t.id, t]));
@@ -624,7 +625,8 @@ export function SettingsModal({
     if (!appliesToWeb(item.platforms)) return false;
     if (item.visibility === "signedIn") return signedIn;
     if (item.visibility === "signedOut") return !signedIn;
-    if (item.visibility === "debugOnly" || item.visibility === "minAppleOS27") return false;
+    // betaTester (SUPPORT_SPEC §11.2): hidden until the web beta surfaces ship.
+    if (item.visibility === "debugOnly" || item.visibility === "minAppleOS27" || item.visibility === "betaTester") return false;
     return true;
   };
 

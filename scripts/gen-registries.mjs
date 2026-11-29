@@ -247,7 +247,8 @@ function validateSettings(settings, entities, icons, caps) {
   const validScopes = new Set(["synced", "device"]);
   const validPlatforms = new Set(caps.platforms);
   const validPresentations = new Set(["card", "inline"]);
-  const validVisibilities = new Set(["always", "signedIn", "signedOut", "whenNonEmpty", "minAppleOS27", "debugOnly"]);
+  // betaTester: the account holds a beta tester grant (GET /v1/beta member).
+  const validVisibilities = new Set(["always", "signedIn", "signedOut", "whenNonEmpty", "minAppleOS27", "debugOnly", "betaTester"]);
 
   for (const [key, def] of Object.entries(settings.keys)) {
     assert(validScopes.has(def.scope), `settings.json: ${key} invalid scope "${def.scope}"`);

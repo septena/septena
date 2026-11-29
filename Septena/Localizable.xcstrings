@@ -4220,6 +4220,10 @@
         }
       }
     },
+    "A small button on every screen that opens beta feedback." : {
+      "comment" : "Generated from registry settings.pages.beta.sections.feedback.items.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "A year of history" : {
       "comment" : "Generated from registry plans.benefits.plus.history.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -5317,6 +5321,10 @@
           }
         }
       }
+    },
+    "Add Screenshot" : {
+      "comment" : "Generated from registry surfaces.support.copy.screenshotAdd.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Add Section" : {
       "localizations" : {
@@ -8448,6 +8456,18 @@
         }
       }
     },
+    "Beta" : {
+      "comment" : "Generated from registry settings.desktopTabs.beta.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Beta feedback" : {
+      "comment" : "Generated from registry surfaces.support.copy.betaButtonLabel.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Beta feedback always includes diagnostics: your device, Septena version, sync status, the screen you were on and the app log. It never includes your tasks, except what the screenshot shows." : {
+      "comment" : "Generated from registry surfaces.support.copy.betaDiagnosticsDetail.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Between" : {
       "localizations" : {
         "pt-BR" : {
@@ -9646,6 +9666,10 @@
     },
     "Choose group" : {
       "comment" : "Generated from registry surfaces.checklistProjects.chooseGroup. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Choose Image…" : {
+      "comment" : "Generated from registry surfaces.support.copy.screenshotChoose.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Choose when agent comments notify you. You can override this for any connected agent below." : {
@@ -19204,6 +19228,10 @@
           }
         }
       }
+    },
+    "Hide Feedback Button" : {
+      "comment" : "Generated from registry surfaces.support.copy.betaButtonHide.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Hide Get Started" : {
       "comment" : "Generated from registry actions.actions.notice.hideGetStarted.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -32056,6 +32084,10 @@
       "comment" : "Generated from registry surfaces.avatar.copy.removePhoto.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Remove Screenshot" : {
+      "comment" : "Generated from registry surfaces.support.copy.screenshotRemove.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Rename" : {
       "comment" : "SeptaskKit localization pass 2026-08-09",
       "localizations" : {
@@ -34641,6 +34673,14 @@
         }
       }
     },
+    "Send Beta Feedback" : {
+      "comment" : "Generated from registry settings.pages.beta.sections.feedback.items.0.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Send Beta Feedback…" : {
+      "comment" : "Generated from registry actions.actions.app.betaFeedback.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Send code" : {
       "comment" : "Generated from registry signIn.email.sendCode. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -34728,6 +34768,10 @@
           }
         }
       }
+    },
+    "Sends your note with a screenshot of the screen you were on." : {
+      "comment" : "Generated from registry settings.pages.beta.sections.feedback.items.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Sent. The reply shows here." : {
       "comment" : "Generated from registry surfaces.support.copy.sent.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -36791,6 +36835,10 @@
         }
       }
     },
+    "Show the feedback button" : {
+      "comment" : "Generated from registry settings.pages.beta.sections.feedback.items.1.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Show Welcome Again" : {
       "comment" : "Generated from registry settings.pages.about.sections.actions.items.4.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -36874,6 +36922,10 @@
           }
         }
       }
+    },
+    "Shows where you were. Check it before you send: it can show your tasks." : {
+      "comment" : "Generated from registry surfaces.support.copy.screenshotDetail.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Sign in" : {
       "comment" : "Generated from registry settings.copy.syncStatus.needsSignIn.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -40754,6 +40806,10 @@
         }
       }
     },
+    "The button is hidden. Settings, Beta brings it back." : {
+      "comment" : "Generated from registry surfaces.support.copy.betaButtonHidden.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "The code expired." : {
       "comment" : "Generated from registry surfaces.deviceSignIn.copy.expired.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -40879,6 +40935,10 @@
           }
         }
       }
+    },
+    "The image must be 5 MB or smaller." : {
+      "comment" : "Generated from registry surfaces.support.copy.screenshotTooLarge.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "The other device declined this sign-in." : {
       "comment" : "Generated from registry surfaces.deviceSignIn.copy.declined.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -42131,6 +42191,10 @@
     },
     "To move to Pro, change your plan in the store where you bought Plus." : {
       "comment" : "Generated from registry plans.paywall.upgradeElsewhere. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "To show the button again, open Settings, then Beta." : {
+      "comment" : "Generated from registry surfaces.support.copy.betaButtonHidden.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or enter that code here." : {
@@ -44765,6 +44829,10 @@
           }
         }
       }
+    },
+    "What broke, what confused you, what worked well?" : {
+      "comment" : "Generated from registry surfaces.support.copy.betaPlaceholder.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "What happened, and what did you expect?" : {
       "comment" : "Generated from registry surfaces.support.copy.messagePlaceholder.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

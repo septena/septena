@@ -112,6 +112,12 @@
       "plans.upsells.second_device.detail"
     ]
   },
+  "A small button on every screen that opens beta feedback.": {
+    "text": "A small button on every screen that opens beta feedback.",
+    "paths": [
+      "settings.pages.beta.sections.feedback.items.1.detail"
+    ]
+  },
   "A year of history": {
     "text": "A year of history",
     "paths": [
@@ -251,6 +257,12 @@
     "text": "Add Reminder…",
     "paths": [
       "actions.actions.task.reminder.addTitle"
+    ]
+  },
+  "Add Screenshot": {
+    "text": "Add Screenshot",
+    "paths": [
+      "surfaces.support.copy.screenshotAdd.label"
     ]
   },
   "Add a device": {
@@ -659,6 +671,26 @@
       "settings.copy.smart_lists_editor.bottomHeader.label"
     ]
   },
+  "Beta": {
+    "text": "Beta",
+    "paths": [
+      "settings.desktopTabs.beta.title",
+      "settings.rootGroups.beta_root.items.0.label",
+      "settings.pages.beta.title"
+    ]
+  },
+  "Beta feedback": {
+    "text": "Beta feedback",
+    "paths": [
+      "surfaces.support.copy.betaButtonLabel.label"
+    ]
+  },
+  "Beta feedback always includes diagnostics: your device, Septena version, sync status, the screen you were on and the app log. It never includes your tasks, except what the screenshot shows.": {
+    "text": "Beta feedback always includes diagnostics: your device, Septena version, sync status, the screen you were on and the app log. It never includes your tasks, except what the screenshot shows.",
+    "paths": [
+      "surfaces.support.copy.betaDiagnosticsDetail.label"
+    ]
+  },
   "Beyond conversations, {app} learns small patterns locally, like the “Move to…” suggestion that predicts where a task belongs from your own history. That model trains on your device and never leaves it.": {
     "text": "Beyond conversations, {app} learns small patterns locally, like the “Move to…” suggestion that predicts where a task belongs from your own history. That model trains on your device and never leaves it.",
     "placeholders": [
@@ -833,6 +865,12 @@
     "paths": [
       "surfaces.taskAttributes.checklist.label",
       "surfaces.checklistProjects.checklist"
+    ]
+  },
+  "Choose Image…": {
+    "text": "Choose Image…",
+    "paths": [
+      "surfaces.support.copy.screenshotChoose.label"
     ]
   },
   "Choose a Photo": {
@@ -2024,6 +2062,12 @@
     "text": "Help that keeps working",
     "paths": [
       "plans.outcomes.agents.title"
+    ]
+  },
+  "Hide Feedback Button": {
+    "text": "Hide Feedback Button",
+    "paths": [
+      "surfaces.support.copy.betaButtonHide.label"
     ]
   },
   "Hide Get Started": {
@@ -3644,6 +3688,12 @@
       "surfaces.avatar.copy.removePhoto.label"
     ]
   },
+  "Remove Screenshot": {
+    "text": "Remove Screenshot",
+    "paths": [
+      "surfaces.support.copy.screenshotRemove.label"
+    ]
+  },
   "Remove from Today": {
     "text": "Remove from Today",
     "paths": [
@@ -3989,6 +4039,19 @@
       "actions.actions.task.sendBackReview.title"
     ]
   },
+  "Send Beta Feedback": {
+    "text": "Send Beta Feedback",
+    "paths": [
+      "settings.pages.beta.sections.feedback.items.0.label",
+      "surfaces.support.copy.betaTitle.label"
+    ]
+  },
+  "Send Beta Feedback…": {
+    "text": "Send Beta Feedback…",
+    "paths": [
+      "actions.actions.app.betaFeedback.title"
+    ]
+  },
   "Send a new code": {
     "text": "Send a new code",
     "paths": [
@@ -4017,6 +4080,12 @@
     "text": "Sending…",
     "paths": [
       "surfaces.support.copy.sending.label"
+    ]
+  },
+  "Sends your note with a screenshot of the screen you were on.": {
+    "text": "Sends your note with a screenshot of the screen you were on.",
+    "paths": [
+      "settings.pages.beta.sections.feedback.items.0.detail"
     ]
   },
   "Sent. The reply shows here.": {
@@ -4288,10 +4357,22 @@
       "settings.pages.general.sections.lists.items.7.label"
     ]
   },
+  "Show the feedback button": {
+    "text": "Show the feedback button",
+    "paths": [
+      "settings.pages.beta.sections.feedback.items.1.label"
+    ]
+  },
   "Shown when non-empty": {
     "text": "Shown when non-empty",
     "paths": [
       "settings.copy.smart_lists_editor.whenNonEmpty.label"
+    ]
+  },
+  "Shows where you were. Check it before you send: it can show your tasks.": {
+    "text": "Shows where you were. Check it before you send: it can show your tasks.",
+    "paths": [
+      "surfaces.support.copy.screenshotDetail.label"
     ]
   },
   "Sign in": {
@@ -4861,6 +4942,12 @@
       "plans.cards.free.detail"
     ]
   },
+  "The image must be 5 MB or smaller.": {
+    "text": "The image must be 5 MB or smaller.",
+    "paths": [
+      "surfaces.support.copy.screenshotTooLarge.label"
+    ]
+  },
   "The other device declined this sign-in.": {
     "text": "The other device declined this sign-in.",
     "paths": [
@@ -5076,6 +5163,12 @@
     "text": "To move to Pro, change your plan in the store where you bought Plus.",
     "paths": [
       "plans.paywall.upgradeElsewhere"
+    ]
+  },
+  "To show the button again, open Settings, then Beta.": {
+    "text": "To show the button again, open Settings, then Beta.",
+    "paths": [
+      "surfaces.support.copy.betaButtonHidden.label"
     ]
   },
   "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or enter that code here.": {
@@ -5430,6 +5523,12 @@
     "paths": [
       "surfaces.firstRun.steps.welcome.title",
       "surfaces.firstRun.starterProject.title"
+    ]
+  },
+  "What broke, what confused you, what worked well?": {
+    "text": "What broke, what confused you, what worked well?",
+    "paths": [
+      "surfaces.support.copy.betaPlaceholder.label"
     ]
   },
   "What happened, and what did you expect?": {

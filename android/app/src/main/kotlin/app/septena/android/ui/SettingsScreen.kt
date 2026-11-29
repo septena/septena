@@ -726,6 +726,8 @@ private fun RegistrySettingRow.isVisible(signedIn: Boolean): Boolean = when (vis
     "signedIn" -> signedIn
     "signedOut" -> !signedIn
     "debugOnly" -> false
+    // A beta tester's rows (SUPPORT_SPEC §11.2): hidden until the Android beta surfaces ship.
+    "betaTester" -> false
     else -> true
 } && (platforms.isEmpty() || RegistryPlatformIds.ANDROID in platforms)
 

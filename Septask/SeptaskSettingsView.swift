@@ -199,7 +199,7 @@ struct SeptaskSettingsView: View {
   @ViewBuilder
   private var macSidebarContent: some View {
     let identityTabs = RegistrySettings.desktopTabs.filter { $0.group == "identity" && $0.applies(to: "macos") }
-    let mainTabs = RegistrySettings.desktopTabs.filter { $0.group == "main" && $0.applies(to: "macos") }
+    let mainTabs = RegistrySettings.desktopTabs.filter { $0.group == "main" && $0.applies(to: "macos") && rootRowVisible(for: $0.id) }
     let aboutTabs = RegistrySettings.desktopTabs.filter { $0.group == "about" && $0.applies(to: "macos") }
 
     if !identityTabs.isEmpty {
@@ -291,6 +291,12 @@ struct SeptaskSettingsView: View {
 
   // MARK: - Generic Registry Item Renderer
 
+  /// A desktop tab shows when its root row does (the Beta tab for a tester only).
+  private func rootRowVisible(for pageID: String) -> Bool {
+    guard let row = RegistrySettings.rootGroups.flatMap(\.items).first(where: { $0.page == pageID }) else { return true }
+    return isItemVisible(row)
+  }
+
   private func isItemVisible(_ item: RegistrySettingsItem) -> Bool {
     guard item.applies(to: currentPlatform) else { return false }
     switch item.visibility {
@@ -306,6 +312,9 @@ struct SeptaskSettingsView: View {
       #endif
     case "minAppleOS27":
       return OnDeviceAI.pccStatus != nil
+    case "betaTester":
+      // The account holds a beta tester grant (GET /v1/beta member).
+      return BetaCenter.shared.card != nil
     default:
       return true
     }
