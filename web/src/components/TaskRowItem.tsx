@@ -932,7 +932,7 @@ export function TaskDetailEditor({
                 <p className="text-[10px] font-semibold tracking-wide text-amber-700 uppercase dark:text-amber-300">
                   Review requested
                 </p>
-                <p className="mt-0.5 whitespace-pre-wrap text-[var(--text-primary)]">
+                <p className="mt-0.5 whitespace-pre-wrap text-[var(--text-primary)] select-text">
                   {convo?.endStateNote || "Ready for review"}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -985,7 +985,7 @@ export function TaskDetailEditor({
             {convo?.artifact && (
               <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5">
                 <p className="font-medium text-[var(--text-primary)]">{convo.artifact.title}</p>
-                <p className="mt-1 whitespace-pre-wrap text-[var(--text-secondary)]">
+                <p className="mt-1 whitespace-pre-wrap text-[var(--text-secondary)] select-text">
                   {convo.artifact.body}
                 </p>
               </div>
@@ -993,7 +993,7 @@ export function TaskDetailEditor({
 
             {convo?.handoff && (
               <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5">
-                <span className="text-[var(--text-secondary)]">{convo.handoff.instruction}</span>
+                <span className="text-[var(--text-secondary)] select-text">{convo.handoff.instruction}</span>
                 {convo.handoff.actionType === "open_url" && convo.handoff.payload && (
                   <a
                     href={convo.handoff.payload}
@@ -1027,10 +1027,10 @@ export function TaskDetailEditor({
                         <span className="font-medium">{isUser ? "You" : (turn.provider || "Claude")}</span>
                         <span className="font-mono-tabular">#{turn.seq}</span>
                       </div>
-                      {turn.question && <p className="font-medium text-[var(--text-primary)]">{turn.question}</p>}
-                      {turn.chosen && <p className="font-medium">{turn.chosen}</p>}
-                      {turn.otherText && <p className="whitespace-pre-wrap">{turn.otherText}</p>}
-                      {turn.note && <p className="mt-0.5 whitespace-pre-wrap">{turn.note}</p>}
+                      {turn.question && <p className="font-medium text-[var(--text-primary)] select-text">{turn.question}</p>}
+                      {turn.chosen && <p className="font-medium select-text">{turn.chosen}</p>}
+                      {turn.otherText && <p className="whitespace-pre-wrap select-text">{turn.otherText}</p>}
+                      {turn.note && <p className="mt-0.5 whitespace-pre-wrap select-text">{turn.note}</p>}
                       {showOptions && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {turn.options!.map((opt) => (

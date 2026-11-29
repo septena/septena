@@ -3309,6 +3309,7 @@ export function SeptenaApp() {
     collapse,
     onContextMenu,
     drag,
+    onOpen,
   }: {
     leading?: React.ReactNode;
     title: string;
@@ -3326,6 +3327,8 @@ export function SeptenaApp() {
       onDragLeave: () => void;
       onDrop: (e: React.DragEvent) => void;
     };
+    /** A header that names an area or project opens it (Today, Anytime, Starred). */
+    onOpen?: () => void;
   }) => {
     const Chevron = collapse?.expanded ? ChevronDown : ChevronRight;
     const inner = (
@@ -3385,12 +3388,29 @@ export function SeptenaApp() {
         </div>
       );
     }
+    if (onOpen) {
+      return (
+        <button
+          type="button"
+          onClick={onOpen}
+          onContextMenu={onContextMenu}
+          className={`${className} transition-opacity hover:opacity-80`}
+        >
+          {inner}
+        </button>
+      );
+    }
     return (
       <div onContextMenu={onContextMenu} className={className}>
         {inner}
       </div>
     );
   };
+
+  const openListGroup = (grp: { kind: "area"; areaId: string } | { kind: "project"; projectId: string }) =>
+    setDestination(
+      grp.kind === "project" ? { kind: "project", id: grp.projectId } : { kind: "area", id: grp.areaId },
+    );
 
   const renderGroupHeader = (
     group: { title: string; icon: string; items: EvaluatedTask[] },
@@ -5229,6 +5249,7 @@ export function SeptenaApp() {
                                   grp.kind === "project"
                                     ? renderSharedMark(projectById.get(grp.projectId), "h-3.5 w-3.5")
                                     : undefined,
+                                onOpen: () => openListGroup(grp),
                               })}
                               <div className={taskCardClass}>
                                 {grp.items.map((i) => renderTaskRow(i, true))}
@@ -5452,6 +5473,7 @@ export function SeptenaApp() {
                           grp.kind === "project"
                             ? renderSharedMark(projectById.get(grp.projectId), "h-3.5 w-3.5")
                             : undefined,
+                        onOpen: () => openListGroup(grp),
                       })}
                       <div className={taskCardClass}>
                         {grp.items.map((i) => renderTaskRow(i, true))}

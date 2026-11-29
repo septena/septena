@@ -113,6 +113,30 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* App, not site: chrome text (rows, headers, sidebar, buttons) is not
+   selectable. Text the user types or may want to copy opts back in: fields,
+   code, and anything marked `select-text` (conversation turns, artifacts,
+   review notes, support messages). */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+[contenteditable]:not([contenteditable="false"]),
+pre,
+code,
+.select-text {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Selection follows the user's accent, not the browser blue. */
+::selection {
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
 .font-mono-tabular {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
