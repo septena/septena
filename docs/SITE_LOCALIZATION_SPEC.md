@@ -1,7 +1,8 @@
 # Site localization spec: language parity between the app and septena.app
 
-**Status:** accepted (2026-11-28). mz answered §4 on 2026-11-28. The ADR
-(§5, step 1) records the answers.
+**Status:** accepted (2026-11-28). mz answered §4 on 2026-11-28.
+[ADR 0067](adr/0067-one-translation-source-for-app-and-site.md) records the
+answers. Phase 0 (audit) done 2026-11-29: §7.
 Umbrella issue: #927. Label: `track:launch`.
 
 ## 1. Goal
@@ -98,3 +99,55 @@ Each phase goes to closure: PR, green CI, merge, deploy, report.
   whose browser language is available, a one-line banner suggests it.
 - The App Store and Play Store listings (in `septena/studio`) join the
   same gate in Phase 3, as a separate issue there.
+
+## 7. Phase 0 audit (2026-11-29)
+
+Counted on `main` at `b97cad14`. Registry counts come from
+`node scripts/gen-registries.mjs --check`. Catalog counts count a key as
+translated when its state is `translated` or `needs_review`, or it has plural
+variations. Literal counts are a rough scan (sentence-shaped string
+literals, logs and comments left out), so they show the size, not a list.
+
+### Missing strings per language
+
+| Surface | Total | de | es | fr | it | nl | pt-BR |
+|---|---|---|---|---|---|---|---|
+| Registry (`registry/l10n`) | 947 | 138 | 138 | 138 | 139 | 138 | 138 |
+| Apple catalog (`Localizable.xcstrings`, translatable keys) | 1,325 | 214 | 214 | 214 | 391 | 214 | 192 |
+| Android `strings.xml` (`android/app`) | 9 | 0 | 0 | 0 | 0 | 3 | 0 |
+| Web app | follows the registry | 138 | 138 | 138 | 139 | 138 | 138 |
+| septena.app | English only | all | all | all | all | all | all |
+
+Android reads almost all of its copy from the registry, so its gap is the
+registry gap. Italian lags on Apple by about 180 keys more than the other
+languages.
+
+### Hard-coded English that bypasses the registry
+
+| Shell | What | Size | Issue |
+|---|---|---|---|
+| Apple | catalog keys that are not registry strings (Swift literals) | 452 keys; about 240 sentence literals in `Septask/` and `Septena/Shell/`; 88 known entries in `scripts/registry-literal-allowlist.json` | #946 |
+| Web | sentence literals in `web/src/components` | about 30 | #947 (the sign-in screen: #925) |
+| Windows and Linux | sentence literals in `windows/src` | about 19 | #947 |
+| Android | sentence literals in `android/app` | about 11, most of them log or test text | none: the lint covers it |
+
+### Site string sources (septena/site)
+
+| Source | Size | Catalog in Phase 1 |
+|---|---|---|
+| `app/**/page.tsx` (prose in JSX) | 46 pages | site catalog |
+| `components/` (UI, scenes, minis) | 78 files | site catalog; scene text from `registry/l10n` |
+| `content/*.json` (compare, help questions, roadmap, updates, accessibility, signup options, and more) | 18 files | site catalog, per locale |
+| `content/journal/*.md` | 1 post | one file per locale |
+| `design/registry`, `design/plans`, `design/help`, `design/status` (synced from the app by `scripts/sync-registry.mjs`) | English only | sync `registry/l10n` too |
+| `design/cast/*.json` | 10 people | never translated (§3 rule 2); a person per language |
+| Generated: sitemap, `llms.txt`, Markdown twins, share cards, press kit, scene captures (`public/scenes`, 877 files) | per build | one output per locale |
+| `/changelog` (`changelog/updates` in this repo) | 64 updates | English only; not decided yet whether updates get translations |
+
+### Gaps too big for Phase 0
+
+- #946: Apple's hand-written catalog strings into the registry.
+- #947: web and Windows literals into the registry.
+- The registry and catalog gaps per language close in Phase 2 (pt-BR,
+  #929) and Phase 3 (#930).
+
