@@ -89,6 +89,67 @@ The routes are live for a user session (#516). Not built for a companion token.
 confirm it. The routes and the orb's behavior are in `docs/DO_SPEC.md` §7. CD2
 puts these routes on its list.
 
+### 8. Companion Snapshot API (CD5, #979)
+
+Today a companion makes up to six sequential `GET /v1/tasks?view=*` calls per
+refresh and reconstructs Today slot order, timezone, stuck thresholds, and
+witness diffs locally. That is fragile on an ESP32 and awkward for external
+hardware (TRMNL e-ink frames, Tidbyt/Pixoo matrices, Stream Deck, Home
+Assistant, custom scripts).
+
+`GET /v1/companion/snapshot` replaces that with **one versioned, server-decided
+contract** (zero task notes, ADR 0034; published in OpenAPI 3.1 + JSON Schema
+per ADR 0050):
+
+- **Caching & cadence:** Returns `ETag` (account revision + local day key) and
+  honors `If-None-Match` → `304 Not Modified`, plus a `refreshSeconds` hint for
+  polling/battery displays. Always-on devices pair it with `/v1/tasks/live`.
+- **Query parameters:** `?include=week` (7-day load and deadline summary) and
+  `?sinceRev=<rev>` (typed witness events since the last read).
+- **Shape (`schemaVersion: 1`):**
+  - `schemaVersion`, `revision`, `now` (ISO UTC), `today` (`YYYY-MM-DD`),
+    `refreshSeconds`
+  - `account`: `timeZone` (IANA), `utcOffsetMinutes`, `posixTz` (so MCUs need
+    no TZ database), `accent` (`id`, `light`, `dark`), `dailyReviewTime`
+    (`HH:mm`), `quietHours` (`from`, `to`)
+  - `doing`: active `Do` session or `null`
+  - `summary`: `{ openCount, doneTodayCount, letGoTodayCount, reviewCount,
+    questionCount, workingCount, dueTodayCount, pastDueCount }` — sufficient on
+    its own for minimal TRMNL / e-ink / LED layouts
+  - `todayItems`: ordered open + done-today rows with server-decided flags:
+    `status` (`open | done`), `inbox`, `starred`, `deadline`, `dueState`
+    (`none | soon | today | past`), `stuck`, `working` (live agent claim),
+    `workedOnToday` (closed `Do` today, no minute totals), `review`, `waitingOn`
+  - `attention`: ordered human-gate queue (`kind: question | review`, stable
+    `eventKey`, `taskId`, `title`, `prompt`, `options`, `moreOptions`,
+    `turnSeq`, `reviewAt`)
+  - `events`: typed witness feed (`{ seq, kind: "done" | "let_go" | "added",
+    taskId, title, actor: "you" | "agent", actorName?, onToday, at }`).
+    `let_go` records human cancel/sweep decisions only (never automated fade
+    passes or imports).
+  - `week` (when `include=week`): 7 days from tomorrow with `date`, `count`,
+    `due`, and up to 3 titles.
+
+The ESP32 orb (`septena/orb#21`) becomes the reference client of this contract,
+with zero hardcoded task thresholds or timezone strings.
+
+### 9. Companion API keys for headless displays (CD6, #980)
+
+Device-code pairing (ADR 0016, #358) fits interactive screens like the orb.
+Headless and polling hardware (TRMNL Private Plugins, e-ink frames, Pixoo,
+xbar/Waybar, Home Assistant) need a revocable bearer token pasted into a polling
+config:
+
+- Minted in Settings ▸ Devices & Access (reusing #86 / #90 key infrastructure),
+  with no sync device slot (ADR 0034).
+- Two scopes:
+  - `companion:read` — `GET /v1/companion/snapshot` and `GET /v1/tasks/live`
+    only (zero writes, zero task notes).
+  - `companion:act` — adds the deliberate-gesture companion write verbs from
+    ADR 0034.
+- Ships with a ready-to-paste TRMNL Private Plugin polling recipe and `curl`
+  examples alongside the OpenAPI spec.
+
 ## Phases
 
 | Phase | What | Needs |
@@ -98,6 +159,8 @@ puts these routes on its list.
 | CD2 (#358) | Companion scope, device list | nothing; not started |
 | CD3 (#425) | Live nudge | done, before CD2: open to every session |
 | CD4 (#426) | Voice transcription | CD2, a price decision (ADR 0009), the terms check in ADR 0035 |
+| CD5 (#979) | Companion Snapshot API (`GET /v1/companion/snapshot`, ETag, witness events, server-decided states, OpenAPI) | CD2 for scoped tokens (can build behind user session in parallel) |
+| CD6 (#980) | Companion API keys (`companion:read` / `companion:act`) for TRMNL & headless displays | CD2, CD5, #86/#90 key infra |
 
 CD2 gates any release outside mz's desk.
 

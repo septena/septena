@@ -58,6 +58,7 @@ import {
 import { zShareCreateBody, zShareId, zShareJoinBody, zSharePreviewBody } from "./shares.js";
 import { zAvatarPatchBody } from "./avatar.js";
 import { zHistoryQuery } from "./notesHistoryRest.js";
+import { zCompanionSnapshotQuery } from "./companionRest.js";
 import { isOptional, zodToJsonSchema, type JsonSchema } from "./zodJsonSchema.js";
 import { zBetaProgressBody, zBetaQuery } from "./beta.js";
 
@@ -94,6 +95,7 @@ interface RouteDoc {
 
 const TAGS = {
   tasks: "Task views and verbs for thin clients. Writes run the same functions as the MCP tools.",
+  companion: "Single-call snapshot contract for ambient and companion displays (ESP32 orb, TRMNL, e-ink, watch).",
   agent: "Agent sign-up, wake events, webhooks and file uploads.",
   auth: "Sign-in and sessions.",
   sync: "The sync protocol of the apps (ADR 0002).",
@@ -120,6 +122,9 @@ export const ROUTES: RouteDoc[] = [
   { method: "POST", path: "/tasks/:id/send_back", tag: "tasks", auth: "app", summary: "Send a hand-off in Review back to the agent with a note.", params: zTaskId, body: zSendBackBody, idempotent: true, ok: { 200: "Sent back." } },
   { method: "POST", path: "/tasks/:id/:verb", tag: "tasks", auth: "app", summary: "Complete, schedule, defer or cancel a task. Only `defer` takes a body (`until`, `session`).", params: { id: zId, verb: zVerb }, body: zDeferBody.optional(), idempotent: true, ok: { 200: "The write result." } },
   { method: "GET", path: "/tasks/live", tag: "tasks", auth: "app", summary: "A WebSocket that carries the account's revision number.", stream: "websocket", ok: { 101: "Switching to WebSocket." } },
+
+  // ---- companion ----
+  { method: "GET", path: "/companion/snapshot", tag: "companion", auth: "app", summary: "Single-call snapshot for companion displays (ESP32 orb, TRMNL, e-ink, watch). Supports ETag / If-None-Match and zero task notes (CD5).", query: zCompanionSnapshotQuery, ok: { 200: "The companion snapshot.", 304: "Not changed." } },
 
   // ---- agent ----
   { method: "POST", path: "/agent/signup/start", tag: "agent", auth: "none", summary: "Start an account sign-up or connection for an agent. The person confirms from an email (ADR 0056).", body: zAgentSignupStartBody, ok: { 202: "The confirmation email is sent. Poll with the request id and secret." } },

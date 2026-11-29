@@ -26,6 +26,10 @@
       "description": "Task views and verbs for thin clients. Writes run the same functions as the MCP tools."
     },
     {
+      "name": "companion",
+      "description": "Single-call snapshot contract for ambient and companion displays (ESP32 orb, TRMNL, e-ink, watch)."
+    },
+    {
       "name": "agent",
       "description": "Agent sign-up, wake events, webhooks and file uploads."
     },
@@ -1281,6 +1285,90 @@
         "responses": {
           "101": {
             "description": "Switching to WebSocket."
+          },
+          "401": {
+            "description": "The credential is missing, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/companion/snapshot": {
+      "get": {
+        "operationId": "get_companion_snapshot",
+        "tags": [
+          "companion"
+        ],
+        "summary": "Single-call snapshot for companion displays (ESP32 orb, TRMNL, e-ink, watch). Supports ETag / If-None-Match and zero task notes (CD5).",
+        "security": [
+          {
+            "appSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "include",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "week"
+              ]
+            }
+          },
+          {
+            "name": "sinceRev",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ErrorFormat"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The companion snapshot.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not changed."
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
           },
           "401": {
             "description": "The credential is missing, expired or revoked.",
