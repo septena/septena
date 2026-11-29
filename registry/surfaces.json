@@ -2101,10 +2101,10 @@
       {
         "id": "taskRow.reminder",
         "form": "glyph",
-        "face": "sans",
+        "face": "mono",
         "icon": "action.reminder",
         "alertColor": "overdueRed",
-        "when": "Has an active reminder. Past due: alertColor."
+        "when": "Has an active reminder; Apple shows its time. Past due: alertColor."
       },
       {
         "id": "taskRow.repeat",

@@ -2484,7 +2484,7 @@ enum RegistryTaskRow {
     RegistryTaskRowItem(id: .taskRowChecklist, form: .plain, face: .mono, sfSymbol: "checklist", color: nil, alertColor: nil),
     RegistryTaskRowItem(id: .taskRowTags, form: .tag, face: .sans, sfSymbol: nil, color: nil, alertColor: nil),
     RegistryTaskRowItem(id: .taskRowAttachments, form: .plain, face: .mono, sfSymbol: "paperclip", color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowReminder, form: .glyph, face: .sans, sfSymbol: "bell", color: nil, alertColor: "overdueRed"),
+    RegistryTaskRowItem(id: .taskRowReminder, form: .glyph, face: .mono, sfSymbol: "bell", color: nil, alertColor: "overdueRed"),
     RegistryTaskRowItem(id: .taskRowRepeat, form: .glyph, face: .sans, sfSymbol: "arrow.clockwise", color: nil, alertColor: nil),
     RegistryTaskRowItem(id: .taskRowStarred, form: .glyph, face: .sans, sfSymbol: "star", color: "todayAccent", alertColor: nil),
   ]
