@@ -14,10 +14,11 @@
 > band appears with its first item (a capture, an agent proposal, a pending
 > reminder). When the last item leaves, the inbox-zero checkmark plays in the
 > header ([INBOX_ZERO_MOTION_SPEC.md](INBOX_ZERO_MOTION_SPEC.md)), then the
-> header goes. A capture opened while the Inbox is empty sits at the foot of
-> Today's own list (`showsQuickAddAtTodayFoot` in `TaskListView`,
-> `moveDraftToTodayFoot` in `SeptaskKitTaskList`) and stays there until it
-> closes; while the band shows, the capture sits at the band's foot. The web
+> header goes. A capture always sits at the band's foot. A capture opened
+> while the Inbox is empty brings the band up with it, so the new task lands
+> where it stays after save (mz 2026-11-29; this replaces the Today-foot
+> placement #708 first built). The open draft does not count in the header,
+> and a blank draft that closes plays no checkmark. The web
 > app and Android already drew no band for an empty Inbox; their capture is
 > a sheet, not a line in the band.
 

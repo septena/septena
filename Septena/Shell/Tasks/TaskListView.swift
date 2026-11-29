@@ -424,10 +424,6 @@ struct TaskListView: View {
   /// Keeps the empty-list top quick-add anchored while its draft is open (the
   /// list stops being "empty" the moment the draft exists).
   @State private var quickAddDraftAtTop = false
-  /// A Today capture opened while the Inbox was empty: an empty Inbox draws
-  /// no band (#708), so the draft sits at the foot of Today's own list until
-  /// it closes, even when an item arrives meanwhile.
-  @State private var quickAddDraftAtTodayFoot = false
   /// Which Today group owns an in-flight capture draft — Inbox foot line vs a
   /// specific area / project section opened from its header "+".
   private enum QuickAddGroupTarget: Equatable {
@@ -1177,7 +1173,6 @@ struct TaskListView: View {
       draftEditIds = []
       quickAddDraftId = nil
       quickAddDraftAtTop = false
-      quickAddDraftAtTodayFoot = false
       quickAddGroupTarget = nil
       pendingReloadWhileEditing = false
       // Re-fetch the woven calendar agenda SYNCHRONOUSLY, in the same
@@ -1385,8 +1380,6 @@ struct TaskListView: View {
       quickAddDraftAtTop = usesMagicPlusInsteadOfInboxTrigger
         ? filter != .today && filter != .triage && showsEmptyTaskList
         : showsQuickAddAtTop
-      quickAddDraftAtTodayFoot = usesMagicPlusInsteadOfInboxTrigger
-        && groupTarget == .inbox && renderedTodayInboxRows.isEmpty
       quickAddDraftId = task.id
       items.append(task)
       beginEdit(task)
@@ -1710,7 +1703,6 @@ struct TaskListView: View {
     guard quickAddDraftId == id else { return }
     quickAddDraftId = nil
     quickAddDraftAtTop = false
-    quickAddDraftAtTodayFoot = false
     quickAddGroupTarget = nil
   }
 
@@ -1736,15 +1728,11 @@ struct TaskListView: View {
     return true
   }
 
-  /// The Inbox capture slot sits in the band, not at Today's foot.
+  /// The Inbox capture slot sits in the band. A capture opened into an empty
+  /// Inbox brings the band up with it: a new task lands where it will stay
+  /// after save (mz 2026-11-29, overrules the Today-foot default of #708).
   private var showsQuickAddInInboxBand: Bool {
-    showsQuickAddInInbox && !quickAddDraftAtTodayFoot
-  }
-
-  /// The Inbox capture slot sits at the foot of Today's own list: the draft
-  /// opened while the Inbox was empty (#708).
-  private var showsQuickAddAtTodayFoot: Bool {
-    showsQuickAddInInbox && quickAddDraftAtTodayFoot
+    showsQuickAddInInbox
   }
 
   private var quickAddInInboxShowsEditor: Bool {
@@ -1797,9 +1785,6 @@ struct TaskListView: View {
       // inside the open-task card via `cardedRows(appendQuickAdd:)`. Grouped
       // lists (Anytime) get a foot solo card here instead.
       if showsQuickAddAtFoot && !attachesQuickAddToVisibleCard { quickAddFootCard }
-      // Today with an empty Inbox: the capture opens at the foot of the day's
-      // own list, because an empty Inbox draws no band (#708).
-      if showsQuickAddAtTodayFoot { quickAddFootCard }
       scopeFadedSection()
       scopeLoggedSection()
       taskListFooter
@@ -2219,8 +2204,7 @@ struct TaskListView: View {
     // work — the Inbox header should appear for either source. An empty Inbox
     // draws no band (#708): the header goes with the last item, after the
     // inbox-zero checkmark has played. The quick-add line lives at the foot
-    // of this card while the band shows; a capture opened into an empty Inbox
-    // sits at the foot of Today instead (`showsQuickAddAtTodayFoot`).
+    // of this card; a capture opened into an empty Inbox brings the band up.
     if filter == .today {
       let allInbox = renderedTodayInboxRows
       if showsQuickAddInInboxBand || !allInbox.isEmpty || inboxZeroPhase == .checkmark || inboxZeroAnimating {
@@ -3832,10 +3816,7 @@ struct TaskListView: View {
   private var todayInboxKeyboardIDs: [String] {
     guard !inboxCollapsed else { return [] }
     var ids = renderedTodayInboxRows.map(\.id)
-    if quickAddDraftAtTodayFoot {
-      // The capture sits at Today's foot (#708); `keyboardOrderedTaskIds`
-      // puts it last.
-    } else if let draft = quickAddCaptureTask,
+    if let draft = quickAddCaptureTask,
        quickAddGroupTarget == nil || quickAddGroupTarget == .inbox {
       ids.append(draft.id)
     } else {
@@ -3866,8 +3847,7 @@ struct TaskListView: View {
           : orderedFromGroupedOpen(pool: classified)
       }
       // The Get started steps sit above everything, under their notice.
-      let footDraft = quickAddDraftAtTodayFoot ? quickAddCaptureTask.map { [$0.id] } ?? [] : []
-      return todayNoticeSteps.map(\.selectionID) + todayInboxKeyboardIDs + classifiedIds + footDraft
+      return todayNoticeSteps.map(\.selectionID) + todayInboxKeyboardIDs + classifiedIds
     case .unscheduled, .starred:
       return orderedFromGroupedOpen(pool: items) + quickAddOrderedIds
     case .review:
