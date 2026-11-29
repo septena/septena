@@ -832,6 +832,7 @@ function validateTaskRow(surfaces, icons, tokens, caps) {
     ids.add(m.id);
     assert(m.icon in icons.icons, `surfaces.json: taskRow ${m.id} unknown icon "${m.icon}"`);
     color(m, "color");
+    if (m.opacity !== undefined) assert(typeof m.opacity === "number" && m.opacity > 0 && m.opacity <= 1, `surfaces.json: taskRow ${m.id} opacity must be in (0, 1]`);
     assert(typeof m.when === "string" && m.when.length > 0, `surfaces.json: taskRow ${m.id} needs when`);
   }
   assert(Array.isArray(r.titleEnd), "surfaces.json: taskRow.titleEnd missing");
@@ -2430,12 +2431,14 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  let sfSymbol: String?");
   lines.push("  let color: String?");
   lines.push("  let alertColor: String?");
+  lines.push("  /// Alpha of the item (`opacity`, default 1).");
+  lines.push("  let opacity: Double");
   lines.push("}");
   lines.push("");
   lines.push("/// The task row anatomy (`registry/surfaces.json` `taskRow`, ADR 0068): every row");
   lines.push("/// draws the box marks, the title-end glyphs and the trailing items in this order.");
   lines.push("enum RegistryTaskRow {");
-  const rowItem = (t, form, face) => `RegistryTaskRowItem(id: .${swiftCaseName(t.id)}, form: .${form}, face: .${face}, sfSymbol: ${t.icon ? swiftStr(icons.icons[t.icon].sfSymbol) : "nil"}, color: ${rowColor(t.color)}, alertColor: ${rowColor(t.alertColor)})`;
+  const rowItem = (t, form, face) => `RegistryTaskRowItem(id: .${swiftCaseName(t.id)}, form: .${form}, face: .${face}, sfSymbol: ${t.icon ? swiftStr(icons.icons[t.icon].sfSymbol) : "nil"}, color: ${rowColor(t.color)}, alertColor: ${rowColor(t.alertColor)}, opacity: ${t.opacity ?? 1})`;
   lines.push("  static let boxMarks: [RegistryTaskRowItem] = [");
   for (const m of taskRow.box.marks) lines.push(`    ${rowItem(m, "glyph", "sans")},`);
   lines.push("  ]");

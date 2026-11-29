@@ -119,6 +119,7 @@ struct TaskCheckbox: View {
       Image(systemName: mark.sfSymbol ?? "sun.max.fill")
         .font(.system(size: Self.boxSize * 0.5, weight: .semibold))
         .foregroundStyle(Theme.taskRowColor(mark.color) ?? Theme.todayAccent)
+        .opacity(mark.opacity)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }

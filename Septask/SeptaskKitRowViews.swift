@@ -338,7 +338,7 @@ private final class KitCheckboxCueOverlay: NSView {
         // The overlay is flipped: `respectFlipped` keeps the glyph upright.
         image.draw(in: NSRect(x: box.midX - size.width / 2, y: box.midY - size.height / 2,
                               width: size.width, height: size.height),
-                   from: .zero, operation: .sourceOver, fraction: 1,
+                   from: .zero, operation: .sourceOver, fraction: CGFloat(mark.opacity),
                    respectFlipped: true, hints: nil)
       }
     }

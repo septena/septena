@@ -676,7 +676,7 @@ fun TaskCardRow(
                                     {
                                         RegistryIconGlyph(
                                             material = todayMark.material,
-                                            tint = ink.token(todayMark.color),
+                                            tint = ink.token(todayMark.color).copy(alpha = todayMark.opacity),
                                             size = 9.dp,
                                         )
                                     }

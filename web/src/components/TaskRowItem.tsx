@@ -77,6 +77,7 @@ import { RegistryIcon } from "./RegistryIcon";
 
 /** The task row anatomy (surfaces.json `taskRow`, ADR 0068). */
 const TASK_ROW = SURFACES_CATALOG.taskRow;
+const TODAY_MARK = TASK_ROW.box.marks[0] as { opacity?: number };
 
 export interface TaskRowItemProps {
   task: TaskRow;
@@ -303,7 +304,11 @@ function TaskCheckboxControl({
         {isDone && <Check className={`h-[11px] w-[11px] stroke-[3] ${justChecked ? "animate-check-mark" : ""}`} />}
         {isCancelled && <X className="h-[11px] w-[11px] stroke-[2.5]" />}
         {todayMarkColor && !isDone && !isCancelled && !isProposal && (
-          <Sun aria-label="On Today" className="h-[10px] w-[10px] stroke-[2.5]" style={{ color: todayMarkColor }} />
+          <Sun
+            aria-label="On Today"
+            className="h-[10px] w-[10px] stroke-[2.5]"
+            style={{ color: todayMarkColor, opacity: TODAY_MARK.opacity ?? 1 }}
+          />
         )}
         {hasCornerDot && (
           <span

@@ -40,6 +40,8 @@ data class TaskRowPart(
     val material: String? = null,
     val color: String? = null,
     val alertColor: String? = null,
+    /** Alpha of the part (registry `opacity`, default 1). */
+    val opacity: Float = 1f,
 )
 
 /**

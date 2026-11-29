@@ -2461,39 +2461,41 @@ struct RegistryTaskRowItem: Sendable, Hashable, Identifiable {
   let sfSymbol: String?
   let color: String?
   let alertColor: String?
+  /// Alpha of the item (`opacity`, default 1).
+  let opacity: Double
 }
 
 /// The task row anatomy (`registry/surfaces.json` `taskRow`, ADR 0068): every row
 /// draws the box marks, the title-end glyphs and the trailing items in this order.
 enum RegistryTaskRow {
   static let boxMarks: [RegistryTaskRowItem] = [
-    RegistryTaskRowItem(id: .taskRowBoxToday, form: .glyph, face: .sans, sfSymbol: "sun.max.fill", color: "todayAccent", alertColor: nil),
+    RegistryTaskRowItem(id: .taskRowBoxToday, form: .glyph, face: .sans, sfSymbol: "sun.max.fill", color: "todayAccent", alertColor: nil, opacity: 0.5),
   ]
   /// Glyphs drawn inline right after the title text, never at the right edge.
   static let titleEnd: [RegistryTaskRowItem] = [
-    RegistryTaskRowItem(id: .taskRowNotes, form: .glyph, face: .sans, sfSymbol: "text.alignleft", color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowAddedByAgent, form: .glyph, face: .sans, sfSymbol: "text.bubble.badge.sparkles", color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: .taskRowNotes, form: .glyph, face: .sans, sfSymbol: "text.alignleft", color: nil, alertColor: nil, opacity: 1),
+    RegistryTaskRowItem(id: .taskRowAddedByAgent, form: .glyph, face: .sans, sfSymbol: "text.bubble.badge.sparkles", color: nil, alertColor: nil, opacity: 1),
   ]
   static let trailing: [RegistryTaskRowItem] = [
-    RegistryTaskRowItem(id: .taskRowRestore, form: .button, face: .sans, sfSymbol: "arrow.uturn.backward", color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowFadedActions, form: .button, face: .sans, sfSymbol: nil, color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowAccept, form: .button, face: .sans, sfSymbol: nil, color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowFaded, form: .pill, face: .sans, sfSymbol: "circle.dashed", color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowTracked, form: .pill, face: .sans, sfSymbol: "arrow.up.forward.square", color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowTrackedLink, form: .pill, face: .sans, sfSymbol: "arrow.up.forward.square", color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowWaiting, form: .pill, face: .sans, sfSymbol: "hourglass", color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowAssignee, form: .pill, face: .sans, sfSymbol: "person", color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowCompleted, form: .plain, face: .mono, sfSymbol: "checkmark.circle", color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowCancelled, form: .plain, face: .mono, sfSymbol: nil, color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowDeadline, form: .plain, face: .mono, sfSymbol: "flag", color: nil, alertColor: "overdueRed"),
-    RegistryTaskRowItem(id: .taskRowScheduled, form: .plain, face: .mono, sfSymbol: "calendar", color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowTime, form: .plain, face: .mono, sfSymbol: "clock", color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowChecklist, form: .plain, face: .mono, sfSymbol: "checklist", color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowTags, form: .tag, face: .sans, sfSymbol: nil, color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowAttachments, form: .plain, face: .mono, sfSymbol: "paperclip", color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowReminder, form: .glyph, face: .mono, sfSymbol: "bell", color: nil, alertColor: "overdueRed"),
-    RegistryTaskRowItem(id: .taskRowRepeat, form: .glyph, face: .sans, sfSymbol: "arrow.clockwise", color: nil, alertColor: nil),
-    RegistryTaskRowItem(id: .taskRowStarred, form: .glyph, face: .sans, sfSymbol: "star", color: "todayAccent", alertColor: nil),
+    RegistryTaskRowItem(id: .taskRowRestore, form: .button, face: .sans, sfSymbol: "arrow.uturn.backward", color: nil, alertColor: nil, opacity: 1),
+    RegistryTaskRowItem(id: .taskRowFadedActions, form: .button, face: .sans, sfSymbol: nil, color: nil, alertColor: nil, opacity: 1),
+    RegistryTaskRowItem(id: .taskRowAccept, form: .button, face: .sans, sfSymbol: nil, color: nil, alertColor: nil, opacity: 1),
+    RegistryTaskRowItem(id: .taskRowFaded, form: .pill, face: .sans, sfSymbol: "circle.dashed", color: nil, alertColor: nil, opacity: 1),
+    RegistryTaskRowItem(id: .taskRowTracked, form: .pill, face: .sans, sfSymbol: "arrow.up.forward.square", color: nil, alertColor: nil, opacity: 1),
+    RegistryTaskRowItem(id: .taskRowTrackedLink, form: .pill, face: .sans, sfSymbol: "arrow.up.forward.square", color: nil, alertColor: nil, opacity: 1),
+    RegistryTaskRowItem(id: .taskRowWaiting, form: .pill, face: .sans, sfSymbol: "hourglass", color: nil, alertColor: nil, opacity: 1),
+    RegistryTaskRowItem(id: .taskRowAssignee, form: .pill, face: .sans, sfSymbol: "person", color: nil, alertColor: nil, opacity: 1),
+    RegistryTaskRowItem(id: .taskRowCompleted, form: .plain, face: .mono, sfSymbol: "checkmark.circle", color: nil, alertColor: nil, opacity: 1),
+    RegistryTaskRowItem(id: .taskRowCancelled, form: .plain, face: .mono, sfSymbol: nil, color: nil, alertColor: nil, opacity: 1),
+    RegistryTaskRowItem(id: .taskRowDeadline, form: .plain, face: .mono, sfSymbol: "flag", color: nil, alertColor: "overdueRed", opacity: 1),
+    RegistryTaskRowItem(id: .taskRowScheduled, form: .plain, face: .mono, sfSymbol: "calendar", color: nil, alertColor: nil, opacity: 1),
+    RegistryTaskRowItem(id: .taskRowTime, form: .plain, face: .mono, sfSymbol: "clock", color: nil, alertColor: nil, opacity: 1),
+    RegistryTaskRowItem(id: .taskRowChecklist, form: .plain, face: .mono, sfSymbol: "checklist", color: nil, alertColor: nil, opacity: 1),
+    RegistryTaskRowItem(id: .taskRowTags, form: .tag, face: .sans, sfSymbol: nil, color: nil, alertColor: nil, opacity: 1),
+    RegistryTaskRowItem(id: .taskRowAttachments, form: .plain, face: .mono, sfSymbol: "paperclip", color: nil, alertColor: nil, opacity: 1),
+    RegistryTaskRowItem(id: .taskRowReminder, form: .glyph, face: .mono, sfSymbol: "bell", color: nil, alertColor: "overdueRed", opacity: 1),
+    RegistryTaskRowItem(id: .taskRowRepeat, form: .glyph, face: .sans, sfSymbol: "arrow.clockwise", color: nil, alertColor: nil, opacity: 1),
+    RegistryTaskRowItem(id: .taskRowStarred, form: .glyph, face: .sans, sfSymbol: "star", color: "todayAccent", alertColor: nil, opacity: 1),
   ]
   /// The item with `id` (a box mark or a trailing item).
   static func item(_ id: RegistryTaskRowItemID) -> RegistryTaskRowItem {
