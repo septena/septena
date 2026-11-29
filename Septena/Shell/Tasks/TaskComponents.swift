@@ -259,9 +259,14 @@ struct CheckableRow<Leading: View, Trailing: View>: View {
   /// to the box. Tasks leave this nil; their agent cue rides the trailing slot.
   var leadingEmoji: String? = nil
   let title: String
-  /// Whether the row's accessibility label mentions notes. The visible notes
-  /// marker lives in `TaskRow`'s trailing cluster (right-aligned), not here.
+  /// Whether the row's accessibility label mentions notes.
   var showsNotesGlyph: Bool = false
+  /// SF Symbols drawn inline right after the title text, at the end of its
+  /// last line (`RegistryTaskRow.titleEnd`: notes, added by an agent). Small
+  /// and muted, never at the right edge.
+  var titleEndSymbols: [String] = []
+  /// Who added the task, for the row's accessibility label (agent rows).
+  var addedBy: String? = nil
   var subtitle: String? = nil
   /// Set when the subtitle names a list (the task's area or project): the
   /// subtitle is then its own button that opens that list, and a tap on the
@@ -312,17 +317,28 @@ struct CheckableRow<Leading: View, Trailing: View>: View {
     return Theme.inkPrimary
   }
 
+  /// The title, then the title-end glyphs inline. The strikethrough marks
+  /// the title only, never the glyphs.
+  private var titleText: Text {
+    titleEndSymbols.reduce(Text(title).strikethrough(isInactive)) { text, symbol in
+      let glyph = Text(Image(systemName: symbol))
+        .font(.system(size: 10))
+        .foregroundStyle(Theme.inkSecondary)
+      return Text("\(text) \(glyph)")
+    }
+  }
+
   private var titleLine: some View {
-    Text(title)
+    titleText
       .foregroundStyle(titleInk)
       .font(.septenaTaskTitle)
-      .strikethrough(isInactive)
       .opacity(isInactive ? 0.5 : 1)
       .lineLimit(titleLineLimit)
       .truncationMode(.tail)
       .fixedSize(horizontal: false, vertical: true)
       .matchedHeroGeometry(titleMatchID, heroMatchNS, isSource: heroMatchIsSource)
-      .accessibilityLabel(TaskA11y.rowLabel(title: title, hasNotes: showsNotesGlyph, isHeading: false))
+      .accessibilityLabel(TaskA11y.rowLabel(title: title, hasNotes: showsNotesGlyph, isHeading: false,
+                                            addedBy: addedBy))
   }
 
   var body: some View {
@@ -413,6 +429,8 @@ extension CheckableRow where Leading == TaskCheckboxSlot {
     leadingEmoji: String? = nil,
     title: String,
     showsNotesGlyph: Bool = false,
+    titleEndSymbols: [String] = [],
+    addedBy: String? = nil,
     subtitle: String? = nil,
     onSubtitleTap: (() -> Void)? = nil,
     titleBandHeight: CGFloat? = nil,
@@ -435,6 +453,8 @@ extension CheckableRow where Leading == TaskCheckboxSlot {
       leadingEmoji: leadingEmoji,
       title: title,
       showsNotesGlyph: showsNotesGlyph,
+      titleEndSymbols: titleEndSymbols,
+      addedBy: addedBy,
       subtitle: subtitle,
       onSubtitleTap: onSubtitleTap,
       titleBandHeight: titleBandHeight,
@@ -530,7 +550,7 @@ struct TaskCheckboxModel {
   var tenureFill: Double?
 
   init(task: SeptenaTask, accent: Color, showsTodayIndicator: Bool,
-       showsFadedIndicator: Bool = false) {
+       showsFadedIndicator: Bool = false, today: String = SeptenaDate.today) {
     // A volunteered, still-unratified agent proposal — the dashed "not a task
     // yet" form. Human captures stay solid; only MCP triage-band rows read so.
     let isProposal = task.isInTriageBand && task.source == TaskSource.mcp
@@ -539,7 +559,8 @@ struct TaskCheckboxModel {
     // A row in Recently Deleted is out of every list, Today included, so it
     // never shows Today status or fading.
     let isDeleted = task.deletedAt != nil
-    isToday = task.isOnToday && showsTodayIndicator && !isDeleted && !task.isFaded
+    // The Today sun inside the box (`taskRow.box.today`, ADR 0068).
+    isToday = TaskRowMarks.showsTodaySun(task, listIsToday: !showsTodayIndicator, today: today)
     dashed = TaskRowFlags.languageV2 && isProposal
     // Accent corner dot for an open, committed task with an active or finished
     // conversation (agent work or Discuss). Proposals read as dashed instead,
@@ -576,27 +597,64 @@ extension TaskCheckbox {
   }
 }
 
-/// Compact notes marker for the task row's right-aligned trailing cluster.
+/// Compact notes marker for a non-task checkable row's trailing cluster (the
+/// Reminders import rows). Task rows draw notes at the title end instead
+/// (`RegistryTaskRow.titleEnd`).
 enum TaskNotesGlyph {
   static var view: some View {
-    Image(systemName: "text.alignleft")
+    Image(systemName: RegistryTaskRow.item(.taskRowNotes).sfSymbol ?? "text.alignleft")
       .font(.system(size: 10))
       .foregroundStyle(Theme.inkSecondary)
       .accessibilityHidden(true)
   }
 }
 
-/// Permanent "an agent added this" marker for the row's trailing cluster
-/// (`taskPage.provenance`, feature `task.provenance`). Unlike `AgentCueMarker`
-/// it never clears: provenance is a fact about the task, not an unread state.
-/// Muted ink like the notes glyph, so a list an agent filled stays calm.
-struct AgentAuthoredGlyph: View {
-  let task: SeptenaTask
-  var body: some View {
-    Image(systemName: RegistrySurfaces.provenanceAgentSymbol)
-      .font(.system(size: 10))
-      .foregroundStyle(Theme.inkSecondary)
-      .accessibilityLabel(Text(task.addedByPhrase))
+/// The visibility rules of the task row marks (`registry/surfaces.json`
+/// `taskRow`, ADR 0068) that more than one Apple row reads: the SwiftUI
+/// `TaskRow`, the inline editor, the AppKit cell and the AppKit composer.
+enum TaskRowMarks {
+  /// `taskRow.box.today`: the sun inside the empty box. The task is on Today
+  /// and the list is not Today. Only an open, committed box: no sun on a done,
+  /// cancelled, deleted, faded or proposal (dashed) box. A deadline of today
+  /// already says "Today" in red, so the sun stays off then (#854).
+  static func showsTodaySun(_ task: SeptenaTask, listIsToday: Bool,
+                            today: String = SeptenaDate.today) -> Bool {
+    guard !listIsToday, task.isOnToday, task.status == .open,
+          task.deletedAt == nil, !task.isFaded else { return false }
+    let isProposal = task.isInTriageBand && task.source == TaskSource.mcp
+    guard !isProposal else { return false }
+    return task.deadlineState(today: today) != .dueToday
+  }
+
+  /// `RegistryTaskRow.titleEnd`, in registry order: the SF Symbols drawn right
+  /// after the title text. An agent-authored row carries its notes as the
+  /// agent's write-up, so it shows the agent glyph and not the notes glyph.
+  static func titleEndSymbols(_ task: SeptenaTask, hasNotes: Bool) -> [String] {
+    RegistryTaskRow.titleEnd.compactMap { item in
+      switch item.id {
+      case .taskRowNotes: return hasNotes && !task.isAgentAuthored ? item.sfSymbol : nil
+      case .taskRowAddedByAgent: return task.isAgentAuthored ? item.sfSymbol : nil
+      default: return nil
+      }
+    }
+  }
+}
+
+extension Theme {
+  /// The `tokens.json` color a task row item names (`RegistryTaskRow`). Nil
+  /// for no token: the item then uses the muted ink.
+  static func taskRowColor(_ token: String?) -> Color? {
+    switch token {
+    case "todayAccent": return todayAccent
+    case "overdueRed": return overdueRed
+    default: return nil
+    }
+  }
+
+  /// The font of a task row item's text by its registry `face`: mono for a
+  /// date, a time or a count, sans for a word that names a state (ADR 0068).
+  static func taskRowFont(_ face: RegistryTaskRowItem.Face) -> Font {
+    face == .mono ? .septenaMeta : .septenaCaption
   }
 }
 
@@ -645,7 +703,7 @@ struct TaskRow: View {
   /// only). The deep list maps these from its `TaskFilter`.
   var suppressProject: Bool = false
   var suppressArea: Bool = false
-  /// Show the trailing Today pill (and scheduled date) on off-Today surfaces.
+  /// Show the Today sun in the box (and the scheduled date) on off-Today surfaces.
   /// Pass `false` on Today / Next surfaces (where every row is already Today).
   var showsTodayIndicator: Bool = true
   /// Show a trailing Faded pill and faded row opacity when a faded task appears
@@ -730,7 +788,8 @@ struct TaskRow: View {
     // editor's checkbox so view-row and edit-row can't drift.
     let box = TaskCheckboxModel(task: task, accent: accent,
                                 showsTodayIndicator: showsTodayIndicator,
-                                showsFadedIndicator: showsFadedIndicator)
+                                showsFadedIndicator: showsFadedIndicator,
+                                today: clock.today)
     let list = subtitle
     let openList: (() -> Void)? = {
       guard let list, let onOpenList else { return nil }
@@ -746,6 +805,8 @@ struct TaskRow: View {
       isInactive: isInactive,
       title: task.title,
       showsNotesGlyph: hasNotes,
+      titleEndSymbols: TaskRowMarks.titleEndSymbols(task, hasNotes: hasNotes),
+      addedBy: task.isAgentAuthored ? task.addedByPhrase : nil,
       subtitle: list?.title,
       onSubtitleTap: openList,
       // Pin the title box to the checkbox band so it matches the inline editor's
@@ -776,109 +837,15 @@ struct TaskRow: View {
     return open
   }
 
-  // Right-side order (left → right): variable-width elements inboard, fixed-width
-  // pinned to the right edge so the row's right margin stays stable.
-  //   accessory (Inbox "file here") · date  →  recurrence · reference · notes · status-dot
-  // Accessory and date flex with their content; recurrence / reference / notes /
-  // agent glyphs are fixed and anchor the trailing edge.
+  // The trailing cluster draws `RegistryTaskRow.trailing` in registry order,
+  // one renderer per item id (ADR 0068). Two Apple-only pieces sit outside the
+  // registry loop until the registry names them: the Inbox "file here"
+  // capsule (`accessory`, inboard) and the created-from glyph (outboard).
   @ViewBuilder private var trailing: some View {
     let task = trailingTask
     if let accessory { accessory }
-    if showsFadedIndicator && task.isFaded {
-      TaskStatusPill(symbol: "circle.dashed",
-                     title: TaskFilter.faded.title)
-    } else if showsTodayIndicator && task.isOnToday && task.status == .open && task.deletedAt == nil && !task.isFaded
-                && task.deadlineState(today: clock.today) != .dueToday {
-      // A deadline of today already says "Today" in red: show Today once (#854).
-      TaskStatusPill(symbol: "sun.max.fill",
-                     title: TaskFilter.today.title)
-    }
-    // "Waiting on Anna · 5 days" (docs/REVIEW_SPEC.md §6).
-    let waitingLabel = (task.status == .open && task.deletedAt == nil) ? task.waitingLabel(today: clock.today) : nil
-    if let waiting = waitingLabel {
-      TaskStatusPill(symbol: RegistryIcons.sfSymbol(for: "action.waiting"), title: waiting)
-    }
-    let waitingCoversAssignee = waitingLabel != nil && !TaskWaiting.isWaiting(task.waitingOn) && task.sharedWaitingTarget != nil
-    if !waitingCoversAssignee,
-       let name = SharedProjects.assigneeName(of: task, includeSelf: showsOwnAssignee, in: LocalStore.shared.container.mainContext) {
-      TaskStatusPill(symbol: RegistryIcons.sfSymbol(for: "action.assign"), title: name)
-    }
-    trailingDate
-    if task.status == .open, task.deletedAt == nil,
-       let slot = task.timeSlotLabel {
-      HStack(spacing: 3) {
-        Image(systemName: "clock")
-          .scaledFont(size: 11)
-        Text(slot)
-          .font(.septenaMeta)
-      }
-      .foregroundStyle(Theme.inkSecondary)
-      .accessibilityLabel(String(localized: "Scheduled time \(slot)", comment: "Task row time slot a11y"))
-    }
-    if let summary = checklistSummary, summary.total > 0 {
-      HStack(spacing: 3) {
-        Image(systemName: "checklist")
-          .scaledFont(size: 11)
-        Text("\(summary.done)/\(summary.total)")
-          .font(.septenaMeta)
-      }
-      .foregroundStyle(Theme.inkSecondary)
-      .accessibilityLabel(String(localized: "\(summary.done) of \(summary.total) checklist items complete",
-                                 comment: "Task row checklist progress a11y"))
-    }
-    if !tagChips.isEmpty {
-      let visibleLimit = 2
-      let shown = Array(tagChips.prefix(visibleLimit))
-      let overflow = max(0, tagChips.count - visibleLimit)
-      HStack(spacing: 4) {
-        ForEach(shown) { tag in
-          HStack(spacing: 3) {
-            if tag.color != nil {
-              Circle()
-                .fill(TagColorPalette.color(for: tag.color))
-                .frame(width: 5, height: 5)
-            }
-            Text(tag.name)
-              .font(.septenaCaption)
-              .lineLimit(1)
-          }
-          .foregroundStyle(Theme.inkSecondary)
-          .padding(.horizontal, 6)
-          .padding(.vertical, 2)
-          .overlay(
-            Capsule().strokeBorder(Theme.inkSecondary.opacity(0.28), lineWidth: 0.75)
-          )
-        }
-        if overflow > 0 {
-          Text("+\(overflow)")
-            .font(.septenaCaption)
-            .foregroundStyle(Theme.inkSecondary)
-        }
-      }
-      .accessibilityLabel(Text(tagChips.map(\.name).joined(separator: ", ")))
-    }
-    if task.status == .open, task.deletedAt == nil,
-       let badge = task.reminder?.badgeText() {
-      HStack(spacing: 3) {
-        Image(systemName: "bell.fill")
-          .scaledFont(size: 11)
-        Text(badge.text)
-          .font(.septenaMeta)
-      }
-      .foregroundStyle(badge.isPastDue ? Theme.overdueRed : Theme.inkSecondary)
-      .accessibilityLabel(String(localized: "Reminder \(badge.text)", comment: "Task row reminder a11y"))
-    }
-    if task.recurrence != nil {
-      Image(systemName: "arrow.clockwise")
-        .scaledFont(size: 12)
-        .foregroundStyle(Theme.inkSecondary)
-        .accessibilityLabel(TaskA11y.recurring)
-    }
-    if task.starred {
-      Image(systemName: RegistryIcons.sfSymbol(for: "action.star", on: true))
-        .scaledFont(size: 11)
-        .foregroundStyle(Theme.todayAccent)
-        .accessibilityLabel(TaskFilter.starred.title)
+    ForEach(RegistryTaskRow.trailing) { item in
+      trailingItem(item, task: task)
     }
     if let fromKind {
       Image(systemName: fromKind.sfSymbol)
@@ -886,11 +853,117 @@ struct TaskRow: View {
         .foregroundStyle(Theme.inkSecondary)
         .accessibilityLabel(RegistryTaskReferences.createdFrom(name: fromKind.label))
     }
-    // An agent-authored row carries its notes as the agent's write-up, so the
-    // agent glyph already says "there is more here". One glyph, not two.
-    if hasNotes, !task.isAgentAuthored { TaskNotesGlyph.view }
-    if task.isAgentAuthored { AgentAuthoredGlyph(task: task) }
     agentSignal
+  }
+
+  /// One trailing item. Type-erased per item so the switch does not nest into
+  /// one deep generic view type (the iOS launch stack trap in AGENTS.md).
+  /// An item with no Apple equivalent yet draws nothing.
+  private func trailingItem(_ item: RegistryTaskRowItem, task: SeptenaTask) -> AnyView {
+    let isLive = task.status == .open && task.deletedAt == nil
+    let font = Theme.taskRowFont(item.face)
+    let muted = Theme.taskRowColor(item.color) ?? Theme.inkSecondary
+    switch item.id {
+    case .taskRowFaded:
+      guard showsFadedIndicator, task.isFaded else { return AnyView(EmptyView()) }
+      return AnyView(TaskStatusPill(symbol: item.sfSymbol ?? "circle.dashed",
+                                    title: TaskFilter.faded.title, font: font))
+    case .taskRowWaiting:
+      // "Waiting on Anna · 5 days" (docs/REVIEW_SPEC.md §6).
+      guard let waiting = waitingLabel(task) else { return AnyView(EmptyView()) }
+      return AnyView(TaskStatusPill(symbol: item.sfSymbol ?? "hourglass", title: waiting, font: font))
+    case .taskRowAssignee:
+      let waitingCoversAssignee = waitingLabel(task) != nil && !TaskWaiting.isWaiting(task.waitingOn) && task.sharedWaitingTarget != nil
+      guard !waitingCoversAssignee,
+            let name = SharedProjects.assigneeName(of: task, includeSelf: showsOwnAssignee,
+                                                   in: LocalStore.shared.container.mainContext)
+      else { return AnyView(EmptyView()) }
+      return AnyView(TaskStatusPill(symbol: item.sfSymbol ?? "person", title: name, font: font))
+    case .taskRowCompleted, .taskRowCancelled, .taskRowDeadline, .taskRowScheduled:
+      return dateItem(item, task: task)
+    case .taskRowTime:
+      guard isLive, let slot = task.timeSlotLabel else { return AnyView(EmptyView()) }
+      return AnyView(metaItem(item, text: slot, color: muted)
+        .accessibilityLabel(String(localized: "Scheduled time \(slot)", comment: "Task row time slot a11y")))
+    case .taskRowChecklist:
+      guard let summary = checklistSummary, summary.total > 0 else { return AnyView(EmptyView()) }
+      return AnyView(metaItem(item, text: "\(summary.done)/\(summary.total)", color: muted)
+        .accessibilityLabel(String(localized: "\(summary.done) of \(summary.total) checklist items complete",
+                                   comment: "Task row checklist progress a11y")))
+    case .taskRowTags:
+      guard !tagChips.isEmpty else { return AnyView(EmptyView()) }
+      return AnyView(tagCluster(font: font))
+    case .taskRowReminder:
+      guard isLive, let badge = task.reminder?.badgeText() else { return AnyView(EmptyView()) }
+      let color = badge.isPastDue ? (Theme.taskRowColor(item.alertColor) ?? Theme.overdueRed) : muted
+      return AnyView(metaItem(item, text: badge.text, color: color)
+        .accessibilityLabel(String(localized: "Reminder \(badge.text)", comment: "Task row reminder a11y")))
+    case .taskRowRepeat:
+      guard task.recurrence != nil else { return AnyView(EmptyView()) }
+      return AnyView(Image(systemName: item.sfSymbol ?? "arrow.clockwise")
+        .scaledFont(size: 12)
+        .foregroundStyle(muted)
+        .accessibilityLabel(TaskA11y.recurring))
+    case .taskRowStarred:
+      guard task.starred else { return AnyView(EmptyView()) }
+      // The star's "on" state of the same icon (`action.star`): a starred task.
+      return AnyView(Image(systemName: RegistryIcons.sfSymbol(for: "action.star", on: true))
+        .scaledFont(size: 11)
+        .foregroundStyle(muted)
+        .accessibilityLabel(TaskFilter.starred.title))
+    default:
+      // taskRow.restore, fadedActions, accept, tracked, trackedLink and
+      // attachments have no Apple row equivalent yet.
+      return AnyView(EmptyView())
+    }
+  }
+
+  private func waitingLabel(_ task: SeptenaTask) -> String? {
+    (task.status == .open && task.deletedAt == nil) ? task.waitingLabel(today: clock.today) : nil
+  }
+
+  /// An icon and a text in the item's face and color.
+  private func metaItem(_ item: RegistryTaskRowItem, text: String, color: Color) -> some View {
+    HStack(spacing: 3) {
+      if let symbol = item.sfSymbol {
+        Image(systemName: symbol).scaledFont(size: 11)
+      }
+      Text(text).font(Theme.taskRowFont(item.face))
+    }
+    .foregroundStyle(color)
+  }
+
+  private func tagCluster(font: Font) -> some View {
+    let visibleLimit = 2
+    let shown = Array(tagChips.prefix(visibleLimit))
+    let overflow = max(0, tagChips.count - visibleLimit)
+    return HStack(spacing: 4) {
+      ForEach(shown) { tag in
+        HStack(spacing: 3) {
+          if tag.color != nil {
+            Circle()
+              .fill(TagColorPalette.color(for: tag.color))
+              .frame(width: 5, height: 5)
+          }
+          Text(tag.name)
+            .font(font)
+            .lineLimit(1)
+        }
+        .foregroundStyle(Theme.inkSecondary)
+        .padding(.horizontal, 6)
+        .padding(.vertical, 2)
+        .overlay(
+          Capsule().strokeBorder(Theme.inkSecondary.opacity(0.28), lineWidth: 0.75)
+        )
+      }
+      if overflow > 0 {
+        // A count: mono.
+        Text("+\(overflow)")
+          .font(Theme.taskRowFont(.mono))
+          .foregroundStyle(Theme.inkSecondary)
+      }
+    }
+    .accessibilityLabel(Text(tagChips.map(\.name).joined(separator: ", ")))
   }
 
   /// The single trailing signal dot, in priority order: a live conversation's
@@ -919,63 +992,62 @@ struct TaskRow: View {
     }
   }
 
-  /// Date treatment, lifted from the old `TaskListView.trailingDate`:
-  ///   • `due ≤ today` → red bold date (`Today` / `May 14`).
-  ///   • `due > today` → gray flag + date (marked, not urgent).
-  ///   • no `due`, scheduled, not a Today surface → muted calendar + date.
-  @ViewBuilder private var trailingDate: some View {
-    let task = trailingTask
-    let cal = Calendar.current
+  /// The one date item a row shows, in this precedence: done → `completed`
+  /// (the Completed view reads as a dated archive), cancelled or let go →
+  /// `cancelled` (`docs/TASK_FADE_SPEC.md` §5), a deadline → `deadline`, a
+  /// When date → `scheduled`. Nil shows no date.
+  private func dateItemID(_ task: SeptenaTask) -> RegistryTaskRowItemID? {
+    if task.status == .done, task.completedAt.flatMap({ SeptenaDate.parse(String($0.prefix(10))) }) != nil {
+      return .taskRowCompleted
+    }
+    if task.status == .cancelled { return .taskRowCancelled }
+    if task.deadline.flatMap(SeptenaDate.parse) != nil { return .taskRowDeadline }
+    guard let scheduled = task.scheduled.flatMap(SeptenaDate.parse) else { return nil }
+    let schedDay = Calendar.current.startOfDay(for: scheduled)
     let today = todayAnchor
-    // Completed tasks show WHEN they were done (the Completed view reads as a
-    // dated archive); dropped tasks carry a distinct "Let go" label
-    // (`docs/TASK_FADE_SPEC.md` §5).
-    if task.status == .done, let done = task.completedAt.flatMap({ SeptenaDate.parse(String($0.prefix(10))) }) {
-      HStack(spacing: 4) {
-        Image(systemName: "checkmark").scaledFont(size: 11)
-        Text(Self.shortDate(done)).font(.septenaMeta)
-      }
-      .foregroundStyle(Theme.inkSecondary)
-    } else if task.status == .cancelled {
+    // On Today / Next, past/today When dates are noise (the row is already
+    // on Today). On other lists, when the box shows the Today sun, a
+    // today/past When date beside it says the same thing again.
+    let coveredBySun = TaskRowMarks.showsTodaySun(task, listIsToday: !showsTodayIndicator, today: clock.today)
+      && schedDay <= today
+    return !coveredBySun && (showsTodayIndicator || schedDay > today) ? .taskRowScheduled : nil
+  }
+
+  /// `taskRow.completed`, `cancelled`, `deadline`, `scheduled`. All mono.
+  /// `docs/TASK_DATES_SPEC.md` R3 / R4: due today and overdue are both red,
+  /// and the label says which. A red deadline is still a date: the flag and
+  /// the mono face stay, only the color is the item's `alertColor`.
+  private func dateItem(_ item: RegistryTaskRowItem, task: SeptenaTask) -> AnyView {
+    guard dateItemID(task) == item.id else { return AnyView(EmptyView()) }
+    let muted = Theme.taskRowColor(item.color) ?? Theme.inkSecondary
+    switch item.id {
+    case .taskRowCompleted:
+      guard let done = task.completedAt.flatMap({ SeptenaDate.parse(String($0.prefix(10))) })
+      else { return AnyView(EmptyView()) }
+      return AnyView(metaItem(item, text: Self.shortDate(done), color: muted))
+    case .taskRowCancelled:
       let label = task.dropReason != nil
         ? String(localized: "Let go", comment: "Logbook label for dropped task")
         : String(localized: "Cancelled", comment: "Logbook label for cancelled task")
       let dateText = task.completedAt.flatMap { SeptenaDate.parse(String($0.prefix(10))) }.map(Self.shortDate)
-      Text(dateText.map { "\(label) · \($0)" } ?? label)
-        .font(.septenaMeta)
-        .foregroundStyle(Theme.inkSecondary)
-    } else if let due = task.deadline.flatMap(SeptenaDate.parse) {
-      // `docs/TASK_DATES_SPEC.md` R3 / R4: due today and overdue are both
-      // red; the label says which.
-      switch task.deadlineState(today: SeptenaDate.format(today) ?? SeptenaDate.today) {
+      return AnyView(metaItem(item, text: dateText.map { "\(label) · \($0)" } ?? label, color: muted))
+    case .taskRowDeadline:
+      guard let due = task.deadline.flatMap(SeptenaDate.parse) else { return AnyView(EmptyView()) }
+      let red = Theme.taskRowColor(item.alertColor) ?? Theme.overdueRed
+      switch task.deadlineState(today: SeptenaDate.format(todayAnchor) ?? SeptenaDate.today) {
       case .dueToday:
-        Text(String(localized: "Today", comment: "Deadline label: due today"))
-          .font(.septenaMeta.weight(.semibold))
-          .foregroundStyle(Theme.overdueRed)
+        return AnyView(metaItem(item, text: String(localized: "Today", comment: "Deadline label: due today"),
+                                color: red))
       case .overdue:
-        Text(RegistrySurfaces.taskDateBoardOverdueLabel)
-          .font(.septenaMeta.weight(.semibold))
-          .foregroundStyle(Theme.overdueRed)
+        return AnyView(metaItem(item, text: RegistrySurfaces.taskDateBoardOverdueLabel, color: red))
       case .none, .later:
-        HStack(spacing: 4) {
-          Image(systemName: "flag.fill").scaledFont(size: 12)
-          Text(Self.shortDate(due)).font(.septenaMeta)
-        }
-        .foregroundStyle(Theme.inkSecondary)
+        return AnyView(metaItem(item, text: Self.shortDate(due), color: muted))
       }
-    } else if let scheduled = task.scheduled.flatMap(SeptenaDate.parse) {
-      let schedDay = cal.startOfDay(for: scheduled)
-      // On Today / Next, past/today When dates are noise (the row is already
-      // on Today). On off-Today surfaces, when the Today pill is shown for an
-      // on-Today task, skip repeating today/past When dates beside it.
-      let coveredByTodayPill = showsTodayIndicator && task.isOnToday && task.status == .open && task.deletedAt == nil && !task.isFaded && schedDay <= today
-      if !coveredByTodayPill && (showsTodayIndicator || schedDay > today) {
-        HStack(spacing: 4) {
-          Image(systemName: "calendar").scaledFont(size: 11)
-          Text(Self.shortDate(scheduled)).font(.septenaMeta)
-        }
-        .foregroundStyle(Theme.inkSecondary)
-      }
+    case .taskRowScheduled:
+      guard let scheduled = task.scheduled.flatMap(SeptenaDate.parse) else { return AnyView(EmptyView()) }
+      return AnyView(metaItem(item, text: Self.shortDate(scheduled), color: muted))
+    default:
+      return AnyView(EmptyView())
     }
   }
 
@@ -987,12 +1059,14 @@ struct TaskRow: View {
   }
 }
 
-/// Quiet read-only status pill (`☀ Today`, `◌ Faded`) on the trailing edge of
-/// an off-Today / project task row. Uses OS 26/27 frosted Liquid Glass capsule
+/// Quiet read-only status pill (`◌ Faded`, `Waiting on Anna`) on the trailing
+/// edge of a task row. Uses OS 26/27 frosted Liquid Glass capsule
 /// material (falling back to solid `mutedSurface` under Reduce Transparency).
 private struct TaskStatusPill: View {
   let symbol: String
   let title: String
+  /// The item's registry face (`Theme.taskRowFont`).
+  var font: Font = .septenaCaption
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
   var body: some View {
@@ -1000,7 +1074,7 @@ private struct TaskStatusPill: View {
       Image(systemName: symbol)
         .scaledFont(size: 10)
       Text(title)
-        .font(.septenaMetaSmall)
+        .font(font)
     }
     .foregroundStyle(Theme.inkSecondary)
     .padding(.horizontal, 7)

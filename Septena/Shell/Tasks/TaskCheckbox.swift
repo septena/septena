@@ -11,8 +11,8 @@ import SwiftUI
 /// Feature flag for the revised task-row visual language
 /// (docs/TASK_ROW_LANGUAGE_SPEC.md): form-driven readiness on the left box
 /// (dashed = unratified proposal, a haloed corner accent dot = unread context),
-/// the agent cue lifted off the right edge, and Today relocated to a right-side
-/// chip so the box stays neutral. On by default; set the `taskRowLanguageV2`
+/// the agent cue lifted off the right edge, and Today as a small sun inside the
+/// empty box (ADR 0068, `RegistryTaskRow.boxMarks`). On by default; set the `taskRowLanguageV2`
 /// UserDefaults key to false to restore the legacy row.
 enum TaskRowFlags {
   static var languageV2: Bool {
@@ -41,10 +41,10 @@ struct TaskCheckbox: View {
   /// Readiness form (language v2): a small haloed corner dot in this color marks
   /// a committed task carrying *unread context*. `nil` → no dot.
   var cornerDot: Color? = nil
-  /// When true (and not done), the checkbox stroke/fill switch to
-  /// `Theme.todayAccent` to signal a task 'promoted to Today' — folding the
-  /// today indicator into the checkbox itself, so it no longer sits as a
-  /// separate glyph inline with the title.
+  /// The Today sun (`taskRow.box.today`, ADR 0068): when true, an open,
+  /// not-dashed box draws a small sun at its center, about half the box size.
+  /// The caller decides the rule (`TaskRowMarks.showsTodaySun`). The box tap
+  /// still completes the task.
   var isToday: Bool = false
   /// Days carried on Today as 0…1 (`SeptenaTask.todayTenureFill`), nil when
   /// not carried. The box draws nothing for it: the row fades instead
@@ -68,8 +68,8 @@ struct TaskCheckbox: View {
   private static let boxStroke: CGFloat = 1.4
   private static let checkSize: CGFloat = 12
   #endif
-  /// Checkbox chrome stays neutral gray — Today status lives on the row's
-  /// trailing Today pill, not as a yellow box stroke.
+  /// Checkbox chrome stays neutral gray. Today is the sun inside the box
+  /// (`todayMark`), never a yellow box stroke.
   private var boxStrokeColor: Color {
     Theme.checkboxStroke
   }
@@ -112,6 +112,18 @@ struct TaskCheckbox: View {
       .scaleEffect(ringScale)
   }
 
+  /// The Today sun inside the empty box. Never on a done or dashed box.
+  @ViewBuilder private var todayMark: some View {
+    if isToday && !isDone && !(dashed && TaskRowFlags.languageV2) {
+      let mark = RegistryTaskRow.item(.taskRowBoxToday)
+      Image(systemName: mark.sfSymbol ?? "sun.max.fill")
+        .font(.system(size: Self.boxSize * 0.5, weight: .semibold))
+        .foregroundStyle(Theme.taskRowColor(mark.color) ?? Theme.todayAccent)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+  }
+
   @ViewBuilder private var cornerDotOverlay: some View {
     // Unread-context corner dot (language v2): a haloed accent dot pinned to
     // the box's top-right, reading as an "unread" marker on a committed task.
@@ -132,6 +144,7 @@ struct TaskCheckbox: View {
       Toggle("", isOn: Binding(get: { isDone }, set: { _ in onToggle() }))
         .toggleStyle(.checkbox)
         .labelsHidden()
+      todayMark
       cornerDotOverlay
     }
     .frame(width: Theme.checkboxTap, height: Theme.checkboxTap)
@@ -175,6 +188,7 @@ struct TaskCheckbox: View {
             .a11yAnimation(isDone ? Theme.Motion.check : Theme.Motion.quick, value: isDone)
         }
 
+        todayMark
         cornerDotOverlay
       }
       .frame(width: Theme.checkboxTap, height: Theme.checkboxTap)

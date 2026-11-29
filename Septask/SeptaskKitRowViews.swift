@@ -40,6 +40,9 @@ final class KitCheckboxView: NSButton {
 
   var isDone = false { didSet { syncDisplay() } }
   var isDashed = false { didSet { syncDisplay() } }
+  /// The Today sun (`taskRow.box.today`, ADR 0068): an open, not-dashed box
+  /// draws a small sun at its center. The caller decides the rule
+  /// (`TaskRowMarks.showsTodaySun`). A click still completes the task.
   var isToday = false { didSet { syncDisplay() } }
   /// Days carried on Today as 0…1 (`SeptenaTask.todayTenureFill`). The box
   /// draws nothing for it: the cell fades its row instead (`TaskFade`). Kept
@@ -122,7 +125,8 @@ final class KitCheckboxView: NSButton {
     }
     cueOverlay.cornerDot = selectionMark == nil && !isDone && cornerDot
     cueOverlay.agentCue = selectionMark == nil && !isDone && agentCue
-    cueOverlay.isHidden = !cueOverlay.cornerDot && !cueOverlay.agentCue
+    cueOverlay.todaySun = selectionMark == nil && !isDone && !isDashed && isToday
+    cueOverlay.isHidden = !cueOverlay.cornerDot && !cueOverlay.agentCue && !cueOverlay.todaySun
     cueOverlay.needsDisplay = !cueOverlay.isHidden
     needsDisplay = true
     refreshAccessibility()
@@ -293,11 +297,13 @@ extension KitCheckboxView {
 }
 
 /// Non-interactive overlay drawing the agent cue ring and unread-context corner
-/// dot above `KitCheckboxView`'s standard checkbox control.
+/// dot above `KitCheckboxView`'s standard checkbox control, and the Today sun
+/// inside the empty box.
 @MainActor
 private final class KitCheckboxCueOverlay: NSView {
   var cornerDot = false
   var agentCue = false
+  var todaySun = false
 
   override var isFlipped: Bool { true }
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -317,6 +323,24 @@ private final class KitCheckboxCueOverlay: NSView {
       ring.lineWidth = 1.4
       SeptaskKitTheme.todayAccent.withAlphaComponent(0.55).setStroke()
       ring.stroke()
+    }
+
+    // The Today sun, centered inside the empty box at about half its size
+    // (`RegistryTaskRow.boxMarks`, matches iOS TaskCheckbox and Web).
+    if todaySun {
+      let mark = RegistryTaskRow.item(.taskRowBoxToday)
+      let color = SeptaskKitTheme.taskRowColor(mark.color) ?? SeptaskKitTheme.todayAccent
+      let config = NSImage.SymbolConfiguration(pointSize: boxSize * 0.5, weight: .semibold)
+        .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
+      if let image = NSImage(systemSymbolName: mark.sfSymbol ?? "sun.max.fill", accessibilityDescription: nil)?
+        .withSymbolConfiguration(config) {
+        let size = image.size
+        // The overlay is flipped: `respectFlipped` keeps the glyph upright.
+        image.draw(in: NSRect(x: box.midX - size.width / 2, y: box.midY - size.height / 2,
+                              width: size.width, height: size.height),
+                   from: .zero, operation: .sourceOver, fraction: 1,
+                   respectFlipped: true, hints: nil)
+      }
     }
 
     // Conversation corner dot in the app's active accent color, haloed so it

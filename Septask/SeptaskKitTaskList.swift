@@ -4850,6 +4850,7 @@ final class SeptaskKitTaskListController: NSViewController {
   /// Called ONLY when the cell is first dequeued for a task (`viewFor:`).
   /// Never call this on a refresh; see `refreshComposerRow`.
   private func wireComposer(_ cell: KitComposerCell, task: SeptenaTask) {
+    cell.listIsToday = filter == .today
     cell.configure(with: task, listName: listName(for: task))
     // A new item in a Checklist shows the core's matches under its title (#860).
     if task.id == pendingNewTaskId, case .project(let project) = filter, checklistMode(project) != nil {
@@ -6822,11 +6823,9 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   }
 
   private let checkbox = KitCheckboxView()
+  /// The title, with the title-end glyphs (`RegistryTaskRow.titleEnd`: notes,
+  /// added by an agent) inline right after its text.
   private let title = NSTextField(labelWithString: "")
-  private let notesGlyph = NSImageView()
-  /// Permanent "an agent added this" glyph (`taskPage.provenance`). Unlike
-  /// the checkbox's agent cue it never clears.
-  private let agentGlyph = NSImageView()
   private let chip = KitChipView()
   private let statusChip = KitChipView()
   /// Shared projects: who does this task, when that is somebody else.
@@ -6838,6 +6837,9 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   private let fromGlyph = NSImageView()
   private let scheduleGlyph = NSImageView()
   private let detail = NSTextField(labelWithString: "")
+  /// `taskRow.time`: the start time, its own item after the date.
+  private let timeGlyph = NSImageView()
+  private let timeLabel = NSTextField(labelWithString: "")
   private let reminderGlyph = NSImageView()
   private let reminderLabel = NSTextField(labelWithString: "")
   private let checklistGlyph = NSImageView()
@@ -6905,26 +6907,6 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
 
 
-    notesGlyph.translatesAutoresizingMaskIntoConstraints = false
-    notesGlyph.contentTintColor = SeptaskKitTheme.iconMuted
-    notesGlyph.image = NSImage(systemSymbolName: "text.alignleft",
-                               accessibilityDescription: TaskA11y.hasNotes)?
-      .withSymbolConfiguration(.init(pointSize: 9, weight: .regular))
-    notesGlyph.setContentHuggingPriority(.required, for: .horizontal)
-    notesGlyph.setContentCompressionResistancePriority(.required, for: .horizontal)
-    notesGlyph.kitA11yIgnore()
-
-    agentGlyph.translatesAutoresizingMaskIntoConstraints = false
-    agentGlyph.contentTintColor = SeptaskKitTheme.iconMuted
-    agentGlyph.image = NSImage(systemSymbolName: RegistrySurfaces.provenanceAgentSymbol,
-                               accessibilityDescription: nil)?
-      .withSymbolConfiguration(.init(pointSize: 10, weight: .regular))
-    agentGlyph.setContentHuggingPriority(.required, for: .horizontal)
-    agentGlyph.setContentCompressionResistancePriority(.required, for: .horizontal)
-    // The row's accessibility label speaks the provenance (`TaskA11y.rowLabel`).
-    agentGlyph.kitA11yIgnore()
-    agentGlyph.isHidden = true
-
     fromGlyph.translatesAutoresizingMaskIntoConstraints = false
     fromGlyph.contentTintColor = SeptaskKitTheme.iconMuted
     fromGlyph.setContentHuggingPriority(.required, for: .horizontal)
@@ -6942,8 +6924,29 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     scheduleGlyph.setContentHuggingPriority(.required, for: .horizontal)
     scheduleGlyph.setContentCompressionResistancePriority(.required, for: .horizontal)
 
+    let timeItem = RegistryTaskRow.item(.taskRowTime)
+    timeGlyph.translatesAutoresizingMaskIntoConstraints = false
+    timeGlyph.image = NSImage(systemSymbolName: timeItem.sfSymbol ?? "clock", accessibilityDescription: nil)?
+      .withSymbolConfiguration(.init(pointSize: 11, weight: .regular))
+    timeGlyph.contentTintColor = SeptaskKitTheme.inkSecondary
+    timeGlyph.setContentHuggingPriority(.required, for: .horizontal)
+    timeGlyph.setContentCompressionResistancePriority(.required, for: .horizontal)
+    timeGlyph.kitA11yIgnore()
+    timeGlyph.isHidden = true
+
+    timeLabel.font = SeptaskKitTheme.taskRowFont(timeItem.face)
+    timeLabel.textColor = SeptaskKitTheme.inkSecondary
+    timeLabel.lineBreakMode = .byClipping
+    timeLabel.isEditable = false
+    timeLabel.isSelectable = false
+    timeLabel.setContentHuggingPriority(.required, for: .horizontal)
+    timeLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
+    timeLabel.kitA11yIgnore()
+    timeLabel.isHidden = true
+
     reminderGlyph.translatesAutoresizingMaskIntoConstraints = false
-    reminderGlyph.image = NSImage(systemSymbolName: "bell.fill", accessibilityDescription: nil)?
+    reminderGlyph.image = NSImage(systemSymbolName: RegistryTaskRow.item(.taskRowReminder).sfSymbol ?? "bell",
+                                  accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: 10, weight: .regular))
     reminderGlyph.contentTintColor = SeptaskKitTheme.inkSecondary
     reminderGlyph.setContentHuggingPriority(.required, for: .horizontal)
@@ -6951,7 +6954,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     reminderGlyph.kitA11yIgnore()
     reminderGlyph.isHidden = true
 
-    reminderLabel.font = SeptaskKitTheme.meta
+    reminderLabel.font = SeptaskKitTheme.taskRowFont(RegistryTaskRow.item(.taskRowReminder).face)
     reminderLabel.textColor = SeptaskKitTheme.inkSecondary
     reminderLabel.lineBreakMode = .byClipping
     reminderLabel.isEditable = false
@@ -6962,7 +6965,8 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     reminderLabel.isHidden = true
 
     checklistGlyph.translatesAutoresizingMaskIntoConstraints = false
-    checklistGlyph.image = NSImage(systemSymbolName: "checklist", accessibilityDescription: nil)?
+    checklistGlyph.image = NSImage(systemSymbolName: RegistryTaskRow.item(.taskRowChecklist).sfSymbol ?? "checklist",
+                                   accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: 10, weight: .regular))
     checklistGlyph.contentTintColor = SeptaskKitTheme.inkSecondary
     checklistGlyph.setContentHuggingPriority(.required, for: .horizontal)
@@ -6970,7 +6974,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     checklistGlyph.kitA11yIgnore()
     checklistGlyph.isHidden = true
 
-    checklistLabel.font = SeptaskKitTheme.meta
+    checklistLabel.font = SeptaskKitTheme.taskRowFont(RegistryTaskRow.item(.taskRowChecklist).face)
     checklistLabel.textColor = SeptaskKitTheme.inkSecondary
     checklistLabel.lineBreakMode = .byClipping
     checklistLabel.isEditable = false
@@ -6985,7 +6989,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     // DesignSpec, a glyph is a view, never baked into a formatted label.
     repeatGlyph.translatesAutoresizingMaskIntoConstraints = false
     repeatGlyph.contentTintColor = SeptaskKitTheme.inkSecondary
-    repeatGlyph.image = NSImage(systemSymbolName: "arrow.clockwise",
+    repeatGlyph.image = NSImage(systemSymbolName: RegistryTaskRow.item(.taskRowRepeat).sfSymbol ?? "arrow.clockwise",
                                 accessibilityDescription: TaskA11y.recurring)?
       .withSymbolConfiguration(.init(pointSize: 11, weight: .regular))
     repeatGlyph.setContentHuggingPriority(.required, for: .horizontal)
@@ -6993,7 +6997,9 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     repeatGlyph.kitA11yIgnore()
 
     starGlyph.translatesAutoresizingMaskIntoConstraints = false
-    starGlyph.contentTintColor = SeptaskKitTheme.todayAccent
+    starGlyph.contentTintColor = SeptaskKitTheme.taskRowColor(RegistryTaskRow.item(.taskRowStarred).color)
+      ?? SeptaskKitTheme.inkSecondary
+    // The star's "on" state of the same icon (`action.star`): a starred task.
     starGlyph.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "action.star", on: true),
                               accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: 10, weight: .regular))
@@ -7011,7 +7017,8 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     tagStack.isHidden = true
 
     attachmentGlyph.translatesAutoresizingMaskIntoConstraints = false
-    attachmentGlyph.image = NSImage(systemSymbolName: "paperclip", accessibilityDescription: nil)?
+    attachmentGlyph.image = NSImage(systemSymbolName: RegistryTaskRow.item(.taskRowAttachments).sfSymbol ?? "paperclip",
+                                    accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: 10, weight: .regular))
     attachmentGlyph.contentTintColor = SeptaskKitTheme.inkSecondary
     attachmentGlyph.setContentHuggingPriority(.required, for: .horizontal)
@@ -7020,26 +7027,32 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     attachmentGlyph.isHidden = true
 
     attachmentLabel.translatesAutoresizingMaskIntoConstraints = false
-    attachmentLabel.font = SeptaskKitTheme.meta
+    attachmentLabel.font = SeptaskKitTheme.taskRowFont(RegistryTaskRow.item(.taskRowAttachments).face)
     attachmentLabel.textColor = SeptaskKitTheme.inkSecondary
     attachmentLabel.setContentHuggingPriority(.required, for: .horizontal)
     attachmentLabel.setContentCompressionResistancePriority(.required, for: .horizontal)
     attachmentLabel.kitA11yIgnore()
     attachmentLabel.isHidden = true
 
-    // Trailing cluster hugs the row's right edge. Order matches the row language
-    // spec: variable meta inboard, micro-glyphs outboard
-    // (chip · date · recurrence · notes). A leading spacer absorbs any extra
+    // Trailing cluster hugs the row's right edge. It draws
+    // `RegistryTaskRow.trailing` in registry order (ADR 0068): each item id
+    // maps to its views below; an id with no AppKit equivalent yet maps to
+    // nothing. Apple-only pieces the registry does not name yet stay outside
+    // the registry run: the filing capsule and the list chip inboard, the
+    // created-from glyph outboard. A leading spacer absorbs any extra
     // width if Auto Layout stretches the stack — without it, NSStackView's
-    // default gravity packs visible glyphs to the title and the notes marker
-    // stairs down the middle of the row.
+    // default gravity packs visible glyphs to the title and the glyphs
+    // stair down the middle of the row.
     let trailingShove = NSView()
     trailingShove.setContentHuggingPriority(.defaultLow, for: .horizontal)
     trailingShove.setContentCompressionResistancePriority(.fittingSizeCompression, for: .horizontal)
-    let trailing = NSStackView(views: [trailingShove, suggestionChip, chip, waitingChip, assigneeChip, statusChip,
-                                      tagStack, attachmentGlyph, attachmentLabel,
-                                      checklistGlyph, checklistLabel, reminderGlyph, reminderLabel,
-                                      scheduleGlyph, detail, repeatGlyph, starGlyph, fromGlyph, notesGlyph, agentGlyph])
+    var registryViews: [NSView] = []
+    for item in RegistryTaskRow.trailing {
+      for view in trailingViews(for: item.id) where !registryViews.contains(where: { $0 === view }) {
+        registryViews.append(view)
+      }
+    }
+    let trailing = NSStackView(views: [trailingShove, suggestionChip, chip] + registryViews + [fromGlyph])
     trailing.orientation = .horizontal
     trailing.alignment = .centerY
     trailing.distribution = .fill
@@ -7109,6 +7122,50 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   }
 
   required init?(coder: NSCoder) { fatalError("SeptaskKitTaskCell is code-only") }
+
+  /// The views that draw one `RegistryTaskRow.trailing` item. The four date
+  /// items (completed, cancelled, deadline, scheduled) share one glyph and one
+  /// label: a row shows at most one of them (`configureDetail`).
+  private func trailingViews(for id: RegistryTaskRowItemID) -> [NSView] {
+    switch id {
+    case .taskRowFaded: return [statusChip]
+    case .taskRowWaiting: return [waitingChip]
+    case .taskRowAssignee: return [assigneeChip]
+    case .taskRowCompleted, .taskRowCancelled, .taskRowDeadline, .taskRowScheduled:
+      return [scheduleGlyph, detail]
+    case .taskRowTime: return [timeGlyph, timeLabel]
+    case .taskRowChecklist: return [checklistGlyph, checklistLabel]
+    case .taskRowTags: return [tagStack]
+    case .taskRowAttachments: return [attachmentGlyph, attachmentLabel]
+    case .taskRowReminder: return [reminderGlyph, reminderLabel]
+    case .taskRowRepeat: return [repeatGlyph]
+    case .taskRowStarred: return [starGlyph]
+    // taskRow.restore, fadedActions, accept, tracked, trackedLink: no AppKit
+    // row equivalent yet.
+    default: return []
+    }
+  }
+
+  /// `RegistryTaskRow.titleEnd` glyphs as inline text attachments: small,
+  /// muted, vertically centered on the title's cap height.
+  private static func titleEndGlyphs(_ symbols: [String]) -> NSAttributedString {
+    let out = NSMutableAttributedString()
+    let font = SeptaskKitTheme.taskTitle
+    let config = NSImage.SymbolConfiguration(pointSize: 9, weight: .regular)
+      .applying(NSImage.SymbolConfiguration(paletteColors: [SeptaskKitTheme.iconMuted]))
+    for symbol in symbols {
+      guard let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+        .withSymbolConfiguration(config) else { continue }
+      let attachment = NSTextAttachment()
+      attachment.image = image
+      let size = image.size
+      attachment.bounds = NSRect(x: 0, y: (font.capHeight - size.height) / 2,
+                                 width: size.width, height: size.height)
+      out.append(NSAttributedString(string: " ", attributes: [.font: font]))
+      out.append(NSAttributedString(attachment: attachment))
+    }
+    return out
+  }
 
   /// Checkbox stays reachable under the combined row label; decorative
   /// trailing glyphs stay hidden (`kitA11yIgnore`).
@@ -7221,8 +7278,6 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     if task.isHeading {
       checkbox.isHidden = true
       checkbox.kitA11yIgnore()
-      notesGlyph.isHidden = true
-      agentGlyph.isHidden = true
       chip.isHidden = true
       statusChip.isHidden = true
       assigneeChip.isHidden = true
@@ -7236,6 +7291,8 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       reminderGlyph.isHidden = true
       reminderLabel.isHidden = true
       scheduleGlyph.isHidden = true
+      timeGlyph.isHidden = true
+      timeLabel.isHidden = true
       repeatGlyph.isHidden = true
       starGlyph.isHidden = true
       detail.stringValue = ""
@@ -7257,20 +7314,15 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     let done = task.status != .open
     checkbox.isDone = done
     // The box carries readiness and Today the same way TaskCheckbox does:
-    // dashed = unratified proposal, gold = promoted to Today.
+    // dashed = unratified proposal, a sun inside = on Today.
     let isProposal = task.isInTriageBand && task.source == TaskSource.mcp
     checkbox.isDashed = !done && isProposal
-    // Matches `TaskCheckboxModel.isToday = task.isOnToday && showsTodayIndicator`
-    // exactly: the solid pinned badge is suppressed ON the Today screen
-    // itself (redundant there — everything on screen is already "on Today"),
-    // where the tenure fade below carries the cue instead. Elsewhere (moved
-    // in via a scheduled/deadline date counts too, not just the pinned flag —
-    // `isOnToday`, not the raw `today` field) it shows solid.
-    // Recently Deleted rows are out of every list, Today included: no gold
-    // Today badge there.
+    // The same rule as `TaskCheckboxModel.isToday` (`TaskRowMarks`): no sun
+    // on the Today screen itself, where every row is on Today already.
     let isInFadedPile = filter == .review && task.isFaded
     let showFadedInScope = task.isFaded && !isInFadedPile
-    checkbox.isToday = task.isOnToday && filter != .today && task.deletedAt == nil && !task.isFaded
+    checkbox.isToday = TaskRowMarks.showsTodaySun(task, listIsToday: filter == .today,
+                                                  today: DayClock.appToday)
     // Countdown toward the 14-day fade window in every open list
     // (`docs/TASK_FADE_SPEC.md` §4). In Review's Faded group rows stay at
     // full opacity; inside projects and areas faded rows render visibly faded.
@@ -7282,9 +7334,10 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     }
     // The whole row fades, checkbox included: same curve as `CheckableRow`.
     let fade = CGFloat(TaskFade.rowOpacity(checkbox.tenureFill))
-    for view in [checkbox, title, notesGlyph, agentGlyph, fromGlyph, chip, statusChip, waitingChip, suggestionChip,
+    for view in [checkbox, title, fromGlyph, chip, statusChip, waitingChip, assigneeChip, suggestionChip,
                  tagStack, attachmentGlyph, attachmentLabel, checklistGlyph, checklistLabel,
-                 reminderGlyph, reminderLabel, scheduleGlyph, detail, repeatGlyph, starGlyph] as [NSView] {
+                 reminderGlyph, reminderLabel, scheduleGlyph, detail, timeGlyph, timeLabel,
+                 repeatGlyph, starGlyph] as [NSView] {
       view.alphaValue = fade
     }
     checkbox.cornerDot = !done && !isProposal && task.conversation.hasStarted && deriveConvo(task.conversation).badge != nil
@@ -7305,7 +7358,11 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     // answer in a right-edge pill, which reads as a filterable token and sat
     // next to the genuinely tappable filing capsule. A long title truncates
     // the suffix away with it; that is the accepted cost of the one-line row.
+    let hasNotes = !(task.notes ?? "").isEmpty
     let composed = NSMutableAttributedString(string: task.title, attributes: titleAttributes)
+    // The title-end glyphs sit right after the title text, before the list
+    // suffix. They never take the strikethrough of a completed title.
+    composed.append(Self.titleEndGlyphs(TaskRowMarks.titleEndSymbols(task, hasNotes: hasNotes)))
     if let contextText, !contextText.isEmpty {
       // Deliberately NOT `titleAttributes`: the suffix keeps its quiet meta
       // font and never takes the strikethrough of a completed title — the
@@ -7322,11 +7379,6 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     }
     title.attributedStringValue = composed
 
-    let hasNotes = !(task.notes ?? "").isEmpty
-    // The agent glyph already says "there is more here" (same rule as the
-    // SwiftUI row): an agent-authored row never also wears the notes glyph.
-    notesGlyph.isHidden = !hasNotes || task.isAgentAuthored
-    agentGlyph.isHidden = !task.isAgentAuthored
     fromGlyph.isHidden = fromKind == nil
     fromGlyph.image = fromKind.flatMap {
       NSImage(systemSymbolName: $0.sfSymbol, accessibilityDescription: nil)?
@@ -7364,16 +7416,11 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       assigneeChip.isHidden = true
     }
 
+    // Today is the sun inside the box now (ADR 0068); this chip is Faded only.
     if showFadedInScope {
       statusChip.isHidden = false
-      statusChip.configure(symbol: "circle.dashed",
+      statusChip.configure(symbol: RegistryTaskRow.item(.taskRowFaded).sfSymbol ?? "circle.dashed",
                            title: TaskFilter.faded.title)
-    } else if !done && task.isOnToday && filter != .today && task.deletedAt == nil && !task.isFaded
-                && task.deadlineState(today: DayClock.appToday) != .dueToday {
-      // A deadline of today already says "Today" in red: show Today once (#854).
-      statusChip.isHidden = false
-      statusChip.configure(symbol: "sun.max.fill",
-                           title: TaskFilter.today.title)
     } else {
       statusChip.isHidden = true
     }
@@ -7435,9 +7482,10 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     setAccessibilityRoleDescription(nil)
   }
 
-  /// Trailing meta mirrors SwiftUI's `TaskRow.trailingDate`: completed date,
-  /// due urgency, future deadlines, and scheduled dates each get their own
-  /// semantic glyph/treatment instead of collapsing into plain date text.
+  /// Trailing meta mirrors SwiftUI's `TaskRow` registry items (ADR 0068):
+  /// one date item (completed, cancelled, deadline or scheduled) in the
+  /// shared glyph + label, then the time, reminder, repeat and star items.
+  /// Icons, faces and colors come from `RegistryTaskRow`.
   private func configureDetail(with task: SeptenaTask, filter: TaskFilter, done: Bool) {
     scheduleGlyph.isHidden = true
     scheduleGlyph.image = nil
@@ -7452,11 +7500,24 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     repeatGlyph.isHidden = task.recurrence == nil
     starGlyph.isHidden = !task.starred
 
+    // `taskRow.time`: its own item, on any open task with a start time.
+    if !done && task.deletedAt == nil, let slot = task.timeSlotLabel {
+      timeLabel.stringValue = slot
+      timeGlyph.isHidden = false
+      timeLabel.isHidden = false
+    } else {
+      timeLabel.stringValue = ""
+      timeGlyph.isHidden = true
+      timeLabel.isHidden = true
+    }
+
     // Quiet trailing bell + time badge only when an open task has an active
     // reminder (progressive disclosure: zero chrome otherwise).
     if !done && task.status == .open && task.deletedAt == nil,
        let badge = task.reminder?.badgeText() {
-      let tint = badge.isPastDue ? SeptaskKitTheme.overdueRed : SeptaskKitTheme.inkSecondary
+      let item = RegistryTaskRow.item(.taskRowReminder)
+      let muted = SeptaskKitTheme.taskRowColor(item.color) ?? SeptaskKitTheme.inkSecondary
+      let tint = badge.isPastDue ? (SeptaskKitTheme.taskRowColor(item.alertColor) ?? SeptaskKitTheme.overdueRed) : muted
       reminderGlyph.contentTintColor = tint
       reminderLabel.textColor = tint
       reminderLabel.stringValue = badge.text
@@ -7471,9 +7532,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     if task.status == .done, let completedAt = task.completedAt {
       let day = String(completedAt.prefix(10))
       guard !day.isEmpty else { return }
-      configureScheduleGlyph(named: "checkmark", color: SeptaskKitTheme.iconMuted)
-      detail.stringValue = KitDayFormat.taskDate(day)
-      detail.isHidden = false
+      showDateItem(.taskRowCompleted, text: KitDayFormat.taskDate(day))
       return
     }
 
@@ -7483,31 +7542,28 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
         : String(localized: "Cancelled", comment: "Logbook label for cancelled task")
       if let completedAt = task.completedAt {
         let day = String(completedAt.prefix(10))
-        detail.stringValue = day.isEmpty ? label : "\(label) · \(KitDayFormat.taskDate(day))"
+        showDateItem(.taskRowCancelled, text: day.isEmpty ? label : "\(label) · \(KitDayFormat.taskDate(day))")
       } else {
-        detail.stringValue = label
+        showDateItem(.taskRowCancelled, text: label)
       }
-      detail.isHidden = false
       return
     }
 
     if let deadline = task.deadline, KitDayFormat.date(fromWire: deadline) != nil {
       // `docs/TASK_DATES_SPEC.md` R3 / R4: due today and overdue are both
-      // red; the label says which.
+      // red; the label says which. A red deadline is still a date: the flag
+      // and the mono face stay, only the color is the item's `alertColor`.
       let todayISO = SeptenaDate.format(KitDayFormat.todayDate()) ?? SeptenaDate.today
       let state = task.deadlineState(today: todayISO)
       if state == .dueToday || state == .overdue {
-        detail.font = .monospacedDigitSystemFont(
-          ofSize: SeptenaTypeScale.size(.footnote), weight: .semibold)
-        detail.textColor = SeptaskKitTheme.overdueRed
-        detail.stringValue = state == .overdue
-          ? RegistrySurfaces.taskDateBoardOverdueLabel
-          : String(localized: "Today", comment: "Deadline label: due today")
+        showDateItem(.taskRowDeadline,
+                     text: state == .overdue
+                       ? RegistrySurfaces.taskDateBoardOverdueLabel
+                       : String(localized: "Today", comment: "Deadline label: due today"),
+                     alert: true)
       } else {
-        configureScheduleGlyph(named: "flag.fill", color: SeptaskKitTheme.inkSecondary)
-        detail.stringValue = KitDayFormat.taskDate(deadline)
+        showDateItem(.taskRowDeadline, text: KitDayFormat.taskDate(deadline))
       }
-      detail.isHidden = false
       return
     }
 
@@ -7515,25 +7571,31 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       let today = KitDayFormat.todayDate() ?? Date()
       let scheduledDay = Calendar.current.startOfDay(for: date)
       let todayDay = Calendar.current.startOfDay(for: today)
-      // Today already communicates its own current-day membership, and off-Today
-      // surfaces show a trailing Today pill for on-Today tasks. Hide redundant
-      // today/past When dates in both cases while keeping future When dates.
-      let coveredByTodayPill = !done && task.isOnToday && filter != .today && task.deletedAt == nil && !task.isFaded && scheduledDay <= todayDay
-      if !coveredByTodayPill && (filter != .today || scheduledDay > todayDay) {
-        configureScheduleGlyph(named: "calendar", color: SeptaskKitTheme.inkSecondary)
-        let dateText = KitDayFormat.taskDate(scheduled)
-        detail.stringValue = task.timeSlotLabel.map { "\(dateText) · \($0)" } ?? dateText
-        detail.isHidden = false
-      } else if let slot = task.timeSlotLabel, !done {
-        configureScheduleGlyph(named: "clock", color: SeptaskKitTheme.inkSecondary)
-        detail.stringValue = slot
-        detail.isHidden = false
+      // Today already communicates its own current-day membership, and on
+      // other lists the box's Today sun does. Hide redundant today/past When
+      // dates in both cases while keeping future When dates.
+      let coveredBySun = TaskRowMarks.showsTodaySun(task, listIsToday: filter == .today,
+                                                    today: DayClock.appToday)
+        && scheduledDay <= todayDay
+      if !coveredBySun && (filter != .today || scheduledDay > todayDay) {
+        showDateItem(.taskRowScheduled, text: KitDayFormat.taskDate(scheduled))
       }
-    } else if let slot = task.timeSlotLabel, !done {
-      configureScheduleGlyph(named: "clock", color: SeptaskKitTheme.inkSecondary)
-      detail.stringValue = slot
-      detail.isHidden = false
     }
+  }
+
+  /// Shows one of the four date items in the shared glyph + label, in the
+  /// item's registry icon, face and color (`alertColor` when `alert`).
+  private func showDateItem(_ id: RegistryTaskRowItemID, text: String, alert: Bool = false) {
+    let item = RegistryTaskRow.item(id)
+    let muted = SeptaskKitTheme.taskRowColor(item.color) ?? SeptaskKitTheme.inkSecondary
+    let color = alert ? (SeptaskKitTheme.taskRowColor(item.alertColor) ?? SeptaskKitTheme.overdueRed) : muted
+    if let symbol = item.sfSymbol {
+      configureScheduleGlyph(named: symbol, color: color)
+    }
+    detail.font = SeptaskKitTheme.taskRowFont(item.face)
+    detail.textColor = color
+    detail.stringValue = text
+    detail.isHidden = false
   }
 
   private func configureScheduleGlyph(named name: String, color: NSColor) {

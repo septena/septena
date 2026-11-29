@@ -161,6 +161,9 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   private var committedTitle = ""
   /// The task this composer was opened for (`configure(with:)`).
   private var configuredTaskID: String?
+  /// The list this composer sits in is Today. Set before `configure`: the
+  /// box shows the Today sun only on other lists (`TaskRowMarks.showsTodaySun`).
+  var listIsToday = false
   private var committedNotes: String?
   /// A deferred commit-and-collapse is queued. A second Return / Esc before
   /// it runs must not queue another.
@@ -709,7 +712,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     let isProposal = task.isInTriageBand && task.source == TaskSource.mcp
     checkbox.isDone = done
     checkbox.isDashed = !done && isProposal
-    checkbox.isToday = task.isOnToday
+    checkbox.isToday = TaskRowMarks.showsTodaySun(task, listIsToday: listIsToday, today: DayClock.appToday)
     checkbox.tenureFill = TaskRowFlags.agingEnabled ? task.fadeFill() : nil
     checkbox.cornerDot = !done && !isProposal && task.conversation.hasStarted && deriveConvo(task.conversation).badge != nil
     checkbox.agentCue = task.showsAgentCue()

@@ -35,6 +35,22 @@ enum SeptaskKitTheme {
     .monospacedDigitSystemFont(ofSize: SeptenaTypeScale.size(.footnote), weight: .regular)
   }
 
+  /// Theme.taskRowFont — a task row item's text by its registry face
+  /// (ADR 0068): mono for a date, a time or a count, sans for a state word.
+  static func taskRowFont(_ face: RegistryTaskRowItem.Face) -> NSFont {
+    face == .mono ? meta : .systemFont(ofSize: SeptenaTypeScale.size(.caption1))
+  }
+
+  /// Theme.taskRowColor — the `tokens.json` color a task row item names.
+  /// Nil for no token: the item then uses the muted ink.
+  static func taskRowColor(_ token: String?) -> NSColor? {
+    switch token {
+    case "todayAccent": return todayAccent
+    case "overdueRed": return overdueRed
+    default: return nil
+    }
+  }
+
   /// Theme.septenaMetaStrong — the title line of an inline notice
   /// (`KitNoticeCell`), one weight step above `meta`.
   static var metaStrong: NSFont {

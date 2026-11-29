@@ -2410,12 +2410,14 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   // 8a. The task row anatomy (surfaces.json `taskRow`, ADR 0068)
   const taskRow = surfaces.taskRow;
   const rowColor = (k) => (k === undefined ? "nil" : swiftStr(k));
+  emitIdEnum("RegistryTaskRowItemID", "Task row item IDs (`registry/surfaces.json` `taskRow`, ADR 0068).",
+    [...taskRow.box.marks, ...taskRow.titleEnd, ...taskRow.trailing].map((t) => t.id));
   lines.push("/// One part of the task row (`registry/surfaces.json` `taskRow`, ADR 0068).");
   lines.push("/// `color`/`alertColor` name tokens.json colors; nil color is the muted text color.");
   lines.push("struct RegistryTaskRowItem: Sendable, Hashable, Identifiable {");
   lines.push("  enum Form: String, Sendable { case plain, pill, glyph, button, tag }");
   lines.push("  enum Face: String, Sendable { case mono, sans }");
-  lines.push("  let id: String");
+  lines.push("  let id: RegistryTaskRowItemID");
   lines.push("  let form: Form");
   lines.push("  let face: Face");
   lines.push("  let sfSymbol: String?");
@@ -2426,7 +2428,7 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("/// The task row anatomy (`registry/surfaces.json` `taskRow`, ADR 0068): every row");
   lines.push("/// draws the box marks, the title-end glyphs and the trailing items in this order.");
   lines.push("enum RegistryTaskRow {");
-  const rowItem = (t, form, face) => `RegistryTaskRowItem(id: ${swiftStr(t.id)}, form: .${form}, face: .${face}, sfSymbol: ${t.icon ? swiftStr(icons.icons[t.icon].sfSymbol) : "nil"}, color: ${rowColor(t.color)}, alertColor: ${rowColor(t.alertColor)})`;
+  const rowItem = (t, form, face) => `RegistryTaskRowItem(id: .${swiftCaseName(t.id)}, form: .${form}, face: .${face}, sfSymbol: ${t.icon ? swiftStr(icons.icons[t.icon].sfSymbol) : "nil"}, color: ${rowColor(t.color)}, alertColor: ${rowColor(t.alertColor)})`;
   lines.push("  static let boxMarks: [RegistryTaskRowItem] = [");
   for (const m of taskRow.box.marks) lines.push(`    ${rowItem(m, "glyph", "sans")},`);
   lines.push("  ]");
@@ -2438,8 +2440,8 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   for (const t of taskRow.trailing) lines.push(`    ${rowItem(t, t.form, t.face)},`);
   lines.push("  ]");
   lines.push("  /// The item with `id` (a box mark or a trailing item).");
-  lines.push("  static func item(_ id: String) -> RegistryTaskRowItem {");
-  lines.push("    guard let i = (boxMarks + titleEnd + trailing).first(where: { $0.id == id }) else { preconditionFailure(\"unknown task row item \\(id)\") }");
+  lines.push("  static func item(_ id: RegistryTaskRowItemID) -> RegistryTaskRowItem {");
+  lines.push("    guard let i = (boxMarks + titleEnd + trailing).first(where: { $0.id == id }) else { preconditionFailure(\"unknown task row item \\(id.rawValue)\") }");
   lines.push("    return i");
   lines.push("  }");
   lines.push("}");
