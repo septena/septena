@@ -1,9 +1,11 @@
 package app.septena.android.ui
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -28,6 +30,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -175,15 +178,21 @@ internal fun BetaFeedbackButton(
 
     val label = supportCopy(SupportCopy.betaButtonLabel, languageTag)
     Box(modifier = modifier.alpha(if (capturing) 0f else 1f)) {
+        // An opaque disc with a hairline, as on web and Apple. The press shows no highlight: a
+        // ripple drew a lit square around the circle.
         Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            color = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
             shadowElevation = 3.dp,
             modifier = Modifier
                 .size(40.dp)
+                .clip(CircleShape)
                 .semantics { contentDescription = label }
                 .combinedClickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
                     onClickLabel = label,
                     onClick = open,
                     onLongClick = { menuOpen = true },

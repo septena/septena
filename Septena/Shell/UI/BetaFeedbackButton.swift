@@ -39,7 +39,10 @@ struct BetaFeedbackButton: View {
             .font(.system(size: 15, weight: .semibold))
             .foregroundStyle(.primary)
             .frame(width: 40, height: 40)
-            .glassCircle()
+            // Opaque, as on web and Android: glass let the list show through.
+            .background(Theme.cardSurface, in: Circle())
+            .overlay(Circle().strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
+            .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
             .contentShape(Circle())
         }
         .buttonStyle(.plain)
