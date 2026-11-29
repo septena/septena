@@ -1486,7 +1486,7 @@
     {
       "id": "beta",
       "title": "Beta",
-      "icon": "settings.feedback",
+      "icon": "settings.beta",
       "group": "main",
       "featureId": "support.contact"
     },
@@ -1562,7 +1562,7 @@
           "kind": "pageLink",
           "page": "beta",
           "label": "Beta",
-          "icon": "settings.feedback",
+          "icon": "settings.beta",
           "featureId": "support.contact",
           "visibility": "betaTester"
         }
@@ -2438,7 +2438,7 @@
     {
       "id": "beta",
       "title": "Beta",
-      "icon": "settings.feedback",
+      "icon": "settings.beta",
       "depth": 1,
       "featureId": "support.contact",
       "sections": [
