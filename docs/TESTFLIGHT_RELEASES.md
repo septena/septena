@@ -1,4 +1,4 @@
-# iOS TestFlight release cadence
+# TestFlight release cadence
 
 The iOS, Mac and watchOS build gate continues to run on every push to `main`
 and pull request. TestFlight publication is a separate, manual promotion so
@@ -15,6 +15,10 @@ Plan a release window for Tuesday and Friday.
 3. In GitHub Actions, run **Septena iOS TestFlight** from the `main` ref and
    leave the `branch` input empty. This selects the latest `main` commit for
    the regular external beta build.
+   Then run **Septena Mac TestFlight** from `main` (no inputs). It builds the
+   sandboxed Mac App Store build (`SeptaskMacStore`) and adds it to the same
+   `Public beta` group, so Mac testers get the native app from the same
+   public link (`docs/MAC_APP_STORE_SPEC.md`).
 4. Follow the workflow through App Store Connect processing and beta review.
    Apple's review can delay when testers can install a build; the release
    windows are targets, not an availability guarantee.

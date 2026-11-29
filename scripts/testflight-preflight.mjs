@@ -111,7 +111,7 @@ async function main() {
   const buildQuery = `/v1/builds?filter[app]=${encodeURIComponent(appId)}` +
     `&filter[version]=${encodeURIComponent(buildNumber)}` +
     `&filter[preReleaseVersion.version]=${encodeURIComponent(marketingVersion)}` +
-    "&filter[preReleaseVersion.platform]=IOS&limit=1";
+    `&filter[preReleaseVersion.platform]=${encodeURIComponent(process.env.ASC_PLATFORM ?? "IOS")}&limit=1`;
   const existing = await appleJson(buildQuery);
   if (existing.data?.length) {
     report({

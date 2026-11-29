@@ -12,14 +12,19 @@
 //
 // Env: APPLE_API_KEY, APPLE_API_KEY_ID, APPLE_API_ISSUER_ID,
 //      DIST_CERT_SERIAL (hex, from openssl), BUNDLE_IDS (space separated),
-//      PROFILES_PLIST (path to write the <dict> of bundle id -> profile name).
+//      PROFILES_PLIST (path to write the <dict> of bundle id -> profile name),
+//      PROFILE_TYPE (IOS_APP_STORE, the default, or MAC_APP_STORE).
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { ascJson, env } from "./lib/app-store-connect.mjs";
 
-const PREFIX = "Septena CI App Store";
+const PROFILE_TYPE = process.env.PROFILE_TYPE ?? "IOS_APP_STORE";
+if (!["IOS_APP_STORE", "MAC_APP_STORE"].includes(PROFILE_TYPE)) throw new Error(`Unknown PROFILE_TYPE ${PROFILE_TYPE}`);
+const MAC = PROFILE_TYPE === "MAC_APP_STORE";
+// The iOS and Mac profiles of one bundle id need different names.
+const PREFIX = MAC ? "Septena CI Mac App Store" : "Septena CI App Store";
 
 async function distributionCertificate(serial) {
   const certs = await ascJson("GET", "/v1/certificates?filter[certificateType]=DISTRIBUTION&limit=200");
@@ -40,7 +45,7 @@ async function profileFor(identifier, certId) {
   const name = `${PREFIX} ${identifier}`;
   const found = await ascJson(
     "GET",
-    `/v1/profiles?filter[name]=${encodeURIComponent(name)}&filter[profileType]=IOS_APP_STORE&include=certificates&limit=50`,
+    `/v1/profiles?filter[name]=${encodeURIComponent(name)}&filter[profileType]=${PROFILE_TYPE}&include=certificates&limit=50`,
   );
   const usable = found.data.find((p) =>
     p.attributes.name === name &&
@@ -50,7 +55,7 @@ async function profileFor(identifier, certId) {
   const made = await ascJson("POST", "/v1/profiles", {
     data: {
       type: "profiles",
-      attributes: { name, profileType: "IOS_APP_STORE" },
+      attributes: { name, profileType: PROFILE_TYPE },
       relationships: {
         bundleId: { data: { type: "bundleIds", id: await bundleResource(identifier) } },
         certificates: { data: [{ type: "certificates", id: certId }] },
@@ -62,13 +67,18 @@ async function profileFor(identifier, certId) {
 }
 
 const certId = await distributionCertificate(env("DIST_CERT_SERIAL"));
-const dir = join(homedir(), "Library/MobileDevice/Provisioning Profiles");
-mkdirSync(dir, { recursive: true });
+// Xcode reads both folders; a Mac profile ends in .provisionprofile.
+const dirs = [
+  join(homedir(), "Library/MobileDevice/Provisioning Profiles"),
+  join(homedir(), "Library/Developer/Xcode/UserData/Provisioning Profiles"),
+];
+for (const dir of dirs) mkdirSync(dir, { recursive: true });
+const ext = MAC ? "provisionprofile" : "mobileprovision";
 const entries = [];
 for (const identifier of env("BUNDLE_IDS").split(/\s+/).filter(Boolean)) {
   const profile = await profileFor(identifier, certId);
   const { uuid, name, profileContent } = profile.attributes;
-  writeFileSync(join(dir, `${uuid}.mobileprovision`), Buffer.from(profileContent, "base64"));
+  for (const dir of dirs) writeFileSync(join(dir, `${uuid}.${ext}`), Buffer.from(profileContent, "base64"));
   entries.push(`    <key>${identifier}</key><string>${name}</string>`);
   console.log(`Installed ${name}.`);
 }
