@@ -4,15 +4,15 @@ The Mac app ships on two channels (ADR 0026):
 
 - **The download:** a Developer ID signed and Apple-notarized app on GitHub
   Releases. It updates itself with Sparkle. This page is about this channel.
-- **The Mac App Store:** planned for launch (#266). It sells Plus through
-  Apple. The download cannot, and honors a Plus bought anywhere else.
+- **The Mac App Store and Mac TestFlight:** the `SeptaskMacStore` target
+  (`docs/MAC_APP_STORE_SPEC.md`, #266). It sells Plus through Apple. The download cannot, and honors a Plus bought anywhere else.
 
-**TestFlight has no Mac build yet.** TestFlight gets only the iOS build
-(`testflight-ios.yml`). On an Apple Silicon Mac, TestFlight installs that
-iPad build when "iPhone and iPad Apps on Apple Silicon Macs" is on in App
-Store Connect. Nobody tests the iPad build on a Mac, and its sidebar does not
-take clicks on areas and projects. Keep that setting off. Send Mac testers to
-the download until the Mac App Store lane exists (#266).
+**Mac TestFlight** gets the Mac App Store build (`SeptaskMacStore`,
+sandboxed, no Sparkle) from `testflight-macos.yml`, in the same `Public beta`
+group and public link as iOS (`docs/TESTFLIGHT_RELEASES.md`). Keep "iPhone
+and iPad Apps on Apple Silicon Macs" off in App Store Connect: nobody tests
+the iPad build on a Mac, and its sidebar does not take clicks on areas and
+projects (2026-11-29).
 
 ## Release
 

@@ -36,6 +36,9 @@ const BUILD_NUMBER = env("BUILD_NUMBER");
 const MARKETING_VERSION = env("MARKETING_VERSION");
 const GROUP_NAME = env("TESTFLIGHT_GROUP", "Public beta");
 const DEVICE_NOTE = process.env.DEVICE_NOTE ?? "";
+// IOS or MAC_OS: the two platforms of the one app record have separate
+// build trains, so a build number alone does not name a build.
+const PLATFORM = process.env.ASC_PLATFORM ?? "IOS";
 
 // Tester-facing copy. It went through the humanizer skill on 2026-11-23.
 // Change it here only, and run the humanizer again when you do.
@@ -79,7 +82,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function waitForBuild() {
   const query = `/v1/builds?filter[app]=${APP_ID}&filter[version]=${encodeURIComponent(BUILD_NUMBER)}` +
     `&filter[preReleaseVersion.version]=${encodeURIComponent(MARKETING_VERSION)}` +
-    `&filter[preReleaseVersion.platform]=IOS&limit=1`;
+    `&filter[preReleaseVersion.platform]=${PLATFORM}&limit=1`;
   const deadline = Date.now() + PROCESS_TIMEOUT_MS;
   while (Date.now() < deadline) {
     const r = await asc("GET", query);

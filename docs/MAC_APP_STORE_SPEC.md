@@ -1,6 +1,6 @@
 # Mac App Store build and Mac TestFlight
 
-Status: **building** (2026-11-29; phase 1 landed). Issue #266. Rests on ADR 0007 (one bundle
+Status: **building** (2026-11-29; phases 1 and 2 done, phase 3 landed). Issue #266. Rests on ADR 0007 (one bundle
 id, universal purchase) and ADR 0026 (the Mac moves to the Mac App Store; the
 Developer ID download stays as a second channel, amended 2026-11-25).
 
@@ -104,12 +104,17 @@ phase-3 test answers it.
 
 ## TestFlight lane
 
-New workflow `.github/workflows/testflight-macos.yml`, a sibling of
-`testflight-ios.yml` with the same trigger (Public beta build of `main`) and
-the same concurrency rules:
+`.github/workflows/testflight-macos.yml`, a sibling of `testflight-ios.yml`.
+It is dispatched by hand from `main` in the same release window as iOS
+(`docs/TESTFLIGHT_RELEASES.md`), and builds the newest `main` commit with
+green CI. There are no Mac device builds.
 
-1. Archive `SeptaskMacStore` on `macos-26` with automatic development signing
-   through the App Store Connect API key, as iOS does.
+1. Install the profiles (step 2) first, then archive `SeptaskMacStore` with
+   MANUAL signing (Apple Distribution and the two profiles, named through
+   `SEPTENA_MAS_PROFILE_APP` / `SEPTENA_MAS_PROFILE_WIDGETS`, empty
+   elsewhere). Automatic signing would register every new runner as a
+   development Mac. A check fails the job if the archive is not sandboxed or
+   carries Sparkle.
 2. `scripts/ci-appstore-profiles.mjs` gains a platform argument and makes or
    reuses a `MAC_APP_STORE` profile for `com.septena.tasks` and
    `com.septena.tasks.widgets`. No profile lives in a secret.
@@ -130,8 +135,9 @@ build train in App Store Connect, so the iOS and Mac numbers do not collide.
    switch and the icon guard. Gate: both Mac
    schemes compile in CI. The download build is unchanged byte for byte in
    behavior.
-2. **Sandbox fixes.** The changes in the audit table. mz tests a locally signed
-   store build: sign-in, sync, calendar, Reminders import, camera scan, an
+2. **Sandbox fixes.** The changes in the audit table (done in phase 1; the
+   support report needs no change). mz tested a locally signed store build on
+   2026-11-29, all fine: sign-in, sync, calendar, Reminders import, camera scan, an
    attachment, export, the hotkey, the widgets.
 3. **TestFlight lane.** The workflow and the two script changes. First build to
    the internal group, then "Public beta" after beta review.

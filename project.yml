@@ -165,6 +165,8 @@ targetTemplates:
           - it
           - pt-BR
           - nl
+        # Required by the Mac App Store.
+        LSApplicationCategoryType: public.app-category.productivity
         ITSAppUsesNonExemptEncryption: false
         CFBundleIconFile: AppIcon
         NSRemindersFullAccessUsageDescription: Septena moves reminders from your Reminders lists into the Inbox and deletes them from Reminders.
@@ -493,6 +495,7 @@ targets:
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: SeptaskWidgets/SeptaskMacStoreWidgets.entitlements
+        PROVISIONING_PROFILE_SPECIFIER: $(SEPTENA_MAS_PROFILE_WIDGETS)
       configs:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG WIDGET_EXTENSION SEPTASK MAC_APP_STORE"
@@ -541,6 +544,9 @@ targets:
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: Septask/SeptaskMacStore.entitlements
+        # Empty everywhere but the Mac TestFlight job, which signs manually
+        # with an API-made Mac App Store profile (testflight-macos.yml).
+        PROVISIONING_PROFILE_SPECIFIER: $(SEPTENA_MAS_PROFILE_APP)
       configs:
         Debug:
           SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG SEPTASK MAC_APP_STORE"
