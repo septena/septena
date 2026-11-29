@@ -33,8 +33,10 @@ xcodebuild -scheme SeptaskMac   -destination 'platform=macOS'           -configu
 xcodebuild -scheme SeptaskWatch -destination 'generic/platform=watchOS' -configuration Debug build
 ```
 
-Schemes: `Septask` (iOS, embeds Watch + Share extension), `SeptaskMac`,
-`SeptaskWatch`, and `SeptenaCoreTests`. `*.entitlements` files are
+Schemes: `Septask` (iOS, embeds Watch + Share extension), `SeptaskMac` (the
+Developer ID download, with Sparkle), `SeptaskMacStore` (the sandboxed Mac App
+Store and TestFlight build, `MAC_APP_STORE`, no Sparkle;
+`docs/MAC_APP_STORE_SPEC.md`), `SeptaskWatch`, and `SeptenaCoreTests`. `*.entitlements` files are
 **hand-maintained** (XcodeGen references them but does not generate them) —
 container / app-group / bundle-id strings live there and are edited by hand.
 
@@ -324,7 +326,9 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   new `@Environment(X.self)` crashes at launch if a root forgot to inject it.
   Add it to `septenaSharedEnvironment` (`Septena/Shell/UI/SharedAppEnvironment.swift`).
 - **Keep the `Septask` and `SeptaskMac` source lists in `project.yml` in
-  lockstep.**
+  lockstep.** The two Mac targets share one list: add Mac sources to the
+  `SeptaskMacBase` template (and Mac widget sources to
+  `SeptaskMacWidgetsBase`), never to `SeptaskMac` or `SeptaskMacStore` alone.
 - The Septask icon is generated, not drawn: recipe in `docs/SEPTASK.md`
   ("Icon Notes").
 

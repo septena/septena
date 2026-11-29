@@ -590,14 +590,14 @@ struct SeptaskCommandMenus: Commands {
     // Replaces the system "Septena Help", which looks for a help book.
     CommandGroup(replacing: .help) { menuBar(.help) }
 
-    #if os(macOS)
+    #if os(macOS) && !MAC_APP_STORE
     SeptaskMacAppCommands()
     #endif
   }
 }
 
 
-#if os(macOS)
+#if os(macOS) && !MAC_APP_STORE
 /// Extracted so `SeptaskCommandMenus.body` stays within SwiftUI's 10-child
 /// `CommandsBuilder` limit.
 private struct SeptaskMacAppCommands: Commands {

@@ -1,6 +1,6 @@
 # Mac App Store build and Mac TestFlight
 
-Status: **proposal** (2026-11-29). Issue #266. Rests on ADR 0007 (one bundle
+Status: **building** (2026-11-29; phase 1 landed). Issue #266. Rests on ADR 0007 (one bundle
 id, universal purchase) and ADR 0026 (the Mac moves to the Mac App Store; the
 Developer ID download stays as a second channel, amended 2026-11-25).
 
@@ -47,11 +47,14 @@ the entitlements file, the Sparkle package and the `SU*` Info.plist keys, and
 the compilation condition. The source list is written once, so the lockstep
 rule in `AGENTS.md` keeps one list, not three.
 
-**Compilation condition:** `DIRECT_DOWNLOAD` is set on `SeptaskMac` only.
-`SeptaskUpdater.swift` and its two menu and Settings callers compile inside
-`#if DIRECT_DOWNLOAD`. The store build shows no "Check for Updates" item.
-`PlusStore.isDirectDownload` already reads `SUFeedURL`, which the store build
-does not carry, so it sells through StoreKit with no change.
+**Compilation condition:** `MAC_APP_STORE` is set on `SeptaskMacStore` and
+`SeptaskMacStoreWidgets` only. `SeptaskUpdater.swift`, its menu and Settings
+callers and the launch-time updater start compile inside
+`#if os(macOS) && !MAC_APP_STORE`. The store build shows no "Check for
+Updates" item. `PlusStore.isDirectDownload` already reads `SUFeedURL`, which
+the store build does not carry, so it sells through StoreKit with no change.
+The same flag picks the shared defaults suite (`SeptenaAppGroup`) and skips
+the bundle icon write (`AppIconCatalog`).
 
 ## Sandbox audit
 
@@ -123,7 +126,8 @@ build train in App Store Connect, so the iOS and Mac numbers do not collide.
 ## Phases
 
 1. **Target split.** The XcodeGen template, `SeptaskMacStore`, the store
-   entitlements, `DIRECT_DOWNLOAD`, the store widget variant. Gate: both Mac
+   entitlements, `MAC_APP_STORE`, the store widget variant, the app group
+   switch and the icon guard. Gate: both Mac
    schemes compile in CI. The download build is unchanged byte for byte in
    behavior.
 2. **Sandbox fixes.** The changes in the audit table. mz tests a locally signed

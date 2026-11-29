@@ -1,4 +1,7 @@
-#if os(macOS)
+// The download only. The Mac App Store build (`MAC_APP_STORE`) updates
+// through the store and links no Sparkle
+// (docs/MAC_APP_STORE_SPEC.md).
+#if os(macOS) && !MAC_APP_STORE
 import AppKit
 import Sparkle
 
