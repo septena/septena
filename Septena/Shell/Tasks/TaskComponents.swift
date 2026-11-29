@@ -214,7 +214,6 @@ struct TaskCheckboxSlot: View {
   let isToday: Bool
   let tenureFill: Double?
   let promoteFlashTrigger: Int
-  let feel: CheckFeel
   let checkboxMatchID: String?
   let heroMatchNS: Namespace.ID?
   let heroMatchIsSource: Bool
@@ -243,7 +242,6 @@ struct TaskCheckboxSlot: View {
       isToday: isToday,
       tenureFill: tenureFill,
       promotePulseTrigger: promoteFlashTrigger,
-      feel: feel,
       onToggle: onToggle
     )
     .matchedHeroGeometry(checkboxMatchID, heroMatchNS, isSource: heroMatchIsSource)
@@ -411,7 +409,6 @@ extension CheckableRow where Leading == TaskCheckboxSlot {
     dashed: Bool = false,
     cornerDot: Color? = nil,
     tenureFill: Double? = nil,
-    feel: CheckFeel = .stamp,
     isInactive: Bool,
     leadingEmoji: String? = nil,
     title: String,
@@ -457,7 +454,6 @@ extension CheckableRow where Leading == TaskCheckboxSlot {
           isToday: isToday,
           tenureFill: tenureFill,
           promoteFlashTrigger: promoteFlashTrigger,
-          feel: feel,
           checkboxMatchID: checkboxMatchID,
           heroMatchNS: heroMatchNS,
           heroMatchIsSource: heroMatchIsSource,
@@ -567,16 +563,16 @@ struct TaskCheckboxModel {
 }
 
 extension TaskCheckbox {
-  /// Build the row checkbox from the shared model. Selection / promote-pulse /
-  /// feel stay per-call — they're surface chrome (list highlight, pin flash),
+  /// Build the row checkbox from the shared model. Selection and promote-pulse
+  /// stay per-call — they're surface chrome (list highlight, pin flash),
   /// not task identity, so they don't belong in the shared model.
-  init(model: TaskCheckboxModel, promotePulseTrigger: Int = 0, feel: CheckFeel = .stamp,
+  init(model: TaskCheckboxModel, promotePulseTrigger: Int = 0,
        onToggle: @escaping () -> Void) {
     self.init(tint: model.tint, isDone: model.isDone, dashed: model.dashed,
               cornerDot: model.cornerDot,
               isToday: model.isToday, tenureFill: model.tenureFill,
               promotePulseTrigger: promotePulseTrigger,
-              feel: feel, onToggle: onToggle)
+              onToggle: onToggle)
   }
 }
 

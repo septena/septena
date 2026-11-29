@@ -2042,7 +2042,9 @@
               "platforms": [
                 "ios",
                 "ipados",
-                "macos"
+                "macos",
+                "android",
+                "web"
               ]
             }
           ]

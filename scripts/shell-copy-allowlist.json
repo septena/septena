@@ -483,11 +483,6 @@
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septena/Shell/UI/CommitMotion.swift",
-      "literal": "Vote cast",
-      "reasonId": "predates-rule"
-    },
-    {
       "file": "Septena/Shell/UI/EmojiPicker.swift",
       "literal": "Emoji",
       "reasonId": "predates-rule"

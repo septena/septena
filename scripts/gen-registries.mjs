@@ -1354,6 +1354,21 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  let inkDarkHex: String");
   lines.push("}");
   lines.push("");
+  lines.push("/// One haptic beat (`registry/tokens.json` `haptics.patterns`). A continuous beat lasts durationMs.");
+  lines.push("struct RegistryHapticBeat: Sendable, Hashable {");
+  lines.push("  let continuous: Bool");
+  lines.push("  let atMs: Int");
+  lines.push("  let durationMs: Int");
+  lines.push("  let intensity: Float");
+  lines.push("  let sharpness: Float");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// A composed haptic and the vocabulary event (`haptics.events`) a device without composed haptics plays.");
+  lines.push("struct RegistryHapticPattern: Sendable, Hashable {");
+  lines.push("  let beats: [RegistryHapticBeat]");
+  lines.push("  let fallback: String");
+  lines.push("}");
+  lines.push("");
   lines.push("/// Procedural header-wash texture descriptor (`registry/tokens.json`, ADR 0019).");
   lines.push("struct RegistryTextureOption: Sendable, Hashable, Identifiable {");
   lines.push("  let id: String");
@@ -1417,12 +1432,11 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  enum HapticPatterns {");
   for (const id of HAPTIC_PATTERNS) {
     const pt = tokens.haptics.patterns[id];
-    lines.push(`    static let ${id} = HapticPatternSpec(beats: [`);
+    lines.push(`    static let ${id} = RegistryHapticPattern(beats: [`);
     for (const b of pt.beats) {
-      const dur = b.kind === "continuous" ? `, duration: ${b.durationMs / 1000}` : "";
-      lines.push(`      HapticBeat(kind: .${b.kind}, time: ${b.atMs / 1000}${dur}, intensity: ${b.intensity}, sharpness: ${b.sharpness}),`);
+      lines.push(`      RegistryHapticBeat(continuous: ${b.kind === "continuous"}, atMs: ${b.atMs}, durationMs: ${b.durationMs ?? 0}, intensity: ${b.intensity}, sharpness: ${b.sharpness}),`);
     }
-    lines.push(`    ], fallback: .${pt.fallback})`);
+    lines.push(`    ], fallback: ${swiftStr(pt.fallback)})`);
   }
   lines.push("  }");
   lines.push(`  static let accentPalette: [String] = [${tokens.accentPalette.map(swiftStr).join(", ")}]`);

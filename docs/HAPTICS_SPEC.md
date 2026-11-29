@@ -43,7 +43,7 @@ Pick the verb by what the gesture **means**. The feel is decided once, in
 | `threshold()` | A gesture crossed its commit point | Pull-to-add armed, spring-load fired | medium impact |
 | `success()` | Something finished | Project done, review accepted, task completed from a menu, the planned length of a Do | success notification |
 | `warning()` | A destructive or cancelling write | Delete, delete permanently, cancel, let faded tasks go, clear the logbook | warning notification |
-| `play(_:)` | A composed pattern | Task checkbox stamp, commit flourishes (`CommitMotion`) | CoreHaptics |
+| `play(_:)` | A composed pattern | Task completion (`taskDone`, `taskDoneToday`), clearing Today (`dayCleared`), emptying the Inbox (`inboxCleared`) | CoreHaptics |
 
 `Haptics.projectStatusChanged(to:)` maps a project status to `success`,
 `warning` or `commit`, so the sidebar and the project page cannot disagree.
@@ -74,6 +74,17 @@ Rules:
 - **Everything else** calls a `Haptics` verb at the gesture.
 
 ## 4. Platforms
+
+**One registry for every phone and tablet (2026-11-29).** `registry/tokens.json`
+`haptics` holds the vocabulary and the composed patterns. `haptics.events`
+names the six verbs and the feel each plays on iOS and Android.
+`haptics.patterns` holds the beats of the four completion moments and the
+verb a device without composed haptics plays instead. The generator emits
+`RegistryTokens.HapticPatterns` (Swift, played through
+`Haptics.play(RegistryHapticPattern)`) and `RegistryHaptics` (Kotlin). A
+platform never types a beat itself. Change a pattern there and both apps
+follow.
+
 
 - **iOS / iPadOS.** UIKit generators built with `init(view:)` on the key
   window of the foreground-active scene. The bank moves when another window
