@@ -454,7 +454,7 @@ function plansPage(v: AdminView): string {
   const o = overview(v.accounts, v.now);
   const made = v.newUrl ? `<div class="note"><b>New plan link</b><p><code>${esc(v.newUrl)}</code></p><span class="dim">Copy it now. Only a hash is stored, so this page cannot show it again.</span></div>` : "";
   return made + card("Plans", `<div class="tiles">
-  ${tile(o.paid, `paid (${o.paidYear} year, ${o.paidMonth} month)`)}${tile(o.granted, `granted (${o.pro} Pro)`)}${tile(o.onTrial, "on trial")}${tile(o.trialsConverted, `bought, of ${o.trialsStarted} trials`)}${tile(o.lapsed, "lapsed")}
+  ${tile(o.paid, `paid (${o.paidYear} year, ${o.paidMonth} month)`)}${tile(o.granted, `granted (${o.pro} Pro)`)}${tile(o.onTrial, "in the trial")}${tile(o.trialsConverted, `bought, of ${o.trialsStarted} trials`)}${tile(o.lapsed, "lapsed")}
 </div>`, "Counts refresh hourly, each account at most a day old. Revenue and renewals are in App Store Connect.")
     + card("Plan links", `<form method="post" action="/admin/links">
   <label>Label<input name="label" maxlength="60" required placeholder="Anna, press"></label>
