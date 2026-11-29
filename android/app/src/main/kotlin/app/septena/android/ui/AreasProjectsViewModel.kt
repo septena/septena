@@ -56,6 +56,7 @@ data class PlaceProjectRow(
     val progress: Float = 0f,
     val openCount: Int = 0,
     val share: ProjectShare? = null,
+    val isChecklist: Boolean = false,
 )
 data class PlaceTaskRow(
     val id: String,
@@ -585,6 +586,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                                 val progress = if (total > 0) done.toFloat() / total.toFloat() else 0f
                                 record to PlaceProjectRow(
                                     record.id, name, progress = progress, openCount = open, share = ProjectShare.of(record),
+                                    isChecklist = record.fields[RegistryEntityFields.Project.CHECKLIST_MODE].stringValue() != null,
                                 )
                             }
                         },

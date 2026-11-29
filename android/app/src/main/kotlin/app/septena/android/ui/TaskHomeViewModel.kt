@@ -79,6 +79,8 @@ data class TaskHomeNavigationItem(
     val progress: Float = 0f,
     /** Who shares a project. Null = private. */
     val share: ProjectShare? = null,
+    /** True for a checklist project: the sidebar draws the dashed checklist glyph, not a ring. */
+    val isChecklist: Boolean = false,
 )
 
 data class TaskHomeUiState(
@@ -1404,6 +1406,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                                 title = title,
                                 parentAreaId = parentAreaId,
                                 share = ProjectShare.of(record),
+                                isChecklist = record.fields[RegistryEntityFields.Project.CHECKLIST_MODE].stringValue() != null,
                             ),
                         )
                     }

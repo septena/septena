@@ -67,6 +67,7 @@ import app.septena.core.stringValue
 import app.septena.ui.ChevronRightGlyph
 import app.septena.ui.MoreDotsGlyph
 import app.septena.ui.PlusGlyph
+import app.septena.ui.ProjectChecklistGlyph
 import app.septena.ui.ProjectProgressRingGlyph
 import app.septena.ui.TaskCardMetrics
 import app.septena.ui.TaskCardPosition
@@ -458,11 +459,15 @@ fun AreasProjectsScreen(
                                         contentAlignment = Alignment.Center,
                                         modifier = Modifier.width(TaskCardMetrics.LeadingColumnWidth),
                                     ) {
-                                        ProjectProgressRingGlyph(
-                                            progress = project.progress,
-                                            tint = mutedInk,
-                                            size = 17.dp,
-                                        )
+                                        if (project.isChecklist) {
+                                            ProjectChecklistGlyph(tint = mutedInk, size = 17.dp)
+                                        } else {
+                                            ProjectProgressRingGlyph(
+                                                progress = project.progress,
+                                                tint = mutedInk,
+                                                size = 17.dp,
+                                            )
+                                        }
                                     }
                                     Text(
                                         text = project.title,

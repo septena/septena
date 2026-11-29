@@ -562,7 +562,7 @@ struct AreaDetailView: View {
         if project.checklistMode == nil {
           ProjectProgressIcon(progress: projectProgress[project.id] ?? 0, tint: Theme.inkSecondary, diameter: 14)
         } else {
-          Image(systemName: "checklist").foregroundStyle(Theme.inkSecondary)
+          ProjectChecklistIcon(tint: Theme.inkSecondary)
         }
       }
       .frame(width: Theme.checkboxTap, alignment: .center)
@@ -791,7 +791,7 @@ struct ProjectDetailView: View {
               if project.checklistMode == nil {
                 ProjectProgressIcon(progress: progress, tint: Theme.inkSecondary, diameter: 14)
               } else {
-                Image(systemName: "checklist").foregroundStyle(Theme.inkSecondary)
+                ProjectChecklistIcon(tint: Theme.inkSecondary)
               }
             }
             .frame(width: Theme.checkboxTap, alignment: .center)
