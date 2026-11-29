@@ -1,6 +1,8 @@
 package app.septena.android.ui
 
+import app.septena.core.BandTask
 import app.septena.core.JsonValue
+import app.septena.core.ListBands
 import app.septena.core.ProjectShare
 import app.septena.core.RegistryCatalog
 import app.septena.core.SyncRecord
@@ -354,3 +356,9 @@ internal fun formatCompactReminder(
         "$dateText, $timeText"
     }
 }
+
+/** The row as the band rule reads it (ADR 0069): on Today (membership `isOnToday`) and faded (`fadedAt` set). */
+internal fun TaskListItem.bandTask(): BandTask = BandTask(id, onToday = isOnToday, faded = isFaded)
+
+/** The row's band for drag clamping: 0 on Today, 1 the rest, 2 faded (the core's rule). */
+internal fun TaskListItem.bandIndex(): Int = ListBands.bandIndex(bandTask())

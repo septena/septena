@@ -86,6 +86,7 @@ import app.septena.ui.positionsAbove
 import app.septena.ui.magicPlusRowDrop
 import app.septena.ui.magicPlusSectionDrop
 import app.septena.ui.rememberTaskContainerDropTarget
+import app.septena.ui.bandedDrop
 import app.septena.ui.reorderPositions
 import app.septena.ui.taskListMotion
 import app.septena.ui.taskReorderRowDrop
@@ -183,6 +184,20 @@ fun AreasProjectsScreen(
     val visibleSections = remember(state.sections, starredOnly, assigneeFilter) {
         state.sections.map { section ->
             section.copy(tasks = section.tasks.filter { (!starredOnly || it.isStarred) && matchesAssignee(it) })
+        }
+    }
+    // Each group before the bands (ADR 0069), with the same filters: a drag writes its order from these.
+    val unbandedAreaTasks = remember(state.unbanded, state.areaTasks, starredOnly) {
+        state.unbandedRows(AreasProjectsUiState.GROUP_AREA, state.areaTasks).filter { !starredOnly || it.isStarred }
+    }
+    val unbandedUnsectioned = remember(state.unbanded, state.unsectionedTasks, starredOnly, assigneeFilter) {
+        state.unbandedRows(AreasProjectsUiState.GROUP_UNSECTIONED, state.unsectionedTasks)
+            .filter { (!starredOnly || it.isStarred) && matchesAssignee(it) }
+    }
+    val unbandedSections = remember(state.unbanded, state.sections, starredOnly, assigneeFilter) {
+        state.sections.associate { section ->
+            section.id to state.unbandedRows(AreasProjectsUiState.sectionGroup(section.id), section.tasks)
+                .filter { (!starredOnly || it.isStarred) && matchesAssignee(it) }
         }
     }
     val orderedPlaceDragIds = remember(selection.selectedIds, visibleAreaTasks, visibleUnsectioned, visibleSections) {
@@ -537,7 +552,7 @@ fun AreasProjectsScreen(
                                     id = "reorder-area-tasks-${destination.id}",
                                     enabled = true,
                                     onDrop = { ids ->
-                                        val topPos = visibleAreaTasks.firstOrNull()?.position ?: 0.0
+                                        val topPos = unbandedAreaTasks.firstOrNull()?.position ?: 0.0
                                         val newPositions = positionsAbove(topPos, ids.size)
                                         viewModel.reorderTasks(ids, newPositions)
                                     },
@@ -602,8 +617,8 @@ fun AreasProjectsScreen(
                                             // A sorted page does not reorder between rows; heading drops still work.
                                             enabled = !state.isSorted,
                                             onDrop = { ids, before ->
-                                                val newPositions = reorderPositions(areaPositions, index, before, ids.size)
-                                                viewModel.reorderTasks(ids, newPositions)
+                                                bandedRowPositions(visibleAreaTasks, unbandedAreaTasks, ids, index, before)
+                                                    ?.let { viewModel.reorderTasks(ids, it) }
                                             },
                                         ),
                                 )
@@ -637,7 +652,7 @@ fun AreasProjectsScreen(
                                     id = "reorder-project-tasks-${destination.id}",
                                     enabled = true,
                                     onDrop = { ids ->
-                                        val topPos = visibleUnsectioned.firstOrNull()?.position ?: 0.0
+                                        val topPos = unbandedUnsectioned.firstOrNull()?.position ?: 0.0
                                         val positions = positionsAbove(topPos, ids.size)
                                         viewModel.reorderTasks(ids, positions, targetHeadingId = null, updateHeading = true)
                                     },
@@ -703,8 +718,8 @@ fun AreasProjectsScreen(
                                             // A sorted page does not reorder between rows; heading drops still work.
                                             enabled = !state.isSorted,
                                             onDrop = { ids, before ->
-                                                val newPositions = reorderPositions(projectPositions, index, before, ids.size)
-                                                viewModel.reorderTasks(ids, newPositions, targetHeadingId = null, updateHeading = true)
+                                                bandedRowPositions(visibleUnsectioned, unbandedUnsectioned, ids, index, before)
+                                                    ?.let { viewModel.reorderTasks(ids, it, targetHeadingId = null, updateHeading = true) }
                                             },
                                         ),
                                 )
@@ -740,6 +755,7 @@ fun AreasProjectsScreen(
                             placeSection(
                                 projectId = destination.id,
                                 section = section,
+                                unbandedTasks = unbandedSections[section.id] ?: section.tasks,
                                 languageTag = languageTag,
                                 completeTitle = completeTitle,
                                 todayTitle = todayTitle,
@@ -974,6 +990,8 @@ private fun PlaceTaskItem(
 private fun LazyListScope.placeSection(
     projectId: String,
     section: PlaceSectionRow,
+    /** The section's rows before the bands (ADR 0069), with the page's filters. */
+    unbandedTasks: List<PlaceTaskRow>,
     languageTag: String,
     completeTitle: String,
     todayTitle: String,
@@ -1003,6 +1021,7 @@ private fun LazyListScope.placeSection(
         PlaceSectionHeader(
             projectId = projectId,
             section = section,
+            unbandedTasks = unbandedTasks,
             languageTag = languageTag,
             isDark = isDark,
             onRename = onRename,
@@ -1065,8 +1084,8 @@ private fun LazyListScope.placeSection(
                             taskId = task.id,
                             enabled = reorderBetweenRows,
                             onDrop = { ids, before ->
-                                val newPositions = reorderPositions(sectionPositions, index, before, ids.size)
-                                onReorderToSection(ids, newPositions)
+                                bandedRowPositions(section.tasks, unbandedTasks, ids, index, before)
+                                    ?.let { onReorderToSection(ids, it) }
                             },
                         ),
                 )
@@ -1079,6 +1098,7 @@ private fun LazyListScope.placeSection(
 private fun PlaceSectionHeader(
     projectId: String,
     section: PlaceSectionRow,
+    unbandedTasks: List<PlaceTaskRow>,
     languageTag: String,
     isDark: Boolean,
     onRename: () -> Unit,
@@ -1114,7 +1134,7 @@ private fun PlaceSectionHeader(
                 id = "reorder-heading-${section.id}",
                 enabled = true,
                 onDrop = { ids ->
-                    val topPos = section.tasks.firstOrNull()?.position ?: 0.0
+                    val topPos = unbandedTasks.firstOrNull()?.position ?: 0.0
                     val positions = positionsAbove(topPos, ids.size)
                     onReorderToSection(ids, positions)
                 },
@@ -1327,4 +1347,29 @@ private fun AreasProjectsDestination.renamePrompt(): String = when (this) {
 internal fun checklistCopy(key: String, languageTag: String): String {
     val raw = RegistryCatalog.surface(RegistrySurfaceIds.CHECKLIST_PROJECTS)?.fields?.get(key).stringValue().orEmpty()
     return RegistryCatalog.localizedString(raw, languageTag) ?: raw
+}
+
+/**
+ * Positions for a row drop in one group of a banded page (ADR 0069): the drop stays in
+ * the dragged task's band, and the new order comes from the unbanded order, so the
+ * bands never become stored positions. Null when the drop moves nothing.
+ */
+private fun bandedRowPositions(
+    shown: List<PlaceTaskRow>,
+    unbanded: List<PlaceTaskRow>,
+    ids: List<String>,
+    index: Int,
+    before: Boolean,
+): List<Double>? {
+    val drop = bandedDrop(
+        shown = shown,
+        unbanded = unbanded,
+        id = PlaceTaskRow::id,
+        band = { it.item.bandIndex() },
+        group = { null },
+        draggedIds = ids,
+        targetIndex = index,
+        before = before,
+    ) ?: return null
+    return reorderPositions(unbanded.map(PlaceTaskRow::position), drop.index, drop.before, ids.size)
 }

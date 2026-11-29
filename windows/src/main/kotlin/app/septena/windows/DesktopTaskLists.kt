@@ -1,7 +1,10 @@
 package app.septena.windows
 
+import app.septena.core.BandTask
 import app.septena.core.DayClock
+import app.septena.core.ListBands
 import app.septena.core.SyncRecord
+import app.septena.core.TaskFadeRules
 import app.septena.core.TaskSnapshot
 import app.septena.core.TaskViewRules
 import app.septena.core.formatUpcomingDayHeader
@@ -58,6 +61,7 @@ internal fun desktopTaskLists(
             id = task.id,
             title = task.title,
             isOnToday = membership.isOnToday,
+            isFaded = TaskFadeRules.isFaded(task.fadedAt),
             isStarred = task.starred,
             isRepeating = task.recurrenceUnit != null,
             hasNotes = !record.fields[RegistryEntityFields.Task.NOTES].stringValue().isNullOrBlank(),
@@ -88,8 +92,10 @@ internal fun desktopTaskLists(
         }
     }
 
+    // Each place (an area, a project's un-headed tasks, a section) is one group: manual
+    // order, then the bands (ADR 0069), Today first and faded last.
     val byPlace = placeTasks.mapValuesTo(mutableMapOf()) { (_, rows) ->
-        rows.sortedWith(compareBy({ it.position ?: Double.MAX_VALUE }, { it.title.lowercase() }))
+        banded(rows.sortedWith(compareBy({ it.position ?: Double.MAX_VALUE }, { it.title.lowercase() })))
     }
     for ((projectId, sections) in places.sections) {
         val project = DesktopLocation.Project(projectId)
@@ -109,5 +115,18 @@ internal fun desktopTaskLists(
         .groupBy({ it.project!! }) { task ->
             TaskListItem(id = task.id, title = task.title, isCompleted = true, isStarred = task.starred)
         }
-    return DesktopTaskLists(inbox, lists, places, byPlace, checkedByProject = checkedByProject)
+    val byDestination = lists.mapValues { (destination, rows) ->
+        if (destination in bandedDestinations) banded(rows) else rows
+    }
+    return DesktopTaskLists(inbox, byDestination, places, byPlace, checkedByProject = checkedByProject)
 }
+
+/** The smart lists that band their rows (ADR 0069 §2); area and project pages band too. */
+private val bandedDestinations = setOf(RegistryDestinationIds.ANYTIME, RegistryDestinationIds.STARRED)
+
+/** One group in the core's band order (ADR 0069): Today first, the rest, faded last. */
+private fun banded(rows: List<TaskListItem>): List<TaskListItem> = ListBands.bandInGroups(
+    items = rows,
+    groupKey = { it.group?.key },
+    band = { BandTask(it.id, onToday = it.isOnToday, faded = it.isFaded) },
+)
