@@ -240,10 +240,6 @@ final class SeptaskKitTaskListController: NSViewController {
   /// A ⌘N row whose first title is still being typed — abandoned (empty on
   /// commit) it's purged, so escaping a fresh row leaves nothing behind.
   private var pendingNewTaskId: String?
-  /// The new-task draft drawn at the foot of Today because the Inbox was
-  /// empty when it opened (#708). It stays at the foot until it closes, so an
-  /// item that arrives mid-capture never moves the live editor.
-  private var todayFootDraftId: String?
   /// True while the rolled-back-save sheet is on screen, so a run of failures
   /// raises one report instead of one sheet per failed write.
   private var storeHealthSheetUp = false
@@ -1406,11 +1402,12 @@ final class SeptaskKitTaskListController: NSViewController {
     let priorRows = rows
     let live = liveEditorIDs
     var nextRows = pinned(newRows, liveEditors: live)
-    // An empty Inbox draws no band (#708). A draft opened into an empty Inbox
-    // sits at the foot of Today's own list instead.
-    let footDraftId = filter == .today ? moveDraftToTodayFoot(&nextRows) : nil
+    // An empty Inbox draws no band (#708). A new-task draft opened into an
+    // empty Inbox brings the band up with it, so the task lands where it stays
+    // after save (mz 2026-11-29). The draft is not an item yet: it does not
+    // count, and a blank draft that goes plays no inbox-zero motion.
     var currentInboxIDs = visibleInboxIDs(in: nextRows)
-    if let footDraftId { currentInboxIDs.remove(footDraftId) }
+    let inboxDraftId = pendingNewTaskId.flatMap { currentInboxIDs.remove($0) }
     if filter == .today,
        let headerIndex = nextRows.firstIndex(where: {
          if case .header(let id, _, _, _) = $0 { return id == "inbox" }
@@ -1439,7 +1436,7 @@ final class SeptaskKitTaskListController: NSViewController {
       || inboxZeroTracker.phase == .checkmark
     // The Inbox header goes with its last item. The inbox-zero checkmark keeps
     // it on screen until the motion ends; the hold's end reloads to drop it.
-    if filter == .today, currentInboxIDs.isEmpty, !preserveInboxHeader {
+    if filter == .today, currentInboxIDs.isEmpty, inboxDraftId == nil, !preserveInboxHeader {
       nextRows.removeAll {
         if case .header(let id, _, _, _) = $0 { return id == "inbox" }
         return false
@@ -2119,33 +2116,6 @@ final class SeptaskKitTaskListController: NSViewController {
                     count: count)]
       + reminders
       + band.map(chipped)
-  }
-
-  /// Moves the open new-task draft from the Inbox run to the foot of Today's
-  /// own list (above the logged block) when no other Inbox row is visible, or
-  /// when the draft already sits there. Returns the draft's id when it moved.
-  /// Same placement as `TaskListView`'s Today foot quick-add (#708).
-  private func moveDraftToTodayFoot(_ candidateRows: inout [Row]) -> String? {
-    guard let draftId = pendingNewTaskId else {
-      todayFootDraftId = nil
-      return nil
-    }
-    let inboxIDs = visibleInboxIDs(in: candidateRows)
-    guard inboxIDs.contains(draftId),
-          todayFootDraftId == draftId || inboxIDs == [draftId],
-          let from = candidateRows.firstIndex(where: { $0.task?.id == draftId })
-    else {
-      todayFootDraftId = nil
-      return nil
-    }
-    let draft = candidateRows.remove(at: from)
-    let foot = candidateRows.firstIndex(where: {
-      if case .loggedFooter = $0 { return true }
-      return false
-    }) ?? candidateRows.endIndex
-    candidateRows.insert(draft, at: foot)
-    todayFootDraftId = draftId
-    return draftId
   }
 
   // MARK: - Inbox zero motion (docs/INBOX_ZERO_MOTION_SPEC.md, #298)
