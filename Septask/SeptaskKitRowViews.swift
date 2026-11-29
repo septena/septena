@@ -154,14 +154,14 @@ final class KitCheckboxView: NSButton {
   private var pulseLayer: CAShapeLayer?
 
   /// One ring pulse from the box outward — the AppKit twin of `TaskCheckbox`'s
-  /// `pulse(color:reach:)`, same numbers: 0.9 → `reach`, opacity 0.55 → 0,
-  /// ease-out over 0.4s. `reach` is a multiple of the box; an ordinary check
+  /// `pulse(color:reach:)`, same tokens (`motion.completion`): `ringFromScale`
+  /// → `reach`, `ringOpacity` → 0, ease-out over `pulseRingMs`. `reach` is a multiple of the box; an ordinary check
   /// travels 1.9, a Today promote stays tighter at 1.6.
   ///
   /// A layer rather than `draw(_:)` because the ring has to leave the box's
   /// 22pt hit column, which a redraw inside `bounds` cannot do. `masksToBounds`
   /// is explicitly false for the same reason.
-  func playPulse(color: NSColor, reach: CGFloat = 1.9) {
+  func playPulse(color: NSColor, reach: CGFloat = CGFloat(RegistryTokens.CompletionMotion.ringToScale)) {
     guard !KitMotion.reduce else { return }
     wantsLayer = true
     layer?.masksToBounds = false
@@ -187,18 +187,18 @@ final class KitCheckboxView: NSButton {
     pulseLayer = ring
 
     let scale = CABasicAnimation(keyPath: "transform.scale")
-    scale.fromValue = 0.9
+    scale.fromValue = RegistryTokens.CompletionMotion.ringFromScale
     scale.toValue = reach
     let fade = CABasicAnimation(keyPath: "opacity")
-    fade.fromValue = 0.55
+    fade.fromValue = RegistryTokens.CompletionMotion.ringOpacity
     fade.toValue = 0
     let group = CAAnimationGroup()
     group.animations = [scale, fade]
-    group.duration = 0.4
+    group.duration = Double(RegistryTokens.CompletionMotion.pulseRingMs) / 1000
     group.timingFunction = CAMediaTimingFunction(name: .easeOut)
     ring.add(group, forKey: "pulse")
 
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak ring, weak self] in
+    DispatchQueue.main.asyncAfter(deadline: .now() + Double(RegistryTokens.CompletionMotion.pulseRingMs) / 1000) { [weak ring, weak self] in
       ring?.removeFromSuperlayer()
       if self?.pulseLayer === ring { self?.pulseLayer = nil }
     }
@@ -1571,3 +1571,103 @@ private final class KitCardGlassOverlayView: NSView {
   }
 }
 #endif
+
+// MARK: - Day-cleared comet
+
+/// The AppKit twin of `CommitMotion.arc` in its screen-sweep form: a comet
+/// over the top of the task list when the last open Today task is checked.
+/// Every number is the canonical day-cleared comet (`tokens.json`
+/// `motion.cleared`), shared with iPhone, iPad, Android, web, septena.app/beta
+/// and the orb. Off under Reduce Motion and when Completion animations is off.
+@MainActor
+final class KitClearedComet: NSView {
+  private typealias M = RegistryTokens.ClearedMotion
+  private let color: NSColor
+  private var start: CFTimeInterval = 0
+  private var timer: Timer?
+  private var t: CGFloat = 0
+  private var opacity: CGFloat = 0
+
+  static func play(in host: NSView) {
+    guard !KitMotion.reduce else { return }
+    let enabled = UserDefaults.standard.object(forKey: SettingsKey.loggingAnimationsEnabled) as? Bool
+      ?? RegistrySettings.Defaults.loggingAnimationsEnabled
+    guard enabled else { return }
+    host.subviews.compactMap { $0 as? KitClearedComet }.forEach { $0.finish() }
+    let comet = KitClearedComet(frame: host.bounds, color: SeptaskKitTheme.checkboxFill)
+    comet.autoresizingMask = [.width, .height]
+    host.addSubview(comet, positioned: .above, relativeTo: nil)
+    comet.run()
+  }
+
+  private init(frame: NSRect, color: NSColor) {
+    self.color = color
+    super.init(frame: frame)
+  }
+
+  required init?(coder: NSCoder) { nil }
+
+  override var isFlipped: Bool { true }
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  private func run() {
+    start = CACurrentMediaTime()
+    let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
+      MainActor.assumeIsolated { self?.tick() }
+    }
+    RunLoop.main.add(timer, forMode: .common)
+    self.timer = timer
+  }
+
+  private func finish() {
+    timer?.invalidate()
+    timer = nil
+    removeFromSuperview()
+  }
+
+  private static func easeInOut(_ x: CGFloat) -> CGFloat {
+    x < 0.5 ? 2 * x * x : 1 - pow(-2 * x + 2, 2) / 2
+  }
+
+  private func tick() {
+    let ms = (CACurrentMediaTime() - start) * 1000
+    let travel = Double(M.sweepTravelMs)
+    let outFrom = travel - Double(M.fadeOutLeadMs)
+    guard ms < outFrom + Double(M.fadeOutMs) else { finish(); return }
+    t = Self.easeInOut(CGFloat(min(1, ms / travel)))
+    var op = CGFloat(min(1, ms / Double(M.fadeInMs)))
+    if ms > outFrom { op *= CGFloat(max(0, 1 - (ms - outFrom) / Double(M.fadeOutMs))) }
+    opacity = op
+    needsDisplay = true
+  }
+
+  /// Point on the top arc (left, over the top, right) at progress `s`.
+  private func point(_ s: CGFloat, center: CGPoint, radius: CGFloat) -> CGPoint {
+    let theta = CGFloat.pi * (1 - s)
+    return CGPoint(x: center.x + cos(theta) * radius, y: center.y - sin(theta) * radius)
+  }
+
+  override func draw(_ dirtyRect: NSRect) {
+    guard opacity > 0 else { return }
+    let center = CGPoint(x: bounds.midX, y: bounds.midY)
+    let radius = min(bounds.width, bounds.height) * CGFloat(M.sweepRadiusFraction)
+    let trail = NSBezierPath()
+    let from = max(0, t - CGFloat(M.sweepTail))
+    for k in 0...24 {
+      let p = point(from + (t - from) * CGFloat(k) / 24, center: center, radius: radius)
+      if k == 0 { trail.move(to: p) } else { trail.line(to: p) }
+    }
+    trail.lineCapStyle = .round
+    effectiveAppearance.performAsCurrentDrawingAppearance {
+      color.withAlphaComponent(opacity * 0.25).setStroke()
+      trail.lineWidth = 7
+      trail.stroke()
+      color.withAlphaComponent(opacity * 0.9).setStroke()
+      trail.lineWidth = 3
+      trail.stroke()
+      let head = point(t, center: center, radius: radius)
+      color.withAlphaComponent(opacity).setFill()
+      NSBezierPath(ovalIn: NSRect(x: head.x - 11, y: head.y - 11, width: 22, height: 22)).fill()
+    }
+  }
+}

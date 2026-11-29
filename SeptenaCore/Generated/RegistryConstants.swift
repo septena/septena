@@ -361,6 +361,24 @@ enum RegistryTokens {
     static let fadeOutMs: Int = 350
     static let checkPopMs: Int = 280
     static let pulseRingMs: Int = 400
+    static let popFromScale: Double = 0.55
+    static let popPeakScale: Double = 1.14
+    static let markFromScale: Double = 0.25
+    static let markPeakScale: Double = 1.12
+    static let ringFromScale: Double = 0.9
+    static let ringToScale: Double = 1.9
+    static let ringOpacity: Double = 0.55
+  }
+  /// The day-cleared comet (`motion.cleared`): orbit = round a circle or card, sweep = over the top of the screen.
+  enum ClearedMotion {
+    static let fadeInMs: Int = 120
+    static let fadeOutMs: Int = 400
+    static let fadeOutLeadMs: Int = 50
+    static let orbitTravelMs: Int = 800
+    static let sweepTravelMs: Int = 600
+    static let orbitTail: Double = 0.22
+    static let sweepTail: Double = 0.35
+    static let sweepRadiusFraction: Double = 0.45
   }
   static let accentPalette: [String] = ["#ef4444", "#f97316", "#f59e0b", "#eab308", "#84cc16", "#22c55e", "#10b981", "#14b8a6", "#06b6d4", "#0ea5e9", "#3b82f6", "#6366f1", "#8b5cf6", "#a855f7", "#ec4899", "#f43f5e"]
   static let avatarColors: [RegistryAvatarColor] = [

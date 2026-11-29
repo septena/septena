@@ -185,6 +185,13 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     private val starredOnly = MutableStateFlow(false)
     private val selectedIds = MutableStateFlow<Set<String>>(emptySet())
     private val errorMessage = MutableStateFlow<String?>(null)
+    private val _dayCleared = MutableStateFlow(0)
+    /**
+     * Goes up once each time a completion clears the last open task on Today,
+     * the trigger of the day-cleared comet (Apple `TaskListView` `clearedToday`).
+     * Undo and reopen never raise it.
+     */
+    val dayCleared: StateFlow<Int> = _dayCleared
     /** The row in inline edit: it keeps its place in a sorted list until the edit ends (spec §6). */
     private val pinnedTaskId = MutableStateFlow<String?>(null)
     /** Review ▸ Tracked starts collapsed, like Faded (docs/REVIEW_SPEC.md §2). */
@@ -897,6 +904,12 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         } else {
             null
         }
+        // Read before the flip, excluding [id]: after the flip this task is done, so
+        // "no other open row on Today" is Apple's `!items.contains { $0.status == .open }`.
+        val clearedToday = destId == RegistryDestinationIds.TODAY &&
+            state.value.visibleTasks.none { it.id != id && !it.isCompleted && !it.isSettling }
+        // Set only when the completion itself landed; a Checklist row never plays it.
+        var clearsToday = false
         viewModelScope.launch {
             runCatching {
                 // A Checklist row checks and reopens with the core patch and moves at
@@ -915,9 +928,11 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     graph.completionSettle.start(id, reviewGroupId = reviewGroupKey)
                 }
                 withContext(Dispatchers.IO) { graph.completeTask(id) }
+                clearsToday = true
             }
                 .onSuccess {
                     errorMessage.value = null
+                    if (clearsToday && clearedToday) _dayCleared.value += 1
                     noteLocalChangeAndSync()
                 }
                 .onFailure {
