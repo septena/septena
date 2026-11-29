@@ -1171,36 +1171,6 @@ final class KitCardRowView: NSTableRowView {
   override func layout() {
     super.layout()
     syncGlassBackdrop()
-    syncDropLine()
-  }
-
-  /// Insertion line while a task drag is hovering, on this row's `.top` or
-  /// `.bottom` edge. Same bar as SwiftUI `TaskInsertionMark` — a position
-  /// marker, not a row highlight, and not NSTableView's `.gap` feedback (that
-  /// hole splits a per-row card into two).
-  enum DropLine {
-    case none, top, bottom
-  }
-  var dropLine: DropLine = .none {
-    didSet { if oldValue != dropLine { syncDropLine() } }
-  }
-
-  /// A view above the cell, not a `drawBackground` pass: the glass backdrop
-  /// and the cell would cover a drawn line.
-  private var dropLineView: KitDropLineView?
-
-  private func syncDropLine() {
-    guard dropLine != .none else {
-      dropLineView?.removeFromSuperview()
-      return
-    }
-    let line = dropLineView ?? KitDropLineView()
-    dropLineView = line
-    if line.superview !== self { addSubview(line) }
-    let inset = SeptaskKitLayout.inset(for: bounds.width)
-    let height = KitDropLineView.height
-    line.frame = NSRect(x: inset, y: dropLine == .top ? 0 : bounds.height - height,
-                        width: max(0, bounds.width - inset * 2), height: height)
   }
 
   /// Layer-backed tables paint a full-row selection fill that never goes
@@ -1336,9 +1306,11 @@ final class KitCardRowView: NSTableRowView {
 
 /// The insertion bar of a task drag, the AppKit twin of SwiftUI's
 /// `TaskInsertionMark`: same height, color and card-edge inset, flat like
-/// every macOS card.
+/// every macOS card. The task list owns ONE of these as a subview of the
+/// table, above every row view (`SeptaskKitTaskListController.syncDropMark`).
+/// A bar inside a row view did not show between two tasks of one card run.
 @MainActor
-private final class KitDropLineView: NSView {
+final class KitDropLineView: NSView {
   static let height: CGFloat = 6
 
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
