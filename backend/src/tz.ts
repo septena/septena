@@ -132,3 +132,100 @@ export function localServerTimestamp(tz: string): string {
   const p = partsInTz(new Date(), tz);
   return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}:${p.second}`;
 }
+
+/** Local calendar date ("YYYY-MM-DD") of a UTC epoch instant in `tz`. */
+export function epochMsToYMD(ms: number, tz: string): string {
+  const p = partsInTz(new Date(ms), tz);
+  return `${p.year}-${p.month}-${p.day}`;
+}
+
+/**
+ * UTC offset in whole minutes at instant `d` in `tz`, positive east of UTC
+ * (e.g. +60 for CET, +120 for CEST, -300 for EST).
+ */
+export function utcOffsetMinutes(tz: string, d: Date = new Date()): number {
+  const p = partsInTz(d, tz);
+  const asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second);
+  return Math.round((asUTC - Math.floor(d.getTime() / 1000) * 1000) / 60_000);
+}
+
+/** Formats a UTC-east offset in minutes as a POSIX offset (sign inverted). */
+function posixOffset(eastMinutes: number): string {
+  const west = -eastMinutes;
+  const sign = west < 0 ? "-" : "";
+  const abs = Math.abs(west);
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  return m === 0 ? `${sign}${h}` : `${sign}${h}:${String(m).padStart(2, "0")}`;
+}
+
+/** Finds the exact UTC ms where `tz` changes offset inside `[lo, hi]`. */
+function findTransitionMs(tz: string, lo: number, hi: number, loOff: number): number {
+  let a = lo;
+  let b = hi;
+  while (b - a > 60_000) {
+    const mid = Math.floor((a + b) / 2);
+    if (utcOffsetMinutes(tz, new Date(mid)) === loOff) a = mid;
+    else b = mid;
+  }
+  return b;
+}
+
+/** Formats a DST transition instant as POSIX `Mm.w.d/h[:m]` in the pre-transition offset. */
+function posixRule(transitionMs: number, preOffsetMin: number): string {
+  const local = new Date(transitionMs + preOffsetMin * 60_000);
+  const month = local.getUTCMonth() + 1;
+  const day = local.getUTCDate();
+  const dow = local.getUTCDay();
+  const daysInMonth = new Date(Date.UTC(local.getUTCFullYear(), month, 0)).getUTCDate();
+  const week = day + 7 > daysInMonth ? 5 : Math.ceil(day / 7);
+  const h = local.getUTCHours();
+  const m = local.getUTCMinutes();
+  const time = m === 0 ? (h === 2 ? "" : `/${h}`) : `/${h}:${String(m).padStart(2, "0")}`;
+  return `M${month}.${week}.${dow}${time}`;
+}
+
+/**
+ * POSIX TZ string for `tz` (e.g. `STD-1DST,M3.5.0,M10.5.0/3` or `UTC0`) so
+ * microcontrollers (ESP32 `setenv("TZ", ...)`) can format local time accurately
+ * across DST boundaries without shipping an IANA database.
+ */
+export function posixTzFor(tz: string, d: Date = new Date()): string {
+  if (!isValidTz(tz)) return "UTC0";
+  const year = +partsInTz(d, tz).year;
+  const jan = Date.UTC(year, 0, 1, 12, 0, 0);
+  const jul = Date.UTC(year, 6, 1, 12, 0, 0);
+  const janOff = utcOffsetMinutes(tz, new Date(jan));
+  const julOff = utcOffsetMinutes(tz, new Date(jul));
+  if (janOff === julOff) {
+    return janOff === 0 ? "UTC0" : `STD${posixOffset(janOff)}`;
+  }
+  const stdOff = Math.min(janOff, julOff);
+  const dstOff = Math.max(janOff, julOff);
+  // Scan weekly through the year to locate the two transitions cleanly.
+  const yearStart = Date.UTC(year, 0, 1, 0, 0, 0);
+  const yearEnd = Date.UTC(year + 1, 0, 1, 0, 0, 0);
+  const step = 7 * 24 * 3600 * 1000;
+  let toDst: string | null = null;
+  let toStd: string | null = null;
+  let prevMs = yearStart;
+  let prevOff = utcOffsetMinutes(tz, new Date(prevMs));
+  for (let cur = yearStart + step; cur <= yearEnd; cur += step) {
+    const t = Math.min(cur, yearEnd);
+    const off = utcOffsetMinutes(tz, new Date(t));
+    if (off !== prevOff) {
+      const exact = findTransitionMs(tz, prevMs, t, prevOff);
+      const rule = posixRule(exact, prevOff);
+      if (off === dstOff) toDst = rule;
+      else if (off === stdOff) toStd = rule;
+    }
+    prevMs = t;
+    prevOff = off;
+  }
+  const dstPart = dstOff - stdOff === 60 ? "DST" : `DST${posixOffset(dstOff)}`;
+  if (toDst && toStd) {
+    return `STD${posixOffset(stdOff)}${dstPart},${toDst},${toStd}`;
+  }
+  // Unusual zone with non-standard transitions: fall back to current exact offset.
+  return `STD${posixOffset(utcOffsetMinutes(tz, d))}`;
+}
