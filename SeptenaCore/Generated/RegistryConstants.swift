@@ -322,6 +322,21 @@ struct RegistryAvatarColor: Sendable, Hashable, Identifiable {
   let inkDarkHex: String
 }
 
+/// One haptic beat (`registry/tokens.json` `haptics.patterns`). A continuous beat lasts durationMs.
+struct RegistryHapticBeat: Sendable, Hashable {
+  let continuous: Bool
+  let atMs: Int
+  let durationMs: Int
+  let intensity: Float
+  let sharpness: Float
+}
+
+/// A composed haptic and the vocabulary event (`haptics.events`) a device without composed haptics plays.
+struct RegistryHapticPattern: Sendable, Hashable {
+  let beats: [RegistryHapticBeat]
+  let fallback: String
+}
+
 /// Procedural header-wash texture descriptor (`registry/tokens.json`, ADR 0019).
 struct RegistryTextureOption: Sendable, Hashable, Identifiable {
   let id: String
@@ -389,22 +404,22 @@ enum RegistryTokens {
   }
   /// The composed completion haptics (`haptics.patterns`, docs/HAPTICS_SPEC.md).
   enum HapticPatterns {
-    static let taskDone = HapticPatternSpec(beats: [
-      HapticBeat(kind: .transient, time: 0.04, intensity: 0.42, sharpness: 0.78),
-      HapticBeat(kind: .transient, time: 0.12, intensity: 0.14, sharpness: 0.45),
-    ], fallback: .commit)
-    static let taskDoneToday = HapticPatternSpec(beats: [
-      HapticBeat(kind: .transient, time: 0.04, intensity: 0.45, sharpness: 0.7),
-      HapticBeat(kind: .transient, time: 0.16, intensity: 0.22, sharpness: 0.3),
-    ], fallback: .commit)
-    static let dayCleared = HapticPatternSpec(beats: [
-      HapticBeat(kind: .continuous, time: 0, duration: 0.45, intensity: 0.4, sharpness: 0.4),
-      HapticBeat(kind: .transient, time: 0.46, intensity: 0.6, sharpness: 0.7),
-    ], fallback: .commit)
-    static let inboxCleared = HapticPatternSpec(beats: [
-      HapticBeat(kind: .transient, time: 0, intensity: 0.4, sharpness: 0.25),
-      HapticBeat(kind: .transient, time: 0.22, intensity: 0.24, sharpness: 0.45),
-    ], fallback: .commit)
+    static let taskDone = RegistryHapticPattern(beats: [
+      RegistryHapticBeat(continuous: false, atMs: 40, durationMs: 0, intensity: 0.42, sharpness: 0.78),
+      RegistryHapticBeat(continuous: false, atMs: 120, durationMs: 0, intensity: 0.14, sharpness: 0.45),
+    ], fallback: "commit")
+    static let taskDoneToday = RegistryHapticPattern(beats: [
+      RegistryHapticBeat(continuous: false, atMs: 40, durationMs: 0, intensity: 0.45, sharpness: 0.7),
+      RegistryHapticBeat(continuous: false, atMs: 160, durationMs: 0, intensity: 0.22, sharpness: 0.3),
+    ], fallback: "commit")
+    static let dayCleared = RegistryHapticPattern(beats: [
+      RegistryHapticBeat(continuous: true, atMs: 0, durationMs: 450, intensity: 0.4, sharpness: 0.4),
+      RegistryHapticBeat(continuous: false, atMs: 460, durationMs: 0, intensity: 0.6, sharpness: 0.7),
+    ], fallback: "commit")
+    static let inboxCleared = RegistryHapticPattern(beats: [
+      RegistryHapticBeat(continuous: false, atMs: 0, durationMs: 0, intensity: 0.4, sharpness: 0.25),
+      RegistryHapticBeat(continuous: false, atMs: 220, durationMs: 0, intensity: 0.24, sharpness: 0.45),
+    ], fallback: "commit")
   }
   static let accentPalette: [String] = ["#ef4444", "#f97316", "#f59e0b", "#eab308", "#84cc16", "#22c55e", "#10b981", "#14b8a6", "#06b6d4", "#0ea5e9", "#3b82f6", "#6366f1", "#8b5cf6", "#a855f7", "#ec4899", "#f43f5e"]
   static let avatarColors: [RegistryAvatarColor] = [

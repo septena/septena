@@ -93,7 +93,8 @@ Rules:
 
 ## 4. Haptic
 
-Reuse `CheckFeel.tuck.hapticSpec()`: a low thud, then a softer close. Its
+Play `haptics.patterns.inboxCleared` from `registry/tokens.json` (the former
+`CheckFeel.tuck` pattern): a low thud, then a softer close. Its
 meaning ("put away, onto the pile") fits filing the last item. Play it at the
 start of the check-mark draw. The haptic follows the same setting: off means
 no extra haptic (the row gesture keeps its own haptic). macOS: no haptic.
@@ -120,7 +121,7 @@ A new registry setting, device scope (`registry/settings.json`):
 
 - key `inboxZeroMotionEnabled`, storage key `septena.ui.inboxZeroMotion`,
   type bool, default `true` *(default)*, platforms `ios`, `ipados`, `macos`,
-  `featureId` `settings.display`.
+  `android`, `web`, `featureId` `settings.display`.
 - Listed in Settings ▸ Display directly below "Completion animations", label
   "Inbox zero animation", detail "Play a short animation when you empty the
   Inbox."
@@ -129,8 +130,11 @@ A new registry setting, device scope (`registry/settings.json`):
   `SettingsKey`.
 - It is independent of "Completion animations" *(default)*: either can be off.
 
-Android, web and Windows are out of scope. When a client adds the motion, it
-adds its platform to the setting's `platforms` list.
+Android and web added the motion on 2026-11-29 (mz: "standardize"). Windows
+is out of scope until that client exists. When a client adds the motion, it
+adds its platform to the setting's `platforms` list. The hold comes from
+`registry/tokens.json` `motion.inboxZero.holdMs` and the haptic from
+`haptics.patterns.inboxCleared` on every platform.
 
 ## 8. Surfaces
 
