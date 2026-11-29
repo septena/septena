@@ -14,6 +14,7 @@ import { grantRow } from "../entitlement/entitlement.js";
 import { plusLinkGrantId } from "../store/plusLinks.js";
 import { betaGrantEnd, createPlusLink } from "./plusLinks.js";
 import { storeFor } from "./session.js";
+import { FAVICON_LINK } from "../generated/brand.js";
 
 // The beta by invite code (ADR 0064, docs/BETA_ONBOARDING_SPEC.md).
 //
@@ -537,7 +538,7 @@ async function sendQuestions(env: Env, now: number): Promise<void> {
 
 function answerPage(title: string, main: string, status = 200, extraCss = ""): Response {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>${escapeHtml(title)}</title>
+<meta name="robots" content="noindex,nofollow"><title>${escapeHtml(title)}</title>${FAVICON_LINK}
 <style>${PAGE_CSS}
   button { width: 100%; padding: 12px; border: 0; border-radius: 10px; background: ${BRAND.light}; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
   form { margin: 0 0 14px; }${extraCss}

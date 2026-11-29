@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { Env } from "./env.js";
 import { logEvent } from "./util.js";
+import { MARK_SVG } from "./generated/brand.js";
 import { api } from "./api/routes.js";
 import { plusContinue, plusLanding, plusStart } from "./api/plusLinks.js";
 import { joinLanding } from "./api/shares.js";
@@ -54,6 +55,15 @@ app.use("*", async (c, next) => {
 });
 
 app.get("/health", (c) => c.json({ ok: true }));
+
+// The api.septena.app mark (Septena Compass in Haskap, src/generated/brand.ts).
+// Browsers ask for /favicon.ico on their own; both paths serve the SVG.
+const favicon = () =>
+  new Response(MARK_SVG, {
+    headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" },
+  });
+app.get("/favicon.svg", favicon);
+app.get("/favicon.ico", favicon);
 
 // The agent brief for the task tools, as markdown.
 app.get("/skill.md", (c) =>

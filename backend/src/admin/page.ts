@@ -13,6 +13,7 @@ import { BETA_CHECKLIST, DESIGN_TOKENS, SETTINGS_REGISTRY } from "../generated/r
 import { BETA_ANSWERS, shownName, type BetaAnswer, type BetaCode, type BetaStory } from "../store/betaInvites.js";
 import type { BetaTesterStats } from "../store/AccountStore.js";
 import { QUEUE_STATUSES, type QueueItem, type QueueStatus } from "../support/store.js";
+import { FAVICON_LINK } from "../generated/brand.js";
 
 // The admin pages (docs/ADMIN_CONSOLE_SPEC.md §3). Each page is one HTML
 // document: no script, no external file. Every value goes through `esc`.
@@ -417,7 +418,7 @@ function shell(page: AdminPage, v: AdminView, body: string): string {
   const tabs = ADMIN_PAGES.map((p) => `<a href="/admin${p.path}"${p.id === page ? ' aria-current="page"' : ""}>${esc(p.title)}</a>`).join("");
   return `<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${esc(title)} · Septena admin</title><style>${CSS}</style></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${esc(title)} · Septena admin</title>${FAVICON_LINK}<style>${CSS}</style></head>
 <body>
 <div class="top"><div class="in">
   <div class="brand"><h1><img class="mark" src="https://septena.app/icon.svg" alt="" width="22" height="22">Septena admin</h1>
