@@ -1,5 +1,6 @@
 package app.septena.core
 
+import app.septena.core.generated.RegistryEntities
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityLimits
@@ -625,6 +626,54 @@ class TaskMutator(
         return updated
     }
 
+    /** The next row's day and id when [source] closes on [today]; null when it does not repeat (or is paused). */
+    private fun nextOccurrence(source: TaskRecord, today: String): Pair<String, String>? {
+        val f = source.fields
+        if (f[RegistryEntityFields.Task.RECURRENCE_PAUSED].booleanValue() == true) return null
+        val rule = RecurrenceRules.fromFields(f) ?: return null
+        val next = RecurrenceRules.nextScheduledDate(
+            completedOn = today,
+            scheduled = f[RegistryEntityFields.Task.SCHEDULED].stringValue(),
+            logicalScheduled = f[RegistryEntityFields.Task.RECURRENCE_ANCHOR_DATE].stringValue(),
+            rule = rule,
+        ) ?: return null
+        return next to RecurrenceRules.occurrenceId(source.id, next)
+    }
+
+    /**
+     * The id of the row that completing or cancelling the open task [id] now would create; null when it
+     * creates none. The caller reads it before the write, so Undo can take back that row (#915).
+     */
+    suspend fun nextOccurrenceId(id: String): String? {
+        val existing = store.record(RegistryEntityNames.TASK, id)?.asTaskRecord() ?: return null
+        if (existing.deletedAt != null || existing.status != TaskStatus.OPEN || isChecklistItem(existing)) return null
+        return nextOccurrence(existing, clock.today(clock.now()).toString())?.second
+    }
+
+    /**
+     * Undo of a repeating completion or cancel (#915), as on Apple (`retractSpawnedOccurrence`) and web
+     * (`undoCompletion`): removes the next row the gesture created when it still holds every value it was
+     * created with ([spawned]) and no checklist item of it is checked. A row the user worked with stays.
+     */
+    suspend fun retractSpawnedOccurrence(id: String, spawned: Map<String, JsonValue>): Boolean {
+        val current = store.record(RegistryEntityNames.TASK, id) ?: return false
+        if (current.deletedAt != null) return false
+        val columns = RegistryEntities.all.getValue(RegistryEntityNames.TASK).columns
+        val userFields = (current.fields.keys + spawned.keys).filter { columns[it]?.serverOwned != true }
+        if (userFields.any { (current.fields[it] ?: JsonValue.Null) != (spawned[it] ?: JsonValue.Null) }) return false
+        val items = store.records(RegistryEntityNames.CHECKLIST_ITEM)
+            .filter { it.deletedAt == null && it.fields[RegistryEntityFields.ChecklistItem.TASK_ID].stringValue() == id }
+        if (items.any { it.fields[RegistryEntityFields.ChecklistItem.CHECKED].booleanValue() == true }) return false
+        for (item in items) {
+            store.purgeLocalAndEnqueue(
+                RegistryEntityNames.CHECKLIST_ITEM,
+                item.id,
+                SyncOperation.Delete(ids.nextClientOpId(), RegistryEntityNames.CHECKLIST_ITEM, item.id),
+            )
+        }
+        return purge(id)
+    }
+
     /** Reopens a completed or cancelled task (e.g. unchecking during the completion settle window). */
     suspend fun reopen(id: String): TaskRecord? {
         val existing = store.record(RegistryEntityNames.TASK, id)?.asTaskRecord() ?: return null
@@ -653,17 +702,9 @@ class TaskMutator(
      */
     private suspend fun nextOccurrenceWrites(source: TaskRecord): List<LocalWrite> {
         val f = source.fields
-        if (f[RegistryEntityFields.Task.RECURRENCE_PAUSED].booleanValue() == true) return emptyList()
-        val rule = RecurrenceRules.fromFields(f) ?: return emptyList()
         val now = clock.now()
         val today = clock.today(now).toString()
-        val next = RecurrenceRules.nextScheduledDate(
-            completedOn = today,
-            scheduled = f[RegistryEntityFields.Task.SCHEDULED].stringValue(),
-            logicalScheduled = f[RegistryEntityFields.Task.RECURRENCE_ANCHOR_DATE].stringValue(),
-            rule = rule,
-        ) ?: return emptyList()
-        val nextId = RecurrenceRules.occurrenceId(source.id, next)
+        val (next, nextId) = nextOccurrence(source, today) ?: return emptyList()
         if (store.record(RegistryEntityNames.TASK, nextId) != null) return emptyList()
 
         val fields = linkedMapOf<String, JsonValue>(
@@ -850,13 +891,26 @@ class TaskMutator(
         return faded
     }
 
-    suspend fun cancel(id: String): TaskRecord? = updateFields(
-        id,
-        linkedMapOf(
+    /**
+     * Cancelling one row of a repeat skips that one, not the series (#915): an open repeating task creates
+     * its next row as [complete] does, in the same transaction. Apple's `cancel` does the same.
+     */
+    suspend fun cancel(id: String): TaskRecord? {
+        val changes = linkedMapOf(
             RegistryEntityFields.Task.STATUS to JsonValue.StringValue(app.septena.core.generated.RegistryEntityEnums.TaskStatus.CANCELLED),
             RegistryEntityFields.Task.COMPLETED_AT to JsonValue.StringValue(WireTimestamp.format(clock.now())),
-        ),
-    )
+        )
+        val existing = store.record(RegistryEntityNames.TASK, id)?.asTaskRecord()
+        if (existing == null || existing.deletedAt != null || existing.status != TaskStatus.OPEN || isChecklistItem(existing)) {
+            return updateFields(id, changes)
+        }
+        RegistryValidator.requireValidUpsert(RegistryEntityNames.TASK, id, changes, insert = false)
+        val updated = existing.changing(changes)
+        val operation = SyncOperation.Upsert(ids.nextClientOpId(), RegistryEntityNames.TASK, id, changes)
+        store.writeLocalAndEnqueueAll(listOf(LocalWrite(updated.asSyncRecord(), operation)) + nextOccurrenceWrites(existing))
+        endDoIfClosed(updated)
+        return updated
+    }
 
     suspend fun delete(id: String): TaskRecord? {
         val existing = store.record(RegistryEntityNames.TASK, id)?.asTaskRecord() ?: return null

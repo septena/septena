@@ -24,6 +24,8 @@ class TaskUndoHistory {
         data object DeleteCreated : UndoOperation
         /** A non-task row the gesture created (a project from the area page, #706). */
         data class DeleteCreatedEntity(val entity: String) : UndoOperation
+        /** The next row of a repeat the gesture created, with the values it was created with (#915). */
+        data class RetractSpawned(val fields: Map<String, JsonValue>) : UndoOperation
     }
 
     /** One task around a gesture's write, with its conversation when the gesture may change that too. */
@@ -33,6 +35,8 @@ class TaskUndoHistory {
         val afterTask: SyncRecord?,
         val beforeConvo: SyncRecord?,
         val afterConvo: SyncRecord?,
+        /** The next row of a repeat that the write created (complete or cancel), if any. */
+        val spawned: SyncRecord? = null,
     )
 
     private data class Step(
@@ -58,6 +62,7 @@ class TaskUndoHistory {
             listOfNotNull(
                 step(edit.beforeTask, edit.afterTask),
                 convoStep(edit.taskId, edit.beforeConvo, edit.afterConvo),
+                spawnedStep(edit.spawned),
             )
         }
         if (steps.isEmpty()) return
@@ -68,8 +73,11 @@ class TaskUndoHistory {
      * Records the edits of one gesture on several tasks as ONE undo step, so
      * Undo after a batch action on a selection restores every task at once.
      */
-    suspend fun recordEdits(edits: List<Pair<SyncRecord?, SyncRecord?>>) {
-        val steps = edits.mapNotNull { (before, after) -> step(before, after) }
+    suspend fun recordEdits(
+        edits: List<Pair<SyncRecord?, SyncRecord?>>,
+        spawned: List<SyncRecord> = emptyList(),
+    ) {
+        val steps = edits.mapNotNull { (before, after) -> step(before, after) } + spawned.mapNotNull(::spawnedStep)
         if (steps.isEmpty()) return
         record(Entry(steps))
     }
@@ -102,6 +110,11 @@ class TaskUndoHistory {
             }
         }
         return Step(taskId = before.id, operation = operation)
+    }
+
+    private fun spawnedStep(spawned: SyncRecord?): Step? {
+        if (spawned == null || spawned.entity != RegistryEntityNames.TASK || spawned.deletedAt != null) return null
+        return Step(spawned.id, UndoOperation.RetractSpawned(spawned.fields))
     }
 
     private fun convoStep(taskId: String, before: SyncRecord?, after: SyncRecord?): Step? {
@@ -170,6 +183,7 @@ class TaskUndoHistory {
                 UndoOperation.RestoreDeleted -> mutator.restore(step.taskId) != null
                 UndoOperation.DeleteRestored,
                 UndoOperation.DeleteCreated -> mutator.delete(step.taskId) != null
+                is UndoOperation.RetractSpawned -> mutator.retractSpawnedOccurrence(step.taskId, operation.fields)
                 is UndoOperation.DeleteCreatedEntity -> runCatching {
                     entityMutator?.delete(operation.entity, step.taskId) != null
                 }.getOrDefault(false)

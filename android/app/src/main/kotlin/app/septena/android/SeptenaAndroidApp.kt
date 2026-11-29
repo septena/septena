@@ -373,6 +373,7 @@ class AndroidAppGraph(application: Application) {
     private suspend fun captureTaskAndConvo(taskId: String, write: suspend () -> Boolean): TaskUndoHistory.Edit? {
         val beforeTask = taskStore.record(RegistryEntityNames.TASK, taskId) ?: return null
         val beforeConvo = taskStore.record(RegistryEntityNames.CONVO, taskId)
+        val nextId = newOccurrenceId(taskId)
         if (!write()) return null
         stampTouch(beforeTask)
         return TaskUndoHistory.Edit(
@@ -381,7 +382,17 @@ class AndroidAppGraph(application: Application) {
             afterTask = taskStore.record(RegistryEntityNames.TASK, taskId),
             beforeConvo = beforeConvo,
             afterConvo = taskStore.record(RegistryEntityNames.CONVO, taskId),
+            spawned = nextId?.let { taskStore.record(RegistryEntityNames.TASK, it) },
         )
+    }
+
+    /**
+     * The id of the next row a completion or cancel of [taskId] would create now, when no such row exists
+     * yet; Undo then takes that row back if nobody touched it (#915).
+     */
+    private suspend fun newOccurrenceId(taskId: String): String? {
+        val nextId = taskMutator.nextOccurrenceId(taskId) ?: return null
+        return nextId.takeIf { taskStore.record(RegistryEntityNames.TASK, it) == null }
     }
 
     /**
@@ -460,15 +471,18 @@ class AndroidAppGraph(application: Application) {
         mutation: suspend (String) -> Unit,
     ) {
         val edits = mutableListOf<Pair<SyncRecord?, SyncRecord?>>()
+        val spawned = mutableListOf<SyncRecord>()
         try {
             for (taskId in taskIds) {
                 val before = taskStore.record(RegistryEntityNames.TASK, taskId)
+                val nextId = newOccurrenceId(taskId)
                 mutation(taskId)
                 if (touches) stampTouch(before)
                 edits += before to taskStore.record(RegistryEntityNames.TASK, taskId)
+                nextId?.let { taskStore.record(RegistryEntityNames.TASK, it) }?.let { spawned += it }
             }
         } finally {
-            withContext(NonCancellable) { taskUndoHistory.recordEdits(edits) }
+            withContext(NonCancellable) { taskUndoHistory.recordEdits(edits, spawned) }
         }
     }
 }
