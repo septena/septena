@@ -208,6 +208,10 @@ final class NavigationState {
   /// through the open task.
   var isTaskEditorOpen = false
 
+  /// The id of the task open in the on-screen list (task page, else the
+  /// inline editor). Support diagnostics send it (`openTaskId`).
+  var openTaskID: String?
+
   /// One-shot trigger from a Home Screen Quick Action (long-press app
   /// icon). ContentView dispatches the route change + `shouldStartCreating`
   /// flip, then resets this to nil. nil means "no pending shortcut".
