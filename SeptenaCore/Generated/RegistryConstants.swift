@@ -2417,6 +2417,58 @@ enum RegistryWaiting {
   static let defaultCheckBackDays = 7
 }
 
+/// One part of the task row (`registry/surfaces.json` `taskRow`, ADR 0068).
+/// `color`/`alertColor` name tokens.json colors; nil color is the muted text color.
+struct RegistryTaskRowItem: Sendable, Hashable, Identifiable {
+  enum Form: String, Sendable { case plain, pill, glyph, button, tag }
+  enum Face: String, Sendable { case mono, sans }
+  let id: String
+  let form: Form
+  let face: Face
+  let sfSymbol: String?
+  let color: String?
+  let alertColor: String?
+}
+
+/// The task row anatomy (`registry/surfaces.json` `taskRow`, ADR 0068): every row
+/// draws the box marks, the title-end glyphs and the trailing items in this order.
+enum RegistryTaskRow {
+  static let boxMarks: [RegistryTaskRowItem] = [
+    RegistryTaskRowItem(id: "taskRow.box.today", form: .glyph, face: .sans, sfSymbol: "sun.max.fill", color: "todayAccent", alertColor: nil),
+  ]
+  /// Glyphs drawn inline right after the title text, never at the right edge.
+  static let titleEnd: [RegistryTaskRowItem] = [
+    RegistryTaskRowItem(id: "taskRow.notes", form: .glyph, face: .sans, sfSymbol: "text.alignleft", color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: "taskRow.addedByAgent", form: .glyph, face: .sans, sfSymbol: "text.bubble.badge.sparkles", color: nil, alertColor: nil),
+  ]
+  static let trailing: [RegistryTaskRowItem] = [
+    RegistryTaskRowItem(id: "taskRow.restore", form: .button, face: .sans, sfSymbol: "arrow.uturn.backward", color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: "taskRow.fadedActions", form: .button, face: .sans, sfSymbol: nil, color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: "taskRow.accept", form: .button, face: .sans, sfSymbol: nil, color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: "taskRow.faded", form: .pill, face: .sans, sfSymbol: "circle.dashed", color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: "taskRow.tracked", form: .pill, face: .sans, sfSymbol: "arrow.up.forward.square", color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: "taskRow.trackedLink", form: .pill, face: .sans, sfSymbol: "arrow.up.forward.square", color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: "taskRow.waiting", form: .pill, face: .sans, sfSymbol: "hourglass", color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: "taskRow.assignee", form: .pill, face: .sans, sfSymbol: "person", color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: "taskRow.completed", form: .plain, face: .mono, sfSymbol: "checkmark.circle", color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: "taskRow.cancelled", form: .plain, face: .mono, sfSymbol: nil, color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: "taskRow.deadline", form: .plain, face: .mono, sfSymbol: "flag", color: nil, alertColor: "overdueRed"),
+    RegistryTaskRowItem(id: "taskRow.scheduled", form: .plain, face: .mono, sfSymbol: "calendar", color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: "taskRow.time", form: .plain, face: .mono, sfSymbol: "clock", color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: "taskRow.checklist", form: .plain, face: .mono, sfSymbol: "checklist", color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: "taskRow.tags", form: .tag, face: .sans, sfSymbol: nil, color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: "taskRow.attachments", form: .plain, face: .mono, sfSymbol: "paperclip", color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: "taskRow.reminder", form: .glyph, face: .sans, sfSymbol: "bell", color: nil, alertColor: "overdueRed"),
+    RegistryTaskRowItem(id: "taskRow.repeat", form: .glyph, face: .sans, sfSymbol: "arrow.clockwise", color: nil, alertColor: nil),
+    RegistryTaskRowItem(id: "taskRow.starred", form: .glyph, face: .sans, sfSymbol: "star", color: "todayAccent", alertColor: nil),
+  ]
+  /// The item with `id` (a box mark or a trailing item).
+  static func item(_ id: String) -> RegistryTaskRowItem {
+    guard let i = (boxMarks + titleEnd + trailing).first(where: { $0.id == id }) else { preconditionFailure("unknown task row item \(id)") }
+    return i
+  }
+}
+
 /// The one Review row (`registry/surfaces.json` `reviewRow`, docs/REVIEW_SPEC.md §2).
 enum RegistryReviewRow {
   /// The context line shows at most this many lines, then truncates.
