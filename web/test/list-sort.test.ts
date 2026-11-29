@@ -8,6 +8,7 @@ import {
   nextListSortMap,
   readListSortMap,
   sortListItems,
+  bandListItems,
 } from "../src/lib/listSort.ts";
 import { coalesceOutboxOp } from "../src/lib/store/db.ts";
 import type { TaskRow } from "../src/lib/types.ts";
@@ -85,4 +86,17 @@ test("two queued Sort By writes merge their patches; a whole-value write drops t
   });
   const replaced = coalesceOutboxOp(both, op({ value: { anytime: "when" } }, 3));
   assert.deepEqual(replaced[0].op === "upsert" && replaced[0].fields, { value: { anytime: "when" } });
+});
+
+test("bands put Today first and faded last inside each group (ADR 0069)", async () => {
+  await ensureCoreReady();
+  const rows = [
+    { id: "f", onToday: false, faded: true, g: "a" },
+    { id: "r", onToday: false, faded: false, g: "a" },
+    { id: "x", onToday: false, faded: false, g: "b" },
+    { id: "t", onToday: true, faded: false, g: "a" },
+    { id: "y", onToday: true, faded: false, g: "b" },
+  ];
+  const out = bandListItems(rows, (r) => ({ id: r.id, onToday: r.onToday, faded: r.faded }), (r) => r.g);
+  assert.deepEqual(out.map((r) => r.id), ["t", "r", "y", "f", "x"]);
 });

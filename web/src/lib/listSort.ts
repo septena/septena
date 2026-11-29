@@ -2,7 +2,7 @@
 // which lists take one, the synced `listSort` record, and the call into the shared core.
 // The comparison lives in the core (`sortTasks`) only. Never re-implement it here.
 
-import { sortTasks } from "./core/index.ts";
+import { bandTasks, sortTasks, type BandTask } from "./core/index.ts";
 import { destinationInfo } from "./destinations.ts";
 import { ENTITY_ENUMS, SETTINGS_REGISTRY, SURFACES_CATALOG, registryText } from "./generated/registries.ts";
 import type { ActiveDestination, TaskRow } from "./types";
@@ -123,4 +123,46 @@ export function sortListItems<T>(
   } catch {
     return [...items];
   }
+}
+
+/**
+ * `items` (in their shown order) with each group split into bands: on Today, the rest, faded
+ * (docs/LIST_SORT_SPEC.md §7, ADR 0069). Each group keeps its slots, as in `sortListItems`.
+ * Fails safe: on any core error the order comes back unchanged.
+ */
+export function bandListItems<T>(
+  items: readonly T[],
+  bandOf: (item: T) => BandTask,
+  groupOf: (item: T) => string = () => "",
+): T[] {
+  if (items.length < 2) return [...items];
+  try {
+    const slots = new Map<string, number[]>();
+    items.forEach((item, index) => {
+      const group = groupOf(item);
+      const list = slots.get(group) ?? [];
+      list.push(index);
+      slots.set(group, list);
+    });
+    const out = [...items];
+    for (const indexes of slots.values()) {
+      if (indexes.length < 2) continue;
+      const byId = new Map(indexes.map((i) => [bandOf(items[i]).id, items[i]]));
+      const ids = bandTasks(indexes.map((i) => bandOf(items[i])));
+      if (ids.length !== indexes.length || ids.some((id) => !byId.has(id)) || new Set(ids).size !== ids.length) {
+        throw new Error("bandTasks returned other ids");
+      }
+      ids.forEach((id, n) => {
+        out[indexes[n]] = byId.get(id)!;
+      });
+    }
+    return out;
+  } catch {
+    return [...items];
+  }
+}
+
+/** The band of a task (ADR 0069): 0 on Today, 1 the rest, 2 faded. Only for drag clamping; the order itself comes from the core. */
+export function bandIndex(band: BandTask): number {
+  return band.faded ? 2 : band.onToday ? 0 : 1;
 }

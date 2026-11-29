@@ -126,6 +126,26 @@ export function sortTasks(tasks: readonly TaskRow[], sort: string): string[] {
   return out as string[];
 }
 
+/** One task as the bands read it (ADR 0069). */
+export interface BandTask {
+  id: string;
+  onToday: boolean;
+  faded: boolean;
+}
+
+/**
+ * The ids of one group (in its shown order) in band order: on Today, the rest, faded
+ * (docs/LIST_SORT_SPEC.md §7, ADR 0069). Throws when the core lacks the rule: call it
+ * through `lib/listSort`.
+ */
+export function bandTasks(tasks: readonly BandTask[]): string[] {
+  const out = callCore<unknown>("bandTasks", { tasks });
+  if (!Array.isArray(out) || !out.every((id) => typeof id === "string")) {
+    throw new CoreError("bandTasks", "expected an array of task ids");
+  }
+  return out as string[];
+}
+
 export function taskViewMembership(task: TaskRow, today: string, now: string): CoreMembership {
   return callCore<CoreMembership>("taskViewMembership", {
     task: toCoreTask(task),
