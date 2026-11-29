@@ -146,6 +146,10 @@ internal fun SignInMethodsPanel(
     languageTag: String,
     deviceStartTitle: String = deviceSignInCopy("start", languageTag),
     deviceIntro: String? = null,
+    /** The welcome's Create account step: no device approval, which signs in to an account that exists. */
+    forNewAccount: Boolean = false,
+    /** The first run states its own heading, so it leaves out the "New here?" line. */
+    showSubheading: Boolean = true,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -201,7 +205,7 @@ internal fun SignInMethodsPanel(
         }
     }
 
-    val shown = methods
+    val shown = methods?.let { all -> if (forNewAccount) all.filter { it != RegistrySignInMethodIds.DEVICE } else all }
     if (shown == null || oidcBusy) {
         CircularProgressIndicator()
         return
@@ -221,7 +225,7 @@ internal fun SignInMethodsPanel(
 
     val hasPrimary = shown.any { it != RegistrySignInMethodIds.DEVICE }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        if (hasPrimary) Text(signInText(languageTag, "copy", "subheading"))
+        if (hasPrimary && showSubheading) Text(signInText(languageTag, "copy", "subheading"))
         oidcError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
         for (id in shown) {
             when (id) {

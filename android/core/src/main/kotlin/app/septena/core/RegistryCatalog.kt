@@ -205,6 +205,18 @@ object RegistryCatalog {
     fun destinationSupportsInlineCreate(id: String): Boolean =
         (destination(id)?.fields?.get(DESTINATION_INLINE_CREATE_FIELD) as? JsonValue.BooleanValue)?.value == true
 
+    /**
+     * Where Magic Plus / app.newTask makes a task from smart list [id]
+     * (`newTaskTarget` in destinations.json): [NEW_TASK_HERE], [NEW_TASK_TOMORROW]
+     * or [NEW_TASK_TODAY]. An unknown list reads as Today.
+     */
+    fun destinationNewTaskTarget(id: String): String =
+        destination(id)?.stringAt(DESTINATION_NEW_TASK_TARGET_FIELD) ?: NEW_TASK_TODAY
+
+    const val NEW_TASK_HERE = "here"
+    const val NEW_TASK_TOMORROW = "tomorrow"
+    const val NEW_TASK_TODAY = "today"
+
     fun destinationEmptyTitle(id: String, languageTag: String = "en"): String? =
         destination(id)?.objectAt("emptyState")?.stringAt("title")?.let { localizedString(it, languageTag) ?: it }
 
@@ -213,6 +225,9 @@ object RegistryCatalog {
 
     fun actionTitle(id: String, field: String = "title", languageTag: String = "en"): String? =
         action(id)?.stringAt(field)?.let { localizedString(it, languageTag) ?: it }
+
+    /** The key of an action's registry shortcut (`shortcut.key`, e.g. "[" for app.goBack). */
+    fun actionShortcutKey(id: String): String? = action(id)?.objectAt("shortcut")?.stringAt("key")
 
     fun actionAddTitle(id: String, languageTag: String = "en"): String? =
         actionTitle(id, field = ACTION_ADD_TITLE_FIELD, languageTag = languageTag)
@@ -336,6 +351,11 @@ object RegistryCatalog {
     /** The task attribute that an action opens (actions.json `opensAttribute`), or null. */
     fun actionOpensAttribute(actionId: String): String? = action(actionId)?.stringAt("opensAttribute")
 
+    /** The heading title for a core grocery group key (surfaces.json `checklistProjects.groups`), or null. */
+    fun checklistGroupTitle(key: String, languageTag: String = "en"): String? =
+        surface("checklistProjects")?.objectAt("groups")?.stringAt(key)
+            ?.let { localizedString(it, languageTag) ?: it }
+
     fun localizedString(key: String, languageTag: String = "en"): String? {
         val translations = document("localizations")
         val locale = translations.fields.keys.firstOrNull { it.equals(languageTag, ignoreCase = true) }
@@ -375,5 +395,6 @@ object RegistryCatalog {
     private const val TASK_DATE_BOARD_KEY = "taskDateBoard"
     private const val CAPABILITY_NOT_APPLICABLE = "not_applicable"
     private const val DESTINATION_INLINE_CREATE_FIELD = "supportsInlineCreate"
+    private const val DESTINATION_NEW_TASK_TARGET_FIELD = "newTaskTarget"
     private const val ACTION_ADD_TITLE_FIELD = "addTitle"
 }

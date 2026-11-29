@@ -88,18 +88,8 @@
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
-      "literal": "Move to Area…",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
-      "literal": "Move to Area",
-      "reasonId": "predates-rule"
-    },
-    {
       "file": "Septena/Shell/Sidebar/SidebarView.swift",
-      "literal": "Customize Smart Lists…",
+      "literal": "Customize Lists…",
       "reasonId": "predates-rule"
     },
     {
@@ -493,11 +483,6 @@
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septena/Shell/UI/CommitMotion.swift",
-      "literal": "Vote cast",
-      "reasonId": "predates-rule"
-    },
-    {
       "file": "Septena/Shell/UI/EmojiPicker.swift",
       "literal": "Emoji",
       "reasonId": "predates-rule"
@@ -583,11 +568,6 @@
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septask/SeptaskFirstRun.swift",
-      "literal": "Back",
-      "reasonId": "predates-rule"
-    },
-    {
       "file": "Septask/SeptaskNavigationCommands.swift",
       "literal": "Check for Updates…",
       "reasonId": "predates-rule"
@@ -620,16 +600,6 @@
     {
       "file": "Septask/SeptaskSettingsView.swift",
       "literal": "On this device",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septask/SeptaskSettingsView.swift",
-      "literal": "Smart Lists",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septask/SeptaskSignIn.swift",
-      "literal": "Your tasks sync through Septena's own server at api.septena.app. Sign in with Apple once on each device.",
       "reasonId": "predates-rule"
     },
     {

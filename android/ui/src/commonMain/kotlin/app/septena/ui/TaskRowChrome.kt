@@ -1,5 +1,12 @@
 package app.septena.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -7,12 +14,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalUriHandler
 import kotlin.math.hypot
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,10 +44,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -57,6 +65,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
+import kotlinx.coroutines.launch
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.collapse
 import androidx.compose.ui.semantics.contentDescription
@@ -132,6 +142,18 @@ enum class SeptenaIconKind {
     Project,
     People,
     Settings,
+    /** Review ▸ Questions (`agent.your_turn`): a speech bubble with a question mark. */
+    Questions,
+    /** Review ▸ Finished work (`agent.handed_over`): a seal with a check. */
+    HandedOver,
+    /** Review ▸ Waiting (`list.waiting`): an hourglass. */
+    Waiting,
+    /** Review ▸ Working (`agent.working`): a circle with three dots. */
+    Working,
+    /** Review ▸ Queued (`agent.queued`): a clock. */
+    Queued,
+    /** Review ▸ Stopped (`agent.stopped`): a circle with a square. */
+    Stopped,
 }
 
 /** Group header shown above a card of related tasks (area, project, Inbox band, agent stage, or Review group). */
@@ -212,9 +234,55 @@ fun TaskCardSlice(
 }
 
 /**
+ * Standard completion motion parameters (`registry/tokens.json` `motion.completion`).
+ * Populated by the Android host from `RegistryCompletionMotion`; the defaults equal
+ * the token values so previews and tests draw the same motion.
+ *
+ * [popPeakScale] and [markPeakScale] are the overshoot peaks for surfaces that draw
+ * the pop as keyframes. The Compose checkbox reaches its peak through the spring, as
+ * the Apple checkbox does.
+ *
+ * [animationsEnabled] is false when the "Completion animations" setting is off or the
+ * system turned animations off; then no decorative motion plays.
+ */
+data class CompletionMotionConfig(
+    val fadeOutMs: Int = 350,
+    val checkPopMs: Int = 280,
+    val pulseRingMs: Int = 400,
+    val popFromScale: Float = 0.55f,
+    val popPeakScale: Float = 1.14f,
+    val markFromScale: Float = 0.25f,
+    val markPeakScale: Float = 1.12f,
+    val ringFromScale: Float = 0.9f,
+    val ringToScale: Float = 1.9f,
+    val ringOpacity: Float = 0.55f,
+    val animationsEnabled: Boolean = true,
+    val cleared: ClearedMotionConfig = ClearedMotionConfig(),
+)
+
+/**
+ * The day-cleared comet (`registry/tokens.json` `motion.cleared`). Populated by the
+ * Android host from `RegistryClearedMotion`; the defaults equal the token values.
+ * Android draws the screen sweep only. The orbit values are for a dial anchor.
+ */
+data class ClearedMotionConfig(
+    val fadeInMs: Int = 120,
+    val fadeOutMs: Int = 400,
+    val fadeOutLeadMs: Int = 50,
+    val orbitTravelMs: Int = 800,
+    val orbitTail: Float = 0.22f,
+    val sweepTravelMs: Int = 600,
+    val sweepTail: Float = 0.35f,
+    val sweepRadiusFraction: Float = 0.45f,
+)
+
+val LocalCompletionMotion = staticCompositionLocalOf { CompletionMotionConfig() }
+
+/**
  * Custom iOS-aligned checkbox: slightly smaller (`17.dp`) and calmer, lower-contrast
  * stroke than Material's default Checkbox, optically centered inside
- * [TaskCardMetrics.LeadingColumnWidth].
+ * [TaskCardMetrics.LeadingColumnWidth]. Plays the canonical `.stamp` pop + outward
+ * pulse ring on a live check (`docs/DesignSpec.md` §9).
  */
 @Composable
 fun SeptenaTaskCheckbox(
@@ -226,6 +294,7 @@ fun SeptenaTaskCheckbox(
     onToggle: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val motion = LocalCompletionMotion.current
     val fillColor = MaterialTheme.colorScheme.primary
     val checkColor = MaterialTheme.colorScheme.onPrimary
     val strokeColor = MaterialTheme.colorScheme.onSurface.copy(
@@ -235,6 +304,61 @@ fun SeptenaTaskCheckbox(
             else -> 0.28f
         },
     )
+    val fillScale by animateFloatAsState(
+        targetValue = if (checked) 1f else motion.popFromScale,
+        animationSpec = if (!motion.animationsEnabled) {
+            snap()
+        } else if (checked) {
+            spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium)
+        } else {
+            tween(durationMillis = (motion.checkPopMs * 0.7f).toInt().coerceAtLeast(100))
+        },
+        label = "checkboxFillScale",
+    )
+    // The check mark pops from its own, smaller scale (Apple `markFromScale`).
+    val markScale by animateFloatAsState(
+        targetValue = if (checked) 1f else motion.markFromScale,
+        animationSpec = if (!motion.animationsEnabled) {
+            snap()
+        } else if (checked) {
+            spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium)
+        } else {
+            tween(durationMillis = (motion.checkPopMs * 0.7f).toInt().coerceAtLeast(100))
+        },
+        label = "checkboxMarkScale",
+    )
+    val fillAlpha by animateFloatAsState(
+        targetValue = if (checked) 1f else 0f,
+        animationSpec = if (!motion.animationsEnabled) snap() else tween(durationMillis = 160),
+        label = "checkboxFillAlpha",
+    )
+    val ringScale = remember { Animatable(1f) }
+    val ringAlpha = remember { Animatable(0f) }
+    var wasChecked by remember { mutableStateOf(checked) }
+    LaunchedEffect(checked, motion.animationsEnabled, isSelectionCircle) {
+        val becameChecked = !wasChecked && checked
+        wasChecked = checked
+        if (becameChecked && motion.animationsEnabled && !isSelectionCircle) {
+            ringScale.snapTo(motion.ringFromScale)
+            ringAlpha.snapTo(motion.ringOpacity)
+            launch {
+                ringScale.animateTo(
+                    targetValue = motion.ringToScale,
+                    animationSpec = tween(durationMillis = motion.pulseRingMs, easing = FastOutSlowInEasing),
+                )
+            }
+            launch {
+                ringAlpha.animateTo(
+                    targetValue = 0f,
+                    animationSpec = tween(durationMillis = motion.pulseRingMs, easing = FastOutSlowInEasing),
+                )
+            }
+        } else if (!checked) {
+            ringScale.snapTo(1f)
+            ringAlpha.snapTo(0f)
+        }
+    }
+
     val interactionSource = remember { MutableInteractionSource() }
     Box(
         contentAlignment = Alignment.Center,
@@ -254,39 +378,63 @@ fun SeptenaTaskCheckbox(
             val strokePx = 1.35.dp.toPx()
             val inset = strokePx / 2f
             val boxSize = Size(size.width - strokePx, size.height - strokePx)
+            val corner = CornerRadius(4.5.dp.toPx(), 4.5.dp.toPx())
+            if (ringAlpha.value > 0.01f && !isSelectionCircle) {
+                scale(scale = ringScale.value) {
+                    drawRoundRect(
+                        color = fillColor.copy(alpha = ringAlpha.value),
+                        topLeft = Offset(inset, inset),
+                        size = boxSize,
+                        cornerRadius = corner,
+                        style = Stroke(width = 1.5.dp.toPx()),
+                    )
+                }
+            }
             if (isSelectionCircle) {
                 val radius = (size.minDimension - strokePx) / 2f
                 val center = Offset(size.width / 2f, size.height / 2f)
-                if (checked) {
-                    drawCircle(color = fillColor, radius = size.minDimension / 2f, center = center)
-                } else {
-                    drawCircle(color = strokeColor, radius = radius, center = center, style = Stroke(width = strokePx))
+                if (fillAlpha < 0.99f) {
+                    drawCircle(
+                        color = strokeColor.copy(alpha = strokeColor.alpha * (1f - fillAlpha)),
+                        radius = radius,
+                        center = center,
+                        style = Stroke(width = strokePx),
+                    )
+                }
+                if (fillAlpha > 0.01f) {
+                    scale(scale = fillScale) {
+                        drawCircle(color = fillColor.copy(alpha = fillAlpha), radius = size.minDimension / 2f, center = center)
+                    }
                 }
             } else {
-                val corner = CornerRadius(4.5.dp.toPx(), 4.5.dp.toPx())
-                if (checked) {
-                    drawRoundRect(color = fillColor, cornerRadius = corner)
-                } else {
+                if (fillAlpha < 0.99f) {
                     drawRoundRect(
-                        color = strokeColor,
+                        color = strokeColor.copy(alpha = strokeColor.alpha * (1f - fillAlpha)),
                         topLeft = Offset(inset, inset),
                         size = boxSize,
                         cornerRadius = corner,
                         style = Stroke(width = strokePx),
                     )
                 }
-            }
-            if (checked) {
-                val checkPath = Path().apply {
-                    moveTo(size.width * 0.26f, size.height * 0.52f)
-                    lineTo(size.width * 0.43f, size.height * 0.69f)
-                    lineTo(size.width * 0.75f, size.height * 0.33f)
+                if (fillAlpha > 0.01f) {
+                    scale(scale = fillScale) {
+                        drawRoundRect(color = fillColor.copy(alpha = fillAlpha), cornerRadius = corner)
+                    }
                 }
-                drawPath(
-                    path = checkPath,
-                    color = checkColor,
-                    style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
-                )
+            }
+            if (fillAlpha > 0.05f) {
+                scale(scale = markScale) {
+                    val checkPath = Path().apply {
+                        moveTo(size.width * 0.26f, size.height * 0.52f)
+                        lineTo(size.width * 0.43f, size.height * 0.69f)
+                        lineTo(size.width * 0.75f, size.height * 0.33f)
+                    }
+                    drawPath(
+                        path = checkPath,
+                        color = checkColor.copy(alpha = fillAlpha),
+                        style = Stroke(width = 1.8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round),
+                    )
+                }
             }
         }
     }
@@ -304,6 +452,8 @@ fun TaskGroupHeaderRow(
     modifier: Modifier = Modifier,
     isExpanded: Boolean? = null,
     onClick: (() -> Unit)? = null,
+    /** Draws the leading glyph in place of [TaskGroupHeader.iconKind] (the Inbox zero motion). */
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val clickableModifier = if (onClick != null) {
         Modifier
@@ -331,13 +481,15 @@ fun TaskGroupHeaderRow(
                 bottom = 7.dp,
             ),
     ) {
-        val hasLeadingGlyph = header.emoji != null || header.iconKind != SeptenaIconKind.None
+        val hasLeadingGlyph = leading != null || header.emoji != null || header.iconKind != SeptenaIconKind.None
         if (hasLeadingGlyph) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.width(TaskCardMetrics.LeadingColumnWidth),
             ) {
-                if (header.emoji != null) {
+                if (leading != null) {
+                    leading()
+                } else if (header.emoji != null) {
                     Text(
                         text = header.emoji,
                         fontSize = 18.sp,
@@ -419,8 +571,11 @@ fun TaskCardRow(
     canReorder: Boolean = false,
     orderedDragIds: List<String> = emptyList(),
     onApplyFilingSuggestion: ((String) -> Unit)? = null,
+    /** Opens the list the subtitle names ([TaskListItem.subtitleTargetKey]). Null keeps it plain text. */
+    onOpenSubtitle: ((String) -> Unit)? = null,
 ) {
-    val showTodayPill = showTodayIndicator && task.isOnToday && !task.isCompleted && !task.isFaded
+    // Today once on a row (#854): a deadline of today shows the red Today deadline, so the pill hides.
+    val showTodayPill = showTodayIndicator && task.isOnToday && !task.isCompleted && !task.isFaded && !task.deadlineIsToday
     val showFadedPill = showFadedIndicator && task.isFaded && !task.isCompleted
     var menuExpanded by remember(task.id) { mutableStateOf(false) }
     val selecting = selection.isActive
@@ -432,12 +587,27 @@ fun TaskCardRow(
     val showSubtitleLine = task.subtitle != null || task.assigneeName != null || task.waitingText != null || task.tagNames.isNotEmpty() || task.filingSuggestionLabel != null
     val hasLeadingSlot = selecting || canComplete || task.isCompleted
 
+    val motion = LocalCompletionMotion.current
+    val rowAlpha by animateFloatAsState(
+        targetValue = when {
+            task.isFadingOut -> 0f
+            isBeingDragged -> 0.32f
+            else -> task.opacity
+        },
+        animationSpec = if (!motion.animationsEnabled) {
+            snap()
+        } else {
+            tween(durationMillis = if (task.isFadingOut) motion.fadeOutMs else 150)
+        },
+        label = "taskRowAlpha",
+    )
+
     TaskCardSlice(
         position = position,
         isSelected = selected,
         isDark = isDark,
         hasActiveTexture = hasActiveTexture,
-        modifier = dropModifier,
+        modifier = dropModifier.alpha(if (task.isFadingOut) rowAlpha else 1f),
     ) {
         Box {
             val rowInteraction = if (canReorder && reorderDrag != null) {
@@ -461,7 +631,7 @@ fun TaskCardRow(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .alpha(if (isBeingDragged) 0.32f else task.opacity)
+                    .alpha(if (task.isFadingOut) 1f else rowAlpha)
                     .then(rowInteraction)
                     .padding(
                         horizontal = TaskCardMetrics.ContentInset,
@@ -485,10 +655,10 @@ fun TaskCardRow(
                         } else {
                             SeptenaTaskCheckbox(
                                 checked = task.isCompleted,
-                                enabled = canComplete && !task.isCompleted,
+                                enabled = canComplete && (!task.isCompleted || task.isSettling),
                                 accessibilityLabel = completeTitle,
                                 isDark = isDark,
-                                onToggle = { if (!task.isCompleted) onComplete(task.id) },
+                                onToggle = { if (!task.isCompleted || task.isSettling) onComplete(task.id) },
                             )
                         }
                         Spacer(modifier = Modifier.width(TaskCardMetrics.IconTextGap))
@@ -677,6 +847,14 @@ fun TaskCardRow(
                             .padding(start = startPad, top = 3.dp),
                     ) {
                         task.subtitle?.let { sub ->
+                            // The area / project name is its own target: it opens that list,
+                            // the rest of the row opens the task (#842). Off while selecting.
+                            val subtitleTarget = task.subtitleTargetKey
+                            val openSubtitle = if (subtitleTarget != null && onOpenSubtitle != null && !selecting) {
+                                Modifier.clickable(role = Role.Button) { onOpenSubtitle(subtitleTarget) }
+                            } else {
+                                Modifier
+                            }
                             Text(
                                 text = sub,
                                 fontSize = 12.5.sp,
@@ -684,7 +862,7 @@ fun TaskCardRow(
                                 color = mutedInk,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.align(Alignment.CenterVertically),
+                                modifier = Modifier.align(Alignment.CenterVertically).then(openSubtitle),
                             )
                         }
                         task.assigneeName?.let { assignee ->
@@ -758,6 +936,49 @@ fun TaskCardRow(
                         }
                     }
                 }
+
+                // Review ▸ Tracked (ADR 0066): the end-state note, then the issue link, which opens
+                // in the browser. Off while selecting: a tap there picks the row.
+                if (task.trackedNote != null || task.trackedLinkUrl != null) {
+                    val startPad = if (hasLeadingSlot) {
+                        TaskCardMetrics.LeadingColumnWidth + TaskCardMetrics.IconTextGap
+                    } else {
+                        0.dp
+                    }
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        modifier = Modifier.fillMaxWidth().padding(start = startPad, top = 3.dp),
+                    ) {
+                        task.trackedNote?.let { note ->
+                            Text(
+                                text = note,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                                color = mutedInk,
+                                maxLines = 3,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        task.trackedLinkUrl?.let { url ->
+                            val uriHandler = LocalUriHandler.current
+                            val openLink = if (!selecting) {
+                                Modifier.clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }
+                            } else {
+                                Modifier
+                            }
+                            Text(
+                                text = task.trackedLinkTitle?.takeIf(String::isNotBlank) ?: url,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                                color = MaterialTheme.colorScheme.primary,
+                                textDecoration = TextDecoration.Underline,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = openLink,
+                            )
+                        }
+                    }
+                }
             }
 
             if (rowMenuGroups.isNotEmpty() && !selecting) {
@@ -785,11 +1006,14 @@ private fun Modifier.draggableTaskRow(
     onOpen: (String) -> Unit,
     onMenu: () -> Unit,
 ): Modifier {
+    // While an inline editor is open the row is dimmed and a tap only folds it (InlineEditDim.kt).
+    if (LocalInlineEditDim.current.isActive) return this
     val density = LocalDensity.current.density
     val dragSlopPx = with(LocalDensity.current) { 10.dp.toPx() }
-    val haptics = LocalHapticFeedback.current
+    val haptics = LocalTaskHaptics.current
     var rowOrigin by remember(taskId) { mutableStateOf(Offset.Zero) }
-    val hapticTick: () -> Unit = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    // Drag over a new drop target: selection (docs/HAPTICS_SPEC.md §2).
+    val hapticTick: () -> Unit = { haptics?.selection() }
     val dragIds = if (selection.isActive && taskId in selection.selectedIds && orderedDragIds.isNotEmpty()) {
         orderedDragIds
     } else {
@@ -827,7 +1051,7 @@ private fun Modifier.draggableTaskRow(
                     null -> {
                         // Long-press timeout elapsed while finger held stationary!
                         longPressed = true
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        haptics?.press()
                     }
                 }
 
@@ -1767,30 +1991,7 @@ fun SeptenaGlyph(
                 )
             }
         }
-        SeptenaIconKind.Inbox -> Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = (w * 0.09f).coerceAtLeast(1.4.dp.toPx())
-            val tray = Path().apply {
-                moveTo(w * 0.20f, h * 0.24f)
-                lineTo(w * 0.80f, h * 0.24f)
-                lineTo(w * 0.90f, h * 0.56f)
-                lineTo(w * 0.90f, h * 0.80f)
-                lineTo(w * 0.10f, h * 0.80f)
-                lineTo(w * 0.10f, h * 0.56f)
-                close()
-            }
-            drawPath(tray, tint, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            val dip = Path().apply {
-                moveTo(w * 0.12f, h * 0.56f)
-                lineTo(w * 0.35f, h * 0.56f)
-                lineTo(w * 0.42f, h * 0.67f)
-                lineTo(w * 0.58f, h * 0.67f)
-                lineTo(w * 0.65f, h * 0.56f)
-                lineTo(w * 0.88f, h * 0.56f)
-            }
-            drawPath(dip, tint, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
+        SeptenaIconKind.Inbox -> InboxTrayGlyph(full = false, tint = tint, size = size, modifier = modifier)
         SeptenaIconKind.Review -> Canvas(modifier = modifier.size(size)) {
             val w = this.size.width
             val h = this.size.height
@@ -1870,6 +2071,113 @@ fun SeptenaGlyph(
                 style = Stroke(width = stroke),
             )
         }
+        SeptenaIconKind.Questions -> Canvas(modifier = modifier.size(size)) {
+            val w = this.size.width
+            val h = this.size.height
+            val stroke = (w * 0.09f).coerceAtLeast(1.4.dp.toPx())
+            val bubble = Path().apply {
+                moveTo(w * 0.30f, h * 0.16f)
+                lineTo(w * 0.70f, h * 0.16f)
+                quadraticTo(w * 0.88f, h * 0.16f, w * 0.88f, h * 0.34f)
+                lineTo(w * 0.88f, h * 0.54f)
+                quadraticTo(w * 0.88f, h * 0.72f, w * 0.70f, h * 0.72f)
+                lineTo(w * 0.42f, h * 0.72f)
+                lineTo(w * 0.24f, h * 0.88f)
+                lineTo(w * 0.26f, h * 0.72f)
+                quadraticTo(w * 0.12f, h * 0.70f, w * 0.12f, h * 0.54f)
+                lineTo(w * 0.12f, h * 0.34f)
+                quadraticTo(w * 0.12f, h * 0.16f, w * 0.30f, h * 0.16f)
+                close()
+            }
+            drawPath(bubble, tint, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            val mark = Path().apply {
+                moveTo(w * 0.41f, h * 0.36f)
+                quadraticTo(w * 0.42f, h * 0.27f, w * 0.50f, h * 0.27f)
+                quadraticTo(w * 0.59f, h * 0.27f, w * 0.59f, h * 0.35f)
+                quadraticTo(w * 0.59f, h * 0.41f, w * 0.50f, h * 0.45f)
+                lineTo(w * 0.50f, h * 0.50f)
+            }
+            drawPath(mark, tint, style = Stroke(width = stroke * 0.85f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+            drawCircle(tint, radius = stroke * 0.55f, center = Offset(w * 0.50f, h * 0.60f))
+        }
+        SeptenaIconKind.HandedOver -> Canvas(modifier = modifier.size(size)) {
+            val w = this.size.width
+            val h = this.size.height
+            val stroke = (w * 0.09f).coerceAtLeast(1.4.dp.toPx())
+            val cx = w / 2f
+            val cy = h / 2f
+            val outer = this.size.minDimension * 0.42f
+            val inner = this.size.minDimension * 0.34f
+            val seal = Path().apply {
+                for (i in 0 until 16) {
+                    val a = i * (PI / 8.0) - PI / 2.0
+                    val r = if (i % 2 == 0) outer else inner
+                    val x = cx + (cos(a) * r).toFloat()
+                    val y = cy + (sin(a) * r).toFloat()
+                    if (i == 0) moveTo(x, y) else lineTo(x, y)
+                }
+                close()
+            }
+            drawPath(seal, tint, style = Stroke(width = stroke, join = StrokeJoin.Round))
+            val check = Path().apply {
+                moveTo(w * 0.36f, h * 0.51f)
+                lineTo(w * 0.46f, h * 0.61f)
+                lineTo(w * 0.64f, h * 0.41f)
+            }
+            drawPath(check, tint, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+        SeptenaIconKind.Waiting -> Canvas(modifier = modifier.size(size)) {
+            val w = this.size.width
+            val h = this.size.height
+            val stroke = (w * 0.09f).coerceAtLeast(1.4.dp.toPx())
+            drawLine(tint, Offset(w * 0.26f, h * 0.14f), Offset(w * 0.74f, h * 0.14f), strokeWidth = stroke, cap = StrokeCap.Round)
+            drawLine(tint, Offset(w * 0.26f, h * 0.86f), Offset(w * 0.74f, h * 0.86f), strokeWidth = stroke, cap = StrokeCap.Round)
+            val glass = Path().apply {
+                moveTo(w * 0.32f, h * 0.14f)
+                lineTo(w * 0.32f, h * 0.26f)
+                lineTo(w * 0.50f, h * 0.50f)
+                lineTo(w * 0.32f, h * 0.74f)
+                lineTo(w * 0.32f, h * 0.86f)
+                moveTo(w * 0.68f, h * 0.14f)
+                lineTo(w * 0.68f, h * 0.26f)
+                lineTo(w * 0.50f, h * 0.50f)
+                lineTo(w * 0.68f, h * 0.74f)
+                lineTo(w * 0.68f, h * 0.86f)
+            }
+            drawPath(glass, tint, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+        SeptenaIconKind.Working -> Canvas(modifier = modifier.size(size)) {
+            val stroke = (this.size.minDimension * 0.09f).coerceAtLeast(1.4.dp.toPx())
+            val cx = this.size.width / 2f
+            val cy = this.size.height / 2f
+            val r = this.size.minDimension * 0.40f
+            drawCircle(tint, radius = r, center = Offset(cx, cy), style = Stroke(width = stroke))
+            val dot = this.size.minDimension * 0.055f
+            for (i in -1..1) drawCircle(tint, radius = dot, center = Offset(cx + i * r * 0.45f, cy))
+        }
+        SeptenaIconKind.Queued -> Canvas(modifier = modifier.size(size)) {
+            val stroke = (this.size.minDimension * 0.09f).coerceAtLeast(1.4.dp.toPx())
+            val cx = this.size.width / 2f
+            val cy = this.size.height / 2f
+            val r = this.size.minDimension * 0.40f
+            drawCircle(tint, radius = r, center = Offset(cx, cy), style = Stroke(width = stroke))
+            drawLine(tint, Offset(cx, cy), Offset(cx, cy - r * 0.58f), strokeWidth = stroke, cap = StrokeCap.Round)
+            drawLine(tint, Offset(cx, cy), Offset(cx + r * 0.42f, cy), strokeWidth = stroke, cap = StrokeCap.Round)
+        }
+        SeptenaIconKind.Stopped -> Canvas(modifier = modifier.size(size)) {
+            val stroke = (this.size.minDimension * 0.09f).coerceAtLeast(1.4.dp.toPx())
+            val cx = this.size.width / 2f
+            val cy = this.size.height / 2f
+            val r = this.size.minDimension * 0.40f
+            drawCircle(tint, radius = r, center = Offset(cx, cy), style = Stroke(width = stroke))
+            val side = r * 0.78f
+            drawRoundRect(
+                color = tint,
+                topLeft = Offset(cx - side / 2f, cy - side / 2f),
+                size = Size(side, side),
+                cornerRadius = CornerRadius(side * 0.18f, side * 0.18f),
+            )
+        }
         SeptenaIconKind.Settings -> Canvas(modifier = modifier.size(size)) {
             val stroke = (this.size.minDimension * 0.085f).coerceAtLeast(1.4.dp.toPx())
             val cx = this.size.width / 2f
@@ -1896,10 +2204,11 @@ fun SeptenaGlyph(
 }
 
 /**
- * Review stage row following the agent prompt design (`docs/AGENT_PROMPT_SPEC.md`, #412):
- * title, full untruncated review note, metadata line (`Area › Project · asked {ago}`),
- * and full touch-target `Accept` (prominent) + `Send back` (bordered) on their own line.
- * Tapping Send back opens the task page with the Send back field focused; never embeds a text field.
+ * The one Review row (docs/REVIEW_SPEC.md §2, #854), for every Review group but Faded: the group's
+ * icon in the checkbox column (no completion checkbox), the title (2 lines), the context line
+ * ([ReviewRowContent.contextMaxLines] lines), and the meta line "Area › Project · {age}". Finished
+ * work adds Accept (prominent) and Send back (bordered) on their own line; Send back opens the task
+ * page with its field focused, the row never embeds a text field. No trailing chips.
  */
 @Composable
 fun ReviewTaskCardRow(
@@ -1913,12 +2222,14 @@ fun ReviewTaskCardRow(
     rowMenuAccessibilityLabel: String,
     selection: TaskSelection,
     onOpenTask: (String) -> Unit,
-    onAccept: (String) -> Unit,
-    onSendBack: (String) -> Unit,
+    onAccept: ((String) -> Unit)?,
+    onSendBack: ((String) -> Unit)?,
     onTaskAction: (String, String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var menuExpanded by remember { mutableStateOf(false) }
+    val review = task.reviewRow ?: return
+    var menuExpanded by remember(task.id) { mutableStateOf(false) }
+    val selecting = selection.isActive
     val isSelected = task.id in selection.selectedIds
     val secondaryInk = MaterialTheme.colorScheme.onSurfaceVariant
 
@@ -1927,73 +2238,97 @@ fun ReviewTaskCardRow(
         isSelected = isSelected,
         isDark = isDark,
         hasActiveTexture = hasActiveTexture,
-        modifier = modifier,
+        modifier = modifier.alpha(if (task.isFadingOut) 0f else 1f),
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = TaskCardMetrics.ContentInset, vertical = 12.dp),
+                    .selectableTaskRow(
+                        taskId = task.id,
+                        selection = selection,
+                        onOpen = onOpenTask,
+                        onMenu = { if (rowMenuGroups.isNotEmpty()) menuExpanded = true },
+                    )
+                    .padding(horizontal = TaskCardMetrics.ContentInset, vertical = 10.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .selectableTaskRow(
-                            taskId = task.id,
-                            selection = selection,
-                            onOpen = onOpenTask,
-                            onMenu = { if (rowMenuGroups.isNotEmpty()) menuExpanded = true },
-                        ),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    Text(
-                        text = task.title,
-                        fontSize = 15.5.sp,
-                        lineHeight = 21.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    // Review question / endStateNote always shows in full, never truncated.
-                    task.reviewNote?.takeIf(String::isNotBlank)?.let { note ->
-                        Text(
-                            text = note,
-                            fontSize = 14.5.sp,
-                            lineHeight = 20.sp,
-                            color = secondaryInk,
-                        )
+                    // The checkbox column: the selection mark while selecting, else the group's icon.
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier.width(TaskCardMetrics.LeadingColumnWidth).heightIn(min = 21.dp),
+                    ) {
+                        if (selecting) {
+                            SeptenaTaskCheckbox(
+                                checked = isSelected,
+                                enabled = true,
+                                accessibilityLabel = selection.toggleLabel,
+                                isDark = isDark,
+                                isSelectionCircle = true,
+                                onToggle = { selection.onToggle(task.id) },
+                            )
+                        } else {
+                            SeptenaGlyph(kind = review.iconKind, tint = secondaryInk, size = 18.dp)
+                        }
                     }
-                    listOfNotNull(task.reviewMeta?.takeIf(String::isNotBlank), task.assigneeName, task.waitingText)
-                        .joinToString(" · ").takeIf(String::isNotEmpty)?.let { meta ->
+                    Spacer(modifier = Modifier.width(TaskCardMetrics.IconTextGap))
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
                         Text(
-                            text = meta,
-                            fontSize = 12.5.sp,
-                            lineHeight = 16.sp,
-                            color = secondaryInk,
-                            maxLines = 1,
+                            text = task.title,
+                            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 21.sp),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        review.context?.takeIf(String::isNotBlank)?.let { context ->
+                            Text(
+                                text = context,
+                                fontSize = 14.sp,
+                                lineHeight = 19.sp,
+                                color = secondaryInk,
+                                maxLines = review.contextMaxLines.coerceAtLeast(1),
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        if (review.meta.isNotBlank()) {
+                            Text(
+                                text = review.meta,
+                                fontSize = 12.5.sp,
+                                lineHeight = 16.sp,
+                                color = secondaryInk,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
 
                 // Same order on every surface: Accept first, Send back second.
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Button(
-                        onClick = { onAccept(task.id) },
-                        modifier = Modifier.heightIn(min = 48.dp),
+                if (review.showsActions && onAccept != null && onSendBack != null && !selecting) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(start = TaskCardMetrics.LeadingColumnWidth + TaskCardMetrics.IconTextGap),
                     ) {
-                        Text(acceptTitle)
-                    }
-                    OutlinedButton(
-                        onClick = { onSendBack(task.id) },
-                        modifier = Modifier.heightIn(min = 48.dp),
-                    ) {
-                        Text(sendBackTitle)
+                        Button(
+                            onClick = { onAccept(task.id) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(acceptTitle)
+                        }
+                        OutlinedButton(
+                            onClick = { onSendBack(task.id) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) {
+                            Text(sendBackTitle)
+                        }
                     }
                 }
             }

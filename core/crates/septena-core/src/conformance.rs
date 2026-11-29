@@ -23,6 +23,7 @@ pub const CONFORMANCE_FIXTURES: &[&str] = &[
     "convo-derived",
     "do-session",
     "list-sort",
+    "project-checklist",
     "recurrence",
     "refs",
     "reminders",
@@ -61,6 +62,17 @@ pub fn run_conformance(fixture: String, json: String) -> Result<ConformanceRepor
                 run.check("cases", case, "sortTasks", input, false);
             }
         }
+        "project-checklist" => {
+            for (section, function) in [
+                ("layout", "projectChecklist"),
+                ("check", "checklistCheckPatch"),
+                ("heading", "checklistHeading"),
+            ] {
+                for case in cases(&doc, section) {
+                    run.check(section, case, function, case["input"].clone(), false);
+                }
+            }
+        }
         "task-views" => {
             for case in cases(&doc, "cases") {
                 let input = json!({ "task": case["task"], "today": doc["today"], "now": doc["nowIso"] });
@@ -84,6 +96,9 @@ pub fn run_conformance(fixture: String, json: String) -> Result<ConformanceRepor
             }
         }
         "recurrence" => {
+            for case in cases(&doc, "missedWindows") {
+                run.check("missedWindows", case, "recurrenceWindow", case["input"].clone(), false);
+            }
             for case in cases(&doc, "nextScheduledDate") {
                 run.check(
                     "nextScheduledDate",

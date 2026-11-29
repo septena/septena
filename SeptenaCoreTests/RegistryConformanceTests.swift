@@ -171,6 +171,7 @@ import Testing
         let created: String?
         let now: Date
         let today: String
+        let endState: String?
       }
       let name: String
       let input: Input
@@ -204,7 +205,8 @@ import Testing
         createdAt: i.createdAt,
         created: i.created,
         now: i.now,
-        today: i.today
+        today: i.today,
+        endState: i.endState
       )
       #expect(actual == c.expected, "shouldFade failed for: \(c.name)")
     }
@@ -273,8 +275,9 @@ import Testing
   @Test func generatedRegistriesCoverCoreContracts() {
     #expect(RegistrySettings.syncedKeys.contains("welcomeName"))
     #expect(RegistrySettings.syncedKeys.contains("agentsPaused"))
-    #expect(RegistrySettings.desktopTabs.count == 7)
-    #expect(RegistrySettings.pageById[RegistrySettings.PageID.claudePairing]?.depth == 1)
+    #expect(RegistrySettings.desktopTabs.count == 8)
+    #expect(RegistrySettings.pageById[RegistrySettings.PageID.agents]?.depth == 1)
+    #expect(RegistrySettings.rootGroups.flatMap(\.items).compactMap(\.page) == RegistrySettings.desktopTabs.map(\.id))
     #expect(RegistrySettings.pageById[RegistrySettings.PageID.advanced]?.depth == 2)
     #expect(RegistryDestinations.viewAliases["someday"] == "anytime")
     #expect(RegistryDestinations.viewAliases["triage"] == "inbox")

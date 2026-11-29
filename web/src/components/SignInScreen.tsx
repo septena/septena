@@ -1,16 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, RefreshCw, Smartphone } from "lucide-react";
 import { ApiError, SeptenaApiClient } from "@/lib/api/client";
-import { SIGN_IN, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
+import { DESIGN_TOKENS, FIRST_RUN, SIGN_IN, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
+import { hexWithAlpha } from "@/lib/headerWash";
+import { planColors } from "@/lib/plans";
 import type { AuthMethodEntry, DeviceStartResponse, SessionResponse } from "@/lib/types";
+import { HeaderWash } from "./HeaderWash";
 import { QrCode } from "./QrCode";
 import { RegistryIcon } from "./RegistryIcon";
 
 interface SignInScreenProps {
   api: SeptenaApiClient;
   language: string;
+  isDark: boolean;
+  dayISO: string;
   onSignedIn: (session: SessionResponse) => void;
 }
 
@@ -87,7 +92,69 @@ interface PendingCollisionLink {
   linkToken?: string;
 }
 
-export function SignInScreen({ api, language, onSignedIn }: SignInScreenProps) {
+/**
+ * The welcome's three cards (registry `firstRun`, as on every device): the
+ * welcome with Create account and Sign in, then the account step each opens.
+ */
+type WelcomeMode = "choose" | "createAccount" | "account";
+
+interface WelcomeButton {
+  title: string;
+  action: string;
+}
+interface WelcomeStep {
+  id: string;
+  kind: string;
+  title: string;
+  body?: string;
+  footnote?: string;
+  primary?: WelcomeButton;
+  secondary?: WelcomeButton;
+  links?: readonly WelcomeButton[];
+}
+const WELCOME_STEPS: readonly WelcomeStep[] = FIRST_RUN.steps;
+const welcomeStep = (kind: string) => WELCOME_STEPS.find((s) => s.kind === kind);
+
+/** The card a first-run action opens. */
+function modeFor(action: string): WelcomeMode | null {
+  if (action === "createAccount") return "createAccount";
+  if (action === "showSignIn") return "account";
+  return null;
+}
+
+/**
+ * The card to open first. A provider redirect lands back here mid sign-in: the account card. A link
+ * from septena.app names its card with `?start=create` or `?start=signin`; the parameter is taken off
+ * the address once read, so a reload shows the welcome.
+ */
+let firstMode: WelcomeMode | null = null;
+function initialMode(): WelcomeMode {
+  if (typeof window === "undefined") return "choose";
+  // Read once per page load: React may call an initializer twice.
+  if (firstMode !== null) return firstMode;
+  firstMode = readStartMode();
+  return firstMode;
+}
+
+function readStartMode(): WelcomeMode {
+  const params = new URLSearchParams(window.location.search);
+  if (params.has("oidc_code") || params.has("oidc_error")) return "account";
+  const start = params.get("start");
+  if (start === null) return "choose";
+  params.delete("start");
+  const rest = params.toString();
+  window.history.replaceState({}, "", `${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`);
+  if (start === "create") return "createAccount";
+  if (start === "signin") return "account";
+  return "choose";
+}
+
+export function SignInScreen({ api, language, isDark, dayISO, onSignedIn }: SignInScreenProps) {
+  const [mode, setMode] = useState<WelcomeMode>(initialMode);
+  // The link's card applies to this page load only: after a sign-out the welcome opens.
+  useEffect(() => {
+    firstMode = "choose";
+  }, []);
   // null: the server's method list has not answered yet.
   const [methods, setMethods] = useState<MethodId[] | null>(null);
   const [showDevice, setShowDevice] = useState(false);
@@ -163,7 +230,8 @@ export function SignInScreen({ api, language, onSignedIn }: SignInScreenProps) {
 
   const oidcMethods = (methods ?? []).filter((m): m is OidcProviderId => OIDC_PROVIDERS.has(m));
   const hasEmail = methods?.includes("email") ?? false;
-  const hasDevice = methods?.includes("device") ?? false;
+  // Device approval signs in to an account that exists on another device, so Create account leaves it out.
+  const hasDevice = (methods?.includes("device") ?? false) && mode !== "createAccount";
   const hasPrimary = oidcMethods.length > 0 || hasEmail;
   const deviceActive = methods !== null && hasDevice && (!hasPrimary || showDevice);
 
@@ -187,117 +255,254 @@ export function SignInScreen({ api, language, onSignedIn }: SignInScreenProps) {
     ),
   };
 
+  // Sign-in is a brand surface (before any user accent is loaded): use Persimmon
+  // and the Topography texture from the shared design token registry.
+  const brandFruit =
+    DESIGN_TOKENS.fruitAccents.find((f) => f.id === "persimmon") ??
+    DESIGN_TOKENS.fruitAccents[0];
+  const brandAccent = isDark ? brandFruit.dark : brandFruit.light;
+  const brandCheck = isDark ? brandFruit.checkDark : brandFruit.checkLight;
+  const brandSelected = hexWithAlpha(
+    brandAccent,
+    isDark
+      ? DESIGN_TOKENS.selection.emphasizedAlphaDark
+      : DESIGN_TOKENS.selection.emphasizedAlphaLight,
+  );
+  const brandStyle = {
+    ...planColors(brandFruit, isDark),
+    ["--accent" as string]: brandAccent,
+    ["--accent-check" as string]: brandCheck,
+    ["--bg-selected" as string]: brandSelected,
+    accentColor: brandAccent,
+  } as CSSProperties;
+  const stage = SIGN_IN.stage;
+
+  // The split stage (#815): the brand side (wash, mark, headline, a preview
+  // to play with) and the sign-in card. Wide windows put them side by side;
+  // narrow ones stack the headline, the card, then the preview, so the
+  // sign-in methods stay near the top on a phone.
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[var(--bg-sidebar)] p-4">
-      <div className="w-full max-w-[420px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-7 shadow-sm">
-        <div className="mb-5 flex items-center gap-3">
-          <img src="/icon.svg" alt="" className="h-9 w-9 rounded-xl" />
-          <div>
-            <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-              {registryText(SIGN_IN.copy.heading, language)}
-            </h1>
-            <p className="text-xs text-[var(--text-muted)]">
-              {registryText(SIGN_IN.copy.subheading, language)}
-            </p>
+    <main className="relative min-h-screen overflow-hidden bg-[var(--bg-canvas)]" style={brandStyle}>
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[26rem] lg:inset-y-0 lg:right-auto lg:h-auto lg:w-1/2"
+      >
+        <div
+          className="absolute inset-0"
+          style={{
+            backgroundImage: `linear-gradient(to bottom, ${hexWithAlpha(brandAccent, isDark ? 0.16 : 0.1)}, transparent)`,
+          }}
+        />
+        <HeaderWash
+          style="topography"
+          isDark={isDark}
+          accentHex={brandAccent}
+          intensity={70}
+          motion="slowDrift"
+          dayISO={dayISO}
+          fullBleed
+        />
+      </div>
+
+      <div className="relative z-10 mx-auto grid min-h-screen w-full max-w-6xl grid-cols-1 content-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-x-16 lg:gap-y-8 lg:px-12">
+        <header className="text-center lg:col-start-1 lg:row-start-1 lg:self-end lg:text-left">
+          {/* One column on a phone: the header centers like the card and the
+              apps link below it. Two columns on a wide screen: it sits left. */}
+          <div className="flex items-center justify-center gap-3 lg:justify-start">
+            <img
+              src="/icon.svg"
+              alt=""
+              width={44}
+              height={44}
+              draggable={false}
+              className="h-11 w-11 shrink-0 select-none"
+            />
+            <span className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">Septena</span>
           </div>
-        </div>
+          <p className="mx-auto mt-6 max-w-md text-3xl lg:mx-0 font-semibold leading-tight tracking-tight text-[var(--text-primary)] sm:text-4xl">
+            {registryText(stage.headline, language)}
+          </p>
+        </header>
 
-        {(methods === null || oidcBusy) && (
-          <div className="flex h-40 items-center justify-center rounded-xl bg-[var(--bg-sidebar)] text-[var(--text-muted)]">
-            <RefreshCw className="h-5 w-5 animate-spin" />
-          </div>
-        )}
+        <section className="flex justify-center lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:items-center lg:justify-end">
+          <div className="w-full max-w-[420px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 p-7 shadow-lg backdrop-blur-sm">
+            {mode === "choose" ? (
+              <WelcomeChoice language={language} onChoose={setMode} />
+            ) : (
+              <>
+                {!collision && !deviceActive && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOidcError(null);
+                      setMode("choose");
+                    }}
+                    className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    {registryText(FIRST_RUN.chrome.find((c) => c.id === "back")?.label ?? "", language)}
+                  </button>
+                )}
+                <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+                  {registryText(welcomeStep(mode)?.title ?? SIGN_IN.copy.heading, language)}
+                </h1>
+                {welcomeStep(mode)?.body && (
+                  <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                    {registryText(welcomeStep(mode)?.body ?? "", language)}
+                  </p>
+                )}
 
-        {!oidcBusy && collision && (
-          <CollisionLinkForm
-            api={api}
-            language={language}
-            collision={collision}
-            onSignedIn={onSignedIn}
-            onCancel={() => setCollision(null)}
-          />
-        )}
+            <div className="mt-5">
+              {(methods === null || oidcBusy) && (
+                <div className="flex h-40 items-center justify-center rounded-xl bg-[var(--bg-sidebar)] text-[var(--text-muted)]">
+                  <RefreshCw className="h-5 w-5 animate-spin" />
+                </div>
+              )}
 
-        {!oidcBusy && !collision && methods !== null && !deviceActive && hasPrimary && (
-          <>
-            {oidcError && (
-              <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">
-                {oidcError}
-              </p>
-            )}
-            {oidcMethods.length > 0 && (
-              <div className="mb-4 space-y-2">
-                {oidcMethods.map((id) => {
-                  const icon = SIGN_IN.methods.find((m) => m.id === id)?.icon ?? `auth.${id}`;
-                  return (
+              {!oidcBusy && collision && (
+                <CollisionLinkForm
+                  api={api}
+                  language={language}
+                  collision={collision}
+                  onSignedIn={onSignedIn}
+                  onCancel={() => setCollision(null)}
+                />
+              )}
+
+              {!oidcBusy && !collision && methods !== null && !deviceActive && hasPrimary && (
+                <>
+                  {oidcError && (
+                    <p role="alert" className="mb-3 text-sm text-red-600 dark:text-red-400">
+                      {oidcError}
+                    </p>
+                  )}
+                  {oidcMethods.length > 0 && (
+                    <div className="mb-4 space-y-2">
+                      {oidcMethods.map((id) => {
+                        const icon = SIGN_IN.methods.find((m) => m.id === id)?.icon ?? `auth.${id}`;
+                        return (
+                          <button
+                            key={id}
+                            type="button"
+                            onClick={() => startOidc(id)}
+                            className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-sidebar)]"
+                          >
+                            <RegistryIcon token={icon} className="h-4 w-4" />
+                            {methodTitle(id, language)}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  {hasEmail && (
+                    <EmailSignIn api={api} language={language} onSignedIn={onSignedIn} onUnavailable={dropEmail} />
+                  )}
+                  {hasDevice && (
                     <button
-                      key={id}
                       type="button"
-                      onClick={() => startOidc(id)}
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-sidebar)]"
+                      onClick={() => setShowDevice(true)}
+                      className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-sidebar)]"
                     >
-                      <RegistryIcon token={icon} className="h-4 w-4" />
-                      {methodTitle(id, language)}
+                      <RegistryIcon token="auth.device" className="h-4 w-4" />
+                      {methodTitle("device", language)}
                     </button>
-                  );
-                })}
-              </div>
-            )}
-            {hasEmail && (
-              <EmailSignIn api={api} language={language} onSignedIn={onSignedIn} onUnavailable={dropEmail} />
-            )}
-            {hasDevice && (
-              <button
-                type="button"
-                onClick={() => setShowDevice(true)}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg border border-[var(--border-subtle)] px-4 py-2.5 text-sm font-medium text-[var(--text-primary)] hover:bg-[var(--bg-sidebar)]"
-              >
-                <RegistryIcon token="auth.device" className="h-4 w-4" />
-                {methodTitle("device", language)}
-              </button>
-            )}
-          </>
-        )}
+                  )}
+                </>
+              )}
 
-        {!oidcBusy && !collision && deviceActive && (
-          <>
-            {hasPrimary && (
-              <button
-                type="button"
-                onClick={() => setShowDevice(false)}
-                className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent)] hover:opacity-90"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                {registryText(SIGN_IN.copy.heading, language)}
-              </button>
-            )}
-            <DeviceApproval api={api} language={language} onSignedIn={onSignedIn} />
-          </>
-        )}
+              {!oidcBusy && !collision && deviceActive && (
+                <>
+                  {hasPrimary && (
+                    <button
+                      type="button"
+                      onClick={() => setShowDevice(false)}
+                      className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent)] hover:opacity-90"
+                    >
+                      <ArrowLeft className="h-4 w-4" />
+                      {registryText(SIGN_IN.copy.heading, language)}
+                    </button>
+                  )}
+                  <DeviceApproval api={api} language={language} onSignedIn={onSignedIn} />
+                </>
+              )}
+            </div>
 
-        {/* A visitor with no Septena app has nothing to approve this browser
-            from: point them at the apps. Same tab, like every site link. */}
-        <p className="mt-5 text-center text-sm text-[var(--text-secondary)]">
-          New to Septena?{" "}
+                {!collision && !deviceActive &&
+                  (welcomeStep(mode)?.links ?? []).map((link) => {
+                    const next = modeFor(link.action);
+                    if (!next) return null;
+                    return (
+                      <p key={link.title} className="mt-5 text-center text-sm">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOidcError(null);
+                            setMode(next);
+                          }}
+                          className="font-medium text-[var(--accent)] hover:opacity-90"
+                        >
+                          {registryText(link.title, language)}
+                        </button>
+                      </p>
+                    );
+                  })}
+                <p className="mt-5 text-center text-xs leading-relaxed text-[var(--text-muted)]">
+                  {withLinks(registryText(SIGN_IN.copy.terms, language), links)}
+                </p>
+              </>
+            )}
+          </div>
+        </section>
+
+        {/* The apps link sits outside the sign-in card, so it does not read as
+            a sign-in method. On a phone it is the last line of the page. */}
+        <p className="text-center text-sm lg:col-start-1 lg:row-start-2 lg:self-start lg:text-left">
           <a
-            href="https://septena.app/download"
-            className="font-medium text-[var(--accent)] underline-offset-4 hover:underline"
+            href={stage.getAppsURL}
+            className="font-medium text-[var(--text-secondary)] underline-offset-4 hover:text-[var(--accent)] hover:underline"
           >
-            Get the app
+            {registryText(stage.getApps, language)}
           </a>
-        </p>
-
-        <p className="mt-4 text-center text-xs leading-relaxed text-[var(--text-muted)]">
-          {withLinks(registryText(SIGN_IN.copy.terms, language), links)}
-        </p>
-
-        <p className="mt-6 border-t border-[var(--border-subtle)] pt-4 text-xs leading-relaxed text-[var(--text-muted)]">
-          Task data syncs directly between this browser and{" "}
-          <span className="font-mono-tabular">api.septena.app</span>, stored locally in
-          IndexedDB so new tasks queue offline and push on reconnect.
         </p>
       </div>
     </main>
+  );
+}
+
+// ── The welcome: Create account or Sign in ────────────────────────────────
+
+function WelcomeChoice({ language, onChoose }: { language: string; onChoose: (mode: WelcomeMode) => void }) {
+  const step = welcomeStep("intro");
+  if (!step) return null;
+  const button = (b: WelcomeButton | undefined, primary: boolean) => {
+    const next = b ? modeFor(b.action) : null;
+    if (!b || !next) return null;
+    return (
+      <button
+        type="button"
+        onClick={() => onChoose(next)}
+        className={
+          primary
+            ? "inline-flex w-full items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-3 text-[15px] font-semibold text-[var(--accent-check)] shadow-sm hover:opacity-95"
+            : "inline-flex w-full items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 text-[15px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-sidebar)]"
+        }
+      >
+        {registryText(b.title, language)}
+      </button>
+    );
+  };
+  return (
+    <div>
+      <h1 className="text-center text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+        {registryText(step.title, language)}
+      </h1>
+      {/* The intro step's body is the tagline, which the stage headline above
+          the card already shows on web. The apps show it here. */}
+      <div className="mt-7 space-y-2.5">
+        {button(step.primary, true)}
+        {button(step.secondary, false)}
+      </div>
+    </div>
   );
 }
 
@@ -369,7 +574,7 @@ function CollisionLinkForm({
             maxLength={DEFAULT_CODE_LENGTH}
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, DEFAULT_CODE_LENGTH))}
-            className="font-mono-tabular w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5 text-center text-lg tracking-[0.3em] text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+            className="font-mono-tabular w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5 text-center text-lg tracking-[0.3em] text-[var(--text-primary)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20"
           />
           {error && <p role="alert" className="text-sm text-red-600 dark:text-red-400">{error}</p>}
           <button
@@ -517,7 +722,7 @@ function EmailSignIn({
   };
 
   const inputClass =
-    "w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)]";
+    "w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2.5 text-sm text-[var(--text-primary)] outline-none focus:border-[var(--accent)] focus:ring-2 focus:ring-[var(--accent)]/20";
   const primaryClass =
     "inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[var(--accent)] px-4 py-2.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50";
   const linkClass = "text-sm font-medium text-[var(--accent)] hover:opacity-90 disabled:opacity-50";
@@ -647,7 +852,7 @@ function DeviceApproval({
       setStatus("waiting");
     } catch (err) {
       setStatus("error");
-      setErrorMessage(err instanceof Error ? err.message : "Could not reach api.septena.app");
+      setErrorMessage(err instanceof Error ? err.message : null);
     }
   }, [api]);
 
@@ -697,7 +902,7 @@ function DeviceApproval({
       } catch (err) {
         if (cancelled) return;
         setStatus("error");
-        setErrorMessage(err instanceof Error ? err.message : "Approval check failed");
+        setErrorMessage(err instanceof Error ? err.message : null);
       }
     };
 
@@ -720,7 +925,7 @@ function DeviceApproval({
       {status === "starting" && (
         <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-xl bg-[var(--bg-sidebar)] text-sm text-[var(--text-muted)]">
           <RefreshCw className="h-5 w-5 animate-spin" />
-          <span>Generating sign-in code…</span>
+          <span>{deviceSignInCopy("generating", language)}</span>
         </div>
       )}
 
@@ -737,10 +942,10 @@ function DeviceApproval({
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
             <span className="inline-flex items-center gap-1.5">
               <Smartphone className="h-3.5 w-3.5" />
-              Waiting for approval…
+              {deviceSignInCopy("awaiting", language)}
             </span>
             <span className="font-mono-tabular">
-              Expires in {mins}:{secs}
+              {deviceSignInCopy("countdown", language).replace("{time}", `${mins}:${secs}`)}
             </span>
           </div>
         </div>
@@ -749,9 +954,9 @@ function DeviceApproval({
       {(status === "denied" || status === "expired" || status === "error") && (
         <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-5 text-center">
           <p className="mb-3 text-sm text-[var(--text-secondary)]">
-            {status === "denied" && "Sign-in was denied from the other device."}
+            {status === "denied" && deviceSignInCopy("declined", language)}
             {status === "expired" && deviceSignInCopy("expired", language)}
-            {status === "error" && (errorMessage ?? "Could not start sign-in.")}
+            {status === "error" && (errorMessage ?? deviceSignInCopy("unreachable", language))}
           </p>
           <button
             type="button"

@@ -1,7 +1,7 @@
 {
   "name": "@septena/mcp-gateway",
   "version": "0.2.0",
-  "description": "Septask task backend and tasks MCP connector (api.septena.app).",
+  "description": "Septena task backend and tasks MCP connector (api.septena.app).",
   "private": true,
   "type": "module",
   "scripts": {
@@ -10,6 +10,7 @@
     "tail": "wrangler tail",
     "typecheck": "tsc --noEmit",
     "gen:contract": "node scripts/gen-contract.ts",
+    "gen:brand": "node scripts/gen-brand.mjs",
     "test": "node --test test/*.test.mjs test/*.test.ts"
   },
   "dependencies": {

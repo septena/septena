@@ -108,6 +108,9 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
     val accessModel = remember(graph) { AccessSettingsModel(graph, scope) }
     val syncState by graph.sync.state.collectAsStateWithLifecycle()
     val plans = remember(graph) { PlanSettingsModel(graph) }
+    val beta by graph.beta.state.collectAsStateWithLifecycle()
+    val betaTester = beta != null
+    LaunchedEffect(signedIn) { graph.beta.refresh(signedIn) }
 
     LaunchedEffect(graph, dataVersion) {
         loading = true
@@ -133,7 +136,7 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
     fun titleFor(pageId: String?): String = pageId?.let { pages[it]?.title }.orEmpty()
     val currentPageId = pageStack.lastOrNull()
 
-    // The root page shows the agent count (AI & Agents, `agentsStatus`); the
+    // The root page shows the agent count (the Agents row, `agentsStatus`); the
     // Agents and Devices pages show the lists. Each reloads when it opens.
     LaunchedEffect(signedIn, currentPageId) {
         if (currentPageId == null ||
@@ -232,7 +235,7 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
                 val pageId = currentPageId
                 if (pageId == null) {
                     rootGroups.forEach { group ->
-                        val visibleItems = group.items.filter { it.isVisible(signedIn) }
+                        val visibleItems = group.items.filter { it.isVisible(signedIn, betaTester) }
                         if (visibleItems.isNotEmpty()) {
                             if (group.header != null) {
                                 Text(
@@ -265,7 +268,7 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
                     val page = pages[pageId]
                     page?.sections.orEmpty().filter { it.platforms.isEmpty() || RegistryPlatformIds.ANDROID in it.platforms }
                         .forEach { section ->
-                            val visibleItems = section.items.filter { it.isVisible(signedIn) }
+                            val visibleItems = section.items.filter { it.isVisible(signedIn, betaTester) }
                             if (visibleItems.isNotEmpty()) {
                                 if (section.header != null) {
                                     Text(
@@ -336,13 +339,15 @@ private fun SettingsRegistryRow(
                 else -> item.label ?: page?.title ?: return
             }
             if (item.surface == ACCOUNT_PROFILE_CARD) {
+                val name = values[RegistrySettingKeys.WELCOME_NAME].stringValue().orEmpty()
                 AccountProfileCard(
-                    name = values[RegistrySettingKeys.WELCOME_NAME].stringValue().orEmpty(),
+                    name = name,
                     signedIn = signedIn,
                     plans = surfaceEnv.plans,
                     syncState = surfaceEnv.syncState,
                     languageTag = languageTag,
                     onClick = { onPage(target) },
+                    avatar = { AccountAvatar(surfaceEnv.graph, name, 44.dp) },
                 )
                 return
             }
@@ -361,8 +366,10 @@ private fun SettingsRegistryRow(
                 AI_MODE_STATUS_KEY -> optionTitle(definitions[RegistrySettingKeys.AI_MODE], values[RegistrySettingKeys.AI_MODE], languageTag)
                 else -> null
             }
+            // `calendarStatus` has no registry words yet, so the Calendar row shows none (#770).
             ListItem(
                 headlineContent = { Text(title) },
+                supportingContent = item.detail?.let { { Text(it) } },
                 modifier = Modifier.fillMaxWidth().clickable { onPage(target) },
                 trailingContent = {
                     Row(
@@ -411,24 +418,50 @@ private fun SettingsRegistryRow(
                         TextButton(onClick = onSignOut, enabled = !signingOut) {
                             Text(RegistryCatalog.actionTitle(RegistryActionIds.ACCOUNT_SIGN_OUT, languageTag = languageTag).orEmpty())
                         }
+                    } else {
+                        // Signed out on a device that opened Today without an account (#814): every way in,
+                        // as on Apple's Settings ▸ Account.
+                        SignInMethodsPanel(surfaceEnv.graph, languageTag)
                     }
                 }
                 "access_devices" -> AccessDevicesList(accessModel, signedIn, languageTag)
-                "access_agents" -> AccessAgentsList(accessModel, signedIn, languageTag, surfaceEnv.plans)
+                "access_agents" -> {
+                    val overrides = (values[RegistrySettingKeys.AGENT_COMMENT_NOTIFICATIONS_BY_AGENT]
+                        as? JsonValue.ObjectValue)?.fields.orEmpty()
+                        .mapNotNull { (k, v) -> v.stringValue()?.let { k to it } }
+                        .toMap()
+                    AccessAgentsList(accessModel, signedIn, languageTag, surfaceEnv.plans, overrides)
+                }
                 APPEARANCE_PICKER_SURFACE -> AppearancePicker(languageTag)
                 "account_profile_editor" -> {
                     val key = item.ownsKeys.firstOrNull() ?: return
                     val definition = definitions[key] ?: return
-                    RegistrySettingControl(
-                        key = key,
-                        label = item.label ?: return,
-                        detail = item.detail,
-                        definition = definition,
-                        value = values[key] ?: definition.fields["default"] ?: JsonValue.Null,
-                        saveTitle = saveTitle,
-                        languageTag = languageTag,
-                        onValueChange = { onValueChange(key, it) },
-                    )
+                    val label = item.label ?: return
+                    // The avatar sits beside the name, as on iPhone; a tap opens Edit Avatar (#857).
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    ) {
+                        EditableAccountAvatar(
+                            graph = surfaceEnv.graph,
+                            name = values[RegistrySettingKeys.WELCOME_NAME].stringValue().orEmpty(),
+                            signedIn = signedIn,
+                            languageTag = languageTag,
+                        )
+                        androidx.compose.foundation.layout.Box(modifier = Modifier.weight(1f)) {
+                            RegistrySettingControl(
+                                key = key,
+                                label = label,
+                                detail = item.detail,
+                                definition = definition,
+                                value = values[key] ?: definition.fields["default"] ?: JsonValue.Null,
+                                saveTitle = saveTitle,
+                                languageTag = languageTag,
+                                onValueChange = { onValueChange(key, it) },
+                            )
+                        }
+                    }
                 }
                 else -> if (item.surface != null && item.surface in SETTINGS_SURFACES) {
                     SettingsCustomSurface(item.surface, item.label, item.detail, surfaceEnv, languageTag)
@@ -692,10 +725,12 @@ private fun JsonValue?.asSettingsItem(languageTag: String): RegistrySettingRow? 
     )
 }
 
-private fun RegistrySettingRow.isVisible(signedIn: Boolean): Boolean = when (visibility) {
+private fun RegistrySettingRow.isVisible(signedIn: Boolean, betaTester: Boolean): Boolean = when (visibility) {
     "signedIn" -> signedIn
     "signedOut" -> !signedIn
     "debugOnly" -> false
+    // A beta tester's rows (SUPPORT_SPEC §11.2): `GET /v1/beta` says the account holds a grant.
+    "betaTester" -> betaTester
     else -> true
 } && (platforms.isEmpty() || RegistryPlatformIds.ANDROID in platforms)
 

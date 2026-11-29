@@ -1,6 +1,5 @@
 package app.septena.android.ui
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -39,7 +38,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -70,11 +68,15 @@ internal fun MagicPlusOrb(
     onNewTask: () -> Unit,
     onNewSection: () -> Unit,
     modifier: Modifier = Modifier,
+    /** On an area page a tap opens New Task / New Project in Area (iPhone `opensQuickMenuOnTap`). */
+    isViewingArea: Boolean = false,
+    onNewProjectInArea: () -> Unit = {},
 ) {
+    val opensMenuOnTap = isViewingProject || isViewingArea
     val colors = LocalMagicPlusColors.current
     val fill = if (colors.fill != Color.Unspecified) colors.fill else MaterialTheme.colorScheme.primary
     val ink = if (colors.ink != Color.Unspecified) colors.ink else MaterialTheme.colorScheme.onPrimary
-    val view = LocalView.current
+    val haptics = rememberSeptenaHaptics()
     val density = LocalDensity.current.density
     val dragSlopPx = with(LocalDensity.current) { DRAG_SLOP_DP.dp.toPx() }
 
@@ -124,7 +126,8 @@ internal fun MagicPlusOrb(
     )
 
     val hapticTick: () -> Unit = {
-        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        // Drag over a new drop target: selection (docs/HAPTICS_SPEC.md §2).
+        haptics.selection()
     }
 
     val newTaskTitle = remember(languageTag) {
@@ -132,6 +135,9 @@ internal fun MagicPlusOrb(
     }
     val newSectionTitle = remember(languageTag) {
         RegistryCatalog.actionTitle(RegistryActionIds.SECTION_NEW, languageTag = languageTag).orEmpty()
+    }
+    val newProjectInAreaTitle = remember(languageTag) {
+        RegistryCatalog.actionTitle(RegistryActionIds.AREA_NEW_PROJECT, languageTag = languageTag).orEmpty()
     }
 
     Box(
@@ -149,7 +155,7 @@ internal fun MagicPlusOrb(
                 contentDescription = accessibilityLabel
                 role = Role.Button
             }
-            .pointerInput(drag, isViewingProject, onNewTask) {
+            .pointerInput(drag, opensMenuOnTap, onNewTask) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
                     val downPos = down.position
@@ -164,9 +170,9 @@ internal fun MagicPlusOrb(
                                     change.consume()
                                     drag.endDrag(orbRootOrigin + change.position, density)
                                 } else {
-                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    haptics.press()
                                     popTick += 1
-                                    if (isViewingProject) showingMenu = true else onNewTask()
+                                    if (opensMenuOnTap) showingMenu = true else onNewTask()
                                 }
                                 break
                             }
@@ -239,7 +245,7 @@ internal fun MagicPlusOrb(
             CancelGlyph(ink = cancelInk)
         }
 
-        if (isViewingProject) {
+        if (opensMenuOnTap) {
             DropdownMenu(
                 expanded = showingMenu,
                 onDismissRequest = { showingMenu = false },
@@ -252,10 +258,10 @@ internal fun MagicPlusOrb(
                     },
                 )
                 DropdownMenuItem(
-                    text = { Text(newSectionTitle) },
+                    text = { Text(if (isViewingProject) newSectionTitle else newProjectInAreaTitle) },
                     onClick = {
                         showingMenu = false
-                        onNewSection()
+                        if (isViewingProject) onNewSection() else onNewProjectInArea()
                     },
                 )
             }

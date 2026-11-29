@@ -11,8 +11,9 @@ import { z } from "zod";
 import type { Env } from "../env.js";
 import { authenticate } from "../api/session.js";
 import { logEvent, sha256Base64Url } from "../util.js";
+import { accountStoreFor } from "../store/AccountStore.js";
 import { supportStoreFor, SUPPORT_RETENTION_MS, type SupportStore } from "./store.js";
-import { SIGNATURE_HEADER, TIMESTAMP_HEADER, forward, intakeKey, verify, zDiagnostics, zReply } from "./starlings.js";
+import { SIGNATURE_HEADER, TIMESTAMP_HEADER, forward, intakeKey, verify, zDiagnostics, zReply, type SupportSource } from "./starlings.js";
 
 export const SUPPORT_KEY_HEADER = "X-Septena-Support-Key";
 export const MAX_PER_MINUTE = 5;
@@ -20,6 +21,9 @@ export const MAX_PER_DAY = 30;
 /** Signed-out sends per IP per day, across support keys. */
 export const MAX_PER_IP_DAY = 30;
 export const MESSAGE_MAX_CHARS = 4_000;
+/** One screenshot per message, at most this many bytes (spec §11.1). */
+export const SCREENSHOT_MAX_BYTES = 5 * 1024 * 1024;
+export const SCREENSHOT_TYPES = { "image/png": "png", "image/jpeg": "jpg" } as const;
 const RETRY_BATCH = 50;
 /** No-reply: the person answers in the app (the mail says so). */
 const FROM = { email: "noreply@septena.app", name: "Septena" };
@@ -30,7 +34,38 @@ export const zSupportMessageBody = z.object({
   email: z.string().trim().toLowerCase().email().max(320).optional(),
   name: z.string().trim().min(1).max(120).optional(),
   diagnostics: zDiagnostics.optional(),
+  /// One image, base64. The app offers a picture of its own window.
+  screenshot: z.object({
+    type: z.enum(Object.keys(SCREENSHOT_TYPES) as [keyof typeof SCREENSHOT_TYPES]),
+    data: z.string().max(Math.ceil(SCREENSHOT_MAX_BYTES / 3) * 4 + 4).regex(/^[A-Za-z0-9+/]+={0,2}$/),
+  }).strict().optional(),
 }).strict();
+
+/** Decodes a base64 image and checks its magic bytes. Null when it is not the type it says. */
+export function decodeScreenshot(shot: { type: keyof typeof SCREENSHOT_TYPES; data: string }): Uint8Array | null {
+  let bytes: Uint8Array;
+  try {
+    bytes = Uint8Array.from(atob(shot.data), (ch) => ch.charCodeAt(0));
+  } catch {
+    return null;
+  }
+  if (bytes.length === 0 || bytes.length > SCREENSHOT_MAX_BYTES) return null;
+  const png = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+  const jpg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  return (shot.type === "image/png" ? png : jpg) ? bytes : null;
+}
+
+export const screenshotKey = (id: string, type: keyof typeof SCREENSHOT_TYPES) => `support/${id}.${SCREENSHOT_TYPES[type]}`;
+
+/** `beta` when the account holds a tester's grant: the backend decides, never the app. */
+async function sourceFor(env: Env, userId: string | null): Promise<SupportSource> {
+  if (!userId) return "app";
+  try {
+    return (await accountStoreFor(env)?.betaForUser(userId)) ? "beta" : "app";
+  } catch {
+    return "app";
+  }
+}
 
 type Ctx = Context<{ Bindings: Env }>;
 type Sender = { ref: string; userId: string | null; installRef: string | null };
@@ -97,6 +132,8 @@ support.post("/messages", async (c) => {
   if (!parsed.success) return c.json({ error: "invalid_request", issues: parsed.error.issues.slice(0, 20) }, 400);
   const msg = parsed.data;
   if (!who.userId && !msg.email) return c.json({ error: "email_required" }, 400);
+  const shot = msg.screenshot ? decodeScreenshot(msg.screenshot) : null;
+  if (msg.screenshot && !shot) return c.json({ error: "invalid_screenshot" }, 400);
 
   if (who.userId && who.installRef) await stub.moveConversation(who.installRef, who.ref);
 
@@ -111,13 +148,29 @@ support.post("/messages", async (c) => {
     return c.json({ error: "too_many_requests" }, 429, { "Retry-After": "3600" });
   }
 
+  const source = await sourceFor(c.env, who.userId);
+  // The bytes go to R2 before the row, so a row never points at nothing.
+  // A repeat of the same message id writes the same key again.
+  let shotKey: string | null = null;
+  if (shot && msg.screenshot && !(await stub.has(msg.message_id))) {
+    shotKey = screenshotKey(msg.message_id, msg.screenshot.type);
+    try {
+      await c.env.ATTACHMENTS.put(shotKey, shot, { httpMetadata: { contentType: msg.screenshot.type } });
+    } catch {
+      logEvent("support_message", { ok: false, reason: "screenshot_store" });
+      return c.json({ error: "screenshot_failed" }, 503);
+    }
+  }
+  const diagnostics = msg.diagnostics ? JSON.stringify(msg.diagnostics) : null;
   const added = await stub.addInbound({
     id: msg.message_id,
     reporterRef: who.ref,
     text: msg.text,
     email: msg.email ?? null,
     name: msg.name ?? null,
-    diagnostics: msg.diagnostics ? JSON.stringify(msg.diagnostics) : null,
+    diagnostics,
+    source,
+    screenshot: shotKey,
     now,
   });
   if ("conflict" in added) return c.json({ error: "message_id_taken" }, 409);
@@ -125,11 +178,11 @@ support.post("/messages", async (c) => {
   if (created) {
     background(c, (async () => {
       const pending = { id: message.id, reporterRef: who.ref, text: msg.text, email: msg.email ?? null, name: msg.name ?? null,
-        diagnostics: msg.diagnostics ? JSON.stringify(msg.diagnostics) : null };
+        diagnostics, source, screenshot: shotKey };
       if (await forward(c.env, pending)) await stub.markSent(message.id);
     })());
   }
-  logEvent("support_message", { ok: true, created, signedIn: !!who.userId, diagnostics: !!msg.diagnostics });
+  logEvent("support_message", { ok: true, created, signedIn: !!who.userId, diagnostics: !!msg.diagnostics, screenshot: !!shotKey, source });
   return c.json({ message }, 202, { "Cache-Control": "no-store" });
 });
 
@@ -215,7 +268,8 @@ export async function sweepSupport(env: Env): Promise<{ sent: number; purged: nu
       sent += 1;
     }
   }
-  const purged = await stub.purgeBefore(Date.now() - SUPPORT_RETENTION_MS);
+  const { purged, screenshots } = await stub.purgeBefore(Date.now() - SUPPORT_RETENTION_MS);
+  if (screenshots.length) await env.ATTACHMENTS.delete(screenshots).catch(() => undefined);
   if (sent || purged) logEvent("support_sweep", { sent, purged });
   return { sent, purged };
 }

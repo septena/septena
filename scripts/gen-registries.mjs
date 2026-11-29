@@ -111,6 +111,7 @@ function validateRules(rules) {
     "deleteGraceSeconds",
     "doStaleHours",
     "doLapseHours",
+    "navigationHistoryLimit",
   ];
   for (const k of required) {
     assert(typeof rules[k] === "number" && Number.isFinite(rules[k]) && rules[k] > 0, `rules.json: ${k} must be positive number`);
@@ -163,8 +164,50 @@ function validateTokens(tokens) {
       assert(/^#[0-9a-fA-F]{6}$/.test(tokens.colors?.[role] ?? ""), `tokens.json: multicolorGlyphs "${icon}" role "${role}" must name a hex in colors`);
     }
   }
+  const hover = tokens.selection?.pointerHoverOpacity;
+  assert(typeof hover === "number" && hover > 0 && hover < 0.2, "tokens.json: selection.pointerHoverOpacity must be a number in (0, 0.2)");
   assert(Array.isArray(tokens.textScale?.steps) && tokens.textScale.steps.length === 5, "tokens.json: textScale must have 5 steps");
+  const cm = tokens.motion?.completion;
+  assert(cm && typeof cm === "object", "tokens.json: missing motion.completion");
+  for (const k of ["settleDelayMs", "fadeOutMs", "checkPopMs", "pulseRingMs"]) {
+    assert(Number.isInteger(cm[k]) && cm[k] > 0, `tokens.json: motion.completion.${k} must be a positive integer`);
+  }
+  for (const k of ["popFromScale", "popPeakScale", "markFromScale", "markPeakScale", "ringFromScale", "ringToScale", "ringOpacity"]) {
+    assert(typeof cm[k] === "number" && cm[k] > 0, `tokens.json: motion.completion.${k} must be a positive number`);
+  }
+  assert(cm.ringOpacity <= 1, "tokens.json: motion.completion.ringOpacity must be at most 1");
+  const cl = tokens.motion?.cleared;
+  assert(cl && typeof cl === "object", "tokens.json: missing motion.cleared");
+  for (const k of ["fadeInMs", "fadeOutMs", "fadeOutLeadMs", "orbitTravelMs", "sweepTravelMs"]) {
+    assert(Number.isInteger(cl[k]) && cl[k] > 0, `tokens.json: motion.cleared.${k} must be a positive integer`);
+  }
+  for (const k of ["orbitTail", "sweepTail", "sweepRadiusFraction"]) {
+    assert(typeof cl[k] === "number" && cl[k] > 0 && cl[k] < 1, `tokens.json: motion.cleared.${k} must be a number in (0, 1)`);
+  }
+  assert(Number.isInteger(tokens.motion?.inboxZero?.holdMs) && tokens.motion.inboxZero.holdMs > 0, "tokens.json: motion.inboxZero.holdMs must be a positive integer");
+  const hp = tokens.haptics;
+  assert(hp && typeof hp === "object", "tokens.json: missing haptics");
+  for (const id of HAPTIC_EVENTS) {
+    const e = hp.events?.[id];
+    assert(e && typeof e.ios === "string" && typeof e.android === "string", `tokens.json: haptics.events.${id} needs ios and android`);
+  }
+  assert(Object.keys(hp.events).length === HAPTIC_EVENTS.length, `tokens.json: haptics.events must be exactly ${HAPTIC_EVENTS.join(", ")}`);
+  for (const id of HAPTIC_PATTERNS) {
+    const pt = hp.patterns?.[id];
+    assert(pt && HAPTIC_EVENTS.includes(pt.fallback), `tokens.json: haptics.patterns.${id} needs a fallback event`);
+    assert(Array.isArray(pt.beats) && pt.beats.length > 0, `tokens.json: haptics.patterns.${id} needs beats`);
+    for (const b of pt.beats) {
+      assert(b.kind === "transient" || b.kind === "continuous", `tokens.json: haptics.patterns.${id} beat kind`);
+      assert(Number.isInteger(b.atMs) && b.atMs >= 0, `tokens.json: haptics.patterns.${id} beat atMs`);
+      assert(b.kind === "transient" || (Number.isInteger(b.durationMs) && b.durationMs > 0), `tokens.json: haptics.patterns.${id} continuous beat needs durationMs`);
+      for (const k of ["intensity", "sharpness"]) assert(typeof b[k] === "number" && b[k] >= 0 && b[k] <= 1, `tokens.json: haptics.patterns.${id} beat ${k} must be in [0, 1]`);
+    }
+  }
+  assert(Object.keys(hp.patterns).length === HAPTIC_PATTERNS.length, `tokens.json: haptics.patterns must be exactly ${HAPTIC_PATTERNS.join(", ")}`);
 }
+
+const HAPTIC_EVENTS = ["press", "selection", "commit", "threshold", "success", "warning"];
+const HAPTIC_PATTERNS = ["taskDone", "taskDoneToday", "dayCleared", "inboxCleared"];
 
 function validateCapabilities(caps) {
   assert(caps.version === 1, "capabilities.json: version must be 1");
@@ -184,7 +227,22 @@ function validateCapabilities(caps) {
       assert(new Set(agent).size === agent.length, `capabilities.json: ${id}.agent names a tool twice`);
       for (const tool of agent) assert(MCP_TOOLS.has(tool), `capabilities.json: ${id}.agent names "${tool}", which the backend does not register (scripts/lib/mcp-tools.mjs)`);
     }
-    const known = new Set(["title", "agent", ...caps.platforms]);
+    // Help follows the feature (ADR 0065): a capability that ships or is
+    // partial on any platform names the septena.app guides that explain it,
+    // or the septena/site issue that will write them.
+    const docs = entry.docs;
+    const live = caps.platforms.some((p) => entry[p] === "ships" || entry[p] === "partial");
+    if (docs === undefined) {
+      assert(!live, `capabilities.json: ${id} ships, so it needs "docs": the septena.app guide slugs that explain it, or { "pending": "https://github.com/septena/site/issues/<n>" } (ADR 0065)`);
+    } else if (Array.isArray(docs)) {
+      assert(docs.length > 0, `capabilities.json: ${id}.docs is empty; name a guide slug or use { "pending": "<septena/site issue URL>" }`);
+      assert(new Set(docs).size === docs.length, `capabilities.json: ${id}.docs names a slug twice`);
+      for (const slug of docs) assert(typeof slug === "string" && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug), `capabilities.json: ${id}.docs has "${slug}", which is not a guide slug (lowercase words joined by hyphens)`);
+    } else {
+      assert(docs && typeof docs === "object" && Object.keys(docs).length === 1 && typeof docs.pending === "string" && /^https:\/\/github\.com\/septena\/site\/issues\/\d+$/.test(docs.pending),
+        `capabilities.json: ${id}.docs must be a list of guide slugs or { "pending": "https://github.com/septena/site/issues/<n>" }`);
+    }
+    const known = new Set(["title", "agent", "docs", ...caps.platforms]);
     for (const key of Object.keys(entry)) assert(known.has(key), `capabilities.json: ${id} has unknown field "${key}"`);
   }
 }
@@ -224,7 +282,8 @@ function validateSettings(settings, entities, icons, caps) {
   const validScopes = new Set(["synced", "device"]);
   const validPlatforms = new Set(caps.platforms);
   const validPresentations = new Set(["card", "inline"]);
-  const validVisibilities = new Set(["always", "signedIn", "signedOut", "whenNonEmpty", "minAppleOS27", "debugOnly"]);
+  // betaTester: the account holds a beta tester grant (GET /v1/beta member).
+  const validVisibilities = new Set(["always", "signedIn", "signedOut", "whenNonEmpty", "minAppleOS27", "debugOnly", "betaTester"]);
 
   for (const [key, def] of Object.entries(settings.keys)) {
     assert(validScopes.has(def.scope), `settings.json: ${key} invalid scope "${def.scope}"`);
@@ -292,6 +351,9 @@ function validateSettings(settings, entities, icons, caps) {
     if (item.platforms !== undefined) {
       for (const p of item.platforms) assert(validPlatforms.has(p), `settings.json: ${ctx} unknown platform "${p}"`);
     }
+    if (item.platformsReason !== undefined) {
+      assert(Array.isArray(item.platforms) && typeof item.platformsReason === "string" && item.platformsReason.trim().length > 0, `settings.json: ${ctx} platformsReason needs platforms and a non-empty reason`);
+    }
     if (item.visibility !== undefined) {
       assert(validVisibilities.has(item.visibility), `settings.json: ${ctx} invalid visibility "${item.visibility}"`);
     }
@@ -333,12 +395,27 @@ function validateSettings(settings, entities, icons, caps) {
     assert(!seenGroupIds.has(grp.id), `settings.json: duplicate rootGroup "${grp.id}"`);
     seenGroupIds.add(grp.id);
     assert(validPresentations.has(grp.mobilePresentation), `settings.json: rootGroup ${grp.id} invalid mobilePresentation`);
-    if (grp.desktopTab !== null) {
-      assert(tabIds.has(grp.desktopTab), `settings.json: rootGroup ${grp.id} unknown desktopTab "${grp.desktopTab}"`);
-    }
+    assert(grp.desktopTab === undefined, `settings.json: rootGroup ${grp.id} desktopTab is removed; each desktop tab is the depth-1 page with its id`);
     assert(Array.isArray(grp.items) && grp.items.length > 0, `settings.json: rootGroup ${grp.id} must have >= 1 item`);
-    for (const item of grp.items) validateItem(`rootGroup.${grp.id}`, item, new Set([1]));
+    for (const item of grp.items) {
+      // mz (2026-11-27): the top level holds only navigation rows, one per
+      // place. Every setting lives on a page.
+      assert(item.kind === "pageLink", `settings.json: rootGroup ${grp.id} holds a ${item.kind}; the top level holds only page links`);
+      validateItem(`rootGroup.${grp.id}`, item, new Set([1]));
+    }
   }
+  // The mobile root and the desktop sidebar list the same places in the same
+  // order: each desktop tab is the depth-1 page with its id, and the root
+  // rows link those pages in tab order.
+  const rootPages = settings.rootGroups.flatMap((g) => g.items.map((i) => i.page));
+  const tabOrder = settings.desktopTabs.map((t) => t.id);
+  assert(JSON.stringify(rootPages) === JSON.stringify(tabOrder), `settings.json: root rows (${rootPages.join(", ")}) must match desktopTabs order (${tabOrder.join(", ")})`);
+  for (const page of settings.pages) {
+    if (page.depth === 1) assert(tabIds.has(page.id), `settings.json: depth-1 page "${page.id}" is not a desktop tab`);
+  }
+  const cardGroups = settings.rootGroups.filter((g) => g.mobilePresentation === "card");
+  const identityTabs = settings.desktopTabs.filter((t) => t.group === "identity").map((t) => t.id);
+  assert(JSON.stringify(cardGroups.flatMap((g) => g.items.map((i) => i.page))) === JSON.stringify(identityTabs), "settings.json: the card root group must link exactly the identity desktop tabs");
 
   for (const page of settings.pages) {
     const allowedChildDepths = page.depth === 1 ? new Set([2]) : new Set();
@@ -398,6 +475,9 @@ function validateDestinations(dests, icons, caps) {
     }
     assert(typeof d.canHide === "boolean", `destinations.json: ${d.id} missing boolean canHide`);
     assert(typeof d.canMoveSection === "boolean", `destinations.json: ${d.id} missing boolean canMoveSection`);
+    // Where Magic Plus / app.newTask makes a task from this list: an inline draft
+    // here, an inline draft here on tomorrow, or a jump to Today and a draft there.
+    assert(["here", "tomorrow", "today"].includes(d.newTaskTarget), `destinations.json: ${d.id} newTaskTarget must be here, tomorrow or today`);
     assert(typeof d.emptyState?.title === "string" && typeof d.emptyState?.detail === "string", `destinations.json: ${d.id} needs emptyState.title and .detail`);
     assert(d.icon in icons.icons, `destinations.json: ${d.id} unknown icon "${d.icon}"`);
     assert(d.featureId in caps.capabilities, `destinations.json: ${d.id} unknown featureId "${d.featureId}"`);
@@ -498,9 +578,14 @@ function validateActions(actions, icons, caps, destIds) {
 // First run (ADR 0015): the steps, copy and button actions every client
 // renders. `kind` picks the view; `action` is the only behavior a button may
 // name, so a client implements a closed set and the registry stays data.
-const FIRST_RUN_KINDS = new Set(["intro", "account", "choices", "connectAgent", "finish"]);
-const FIRST_RUN_ACTIONS = new Set(["next", "finish", "signIn", "importThings", "importReminders", "copySetupPrompt", "copyFirstPrompt"]);
-const FIRST_RUN_CONDITIONS = new Set(["signedIn"]);
+// `createAccount` and `account` are the two ways in from the welcome (new
+// account, existing account); `beta` thanks an invited tester after sign-in.
+const FIRST_RUN_KINDS = new Set(["intro", "createAccount", "account", "beta", "choices", "connectAgent", "finish"]);
+// `createAccount` and `showSignIn` open the two account steps from the
+// welcome; `importTasks` opens the client's import picker (#814).
+const FIRST_RUN_ACTIONS = new Set(["next", "finish", "signIn", "createAccount", "showSignIn", "importTasks", "importThings", "importReminders", "copySetupPrompt"]);
+// `betaMember`: the account holds a beta tester's grant (`GET /v1/beta`).
+const FIRST_RUN_CONDITIONS = new Set(["signedIn", "betaMember"]);
 
 function validateFirstRun(surfaces, icons, caps, settings) {
   const fr = surfaces.firstRun;
@@ -508,7 +593,22 @@ function validateFirstRun(surfaces, icons, caps, settings) {
   assert(fr.featureId in caps.capabilities, `surfaces.json: firstRun unknown featureId "${fr.featureId}"`);
   const done = settings.keys[fr.completionSetting];
   assert(done && done.scope === "synced", `surfaces.json: firstRun.completionSetting "${fr.completionSetting}" must be a synced settings key`);
+  assert(typeof fr.connectorUrl === "string" && fr.connectorUrl.startsWith("https://"), "surfaces.json: firstRun.connectorUrl must be an https URL");
   assert(typeof fr.prompts?.setup === "string" && typeof fr.prompts?.first === "string", "surfaces.json: firstRun.prompts needs setup and first");
+  assert(typeof fr.firstSaveCue === "string" && fr.firstSaveCue.length > 0, "surfaces.json: firstRun.firstSaveCue missing");
+  // The starter project a new account gets (#812): real, deletable rows.
+  const sp = fr.starterProject;
+  assert(sp && typeof sp.title === "string" && sp.title.length > 0, "surfaces.json: firstRun.starterProject.title missing");
+  assert(Array.isArray(sp.tasks) && sp.tasks.length > 0, "surfaces.json: firstRun.starterProject.tasks missing");
+  const spKeys = new Set();
+  for (const t of sp.tasks) {
+    assert(typeof t.key === "string" && !spKeys.has(t.key), `surfaces.json: firstRun.starterProject task key "${t.key}" missing or repeated`);
+    spKeys.add(t.key);
+    assert(typeof t.title === "string" && t.title.length > 0, `surfaces.json: firstRun.starterProject.${t.key} missing title`);
+    if (t.discuss !== undefined) {
+      assert(typeof t.discuss.body === "string" && (t.discuss.options ?? []).length >= 2, `surfaces.json: firstRun.starterProject.${t.key}.discuss needs a body and two options`);
+    }
+  }
   const getStarted = surfaces.notices.items.find((n) => n.id === "getStarted");
   const stepIds = new Set((getStarted?.steps ?? []).map((st) => st.id));
   const platforms = new Set(caps.platforms);
@@ -542,8 +642,14 @@ function validateFirstRun(surfaces, icons, caps, settings) {
     }
     checkButton(`${st.id}.primary`, st.primary);
     checkButton(`${st.id}.secondary`, st.secondary);
-    checkButton(`${st.id}.tertiary`, st.tertiary);
     checkButton(`${st.id}.afterDone`, st.afterDone);
+    // `links`: quiet text buttons under the primary one (Arrival's Sign in
+    // and Import). `hints`: one line limited to some platforms.
+    (st.links ?? []).forEach((b, i) => checkButton(`${st.id}.links[${i}]`, b));
+    for (const h of st.hints ?? []) {
+      assert(typeof h.detail === "string" && h.detail.length > 0, `surfaces.json: firstRun ${st.id} hint missing detail`);
+      for (const p of h.platforms ?? []) assert(platforms.has(p), `surfaces.json: firstRun ${st.id} hint unknown platform "${p}"`);
+    }
     if (st.kind === "choices") assert((st.choices ?? []).length > 0, `surfaces.json: firstRun ${st.id} needs choices`);
   }
   assert(fr.steps[fr.steps.length - 1].kind === "finish", "surfaces.json: firstRun last step must be kind finish");
@@ -625,6 +731,65 @@ function validateSurfaces(surfaces, icons, caps, plans) {
 }
 
 // Project and area notes on the page (docs/PROJECT_NOTES_SPEC.md §6).
+// The phone top bar (surfaces.json `topBar`): which buttons each screen shows, in order.
+const TOP_BAR_WHEN = new Set(["always", "pageActions", "openStarred"]);
+const TOP_BAR_SCREENS = ["listsHome", "list"];
+function validateTopBar(surfaces, icons, caps) {
+  const t = surfaces.topBar;
+  assert(t && t.id === "topBar" && t.featureId in caps.capabilities, "surfaces.json: topBar needs id topBar and a known featureId");
+  const items = new Map();
+  for (const item of t.items) {
+    assert(!items.has(item.button), `surfaces.json: topBar duplicate item ${item.button}`);
+    assert(item.icon in icons.icons, `surfaces.json: topBar item ${item.button} unknown icon "${item.icon}"`);
+    assert(TOP_BAR_WHEN.has(item.when), `surfaces.json: topBar item ${item.button} unknown when "${item.when}"`);
+    items.set(item.button, item);
+  }
+  assert(t.screens.map((screen) => screen.screen).join() === TOP_BAR_SCREENS.join(), `surfaces.json: topBar screens must be ${TOP_BAR_SCREENS.join(", ")}`);
+  for (const screen of t.screens) {
+    const placed = [...screen.leading, ...screen.trailing].flat();
+    for (const id of placed) assert(items.has(id), `surfaces.json: topBar ${screen.screen} unknown item "${id}"`);
+    assert(new Set(placed).size === placed.length, `surfaces.json: topBar ${screen.screen} places an item twice`);
+    assert([...screen.leading, ...screen.trailing].every((group) => Array.isArray(group) && group.length > 0), `surfaces.json: topBar ${screen.screen} has an empty group`);
+    const search = screen.trailing.find((group) => group.includes("search"));
+    assert(search && search.length === 1, `surfaces.json: topBar ${screen.screen}: Search is a trailing group of its own`);
+    // The Apple shell draws at most two trailing capsules (SeptenaPage.swift).
+    assert(screen.trailing.length <= 2 && screen.leading.length === 1, `surfaces.json: topBar ${screen.screen}: one leading group and at most two trailing groups`);
+  }
+}
+
+// The avatar fills (#857): the single-color fruit accents, with their check
+// ink for the initials and the emoji. Every platform reads this one list.
+function avatarColorList(tokens) {
+  return (tokens.fruitAccents ?? [])
+    .filter((a) => !a.multicolor)
+    .map((a) => ({ id: a.id, name: a.name, light: a.light, dark: a.dark, inkLight: a.checkLight, inkDark: a.checkDark }));
+}
+
+// The avatar editor (#857): the kinds, the photo limits and the copy. The
+// backend and every client read the same numbers.
+function validateAvatar(surfaces, tokens, caps) {
+  const a = surfaces.avatar;
+  assert(a && a.featureId in caps.capabilities, "surfaces.json: avatar needs a known featureId");
+  assert(JSON.stringify(a.kinds) === JSON.stringify(["photo", "emoji", "initials"]), "surfaces.json: avatar.kinds is photo, emoji, initials");
+  for (const k of ["maxPhotoBytes", "photoSize", "maxInitials"]) assert(Number.isInteger(a[k]) && a[k] > 0, `surfaces.json: avatar.${k} is not a positive integer`);
+  assert(Array.isArray(a.copy) && a.copy.length > 0, "surfaces.json: avatar.copy is empty");
+  const ids = new Set();
+  for (const e of a.copy) {
+    assert(/^[a-z][A-Za-z]*$/.test(e.id) && !ids.has(e.id), `surfaces.json: avatar.copy id "${e.id}" is not a unique camelCase id`);
+    ids.add(e.id);
+    assert(typeof e.label === "string" && e.label.length > 0 && !/[–—]/.test(e.label), `surfaces.json: avatar.copy ${e.id} needs a label without dashes`);
+  }
+  const ac = tokens.avatarColors;
+  assert(ac && ac.source === "fruitAccents", "tokens.json: avatarColors.source is fruitAccents (one palette, ADR 0019)");
+  const colors = avatarColorList(tokens);
+  assert(colors.length >= 5, "tokens.json: the avatar palette needs at least 5 fruit accents without multicolor");
+  assert(colors.some((c) => c.id === ac.default), `tokens.json: avatarColors.default "${ac.default}" is not a fruit accent`);
+  for (const c of colors) assert(/^[a-z]+$/.test(c.id), `tokens.json: avatar color id "${c.id}" is not a lowercase id`);
+  const tc = tokens.tagColors;
+  assert(tc && tc.source === "fruitAccents", "tokens.json: tagColors.source is fruitAccents (one palette, ADR 0019)");
+  for (const [from, to] of Object.entries(tc.legacy ?? {})) assert(colors.some((c) => c.id === to), `tokens.json: tagColors.legacy ${from} -> "${to}" is not a fruit accent`);
+}
+
 function validatePlaceNotes(surfaces, caps) {
   const t = surfaces.placeNotes;
   assert(t && t.featureId in caps.capabilities, "surfaces.json: placeNotes needs a known featureId");
@@ -647,6 +812,22 @@ function validateDoing(surfaces, caps, entities) {
 // References (docs/TASK_REFERENCES_SPEC.md §8): a label and an icon per key
 // kind, the fallback for a kind this build does not know, the labels of the
 // roles that show one, and the copy of Add Reference.
+// The Review row (docs/REVIEW_SPEC.md §2): one age format per Review group but Tracked and Faded.
+function validateReviewRow(surfaces, dests, caps) {
+  const r = surfaces.reviewRow;
+  assert(r && r.featureId in caps.capabilities, "surfaces.json: reviewRow needs a known featureId");
+  assert(Number.isInteger(r.contextMaxLines) && r.contextMaxLines > 0, "surfaces.json: reviewRow.contextMaxLines is not a positive integer");
+  const review = dests.destinations.find((d) => d.id === "review");
+  // Tracked (ADR 0066) and Faded draw their own rows.
+  const groups = (review?.groups ?? []).map((g) => g.id).filter((id) => id !== "faded" && id !== "tracked");
+  for (const id of groups) {
+    const f = r.age?.[id]?.format;
+    assert(typeof f === "string" && f.includes("{ago}"), `surfaces.json: reviewRow.age.${id}.format needs {ago}`);
+  }
+  for (const id of Object.keys(r.age ?? {})) assert(groups.includes(id), `surfaces.json: reviewRow.age.${id} is not a Review group`);
+  for (const [p, v] of stringsOf(r, "reviewRow")) assert(!/[–—]/.test(v), `surfaces.json: ${p} contains an em or en dash`);
+}
+
 // Waiting (docs/REVIEW_SPEC.md §6): the row label, the sheet copy and the
 // check-back date the sheet offers.
 function validateWaiting(surfaces, caps) {
@@ -687,6 +868,7 @@ function checkTaskDateBoard({ surfaces, icons, caps, actions }) {
   const groups = surfaces.taskDateBoard?.groups ?? [];
   assert(groups.length === DATE_BOARD_GROUPS.length && groups.every((g, i) => g === DATE_BOARD_GROUPS[i]), `surfaces.json: taskDateBoard.groups must be ${JSON.stringify(DATE_BOARD_GROUPS)}`);
   assert(typeof surfaces.taskDateBoard?.tomorrow?.label === "string", "surfaces.json: taskDateBoard.tomorrow.label is missing");
+  assert(DATE_BOARD_OPEN_FOCUS.has(surfaces.taskDateBoard?.openFocus), `surfaces.json: taskDateBoard.openFocus must be one of ${JSON.stringify([...DATE_BOARD_OPEN_FOCUS])}`);
   let lastGroup = 0;
   for (const r of rows) {
     const g = groups.indexOf(r.group);
@@ -711,6 +893,12 @@ function checkTaskDateBoard({ surfaces, icons, caps, actions }) {
 }
 const DATE_BOARD_ROW_KINDS = new Set(["calendar", "time", "repeatRule", "clear"]);
 const DATE_BOARD_GROUPS = ["pick", "refine", "remove"];
+// Which cell holds keyboard focus when the board opens (#847). "none": no
+// cell; the first arrow key focuses the cell that holds the task's value
+// (the day, or Pick another date for a date past the strip), else Today.
+// "currentValue": that cell from the start. The task's value keeps its
+// current-value ground either way.
+const DATE_BOARD_OPEN_FOCUS = new Set(["none", "currentValue"]);
 const DATE_BOARD_ATTRIBUTES = new Set(["when", "deadline"]);
 
 // One picker per attribute (ADR 0029): every popover attribute is opened by
@@ -770,6 +958,32 @@ function validateImportSources(file, caps) {
   }
   const listed = new Set(file.sources.map((s) => s.featureId).filter(Boolean));
   for (const id of Object.keys(caps.capabilities)) assert(!id.startsWith("import.") || listed.has(id), `import-sources.json: capability "${id}" has no source`);
+}
+
+// ---- beta.json (ADR 0064) ----
+function validateBeta(beta, caps) {
+  assert(beta.version === 1, "beta.json: version must be 1");
+  for (const [k, v] of Object.entries(beta.copy)) assert(typeof v === "string" && v.length > 0, `beta.json: copy.${k} missing`);
+  for (const k of ["cardTitle", "cardBody", "cardOpen", "cardDismiss"]) assert(beta.copy[k], `beta.json: copy.${k} missing`);
+  assert(beta.project && typeof beta.project.title === "string" && beta.project.title.trim(), "beta.json: project.title missing");
+  assert(typeof beta.project.notes === "string" && beta.project.notes.trim(), "beta.json: project.notes missing");
+  const ids = new Set();
+  for (const item of beta.items) {
+    assert(/^[a-z][a-z-]*$/.test(item.id) && !ids.has(item.id), `beta.json: bad or duplicate id "${item.id}"`);
+    ids.add(item.id);
+    assert(item.title && item.try, `beta.json: ${item.id} needs title and try`);
+    const links = [...item.title.matchAll(/\[([^\]]+)\]\(([^)]+)\)/g)];
+    assert(links.length > 0, `beta.json: ${item.id} title needs at least one link to its septena.app page`);
+    for (const [, label, href] of links) assert(label && /^\/[a-z0-9/-]+$/.test(href), `beta.json: ${item.id} link "${label}" needs a septena.app path`);
+    assert(!/[[\]()]/.test(item.title.replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")), `beta.json: ${item.id} title has a stray bracket`);
+    // An "ask" (send feedback, answer the day-14 questions) is not an app
+    // part, so it may name no feature. Every other item names shipping ones.
+    assert(item.kind === undefined || item.kind === "ask", `beta.json: ${item.id} kind must be "ask" or absent`);
+    assert(Array.isArray(item.features) && (item.kind === "ask" || item.features.length > 0), `beta.json: ${item.id} needs features`);
+    for (const f of item.features) assert(f in caps.capabilities, `beta.json: ${item.id} unknown feature "${f}"`);
+    if (item.kind !== "ask") assert(item.features.some((f) => caps.platforms.some((p) => caps.capabilities[f][p] === "ships")), `beta.json: ${item.id} ships on no platform`);
+  }
+  for (const [p, v] of stringsOf(beta, "beta")) assert(!/[–—]/.test(v), `beta.json: ${p} contains an em or en dash`);
 }
 
 function validatePlans(plans, icons, caps, importSources) {
@@ -843,46 +1057,6 @@ function validatePlans(plans, icons, caps, importSources) {
   assert(pass.currency === "EUR", "plans.json: pass.currency must be EUR");
   for (const f of ["title", "detail", "label", "rateDetail", "action"]) assert(typeof pass[f] === "string" && pass[f].length > 0, `plans.json: pass.${f} missing`);
   assert(pass.label.includes(String(pass.amountMinor / 100)), `plans.json: pass.label must state ${pass.amountMinor / 100}`);
-
-  // ADR 0060: pinned currencies (EUR baseline + USD, GBP, BRL) for the pricing
-  // page and web checkout. EUR amounts must stay in lockstep with prices/proPrices.
-  assert(plans.defaultCurrency === "EUR", "plans.json: defaultCurrency must be EUR (ADR 0060)");
-  assert(Array.isArray(plans.currencies) && plans.currencies.length > 0, "plans.json: currencies missing (ADR 0060)");
-  const curCodes = new Set();
-  const curCountries = new Set();
-  for (const cur of plans.currencies) {
-    assert(/^[A-Z]{3}$/.test(cur.code) && !curCodes.has(cur.code), `plans.json: bad or duplicate currency "${cur.code}"`);
-    curCodes.add(cur.code);
-    assert(typeof cur.symbol === "string" && cur.symbol.length > 0, `plans.json: currency ${cur.code} needs symbol`);
-    assert(typeof cur.taxInclusive === "boolean", `plans.json: currency ${cur.code} needs taxInclusive boolean`);
-    assert(typeof cur.freeLabel === "string" && cur.freeLabel.includes("0"), `plans.json: currency ${cur.code} needs freeLabel`);
-    assert(typeof cur.footnote === "string" && cur.footnote.length > 0, `plans.json: currency ${cur.code} needs footnote`);
-    assert(Array.isArray(cur.countries), `plans.json: currency ${cur.code} countries must be an array`);
-    for (const cc of cur.countries) {
-      assert(/^[A-Z]{2}$/.test(cc) && !curCountries.has(cc), `plans.json: currency ${cur.code} bad or duplicate country "${cc}"`);
-      curCountries.add(cc);
-    }
-    for (const tier of ["plus", "pro"]) {
-      for (const iv of ["year", "month"]) {
-        const entry = cur[tier]?.[iv];
-        assert(entry && Number.isInteger(entry.amountMinor) && entry.amountMinor > 0, `plans.json: currency ${cur.code}.${tier}.${iv} needs positive integer amountMinor`);
-        const whole = String(entry.amountMinor / 100);
-        assert(typeof entry.label === "string" && entry.label.includes(whole), `plans.json: currency ${cur.code}.${tier}.${iv} label must state ${whole}`);
-        assert(typeof entry.detail === "string" && entry.detail.length > 0, `plans.json: currency ${cur.code}.${tier}.${iv} needs detail`);
-      }
-    }
-    const curPass = cur.plus?.pass;
-    assert(curPass && Number.isInteger(curPass.amountMinor) && curPass.amountMinor > 0, `plans.json: currency ${cur.code}.plus.pass needs positive integer amountMinor`);
-    const passWhole = String(curPass.amountMinor / 100);
-    assert(typeof curPass.label === "string" && curPass.label.includes(passWhole), `plans.json: currency ${cur.code}.plus.pass label must state ${passWhole}`);
-    assert(typeof curPass.detail === "string" && curPass.detail.length > 0, `plans.json: currency ${cur.code}.plus.pass needs detail`);
-    assert(cur.pro?.pass === undefined, `plans.json: currency ${cur.code}.pro must not have a pass (ADR 0061)`);
-  }
-  const eurCur = plans.currencies.find((c) => c.code === plans.defaultCurrency);
-  assert(eurCur, "plans.json: defaultCurrency must exist in currencies");
-  for (const pr of plans.prices) assert(eurCur.plus[pr.interval].amountMinor === pr.amountMinor, `plans.json: EUR plus.${pr.interval} must match prices.${pr.id}`);
-  for (const pr of plans.proPrices) assert(eurCur.pro[pr.interval].amountMinor === pr.amountMinor, `plans.json: EUR pro.${pr.interval} must match proPrices.${pr.id}`);
-  assert(eurCur.plus.pass.amountMinor === plans.pass.amountMinor, "plans.json: EUR plus.pass must match pass.amountMinor");
 
   assert(JSON.stringify(plans.levels.map((l) => l.id)) === JSON.stringify(PLAN_LEVELS), `plans.json: levels must be ${PLAN_LEVELS.join(", ")}`);
   assert(JSON.stringify(plans.cards.map((c) => c.id)) === JSON.stringify(PLAN_LEVELS), `plans.json: cards must be ${PLAN_LEVELS.join(", ")}`);
@@ -992,13 +1166,16 @@ function validateSignIn(signIn, icons, caps, plans) {
   assert(signIn.manage?.addProvider?.includes("{provider}"), "sign-in.json: manage.addProvider needs {provider}");
   assert(signIn.errors.wrongCode?.other?.includes("{count}"), "sign-in.json: errors.wrongCode must be a plural with {count}");
   assert(plans.legal?.terms && plans.legal?.privacy, "sign-in.json: the Terms and Privacy URLs come from plans.json legal");
+  const st = signIn.stage;
+  assert(st && typeof st.headline === "string" && typeof st.getApps === "string", "sign-in.json: stage needs headline and getApps");
+  assert(/^https:\/\/septena\.app\//.test(st.getAppsURL ?? ""), "sign-in.json: stage.getAppsURL must be a septena.app URL");
 }
 
 // The code map (ADR 0050, AS9): public claims and the file that keeps each.
 // No bindings: septena.app renders it. Every path must exist in this repo, so
 // a rename here fails before the site's own check does.
 function validateCodeMap(map, caps) {
-  assert(map.repo === "michellzappa/septena" && map.branch === "main", "code-map.json: repo must be michellzappa/septena on main");
+  assert(map.repo === "septena/septena" && map.branch === "main", "code-map.json: repo must be septena/septena on main");
   assert(Array.isArray(map.entries) && map.entries.length > 0, "code-map.json: entries must be a non-empty array");
   const ids = new Set();
   for (const e of map.entries) {
@@ -1164,6 +1341,32 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  let multicolor: Bool");
   lines.push("}");
   lines.push("");
+  lines.push("/// One avatar fill: a single-color fruit accent (`registry/tokens.json` `avatarColors`, #857).");
+  lines.push("struct RegistryAvatarColor: Sendable, Hashable, Identifiable {");
+  lines.push("  let id: String");
+  lines.push("  let name: String");
+  lines.push("  let lightHex: String");
+  lines.push("  let darkHex: String");
+  lines.push("  /// Ink for initials on the fill.");
+  lines.push("  let inkLightHex: String");
+  lines.push("  let inkDarkHex: String");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// One haptic beat (`registry/tokens.json` `haptics.patterns`). A continuous beat lasts durationMs.");
+  lines.push("struct RegistryHapticBeat: Sendable, Hashable {");
+  lines.push("  let continuous: Bool");
+  lines.push("  let atMs: Int");
+  lines.push("  let durationMs: Int");
+  lines.push("  let intensity: Float");
+  lines.push("  let sharpness: Float");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// A composed haptic and the vocabulary event (`haptics.events`) a device without composed haptics plays.");
+  lines.push("struct RegistryHapticPattern: Sendable, Hashable {");
+  lines.push("  let beats: [RegistryHapticBeat]");
+  lines.push("  let fallback: String");
+  lines.push("}");
+  lines.push("");
   lines.push("/// Procedural header-wash texture descriptor (`registry/tokens.json`, ADR 0019).");
   lines.push("struct RegistryTextureOption: Sendable, Hashable, Identifiable {");
   lines.push("  let id: String");
@@ -1201,7 +1404,49 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push(`    static let verticalInset: Double = ${tokens.desktopColumn.verticalInset}`);
   lines.push(`    static let titleBarGap: Double = ${tokens.desktopColumn.titleBarGap}`);
   lines.push("  }");
+  lines.push("  enum CompletionMotion {");
+  lines.push(`    static let settleDelayMs: Int = ${tokens.motion.completion.settleDelayMs}`);
+  lines.push(`    static let fadeOutMs: Int = ${tokens.motion.completion.fadeOutMs}`);
+  lines.push(`    static let checkPopMs: Int = ${tokens.motion.completion.checkPopMs}`);
+  lines.push(`    static let pulseRingMs: Int = ${tokens.motion.completion.pulseRingMs}`);
+  for (const k of ["popFromScale", "popPeakScale", "markFromScale", "markPeakScale", "ringFromScale", "ringToScale", "ringOpacity"]) {
+    lines.push(`    static let ${k}: Double = ${Number(tokens.motion.completion[k])}`);
+  }
+  lines.push("  }");
+  lines.push("  /// The day-cleared comet (`motion.cleared`): orbit = round a circle or card, sweep = over the top of the screen.");
+  lines.push("  enum ClearedMotion {");
+  for (const k of ["fadeInMs", "fadeOutMs", "fadeOutLeadMs", "orbitTravelMs", "sweepTravelMs"]) {
+    lines.push(`    static let ${k}: Int = ${tokens.motion.cleared[k]}`);
+  }
+  for (const k of ["orbitTail", "sweepTail", "sweepRadiusFraction"]) {
+    lines.push(`    static let ${k}: Double = ${Number(tokens.motion.cleared[k])}`);
+  }
+  lines.push("  }");
+  lines.push("  /// The Inbox zero header motion (`motion.inboxZero`, docs/INBOX_ZERO_MOTION_SPEC.md).");
+  lines.push("  enum InboxZeroMotion {");
+  lines.push(`    static let holdMs: Int = ${tokens.motion.inboxZero.holdMs}`);
+  lines.push("  }");
+  lines.push("  /// The composed completion haptics (`haptics.patterns`, docs/HAPTICS_SPEC.md).");
+  lines.push("  enum HapticPatterns {");
+  for (const id of HAPTIC_PATTERNS) {
+    const pt = tokens.haptics.patterns[id];
+    lines.push(`    static let ${id} = RegistryHapticPattern(beats: [`);
+    for (const b of pt.beats) {
+      lines.push(`      RegistryHapticBeat(continuous: ${b.kind === "continuous"}, atMs: ${b.atMs}, durationMs: ${b.durationMs ?? 0}, intensity: ${b.intensity}, sharpness: ${b.sharpness}),`);
+    }
+    lines.push(`    ], fallback: ${swiftStr(pt.fallback)})`);
+  }
+  lines.push("  }");
   lines.push(`  static let accentPalette: [String] = [${tokens.accentPalette.map(swiftStr).join(", ")}]`);
+  lines.push("  static let avatarColors: [RegistryAvatarColor] = [");
+  for (const c of avatarColorList(tokens)) {
+    lines.push(`    RegistryAvatarColor(id: ${swiftStr(c.id)}, name: ${L(c.name, c, "name")}, lightHex: ${swiftStr(c.light)}, darkHex: ${swiftStr(c.dark)}, inkLightHex: ${swiftStr(c.inkLight)}, inkDarkHex: ${swiftStr(c.inkDark)}),`);
+  }
+  lines.push("  ]");
+  lines.push(`  /// The fill of an account that never picked one, and of a member without an avatar.`);
+  lines.push(`  static let avatarDefaultColorId = ${swiftStr(tokens.avatarColors.default)}`);
+  lines.push("  /// Tag colors stored before the fruit palette, read as the nearest fruit (`tokens.json` `tagColors.legacy`).");
+  lines.push(`  static let tagColorLegacy: [String: String] = [${Object.entries(tokens.tagColors.legacy).map(([k, v]) => `${swiftStr(k)}: ${swiftStr(v)}`).join(", ")}]`);
   lines.push("  static let fruitAccents: [RegistryFruitAccent] = [");
   for (const a of tokens.fruitAccents ?? []) {
     lines.push(`    RegistryFruitAccent(id: ${swiftStr(a.id)}, name: ${L(a.name, a, "name")}, origin: ${swiftStr(a.origin)}, lightHex: ${swiftStr(a.light)}, darkHex: ${swiftStr(a.dark)}, checkLightHex: ${swiftStr(a.checkLight)}, checkDarkHex: ${swiftStr(a.checkDark)}, multicolor: ${Boolean(a.multicolor)}),`);
@@ -1297,7 +1542,6 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  let id: String");
   lines.push("  let header: String?");
   lines.push("  let mobilePresentation: String");
-  lines.push("  let desktopTab: String?");
   lines.push("  let items: [RegistrySettingsItem]");
   lines.push("}");
   lines.push("");
@@ -1376,7 +1620,7 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("");
   lines.push("  static let rootGroups: [RegistrySettingsGroup] = [");
   for (const grp of settings.rootGroups) {
-    lines.push(`    RegistrySettingsGroup(id: ${swiftStr(grp.id)}, header: ${LOpt(grp.header, grp, "header")}, mobilePresentation: ${swiftStr(grp.mobilePresentation)}, desktopTab: ${optStr(grp.desktopTab)}, items: [`);
+    lines.push(`    RegistrySettingsGroup(id: ${swiftStr(grp.id)}, header: ${LOpt(grp.header, grp, "header")}, mobilePresentation: ${swiftStr(grp.mobilePresentation)}, items: [`);
     for (const item of grp.items) {
       lines.push(`      ${emitItem(item, null)},`);
     }
@@ -1457,6 +1701,9 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  let canMoveSection: Bool");
   lines.push("  /// The list keeps a manual order and takes a Sort By (docs/LIST_SORT_SPEC.md).");
   lines.push("  let supportsManualOrder: Bool");
+  lines.push("  /// Where a Magic Plus tap creates the draft on this list: `here`, `tomorrow`");
+  lines.push("  /// (here, on tomorrow) or `today` (opens Today first).");
+  lines.push("  let newTaskTarget: String");
   lines.push("  let emptyTitle: String");
   lines.push("  let emptyDetail: String");
   lines.push("  let featureId: String");
@@ -1482,7 +1729,7 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  static let all: [RegistryDestination] = [");
   for (const d of dests.destinations) {
     lines.push(
-      `    RegistryDestination(id: ${swiftCaseRef(d.id)}, navigationKey: ${swiftStr(d.navigationKey)}, serverView: ${swiftStr(d.serverView)}, title: ${L(d.title, d, "title")}, iconId: ${swiftStr(d.icon)}, sfSymbol: ${swiftStr(icons.icons[d.icon].sfSymbol)}, sidebarSection: ${swiftStr(d.sidebarSection ?? "top")}, visibility: ${swiftStr(d.visibility)}, canHide: ${d.canHide ? "true" : "false"}, canMoveSection: ${d.canMoveSection ? "true" : "false"}, supportsManualOrder: ${d.supportsManualOrder ? "true" : "false"}, emptyTitle: ${L(d.emptyState.title, d.emptyState, "title")}, emptyDetail: ${L(d.emptyState.detail, d.emptyState, "detail")}, featureId: ${swiftStr(d.featureId)}),`
+      `    RegistryDestination(id: ${swiftCaseRef(d.id)}, navigationKey: ${swiftStr(d.navigationKey)}, serverView: ${swiftStr(d.serverView)}, title: ${L(d.title, d, "title")}, iconId: ${swiftStr(d.icon)}, sfSymbol: ${swiftStr(icons.icons[d.icon].sfSymbol)}, sidebarSection: ${swiftStr(d.sidebarSection ?? "top")}, visibility: ${swiftStr(d.visibility)}, canHide: ${d.canHide ? "true" : "false"}, canMoveSection: ${d.canMoveSection ? "true" : "false"}, supportsManualOrder: ${d.supportsManualOrder ? "true" : "false"}, newTaskTarget: ${swiftStr(d.newTaskTarget)}, emptyTitle: ${L(d.emptyState.title, d.emptyState, "title")}, emptyDetail: ${L(d.emptyState.detail, d.emptyState, "detail")}, featureId: ${swiftStr(d.featureId)}),`
     );
   }
   lines.push("  ]");
@@ -1923,6 +2170,9 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  static func dateBoardRows(for attribute: RegistryDateBoardAttribute, on platform: String) -> [RegistryDateBoardRow] {");
   lines.push("    dateBoardRows.filter { $0.applies(to: attribute, on: platform) }");
   lines.push("  }");
+  lines.push("  /// The date board opens with the start cell focused (`taskDateBoard.openFocus`).");
+  lines.push("  /// False: no cell is focused until the first arrow key or the pointer.");
+  lines.push(`  static let dateBoardFocusesOnOpen: Bool = ${surfaces.taskDateBoard.openFocus === "currentValue"}`);
   lines.push(`  static let taskDateBoardOverdueLabel: String = ${L(surfaces.taskDateBoard.overdue.label, surfaces.taskDateBoard.overdue, "label")}`);
   const cal = surfaces.taskDateBoard.rows.find((r) => r.kind === "calendar");
   lines.push("  /// The calendar row when the task has a date past the day strip.");
@@ -1943,6 +2193,8 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   }
   lines.push("  /// The weekly fade sweep's title (`surfaces.json` `fadeSweep`).");
   lines.push(`  static let fadeSweepTitle: String = ${L(surfaces.fadeSweep.title, surfaces.fadeSweep, "title")}`);
+  lines.push("  /// The sweep's closing line after Let the rest go (#711, a permission line).");
+  lines.push(`  static let fadeSweepLetGoTitle: String = ${L(surfaces.fadeSweep.letGoTitle, surfaces.fadeSweep, "letGoTitle")}`);
   const qf = surfaces.quickFind;
   lines.push("  /// Quick Find copy (`surfaces.json` `quickFind`).");
   lines.push(`  static let quickFindPlaceholder: String = ${L(qf.placeholder, qf, "placeholder")}`);
@@ -1950,6 +2202,27 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push(`  static let quickFindEmptyTitle: String = ${L(qf.emptyState.title, qf.emptyState, "title")}`);
   lines.push(`  static let quickFindEmptyDetail: String = ${L(qf.emptyState.detail, qf.emptyState, "detail")}`);
   lines.push(`  static let quickFindCompletedLabel: String = ${L(qf.completed.label, qf.completed, "label")}`);
+  const checklist = surfaces.checklistProjects;
+  // A Checklist is the standard project list (#860): Apple reads only the
+  // copy of its three differences (check, Checked, add-field suggestions).
+  for (const field of ["addItem", "onList", "checked"]) {
+    const swiftName = "checklist" + field[0].toUpperCase() + field.slice(1);
+    lines.push(`  static let ${swiftName}: String = ${L(checklist[field], checklist, field)}`);
+  }
+  lines.push("  /// The last add-field suggestion: Add \"<typed text>\" (docs/PROJECT_CHECKLIST_SPEC.md).");
+  lines.push(tmplFn("checklistAddTyped", tmplKey(checklist.addTyped, checklist, "addTyped")));
+  lines.push(`  static let checklistProjectType: String = ${L(checklist.projectType, checklist, "projectType")}`);
+  lines.push(`  static let standardProjectTitle: String = ${L(checklist.project, checklist, "project")}`);
+  lines.push(`  static let checklistProjectTitle: String = ${L(checklist.checklist, checklist, "checklist")}`);
+  lines.push("  /// The heading title for a core grocery group key (`checklistProjects.groups`), nil for an unknown key.");
+  lines.push("  static func checklistGroupTitle(_ key: String) -> String? {");
+  lines.push("    switch key {");
+  for (const [key, title] of Object.entries(checklist.groups)) {
+    lines.push(`    case ${swiftStr(key)}: return ${L(title, checklist.groups, key)}`);
+  }
+  lines.push("    default: return nil");
+  lines.push("    }");
+  lines.push("  }");
   const ls = surfaces.listSort;
   lines.push("  /// Sort By copy (`surfaces.json` `listSort`, docs/LIST_SORT_SPEC.md).");
   lines.push(`  static let listSortMenuTitle: String = ${L(ls.menuTitle, ls, "menuTitle")}`);
@@ -2098,6 +2371,24 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("}");
   lines.push("");
 
+  // 8a. The Review row (surfaces.json `reviewRow`, docs/REVIEW_SPEC.md §2)
+  const reviewRow = surfaces.reviewRow;
+  lines.push("/// The one Review row (`registry/surfaces.json` `reviewRow`, docs/REVIEW_SPEC.md §2).");
+  lines.push("enum RegistryReviewRow {");
+  lines.push("  /// The context line shows at most this many lines, then truncates.");
+  lines.push(`  static let contextMaxLines = ${reviewRow.contextMaxLines}`);
+  lines.push("  /// The age on the meta line for a Review group id (\"asked 4 hours ago\"), nil for a group with no age.");
+  lines.push("  static func age(group: String, ago: String) -> String? {");
+  lines.push("    switch group {");
+  for (const [id, node] of Object.entries(reviewRow.age)) {
+    lines.push(`    case ${swiftStr(id)}: return ${L10N.swiftTemplate(BY_KEY, tmplKey(node.format, node, "format")).body}`);
+  }
+  lines.push("    default: return nil");
+  lines.push("    }");
+  lines.push("  }");
+  lines.push("}");
+  lines.push("");
+
   // 8a. Project and area notes (surfaces.json `placeNotes`)
   const placeNotes = surfaces.placeNotes;
   lines.push("/// The notes on a project's or an area's page (`registry/surfaces.json` `placeNotes`).");
@@ -2110,12 +2401,45 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("}");
   lines.push("");
 
+  // 8a. The phone top bar (surfaces.json `topBar`)
+  const topBar = surfaces.topBar;
+  lines.push("/// A button of the phone top bar (`registry/surfaces.json` `topBar`).");
+  lines.push("enum RegistryTopBarItem: String {");
+  lines.push(`  case ${topBar.items.map((item) => item.button).join(", ")}`);
+  lines.push("}");
+  lines.push("");
+  lines.push("/// The phone top bar: the buttons each screen shows, in order, as groups (`registry/surfaces.json` `topBar`).");
+  lines.push("enum RegistryTopBar {");
+  lines.push("  enum Screen { case " + topBar.screens.map((screen) => screen.screen).join(", ") + " }");
+  const groups = (list) => `[${list.map((group) => `[${group.map((id) => `.${id}`).join(", ")}]`).join(", ")}]`;
+  for (const side of ["leading", "trailing"]) {
+    lines.push(`  static func ${side}(_ screen: Screen) -> [[RegistryTopBarItem]] {`);
+    lines.push("    switch screen {");
+    for (const screen of topBar.screens) lines.push(`    case .${screen.screen}: return ${groups(screen[side])}`);
+    lines.push("    }");
+    lines.push("  }");
+  }
+  lines.push("}");
+  lines.push("");
+
   // 8a. Shared projects (surfaces.json `sharing`, docs/PROJECT_SHARING_SPEC.md)
   const sharing = surfaces.sharing;
   lines.push("/// Shared projects (`registry/surfaces.json` `sharing`).");
   lines.push("enum RegistrySharing {");
   lines.push(`  static let title: String = ${L(sharing.title, sharing, "title")}`);
   for (const e of sharing.copy) lines.push(`  static let ${e.id}: String = ${L(e.label, e, "label")}`);
+  lines.push("}");
+  lines.push("");
+
+  // 8a. The avatar editor (surfaces.json `avatar`, #857)
+  const avatar = surfaces.avatar;
+  lines.push("/// The avatar editor (`registry/surfaces.json` `avatar`, #857).");
+  lines.push("enum RegistryAvatar {");
+  lines.push(`  static let title: String = ${L(avatar.title, avatar, "title")}`);
+  lines.push(`  static let maxPhotoBytes = ${avatar.maxPhotoBytes}`);
+  lines.push(`  static let photoSize = ${avatar.photoSize}`);
+  lines.push(`  static let maxInitials = ${avatar.maxInitials}`);
+  for (const e of avatar.copy) lines.push(`  static let ${e.id}: String = ${L(e.label, e, "label")}`);
   lines.push("}");
   lines.push("");
 
@@ -2163,6 +2487,12 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  let detail: String");
   lines.push("}");
   lines.push("");
+  lines.push("/// One line a step shows only on `platforms` (empty: every platform).");
+  lines.push("struct RegistryFirstRunHint: Sendable, Hashable {");
+  lines.push("  let text: String");
+  lines.push("  let platforms: [String]");
+  lines.push("}");
+  lines.push("");
   lines.push("struct RegistryFirstRunChoice: Sendable, Hashable, Identifiable {");
   lines.push("  let id: String");
   lines.push("  let icon: String");
@@ -2191,26 +2521,54 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  let featureId: String?");
   lines.push("  let points: [RegistryFirstRunPoint]");
   lines.push("  let choices: [RegistryFirstRunChoice]");
-  lines.push("  let instructions: [String]");
   lines.push("  let primary: RegistryFirstRunButton?");
   lines.push("  let secondary: RegistryFirstRunButton?");
-  lines.push("  let tertiary: RegistryFirstRunButton?");
   lines.push("  /// Replaces `secondary` once the step's work is done (paired, imported).");
   lines.push("  let afterDone: RegistryFirstRunButton?");
+  lines.push("  /// Quiet text buttons under the primary button.");
+  lines.push("  let links: [RegistryFirstRunButton]");
+  lines.push("  let hints: [RegistryFirstRunHint]");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// One task of the starter project (`firstRun.starterProject.tasks`, #812).");
+  lines.push("struct RegistryStarterTask: Sendable, Hashable {");
+  lines.push("  let key: String");
+  lines.push("  let title: String");
+  lines.push("  let notes: String?");
+  lines.push("  let today: Bool");
+  lines.push("  /// The question of the seeded Discuss turn, with its tap-to-answer options.");
+  lines.push("  let question: String?");
+  lines.push("  let options: [String]");
   lines.push("}");
   lines.push("");
   lines.push("enum RegistryFirstRun {");
   lines.push(`  static let featureId: String = ${swiftStr(fr.featureId)}`);
   lines.push(`  /// The synced setting that records a finished first run, so a second device skips it.`);
   lines.push(`  static let completionSetting: String = ${swiftStr(fr.completionSetting)}`);
+  lines.push(`  static let connectorUrl: String = ${swiftStr(fr.connectorUrl)}`);
+  const frBack = fr.chrome.find((c) => c.id === "back");
+  lines.push(`  static let backTitle: String = ${L(frBack.label, frBack, "label")}`);
   lines.push(`  static let setupPrompt: String = ${L(fr.prompts.setup, fr.prompts, "setup")}`);
   lines.push(`  static let firstPrompt: String = ${L(fr.prompts.first, fr.prompts, "first")}`);
+  lines.push("  /// The one-time line after the first task saved on Today (#814).");
+  lines.push(`  static let firstSaveCue: String = ${L(fr.firstSaveCue, fr, "firstSaveCue")}`);
+  {
+    const sp = fr.starterProject;
+    lines.push("  /// The starter project a new account gets once (#812).");
+    lines.push(`  static let starterProjectTitle: String = ${L(sp.title, sp, "title")}`);
+    lines.push(`  static let starterProjectNotes: String = ${L(sp.body, sp, "body")}`);
+    lines.push("  static let starterTasks: [RegistryStarterTask] = [");
+    for (const t of sp.tasks) {
+      const opts = (t.discuss?.options ?? []).map((o) => L(o.label, o, "label")).join(", ");
+      lines.push(`    RegistryStarterTask(key: ${swiftStr(t.key)}, title: ${L(t.title, t, "title")}, notes: ${LOpt(t.detail, t, "detail")}, today: ${t.today === true}, question: ${LOpt(t.discuss?.body, t.discuss ?? {}, "body")}, options: [${opts}]),`);
+    }
+    lines.push("  ]");
+  }
   lines.push("  static let steps: [RegistryFirstRunStep] = [");
   for (const st of fr.steps) {
     const points = (st.points ?? []).map((pt) => `RegistryFirstRunPoint(icon: ${swiftStr(pt.icon)}, title: ${L(pt.title, pt, "title")}, detail: ${L(pt.detail, pt, "detail")})`).join(", ");
     const choices = (st.choices ?? []).map((ch) => `RegistryFirstRunChoice(id: ${swiftStr(ch.id)}, icon: ${swiftStr(ch.icon)}, title: ${L(ch.title, ch, "title")}, detail: ${L(ch.detail, ch, "detail")}, action: ${swiftCaseRef(ch.action)}, platforms: [${(ch.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ");
-    const instructions = (st.instructions ?? []).map((s) => L(s)).join(", ");
-    lines.push(`    RegistryFirstRunStep(id: ${swiftCaseRef(st.id)}, kind: ${swiftStr(st.kind)}, icon: ${swiftStr(st.icon)}, title: ${L(st.title, st, "title")}, body: ${st.body === undefined ? '""' : L(st.body, st, "body")}, footnote: ${LOpt(st.footnote, st, "footnote")}, returningTitle: ${LOpt(st.returningTitle, st, "returningTitle")}, returningBody: ${LOpt(st.returningBody, st, "returningBody")}, skipWhen: ${swiftOptStr(st.skipWhen)}, requires: ${swiftOptStr(st.requires)}, completesGetStartedStep: ${swiftOptStr(st.completesGetStartedStep)}, platforms: [${(st.platforms ?? []).map(swiftStr).join(", ")}], featureId: ${swiftOptStr(st.featureId)}, points: [${points}], choices: [${choices}], instructions: [${instructions}], primary: ${frButton(st.primary)}, secondary: ${frButton(st.secondary)}, tertiary: ${frButton(st.tertiary)}, afterDone: ${frButton(st.afterDone)}),`);
+    lines.push(`    RegistryFirstRunStep(id: ${swiftCaseRef(st.id)}, kind: ${swiftStr(st.kind)}, icon: ${swiftStr(st.icon)}, title: ${L(st.title, st, "title")}, body: ${st.body === undefined ? '""' : L(st.body, st, "body")}, footnote: ${LOpt(st.footnote, st, "footnote")}, returningTitle: ${LOpt(st.returningTitle, st, "returningTitle")}, returningBody: ${LOpt(st.returningBody, st, "returningBody")}, skipWhen: ${swiftOptStr(st.skipWhen)}, requires: ${swiftOptStr(st.requires)}, completesGetStartedStep: ${swiftOptStr(st.completesGetStartedStep)}, platforms: [${(st.platforms ?? []).map(swiftStr).join(", ")}], featureId: ${swiftOptStr(st.featureId)}, points: [${points}], choices: [${choices}], primary: ${frButton(st.primary)}, secondary: ${frButton(st.secondary)}, afterDone: ${frButton(st.afterDone)}, links: [${(st.links ?? []).map(frButton).join(", ")}], hints: [${(st.hints ?? []).map((h) => `RegistryFirstRunHint(text: ${L(h.detail, h, "detail")}, platforms: [${(h.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ")}]),`);
   }
   lines.push("  ]");
   lines.push("}");
@@ -2497,7 +2855,7 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
 function generateTS({ entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans }) {
   const lines = [];
   lines.push("// GENERATED FILE — DO NOT EDIT BY HAND.");
-  lines.push("// Sources: registry/{entities,rules,icons,tokens,capabilities,settings,destinations,actions,surfaces,plans}.json");
+  lines.push("// Sources: registry/{entities,rules,icons,tokens,capabilities,settings,destinations,actions,surfaces,plans,beta}.json");
   lines.push("// Regenerate: node scripts/gen-registries.mjs");
   lines.push("");
   lines.push("export const ENTITY_PATTERNS = {");
@@ -2538,10 +2896,12 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   lines.push(`export const DESTINATIONS = ${JSON.stringify(dests.destinations)} as const;`);
   lines.push(`export const GENERIC_EMPTY_STATE = ${JSON.stringify(dests.genericEmptyState)} as const;`);
   lines.push(`export const ICONS = ${JSON.stringify(icons.icons)} as const;`);
-  lines.push(`export const DESIGN_TOKENS = ${JSON.stringify({ accentPolicy: tokens.accentPolicy, fruitAccents: tokens.fruitAccents ?? [], textures: tokens.textures ?? [], selection: tokens.selection, colors: tokens.colors, multicolorGlyphs: tokens.multicolorGlyphs?.glyphs ?? {}, accentPalette: tokens.accentPalette, radii: tokens.radii, spacing: tokens.spacing, desktopColumn: tokens.desktopColumn, textScale: tokens.textScale })} as const;`);
-  lines.push(`export const CAPABILITIES = ${JSON.stringify(caps.capabilities)} as const;`);
+  lines.push(`export const DESIGN_TOKENS = ${JSON.stringify({ accentPolicy: tokens.accentPolicy, fruitAccents: tokens.fruitAccents ?? [], textures: tokens.textures ?? [], selection: tokens.selection, colors: tokens.colors, multicolorGlyphs: tokens.multicolorGlyphs?.glyphs ?? {}, accentPalette: tokens.accentPalette, avatarColors: avatarColorList(tokens), avatarDefaultColor: tokens.avatarColors.default, tagColorLegacy: tokens.tagColors.legacy, radii: tokens.radii, spacing: tokens.spacing, desktopColumn: tokens.desktopColumn, textScale: tokens.textScale, motion: tokens.motion, haptics: tokens.haptics })} as const;`);
+  // `docs` names site guides (ADR 0065): the site reads it from the registry; the clients do not.
+  const capsForClients = Object.fromEntries(Object.entries(caps.capabilities).map(([id, { docs, ...rest }]) => [id, rest]));
+  lines.push(`export const CAPABILITIES = ${JSON.stringify(capsForClients)} as const;`);
   lines.push(`export const ACTIONS_CATALOG = ${JSON.stringify({ actions: actions.actions, contextMenus: actions.contextMenus, menuBar: actions.menuBar, shortcutsSheet: actions.shortcutsSheet })} as const;`);
-  lines.push(`export const SURFACES_CATALOG = ${JSON.stringify({ notices: surfaces.notices, prompts: surfaces.prompts, toasts: surfaces.toasts, taskAttributes: surfaces.taskAttributes, taskDateBoard: surfaces.taskDateBoard, taskPage: surfaces.taskPage, waiting: surfaces.waiting, sharing: surfaces.sharing, accountSwitch: surfaces.accountSwitch, deviceSignIn: surfaces.deviceSignIn, quickFind: surfaces.quickFind, listSort: surfaces.listSort, support: surfaces.support })} as const;`);
+  lines.push(`export const SURFACES_CATALOG = ${JSON.stringify({ notices: surfaces.notices, prompts: surfaces.prompts, toasts: surfaces.toasts, taskAttributes: surfaces.taskAttributes, taskDateBoard: surfaces.taskDateBoard, taskPage: surfaces.taskPage, taskReferences: surfaces.taskReferences, waiting: surfaces.waiting, reviewRow: surfaces.reviewRow, sharing: surfaces.sharing, avatar: surfaces.avatar, accountSwitch: surfaces.accountSwitch, deviceSignIn: surfaces.deviceSignIn, quickFind: surfaces.quickFind, checklistProjects: surfaces.checklistProjects, listSort: surfaces.listSort, topBar: surfaces.topBar, support: surfaces.support, fadeSweep: surfaces.fadeSweep })} as const;`);
   lines.push(`export const FIRST_RUN = ${JSON.stringify(surfaces.firstRun)} as const;`);
   lines.push("/** Plan limits (registry/plans.json). The server's plan table: every gate reads these, never a plan name. */");
   lines.push(`export const PLAN_LIMITS = ${JSON.stringify(plans.limits)} as const;`);
@@ -2556,7 +2916,9 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   lines.push("/** Upsell copy by moment id (registry/plans.json `upsells`). Server refusals quote it, so the words match the app. */");
   lines.push(`export const PLAN_UPSELLS = ${JSON.stringify(Object.fromEntries(plans.upsells.map((u) => [u.id, { title: u.title, detail: u.detail }])))} as const;`);
   lines.push("/** Sign-in methods, order per platform and screen copy (registry/sign-in.json, ADR 0047). Copy is English; localize with registryText(). GET /v1/auth/methods says which methods are on. */");
-  lines.push(`export const SIGN_IN = ${JSON.stringify({ platforms: bundle.signIn.platforms, methods: bundle.signIn.methods.map(({ notes, ...m }) => m), order: bundle.signIn.order, copy: bundle.signIn.copy, email: bundle.signIn.email, errors: bundle.signIn.errors, existingAccount: bundle.signIn.existingAccount, manage: bundle.signIn.manage, legal: plans.legal })} as const;`);
+  lines.push(`export const SIGN_IN = ${JSON.stringify({ platforms: bundle.signIn.platforms, methods: bundle.signIn.methods.map(({ notes, ...m }) => m), order: bundle.signIn.order, copy: bundle.signIn.copy, email: bundle.signIn.email, errors: bundle.signIn.errors, existingAccount: bundle.signIn.existingAccount, manage: bundle.signIn.manage, stage: bundle.signIn.stage, legal: plans.legal })} as const;`);
+  lines.push("/** The beta checklist (registry/beta.json, ADR 0064). English. The backend serves it to testers; apps render what GET /v1/beta answers. */");
+  lines.push(`export const BETA_CHECKLIST = ${JSON.stringify({ copy: bundle.beta.copy, project: bundle.beta.project, items: bundle.beta.items })} as const;`);
   lines.push("");
   lines.push("// Localized registry copy (ADR 0020). Keys are the English text.");
   lines.push(L10N.tsTables(BY_KEY, TRANSLATIONS));
@@ -2719,6 +3081,59 @@ function generateKotlinCore(bundle) {
   }
   lines.push("}");
   lines.push("");
+  lines.push("/** Pointer hover wash: primary ink at this opacity (`registry/tokens.json` `selection.pointerHoverOpacity`, #851). */");
+  lines.push("object RegistryPointerHover {");
+  lines.push(`    const val OPACITY: Float = ${Number(tokens.selection.pointerHoverOpacity)}f`);
+  lines.push("}");
+  lines.push("");
+  lines.push("/** Standard task-completion settle and checkbox motion (`registry/tokens.json` `motion.completion`). */");
+  lines.push("object RegistryCompletionMotion {");
+  lines.push(`    const val SETTLE_DELAY_MS: Long = ${tokens.motion.completion.settleDelayMs}L`);
+  lines.push(`    const val FADE_OUT_MS: Int = ${tokens.motion.completion.fadeOutMs}`);
+  lines.push(`    const val CHECK_POP_MS: Int = ${tokens.motion.completion.checkPopMs}`);
+  lines.push(`    const val PULSE_RING_MS: Int = ${tokens.motion.completion.pulseRingMs}`);
+  for (const [k, name] of [["popFromScale", "POP_FROM_SCALE"], ["popPeakScale", "POP_PEAK_SCALE"], ["markFromScale", "MARK_FROM_SCALE"], ["markPeakScale", "MARK_PEAK_SCALE"], ["ringFromScale", "RING_FROM_SCALE"], ["ringToScale", "RING_TO_SCALE"], ["ringOpacity", "RING_OPACITY"]]) {
+    lines.push(`    const val ${name}: Float = ${Number(tokens.motion.completion[k])}f`);
+  }
+  lines.push("}");
+  lines.push("");
+  lines.push("/** The day-cleared comet (`registry/tokens.json` `motion.cleared`). */");
+  lines.push("object RegistryClearedMotion {");
+  for (const [k, name] of [["fadeInMs", "FADE_IN_MS"], ["fadeOutMs", "FADE_OUT_MS"], ["fadeOutLeadMs", "FADE_OUT_LEAD_MS"], ["orbitTravelMs", "ORBIT_TRAVEL_MS"], ["sweepTravelMs", "SWEEP_TRAVEL_MS"]]) {
+    lines.push(`    const val ${name}: Int = ${tokens.motion.cleared[k]}`);
+  }
+  for (const [k, name] of [["orbitTail", "ORBIT_TAIL"], ["sweepTail", "SWEEP_TAIL"], ["sweepRadiusFraction", "SWEEP_RADIUS_FRACTION"]]) {
+    lines.push(`    const val ${name}: Float = ${Number(tokens.motion.cleared[k])}f`);
+  }
+  lines.push("}");
+  lines.push("");
+  lines.push("/** The Inbox zero header motion (`registry/tokens.json` `motion.inboxZero`). */");
+  lines.push("object RegistryInboxZeroMotion {");
+  lines.push(`    const val HOLD_MS: Long = ${tokens.motion.inboxZero.holdMs}L`);
+  lines.push("}");
+  lines.push("");
+  lines.push("/** One haptic beat (`registry/tokens.json` `haptics.patterns`): a continuous beat lasts durationMs. */");
+  lines.push("data class RegistryHapticBeat(val continuous: Boolean, val atMs: Int, val durationMs: Int, val intensity: Float, val sharpness: Float)");
+  lines.push("");
+  lines.push("/** A composed haptic and the event a device without composed haptics plays instead. */");
+  lines.push("data class RegistryHapticPattern(val beats: List<RegistryHapticBeat>, val fallback: String)");
+  lines.push("");
+  lines.push("/** The haptic vocabulary (`registry/tokens.json` `haptics`, docs/HAPTICS_SPEC.md). */");
+  lines.push("object RegistryHaptics {");
+  lines.push("    /** Event id to the HapticFeedbackConstants name that plays it. */");
+  lines.push("    val EVENT_FEEDBACK: Map<String, String> = mapOf(");
+  for (const id of HAPTIC_EVENTS) lines.push(`        ${JSON.stringify(id)} to ${JSON.stringify(tokens.haptics.events[id].android)},`);
+  lines.push("    )");
+  for (const id of HAPTIC_EVENTS) lines.push(`    const val ${id.toUpperCase()}: String = ${JSON.stringify(id)}`);
+  for (const id of HAPTIC_PATTERNS) {
+    const pt = tokens.haptics.patterns[id];
+    const name = id.replace(/([A-Z])/g, "_$1").toUpperCase();
+    lines.push(`    val ${name}: RegistryHapticPattern = RegistryHapticPattern(listOf(`);
+    for (const b of pt.beats) lines.push(`        RegistryHapticBeat(${b.kind === "continuous"}, ${b.atMs}, ${b.durationMs ?? 0}, ${b.intensity}f, ${b.sharpness}f),`);
+    lines.push(`    ), ${JSON.stringify(pt.fallback)})`);
+  }
+  lines.push("}");
+  lines.push("");
 
   const emitIdObject = (objectName, ids) => {
     lines.push(`/** Stable IDs generated from the canonical registry: ${objectName}. */`);
@@ -2861,10 +3276,10 @@ const rustModName = (s) => rustConstName(s).toLowerCase();
 const rustStr = (s) => JSON.stringify(s);
 
 function generateRustCore(bundle) {
-  const { entities, rules, dests } = bundle;
+  const { entities, rules, dests, surfaces } = bundle;
   const lines = [
     "// GENERATED FILE — DO NOT EDIT BY HAND.",
-    "// Sources: registry/entities.json, registry/rules.json, registry/destinations.json",
+    "// Sources: registry/entities.json, registry/rules.json, registry/destinations.json, registry/surfaces.json",
     "// Regenerate: node scripts/gen-registries.mjs",
     "#![allow(dead_code)]",
     "",
@@ -2929,6 +3344,20 @@ function generateRustCore(bundle) {
   }
   lines.push("}");
   lines.push("");
+  // The core's grocery vocabulary returns these keys; hosts look up the
+  // heading title by key. A core test checks that both lists match.
+  const groupKeys = Object.keys(surfaces.checklistProjects.groups);
+  const groupArray = `[${groupKeys.map(rustStr).join(", ")}]`;
+  lines.push("/// Checklist group keys (`registry/surfaces.json` `checklistProjects.groups`).");
+  lines.push("pub mod checklist_groups {");
+  if (groupArray.length <= 72) lines.push(`    pub const KEYS: &[&str] = &${groupArray};`);
+  else {
+    lines.push("    pub const KEYS: &[&str] = &[");
+    for (const key of groupKeys) lines.push(`        ${rustStr(key)},`);
+    lines.push("    ];");
+  }
+  lines.push("}");
+  lines.push("");
   return lines.join("\n");
 }
 
@@ -2960,6 +3389,7 @@ const surfaces = readJSON("registry/surfaces.json");
 const plans = readJSON("registry/plans.json");
 const importSources = readJSON("registry/import-sources.json");
 const signIn = readJSON("registry/sign-in.json");
+const beta = readJSON("registry/beta.json");
 
 validateEntities(entities);
 validateRules(rules);
@@ -2972,7 +3402,10 @@ validateActions(actions, icons, caps, destIds);
 validateSurfaces(surfaces, icons, caps, plans);
 validateTaskReferences(surfaces, icons, caps, entities);
 validateWaiting(surfaces, caps);
+validateReviewRow(surfaces, dests, caps);
 validatePlaceNotes(surfaces, caps);
+validateAvatar(surfaces, tokens, caps);
+validateTopBar(surfaces, icons, caps);
 validateDoing(surfaces, caps, entities);
 checkOpensAttribute({ actions, surfaces });
 checkTaskDateBoard({ surfaces, icons, caps, actions });
@@ -2980,6 +3413,7 @@ validateFirstRun(surfaces, icons, caps, settings);
 validateImportSources(importSources, caps);
 validatePlans(plans, icons, caps, importSources);
 validateSignIn(signIn, icons, caps, plans);
+validateBeta(beta, caps);
 validateConformance();
 validateCodeMap(readJSON("registry/code-map.json"), caps);
 validateSkills();
@@ -3014,7 +3448,7 @@ const conformance = Object.fromEntries(
     .map((name) => [name.replace(/\.json$/, ""), readJSON(`registry/conformance/${name}`)]),
 );
 const bundle = {
-  entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans, importSources, signIn, conformance,
+  entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans, importSources, signIn, conformance, beta,
   translations: { en: JSON.parse(L10N.englishFile(BY_KEY)), ...TRANSLATIONS },
 };
 /**
@@ -3028,6 +3462,11 @@ function generateFeatureMap({ caps }) {
   const CODES = { ships: "ships", partial: "partial", planned: "planned", not_applicable: "-" };
   const rows = Object.entries(caps.capabilities);
   const cell = (text) => String(text).replaceAll("|", "/");
+  const help = (docs) => {
+    if (docs === undefined) return "-";
+    if (Array.isArray(docs)) return docs.map((slug) => `\`${slug}\``).join(", ");
+    return `[pending](${docs.pending})`;
+  };
   const lines = [
     "# Feature map: status per platform",
     "",
@@ -3043,9 +3482,11 @@ function generateFeatureMap({ caps }) {
     "",
     "**Agent** lists the MCP tools at `api.septena.app/mcp` that reach the feature; **none** means an agent cannot reach it.",
     "",
-    `| ID | Feature | ${caps.platforms.map((p) => LABELS[p] ?? p).join(" | ")} | Agent |`,
-    `|---|---|${caps.platforms.map(() => "---").join("|")}|---|`,
-    ...rows.map(([id, c]) => `| \`${id}\` | ${cell(c.title)} | ${caps.platforms.map((p) => CODES[c[p]] ?? c[p]).join(" | ")} | ${c.agent === "none" ? "none" : c.agent.map((t) => `\`${t}\``).join(", ")} |`),
+    "**Help** lists the septena.app guides that explain the feature (ADR 0065); **pending** links the septena/site issue that will write them.",
+    "",
+    `| ID | Feature | ${caps.platforms.map((p) => LABELS[p] ?? p).join(" | ")} | Agent | Help |`,
+    `|---|---|${caps.platforms.map(() => "---").join("|")}|---|---|`,
+    ...rows.map(([id, c]) => `| \`${id}\` | ${cell(c.title)} | ${caps.platforms.map((p) => CODES[c[p]] ?? c[p]).join(" | ")} | ${c.agent === "none" ? "none" : c.agent.map((t) => `\`${t}\``).join(", ")} | ${help(c.docs)} |`),
     "",
   ];
   return lines.join("\n");

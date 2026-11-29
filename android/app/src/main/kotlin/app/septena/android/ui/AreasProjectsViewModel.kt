@@ -8,7 +8,9 @@ import app.septena.core.JsonValue
 import app.septena.core.ListSortPreferences
 import app.septena.core.ListSortRules
 import app.septena.core.NotesBase
+import app.septena.core.ProjectChecklistRules
 import app.septena.core.ProjectShare
+import app.septena.core.SyncRecord
 import app.septena.core.RegistryCatalog
 import app.septena.core.StructureOrder
 import app.septena.core.TaskFadeRules
@@ -20,6 +22,7 @@ import app.septena.core.generated.RegistryEntityNames
 import app.septena.core.generated.RegistryPlacesScreenIds
 import app.septena.core.stringValue
 import app.septena.ui.TaskListItem
+import app.septena.ui.headingReorderPositions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -60,7 +63,13 @@ data class PlaceTaskRow(
     val assignedTo: String? = null,
     val item: TaskListItem = TaskListItem(id = id, title = title, isStarred = isStarred, position = position),
 )
-data class PlaceSectionRow(val id: String, val title: String, val tasks: List<PlaceTaskRow>)
+data class PlaceSectionRow(
+    val id: String,
+    val title: String,
+    val tasks: List<PlaceTaskRow>,
+    /** The heading's stored manual position; a heading reorder writes it. */
+    val position: Double? = null,
+)
 
 data class PlaceAreaOption(
     val id: String,
@@ -81,6 +90,9 @@ data class AreasProjectsUiState(
     val areaTasks: List<PlaceTaskRow> = emptyList(),
     val unsectionedTasks: List<PlaceTaskRow> = emptyList(),
     val sections: List<PlaceSectionRow> = emptyList(),
+    val isChecklist: Boolean = false,
+    /** A Checklist's checked rows (#860), shown as one Checked group after the active rows. */
+    val checkedTasks: List<PlaceTaskRow> = emptyList(),
     /** The Sort By choice of this page (docs/LIST_SORT_SPEC.md); Manual is the stored order. */
     val listSort: String = RegistryEntityEnums.ListSort.MANUAL,
     /** The rows the core sorts, by id. Empty under Manual. */
@@ -109,10 +121,14 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     @Volatile private var lastShownOrder: Map<String, List<String>> = emptyMap()
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private val loaded: StateFlow<AreasProjectsUiState> = combine(destination, graph.sync.dataVersion) { selected, _ ->
-        selected
-    }.mapLatest { selected ->
-        withContext(Dispatchers.IO) { load(selected) }
+    private val loaded: StateFlow<AreasProjectsUiState> = combine(
+        destination,
+        graph.sync.dataVersion,
+        graph.completionSettle.state,
+    ) { selected, _, settle ->
+        selected to settle
+    }.mapLatest { (selected, settle) ->
+        withContext(Dispatchers.IO) { load(selected, settle) }
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
@@ -172,6 +188,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
 
     fun select(destination: AreasProjectsDestination) {
         if (this.destination.value != destination) {
+            graph.completionSettle.clearAll()
             this.destination.value = destination
             errorMessage.value = null
         }
@@ -264,6 +281,17 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         }
     }
 
+    fun useAsChecklist() {
+        val project = destination.value as? AreasProjectsDestination.Project ?: return
+        mutate {
+            graph.registryEntityMutator.update(
+                RegistryEntityNames.PROJECT,
+                project.id,
+                mapOf(RegistryEntityFields.Project.CHECKLIST_MODE to JsonValue.StringValue(RegistryEntityEnums.ChecklistMode.PLAIN)),
+            ) != null
+        }
+    }
+
     fun createSection(title: String) {
         val selected = destination.value as? AreasProjectsDestination.Project ?: return
         val trimmed = title.trim()
@@ -296,6 +324,32 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         mutate {
             requireHeading(id, selected.id)
             graph.taskMutator.delete(id) != null
+        }
+    }
+
+    /**
+     * Moves [ids] (headings of this project) just above [beforeHeadingId], or to
+     * the end when it is null, as one undoable edit. Only the headings' own
+     * positions change: their tasks keep `heading`, so the section moves with
+     * them. Works in a sorted page too (docs/LIST_SORT_SPEC.md §6).
+     */
+    fun reorderSections(ids: List<String>, beforeHeadingId: String?) {
+        val selected = destination.value as? AreasProjectsDestination.Project ?: return
+        val headings = state.value.sections.map { it.id to it.position }
+        val writes = headingReorderPositions(headings, ids, beforeHeadingId)
+        if (writes.isEmpty()) return
+        mutate {
+            for ((id, _) in writes) requireHeading(id, selected.id)
+            val byId = writes.toMap()
+            // A heading does not fade, so a reorder does not touch it.
+            graph.captureTaskEdits(byId.keys, touches = false) { id ->
+                val pos = byId[id] ?: return@captureTaskEdits
+                graph.taskMutator.updateFields(
+                    id,
+                    linkedMapOf<String, JsonValue>(RegistryEntityFields.Task.POSITION to JsonValue.DecimalValue(pos)),
+                )
+            }
+            true
         }
     }
 
@@ -385,7 +439,10 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         }
     }
 
-    private suspend fun load(selected: AreasProjectsDestination?): AreasProjectsUiState {
+    private suspend fun load(
+        selected: AreasProjectsDestination?,
+        settle: CompletionSettleState = CompletionSettleState(),
+    ): AreasProjectsUiState {
         if (selected == null) return AreasProjectsUiState(isLoading = false)
         val entity = selected.entityName()
         val container = graph.taskStore.record(entity, selected.id)
@@ -411,11 +468,15 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             .asSequence()
             .filter { it.deletedAt == null }
             .mapNotNull { record ->
-                runCatching { record to TaskSnapshot.from(record, metadataCatalog.shares) }.getOrNull()
+                runCatching { record to metadataCatalog.snapshot(record) }.getOrNull()
             }
             .toList()
+        // A tracked task (ADR 0066) is out of its area and project list; the core decides.
         val taskRows = allTaskRecords
-            .filter { (_, task) -> task.status == RegistryEntityEnums.TaskStatus.OPEN }
+            .filter { (_, task) ->
+                (task.status == RegistryEntityEnums.TaskStatus.OPEN && !TaskViewRules.isTracked(task, today, now)) ||
+                    task.id in settle.entries
+            }
         val listSort = ListSortPreferences.fromSynced(graph.syncedSettings).sortFor(
             when (selected) {
                 is AreasProjectsDestination.Area -> ListSortPreferences.areaKey(selected.id)
@@ -430,7 +491,13 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             }
 
         fun placeRow(record: app.septena.core.SyncRecord, task: TaskSnapshot, pos: Double?): PlaceTaskRow {
-            val membership = TaskViewRules.membership(task, today, now)
+            val settleEntry = settle.entries[record.id]
+            val membershipSnapshot = if (settleEntry != null && task.status != RegistryEntityEnums.TaskStatus.OPEN) {
+                task.copy(status = RegistryEntityEnums.TaskStatus.OPEN)
+            } else {
+                task
+            }
+            val membership = TaskViewRules.membership(membershipSnapshot, today, now)
             val base = buildTaskListItem(
                 record = record,
                 snapshot = task,
@@ -441,8 +508,11 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 now = now,
                 showTodayIndicator = true,
                 showsOwnAssignee = selected is AreasProjectsDestination.Project,
-            ).copy(position = pos)
-                .withFade(task, conversations[record.id], now, today, showAging)
+            ).copy(
+                position = pos,
+                isSettling = settleEntry != null,
+                isFadingOut = settleEntry?.fadingOut == true,
+            ).withFade(task, conversations[record.id], now, today, showAging)
             return PlaceTaskRow(
                 id = record.id,
                 title = task.title,
@@ -461,8 +531,10 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     val pid = task.project ?: continue
                     val prev = projectStats[pid] ?: (0 to 0)
                     when (task.status) {
-                        // Faded open tasks leave every count and ring (docs/TASK_FADE_SPEC.md §4).
-                        RegistryEntityEnums.TaskStatus.OPEN -> if (!TaskFadeRules.isFaded(task.fadedAt)) projectStats[pid] = (prev.first + 1) to prev.second
+                        // Faded and tracked open tasks leave every count and ring (docs/TASK_FADE_SPEC.md §4, ADR 0066).
+                        RegistryEntityEnums.TaskStatus.OPEN -> if (!TaskFadeRules.isFaded(task.fadedAt) && !TaskViewRules.isTracked(task, today, now)) {
+                            projectStats[pid] = (prev.first + 1) to prev.second
+                        }
                         RegistryEntityEnums.TaskStatus.DONE -> projectStats[pid] = prev.first to (prev.second + 1)
                     }
                 }
@@ -533,10 +605,20 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 val unsectioned = visibleTasks.filter { it.headingId !in headingIds }
                     .sortedWith(compareBy({ it.position ?: Double.MAX_VALUE }, { it.row.title.lowercase() }))
                     .map(ProjectTask::row)
-                val sections = headings.map { heading ->
+                val checklist = isChecklist(container)
+                val projectRecords = if (checklist) {
+                    allTaskRecords.filter { (_, task) -> task.project == selected.id }.map { it.first }
+                } else emptyList()
+                // A Checklist hides a heading with no active rows (core `projectChecklist`
+                // groups); the heading row stays.
+                val activeHeadingIds = if (checklist) {
+                    ProjectChecklistRules.layout(projectRecords).groups.mapTo(mutableSetOf()) { it.id }
+                } else null
+                val sections = headings.filter { activeHeadingIds?.contains(it.recordId) ?: true }.map { heading ->
                     PlaceSectionRow(
                         id = heading.recordId,
                         title = heading.row.title,
+                        position = heading.position,
                         tasks = visibleTasks.filter { it.headingId == heading.recordId }
                             .sortedWith(compareBy({ it.position ?: Double.MAX_VALUE }, { it.row.title.lowercase() }))
                             .map(ProjectTask::row),
@@ -558,6 +640,20 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     label = { it.second.title },
                 ).map { it.second }
                 val currentAreaId = container.fields[RegistryEntityFields.Project.AREA].stringValue()?.takeIf(String::isNotBlank)
+                val checkedTasks = if (checklist) {
+                    allTaskRecords.asSequence()
+                        .filter { (_, task) ->
+                            task.project == selected.id && task.id !in settle.entries &&
+                                task.status == RegistryEntityEnums.TaskStatus.CHECKLIST_CHECKED
+                        }
+                        .map { (record, task) ->
+                            val pos = record.fields[RegistryEntityFields.Task.POSITION].numberValue()
+                            PositionedPlaceTask(placeRow(record, task, pos), pos)
+                        }
+                        .sortedWith(PLACE_TASK_ORDER)
+                        .map { it.task }
+                        .toList()
+                } else emptyList()
                 AreasProjectsUiState(
                     destination = selected,
                     isLoading = false,
@@ -568,6 +664,8 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     availableAreas = availableAreas,
                     unsectionedTasks = unsectioned,
                     sections = sections,
+                    isChecklist = checklist,
+                    checkedTasks = checkedTasks,
                     listSort = listSort,
                     sortSnapshots = sortSnapshots(
                         (unsectioned + sections.flatMap(PlaceSectionRow::tasks)).mapTo(HashSet(), PlaceTaskRow::id),
@@ -575,6 +673,13 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 )
             }
         }
+    }
+
+    private fun isChecklist(project: SyncRecord): Boolean = when (
+        project.fields[RegistryEntityFields.Project.CHECKLIST_MODE].stringValue()
+    ) {
+        RegistryEntityEnums.ChecklistMode.PLAIN, RegistryEntityEnums.ChecklistMode.GROCERIES -> true
+        else -> false
     }
 
     private fun AreasProjectsDestination.entityName(): String = when (this) {

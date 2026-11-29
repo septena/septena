@@ -20,7 +20,7 @@ data class SupportMessage(
 
 data class SupportConversation(val messages: List<SupportMessage>, val unread: Int)
 
-/** What "Include diagnostics" adds (docs/SUPPORT_SPEC.md §4). Never task content. */
+/** What diagnostics hold (docs/SUPPORT_SPEC.md §4 and §11.3). Never task content. */
 data class SupportDiagnostics(
     val platform: String,
     val osVersion: String?,
@@ -30,7 +30,24 @@ data class SupportDiagnostics(
     val signedIn: Boolean,
     val lastSyncAt: String?,
     val lastSyncError: String?,
+    val plan: String? = null,
+    val locale: String? = null,
+    val timeZone: String? = null,
+    /** The screen the sender was on (a destination id, never a title). */
+    val screen: String? = null,
+    val openTaskId: String? = null,
+    val freeDiskMB: Long? = null,
+    val appearance: String? = null,
+    val windowSize: String? = null,
+    val pendingWrites: Long? = null,
+    /** Log lines of the session (at most [APP_LOG_MAX_CHARS]). The apps never log task text. */
+    val appLog: String? = null,
+    /** Up to [EXTRA_MAX_KEYS] more platform keys: String, Long or Boolean values. */
+    val extra: Map<String, Any> = emptyMap(),
 )
+
+/** One image per message (spec §11.1): `image/png` or `image/jpeg`, at most [SeptenaSupportClient.SCREENSHOT_MAX_BYTES]. */
+class SupportScreenshot(val type: String, val bytes: ByteArray)
 
 /** Why a message did not go out; the screen keeps the text and says which. */
 class SupportSendException(val reason: Reason) : IOException("Support message refused: $reason") {
@@ -53,6 +70,7 @@ class SeptenaSupportClient(
         email: String?,
         diagnostics: SupportDiagnostics?,
         supportKey: String,
+        screenshot: SupportScreenshot? = null,
     ): SupportMessage {
         val fields = linkedMapOf<String, JsonValue>(
             "message_id" to JsonValue.StringValue(messageId),
@@ -60,6 +78,14 @@ class SeptenaSupportClient(
         )
         if (email != null) fields["email"] = JsonValue.StringValue(email)
         if (diagnostics != null) fields["diagnostics"] = diagnosticsJson(diagnostics)
+        if (screenshot != null) {
+            fields["screenshot"] = JsonValue.ObjectValue(
+                linkedMapOf(
+                    "type" to JsonValue.StringValue(screenshot.type),
+                    "data" to JsonValue.StringValue(java.util.Base64.getEncoder().encodeToString(screenshot.bytes)),
+                ),
+            )
+        }
         val response = request("/v1/support/messages", "POST", JsonValue.ObjectValue(fields).canonicalJson(), supportKey)
         when {
             response.statusCode == 202 -> {
@@ -104,6 +130,30 @@ class SeptenaSupportClient(
         fields["signedIn"] = JsonValue.BooleanValue(d.signedIn)
         d.lastSyncAt?.let { fields["lastSyncAt"] = JsonValue.StringValue(it.take(40)) }
         d.lastSyncError?.let { fields["lastSyncError"] = JsonValue.StringValue(it.take(80)) }
+        d.plan?.let { fields["plan"] = JsonValue.StringValue(it.take(20)) }
+        d.locale?.let { fields["locale"] = JsonValue.StringValue(it.take(40)) }
+        d.timeZone?.let { fields["timeZone"] = JsonValue.StringValue(it.take(60)) }
+        d.screen?.let { fields["screen"] = JsonValue.StringValue(it.take(120)) }
+        d.openTaskId?.let { fields["openTaskId"] = JsonValue.StringValue(it.take(80)) }
+        d.freeDiskMB?.let { fields["freeDiskMB"] = JsonValue.IntegerValue(it.coerceAtLeast(0)) }
+        d.appearance?.let { fields["appearance"] = JsonValue.StringValue(it.take(40)) }
+        d.windowSize?.let { fields["windowSize"] = JsonValue.StringValue(it.take(40)) }
+        d.pendingWrites?.let { fields["pendingWrites"] = JsonValue.IntegerValue(it.coerceIn(0, 10_000_000)) }
+        d.appLog?.takeIf(String::isNotEmpty)?.let { fields["appLog"] = JsonValue.StringValue(it.takeLast(APP_LOG_MAX_CHARS)) }
+        val extra = d.extra.entries.asSequence()
+            .filter { EXTRA_KEY.matches(it.key) }
+            .mapNotNull { (key, value) ->
+                when (value) {
+                    is String -> key to JsonValue.StringValue(value)
+                    is Boolean -> key to JsonValue.BooleanValue(value)
+                    is Long -> key to JsonValue.IntegerValue(value)
+                    is Int -> key to JsonValue.IntegerValue(value.toLong())
+                    else -> null
+                }
+            }
+            .take(EXTRA_MAX_KEYS)
+            .toMap(linkedMapOf<String, JsonValue>())
+        if (extra.isNotEmpty()) fields["extra"] = JsonValue.ObjectValue(extra)
         return JsonValue.ObjectValue(fields)
     }
 
@@ -133,5 +183,12 @@ class SeptenaSupportClient(
         const val SUPPORT_KEY_HEADER = "X-Septena-Support-Key"
         /** The backend's limit (`MESSAGE_MAX_CHARS`). */
         const val MESSAGE_MAX_CHARS = 4_000
+        /** The backend's limit (`SCREENSHOT_MAX_BYTES`). */
+        const val SCREENSHOT_MAX_BYTES = 5 * 1024 * 1024
+        /** The backend's `appLog` limit. */
+        const val APP_LOG_MAX_CHARS = 16_000
+        /** The backend's `extra` limit. */
+        const val EXTRA_MAX_KEYS = 40
+        private val EXTRA_KEY = Regex("^[A-Za-z][A-Za-z0-9_.-]{0,59}$")
     }
 }

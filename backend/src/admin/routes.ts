@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Env } from "../env.js";
 import { logEvent } from "../util.js";
 import { createPlusLink, revokePlusLink } from "../api/plusLinks.js";
-import { USER_ID_RE, accountStoreFor } from "../store/AccountStore.js";
+import { USER_ID_RE, accountStoreFor, maskEmail, testerStats, type BetaTesterStats } from "../store/AccountStore.js";
 import { storeFor } from "../api/session.js";
 import { grantRow } from "../entitlement/entitlement.js";
 import { PLUS_LINK_MAX_MONTHS, PLUS_LINK_MAX_USES, addMonths } from "../store/plusLinks.js";
@@ -14,8 +14,13 @@ import { signupView, signupsByEmail, signupsCsv } from "./signups.js";
 import { SERIES_DAYS, dayKey, recordMetrics } from "./metrics.js";
 import { forgetTraffic, trafficView } from "./plausible.js";
 import { macReleases } from "./releases.js";
+import { BETA_CODE_MAX_USES, BETA_CODE_RE, BETA_STORY_STATUSES, normalizeBetaCode } from "../store/betaInvites.js";
+import { refreshBetaUsage, setBetaLaunch } from "../api/beta.js";
+import { QUEUE_STATUSES, supportStoreFor, type QueueStatus } from "../support/store.js";
 
-// The admin page, https://api.septena.app/admin (ADR 0043, #198). It shows
+// The admin page, https://api.septena.app/admin (ADR 0043, #198). The
+// Feedback page shows the support queue with its content (ADR 0054
+// amendment 1); the other pages show
 // counts, dates and plans, never content. Its only writes are plans:
 // links (make, close, take back) and one grant per account (give, take back). Cloudflare Access is in front, and the Worker checks
 // the Access token itself. Fail closed: anything missing answers 404.
@@ -44,16 +49,25 @@ async function requireAdmin(c: Ctx, next: Next) {
 admin.use("*", requireAdmin);
 
 /// Each page loads only what it shows.
-const NEEDS: Record<AdminPage, { accounts?: true; links?: true; signups?: true; history?: true; traffic?: true; releases?: true }> = {
+const NEEDS: Record<AdminPage, { accounts?: true; links?: true; beta?: true; signups?: true; history?: true; traffic?: true; releases?: true }> = {
   overview: { accounts: true, signups: true, history: true, traffic: true },
   website: { signups: true, traffic: true },
   product: { accounts: true, releases: true },
   plans: { accounts: true, links: true },
+  beta: { beta: true },
   accounts: { accounts: true },
   signups: { signups: true },
+  feedback: {},
 };
 
-async function renderPage(c: Ctx, page: AdminPage, opts: { query?: string; newUrl?: string; error?: string } = {}): Promise<Response> {
+async function feedbackView(env: Env, status: QueueStatus | null): Promise<AdminView["feedback"]> {
+  const stub = supportStoreFor(env);
+  if (!stub) return undefined;
+  const [items, counts] = await Promise.all([stub.queue({ status: status ?? undefined, limit: 200 }), stub.queueCounts()]);
+  return { items, counts, status };
+}
+
+async function renderPage(c: Ctx, page: AdminPage, opts: { query?: string; newUrl?: string; newCode?: string; error?: string; betaLookup?: { email: string; tester: BetaTesterStats | null } } = {}): Promise<Response> {
   const accounts = accountStoreFor(c.env);
   if (!accounts) return c.notFound();
   const need = NEEDS[page];
@@ -70,14 +84,37 @@ async function renderPage(c: Ctx, page: AdminPage, opts: { query?: string; newUr
     need.traffic ? trafficView(c.env) : { state: "off" as const },
     need.releases ? macReleases(c.env) : [],
   ]);
+  const beta = need.beta ? { ...(await accounts.listBetaCodes()), stories: await accounts.betaStories(), newCode: opts.newCode, lookup: opts.betaLookup } : undefined;
   const view: AdminView = {
     admin: c.get("email"), accounts: list, links: plus.links, uses: plus.uses, signups, query, history, traffic, releases,
-    emailSignups: found, emailUserId: identity?.userId ?? null, newUrl: opts.newUrl, error: opts.error, now,
+    emailSignups: found, emailUserId: identity?.userId ?? null, newUrl: opts.newUrl, error: opts.error, now, beta,
+    feedback: page === "feedback" ? await feedbackView(c.env, zQueueStatus.safeParse(c.req.query("status")).data ?? null) : undefined,
   };
   return new Response(renderAdmin(page, view), { status: opts.error ? 400 : 200, headers: PAGE_HEADERS });
 }
 
 for (const p of ADMIN_PAGES) admin.get(p.path || "/", (c) => renderPage(c, p.id));
+
+const zQueueStatus = z.enum(QUEUE_STATUSES);
+
+// The one queue (docs/SUPPORT_SPEC.md §11.5): the screenshot and the status.
+admin.get("/feedback/:id/screenshot", async (c) => {
+  const key = await supportStoreFor(c.env)?.screenshotKey(c.req.param("id"));
+  if (!key) return c.notFound();
+  const obj = await c.env.ATTACHMENTS.get(key);
+  if (!obj) return c.notFound();
+  return new Response(obj.body, { headers: {
+    "Content-Type": obj.httpMetadata?.contentType ?? "application/octet-stream",
+    "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff", "Content-Security-Policy": "default-src 'none'",
+  } });
+});
+
+admin.post("/feedback/:id", async (c) => {
+  const status = zQueueStatus.safeParse((await c.req.parseBody()).status);
+  if (!status.success) return renderPage(c, "feedback", { error: "Pick a status." });
+  const ok = await supportStoreFor(c.env)?.setStatus(c.req.param("id"), status.data);
+  return ok ? back(c, "feedback") : c.notFound();
+});
 
 // A search is a POST so an email address never lands in a URL or a log.
 admin.post("/search", async (c) => renderPage(c, "accounts", { query: String((await c.req.parseBody()).q ?? "") }));
@@ -131,6 +168,70 @@ admin.post("/links/:id/revoke", async (c) => {
   if (!users) return c.notFound();
   await refreshAccounts(c.env, users);
   return back(c, "plans");
+});
+
+// ---- the beta by invite code (ADR 0064) ----
+
+const zDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).transform((d) => Date.parse(`${d}T00:00:00Z`)).refine((n) => Number.isFinite(n));
+
+const zBetaCode = z.object({
+  code: z.string().transform(normalizeBetaCode).pipe(z.string().regex(BETA_CODE_RE)),
+  label: z.string().trim().min(1).max(60),
+  maxUses: z.coerce.number().int().min(1).max(BETA_CODE_MAX_USES),
+  ends: z.literal("").transform(() => null).or(zDay).optional(),
+});
+
+admin.post("/beta/codes", async (c) => {
+  const input = zBetaCode.safeParse(await c.req.parseBody());
+  if (!input.success) return renderPage(c, "beta", { error: "A beta code needs 8 to 32 letters or digits, a label and a number of people." });
+  const { code, label, maxUses, ends } = input.data;
+  const made = await accountStoreFor(c.env)?.createBetaCode({ code, label, maxUses, endsAt: ends ?? null });
+  if (!made) return renderPage(c, "beta", { error: `The code ${code} exists already. Pick another.` });
+  logEvent("beta_code_created", { codeId: made.id, maxUses });
+  return renderPage(c, "beta", { newCode: made.code });
+});
+
+admin.post("/beta/codes/:id/close", async (c) =>
+  await accountStoreFor(c.env)?.closeBetaCode(c.req.param("id")) ? back(c, "beta") : c.notFound());
+
+// One tester by email: a POST, so the address never lands in a URL or a
+// log. It reads the tester's account again before it shows the rows.
+admin.post("/beta/tester", async (c) => {
+  const body = await c.req.parseBody();
+  const accounts = accountStoreFor(c.env);
+  // From the table: an opaque ref. From the form: the address.
+  const ref = typeof body.ref === "string" && /^t[0-9a-z]{1,13}$/.test(body.ref) ? body.ref : null;
+  const email = ref ? null : z.string().trim().toLowerCase().max(254).email().safeParse(body.email);
+  if (!ref && !email?.success) return renderPage(c, "beta", { error: "Type the tester’s email address." });
+  const tester = ref ? await accounts?.betaTesterByRef(ref) : await accounts?.betaTester(email!.data!);
+  if (tester?.grantedUserId) await refreshBetaUsage(c.env, tester).catch((e) => logEvent("beta_usage_failed", { error: String(e) }));
+  const fresh = tester ? await accounts?.betaTester(tester.email) : null;
+  const shown = ref ? (fresh ? maskEmail(fresh.email) : "that tester") : email!.data!;
+  return renderPage(c, "beta", { betaLookup: { email: shown, tester: fresh ? testerStats(fresh) : null } });
+});
+
+// One beta quote: mz's shortened version, approve, hide, feature
+// (BETA_ONBOARDING_SPEC §8). An empty shortened text shows the tester's words.
+const zStoryModeration = z.object({
+  shown: z.string().max(400).transform((s) => s.trim() || null),
+  status: z.enum(BETA_STORY_STATUSES),
+  featured: z.literal("yes").optional().transform((v) => v === "yes"),
+});
+
+admin.post("/beta/stories/:id", async (c) => {
+  const id = c.req.param("id");
+  const input = zStoryModeration.safeParse(await c.req.parseBody());
+  if (!/^bs_[A-Za-z0-9]{1,40}$/.test(id) || !input.success) return renderPage(c, "beta", { error: "A shortened quote is at most 400 characters." });
+  if (!(await accountStoreFor(c.env)?.betaModerateStory(id, input.data))) return c.notFound();
+  logEvent("beta_story_moderated", { status: input.data.status, featured: input.data.featured });
+  return back(c, "beta");
+});
+
+admin.post("/beta/launch", async (c) => {
+  const input = z.object({ day: zDay }).safeParse(await c.req.parseBody());
+  if (!input.success) return renderPage(c, "beta", { error: "Pick the launch day." });
+  if (!(await setBetaLaunch(c.env, input.data.day))) return renderPage(c, "beta", { error: "The launch day is set already." });
+  return back(c, "beta");
 });
 
 /// One account of the index, or null: an id that is not listed gets no store.

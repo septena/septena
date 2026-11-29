@@ -1,6 +1,7 @@
 import { ApiError, SeptenaApiClient } from "../api/client";
 import {
   applyDateAction,
+  callCore,
   checkPullPage,
   checklistOccurrenceId,
   ensureCoreReady,
@@ -42,11 +43,13 @@ import type {
   NotSyncedItem,
   OrdinalWeekday,
   OutboxOp,
+  ProjectChecklistMode,
   ProjectRow,
   StoreSnapshot,
   SyncedEntity,
   TagRow,
   TaskRefRow,
+  TaskAddedVia,
   TaskRow,
   TurnRow,
   WireTurn,
@@ -77,7 +80,7 @@ export interface SyncState {
 
 /** What a completion replaced, so its undo restores exactly that. */
 export interface CompletionReceipt {
-  before: Array<{ task: TaskRow; convo: ConvoRow | null }>;
+  before: Array<{ task: TaskRow; convo: ConvoRow | null; checklistPatch?: Record<string, unknown> }>;
   spawnedTaskIds: string[];
 }
 
@@ -326,6 +329,8 @@ export class WebSyncEngine {
     project?: string | null;
     tags?: string[] | null;
     position?: number | null;
+    /** How the task was added (ADR 0064). Default "typed". Written once here, never on edits. */
+    addedVia?: TaskAddedVia | null;
   }): Promise<TaskRow> {
     await ensureCoreReady();
     const title = input.title.trim();
@@ -344,6 +349,7 @@ export class WebSyncEngine {
       touchedAt: now,
       source: "app",
       sourceClient: "web",
+      addedVia: input.addedVia === undefined ? "typed" : input.addedVia,
       today: Boolean(input.today),
       todaySetOn: input.today ? todayYMD : null,
       starred: Boolean(input.starred),
@@ -429,6 +435,8 @@ export class WebSyncEngine {
       touchedAt: now,
       source: "app",
       sourceClient: "web",
+      // The next occurrence keeps how its series was added: it is the same task, not a new add.
+      addedVia: task.addedVia ?? null,
       ...dateFields,
     };
 
@@ -506,10 +514,16 @@ export class WebSyncEngine {
     task: TaskRow,
     now: string,
     queuedAt: number,
-  ): { mutations: LocalMutation[]; ops: OutboxOp[]; spawnedTaskId: string | null; reviewed: ConvoRow | null } {
+  ): { mutations: LocalMutation[]; ops: OutboxOp[]; spawnedTaskId: string | null; reviewed: ConvoRow | null; checklistPatch?: Record<string, unknown> } {
     const mutations: LocalMutation[] = [];
     const ops: OutboxOp[] = [];
 
+    if (task.status === "open" && this.isChecklistItem(task)) {
+      const fields = callCore<Record<string, unknown>>("checklistCheckPatch", { checked: true });
+      mutations.push({ entity: "task", action: "put", id: task.id, row: { ...task, ...fields } });
+      ops.push({ clientOpId: newClientOpId(), op: "upsert", entity: "task", id: task.id, fields, queuedAt });
+      return { mutations, ops, spawnedTaskId: null, reviewed: null, checklistPatch: fields };
+    }
     const convo = this.existingConvo(task.id);
     const reviewed = convo.endState === "needs_verify" ? convo : null;
     if (reviewed) {
@@ -547,19 +561,28 @@ export class WebSyncEngine {
     const ops: OutboxOp[] = [];
     tasks.forEach((row, idx) => {
       const task = this.liveTask(row.id) ?? row;
+      if (task.status === "checklistChecked") return;
       const writes = this.completionWrites(task, now, queuedAt + idx * 10);
       mutations.push(...writes.mutations);
       ops.push(...writes.ops);
-      receipt.before.push({ task, convo: writes.reviewed });
+      receipt.before.push({ task, convo: writes.reviewed, checklistPatch: writes.checklistPatch });
       if (writes.spawnedTaskId) receipt.spawnedTaskIds.push(writes.spawnedTaskId);
     });
-    await this.commit(mutations, ops);
+    if (mutations.length) await this.commit(mutations, ops);
     return receipt;
   }
 
   /** Undo of a completion: the task, its place in Review with the note, and the next occurrence. */
   async undoCompletion(receipt: CompletionReceipt): Promise<void> {
-    for (const { task, convo } of receipt.before) {
+    for (const { task, convo, checklistPatch } of receipt.before) {
+      if (checklistPatch) {
+        const current = this.liveTask(task.id);
+        if (current && this.isChecklistItem(current) &&
+            Object.entries(checklistPatch).every(([key, value]) => (current[key] ?? null) === value)) {
+          await this.patchTask(current, Object.fromEntries(Object.keys(checklistPatch).map((key) => [key, task[key] ?? null])));
+        }
+        continue;
+      }
       await this.patchTask(this.liveTask(task.id) ?? task, {
         status: task.status,
         completedAt: task.completedAt ?? null,
@@ -574,7 +597,20 @@ export class WebSyncEngine {
     }
   }
 
+  private isChecklistItem(task: TaskRow): boolean {
+    return Boolean(task.project && task.kind !== "heading" && this.state.snapshot.projects.some(
+      (project) => project.id === task.project && !project.deletedAt && project.checklistMode,
+    ));
+  }
+
   async toggleTaskDone(task: TaskRow): Promise<CompletionReceipt> {
+    const current = this.liveTask(task.id) ?? task;
+    if (current.status === "checklistChecked" && this.isChecklistItem(current)) {
+      await ensureCoreReady();
+      const checklistPatch = callCore<Record<string, unknown>>("checklistCheckPatch", { checked: false });
+      await this.patchTask(current, checklistPatch);
+      return { before: [{ task: current, convo: null, checklistPatch }], spawnedTaskIds: [] };
+    }
     if (task.status !== "done") return this.completeTasks([task]);
     const now = new Date().toISOString();
     await this.patchTask(this.liveTask(task.id) ?? task, {
@@ -921,7 +957,9 @@ export class WebSyncEngine {
         : {};
     await this.patchTask(task, {
       ...filePatch,
-      area: target.area,
+      // A task in a project has no area of its own (same rule as the Apple
+      // TasksBackend.moveToList): the project carries the area.
+      area: target.project ? null : target.area,
       project: target.project,
       heading: target.heading ?? null,
       touchedAt: now,
@@ -962,6 +1000,8 @@ export class WebSyncEngine {
       area: task.area ?? null,
       project: task.project ?? null,
       tags: task.tags ?? null,
+      // A restored task is the same task again: it keeps how it was first added.
+      addedVia: task.addedVia ?? null,
     });
   }
 
@@ -1243,6 +1283,8 @@ export class WebSyncEngine {
       touchedAt: now,
       source: "app",
       sourceClient: "web",
+      // A duplicate is a new task the user made in the app: the normal add path.
+      addedVia: "typed",
     };
     const row: TaskRow = { id, title: task.title, status: "open", ...fields };
     const queuedAt = Date.now();
@@ -1294,6 +1336,32 @@ export class WebSyncEngine {
       const nextPos = (index + 1) * 1000;
       if (task[field] === nextPos) return;
       const patch = { [field]: nextPos };
+      mutations.push({ entity: "task", action: "put", id, row: { ...task, ...patch } });
+      ops.push({
+        clientOpId: newClientOpId(),
+        op: "upsert",
+        entity: "task",
+        id,
+        fields: patch,
+        queuedAt: queuedAt + index,
+      });
+    });
+    if (mutations.length > 0) await this.commit(mutations, ops);
+  }
+
+  /** Undo for `reorderTasks`: put back each task's order value as it was before the drop. */
+  async restoreTaskOrder(
+    entries: readonly { id: string; value: number | null }[],
+    field: "position" | "todayPosition",
+  ): Promise<void> {
+    const byId = new Map(this.state.snapshot.tasks.map((t) => [t.id, t]));
+    const mutations: LocalMutation[] = [];
+    const ops: OutboxOp[] = [];
+    const queuedAt = Date.now();
+    entries.forEach(({ id, value }, index) => {
+      const task = byId.get(id);
+      if (!task || (task[field] ?? null) === value) return;
+      const patch = { [field]: value };
       mutations.push({ entity: "task", action: "put", id, row: { ...task, ...patch } });
       ops.push({
         clientOpId: newClientOpId(),
@@ -1424,6 +1492,7 @@ export class WebSyncEngine {
       const fields: Record<string, unknown> = {
         title: p.title,
         status: p.status,
+        checklistMode: p.checklistMode ?? null,
         area: p.area ?? null,
         notes: p.notes ?? null,
         created: p.created ?? todayYMD,
@@ -1472,6 +1541,7 @@ export class WebSyncEngine {
         touchedAt: now,
         source: "app",
         sourceClient: "web",
+        addedVia: "import",
         recurrenceUnit: task.recurrenceUnit ?? null,
         recurrenceInterval: task.recurrenceInterval ?? null,
         recurrenceAfterCompletion: Boolean(task.recurrenceAfterCompletion),
@@ -1563,7 +1633,7 @@ export class WebSyncEngine {
     );
   }
 
-  async createProject(title: string, areaId: string | null = null): Promise<ProjectRow> {
+  async createProject(title: string, areaId: string | null = null, checklistMode: ProjectChecklistMode | null = null): Promise<ProjectRow> {
     const trimmed = title.trim();
     if (!trimmed) throw new Error("Project title is required");
     const id = newId("proj");
@@ -1575,10 +1645,11 @@ export class WebSyncEngine {
       title: trimmed,
       status: "active",
       area: areaId,
+      ...(checklistMode ? { checklistMode } : {}),
       created: localTodayYMD(),
       position,
     };
-    const row: ProjectRow = { id, title: trimmed, status: "active", area: areaId, position };
+    const row: ProjectRow = { id, title: trimmed, status: "active", area: areaId, position, checklistMode };
     await this.commit(
       [{ entity: "project", action: "put", id, row }],
       [{ clientOpId: newClientOpId(), op: "upsert", entity: "project", id, fields, queuedAt: Date.now() }],
@@ -1643,6 +1714,18 @@ export class WebSyncEngine {
     );
   }
 
+  /**
+   * A question with tap-to-answer options, written by the app itself: the starter project's Discuss
+   * task (#812, `lib/starterProject.ts`). Agents write their own provider turns through the backend.
+   */
+  async appendProviderQuestion(taskId: string, question: string, options: string[]): Promise<void> {
+    const seq = this.nextTurnSeq(taskId);
+    const turn: WireTurn = { role: "provider", step: "confirm", question, options, ts: new Date().toISOString() };
+    const localTurn: TurnRow = { id: turnSyntheticId(taskId, seq), taskId, seq, ...turn };
+    const op: OutboxOp = { clientOpId: newClientOpId(), op: "appendTurn", taskId, turn, queuedAt: Date.now() };
+    await this.commit([{ entity: "turn", action: "put", id: localTurn.id, row: localTurn }], [op]);
+  }
+
   async appendUserTurn(
     taskId: string,
     input: {
@@ -1698,6 +1781,20 @@ export class WebSyncEngine {
     );
   }
 
+  /**
+   * Bring Back (ADR 0066): the user takes a tracked task back into the working lists. Sets
+   * `endState = open` and clears the note. Returns the conversation it replaced, for undo.
+   */
+  async bringBackTracked(task: TaskRow): Promise<ConvoRow> {
+    const convo = this.existingConvo(task.id);
+    const convoFields: Record<string, unknown> = { endState: "open", endStateNote: null };
+    await this.commit(
+      [{ entity: "convo", action: "put", id: task.id, row: { ...convo, ...convoFields } }],
+      [{ clientOpId: newClientOpId(), op: "upsert", entity: "convo", id: task.id, fields: convoFields, queuedAt: Date.now() }],
+    );
+    return convo;
+  }
+
   /** Sends a hand-off back with the user's note. Returns the conversation it replaced. */
   async sendBackAgentReview(task: TaskRow, note: string): Promise<ConvoRow> {
     const trimmed = note.trim();
@@ -1732,11 +1829,17 @@ export class WebSyncEngine {
     return convo;
   }
 
-  async setSetting(key: string, value: unknown): Promise<void> {
+  /**
+   * Writes a synced setting. `patch` (only `listSort`, #827): the keys this write changed. The
+   * backend applies the patch and ignores the full `value`, which stays the local row and keeps
+   * the pull from overwriting this write while it waits.
+   */
+  async setSetting(key: string, value: unknown, patch?: Record<string, unknown>): Promise<void> {
     const row = { id: key, value };
+    const fields: Record<string, unknown> = patch ? { value, patch } : { value };
     await this.commit(
       [{ entity: "setting", action: "put", id: key, row }],
-      [{ clientOpId: newClientOpId(), op: "upsert", entity: "setting", id: key, fields: { value }, queuedAt: Date.now() }],
+      [{ clientOpId: newClientOpId(), op: "upsert", entity: "setting", id: key, fields, queuedAt: Date.now() }],
     );
   }
 

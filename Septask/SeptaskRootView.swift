@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Septask's root. There is no tab bar (removed 2026-11-22, Things /
+/// Septena's root. There is no tab bar (removed 2026-11-22, Things /
 /// Reminders model): on iPhone the sidebar list (Today, Upcoming, smart lists,
 /// areas, projects) IS the root of one `NavigationStack`, and every list
 /// pushes onto it. The app opens on Today with the list one Back away. On iPad
@@ -13,7 +13,7 @@ import SwiftUI
 /// group, or Upcoming day — or creates a Project/Area on the list root.
 /// Search lives in the trailing nav bar.
 ///
-/// Septask has no Next page (removed 2026-11-19: it showed life-OS content,
+/// Septena has no Next page (removed 2026-11-19: it showed life-OS content,
 /// not tasks; Today covers "what's next" for tasks).
 struct SeptaskRootView: View {
   @Environment(NavigationState.self) private var nav
@@ -76,12 +76,15 @@ struct SeptaskRootView: View {
   var body: some View {
     @Bindable var nav = nav
     return rootLayout
+      // A beta tester's feedback button (docs/SUPPORT_SPEC.md §11.2).
+      .overlay(alignment: betaFeedbackAlignment) { betaFeedbackOverlay }
+      .overlay(alignment: .bottom) { SeptenaToastCapsule(store: BetaFeedbackToast.store) }
       // Same as RootTabView: resolve the push-vs-sheet rule once at the
       // shell root and publish `\.usesPushNavigation` to every surface.
       .resolvesAdaptiveNavigation()
       .doFlowSheets()
       // The app-global modals, one `.sheet(item:)` like RootTabView — the
-      // subset with a Septask surface. The mood check-in and new-meal sheets
+      // subset with a Septena surface. The mood check-in and new-meal sheets
       // left with the Next page (2026-11-19). Anything else ever set shows
       // empty rather than crashing.
       .sheet(item: $nav.presentedModal) { modal in
@@ -91,7 +94,7 @@ struct SeptaskRootView: View {
             .septenaModalSheet(detents: [.medium, .large],
                                macWidth: 560, macHeight: 420)
         case .addInfo:
-          // Septask's quick capture IS the task composer — no multi-section
+          // Septena's quick capture IS the task composer — no multi-section
           // palette here (the tasks-only twin of AddInfoSheet), whatever
           // section the request names.
           withEnvironment(SeptaskQuickAdd())
@@ -137,6 +140,30 @@ struct SeptaskRootView: View {
       #endif
   }
 
+  /// Bottom leading on iPhone, where the Magic Plus orb holds the trailing
+  /// corner. Bottom trailing in the split layout: the orb sits in the
+  /// sidebar there, and the Mac shell puts the button in the same corner.
+  private var betaFeedbackAlignment: Alignment {
+    #if os(iOS)
+    return usesSplitLayout ? .bottomTrailing : .bottomLeading
+    #else
+    return .bottomTrailing
+    #endif
+  }
+
+  /// The button steps aside when the orb does: a selection bar, a toast,
+  /// the keyboard, an open task.
+  private var betaFeedbackOverlay: some View {
+    let hidden = nav.isTaskMultiSelectActive || SeptenaToastActivity.shared.hasActiveToast
+      || keyboardVisible || nav.isTaskEditorOpen
+    return BetaFeedbackButton { SeptaskSupport.open(.beta) }
+      .padding(.horizontal, 16)
+      .padding(.bottom, 12)
+      .opacity(hidden ? 0 : 1)
+      .allowsHitTesting(!hidden)
+      .a11yAnimation(.easeInOut(duration: 0.25), value: hidden)
+  }
+
   /// The lists, or the Do screen in their place (docs/DO_SPEC.md §4): no list
   /// is behind it, so no list command can run. A ZStack always exists, so the
   /// root's lifecycle modifiers do not run again when the two change places.
@@ -175,12 +202,16 @@ struct SeptaskRootView: View {
   ///   opens Today (Inbox) and opens the inline composer there.
   private func triggerInlineNewTask() {
     Haptics.press()
+    // Where the draft lands is the list's `newTaskTarget`
+    // (registry/destinations.json): `here` and `tomorrow` create on this
+    // list, `today` opens Today first. Project and area pages create here.
     let canCreateInPlace: Bool = {
       guard let last = nav.path.last else { return false }
       switch last {
-      case .project, .area, .filter(.unscheduled), .filter(.triage),
-           .filter(.today), .filter(.upcoming):
+      case .project, .area:
         return true
+      case .filter(let filter):
+        return (filter.registryDestination?.newTaskTarget ?? "today") != "today"
       default:
         return false
       }
@@ -267,7 +298,7 @@ struct SeptaskRootView: View {
 ///
 /// The SAME `AddTaskPage` Septena's quick-add palette shows, in its
 /// self-hosted mode: Septena feeds the page's query from `AddInfoSheet`'s
-/// search bar, which Septask doesn't compile, so here the page draws its own
+/// search bar, which Septena doesn't compile, so here the page draws its own
 /// focused title field plus Cancel / Add, and files to the Inbox. (Presenting
 /// the page bare used to leave the sheet with no text field at all.)
 private struct SeptaskQuickAdd: View {

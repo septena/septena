@@ -68,12 +68,14 @@ private suspend fun AndroidAppGraph.accountSwitchSummary() = AccountSwitchSummar
 )
 
 /**
- * The account-deletion wipe, for another account's data. It is marked pending first: when a part fails, it
- * throws and stays pending, and [app.septena.android.auth.AppCredentials.adopt] stores no session until it ran.
+ * The account-deletion wipe, for another account's data ([AccountWipe.replace]). A rolled-back database wipe
+ * throws and changes nothing, so the previous account keeps its data (#825). A part that fails after the
+ * database committed throws and stays pending, and [app.septena.android.auth.AppCredentials.adopt] stores no
+ * session until it ran.
  */
 private suspend fun AndroidAppGraph.replaceLocalAccountData() {
-    accountWipe.markPending()
-    finishPendingWipe()
+    accountWipe.replace()
+    sync.noteLocalChange()
     forgetAccountScopedState()
 }
 

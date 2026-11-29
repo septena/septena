@@ -106,6 +106,15 @@ therefore valid for its own account only.
   conversation. It becomes a private task in their Inbox.
 - **Leaving, removal and Stop sharing** keep such tasks the same way, in the
   project, which becomes private.
+- **A refused write is never silent** (#617). When the server refuses a
+  write (a shared project's rule such as `shared_project` or
+  `shared_move_out`, or any other reason), the next pull puts the server's
+  row back, and the app says so with the `changeNotSaved` alert
+  (`registry/surfaces.json`): Apple through `StoreHealthState`, Android
+  through `SyncController.refusedWrite`. The web shows its "could not be
+  synced" banner.
+- **Notes save when the editor goes away**, not only on blur: leaving the
+  page or the app saves the draft (#617).
 - **No store deletes on a guess.** A membership that ended says whether the
   copy stays, and an answer that does not know says keep.
 - A project that ended for everyone is removed from its store after a day.
@@ -134,8 +143,17 @@ therefore valid for its own account only.
   Sharing or Leave.
 - New menu ▸ Join a Shared Project…, and the invite link.
 - A shared project has a people mark (`project.shared`) in the project list and
-  the sidebar. Its page shows the members' initials (3, then "+n") at the end of
+  the sidebar. Its page shows the members' avatars (3, then "+n") at the end of
   the title; they open Share Project…, which is also in the page's menu.
+- **Member avatars** (#857): each member in the `share` column carries the
+  account's avatar (`members[].avatar`: initials or one emoji on a palette
+  color, or a photo). The Worker writes it to every ProjectStore of the
+  account when the avatar changes, and when the account shares or joins. A
+  member without `avatar` (a project shared before #857, until that member
+  edits the avatar) shows initials on Persimmon, the default color. A photo reads from
+  `GET /v1/shares/:id/members/:member/avatar`, which answers only a current
+  member of that project. The `share` column never holds a user id or an R2
+  key, only `photoId`.
 - Task row menu ▸ Assign To, and an inline Assign To control on the task page
   for tasks in a shared project. Inside a shared project, rows show an assignee
   pill for every assigned task (including your own, so Mine vs. Unassigned is
@@ -185,3 +203,4 @@ therefore valid for its own account only.
 | Others' tasks in personal lists | Hidden from Anytime; shared deadline suppressed from Today/Upcoming unless personal When/Today is set (mz, 2026-11-27) |
 | Incoming assignment | Stays simple (project + Anytime; push in S2) (mz, 2026-11-27) |
 | Got It Back on shared wait | Takes task back (`assignedTo = me`) (mz, 2026-11-27) |
+| Members' avatars | Shown to every member of the project; photos only to members (mz, 2026-11-28, #857) |

@@ -14,9 +14,10 @@ export type SettingsTabId =
   | "account"
   | "general"
   | "appearance"
-  | "ai_agents"
-  | "connections_data"
+  | "agents"
+  | "connections"
   | "privacy"
+  | "beta"
   | "about";
 
 export interface ParsedWebRoute {
@@ -50,7 +51,7 @@ const SMART_CANONICAL_PATH: Record<SmartDestination, string> = {
   upcoming: "/upcoming",
   repeating: "/repeating",
   anytime: "/anytime",
-  starred: "/favorites",
+  starred: "/starred",
   logbook: "/logbook",
 };
 
@@ -58,9 +59,10 @@ const SETTINGS_TAB_TO_SLUG: Record<SettingsTabId, string> = {
   account: "account",
   general: "general",
   appearance: "appearance",
-  ai_agents: "ai-agents",
-  connections_data: "connections",
+  agents: "agents",
+  connections: "connections",
   privacy: "privacy",
+  beta: "beta",
   about: "about",
 };
 
@@ -68,13 +70,14 @@ const SETTINGS_SLUG_TO_TAB: Record<string, SettingsTabId> = {
   account: "account",
   general: "general",
   appearance: "appearance",
-  "ai-agents": "ai_agents",
-  ai_agents: "ai_agents",
-  agents: "ai_agents",
-  ai: "ai_agents",
-  connections: "connections_data",
-  connections_data: "connections_data",
-  data: "connections_data",
+  agents: "agents",
+  // Older links: the Agents tab was "AI & Agents" (/settings/ai-agents).
+  "ai-agents": "agents",
+  ai_agents: "agents",
+  ai: "agents",
+  connections: "connections",
+  connections_data: "connections",
+  data: "connections",
   privacy: "privacy",
   about: "about",
 };
@@ -229,17 +232,11 @@ export function parseWebRoute(pathname: string, search = ""): ParsedWebRoute {
         destination: { kind: "smart", id: "anytime" },
         canonicalize: true,
       };
-    case "favorites":
-      return {
-        ...base,
-        destination: { kind: "smart", id: "starred" },
-        canonicalize: segments.length > 1 || segments[0] !== "favorites" || hasTrailingSlash,
-      };
     case "starred":
       return {
         ...base,
         destination: { kind: "smart", id: "starred" },
-        canonicalize: true,
+        canonicalize: segments.length > 1 || segments[0] !== "starred" || hasTrailingSlash,
       };
     case "logbook": {
       const sub = segments[1]?.toLowerCase();

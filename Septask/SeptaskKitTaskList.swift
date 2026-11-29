@@ -108,6 +108,8 @@ final class SeptaskKitTaskListController: NSViewController {
     case task(SeptenaTask, chip: Chip?, suggestion: SuggestionEngine.Suggestion?)
     case event(Event)
     case fadedFooter(count: Int, expanded: Bool)
+    /// Review ▸ Tracked's fold link (ADR 0066). It starts closed, like Faded.
+    case trackedFooter(count: Int, expanded: Bool)
     case loggedFooter(count: Int, expanded: Bool)
     /// Foot of Today's Inbox card — the clickable "New task" line, the AppKit
     /// counterpart of SwiftUI's `QuickAddTriggerRow`. It carries no task, so
@@ -155,6 +157,7 @@ final class SeptaskKitTaskListController: NSViewController {
       case .task(let task, _, _): return task.id
       case .event(let event): return "e:" + event.id
       case .fadedFooter: return "faded-footer"
+      case .trackedFooter: return "tracked-footer"
       case .loggedFooter: return "logged-footer"
       case .newTask: return "new-task"
       case .newProject: return "new-project"
@@ -197,7 +200,7 @@ final class SeptaskKitTaskListController: NSViewController {
     /// so they break the card run the same way a Today area/project header does.
     var isCardRow: Bool {
       switch self {
-      case .header, .screenTitle, .logbookBar, .tagFilterBar, .fadedFooter, .loggedFooter, .notesProposal, .containerNotes,
+      case .header, .screenTitle, .logbookBar, .tagFilterBar, .fadedFooter, .trackedFooter, .loggedFooter, .notesProposal, .containerNotes,
            .doNotice, .sortIndicator: return false
       // A standalone notice sits on the page with its own card fill. A notice
       // with checklist steps (`Get started`) heads its steps' card so the
@@ -282,12 +285,13 @@ final class SeptaskKitTaskListController: NSViewController {
   /// the same way the composer already does.
   private var editingTaskId: String?
   /// Row the drag would insert ABOVE (`NSTableView` gap index; `rows.count`
-  /// means after the last row). Drives `KitCardRowView.dropLine`.
+  /// means after the last row). Drives the one insertion bar (`dropMark`).
   private var dropAboveRow: Int? {
-    didSet {
-      if oldValue != dropAboveRow { refreshDropIndicator() }
-    }
+    didSet { syncDropMark() }
   }
+  /// The insertion bar of a task drag: one view in the table, above every
+  /// row view, moved to the gap `dropAboveRow` names.
+  private let dropMark = KitDropLineView()
   /// Completed rows are lingering on screen (see `beginSettle`). Reloads still
   /// run meanwhile; they keep `settlingIDs` pinned on screen (`pinned`).
   private var isSettling = false
@@ -330,8 +334,8 @@ final class SeptaskKitTaskListController: NSViewController {
   private var attachmentCounts: [String: Int] = [:]
   /// The kind of a task's `from` reference, for the row icon.
   private var fromRefKinds: [String: String] = [:]
-  /// The newest `issue` reference of the Review rows.
-  private var issueRefs: [String: TaskRefRow] = [:]
+  /// Review ▸ Tracked: each tracked task's link (`LocalCache.trackedLinkRefs`).
+  private var trackedLinks: [String: TaskRefRow] = [:]
   private var tagsByID: [String: TaskTag] = [:]
   private var activeTagFilterIDs: Set<String> = []
   private var activeAssigneeFilter: TaskAssigneeFilter? = nil
@@ -539,7 +543,7 @@ final class SeptaskKitTaskListController: NSViewController {
     tableView.onOpenNotes = { [weak self] in self?.beginComposingSelectedRowInNotes() }
     tableView.onOpenComposer = { [weak self] in self?.beginComposingSelectedRow() }
     tableView.onDelete = { [weak self] in self?.deleteSelection() }
-    tableView.onNewTask = { [weak self] in self?.createTask() }
+    tableView.onNewTask = { [weak self] in self?.createTaskFromCommand() }
     tableView.onToggleInspector = { [weak self] in self?.onToggleInspector?() }
     tableView.onQuickFind = { [weak self] in self?.onQuickFind?() }
     tableView.onWhen = { [weak self] in self?.presentDatePopover(kind: .when) }
@@ -623,6 +627,8 @@ final class SeptaskKitTaskListController: NSViewController {
         menu = self.buildHeadingContextMenu()
       } else if self.showingRecentlyDeleted {
         menu = self.buildRecentlyDeletedMenu()
+      } else if let task = self.rows[row].task, self.isTrackedRow(task) {
+        menu = self.buildTrackedMenu()
       } else if self.rows[row].task?.isFaded == true {
         menu = self.buildFadedMenu()
       } else {
@@ -1074,7 +1080,7 @@ final class SeptaskKitTaskListController: NSViewController {
   }
 
   /// View ▸ Group Today by List flipped. Not a `reload()`: the setting is read
-  /// globally (`todayGroupsByList`, and `taskContextText` through it), not
+  /// globally (`todayGroupsByList`, and `taskContext` through it), not
   /// carried in the `Row` value, so the animated diff can't see that a
   /// surviving row now wants a context subtitle and a taller slot — it kept
   /// its cached one-line height and clipped the second line. Rebuild hard
@@ -1166,7 +1172,7 @@ final class SeptaskKitTaskListController: NSViewController {
     checklistCounts = LocalCache.checklistSummaryByTask(in: context)
     attachmentCounts = SeptenaServices.shared.taskAttachmentStore.attachmentCountsByTask()
     fromRefKinds = LocalCache.fromRefKinds(in: context)
-    issueRefs = filter == .review ? LocalCache.newestIssueRefs(in: context) : [:]
+    trackedLinks = filter == .review ? LocalCache.trackedLinkRefs(in: context) : [:]
     tagsByID = LocalCache.tagsByID(in: context)
 
     let locallyChanged = locallyChanged.union(takePendingReloadIDs())
@@ -1197,8 +1203,10 @@ final class SeptaskKitTaskListController: NSViewController {
       for t in rawPool { for tid in t.tags { ids.insert(tid) } }
       for t in rawTriage { for tid in t.tags { ids.insert(tid) } }
       guard !ids.isEmpty else { return [] }
+      // A tag with no name would draw an empty pill under the title (#854).
       return ids
         .compactMap { tagsByID[$0] }
+        .filter { !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
         .sorted { lhs, rhs in
           let lp = lhs.position ?? Int.max
           let rp = rhs.position ?? Int.max
@@ -1247,7 +1255,11 @@ final class SeptaskKitTaskListController: NSViewController {
       ? []
       : [.tagFilterBar(tags: listTags, active: Array(activeTagFilterIDs).sorted(),
                        share: activeProjectShare, activeAssignee: activeAssigneeFilter)]
-    let doRows = KitDoNotice.current().map(Row.doNotice)
+    // No title-area row draws without content (#854): a notice with no
+    // title would be an empty capsule under the page title.
+    let doRows = KitDoNotice.current()
+      .filter { !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+      .map(Row.doNotice)
     // "Sorted by …" right under the page title (docs/LIST_SORT_SPEC.md §6).
     let sortRows: [Row] = ListSort.indicator(listSort).map { [.sortIndicator($0)] } ?? []
     let titleRows: [Row] = (screenTitleRow().map { [$0] } ?? []) + sortRows + doRows + logbookBarRows + tagBarRows
@@ -1320,6 +1332,7 @@ final class SeptaskKitTaskListController: NSViewController {
       let notesRows = containerNotesRows()
       if case .project(let projectId) = filter {
         newRows = titleRows + notesRows + projectGrouped(open: open, projectId: projectId)
+          + checklistCheckedRows(pool: pool, projectId: projectId)
           + fadedFooterRows(faded: faded)
           + loggedFooterRows(completed: completed)
       } else {
@@ -1480,10 +1493,8 @@ final class SeptaskKitTaskListController: NSViewController {
     guard sort != ListSort.manual else { return rows }
     var pinned = liveEditorIDs
     if let editingTaskId { pinned.insert(editingTaskId) }
-    let keepsInbox = filter == .today
     return ListSort.ordered(
-      rows, sort: sort,
-      isSortable: { $0.status == .open && !$0.isHeading && !(keepsInbox && $0.isUnfiled) },
+      rows, in: filter, sort: sort,
       pinned: pinned,
       onScreen: self.rows.compactMap { $0.task?.id })
   }
@@ -1724,7 +1735,7 @@ final class SeptaskKitTaskListController: NSViewController {
       SeptaskKitQuickEntry.show()
     case .connectAI, .importTasks:
       let pageID = id == .connectAI
-        ? RegistrySettings.PageID.claudePairing
+        ? RegistrySettings.PageID.agents
         : RegistrySettings.PageID.importExport
       SeptaskSettingsLink.request(pageID)
       SeptaskKitSettingsWindow.show()
@@ -1734,6 +1745,18 @@ final class SeptaskKitTaskListController: NSViewController {
   private func dismissNotice(_ id: TaskNotice.ID) {
     TaskNotices.dismiss(id, today: SeptenaDate.today, context: context)
     reload()
+  }
+
+  /// The beta card's open button: the beta project the server seeded in the
+  /// tester's list. Opening it closes the card for good, as "Not now" does.
+  /// Without a project it only closes the card.
+  private func openBetaProject() {
+    let projectID = BetaCenter.shared.projectID
+    dismissNotice(.beta)
+    guard let projectID else { return }
+    let title = LocalCache.projects(in: context).first(where: { $0.id == projectID })?.title
+      ?? TaskFilter.project(projectID).title
+    onNavigate?(.filter(.project(projectID), title: title))
   }
 
   /// ⌘K on selected notices: dismisses each one, the same as its close
@@ -1759,8 +1782,9 @@ final class SeptaskKitTaskListController: NSViewController {
     switch id {
     case .signIn: return { SeptaskSignInWindow.present() }
     case .weeklySweep: return { [weak self] in self?.presentWeeklySweepSheet() }
+    case .beta: return { [weak self] in self?.openBetaProject() }
     case .trialEnd, .secondDevice:
-      guard let upsell = RegistryNotices.byId[id.registryID]?.upsellId else { return nil }
+      guard let upsell = id.registryID.flatMap({ RegistryNotices.byId[$0] })?.upsellId else { return nil }
       return { [weak self] in self?.presentPlusSheet(upsellID: upsell) }
     default: return nil
     }
@@ -1993,7 +2017,7 @@ final class SeptaskKitTaskListController: NSViewController {
     reload()
     let created = mutator.create(title: pair.view.title,
                                  deadline: pair.view.dueDate,
-                                 notes: pair.view.notes)
+                                 notes: pair.view.notes, addedVia: .import)
     try? RemindersBridge.shared.delete([pair.reminder])
     reminderPairs.removeAll { $0.view.id == id }
     importingReminderID = nil
@@ -2008,7 +2032,7 @@ final class SeptaskKitTaskListController: NSViewController {
       rebuild: { [mutator] in
         [mutator.create(title: pair.view.title,
                         deadline: pair.view.dueDate,
-                        notes: pair.view.notes).id]
+                        notes: pair.view.notes, addedVia: .import).id]
       })
     showRemindersImported(ids: [created.id])
     reload()
@@ -2024,7 +2048,7 @@ final class SeptaskKitTaskListController: NSViewController {
     for pair in pairs {
       createdIDs.append(mutator.create(title: pair.view.title,
                                        deadline: pair.view.dueDate,
-                                       notes: pair.view.notes).id)
+                                       notes: pair.view.notes, addedVia: .import).id)
     }
     try? RemindersBridge.shared.delete(pairs.map(\.reminder))
     reminderPairs = []
@@ -2037,7 +2061,7 @@ final class SeptaskKitTaskListController: NSViewController {
         pairs.map { pair in
           mutator.create(title: pair.view.title,
                          deadline: pair.view.dueDate,
-                         notes: pair.view.notes).id
+                         notes: pair.view.notes, addedVia: .import).id
         }
       })
     showRemindersImported(ids: createdIDs)
@@ -2126,7 +2150,7 @@ final class SeptaskKitTaskListController: NSViewController {
         continue
       case .task(let task, _, _):
         ids.insert(task.id)
-      case .header, .loggedFooter, .fadedFooter,
+      case .header, .loggedFooter, .fadedFooter, .trackedFooter,
            .screenTitle, .logbookBar, .tagFilterBar, .projectTarget, .newProject, .containerNotes,
            .notice, .noticeStep, .doNotice, .event, .notesProposal, .sortIndicator:
         return ids
@@ -2318,8 +2342,8 @@ final class SeptaskKitTaskListController: NSViewController {
 
   /// Review (docs/REVIEW_SPEC.md §1): one header per non-empty `ReviewGroup`,
   /// in registry order: what waits on the user, then agent work in progress
-  /// (ADR 0046). Faded is last, behind its toggle. The AppKit twin of
-  /// `TaskListView.reviewGroupRows`.
+  /// (ADR 0046). Tracked and Faded are last, each behind its toggle; both
+  /// start closed. The AppKit twin of `TaskListView.reviewGroupRows`.
   private func reviewGroupRows(_ pool: [SeptenaTask]) -> [Row] {
     let byGroup = ReviewGroup.grouped(pool)
     var result: [Row] = []
@@ -2329,6 +2353,12 @@ final class SeptaskKitTaskListController: NSViewController {
                             title: group.group?.title ?? group.rawValue,
                             icon: .symbol(group.group?.sfSymbol ?? "circle"),
                             count: tasks.count))
+      if group == .tracked {
+        let expanded = UserDefaults.standard.bool(forKey: ReviewGroup.trackedExpandedKey)
+        result.append(.trackedFooter(count: tasks.count, expanded: expanded))
+        if expanded { result += tasks.map(unchipped) }
+        continue
+      }
       result += tasks.map(chipped)
     }
     guard let faded = byGroup[.faded], !faded.isEmpty else { return result }
@@ -2338,9 +2368,18 @@ final class SeptaskKitTaskListController: NSViewController {
     return result
   }
 
-  /// A Finished work row of Review: it draws Accept and Send back.
-  private func isReviewRow(_ task: SeptenaTask) -> Bool {
-    filter == .review && !task.isHeading && task.conversation.needsHumanReview
+  /// A row of Review ▸ Tracked (ADR 0066): title, note and issue link.
+  private func isTrackedRow(_ task: SeptenaTask) -> Bool {
+    filter == .review && !task.isHeading && task.reviewGroup == .tracked
+  }
+
+  /// The Review group whose one row design this task draws in (every
+  /// group but Tracked and Faded, docs/REVIEW_SPEC.md §2, #854), nil for a
+  /// task row.
+  private func reviewRowGroup(_ task: SeptenaTask) -> ReviewGroup? {
+    guard filter == .review, !task.isHeading, let group = task.reviewGroup,
+          group != .faded, group != .tracked else { return nil }
+    return group
   }
 
   /// The grouped open list — reference implementation is TaskListView's
@@ -2403,8 +2442,10 @@ final class SeptaskKitTaskListController: NSViewController {
                           icon: .symbol("trash"))
     case .project(let id):
       guard let project = snapshot.projects.first(where: { $0.id == id }) else { return nil }
-      let progress = projectProgress()[id] ?? 0
-      return .screenTitle(title: project.title, icon: .project(progress), share: project.share)
+      let icon: GroupIcon = project.checklistMode == nil
+        ? .project(projectProgress()[id] ?? 0)
+        : .symbol("checklist")
+      return .screenTitle(title: project.title, icon: icon, share: project.share)
     case .area(let id):
       guard let area = snapshot.areas.first(where: { $0.id == id }) else { return nil }
       return .screenTitle(title: area.title, icon: area.emoji.map(GroupIcon.emoji) ?? .areaDot)
@@ -2599,12 +2640,36 @@ final class SeptaskKitTaskListController: NSViewController {
       return !headingIds.contains(h)
     }
     var result: [Row] = unheaded.map(unchipped)
-    for heading in headings {
+    // A Checklist hides a heading whose rows are all checked (core
+    // `projectChecklist` groups); the heading row stays. The core needs the
+    // checked rows too, so a new empty heading still shows.
+    let activeHeadings = checklistMode(projectId) == nil ? nil
+      : ProjectChecklist.layout(rows: headings + LocalCache.tasks(in: context, filter: .project(projectId)))
+        .map { Set($0.groups.map(\.id)) }
+    for heading in headings where activeHeadings?.contains(heading.id) ?? true {
       result.append(.task(heading, chip: nil, suggestion: nil))
       let members = open.filter { $0.heading == heading.id }
       result.append(contentsOf: members.map(unchipped))
     }
     return result
+  }
+
+  private func checklistMode(_ project: String) -> ProjectChecklistMode? {
+    StructureCache.snapshot(in: context).projects.first { $0.id == project }?.checklistMode
+  }
+
+  /// A Checklist's one Checked group after the active rows, built from status
+  /// (#860): the list's standard header and task rows. The AppKit list has no
+  /// foldable group header (Inbox and every Today group use this same fixed
+  /// header), so Checked stays expanded here; the SwiftUI list folds it with
+  /// its Inbox header.
+  private func checklistCheckedRows(pool: [SeptenaTask], projectId: String) -> [Row] {
+    guard checklistMode(projectId) != nil else { return [] }
+    let checked = pool.filter { $0.status == .checklistChecked }
+    guard !checked.isEmpty else { return [] }
+    return [.header(id: "checklist-checked", title: RegistrySurfaces.checklistChecked,
+                    icon: .symbol("checkmark.circle"), count: checked.count)]
+      + checked.map(unchipped)
   }
 
   /// Things-style footer: "Show N logged items" / collapsed by default,
@@ -2696,6 +2761,13 @@ final class SeptaskKitTaskListController: NSViewController {
       rows.append(contentsOf: faded.map(unchipped))
     }
     return rows
+  }
+
+  /// Folds or unfolds Review ▸ Tracked (device-local, starts closed).
+  func toggleTrackedExpanded() {
+    let defaults = UserDefaults.standard
+    defaults.set(!defaults.bool(forKey: ReviewGroup.trackedExpandedKey), forKey: ReviewGroup.trackedExpandedKey)
+    reload(animated: false)
   }
 
   func toggleFadedExpanded() {
@@ -3492,21 +3564,22 @@ final class SeptaskKitTaskListController: NSViewController {
   /// call fires — set afterward, a reload could wipe the row before the
   /// linger ever started.
   private func apply(completing: [SeptenaTask], reopening: [SeptenaTask]) {
-    if !completing.isEmpty || !reopening.isEmpty {
-      let completingIds = completing.map(\.id)
-      let reopeningIds = reopening.map(\.id)
-      let mutator = self.mutator
-      recordUndo(name: completingIds.isEmpty
-                    ? String(localized: "Reopen Task", comment: "SeptaskKit: undo action")
-                    : String(localized: "Complete Task", comment: "SeptaskKit: undo action"),
-                undo: {
-                  for id in completingIds { mutator.uncomplete(id: id) }
-                  for id in reopeningIds { mutator.complete(id: id) }
-                },
-                redo: {
-                  for id in completingIds { mutator.complete(id: id) }
-                  for id in reopeningIds { mutator.uncomplete(id: id) }
-                })
+    let checklist = (completing + reopening).filter {
+      ($0.status == .open || $0.status == .checklistChecked) && mutator.isProjectChecklistItem(id: $0.id)
+    }
+    for task in checklist {
+      TaskUndo.toggleProjectChecklist(id: task.id, mutator: mutator)
+    }
+    if !checklist.isEmpty {
+      let ids = Set(checklist.map(\.id))
+      let otherCompleting = completing.filter { !ids.contains($0.id) }
+      let otherReopening = reopening.filter { !ids.contains($0.id) }
+      if !otherCompleting.isEmpty || !otherReopening.isEmpty {
+        apply(completing: otherCompleting, reopening: otherReopening)
+      } else {
+        reload()
+      }
+      return
     }
     guard !completing.isEmpty else {
       if isSettling {
@@ -3520,10 +3593,10 @@ final class SeptaskKitTaskListController: NSViewController {
         settlingIDs.subtract(reopening.map(\.id))
         inboxZeroTracker.cancelGesture(itemIDs: reopening.map(\.id))
         restyle(ids: reopening.map(\.id), to: .open)
-        for task in reopening { mutator.uncomplete(id: task.id) }
+        writeCompletion(completing: [], reopening: reopening)
         return
       }
-      for task in reopening { mutator.uncomplete(id: task.id) }
+      writeCompletion(completing: [], reopening: reopening)
       reload()
       return
     }
@@ -3534,11 +3607,7 @@ final class SeptaskKitTaskListController: NSViewController {
     default: dropsCompleted = true
     }
     guard dropsCompleted else {
-      for task in completing {
-        mutator.complete(id: task.id)
-        mutator.acknowledge(id: task.id)
-      }
-      for task in reopening { mutator.uncomplete(id: task.id) }
+      writeCompletion(completing: completing, reopening: reopening)
       reload()
       return
     }
@@ -3550,19 +3619,59 @@ final class SeptaskKitTaskListController: NSViewController {
     // — you see what you just did before it leaves.
     restyle(ids: completing.map(\.id), to: .done)
 
-    for task in completing {
-      mutator.complete(id: task.id)
-      mutator.acknowledge(id: task.id)
+    let landed = writeCompletion(completing: completing, reopening: reopening)
+    // A rolled-back completion (#826) leaves the task open: stop its linger
+    // and show it open again instead of letting it drop as done.
+    let failed = completing.map(\.id).filter { !landed.contains($0) }
+    if !failed.isEmpty {
+      settlingIDs.subtract(failed)
+      restyle(ids: failed, to: .open)
     }
-    for task in reopening { mutator.uncomplete(id: task.id) }
+    if !landed.isEmpty, clearedToday() { KitClearedComet.play(in: view) }
     beginSettle()
+  }
+
+  /// True when the Today list has no open task left once the lingering rows
+  /// leave: the SwiftUI list's `clearedToday` (TaskListView). Inbox band rows
+  /// are not Today tasks, so they never block or trigger it.
+  private func clearedToday() -> Bool {
+    guard filter == .today else { return false }
+    let band = visibleInboxIDs(in: rows)
+    return !rows.compactMap(\.task).contains {
+      $0.status == .open && !$0.isHeading && !settlingIDs.contains($0.id) && !band.contains($0.id)
+    }
+  }
+
+  /// Writes the batch, then records ONE undo step for the ids whose write
+  /// committed (#826). A rolled-back write gets no undo entry: undoing it
+  /// would reopen or re-complete a row the store never changed. Returns the
+  /// completed ids that committed.
+  @discardableResult
+  private func writeCompletion(completing: [SeptenaTask], reopening: [SeptenaTask]) -> Set<String> {
+    let mutator = self.mutator
+    let completedIds = completing.map(\.id).filter { mutator.complete(id: $0) }
+    for id in completedIds { mutator.acknowledge(id: id) }
+    let reopenedIds = reopening.map(\.id).filter { mutator.uncomplete(id: $0) }
+    if !completedIds.isEmpty || !reopenedIds.isEmpty {
+      recordUndo(name: completedIds.isEmpty
+                    ? String(localized: "Reopen Task", comment: "SeptaskKit: undo action")
+                    : String(localized: "Complete Task", comment: "SeptaskKit: undo action"),
+                undo: {
+                  for id in completedIds { mutator.uncomplete(id: id) }
+                  for id in reopenedIds { mutator.complete(id: id) }
+                },
+                redo: {
+                  for id in completedIds { mutator.complete(id: id) }
+                  for id in reopenedIds { mutator.uncomplete(id: id) }
+                })
+    }
+    return Set(completedIds)
   }
 
   /// Cancel a batch with the same linger-then-drop path as `apply(completing:)`.
   /// Undo reopens via `uncomplete` (status → open), matching SwiftUI's cancel.
   private func applyCancel(_ tasks: [SeptenaTask]) {
     let ids = tasks.map(\.id)
-    TaskUndo.recordCancel(ids: ids, mutator: mutator)
 
     let dropsFinished: Bool
     switch filter {
@@ -3570,7 +3679,8 @@ final class SeptaskKitTaskListController: NSViewController {
     default: dropsFinished = true
     }
     guard dropsFinished else {
-      for id in ids { mutator.cancel(id: id) }
+      // Undo only what committed (#826).
+      TaskUndo.recordCancel(ids: ids.filter { mutator.cancel(id: $0) }, mutator: mutator)
       reload()
       return
     }
@@ -3579,7 +3689,13 @@ final class SeptaskKitTaskListController: NSViewController {
     settlingIDs.formUnion(ids)
     noteInboxGesture(ids: ids)
     restyle(ids: ids, to: .cancelled)
-    for id in ids { mutator.cancel(id: id) }
+    let landed = ids.filter { mutator.cancel(id: $0) }
+    TaskUndo.recordCancel(ids: landed, mutator: mutator)
+    // A rolled-back cancel (#826) keeps the row as it was.
+    for task in tasks where !landed.contains(task.id) {
+      settlingIDs.remove(task.id)
+      restyle(ids: [task.id], to: task.status)
+    }
     beginSettle()
   }
 
@@ -4018,6 +4134,23 @@ final class SeptaskKitTaskListController: NSViewController {
   /// into that list and drop it straight out of the Inbox band the user just
   /// clicked in. ⌘N (inInbox: false) keeps inheriting, which is what makes it
   /// land in the group you are working in.
+  /// ⌘N (the menu and the table's key equivalent). Where the draft lands is
+  /// the list's `newTaskTarget` (registry/destinations.json), the same rule
+  /// as the iPhone and iPad Magic Plus orb and Android: `here` creates on
+  /// this list, `tomorrow` creates here scheduled tomorrow (Upcoming,
+  /// `creationContext`), `today` opens Today first and creates there.
+  /// Project and area pages create here.
+  func createTaskFromCommand() {
+    if filter.registryDestination?.newTaskTarget == "today", filter != .today {
+      commitOpenEdits()
+      onNavigate?(.filter(.today, title: TaskFilter.today.title))
+      // The sidebar selection shows Today synchronously. If it did not, do
+      // not create on the old list.
+      guard filter == .today else { return }
+    }
+    createTask()
+  }
+
   func createTask(inInbox: Bool = false) {
     // Save and close whatever is open FIRST, synchronously — a live ⌘R
     // rename included, whose own commit would otherwise land a tick later,
@@ -4149,8 +4282,9 @@ final class SeptaskKitTaskListController: NSViewController {
       }
     case .triage: break
     // Repeating lists the templates that already carry a recurrence rule;
-    // a plain new task can't join it, so ⌘N stays off there — same as the
-    // two read-only lists.
+    // a plain new task can't join it, so no create here — same as the
+    // read-only lists. ⌘N on these lists opens Today first
+    // (`createTaskFromCommand`, `newTaskTarget`).
     case .review, .repeating, .logbook, .faded, .recentlyDeleted: return nil
     }
     return (area, project, today, scheduled)
@@ -4255,6 +4389,12 @@ final class SeptaskKitTaskListController: NSViewController {
     // Return on the area page's "New Project" line creates, as a click does.
     if rows.indices.contains(row), case .newProject(let areaId) = rows[row] {
       onNewProjectInArea?(areaId)
+      return
+    }
+    // Return on a project in the area page's project card opens it, as a
+    // click does (#850).
+    if rows.indices.contains(row), case .projectTarget(let id, let title, _, _) = rows[row] {
+      onNavigate?(.filter(.project(id), title: title))
       return
     }
     // Return on a Get started step does the step.
@@ -4507,6 +4647,16 @@ final class SeptaskKitTaskListController: NSViewController {
           nil)
       }
       recordNewTaskUndo(id: taskId)
+      // The first task a new user saves on Today: say once where it went (#814).
+      if filter == .today, let cue = FirstSaveCue.take() {
+        toastStore.show(cue)
+      }
+      // A new Checklist item with no heading joins the core's suggested group.
+      if case .project(let project) = filter, checklistMode(project) != nil,
+         let created = LocalCache.task(id: taskId, in: context), created.heading == nil {
+        ProjectChecklist.placeNewItem(id: taskId, title: created.title, project: project,
+                                      mutator: mutator, in: context)
+      }
     }
 
     guard let row = rows.firstIndex(where: { $0.task?.id == taskId }) else {
@@ -4526,6 +4676,18 @@ final class SeptaskKitTaskListController: NSViewController {
     // shrink and then everything snapped at once (glass backdrop restored,
     // selection wash back): the janky fold.
     refreshCardGeometry()
+    // Lay the composer out as the closed row before it shrinks (#848): one
+    // truncated title line, no more re-measuring. Flushed with animations off,
+    // as `beginComposing` does, so the title does not slide during the fold.
+    if let foldingCell = tableView.view(atColumn: 0, row: row, makeIfNecessary: false)
+        as? KitComposerCell {
+      foldingCell.prepareToFold()
+      NSAnimationContext.runAnimationGroup { ctx in
+        ctx.duration = 0
+        ctx.allowsImplicitAnimation = false
+        foldingCell.layoutSubtreeIfNeeded()
+      }
+    }
     foldingComposerIDs.insert(taskId)
     animateComposerHeight(ofRow: row, animated: animated, reveal: false) { [weak self] in
       guard let self else { return }
@@ -4689,6 +4851,18 @@ final class SeptaskKitTaskListController: NSViewController {
   /// Never call this on a refresh; see `refreshComposerRow`.
   private func wireComposer(_ cell: KitComposerCell, task: SeptenaTask) {
     cell.configure(with: task, listName: listName(for: task))
+    // A new item in a Checklist shows the core's matches under its title (#860).
+    if task.id == pendingNewTaskId, case .project(let project) = filter, checklistMode(project) != nil {
+      cell.checklistProjectID = project
+    } else {
+      cell.checklistProjectID = nil
+    }
+    cell.onReopenChecklistItem = { [weak self, weak cell] id in
+      guard let self else { return }
+      cell?.clearTitleForReopen()
+      TaskUndo.toggleProjectChecklist(id: id, mutator: self.mutator)
+      self.collapseComposer(commit: true)
+    }
     composerRowHeight = cell.expandedHeight
     bindComposerActions(cell, task: task)
   }
@@ -4697,14 +4871,17 @@ final class SeptaskKitTaskListController: NSViewController {
   /// shared by the initial wire-up and every post-pill refresh, so a stale
   /// closure never lingers after the task actually changes underneath it.
   private func bindComposerActions(_ cell: KitComposerCell, task: SeptenaTask) {
+    // Both height callbacks act only while THIS task is still the open row. A
+    // late callback from a folding or pooled cell would otherwise write its
+    // open height into `composerRowHeight` and cut the fold short (#848).
     cell.onNotesVisibilityChanged = { [weak self, weak cell] in
-      guard let self, let cell,
+      guard let self, let cell, self.composingTaskId == task.id,
             let row = self.rows.firstIndex(where: { $0.task?.id == task.id }) else { return }
       self.composerRowHeight = cell.expandedHeight
       self.animateComposerHeight(ofRow: row)
     }
     cell.onContentHeightChanged = { [weak self, weak cell] in
-      guard let self, let cell,
+      guard let self, let cell, self.composingTaskId == task.id,
             let row = self.rows.firstIndex(where: { $0.task?.id == task.id }) else { return }
       let next = cell.expandedHeight
       guard self.composerRowHeight != next else { return }
@@ -4958,6 +5135,31 @@ final class SeptaskKitTaskListController: NSViewController {
       default: return nil
       }
     }
+  }
+
+  /// Review ▸ Tracked's menu (registry `task.tracked`, ADR 0066): Bring Back
+  /// sets `endState = open`; Complete and Delete are the usual handlers. The
+  /// row has no checkbox, so Complete shows for one task too.
+  private func buildTrackedMenu() -> NSMenu {
+    let plural: RegistryTitleVariant = actionableSelection.count > 1 ? .plural : .base
+    return KitRegistryMenu.build(RegistryActions.menu(.taskTracked)) { [weak self] id in
+      guard let self else { return nil }
+      switch id {
+      case .taskBringBack: return .init { self.bringBackSelection() }
+      case .taskToggleComplete: return .init(variant: plural) { self.toggleCompleteSelection() }
+      case .taskDelete: return .init(variant: plural) { self.deleteSelection() }
+      default: return nil
+      }
+    }
+  }
+
+  /// Bring Back (registry `task.bringBack`): the selected tracked tasks go
+  /// back to their lists, as one undo step.
+  private func bringBackSelection() {
+    let ids = actionableSelection.filter { $0.reviewGroup == .tracked }.map(\.id)
+    guard !ids.isEmpty else { return }
+    TaskUndo.bringBack(ids: ids, mutator: mutator)
+    reload()
   }
 
   /// The Faded pile's menu (registry `task.faded`).
@@ -5471,6 +5673,10 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     // taskless row (headers, screen title, logged footer) stays unselectable.
     if case .newTask = rows[row] { return true }
     if case .newProject = rows[row] { return true }
+    // A project in an area page's project card is a row too (#850): ↑/↓ reach
+    // it in screen order and Return opens it. It carries no task, so
+    // `actionableSelection` keeps every task command off it.
+    if case .projectTarget = rows[row] { return true }
     // Get started steps are list rows too; the notice header above them is
     // not (it has no task and no step).
     if case .noticeStep = rows[row] { return true }
@@ -5524,16 +5730,19 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       if task.id == composingTaskId {
         return composerRowHeight ?? KitComposerCell.baseHeight
       }
-      if isReviewRow(task) {
-        return KitReviewTaskCell.height(for: task, issue: issueRefs[task.id],
-                                        contextText: KitListPath.text(for: task, in: context),
+      if isTrackedRow(task) {
+        return KitTrackedTaskCell.height(for: task, link: trackedLinks[task.id])
+      }
+      if let group = reviewRowGroup(task) {
+        return KitReviewTaskCell.height(for: task, group: group,
+                                        contextText: KitListPath.text(for: task, in: context) ?? TaskFilter.triage.title,
                                         width: tableView.bounds.width)
       }
       return SeptaskKitTheme.rowHeight
     case .event: return SeptaskKitTheme.rowHeight
     // Blank band above it as tall as a group title, so the footer reads as
     // its own section, not glued to the last task (mz, 2026-11-20).
-    case .fadedFooter, .loggedFooter:
+    case .fadedFooter, .trackedFooter, .loggedFooter:
       return KitLoggedFooterCell.topGap + SeptenaTypeScale.size(.footnote) + 24
     case .newTask, .newProject: return SeptaskKitTheme.rowHeight
     case .notesProposal(_, _, let currentNotes, let proposal):
@@ -5572,6 +5781,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     // Row views are recycled: a wash still fading on the row this view USED to
     // be would otherwise ride along onto an unrelated task.
     rowView.cancelPromoteWash()
+    rowView.resetHover()
     applyCardGeometry(rowView, atRow: row)
     return rowView
   }
@@ -5599,8 +5809,10 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     } else {
       rowView.isCard = false
     }
+    // Clickable rows are exactly the selectable ones (#851): tasks, New task,
+    // New project, project targets, notices and their steps.
+    rowView.isHoverable = self.tableView(tableView, shouldSelectRow: row)
     applySelectionJoins(rowView, atRow: row)
-    applyDropLine(rowView, atRow: row)
     rowView.needsDisplay = true
   }
 
@@ -5653,29 +5865,64 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       if let notice = cardRow.view(atColumn: 0) as? KitNoticeCell {
         notice.isRowSelected = tableView.selectedRowIndexes.contains(row)
       }
+      // Select mode (#841) starts and ends with the selection, so every
+      // on-screen task row re-reads its mark here.
+      (cardRow.view(atColumn: 0) as? SeptaskKitTaskCell)?
+        .setSelectionMark(selectionMark(forRow: row))
     }
   }
 
-  private func applyDropLine(_ rowView: KitCardRowView, atRow row: Int) {
-    guard let drop = dropAboveRow else {
-      rowView.dropLine = .none
+  /// Select mode (#841): a multi-selection of two or more tasks. Every task row
+  /// then shows the selection mark in its checkbox column, filled on the
+  /// selected rows, the same as the touch Select mode on iPhone and Android.
+  private var showsSelectionMarks: Bool {
+    actionableSelection.count > 1
+  }
+
+  /// The mark `row` shows: nil outside select mode.
+  private func selectionMark(forRow row: Int) -> Bool? {
+    guard showsSelectionMarks else { return nil }
+    return tableView.selectedRowIndexes.contains(row)
+  }
+
+  /// A click on a row's selection mark: the ⌘-click of that row.
+  private func toggleSelectionMembership(id: String) {
+    guard let row = rows.firstIndex(where: { $0.task?.id == id }) else { return }
+    if tableView.selectedRowIndexes.contains(row) {
+      tableView.deselectRow(row)
+    } else {
+      tableView.selectRowIndexes(IndexSet(integer: row), byExtendingSelection: true)
+    }
+  }
+
+  /// Put the insertion bar on the gap `dropAboveRow` names, or hide it.
+  /// Above a card row the bar sits on the last points of the row before,
+  /// like SwiftUI's `taskInsertionMark`: between the cells, clear of the
+  /// card's rounded top. Above a header, a heading or a footer it sits on
+  /// that row's top edge. The bar is a subview of the table, raised above
+  /// the row views on every move, so no row or card ever covers it.
+  private func syncDropMark() {
+    guard let gap = dropAboveRow, !rows.isEmpty else {
+      dropMark.isHidden = true
       return
     }
-    // Above a card row the bar sits on the row before it, like SwiftUI's
-    // `taskInsertionMark`: between cells, and clear of the card's rounded top.
-    let onRowBefore = drop > 0 && (drop >= rows.count || rows[drop].isCardRow)
-    if onRowBefore {
-      rowView.dropLine = row == min(drop, rows.count) - 1 ? .bottom : .none
+    let gapRow = min(max(gap, 0), rows.count)
+    let height = KitDropLineView.height
+    let y: CGFloat
+    if gapRow >= rows.count {
+      y = tableView.rect(ofRow: rows.count - 1).maxY - height
+    } else if gapRow > 0, rows[gapRow].isCardRow {
+      y = tableView.rect(ofRow: gapRow).minY - height
     } else {
-      rowView.dropLine = row == drop ? .top : .none
+      y = tableView.rect(ofRow: gapRow).minY
     }
-  }
-
-  private func refreshDropIndicator() {
-    tableView.enumerateAvailableRowViews { rowView, row in
-      guard let cardRow = rowView as? KitCardRowView, rows.indices.contains(row) else { return }
-      applyDropLine(cardRow, atRow: row)
+    let width = tableView.bounds.width
+    let inset = SeptaskKitLayout.inset(for: width)
+    dropMark.frame = NSRect(x: inset, y: y, width: max(0, width - inset * 2), height: height)
+    if dropMark.superview !== tableView || tableView.subviews.last !== dropMark {
+      tableView.addSubview(dropMark, positioned: .above, relativeTo: nil)
     }
+    dropMark.isHidden = false
   }
 
   // MARK: Drag & drop (reorder + re-file)
@@ -5744,26 +5991,83 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       dropAboveRow = nil
       return []
     }
+    let ids = KitDrag.ids(from: info)
+    let gap = dropGap(ids: ids, info: info, proposedRow: row, operation: operation)
     // Sort By (docs/LIST_SORT_SPEC.md §6): a sorted list has no drop between
     // rows. A drop that files the rows into another group still lands (they
     // take their sorted place there), and headings still reorder.
-    if isSortedList, !sortedDropFiles(ids: KitDrag.ids(from: info), at: clampDropRow(row) ?? row) {
+    if isSortedList, !sortedDropFiles(ids: ids, at: gap) {
       dropAboveRow = nil
       return []
     }
     // From the first hover until the drop, the rows this indicator points
     // at must be the rows `acceptDrop` resolves: hold sync reloads.
     isDragActive = true
-    // Never drop into the logged-footer / completed block — clamp the
-    // indicator to the open-work region above it.
-    let target = clampDropRow(row) ?? row
-    if target != row {
-      tableView.setDropRow(target, dropOperation: .above)
-    } else if operation == .on {
-      tableView.setDropRow(row, dropOperation: .above)
+    // Always a gap, never `.on`: `acceptDrop` then gets exactly the gap the
+    // bar shows.
+    if gap != row || operation != .above {
+      tableView.setDropRow(gap, dropOperation: .above)
     }
-    dropAboveRow = target
+    dropAboveRow = gap
     return .move
+  }
+
+  /// The gap a task drag lands in: the row edge nearest the pointer.
+  ///
+  /// AppKit proposes `.above` only in a thin band at a row edge and `.on`
+  /// over the rest of the row. An `.on` row becomes the gap above it when
+  /// the pointer is in its upper half, the gap below it in its lower half,
+  /// so the bar follows the pointer and every gap between two tasks is easy
+  /// to hit. Then the gap is kept to the open work: below the page title
+  /// and its bars, above the logged / faded footer. A heading drag on a
+  /// project page snaps to a section edge (above a heading, or after the
+  /// last section), because a heading moves with its whole section.
+  private func dropGap(ids: [String], info: NSDraggingInfo,
+                       proposedRow row: Int,
+                       operation: NSTableView.DropOperation) -> Int {
+    var gap = row
+    if operation == .on, rows.indices.contains(row) {
+      let pointer = tableView.convert(info.draggingLocation, from: nil)
+      gap = pointer.y < tableView.rect(ofRow: row).midY ? row : row + 1
+    }
+    gap = min(max(gap, firstDropGap), rows.count)
+    gap = clampDropRow(gap) ?? gap
+    if case .project = filter, !ids.isEmpty {
+      let headingIds = Set(rows.compactMap(\.task).filter(\.isHeading).map(\.id))
+      if ids.allSatisfy({ headingIds.contains($0) }) {
+        let dragged = Set(ids)
+        // After the last section: above the Checklist's Checked group or the
+        // footers, whichever comes first.
+        let end = rows.indices.first { index in
+          guard index >= firstDropGap else { return false }
+          switch rows[index] {
+          case .header, .fadedFooter, .trackedFooter, .loggedFooter: return true
+          default: return false
+          }
+        } ?? rows.count
+        gap = (gap..<rows.count).first { index in
+          guard let task = rows[index].task else { return false }
+          return task.isHeading && !dragged.contains(task.id)
+        }.map { min($0, end) } ?? end
+      }
+    }
+    return gap
+  }
+
+  /// The first gap a drag can land in: below the page title, its sort and
+  /// Do notices, the tag and Logbook bars and the container notes. A gap up
+  /// there still files at the top of the list, so the bar shows where the
+  /// row lands.
+  private var firstDropGap: Int {
+    rows.firstIndex { row in
+      switch row {
+      case .screenTitle, .sortIndicator, .doNotice, .logbookBar, .tagFilterBar,
+           .containerNotes, .notesProposal:
+        return false
+      default:
+        return true
+      }
+    } ?? rows.count
   }
 
   func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo,
@@ -5948,7 +6252,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
   private func clampDropRow(_ row: Int) -> Int? {
     guard let footer = rows.firstIndex(where: {
       switch $0 {
-      case .fadedFooter, .loggedFooter: return true
+      case .fadedFooter, .trackedFooter, .loggedFooter: return true
       default: return false
       }
     }), row > footer else { return nil }
@@ -6247,6 +6551,14 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       cell.onTap = { [weak self] in self?.toggleFadedExpanded() }
       return cell
 
+    case .trackedFooter(let count, let expanded):
+      let identifier = NSUserInterfaceItemIdentifier("loggedFooterCell")
+      let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? KitLoggedFooterCell
+        ?? KitLoggedFooterCell(identifier: identifier)
+      cell.configure(count: count, expanded: expanded, kind: .tracked)
+      cell.onTap = { [weak self] in self?.toggleTrackedExpanded() }
+      return cell
+
     case .loggedFooter(let count, let expanded):
       let identifier = NSUserInterfaceItemIdentifier("loggedFooterCell")
       let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? KitLoggedFooterCell
@@ -6323,6 +6635,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       let cell = noticeCell(KitNotice(notice))
       cell.isRowSelected = tableView.selectedRowIndexes.contains(row)
       cell.onPrimary = noticePrimaryAction(notice.id)
+      cell.onSecondary = notice.secondaryTitle == nil ? nil : { [weak self] in self?.dismissNotice(notice.id) }
       cell.onDismiss = notice.dismissible ? { [weak self] in self?.dismissNotice(notice.id) } : nil
       return cell
 
@@ -6362,12 +6675,19 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
         wireComposer(cell, task: task)
         return cell
       }
-      if isReviewRow(task) {
+      if isTrackedRow(task) {
+        let identifier = NSUserInterfaceItemIdentifier("trackedTaskCell")
+        let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? KitTrackedTaskCell
+          ?? KitTrackedTaskCell(identifier: identifier)
+        cell.configure(with: task, link: trackedLinks[task.id])
+        return cell
+      }
+      if let group = reviewRowGroup(task) {
         let identifier = NSUserInterfaceItemIdentifier("reviewTaskCell")
         let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? KitReviewTaskCell
           ?? KitReviewTaskCell(identifier: identifier)
-        cell.configure(with: task, issue: issueRefs[task.id],
-                       contextText: KitListPath.text(for: task, in: context))
+        cell.configure(with: task, group: group,
+                       contextText: KitListPath.text(for: task, in: context) ?? TaskFilter.triage.title)
         cell.onAccept = { [weak self] id in self?.acceptReviewTask(id: id) }
         cell.onSendBack = { [weak self] id in self?.openSendBack(taskID: id) }
         return cell
@@ -6375,8 +6695,9 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       let identifier = NSUserInterfaceItemIdentifier("taskCell")
       let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? SeptaskKitTaskCell
         ?? SeptaskKitTaskCell(identifier: identifier)
+      let listContext = taskContext(for: task)
       cell.configure(with: task, filter: filter, chip: chip,
-                     contextText: taskContextText(for: task),
+                     contextText: listContext?.title,
                      checklistSummary: checklistCounts[task.id],
                      attachmentCount: attachmentCounts[task.id] ?? 0,
                      fromKind: fromRefKinds[task.id].map(RegistryTaskReferences.kind),
@@ -6385,6 +6706,12 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
         self?.applyFilingSuggestion(taskID: task.id)
       }
       cell.onToggle = { [weak self] id in self?.toggle(id: id) }
+      cell.onSelectionToggle = { [weak self] id in self?.toggleSelectionMembership(id: id) }
+      cell.setSelectionMark(selectionMark(forRow: row))
+      // The list name after the title opens that list, as its group header does (#842).
+      cell.onOpenContext = listContext.map { list in
+        { [weak self] in self?.onNavigate?(.filter(list.target, title: list.title)) }
+      }
       // Deferred one runloop tick — same reentrancy hazard as the composer's
       // `deferCommitAndCollapse` (see its doc comment): `onRename` fires from
       // `controlTextDidEndEditing`, itself mid-resign-first-responder, and
@@ -6410,7 +6737,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
   /// Matches SwiftUI `TaskListView.staticRow`'s project/area suppression:
   /// scoped pages already name their context, while grouped Today/Anytime
   /// pages use headers; the remaining surfaces keep the quiet second line.
-  private func taskContextText(for task: SeptenaTask) -> String? {
+  private func taskContext(for task: SeptenaTask) -> (title: String, target: TaskFilter)? {
     let snapshot = StructureCache.snapshot(in: context)
     let suppressProject: Bool = switch filter {
     case .project, .unscheduled: true
@@ -6425,11 +6752,11 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
 
     if !suppressProject, let projectID = task.project,
        let project = snapshot.projects.first(where: { $0.id == projectID }) {
-      return project.title
+      return (project.title, .project(project.id))
     }
     if !suppressArea, let areaID = task.area,
        let area = snapshot.areas.first(where: { $0.id == areaID }) {
-      return area.title
+      return (area.title, .area(area.id))
     }
     return nil
   }
@@ -6468,7 +6795,7 @@ enum KitMotion {
   /// leaves the list. Long enough to read as "yes, that one" and to undo by
   /// eye; the pause itself isn't motion, so it survives Reduce Motion and only
   /// the fade afterwards collapses.
-  static let settleDelay: TimeInterval = 2.5
+  static let settleDelay: TimeInterval = TimeInterval(RegistryTokens.CompletionMotion.settleDelayMs) / 1000.0
   /// Inline composer expand/collapse — `Theme.Motion.quick`-adjacent. Zero
   /// under Reduce Motion so `noteHeightOfRows` jumps.
   static let composerDuration: TimeInterval = 0.22
@@ -6484,8 +6811,15 @@ enum KitMotion {
 /// selection (CLAUDE.md trap).
 @MainActor
 final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
+  /// A click on the selection mark (#841): add the row to the selection or
+  /// take it out.
+  var onSelectionToggle: ((String) -> Void)?
   var onToggle: ((String) -> Void)?
   var onRename: ((String, String) -> Void)?
+  /// Opens the list the title suffix names. Nil leaves the suffix plain text.
+  var onOpenContext: (() -> Void)? {
+    didSet { needsLayout = true }
+  }
 
   private let checkbox = KitCheckboxView()
   private let title = NSTextField(labelWithString: "")
@@ -6516,6 +6850,15 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   private var taskId = ""
   private var plainTitle = ""
   private var editing = false
+  /// The title text up to the list-name suffix, and the suffix itself, so
+  /// `layout()` can put `contextHit` over the suffix glyphs.
+  private var contextPrefix: NSAttributedString?
+  private var contextSuffix: NSAttributedString?
+  /// Click target over the list-name suffix. It has to be a real `NSButton`:
+  /// `NSTableView` claims clicks on the title `NSTextField` (same reason as
+  /// `KitGroupHeaderCell.hit`). Hidden when the suffix is absent, truncated
+  /// or the title is being renamed, so those clicks reach the table.
+  private let contextHit = NSButton()
   // Content floats in a centered, max-width column (Things-style) rather than
   // stretching edge-to-edge — see `layout()`.
   private var leadingConstraint: NSLayoutConstraint!
@@ -6529,6 +6872,10 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     checkbox.onToggle = { [weak self] in
       guard let self else { return }
       self.onToggle?(self.taskId)
+    }
+    checkbox.onSelectionToggle = { [weak self] in
+      guard let self else { return }
+      self.onSelectionToggle?(self.taskId)
     }
 
     // Single-line, truncate with ellipsis — denser list rhythm; full title
@@ -6717,9 +7064,20 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     assigneeChip.kitA11yIgnore()
     waitingChip.kitA11yIgnore()
 
+    contextHit.isBordered = false
+    contextHit.isTransparent = true
+    contextHit.title = ""
+    contextHit.setButtonType(.momentaryChange)
+    contextHit.refusesFirstResponder = true
+    contextHit.isHidden = true
+    contextHit.target = self
+    contextHit.action = #selector(openContext)
+    contextHit.kitA11yIgnore()
+
     addSubview(checkbox)
     addSubview(title)
     addSubview(trailing)
+    addSubview(contextHit)
     textField = title
     // Row announces as one unit (title + notes); the checkbox stays its own
     // element so VoiceOver can still toggle without hopping through glyphs.
@@ -6766,11 +7124,61 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     leadingConstraint.constant = inset + SeptaskKitLayout.rowLeadingPad
     trailingConstraint.constant = -(inset + 8)
     super.layout()
+    layoutContextHit()
+  }
+
+  /// Put `contextHit` over the suffix glyphs. The title draws its text after
+  /// the cell's 2pt line-fragment padding, one line, no wrap. A suffix that
+  /// does not fit is truncated away (see `configure`), so it gets no target.
+  private func layoutContextHit() {
+    let padding: CGFloat = 2
+    guard onOpenContext != nil, !editing, !title.isHidden,
+          let prefix = contextPrefix, let suffix = contextSuffix,
+          // After a rename the field can hold the plain title until the row
+          // is configured again: no suffix on screen, no target.
+          title.stringValue == prefix.string + suffix.string else {
+      setContextHitHidden(true)
+      return
+    }
+    let prefixWidth = ceil(prefix.size().width)
+    let suffixWidth = ceil(suffix.size().width)
+    guard prefixWidth + suffixWidth <= title.bounds.width - 2 * padding else {
+      setContextHitHidden(true)
+      return
+    }
+    let frame = title.frame
+    contextHit.frame = NSRect(x: frame.minX + padding + prefixWidth,
+                              y: frame.minY,
+                              width: suffixWidth,
+                              height: frame.height)
+    setContextHitHidden(false)
+  }
+
+  /// Show or hide `contextHit` and refresh the cursor rects with it. A shown
+  /// target refreshes every time, because its frame can move.
+  private func setContextHitHidden(_ hidden: Bool) {
+    guard contextHit.isHidden != hidden || !hidden else { return }
+    contextHit.isHidden = hidden
+    window?.invalidateCursorRects(for: self)
+  }
+
+  @objc private func openContext() { onOpenContext?() }
+
+  /// Pointing hand over the list name only: the platform's "this is a link".
+  override func resetCursorRects() {
+    super.resetCursorRects()
+    if !contextHit.isHidden { addCursorRect(contextHit.frame, cursor: .pointingHand) }
   }
 
   /// Forwarded to the checkbox — the promote cue's ring half. Kept on the cell
   /// so the controller talks to one row object, not to its internals.
   func playTodayPromotePulse() { checkbox.playTodayPromotePulse() }
+
+  /// Select mode (#841): nil shows the checkbox, true / false the selection
+  /// mark of a selected / unselected row. Headings keep no mark.
+  func setSelectionMark(_ mark: Bool?) {
+    checkbox.selectionMark = checkbox.isHidden ? nil : mark
+  }
 
   /// The ordinary check-landing ring, played for a completion that happened
   /// on another device (`ghostCheckRemoteCompletions`) — the same pulse a
@@ -6806,6 +7214,9 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     plainTitle = task.title
     editing = false
     title.isEditable = false
+    contextPrefix = nil
+    contextSuffix = nil
+    onOpenContext = nil
 
     if task.isHeading {
       checkbox.isHidden = true
@@ -6896,13 +7307,18 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     // the suffix away with it; that is the accepted cost of the one-line row.
     let composed = NSMutableAttributedString(string: task.title, attributes: titleAttributes)
     if let contextText, !contextText.isEmpty {
-      composed.append(NSAttributedString(
-        string: "  " + contextText,
-        // Deliberately NOT `titleAttributes`: the suffix keeps its quiet meta
-        // font and never takes the strikethrough of a completed title — the
-        // task is done, its list is not.
-        attributes: [.font: SeptaskKitTheme.meta,
-                     .foregroundColor: SeptaskKitTheme.inkSecondary]))
+      // Deliberately NOT `titleAttributes`: the suffix keeps its quiet meta
+      // font and never takes the strikethrough of a completed title — the
+      // task is done, its list is not.
+      let metaAttributes: [NSAttributedString.Key: Any] = [
+        .font: SeptaskKitTheme.meta,
+        .foregroundColor: SeptaskKitTheme.inkSecondary,
+      ]
+      composed.append(NSAttributedString(string: "  ", attributes: metaAttributes))
+      contextPrefix = NSAttributedString(attributedString: composed)
+      let suffix = NSAttributedString(string: contextText, attributes: metaAttributes)
+      contextSuffix = suffix
+      composed.append(suffix)
     }
     title.attributedStringValue = composed
 
@@ -6952,7 +7368,9 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       statusChip.isHidden = false
       statusChip.configure(symbol: "circle.dashed",
                            title: TaskFilter.faded.title)
-    } else if !done && task.isOnToday && filter != .today && task.deletedAt == nil && !task.isFaded {
+    } else if !done && task.isOnToday && filter != .today && task.deletedAt == nil && !task.isFaded
+                && task.deadlineState(today: DayClock.appToday) != .dueToday {
+      // A deadline of today already says "Today" in red: show Today once (#854).
       statusChip.isHidden = false
       statusChip.configure(symbol: "sun.max.fill",
                            title: TaskFilter.today.title)
@@ -7130,6 +7548,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   func beginEditing() {
     guard !editing else { return }
     editing = true
+    setContextHitHidden(true)
     title.isEditable = true
     // Truncation while the field editor is attached makes AppKit fight the
     // insertion-point scroll — the caret jumps to the far right as you type
@@ -7484,6 +7903,10 @@ final class KitScreenTitleCell: NSTableCellView {
   private let moreButton = NSButton()
   /// The members of a shared project. Opens Share Project.
   private let membersButton = NSButton()
+  /// The share the members button draws, kept to draw it again when a
+  /// member photo arrives (#857).
+  private var share: ProjectShare?
+  private var avatarObserver: NSObjectProtocol?
   var onOpenMembers: (() -> Void)?
   private var moreTrailingConstraint: NSLayoutConstraint!
 
@@ -7547,6 +7970,15 @@ final class KitScreenTitleCell: NSTableCellView {
     moreButton.toolTip = RegistryActions.title(.sectionNew)
     moreButton.setAccessibilityLabel(RegistryActions.title(.sectionNew))
 
+    avatarObserver = NotificationCenter.default.addObserver(
+      forName: AvatarStore.memberPhotosChanged, object: nil, queue: .main
+    ) { [weak self] _ in
+      MainActor.assumeIsolated {
+        guard let self, let share = self.share else { return }
+        self.membersButton.image = KitGlyph.members(share)
+      }
+    }
+
     membersButton.translatesAutoresizingMaskIntoConstraints = false
     membersButton.isBordered = false
     membersButton.title = ""
@@ -7606,6 +8038,10 @@ final class KitScreenTitleCell: NSTableCellView {
   }
 
   required init?(coder: NSCoder) { fatalError("KitScreenTitleCell is code-only") }
+
+  deinit {
+    if let avatarObserver { NotificationCenter.default.removeObserver(avatarObserver) }
+  }
 
   @objc private func pickGlyph() {
     onPickGlyph?(glyphButton)
@@ -7671,6 +8107,7 @@ final class KitScreenTitleCell: NSTableCellView {
                  share: ProjectShare? = nil,
                  showsNavMenu: Bool) {
     membersButton.isHidden = share == nil
+    self.share = share
     membersButton.image = share.map { KitGlyph.members($0) }
     membersButton.toolTip = share?.membersLabel
     membersButton.setAccessibilityLabel(share?.membersLabel ?? "")
@@ -7800,6 +8237,10 @@ final class KitLoggedFooterCell: NSTableCellView {
   /// overrides ever ran and this footer was inert. Transparent full-bleed
   /// overlay, the `KitNewTaskCell` pattern.
   private let hit = NSButton()
+  /// Pointer hover lifts the text-only link to primary ink (#851): the
+  /// footer has no surface of its own to wash, the SwiftUI and web footers
+  /// do the same.
+  private var hover: KitHoverTracker!
   var onTap: (() -> Void)?
 
   init(identifier: NSUserInterfaceItemIdentifier) {
@@ -7810,6 +8251,9 @@ final class KitLoggedFooterCell: NSTableCellView {
     label.font = SeptaskKitTheme.meta
     label.textColor = SeptaskKitTheme.inkSecondary
     label.kitA11yIgnore()
+    hover = KitHoverTracker(installedOn: hit) { [weak self] hovered in
+      self?.label.textColor = hovered ? SeptaskKitTheme.inkPrimary : SeptaskKitTheme.inkSecondary
+    }
 
     hit.translatesAutoresizingMaskIntoConstraints = false
     hit.isBordered = false
@@ -7852,7 +8296,7 @@ final class KitLoggedFooterCell: NSTableCellView {
     super.layout()
   }
 
-  enum Kind { case logged, faded }
+  enum Kind { case logged, faded, tracked }
 
   func configure(count: Int, expanded: Bool, kind: Kind = .logged) {
     let text: String
@@ -7876,6 +8320,20 @@ final class KitLoggedFooterCell: NSTableCellView {
                    comment: "Project/area footer — expand faded tasks (singular)")
           : String(localized: "Show \(count) faded items",
                    comment: "Project/area footer — expand faded tasks (plural)")
+      }
+    case .tracked:
+      if expanded {
+        text = count == 1
+          ? String(localized: "Hide 1 tracked item",
+                   comment: "Review footer — collapse tracked tasks (singular)")
+          : String(localized: "Hide \(count) tracked items",
+                   comment: "Review footer — collapse tracked tasks (plural)")
+      } else {
+        text = count == 1
+          ? String(localized: "Show 1 tracked item",
+                   comment: "Review footer — expand tracked tasks (singular)")
+          : String(localized: "Show \(count) tracked items",
+                   comment: "Review footer — expand tracked tasks (plural)")
       }
     }
     label.stringValue = text

@@ -1,0 +1,143 @@
+#!/usr/bin/env node
+// Check a TestFlight promotion before signing or uploading an archive.
+// External builds require green CI for the exact main SHA and must not reuse
+// a build number already present in App Store Connect. Internal device builds
+// use a separate version train and keep their existing approval boundary.
+
+import { appendFileSync } from "node:fs";
+import { appStoreToken, env } from "./lib/app-store-connect.mjs";
+
+function setOutput(key, value) {
+  const line = `${key}=${value}\n`;
+  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, line);
+  else process.stdout.write(line);
+}
+
+function addSummary(heading, detail) {
+  const summary = process.env.GITHUB_STEP_SUMMARY;
+  if (summary) appendFileSync(summary, `## ${heading}\n\n${detail}\n\n`);
+}
+
+function report({ ready, reason, detail, sourceSha, buildNumber, marketingVersion, group }) {
+  console.log(`::notice::${detail}`);
+  setOutput("ready", String(ready));
+  setOutput("reason", reason);
+  addSummary(
+    ready ? "TestFlight promotion preflight passed" : "TestFlight promotion skipped",
+    `${detail}\n\n- Source: \`${sourceSha}\`\n- Version/build: ${marketingVersion} (${buildNumber})\n- Group: ${group}`,
+  );
+}
+
+async function githubJson(path) {
+  const response = await fetch(`https://api.github.com${path}`, {
+    headers: {
+      Authorization: `Bearer ${env("GITHUB_TOKEN")}`,
+      Accept: "application/vnd.github+json",
+      "X-GitHub-Api-Version": "2022-11-28",
+    },
+  });
+  const body = await response.text();
+  if (!response.ok) throw new Error(`GitHub API request failed (${response.status}): ${body.slice(0, 400)}`);
+  return JSON.parse(body);
+}
+
+async function appleJson(path) {
+  const response = await fetch(`https://api.appstoreconnect.apple.com${path}`, {
+    headers: { Authorization: `Bearer ${appStoreToken()}` },
+  });
+  const body = await response.text();
+  if (!response.ok) throw new Error(`App Store Connect build lookup failed (${response.status}): ${body.slice(0, 400)}`);
+  return JSON.parse(body);
+}
+
+async function main() {
+  const sourceSha = env("SOURCE_SHA");
+  const buildNumber = env("BUILD_NUMBER");
+  const marketingVersion = env("MARKETING_VERSION");
+  const group = env("TESTFLIGHT_GROUP");
+
+  if (process.env.DEVICE_BUILD === "true") {
+    report({
+      ready: true,
+      reason: "internal-device-build",
+      detail: "Internal device build; external release checks do not apply.",
+      sourceSha,
+      buildNumber,
+      marketingVersion,
+      group,
+    });
+    return;
+  }
+
+  const repository = env("GITHUB_REPOSITORY");
+  const [owner, repo] = repository.split("/");
+  if (!owner || !repo) throw new Error(`Invalid GITHUB_REPOSITORY: ${repository}`);
+
+  // main is busy: CI for the chosen commit is often still running when a
+  // promotion starts, and main often moves on before it ends. Wait for that
+  // commit's CI (up to CI_WAIT_MINUTES) and build it; a newer commit gets a
+  // higher build number in its own promotion (septena#904).
+  const waitUntil = Date.now() + Number(process.env.CI_WAIT_MINUTES ?? 45) * 60_000;
+  let latestRun;
+  for (;;) {
+    const runs = await githubJson(
+      `/repos/${owner}/${repo}/actions/workflows/ci.yml/runs?head_sha=${encodeURIComponent(sourceSha)}&per_page=100`,
+    );
+    latestRun = (runs.workflow_runs ?? [])
+      .filter((run) => run.event === "push" && run.head_branch === "main" && run.head_sha === sourceSha)
+      .sort((left, right) => right.run_number - left.run_number)[0];
+    const pending = !latestRun || latestRun.status !== "completed";
+    if (!pending || Date.now() > waitUntil) break;
+    console.log(`CI for ${sourceSha.slice(0, 12)} is ${latestRun?.status ?? "not started"}; waiting.`);
+    await new Promise((resolve) => setTimeout(resolve, 30_000));
+  }
+  if (!latestRun || latestRun.status !== "completed" || latestRun.conclusion !== "success") {
+    const state = latestRun
+      ? `${latestRun.status}${latestRun.conclusion ? ` (${latestRun.conclusion})` : ""}`
+      : "no push CI run found";
+    report({
+      ready: false,
+      reason: "ci_not_green",
+      detail: `CI for ${sourceSha.slice(0, 12)} is ${state}; no TestFlight archive was made.`,
+      sourceSha,
+      buildNumber,
+      marketingVersion,
+      group,
+    });
+    return;
+  }
+
+  const appId = env("ASC_APP_ID");
+  const buildQuery = `/v1/builds?filter[app]=${encodeURIComponent(appId)}` +
+    `&filter[version]=${encodeURIComponent(buildNumber)}` +
+    `&filter[preReleaseVersion.version]=${encodeURIComponent(marketingVersion)}` +
+    "&filter[preReleaseVersion.platform]=IOS&limit=1";
+  const existing = await appleJson(buildQuery);
+  if (existing.data?.length) {
+    report({
+      ready: false,
+      reason: "already_uploaded",
+      detail: `Build ${marketingVersion} (${buildNumber}) already exists in App Store Connect; no duplicate archive was made.`,
+      sourceSha,
+      buildNumber,
+      marketingVersion,
+      group,
+    });
+    return;
+  }
+
+  report({
+    ready: true,
+    reason: "green-new-build",
+    detail: `CI run [#${latestRun.run_number}](${latestRun.html_url}) passed; the build is not already in App Store Connect.`,
+    sourceSha,
+    buildNumber,
+    marketingVersion,
+    group,
+  });
+}
+
+main().catch((error) => {
+  console.error(`::error::${error.message}`);
+  process.exit(1);
+});

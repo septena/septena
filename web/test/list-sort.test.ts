@@ -4,10 +4,12 @@ import { ensureCoreReady } from "../src/lib/core/index.ts";
 import {
   listSortFor,
   listSortKey,
+  listSortPatch,
   nextListSortMap,
   readListSortMap,
   sortListItems,
 } from "../src/lib/listSort.ts";
+import { coalesceOutboxOp } from "../src/lib/store/db.ts";
 import type { TaskRow } from "../src/lib/types.ts";
 
 const task = (id: string, title: string, scheduled: string | null = null): TaskRow =>
@@ -61,4 +63,26 @@ test("the stored record drops invalid values, Manual removes the key, stale list
     "project:p2": "title",
     anytime: "deadline",
   });
+});
+
+test("the patch holds only the changed lists, and null for a removed one (#827)", () => {
+  const before = { today: "when", "project:p2": "title" } as const;
+  assert.deepEqual(listSortPatch(before, { today: "title", "project:p2": "title" }), { today: "title" });
+  assert.deepEqual(listSortPatch(before, { "project:p2": "title" }), { today: null });
+  assert.deepEqual(listSortPatch({}, { anytime: "when" }), { anytime: "when" });
+  assert.deepEqual(listSortPatch(before, before), {});
+});
+
+test("two queued Sort By writes merge their patches; a whole-value write drops the patch (#827)", () => {
+  const op = (fields: Record<string, unknown>, n: number) =>
+    ({ clientOpId: `c${n}`, op: "upsert", entity: "setting", id: "listSort", fields, queuedAt: n }) as const;
+  const first = coalesceOutboxOp([], op({ value: { today: "title" }, patch: { today: "title" } }, 1));
+  const both = coalesceOutboxOp(first, op({ value: { today: "title", anytime: "when" }, patch: { anytime: "when" } }, 2));
+  assert.equal(both.length, 1);
+  assert.deepEqual(both[0].op === "upsert" && both[0].fields, {
+    value: { today: "title", anytime: "when" },
+    patch: { today: "title", anytime: "when" },
+  });
+  const replaced = coalesceOutboxOp(both, op({ value: { anytime: "when" } }, 3));
+  assert.deepEqual(replaced[0].op === "upsert" && replaced[0].fields, { value: { anytime: "when" } });
 });

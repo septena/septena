@@ -78,6 +78,14 @@ export const zRefSnapshot = zRefSnapshotFields.refine(snapshotFits, "snapshot to
 // typed column. A new setting is a new line here: no table change. Settings
 // are never deleted (a tombstone would drop every later write, §6.4); a
 // cleared setting is `value: null`. Device-only preferences never come here.
+export const AGENT_COMMENT_NOTIFICATION_MODES = [
+  "every_comment",
+  "needs_input",
+  "daily_digest",
+  "off",
+] as const;
+export type AgentCommentNotificationMode = (typeof AGENT_COMMENT_NOTIFICATION_MODES)[number];
+
 export const SETTING_VALUES = {
   /// Profile name (Settings ▸ Account).
   welcomeName: z.string().max(200),
@@ -93,6 +101,11 @@ export const SETTING_VALUES = {
   /// "Pause all agents" (docs/TASK_FACTORY_SPEC.md §10). While true, the
   /// store refuses every agent write and claim, and the agent queue reads as empty.
   agentsPaused: z.boolean(),
+  /// Global mode for agent comment push notifications (#743).
+  agentCommentNotifications: z.enum(AGENT_COMMENT_NOTIFICATION_MODES),
+  /// Per-agent notification override keyed by agent connection name (#743).
+  agentCommentNotificationsByAgent: z.record(z.string().min(1).max(120), z.enum(AGENT_COMMENT_NOTIFICATION_MODES))
+    .refine((r) => Object.keys(r).length <= 64, "too many agent notification overrides"),
   /// "Fade inactive tasks" (docs/TASK_FADE_SPEC.md §4). Off on one device is
   /// off on all: a fade is account data.
   tasksShowAging: z.boolean(),
@@ -131,6 +144,37 @@ export const SETTING_VALUES = {
   listSort: z.record(z.string().max(64), z.enum(ENTITY_ENUMS.listSort).exclude(["manual"]))
     .refine((r) => Object.keys(r).length <= 256, "too many list sort entries"),
 } satisfies Record<string, z.ZodTypeAny>;
+
+/// A change to some keys of the `listSort` record (#827): a key with a value
+/// sets that list's sort, a key with null removes it (Manual). Keys the patch
+/// does not name keep their stored value, so two devices that sort different
+/// lists both keep their choice. A push sends it as `fields.patch`, next to
+/// the client's own full `value`, which the store ignores (TaskStore.apply).
+export const LIST_SORT_PATCH = z.record(
+  z.string().min(1).max(64),
+  z.enum(ENTITY_ENUMS.listSort).exclude(["manual"]).nullable(),
+).refine((r) => Object.keys(r).length <= 256, "too many list sort entries");
+
+/// The record after `patch`, applied to `current` (any stored value). A key
+/// the patch sets moves to the end, as the newest choice. Over 256 entries,
+/// the oldest keys the patch does not name go first.
+export function mergeListSort(current: unknown, patch: Record<string, string | null>): Record<string, string> {
+  const out = new Map<string, string>();
+  if (current && typeof current === "object" && !Array.isArray(current)) {
+    for (const [k, v] of Object.entries(current as Record<string, unknown>)) {
+      if (typeof v === "string") out.set(k, v);
+    }
+  }
+  for (const [k, v] of Object.entries(patch)) {
+    out.delete(k);
+    if (v !== null) out.set(k, v);
+  }
+  for (const k of out.keys()) {
+    if (out.size <= 256) break;
+    if (!(k in patch)) out.delete(k);
+  }
+  return Object.fromEntries(out);
+}
 
 export type SettingKey = keyof typeof SETTING_VALUES;
 export const SETTING_KEYS = Object.keys(SETTING_VALUES) as SettingKey[];
@@ -203,6 +247,9 @@ export const ENTITIES = {
       reminderDismissedAt: stamp(),
       source: text(64),
       sourceClient: text(64),
+      // How the task was added (registry enum taskAddedVia, ADR 0064): the
+      // app sends its path; the server writes "agent" for an MCP create.
+      addedVia: { kind: "text", zod: z.enum(ENTITY_ENUMS.taskAddedVia).nullable() },
       acknowledgedAt: stamp(),
       createdAt: stamp(),
       // Fade (docs/TASK_FADE_SPEC.md §3). The app is the only writer: an
@@ -255,6 +302,7 @@ export const ENTITIES = {
     columns: {
       title: text(),
       status: text(32),
+      checklistMode: { kind: "text", zod: z.enum(ENTITY_ENUMS.checklistMode).nullable() },
       area: { kind: "text", zod: zId.nullable() },
       created: day(),
       completedAt: stamp(),

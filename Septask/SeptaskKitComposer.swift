@@ -85,6 +85,14 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   private let checklistView = KitChecklistView()
   private let attachmentsView = KitAttachmentsView()
   private let referencesView = KitReferencesView(style: .chips)
+  /// Checklist add-field suggestions (#860); shown only for a new item in a Checklist.
+  private let checklistSuggestionsView = KitChecklistSuggestionsView()
+  /// The Checklist project a new item is added to, else nil. Set by the list.
+  var checklistProjectID: String? {
+    didSet { refreshChecklistSuggestions() }
+  }
+  /// A checked match was chosen: the list reopens that row.
+  var onReopenChecklistItem: ((String) -> Void)?
   private var referencesRefresh: DispatchWorkItem?
   /// Title, notes, checklist (when shown), attachments (when shown), pills — stacked.
   private let column = NSStackView()
@@ -132,6 +140,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   private var checklistHeightConstraint: NSLayoutConstraint!
   private var attachmentsHeightConstraint: NSLayoutConstraint!
   private var referencesHeightConstraint: NSLayoutConstraint!
+  private var checklistSuggestionsHeightConstraint: NSLayoutConstraint!
   /// False only before `configure(with:)` has run — an open row always shows
   /// its notes. Kept as a guard so a cell the table measures before it is
   /// configured doesn't reserve notes height it isn't drawing yet.
@@ -156,6 +165,10 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// A deferred commit-and-collapse is queued. A second Return / Esc before
   /// it runs must not queue another.
   private var isClosing = false
+  /// The row is folding shut (`prepareToFold`). The title holds one
+  /// truncated line and nothing re-measures until `configure` opens the cell
+  /// again.
+  private var isFolding = false
 
   // MARK: - Height
 
@@ -242,12 +255,13 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// notes, optional checklist, attachments and references, and pills hanging below.
   private static func height(titleHeight: CGFloat, notesHeight: CGFloat?,
                              checklistHeight: CGFloat, attachmentsHeight: CGFloat,
-                             referencesHeight: CGFloat) -> CGFloat {
+                             referencesHeight: CGFloat, suggestionsHeight: CGFloat = 0) -> CGFloat {
     var height = SeptaskKitTheme.rowHeight + max(0, titleHeight - titleLineHeight) + interRowGap
     if let notesHeight { height += notesHeight + interRowGap }
     if checklistHeight > 0 { height += checklistHeight + interRowGap }
     if attachmentsHeight > 0 { height += attachmentsHeight + interRowGap }
     if referencesHeight > 0 { height += referencesHeight + interRowGap }
+    if suggestionsHeight > 0 { height += suggestionsHeight + interRowGap }
     return height + pillRowHeight + bottomPadding
   }
 
@@ -259,7 +273,8 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
                        notesHeight: notesShown ? measuredNotesHeight : nil,
                        checklistHeight: checklistH,
                        attachmentsHeight: attachH,
-                       referencesHeight: referencesView.preferredHeight)
+                       referencesHeight: referencesView.preferredHeight,
+                       suggestionsHeight: checklistSuggestionsView.preferredHeight)
   }
 
   init(identifier: NSUserInterfaceItemIdentifier) {
@@ -372,6 +387,11 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     referencesView.translatesAutoresizingMaskIntoConstraints = false
     referencesView.isHidden = true
     column.addArrangedSubview(referencesView)
+    checklistSuggestionsView.translatesAutoresizingMaskIntoConstraints = false
+    checklistSuggestionsView.isHidden = true
+    checklistSuggestionsView.onReopen = { [weak self] id in self?.onReopenChecklistItem?(id) }
+    checklistSuggestionsView.onAdd = { [weak self] in self?.onCollapse?() }
+    column.addArrangedSubview(checklistSuggestionsView)
     pillScroll.drawsBackground = false
     pillScroll.hasHorizontalScroller = false
     pillScroll.hasVerticalScroller = false
@@ -407,6 +427,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     checklistHeightConstraint = checklistView.heightAnchor.constraint(equalToConstant: 0)
     attachmentsHeightConstraint = attachmentsView.heightAnchor.constraint(equalToConstant: 0)
     referencesHeightConstraint = referencesView.heightAnchor.constraint(equalToConstant: 0)
+    checklistSuggestionsHeightConstraint = checklistSuggestionsView.heightAnchor.constraint(equalToConstant: 0)
     NSLayoutConstraint.activate([
       leadingConstraint,
       // Match `SeptaskKitTaskCell`: checkbox on the vertical center of a
@@ -429,6 +450,8 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
       attachmentsHeightConstraint,
       referencesView.widthAnchor.constraint(equalTo: column.widthAnchor),
       referencesHeightConstraint,
+      checklistSuggestionsView.widthAnchor.constraint(equalTo: column.widthAnchor),
+      checklistSuggestionsHeightConstraint,
       pillHost.heightAnchor.constraint(equalToConstant: Self.pillRowHeight),
       pillHost.widthAnchor.constraint(equalTo: column.widthAnchor),
       pillScroll.topAnchor.constraint(equalTo: pillHost.topAnchor, constant: -Self.ringRoom),
@@ -487,10 +510,14 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     let inset = SeptaskKitLayout.inset(for: bounds.width)
     leadingConstraint.constant = inset + SeptaskKitLayout.rowLeadingPad
     trailingConstraint.constant = -(inset + 8)
-    super.layout()
     // Width can change on window resize — re-wrap and grow/shrink both fields.
-    // Defer the table notify so we don't re-enter layout via noteHeightOfRows.
-    if recomputeContentHeights(notify: false) {
+    // Measure BEFORE `super.layout()`, so the new height constraints apply in
+    // this pass. Changed after it, they dirtied layout from inside layout and
+    // forced a second pass. Defer the table notify so we don't re-enter
+    // layout via noteHeightOfRows.
+    let changed = recomputeContentHeights(notify: false)
+    super.layout()
+    if changed {
       DispatchQueue.main.async { [weak self] in
         self?.onContentHeightChanged?()
       }
@@ -514,6 +541,11 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   func configure(with task: SeptenaTask, listName: String?) {
     textUndo.removeAllActions()
     isClosing = false
+    // A pooled cell can come back from a fold: give the title its wrapping
+    // back before anything measures it.
+    isFolding = false
+    titleView.textContainer?.maximumNumberOfLines = 0
+    titleView.textContainer?.lineBreakMode = .byWordWrapping
     configuredTaskID = task.id
     committedTitle = task.title
     committedNotes = Self.normalizedNotes(task.notes)
@@ -844,7 +876,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// table has given the cell a width.
   @discardableResult
   private func recomputeContentHeights(notify: Bool) -> Bool {
-    guard let width = textColumnWidth else { return false }
+    guard !isFolding, let width = textColumnWidth else { return false }
     var changed = false
 
     let titleHeight = max(Self.titleLineHeight, measured(titleView, width: width))
@@ -888,6 +920,31 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
       view.frame = NSRect(x: 0, y: 0, width: width, height: clamped)
     }
     return height
+  }
+
+  /// The row is about to shrink to a closed row (#848). Lay the title out as
+  /// the closed row will show it: one line, tail-truncated, scrolled to the
+  /// top. A wrapped title otherwise kept its two-line frame inside a
+  /// one-line band while the row shrank, so the editor read as squeezed
+  /// until the fold's reload swapped in the task cell. Also stops the
+  /// height callbacks: a layout pass during the shrink must not re-measure
+  /// and write an open-row height for a row that is no longer composing.
+  /// `configure` undoes all of this when the cell opens again.
+  func prepareToFold() {
+    isFolding = true
+    onContentHeightChanged = nil
+    onNotesVisibilityChanged = nil
+    titleView.textContainer?.maximumNumberOfLines = 1
+    titleView.textContainer?.lineBreakMode = .byTruncatingTail
+    measuredTitleHeight = Self.titleLineHeight
+    titleHeightConstraint.constant = Self.titleLineHeight
+    if let width = textColumnWidth {
+      titleView.textContainer?.containerSize = CGSize(width: width, height: .greatestFiniteMagnitude)
+      titleView.frame = NSRect(x: 0, y: 0, width: width, height: Self.titleLineHeight)
+    }
+    titleView.setSelectedRange(NSRange(location: 0, length: 0))
+    titleScroll.contentView.scroll(to: .zero)
+    titleView.needsDisplay = true
   }
 
   // MARK: - Commit
@@ -1023,6 +1080,25 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     }
     recomputeContentHeights(notify: true)
     scheduleReferencesRefresh()
+    if textView === titleView { refreshChecklistSuggestions() }
+  }
+
+  /// The suggestions follow the title at once: they are a local core call.
+  private func refreshChecklistSuggestions() {
+    checklistSuggestionsView.reload(project: checklistProjectID, title: pendingTitle,
+                                    in: LocalStore.shared.container.mainContext)
+    let h = checklistSuggestionsView.preferredHeight
+    if abs(checklistSuggestionsHeightConstraint.constant - h) > 0.5 {
+      checklistSuggestionsHeightConstraint.constant = h
+      onContentHeightChanged?()
+    }
+  }
+
+  /// Empties the title so the host drops this new row on close (a checked
+  /// match was reopened instead).
+  func clearTitleForReopen() {
+    titleView.string = ""
+    refreshChecklistSuggestions()
   }
 
   /// A title is one line. A pasted multi-line string would otherwise sit in

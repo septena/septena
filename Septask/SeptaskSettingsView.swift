@@ -20,14 +20,13 @@ enum SeptaskSettingsLink {
 ///
 /// Structure, grouping, ordering, defaults, icons, and platform gates come
 /// from `registry/settings.json` (`RegistrySettings` in
-/// `SeptenaCore/Generated/RegistryConstants.swift`):
-///   • iOS: flat, scannable grouped root `Form` — everyday Lists controls sit
-///     inline on screen 1; Appearance and multi-step flows are 1 tap deep with
-///     live status badges; dev/diagnostic tools sit 2 taps deep under
-///     About ▸ Advanced.
-///   • macOS: 7-tab `NavigationSplitView` generated from
-///     `RegistrySettings.desktopTabs`, sharing the exact same pushed subpages
-///     as mobile (no `desktopInline` divergence).
+/// `SeptenaCore/Generated/RegistryConstants.swift`). The top level holds only
+/// navigation rows, one per place, in the same order on every platform:
+///   • iOS: the account card, then one row per place (`rootGroups`). Every
+///     setting lives on a pushed page.
+///   • macOS: a `NavigationSplitView` with one sidebar tab per place
+///     (`desktopTabs`). A tab shows the depth-1 page with the same id, the
+///     same page iOS pushes.
 struct SeptaskSettingsView: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.modelContext) private var modelContext
@@ -59,6 +58,8 @@ struct SeptaskSettingsView: View {
     RegistrySettings.Defaults.loggingAnimationsEnabled
   @AppStorage(SettingsKey.inboxZeroMotionEnabled) private var inboxZeroMotion: Bool =
     RegistrySettings.Defaults.inboxZeroMotionEnabled
+  @AppStorage(RegistrySettings.StorageKey.betaFeedbackButton) private var betaFeedbackButton: Bool =
+    RegistrySettings.Defaults.betaFeedbackButton
   @AppStorage(AIPolicy.modeKey) private var aiModeRaw: String =
     RegistrySettings.Defaults.aiMode
 
@@ -120,6 +121,7 @@ struct SeptaskSettingsView: View {
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
           Button("Done") { dismiss() }
+            .keyboardShortcut(.cancelAction)
         }
       }
     }
@@ -130,7 +132,7 @@ struct SeptaskSettingsView: View {
   }
 
   /// The depth-1 page that links to a depth-2 page (About ▸ Advanced,
-  /// Privacy & Data ▸ Import & Export), read from the registry.
+  /// General ▸ Lists, Connections ▸ Calendar), read from the registry.
   private static func parentPage(of pageID: String) -> String? {
     RegistrySettings.pages.first { page in
       page.sections.contains { section in
@@ -190,17 +192,16 @@ struct SeptaskSettingsView: View {
         }
       }
     }
-    // Apple Watch moved to Account ▸ Devices (2026-11-22).
   }
   #endif
 
-  // MARK: - macOS 7-Tab Sidebar (from RegistrySettings.desktopTabs)
+  // MARK: - macOS Sidebar (from RegistrySettings.desktopTabs)
 
   #if os(macOS)
   @ViewBuilder
   private var macSidebarContent: some View {
     let identityTabs = RegistrySettings.desktopTabs.filter { $0.group == "identity" && $0.applies(to: "macos") }
-    let mainTabs = RegistrySettings.desktopTabs.filter { $0.group == "main" && $0.applies(to: "macos") }
+    let mainTabs = RegistrySettings.desktopTabs.filter { $0.group == "main" && $0.applies(to: "macos") && rootRowVisible(for: $0.id) }
     let aboutTabs = RegistrySettings.desktopTabs.filter { $0.group == "about" && $0.applies(to: "macos") }
 
     if !identityTabs.isEmpty {
@@ -242,53 +243,14 @@ struct SeptaskSettingsView: View {
     }
   }
 
-  @ViewBuilder
+  /// Each tab is the depth-1 page with the same id (`registry/settings.json`).
   private func macTabPane(_ tabID: String) -> some View {
-    switch tabID {
-    case RegistrySettings.TabID.account:
-      SeptaskAccountPane()
-    case RegistrySettings.TabID.appearance:
-      Form {
-        registryPageSections(RegistrySettings.PageID.appearance)
-      }
-      .formStyle(.grouped)
-      .navigationTitle(RegistrySettings.pageById[RegistrySettings.PageID.appearance]?.title ?? "")
-    case RegistrySettings.TabID.privacy:
-      SeptaskPrivacyPane()
-    case RegistrySettings.TabID.about:
-      SeptaskAboutPane()
-    default:
-      Form {
-        let groups = RegistrySettings.rootGroups.filter { $0.desktopTab == tabID }
-        ForEach(groups) { group in
-          let visibleItems = group.items.filter(isItemVisible)
-          if !visibleItems.isEmpty {
-            Section {
-              ForEach(visibleItems) { item in
-                registryItemRow(item)
-              }
-            } header: {
-              if let header = group.header, header != RegistrySettings.tabById[tabID]?.title {
-                Text(header)
-              }
-            }
-          }
-        }
-      }
-      .formStyle(.grouped)
-      .navigationTitle(RegistrySettings.tabById[tabID]?.title ?? "Settings")
-    }
+    page(tabID)
   }
 
   private func owningDesktopTab(for pageID: String) -> String {
     if RegistrySettings.tabById[pageID] != nil { return pageID }
     if let parent = Self.parentPage(of: pageID) { return owningDesktopTab(for: parent) }
-    for group in RegistrySettings.rootGroups {
-      if let tab = group.desktopTab,
-         group.items.contains(where: { $0.kind == "pageLink" && $0.page == pageID }) {
-        return tab
-      }
-    }
     return RegistrySettings.TabID.general
   }
   #endif
@@ -331,6 +293,12 @@ struct SeptaskSettingsView: View {
 
   // MARK: - Generic Registry Item Renderer
 
+  /// A desktop tab shows when its root row does (the Beta tab for a tester only).
+  private func rootRowVisible(for pageID: String) -> Bool {
+    guard let row = RegistrySettings.rootGroups.flatMap(\.items).first(where: { $0.page == pageID }) else { return true }
+    return isItemVisible(row)
+  }
+
   private func isItemVisible(_ item: RegistrySettingsItem) -> Bool {
     guard item.applies(to: currentPlatform) else { return false }
     switch item.visibility {
@@ -346,6 +314,9 @@ struct SeptaskSettingsView: View {
       #endif
     case "minAppleOS27":
       return OnDeviceAI.pccStatus != nil
+    case "betaTester":
+      // The account holds a beta tester grant (GET /v1/beta member).
+      return BetaCenter.shared.isMember
     default:
       return true
     }
@@ -358,7 +329,15 @@ struct SeptaskSettingsView: View {
       if let pageID = item.page {
         NavigationLink(value: pageID) {
           HStack(spacing: 12) {
-            pageLinkLabel(item)
+            if let detail = item.detail, !detail.isEmpty {
+              Label {
+                rowLabel(pageLinkTitle(item), detail: detail)
+              } icon: {
+                if let symbol = item.sfSymbol { Image(systemName: symbol) }
+              }
+            } else {
+              pageLinkLabel(item)
+            }
             Spacer(minLength: 8)
             if let badge = statusText(for: item.statusKey) {
               Text(badge)
@@ -382,9 +361,13 @@ struct SeptaskSettingsView: View {
     }
   }
 
+  private func pageLinkTitle(_ item: RegistrySettingsItem) -> String {
+    item.label ?? RegistrySettings.pageById[item.page ?? ""]?.title ?? ""
+  }
+
   @ViewBuilder
   private func pageLinkLabel(_ item: RegistrySettingsItem) -> some View {
-    let title = item.label ?? RegistrySettings.pageById[item.page ?? ""]?.title ?? ""
+    let title = pageLinkTitle(item)
     if item.iconId == "settings.claude" {
       Label {
         Text(title)
@@ -437,6 +420,15 @@ struct SeptaskSettingsView: View {
       )) {
         rowLabel(label, detail: item.detail)
       }
+    case "agentCommentNotifications":
+      Picker(label, selection: Binding(
+        get: { store.agentCommentNotifications },
+        set: { store.setAgentCommentNotifications($0, context: modelContext, engine: ckEngine) }
+      )) {
+        ForEach(RegistrySettings.optionsByKey["agentCommentNotifications"] ?? []) { opt in
+          Text(opt.title).tag(opt.value)
+        }
+      }
     case "loggingAnimationsEnabled":
       Toggle(isOn: $completionAnimations) {
         if let symbol = item.sfSymbol {
@@ -459,6 +451,10 @@ struct SeptaskSettingsView: View {
       }
     case "textSizeStep":
       inlineTextSizeRow(label: label)
+    case "betaFeedbackButton":
+      Toggle(isOn: $betaFeedbackButton) {
+        rowLabel(label, detail: item.detail)
+      }
     default:
       EmptyView()
     }
@@ -467,6 +463,15 @@ struct SeptaskSettingsView: View {
   @ViewBuilder
   private func inlineSurface(for surface: String, item: RegistrySettingsItem) -> some View {
     switch surface {
+    case SupportView.betaSurfaceID:
+      // Send Beta Feedback (spec §11.2): the support form in beta mode.
+      NavigationLink(value: SupportView.betaSurfaceID) {
+        Label {
+          rowLabel(item.label ?? "", detail: item.detail)
+        } icon: {
+          if let symbol = item.sfSymbol { Image(systemName: symbol) }
+        }
+      }
     case "accent_color":
       AppearancePickerView()
     default:
@@ -557,10 +562,6 @@ struct SeptaskSettingsView: View {
       return TaskSyncEngine.shared.signedIn ? liveSyncSummary : "On this device"
     case "planStatus":
       return PlanStatus.shared.statusLine
-    case "claudeStatus":
-      guard TaskSyncEngine.shared.signedIn else { return RegistrySettings.copy("syncStatus", "needsSignIn") }
-      let paired = SeptaskSyncedSettings.current().getStartedSteps?.contains(TaskNoticeStep.ID.connectAI.rawValue) == true
-      return paired ? "Connected" : "Set up"
     case "agentsStatus":
       let paused = RegistrySettings.copy("access_agents", "paused")
       if store.agentsPaused {
@@ -585,7 +586,8 @@ struct SeptaskSettingsView: View {
   // MARK: - Registry-Rendered Page Sections
 
   /// Renders a page's sections straight from `RegistrySettings.pages`, for
-  /// pages whose rows are all plain settings and inline surfaces (Appearance).
+  /// pages whose rows are plain settings, page links and inline surfaces
+  /// (General, Appearance, Connections).
   @ViewBuilder
   private func registryPageSections(_ pageID: String) -> some View {
     if let page = RegistrySettings.pageById[pageID] {
@@ -617,10 +619,10 @@ struct SeptaskSettingsView: View {
     switch pageID {
     case SupportView.surfaceID:
       SupportView()
+    case SupportView.betaSurfaceID:
+      SupportView(mode: .beta)
     case RegistrySettings.PageID.account:
       SeptaskAccountPane()
-    case RegistrySettings.PageID.claudePairing:
-      SeptaskClaudePairingPane()
     case RegistrySettings.PageID.aiPreferences:
       SeptaskAIPreferencesPane()
     case RegistrySettings.PageID.calendar:
@@ -651,7 +653,12 @@ struct SeptaskSettingsView: View {
       SeptaskDevicesAccessPane()
     case RegistrySettings.PageID.agents:
       SeptaskAgentsPane()
-    case RegistrySettings.PageID.appearance:
+    case RegistrySettings.PageID.shortcuts:
+      SeptaskShortcutsPane()
+    case RegistrySettings.PageID.general,
+         RegistrySettings.PageID.connections,
+         RegistrySettings.PageID.appearance,
+         RegistrySettings.PageID.beta:
       Form {
         registryPageSections(pageID)
       }
@@ -675,11 +682,45 @@ private struct SeptaskAccountPane: View {
   @AppStorage(SettingsKey.welcomeName) private var welcomeName: String =
     RegistrySettings.Defaults.welcomeName
 
+  @State private var editingAvatar = false
+
+  private static let page = RegistrySettings.pageById[RegistrySettings.PageID.account]
+
   var body: some View {
     Form {
+      // Section order comes from the registry `account` page.
+      ForEach(Self.page?.sections ?? []) { section in
+        accountSection(section.id)
+      }
+    }
+    .formStyle(.grouped)
+    .task { await PlanStatus.shared.refresh() }
+    // The avatar is read again each time Account opens (#857).
+    .task { await AvatarStore.shared.refresh() }
+    .sheet(isPresented: $editingAvatar) {
+      AvatarEditorSheet(name: welcomeName, isPlus: PlanStatus.shared.isPlus)
+    }
+    .navigationTitle(RegistrySettings.pageById[RegistrySettings.PageID.account]?.title ?? "")
+    #if os(iOS)
+    .navigationBarTitleDisplayMode(.inline)
+    #endif
+  }
+
+  @ViewBuilder
+  private func accountSection(_ id: String) -> some View {
+    switch id {
+    case "profile":
       Section {
         HStack(spacing: 16) {
-          ProfileAvatar(name: welcomeName, isPlus: PlanStatus.shared.isPlus, size: 64)
+          // The avatar belongs to the account, so it is editable once signed in.
+          Button { editingAvatar = true } label: {
+            ProfileAvatar(name: welcomeName, isPlus: PlanStatus.shared.isPlus, size: 64)
+              .contentShape(Circle())
+          }
+          .buttonStyle(.plain)
+          .disabled(!TaskSyncEngine.shared.signedIn)
+          .accessibilityLabel(RegistryAvatar.edit)
+          .help(RegistryAvatar.edit)
           VStack(alignment: .leading, spacing: 4) {
             TextField(RegistrySettings.label(surface: "account_profile_editor"), text: $welcomeName)
               .font(.title2.weight(.semibold))
@@ -696,6 +737,11 @@ private struct SeptaskAccountPane: View {
               } else {
                 FreeAccountBadge()
               }
+              if let problem = AvatarStore.shared.photoProblem {
+                Text(problem.message)
+                  .font(.caption)
+                  .foregroundStyle(.secondary)
+              }
             } else {
               Text("On this device")
                 .font(.caption)
@@ -709,7 +755,7 @@ private struct SeptaskAccountPane: View {
           Text(footer)
         }
       }
-
+    case "plan":
       Section {
         NavigationLink(value: RegistrySettings.PageID.plus) {
           LabeledContent {
@@ -720,24 +766,22 @@ private struct SeptaskAccountPane: View {
           }
         }
       }
-
+    case "devices_access":
       Section {
         NavigationLink(value: RegistrySettings.PageID.devicesAccess) {
           Label(RegistrySettings.pageById[RegistrySettings.PageID.devicesAccess]?.title ?? "",
                 systemImage: RegistryIcons.sfSymbols["settings.devices"] ?? "laptopcomputer.and.iphone")
         }
       }
-
-      SeptaskSyncAccountSection()
+    case "sign_in_methods":
       SeptaskSignInMethodsSection()
+    case "sync":
+      SeptaskSyncAccountSection()
+    case "delete_account":
       SeptaskDeleteAccountSection()
+    default:
+      EmptyView()
     }
-    .formStyle(.grouped)
-    .task { await PlanStatus.shared.refresh() }
-    .navigationTitle(RegistrySettings.pageById[RegistrySettings.PageID.account]?.title ?? "")
-    #if os(iOS)
-    .navigationBarTitleDisplayMode(.inline)
-    #endif
   }
 }
 
@@ -865,7 +909,7 @@ private struct SeptaskAboutPane: View {
       .padding(.vertical, 12)
       .listRowBackground(Color.clear)
     case "open_source":
-      Link(destination: URL(string: "https://github.com/michellzappa/septena")!) {
+      Link(destination: URL(string: "https://github.com/septena/septena")!) {
         LabeledContent {
           HStack(spacing: 4) {
             if let detail = item.detail {
@@ -896,8 +940,6 @@ private struct SeptaskAboutPane: View {
       #else
       EmptyView()
       #endif
-    case "reset_get_started":
-      Button { TaskNotices.resetGetStarted() } label: { label(item) }
     case "reset_first_run":
       // This device only: the synced `onboardedAt` stays, so other devices
       // are not asked again (`SettingsStore.resetWelcomeForTesting`).
@@ -944,7 +986,7 @@ enum SeptaskAbout {
   }
 }
 
-// MARK: - Smart Lists (Depth 1)
+// MARK: - Lists (Depth 2, General ▸ Lists)
 
 private struct SeptaskSmartListsPane: View {
   @State private var prefs = SmartListPreferences.shared
@@ -970,7 +1012,7 @@ private struct SeptaskSmartListsPane: View {
     .environment(\.editMode, .constant(.active))
     .navigationBarTitleDisplayMode(.inline)
     #endif
-    .navigationTitle("Smart Lists")
+    .navigationTitle(RegistrySettings.pageById[RegistrySettings.PageID.smartLists]?.title ?? "")
   }
 
   @ViewBuilder
@@ -1040,5 +1082,37 @@ private struct SeptaskSmartListsPane: View {
       .labelsHidden()
       .disabled(!dest.canHide)
     }
+  }
+}
+
+// MARK: - Siri & Shortcuts (Depth 2, Connections ▸ Siri & Shortcuts)
+
+/// Explains that Septena's App Intents (`SeptaskAppShortcuts`) work in Siri
+/// and the Shortcuts app, and opens the Shortcuts app. Apple platforms only: the row and page carry
+/// `platforms` with the reason "system Shortcuts API" in the registry.
+private struct SeptaskShortcutsPane: View {
+  private static let page = RegistrySettings.pageById[RegistrySettings.PageID.shortcuts]
+  private static let item = RegistrySettings.itemBySurface["siri_shortcuts"]
+  private static let section = RegistrySettings.section("actions", page: RegistrySettings.PageID.shortcuts)
+
+  var body: some View {
+    Form {
+      Section {
+        if let detail = Self.item?.detail {
+          Text(detail)
+        }
+        // `ShortcutsLink` is iOS only; the URL opens Shortcuts on iOS and Mac alike.
+        Link(destination: URL(string: "shortcuts://")!) {
+          Label(Self.item?.label ?? "", systemImage: Self.item?.sfSymbol ?? "square.2.layers.3d")
+        }
+      } footer: {
+        if let footer = Self.section?.footer { Text(footer) }
+      }
+    }
+    .formStyle(.grouped)
+    .navigationTitle(Self.page?.title ?? "")
+    #if os(iOS)
+    .navigationBarTitleDisplayMode(.inline)
+    #endif
   }
 }

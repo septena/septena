@@ -49,13 +49,19 @@ final class KitCheckboxView: NSButton {
   var cornerDot = false { didSet { syncDisplay() } }
   /// A fresh, unacknowledged agent-created row — the cue ring.
   var agentCue = false { didSet { syncDisplay() } }
+  /// Select mode (#841, a multi-selection of two or more rows): non-nil draws
+  /// the selection mark (`registry/icons.json` `selection.mark`) in place of
+  /// the box, filled when true. A click then runs `onSelectionToggle`.
+  var selectionMark: Bool? = nil { didSet { if selectionMark != oldValue { syncDisplay() } } }
   var onToggle: (() -> Void)?
+  var onSelectionToggle: (() -> Void)?
 
   override var isEnabled: Bool {
     didSet { standardBox.isEnabled = isEnabled }
   }
 
   private var usesStandardBox: Bool {
+    if selectionMark != nil { return false }
     if isDone && !AppearancePreferences.shared.isColorful { return false }
     return isDone || !isDashed
   }
@@ -114,8 +120,8 @@ final class KitCheckboxView: NSButton {
     if useStandard {
       standardBox.state = isDone ? .on : .off
     }
-    cueOverlay.cornerDot = !isDone && cornerDot
-    cueOverlay.agentCue = !isDone && agentCue
+    cueOverlay.cornerDot = selectionMark == nil && !isDone && cornerDot
+    cueOverlay.agentCue = selectionMark == nil && !isDone && agentCue
     cueOverlay.isHidden = !cueOverlay.cornerDot && !cueOverlay.agentCue
     cueOverlay.needsDisplay = !cueOverlay.isHidden
     needsDisplay = true
@@ -129,6 +135,10 @@ final class KitCheckboxView: NSButton {
   }
 
   @objc private func fire() {
+    if selectionMark != nil {
+      onSelectionToggle?()
+      return
+    }
     // Celebrate on the way IN only, like SwiftUI's `playFeel()` — unchecking
     // is a correction, not an achievement. `isDone` is still the pre-toggle
     // state here, so this fires exactly once per completion.
@@ -144,14 +154,14 @@ final class KitCheckboxView: NSButton {
   private var pulseLayer: CAShapeLayer?
 
   /// One ring pulse from the box outward — the AppKit twin of `TaskCheckbox`'s
-  /// `pulse(color:reach:)`, same numbers: 0.9 → `reach`, opacity 0.55 → 0,
-  /// ease-out over 0.4s. `reach` is a multiple of the box; an ordinary check
+  /// `pulse(color:reach:)`, same tokens (`motion.completion`): `ringFromScale`
+  /// → `reach`, `ringOpacity` → 0, ease-out over `pulseRingMs`. `reach` is a multiple of the box; an ordinary check
   /// travels 1.9, a Today promote stays tighter at 1.6.
   ///
   /// A layer rather than `draw(_:)` because the ring has to leave the box's
   /// 22pt hit column, which a redraw inside `bounds` cannot do. `masksToBounds`
   /// is explicitly false for the same reason.
-  func playPulse(color: NSColor, reach: CGFloat = 1.9) {
+  func playPulse(color: NSColor, reach: CGFloat = CGFloat(RegistryTokens.CompletionMotion.ringToScale)) {
     guard !KitMotion.reduce else { return }
     wantsLayer = true
     layer?.masksToBounds = false
@@ -177,18 +187,18 @@ final class KitCheckboxView: NSButton {
     pulseLayer = ring
 
     let scale = CABasicAnimation(keyPath: "transform.scale")
-    scale.fromValue = 0.9
+    scale.fromValue = RegistryTokens.CompletionMotion.ringFromScale
     scale.toValue = reach
     let fade = CABasicAnimation(keyPath: "opacity")
-    fade.fromValue = 0.55
+    fade.fromValue = RegistryTokens.CompletionMotion.ringOpacity
     fade.toValue = 0
     let group = CAAnimationGroup()
     group.animations = [scale, fade]
-    group.duration = 0.4
+    group.duration = Double(RegistryTokens.CompletionMotion.pulseRingMs) / 1000
     group.timingFunction = CAMediaTimingFunction(name: .easeOut)
     ring.add(group, forKey: "pulse")
 
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak ring, weak self] in
+    DispatchQueue.main.asyncAfter(deadline: .now() + Double(RegistryTokens.CompletionMotion.pulseRingMs) / 1000) { [weak ring, weak self] in
       ring?.removeFromSuperlayer()
       if self?.pulseLayer === ring { self?.pulseLayer = nil }
     }
@@ -203,6 +213,13 @@ final class KitCheckboxView: NSButton {
   /// VoiceOver: real checkbox role + shared `TaskA11y` vocabulary. Press
   /// activates `onToggle` (same as a mouse click on the box).
   private func refreshAccessibility() {
+    if let selectionMark {
+      kitA11yElement(
+        role: .checkBox,
+        label: RegistryActions.title(.taskSelect),
+        value: selectionMark ? 1 : 0)
+      return
+    }
     kitA11yElement(
       role: .checkBox,
       label: TaskA11y.checkboxLabel(),
@@ -216,6 +233,10 @@ final class KitCheckboxView: NSButton {
   }
 
   override func draw(_ dirtyRect: NSRect) {
+    if let selectionMark {
+      drawSelectionMark(isSelected: selectionMark)
+      return
+    }
     guard !usesStandardBox else { return }
 
     let box = NSRect(x: (bounds.width - Self.boxSize) / 2,
@@ -246,6 +267,28 @@ final class KitCheckboxView: NSButton {
     }
     SeptaskKitTheme.checkboxStroke.setStroke()
     path.stroke()
+  }
+}
+
+extension KitCheckboxView {
+  /// Diameter of the selection mark glyph. Matches `SelectionMark` on macOS.
+  fileprivate static let markPointSize: CGFloat = 15
+
+  /// The SwiftUI `SelectionMark`, drawn: an empty ring in the open-box ink, or
+  /// the accent disc with the accent's check ink.
+  fileprivate func drawSelectionMark(isSelected: Bool) {
+    let name = RegistryIcons.sfSymbol(for: "selection.mark", on: isSelected)
+    var config = NSImage.SymbolConfiguration(pointSize: Self.markPointSize, weight: .regular)
+    config = config.applying(isSelected
+      ? NSImage.SymbolConfiguration(paletteColors: [SeptaskKitTheme.checkboxCheck, SeptaskKitTheme.checkboxFill])
+      : NSImage.SymbolConfiguration(paletteColors: [SeptaskKitTheme.checkboxStroke]))
+    guard let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
+      .withSymbolConfiguration(config) else { return }
+    let size = image.size
+    let rect = NSRect(x: (bounds.width - size.width) / 2,
+                      y: (bounds.height - size.height) / 2,
+                      width: size.width, height: size.height)
+    image.draw(in: rect)
   }
 }
 
@@ -706,24 +749,78 @@ enum KitGlyph {
   /// picked up the right ink soon after a switch, but the sidebar sets its row
   /// images only on a structure reload — its project rings kept the
   /// light-mode `secondaryLabelColor` (near-black) on the dark sidebar.
-  /// The members of a shared project as initials. AppKit twin of
-  /// `MemberAvatars`.
+  /// The members of a shared project as avatars (#857). AppKit twin of
+  /// `MemberAvatars`: a photo clipped to the circle, else an emoji or the
+  /// initials on the palette color (Persimmon when the member has none). A
+  /// photo not loaded yet draws the initials and starts the load; the title
+  /// cell draws again on `AvatarStore.memberPhotosChanged`.
   static func members(_ share: ProjectShare, size: CGFloat = 24) -> NSImage {
-    var texts = share.members.prefix(MemberAvatars.limit).map(\.initials)
-    if share.members.count > MemberAvatars.limit { texts.append("+\(share.members.count - MemberAvatars.limit)") }
+    struct Chip {
+      var text: String
+      var isEmoji = false
+      var fill: NSColor?
+      var ink: NSColor?
+      var photo: CGImage?
+    }
+    let store = AvatarStore.shared
+    var chips: [Chip] = share.members.prefix(MemberAvatars.limit).map { member in
+      let avatar = member.avatar
+      let palette = RegistryAvatarColor.resolve(avatar?.color)
+      var chip = Chip(text: member.initials,
+                      fill: adaptive(light: palette.lightHex, dark: palette.darkHex),
+                      ink: adaptive(light: palette.inkLightHex, dark: palette.inkDarkHex))
+      switch avatar?.kind {
+      case .emoji?:
+        chip.text = avatar?.emoji ?? chip.text
+        chip.isEmoji = true
+      case .photo?:
+        if let id = avatar?.photoId {
+          chip.photo = store.memberPhotos[id]
+          if chip.photo == nil {
+            Task { await store.loadMemberPhoto(shareID: share.id, member: member) }
+          }
+        }
+      default:
+        break
+      }
+      return chip
+    }
+    if share.members.count > MemberAvatars.limit {
+      chips.append(Chip(text: "+\(share.members.count - MemberAvatars.limit)"))
+    }
     let step = size + 4
-    return draw(size: NSSize(width: size + step * CGFloat(max(texts.count - 1, 0)), height: size)) { rect in
-      for (i, text) in texts.enumerated() {
+    return draw(size: NSSize(width: size + step * CGFloat(max(chips.count - 1, 0)), height: size)) { rect in
+      for (i, chip) in chips.enumerated() {
         let circle = NSRect(x: CGFloat(i) * step, y: rect.minY, width: size, height: size)
-        NSColor.secondaryLabelColor.withAlphaComponent(0.18).setFill()
-        NSBezierPath(ovalIn: circle).fill()
-        let label = NSAttributedString(string: text, attributes: [
-          .font: NSFont.systemFont(ofSize: size * 0.4, weight: .semibold),
-          .foregroundColor: SeptaskKitTheme.inkSecondary,
+        let path = NSBezierPath(ovalIn: circle)
+        (chip.fill ?? NSColor.secondaryLabelColor.withAlphaComponent(0.18)).setFill()
+        path.fill()
+        if let photo = chip.photo {
+          NSGraphicsContext.saveGraphicsState()
+          path.addClip()
+          NSImage(cgImage: photo, size: circle.size).draw(in: circle)
+          NSGraphicsContext.restoreGraphicsState()
+          continue
+        }
+        let label = NSAttributedString(string: chip.text, attributes: [
+          .font: chip.isEmoji
+            ? NSFont.systemFont(ofSize: size * 0.52)
+            : NSFont.systemFont(ofSize: size * 0.4, weight: .semibold),
+          .foregroundColor: chip.ink ?? SeptaskKitTheme.inkSecondary,
         ])
         let bounds = label.size()
         label.draw(at: NSPoint(x: circle.midX - bounds.width / 2, y: circle.midY - bounds.height / 2))
       }
+    }
+  }
+
+  /// A palette color, light or dark by the drawing appearance.
+  private static func adaptive(light lightHex: String, dark darkHex: String) -> NSColor {
+    let light = RGBTriple.fromHex(lightHex)
+    let dark = RGBTriple.fromHex(darkHex)
+    return NSColor(name: nil) { appearance in
+      let c = appearance.bestMatch(from: [.darkAqua, .vibrantDark]) != nil ? dark : light
+      return NSColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: 1)
     }
   }
 
@@ -781,6 +878,19 @@ enum KitMoveMenu {
         rows.append(PickerRow(title: project.title, target: .project(project.id),
                               emoji: nil, indent: true, projectId: project.id))
       }
+    }
+    return rows
+  }
+
+  /// Project ▸ Move… list — No Area, then every area in sidebar order.
+  static func areaDestinations(areas: [Area]) -> [PickerRow] {
+    var rows: [PickerRow] = [
+      PickerRow(title: String(localized: "No Area", comment: "SeptaskKit: project Move picker"),
+                target: .none, emoji: nil, indent: false, projectId: nil)
+    ]
+    for area in areas {
+      rows.append(PickerRow(title: area.title, target: .area(area.id),
+                            emoji: area.emoji, indent: false, projectId: nil))
     }
     return rows
   }
@@ -855,6 +965,46 @@ extension NSTableView {
   }
 }
 
+// MARK: - Pointer hover
+
+/// The one pointer-hover primitive for the AppKit shell (#851). It puts a
+/// tracking area on a view and reports enter / exit, so a view can paint
+/// `SeptaskKitTheme.pointerHoverFill` (or brighten its ink) while the pointer
+/// is over it. `.inVisibleRect` keeps the area equal to the view's visible
+/// bounds, so no `updateTrackingAreas` override is needed.
+///
+/// `NSTrackingArea` does not retain its owner: the view that installs the
+/// tracker must keep a strong reference to it.
+@MainActor
+final class KitHoverTracker: NSResponder {
+  private(set) var isHovered = false
+  private let onChange: (Bool) -> Void
+
+  init(installedOn view: NSView, onChange: @escaping (Bool) -> Void) {
+    self.onChange = onChange
+    super.init()
+    view.addTrackingArea(NSTrackingArea(
+      rect: .zero,
+      options: [.mouseEnteredAndExited, .activeInKeyWindow, .inVisibleRect],
+      owner: self,
+      userInfo: nil))
+  }
+
+  required init?(coder: NSCoder) { fatalError("KitHoverTracker is code-only") }
+
+  override func mouseEntered(with event: NSEvent) { set(true) }
+  override func mouseExited(with event: NSEvent) { set(false) }
+
+  /// A recycled row view must not keep the hover of the row it showed before.
+  func reset() { set(false) }
+
+  private func set(_ value: Bool) {
+    guard value != isHovered else { return }
+    isHovered = value
+    onChange(value)
+  }
+}
+
 // MARK: - Card row background
 
 /// The grouped-card surface the SwiftUI list draws its rows on: white card,
@@ -887,6 +1037,29 @@ final class KitCardRowView: NSTableRowView {
   }
 
   var isCard = true { didSet { syncGlassBackdrop() } }
+  /// The row is clickable (the list controller sets it from
+  /// `shouldSelectRow`), so pointer hover paints the hover wash on its card
+  /// slice. Headers, the screen title and other inert rows stay false.
+  var isHoverable = false {
+    didSet { if oldValue != isHoverable { syncGlassBackdrop(); needsDisplay = true } }
+  }
+  /// Installed on the first move into a window (never during `init`, where
+  /// AppKit already calls the overrides below).
+  private var hoverTracker: KitHoverTracker?
+  /// Hover shows only when no stronger state owns the slice.
+  private var showsHover: Bool {
+    isCard && isHoverable && (hoverTracker?.isHovered ?? false)
+      && !isSelected && !isComposing && !isEditingTitle
+  }
+  func resetHover() { hoverTracker?.reset() }
+  private func installHoverTracker() {
+    guard hoverTracker == nil else { return }
+    hoverTracker = KitHoverTracker(installedOn: self) { [weak self] _ in
+      guard let self else { return }
+      self.syncGlassBackdrop()
+      self.needsDisplay = true
+    }
+  }
   var isFirstInGroup = true { didSet { syncGlassBackdrop() } }
   var isLastInGroup = true { didSet { syncGlassBackdrop() } }
 
@@ -989,6 +1162,7 @@ final class KitCardRowView: NSTableRowView {
     overlay.slicePath = slicePath(roundTop: isFirstInGroup, roundBottom: isLastInGroup)
     overlay.isFirstInGroup = isFirstInGroup
     overlay.showSelection = isSelected && !isComposing && !isEditingTitle
+    overlay.showHover = showsHover
     overlay.selectionEmphasized = septaskSelectionIsActive
     overlay.promoteWash = promoteWash
     overlay.needsDisplay = true
@@ -997,36 +1171,6 @@ final class KitCardRowView: NSTableRowView {
   override func layout() {
     super.layout()
     syncGlassBackdrop()
-    syncDropLine()
-  }
-
-  /// Insertion line while a task drag is hovering, on this row's `.top` or
-  /// `.bottom` edge. Same bar as SwiftUI `TaskInsertionMark` — a position
-  /// marker, not a row highlight, and not NSTableView's `.gap` feedback (that
-  /// hole splits a per-row card into two).
-  enum DropLine {
-    case none, top, bottom
-  }
-  var dropLine: DropLine = .none {
-    didSet { if oldValue != dropLine { syncDropLine() } }
-  }
-
-  /// A view above the cell, not a `drawBackground` pass: the glass backdrop
-  /// and the cell would cover a drawn line.
-  private var dropLineView: KitDropLineView?
-
-  private func syncDropLine() {
-    guard dropLine != .none else {
-      dropLineView?.removeFromSuperview()
-      return
-    }
-    let line = dropLineView ?? KitDropLineView()
-    dropLineView = line
-    if line.superview !== self { addSubview(line) }
-    let inset = SeptaskKitLayout.inset(for: bounds.width)
-    let height = KitDropLineView.height
-    line.frame = NSRect(x: inset, y: dropLine == .top ? 0 : bounds.height - height,
-                        width: max(0, bounds.width - inset * 2), height: height)
   }
 
   /// Layer-backed tables paint a full-row selection fill that never goes
@@ -1048,6 +1192,7 @@ final class KitCardRowView: NSTableRowView {
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
     septaskObserveKeyWindow()
+    installHoverTracker()
     syncGlassBackdrop()
     needsDisplay = true
   }
@@ -1095,6 +1240,10 @@ final class KitCardRowView: NSTableRowView {
     // cannot overhang as a second rectangle. Composer owns the surface.
     if isSelected && !isComposing && !isEditingTitle {
       SeptaskKitTheme.listSelectionFill(emphasized: septaskSelectionIsActive).setFill()
+      slice.fill()
+    }
+    if showsHover {
+      SeptaskKitTheme.pointerHoverFill.setFill()
       slice.fill()
     }
     // Promote wash — SwiftUI's `playPromoteWash()`, same gold at the same
@@ -1157,9 +1306,11 @@ final class KitCardRowView: NSTableRowView {
 
 /// The insertion bar of a task drag, the AppKit twin of SwiftUI's
 /// `TaskInsertionMark`: same height, color and card-edge inset, flat like
-/// every macOS card.
+/// every macOS card. The task list owns ONE of these as a subview of the
+/// table, above every row view (`SeptaskKitTaskListController.syncDropMark`).
+/// A bar inside a row view did not show between two tasks of one card run.
 @MainActor
-private final class KitDropLineView: NSView {
+final class KitDropLineView: NSView {
   static let height: CGFloat = 6
 
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -1199,6 +1350,10 @@ final class KitSidebarRowView: NSTableRowView {
     return view
   }()
 
+  /// Pointer hover draws the same pill in `pointerHoverFill` (#851). Every
+  /// sidebar row is a navigation target, so every row hovers.
+  private var hoverTracker: KitHoverTracker?
+
   override init(frame frameRect: NSRect) {
     super.init(frame: frameRect)
     addSubview(pill, positioned: .below, relativeTo: nil)
@@ -1209,10 +1364,17 @@ final class KitSidebarRowView: NSTableRowView {
     addSubview(pill, positioned: .below, relativeTo: nil)
   }
 
+  func resetHover() { hoverTracker?.reset() }
+
   /// See `KitCardRowView.viewDidMoveToWindow`.
   override func viewDidMoveToWindow() {
     super.viewDidMoveToWindow()
     septaskObserveKeyWindow()
+    if hoverTracker == nil {
+      hoverTracker = KitHoverTracker(installedOn: self) { [weak self] _ in
+        self?.refreshPill()
+      }
+    }
     refreshPill()
   }
 
@@ -1249,13 +1411,18 @@ final class KitSidebarRowView: NSTableRowView {
   }
 
   private func refreshPill() {
-    let show = isSelected || isTargetForDropOperation
-    pill.isHidden = !show
-    guard show else { return }
+    let selected = isSelected || isTargetForDropOperation
+    let hovered = !selected && (hoverTracker?.isHovered ?? false)
+    pill.isHidden = !(selected || hovered)
+    guard selected || hovered else { return }
     let emphasized = isTargetForDropOperation || septaskSelectionIsActive
-    var color = SeptaskKitTheme.listSelectionFill(emphasized: emphasized).cgColor
+    let fill: () -> NSColor = {
+      hovered ? SeptaskKitTheme.pointerHoverFill
+        : SeptaskKitTheme.listSelectionFill(emphasized: emphasized)
+    }
+    var color = fill().cgColor
     effectiveAppearance.performAsCurrentDrawingAppearance {
-      color = SeptaskKitTheme.listSelectionFill(emphasized: emphasized).cgColor
+      color = fill().cgColor
     }
     pill.layer?.backgroundColor = color
     pill.frame = pillRect
@@ -1336,6 +1503,7 @@ private final class KitCardGlassOverlayView: NSView {
   var slicePath: NSBezierPath?
   var isFirstInGroup = false
   var showSelection = false
+  var showHover = false
   var selectionEmphasized = false
   var promoteWash: CGFloat = 0
 
@@ -1363,11 +1531,115 @@ private final class KitCardGlassOverlayView: NSView {
       SeptaskKitTheme.listSelectionFill(emphasized: selectionEmphasized).setFill()
       slice.fill()
     }
+    if showHover {
+      SeptaskKitTheme.pointerHoverFill.setFill()
+      slice.fill()
+    }
     if promoteWash > 0 {
       SeptaskKitTheme.todayAccent.withAlphaComponent(promoteWash).setFill()
       slice.fill()
     }
     NSGraphicsContext.restoreGraphicsState()
+  }
+}
+
+// MARK: - Day-cleared comet
+
+/// The AppKit twin of `CommitMotion.arc` in its screen-sweep form: a comet
+/// over the top of the task list when the last open Today task is checked.
+/// Every number is the canonical day-cleared comet (`tokens.json`
+/// `motion.cleared`), shared with iPhone, iPad, Android, web, septena.app/beta
+/// and the orb. Off under Reduce Motion and when Completion animations is off.
+@MainActor
+final class KitClearedComet: NSView {
+  private typealias M = RegistryTokens.ClearedMotion
+  private let color: NSColor
+  private var start: CFTimeInterval = 0
+  private var timer: Timer?
+  private var t: CGFloat = 0
+  private var opacity: CGFloat = 0
+
+  static func play(in host: NSView) {
+    guard !KitMotion.reduce else { return }
+    let enabled = UserDefaults.standard.object(forKey: SettingsKey.loggingAnimationsEnabled) as? Bool
+      ?? RegistrySettings.Defaults.loggingAnimationsEnabled
+    guard enabled else { return }
+    host.subviews.compactMap { $0 as? KitClearedComet }.forEach { $0.finish() }
+    let comet = KitClearedComet(frame: host.bounds, color: SeptaskKitTheme.checkboxFill)
+    comet.autoresizingMask = [.width, .height]
+    host.addSubview(comet, positioned: .above, relativeTo: nil)
+    comet.run()
+  }
+
+  private init(frame: NSRect, color: NSColor) {
+    self.color = color
+    super.init(frame: frame)
+  }
+
+  required init?(coder: NSCoder) { nil }
+
+  override var isFlipped: Bool { true }
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+  private func run() {
+    start = CACurrentMediaTime()
+    let timer = Timer(timeInterval: 1.0 / 60.0, repeats: true) { [weak self] _ in
+      MainActor.assumeIsolated { self?.tick() }
+    }
+    RunLoop.main.add(timer, forMode: .common)
+    self.timer = timer
+  }
+
+  private func finish() {
+    timer?.invalidate()
+    timer = nil
+    removeFromSuperview()
+  }
+
+  private static func easeInOut(_ x: CGFloat) -> CGFloat {
+    x < 0.5 ? 2 * x * x : 1 - pow(-2 * x + 2, 2) / 2
+  }
+
+  private func tick() {
+    let ms = (CACurrentMediaTime() - start) * 1000
+    let travel = Double(M.sweepTravelMs)
+    let outFrom = travel - Double(M.fadeOutLeadMs)
+    guard ms < outFrom + Double(M.fadeOutMs) else { finish(); return }
+    t = Self.easeInOut(CGFloat(min(1, ms / travel)))
+    var op = CGFloat(min(1, ms / Double(M.fadeInMs)))
+    if ms > outFrom { op *= CGFloat(max(0, 1 - (ms - outFrom) / Double(M.fadeOutMs))) }
+    opacity = op
+    needsDisplay = true
+  }
+
+  /// Point on the top arc (left, over the top, right) at progress `s`.
+  private func point(_ s: CGFloat, center: CGPoint, radius: CGFloat) -> CGPoint {
+    let theta = CGFloat.pi * (1 - s)
+    return CGPoint(x: center.x + cos(theta) * radius, y: center.y - sin(theta) * radius)
+  }
+
+  override func draw(_ dirtyRect: NSRect) {
+    guard opacity > 0 else { return }
+    let center = CGPoint(x: bounds.midX, y: bounds.midY)
+    let radius = min(bounds.width, bounds.height) * CGFloat(M.sweepRadiusFraction)
+    let trail = NSBezierPath()
+    let from = max(0, t - CGFloat(M.sweepTail))
+    for k in 0...24 {
+      let p = point(from + (t - from) * CGFloat(k) / 24, center: center, radius: radius)
+      if k == 0 { trail.move(to: p) } else { trail.line(to: p) }
+    }
+    trail.lineCapStyle = .round
+    effectiveAppearance.performAsCurrentDrawingAppearance {
+      color.withAlphaComponent(opacity * 0.25).setStroke()
+      trail.lineWidth = 7
+      trail.stroke()
+      color.withAlphaComponent(opacity * 0.9).setStroke()
+      trail.lineWidth = 3
+      trail.stroke()
+      let head = point(t, center: center, radius: radius)
+      color.withAlphaComponent(opacity).setFill()
+      NSBezierPath(ovalIn: NSRect(x: head.x - 11, y: head.y - 11, width: 22, height: 22)).fill()
+    }
   }
 }
 #endif

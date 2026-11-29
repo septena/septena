@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { ENTITY_ENUMS } from "./generated/registries.ts";
 
 // Boundary schemas and types for the Septena web client (WEB_CLIENT_SPEC.md).
 
@@ -104,6 +105,8 @@ export const zAccessSummary = z.object({
     z.object({
       sid: z.string(),
       client: z.string().nullable().optional(),
+      firstSeen: z.number().optional(),
+      lastSeen: z.number().optional(),
       createdAt: z.number().optional(),
       lastUsedAt: z.number().optional(),
       current: z.boolean().optional(),
@@ -116,7 +119,9 @@ export const zAccessSummary = z.object({
       clientId: z.string().optional(),
       name: z.string().nullable().optional(),
       clientName: z.string().optional(),
+      scope: z.string().optional(),
       createdAt: z.number().optional(),
+      lastUsed: z.number().nullable().optional(),
       lastUsedAt: z.number().nullable().optional(),
       active: z.boolean().optional(),
     }),
@@ -220,6 +225,8 @@ export interface TaskRow {
   reminderDismissedAt?: string | null;
   source?: string | null;
   sourceClient?: string | null;
+  /** How the task was added (registry enum taskAddedVia). Set once at creation, never on edits. */
+  addedVia?: TaskAddedVia | null;
   acknowledgedAt?: string | null;
   touchedAt?: string | null;
   deferCount?: number | null;
@@ -237,12 +244,17 @@ export interface TaskRow {
   assignedAt?: string | null;
   /** Derived input for core view membership; never stored or pushed. */
   assignedToOther?: boolean;
+  /** Derived input for core view membership: the conversation's end state (ADR 0066); never stored or pushed. */
+  endState?: string | null;
   effort?: string | null;
   deletedAt?: string | null;
   updatedAt?: string | null;
   rev?: number;
   [key: string]: unknown;
 }
+
+/** How a task was added (ADR 0064 beta measurement), from registry/entities.json. */
+export type TaskAddedVia = (typeof ENTITY_ENUMS.taskAddedVia)[number];
 
 export interface NotesProposal {
   body: string;
@@ -265,10 +277,30 @@ export interface AreaRow {
   [key: string]: unknown;
 }
 
+/**
+ * An account's avatar (#857, backend/src/store/avatar.ts). Decode it with
+ * `normalizeAvatar` (lib/avatar.ts): an unknown kind draws initials, an
+ * unknown color draws the default color (Persimmon).
+ */
+export interface Avatar {
+  kind: "initials" | "emoji" | "photo" | string;
+  /** An id from tokens.json `avatarColors`. */
+  color: string;
+  /** 1 to 3 letters the person typed. Absent: derive them from the name. */
+  initials?: string;
+  emoji?: string;
+  /** Changes with every new photo: the cache key and the `?v=` of the photo URL. */
+  photoId?: string;
+  /** Ms since epoch. 0: the default avatar that nobody set. */
+  updatedAt: number;
+}
+
 export interface ShareMember {
   id: string;
   name: string;
   role: string;
+  /** Absent on rows from before #857: the member draws initials on the default color. */
+  avatar?: Avatar | null;
 }
 
 export interface ProjectShareInfo {
@@ -278,10 +310,13 @@ export interface ProjectShareInfo {
   members: ShareMember[];
 }
 
+export type ProjectChecklistMode = "plain" | "groceries";
+
 export interface ProjectRow {
   id: string;
   title: string;
   status: "active" | "done" | "cancelled" | string;
+  checklistMode?: ProjectChecklistMode | null;
   area?: string | null;
   created?: string | null;
   completedAt?: string | null;
@@ -513,3 +548,26 @@ export type ActiveDestination =
   | { kind: "smart"; id: SmartDestination }
   | { kind: "area"; id: string }
   | { kind: "project"; id: string };
+
+// GET /v1/beta?platform=web (docs/BETA_ONBOARDING_SPEC.md §7, ADR 0064). The
+// checklist is a normal project the server seeds in the tester's list; the app
+// shows only the one-time Today card. Every word on it comes from `copy`; a
+// non-tester gets `{ member: false }` and the app shows nothing.
+export const zBetaCopy = z.object({
+  cardTitle: z.string(),
+  cardBody: z.string(),
+  cardOpen: z.string(),
+  cardDismiss: z.string(),
+});
+export const zBetaMember = z.object({
+  member: z.literal(true),
+  /** The seeded checklist project, or null when the server has none. */
+  projectId: z.string().nullable(),
+  cardDismissedAt: z.number().nullable(),
+  copy: zBetaCopy,
+});
+export const zBetaState = z.discriminatedUnion("member", [z.object({ member: z.literal(false) }), zBetaMember]);
+export type BetaMember = z.infer<typeof zBetaMember>;
+export type BetaState = z.infer<typeof zBetaState>;
+/** POST /v1/beta/progress: the only write is closing the Today card. */
+export type BetaProgress = { dismissCard: true };

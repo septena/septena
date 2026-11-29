@@ -32,7 +32,6 @@ import app.septena.core.RegistryCatalog
 import app.septena.core.RejectedSyncOperation
 import app.septena.core.SyncOperation
 import app.septena.core.generated.RegistryLinks
-import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.generated.RegistryTaskPageBlockIds
 import app.septena.core.stringValue
 import kotlinx.coroutines.Dispatchers
@@ -50,10 +49,10 @@ internal class SettingsSurfaceEnv(
 
 /** The custom surfaces this file renders; the others stay in SettingsScreen or their own files. */
 internal val SETTINGS_SURFACES = setOf(
-    "about_header", "open_source", "open_help", CONTACT_SUPPORT, "privacy_explainer", "ai_explainer",
+    "about_header", "open_source", "open_help", CONTACT_SUPPORT, BETA_FEEDBACK, "privacy_explainer", "ai_explainer",
     "mcp_skills", "sync_diagnostics", "smart_lists_editor", "plus_offer", "calendar_detail",
-    "reset_get_started", "reset_first_run", DELETE_ACCOUNT,
-    "sign_in_approval", "claude_connector", "import_export",
+    "reset_first_run", DELETE_ACCOUNT,
+    "sign_in_approval", "sign_in_methods", "claude_connector", "import_export",
 )
 
 @Composable
@@ -70,13 +69,9 @@ internal fun SettingsCustomSurface(
         "open_source" -> OpenSourceRow(label, detail) { openUrl(context, REPO_URL) }
         "open_help" -> ActionRow(label) { openUrl(context, RegistryLinks.HELP) }
         CONTACT_SUPPORT -> ContactSupportRow(label, env, languageTag)
+        BETA_FEEDBACK -> BetaFeedbackRow(label, detail, env)
         "privacy_explainer" -> detail?.let { Text(it, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
         "ai_explainer" -> ExpandableRow(label) { AiExplainer(appName(context), languageTag) }
-        // Clears synced Get Started dismissal and completed steps (as Apple `SettingsMirror.resetGetStarted`).
-        "reset_get_started" -> ActionRow(label) {
-            env.onValueChange(RegistrySettingKeys.GET_STARTED_DISMISSED, JsonValue.Null)
-            env.onValueChange(RegistrySettingKeys.GET_STARTED_STEPS, JsonValue.Null)
-        }
         // This device only: the synced `onboardedAt` stays, so other devices are not asked again (as on iOS).
         "reset_first_run" -> ActionRow(label) { env.graph.firstRun.showAgain() }
         DELETE_ACCOUNT -> DeleteAccountRow(env.graph, env.signedIn, languageTag)
@@ -89,6 +84,7 @@ internal fun SettingsCustomSurface(
         }
         "calendar_detail" -> CalendarFeedSection(env.graph, env.signedIn, env.values, env.onValueChange, languageTag)
         "sign_in_approval" -> SignInApprovalSection(env.graph, env.signedIn, languageTag)
+        "sign_in_methods" -> SignInMethodsSettingsSection(env.graph, env.signedIn, languageTag)
         "claude_connector" -> ClaudeConnectorSection(env.graph, env.signedIn, languageTag)
         "import_export" -> DataTransferSection(env.graph, languageTag)
     }
@@ -263,4 +259,4 @@ private const val AI_EXPLAINER = "ai_explainer"
 private const val MCP_SKILLS = "mcp_skills"
 private const val SYNC_DIAGNOSTICS = "sync_diagnostics"
 private const val MAX_ISSUES = 20
-private const val REPO_URL = "https://github.com/michellzappa/septena"
+private const val REPO_URL = "https://github.com/septena/septena"

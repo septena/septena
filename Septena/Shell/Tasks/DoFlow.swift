@@ -48,7 +48,7 @@ enum DoFlow {
     let task = LocalCache.liveTasks(ids: [doing.taskID], in: context).first
     TaskCelebration.completed(isToday: task?.isOnToday == true, clearedToday: false,
                               accent: accent, logCommit: logCommit)
-    mutator.complete(id: doing.taskID)
+    guard mutator.complete(id: doing.taskID) else { return }
     TaskUndo.recordCompletion(ids: [doing.taskID], wasDone: false, mutator: mutator)
     mutator.acknowledge(id: doing.taskID)
   }
@@ -247,6 +247,7 @@ private struct DoStopNoteSheet: View {
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
           Button(RegistryDoing.stopNoteSkipTitle) { dismiss() }
+            .keyboardShortcut(.cancelAction)
         }
         ToolbarItem(placement: .confirmationAction) {
           Button(RegistryDoing.stopNoteSaveTitle) {

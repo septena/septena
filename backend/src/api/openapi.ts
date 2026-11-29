@@ -56,8 +56,10 @@ import {
   zVerb,
 } from "./tasksRest.js";
 import { zShareCreateBody, zShareId, zShareJoinBody, zSharePreviewBody } from "./shares.js";
+import { zAvatarPatchBody } from "./avatar.js";
 import { zHistoryQuery } from "./notesHistoryRest.js";
 import { isOptional, zodToJsonSchema, type JsonSchema } from "./zodJsonSchema.js";
+import { zBetaProgressBody, zBetaQuery } from "./beta.js";
 
 type Method = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
@@ -139,6 +141,8 @@ export const ROUTES: RouteDoc[] = [
   { method: "POST", path: "/auth/google/native", tag: "auth", auth: "none", summary: "Sign in with a Google identity token from the device's own account picker.", body: zGoogleNativeBody, ok: { 200: "A session." } },
   { method: "POST", path: "/auth/oidc/redeem", tag: "auth", auth: "none", summary: "Swap the one-use code from a web sign-in redirect for a session.", body: zOidcRedeemBody, ok: { 200: "A session." } },
   { method: "POST", path: "/auth/link/complete", tag: "auth", auth: "none", summary: "Finish adding a sign-in method to an existing account with the emailed code.", body: zLinkCompleteBody, ok: { 200: "A session." } },
+  { method: "GET", path: "/beta", tag: "account", auth: "app", summary: "The beta state of this account: the seeded Septena beta project and the Today card copy. `member: false` for an account that is not a beta tester's.", query: zBetaQuery, ok: { 200: "The checklist, or member false." } },
+  { method: "POST", path: "/beta/progress", tag: "account", auth: "app", summary: "Close the beta welcome card on Today for good.", body: zBetaProgressBody, ok: { 204: "Saved.", 404: "The account is not a beta tester's." } },
   { method: "GET", path: "/auth/identities", tag: "auth", auth: "app", summary: "The sign-in methods on the account.", ok: { 200: "The methods." } },
   { method: "DELETE", path: "/auth/identities/:id", tag: "auth", auth: "app", summary: "Remove a sign-in method.", params: { id: z.string() }, ok: { 204: "Removed." } },
   { method: "POST", path: "/auth/link/email/start", tag: "auth", auth: "app", summary: "Send a code to add an email sign-in.", body: zEmailStartBody, ok: { 202: "The code is sent." } },
@@ -173,6 +177,11 @@ export const ROUTES: RouteDoc[] = [
   { method: "GET", path: "/entitlement", tag: "account", auth: "app", summary: "The account's plan, limits, usage and device slot.", ok: { 200: "The entitlement." } },
   { method: "POST", path: "/entitlement/device", tag: "account", auth: "app", summary: "Move the sync slot to this device.", ok: { 200: "This device syncs." } },
   { method: "POST", path: "/entitlement/apple", tag: "account", auth: "app", summary: "Record a signed App Store transaction.", body: zEntitlementAppleBody, ok: { 200: "The entitlement it gives." } },
+  { method: "GET", path: "/account", tag: "account", auth: "app", summary: "The account id and its avatar.", ok: { 200: "The account." } },
+  { method: "PATCH", path: "/account/avatar", tag: "account", auth: "app", summary: "Set the avatar to initials or one emoji, with a color from the palette. A change older than the stored one changes nothing (`applied: false`).", body: zAvatarPatchBody, ok: { 200: "The avatar." } },
+  { method: "PUT", path: "/account/avatar", tag: "account", auth: "app", summary: "Set a photo as the avatar: a square JPEG, PNG or HEIC up to 256 KB. The photo before it is deleted.", binaryBody: true, ok: { 200: "The avatar." } },
+  { method: "DELETE", path: "/account/avatar", tag: "account", auth: "app", summary: "Go back to initials. The photo is deleted.", ok: { 200: "The avatar." } },
+  { method: "GET", path: "/account/avatar/photo", tag: "account", auth: "app", summary: "The account's own avatar photo.", stream: "bytes", ok: { 200: "The photo." } },
   { method: "DELETE", path: "/account", tag: "account", auth: "app", summary: "Delete the account and everything in it.", ok: { 204: "Deleted." } },
 
   // ---- support ----
@@ -188,6 +197,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "GET", path: "/shares/:id", tag: "shares", auth: "app", summary: "One share, with its invites.", params: { id: zShareId }, ok: { 200: "The share." } },
   { method: "POST", path: "/shares/:id/invites", tag: "shares", auth: "app", summary: "Make an invite link.", params: { id: zShareId }, ok: { 201: "The invite and its link." } },
   { method: "DELETE", path: "/shares/:id/invites/:invite", tag: "shares", auth: "app", summary: "Revoke an invite.", params: { id: zShareId, invite: z.string() }, ok: { 204: "Revoked." } },
+  { method: "GET", path: "/shares/:id/members/:member/avatar", tag: "shares", auth: "app", summary: "The avatar photo of a member of the project. Only members read it.", params: { id: zShareId, member: z.string() }, stream: "bytes", ok: { 200: "The photo." } },
   { method: "DELETE", path: "/shares/:id/members/:member", tag: "shares", auth: "app", summary: "Remove a member, or leave.", params: { id: zShareId, member: z.string() }, ok: { 204: "Removed." } },
   { method: "DELETE", path: "/shares/:id", tag: "shares", auth: "app", summary: "Stop sharing a project.", params: { id: zShareId }, ok: { 204: "Closed." } },
 
@@ -199,8 +209,11 @@ export const ROUTES: RouteDoc[] = [
 ];
 
 /// /v1 routes that are not part of the contract, and why.
-export const INTERNAL_ROUTES: Array<{ method: Method; path: string; why: string }> = [
+export const INTERNAL_ROUTES: Array<{ method: Method | "OPTIONS"; path: string; why: string }> = [
   { method: "POST", path: "/webhooks/apple", why: "Called by the App Store only." },
+  { method: "POST", path: "/beta/join", why: "Called by septena.app/beta only (ADR 0064)." },
+  { method: "OPTIONS", path: "/beta/join", why: "The CORS preflight for septena.app/beta." },
+  { method: "GET", path: "/testimonials", why: "Read by septena.app only: the beta quotes testers allowed and mz approved (BETA_ONBOARDING_SPEC §8)." },
   { method: "POST", path: "/support/replies", why: "Called by the support workspace only (signed)." },
   { method: "GET", path: "/auth/oidc/:provider/start", why: "A browser redirect in the web sign-in flow, not an API call." },
   { method: "GET", path: "/auth/oidc/:provider/callback", why: "The provider's redirect back, not an API call." },

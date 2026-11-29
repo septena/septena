@@ -8,7 +8,7 @@
   --bg-card-glass: rgba(255, 255, 255, 0.80);
   --bg-elevated: #ffffff;
   --bg-pill: rgba(120, 120, 128, 0.12);
-  --bg-hover: rgba(0, 0, 0, 0.032);
+  --bg-hover: rgba(0, 0, 0, 0.05);
   --bg-selected: rgba(0, 122, 255, 0.14);
   --border-subtle: rgba(60, 60, 67, 0.12);
   --border-hairline: rgba(60, 60, 67, 0.11);
@@ -34,7 +34,7 @@
     --bg-card-glass: rgba(30, 30, 34, 0.78);
     --bg-elevated: #222226;
     --bg-pill: rgba(255, 255, 255, 0.09);
-    --bg-hover: rgba(255, 255, 255, 0.045);
+    --bg-hover: rgba(255, 255, 255, 0.05);
     --bg-selected: rgba(10, 132, 255, 0.24);
     --border-subtle: rgba(255, 255, 255, 0.09);
     --border-hairline: rgba(255, 255, 255, 0.08);
@@ -60,7 +60,7 @@
   --bg-card-glass: rgba(30, 30, 34, 0.78);
   --bg-elevated: #222226;
   --bg-pill: rgba(255, 255, 255, 0.09);
-  --bg-hover: rgba(255, 255, 255, 0.045);
+  --bg-hover: rgba(255, 255, 255, 0.05);
   --bg-selected: rgba(10, 132, 255, 0.24);
   --border-subtle: rgba(255, 255, 255, 0.09);
   --border-hairline: rgba(255, 255, 255, 0.08);
@@ -82,6 +82,26 @@
   box-sizing: border-box;
 }
 
+/* Every clickable element shows the pointer (#851). Tailwind v4's preflight
+   sets buttons to `cursor: default`; this puts the pointer back. Plain text
+   stays the default cursor. The hover wash itself is `--bg-hover`, set from
+   registry/tokens.json `selection.pointerHoverOpacity` at runtime (the values
+   above are the pre-hydration fallback). */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="menuitem"],
+  [role="option"],
+  [role="tab"],
+  a[href],
+  summary,
+  select,
+  label:has(> input[type="checkbox"]),
+  label:has(> input[type="file"]) {
+    cursor: pointer;
+  }
+}
+
 html,
 body {
   margin: 0;
@@ -93,23 +113,149 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* App, not site: chrome text (rows, headers, sidebar, buttons) is not
+   selectable. Text the user types or may want to copy opts back in: fields,
+   code, and anything marked `select-text` (conversation turns, artifacts,
+   review notes, support messages). */
+body {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+[contenteditable]:not([contenteditable="false"]),
+pre,
+code,
+.select-text {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+/* Selection follows the user's accent, not the browser blue. */
+::selection {
+  background: color-mix(in srgb, var(--accent) 32%, transparent);
+}
+
 .font-mono-tabular {
   font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
   font-variant-numeric: tabular-nums;
 }
 
+/* Completion stamp (registry/tokens.json motion.completion). The numbers are
+   CSS custom properties that SeptenaApp sets on the root from
+   completionMotionCssVars() (lib/settle.ts). */
 @keyframes septena-check-pop {
-  0% { transform: scale(1); }
-  45% { transform: scale(1.18); }
-  100% { transform: scale(1); }
+  0% { transform: scale(var(--septena-pop-from-scale)); opacity: 0.4; }
+  55% { transform: scale(var(--septena-pop-peak-scale)); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes septena-check-mark {
+  0% { transform: scale(var(--septena-mark-from-scale)); opacity: 0; }
+  65% { transform: scale(var(--septena-mark-peak-scale)); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes septena-check-ring {
+  0% { transform: scale(var(--septena-ring-from-scale)); opacity: var(--septena-ring-opacity); }
+  100% { transform: scale(var(--septena-ring-to-scale)); opacity: 0; }
 }
 
 .animate-check-pop {
-  animation: septena-check-pop 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: septena-check-pop var(--septena-check-pop-ms) cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.animate-check-mark {
+  animation: septena-check-mark var(--septena-check-pop-ms) cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.animate-check-ring {
+  animation: septena-check-ring var(--septena-pulse-ring-ms) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.septena-settle-row {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--septena-settle-fade-ms) ease-in-out, opacity var(--septena-settle-fade-ms) ease-in-out;
+}
+
+.septena-settle-row[data-fading-out="true"] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.septena-settle-row-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Boot view (#853, BootSplash.tsx). Lives in the prerendered index.html, so
+   it paints from the first frame with the theme's canvas color. */
+.septena-boot {
+  display: flex;
+  min-height: 100vh;
+  min-height: 100dvh;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg-canvas);
+}
+
+.septena-boot-mark {
+  width: 72px;
+  height: 72px;
+  user-select: none;
+  animation: septena-boot-pulse 2400ms ease-in-out infinite;
+}
+
+@keyframes septena-boot-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.96); }
+}
+
+/* Inbox zero motion (docs/INBOX_ZERO_MOTION_SPEC.md §3): a replace swap, then
+   the check mark path draws on. lucide's check is one path, so a dash offset
+   draws it. The hold length comes from motion.inboxZero.holdMs in the app. */
+@keyframes septena-inbox-zero-replace {
+  from { opacity: 0; transform: scale(0.6); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes septena-inbox-zero-draw {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+.septena-inbox-zero-replace,
+.septena-inbox-zero-check {
+  animation: septena-inbox-zero-replace var(--septena-check-pop-ms) cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+.septena-inbox-zero-check path {
+  stroke-dasharray: 24;
+  animation: septena-inbox-zero-draw var(--septena-pulse-ring-ms) ease-out both;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-check-pop {
+  .septena-inbox-zero-replace,
+  .septena-inbox-zero-check,
+  .septena-inbox-zero-check path {
     animation: none;
+    stroke-dasharray: none;
+  }
+  .septena-boot-mark {
+    animation: none;
+  }
+  .animate-check-pop,
+  .animate-check-mark,
+  .animate-check-ring {
+    animation: none;
+  }
+  .septena-day-cleared {
+    display: none;
+  }
+  .septena-settle-row {
+    transition: none;
   }
 }

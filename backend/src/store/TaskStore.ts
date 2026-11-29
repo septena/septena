@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "../env.js";
 import {
+  AGENT_COMMENT_NOTIFICATION_MODES,
   ENTITIES,
   ENTITY_NAMES,
   MAX_CHECKLIST_ITEMS_PER_TASK,
@@ -11,7 +12,9 @@ import {
   createTableSQL,
   decodeRow,
   encodeValue,
+  mergeListSort,
   snapshotFits,
+  type AgentCommentNotificationMode,
   type EntityName,
   type EntitySpec,
   type RefSnapshot,
@@ -20,7 +23,7 @@ import { CoreInputError, doEndWins, findIssueRefs, parseRef, resolveDoSessions, 
 import type { Op, OpResult, PullResult, PushResult, Turn } from "./ops.js";
 import type { EntitlementRow } from "../entitlement/entitlement.js";
 import type { IcalTask } from "../ical.js";
-import { DOMAIN_RULES, ENTITY_LIMITS, TURN_FIELDS } from "../generated/registries.js";
+import { DOMAIN_RULES, ENTITY_ENUMS, ENTITY_LIMITS, SETTINGS_REGISTRY, TURN_FIELDS } from "../generated/registries.js";
 import { MCP_REFRESH_TTL_S } from "../shadow/tokens.js";
 import { logEvent, randomId } from "../util.js";
 import { REFUSALS, type RefusalCode } from "../errors.js";
@@ -33,11 +36,15 @@ import {
 import {
   MAX_AGENT_WEBHOOKS,
   SSE_HEARTBEAT_MS,
-  deliverWebhookWithRetry,
-  WEBHOOK_RETRY_DELAYS_MS,
+  WEBHOOK_DISABLE_AFTER_FAILURES,
+  WEBHOOK_OUTBOX_BACKOFF_MS,
+  WEBHOOK_OUTBOX_BATCH,
+  WEBHOOK_OUTBOX_MAX_ROWS_PER_HOOK,
+  deliverWebhookEvent,
   formatSseEvent,
   formatSseKeepalive,
   formatSseReady,
+  isRetryableWebhookStatus,
   isWakeEventKind,
   type AgentWebhookTarget,
 } from "../api/agentWake.js";
@@ -59,6 +66,7 @@ import {
   type SharedEntity,
 } from "./shares.js";
 import { mergeNotes } from "./mergeText.js";
+import type { BetaUsage } from "./betaInvites.js";
 import { AGENT_KEY_CLIENT, AGENT_KEY_CLIENT_NAME, AGENT_KEY_EXPIRES_AT, SESSION_HEADER, SessionBook, type RenewResult, type SessionGrant } from "./sessions.js";
 
 /// Task fields only the app writes (docs/TASK_FADE_SPEC.md §3): the fade
@@ -90,6 +98,45 @@ export interface AccountSummary {
   webhooks: number;
   failingWebhooks: number;
   entitlements: Pick<EntitlementRow, "id" | "source" | "productId" | "expiresAt" | "status" | "plan" | "environment" | "signedAt">[];
+  /// The last 7 days (ADR 0064 measurement): completed agent loops, and the
+  /// tasks the user added, completed and moved to Today. Counts only.
+  /// Optional: summaries from before it lack them.
+  agentLoops7d?: number;
+  userTasksAdded7d?: number;
+  userTasksDone7d?: number;
+  userMovedToday7d?: number;
+  /// The synced appearance settings (#859): a choice from a fixed list, never
+  /// text the user typed. Only for a signed-in account. Optional: summaries
+  /// from before it lack it.
+  appearance?: Appearance;
+}
+
+/// The appearance settings the admin page counts (#859), from
+/// `registry/settings.json`. "other" is a value outside the registry.
+export interface Appearance {
+  accentColor: string;
+  canvasTexture: string;
+  textureIntensity: number | "other";
+  textureMotion: string;
+}
+
+/// Reads the appearance settings with `read` (a missing row is null). A
+/// missing row counts as the registry default; a value outside the registry
+/// enum or range counts as "other".
+export function appearanceFromSettings(read: (key: string) => unknown): Appearance {
+  const keys = SETTINGS_REGISTRY.keys;
+  const choice = (key: "accentColor" | "canvasTexture" | "textureMotion"): string => {
+    const spec = keys[key];
+    const v = read(key);
+    if (v === null || v === undefined) return spec.default;
+    const allowed: readonly string[] = ENTITY_ENUMS[spec.enum];
+    return typeof v === "string" && allowed.includes(v) ? v : "other";
+  };
+  const spec = keys.textureIntensity;
+  const v = read("textureIntensity");
+  const intensity = v === null || v === undefined ? spec.default
+    : typeof v === "number" && Number.isInteger(v) && v >= spec.min && v <= spec.max ? v : "other";
+  return { accentColor: choice("accentColor"), canvasTexture: choice("canvasTexture"), textureIntensity: intensity, textureMotion: choice("textureMotion") };
 }
 
 /// `GET /v1/access`: every place the account is signed in.
@@ -163,6 +210,19 @@ export interface AgentWebhookPublic {
 export interface AgentWebhookCreated extends AgentWebhookPublic {
   secret: string;
 }
+
+/// The conversation end states that close it as done.
+const DONE_END_STATES = new Set(["agent_done", "human_done", "agent_assisted_done"]);
+
+/// A logged task insert: the diff of a new row carries its status from null.
+const isInsert = (diff: ChangeDiff) => "title" in diff && Array.isArray(diff.status) && diff.status[0] === null;
+
+/// True when the diff moves `field` from a value that fails `test` to one
+/// that passes it.
+const becomes = (diff: ChangeDiff, field: string, test: (v: unknown) => boolean) => {
+  const d = diff[field];
+  return Array.isArray(d) && test(d[1]) && !test(d[0]);
+};
 
 /// Agent writers (the MCP connector) carry an `mcp:` actor. Everything else
 /// (`app:<client>`) is the human.
@@ -744,6 +804,27 @@ export class TaskStore extends DurableObject<Env> {
         lastStatus INTEGER,
         failureCount INTEGER NOT NULL DEFAULT 0
       );
+      CREATE TABLE IF NOT EXISTS agent_webhook_outbox (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        webhookId TEXT NOT NULL,
+        rev INTEGER NOT NULL,
+        kind TEXT NOT NULL,
+        taskId TEXT,
+        eventAt TEXT NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        nextAt INTEGER NOT NULL
+      );
+      CREATE INDEX IF NOT EXISTS agent_webhook_outbox_due ON agent_webhook_outbox(nextAt, id);
+      CREATE INDEX IF NOT EXISTS agent_webhook_outbox_hook ON agent_webhook_outbox(webhookId);
+      CREATE TABLE IF NOT EXISTS agent_notification_digest (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        taskId TEXT NOT NULL,
+        taskTitle TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        agentName TEXT,
+        snippet TEXT NOT NULL,
+        at TEXT NOT NULL
+      );
     `);
     this.sessions.migrate();
     this.shares.migrate();
@@ -964,6 +1045,12 @@ export class TaskStore extends DurableObject<Env> {
     }
 
     if (op.entity === "taskRef" && row && !row.deletedAt) this.dropSameRefIdentity(op, row as Record<string, unknown>);
+    // A Sort By patch changes only the lists it names (#827). The client's
+    // full `value` beside it may be stale, so the store ignores it.
+    if (op.entity === "setting" && op.id === "listSort" && op.fields.patch !== undefined) {
+      const stored = row ? decodeRow(spec, row as Record<string, unknown>).value ?? null : null;
+      op.fields = { value: mergeListSort(stored, op.fields.patch as Record<string, string | null>) };
+    }
     const names = Object.keys(op.fields);
     // Columns only the store writes, set when the row is inserted.
     let owned: Record<string, unknown> = {};
@@ -1129,7 +1216,17 @@ export class TaskStore extends DurableObject<Env> {
     if (isAgentActor(actor) && op.entity === "convo" && op.fields.endStateAt && op.fields.endStateNote
       && (op.fields.endState ?? row?.endState) === "needs_verify") {
       const title = this.sql.exec<{ title: string | null }>("SELECT title FROM tasks WHERE id = ?", op.id).toArray()[0]?.title;
-      agentPushes.push({ taskId: op.id, taskTitle: title ?? "", note: op.fields.endStateNote as string });
+      const noteText = op.fields.endStateNote as string;
+      this.routeAgentNotification(
+        actor,
+        "review",
+        { taskId: op.id, taskTitle: title ?? "", note: noteText },
+        op.id,
+        title ?? "",
+        noteText,
+        now,
+        agentPushes,
+      );
     }
     if (op.entity === "convo" && op.fields.endState === "needs_verify") this.unfadeForReview(op.id, actor, now);
     if (op.entity === "convo" && (op.fields.assignee === "claude" || (isAgentActor(actor) && op.fields.endState === "needs_verify"))) {
@@ -1326,20 +1423,33 @@ export class TaskStore extends DurableObject<Env> {
     this.ctx.waitUntil(this.drainShares());
   }
 
+  /// Pulls the DO alarm forward to `targetAt` if earlier than the current
+  /// alarm, preserving the daily housekeeping time in `meta.housekeepAt`.
+  private async scheduleEarlierAlarm(targetAt: number): Promise<void> {
+    const at = await this.ctx.storage.getAlarm();
+    if (at !== null && at <= targetAt) return;
+    if (at !== null && this.meta("housekeepAt") === 0) {
+      this.setMeta("housekeepAt", at);
+    }
+    await this.ctx.storage.setAlarm(targetAt);
+  }
+
   /// The alarm before the work: an object that stops in the middle sends the
   /// rest when it fires. `housekeepAt` keeps the daily run where it was.
   private async armShareAlarm(): Promise<void> {
-    const at = await this.ctx.storage.getAlarm();
-    const retry = Date.now() + SHARE_RETRY_MS;
-    if (at !== null && at <= retry) return;
-    if (at !== null) this.setMeta("housekeepAt", at);
-    await this.ctx.storage.setAlarm(retry);
+    await this.scheduleEarlierAlarm(Date.now() + SHARE_RETRY_MS);
   }
 
-  /// Nothing is left to send.
+  /// Nothing is left to send for shares; restore housekeeping unless a webhook
+  /// retry is due sooner.
   private async disarmShareAlarm(): Promise<void> {
     const at = this.meta("housekeepAt");
     if (!at) return;
+    const nextWebhookAt = this.nextWebhookOutboxAt();
+    if (nextWebhookAt !== null && nextWebhookAt < at) {
+      await this.ctx.storage.setAlarm(Math.max(nextWebhookAt, Date.now()));
+      return;
+    }
     this.setMeta("housekeepAt", 0);
     await this.ctx.storage.setAlarm(Math.max(at, Date.now()));
   }
@@ -1615,7 +1725,8 @@ export class TaskStore extends DurableObject<Env> {
       : null;
     if (taskId && this.convoStopped(taskId)) return "stopped";
     if (op.op !== "appendTurn" && op.entity === "task") {
-      const ends = op.op === "delete" || op.fields.status === "done" || op.fields.status === "cancelled";
+      const ends = op.op === "delete" || op.fields.status === "done"
+        || op.fields.status === "cancelled" || op.fields.status === "checklistChecked";
       if (ends && this.convoRequiresHumanAccept(op.id)) return "human_accepts";
       // Only the user ends a wait (ADR 0053): an agent may set one, never
       // clear it or close the task while it waits.
@@ -2048,18 +2159,49 @@ export class TaskStore extends DurableObject<Env> {
       this.writeConvoServerFields(taskId, { runsSinceUser: 0 }, "budget", actor, now, true);
     } else if (isAgentActor(actor) && turn.role === "provider" && turn.options?.length) {
       // The agent asked: the ball is in the human's court, so the claim ends
-      // and we alert the user's Apple devices via APNs (F1b #213).
+      // and we route the notification per the user's setting (#743).
       this.writeConvoServerFields(taskId, { claimedBy: null, claimUntil: null }, "release", actor, now, true);
       this.unfadeForReview(taskId, actor, now);
-      agentPushes.push({
+      const snippet = turn.question?.trim() || turn.note?.trim() || "Needs your input";
+      this.routeAgentNotification(
+        actor,
+        "question",
+        {
+          taskId,
+          taskTitle: task.title ?? "",
+          turnSeq: seq,
+          step: turn.step,
+          question: turn.question ?? null,
+          note: turn.note ?? null,
+          options: turn.options,
+        },
         taskId,
-        taskTitle: task.title ?? "",
-        turnSeq: seq,
-        step: turn.step,
-        question: turn.question ?? null,
-        note: turn.note ?? null,
-        options: turn.options,
-      });
+        task.title ?? "",
+        snippet,
+        now,
+        agentPushes,
+      );
+    } else if (isAgentActor(actor) && turn.role === "provider") {
+      const text = turn.note?.trim() || turn.question?.trim();
+      if (text) {
+        const actorName = this.agentActorDisplayName(actor);
+        this.routeAgentNotification(
+          actor,
+          "note",
+          {
+            kind: "note",
+            taskId,
+            taskTitle: task.title ?? "",
+            note: text,
+            actorName,
+          },
+          taskId,
+          task.title ?? "",
+          text,
+          now,
+          agentPushes,
+        );
+      }
     }
     return { clientOpId, status: "applied", rev, seq };
   }
@@ -2419,6 +2561,11 @@ export class TaskStore extends DurableObject<Env> {
       "SELECT * FROM areas WHERE deletedAt IS NULL ORDER BY (position IS NULL OR position = 0), NULLIF(position, 0), lower(title), id LIMIT ?",
       Math.min(Math.max(limit, 1), 500),
     ).toArray().map((r) => decodeRow(ENTITIES.area, r) as Row);
+  }
+
+  /// True when the project exists and is not deleted (the beta top-up).
+  projectLive(id: string): boolean {
+    return this.sql.exec("SELECT 1 FROM projects WHERE id = ? AND deletedAt IS NULL", id).toArray().length > 0;
   }
 
   readProjects(status: "active" | "done" | "cancelled" | "all", limit: number): Row[] {
@@ -2963,6 +3110,127 @@ export class TaskStore extends DurableObject<Env> {
     });
   }
 
+  private static isNotificationMode(value: unknown): value is AgentCommentNotificationMode {
+    return typeof value === "string"
+      && (AGENT_COMMENT_NOTIFICATION_MODES as readonly string[]).includes(value);
+  }
+
+  /// Extracts a clean display/override key from an `mcp:<holder>` actor string.
+  private agentActorDisplayName(actor: string): string | null {
+    if (!actor.startsWith("mcp:")) return null;
+    const raw = actor.slice(4).trim();
+    if (!raw) return null;
+    const beforeAt = raw.includes("@") ? raw.slice(0, raw.indexOf("@")) : raw;
+    return beforeAt || raw;
+  }
+
+  /// Resolves the notification mode for `actor` (#743): per-agent override from
+  /// `agentCommentNotificationsByAgent` (matching holder, connection name, or
+  /// clientName), falling back to global `agentCommentNotifications` (default
+  /// `needs_input`).
+  resolveAgentNotificationMode(actor: string): AgentCommentNotificationMode {
+    const rawOverrides = this.readSetting("agentCommentNotificationsByAgent");
+    if (rawOverrides && typeof rawOverrides === "object" && !Array.isArray(rawOverrides)) {
+      const overrides = rawOverrides as Record<string, unknown>;
+      const candidates: string[] = [];
+      const rawHolder = actor.startsWith("mcp:") ? actor.slice(4).trim() : actor.trim();
+      if (rawHolder) {
+        candidates.push(rawHolder);
+        const atIdx = rawHolder.indexOf("@");
+        if (atIdx > 0) {
+          candidates.push(rawHolder.slice(0, atIdx));
+          const clientPart = rawHolder.slice(atIdx + 1);
+          if (clientPart) candidates.push(clientPart);
+        }
+        // Also match renamed connection labels whose clientId/familyId/name matches.
+        const conns = this.sql.exec<{ name: string; clientName: string; clientId: string; familyId: string }>(
+          "SELECT COALESCE(label, clientName) AS name, clientName, clientId, familyId FROM connections",
+        ).toArray();
+        for (const c of conns) {
+          if (
+            c.name === rawHolder || c.clientName === rawHolder
+            || c.clientId === rawHolder || c.familyId === rawHolder
+            || (atIdx > 0 && (c.clientId === rawHolder.slice(atIdx + 1) || c.name === rawHolder.slice(0, atIdx)))
+          ) {
+            candidates.push(c.name, c.clientName);
+          }
+        }
+      }
+      const lowerOverrides = new Map<string, AgentCommentNotificationMode>();
+      for (const [k, v] of Object.entries(overrides)) {
+        if (TaskStore.isNotificationMode(v)) lowerOverrides.set(k.trim().toLowerCase(), v);
+      }
+      for (const key of candidates) {
+        const direct = overrides[key];
+        if (TaskStore.isNotificationMode(direct)) return direct;
+        const ci = lowerOverrides.get(key.trim().toLowerCase());
+        if (ci) return ci;
+      }
+    }
+    const global = this.readSetting("agentCommentNotifications");
+    return TaskStore.isNotificationMode(global) ? global : "needs_input";
+  }
+
+  private routeAgentNotification(
+    actor: string,
+    kind: "question" | "review" | "note",
+    push: AgentPush,
+    taskId: string,
+    taskTitle: string,
+    snippet: string,
+    nowIso: string,
+    agentPushes: AgentPush[],
+  ): void {
+    const mode = this.resolveAgentNotificationMode(actor);
+    if (mode === "off") return;
+    if (mode === "needs_input") {
+      if (kind === "question" || kind === "review") agentPushes.push(push);
+      return;
+    }
+    if (mode === "every_comment") {
+      agentPushes.push(push);
+      return;
+    }
+    // daily_digest: queue for the daily alarm flush.
+    const agentName = this.agentActorDisplayName(actor);
+    this.sql.exec(
+      "INSERT INTO agent_notification_digest (taskId, taskTitle, kind, agentName, snippet, at) VALUES (?, ?, ?, ?, ?, ?)",
+      taskId, taskTitle, kind, agentName, snippet.slice(0, 300), nowIso,
+    );
+  }
+
+  /// Sends one APNs digest push summarizing all queued `daily_digest` agent
+  /// comments and clears the queue (#743). Called on the daily DO alarm.
+  async flushAgentNotificationDigest(): Promise<number> {
+    const rows = this.sql.exec<{
+      id: number; taskId: string; taskTitle: string; kind: string; agentName: string | null; snippet: string;
+    }>(
+      "SELECT id, taskId, taskTitle, kind, agentName, snippet FROM agent_notification_digest ORDER BY id ASC",
+    ).toArray();
+    if (rows.length === 0) return 0;
+
+    const tokens = this.listPushTokens();
+    const maxId = rows[rows.length - 1].id;
+    const taskIds = new Set(rows.map((r) => r.taskId));
+    const first = rows[0];
+    const firstLabel = first.taskTitle ? `${first.taskTitle}: ${first.snippet}` : first.snippet;
+    const summary = rows.length === 1
+      ? firstLabel
+      : `${firstLabel} (+${rows.length - 1} more)`;
+
+    if (tokens.length > 0) {
+      await this.dispatchAgentPushes([{
+        kind: "digest",
+        taskId: taskIds.size === 1 ? first.taskId : null,
+        count: rows.length,
+        taskCount: taskIds.size,
+        summary,
+      }], tokens);
+    }
+    this.sql.exec("DELETE FROM agent_notification_digest WHERE id <= ?", maxId);
+    return rows.length;
+  }
+
   private async dispatchAgentPushes(
     questions: AgentPush[],
     initialTokens: PushTokenRow[],
@@ -3278,6 +3546,217 @@ export class TaskStore extends DurableObject<Env> {
       webhooks: count("SELECT COUNT(*) AS n FROM agent_webhooks WHERE enabled = 1"),
       failingWebhooks: count("SELECT COUNT(*) AS n FROM agent_webhooks WHERE enabled = 1 AND failureCount > 0"),
       entitlements,
+      ...this.weekCounts(now),
+      ...(signedIn ? { appearance: appearanceFromSettings((key) => this.readSetting(key)) } : {}),
+    };
+  }
+
+  // ---- measured use (ADR 0064 §7, docs/BETA_ONBOARDING_SPEC.md §7) ----
+  //
+  // Content-free: every reading below is a time or a count. A "user" write is
+  // one an app session made (`app:`); agents (`mcp:`), the server
+  // (`system:`) and the other members of a shared project (`member:`) are
+  // not the user.
+
+  /// The task changes the user made, oldest first, with their diffs.
+  private userTaskChanges(since: string | null = null): { rev: number; id: string; op: string; at: string; diff: ChangeDiff }[] {
+    const rows = this.sql.exec<{ rev: number; id: string; op: string; at: string; diff: string }>(
+      `SELECT rev, id, op, at, diff FROM changes WHERE entity = 'task' AND actor LIKE 'app:%' AND diff IS NOT NULL${since ? " AND at >= ?" : ""} ORDER BY rev`,
+      ...(since ? [since] : []),
+    ).toArray();
+    return rows.map((r) => ({ rev: r.rev, id: r.id, op: r.op, at: r.at, diff: JSON.parse(r.diff) as ChangeDiff }));
+  }
+
+  /// The diff of a task's insert: its first change, when that change is an
+  /// insert (the log keeps a year, so an older task has none).
+  private insertDiff(taskId: string): ChangeDiff | null {
+    const r = this.sql.exec<{ op: string; diff: string | null }>(
+      "SELECT op, diff FROM changes WHERE entity = 'task' AND id = ? ORDER BY rev LIMIT 1", taskId,
+    ).toArray()[0];
+    if (!r?.diff || r.op !== "upsert") return null;
+    const diff = JSON.parse(r.diff) as ChangeDiff;
+    return isInsert(diff) ? diff : null;
+  }
+
+  /// Times of the user's own new tasks (not headings, not imports), the
+  /// tasks they completed and the tasks they moved to Today.
+  private userTaskMoments(since: string | null, exclude: Set<string>): { added: number[]; done: number[]; movedToday: number[] } {
+    const out = { added: [] as number[], done: [] as number[], movedToday: [] as number[] };
+    const skip = new Set<string>();
+    for (const id of this.sql.exec<{ id: string }>("SELECT id FROM tasks WHERE kind = 'heading' OR addedVia = 'import'").toArray().map((r) => r.id)) skip.add(id);
+    for (const c of this.userTaskChanges(since)) {
+      if (exclude.has(c.id) || c.op !== "upsert") continue;
+      const at = Date.parse(c.at);
+      if (isInsert(c.diff)) {
+        if (!skip.has(c.id)) out.added.push(at);
+        continue;
+      }
+      if (becomes(c.diff, "status", (v) => v === "done")) out.done.push(at);
+      if (becomes(c.diff, "today", (v) => v === true)) out.movedToday.push(at);
+    }
+    return out;
+  }
+
+  /// When each completed agent loop closed: a task an agent worked (a write
+  /// by an `mcp:` actor, a claim included), where a provider question got a
+  /// user answer, and the user set a done end state (Accept in Review).
+  private agentLoopTimes(exclude: Set<string>): number[] {
+    const closed = new Map<string, number>();
+    for (const r of this.sql.exec<{ id: string; at: string; diff: string }>(
+      "SELECT id, at, diff FROM changes WHERE entity = 'convo' AND actor LIKE 'app:%' AND diff LIKE '%\"endState\"%' ORDER BY rev",
+    ).toArray()) {
+      if (exclude.has(r.id) || closed.has(r.id)) continue;
+      if (becomes(JSON.parse(r.diff) as ChangeDiff, "endState", (v) => typeof v === "string" && DONE_END_STATES.has(v))) closed.set(r.id, Date.parse(r.at));
+    }
+    const out: number[] = [];
+    for (const [id, at] of closed) {
+      const worked = this.sql.exec("SELECT 1 FROM changes WHERE actor LIKE 'mcp:%' AND (id = ? OR id LIKE ?) LIMIT 1", id, `${id}:%`).toArray().length > 0;
+      if (!worked) continue;
+      const answered = this.sql.exec(
+        `SELECT 1 FROM turns p WHERE p.taskId = ? AND p.role = 'provider' AND p.question IS NOT NULL
+           AND EXISTS (SELECT 1 FROM turns u WHERE u.taskId = p.taskId AND u.role = 'user' AND u.seq > p.seq) LIMIT 1`, id,
+      ).toArray().length > 0;
+      if (answered) out.push(at);
+    }
+    return out;
+  }
+
+  /// The product-wide week (accountSummary): loops and the user's own
+  /// adds, completions and moves to Today in the last 7 days.
+  private weekCounts(now: number, exclude: Set<string> = new Set()) {
+    const since = now - 7 * DAY_MS;
+    const m = this.userTaskMoments(new Date(since).toISOString(), exclude);
+    return {
+      agentLoops7d: this.agentLoopTimes(exclude).filter((t) => t >= since).length,
+      userTasksAdded7d: m.added.length,
+      userTasksDone7d: m.done.length,
+      userMovedToday7d: m.movedToday.length,
+    };
+  }
+
+  /// What a beta tester did (ADR 0064): per item of registry/beta.json the
+  /// first time the account did it, or null, from its own rows. The seeded
+  /// beta project and its tasks never count. `ticked`: the seeded task of
+  /// the item is done. The rules are in docs/BETA_ONBOARDING_SPEC.md §7.
+  betaUsage(input: { seededTaskIds: Record<string, string>; seededProjectId: string | null; joinedAt: number; now?: number }): BetaUsage {
+    const now = input.now ?? Date.now();
+    const seeded = new Set(Object.values(input.seededTaskIds));
+    const notSeeded = (col: string) => seeded.size ? ` AND ${col} NOT IN (${[...seeded].map(() => "?").join(", ")})` : "";
+    const seededArgs = [...seeded];
+    const first = (...times: (number | null | undefined)[]): number | null => {
+      const ok = times.filter((t): t is number => typeof t === "number" && Number.isFinite(t));
+      return ok.length ? Math.min(...ok) : null;
+    };
+    const ms = (v: unknown) => (typeof v === "string" ? Date.parse(v) : typeof v === "number" ? v : null);
+    const one = <T extends SqlStorageValue>(query: string, ...args: SqlStorageValue[]) => (this.sql.exec<{ v: SqlStorageValue }>(query, ...args).toArray()[0]?.v ?? null) as T | null;
+
+    // inbox-today: a task made with no area, project or Today that the user
+    // later gave one of them.
+    let inboxToday: number | null = null;
+    const inboxBorn = new Map<string, boolean>();
+    for (const c of this.userTaskChanges()) {
+      if (seeded.has(c.id) || c.op !== "upsert" || isInsert(c.diff)) continue;
+      const filed = becomes(c.diff, "today", (v) => v === true) || becomes(c.diff, "area", Boolean) || becomes(c.diff, "project", Boolean);
+      if (!filed) continue;
+      if (!inboxBorn.has(c.id)) {
+        const born = this.insertDiff(c.id);
+        inboxBorn.set(c.id, !!born && !born.area?.[1] && !born.project?.[1] && born.today?.[1] !== true);
+      }
+      if (inboxBorn.get(c.id)) { inboxToday = Date.parse(c.at); break; }
+    }
+
+    const doAt = ms(one<string>(`SELECT MIN(startedAt) AS v FROM do_sessions WHERE 1 = 1${notSeeded("taskId")}`, ...seededArgs));
+    const secondDevice = one<number>("SELECT firstSeen AS v FROM devices d WHERE EXISTS (SELECT 1 FROM sessions s WHERE s.sid = d.sid) ORDER BY firstSeen LIMIT 1 OFFSET 1");
+
+    let fadeDropped: number | null = null;
+    for (const r of this.sql.exec<{ id: string; at: string; diff: string }>(
+      "SELECT id, at, diff FROM changes WHERE entity = 'task' AND diff LIKE '%\"dropReason\"%' ORDER BY rev",
+    ).toArray()) {
+      if (seeded.has(r.id)) continue;
+      if (becomes(JSON.parse(r.diff) as ChangeDiff, "dropReason", (v) => v === "faded")) { fadeDropped = Date.parse(r.at); break; }
+    }
+    const fadeRow = ms(one<string>(`SELECT MIN(COALESCE(completedAt, updatedAt)) AS v FROM tasks WHERE dropReason = 'faded'${notSeeded("id")}`, ...seededArgs));
+    const fadeSwept = ms(this.readSetting("fadeSweptAt"));
+
+    const agentAt = one<number>("SELECT MIN(createdAt) AS v FROM connections");
+
+    let reviewStop: number | null = null;
+    for (const r of this.sql.exec<{ entity: string; id: string; at: string; diff: string }>(
+      `SELECT entity, id, at, diff FROM changes WHERE actor LIKE 'app:%' AND diff IS NOT NULL
+         AND ((entity = 'convo' AND (diff LIKE '%"endState"%' OR diff LIKE '%"stoppedAt"%')) OR (entity = 'setting' AND id = 'agentsPaused'))
+       ORDER BY rev`,
+    ).toArray()) {
+      if (seeded.has(r.id)) continue;
+      const d = JSON.parse(r.diff) as ChangeDiff;
+      const hit = r.entity === "setting"
+        ? becomes(d, "value", (v) => v === true)
+        : (d.endState?.[0] === "needs_verify" && d.endState[1] !== "needs_verify") || becomes(d, "stoppedAt", Boolean);
+      if (hit) { reviewStop = Date.parse(r.at); break; }
+    }
+    const stopped = ms(one<string>(`SELECT MIN(stoppedAt) AS v FROM convos WHERE stoppedAt IS NOT NULL${notSeeded("id")}`, ...seededArgs));
+
+    // discuss: the user spoke in a thread the app's own model runs (a
+    // provider turn that is not a connected agent's).
+    const discuss = ms(one<string>(
+      `SELECT MIN(u.ts) AS v FROM turns u WHERE u.role = 'user'${notSeeded("u.taskId")}
+         AND EXISTS (SELECT 1 FROM turns p WHERE p.taskId = u.taskId AND p.role = 'provider' AND COALESCE(p.provider, '') != 'claude')`,
+      ...seededArgs,
+    ));
+
+    const addedVia = (ways: string[]) => ms(one<string>(
+      `SELECT MIN(COALESCE(createdAt, updatedAt)) AS v FROM tasks WHERE addedVia IN (${ways.map(() => "?").join(", ")})${notSeeded("id")}`,
+      ...ways, ...seededArgs,
+    ));
+
+    const did: Record<string, number | null> = {
+      "inbox-today": inboxToday,
+      do: first(doAt),
+      "second-device": first(secondDevice),
+      fade: first(fadeSwept, fadeDropped, fadeRow),
+      "connect-agent": first(agentAt),
+      "review-stop": first(reviewStop, stopped),
+      discuss: first(discuss),
+      "move-in": addedVia(["import"]),
+      siri: addedVia(["shortcut"]),
+      capture: addedVia(["quick_entry", "quick_add", "share"]),
+    };
+
+    const ticked: Record<string, boolean> = {};
+    for (const [item, taskId] of Object.entries(input.seededTaskIds)) {
+      ticked[item] = one<string>("SELECT status AS v FROM tasks WHERE id = ? AND deletedAt IS NULL", taskId) === "done";
+    }
+
+    // Active days: distinct UTC days with a user change, the seeded beta
+    // rows and settings left out, and so are writes of the fade clock alone
+    // (the app writes those by itself).
+    const weekDays = [new Map<string, number>(), new Map<string, number>(), new Map<string, number>(), new Map<string, number>()];
+    for (const r of this.sql.exec<{ entity: string; id: string; fields: string | null; at: string }>(
+      "SELECT entity, id, fields, at FROM changes WHERE actor LIKE 'app:%' AND entity != 'setting' AND at >= ? AND at < ? ORDER BY rev",
+      new Date(input.joinedAt).toISOString(), new Date(input.joinedAt + 28 * DAY_MS).toISOString(),
+    ).toArray()) {
+      const owner = r.id.split(":")[0];
+      if (seeded.has(owner) || r.id === input.seededProjectId) continue;
+      const fields = r.fields ? (JSON.parse(r.fields) as string[]) : null;
+      if (fields?.length && fields.every((f) => f === "fadedAt" || f === "touchedAt")) continue;
+      const at = Date.parse(r.at);
+      const week = Math.floor((at - input.joinedAt) / (7 * DAY_MS));
+      const day = r.at.slice(0, 10);
+      if (week >= 0 && week < 4 && !weekDays[week].has(day)) weekDays[week].set(day, at);
+    }
+    const week1 = [...weekDays[0].values()].sort((a, b) => a - b);
+
+    const all = this.userTaskMoments(null, seeded);
+    const loops = this.agentLoopTimes(seeded);
+    const week = this.weekCounts(now, seeded);
+    return {
+      did,
+      ticked,
+      activeDays: { w1: weekDays[0].size, w2: weekDays[1].size, w4: weekDays[3].size },
+      week1ThirdDayAt: week1[2] ?? null,
+      loops: { total: loops.length, week: week.agentLoops7d },
+      week: { added: week.userTasksAdded7d, done: week.userTasksDone7d, movedToday: week.userMovedToday7d },
+      firstTaskAt: first(...all.added),
+      firstDoneAt: first(...all.done),
     };
   }
 
@@ -3533,7 +4012,24 @@ export class TaskStore extends DurableObject<Env> {
   }
 
   deleteAgentWebhook(id: string): boolean {
-    return this.sql.exec("DELETE FROM agent_webhooks WHERE id = ?", id).rowsWritten > 0;
+    return this.ctx.storage.transactionSync(() => {
+      this.sql.exec("DELETE FROM agent_webhook_outbox WHERE webhookId = ?", id);
+      return this.sql.exec("DELETE FROM agent_webhooks WHERE id = ?", id).rowsWritten > 0;
+    });
+  }
+
+  private nextWebhookOutboxAt(): number | null {
+    const row = this.sql.exec<{ nextAt: number | null }>(
+      "SELECT MIN(nextAt) AS nextAt FROM agent_webhook_outbox",
+    ).one();
+    return row.nextAt;
+  }
+
+  private recordAgentWebhookAttempt(id: string, status: number, deliveredAt: string): void {
+    this.sql.exec(
+      "UPDATE agent_webhooks SET lastDeliveredAt = ?, lastStatus = ? WHERE id = ?",
+      deliveredAt, status, id,
+    );
   }
 
   private recordAgentWebhookDelivery(id: string, status: number, ok: boolean, deliveredAt: string): void {
@@ -3542,11 +4038,20 @@ export class TaskStore extends DurableObject<Env> {
         "UPDATE agent_webhooks SET lastDeliveredAt = ?, lastStatus = ?, failureCount = 0 WHERE id = ?",
         deliveredAt, status, id,
       );
-    } else {
-      this.sql.exec(
-        "UPDATE agent_webhooks SET lastDeliveredAt = ?, lastStatus = ?, failureCount = failureCount + 1 WHERE id = ?",
-        deliveredAt, status, id,
-      );
+      return;
+    }
+    this.sql.exec(
+      "UPDATE agent_webhooks SET lastDeliveredAt = ?, lastStatus = ?, failureCount = failureCount + 1 WHERE id = ?",
+      deliveredAt, status, id,
+    );
+    const row = this.sql.exec<{ failureCount: number; enabled: number }>(
+      "SELECT failureCount, enabled FROM agent_webhooks WHERE id = ?",
+      id,
+    ).toArray()[0];
+    if (row && row.enabled !== 0 && row.failureCount >= this.webhookDisableAfterFailures) {
+      this.sql.exec("UPDATE agent_webhooks SET enabled = 0 WHERE id = ?", id);
+      this.sql.exec("DELETE FROM agent_webhook_outbox WHERE webhookId = ?", id);
+      logEvent("agent_webhook_disabled", { webhookId: id, failureCount: row.failureCount });
     }
   }
 
@@ -3573,7 +4078,9 @@ export class TaskStore extends DurableObject<Env> {
       }
     }
 
-    // 3. Outbound signed webhooks for wake-worthy events (WAKE_EVENT_KINDS)
+    // 3. Durable outbound signed webhooks for wake-worthy events (#748).
+    // Persist outbox rows synchronously before returning so DO eviction or
+    // restarts never lose pending deliveries or retries.
     const wakeEvents = events.filter((ev) => isWakeEventKind(ev.kind));
     if (wakeEvents.length === 0) return;
     const targets: AgentWebhookTarget[] = this.sql.exec<{ id: string; url: string; secret: string }>(
@@ -3581,7 +4088,10 @@ export class TaskStore extends DurableObject<Env> {
     ).toArray();
     if (targets.length === 0) return;
 
-    const delivery = this.deliverAgentWebhooks(targets, wakeEvents).catch(() => {
+    const now = Date.now();
+    this.enqueueAgentWebhookOutbox(targets, wakeEvents, now);
+
+    const delivery = this.drainAgentWebhookOutbox().catch(() => {
       // Delivery errors are recorded per webhook; never break the main write.
     });
     if (typeof this.ctx.waitUntil === "function") {
@@ -3589,22 +4099,127 @@ export class TaskStore extends DurableObject<Env> {
     }
   }
 
-  /// The waits between webhook attempts. Tests set it to zeros.
-  private webhookRetryDelaysMs: readonly number[] = WEBHOOK_RETRY_DELAYS_MS;
+  /// Durable backoff schedule between retry attempts (#748). Tests override this.
+  private webhookRetryDelaysMs: readonly number[] = WEBHOOK_OUTBOX_BACKOFF_MS;
+  /// Consecutive failed deliveries before a webhook is disabled (`enabled = 0`). Tests may override.
+  private webhookDisableAfterFailures = WEBHOOK_DISABLE_AFTER_FAILURES;
+  private drainingWebhookOutbox = false;
+  private webhookOutboxAgain = false;
 
-  private async deliverAgentWebhooks(targets: AgentWebhookTarget[], events: AgentEvent[]): Promise<void> {
-    await Promise.allSettled(
-      targets.flatMap((target) =>
-        events.map(async (ev) => {
-          const res = await deliverWebhookWithRetry(target, ev, this.webhookRetryDelaysMs);
+  private enqueueAgentWebhookOutbox(targets: AgentWebhookTarget[], events: AgentEvent[], now: number): void {
+    for (const target of targets) {
+      for (const ev of events) {
+        this.sql.exec(
+          "INSERT INTO agent_webhook_outbox (webhookId, rev, kind, taskId, eventAt, attempts, nextAt) VALUES (?, ?, ?, ?, ?, 0, ?)",
+          target.id, ev.rev, ev.kind, ev.taskId, ev.at, now,
+        );
+      }
+      // Trim oldest rows if a dead receiver builds up a deep backlog.
+      const queued = this.sql.exec<{ n: number }>(
+        "SELECT COUNT(*) AS n FROM agent_webhook_outbox WHERE webhookId = ?",
+        target.id,
+      ).one().n;
+      if (queued > WEBHOOK_OUTBOX_MAX_ROWS_PER_HOOK) {
+        this.sql.exec(
+          "DELETE FROM agent_webhook_outbox WHERE id IN (SELECT id FROM agent_webhook_outbox WHERE webhookId = ? ORDER BY id ASC LIMIT ?)",
+          target.id, queued - WEBHOOK_OUTBOX_MAX_ROWS_PER_HOOK,
+        );
+      }
+    }
+  }
+
+  /// Sends due rows from `agent_webhook_outbox`, reschedules retryable failures
+  /// with exponential backoff on the DO alarm, drops rows after the final
+  /// attempt or webhook deletion, and disables webhooks after consecutive failures.
+  async drainAgentWebhookOutbox(): Promise<void> {
+    if (this.drainingWebhookOutbox) {
+      this.webhookOutboxAgain = true;
+      return;
+    }
+    this.drainingWebhookOutbox = true;
+    try {
+      // Loop handles zero-delay test schedules and newly enqueued rows cleanly,
+      // bounded so a pathological clock cannot spin forever.
+      for (let pass = 0; pass < 10; pass++) {
+        this.webhookOutboxAgain = false;
+        const now = Date.now();
+        const rows = this.sql.exec<{
+          id: number;
+          webhookId: string;
+          rev: number;
+          kind: AgentEvent["kind"];
+          taskId: string | null;
+          eventAt: string;
+          attempts: number;
+          url: string | null;
+          secret: string | null;
+          enabled: number | null;
+        }>(
+          `SELECT o.id, o.webhookId, o.rev, o.kind, o.taskId, o.eventAt, o.attempts,
+                  w.url, w.secret, w.enabled
+           FROM agent_webhook_outbox o
+           LEFT JOIN agent_webhooks w ON w.id = o.webhookId
+           WHERE o.nextAt <= ?
+           ORDER BY o.nextAt ASC, o.id ASC
+           LIMIT ?`,
+          now, WEBHOOK_OUTBOX_BATCH,
+        ).toArray();
+        if (rows.length === 0) break;
+
+        for (const row of rows) {
+          // Drop rows whose webhook was deleted or disabled.
+          if (!row.url || !row.secret || row.enabled === 0) {
+            this.sql.exec("DELETE FROM agent_webhook_outbox WHERE id = ?", row.id);
+            continue;
+          }
+          // Re-check live webhook state in case an earlier row in this batch disabled it.
+          const live = this.sql.exec<{ enabled: number }>(
+            "SELECT enabled FROM agent_webhooks WHERE id = ?",
+            row.webhookId,
+          ).toArray()[0];
+          if (!live || live.enabled === 0) {
+            this.sql.exec("DELETE FROM agent_webhook_outbox WHERE id = ?", row.id);
+            continue;
+          }
+
+          const ev: AgentEvent = { rev: row.rev, kind: row.kind, taskId: row.taskId, at: row.eventAt };
+          const res = await deliverWebhookEvent({ id: row.webhookId, url: row.url, secret: row.secret }, ev);
           try {
-            this.recordAgentWebhookDelivery(target.id, res.status, res.ok, res.deliveredAt);
+            if (res.ok) {
+              this.sql.exec("DELETE FROM agent_webhook_outbox WHERE id = ?", row.id);
+              this.recordAgentWebhookDelivery(row.webhookId, res.status, true, res.deliveredAt);
+            } else if (!res.blocked && isRetryableWebhookStatus(res.status) && row.attempts < this.webhookRetryDelaysMs.length) {
+              const delayMs = this.webhookRetryDelaysMs[row.attempts];
+              const nextAt = Date.now() + delayMs;
+              this.sql.exec(
+                "UPDATE agent_webhook_outbox SET attempts = attempts + 1, nextAt = ? WHERE id = ?",
+                nextAt, row.id,
+              );
+              this.recordAgentWebhookAttempt(row.webhookId, res.status, res.deliveredAt);
+            } else {
+              this.sql.exec("DELETE FROM agent_webhook_outbox WHERE id = ?", row.id);
+              this.recordAgentWebhookDelivery(row.webhookId, res.status, false, res.deliveredAt);
+            }
           } catch {
             // Store may have been deleted while delivery was in flight.
+            return;
           }
-        }),
-      ),
-    );
+        }
+
+        // Continue immediately only if more rows are already due now (e.g., delay = 0 or > batch size).
+        const nextDue = this.nextWebhookOutboxAt();
+        if (!this.webhookOutboxAgain && (nextDue === null || nextDue > Date.now())) {
+          break;
+        }
+      }
+
+      const nextDue = this.nextWebhookOutboxAt();
+      if (nextDue !== null) {
+        await this.scheduleEarlierAlarm(Math.max(nextDue, Date.now()));
+      }
+    } finally {
+      this.drainingWebhookOutbox = false;
+    }
   }
 
   /// Account deletion (§10). The Worker empties the user's R2 prefix.
@@ -3776,11 +4391,13 @@ export class TaskStore extends DurableObject<Env> {
     const now = Date.now();
     const tombstoneCutoff = new Date(now - TOMBSTONE_TTL_MS).toISOString();
     const revBefore = this.meta("rev");
-    // Only a share retry, and the daily run is not due.
+    // Only a share or webhook retry, and the daily run is not due.
     const housekeepAt = this.meta("housekeepAt");
     if (housekeepAt > now) {
+      this.setMeta("housekeepAt", 0);
       await this.ctx.storage.setAlarm(housekeepAt);
       await this.drainShares();
+      await this.drainAgentWebhookOutbox();
       return;
     }
     this.setMeta("housekeepAt", 0);
@@ -3815,7 +4432,9 @@ export class TaskStore extends DurableObject<Env> {
     });
     if (this.meta("rev") > revBefore) this.broadcast(this.meta("rev"));
     await this.ctx.storage.setAlarm(now + DAY_MS);
-    // It sets its own, earlier alarm.
+    await this.flushAgentNotificationDigest();
+    // Shares and webhook retries pull the alarm earlier if still pending.
     await this.drainShares();
+    await this.drainAgentWebhookOutbox();
   }
 }

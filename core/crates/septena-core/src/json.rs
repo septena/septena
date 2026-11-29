@@ -7,6 +7,8 @@ use serde_json::{Value, json};
 
 use crate::do_session::{do_end_wins, resolve_do_sessions};
 use crate::error::CoreError;
+use crate::project_checklist::{checklist_check_patch, checklist_heading, project_checklist};
+use crate::recurrence::recurrence_window;
 use crate::task_dates::patch_json;
 use crate::{
     ConversationProjection, DateAction, EmailRefInput, FadeInput, OrdinalWeekday, ParsedRef, PullPageHeader,
@@ -25,10 +27,14 @@ pub const JSON_FUNCTIONS: &[&str] = &[
     "fadeFill",
     "taskViewMembership",
     "sortTasks",
+    "projectChecklist",
+    "checklistCheckPatch",
+    "checklistHeading",
     "applyDateAction",
     "normalizeTaskDates",
     "nextOccurrenceDates",
     "nextScheduledDate",
+    "recurrenceWindow",
     "occurrenceId",
     "checklistOccurrenceId",
     "shiftReminderForRecurrence",
@@ -83,6 +89,15 @@ pub(crate) fn invoke_value(function: &str, input: Value) -> Result<Value, CoreEr
             let args: SortArgs = decode(input).map_err(|e| parse(&e))?;
             Ok(json!(sort_tasks(args.tasks, args.sort)?))
         }
+        "recurrenceWindow" => recurrence_window(&input),
+        "projectChecklist" => project_checklist(&input),
+        "checklistCheckPatch" => {
+            let checked = input["checked"]
+                .as_bool()
+                .ok_or_else(|| parse("checked must be a boolean"))?;
+            Ok(checklist_check_patch(checked))
+        }
+        "checklistHeading" => checklist_heading(&input),
         "taskViewMembership" => {
             let args: ViewArgs = decode(input).map_err(|e| parse(&e))?;
             Ok(membership_json(&task_view_membership(args.task, args.today, args.now)?))
@@ -237,6 +252,7 @@ pub(crate) fn membership_json(m: &TaskViewMembership) -> Value {
         "deadlineRed": m.deadline_red,
         "upcomingDay": m.upcoming_day,
         "arrivedOnOwn": m.arrived_on_own,
+        "isTracked": m.is_tracked,
     })
 }
 

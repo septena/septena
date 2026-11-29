@@ -10,7 +10,6 @@ import {
   CloudOff,
   Folder,
   FolderPlus,
-  Inbox,
   Keyboard,
   Menu,
   PanelLeft,
@@ -44,12 +43,20 @@ import {
   type CoreProjection,
 } from "@/lib/core";
 import { evaluateConversation, groupTurnsByTask } from "@/lib/conversation";
+import { historyStepForKey, isMacPlatform } from "@/lib/historyKeys";
+import {
+  CHECKLIST_CHECKED,
+  checklistLayout,
+  isChecklistProject,
+  suggestedChecklistHeading,
+} from "@/lib/projectChecklist";
 import { addDays, attributeLabel, todayLabel, tomorrowLabel, type DateBoardAttribute } from "@/lib/dateBoard";
 import {
   SIDEBAR_DESTINATIONS,
   BADGE_GROUP_IDS,
   destinationGroups,
   destinationInfo,
+  newTaskTargetOf,
   reviewGroupOf,
   type SidebarDestination,
 } from "@/lib/destinations";
@@ -63,6 +70,7 @@ import {
 import {
   ACTIONS_CATALOG,
   DESIGN_TOKENS,
+  DESTINATIONS,
   GENERIC_EMPTY_STATE,
   SETTINGS_REGISTRY,
   SURFACES_CATALOG,
@@ -70,12 +78,13 @@ import {
   PLAN_UI,
 } from "@/lib/generated/registries";
 import { hexWithAlpha, type HeaderTextureStyle } from "@/lib/headerWash";
-import { groupTasksByList, orderByPosition } from "@/lib/listOrder";
+import { groupTasksByList, moveIdToTarget, orderByPosition, positionAbove, positionBelow } from "@/lib/listOrder";
 import {
   LIST_SORT_OPTIONS,
   LIST_SORT_SURFACE,
   listSortFor,
   listSortKey,
+  listSortPatch,
   nextListSortMap,
   readListSortMap,
   sortListItems,
@@ -110,7 +119,9 @@ import {
   sharingCopy,
   waitingName,
 } from "@/lib/waiting";
-import { UndoStack, type UndoSnapshot } from "@/lib/sync/undo";
+import { COMPLETION_MOTION, CompletionSettleController, completionMotionCssVars, type SettleSnapshot } from "@/lib/settle";
+import { TOAST_DURATION_MS, UndoStack, type UndoSnapshot } from "@/lib/sync/undo";
+import { INBOX_ZERO_ANNOUNCEMENT, INBOX_ZERO_HOLD_MS, InboxZeroMotionTracker } from "@/lib/inboxZeroMotion";
 import type {
   ActiveDestination,
   AreaRow,
@@ -121,22 +132,31 @@ import type {
 } from "@/lib/types";
 import { nextIsoDay } from "@/lib/upcomingGroups";
 import { AccountSwitchDialog, type AccountSwitchChoice } from "./AccountSwitchDialog";
-import { ContextMenu, type ContextMenuState } from "./ContextMenu";
+import { ContextMenu, type ContextMenuEntry, type ContextMenuState } from "./ContextMenu";
 import { DateBoardPopover, anchorOf, type DateBoardAnchor } from "./DateBoard";
+import { DayClearedComet } from "./DayClearedComet";
+import { InboxZeroIcon, type InboxZeroIconPhase } from "./InboxZeroIcon";
 import { FadeSweepModal } from "./FadeSweepModal";
-import { FirstRunModal } from "./FirstRunModal";
+import { FirstRunModal, type FirstRunStepKind } from "./FirstRunModal";
+import { seedStarterProject } from "@/lib/starterProject";
 import { HeaderWash } from "./HeaderWash";
 import { KeyboardShortcutsModal, formatShortcutKeycaps } from "./KeyboardShortcutsModal";
-import { SupportModal, supportKey } from "./SupportModal";
+import { SupportModal, supportCopy, supportKey } from "./SupportModal";
+import { BetaCard, useBeta } from "./BetaCard";
 import { QuickAddModal, type QuickAddInitial } from "./QuickAddModal";
 import { QuickFindModal, type CommandBarItem } from "./QuickFindModal";
 import { RegistryIcon } from "./RegistryIcon";
 import { SettingsModal, type SettingsTab } from "./SettingsModal";
 import { PlanMark, PlanSheet } from "./PlanLanguage";
 import { planColors, upsellMoment } from "@/lib/plans";
+import { BootSplash } from "./BootSplash";
 import { SignInScreen } from "./SignInScreen";
 import { TaskPageDrawer } from "./TaskPageDrawer";
 import { WaitingOnDialog } from "./WaitingOnDialog";
+import { ReviewRow } from "./ReviewRow";
+import { reviewAge, reviewContext, reviewMeta } from "@/lib/reviewRow";
+import { MovePickerDialog } from "./MovePickerDialog";
+import { MemberAvatar, useAccountAvatar } from "./Avatar";
 import {
   TaskRowItem,
   openRepeatSelect,
@@ -144,6 +164,7 @@ import {
   whenDay,
   type TaskRowItemProps,
 } from "./TaskRowItem";
+import { useEscapeToClose } from "@/lib/useEscapeToClose";
 
 interface EvaluatedTask {
   task: TaskRow;
@@ -158,6 +179,15 @@ function sumRows(groups: Array<{ items: unknown[] }>): number {
 }
 
 const NOTICES = SURFACES_CATALOG.notices.items;
+/** Task fields whose change can take a row out of the Inbox (file, schedule, close). */
+const INBOX_FILING_FIELDS = ["area", "project", "scheduled", "today", "status", "deletedAt"] as const;
+
+/** The list name of a task in no area or project (the Inbox), on the Review row's meta line. */
+const INBOX_TITLE = DESTINATIONS.find((d) => d.id === "inbox")?.title ?? "Inbox";
+const AREA_PROJECTS_HEADING =
+  SURFACES_CATALOG.prompts.placesScreen.labels.find((l) => l.id === "areaProjectsHeading")?.label ?? "Projects";
+/** Keyboard row id of the "New Project" line on an area page's project card. */
+const AREA_NEW_PROJECT_ROW = "new-project";
 const WEEKLY_SWEEP_NOTICE = NOTICES.find((n) => n.id === "weeklySweep")!;
 const FADED_PILE_NOTICE = NOTICES.find((n) => n.id === "fadedPile")!;
 
@@ -234,23 +264,55 @@ export function SeptenaApp() {
   const apiRef = useRef<SeptenaApiClient | null>(null);
   const engineRef = useRef<WebSyncEngine | null>(null);
   const undoRef = useRef<UndoStack | null>(null);
+  const settleRef = useRef<CompletionSettleController | null>(null);
   if (!apiRef.current) apiRef.current = new SeptenaApiClient();
   if (!engineRef.current) engineRef.current = new WebSyncEngine(apiRef.current);
   if (!undoRef.current) undoRef.current = new UndoStack();
+  if (!settleRef.current) settleRef.current = new CompletionSettleController();
 
   const api = apiRef.current;
   const engine = engineRef.current;
   const undoStack = undoRef.current;
+  const settle = settleRef.current;
 
   const [bootPhase, setBootPhase] = useState<"loading" | "signed_out" | "signed_in">("loading");
+  // Day-cleared comet: bumps once per completion that empties Today.
+  const [dayClearedTrigger, setDayClearedTrigger] = useState(0);
+  // Inbox zero motion (docs/INBOX_ZERO_MOTION_SPEC.md). The tracker holds the
+  // §2 trigger rules; gesture sites record the row ids before they write.
+  const inboxZeroRef = useRef(new InboxZeroMotionTracker());
+  const [inboxZeroPhase, setInboxZeroPhase] = useState<InboxZeroIconPhase>("idle");
+  const [inboxZeroAnnouncement, setInboxZeroAnnouncement] = useState("");
+  const noteInboxGesture = useCallback((ids: readonly string[], clearedTodayArc = false) => {
+    inboxZeroRef.current.recordGesture(ids, clearedTodayArc);
+  }, []);
+
+  // The completion stamp and settle numbers, once, as CSS custom properties
+  // that globals.css reads (registry/tokens.json motion.completion).
+  useEffect(() => {
+    for (const [name, value] of Object.entries(completionMotionCssVars())) {
+      document.documentElement.style.setProperty(name, value);
+    }
+  }, []);
   const [syncState, setSyncState] = useState<SyncState>(() => engine.getState());
   const [undoSnap, setUndoSnap] = useState<UndoSnapshot>(() => undoStack.getSnapshot());
+  const [settleSnap, setSettleSnap] = useState<SettleSnapshot>(() => settle.getSnapshot());
+
+  useEffect(() => {
+    const unsub = settle.subscribe(() => setSettleSnap(settle.getSnapshot()));
+    return () => {
+      unsub();
+      settle.clearAll();
+    };
+  }, [settle]);
   const [prefs, setPrefs] = useState<WebDisplayPrefs>(() => loadWebPrefs());
   const [systemDark, setSystemDark] = useState<boolean>(false);
 
   const [destination, setDestination] = useState<ActiveDestination>({ kind: "smart", id: "today" });
   const [logbookTab, setLogbookTab] = useState<LogbookTab>("completed");
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
+  /** Keyboard selection on an area page's project card row (#850, #864). */
+  const [selectedNavRowId, setSelectedNavRowId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
   const lastEditorCloseAtRef = useRef<number>(0);
@@ -259,6 +321,11 @@ export function SeptenaApp() {
     setExpandedTaskId(null);
   }, []);
   const [taskPageId, setTaskPageId] = useState<string | null>(null);
+  /** Review ▸ Send back: the task page opens with its note field open. */
+  const [sendBackTaskId, setSendBackTaskId] = useState<string | null>(null);
+  useEffect(() => {
+    if (sendBackTaskId && taskPageId !== sendBackTaskId) setSendBackTaskId(null);
+  }, [sendBackTaskId, taskPageId]);
   const [inboxCollapsed, setInboxCollapsed] = useState(false);
   const [todayLoggedExpanded, setTodayLoggedExpanded] = useState(false);
   const [scopeLoggedExpandedIds, setScopeLoggedExpandedIds] = useState<Set<string>>(() => new Set());
@@ -266,6 +333,12 @@ export function SeptenaApp() {
   const [tagFilterId, setTagFilterId] = useState<string | null>(null);
   const [assigneeFilter, setAssigneeFilter] = useState<string | null>(null);
   const [composerTitle, setComposerTitle] = useState("");
+  // The Checked group of a Checklist project is expanded by default (#860).
+  const [checkedCollapsedIds, setCheckedCollapsedIds] = useState<Set<string>>(() => new Set());
+  const [creatingChecklistMode, setCreatingChecklistMode] = useState<"plain" | null>(null);
+  // New Task in Section (registry section.newTask): an inline composer under one heading.
+  // A task is created only on submit with a title, so there is no empty draft row to purge.
+  const [sectionComposer, setSectionComposer] = useState<{ headingId: string; title: string } | null>(null);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   // Modals & notices
@@ -287,8 +360,15 @@ export function SeptenaApp() {
   >(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // Contact Support (ADR 0054): the modal and the unread replies' dot.
-  const [supportOpen, setSupportOpen] = useState(false);
+  // Beta mode (SUPPORT_SPEC §11.2) is the same form with diagnostics always on.
+  const [supportMode, setSupportMode] = useState<"support" | "beta" | null>(null);
+  const supportOpen = supportMode !== null;
   const [supportUnread, setSupportUnread] = useState(0);
+  // The beta Today card (docs/BETA_ONBOARDING_SPEC.md §7): testers only, read at sign-in.
+  const { beta, dismissCard: dismissBetaCard } = useBeta(api, bootPhase === "signed_in");
+  const betaTester = beta !== null;
+  // The account avatar (#857): cached, refreshed after sign-in, edits flushed when online.
+  const accountAvatar = useAccountAvatar(api, bootPhase === "signed_in");
   // The dot on Settings, About, Contact Support: read when Settings opens.
   useEffect(() => {
     if (!settingsOpen) return;
@@ -308,7 +388,13 @@ export function SeptenaApp() {
   /** The tasks of the open keep-or-let-go sheet, fixed when it opens. Null: closed. */
   const [sweepTasks, setSweepTasks] = useState<TaskRow[] | null>(null);
   const [waitingTaskId, setWaitingTaskId] = useState<string | null>(null);
-  const [firstRunOpen, setFirstRunOpen] = useState(false);
+  /** Project ▸ Move… (`project.move`): the project whose area picker is open. */
+  const [movingProjectId, setMovingProjectId] = useState<string | null>(null);
+  /** What follows sign-in: the beta screen or "Welcome back". Null: closed. */
+  const [firstRunStep, setFirstRunStep] = useState<FirstRunStepKind | null>(null);
+  const firstRunOpen = firstRunStep !== null;
+  /** The session began on the sign-in screen in this tab, not from a stored session. */
+  const signedInHereRef = useRef(false);
   const [infoToast, setInfoToast] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [datePicker, setDatePicker] = useState<{
@@ -339,6 +425,10 @@ export function SeptenaApp() {
     | null
   >(null);
   const [dropTargetTaskId, setDropTargetTaskId] = useState<string | null>(null);
+  // A project heading in drag. Kept apart from draggedTaskId so a heading never lands on a
+  // task row or on the sidebar: it only reorders among the project's headings.
+  const [draggedHeadingId, setDraggedHeadingId] = useState<string | null>(null);
+  const [dropTargetHeadingId, setDropTargetHeadingId] = useState<string | null>(null);
   const [dropTargetSidebar, setDropTargetSidebar] = useState<string | null>(null);
 
   // Reminders
@@ -349,9 +439,13 @@ export function SeptenaApp() {
   const [todayYMD, setTodayYMD] = useState<string>(() => localTodayYMD());
   const composerRef = useRef<HTMLInputElement | null>(null);
 
+  // One timer for the info toast: a new message restarts the full
+  // `toastDurationSeconds`, so an earlier timer never hides it early.
+  const infoToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showToast = useCallback((msg: string) => {
     setInfoToast(msg);
-    setTimeout(() => setInfoToast((prev) => (prev === msg ? null : prev)), 3200);
+    if (infoToastTimerRef.current) clearTimeout(infoToastTimerRef.current);
+    infoToastTimerRef.current = setTimeout(() => setInfoToast(null), TOAST_DURATION_MS);
   }, []);
 
   const handleChangePref = useCallback(
@@ -473,6 +567,7 @@ export function SeptenaApp() {
     const notes = shareTitle && shareText && shareText !== shareTitle ? shareText : "";
 
     setQuickAddInitial({
+      addedVia: "share",
       title,
       notes,
       referenceUrl: extractedUrl || undefined,
@@ -601,6 +696,13 @@ export function SeptenaApp() {
     document.documentElement.style.setProperty("--accent", accentHex);
     document.documentElement.style.setProperty("--accent-check", accentCheckHex);
     document.documentElement.style.setProperty("--bg-selected", hexWithAlpha(accentHex, selAlpha));
+    // Pointer hover wash: primary ink at the shared token, the same value
+    // iPad, Mac and Android use (#851).
+    const hoverInk = isDark ? "255, 255, 255" : "0, 0, 0";
+    document.documentElement.style.setProperty(
+      "--bg-hover",
+      `rgba(${hoverInk}, ${DESIGN_TOKENS.selection.pointerHoverOpacity})`,
+    );
     // The premium language's brand and benefit colors (docs/PREMIUM_LANGUAGE.md).
     for (const [name, value] of Object.entries(planColors(activeFruit, isDark))) {
       document.documentElement.style.setProperty(name, value);
@@ -612,6 +714,7 @@ export function SeptenaApp() {
 
   const handleSignedIn = useCallback(
     async (session: SessionResponse) => {
+      signedInHereRef.current = true;
       await beginSession(session.userId);
     },
     [beginSession],
@@ -677,6 +780,7 @@ export function SeptenaApp() {
   const handleSignOut = useCallback(async () => {
     undoStack.clear();
     await engine.signOutAndWipe();
+    accountAvatar.store.clear();
     setExpandedTaskId(null);
     setTaskPageId(null);
     setSettingsOpen(false);
@@ -690,11 +794,12 @@ export function SeptenaApp() {
       window.history.replaceState({}, "", "/");
     }
     setBootPhase("signed_out");
-  }, [engine, undoStack]);
+  }, [accountAvatar.store, engine, undoStack]);
 
   const handleDeleteAccount = useCallback(async () => {
     undoStack.clear();
     await engine.deleteAccountAndWipe();
+    accountAvatar.store.clear();
     setExpandedTaskId(null);
     setTaskPageId(null);
     setSettingsOpen(false);
@@ -708,7 +813,7 @@ export function SeptenaApp() {
       window.history.replaceState({}, "", "/");
     }
     setBootPhase("signed_out");
-  }, [engine, undoStack]);
+  }, [accountAvatar.store, engine, undoStack]);
 
   const nowIso = new Date().toISOString();
   const utcOffsetSeconds = localUtcOffsetSeconds();
@@ -719,8 +824,6 @@ export function SeptenaApp() {
     activeTags,
     areaById,
     projectById,
-    projectStats,
-    areaOpenCount,
     checklistsByTask,
     refsByTask,
     attachmentsByTask,
@@ -732,29 +835,6 @@ export function SeptenaApp() {
       syncState.snapshot.projects.filter((p) => !p.deletedAt && p.status === "active"),
     );
     const tags = orderByPosition(syncState.snapshot.tags.filter((t) => !t.deletedAt));
-
-    // Project progress = done / (done + open). Cancelled and faded rows do not
-    // count toward either side, matching iOS SidebarView.aggregate (docs/TASK_FADE_SPEC.md §4).
-    // Area count = direct-in-area open non-faded tasks only (nested projects render separately).
-    const pStats = new Map<string, { done: number; total: number }>();
-    const aOpen = new Map<string, number>();
-    for (const t of syncState.snapshot.tasks) {
-      if (t.deletedAt || t.kind === "heading" || t.fadedAt) continue;
-      if (t.project) {
-        if (t.status === "done") {
-          const cur = pStats.get(t.project) ?? { done: 0, total: 0 };
-          cur.done++;
-          cur.total++;
-          pStats.set(t.project, cur);
-        } else if (t.status === "open") {
-          const cur = pStats.get(t.project) ?? { done: 0, total: 0 };
-          cur.total++;
-          pStats.set(t.project, cur);
-        }
-      } else if (t.area && t.status === "open") {
-        aOpen.set(t.area, (aOpen.get(t.area) ?? 0) + 1);
-      }
-    }
 
     const cMap = new Map<string, typeof syncState.snapshot.checklistItems>();
     for (const item of syncState.snapshot.checklistItems) {
@@ -789,8 +869,6 @@ export function SeptenaApp() {
       activeTags: tags,
       areaById: new Map(areas.map((a) => [a.id, a])),
       projectById: new Map(projects.map((p) => [p.id, p])),
-      projectStats: pStats,
-      areaOpenCount: aOpen,
       checklistsByTask: cMap,
       refsByTask: rMap,
       attachmentsByTask: aMap,
@@ -816,6 +894,11 @@ export function SeptenaApp() {
     [projectById],
   );
 
+  // Clear any active completion settle window when switching lists.
+  useEffect(() => {
+    settle.clearAll();
+  }, [destination, settle]);
+
   // Evaluate membership, fade opacity, and conversation projection/state via the shared Rust WASM core.
   const evaluatedTasks = useMemo((): EvaluatedTask[] => {
     if (bootPhase !== "signed_in") return [];
@@ -823,8 +906,15 @@ export function SeptenaApp() {
       .filter((t) => t.kind !== "heading")
       .map((task) => {
         const share = shareForTask(task);
+        const settling = settleSnap.entries.has(task.id);
+        // While a just-completed/cancelled row lingers in its settle window,
+        // evaluate list membership as open so it stays in its exact slot until fade-out.
+        const endState = convoByTask.get(task.id)?.endState ?? null;
+        const membershipTask = settling && task.status !== "open"
+          ? { ...task, status: "open" as const, assignedToOther: isAssignedToOther(task, share), endState }
+          : { ...task, assignedToOther: isAssignedToOther(task, share), endState };
         const membership = taskViewMembership(
-          { ...task, assignedToOther: isAssignedToOther(task, share) },
+          membershipTask,
           todayYMD,
           nowIso,
         );
@@ -846,7 +936,34 @@ export function SeptenaApp() {
           convoState: conversation?.state ?? null,
         };
       });
-  }, [bootPhase, convoByTask, fade.enabled, nowIso, shareForTask, syncState.snapshot.tasks, todayYMD, turnsByTask, utcOffsetSeconds]);
+  }, [bootPhase, convoByTask, fade.enabled, nowIso, settleSnap, shareForTask, syncState.snapshot.tasks, todayYMD, turnsByTask, utcOffsetSeconds]);
+
+  // Project progress = done / (done + open). Cancelled and faded rows do not
+  // count toward either side, matching iOS SidebarView.aggregate (docs/TASK_FADE_SPEC.md §4).
+  // Area count = direct-in-area open non-faded tasks only (nested projects render separately).
+  // A tracked task (the core's `isTracked`, ADR 0066) is in Review, not in its area or project.
+  const { projectStats, areaOpenCount } = useMemo(() => {
+    const pStats = new Map<string, { done: number; total: number }>();
+    const aOpen = new Map<string, number>();
+    for (const { task: t, membership } of evaluatedTasks) {
+      if (t.deletedAt || t.fadedAt || membership.isTracked) continue;
+      if (t.project) {
+        if (t.status === "done") {
+          const cur = pStats.get(t.project) ?? { done: 0, total: 0 };
+          cur.done++;
+          cur.total++;
+          pStats.set(t.project, cur);
+        } else if (t.status === "open") {
+          const cur = pStats.get(t.project) ?? { done: 0, total: 0 };
+          cur.total++;
+          pStats.set(t.project, cur);
+        }
+      } else if (t.area && t.status === "open") {
+        aOpen.set(t.area, (aOpen.get(t.area) ?? 0) + 1);
+      }
+    }
+    return { projectStats: pStats, areaOpenCount: aOpen };
+  }, [evaluatedTasks]);
 
   // A new app day syncs, and the engine's daily fade pass follows the sync.
   const syncedDayRef = useRef(todayYMD);
@@ -899,23 +1016,59 @@ export function SeptenaApp() {
     return () => clearInterval(timer);
   }, [bootPhase, syncState.snapshot.tasks]);
 
-  // Auto-open First-Run welcome for brand-new empty accounts (synced onboardedAt unset).
+  // What follows sign-in, once the first pull has landed (as on every device): the beta screen for an
+  // invited tester, "Welcome back" for an account that already exists, and for a new account the starter
+  // project and Today. The beta read is bounded, so a slow answer never holds the account back.
   const autoOnboardCheckedRef = useRef(false);
+  const finishFirstRunRef = useRef<(step: FirstRunStepKind | null, tester: boolean) => Promise<void>>(async () => {});
   useEffect(() => {
     if (
-      bootPhase === "signed_in" &&
-      !syncState.syncing &&
-      syncState.snapshot.lastSyncedAt !== null &&
-      !autoOnboardCheckedRef.current
+      bootPhase !== "signed_in" ||
+      syncState.syncing ||
+      syncState.snapshot.lastSyncedAt === null ||
+      autoOnboardCheckedRef.current
     ) {
-      autoOnboardCheckedRef.current = true;
-      const onboarded = Boolean(syncState.snapshot.settings.onboardedAt);
-      const hasTasks = syncState.snapshot.tasks.some((t) => !t.deletedAt && t.kind !== "heading");
-      if (!onboarded && !hasTasks) {
-        setFirstRunOpen(true);
-      }
+      return;
     }
-  }, [bootPhase, syncState.snapshot.lastSyncedAt, syncState.snapshot.settings.onboardedAt, syncState.snapshot.tasks, syncState.syncing]);
+    autoOnboardCheckedRef.current = true;
+    const onboarded = Boolean(syncState.snapshot.settings.onboardedAt);
+    const hasTasks = syncState.snapshot.tasks.some((t) => !t.deletedAt && t.kind !== "heading");
+    const established = onboarded || hasTasks;
+    const signedInHere = signedInHereRef.current;
+    if (established && !signedInHere) return;
+    void (async () => {
+      let member = false;
+      try {
+        const state = await Promise.race([
+          api.getBeta(),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 8000)),
+        ]);
+        member = Boolean(state.member);
+      } catch {
+        // No answer: no beta screen.
+      }
+      if (member && (signedInHere || !onboarded)) setFirstRunStep("beta");
+      else if (established) setFirstRunStep("finish");
+      else await finishFirstRunRef.current(null, false);
+    })();
+  }, [api, bootPhase, syncState.snapshot.lastSyncedAt, syncState.snapshot.settings.onboardedAt, syncState.snapshot.tasks, syncState.syncing]);
+  // Closing what follows sign-in stamps the first run as done. A new account gets the starter project
+  // once (#812), read before the stamp: `onboardedAt` counts as prior use. A beta tester gets the
+  // server's beta checklist project instead, and the beta screen said what the Today card says.
+  useEffect(() => {
+    finishFirstRunRef.current = async (step, tester) => {
+      const seedsStarter =
+        !tester &&
+        !syncState.snapshot.settings.onboardedAt &&
+        !syncState.snapshot.tasks.some((t) => !t.deletedAt) &&
+        !syncState.snapshot.projects.some((p) => !p.deletedAt);
+      if (seedsStarter) await seedStarterProject(engine, lang).catch(() => undefined);
+      if (step === "beta") dismissBetaCard();
+      await engine.setSetting("onboardedAt", new Date().toISOString());
+      setFirstRunStep(null);
+      setDestination({ kind: "smart", id: "today" });
+    };
+  });
 
   const smartCounts = useMemo(() => {
     const counts: Record<SmartDestination, number> = {
@@ -1023,15 +1176,21 @@ export function SeptenaApp() {
 
   const destinationTasks = useMemo(() => {
     return evaluatedTasks.filter(({ task, membership, convoState }) => {
+      const settleEntry = settleSnap.entries.get(task.id);
+      const isSettling = Boolean(settleEntry);
       if (destination.kind === "smart") {
         if (destination.id === "logbook") {
           if (logbookTab === "deleted") return Boolean(task.deletedAt);
           return !task.deletedAt && (task.status === "done" || task.status === "cancelled");
         }
-        if (task.deletedAt || task.status !== "open") return false;
+        if (task.deletedAt || (task.status !== "open" && !isSettling)) return false;
         switch (destination.id) {
           case "today": return membership.matchesView.today;
-          case "review": return reviewGroupOf(task, convoState, shareForTask(task)) !== null;
+          case "review":
+            return (
+              (isSettling && settleEntry?.reviewGroup != null) ||
+              reviewGroupOf(task, convoState, shareForTask(task)) !== null
+            );
           case "agent": return false; // a group of Review: navigateTo opens Review
           case "upcoming": return membership.matchesView.upcoming;
           case "repeating": return Boolean(task.recurrenceUnit);
@@ -1041,16 +1200,17 @@ export function SeptenaApp() {
         }
       }
 
-      if (task.deletedAt || task.status !== "open") return false;
+      if (task.deletedAt || (task.status !== "open" && !isSettling)) return false;
       if (!prefs.tasksShowFaded && task.fadedAt) return false;
-      if (destination.kind === "area") {
-        if (task.area === destination.id) return true;
-        const proj = task.project ? projectById.get(task.project) : null;
-        return proj?.area === destination.id;
-      }
+      // A tracked task waits in Review > Tracked, not in its area or project (ADR 0066).
+      if (membership.isTracked) return false;
+      // An area page lists only the area's own tasks. A task in one of the
+      // area's projects shows on that project's page; the area page lists the
+      // projects separately (1:1 with iOS, Mac and Android).
+      if (destination.kind === "area") return !task.project && task.area === destination.id;
       return task.project === destination.id;
     });
-  }, [destination, evaluatedTasks, logbookTab, prefs.tasksShowFaded, projectById, shareForTask]);
+  }, [destination, evaluatedTasks, logbookTab, prefs.tasksShowFaded, settleSnap, shareForTask]);
 
   // Progressive disclosure (matching iOS TaskListView.swift): only surface tags
   // that actually appear on tasks in the current list; empty → zero chrome.
@@ -1080,13 +1240,13 @@ export function SeptenaApp() {
     (sort: ListSort) => {
       if (!currentListSortKey) return;
       // A view change: not on the undo stack.
-      void engine.setSetting(
-        "listSort",
-        nextListSortMap(listSortMap, currentListSortKey, sort, {
-          projectIds: new Set(activeProjects.map((p) => p.id)),
-          areaIds: new Set(activeAreas.map((a) => a.id)),
-        }),
-      );
+      const next = nextListSortMap(listSortMap, currentListSortKey, sort, {
+        projectIds: new Set(activeProjects.map((p) => p.id)),
+        areaIds: new Set(activeAreas.map((a) => a.id)),
+      });
+      const patch = listSortPatch(listSortMap, next);
+      // Only the changed lists go to the backend, so another device's sorts survive (#827).
+      if (Object.keys(patch).length > 0) void engine.setSetting("listSort", next, patch);
     },
     [activeAreas, activeProjects, currentListSortKey, engine, listSortMap],
   );
@@ -1175,7 +1335,11 @@ export function SeptenaApp() {
       .map((group) => ({
         ...group,
         items: (() => {
-          const items = listedTasks.filter((i) => reviewGroupOf(i.task, i.convoState, shareForTask(i.task)) === group.id);
+          const items = listedTasks.filter((i) => {
+            const held = settleSnap.entries.get(i.task.id)?.reviewGroup;
+            const resolved = held ?? reviewGroupOf(i.task, i.convoState, shareForTask(i.task));
+            return resolved === group.id;
+          });
           // Waiting: oldest wait first (REVIEW_SPEC §6).
           return group.id === "waiting"
             ? [...items].sort((a, b) => compareWaiting(a.task, b.task, shareForTask(a.task), shareForTask(b.task)))
@@ -1183,15 +1347,42 @@ export function SeptenaApp() {
         })(),
       }))
       .filter((g) => g.items.length > 0);
-  }, [destination, listedTasks, shareForTask]);
+  }, [destination, listedTasks, settleSnap, shareForTask]);
 
   // The rows on screen, in order: what the keyboard and the selection work on.
   const visibleTasks = useMemo(() => {
     if (!(destination.kind === "smart" && destination.id === "review")) return listedTasks;
     return reviewGroups
-      .filter((g) => g.id !== "faded" || prefs.reviewFadedExpanded)
+      .filter((g) => (g.id !== "faded" || prefs.reviewFadedExpanded) && (g.id !== "tracked" || prefs.reviewTrackedExpanded))
       .flatMap((g) => g.items);
-  }, [destination, listedTasks, prefs.reviewFadedExpanded, reviewGroups]);
+  }, [destination, listedTasks, prefs.reviewFadedExpanded, prefs.reviewTrackedExpanded, reviewGroups]);
+
+  // Existing checklists keep their saved checked rows in the normal project view.
+  const savedCheckedItems = useMemo(() => {
+    if (destination.kind !== "project" || !isChecklistProject(projectById.get(destination.id))) return [];
+    return evaluatedTasks.filter(({ task }) =>
+      task.project === destination.id && !task.deletedAt && task.status === CHECKLIST_CHECKED);
+  }, [destination, evaluatedTasks, projectById]);
+
+  // A Checklist is the standard project list plus the core layout: which
+  // headings have active rows, and the add-field matches for the typed text.
+  const checklistProjectId =
+    destination.kind === "project" && isChecklistProject(projectById.get(destination.id)) ? destination.id : null;
+  const checklistView = useMemo(() => {
+    if (!checklistProjectId) return null;
+    const rows = syncState.snapshot.tasks
+      .filter((t) => t.project === checklistProjectId && !t.deletedAt)
+      .sort((a, b) => (a.position ?? Number.MAX_SAFE_INTEGER) - (b.position ?? Number.MAX_SAFE_INTEGER));
+    const layout = checklistLayout(rows, composerTitle);
+    if (!layout) return null;
+    const byId = new Map(rows.map((row) => [row.id, row]));
+    return {
+      layout,
+      byId,
+      activeHeadingIds: new Set(layout.groups.map((group) => group.id)),
+    };
+  }, [checklistProjectId, composerTitle, syncState.snapshot.tasks]);
+  const selectableTasks = useMemo(() => visibleTasks.concat(savedCheckedItems), [visibleTasks, savedCheckedItems]);
 
   // Today's logged block: tasks completed or cancelled TODAY (local calendar
   // day), newest first — 1:1 with Apple LocalCache.tasksCompleted(onDay: today)
@@ -1204,6 +1395,7 @@ export function SeptenaApp() {
       .filter(({ task }) => {
         if (task.deletedAt) return false;
         if (task.status !== "done" && task.status !== "cancelled") return false;
+        if (settleSnap.entries.has(task.id)) return false;
         if (completedLocalDay(task.completedAt) !== todayYMD) return false;
         if (tagFilterId) {
           const tags = Array.isArray(task.tags) ? task.tags : [];
@@ -1212,7 +1404,7 @@ export function SeptenaApp() {
         return true;
       })
       .sort((a, b) => String(b.task.completedAt ?? "").localeCompare(String(a.task.completedAt ?? "")));
-  }, [destination, evaluatedTasks, prefs.todayShowCompleted, tagFilterId, todayYMD]);
+  }, [destination, evaluatedTasks, prefs.todayShowCompleted, settleSnap, tagFilterId, todayYMD]);
 
   // Project / Area logged footer: completed tasks in this scope, newest first
   // (collapsed by default, matching iOS TaskListView.scopeLoggedSection & Mac).
@@ -1221,17 +1413,46 @@ export function SeptenaApp() {
     return evaluatedTasks
       .filter(({ task }) => {
         if (task.deletedAt || task.status !== "done") return false;
+        if (settleSnap.entries.has(task.id)) return false;
         if (tagFilterId) {
           const tags = Array.isArray(task.tags) ? task.tags : [];
           if (!tags.includes(tagFilterId)) return false;
         }
         if (destination.kind === "project") return task.project === destination.id;
-        if (task.area === destination.id) return true;
-        const proj = task.project ? projectById.get(task.project) : null;
-        return proj?.area === destination.id;
+        return !task.project && task.area === destination.id;
       })
       .sort((a, b) => String(b.task.completedAt ?? "").localeCompare(String(a.task.completedAt ?? "")));
-  }, [destination, evaluatedTasks, projectById, tagFilterId]);
+  }, [destination, evaluatedTasks, settleSnap, tagFilterId]);
+
+  // Area page: the area's active projects, in sidebar order, on the project
+  // card above the area's own tasks (1:1 with AreaDetailView and Android).
+  const areaPageProjects = useMemo(
+    () => (destination.kind === "area" ? activeProjects.filter((p) => p.area === destination.id) : []),
+    [activeProjects, destination],
+  );
+
+  // Starts New Project in an area: the same creator as the sidebar's (#706).
+  const startNewProjectInArea = useCallback((areaId: string) => {
+    setCreatingAreaId(areaId);
+    setCreatingInsertIndex(null);
+    setNewContainerTitle("");
+    setCreatingKind("project");
+  }, []);
+
+  // The project card's rows in screen order: each project, then "New
+  // Project". They lead the area page's Up/Down order (#850), as on Apple.
+  const areaNavRowIds = useMemo(
+    () =>
+      destination.kind === "area"
+        ? [...areaPageProjects.map((p) => `project:${p.id}`), AREA_NEW_PROJECT_ROW]
+        : [],
+    [areaPageProjects, destination.kind],
+  );
+
+  // A task selection (click or keyboard) ends a project card selection.
+  useEffect(() => {
+    if (selectedTaskId) setSelectedNavRowId(null);
+  }, [selectedTaskId]);
 
   // On Today: foldable Inbox band at top (matching iOS/Mac, docs/TRIAGE_BAND_SPEC.md).
   const { todayInboxTasks, todayCommittedTasks } = useMemo(() => {
@@ -1248,6 +1469,60 @@ export function SeptenaApp() {
     return { todayInboxTasks: inboxBand, todayCommittedTasks: committed };
   }, [destination, visibleTasks]);
 
+  // Inbox zero motion (docs/INBOX_ZERO_MOTION_SPEC.md §2, §5, §6). The tracker
+  // sees every change of the Inbox ids on Today. It fires only for a recorded
+  // gesture, so sync, load and filter changes never play the motion.
+  const inboxZeroTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const clearInboxZeroTimers = useCallback(() => {
+    for (const t of inboxZeroTimersRef.current) clearTimeout(t);
+    inboxZeroTimersRef.current = [];
+  }, []);
+  useEffect(() => clearInboxZeroTimers, [clearInboxZeroTimers]);
+  const isTodayView = destination.kind === "smart" && destination.id === "today";
+  const todayInboxKey = todayInboxTasks.map((i) => i.task.id).join(",");
+  useEffect(() => {
+    const tracker = inboxZeroRef.current;
+    let reduceMotion = false;
+    let store: Storage | null = null;
+    try {
+      reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      store = window.localStorage;
+    } catch {
+      // No storage: the budget check treats the day as unspent.
+    }
+    const outcome = tracker.observe({
+      isToday: isTodayView,
+      inboxIds: new Set(todayInboxKey ? todayInboxKey.split(",") : []),
+      tagFilterActive: Boolean(tagFilterId),
+      isCollapsed: inboxCollapsed,
+      today: todayYMD,
+      settingEnabled: prefs.inboxZeroMotionEnabled,
+      reduceMotion,
+      store,
+    });
+    if (outcome.cancelInFlightMotion) {
+      clearInboxZeroTimers();
+      setInboxZeroPhase("idle");
+    }
+    if (outcome.announce) {
+      // Clear first, so the live region speaks the same words again.
+      setInboxZeroAnnouncement("");
+      inboxZeroTimersRef.current.push(setTimeout(() => setInboxZeroAnnouncement(INBOX_ZERO_ANNOUNCEMENT), 50));
+    }
+    if (outcome.playVisualMotion) {
+      clearInboxZeroTimers();
+      setInboxZeroPhase("checkmark");
+      // §3: hold the check mark, swap to the empty tray, then the header leaves.
+      inboxZeroTimersRef.current.push(
+        setTimeout(() => {
+          tracker.finishMotion();
+          setInboxZeroPhase("empty");
+        }, INBOX_ZERO_HOLD_MS),
+        setTimeout(() => setInboxZeroPhase("idle"), INBOX_ZERO_HOLD_MS + COMPLETION_MOTION.fadeOutMs),
+      );
+    }
+  }, [clearInboxZeroTimers, inboxCollapsed, isTodayView, prefs.inboxZeroMotionEnabled, tagFilterId, todayInboxKey, todayYMD]);
+
   // Group committed Today tasks by Area & Project in exact sidebar order
   // (matching iOS TaskListView, Mac SeptaskKitTaskList, Android TaskHomeViewModel).
   const todayListGroups = useMemo(() => {
@@ -1258,7 +1533,7 @@ export function SeptenaApp() {
     return result.groups.length > 0 ? result : null;
   }, [activeAreas, activeProjects, destination, prefs.todayGroupByList, todayCommittedTasks]);
 
-  // Anytime & Favorites also group by Area & Project in sidebar order (1:1 with iOS/Mac).
+  // Anytime & Starred also group by Area & Project in sidebar order (1:1 with iOS/Mac).
   const smartListGroups = useMemo(() => {
     if (
       !(
@@ -1319,15 +1594,41 @@ export function SeptenaApp() {
     [handleChangePref],
   );
 
+  // Return on a project card row does what its click does (#850, #864).
+  const activateAreaNavRow = useCallback(
+    (id: string) => {
+      if (destination.kind !== "area") return;
+      if (id === AREA_NEW_PROJECT_ROW) {
+        startNewProjectInArea(destination.id);
+      } else if (id.startsWith("project:")) {
+        navigateTo({ kind: "project", id: id.slice("project:".length) });
+      }
+    },
+    [destination, navigateTo, startNewProjectInArea],
+  );
+
+  const reviewGroupForSettle = useCallback(
+    (task: TaskRow) => {
+      if (!(destination.kind === "smart" && destination.id === "review")) return undefined;
+      const item = evaluatedTasks.find((e) => e.task.id === task.id);
+      return reviewGroupOf(task, item?.convoState ?? null, shareForTask(task));
+    },
+    [destination, evaluatedTasks, shareForTask],
+  );
+
   // Complete and reopen: the one path for the checkbox, menus, shortcuts and
   // drops. In Review it is an Accept, and undo puts the task back in Review.
   const recordCompletion = useCallback(
     (label: string, receipt: CompletionReceipt, redo: () => Promise<CompletionReceipt>, toast: boolean) => {
+      if (!receipt.before.length) return;
       let latest = receipt;
       undoStack.record(
         {
           label,
-          undo: () => engine.undoCompletion(latest),
+          undo: async () => {
+            for (const b of latest.before) settle.cancel(b.task.id);
+            await engine.undoCompletion(latest);
+          },
           redo: async () => {
             latest = await redo();
           },
@@ -1335,37 +1636,71 @@ export function SeptenaApp() {
         toast,
       );
     },
-    [engine, undoStack],
+    [engine, settle, undoStack],
   );
 
   const toggleDone = useCallback(
     async (task: TaskRow) => {
-      const wasDone = task.status === "done";
+      const wasChecked = task.status === "checklistChecked";
+      const wasDone = task.status === "done" || wasChecked;
+      const isChecklist = isChecklistProject(task.project ? projectById.get(task.project) : null);
+      const inLogbook = destination.kind === "smart" && destination.id === "logbook";
+      if (!isChecklist) {
+        if (wasDone) {
+          settle.cancel(task.id);
+          inboxZeroRef.current.cancelGesture([task.id]);
+        } else if (!inLogbook) {
+          settle.start(task.id, { reviewGroup: reviewGroupForSettle(task) });
+        }
+      }
+      // The last open Today task: play the day-cleared comet once (Apple
+      // TaskListView `clearedToday`). Only the Today screen sees the whole
+      // Today set. Undo and redo do not come through here, so they never play it.
+      const clearsToday =
+        !wasDone &&
+        task.status === "open" &&
+        destination.kind === "smart" &&
+        destination.id === "today" &&
+        listedTasks.some((i) => i.task.id === task.id) &&
+        listedTasks.every((i) => i.task.id === task.id || i.task.status !== "open");
+      if (clearsToday && prefs.loggingAnimationsEnabled) setDayClearedTrigger((n) => n + 1);
+      if (!wasDone) noteInboxGesture([task.id], clearsToday);
       const receipt = await engine.toggleTaskDone(task);
       recordCompletion(
-        wasDone ? `Reopened “${task.title}”` : `Completed “${task.title}”`,
+        wasDone ? `Reopened “${task.title}”` : isChecklist ? `Checked “${task.title}”` : `Completed “${task.title}”`,
         receipt,
         () => engine.toggleTaskDone(task),
-        !wasDone,
+        isChecklist || !wasDone,
       );
     },
-    [engine, recordCompletion],
+    [destination, engine, listedTasks, noteInboxGesture, prefs.loggingAnimationsEnabled, projectById, recordCompletion, reviewGroupForSettle, settle],
   );
 
   const acceptReview = useCallback(
     async (task: TaskRow) => {
+      settle.start(task.id, { reviewGroup: reviewGroupForSettle(task) });
       const receipt = await engine.acceptAgentReview(task);
       recordCompletion(`Accepted “${task.title}”`, receipt, () => engine.acceptAgentReview(task), true);
     },
-    [engine, recordCompletion],
+    [engine, recordCompletion, reviewGroupForSettle, settle],
   );
 
   const completeMany = useCallback(
     async (tasks: TaskRow[]) => {
+      const inLogbook = destination.kind === "smart" && destination.id === "logbook";
+      if (!inLogbook) {
+        for (const t of tasks) {
+          // A Checklist row moves to Checked at once, as in toggleDone.
+          if (t.status === "open" && !isChecklistProject(t.project ? projectById.get(t.project) : null)) {
+            settle.start(t.id, { reviewGroup: reviewGroupForSettle(t) });
+          }
+        }
+      }
+      noteInboxGesture(tasks.map((t) => t.id));
       const receipt = await engine.completeTasks(tasks);
-      recordCompletion(`Completed ${tasks.length} tasks`, receipt, () => engine.completeTasks(tasks), true);
+      recordCompletion(`Completed ${receipt.before.length} tasks`, receipt, () => engine.completeTasks(tasks), true);
     },
-    [engine, recordCompletion],
+    [destination, engine, noteInboxGesture, projectById, recordCompletion, reviewGroupForSettle, settle],
   );
 
   const sendBackReview = useCallback(
@@ -1381,6 +1716,22 @@ export function SeptenaApp() {
       );
     },
     [engine, undoStack],
+  );
+
+  // Bring Back (ADR 0066): a tracked task returns to its lists, with undo back into Tracked.
+  const bringBackTracked = useCallback(
+    async (task: TaskRow) => {
+      const before = await engine.bringBackTracked(task);
+      undoStack.record(
+        {
+          label: `${registryText(ACTIONS_CATALOG.actions["task.bringBack"].title, prefs.language)}: “${task.title}”`,
+          undo: () => engine.restoreReview(before),
+          redo: () => engine.bringBackTracked(task).then(() => undefined),
+        },
+        true,
+      );
+    },
+    [engine, prefs.language, undoStack],
   );
 
   // Keep and Let Go for faded tasks, with undo back into the pile.
@@ -1448,6 +1799,7 @@ export function SeptenaApp() {
     prevDestinationKeyRef.current = destinationKey;
     setShowContainerNotes(false);
     setSelectedIds(new Set());
+    setSelectedNavRowId(null);
     setAssigneeFilter(null);
   }, [destinationKey]);
 
@@ -1486,14 +1838,14 @@ export function SeptenaApp() {
 
   const activeSelectedTasks = useMemo(() => {
     if (selectedIds.size > 0) {
-      return visibleTasks.filter((v) => selectedIds.has(v.task.id)).map((v) => v.task);
+      return selectableTasks.filter((v) => selectedIds.has(v.task.id)).map((v) => v.task);
     }
     if (selectedTaskId) {
-      const found = visibleTasks.find((v) => v.task.id === selectedTaskId);
+      const found = selectableTasks.find((v) => v.task.id === selectedTaskId);
       return found ? [found.task] : [];
     }
     return [];
-  }, [selectedIds, selectedTaskId, visibleTasks]);
+  }, [selectedIds, selectedTaskId, selectableTasks]);
 
   const findTasks = useCallback(
     (ids: string[]) => {
@@ -1508,6 +1860,9 @@ export function SeptenaApp() {
     | { kind: "toggleToday"; tasks: TaskRow[]; bulkPutOnToday?: boolean }
     | null
   >(null);
+  // Escape closes the reschedule prompt and the phone sidebar drawer like any modal.
+  useEscapeToClose(pendingReschedule !== null, () => setPendingReschedule(null));
+  useEscapeToClose(mobileMenuOpen, () => setMobileMenuOpen(false));
 
   const applyTaskDay = useCallback(
     async (
@@ -1517,6 +1872,7 @@ export function SeptenaApp() {
       mode: RescheduleMode = "makeException",
     ) => {
       const before = findTasks(taskIds);
+      if (attribute === "when") noteInboxGesture(taskIds);
       const apply = async () => {
         for (const task of findTasks(taskIds)) {
           if (attribute === "when") await engine.setTaskScheduled(task, day, mode);
@@ -1536,7 +1892,7 @@ export function SeptenaApp() {
         redo: apply,
       });
     },
-    [engine, findTasks, prefs.language, undoStack],
+    [engine, findTasks, noteInboxGesture, prefs.language, undoStack],
   );
 
   const setTaskDay = useCallback(
@@ -1557,6 +1913,7 @@ export function SeptenaApp() {
   const applyToggleToday = useCallback(
     async (tasks: TaskRow[], mode: RescheduleMode, bulkPutOnToday?: boolean) => {
       if (tasks.length === 0) return;
+      noteInboxGesture(tasks.map((t) => t.id));
       if (bulkPutOnToday !== undefined) {
         await engine.bulkToggleToday(tasks, bulkPutOnToday, mode);
         return;
@@ -1576,7 +1933,7 @@ export function SeptenaApp() {
         redo: () => engine.toggleTaskToday(task, mode),
       });
     },
-    [engine, undoStack],
+    [engine, noteInboxGesture, undoStack],
   );
 
   const requestToggleToday = useCallback(
@@ -1620,6 +1977,7 @@ export function SeptenaApp() {
     async (task: TaskRow, name: string, checkBack: string | null) => {
       const [before] = findTasks([task.id]);
       const prev = waitingFields(before ?? task);
+      noteInboxGesture([task.id]);
       await engine.setTaskWaiting(before ?? task, name, checkBack);
       undoStack.record({
         label: `${registryText(ACTIONS_CATALOG.actions["task.waitingOn"].title, prefs.language)} “${task.title}”`,
@@ -1633,7 +1991,7 @@ export function SeptenaApp() {
         },
       });
     },
-    [engine, findTasks, prefs.language, undoStack],
+    [engine, findTasks, noteInboxGesture, prefs.language, undoStack],
   );
 
   const gotItBack = useCallback(
@@ -1733,24 +2091,132 @@ export function SeptenaApp() {
     [showToast],
   );
 
+  // A manual reorder by drag, on the shared undo stack (recorded here, at the gesture, never in
+  // the engine: a sync apply must not land on the stack). Undo puts back each value as it was.
+  // A manual reorder by drag, on the shared undo stack (recorded here, at the gesture, never in
+  // the engine: a sync apply must not land on the stack). Undo puts back each value as it was.
+  // `refile` is a section change that rides in the same entry (a drop into another section).
+  const reorderWithUndo = useCallback(
+    async (
+      reordered: string[] | null,
+      field: "position" | "todayPosition",
+      movedId: string,
+      refile?: { task: TaskRow; heading: string | null },
+    ) => {
+      const byId = new Map(syncState.snapshot.tasks.map((t) => [t.id, t]));
+      const before = (reordered ?? []).map((id) => ({ id, value: byId.get(id)?.[field] ?? null }));
+      const prevHeading = refile ? (refile.task.heading ?? null) : null;
+      const apply = async () => {
+        if (refile) await engine.updateTaskFields(refile.task, { heading: refile.heading });
+        if (reordered) await engine.reorderTasks(reordered, field);
+      };
+      await apply();
+      undoStack.record({
+        label: `Moved “${byId.get(movedId)?.title ?? ""}”`,
+        undo: async () => {
+          if (reordered) await engine.restoreTaskOrder(before, field);
+          if (refile) await engine.updateTaskFields(refile.task, { heading: prevHeading });
+        },
+        redo: apply,
+      });
+    },
+    [engine, syncState.snapshot.tasks, undoStack],
+  );
+
+  // A task row can take a drop when the list reorders, or, on a project page, when the drop
+  // moves the task into another section (that files it even in a sorted project, as the Mac list
+  // files a drop into another group: docs/DRAG_AND_DROP.md section 1).
+  const canDropOnTaskRow = useCallback(
+    (target: TaskRow) => {
+      if (canReorderRows) return true;
+      if (destination.kind !== "project" || !draggedTaskId) return false;
+      const source = syncState.snapshot.tasks.find((t) => t.id === draggedTaskId);
+      return Boolean(source) && (source?.heading ?? null) !== (target.heading ?? null);
+    },
+    [canReorderRows, destination, draggedTaskId, syncState.snapshot.tasks],
+  );
+
   const handleDropOnTask = useCallback(
     async (targetId: string) => {
       const sourceId = draggedTaskId;
       setDraggedTaskId(null);
       setDropTargetTaskId(null);
-      if (!sourceId || sourceId === targetId || !canReorderRows) return;
-      const ids = visibleTasks.map((v) => v.task.id);
-      const fromIdx = ids.indexOf(sourceId);
-      const toIdx = ids.indexOf(targetId);
-      if (fromIdx < 0 || toIdx < 0) return;
-      const reordered = [...ids];
-      const [moved] = reordered.splice(fromIdx, 1);
-      reordered.splice(toIdx, 0, moved);
+      if (!sourceId || sourceId === targetId) return;
+      const source = syncState.snapshot.tasks.find((t) => t.id === sourceId);
+      const target = syncState.snapshot.tasks.find((t) => t.id === targetId);
+      if (!source || !target) return;
+      // Apple handleGroupedTaskDrop: the dragged task joins the target's section (or the
+      // un-headed block) and takes the target's slot there.
+      const targetHeading = target.heading ?? null;
+      const refile =
+        destination.kind === "project" && (source.heading ?? null) !== targetHeading
+          ? { task: source, heading: targetHeading }
+          : undefined;
       const field =
         destination.kind === "smart" && destination.id === "today" ? "todayPosition" : "position";
-      await engine.reorderTasks(reordered, field);
+      if (!canReorderRows) {
+        if (refile) await reorderWithUndo(null, field, sourceId, refile);
+        return;
+      }
+      const reordered = moveIdToTarget(
+        visibleTasks.map((v) => v.task.id),
+        sourceId,
+        targetId,
+      );
+      if (!reordered) return;
+      await reorderWithUndo(reordered, field, sourceId, refile);
     },
-    [canReorderRows, destination, draggedTaskId, engine, visibleTasks],
+    [canReorderRows, destination, draggedTaskId, reorderWithUndo, syncState.snapshot.tasks, visibleTasks],
+  );
+
+  // A project heading dropped on another heading: reorder the project's headings. Its tasks
+  // follow, because they point at the heading. Headings keep their manual order in a sorted
+  // project too (docs/LIST_SORT_SPEC.md §6), so this does not check canReorderRows.
+  const handleDropOnHeading = useCallback(
+    async (targetId: string) => {
+      const sourceId = draggedHeadingId;
+      setDraggedHeadingId(null);
+      setDropTargetHeadingId(null);
+      if (!sourceId) return;
+      const reordered = moveIdToTarget(
+        projectHeadings.map((h) => h.id),
+        sourceId,
+        targetId,
+      );
+      if (!reordered) return;
+      await reorderWithUndo(reordered, "position", sourceId);
+    },
+    [draggedHeadingId, projectHeadings, reorderWithUndo],
+  );
+
+  // A task dropped on a section header files it into that section, at the top of its tasks
+  // (Apple handleHeadingDrop). A sorted project shows the sort, so the drop files only and
+  // writes no position (docs/DRAG_AND_DROP.md §1). One undo entry puts heading and position back.
+  const handleTaskDropOnHeading = useCallback(
+    async (headingId: string) => {
+      const sourceId = draggedTaskId;
+      setDraggedTaskId(null);
+      setDropTargetHeadingId(null);
+      if (!sourceId) return;
+      const task = syncState.snapshot.tasks.find((t) => t.id === sourceId);
+      const heading = projectHeadings.find((h) => h.id === headingId);
+      if (!task || !heading || task.kind === "heading") return;
+      const prev = { heading: task.heading ?? null, position: task.position ?? null };
+      const next: { heading: string; position?: number } = { heading: headingId };
+      if (currentListSort === "manual") {
+        const first = visibleTasks.find((v) => v.task.heading === headingId && v.task.id !== sourceId);
+        next.position = positionAbove(first?.task.position);
+      }
+      // projectHeadings holds only this project's headings, and the dragged row is on this
+      // project page, so the task stays in its project: only heading and position change.
+      await engine.updateTaskFields(task, next);
+      undoStack.record({
+        label: `Moved “${task.title}” to ${heading.title}`,
+        undo: () => engine.updateTaskFields(task, prev),
+        redo: () => engine.updateTaskFields(task, next),
+      });
+    },
+    [currentListSort, draggedTaskId, engine, projectHeadings, syncState.snapshot.tasks, undoStack, visibleTasks],
   );
 
   const handleDropOnSidebarSmart = useCallback(
@@ -1773,6 +2239,7 @@ export function SeptenaApp() {
           showToast(`Scheduled “${task.title}” for tomorrow`);
           break;
         case "clearDates":
+          noteInboxGesture([task.id]);
           await engine.clearTaskWhen(task);
           showToast(`Moved “${task.title}” to Anytime`);
           break;
@@ -1780,11 +2247,12 @@ export function SeptenaApp() {
           await toggleDone(task);
           break;
         case "delete":
+          noteInboxGesture([task.id]);
           await engine.deleteTask(task);
           break;
       }
     },
-    [draggedTaskId, engine, requestBulkToggleToday, setTaskDay, showToast, syncState.snapshot.tasks, todayYMD, toggleDone],
+    [draggedTaskId, engine, noteInboxGesture, requestBulkToggleToday, setTaskDay, showToast, syncState.snapshot.tasks, todayYMD, toggleDone],
   );
 
   const handleDropOnSidebarPlace = useCallback(
@@ -1795,11 +2263,33 @@ export function SeptenaApp() {
       if (!sourceId) return;
       const task = syncState.snapshot.tasks.find((t) => t.id === sourceId);
       if (!task) return;
+      noteInboxGesture([task.id]);
       await engine.moveTask(task, { area: target.area, project: target.project });
       showToast(`Moved to ${target.label}`);
     },
-    [draggedTaskId, engine, showToast, syncState.snapshot.tasks],
+    [draggedTaskId, engine, noteInboxGesture, showToast, syncState.snapshot.tasks],
   );
+
+  // New task from the open list, routed by registry newTaskTarget (iOS triggerInlineNewTask):
+  // "here" and "tomorrow" focus this list's add field (Upcoming's add field schedules tomorrow);
+  // "today" opens Today and focuses the add field there once Today has rendered.
+  const newTaskTarget = newTaskTargetOf(destination);
+  const [pendingTodayNewTask, setPendingTodayNewTask] = useState(false);
+  const startNewTask = useCallback(() => {
+    if (newTaskTarget === "today" && !(destination.kind === "smart" && destination.id === "today")) {
+      setPendingTodayNewTask(true);
+      navigateTo({ kind: "smart", id: "today" });
+      return;
+    }
+    composerRef.current?.focus();
+  }, [destination, navigateTo, newTaskTarget]);
+  useEffect(() => {
+    if (!pendingTodayNewTask) return;
+    if (!(destination.kind === "smart" && destination.id === "today")) return;
+    setPendingTodayNewTask(false);
+    const frame = requestAnimationFrame(() => composerRef.current?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [destination, pendingTodayNewTask]);
 
   // Full registry keyboard shortcuts (registry/actions.json + registry/destinations.json).
   useEffect(() => {
@@ -1814,6 +2304,16 @@ export function SeptenaApp() {
         target?.tagName === "SELECT" ||
         target?.isContentEditable;
 
+      // app.goBack / app.goForward (#849): Ctrl-[ / Ctrl-] off the Mac. On a
+      // Mac the browser already maps Cmd-[ / Cmd-] (src/lib/historyKeys.ts).
+      const historyStep = historyStepForKey(e, { isMac: isMacPlatform(), typing: Boolean(typing) });
+      if (historyStep) {
+        e.preventDefault();
+        if (historyStep === "back") window.history.back();
+        else window.history.forward();
+        return;
+      }
+
       // Global shortcuts even when browsing or typing
       if (
         (primary && !e.shiftKey && !e.altKey && key === "k") ||
@@ -1821,6 +2321,13 @@ export function SeptenaApp() {
       ) {
         e.preventDefault();
         setQuickFindOpen((v) => !v);
+        return;
+      }
+      // app.betaFeedback (SUPPORT_SPEC §11.2): ⌥⌘F / Alt+Ctrl+F, testers only.
+      // e.code, because Option changes e.key on a Mac.
+      if (betaTester && primary && e.altKey && !e.shiftKey && e.code === "KeyF") {
+        e.preventDefault();
+        setSupportMode((m) => (m === "beta" ? null : "beta"));
         return;
       }
       if (primary && key === ",") {
@@ -1876,7 +2383,13 @@ export function SeptenaApp() {
       }
 
       const anyModalOpen =
-        quickFindOpen || quickAddOpen || settingsOpen || shortcutsOpen || supportOpen || sweepTasks !== null || firstRunOpen;
+        quickFindOpen ||
+        quickAddOpen ||
+        settingsOpen ||
+        shortcutsOpen ||
+        supportOpen ||
+        sweepTasks !== null ||
+        firstRunOpen;
       if (anyModalOpen) return;
 
       if (primary && !e.altKey && key === "z" && !typing) {
@@ -1890,12 +2403,12 @@ export function SeptenaApp() {
 
       if (primary && !e.shiftKey && !e.altKey && key === "n") {
         e.preventDefault();
-        composerRef.current?.focus();
+        startNewTask();
         return;
       }
       if (!primary && !e.altKey && key === "n") {
         e.preventDefault();
-        composerRef.current?.focus();
+        startNewTask();
         return;
       }
       if (!primary && !e.altKey && e.key === "/") {
@@ -1908,9 +2421,9 @@ export function SeptenaApp() {
         setShortcutsOpen(true);
         return;
       }
-      if (primary && !e.shiftKey && !e.altKey && key === "a" && visibleTasks.length > 0) {
+      if (primary && !e.shiftKey && !e.altKey && key === "a" && selectableTasks.length > 0) {
         e.preventDefault();
-        setSelectedIds(new Set(visibleTasks.map((v) => v.task.id)));
+        setSelectedIds(new Set(selectableTasks.map((v) => v.task.id)));
         return;
       }
 
@@ -1931,6 +2444,7 @@ export function SeptenaApp() {
         if (primary && e.altKey && !e.shiftKey && e.key === "Enter") {
           e.preventDefault();
           if (expandedTaskId !== null) collapseInlineTask();
+          noteInboxGesture(activeSelectedTasks.map((t) => t.id));
           void engine.bulkUpdateTasks(activeSelectedTasks, {
             status: "cancelled",
             completedAt: localWallClockTimestamp(),
@@ -1987,11 +2501,13 @@ export function SeptenaApp() {
         }
         if (primary && e.shiftKey && e.key === ".") {
           e.preventDefault();
+          noteInboxGesture(activeSelectedTasks.map((t) => t.id));
           void Promise.all(activeSelectedTasks.map((t) => engine.clearTaskWhen(t)));
           return;
         }
         if (primary && (e.key === "Backspace" || e.key === "Delete")) {
           e.preventDefault();
+          noteInboxGesture(activeSelectedTasks.map((t) => t.id));
           void engine.bulkDeleteTasks(activeSelectedTasks);
           setSelectedIds(new Set());
           setSelectedTaskId(null);
@@ -2000,29 +2516,57 @@ export function SeptenaApp() {
         }
       }
 
-      if (e.key === "ArrowDown" && visibleTasks.length > 0) {
-        e.preventDefault();
-        const idx = visibleTasks.findIndex((t) => t.task.id === selectedTaskId);
-        const next = visibleTasks[Math.min(visibleTasks.length - 1, idx + 1)];
-        if (next) {
-          setSelectedTaskId(next.task.id);
-          setSelectedIds(new Set([next.task.id]));
+      // Up/Down walk the rows in screen order: an area page's project card
+      // rows first (#864), then the task rows.
+      const rowOrder = [
+        ...areaNavRowIds.map((id) => `nav:${id}`),
+        ...selectableTasks.map((t) => `task:${t.task.id}`),
+      ];
+      const selectRow = (row: string | undefined) => {
+        if (!row) return;
+        if (row.startsWith("nav:")) {
+          setSelectedNavRowId(row.slice(4));
+          setSelectedTaskId(null);
+          setSelectedIds(new Set());
+        } else {
+          const id = row.slice(5);
+          setSelectedNavRowId(null);
+          setSelectedTaskId(id);
+          setSelectedIds(new Set([id]));
         }
-      } else if (e.key === "ArrowUp" && visibleTasks.length > 0) {
+      };
+      const currentRow = selectedNavRowId
+        ? `nav:${selectedNavRowId}`
+        : selectedTaskId
+          ? `task:${selectedTaskId}`
+          : null;
+      const rowIdx = currentRow ? rowOrder.indexOf(currentRow) : -1;
+
+      if (e.key === "ArrowDown" && rowOrder.length > 0) {
         e.preventDefault();
-        const idx = visibleTasks.findIndex((t) => t.task.id === selectedTaskId);
-        const prev = visibleTasks[Math.max(0, idx <= 0 ? 0 : idx - 1)];
-        if (prev) {
-          setSelectedTaskId(prev.task.id);
-          setSelectedIds(new Set([prev.task.id]));
-        }
+        selectRow(rowOrder[Math.min(rowOrder.length - 1, rowIdx + 1)]);
+      } else if (e.key === "ArrowUp" && rowOrder.length > 0) {
+        e.preventDefault();
+        selectRow(rowOrder[rowIdx <= 0 ? 0 : rowIdx - 1]);
+      } else if (!primary && !e.altKey && !e.shiftKey && e.key === "Enter" && selectedNavRowId) {
+        e.preventDefault();
+        activateAreaNavRow(selectedNavRowId);
       } else if (!primary && !e.altKey && !e.shiftKey && e.key === "Enter" && selectedTaskId) {
         e.preventDefault();
-        const selected = visibleTasks.find((v) => v.task.id === selectedTaskId);
-        if (selected) toggleExpanded(selected.task);
+        const selected = selectableTasks.find((v) => v.task.id === selectedTaskId);
+        // Review opens the task page for every group but Faded (docs/REVIEW_SPEC.md §2).
+        if (
+          selected &&
+          destination.kind === "smart" &&
+          destination.id === "review" &&
+          reviewGroupOf(selected.task, selected.convoState, shareForTask(selected.task)) !== "faded"
+        ) {
+          openTask(selected.task, "page");
+        } else if (selected) toggleExpanded(selected.task);
       } else if (e.key === "Escape") {
         collapseInlineTask();
         setSelectedTaskId(null);
+        setSelectedNavRowId(null);
         setSelectedIds(new Set());
         setTaskPageId(null);
         setContextMenu(null);
@@ -2032,6 +2576,7 @@ export function SeptenaApp() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
     activeSelectedTasks,
+    betaTester,
     bootPhase,
     collapseInlineTask,
     completeMany,
@@ -2052,15 +2597,21 @@ export function SeptenaApp() {
     shortcutsOpen,
     showToast,
     sidebarDestinations.all,
+    startNewTask,
     sweepTasks,
     taskPageId,
     toggleDone,
     toggleExpanded,
     undoStack,
-    visibleTasks,
+    selectableTasks,
+    areaNavRowIds,
+    selectedNavRowId,
+    activateAreaNavRow,
+    shareForTask,
   ]);
 
   const lang = prefs.language;
+  const movingProject = movingProjectId ? (projectById.get(movingProjectId) ?? null) : null;
   const waitingTask = waitingTaskId
     ? (syncState.snapshot.tasks.find((t) => t.id === waitingTaskId && t.status === "open" && !t.deletedAt) ?? null)
     : null;
@@ -2080,7 +2631,6 @@ export function SeptenaApp() {
         subtitle: null as string | null,
         emptyTitle: empty?.title ?? GENERIC_EMPTY_STATE.title,
         emptyDetail: empty?.detail ?? GENERIC_EMPTY_STATE.detail,
-        supportsInlineCreate: reg?.supportsInlineCreate ?? false,
       };
     }
     if (destination.kind === "area") {
@@ -2090,7 +2640,6 @@ export function SeptenaApp() {
         subtitle: "Area",
         emptyTitle: GENERIC_EMPTY_STATE.title,
         emptyDetail: GENERIC_EMPTY_STATE.detail,
-        supportsInlineCreate: true,
       };
     }
     const proj = projectById.get(destination.id);
@@ -2100,9 +2649,87 @@ export function SeptenaApp() {
       subtitle: parentArea ? parentArea.title : "Project",
       emptyTitle: GENERIC_EMPTY_STATE.title,
       emptyDetail: GENERIC_EMPTY_STATE.detail,
-      supportsInlineCreate: true,
     };
   }, [areaById, destination, lang, logbookTab, projectById]);
+
+  // A new task on the shared undo stack (Apple TaskUndo.recordCreate): undo deletes it for good,
+  // the same two steps as Delete Permanently (delete, then purge the local tombstone), so it
+  // leaves no Recently Deleted entry. Redo creates it again, with a new id, as on Apple.
+  const createTaskWithUndo = async (input: Parameters<WebSyncEngine["createTask"]>[0]) => {
+    const created = await engine.createTask(input);
+    let currentId = created.id;
+    undoStack.record({
+      label: `${registryText(ACTIONS_CATALOG.actions["app.newTask"].title, lang)} “${created.title}”`,
+      undo: async () => {
+        const live = engine.getState().snapshot.tasks.find((t) => t.id === currentId);
+        if (!live) return;
+        if (!live.deletedAt) await engine.deleteTask(live);
+        const tomb = engine.getState().snapshot.tasks.find((t) => t.id === currentId);
+        if (tomb) await engine.purgeDeletedTasks([tomb]);
+      },
+      redo: async () => {
+        currentId = (await engine.createTask(input)).id;
+      },
+    });
+  };
+
+  // Apple startCreateUnderHeading: the new task joins the section at the bottom of the project.
+  const submitSectionComposer = async (e: React.FormEvent, heading: TaskRow) => {
+    e.preventDefault();
+    const title = sectionComposer?.title.trim();
+    setSectionComposer(null);
+    if (!title || !heading.project) return;
+    const last = syncState.snapshot.tasks.reduce<number | null>((max, t) => {
+      if (t.deletedAt || t.project !== heading.project || t.kind === "heading") return max;
+      const p = t.position;
+      return typeof p === "number" && Number.isFinite(p) && (max === null || p > max) ? p : max;
+    }, null);
+    await createTaskWithUndo({
+      title,
+      project: heading.project,
+      area: projectById.get(heading.project)?.area ?? null,
+      heading: heading.id,
+      position: positionBelow(last),
+    });
+  };
+
+  // The section header's context menu, rendered from registry/actions.json "project.heading".
+  const headingMenuItems = (h: TaskRow): ContextMenuEntry[] => {
+    const handlers: Record<string, { onSelect: () => void; destructive?: boolean }> = {
+      "section.rename": {
+        onSelect: () => {
+          const next = window.prompt(registryText(ACTIONS_CATALOG.actions["section.rename"].title, lang), h.title)?.trim();
+          if (next && next !== h.title) void engine.updateTaskFields(h, { title: next });
+        },
+      },
+      "section.newTask": { onSelect: () => setSectionComposer({ headingId: h.id, title: "" }) },
+      "section.delete": {
+        destructive: true,
+        onSelect: () => {
+          if (window.confirm("Delete this section? Its tasks stay in the project.")) {
+            void engine.deleteTask(h);
+          }
+        },
+      },
+    };
+    const actions = ACTIONS_CATALOG.actions as Record<string, { title: string }>;
+    const items: ContextMenuEntry[] = [];
+    for (const entry of ACTIONS_CATALOG.contextMenus["project.heading"]) {
+      if (entry.kind === "divider") {
+        if (items.length > 0 && items[items.length - 1].kind !== "divider") items.push({ kind: "divider" });
+        continue;
+      }
+      const handler = handlers[entry.id];
+      if (!handler) continue;
+      items.push({
+        kind: "item",
+        label: registryText(actions[entry.id]?.title ?? entry.id, lang),
+        destructive: handler.destructive,
+        onSelect: handler.onSelect,
+      });
+    }
+    return items;
+  };
 
   const handleQuickAddInline = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -2122,8 +2749,24 @@ export function SeptenaApp() {
       opts.project = destination.id;
       const proj = projectById.get(destination.id);
       if (proj?.area) opts.area = proj.area;
+      if (isChecklistProject(proj)) {
+        // No heading is open here, so a known grocery joins its group's one
+        // stable heading (core checklistHeading). Unknown items stay ungrouped.
+        const projectRows = syncState.snapshot.tasks.filter((t) => t.project === destination.id);
+        const placement = suggestedChecklistHeading(destination.id, title, projectRows, lang);
+        if (placement.create) {
+          await engine.createTask({ id: placement.create.id, title: placement.create.title, kind: "heading", project: destination.id });
+        }
+        opts.heading = placement.heading;
+      }
     }
-    await engine.createTask(opts);
+    await createTaskWithUndo(opts);
+  };
+
+  // An add-field suggestion for a checked row: reopen the same row in its saved group.
+  const reopenChecklistMatch = async (task: TaskRow) => {
+    setComposerTitle("");
+    await toggleDone(task);
   };
 
   const activeAreaId = useMemo(() => {
@@ -2169,9 +2812,11 @@ export function SeptenaApp() {
     const kind = creatingKind;
     const targetAreaId = creatingAreaId;
     const insertIndex = creatingInsertIndex;
+    const checklistMode = creatingChecklistMode;
     setCreatingKind(null);
     setCreatingAreaId(null);
     setCreatingInsertIndex(null);
+    setCreatingChecklistMode(null);
     if (kind === "area") {
       const area = await engine.createArea(title);
       if (insertIndex !== null) {
@@ -2181,7 +2826,7 @@ export function SeptenaApp() {
       }
       setDestination({ kind: "area", id: area.id });
     } else if (kind === "project") {
-      const proj = await engine.createProject(title, targetAreaId);
+      const proj = await engine.createProject(title, targetAreaId, checklistMode);
       if (insertIndex !== null) {
         const siblings = activeProjects.filter(
           (p) => (p.area ?? null) === (targetAreaId ?? null) && p.id !== proj.id,
@@ -2195,147 +2840,113 @@ export function SeptenaApp() {
     }
   };
 
+  /**
+   * Builds a sidebar context menu from the registry tree (`sidebar.area`,
+   * `sidebar.project`). An action renders only when it has a handler here, so
+   * actions the registry keeps for other platforms (Move Up / Move Down) drop out.
+   */
+  const registryMenuItems = (
+    menuId: "sidebar.area" | "sidebar.project",
+    handlers: Partial<Record<keyof typeof ACTIONS_CATALOG.actions, () => void>>,
+  ): ContextMenuEntry[] => {
+    const items: ContextMenuEntry[] = [];
+    for (const entry of ACTIONS_CATALOG.contextMenus[menuId]) {
+      if (entry.kind === "divider") {
+        if (items.length && items.at(-1)?.kind !== "divider") items.push({ kind: "divider" });
+      } else if (entry.kind === "action") {
+        const onSelect = handlers[entry.id];
+        if (!onSelect) continue;
+        const action = ACTIONS_CATALOG.actions[entry.id];
+        items.push({
+          kind: "item",
+          label: registryText(action.title, lang),
+          destructive: action.role === "destructive",
+          onSelect,
+        });
+      }
+    }
+    if (items.at(-1)?.kind === "divider") items.pop();
+    return items;
+  };
+
   const openAreaContextMenu = (e: React.MouseEvent, area: AreaRow) => {
     e.preventDefault();
-    setContextMenu({
-      x: e.clientX,
-      y: e.clientY,
-      items: [
-        {
-          kind: "item",
-          label: "New Project in Area",
-          onSelect: () => {
-            setDestination({ kind: "area", id: area.id });
-            setCreatingAreaId(area.id);
-            setCreatingInsertIndex(0);
-            setCreatingKind("project");
-            setNewContainerTitle("");
-          },
-        },
-        { kind: "divider" },
-        {
-          kind: "item",
-          label: "Rename",
-          onSelect: () => {
-            const next = window.prompt("Rename Area", area.title)?.trim();
-            if (next && next !== area.title) void engine.updateArea(area, { title: next });
-          },
-        },
-        {
-          kind: "item",
-          label: "Change Emoji…",
-          onSelect: () => {
-            const next = window.prompt("Area emoji (leave blank to clear)", area.emoji ?? "");
-            if (next !== null) void engine.updateArea(area, { emoji: next.trim() || null });
-          },
-        },
-        { kind: "divider" },
-        {
-          kind: "item",
-          label: "Delete Area",
-          destructive: true,
-          onSelect: () => {
-            if (window.confirm(`Delete “${area.title}”?`)) {
-              void engine.deleteArea(area);
-              if (destination.kind === "area" && destination.id === area.id) {
-                setDestination({ kind: "smart", id: "today" });
-              }
-            }
-          },
-        },
-      ],
-    });
+    const handlers: Partial<Record<keyof typeof ACTIONS_CATALOG.actions, () => void>> = {
+      "area.newProject": () => {
+        setDestination({ kind: "area", id: area.id });
+        setCreatingAreaId(area.id);
+        setCreatingInsertIndex(0);
+        setCreatingKind("project");
+        setNewContainerTitle("");
+      },
+      "area.rename": () => {
+        const next = window.prompt("Rename Area", area.title)?.trim();
+        if (next && next !== area.title) void engine.updateArea(area, { title: next });
+      },
+      "area.changeEmoji": () => {
+        const next = window.prompt("Area emoji (leave blank to clear)", area.emoji ?? "");
+        if (next !== null) void engine.updateArea(area, { emoji: next.trim() || null });
+      },
+      "area.delete": () => {
+        if (window.confirm(`Delete “${area.title}”?`)) {
+          void engine.deleteArea(area);
+          if (destination.kind === "area" && destination.id === area.id) {
+            setDestination({ kind: "smart", id: "today" });
+          }
+        }
+      },
+    };
+    setContextMenu({ x: e.clientX, y: e.clientY, items: registryMenuItems("sidebar.area", handlers) });
   };
 
   const openProjectContextMenu = (e: React.MouseEvent, proj: ProjectRow) => {
     e.preventDefault();
-    const currentAreaId = proj.area ?? null;
-    const moveAreaItems: ContextMenuState["items"] = [
-      {
-        kind: "item",
-        label: `${currentAreaId === null ? "✓ " : ""}Move to No Area`,
-        onSelect: () => {
-          if (currentAreaId !== null) void handleMoveProjectToArea(proj, null);
-        },
+    const finishProject = (status: "done" | "cancelled") => {
+      void engine.updateProject(proj, { status, completedAt: new Date().toISOString() });
+      if (destination.kind === "project" && destination.id === proj.id) {
+        setDestination({ kind: "smart", id: "today" });
+      }
+    };
+    const handlers: Partial<Record<keyof typeof ACTIONS_CATALOG.actions, () => void>> = {
+      "project.rename": () => {
+        const next = window.prompt("Rename Project", proj.title)?.trim();
+        if (next && next !== proj.title) void engine.updateProject(proj, { title: next });
       },
-      ...activeAreas.map((area) => ({
-        kind: "item" as const,
-        label: `${currentAreaId === area.id ? "✓ " : ""}Move to ${area.emoji ? `${area.emoji} ` : ""}${area.title}`,
-        onSelect: () => {
-          if (currentAreaId !== area.id) void handleMoveProjectToArea(proj, area.id);
-        },
-      })),
-    ];
-    setContextMenu({
-      x: e.clientX,
-      y: e.clientY,
-      items: [
-        {
-          kind: "item",
-          label: "Rename",
-          onSelect: () => {
-            const next = window.prompt("Rename Project", proj.title)?.trim();
-            if (next && next !== proj.title) void engine.updateProject(proj, { title: next });
-          },
-        },
-        { kind: "divider" },
-        ...moveAreaItems,
-        { kind: "divider" },
-        {
-          kind: "item",
-          label: "Mark Done",
-          onSelect: () => {
-            void engine.updateProject(proj, {
-              status: "done",
-              completedAt: new Date().toISOString(),
-            });
-            if (destination.kind === "project" && destination.id === proj.id) {
-              setDestination({ kind: "smart", id: "today" });
-            }
-          },
-        },
-        {
-          kind: "item",
-          label: "Cancel Project",
-          onSelect: () => {
-            void engine.updateProject(proj, {
-              status: "cancelled",
-              completedAt: new Date().toISOString(),
-            });
-            if (destination.kind === "project" && destination.id === proj.id) {
-              setDestination({ kind: "smart", id: "today" });
-            }
-          },
-        },
-        { kind: "divider" },
-        {
-          kind: "item",
-          label: "Delete Project",
-          destructive: true,
-          onSelect: () => {
-            if (window.confirm(`Delete “${proj.title}”?`)) {
-              void engine.deleteProject(proj);
-              if (destination.kind === "project" && destination.id === proj.id) {
-                setDestination({ kind: "smart", id: "today" });
-              }
-            }
-          },
-        },
-      ],
-    });
+      "project.move": () => setMovingProjectId(proj.id),
+      // Conversion sets checklistMode only: id, name, area, position, headings and rows stay.
+      "project.useAsChecklist": isChecklistProject(proj)
+        ? undefined
+        : () => void engine.updateProject(proj, { checklistMode: "plain" }),
+      "project.markDone": () => finishProject("done"),
+      "project.cancel": () => finishProject("cancelled"),
+      "project.delete": () => {
+        if (window.confirm(`Delete “${proj.title}”?`)) {
+          void engine.deleteProject(proj);
+          if (destination.kind === "project" && destination.id === proj.id) {
+            setDestination({ kind: "smart", id: "today" });
+          }
+        }
+      },
+    };
+    setContextMenu({ x: e.clientX, y: e.clientY, items: registryMenuItems("sidebar.project", handlers) });
   };
 
   const buildTaskRowProps = (item: EvaluatedTask, hideContainerLabel = false): TaskRowItemProps => {
     const { task, membership, opacity, convoProjection, convoState } = item;
     let containerLabel: string | null = null;
+    let containerDestination: ActiveDestination | null = null;
     if (!hideContainerLabel && destination.kind === "smart") {
       if (task.project && projectById.has(task.project)) {
         containerLabel = projectById.get(task.project)!.title;
+        containerDestination = { kind: "project", id: task.project };
       } else if (task.area && areaById.has(task.area)) {
         const a = areaById.get(task.area)!;
         containerLabel = `${a.emoji ? `${a.emoji} ` : ""}${a.title}`;
+        containerDestination = { kind: "area", id: task.area };
       }
     }
+    const containerTarget = containerDestination;
+    const openContainer = containerTarget ? () => navigateTo(containerTarget) : undefined;
 
     const taskShare = shareForTask(task);
     const isDeletedView =
@@ -2344,6 +2955,10 @@ export function SeptenaApp() {
       destination.kind === "smart" &&
       destination.id === "review" &&
       reviewGroupOf(task, convoState, taskShare) === "faded";
+    const isTrackedView =
+      destination.kind === "smart" &&
+      destination.id === "review" &&
+      reviewGroupOf(task, convoState, taskShare) === "tracked";
     const showsTodayIndicator = !(destination.kind === "smart" && destination.id === "today");
     const showsFadedIndicator = destination.kind === "area" || destination.kind === "project";
 
@@ -2352,12 +2967,26 @@ export function SeptenaApp() {
       membership,
       opacity: isDeletedView ? 0.75 : opacity,
       containerLabel,
+      onOpenContainer: openContainer,
       hasPendingOp: pendingTaskIds.has(task.id),
       selected: selectedTaskId === task.id,
       multiSelected: selectedIds.has(task.id),
+      // Select mode (#841): two or more rows selected. Every row then shows
+      // the selection mark; a click on it is the ⌘-click of that row.
+      selectionMarks: selectedIds.size > 1,
+      onToggleSelect: () => {
+        setExpandedTaskId(null);
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          if (next.has(task.id)) next.delete(task.id);
+          else next.add(task.id);
+          return next;
+        });
+      },
       expanded: expandedTaskId === task.id,
       isDeletedView,
       isFadedView,
+      isTrackedView,
       showsTodayIndicator,
       showsFadedIndicator,
       projectShare: taskShare,
@@ -2367,6 +2996,8 @@ export function SeptenaApp() {
       lang,
       isColorfulAccent,
       animateCompletion: prefs.loggingAnimationsEnabled,
+      isSettling: settleSnap.entries.has(task.id),
+      isFadingOut: settleSnap.entries.get(task.id)?.fadingOut === true,
       draggable: canManualOrder && !isDeletedView,
       isDropTarget: dropTargetTaskId === task.id && draggedTaskId !== task.id,
       checklistItems: checklistsByTask.get(task.id) ?? [],
@@ -2395,7 +3026,7 @@ export function SeptenaApp() {
         if (e.shiftKey && selectedTaskId) {
           e.preventDefault();
           setExpandedTaskId(null);
-          const ids = visibleTasks.map((v) => v.task.id);
+          const ids = selectableTasks.map((v) => v.task.id);
           const a = ids.indexOf(selectedTaskId);
           const b = ids.indexOf(task.id);
           if (a >= 0 && b >= 0) {
@@ -2437,6 +3068,33 @@ export function SeptenaApp() {
           return;
         }
 
+        if (isTrackedView) {
+          // Registry menu `task.tracked`: Bring Back, Complete, Delete.
+          setContextMenu({
+            x: e.clientX,
+            y: e.clientY,
+            items: [
+              {
+                kind: "item",
+                label: registryText(ACTIONS_CATALOG.actions["task.bringBack"].title, lang),
+                onSelect: () => void bringBackTracked(task),
+              },
+              { kind: "divider" },
+              {
+                kind: "item",
+                label: registryText(ACTIONS_CATALOG.actions["task.toggleComplete"].title, lang),
+                onSelect: () => void completeMany([task]),
+              },
+              { kind: "divider" },
+              { kind: "item", label: registryText(ACTIONS_CATALOG.actions["task.delete"].title, lang), destructive: true, onSelect: () => {
+                noteInboxGesture([task.id]);
+                void engine.deleteTask(task);
+              } },
+            ],
+          });
+          return;
+        }
+
         if (isFadedView) {
           setContextMenu({
             x: e.clientX,
@@ -2453,7 +3111,10 @@ export function SeptenaApp() {
                 onSelect: () => void letGoFaded([task]),
               },
               { kind: "divider" },
-              { kind: "item", label: "Delete", destructive: true, onSelect: () => void engine.deleteTask(task) },
+              { kind: "item", label: "Delete", destructive: true, onSelect: () => {
+                noteInboxGesture([task.id]);
+                void engine.deleteTask(task);
+              } },
             ],
           });
           return;
@@ -2491,7 +3152,7 @@ export function SeptenaApp() {
             },
             {
               kind: "item",
-              label: task.starred ? "Unfavorite" : "Favorite",
+              label: task.starred ? "Unstar" : "Star",
               shortcut: "⌘⌥S",
               onSelect: () => void engine.toggleTaskStar(task),
             },
@@ -2585,7 +3246,7 @@ export function SeptenaApp() {
             { kind: "divider" },
             {
               kind: "item",
-              label: task.status === "done" ? "Mark as Open" : "Mark as Complete",
+              label: task.status === "done" || task.status === "checklistChecked" ? "Mark as Open" : "Mark as Complete",
               shortcut: "⌘K",
               onSelect: () => void toggleDone(task),
             },
@@ -2593,7 +3254,10 @@ export function SeptenaApp() {
               kind: "item",
               label: "Cancel Task",
               shortcut: "⌘⌥K",
-              onSelect: () => void engine.cancelTask(task),
+              onSelect: () => {
+                noteInboxGesture([task.id]);
+                void engine.cancelTask(task);
+              },
             },
             { kind: "divider" },
             {
@@ -2601,7 +3265,10 @@ export function SeptenaApp() {
               label: "Delete",
               shortcut: "⌘⌫",
               destructive: true,
-              onSelect: () => void engine.deleteTask(task),
+              onSelect: () => {
+                noteInboxGesture([task.id]);
+                void engine.deleteTask(task);
+              },
             },
           ],
         });
@@ -2612,7 +3279,7 @@ export function SeptenaApp() {
         e.dataTransfer.setData("text/plain", task.id);
       },
       onDragOver: (e) => {
-        if (!draggedTaskId || !canReorderRows) return;
+        if (!draggedTaskId || !canDropOnTaskRow(task)) return;
         e.preventDefault();
         setDropTargetTaskId(task.id);
       },
@@ -2633,13 +3300,19 @@ export function SeptenaApp() {
         showToast(`Duplicated “${task.title}”`);
       },
       onShare: () => void handleShareTask(task),
-      onUpdateFields: (fields) => void engine.updateTaskFields(task, fields),
+      onUpdateFields: (fields) => {
+        if (INBOX_FILING_FIELDS.some((f) => f in fields)) noteInboxGesture([task.id]);
+        void engine.updateTaskFields(task, fields);
+      },
       onSetScheduled: (day) => void setTaskDay("when", [task.id], day),
       onSetDeadline: (day) => void setTaskDay("deadline", [task.id], day),
       onSetTimeSlot: (st, dur) => void engine.setTaskTimeSlot(task, st, dur),
       onSetReminder: (reminderAt) => void engine.setTaskReminder(task, reminderAt),
       onSetRecurrence: (rule) => void engine.setTaskRecurrence(task, rule),
-      onMoveTask: (target) => void engine.moveTask(task, target),
+      onMoveTask: (target) => {
+        noteInboxGesture([task.id]);
+        void engine.moveTask(task, target);
+      },
       onAddChecklistItem: (title) => void engine.addChecklistItem(task.id, title),
       onToggleChecklistItem: (c) => void engine.toggleChecklistItem(c),
       onDeleteChecklistItem: (c) => void engine.deleteChecklistItem(c),
@@ -2663,6 +3336,7 @@ export function SeptenaApp() {
       onSendReply: (note) => void engine.appendUserTurn(task.id, { step: "work", note }),
       onAcceptReview: () => void acceptReview(task),
       onSendBackReview: (note) => void sendBackReview(task, note),
+      sendBackOpenInitially: sendBackTaskId === task.id,
       onStopAgent: () => void engine.stopAgentOnTask(task.id),
       onResumeAgent: () => void engine.resumeAgentOnTask(task.id),
       onLoadHistory: () => api.getChanges("task", task.id),
@@ -2672,20 +3346,28 @@ export function SeptenaApp() {
       onDropFaded: () => void letGoFaded([task]),
       onRestoreDeleted: () => void engine.restoreDeletedTask(task),
       onCancelTask: async () => {
+        const inLogbook = destination.kind === "smart" && destination.id === "logbook";
+        if (!inLogbook) settle.start(task.id, { reviewGroup: reviewGroupForSettle(task) });
+        noteInboxGesture([task.id]);
         await engine.cancelTask(task);
         setExpandedTaskId(null);
         undoStack.record(
           {
             label: `Cancelled “${task.title}”`,
-            undo: () => engine.reopenTask(task),
+            undo: () => {
+              settle.cancel(task.id);
+              return engine.reopenTask(task);
+            },
             redo: () => engine.cancelTask(task),
           },
           true,
         );
       },
       onDelete: async () => {
+        settle.cancel(task.id);
         setExpandedTaskId(null);
         if (taskPageId === task.id) setTaskPageId(null);
+        noteInboxGesture([task.id]);
         await engine.deleteTask(task);
         undoStack.record(
           {
@@ -2704,6 +3386,69 @@ export function SeptenaApp() {
   const renderTaskRow = (item: EvaluatedTask, hideContainerLabel = false) => (
     <TaskRowItem key={item.task.id} {...buildTaskRowProps(item, hideContainerLabel)} />
   );
+
+  // The one Review row (docs/REVIEW_SPEC.md §2, #854): every group but Faded.
+  // It keeps the task row's selection, menu and keyboard handlers; a plain
+  // click opens the task page, never the inline editor.
+  const reviewListLabel = (task: TaskRow): string => {
+    const project = task.project ? projectById.get(task.project) : undefined;
+    const areaId = project?.area ?? task.area ?? null;
+    const area = areaId ? areaById.get(areaId) : undefined;
+    const parts = [area?.title, project?.title].filter((t): t is string => Boolean(t && t.trim()));
+    return parts.length > 0 ? parts.join(" › ") : registryText(INBOX_TITLE, lang);
+  };
+
+  const renderReviewRow = (item: EvaluatedTask, group: { id: string; icon: string }) => {
+    const base = buildTaskRowProps(item);
+    const { task } = item;
+    const share = shareForTask(task);
+    const context = reviewContext(group.id, task, base.convo, base.turns, lang, share);
+    const age = reviewAge(group.id, task, base.convo, base.turns, todayYMD, Date.parse(nowIso), lang, share);
+    return (
+      <ReviewRow
+        key={task.id}
+        taskId={task.id}
+        title={task.title}
+        icon={group.icon}
+        context={context}
+        meta={reviewMeta(reviewListLabel(task), age)}
+        opacity={base.opacity}
+        selected={Boolean(base.selected)}
+        multiSelected={Boolean(base.multiSelected)}
+        selectionMarks={Boolean(base.selectionMarks)}
+        selectLabel={registryText(ACTIONS_CATALOG.actions["task.select"].title, lang)}
+        onToggleSelect={() => base.onToggleSelect?.()}
+        isFadingOut={base.isFadingOut}
+        onContextMenu={base.onContextMenu}
+        onRowClick={(e) => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey) {
+            base.onRowClick(e);
+            return;
+          }
+          setExpandedTaskId(null);
+          setSelectedIds(new Set([task.id]));
+          setSelectedTaskId(task.id);
+          openTask(task, "page");
+        }}
+        actions={
+          group.id === "finished"
+            ? {
+                acceptLabel: registryText(ACTIONS_CATALOG.actions["task.acceptReview"].title, lang),
+                sendBackLabel: registryText(ACTIONS_CATALOG.actions["task.sendBackReview"].title, lang),
+                onAccept: () => void acceptReview(task),
+                onSendBack: () => {
+                  // Send back needs a note: open the page with its field ready.
+                  setSendBackTaskId(task.id);
+                  setSelectedIds(new Set([task.id]));
+                  setSelectedTaskId(task.id);
+                  openTask(task, "page");
+                },
+              }
+            : undefined
+        }
+      />
+    );
+  };
 
   // iOS TaskCardChrome: 14px continuous rounded card on soft gray canvas with
   // hairline dividers; translucent frosted glass when a Header Wash is active.
@@ -2739,6 +3484,8 @@ export function SeptenaApp() {
     muted = false,
     collapse,
     onContextMenu,
+    drag,
+    onOpen,
   }: {
     leading?: React.ReactNode;
     title: string;
@@ -2747,6 +3494,17 @@ export function SeptenaApp() {
     muted?: boolean;
     collapse?: { expanded: boolean; onToggle: () => void };
     onContextMenu?: (e: React.MouseEvent) => void;
+    /** A header the user reorders by drag (a project heading). Same drop mark as a task row. */
+    drag?: {
+      isDropTarget: boolean;
+      onDragStart: (e: React.DragEvent) => void;
+      onDragEnd: () => void;
+      onDragOver: (e: React.DragEvent) => void;
+      onDragLeave: () => void;
+      onDrop: (e: React.DragEvent) => void;
+    };
+    /** A header that names an area or project opens it (Today, Anytime, Starred). */
+    onOpen?: () => void;
   }) => {
     const Chevron = collapse?.expanded ? ChevronDown : ChevronRight;
     const inner = (
@@ -2790,12 +3548,45 @@ export function SeptenaApp() {
         </button>
       );
     }
+    if (drag) {
+      return (
+        <div
+          draggable
+          onDragStart={drag.onDragStart}
+          onDragEnd={drag.onDragEnd}
+          onDragOver={drag.onDragOver}
+          onDragLeave={drag.onDragLeave}
+          onDrop={drag.onDrop}
+          onContextMenu={onContextMenu}
+          className={`${className} cursor-grab ${drag.isDropTarget ? "border-t-2 border-[var(--accent)]" : ""}`}
+        >
+          {inner}
+        </div>
+      );
+    }
+    if (onOpen) {
+      return (
+        <button
+          type="button"
+          onClick={onOpen}
+          onContextMenu={onContextMenu}
+          className={`${className} transition-opacity hover:opacity-80`}
+        >
+          {inner}
+        </button>
+      );
+    }
     return (
       <div onContextMenu={onContextMenu} className={className}>
         {inner}
       </div>
     );
   };
+
+  const openListGroup = (grp: { kind: "area"; areaId: string } | { kind: "project"; projectId: string }) =>
+    setDestination(
+      grp.kind === "project" ? { kind: "project", id: grp.projectId } : { kind: "area", id: grp.areaId },
+    );
 
   const renderGroupHeader = (
     group: { title: string; icon: string; items: EvaluatedTask[] },
@@ -2889,7 +3680,7 @@ export function SeptenaApp() {
             if (singleOnly) void engine.toggleTaskStar(single);
             else void engine.bulkUpdateTasks(activeSelectedTasks, { starred: !single.starred });
           },
-          { keywords: ["star", "favorite", "pin"], contextual: true },
+          { keywords: ["star", "pin"], contextual: true },
         ),
       );
 
@@ -2951,22 +3742,28 @@ export function SeptenaApp() {
         }),
         makeCmd(
           "task.clearSchedule",
-          () => void Promise.all(activeSelectedTasks.map((t) => engine.clearTaskWhen(t))),
+          () => {
+            noteInboxGesture(activeSelectedTasks.map((t) => t.id));
+            void Promise.all(activeSelectedTasks.map((t) => engine.clearTaskWhen(t)));
+          },
           { keywords: ["unschedule", "anytime", "clear"], contextual: true },
         ),
         makeCmd(
           "task.cancel",
-          () =>
+          () => {
+            noteInboxGesture(activeSelectedTasks.map((t) => t.id));
             void engine.bulkUpdateTasks(activeSelectedTasks, {
               status: "cancelled",
               completedAt: localWallClockTimestamp(),
               dropReason: "user",
-            }),
+            });
+          },
           { keywords: ["drop", "wont do", "cancel"], contextual: true },
         ),
         makeCmd(
           "task.delete",
           () => {
+            noteInboxGesture(activeSelectedTasks.map((t) => t.id));
             void engine.bulkDeleteTasks(activeSelectedTasks);
             setSelectedIds(new Set());
             setSelectedTaskId(null);
@@ -2979,7 +3776,7 @@ export function SeptenaApp() {
 
     // Global commands
     items.push(
-      makeCmd("app.newTask", () => composerRef.current?.focus(), {
+      makeCmd("app.newTask", startNewTask, {
         keywords: ["add", "create", "task"],
       }),
       makeCmd(
@@ -3053,14 +3850,22 @@ export function SeptenaApp() {
       makeCmd("app.keyboardShortcuts", () => setShortcutsOpen(true), {
         keywords: ["keys", "hotkeys", "help"],
       }),
-      makeCmd("app.contactSupport", () => setSupportOpen(true), {
+      makeCmd("app.contactSupport", () => setSupportMode("support"), {
         keywords: ["support", "feedback", "help", "bug", "contact"],
       }),
     );
+    if (betaTester) {
+      items.push(
+        makeCmd("app.betaFeedback", () => setSupportMode("beta"), {
+          keywords: ["beta", "feedback", "bug", "report"],
+        }),
+      );
+    }
 
     return items;
   }, [
     activeSelectedTasks,
+    betaTester,
     completeMany,
     destination,
     engine,
@@ -3074,6 +3879,7 @@ export function SeptenaApp() {
     shareForTask,
     showToast,
     sidebarOpen,
+    startNewTask,
     taskPageId,
     toggleDone,
     undoSnap.canUndo,
@@ -3133,10 +3939,13 @@ export function SeptenaApp() {
       onChangePref={handleChangePref}
       onSignOut={() => void handleSignOut()}
       onDeleteAccount={handleDeleteAccount}
-      onShowWelcomeAgain={() => setFirstRunOpen(true)}
+      onShowWelcomeAgain={() => setFirstRunStep(beta ? "beta" : "finish")}
       onOpenShortcuts={() => setShortcutsOpen(true)}
-      onOpenSupport={() => setSupportOpen(true)}
+      onOpenSupport={() => setSupportMode("support")}
       supportUnread={supportUnread}
+      betaTester={betaTester}
+      onOpenBetaFeedback={() => setSupportMode("beta")}
+      accountAvatar={accountAvatar}
     />
     </>
   );
@@ -3154,11 +3963,7 @@ export function SeptenaApp() {
   }
 
   if (bootPhase === "loading") {
-    return (
-      <main className="flex min-h-screen items-center justify-center bg-[var(--bg-canvas)] text-sm text-[var(--text-muted)]">
-        Loading Septena…
-      </main>
-    );
+    return <BootSplash language={prefs.language} />;
   }
 
   if (bootPhase === "signed_out") {
@@ -3166,7 +3971,13 @@ export function SeptenaApp() {
     // account's tasks are still on this device, ready to export.
     return (
       <>
-        <SignInScreen api={api} language={prefs.language} onSignedIn={(s) => void handleSignedIn(s)} />
+        <SignInScreen
+          api={api}
+          language={prefs.language}
+          isDark={isDark}
+          dayISO={todayYMD}
+          onSignedIn={(s) => void handleSignedIn(s)}
+        />
         {settingsModal}
       </>
     );
@@ -3174,15 +3985,21 @@ export function SeptenaApp() {
 
   const outboxCount = syncState.snapshot.outbox.length;
   const agentsPaused = Boolean(syncState.snapshot.settings.agentsPaused);
-  const getStartedDismissed = Boolean(syncState.snapshot.settings.getStartedDismissed);
   const hasAnyActiveTasks = syncState.snapshot.tasks.some((t) => !t.deletedAt && t.kind !== "heading");
   const todayIconColor = isColorfulAccent ? "var(--today-gold)" : "var(--accent)";
 
-  const renderSidebarButton = (dest: (typeof sidebarDestinations.top)[number]) => {
+  const renderSidebarButton = (
+    dest: (typeof sidebarDestinations.top)[number],
+    placement: "top" | "bottom",
+  ) => {
     const selected = destination.kind === "smart" && destination.id === dest.id;
     const count = smartCounts.counts[dest.id];
     const isDropOver = dropTargetSidebar === `smart:${dest.id}`;
     const destHref = destinationPath({ kind: "smart", id: dest.id });
+    const unselectedInk =
+      placement === "top"
+        ? "text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+        : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]";
     return (
       <a
         key={dest.id}
@@ -3208,7 +4025,7 @@ export function SeptenaApp() {
             ? "ring-2 ring-[var(--accent)] bg-[var(--bg-selected)] text-[var(--text-primary)]"
             : selected
               ? "bg-[var(--bg-selected)] font-medium text-[var(--text-primary)]"
-              : "text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              : unselectedInk
         }`}
       >
         <RegistryIcon
@@ -3301,7 +4118,7 @@ export function SeptenaApp() {
             }
           }}
         >
-          {sidebarDestinations.top.map(renderSidebarButton)}
+          {sidebarDestinations.top.map((d) => renderSidebarButton(d, "top"))}
         </div>
 
         <div className="mt-4 border-t border-[var(--border-subtle)] pt-3">
@@ -3391,7 +4208,7 @@ export function SeptenaApp() {
                     }`}
                   >
                     <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-                      <ProjectRing done={stats.done} total={stats.total} />
+                      {proj.checklistMode ? <span aria-hidden="true">☑</span> : <ProjectRing done={stats.done} total={stats.total} />}
                     </span>
                     <span className="flex min-w-0 flex-1 items-center gap-1.5">
                       <span className="truncate text-left">{proj.title}</span>
@@ -3660,7 +4477,7 @@ export function SeptenaApp() {
                             }`}
                           >
                             <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-                              <ProjectRing done={stats.done} total={stats.total} />
+                              {proj.checklistMode ? <span aria-hidden="true">☑</span> : <ProjectRing done={stats.done} total={stats.total} />}
                             </span>
                             <span className="flex min-w-0 flex-1 items-center gap-1.5">
                               <span className="truncate text-left">{proj.title}</span>
@@ -3727,6 +4544,7 @@ export function SeptenaApp() {
                 onKeyDown={(e) => {
                   if (e.key === "Escape") {
                     setCreatingKind(null);
+                    setCreatingChecklistMode(null);
                     setCreatingAreaId(null);
                     setCreatingInsertIndex(null);
                     setNewContainerTitle("");
@@ -3735,6 +4553,17 @@ export function SeptenaApp() {
                 placeholder={creatingKind === "area" ? "New area name…" : "New project name…"}
                 className="w-full rounded-lg border border-[var(--accent)] bg-[var(--bg-elevated)] px-2.5 py-1 text-xs text-[var(--text-primary)] outline-none"
               />
+              {creatingKind === "project" && (
+                <select
+                  aria-label={registryText(SURFACES_CATALOG.checklistProjects.projectType, lang)}
+                  value={creatingChecklistMode ?? ""}
+                  onChange={(e) => setCreatingChecklistMode(e.target.value === "plain" ? "plain" : null)}
+                  className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] text-[var(--text-secondary)] outline-none"
+                >
+                  <option value="">{registryText(SURFACES_CATALOG.checklistProjects.project, lang)}</option>
+                  <option value="plain">{registryText(SURFACES_CATALOG.checklistProjects.checklist, lang)}</option>
+                </select>
+              )}
               {creatingKind === "project" && activeAreas.length > 0 && (
                 <select
                   aria-label="Area"
@@ -3816,7 +4645,7 @@ export function SeptenaApp() {
 
         {sidebarDestinations.bottom.length > 0 && (
           <div className="mt-4 space-y-0.5 border-t border-[var(--border-subtle)] pt-3">
-            {sidebarDestinations.bottom.map(renderSidebarButton)}
+            {sidebarDestinations.bottom.map((d) => renderSidebarButton(d, "bottom"))}
           </div>
         )}
       </nav>
@@ -4068,12 +4897,7 @@ export function SeptenaApp() {
             {destination.kind === "area" && (
               <button
                 type="button"
-                onClick={() => {
-                  setCreatingAreaId(destination.id);
-                  setCreatingInsertIndex(null);
-                  setNewContainerTitle("");
-                  setCreatingKind("project");
-                }}
+                onClick={() => startNewProjectInArea(destination.id)}
                 className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <Plus className="h-3 w-3" />
@@ -4113,6 +4937,16 @@ export function SeptenaApp() {
 
         <div className="relative z-10 flex-1 overflow-y-auto px-4 py-4 md:px-10 md:py-6">
           <div className="mx-auto max-w-2xl pb-16">
+            {/* The beta welcome card (docs/BETA_ONBOARDING_SPEC.md §7): once, at
+                the top of Today, until either button closes it for good. */}
+            {destination.kind === "smart" && destination.id === "today" && beta && beta.cardDismissedAt == null && (
+              <BetaCard
+                beta={beta}
+                onDismiss={dismissBetaCard}
+                onOpenProject={(projectId) => navigateTo({ kind: "project", id: projectId })}
+              />
+            )}
+
             {/* Due Timed Reminder Banner */}
             {dueReminderTask && (
               <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--accent)]/40 bg-[var(--bg-elevated)] px-4 py-2.5 text-xs shadow-sm">
@@ -4201,44 +5035,8 @@ export function SeptenaApp() {
               </div>
             )}
 
-            {/* Get Started Notice on Today (synced getStartedDismissed) */}
-            {destination.kind === "smart" &&
-              destination.id === "today" &&
-              !getStartedDismissed &&
-              !hasAnyActiveTasks && (
-                <div className="mb-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/90 p-4 text-xs">
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="font-semibold text-[var(--text-primary)]">
-                      Get started with Septena
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void engine.setSetting("getStartedDismissed", true)}
-                      className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                    >
-                      Dismiss
-                    </button>
-                  </div>
-                  <div className="space-y-1.5 text-[var(--text-secondary)]">
-                    <button
-                      type="button"
-                      onClick={() => setFirstRunOpen(true)}
-                      className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-[var(--bg-hover)]"
-                    >
-                      <span>Connect your agent — Let Claude work your list</span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => composerRef.current?.focus()}
-                      className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-left hover:bg-[var(--bg-hover)]"
-                    >
-                      <span>Add your first task — Lands in Inbox at the top of Today</span>
-                      <ChevronRight className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-                    </button>
-                  </div>
-                </div>
-              )}
+            {/* The Get started checklist is retired (#812): the starter project's real tasks teach the same
+                steps. The synced getStartedDismissed key stays for older clients. */}
 
             {agentsPaused &&
               destination.kind === "smart" &&
@@ -4384,12 +5182,13 @@ export function SeptenaApp() {
                         key={member.id}
                         type="button"
                         onClick={() => setAssigneeFilter(active ? null : member.id)}
-                        className={`rounded-full px-2.5 py-0.5 transition-colors ${
+                        className={`inline-flex items-center gap-1.5 rounded-full py-0.5 pl-0.5 pr-2.5 transition-colors ${
                           active
                             ? "bg-[var(--bg-selected)] font-medium text-[var(--text-primary)]"
                             : "bg-[var(--bg-pill)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                         }`}
                       >
+                        <MemberAvatar api={api} share={share} member={member} isDark={isDark} size={18} />
                         {label}
                       </button>
                     );
@@ -4444,10 +5243,13 @@ export function SeptenaApp() {
               )}
 
             {/* Inline Quick-Add Composer — aligned on the same 22px leading axis as task checkboxes */}
-            {pageMeta.supportsInlineCreate && (
+            {/* Shown where a new task lands in this list (registry newTaskTarget "here" or
+                "tomorrow"); a "today" list sends N and New Task to Today instead. */}
+            {newTaskTarget !== "today" && (
               <form
+                id="quick-add-composer"
                 onSubmit={(e) => void handleQuickAddInline(e)}
-                className={`mb-5 flex items-center gap-2.5 rounded-[14px] border border-[var(--border-subtle)]/75 px-3 py-2.5 focus-within:border-[var(--accent)] ${
+                className={`${checklistView && composerTitle.trim() ? "mb-2" : "mb-5"} flex items-center gap-2.5 rounded-[14px] border border-[var(--border-subtle)]/75 px-3 py-2.5 focus-within:border-[var(--accent)] ${
                   canvasTexture !== "none"
                     ? "bg-[var(--bg-card-glass)] backdrop-blur-md"
                     : "bg-[var(--bg-card)]"
@@ -4464,7 +5266,7 @@ export function SeptenaApp() {
                   placeholder={`New task in ${pageMeta.title}… (press N)`}
                   className="min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
                 />
-                {composerTitle.trim() && (
+                {composerTitle.trim() && !checklistView && (
                   <button
                     type="submit"
                     className="rounded-lg bg-[var(--accent)] px-2.5 py-1 text-xs font-medium hover:opacity-90"
@@ -4476,18 +5278,118 @@ export function SeptenaApp() {
               </form>
             )}
 
+            {/* Checklist add-field suggestions (#860): a checked match reopens that row,
+                an active match is On list, and the last choice adds the typed text. */}
+            {newTaskTarget !== "today" && checklistView && composerTitle.trim() && (
+              <div role="listbox" aria-label={registryText(SURFACES_CATALOG.checklistProjects.addItem, lang)} className={`mb-5 ${taskCardClass}`}>
+                {checklistView.layout.matches.flatMap((id) => {
+                  const row = checklistView.byId.get(id);
+                  if (!row) return [];
+                  const checked = row.status === CHECKLIST_CHECKED;
+                  const group = row.heading ? checklistView.byId.get(row.heading)?.title : undefined;
+                  const detail = checked ? group : registryText(SURFACES_CATALOG.checklistProjects.onList, lang);
+                  return [
+                    <button
+                      key={id}
+                      type="button"
+                      role="option"
+                      aria-selected={false}
+                      disabled={!checked}
+                      onClick={() => void reopenChecklistMatch(row)}
+                      className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-[15px] text-[var(--text-primary)] enabled:hover:bg-[var(--bg-selected)] disabled:text-[var(--text-secondary)]"
+                    >
+                      <span className="truncate">{row.title}</span>
+                      {detail && <span className="shrink-0 text-[13px] text-[var(--text-muted)]">· {detail}</span>}
+                    </button>,
+                  ];
+                })}
+                <button
+                  type="submit"
+                  form="quick-add-composer"
+                  role="option"
+                  aria-selected={false}
+                  className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-[15px] font-medium text-[var(--accent)] hover:bg-[var(--bg-selected)]"
+                >
+                  {registryText(SURFACES_CATALOG.checklistProjects.addTyped, lang, { title: composerTitle.trim() })}
+                </button>
+              </div>
+            )}
+
+            {/* Area page: the project card above the area's own tasks (#864),
+                as AreaDetailView and Android draw it. One row per active project
+                in sidebar order, then the "New Project" line (#706). Always
+                shown, so the line is there before the first project. */}
+            {destination.kind === "area" && (
+              <section aria-label={registryText(AREA_PROJECTS_HEADING, lang)} className="pb-5">
+                {renderSectionHeader({ title: registryText(AREA_PROJECTS_HEADING, lang) })}
+                <div className={taskCardClass}>
+                  {areaPageProjects.map((proj) => {
+                    const stats = projectStats.get(proj.id) ?? { done: 0, total: 0 };
+                    const open = stats.total - stats.done;
+                    const selected = selectedNavRowId === `project:${proj.id}`;
+                    return (
+                      <a
+                        key={proj.id}
+                        href={destinationPath({ kind: "project", id: proj.id })}
+                        aria-current={selected ? "true" : undefined}
+                        onClick={(e) => {
+                          if (!isPlainLeftClick(e)) return;
+                          e.preventDefault();
+                          navigateTo({ kind: "project", id: proj.id });
+                        }}
+                        onContextMenu={(e) => openProjectContextMenu(e, proj)}
+                        className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-[15px] text-[var(--text-primary)] transition-colors ${
+                          selected ? "bg-[var(--bg-selected)]" : "hover:bg-[var(--bg-hover)]"
+                        }`}
+                      >
+                        <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center">
+                          {proj.checklistMode ? <span aria-hidden="true">☑</span> : <ProjectRing done={stats.done} total={stats.total} />}
+                        </span>
+                        <span className="flex min-w-0 flex-1 items-center gap-1.5">
+                          <span className="truncate font-semibold">{proj.title}</span>
+                          {renderSharedMark(proj, "h-3 w-3")}
+                        </span>
+                        {prefs.sidebarCounts && open > 0 && (
+                          <span className="font-mono-tabular text-[13px] text-[var(--text-muted)]">{open}</span>
+                        )}
+                        <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                      </a>
+                    );
+                  })}
+                  <button
+                    type="button"
+                    aria-current={selectedNavRowId === AREA_NEW_PROJECT_ROW ? "true" : undefined}
+                    onClick={() => startNewProjectInArea(destination.id)}
+                    className={`flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-[15px] text-[var(--text-secondary)] transition-colors ${
+                      selectedNavRowId === AREA_NEW_PROJECT_ROW ? "bg-[var(--bg-selected)]" : "hover:bg-[var(--bg-hover)]"
+                    }`}
+                  >
+                    <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center">
+                      <Plus aria-hidden="true" className="h-3.5 w-3.5" />
+                    </span>
+                    <span className="truncate">
+                      {registryText(ACTIONS_CATALOG.actions["area.newProject"].title, lang)}
+                    </span>
+                  </button>
+                </div>
+              </section>
+            )}
+
             {/* Task Lists — iOS grouped rounded cards on soft gray canvas */}
-            {listedTasks.length === 0 && projectHeadings.length === 0 && completedTodayTasks.length === 0 ? (
+            {listedTasks.length === 0 && areaPageProjects.length > 0 ? null
+              : listedTasks.length === 0 && projectHeadings.length === 0
+              && completedTodayTasks.length === 0 && savedCheckedItems.length === 0
+              && inboxZeroPhase === "idle" ? (
               <div className="py-16 text-center">
                 <p className="text-sm font-medium text-[var(--text-secondary)]">{pageMeta.emptyTitle}</p>
                 <p className="mt-1 text-xs text-[var(--text-muted)]">{pageMeta.emptyDetail}</p>
               </div>
             ) : destination.kind === "smart" && destination.id === "today" ? (
               <div className="space-y-6">
-                {todayInboxTasks.length > 0 && (
+                {(todayInboxTasks.length > 0 || inboxZeroPhase !== "idle") && (
                   <section aria-label="Inbox">
                     {renderSectionHeader({
-                      leading: <Inbox className="h-4 w-4 text-[var(--accent)]" />,
+                      leading: <InboxZeroIcon phase={inboxZeroPhase} />,
                       title: "Inbox",
                       count: inboxCollapsed ? todayInboxTasks.length : undefined,
                       collapse: {
@@ -4495,7 +5397,7 @@ export function SeptenaApp() {
                         onToggle: () => setInboxCollapsed((v) => !v),
                       },
                     })}
-                    {!inboxCollapsed && (
+                    {!inboxCollapsed && todayInboxTasks.length > 0 && (
                       <div className={taskCardClass}>
                         {todayInboxTasks.map((i) => renderTaskRow(i))}
                       </div>
@@ -4540,6 +5442,7 @@ export function SeptenaApp() {
                                   grp.kind === "project"
                                     ? renderSharedMark(projectById.get(grp.projectId), "h-3.5 w-3.5")
                                     : undefined,
+                                onOpen: () => openListGroup(grp),
                               })}
                               <div className={taskCardClass}>
                                 {grp.items.map((i) => renderTaskRow(i, true))}
@@ -4590,12 +5493,29 @@ export function SeptenaApp() {
             ) : destination.kind === "smart" && destination.id === "review" ? (
               <div className="space-y-6">
                 {reviewGroups.map((group) => {
+                  if (group.id === "tracked") {
+                    // Tracked starts collapsed, like Faded (REVIEW_SPEC §2).
+                    return (
+                      <section key={group.id}>
+                        {renderGroupHeader(group, {
+                          expanded: prefs.reviewTrackedExpanded,
+                          onToggle: () =>
+                            handleChangePref("reviewTrackedExpanded", !prefs.reviewTrackedExpanded),
+                        })}
+                        {prefs.reviewTrackedExpanded && (
+                          <div className={taskCardClass}>
+                            {group.items.map((i) => renderTaskRow(i))}
+                          </div>
+                        )}
+                      </section>
+                    );
+                  }
                   if (group.id !== "faded") {
                     return (
                       <section key={group.id}>
                         {renderGroupHeader(group)}
                         <div className={taskCardClass}>
-                          {group.items.map((i) => renderTaskRow(i))}
+                          {group.items.map((i) => renderReviewRow(i, group))}
                         </div>
                       </section>
                     );
@@ -4645,41 +5565,74 @@ export function SeptenaApp() {
                 )}
                 {projectHeadings.map((h) => {
                   const under = visibleTasks.filter((i) => i.task.heading === h.id);
+                  // A Checklist hides a heading with no active rows; the heading row stays.
+                  if (checklistView && !checklistView.activeHeadingIds.has(h.id) && sectionComposer?.headingId !== h.id) {
+                    return null;
+                  }
                   return (
                     <section key={h.id}>
                       {renderSectionHeader({
                         title: h.title,
+                        drag: {
+                          isDropTarget: dropTargetHeadingId === h.id && draggedHeadingId !== h.id,
+                          onDragStart: (e) => {
+                            setDraggedHeadingId(h.id);
+                            e.dataTransfer.effectAllowed = "move";
+                            e.dataTransfer.setData("text/plain", h.id);
+                          },
+                          onDragEnd: () => {
+                            setDraggedHeadingId(null);
+                            setDropTargetHeadingId(null);
+                          },
+                          onDragOver: (e) => {
+                            if (!draggedHeadingId && !draggedTaskId) return;
+                            e.preventDefault();
+                            setDropTargetHeadingId(h.id);
+                          },
+                          onDragLeave: () => {
+                            setDropTargetHeadingId((prev) => (prev === h.id ? null : prev));
+                          },
+                          onDrop: (e) => {
+                            e.preventDefault();
+                            if (draggedTaskId) void handleTaskDropOnHeading(h.id);
+                            else void handleDropOnHeading(h.id);
+                          },
+                        },
                         onContextMenu: (e) => {
                           e.preventDefault();
-                          setContextMenu({
-                            x: e.clientX,
-                            y: e.clientY,
-                            items: [
-                              {
-                                kind: "item",
-                                label: "Rename Section",
-                                onSelect: () => {
-                                  const next = window.prompt("Rename Section", h.title)?.trim();
-                                  if (next && next !== h.title) void engine.updateTaskFields(h, { title: next });
-                                },
-                              },
-                              { kind: "divider" },
-                              {
-                                kind: "item",
-                                label: "Delete Section",
-                                destructive: true,
-                                onSelect: () => {
-                                  if (window.confirm("Delete this section? Its tasks stay in the project.")) {
-                                    void engine.deleteTask(h);
-                                  }
-                                },
-                              },
-                            ],
-                          });
+                          setContextMenu({ x: e.clientX, y: e.clientY, items: headingMenuItems(h) });
                         },
                       })}
                       {under.length > 0 && (
                         <div className={taskCardClass}>{under.map((i) => renderTaskRow(i))}</div>
+                      )}
+                      {sectionComposer?.headingId === h.id && (
+                        <form
+                          onSubmit={(e) => void submitSectionComposer(e, h)}
+                          className={`mt-2 flex items-center gap-2.5 rounded-[14px] border border-[var(--accent)] px-3 py-2.5 ${
+                            canvasTexture !== "none"
+                              ? "bg-[var(--bg-card-glass)] backdrop-blur-md"
+                              : "bg-[var(--bg-card)]"
+                          }`}
+                        >
+                          <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center text-[var(--text-muted)]">
+                            <Plus className="h-[17px] w-[17px]" />
+                          </span>
+                          <input
+                            type="text"
+                            autoFocus
+                            value={sectionComposer.title}
+                            onChange={(e) => setSectionComposer({ headingId: h.id, title: e.target.value })}
+                            onKeyDown={(e) => {
+                              if (e.key === "Escape") setSectionComposer(null);
+                            }}
+                            onBlur={() => {
+                              if (!sectionComposer.title.trim()) setSectionComposer(null);
+                            }}
+                            placeholder={`New task in ${h.title}…`}
+                            className="min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+                          />
+                        </form>
                       )}
                     </section>
                   );
@@ -4713,6 +5666,7 @@ export function SeptenaApp() {
                           grp.kind === "project"
                             ? renderSharedMark(projectById.get(grp.projectId), "h-3.5 w-3.5")
                             : undefined,
+                        onOpen: () => openListGroup(grp),
                       })}
                       <div className={taskCardClass}>
                         {grp.items.map((i) => renderTaskRow(i, true))}
@@ -4724,6 +5678,31 @@ export function SeptenaApp() {
             ) : (
               <div className={taskCardClass}>{visibleTasks.map((i) => renderTaskRow(i))}</div>
             )}
+
+            {savedCheckedItems.length > 0 && destination.kind === "project" && (() => {
+              const expanded = !checkedCollapsedIds.has(destination.id);
+              return (
+                <section className="pt-5">
+                  {renderSectionHeader({
+                    title: registryText(SURFACES_CATALOG.checklistProjects.checked, lang),
+                    count: expanded ? undefined : savedCheckedItems.length,
+                    collapse: {
+                      expanded,
+                      onToggle: () =>
+                        setCheckedCollapsedIds((prev) => {
+                          const next = new Set(prev);
+                          if (next.has(destination.id)) next.delete(destination.id);
+                          else next.add(destination.id);
+                          return next;
+                        }),
+                    },
+                  })}
+                  {expanded && (
+                    <div className={taskCardClass}>{savedCheckedItems.map((item) => renderTaskRow(item))}</div>
+                  )}
+                </section>
+              );
+            })()}
 
             {/* Project / Area collapsible logged items footer (1:1 with iOS/Mac) */}
             {(destination.kind === "area" || destination.kind === "project") &&
@@ -4773,6 +5752,7 @@ export function SeptenaApp() {
                 type="button"
                 onClick={async () => {
                   const anyNotToday = activeSelectedTasks.some((t) => !t.today);
+                  noteInboxGesture(activeSelectedTasks.map((t) => t.id));
                   await engine.bulkToggleToday(activeSelectedTasks, anyNotToday);
                   showToast(anyNotToday ? `Moved ${activeSelectedTasks.length} tasks to Today` : `Removed from Today`);
                 }}
@@ -4796,6 +5776,7 @@ export function SeptenaApp() {
                 type="button"
                 onClick={async () => {
                   const tasks = activeSelectedTasks;
+                  noteInboxGesture(tasks.map((t) => t.id));
                   await engine.bulkDeleteTasks(tasks);
                   setSelectedIds(new Set());
                   showToast(`${tasks.length} tasks deleted`);
@@ -4816,6 +5797,42 @@ export function SeptenaApp() {
           </div>
         )}
 
+        {/* Beta feedback button (SUPPORT_SPEC §11.2): testers only, bottom right,
+            above the content and below the task page. Right click offers Hide. */}
+        {betaTester && prefs.betaFeedbackButton && (
+          <button
+            type="button"
+            onClick={() => setSupportMode("beta")}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setContextMenu({
+                x: e.clientX,
+                y: e.clientY,
+                items: [
+                  {
+                    kind: "item",
+                    label: supportCopy("betaButtonHide", lang),
+                    onSelect: () => {
+                      handleChangePref("betaFeedbackButton", false);
+                      showToast(supportCopy("betaButtonHidden", lang));
+                    },
+                  },
+                ],
+              });
+            }}
+            title={supportCopy("betaButtonLabel", lang)}
+            aria-label={supportCopy("betaButtonLabel", lang)}
+            className="fixed right-4 bottom-4 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)] shadow-lg hover:text-[var(--text-primary)]"
+          >
+            <RegistryIcon token="settings.feedback" className="h-4 w-4" />
+          </button>
+        )}
+
+        {/* Inbox zero: spoken each time the trigger fires (docs/INBOX_ZERO_MOTION_SPEC.md §6). */}
+        <div className="sr-only" aria-live="polite" role="status">
+          {inboxZeroAnnouncement}
+        </div>
+
         {/* Shared Undo / Info Toast */}
         {(undoSnap.toast || infoToast) && selectedIds.size <= 1 && (
           <div className="pointer-events-none fixed right-0 bottom-5 left-0 z-30 flex justify-center px-4">
@@ -4830,7 +5847,7 @@ export function SeptenaApp() {
                   className="inline-flex items-center gap-1 rounded-md bg-[var(--bg-selected)] px-2 py-1 font-medium text-[var(--text-primary)]"
                 >
                   <Undo2 className="h-3 w-3" />
-                  Undo
+                  {registryText(ACTIONS_CATALOG.actions["app.undo"].title, lang)}
                 </button>
               )}
               <button
@@ -4913,6 +5930,7 @@ export function SeptenaApp() {
             deadline: input.deadline,
             area: input.area,
             project: input.project,
+            addedVia: quickAddInitial?.addedVia ?? "quick_add",
           });
           if (input.referenceUrl) {
             try {
@@ -4955,6 +5973,22 @@ export function SeptenaApp() {
         }}
       />
 
+      {movingProject && (
+        <MovePickerDialog
+          key={movingProject.id}
+          title={registryText(ACTIONS_CATALOG.actions["project.move"].shortTitle, lang)}
+          subtitle={movingProject.title}
+          targets={[
+            { id: null, title: registryText("No Area", lang) },
+            ...activeAreas.map((a) => ({ id: a.id, title: a.title, emoji: a.emoji })),
+          ]}
+          currentId={movingProject.area ?? null}
+          searchPlaceholder={registryText("Search", lang)}
+          onPick={(areaId) => void handleMoveProjectToArea(movingProject, areaId)}
+          onClose={() => setMovingProjectId(null)}
+        />
+      )}
+
       {waitingTask && (
         <WaitingOnDialog
           key={waitingTask.id}
@@ -4965,6 +5999,8 @@ export function SeptenaApp() {
           onSave={(name, checkBack) => setWaiting(waitingTask, name, checkBack)}
         />
       )}
+
+      <DayClearedComet trigger={dayClearedTrigger} />
 
       {sweepTasks && (
         <FadeSweepModal
@@ -4983,8 +6019,17 @@ export function SeptenaApp() {
         open={supportOpen}
         language={lang}
         api={api}
-        onClose={() => setSupportOpen(false)}
+        onClose={() => setSupportMode(null)}
         onUnreadChange={setSupportUnread}
+        mode={supportMode ?? "support"}
+        context={{
+          openTaskId: taskPageId ?? expandedTaskId,
+          appearanceMode: prefs.appearanceMode,
+          isDark,
+          pendingWrites: syncState.snapshot.outbox.length,
+          lastSyncError: syncState.lastError,
+          liveConnected: syncState.liveConnected,
+        }}
       />
 
       <KeyboardShortcutsModal
@@ -4995,16 +6040,10 @@ export function SeptenaApp() {
       />
 
       <FirstRunModal
-        open={firstRunOpen}
+        step={firstRunStep}
         language={lang}
-        api={api}
-        hasExistingTasks={hasAnyActiveTasks}
-        onFinish={async () => {
-          await engine.setSetting("onboardedAt", new Date().toISOString());
-          setFirstRunOpen(false);
-          setDestination({ kind: "smart", id: "today" });
-        }}
-        onClose={() => setFirstRunOpen(false)}
+        isDark={isDark}
+        onFinish={() => finishFirstRunRef.current(firstRunStep, beta !== null)}
       />
 
       {pendingReschedule && (() => {

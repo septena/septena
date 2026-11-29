@@ -119,6 +119,8 @@ struct SidebarRootView: View {
   /// Right-click → Change Emoji. The picker the area page's icon opens.
   @State private var emojiAreaTarget: Area?
   @State private var emojiDraft = ""
+  /// Right-click → Move… (`project.move`): the task Move sheet, areas only.
+  @State private var moveProjectTarget: Project?
 
   /// Right-click → Delete (confirm before mutating).
   @State private var deleteProjectTarget: Project?
@@ -133,17 +135,29 @@ struct SidebarRootView: View {
   var body: some View {
     #if os(macOS)
     sidebarMac.modifier(rightClickAlerts).sheet(item: $emojiAreaTarget, content: areaEmojiSheet)
+      .sheet(item: $moveProjectTarget, content: projectMoveSheet)
     #else
     if usesPushNavigation {
       sidebarSplit.modifier(rightClickAlerts).sheet(item: $emojiAreaTarget, content: areaEmojiSheet)
+      .sheet(item: $moveProjectTarget, content: projectMoveSheet)
     } else {
       sidebarPhone.modifier(rightClickAlerts).sheet(item: $emojiAreaTarget, content: areaEmojiSheet)
+      .sheet(item: $moveProjectTarget, content: projectMoveSheet)
     }
     #endif
   }
 
   private func areaEmojiSheet(_ area: Area) -> some View {
     EmojiPickerContent(emoji: $emojiDraft) { setAreaEmoji(area, $0) }
+  }
+
+  private func projectMoveSheet(_ project: Project) -> some View {
+    MovePickerSheet(areas: areas, projects: [], currentAreaId: project.area,
+                    noneTitle: String(localized: "No Area")) { areaId, _ in
+      moveProject(project, to: areaId)
+    }
+    .presentationDetents([.medium, .large])
+    .septenaSheetChrome()
   }
 
   private func setAreaEmoji(_ area: Area, _ value: String) {
@@ -665,7 +679,7 @@ struct SidebarRootView: View {
       nav.showSettings = true
       #endif
     } label: {
-      Label("Customize Smart Lists…", systemImage: "slider.horizontal.3")
+      Label("Customize Lists…", systemImage: "slider.horizontal.3")
     }
   }
 
@@ -741,7 +755,7 @@ struct SidebarRootView: View {
       nav.showSettings = true
       #endif
     } label: {
-      Label("Customize Smart Lists…", systemImage: "slider.horizontal.3")
+      Label("Customize Lists…", systemImage: "slider.horizontal.3")
     }
   }
 
@@ -760,7 +774,7 @@ struct SidebarRootView: View {
         nav.path = [.filter(.today)]
         nav.requestNewTask()
       },
-      onCreateProject: { title, areaId in createProject(title: title, areaId: areaId) },
+      onCreateProject: { title, areaId, mode in createProject(title: title, areaId: areaId, mode: mode) },
       onCreateArea: { createArea() },
       reload: { Task { await load() } }
     )
@@ -768,12 +782,12 @@ struct SidebarRootView: View {
 
   // MARK: - Create handlers
 
-  private func createProject(title: String, areaId: String?) {
+  private func createProject(title: String, areaId: String?, mode: ProjectChecklistMode?) {
     let t = title.trimmingCharacters(in: .whitespaces)
     guard !t.isEmpty else { return }
     Task {
       do {
-        _ = try await projectsMutator.create(title: t, area: areaId)
+        _ = try await projectsMutator.create(title: t, area: areaId, checklistMode: mode)
         await load()
       } catch {
         errorMessage = error.localizedDescription
@@ -1170,6 +1184,7 @@ struct SidebarRootView: View {
     #if os(iOS)
     cardRow(.project(id: project.id)) {
       SidebarProjectRow(name: project.title,
+                        isChecklist: project.checklistMode != nil,
                         progress: projectProgress[project.id] ?? 0,
                         count: projectOpenCount[project.id] ?? 0,
                         share: project.share)
@@ -1179,6 +1194,7 @@ struct SidebarRootView: View {
     #else
     navRow(.project(id: project.id)) {
       SidebarProjectRow(name: project.title,
+                        isChecklist: project.checklistMode != nil,
                         progress: projectProgress[project.id] ?? 0,
                         count: projectOpenCount[project.id] ?? 0,
                         share: project.share)
@@ -1362,36 +1378,19 @@ struct SidebarRootView: View {
           return .init(perform: idx == siblings.count - 1 ? nil : {
             reorderProject(siblings[idx + 1].id, before: project.id, parent: project.area)
           })
+        case .projectUseAsChecklist:
+          return project.checklistMode == nil ? .init {
+            Task { try await projectsMutator.useAsChecklist(id: project.id) }
+          } : nil
         case .projectMarkDone: return .init { setProjectStatus(project, to: .done) }
         case .projectCancel: return .init { setProjectStatus(project, to: .cancelled) }
+        case .projectMove: return .init { moveProjectTarget = project }
         case .projectShare: return .init { SeptaskSharing.present(projectID: project.id) }
         // A shared project ends from its Share screen.
         case .projectDelete: return project.share == nil ? .init { deleteProjectTarget = project } : nil
         default: return nil
         }
-      },
-      slot: { id in
-        guard id == "moveToAreaDestinations" else { return [] }
-        return projectAreaDestinations(project)
       }))
-  }
-
-  /// Move to Area ▸ — No Area, then every area; the current parent is
-  /// checked and inert. Same slot the AppKit sidebar fills.
-  private func projectAreaDestinations(_ project: Project) -> [RegistryMenuNode] {
-    var nodes: [RegistryMenuNode] = [
-      RegistryMenuEntry.slot(id: "area.none", title: String(localized: "No Area"),
-                             sfSymbol: "tray", isOn: project.area == nil,
-                             perform: project.area == nil ? nil : { moveProject(project, to: nil) }),
-    ]
-    if !areas.isEmpty { nodes.append(.divider(id: "areas.divider")) }
-    for area in areas {
-      nodes.append(RegistryMenuEntry.slot(
-        id: "area.\(area.id)", title: area.title,
-        listIcon: .area(emoji: area.emoji), isOn: project.area == area.id,
-        perform: project.area == area.id ? nil : { moveProject(project, to: area.id) }))
-    }
-    return nodes
   }
 
   /// Registry `sidebar.area`, the same menu the AppKit sidebar renders.
@@ -1596,13 +1595,17 @@ struct SidebarRootView: View {
       // Faded open tasks leave every count and project ratio (docs/TASK_FADE_SPEC.md §4).
       if t.isFaded { faded += 1; continue }
       if t.status == .open { open += 1 }
+      // A tracked task (ADR 0066) leaves its area and project lists, so it
+      // leaves their counts and the project ring too (as on the Mac sidebar).
+      let tracked = t.status == .open && t.isTracked
       if let pid = t.project {
         switch t.status {
         case .done:                 done[pid, default: 0] += 1; total[pid, default: 0] += 1
+        case .open where tracked:   break
         case .open:                 total[pid, default: 0] += 1; projOpen[pid, default: 0] += 1
-        case .cancelled:            break
+        case .cancelled, .checklistChecked: break
         }
-      } else if let aid = t.area, t.status == .open {
+      } else if let aid = t.area, t.status == .open, !tracked {
         areaDirectOpen[aid, default: 0] += 1
       }
       guard t.status == .open else { continue }
@@ -1762,7 +1765,7 @@ private struct SidebarBehaviorModifier: ViewModifier {
   let areas: [Area]
   let activeAreaId: String?
   let onNewTodo: () -> Void
-  let onCreateProject: (String, String?) -> Void
+  let onCreateProject: (String, String?, ProjectChecklistMode?) -> Void
   let onCreateArea: () -> Void
   let reload: () -> Void
 
@@ -1961,6 +1964,7 @@ struct AreaIcon: View {
 
 struct SidebarProjectRow: View {
   let name: String
+  var isChecklist: Bool = false
   /// Fraction of tasks done (0...1). 0 → empty ring, 1 → filled disc.
   var progress: Double = 0
   // Keep the project completion glyph consistent with the rest of the
@@ -1972,10 +1976,14 @@ struct SidebarProjectRow: View {
 
   var body: some View {
     HStack(spacing: Theme.sidebarRowSpacing) {
-      ProjectProgressIcon(progress: progress,
-                          tint: tint,
-                          diameter: nil)
-        .frame(width: Theme.sidebarIconSize + 4, alignment: .center)
+      Group {
+        if isChecklist {
+          Image(systemName: "checklist").foregroundStyle(tint)
+        } else {
+          ProjectProgressIcon(progress: progress, tint: tint, diameter: nil)
+        }
+      }
+      .frame(width: Theme.sidebarIconSize + 4, alignment: .center)
       Text(name)
         .scaledFont(size: Theme.sidebarTitleSize, weight: Theme.sidebarTitleWeight)
         .foregroundStyle(SidebarRowTitleStyle.color)
@@ -2064,14 +2072,15 @@ struct NewProjectSheet: View {
   /// Pre-selected area when invoked from an area's context menu, an open Area
   /// page, or a Project inside an Area.
   var initialAreaId: String? = nil
-  let onCreate: (String, String?) -> Void
+  let onCreate: (String, String?, ProjectChecklistMode?) -> Void
 
   @Environment(\.dismiss) private var dismiss
   @State private var title = ""
+  @State private var mode: ProjectChecklistMode?
   @State private var selectedAreaId: String?
   @FocusState private var titleFocused: Bool
 
-  init(areas: [Area], initialAreaId: String? = nil, onCreate: @escaping (String, String?) -> Void) {
+  init(areas: [Area], initialAreaId: String? = nil, onCreate: @escaping (String, String?, ProjectChecklistMode?) -> Void) {
     self.areas = areas
     self.initialAreaId = initialAreaId
     self.onCreate = onCreate
@@ -2084,7 +2093,7 @@ struct NewProjectSheet: View {
 
   private func submit() {
     guard canCreate else { return }
-    onCreate(title, selectedAreaId)
+    onCreate(title, selectedAreaId, mode)
     dismiss()
   }
 
@@ -2096,6 +2105,10 @@ struct NewProjectSheet: View {
             .focused($titleFocused)
             .submitLabel(.done)
             .onSubmit { submit() }
+        }
+        Picker(RegistrySurfaces.checklistProjectType, selection: $mode) {
+          Text(RegistrySurfaces.standardProjectTitle).tag(nil as ProjectChecklistMode?)
+          Text(RegistrySurfaces.checklistProjectTitle).tag(ProjectChecklistMode?.some(.plain))
         }
         Section("Area") {
           Button { selectedAreaId = nil } label: {
@@ -2252,7 +2265,7 @@ private struct SidebarSheets: ViewModifier {
   let areas: [Area]
   let activeAreaId: String?
   let onNewTodo: () -> Void
-  let onCreateProject: (String, String?) -> Void
+  let onCreateProject: (String, String?, ProjectChecklistMode?) -> Void
   let onCreateArea: () -> Void
 
   func body(content: Content) -> some View {

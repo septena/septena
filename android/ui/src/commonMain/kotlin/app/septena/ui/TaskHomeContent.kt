@@ -26,7 +26,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.key
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -65,7 +67,13 @@ data class TaskListItem(
     /** "Waiting on Anna · 5 days" (registry copy), or null. */
     val waitingText: String? = null,
     val subtitle: String? = null,
+    /** The list [subtitle] names, as a group target key (`area:<id>` / `project:<id>`). */
+    val subtitleTargetKey: String? = null,
     val isCompleted: Boolean = false,
+    /** True while a just-completed row lingers in place during the standard settle window. */
+    val isSettling: Boolean = false,
+    /** True during the final fade-out beat of the settle window. */
+    val isFadingOut: Boolean = false,
     val isOnToday: Boolean = false,
     val isStarred: Boolean = false,
     val isFaded: Boolean = false,
@@ -104,10 +112,29 @@ data class TaskListItem(
     val hasAttachments: Boolean = false,
     /** On-device filing suggestion target title shown as a one-tap capsule on Inbox rows (#368). */
     val filingSuggestionLabel: String? = null,
-    /** Full untruncated agent review note (`endStateNote` or fallback) for Review's Finished work rows (#412). */
-    val reviewNote: String? = null,
-    /** Single-line Review metadata (`Area › Project · asked {ago} · artifact`). */
-    val reviewMeta: String? = null,
+    /** The deadline is today, so the row shows the red Today deadline and no Today pill (#854). */
+    val deadlineIsToday: Boolean = false,
+    /** Set on a Review row of every group but Faded: the row draws as [ReviewTaskCardRow] (docs/REVIEW_SPEC.md §2). */
+    val reviewRow: ReviewRowContent? = null,
+    /** Review ▸ Tracked (ADR 0066): the conversation's `endStateNote`, the row's context line. */
+    val trackedNote: String? = null,
+    /** Review ▸ Tracked: the title of the issue link ([trackedLinkUrl]). */
+    val trackedLinkTitle: String? = null,
+    /** Review ▸ Tracked: the web URL of the issue the work went to; it opens in the browser. */
+    val trackedLinkUrl: String? = null,
+)
+
+/**
+ * The one Review row (docs/REVIEW_SPEC.md §2, #854): the group's icon in the checkbox column, the
+ * title, a context line and a meta line ("Area › Project · asked 4 hours ago"). [showsActions] is
+ * true on Finished work only: Accept and Send back.
+ */
+data class ReviewRowContent(
+    val iconKind: SeptenaIconKind,
+    val context: String?,
+    val meta: String,
+    val contextMaxLines: Int = 2,
+    val showsActions: Boolean = false,
 )
 
 /**
@@ -142,8 +169,17 @@ fun Modifier.selectableTaskRow(
     onLongClick = { if (selection.isActive) selection.onToggle(taskId) else onMenu() },
 )
 
-/** The selection wash on a selected row: the accent at low strength, ink stays normal. */
-const val SELECTION_WASH_ALPHA = 0.14f
+/**
+ * The selection wash on a selected row: the accent at `registry/tokens.json`
+ * `selection.emphasizedAlpha{Light,Dark}`, ink stays normal (#841). The host
+ * provides the token value through [LocalSelectionWashAlpha]; the default is
+ * the light token, for a host that does not.
+ */
+val LocalSelectionWashAlpha = staticCompositionLocalOf { 0.22f }
+
+/** The selection wash alpha in effect here ([LocalSelectionWashAlpha]). */
+val SELECTION_WASH_ALPHA: Float
+    @Composable @ReadOnlyComposable get() = LocalSelectionWashAlpha.current
 
 /** Icon kind for task row context-menu items (matches iOS `UIContextMenu` trailing symbols). */
 enum class TaskMenuActionIcon {
@@ -187,7 +223,7 @@ data class TaskRowMenuAction(
             (task.isWaiting || !needsWaiting)
 }
 
-/** The last group of a list, which the user folds (Review's Faded). Its rows carry no group header. */
+/** A group at the end of a list, which the user folds (Review's Tracked and Faded). Its rows carry no group header. */
 data class CollapsibleTaskGroup(
     val header: TaskGroupHeader,
     val tasks: List<TaskListItem>,
@@ -195,6 +231,10 @@ data class CollapsibleTaskGroup(
     val onToggle: () -> Unit,
     /** Shown above the rows while the group is open. */
     val banner: (@Composable () -> Unit)? = null,
+    /** The row menu of this group's rows (Tracked: `task.tracked`); null uses the list's menu. */
+    val rowMenuGroups: List<List<TaskRowMenuAction>>? = null,
+    /** Opens a row of this group; null uses the list's collapsible-row open. */
+    val onOpenTask: ((String) -> Unit)? = null,
 )
 
 /** Portable task-list surface. Platform hosts provide registry copy and bind actions to their mutators. */
@@ -250,10 +290,13 @@ fun TaskHomeContent(
     reviewSendBackTitle: String = "",
     onAcceptReview: ((String) -> Unit)? = null,
     onSendBackReview: ((String) -> Unit)? = null,
-    collapsibleGroup: CollapsibleTaskGroup? = null,
+    /** Folded groups drawn after the rows, in order (Review: Tracked, then Faded). */
+    collapsibleGroups: List<CollapsibleTaskGroup> = emptyList(),
     onOpenCollapsibleTask: ((String) -> Unit)? = null,
     expandedTaskId: String? = null,
     expandedTaskContent: (@Composable (task: TaskListItem, position: TaskCardPosition, modifier: Modifier) -> Unit)? = null,
+    /** The Inbox header icon motion; not Rest keeps the header on screen with no rows (spec §3). */
+    inboxHeaderMotion: InboxHeaderMotion = InboxHeaderMotion.Rest,
 ) {
     val orderedSelectionIds = if (selection.isActive) {
         (inboxTasks + tasks).map(TaskListItem::id).filter { it in selection.selectedIds }
@@ -313,7 +356,7 @@ fun TaskHomeContent(
                 }
             }
 
-            if (isToday && inboxTasks.isNotEmpty()) {
+            if (isToday && (inboxTasks.isNotEmpty() || inboxHeaderMotion != InboxHeaderMotion.Rest)) {
                 item(key = "inbox-band-title") {
                     TaskGroupHeaderRow(
                         header = TaskGroupHeader(
@@ -321,6 +364,13 @@ fun TaskHomeContent(
                             title = inboxBandTitle,
                             iconKind = SeptenaIconKind.Inbox,
                         ),
+                        leading = {
+                            InboxHeaderGlyph(
+                                motion = inboxHeaderMotion,
+                                hasRows = inboxTasks.isNotEmpty(),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
                         modifier = taskListMotion()
                             .magicPlusSectionDrop(
                                 id = "mp-inbox-header",
@@ -365,7 +415,7 @@ fun TaskHomeContent(
             }
 
             val hasUpcomingAgenda = isUpcoming && calendarEvents.isNotEmpty()
-            if (hasLoaded && tasks.isEmpty() && inboxTasks.isEmpty() && collapsibleGroup == null &&
+            if (hasLoaded && tasks.isEmpty() && inboxTasks.isEmpty() && collapsibleGroups.isEmpty() &&
                 !hasUpcomingAgenda && emptyTitle.isNotBlank()
             ) {
                 item(key = "empty-state") {
@@ -467,7 +517,7 @@ fun TaskHomeContent(
                         val slicePositions = List(dayTasks.size) { i -> cardPosition(i, dayTasks.size) }
                         itemsIndexed(dayTasks, key = { _, (_, task) -> "task:${task.id}" }) { localIdx, (globalIdx, task) ->
                             if (expandedTaskId == task.id && expandedTaskContent != null) {
-                                expandedTaskContent(task, slicePositions[localIdx], taskListMotion())
+                                expandedTaskContent(task, slicePositions[localIdx], taskListMotion(dimsForInlineEdit = false))
                             } else {
                                 TaskCardRow(
                                     task = task,
@@ -483,6 +533,7 @@ fun TaskHomeContent(
                                     hasActiveTexture = hasActiveTexture,
                                     onComplete = onComplete,
                                     onOpenTask = onOpenTask,
+                                    onOpenSubtitle = onOpenGroupTarget,
                                     rowMenuGroups = rowMenuGroups,
                                     rowMenuAccessibilityLabel = rowMenuAccessibilityLabel,
                                     selection = selection,
@@ -544,7 +595,7 @@ fun TaskHomeContent(
                 )
             }
 
-            collapsibleGroup?.let { group ->
+            for (group in collapsibleGroups) {
                 item(key = "collapsible-header:${group.header.key}") {
                     TaskGroupHeaderRow(
                         header = group.header,
@@ -569,8 +620,8 @@ fun TaskHomeContent(
                         isDark = isDarkTheme,
                         hasActiveTexture = hasActiveTexture,
                         onComplete = onComplete,
-                        onOpenTask = onOpenCollapsibleTask ?: onOpenTask,
-                        rowMenuGroups = rowMenuGroups,
+                        onOpenTask = group.onOpenTask ?: onOpenCollapsibleTask ?: onOpenTask,
+                        rowMenuGroups = group.rowMenuGroups ?: rowMenuGroups,
                         rowMenuAccessibilityLabel = rowMenuAccessibilityLabel,
                         selection = selection,
                         onTaskAction = onTaskAction,
@@ -675,7 +726,7 @@ private fun LazyListScope.taskCardRows(
         }
         itemsIndexed(tasks.subList(start, end), key = { _, task -> "$keyPrefix:${task.id}" }) { offset, task ->
             val index = start + offset
-            if (task.reviewNote != null && onAcceptReview != null && onSendBackReview != null) {
+            if (task.reviewRow != null) {
                 ReviewTaskCardRow(
                     task = task,
                     position = positions[index],
@@ -693,7 +744,7 @@ private fun LazyListScope.taskCardRows(
                     modifier = taskListMotion(),
                 )
             } else if (expandedTaskId == task.id && expandedTaskContent != null) {
-                expandedTaskContent(task, positions[index], taskListMotion())
+                expandedTaskContent(task, positions[index], taskListMotion(dimsForInlineEdit = false))
             } else {
                 TaskCardRow(
                     task = task,
@@ -709,6 +760,7 @@ private fun LazyListScope.taskCardRows(
                     hasActiveTexture = hasActiveTexture,
                     onComplete = onComplete,
                     onOpenTask = onOpenTask,
+                    onOpenSubtitle = onOpenGroupTarget,
                     rowMenuGroups = rowMenuGroups,
                     rowMenuAccessibilityLabel = rowMenuAccessibilityLabel,
                     selection = selection,
