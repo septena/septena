@@ -863,5 +863,9 @@
   "Settings ▸ Import & Export moves your tasks in.": "Einstellungen ▸ Import und Export holt deine Aufgaben herein.",
   "Sign in to sync every device": "Melde dich an, um jedes Gerät zu synchronisieren",
   "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card.": "Einstellungen ▸ Konto. Jedes neue Konto beginnt mit 14 Tagen Plus. Du brauchst keine Karte.",
-  "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": "Einstellungen ▸ Agenten verbindet den Agenten, den du schon nutzt. Du entscheidest, woran er arbeitet, und nur du hakst es ab."
+  "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": "Einstellungen ▸ Agenten verbindet den Agenten, den du schon nutzt. Du entscheidest, woran er arbeitet, und nur du hakst es ab.",
+  "Getting a sign-in code…": "Sign-in-Code wird erstellt…",
+  "Waiting for approval…": "Warten auf Bestätigung…",
+  "Expires in {time}": "Läuft ab in {time}",
+  "The other device declined this sign-in.": "Das andere Gerät hat diese Anmeldung abgelehnt."
 }

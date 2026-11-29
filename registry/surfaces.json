@@ -902,6 +902,22 @@
       {
         "id": "retry",
         "label": "Get a new code"
+      },
+      {
+        "id": "generating",
+        "label": "Getting a sign-in code…"
+      },
+      {
+        "id": "awaiting",
+        "label": "Waiting for approval…"
+      },
+      {
+        "id": "countdown",
+        "label": "Expires in {time}"
+      },
+      {
+        "id": "declined",
+        "label": "The other device declined this sign-in."
       }
     ]
   },

@@ -222,7 +222,9 @@ actor TaskBackendClient {
     switch status {
     case 200: return .approved(try decode(BackendSession.self, from: data, what: "session"))
     case 202: return .pending
-    case 410: return .expired
+    case 410:
+      let code = (try? JSONDecoder().decode(BackendErrorBody.self, from: data))?.error
+      return code == "denied" ? .denied : .expired
     default: throw Self.httpError(status, data)
     }
   }

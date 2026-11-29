@@ -202,6 +202,8 @@ struct BackendDeviceCode: Decodable, Sendable, Equatable {
 enum BackendDevicePoll: Sendable {
   case pending
   case expired
+  /// The other device turned the sign-in down (410 `denied`).
+  case denied
   case approved(BackendSession)
 }
 

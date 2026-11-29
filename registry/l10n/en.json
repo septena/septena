@@ -1710,6 +1710,15 @@
       "surfaces.sharing.copy.expires.label"
     ]
   },
+  "Expires in {time}": {
+    "text": "Expires in {time}",
+    "placeholders": [
+      "time"
+    ],
+    "paths": [
+      "surfaces.deviceSignIn.copy.countdown.label"
+    ]
+  },
   "Export CSV": {
     "text": "Export CSV",
     "paths": [
@@ -1936,6 +1945,12 @@
     "text": "Get started with Septena",
     "paths": [
       "surfaces.notices.items.getStarted.title"
+    ]
+  },
+  "Getting a sign-in code…": {
+    "text": "Getting a sign-in code…",
+    "paths": [
+      "surfaces.deviceSignIn.copy.generating.label"
     ]
   },
   "GitHub issue": {
@@ -4846,6 +4861,12 @@
       "plans.cards.free.detail"
     ]
   },
+  "The other device declined this sign-in.": {
+    "text": "The other device declined this sign-in.",
+    "paths": [
+      "surfaces.deviceSignIn.copy.declined.label"
+    ]
+  },
   "The other members lose this project. You keep it and its tasks.": {
     "text": "The other members lose this project. You keep it and its tasks.",
     "paths": [
@@ -5318,6 +5339,12 @@
     "text": "Waiting for approval.",
     "paths": [
       "plans.paywall.pending"
+    ]
+  },
+  "Waiting for approval…": {
+    "text": "Waiting for approval…",
+    "paths": [
+      "surfaces.deviceSignIn.copy.awaiting.label"
     ]
   },
   "Waiting on {name}": {

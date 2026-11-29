@@ -863,5 +863,9 @@
   "Settings ▸ Import & Export moves your tasks in.": "Ajustes ▸ Importar y exportar trae tus tareas.",
   "Sign in to sync every device": "Inicia sesión para sincronizar cada dispositivo",
   "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card.": "Ajustes ▸ Cuenta. Cada cuenta nueva empieza con 14 días de Plus. No necesitas tarjeta.",
-  "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": "Ajustes ▸ Agentes conecta el agente que ya usas. Tú decides en qué trabaja y solo tú lo das por hecho."
+  "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": "Ajustes ▸ Agentes conecta el agente que ya usas. Tú decides en qué trabaja y solo tú lo das por hecho.",
+  "Getting a sign-in code…": "Obteniendo un código de inicio de sesión…",
+  "Waiting for approval…": "Esperando la aprobación…",
+  "Expires in {time}": "Caduca en {time}",
+  "The other device declined this sign-in.": "El otro dispositivo rechazó este inicio de sesión."
 }
