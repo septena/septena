@@ -516,7 +516,7 @@ function betaCard(b: NonNullable<AdminView["beta"]>, now: number): string {
   const groups = [{ name: "All", testers: b.testers }, ...b.codes.map((c) => ({ name: c.label, testers: b.testers.filter((t) => t.codeId === c.id) }))];
   const funnels = groups.map((g) => betaFunnel(g.testers));
   const funnelRows = BETA_FUNNEL.map((s, i) => `<tr><td>${esc(s.label)}</td>${funnels.map((f) =>
-    `<td class="n">${f[i]}${i > 0 ? `<div class="dim">${f[i - 1] - f[i] > 0 ? `−${f[i - 1] - f[i]}` : "0"}</div>` : ""}</td>`).join("")}</tr>`);
+    `<td class="n">${f[i]}${i > 0 ? `<div class="dim">${f[i - 1] > 0 ? `${Math.round((f[i] / f[i - 1]) * 100)}% of above` : "none above"}</div>` : ""}</td>`).join("")}</tr>`);
 
   // Did it (measured) vs ticked (the seeded task is done).
   const measured = b.testers.filter((t) => t.usage);
@@ -553,7 +553,7 @@ function betaCard(b: NonNullable<AdminView["beta"]>, now: number): string {
 <div style="margin-top:14px">${table(["Code", "Label", "Joined", "Pro on an account", "State", "Ends", "Made", ""], rows, "No codes yet.")}</div>
 <h3>Activation</h3>
 ${table(["Step", ...groups.map((g) => g.name)], funnelRows, "No testers yet.")}
-<p class="dim">Each step counts the testers who reached every step before it; the small number is the drop from the step above.</p>
+<p class="dim">Each step counts the testers who reached every step before it. The small number is the share of the step above that reached this one.</p>
 <h3>The checklist</h3>
 ${table(["Item", "Did it", "Ticked it"], itemRows, "No items.")}
 <p class="dim">Did it: measured from the tester’s own data. Ticked it: the task in their Septena beta project is done. ${measured.length} of ${b.testers.length} testers measured.</p>
