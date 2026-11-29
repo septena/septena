@@ -3,22 +3,51 @@
 // Contact Support (ADR 0054, docs/SUPPORT_SPEC.md §4): the conversation, then
 // the form. The same fields, order and words as the Apple and Android
 // screens; copy comes from the registry (`surfaces.json` `support`).
+//
+// Screenshot (§11.1): a browser cannot take a picture of its own page without
+// a library or a screen-share permission prompt, so on the web the sender
+// chooses an image or pastes one into the form. Beta mode (§11.2) is the same
+// form with the beta title and placeholder, and diagnostics always on.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ClipboardEvent } from "react";
 import { ExternalLink, X } from "lucide-react";
 import { HELP_URL, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
-import { ApiError, type SeptenaApiClient, type SupportDiagnostics, type SupportMessage } from "@/lib/api/client";
+import { ApiError, type SeptenaApiClient, type SupportMessage, type SupportScreenshot } from "@/lib/api/client";
+import { supportDiagnostics, type SupportContext } from "@/lib/supportDiagnostics";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 
 const SUPPORT = SURFACES_CATALOG.support;
 /** Matches the backend's limit (`MESSAGE_MAX_CHARS`). */
 export const SUPPORT_MESSAGE_MAX_CHARS = 4000;
 const KEY_STORAGE = "septena.support.key";
+/** Matches the backend's limit (`SCREENSHOT_MAX_BYTES`, spec §11.1). */
+export const SUPPORT_SCREENSHOT_MAX_BYTES = 5 * 1024 * 1024;
+const SCREENSHOT_TYPES: readonly string[] = ["image/png", "image/jpeg"];
 
-function copy(id: string, lang: string): string {
+interface PickedScreenshot extends SupportScreenshot {
+  /** An object URL for the thumbnail; revoked when the image goes. */
+  url: string;
+}
+
+/** Reads a file as base64 without the data: prefix. */
+function readBase64(file: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const result = typeof reader.result === "string" ? reader.result : "";
+      resolve(result.slice(result.indexOf(",") + 1));
+    };
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+/** One `support.copy` line in the reader's language. */
+export function supportCopy(id: string, lang: string): string {
   const label = SUPPORT.copy.find((c) => c.id === id)?.label ?? id;
   return registryText(label, lang);
 }
+const copy = supportCopy;
 
 /** 32 random bytes, base64url, made once per browser. The backend keeps only its hash. */
 export function supportKey(): string {
@@ -39,17 +68,6 @@ export function supportKey(): string {
   return key;
 }
 
-function diagnostics(signedIn: boolean): SupportDiagnostics {
-  const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
-  const os = /\(([^)]+)\)/.exec(ua)?.[1] ?? "";
-  return {
-    platform: "web",
-    osVersion: os ? os.slice(0, 40) : undefined,
-    deviceModel: ua ? ua.slice(0, 60) : undefined,
-    signedIn,
-  };
-}
-
 type SendState = { kind: "idle" } | { kind: "sending" } | { kind: "sent" } | { kind: "failed"; reason: string };
 
 interface SupportModalProps {
@@ -59,14 +77,22 @@ interface SupportModalProps {
   onClose: () => void;
   /** The unread count after a read, for the dot on the Settings row. */
   onUnreadChange: (unread: number) => void;
+  /** "beta": a tester's beta feedback (spec §11.2): beta title and placeholder, diagnostics always sent. */
+  mode?: "support" | "beta";
+  /** App state for the diagnostics: open task, appearance, pending writes. */
+  context?: SupportContext;
 }
 
-export function SupportModal({ open, language, api, onClose, onUnreadChange }: SupportModalProps) {
+export function SupportModal({ open, language, api, onClose, onUnreadChange, mode = "support", context }: SupportModalProps) {
+  const beta = mode === "beta";
   const [messages, setMessages] = useState<SupportMessage[]>([]);
   const [text, setText] = useState("");
   const [email, setEmail] = useState("");
   const [includeDiagnostics, setIncludeDiagnostics] = useState(false);
   const [state, setState] = useState<SendState>({ kind: "idle" });
+  const [screenshot, setScreenshot] = useState<PickedScreenshot | null>(null);
+  const [screenshotError, setScreenshotError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const signedIn = api.isAuthenticated;
   const needsEmail = !signedIn;
 
@@ -94,6 +120,41 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange }: S
 
   useEscapeToClose(open, onClose);
 
+  // The thumbnail's object URL lives as long as the image.
+  useEffect(() => {
+    if (!screenshot) return;
+    return () => URL.revokeObjectURL(screenshot.url);
+  }, [screenshot]);
+
+  const takeImage = useCallback(
+    async (file: File) => {
+      if (!SCREENSHOT_TYPES.includes(file.type)) return;
+      if (file.size > SUPPORT_SCREENSHOT_MAX_BYTES) {
+        setScreenshotError(copy("screenshotTooLarge", language));
+        return;
+      }
+      try {
+        const data = await readBase64(file);
+        setScreenshot({ type: file.type as SupportScreenshot["type"], data, url: URL.createObjectURL(file) });
+        setScreenshotError(null);
+      } catch {
+        // An unreadable file adds nothing; the sender can choose again.
+      }
+    },
+    [language],
+  );
+
+  // A pasted PNG or JPEG becomes the screenshot; pasted text stays text.
+  const onPaste = useCallback(
+    (e: ClipboardEvent<HTMLDivElement>) => {
+      const file = Array.from(e.clipboardData.files).find((f) => SCREENSHOT_TYPES.includes(f.type));
+      if (!file) return;
+      e.preventDefault();
+      void takeImage(file);
+    },
+    [takeImage],
+  );
+
   const canSend =
     state.kind !== "sending" && text.trim().length > 0 && (!needsEmail || email.trim().length > 0);
 
@@ -106,12 +167,15 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange }: S
           message_id: crypto.randomUUID(),
           text: text.trim().slice(0, SUPPORT_MESSAGE_MAX_CHARS),
           ...(needsEmail ? { email: email.trim() } : {}),
-          ...(includeDiagnostics ? { diagnostics: diagnostics(signedIn) } : {}),
+          ...(beta || includeDiagnostics ? { diagnostics: supportDiagnostics(signedIn, context) } : {}),
+          ...(screenshot ? { screenshot: { type: screenshot.type, data: screenshot.data } } : {}),
         },
         supportKey(),
       );
       setMessages((list) => (list.some((m) => m.id === stored.id) ? list : [...list, stored]));
       setText("");
+      setScreenshot(null);
+      setScreenshotError(null);
       setState({ kind: "sent" });
     } catch (error) {
       const code = error instanceof ApiError ? error.code : "";
@@ -124,11 +188,11 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange }: S
             : copy("sendFailed", language);
       setState({ kind: "failed", reason });
     }
-  }, [api, canSend, email, includeDiagnostics, language, needsEmail, signedIn, text]);
+  }, [api, beta, canSend, context, email, includeDiagnostics, language, needsEmail, screenshot, signedIn, text]);
 
   if (!open) return null;
 
-  const title = registryText(SUPPORT.title, language);
+  const title = beta ? copy("betaTitle", language) : registryText(SUPPORT.title, language);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
@@ -138,6 +202,7 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange }: S
         aria-label={title}
         className="flex max-h-[86vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
+        onPaste={onPaste}
       >
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
           <h2 className="text-base font-semibold text-[var(--text-primary)]">{title}</h2>
@@ -205,7 +270,7 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange }: S
                 value={text}
                 maxLength={SUPPORT_MESSAGE_MAX_CHARS}
                 rows={5}
-                placeholder={copy("messagePlaceholder", language)}
+                placeholder={copy(beta ? "betaPlaceholder" : "messagePlaceholder", language)}
                 onChange={(e) => {
                   setText(e.target.value);
                   if (state.kind !== "sending") setState({ kind: "idle" });
@@ -234,16 +299,65 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange }: S
             )}
           </section>
 
+          <section className="space-y-2">
+            <span className="block text-xs font-medium text-[var(--text-muted)]">{copy("screenshotAdd", language)}</span>
+            {screenshot ? (
+              <div className="flex items-start gap-3">
+                <img
+                  src={screenshot.url}
+                  alt={copy("screenshotAdd", language)}
+                  className="h-20 max-w-[8rem] rounded-lg border border-[var(--border-subtle)] object-cover"
+                />
+                <div className="space-y-1">
+                  <button
+                    type="button"
+                    onClick={() => setScreenshot(null)}
+                    className="text-xs text-[var(--accent)] hover:underline"
+                  >
+                    {copy("screenshotRemove", language)}
+                  </button>
+                  <p className="text-xs text-[var(--text-muted)]">{copy("screenshotDetail", language)}</p>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+              >
+                {copy("screenshotChoose", language)}
+              </button>
+            )}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/png,image/jpeg"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (file) void takeImage(file);
+              }}
+            />
+            {screenshotError && <p className="text-xs text-[var(--overdue-red)]">{screenshotError}</p>}
+          </section>
+
           <section className="space-y-1">
-            <label className="flex items-center gap-2 text-[var(--text-primary)]">
-              <input
-                type="checkbox"
-                checked={includeDiagnostics}
-                onChange={(e) => setIncludeDiagnostics(e.target.checked)}
-              />
-              <span>{copy("diagnosticsLabel", language)}</span>
-            </label>
-            <p className="text-xs text-[var(--text-muted)]">{copy("diagnosticsDetail", language)}</p>
+            {beta ? (
+              <p className="text-xs text-[var(--text-muted)]">{copy("betaDiagnosticsDetail", language)}</p>
+            ) : (
+              <>
+                <label className="flex items-center gap-2 text-[var(--text-primary)]">
+                  <input
+                    type="checkbox"
+                    checked={includeDiagnostics}
+                    onChange={(e) => setIncludeDiagnostics(e.target.checked)}
+                  />
+                  <span>{copy("diagnosticsLabel", language)}</span>
+                </label>
+                <p className="text-xs text-[var(--text-muted)]">{copy("diagnosticsDetail", language)}</p>
+              </>
+            )}
           </section>
 
           <section className="space-y-2">

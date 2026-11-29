@@ -203,6 +203,9 @@ amendment 1). Status: accepted.
   app takes a picture of its own window as the form opens (no system
   permission) and shows it as a thumbnail. The sender keeps it, removes it,
   or picks another image. One image per message, PNG or JPEG, at most 5 MB.
+- The web client cannot take a picture of its own page without a library or
+  a screen-share permission prompt, so it adds neither. On the web the sender
+  chooses an image or pastes one into the form.
 - `POST /v1/support/messages` takes `screenshot: { type, data }` (base64).
   The backend stores the bytes in R2 (`ATTACHMENTS`, key
   `support/<message_id>.<ext>`) and deletes them with the row at retention.

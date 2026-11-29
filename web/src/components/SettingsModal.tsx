@@ -108,6 +108,10 @@ interface SettingsModalProps {
   onOpenSupport: () => void;
   /** Unread support replies: a dot on the Contact Support row. */
   supportUnread: number;
+  /** The account holds a beta tester's grant: shows the Beta tab (SUPPORT_SPEC §11.2). */
+  betaTester: boolean;
+  /** Opens Contact Support in beta mode (the `beta_feedback` surface). */
+  onOpenBetaFeedback: () => void;
   /** The tab to show when the modal opens. Without it, the last tab stays. */
   initialTab?: SettingsTab;
   /** Called when the user switches tabs inside Settings so the URL stays in sync. */
@@ -148,14 +152,17 @@ interface RegistryPage {
   sections: readonly RegistrySection[];
 }
 
-// The Beta tab (SUPPORT_SPEC §11.2) is hidden on web until its surfaces ship.
-const DESKTOP_TABS = SETTINGS_REGISTRY.desktopTabs.filter((t) => t.id !== "beta");
+// The Beta tab (SUPPORT_SPEC §11.2) shows only for a beta tester.
+const DESKTOP_TABS = SETTINGS_REGISTRY.desktopTabs;
+const NON_TESTER_TABS = DESKTOP_TABS.filter((t) => t.id !== "beta");
 const PAGES = SETTINGS_REGISTRY.pages as readonly RegistryPage[];
 const PAGE_BY_ID = new Map<string, RegistryPage>(PAGES.map((p) => [p.id, p]));
 const TAB_BY_ID = new Map<string, (typeof DESKTOP_TABS)[number]>(DESKTOP_TABS.map((t) => [t.id, t]));
 
 const NEW_KEY_PROMPT = SURFACES_CATALOG.prompts.text.find((p) => p.id === "newAgentKey");
 const KEY_CREATED_PROMPT = SURFACES_CATALOG.prompts.items.find((p) => p.id === "agentKeyCreated");
+const BETA_TITLE_LABEL =
+  SURFACES_CATALOG.support.copy.find((c) => c.id === "betaTitle")?.label ?? SURFACES_CATALOG.support.title;
 const SUPPORT_UNREAD_LABEL =
   SURFACES_CATALOG.support.copy.find((c) => c.id === "unreadReply")?.label ?? SURFACES_CATALOG.support.title;
 const CUSTOMIZABLE_SMART_LISTS: SmartDestination[] = SIDEBAR_DESTINATIONS.map((d) => d.id);
@@ -271,6 +278,8 @@ export function SettingsModal({
   onOpenShortcuts,
   onOpenSupport,
   supportUnread,
+  betaTester,
+  onOpenBetaFeedback,
   initialTab,
   onTabChange,
   accountAvatar,
@@ -625,8 +634,8 @@ export function SettingsModal({
     if (!appliesToWeb(item.platforms)) return false;
     if (item.visibility === "signedIn") return signedIn;
     if (item.visibility === "signedOut") return !signedIn;
-    // betaTester (SUPPORT_SPEC §11.2): hidden until the web beta surfaces ship.
-    if (item.visibility === "debugOnly" || item.visibility === "minAppleOS27" || item.visibility === "betaTester") return false;
+    if (item.visibility === "betaTester") return betaTester;
+    if (item.visibility === "debugOnly" || item.visibility === "minAppleOS27") return false;
     return true;
   };
 
@@ -760,6 +769,15 @@ export function SettingsModal({
             detail={detail}
             checked={prefs.sidebarCounts}
             onChange={(v) => onChangePref("sidebarCounts", v)}
+          />
+        );
+      case "betaFeedbackButton":
+        return (
+          <ToggleRow
+            label={label}
+            detail={detail}
+            checked={prefs.betaFeedbackButton}
+            onChange={(v) => onChangePref("betaFeedbackButton", v)}
           />
         );
       case "loggingAnimationsEnabled":
@@ -2127,6 +2145,26 @@ export function SettingsModal({
           </button>
         );
 
+      case "beta_feedback":
+        return (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenBetaFeedback();
+            }}
+            className="flex w-full items-start gap-2.5 py-2.5 text-left text-xs text-[var(--text-primary)] hover:opacity-80"
+          >
+            <Send className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+            <span className="min-w-0">
+              <span className="block">{registryText(item.label ?? BETA_TITLE_LABEL, lang)}</span>
+              {item.detail && (
+                <span className="block text-[11px] text-[var(--text-muted)]">{registryText(item.detail, lang)}</span>
+              )}
+            </span>
+          </button>
+        );
+
       case "contact_support":
         return (
           <button
@@ -2266,11 +2304,14 @@ export function SettingsModal({
     );
   };
 
-  const identityTabs = DESKTOP_TABS.filter((t) => t.group === "identity");
-  const mainTabs = DESKTOP_TABS.filter((t) => t.group === "main");
-  const aboutTabs = DESKTOP_TABS.filter((t) => t.group === "about");
+  const shownTabs = betaTester ? DESKTOP_TABS : NON_TESTER_TABS;
+  const identityTabs = shownTabs.filter((t) => t.group === "identity");
+  const mainTabs = shownTabs.filter((t) => t.group === "main");
+  const aboutTabs = shownTabs.filter((t) => t.group === "about");
+  // A non-tester who lands on the Beta tab (an old link) sees General.
+  const shownTab: SettingsTab = tab === "beta" && !betaTester ? "general" : tab;
 
-  const currentTabTitle = registryText(TAB_BY_ID.get(tab)?.title ?? "Settings", lang);
+  const currentTabTitle = registryText(TAB_BY_ID.get(shownTab)?.title ?? "Settings", lang);
   const currentHeaderTitle = activePageId
     ? activePageId === "plus" && isPro
       ? registryText(tierCard("pro")?.title ?? PLAN_UI.proName, lang)
@@ -2293,7 +2334,7 @@ export function SettingsModal({
         {/* Left Settings Sidebar generated from registry/settings.json desktopTabs */}
         <aside className="hidden w-52 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-2.5 sm:flex">
           {identityTabs.map((t) => {
-            const active = tab === t.id;
+            const active = shownTab === t.id;
             return (
               <button
                 key={t.id}
@@ -2326,7 +2367,7 @@ export function SettingsModal({
           <nav className="space-y-0.5">
             {mainTabs.map((t) => {
               const Icon = iconFor(t.icon);
-              const active = tab === t.id;
+              const active = shownTab === t.id;
               return (
                 <button
                   key={t.id}
@@ -2349,7 +2390,7 @@ export function SettingsModal({
             <nav className="mt-3 border-t border-[var(--border-subtle)] pt-3 space-y-0.5">
               {aboutTabs.map((t) => {
                 const Icon = iconFor(t.icon);
-                const active = tab === t.id;
+                const active = shownTab === t.id;
                 return (
                   <button
                     key={t.id}
@@ -2400,13 +2441,13 @@ export function SettingsModal({
 
           {/* Compact tab strip on narrow screens */}
           <div className="flex gap-1 overflow-x-auto border-b border-[var(--border-subtle)] px-3 py-2 text-xs sm:hidden">
-            {DESKTOP_TABS.map((t) => (
+            {shownTabs.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => selectTab(t.id)}
                 className={`shrink-0 rounded-lg px-2.5 py-1 font-medium ${
-                  tab === t.id
+                  shownTab === t.id
                     ? "bg-[var(--bg-selected)] text-[var(--text-primary)]"
                     : "text-[var(--text-secondary)]"
                 }`}
@@ -2418,7 +2459,7 @@ export function SettingsModal({
 
           <div className="flex-1 overflow-y-auto p-5 text-sm">
             {/* Each desktop tab is the depth-1 page with its id (registry/settings.json). */}
-            {renderPageContent(activePageId ?? tab)}
+            {renderPageContent(activePageId ?? shownTab)}
           </div>
         </div>
       </div>
