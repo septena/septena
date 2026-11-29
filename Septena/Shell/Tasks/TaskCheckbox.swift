@@ -258,13 +258,13 @@ struct TaskCheckbox: View {
           RoundedRectangle(cornerRadius: Self.boxCorner, style: .continuous)
             .fill(boxFillColor)
             .frame(width: Self.boxSize, height: Self.boxSize)
-            .scaleEffect(isDone ? 1 : 0.55)
+            .scaleEffect(isDone ? 1 : CGFloat(RegistryTokens.CompletionMotion.popFromScale))
             .opacity(isDone ? 1 : 0)
             .a11yAnimation(isDone ? Theme.Motion.check : Theme.Motion.quick, value: isDone)
           Image(systemName: "checkmark")
             .scaledFont(size: Self.checkSize, weight: .bold)
             .foregroundStyle(Theme.checkboxCheck)
-            .scaleEffect(isDone ? 1 : 0.25)
+            .scaleEffect(isDone ? 1 : CGFloat(RegistryTokens.CompletionMotion.markFromScale))
             .opacity(isDone ? 1 : 0)
             .a11yAnimation(isDone ? Theme.Motion.check : Theme.Motion.quick, value: isDone)
         }
@@ -326,10 +326,11 @@ struct TaskCheckbox: View {
 
   /// One ring pulse from the box outward. `reach` tunes how far it travels —
   /// the splash of a drop stays tighter than a stamp's pulse.
-  private func pulse(color: Color? = nil, reach: CGFloat = 1.9) {
+  private func pulse(color: Color? = nil,
+                     reach: CGFloat = CGFloat(RegistryTokens.CompletionMotion.ringToScale)) {
     ringStroke = color
-    ringScale = 0.9
-    ringOpacity = 0.55
+    ringScale = CGFloat(RegistryTokens.CompletionMotion.ringFromScale)
+    ringOpacity = RegistryTokens.CompletionMotion.ringOpacity
     ringDrift = 0
     a11yAnimate(.easeOut(duration: Double(RegistryTokens.CompletionMotion.pulseRingMs) / 1000.0)) {
       ringScale = reach

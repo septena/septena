@@ -522,7 +522,7 @@ private struct ArcFlourish: View {
         .frame(width: geo.size.width, height: geo.size.height)
       } else {
         // Span most of the screen width.
-        let radius = min(geo.size.width, geo.size.height) * 0.45
+        let radius = min(geo.size.width, geo.size.height) * CGFloat(RegistryTokens.ClearedMotion.sweepRadiusFraction)
         ZStack {
           // Soft glow underlay + crisp trail on top.
           ArcTrail(progress: t, radius: radius)
@@ -547,10 +547,13 @@ private struct ArcFlourish: View {
       t = 0; opacity = 0
       // The full revolution gets a touch more time than the half-screen
       // sweep so its perceived speed matches.
-      let travel: Double = dialAnchor != nil ? 0.8 : 0.6
-      withAnimation(.easeIn(duration: 0.12)) { opacity = 1 }
+      // Timings are the canonical day-cleared comet (`tokens.json` `motion.cleared`),
+      // shared with Android, web, septena.app/beta and the orb.
+      let travel = Double(dialAnchor != nil ? RegistryTokens.ClearedMotion.orbitTravelMs : RegistryTokens.ClearedMotion.sweepTravelMs) / 1000
+      withAnimation(.easeIn(duration: Double(RegistryTokens.ClearedMotion.fadeInMs) / 1000)) { opacity = 1 }
       withAnimation(.easeInOut(duration: travel)) { t = 1 }
-      withAnimation(.easeOut(duration: 0.4).delay(travel - 0.05)) { opacity = 0 }
+      withAnimation(.easeOut(duration: Double(RegistryTokens.ClearedMotion.fadeOutMs) / 1000)
+        .delay(travel - Double(RegistryTokens.ClearedMotion.fadeOutLeadMs) / 1000)) { opacity = 0 }
     }
   }
 
@@ -586,7 +589,7 @@ private struct OrbitTrail: Shape {
   }
   func path(in rect: CGRect) -> Path {
     var p = Path()
-    let start = max(0, progress - 0.22)
+    let start = max(0, progress - CGFloat(RegistryTokens.ClearedMotion.orbitTail))
     let steps = 32
     for k in 0...steps {
       let s = start + (progress - start) * CGFloat(k) / CGFloat(steps)
@@ -611,7 +614,7 @@ private struct ArcTrail: Shape {
   func path(in rect: CGRect) -> Path {
     var p = Path()
     let center = CGPoint(x: rect.midX, y: rect.midY)
-    let start = max(0, progress - 0.35)
+    let start = max(0, progress - CGFloat(RegistryTokens.ClearedMotion.sweepTail))
     let steps = 24
     for k in 0...steps {
       let s = start + (progress - start) * CGFloat(k) / CGFloat(steps)

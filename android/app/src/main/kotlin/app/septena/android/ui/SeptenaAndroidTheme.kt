@@ -17,6 +17,7 @@ import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,14 +28,19 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.booleanValue
+import app.septena.core.generated.RegistryClearedMotion
 import app.septena.core.generated.RegistryCompletionMotion
+import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.generated.RegistryIconIds
 import app.septena.core.generated.RegistryPointerHover
 import app.septena.core.stringValue
+import app.septena.android.SeptenaAndroidApp
+import app.septena.ui.ClearedMotionConfig
 import app.septena.ui.CompletionMotionConfig
 import app.septena.ui.LocalCompletionMotion
 import app.septena.ui.LocalMagicPlusColor
@@ -107,6 +113,8 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
     val density = LocalDensity.current
     val scaledDensity = Density(density.density, density.fontScale * textScaleFactor(appearance.textSizeStep))
 
+    val completionMotion = rememberCompletionMotion()
+
     CompositionLocalProvider(
         LocalDensity provides scaledDensity,
         LocalAppearanceStore provides store,
@@ -115,11 +123,7 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
         LocalMagicPlusColors provides MagicPlusColors(themeColors.magicPlus, themeColors.magicPlusInk),
         LocalMagicPlusColor provides themeColors.magicPlus,
         LocalSelectionWashAlpha provides themeColors.selectionAlpha,
-        LocalCompletionMotion provides CompletionMotionConfig(
-            fadeOutMs = RegistryCompletionMotion.FADE_OUT_MS,
-            checkPopMs = RegistryCompletionMotion.CHECK_POP_MS,
-            pulseRingMs = RegistryCompletionMotion.PULSE_RING_MS,
-        ),
+        LocalCompletionMotion provides completionMotion,
     ) {
         MaterialTheme(colorScheme = colors) {
             // Pointer hover (mouse, trackpad, ChromeOS) on every clickable:
@@ -267,4 +271,55 @@ internal fun registryColor(value: JsonValue?): Color {
     // form, whose low bits name the color space: 0xFF…RRGGBB there read as
     // color space 63 and crashed at launch (ArrayIndexOutOfBounds, index 63).
     return Color(0xFF000000L or rgb)
+}
+
+/**
+ * The canonical completion motion (`RegistryCompletionMotion`, `RegistryClearedMotion`).
+ * Decorative motion is off when the "Completion animations" setting is off or the
+ * system animator scale is 0 (Remove animations), read again on each resume.
+ */
+@Composable
+private fun rememberCompletionMotion(): CompletionMotionConfig {
+    val context = LocalContext.current
+    val deviceSettings = remember(context) {
+        (context.applicationContext as? SeptenaAndroidApp)?.let { it.graph.deviceSettings }
+    }
+    val settingsVersion = deviceSettings?.changes?.collectAsState()?.value
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    val systemAnimations = remember(lifecycleState) {
+        android.provider.Settings.Global.getFloat(
+            context.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) > 0f
+    }
+    val settingOn = remember(settingsVersion, deviceSettings) {
+        deviceSettings?.bool(RegistrySettingKeys.LOGGING_ANIMATIONS_ENABLED) ?: true
+    }
+    val enabled = systemAnimations && settingOn
+    return remember(enabled) {
+        CompletionMotionConfig(
+            fadeOutMs = RegistryCompletionMotion.FADE_OUT_MS,
+            checkPopMs = RegistryCompletionMotion.CHECK_POP_MS,
+            pulseRingMs = RegistryCompletionMotion.PULSE_RING_MS,
+            popFromScale = RegistryCompletionMotion.POP_FROM_SCALE,
+            popPeakScale = RegistryCompletionMotion.POP_PEAK_SCALE,
+            markFromScale = RegistryCompletionMotion.MARK_FROM_SCALE,
+            markPeakScale = RegistryCompletionMotion.MARK_PEAK_SCALE,
+            ringFromScale = RegistryCompletionMotion.RING_FROM_SCALE,
+            ringToScale = RegistryCompletionMotion.RING_TO_SCALE,
+            ringOpacity = RegistryCompletionMotion.RING_OPACITY,
+            animationsEnabled = enabled,
+            cleared = ClearedMotionConfig(
+                fadeInMs = RegistryClearedMotion.FADE_IN_MS,
+                fadeOutMs = RegistryClearedMotion.FADE_OUT_MS,
+                fadeOutLeadMs = RegistryClearedMotion.FADE_OUT_LEAD_MS,
+                orbitTravelMs = RegistryClearedMotion.ORBIT_TRAVEL_MS,
+                orbitTail = RegistryClearedMotion.ORBIT_TAIL,
+                sweepTravelMs = RegistryClearedMotion.SWEEP_TRAVEL_MS,
+                sweepTail = RegistryClearedMotion.SWEEP_TAIL,
+                sweepRadiusFraction = RegistryClearedMotion.SWEEP_RADIUS_FRACTION,
+            ),
+        )
+    }
 }

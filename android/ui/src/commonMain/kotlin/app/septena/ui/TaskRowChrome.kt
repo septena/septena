@@ -237,13 +237,45 @@ fun TaskCardSlice(
 
 /**
  * Standard completion motion parameters (`registry/tokens.json` `motion.completion`).
- * Populated by the Android host from `RegistryCompletionMotion`.
+ * Populated by the Android host from `RegistryCompletionMotion`; the defaults equal
+ * the token values so previews and tests draw the same motion.
+ *
+ * [popPeakScale] and [markPeakScale] are the overshoot peaks for surfaces that draw
+ * the pop as keyframes. The Compose checkbox reaches its peak through the spring, as
+ * the Apple checkbox does.
+ *
+ * [animationsEnabled] is false when the "Completion animations" setting is off or the
+ * system turned animations off; then no decorative motion plays.
  */
 data class CompletionMotionConfig(
     val fadeOutMs: Int = 350,
     val checkPopMs: Int = 280,
     val pulseRingMs: Int = 400,
+    val popFromScale: Float = 0.55f,
+    val popPeakScale: Float = 1.14f,
+    val markFromScale: Float = 0.25f,
+    val markPeakScale: Float = 1.12f,
+    val ringFromScale: Float = 0.9f,
+    val ringToScale: Float = 1.9f,
+    val ringOpacity: Float = 0.55f,
     val animationsEnabled: Boolean = true,
+    val cleared: ClearedMotionConfig = ClearedMotionConfig(),
+)
+
+/**
+ * The day-cleared comet (`registry/tokens.json` `motion.cleared`). Populated by the
+ * Android host from `RegistryClearedMotion`; the defaults equal the token values.
+ * Android draws the screen sweep only. The orbit values are for a dial anchor.
+ */
+data class ClearedMotionConfig(
+    val fadeInMs: Int = 120,
+    val fadeOutMs: Int = 400,
+    val fadeOutLeadMs: Int = 50,
+    val orbitTravelMs: Int = 800,
+    val orbitTail: Float = 0.22f,
+    val sweepTravelMs: Int = 600,
+    val sweepTail: Float = 0.35f,
+    val sweepRadiusFraction: Float = 0.45f,
 )
 
 val LocalCompletionMotion = staticCompositionLocalOf { CompletionMotionConfig() }
@@ -275,7 +307,7 @@ fun SeptenaTaskCheckbox(
         },
     )
     val fillScale by animateFloatAsState(
-        targetValue = if (checked) 1f else 0.55f,
+        targetValue = if (checked) 1f else motion.popFromScale,
         animationSpec = if (!motion.animationsEnabled) {
             snap()
         } else if (checked) {
@@ -284,6 +316,18 @@ fun SeptenaTaskCheckbox(
             tween(durationMillis = (motion.checkPopMs * 0.7f).toInt().coerceAtLeast(100))
         },
         label = "checkboxFillScale",
+    )
+    // The check mark pops from its own, smaller scale (Apple `markFromScale`).
+    val markScale by animateFloatAsState(
+        targetValue = if (checked) 1f else motion.markFromScale,
+        animationSpec = if (!motion.animationsEnabled) {
+            snap()
+        } else if (checked) {
+            spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMedium)
+        } else {
+            tween(durationMillis = (motion.checkPopMs * 0.7f).toInt().coerceAtLeast(100))
+        },
+        label = "checkboxMarkScale",
     )
     val fillAlpha by animateFloatAsState(
         targetValue = if (checked) 1f else 0f,
@@ -297,11 +341,11 @@ fun SeptenaTaskCheckbox(
         val becameChecked = !wasChecked && checked
         wasChecked = checked
         if (becameChecked && motion.animationsEnabled && !isSelectionCircle) {
-            ringScale.snapTo(0.9f)
-            ringAlpha.snapTo(0.55f)
+            ringScale.snapTo(motion.ringFromScale)
+            ringAlpha.snapTo(motion.ringOpacity)
             launch {
                 ringScale.animateTo(
-                    targetValue = 1.9f,
+                    targetValue = motion.ringToScale,
                     animationSpec = tween(durationMillis = motion.pulseRingMs, easing = FastOutSlowInEasing),
                 )
             }
@@ -381,7 +425,7 @@ fun SeptenaTaskCheckbox(
                 }
             }
             if (fillAlpha > 0.05f) {
-                scale(scale = fillScale) {
+                scale(scale = markScale) {
                     val checkPath = Path().apply {
                         moveTo(size.width * 0.26f, size.height * 0.52f)
                         lineTo(size.width * 0.43f, size.height * 0.69f)

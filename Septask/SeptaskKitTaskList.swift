@@ -3626,7 +3626,19 @@ final class SeptaskKitTaskListController: NSViewController {
       settlingIDs.subtract(failed)
       restyle(ids: failed, to: .open)
     }
+    if !landed.isEmpty, clearedToday() { KitClearedComet.play(in: view) }
     beginSettle()
+  }
+
+  /// True when the Today list has no open task left once the lingering rows
+  /// leave: the SwiftUI list's `clearedToday` (TaskListView). Inbox band rows
+  /// are not Today tasks, so they never block or trigger it.
+  private func clearedToday() -> Bool {
+    guard filter == .today else { return false }
+    let band = visibleInboxIDs(in: rows)
+    return !rows.compactMap(\.task).contains {
+      $0.status == .open && !$0.isHeading && !settlingIDs.contains($0.id) && !band.contains($0.id)
+    }
   }
 
   /// Writes the batch, then records ONE undo step for the ids whose write

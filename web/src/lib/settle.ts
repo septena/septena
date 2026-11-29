@@ -7,6 +7,30 @@ import { DESIGN_TOKENS } from "./generated/registries.ts";
 
 export const COMPLETION_MOTION = DESIGN_TOKENS.motion.completion;
 
+/** The day-cleared comet (`registry/tokens.json` `motion.cleared`), the screen-sweep form. */
+export const CLEARED_MOTION = DESIGN_TOKENS.motion.cleared;
+
+/**
+ * The completion stamp and settle fade as CSS custom properties, set once on
+ * the document root. `globals.css` reads them, so the stylesheet holds no
+ * motion numbers of its own.
+ */
+export function completionMotionCssVars(): Record<string, string> {
+  const m = COMPLETION_MOTION;
+  return {
+    "--septena-check-pop-ms": `${m.checkPopMs}ms`,
+    "--septena-pulse-ring-ms": `${m.pulseRingMs}ms`,
+    "--septena-settle-fade-ms": `${m.fadeOutMs}ms`,
+    "--septena-pop-from-scale": String(m.popFromScale),
+    "--septena-pop-peak-scale": String(m.popPeakScale),
+    "--septena-mark-from-scale": String(m.markFromScale),
+    "--septena-mark-peak-scale": String(m.markPeakScale),
+    "--septena-ring-from-scale": String(m.ringFromScale),
+    "--septena-ring-to-scale": String(m.ringToScale),
+    "--septena-ring-opacity": String(m.ringOpacity),
+  };
+}
+
 export interface SettleEntry {
   /** Whether the row is in the final fade-out beat (`fadeOutMs`). */
   fadingOut: boolean;

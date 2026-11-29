@@ -130,6 +130,7 @@ import app.septena.ui.TaskDragStackOverlay
 import app.septena.ui.TaskListItem
 import app.septena.ui.TaskReorderDragState
 import app.septena.ui.reorderPositions
+import app.septena.ui.DayClearedComet
 import app.septena.ui.TaskHomeContent
 import app.septena.ui.TaskMenuActionIcon
 import app.septena.ui.TaskRowMenuAction
@@ -2091,6 +2092,13 @@ private fun TaskHomeScaffold(
                         }
                     }
                 }
+                // The day-cleared comet over the list: draws only, takes no touches.
+                val dayCleared by homeViewModel.dayCleared.collectAsStateWithLifecycle()
+                DayClearedComet(
+                    trigger = dayCleared,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.fillMaxSize().padding(contentPadding),
+                )
             }
 
             // Round Magic Plus orb (matches iPhone `MagicPlusOrb`): visible on

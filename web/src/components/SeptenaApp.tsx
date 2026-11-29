@@ -120,7 +120,7 @@ import {
   sharingCopy,
   waitingName,
 } from "@/lib/waiting";
-import { CompletionSettleController, type SettleSnapshot } from "@/lib/settle";
+import { CompletionSettleController, completionMotionCssVars, type SettleSnapshot } from "@/lib/settle";
 import { UndoStack, type UndoSnapshot } from "@/lib/sync/undo";
 import type {
   ActiveDestination,
@@ -134,6 +134,7 @@ import { nextIsoDay } from "@/lib/upcomingGroups";
 import { AccountSwitchDialog, type AccountSwitchChoice } from "./AccountSwitchDialog";
 import { ContextMenu, type ContextMenuEntry, type ContextMenuState } from "./ContextMenu";
 import { DateBoardPopover, anchorOf, type DateBoardAnchor } from "./DateBoard";
+import { DayClearedComet } from "./DayClearedComet";
 import { FadeSweepModal } from "./FadeSweepModal";
 import { FirstRunModal } from "./FirstRunModal";
 import { seedStarterProject } from "@/lib/starterProject";
@@ -271,6 +272,16 @@ export function SeptenaApp() {
   const settle = settleRef.current;
 
   const [bootPhase, setBootPhase] = useState<"loading" | "signed_out" | "signed_in">("loading");
+  // Day-cleared comet: bumps once per completion that empties Today.
+  const [dayClearedTrigger, setDayClearedTrigger] = useState(0);
+
+  // The completion stamp and settle numbers, once, as CSS custom properties
+  // that globals.css reads (registry/tokens.json motion.completion).
+  useEffect(() => {
+    for (const [name, value] of Object.entries(completionMotionCssVars())) {
+      document.documentElement.style.setProperty(name, value);
+    }
+  }, []);
   const [syncState, setSyncState] = useState<SyncState>(() => engine.getState());
   const [undoSnap, setUndoSnap] = useState<UndoSnapshot>(() => undoStack.getSnapshot());
   const [settleSnap, setSettleSnap] = useState<SettleSnapshot>(() => settle.getSnapshot());
@@ -1527,6 +1538,17 @@ export function SeptenaApp() {
           settle.start(task.id, { reviewGroup: reviewGroupForSettle(task) });
         }
       }
+      // The last open Today task: play the day-cleared comet once (Apple
+      // TaskListView `clearedToday`). Only the Today screen sees the whole
+      // Today set. Undo and redo do not come through here, so they never play it.
+      const clearsToday =
+        !wasDone &&
+        task.status === "open" &&
+        destination.kind === "smart" &&
+        destination.id === "today" &&
+        listedTasks.some((i) => i.task.id === task.id) &&
+        listedTasks.every((i) => i.task.id === task.id || i.task.status !== "open");
+      if (clearsToday && prefs.loggingAnimationsEnabled) setDayClearedTrigger((n) => n + 1);
       const receipt = await engine.toggleTaskDone(task);
       recordCompletion(
         wasDone ? `Reopened “${task.title}”` : isChecklist ? `Checked “${task.title}”` : `Completed “${task.title}”`,
@@ -1535,7 +1557,7 @@ export function SeptenaApp() {
         isChecklist || !wasDone,
       );
     },
-    [destination, engine, projectById, recordCompletion, reviewGroupForSettle, settle],
+    [destination, engine, listedTasks, prefs.loggingAnimationsEnabled, projectById, recordCompletion, reviewGroupForSettle, settle],
   );
 
   const acceptReview = useCallback(
@@ -5746,6 +5768,8 @@ export function SeptenaApp() {
           onSave={(name, checkBack) => setWaiting(waitingTask, name, checkBack)}
         />
       )}
+
+      <DayClearedComet trigger={dayClearedTrigger} />
 
       {sweepTasks && (
         <FadeSweepModal

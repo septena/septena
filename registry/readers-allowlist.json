@@ -201,10 +201,6 @@
       "reason": "Apple-only app icon badge setting.",
       "issue": "#180"
     },
-    "RegistrySettingKeys.LOGGING_ANIMATIONS_ENABLED": {
-      "reason": "Apple-only logging animation toggle.",
-      "issue": "#180"
-    },
     "RegistrySettingKeys.INBOX_ZERO_MOTION_ENABLED": {
       "reason": "Apple-only inbox-zero motion toggle.",
       "issue": "#180"
