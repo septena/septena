@@ -791,6 +791,15 @@ export function SettingsModal({
             onChange={(v) => onChangePref("loggingAnimationsEnabled", v)}
           />
         );
+      case "inboxZeroMotionEnabled":
+        return (
+          <ToggleRow
+            label={label}
+            detail={detail}
+            checked={prefs.inboxZeroMotionEnabled}
+            onChange={(v) => onChangePref("inboxZeroMotionEnabled", v)}
+          />
+        );
       case "agentsPaused":
         return (
           <ToggleRow

@@ -10,7 +10,6 @@ import {
   CloudOff,
   Folder,
   FolderPlus,
-  Inbox,
   Keyboard,
   Menu,
   PanelLeft,
@@ -120,8 +119,9 @@ import {
   sharingCopy,
   waitingName,
 } from "@/lib/waiting";
-import { CompletionSettleController, completionMotionCssVars, type SettleSnapshot } from "@/lib/settle";
-import { UndoStack, type UndoSnapshot } from "@/lib/sync/undo";
+import { COMPLETION_MOTION, CompletionSettleController, completionMotionCssVars, type SettleSnapshot } from "@/lib/settle";
+import { TOAST_DURATION_MS, UndoStack, type UndoSnapshot } from "@/lib/sync/undo";
+import { INBOX_ZERO_ANNOUNCEMENT, INBOX_ZERO_HOLD_MS, InboxZeroMotionTracker } from "@/lib/inboxZeroMotion";
 import type {
   ActiveDestination,
   AreaRow,
@@ -135,6 +135,7 @@ import { AccountSwitchDialog, type AccountSwitchChoice } from "./AccountSwitchDi
 import { ContextMenu, type ContextMenuEntry, type ContextMenuState } from "./ContextMenu";
 import { DateBoardPopover, anchorOf, type DateBoardAnchor } from "./DateBoard";
 import { DayClearedComet } from "./DayClearedComet";
+import { InboxZeroIcon, type InboxZeroIconPhase } from "./InboxZeroIcon";
 import { FadeSweepModal } from "./FadeSweepModal";
 import { FirstRunModal, type FirstRunStepKind } from "./FirstRunModal";
 import { seedStarterProject } from "@/lib/starterProject";
@@ -178,6 +179,9 @@ function sumRows(groups: Array<{ items: unknown[] }>): number {
 }
 
 const NOTICES = SURFACES_CATALOG.notices.items;
+/** Task fields whose change can take a row out of the Inbox (file, schedule, close). */
+const INBOX_FILING_FIELDS = ["area", "project", "scheduled", "today", "status", "deletedAt"] as const;
+
 /** The list name of a task in no area or project (the Inbox), on the Review row's meta line. */
 const INBOX_TITLE = DESTINATIONS.find((d) => d.id === "inbox")?.title ?? "Inbox";
 const AREA_PROJECTS_HEADING =
@@ -274,6 +278,14 @@ export function SeptenaApp() {
   const [bootPhase, setBootPhase] = useState<"loading" | "signed_out" | "signed_in">("loading");
   // Day-cleared comet: bumps once per completion that empties Today.
   const [dayClearedTrigger, setDayClearedTrigger] = useState(0);
+  // Inbox zero motion (docs/INBOX_ZERO_MOTION_SPEC.md). The tracker holds the
+  // §2 trigger rules; gesture sites record the row ids before they write.
+  const inboxZeroRef = useRef(new InboxZeroMotionTracker());
+  const [inboxZeroPhase, setInboxZeroPhase] = useState<InboxZeroIconPhase>("idle");
+  const [inboxZeroAnnouncement, setInboxZeroAnnouncement] = useState("");
+  const noteInboxGesture = useCallback((ids: readonly string[], clearedTodayArc = false) => {
+    inboxZeroRef.current.recordGesture(ids, clearedTodayArc);
+  }, []);
 
   // The completion stamp and settle numbers, once, as CSS custom properties
   // that globals.css reads (registry/tokens.json motion.completion).
@@ -427,9 +439,13 @@ export function SeptenaApp() {
   const [todayYMD, setTodayYMD] = useState<string>(() => localTodayYMD());
   const composerRef = useRef<HTMLInputElement | null>(null);
 
+  // One timer for the info toast: a new message restarts the full
+  // `toastDurationSeconds`, so an earlier timer never hides it early.
+  const infoToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const showToast = useCallback((msg: string) => {
     setInfoToast(msg);
-    setTimeout(() => setInfoToast((prev) => (prev === msg ? null : prev)), 3200);
+    if (infoToastTimerRef.current) clearTimeout(infoToastTimerRef.current);
+    infoToastTimerRef.current = setTimeout(() => setInfoToast(null), TOAST_DURATION_MS);
   }, []);
 
   const handleChangePref = useCallback(
@@ -1453,6 +1469,60 @@ export function SeptenaApp() {
     return { todayInboxTasks: inboxBand, todayCommittedTasks: committed };
   }, [destination, visibleTasks]);
 
+  // Inbox zero motion (docs/INBOX_ZERO_MOTION_SPEC.md §2, §5, §6). The tracker
+  // sees every change of the Inbox ids on Today. It fires only for a recorded
+  // gesture, so sync, load and filter changes never play the motion.
+  const inboxZeroTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+  const clearInboxZeroTimers = useCallback(() => {
+    for (const t of inboxZeroTimersRef.current) clearTimeout(t);
+    inboxZeroTimersRef.current = [];
+  }, []);
+  useEffect(() => clearInboxZeroTimers, [clearInboxZeroTimers]);
+  const isTodayView = destination.kind === "smart" && destination.id === "today";
+  const todayInboxKey = todayInboxTasks.map((i) => i.task.id).join(",");
+  useEffect(() => {
+    const tracker = inboxZeroRef.current;
+    let reduceMotion = false;
+    let store: Storage | null = null;
+    try {
+      reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      store = window.localStorage;
+    } catch {
+      // No storage: the budget check treats the day as unspent.
+    }
+    const outcome = tracker.observe({
+      isToday: isTodayView,
+      inboxIds: new Set(todayInboxKey ? todayInboxKey.split(",") : []),
+      tagFilterActive: Boolean(tagFilterId),
+      isCollapsed: inboxCollapsed,
+      today: todayYMD,
+      settingEnabled: prefs.inboxZeroMotionEnabled,
+      reduceMotion,
+      store,
+    });
+    if (outcome.cancelInFlightMotion) {
+      clearInboxZeroTimers();
+      setInboxZeroPhase("idle");
+    }
+    if (outcome.announce) {
+      // Clear first, so the live region speaks the same words again.
+      setInboxZeroAnnouncement("");
+      inboxZeroTimersRef.current.push(setTimeout(() => setInboxZeroAnnouncement(INBOX_ZERO_ANNOUNCEMENT), 50));
+    }
+    if (outcome.playVisualMotion) {
+      clearInboxZeroTimers();
+      setInboxZeroPhase("checkmark");
+      // §3: hold the check mark, swap to the empty tray, then the header leaves.
+      inboxZeroTimersRef.current.push(
+        setTimeout(() => {
+          tracker.finishMotion();
+          setInboxZeroPhase("empty");
+        }, INBOX_ZERO_HOLD_MS),
+        setTimeout(() => setInboxZeroPhase("idle"), INBOX_ZERO_HOLD_MS + COMPLETION_MOTION.fadeOutMs),
+      );
+    }
+  }, [clearInboxZeroTimers, inboxCollapsed, isTodayView, prefs.inboxZeroMotionEnabled, tagFilterId, todayInboxKey, todayYMD]);
+
   // Group committed Today tasks by Area & Project in exact sidebar order
   // (matching iOS TaskListView, Mac SeptaskKitTaskList, Android TaskHomeViewModel).
   const todayListGroups = useMemo(() => {
@@ -1578,6 +1648,7 @@ export function SeptenaApp() {
       if (!isChecklist) {
         if (wasDone) {
           settle.cancel(task.id);
+          inboxZeroRef.current.cancelGesture([task.id]);
         } else if (!inLogbook) {
           settle.start(task.id, { reviewGroup: reviewGroupForSettle(task) });
         }
@@ -1593,6 +1664,7 @@ export function SeptenaApp() {
         listedTasks.some((i) => i.task.id === task.id) &&
         listedTasks.every((i) => i.task.id === task.id || i.task.status !== "open");
       if (clearsToday && prefs.loggingAnimationsEnabled) setDayClearedTrigger((n) => n + 1);
+      if (!wasDone) noteInboxGesture([task.id], clearsToday);
       const receipt = await engine.toggleTaskDone(task);
       recordCompletion(
         wasDone ? `Reopened “${task.title}”` : isChecklist ? `Checked “${task.title}”` : `Completed “${task.title}”`,
@@ -1601,7 +1673,7 @@ export function SeptenaApp() {
         isChecklist || !wasDone,
       );
     },
-    [destination, engine, listedTasks, prefs.loggingAnimationsEnabled, projectById, recordCompletion, reviewGroupForSettle, settle],
+    [destination, engine, listedTasks, noteInboxGesture, prefs.loggingAnimationsEnabled, projectById, recordCompletion, reviewGroupForSettle, settle],
   );
 
   const acceptReview = useCallback(
@@ -1624,10 +1696,11 @@ export function SeptenaApp() {
           }
         }
       }
+      noteInboxGesture(tasks.map((t) => t.id));
       const receipt = await engine.completeTasks(tasks);
       recordCompletion(`Completed ${receipt.before.length} tasks`, receipt, () => engine.completeTasks(tasks), true);
     },
-    [destination, engine, projectById, recordCompletion, reviewGroupForSettle, settle],
+    [destination, engine, noteInboxGesture, projectById, recordCompletion, reviewGroupForSettle, settle],
   );
 
   const sendBackReview = useCallback(
@@ -1799,6 +1872,7 @@ export function SeptenaApp() {
       mode: RescheduleMode = "makeException",
     ) => {
       const before = findTasks(taskIds);
+      if (attribute === "when") noteInboxGesture(taskIds);
       const apply = async () => {
         for (const task of findTasks(taskIds)) {
           if (attribute === "when") await engine.setTaskScheduled(task, day, mode);
@@ -1818,7 +1892,7 @@ export function SeptenaApp() {
         redo: apply,
       });
     },
-    [engine, findTasks, prefs.language, undoStack],
+    [engine, findTasks, noteInboxGesture, prefs.language, undoStack],
   );
 
   const setTaskDay = useCallback(
@@ -1839,6 +1913,7 @@ export function SeptenaApp() {
   const applyToggleToday = useCallback(
     async (tasks: TaskRow[], mode: RescheduleMode, bulkPutOnToday?: boolean) => {
       if (tasks.length === 0) return;
+      noteInboxGesture(tasks.map((t) => t.id));
       if (bulkPutOnToday !== undefined) {
         await engine.bulkToggleToday(tasks, bulkPutOnToday, mode);
         return;
@@ -1858,7 +1933,7 @@ export function SeptenaApp() {
         redo: () => engine.toggleTaskToday(task, mode),
       });
     },
-    [engine, undoStack],
+    [engine, noteInboxGesture, undoStack],
   );
 
   const requestToggleToday = useCallback(
@@ -1902,6 +1977,7 @@ export function SeptenaApp() {
     async (task: TaskRow, name: string, checkBack: string | null) => {
       const [before] = findTasks([task.id]);
       const prev = waitingFields(before ?? task);
+      noteInboxGesture([task.id]);
       await engine.setTaskWaiting(before ?? task, name, checkBack);
       undoStack.record({
         label: `${registryText(ACTIONS_CATALOG.actions["task.waitingOn"].title, prefs.language)} “${task.title}”`,
@@ -1915,7 +1991,7 @@ export function SeptenaApp() {
         },
       });
     },
-    [engine, findTasks, prefs.language, undoStack],
+    [engine, findTasks, noteInboxGesture, prefs.language, undoStack],
   );
 
   const gotItBack = useCallback(
@@ -2163,6 +2239,7 @@ export function SeptenaApp() {
           showToast(`Scheduled “${task.title}” for tomorrow`);
           break;
         case "clearDates":
+          noteInboxGesture([task.id]);
           await engine.clearTaskWhen(task);
           showToast(`Moved “${task.title}” to Anytime`);
           break;
@@ -2170,11 +2247,12 @@ export function SeptenaApp() {
           await toggleDone(task);
           break;
         case "delete":
+          noteInboxGesture([task.id]);
           await engine.deleteTask(task);
           break;
       }
     },
-    [draggedTaskId, engine, requestBulkToggleToday, setTaskDay, showToast, syncState.snapshot.tasks, todayYMD, toggleDone],
+    [draggedTaskId, engine, noteInboxGesture, requestBulkToggleToday, setTaskDay, showToast, syncState.snapshot.tasks, todayYMD, toggleDone],
   );
 
   const handleDropOnSidebarPlace = useCallback(
@@ -2185,10 +2263,11 @@ export function SeptenaApp() {
       if (!sourceId) return;
       const task = syncState.snapshot.tasks.find((t) => t.id === sourceId);
       if (!task) return;
+      noteInboxGesture([task.id]);
       await engine.moveTask(task, { area: target.area, project: target.project });
       showToast(`Moved to ${target.label}`);
     },
-    [draggedTaskId, engine, showToast, syncState.snapshot.tasks],
+    [draggedTaskId, engine, noteInboxGesture, showToast, syncState.snapshot.tasks],
   );
 
   // New task from the open list, routed by registry newTaskTarget (iOS triggerInlineNewTask):
@@ -2365,6 +2444,7 @@ export function SeptenaApp() {
         if (primary && e.altKey && !e.shiftKey && e.key === "Enter") {
           e.preventDefault();
           if (expandedTaskId !== null) collapseInlineTask();
+          noteInboxGesture(activeSelectedTasks.map((t) => t.id));
           void engine.bulkUpdateTasks(activeSelectedTasks, {
             status: "cancelled",
             completedAt: localWallClockTimestamp(),
@@ -2421,11 +2501,13 @@ export function SeptenaApp() {
         }
         if (primary && e.shiftKey && e.key === ".") {
           e.preventDefault();
+          noteInboxGesture(activeSelectedTasks.map((t) => t.id));
           void Promise.all(activeSelectedTasks.map((t) => engine.clearTaskWhen(t)));
           return;
         }
         if (primary && (e.key === "Backspace" || e.key === "Delete")) {
           e.preventDefault();
+          noteInboxGesture(activeSelectedTasks.map((t) => t.id));
           void engine.bulkDeleteTasks(activeSelectedTasks);
           setSelectedIds(new Set());
           setSelectedTaskId(null);
@@ -3004,7 +3086,10 @@ export function SeptenaApp() {
                 onSelect: () => void completeMany([task]),
               },
               { kind: "divider" },
-              { kind: "item", label: registryText(ACTIONS_CATALOG.actions["task.delete"].title, lang), destructive: true, onSelect: () => void engine.deleteTask(task) },
+              { kind: "item", label: registryText(ACTIONS_CATALOG.actions["task.delete"].title, lang), destructive: true, onSelect: () => {
+                noteInboxGesture([task.id]);
+                void engine.deleteTask(task);
+              } },
             ],
           });
           return;
@@ -3026,7 +3111,10 @@ export function SeptenaApp() {
                 onSelect: () => void letGoFaded([task]),
               },
               { kind: "divider" },
-              { kind: "item", label: "Delete", destructive: true, onSelect: () => void engine.deleteTask(task) },
+              { kind: "item", label: "Delete", destructive: true, onSelect: () => {
+                noteInboxGesture([task.id]);
+                void engine.deleteTask(task);
+              } },
             ],
           });
           return;
@@ -3166,7 +3254,10 @@ export function SeptenaApp() {
               kind: "item",
               label: "Cancel Task",
               shortcut: "⌘⌥K",
-              onSelect: () => void engine.cancelTask(task),
+              onSelect: () => {
+                noteInboxGesture([task.id]);
+                void engine.cancelTask(task);
+              },
             },
             { kind: "divider" },
             {
@@ -3174,7 +3265,10 @@ export function SeptenaApp() {
               label: "Delete",
               shortcut: "⌘⌫",
               destructive: true,
-              onSelect: () => void engine.deleteTask(task),
+              onSelect: () => {
+                noteInboxGesture([task.id]);
+                void engine.deleteTask(task);
+              },
             },
           ],
         });
@@ -3206,13 +3300,19 @@ export function SeptenaApp() {
         showToast(`Duplicated “${task.title}”`);
       },
       onShare: () => void handleShareTask(task),
-      onUpdateFields: (fields) => void engine.updateTaskFields(task, fields),
+      onUpdateFields: (fields) => {
+        if (INBOX_FILING_FIELDS.some((f) => f in fields)) noteInboxGesture([task.id]);
+        void engine.updateTaskFields(task, fields);
+      },
       onSetScheduled: (day) => void setTaskDay("when", [task.id], day),
       onSetDeadline: (day) => void setTaskDay("deadline", [task.id], day),
       onSetTimeSlot: (st, dur) => void engine.setTaskTimeSlot(task, st, dur),
       onSetReminder: (reminderAt) => void engine.setTaskReminder(task, reminderAt),
       onSetRecurrence: (rule) => void engine.setTaskRecurrence(task, rule),
-      onMoveTask: (target) => void engine.moveTask(task, target),
+      onMoveTask: (target) => {
+        noteInboxGesture([task.id]);
+        void engine.moveTask(task, target);
+      },
       onAddChecklistItem: (title) => void engine.addChecklistItem(task.id, title),
       onToggleChecklistItem: (c) => void engine.toggleChecklistItem(c),
       onDeleteChecklistItem: (c) => void engine.deleteChecklistItem(c),
@@ -3248,6 +3348,7 @@ export function SeptenaApp() {
       onCancelTask: async () => {
         const inLogbook = destination.kind === "smart" && destination.id === "logbook";
         if (!inLogbook) settle.start(task.id, { reviewGroup: reviewGroupForSettle(task) });
+        noteInboxGesture([task.id]);
         await engine.cancelTask(task);
         setExpandedTaskId(null);
         undoStack.record(
@@ -3266,6 +3367,7 @@ export function SeptenaApp() {
         settle.cancel(task.id);
         setExpandedTaskId(null);
         if (taskPageId === task.id) setTaskPageId(null);
+        noteInboxGesture([task.id]);
         await engine.deleteTask(task);
         undoStack.record(
           {
@@ -3640,22 +3742,28 @@ export function SeptenaApp() {
         }),
         makeCmd(
           "task.clearSchedule",
-          () => void Promise.all(activeSelectedTasks.map((t) => engine.clearTaskWhen(t))),
+          () => {
+            noteInboxGesture(activeSelectedTasks.map((t) => t.id));
+            void Promise.all(activeSelectedTasks.map((t) => engine.clearTaskWhen(t)));
+          },
           { keywords: ["unschedule", "anytime", "clear"], contextual: true },
         ),
         makeCmd(
           "task.cancel",
-          () =>
+          () => {
+            noteInboxGesture(activeSelectedTasks.map((t) => t.id));
             void engine.bulkUpdateTasks(activeSelectedTasks, {
               status: "cancelled",
               completedAt: localWallClockTimestamp(),
               dropReason: "user",
-            }),
+            });
+          },
           { keywords: ["drop", "wont do", "cancel"], contextual: true },
         ),
         makeCmd(
           "task.delete",
           () => {
+            noteInboxGesture(activeSelectedTasks.map((t) => t.id));
             void engine.bulkDeleteTasks(activeSelectedTasks);
             setSelectedIds(new Set());
             setSelectedTaskId(null);
@@ -5270,17 +5378,18 @@ export function SeptenaApp() {
             {/* Task Lists — iOS grouped rounded cards on soft gray canvas */}
             {listedTasks.length === 0 && areaPageProjects.length > 0 ? null
               : listedTasks.length === 0 && projectHeadings.length === 0
-              && completedTodayTasks.length === 0 && savedCheckedItems.length === 0 ? (
+              && completedTodayTasks.length === 0 && savedCheckedItems.length === 0
+              && inboxZeroPhase === "idle" ? (
               <div className="py-16 text-center">
                 <p className="text-sm font-medium text-[var(--text-secondary)]">{pageMeta.emptyTitle}</p>
                 <p className="mt-1 text-xs text-[var(--text-muted)]">{pageMeta.emptyDetail}</p>
               </div>
             ) : destination.kind === "smart" && destination.id === "today" ? (
               <div className="space-y-6">
-                {todayInboxTasks.length > 0 && (
+                {(todayInboxTasks.length > 0 || inboxZeroPhase !== "idle") && (
                   <section aria-label="Inbox">
                     {renderSectionHeader({
-                      leading: <Inbox className="h-4 w-4 text-[var(--accent)]" />,
+                      leading: <InboxZeroIcon phase={inboxZeroPhase} />,
                       title: "Inbox",
                       count: inboxCollapsed ? todayInboxTasks.length : undefined,
                       collapse: {
@@ -5288,7 +5397,7 @@ export function SeptenaApp() {
                         onToggle: () => setInboxCollapsed((v) => !v),
                       },
                     })}
-                    {!inboxCollapsed && (
+                    {!inboxCollapsed && todayInboxTasks.length > 0 && (
                       <div className={taskCardClass}>
                         {todayInboxTasks.map((i) => renderTaskRow(i))}
                       </div>
@@ -5643,6 +5752,7 @@ export function SeptenaApp() {
                 type="button"
                 onClick={async () => {
                   const anyNotToday = activeSelectedTasks.some((t) => !t.today);
+                  noteInboxGesture(activeSelectedTasks.map((t) => t.id));
                   await engine.bulkToggleToday(activeSelectedTasks, anyNotToday);
                   showToast(anyNotToday ? `Moved ${activeSelectedTasks.length} tasks to Today` : `Removed from Today`);
                 }}
@@ -5666,6 +5776,7 @@ export function SeptenaApp() {
                 type="button"
                 onClick={async () => {
                   const tasks = activeSelectedTasks;
+                  noteInboxGesture(tasks.map((t) => t.id));
                   await engine.bulkDeleteTasks(tasks);
                   setSelectedIds(new Set());
                   showToast(`${tasks.length} tasks deleted`);
@@ -5716,6 +5827,11 @@ export function SeptenaApp() {
             <RegistryIcon token="settings.feedback" className="h-4 w-4" />
           </button>
         )}
+
+        {/* Inbox zero: spoken each time the trigger fires (docs/INBOX_ZERO_MOTION_SPEC.md §6). */}
+        <div className="sr-only" aria-live="polite" role="status">
+          {inboxZeroAnnouncement}
+        </div>
 
         {/* Shared Undo / Info Toast */}
         {(undoSnap.toast || infoToast) && selectedIds.size <= 1 && (
