@@ -31,13 +31,11 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -541,9 +539,10 @@ fun Modifier.headingReorderDragSource(
     // While an inline editor is open the header is dimmed and a tap only folds it.
     if (drag == null || !enabled || LocalInlineEditDim.current.isActive) return@composed this
     val density = LocalDensity.current.density
-    val haptics = LocalHapticFeedback.current
+    val haptics = LocalTaskHaptics.current
     var origin by remember(headingId) { mutableStateOf(Offset.Zero) }
-    val hapticTick: () -> Unit = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    // Drag over a new drop target: selection (docs/HAPTICS_SPEC.md §2).
+    val hapticTick: () -> Unit = { haptics?.selection() }
     this
         .onGloballyPositioned { coords -> origin = coords.positionInRoot() }
         .pointerInput(headingId, title, drag) {
@@ -551,7 +550,7 @@ fun Modifier.headingReorderDragSource(
             detectDragGesturesAfterLongPress(
                 onDragStart = { offset ->
                     last = origin + offset
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    haptics?.press()
                     drag.beginDrag(
                         ids = listOf(headingId),
                         primaryTitle = title,

@@ -3,6 +3,7 @@ package app.septena.android.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.septena.android.AndroidAppGraph
+import app.septena.core.InboxZeroMotionTracker
 import app.septena.core.JsonValue
 import app.septena.core.ListSortPreferences
 import app.septena.core.ListSortRules
@@ -33,6 +34,7 @@ import app.septena.core.generated.RegistryDestinationIds
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames as EntityNames
+import app.septena.core.generated.RegistryHaptics
 import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.generated.RegistryTaskPageBlockIds
@@ -42,6 +44,9 @@ import app.septena.ui.TaskGroupHeader
 import app.septena.ui.TaskListItem
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -192,6 +197,17 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
      * Undo and reopen never raise it.
      */
     val dayCleared: StateFlow<Int> = _dayCleared
+    private val _hapticCues = MutableSharedFlow<HapticCue>(
+        extraBufferCapacity = 8,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    /**
+     * The haptic of each user gesture, emitted when the gesture calls in (docs/HAPTICS_SPEC.md).
+     * The screen plays them. Sync and undo never emit: they do not run through these calls.
+     */
+    val hapticCues: SharedFlow<HapticCue> = _hapticCues
+    /** Inbox zero motion on Today (docs/INBOX_ZERO_MOTION_SPEC.md). */
+    private val inboxZero = InboxZeroMotionTracker(graph.inboxZeroBudget)
     /** The row in inline edit: it keeps its place in a sorted list until the edit ends (spec §6). */
     private val pinnedTaskId = MutableStateFlow<String?>(null)
     /** Review ▸ Tracked starts collapsed, like Faded (docs/REVIEW_SPEC.md §2). */
@@ -309,6 +325,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun toggleFadedGroup() {
+        cue(RegistryHaptics.SELECTION)
         val expands = !graph.fadeSweepStore.fadedGroupExpanded.value
         // A folded row must not stay in a selection the user cannot see.
         if (!expands) selectedIds.value -= state.value.fadedTasks.map(TaskListItem::id).toSet()
@@ -316,6 +333,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun toggleTrackedGroup() {
+        cue(RegistryHaptics.SELECTION)
         val expands = !trackedGroupExpanded.value
         // A folded row must not stay in a selection the user cannot see.
         if (!expands) selectedIds.value -= state.value.trackedTasks.map(TaskListItem::id).toSet()
@@ -323,6 +341,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun toggleStarFilter() {
+        cue(RegistryHaptics.SELECTION)
         starredOnly.value = !starredOnly.value
     }
 
@@ -389,6 +408,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
 
     /** Long-press enters selection with the row; in selection a tap adds or removes a row. */
     fun toggleSelection(id: String) {
+        cue(RegistryHaptics.SELECTION)
         selectedIds.value = selectedIds.value.let { if (id in it) it - id else it + id }
     }
 
@@ -397,6 +417,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun setAreaEmoji(areaId: String, emoji: String?) {
+        cue(RegistryHaptics.COMMIT)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -418,6 +439,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         insertIndex: Int? = null,
         onCreated: (TaskHomeLocation.Area) -> Unit = {},
     ) {
+        cue(RegistryHaptics.COMMIT)
         val trimmed = title.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
@@ -467,6 +489,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         checklistMode: String? = null,
         onCreated: (TaskHomeLocation.Project) -> Unit = {},
     ) {
+        cue(RegistryHaptics.COMMIT)
         val trimmed = title.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
@@ -516,6 +539,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun moveProjectToArea(projectId: String, areaId: String?) {
+        cue(RegistryHaptics.COMMIT)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -533,6 +557,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun renameArea(areaId: String, title: String) {
+        cue(RegistryHaptics.COMMIT)
         val trimmed = title.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
@@ -552,6 +577,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun renameProject(projectId: String, title: String) {
+        cue(RegistryHaptics.COMMIT)
         val trimmed = title.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
@@ -571,6 +597,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun deleteArea(areaId: String) {
+        cue(RegistryHaptics.WARNING)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -589,6 +616,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun deleteProject(projectId: String) {
+        cue(RegistryHaptics.WARNING)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -607,6 +635,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun reorderAreas(orderedIds: List<String>) {
+        cue(RegistryHaptics.COMMIT)
         if (orderedIds.isEmpty()) return
         viewModelScope.launch {
             runCatching {
@@ -627,6 +656,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun reorderProjects(orderedIds: List<String>) {
+        cue(RegistryHaptics.COMMIT)
         if (orderedIds.isEmpty()) return
         viewModelScope.launch {
             runCatching {
@@ -659,6 +689,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         val title = draft.title.trim()
         if (title.isEmpty() || quickAddRunning) return
         quickAddRunning = true
+        cue(RegistryHaptics.COMMIT)
         errorMessage.value = null
         viewModelScope.launch {
             runCatching {
@@ -760,6 +791,17 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         todayEnabled: Boolean = true,
         mode: app.septena.sharedcore.RescheduleMode = app.septena.sharedcore.RescheduleMode.MAKE_EXCEPTION,
     ) {
+        if (selectedIds.value.isNotEmpty()) {
+            // Done from a menu is success; Cancel and Delete are warning (docs/HAPTICS_SPEC.md §2).
+            cue(
+                when (actionId) {
+                    RegistryActionIds.TASK_TOGGLE_COMPLETE -> RegistryHaptics.SUCCESS
+                    RegistryActionIds.TASK_CANCEL, RegistryActionIds.TASK_DELETE -> RegistryHaptics.WARNING
+                    else -> RegistryHaptics.COMMIT
+                },
+            )
+            noteInboxGesture(selectedIds.value)
+        }
         if (actionId == RegistryActionIds.TASK_TOGGLE_COMPLETE) {
             val isLogbook = (location.value as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.LOGBOOK
             val reviewKeys = if ((location.value as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.REVIEW) {
@@ -804,11 +846,15 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         day: String?,
         mode: app.septena.sharedcore.RescheduleMode = app.septena.sharedcore.RescheduleMode.MAKE_EXCEPTION,
     ) {
+        cue(RegistryHaptics.COMMIT)
+        noteInboxGesture(selectedIds.value)
         batch { id -> graph.taskMutator.setWhen(id, day, mode) }
     }
 
     /** Move the whole selection to an area, a project, or (both null) the Inbox. */
     fun moveSelection(areaId: String?, projectId: String?) {
+        cue(RegistryHaptics.COMMIT)
+        noteInboxGesture(selectedIds.value)
         batch { id -> graph.taskMutator.moveToList(id, areaId, projectId) }
     }
 
@@ -824,6 +870,10 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         targetGroupKey: String? = null,
         moveToInbox: Boolean = false,
     ) {
+        if (ids.isNotEmpty()) {
+            cue(RegistryHaptics.COMMIT)
+            noteInboxGesture(ids)
+        }
         if (ids.isEmpty() || positions.size < ids.size) return
         val positionKey = if (useTodayPosition) {
             RegistryEntityFields.Task.TODAY_POSITION
@@ -883,9 +933,56 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         }
     }
 
-    fun complete(id: String) {
+    private fun cue(eventId: String) {
+        _hapticCues.tryEmit(HapticCue.Event(eventId))
+    }
+
+    private val isTodayList: Boolean
+        get() = (location.value as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.TODAY
+
+    /**
+     * Records a user gesture on [ids] for Inbox zero (§2 item 3). Call it at the gesture,
+     * before the write. [clearedToday]: the same gesture clears Today, so only the comet plays.
+     */
+    fun noteInboxGesture(ids: Collection<String>, clearedToday: Boolean = false) {
+        if (!isTodayList || ids.isEmpty()) return
+        inboxZero.recordGesture(ids, state.value.inboxTasks.mapTo(HashSet()) { it.id }, clearedToday)
+    }
+
+    /** Evaluates Inbox zero for the list the screen shows now (spec §2, §5). */
+    fun observeInboxZero(
+        isToday: Boolean,
+        inboxIds: Set<String>,
+        filterActive: Boolean,
+        settingEnabled: Boolean,
+        reduceMotion: Boolean,
+    ): InboxZeroMotionTracker.Outcome = inboxZero.observe(
+        isToday = isToday,
+        inboxIds = inboxIds,
+        filterActive = filterActive,
+        // The Android Inbox band does not fold.
+        isCollapsed = false,
+        today = graph.clock.today(graph.clock.now()).toString(),
+        settingEnabled = settingEnabled,
+        reduceMotion = reduceMotion,
+    )
+
+    fun finishInboxZeroMotion() = inboxZero.finishMotion()
+
+    fun cancelInboxZeroMotion(): Boolean = inboxZero.cancelMotion()
+
+    fun complete(id: String) = completeTask(id, playHaptic = true)
+
+    /** Review ▸ Accept: it completes the task, so it plays success, not the check pattern. */
+    fun acceptReview(id: String) {
+        cue(RegistryHaptics.SUCCESS)
+        completeTask(id, playHaptic = false)
+    }
+
+    private fun completeTask(id: String, playHaptic: Boolean) {
         if (graph.completionSettle.isSettling(id)) {
             graph.completionSettle.cancel(id)
+            inboxZero.cancelGesture(listOf(id))
             viewModelScope.launch {
                 runCatching {
                     withContext(Dispatchers.IO) { graph.reopenTask(id) }
@@ -908,6 +1005,13 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         // "no other open row on Today" is Apple's `!items.contains { $0.status == .open }`.
         val clearedToday = destId == RegistryDestinationIds.TODAY &&
             state.value.visibleTasks.none { it.id != id && !it.isCompleted && !it.isSettling }
+        val row = state.value.visibleTasks.firstOrNull { it.id == id }
+        // A checked row reopens: no haptic, as on Apple.
+        if (playHaptic && row?.isCompleted != true) {
+            val onToday = row?.isOnToday == true || destId == RegistryDestinationIds.TODAY
+            _hapticCues.tryEmit(HapticCue.Pattern(completionPattern(isToday = onToday, clearedToday = clearedToday)))
+        }
+        if (row?.isCompleted != true) noteInboxGesture(listOf(id), clearedToday = clearedToday)
         // Set only when the completion itself landed; a Checklist row never plays it.
         var clearsToday = false
         viewModelScope.launch {
@@ -937,6 +1041,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 }
                 .onFailure {
                     graph.completionSettle.cancel(id)
+                    inboxZero.cancelGesture(listOf(id))
                     errorMessage.value = it.message
                 }
         }
@@ -944,6 +1049,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
 
     /** Assign To: [memberId] of the task's shared project, or null for nobody. */
     fun assign(id: String, memberId: String?) {
+        cue(RegistryHaptics.COMMIT)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -955,6 +1061,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun toggleStar(id: String) {
+        cue(RegistryHaptics.COMMIT)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -970,6 +1077,8 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun delete(id: String) {
+        cue(RegistryHaptics.WARNING)
+        noteInboxGesture(listOf(id))
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -984,6 +1093,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
 
     /** Review ▸ Tracked ▸ Bring Back (ADR 0066): the conversation's end state goes back to open. */
     fun bringBack(id: String) {
+        cue(RegistryHaptics.COMMIT)
         viewModelScope.launch {
             runCatching { withContext(Dispatchers.IO) { check(graph.bringBackTracked(id)) } }
                 .onSuccess { errorMessage.value = null; noteLocalChangeAndSync() }
@@ -998,10 +1108,11 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     /** Got It Back: ends manual waiting and/or takes back a shared task you assigned. */
     fun gotItBack(id: String) = editTask(id) { graph.taskMutator.gotItBack(id) }
 
-    fun letGoFaded(id: String) = editTask(id, touches = false) { graph.taskMutator.letGoFaded(id) }
+    fun letGoFaded(id: String) = editTask(id, touches = false, haptic = RegistryHaptics.WARNING) { graph.taskMutator.letGoFaded(id) }
 
     /** One-tap filing from an Inbox suggestion capsule (`edit.filing-suggestion`, #368). */
     fun applyFilingSuggestion(id: String) {
+        noteInboxGesture(listOf(id))
         val suggestion = filingSuggestionsByTask[id] ?: return
         val changes = when (suggestion.kind) {
             FilingSuggestion.Kind.AREA -> mapOf(
@@ -1018,6 +1129,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
 
     /** Drops all remaining sweep rows in ONE undo entry (`docs/TASK_FADE_SPEC.md` §5). */
     fun letGoFadedBatch(ids: List<String>) {
+        if (ids.isNotEmpty()) cue(RegistryHaptics.WARNING)
         if (ids.isEmpty()) return
         viewModelScope.launch {
             runCatching {
@@ -1048,7 +1160,13 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     /** One undoable task edit off the main thread, then a sync. */
-    private fun editTask(id: String, touches: Boolean = true, edit: suspend () -> Any?) {
+    private fun editTask(
+        id: String,
+        touches: Boolean = true,
+        haptic: String = RegistryHaptics.COMMIT,
+        edit: suspend () -> Any?,
+    ) {
+        cue(haptic)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -1065,6 +1183,10 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         dayIso: String,
         mode: app.septena.sharedcore.RescheduleMode = app.septena.sharedcore.RescheduleMode.MAKE_EXCEPTION,
     ) {
+        if (ids.isNotEmpty()) {
+            cue(RegistryHaptics.COMMIT)
+            noteInboxGesture(ids)
+        }
         if (ids.isEmpty()) return
         viewModelScope.launch {
             runCatching {
@@ -1080,6 +1202,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun restore(id: String) {
+        cue(RegistryHaptics.COMMIT)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -1092,6 +1215,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
 
     /** Permanently deletes one or more trashed tasks (Delete Permanently / Empty Trash, #460). */
     fun purgeTasks(ids: List<String>) {
+        cue(RegistryHaptics.WARNING)
         if (ids.isEmpty()) return
         viewModelScope.launch {
             runCatching {
@@ -1109,6 +1233,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun duplicate(id: String) {
+        cue(RegistryHaptics.COMMIT)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {

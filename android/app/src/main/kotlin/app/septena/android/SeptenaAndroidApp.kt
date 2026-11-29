@@ -90,6 +90,7 @@ class AndroidAppGraph(application: Application) {
     val taskMutator = TaskMutator(taskStore, clock, ids, doSessions)
     val taskUndoHistory = TaskUndoHistory()
     val deviceSettings = app.septena.android.ui.AndroidDeviceSettings(application)
+    val inboxZeroBudget = app.septena.android.ui.AndroidInboxZeroBudget(application)
     val filingSuggestions = app.septena.android.ui.FilingSuggestionEngine(application)
     val registryEntityMutator = RegistryEntityMutator(taskStore, clock, ids)
     val taskRefMutator = TaskRefMutator(taskStore, clock, ids)

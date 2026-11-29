@@ -14,12 +14,10 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import kotlin.math.hypot
 import androidx.compose.foundation.layout.Arrangement
@@ -454,6 +452,8 @@ fun TaskGroupHeaderRow(
     modifier: Modifier = Modifier,
     isExpanded: Boolean? = null,
     onClick: (() -> Unit)? = null,
+    /** Draws the leading glyph in place of [TaskGroupHeader.iconKind] (the Inbox zero motion). */
+    leading: (@Composable () -> Unit)? = null,
 ) {
     val clickableModifier = if (onClick != null) {
         Modifier
@@ -481,13 +481,15 @@ fun TaskGroupHeaderRow(
                 bottom = 7.dp,
             ),
     ) {
-        val hasLeadingGlyph = header.emoji != null || header.iconKind != SeptenaIconKind.None
+        val hasLeadingGlyph = leading != null || header.emoji != null || header.iconKind != SeptenaIconKind.None
         if (hasLeadingGlyph) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.width(TaskCardMetrics.LeadingColumnWidth),
             ) {
-                if (header.emoji != null) {
+                if (leading != null) {
+                    leading()
+                } else if (header.emoji != null) {
                     Text(
                         text = header.emoji,
                         fontSize = 18.sp,
@@ -1008,9 +1010,10 @@ private fun Modifier.draggableTaskRow(
     if (LocalInlineEditDim.current.isActive) return this
     val density = LocalDensity.current.density
     val dragSlopPx = with(LocalDensity.current) { 10.dp.toPx() }
-    val haptics = LocalHapticFeedback.current
+    val haptics = LocalTaskHaptics.current
     var rowOrigin by remember(taskId) { mutableStateOf(Offset.Zero) }
-    val hapticTick: () -> Unit = { haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+    // Drag over a new drop target: selection (docs/HAPTICS_SPEC.md §2).
+    val hapticTick: () -> Unit = { haptics?.selection() }
     val dragIds = if (selection.isActive && taskId in selection.selectedIds && orderedDragIds.isNotEmpty()) {
         orderedDragIds
     } else {
@@ -1048,7 +1051,7 @@ private fun Modifier.draggableTaskRow(
                     null -> {
                         // Long-press timeout elapsed while finger held stationary!
                         longPressed = true
-                        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        haptics?.press()
                     }
                 }
 
@@ -1988,30 +1991,7 @@ fun SeptenaGlyph(
                 )
             }
         }
-        SeptenaIconKind.Inbox -> Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = (w * 0.09f).coerceAtLeast(1.4.dp.toPx())
-            val tray = Path().apply {
-                moveTo(w * 0.20f, h * 0.24f)
-                lineTo(w * 0.80f, h * 0.24f)
-                lineTo(w * 0.90f, h * 0.56f)
-                lineTo(w * 0.90f, h * 0.80f)
-                lineTo(w * 0.10f, h * 0.80f)
-                lineTo(w * 0.10f, h * 0.56f)
-                close()
-            }
-            drawPath(tray, tint, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            val dip = Path().apply {
-                moveTo(w * 0.12f, h * 0.56f)
-                lineTo(w * 0.35f, h * 0.56f)
-                lineTo(w * 0.42f, h * 0.67f)
-                lineTo(w * 0.58f, h * 0.67f)
-                lineTo(w * 0.65f, h * 0.56f)
-                lineTo(w * 0.88f, h * 0.56f)
-            }
-            drawPath(dip, tint, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
+        SeptenaIconKind.Inbox -> InboxTrayGlyph(full = false, tint = tint, size = size, modifier = modifier)
         SeptenaIconKind.Review -> Canvas(modifier = modifier.size(size)) {
             val w = this.size.width
             val h = this.size.height

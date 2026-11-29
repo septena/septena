@@ -295,6 +295,8 @@ fun TaskHomeContent(
     onOpenCollapsibleTask: ((String) -> Unit)? = null,
     expandedTaskId: String? = null,
     expandedTaskContent: (@Composable (task: TaskListItem, position: TaskCardPosition, modifier: Modifier) -> Unit)? = null,
+    /** The Inbox header icon motion; not Rest keeps the header on screen with no rows (spec §3). */
+    inboxHeaderMotion: InboxHeaderMotion = InboxHeaderMotion.Rest,
 ) {
     val orderedSelectionIds = if (selection.isActive) {
         (inboxTasks + tasks).map(TaskListItem::id).filter { it in selection.selectedIds }
@@ -354,7 +356,7 @@ fun TaskHomeContent(
                 }
             }
 
-            if (isToday && inboxTasks.isNotEmpty()) {
+            if (isToday && (inboxTasks.isNotEmpty() || inboxHeaderMotion != InboxHeaderMotion.Rest)) {
                 item(key = "inbox-band-title") {
                     TaskGroupHeaderRow(
                         header = TaskGroupHeader(
@@ -362,6 +364,13 @@ fun TaskHomeContent(
                             title = inboxBandTitle,
                             iconKind = SeptenaIconKind.Inbox,
                         ),
+                        leading = {
+                            InboxHeaderGlyph(
+                                motion = inboxHeaderMotion,
+                                hasRows = inboxTasks.isNotEmpty(),
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        },
                         modifier = taskListMotion()
                             .magicPlusSectionDrop(
                                 id = "mp-inbox-header",

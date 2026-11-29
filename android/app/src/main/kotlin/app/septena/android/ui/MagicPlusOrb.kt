@@ -1,6 +1,5 @@
 package app.septena.android.ui
 
-import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -39,7 +38,6 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
@@ -78,7 +76,7 @@ internal fun MagicPlusOrb(
     val colors = LocalMagicPlusColors.current
     val fill = if (colors.fill != Color.Unspecified) colors.fill else MaterialTheme.colorScheme.primary
     val ink = if (colors.ink != Color.Unspecified) colors.ink else MaterialTheme.colorScheme.onPrimary
-    val view = LocalView.current
+    val haptics = rememberSeptenaHaptics()
     val density = LocalDensity.current.density
     val dragSlopPx = with(LocalDensity.current) { DRAG_SLOP_DP.dp.toPx() }
 
@@ -128,7 +126,8 @@ internal fun MagicPlusOrb(
     )
 
     val hapticTick: () -> Unit = {
-        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+        // Drag over a new drop target: selection (docs/HAPTICS_SPEC.md §2).
+        haptics.selection()
     }
 
     val newTaskTitle = remember(languageTag) {
@@ -171,7 +170,7 @@ internal fun MagicPlusOrb(
                                     change.consume()
                                     drag.endDrag(orbRootOrigin + change.position, density)
                                 } else {
-                                    view.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                                    haptics.press()
                                     popTick += 1
                                     if (opensMenuOnTap) showingMenu = true else onNewTask()
                                 }

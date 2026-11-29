@@ -209,10 +209,6 @@
       "reason": "Apple-only app icon badge setting.",
       "issue": "#180"
     },
-    "RegistrySettingKeys.INBOX_ZERO_MOTION_ENABLED": {
-      "reason": "Apple-only inbox-zero motion toggle.",
-      "issue": "#180"
-    },
     "RegistrySettingKeys.SIDEBAR_COUNTS": {
       "reason": "Desktop/Apple sidebar counts setting.",
       "issue": "#180"
@@ -412,10 +408,6 @@
     "RegistryRules.RECENTLY_DELETED_DAYS": {
       "reason": "Android ships Recently Deleted but does not read the retention rule; the purge moves to the shared core.",
       "issue": "#247"
-    },
-    "RegistryRules.TOAST_DURATION_SECONDS": {
-      "reason": "Android uses Material Snackbar durations rather than TOAST_DURATION_SECONDS.",
-      "issue": "#241"
     },
     "RegistryEntityFields.TaskRef.CREATED_BY": {
       "reason": "Server-owned audit column not rendered on Android.",

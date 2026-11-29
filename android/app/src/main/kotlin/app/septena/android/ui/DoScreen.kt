@@ -3,7 +3,6 @@ package app.septena.android.ui
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
-import android.view.HapticFeedbackConstants
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -42,7 +41,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,7 +88,7 @@ internal fun DoScreen(
     val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
     val copy = remember(languageTag) { DoCopy(languageTag) }
     val dataVersion by graph.sync.dataVersion.collectAsStateWithLifecycle()
-    val view = LocalView.current
+    val haptics = rememberSeptenaHaptics()
     var lastNote by remember(doing.sessionId) { mutableStateOf<String?>(null) }
     var historyLoaded by remember(doing.sessionId) { mutableStateOf(false) }
     var pickingLater by rememberSaveable(doing.sessionId) { mutableStateOf(false) }
@@ -102,7 +100,8 @@ internal fun DoScreen(
         historyLoaded = true
     }
     LaunchedEffect(graph) {
-        graph.doing.plannedEndReached.collect { view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS) }
+        // The planned length of a Do ran out: success (docs/HAPTICS_SPEC.md §2).
+        graph.doing.plannedEndReached.collect { haptics.success() }
     }
 
     TaskDetailScreen(

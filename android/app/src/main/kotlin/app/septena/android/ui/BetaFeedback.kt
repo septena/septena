@@ -212,7 +212,7 @@ internal fun BetaFeedbackButton(
                                 )
                             }
                         }.isSuccess
-                        if (saved) snackbarHostState.showSnackbar(supportCopy(SupportCopy.betaButtonHidden, languageTag))
+                        if (saved) snackbarHostState.showToast(supportCopy(SupportCopy.betaButtonHidden, languageTag))
                     }
                 },
             )
