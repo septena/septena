@@ -305,8 +305,10 @@ export function SignInScreen({ api, language, isDark, dayISO, onSignedIn }: Sign
       </div>
 
       <div className="relative z-10 mx-auto grid min-h-screen w-full max-w-6xl grid-cols-1 content-center gap-8 px-4 py-10 sm:px-6 lg:grid-cols-2 lg:gap-x-16 lg:gap-y-8 lg:px-12">
-        <header className="lg:col-start-1 lg:row-start-1 lg:self-end">
-          <div className="flex items-center gap-3">
+        <header className="text-center lg:col-start-1 lg:row-start-1 lg:self-end lg:text-left">
+          {/* One column on a phone: the header centers like the card and the
+              apps link below it. Two columns on a wide screen: it sits left. */}
+          <div className="flex items-center justify-center gap-3 lg:justify-start">
             <img
               src="/icon.svg"
               alt=""
@@ -317,7 +319,7 @@ export function SignInScreen({ api, language, isDark, dayISO, onSignedIn }: Sign
             />
             <span className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">Septena</span>
           </div>
-          <p className="mt-6 max-w-md text-3xl font-semibold leading-tight tracking-tight text-[var(--text-primary)] sm:text-4xl">
+          <p className="mx-auto mt-6 max-w-md text-3xl lg:mx-0 font-semibold leading-tight tracking-tight text-[var(--text-primary)] sm:text-4xl">
             {registryText(stage.headline, language)}
           </p>
         </header>
@@ -491,7 +493,7 @@ function WelcomeChoice({ language, onChoose }: { language: string; onChoose: (mo
   };
   return (
     <div>
-      <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+      <h1 className="text-center text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
         {registryText(step.title, language)}
       </h1>
       {/* The intro step's body is the tagline, which the stage headline above
