@@ -35,6 +35,8 @@ enum SeptaskKitSettingsWindow {
 
     let host = NSHostingController(rootView: AnyView(root))
     let window = NSWindow(contentViewController: host)
+    // Keeps Settings out of the support form's window capture.
+    window.identifier = NSUserInterfaceItemIdentifier("septask-settings")
     window.title = String(localized: "Settings", comment: "Settings window title")
     window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
     window.toolbar = NSToolbar(identifier: "SeptaskSettingsToolbar")

@@ -110,6 +110,8 @@ final class SeptaskKitWindowController: NSWindowController, NSWindowDelegate {
     split.addSplitViewItem(inspectorItem)
     list.onSelectionChange = { [weak inspector, weak inspectorItem] task in
       inspector?.show(task, isVisible: inspectorItem?.isCollapsed == false)
+      // The selected task is the open one, for support diagnostics.
+      SupportContext.openTaskID = task?.id
     }
     split.splitView.autosaveName = "SeptaskKitSplit"
     // Same path Quick Find uses: steer the sidebar, which drives the list —
@@ -315,6 +317,7 @@ final class SeptaskKitWindowController: NSWindowController, NSWindowDelegate {
       history.visit(destination.key)
       syncHistoryMirror()
     }
+    if doScreen == nil { SupportContext.screen = destination.key }
     // A pick in a sidebar the user opened over the Do screen leaves the
     // screen. Any other change (a rebuild, a deleted project) only moves the
     // list behind it.
@@ -372,6 +375,7 @@ final class SeptaskKitWindowController: NSWindowController, NSWindowDelegate {
   }
 
   private func showDoScreen(_ doing: DoState) {
+    SupportContext.screen = "do"
     // Set on each call: a newer Do replaces the shown one.
     defer {
       window?.title = RegistryDoing.notice(title: doing.title)
@@ -411,6 +415,7 @@ final class SeptaskKitWindowController: NSWindowController, NSWindowDelegate {
     guard let screen = doScreen, let list, let detail else { return }
     screen.flushPendingEdits()
     doScreen = nil
+    SupportContext.screen = currentDestinationKey
     detail.display(list)
     inspectorItem?.isCollapsed = !UserDefaults.standard.bool(
       forKey: SettingsKey.septaskInspectorVisible)
@@ -857,9 +862,25 @@ enum SeptaskKitStateKey {
 @MainActor
 private final class KitDetailPaneController: NSViewController {
   private weak var current: NSViewController?
+  /// A beta tester's feedback button (docs/SUPPORT_SPEC.md §11.2), over the
+  /// list's bottom trailing corner, as in the SwiftUI split layout.
+  private var feedbackHost: NSView?
 
   override func loadView() {
     view = NSView()
+    let button = NSHostingView(rootView: BetaFeedbackButton { SeptaskSupport.open(.beta) })
+    button.sizingOptions = [.intrinsicContentSize]
+    button.translatesAutoresizingMaskIntoConstraints = false
+    let toast = KitToastHost(store: BetaFeedbackToast.store)
+    view.addSubview(button)
+    view.addSubview(toast)
+    NSLayoutConstraint.activate([
+      button.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+      button.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -16),
+      toast.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+      toast.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+    ])
+    feedbackHost = button
   }
 
   func display(_ child: NSViewController) {
@@ -883,7 +904,12 @@ private final class KitDetailPaneController: NSViewController {
     addChild(child)
     child.view.translatesAutoresizingMaskIntoConstraints = false
     child.viewWillAppear()
-    view.addSubview(child.view)
+    // Under the feedback button and its toast, which stay on top.
+    if let feedbackHost {
+      view.addSubview(child.view, positioned: .below, relativeTo: feedbackHost)
+    } else {
+      view.addSubview(child.view)
+    }
     NSLayoutConstraint.activate([
       child.view.topAnchor.constraint(equalTo: view.topAnchor),
       child.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),

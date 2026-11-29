@@ -58,6 +58,8 @@ struct SeptaskSettingsView: View {
     RegistrySettings.Defaults.loggingAnimationsEnabled
   @AppStorage(SettingsKey.inboxZeroMotionEnabled) private var inboxZeroMotion: Bool =
     RegistrySettings.Defaults.inboxZeroMotionEnabled
+  @AppStorage(RegistrySettings.StorageKey.betaFeedbackButton) private var betaFeedbackButton: Bool =
+    RegistrySettings.Defaults.betaFeedbackButton
   @AppStorage(AIPolicy.modeKey) private var aiModeRaw: String =
     RegistrySettings.Defaults.aiMode
 
@@ -314,7 +316,7 @@ struct SeptaskSettingsView: View {
       return OnDeviceAI.pccStatus != nil
     case "betaTester":
       // The account holds a beta tester grant (GET /v1/beta member).
-      return BetaCenter.shared.card != nil
+      return BetaCenter.shared.isMember
     default:
       return true
     }
@@ -449,6 +451,10 @@ struct SeptaskSettingsView: View {
       }
     case "textSizeStep":
       inlineTextSizeRow(label: label)
+    case "betaFeedbackButton":
+      Toggle(isOn: $betaFeedbackButton) {
+        rowLabel(label, detail: item.detail)
+      }
     default:
       EmptyView()
     }
@@ -457,6 +463,15 @@ struct SeptaskSettingsView: View {
   @ViewBuilder
   private func inlineSurface(for surface: String, item: RegistrySettingsItem) -> some View {
     switch surface {
+    case SupportView.betaSurfaceID:
+      // Send Beta Feedback (spec §11.2): the support form in beta mode.
+      NavigationLink(value: SupportView.betaSurfaceID) {
+        Label {
+          rowLabel(item.label ?? "", detail: item.detail)
+        } icon: {
+          if let symbol = item.sfSymbol { Image(systemName: symbol) }
+        }
+      }
     case "accent_color":
       AppearancePickerView()
     default:
@@ -604,6 +619,8 @@ struct SeptaskSettingsView: View {
     switch pageID {
     case SupportView.surfaceID:
       SupportView()
+    case SupportView.betaSurfaceID:
+      SupportView(mode: .beta)
     case RegistrySettings.PageID.account:
       SeptaskAccountPane()
     case RegistrySettings.PageID.aiPreferences:
@@ -640,7 +657,8 @@ struct SeptaskSettingsView: View {
       SeptaskShortcutsPane()
     case RegistrySettings.PageID.general,
          RegistrySettings.PageID.connections,
-         RegistrySettings.PageID.appearance:
+         RegistrySettings.PageID.appearance,
+         RegistrySettings.PageID.beta:
       Form {
         registryPageSections(pageID)
       }

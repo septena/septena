@@ -1221,11 +1221,14 @@ struct TaskListView: View {
       // an open task: the orb stays hidden. Any other exit clears it.
       if pageTaskId == nil {
         nav.isTaskEditorOpen = false
+        nav.openTaskID = nil
       }
       #endif
     }
     #if os(iOS)
     .onChange(of: isTaskEditorOpen) { _, _ in syncTaskEditorChrome() }
+    .onChange(of: pageTaskId) { _, _ in syncTaskEditorChrome() }
+    .onChange(of: expandedEditId) { _, _ in syncTaskEditorChrome() }
     #endif
     #if os(iOS)
     .toolbar {
@@ -5250,11 +5253,12 @@ struct TaskListView: View {
   /// Publishes `isTaskEditorOpen` so the root fades the Magic Plus orb.
   /// The pushed page keeps it while the list is off screen.
   private func syncTaskEditorChrome() {
-    #if os(iOS)
     if isOnScreen || pageTaskId != nil {
+      #if os(iOS)
       nav.isTaskEditorOpen = isTaskEditorOpen
+      #endif
+      nav.openTaskID = pageTaskId ?? expandedEditId
     }
-    #endif
   }
 
   private func syncMultiSelectChrome() {

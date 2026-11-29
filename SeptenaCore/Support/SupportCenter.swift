@@ -7,6 +7,8 @@ import Foundation
 import Observation
 #if canImport(UIKit)
 import UIKit
+#elseif canImport(AppKit)
+import AppKit
 #endif
 
 /// Wire shapes of `/v1/support/*` (backend/src/support/routes.ts).
@@ -25,6 +27,41 @@ enum SupportWire {
     var lastSyncAt: String?
     var lastSyncError: String?
     var storeFailures: Int?
+    var plan: String?
+    // §11.3
+    var locale: String?
+    var timeZone: String?
+    var screen: String?
+    var openTaskId: String?
+    var network: String?
+    var freeDiskMB: Int?
+    var appearance: String?
+    var windowSize: String?
+    var pendingWrites: Int?
+    var appLog: String?
+    var extra: [String: Extra]?
+
+    /// One `extra` value: a string, number or boolean.
+    enum Extra: Encodable, Sendable, Equatable {
+      case string(String)
+      case number(Double)
+      case bool(Bool)
+
+      func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .string(let value): try container.encode(value)
+        case .number(let value): try container.encode(value)
+        case .bool(let value): try container.encode(value)
+        }
+      }
+    }
+  }
+
+  /// `screenshot` on a message (spec §11.1): base64, PNG or JPEG, ≤ 5 MB.
+  struct Screenshot: Encodable, Sendable, Equatable {
+    let type: String
+    let data: String
   }
 
   struct Outgoing: Encodable, Sendable {
@@ -32,6 +69,7 @@ enum SupportWire {
     let text: String
     let email: String?
     let diagnostics: Diagnostics?
+    let screenshot: Screenshot?
   }
 
   struct Message: Decodable, Sendable, Equatable, Identifiable {
@@ -79,6 +117,31 @@ final class SupportCenter {
   /// The iPad Help menu presents the screen as a sheet on the main window.
   var isPresentingSheet = false
 
+  /// Contact Support, or beta feedback for a tester (spec §11.2): its own
+  /// title and placeholder, the screenshot attached, diagnostics always on.
+  enum FormMode: Equatable, Sendable {
+    case contact
+    case beta
+  }
+
+  /// The mode the sheet (iOS) or window (Mac) opens in.
+  var presentedMode: FormMode = .contact
+
+  /// The window, drawn just before the form opened over it. The form takes
+  /// it once; without one it draws the window itself.
+  private var pendingScreenshot: SupportScreenshot?
+
+  /// Draws the window now, before a sheet or window covers it.
+  func captureBeforeOpening() {
+    pendingScreenshot = SupportWindowCapture.capture()
+  }
+
+  /// The capture made by `captureBeforeOpening`, once.
+  func takePendingScreenshot() -> SupportScreenshot? {
+    defer { pendingScreenshot = nil }
+    return pendingScreenshot
+  }
+
   private static let keyAccount = "com.septena.support.key"
 
   /// True when sending needs an email: signed out.
@@ -124,7 +187,8 @@ final class SupportCenter {
   /// Sends one message. Returns true when the backend stored it; on failure
   /// the caller keeps the text in the field.
   @discardableResult
-  func send(text: String, email: String?, includeDiagnostics: Bool) async -> Bool {
+  func send(text: String, email: String?, includeDiagnostics: Bool,
+            screenshot: SupportScreenshot? = nil, windowSize: CGSize? = nil) async -> Bool {
     let trimmed = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(SupportWire.messageMaxChars))
     guard !trimmed.isEmpty, sendState != .sending else { return false }
     let address = email?.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -133,11 +197,13 @@ final class SupportCenter {
       return false
     }
     sendState = .sending
+    let diagnostics = includeDiagnostics ? await Self.diagnostics(windowSize: windowSize) : nil
     let outgoing = SupportWire.Outgoing(
       message_id: UUID().uuidString.lowercased(),
       text: trimmed,
       email: needsEmail ? address : nil,
-      diagnostics: includeDiagnostics ? Self.diagnostics() : nil
+      diagnostics: diagnostics,
+      screenshot: screenshot?.wire
     )
     do {
       let stored = try await TaskBackendClient.shared.sendSupportMessage(outgoing, supportKey: supportKey())
@@ -158,13 +224,15 @@ final class SupportCenter {
     if sendState != .sending { sendState = .idle }
   }
 
-  /// What "Include diagnostics" adds (spec §4). Never task content.
-  static func diagnostics() -> SupportWire.Diagnostics {
+  /// What "Include diagnostics" adds (spec §4 and §11.3). Never task
+  /// content: ids and device facts only. `windowSize`: the captured
+  /// window's size, else the window in front.
+  static func diagnostics(windowSize: CGSize? = nil) async -> SupportWire.Diagnostics {
     let info = Bundle.main.infoDictionary
     let os = ProcessInfo.processInfo.operatingSystemVersion
     let engine = TaskSyncEngine.shared
     let iso = ISO8601DateFormatter()
-    return SupportWire.Diagnostics(
+    var result = SupportWire.Diagnostics(
       platform: platform,
       osVersion: "\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)",
       deviceModel: deviceModel,
@@ -175,6 +243,62 @@ final class SupportCenter {
       lastSyncError: engine.lastError.map { String($0.prefix(80)) },
       storeFailures: StoreHealthState.shared.saveFailures
     )
+    result.plan = planName
+    result.locale = String(Locale.current.identifier.prefix(40))
+    result.timeZone = String(TimeZone.current.identifier.prefix(60))
+    result.screen = SupportContext.screen.map { String($0.prefix(120)) }
+    result.openTaskId = SupportContext.openTaskID.map { String($0.prefix(80)) }
+    result.freeDiskMB = SupportDiagnosticsProbe.freeDiskMB()
+    result.appearance = appearance
+    result.windowSize = windowSize.map { "\(Int($0.width))x\(Int($0.height))" }
+      ?? SupportWindowCapture.frontWindowSize()
+    result.pendingWrites = engine.pendingOps
+    result.extra = extra(engine: engine)
+    async let network = SupportDiagnosticsProbe.networkType()
+    async let appLog = SupportDiagnosticsProbe.appLog()
+    result.network = await network
+    result.appLog = await appLog
+    return result
+  }
+
+  /// `device`, `free`, `trial`, `plus` or `pro`. Nil before the first answer.
+  private static var planName: String? {
+    let status = PlanStatus.shared
+    switch status.plan {
+    case .none: return nil
+    case .device?: return "device"
+    case .free?: return "free"
+    case .trial?: return "trial"
+    case .plus?: return status.isPro ? "pro" : "plus"
+    }
+  }
+
+  /// The appearance setting and what the app shows, for example
+  /// `system,dark`.
+  private static var appearance: String {
+    let setting = AppearancePreferences.shared.appearanceMode.rawValue
+    #if os(macOS)
+    let dark = NSApp.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+    #else
+    let dark = UITraitCollection.current.userInterfaceStyle == .dark
+    #endif
+    return "\(setting),\(dark ? "dark" : "light")"
+  }
+
+  private static func extra(engine: TaskSyncEngine) -> [String: SupportWire.Diagnostics.Extra] {
+    var extra: [String: SupportWire.Diagnostics.Extra] = [
+      "liveSync": .bool(engine.wsConnected),
+      "deviceNotSyncing": .bool(engine.deviceNotSyncing),
+      "betaTester": .bool(BetaCenter.shared.isMember),
+      "lowPowerMode": .bool(ProcessInfo.processInfo.isLowPowerModeEnabled),
+      "thermalState": .number(Double(ProcessInfo.processInfo.thermalState.rawValue)),
+      "preferredLanguage": .string(String((Locale.preferredLanguages.first ?? "").prefix(40))),
+    ]
+    #if os(iOS)
+    extra["idiom"] = .string(UIDevice.current.userInterfaceIdiom == .pad ? "pad" : "phone")
+    extra["contentSize"] = .string(UIApplication.shared.preferredContentSizeCategory.rawValue)
+    #endif
+    return extra
   }
 
   private static var platform: String {

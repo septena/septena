@@ -54,6 +54,10 @@ final class BetaCenter {
   /// Nil: not a tester, signed out, or the read failed. Render nothing.
   private(set) var card: BetaCard?
 
+  /// The account holds a beta tester's grant (`GET /v1/beta` member): the
+  /// feedback button, the Beta settings page and Help ▸ Send Beta Feedback.
+  var isMember: Bool { card != nil }
+
   /// True when Today shows the one welcome card.
   var showsCard: Bool { card.map { $0.dismissedAt == nil } ?? false }
 

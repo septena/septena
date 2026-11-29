@@ -76,6 +76,9 @@ struct SeptaskRootView: View {
   var body: some View {
     @Bindable var nav = nav
     return rootLayout
+      // A beta tester's feedback button (docs/SUPPORT_SPEC.md §11.2).
+      .overlay(alignment: betaFeedbackAlignment) { betaFeedbackOverlay }
+      .overlay(alignment: .bottom) { SeptenaToastCapsule(store: BetaFeedbackToast.store) }
       // Same as RootTabView: resolve the push-vs-sheet rule once at the
       // shell root and publish `\.usesPushNavigation` to every surface.
       .resolvesAdaptiveNavigation()
@@ -135,6 +138,30 @@ struct SeptaskRootView: View {
         nav.showSettings = false
       }
       #endif
+  }
+
+  /// Bottom leading on iPhone, where the Magic Plus orb holds the trailing
+  /// corner. Bottom trailing in the split layout: the orb sits in the
+  /// sidebar there, and the Mac shell puts the button in the same corner.
+  private var betaFeedbackAlignment: Alignment {
+    #if os(iOS)
+    return usesSplitLayout ? .bottomTrailing : .bottomLeading
+    #else
+    return .bottomTrailing
+    #endif
+  }
+
+  /// The button steps aside when the orb does: a selection bar, a toast,
+  /// the keyboard, an open task.
+  private var betaFeedbackOverlay: some View {
+    let hidden = nav.isTaskMultiSelectActive || SeptenaToastActivity.shared.hasActiveToast
+      || keyboardVisible || nav.isTaskEditorOpen
+    return BetaFeedbackButton { SeptaskSupport.open(.beta) }
+      .padding(.horizontal, 16)
+      .padding(.bottom, 12)
+      .opacity(hidden ? 0 : 1)
+      .allowsHitTesting(!hidden)
+      .a11yAnimation(.easeInOut(duration: 0.25), value: hidden)
   }
 
   /// The lists, or the Do screen in their place (docs/DO_SPEC.md §4): no list

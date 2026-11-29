@@ -60,50 +60,6 @@
     "RegistryRules.doLapseHours": {
       "reason": "The shared core applies it (resolve_do_sessions).",
       "issue": "#517"
-    },
-    "RegistrySupport.screenshotAdd": {
-      "reason": "Beta feedback and screenshot UI lands per client (SUPPORT_SPEC §11).",
-      "issue": "#954"
-    },
-    "RegistrySupport.screenshotChoose": {
-      "reason": "Beta feedback and screenshot UI lands per client (SUPPORT_SPEC §11).",
-      "issue": "#954"
-    },
-    "RegistrySupport.screenshotRemove": {
-      "reason": "Beta feedback and screenshot UI lands per client (SUPPORT_SPEC §11).",
-      "issue": "#954"
-    },
-    "RegistrySupport.screenshotDetail": {
-      "reason": "Beta feedback and screenshot UI lands per client (SUPPORT_SPEC §11).",
-      "issue": "#954"
-    },
-    "RegistrySupport.screenshotTooLarge": {
-      "reason": "Beta feedback and screenshot UI lands per client (SUPPORT_SPEC §11).",
-      "issue": "#954"
-    },
-    "RegistrySupport.betaTitle": {
-      "reason": "Beta feedback and screenshot UI lands per client (SUPPORT_SPEC §11).",
-      "issue": "#954"
-    },
-    "RegistrySupport.betaPlaceholder": {
-      "reason": "Beta feedback and screenshot UI lands per client (SUPPORT_SPEC §11).",
-      "issue": "#954"
-    },
-    "RegistrySupport.betaDiagnosticsDetail": {
-      "reason": "Beta feedback and screenshot UI lands per client (SUPPORT_SPEC §11).",
-      "issue": "#954"
-    },
-    "RegistrySupport.betaButtonLabel": {
-      "reason": "Beta feedback and screenshot UI lands per client (SUPPORT_SPEC §11).",
-      "issue": "#954"
-    },
-    "RegistrySupport.betaButtonHide": {
-      "reason": "Beta feedback and screenshot UI lands per client (SUPPORT_SPEC §11).",
-      "issue": "#954"
-    },
-    "RegistrySupport.betaButtonHidden": {
-      "reason": "Beta feedback and screenshot UI lands per client (SUPPORT_SPEC §11).",
-      "issue": "#954"
     }
   },
   "ts": {

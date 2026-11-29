@@ -86,17 +86,8 @@ struct SeptaskApp: App {
     }
     .windowStyle(.hiddenTitleBar)
     .windowResizability(.contentSize)
-
-    // Contact Support from the Help menu (ADR 0054). Settings shows the same
-    // view as a page.
-    Window(RegistrySupport.title, id: SupportView.windowID) {
-      NavigationStack { SupportView() }
-        .frame(minWidth: 460, idealWidth: 520, minHeight: 520, idealHeight: 640)
-        .septenaTextSize()
-        .tint(AppearancePreferences.shared.accentSwiftUIColor)
-        .preferredColorScheme(AppearancePreferences.shared.preferredColorScheme)
-    }
-    .windowResizability(.contentSize)
+    // Contact Support and beta feedback open in `SeptaskSupportWindow`
+    // (an AppKit window), so the AppKit shell can open it too.
     #endif
   }
 }
@@ -149,11 +140,12 @@ private struct SeptaskMainWindow: View {
     SeptaskRootView()
       .overlay { LogCommitOverlay() }
       #if os(iOS)
-      // Contact Support from the iPad Help menu (ADR 0054). Settings pushes
-      // the same view as a page.
+      // Contact Support from the iPad Help menu (ADR 0054) and beta
+      // feedback from the floating button (spec §11.2). Settings pushes the
+      // same view as a page.
       .sheet(isPresented: $support.isPresentingSheet) {
         NavigationStack {
-          SupportView()
+          SupportView(mode: support.presentedMode)
             .toolbar {
               ToolbarItem(placement: .confirmationAction) {
                 Button(RegistrySupport.closeTitle) { support.isPresentingSheet = false }
@@ -178,6 +170,9 @@ private struct SeptaskMainWindow: View {
         }
         navigation.pendingShortcut = nil
       }
+      // Where the sender is, for support diagnostics (ids only, spec §11.3).
+      .onChange(of: navigation.path, initial: true) { _, _ in publishSupportContext() }
+      .onChange(of: navigation.openTaskID) { _, _ in publishSupportContext() }
       .onOpenURL { url in
         SeptaskDeepLinkRouter.handle(url, navigation: navigation, context: localStore.container.mainContext)
       }
@@ -240,6 +235,7 @@ private struct SeptaskMainWindow: View {
           #if os(iOS)
           SeptaskAppDelegate.navigation = navigation
           #endif
+          publishSupportContext()
           Task { @MainActor in
             await SeptaskLaunch.activate()
           }
@@ -266,6 +262,13 @@ private struct SeptaskMainWindow: View {
       goBack: { navigation.goBack(exists: routeExists) },
       goForward: { navigation.goForward(exists: routeExists) }
     )
+  }
+
+  /// This window's list and open task, for support diagnostics. The window
+  /// that changed or came to the front last wins.
+  private func publishSupportContext() {
+    SupportContext.screen = DoStore.shared.isFullHere ? "do" : (navigation.path.last ?? .filter(.today)).id
+    SupportContext.openTaskID = navigation.openTaskID
   }
 
   /// Back / Forward skip an area or project that was deleted since the visit.
