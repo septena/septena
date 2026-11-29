@@ -259,13 +259,9 @@ internal fun TaskRowTrailingItem(
         TaskRowPartKind.Attachments -> if (task.attachmentCount > 0) {
             TaskRowPlainItem(part, task.attachmentCount.toString(), tint)
         }
+        // The bell and its time, in the part's face (mono: it is a time), as on Apple.
         TaskRowPartKind.Reminder -> task.reminderText?.let { reminder ->
-            TaskRowGlyphItem(
-                part,
-                tint = if (task.reminderIsPastDue) ink.token(part.alertColor) else tint,
-                description = reminder,
-                size = 11.dp,
-            )
+            TaskRowPlainItem(part, reminder, if (task.reminderIsPastDue) ink.token(part.alertColor) else tint)
         }
         TaskRowPartKind.Repeat -> if (task.isRepeating) TaskRowGlyphItem(part, tint)
         TaskRowPartKind.Starred -> if (task.isStarred) TaskRowGlyphItem(part, tint)
