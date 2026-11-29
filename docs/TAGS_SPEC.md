@@ -3,7 +3,7 @@
 **Status:** proposal (2026-11-21). Defaults in §9 stand unless mz overrules.
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md), [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0008](adr/0008-agent-loop-rules-live-in-the-store.md), [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md).
 **Builds on:** `registry/entities.json`, `backend/src/store/TaskStore.ts`, `SeptenaCore/Models.swift`, `SeptenaCore/Persistence.swift`, `SeptenaCore/Outbox.swift`, `Septask/SeptaskKitComposer.swift`, `Septask/SeptaskKitRowViews.swift`, `Septask/SeptaskKitTaskList.swift`, `Septena/Shell/Tasks/TaskListView.swift`.
-**Tracking issue:** [#96](https://github.com/michellzappa/septena/issues/96).
+**Tracking issue:** [#96](https://github.com/septena/septena/issues/96).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
 ## 1. Goal
@@ -20,7 +20,7 @@ Add lightweight **tags** to tasks for cross-cutting context (`@errands`, `@waiti
 1. **New `tag` entity (`tags` table) in `registry/entities.json`:**
    - `id`: stable ID (`tag-<uuid>` or normalized slug on import)
    - `name`: `text` (max 64, nullable: false; display name preserved as typed, case-insensitive uniqueness enforced on create/import so `"Errands"` and `"errands"` never duplicate!)
-   - `color`: `text` (max 32, nullable: true — optional semantic color token; default neutral pill)
+   - `color`: `text` (max 32, nullable: true). A fruit accent id, the app's one palette (`registry/tokens.json` `tagColors`, ADR 0019). Null draws the neutral pill. Names stored before the fruit palette (`blue`, `amber`, `green`, `red`, `purple`, `teal`, `pink`) read as the nearest fruit (`tagColors.legacy`).
    - `position`: `int` (nullable: true — manual display order)
    - `deletable: true`, `requiredOnInsert: ["name"]`.
 2. **New `tags` JSON array column on `task` in `registry/entities.json`:**

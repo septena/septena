@@ -44,8 +44,8 @@ Constraints on Tier 3 emoji:
 - **No fallback emoji.** If a value is missing, render the section's SF Symbol or nothing — never a "default" emoji like 💪 or 🏋️.
 - **No emoji baked into formatted strings.** `"💧 \(ml) ml"` is wrong; the glyph is a separate view.
 - **No emoji in system chrome** — toolbars, headers, empty states, log lines, comments-as-UI.
-- **A control that is on shows its filled symbol.** An on/off control (Favorite, a filter toggle) draws the outline symbol while off and the filled variant while on: `star` → `star.fill`. The filled variant is data: `sfSymbolOn` in `registry/icons.json`, read through `RegistryIcons.sfSymbol(for:on:)` or `RegistryTaskAttribute.sfSymbol(on:)`. A task attribute marked `"toggle": true` in `surfaces.json` must name an icon with `sfSymbolOn` (the generator fails otherwise). Never hard-code `isOn ? "x.fill" : "x"` at a call site.
-- **The verb is Favorite.** A task you mark is a favorite: "Favorite" / "Unfavorite", never "Star". The star symbol stays.
+- **A control that is on shows its filled symbol.** An on/off control (Star, a filter toggle) draws the outline symbol while off and the filled variant while on: `star` → `star.fill`. The filled variant is data: `sfSymbolOn` in `registry/icons.json`, read through `RegistryIcons.sfSymbol(for:on:)` or `RegistryTaskAttribute.sfSymbol(on:)`. A task attribute marked `"toggle": true` in `surfaces.json` must name an icon with `sfSymbolOn` (the generator fails otherwise). Never hard-code `isOn ? "x.fill" : "x"` at a call site.
+- **The verb is Star.** A task you mark is starred: "Star" / "Unstar".
 
 ## 3. List row anatomy
 
@@ -59,6 +59,10 @@ The canonical row (see `HabitRow`, `SupplementRow`, `ChoreRow` in [NextItemsSect
 - **Optional glyph**: Tier 3 emoji or Tier 2 SF Symbol. Omit if absent. Do not fall back to a bullet.
 - **Title**: `.septenaTaskTitle`.
 - **Trailing accessory**: time, status badge, or overdue indicator in `.septenaMeta` / `StatusBadge`.
+
+**Area pages** (mz, 2026-11-28, every platform): an area page lists only the area's own tasks (`project` is nil). A task in one of the area's projects shows on that project's page, never on the area page. Above the tasks, the page draws the project card under the `placesScreen` "Projects" heading: one row per active project in sidebar order (progress ring, title, open count, chevron) that opens the project, then the `area.newProject` "New Project" line at its foot, also when the area has no projects yet. Up/Down walk the card rows and then the task rows in screen order; Return on a project opens it, on "New Project" starts the create (#850, #864). The logged and faded footers follow the same split.
+
+**Review rows** (#854, every platform): every Review group but Faded draws one row. The leading control is the group's icon in the checkbox column, then the title, a context line of at most two lines and a meta line "Area › Project · asked 4 hours ago". It has no trailing chips. Finished work adds Accept and Send back under the meta line. The anatomy is `docs/REVIEW_SPEC.md` §2; the copy is `registry/surfaces.json` `reviewRow`.
 
 Read-only historical entries use `LogRow` ([LogRow.swift](../Septena/Shell/UI/LogRow.swift)): `[Optional status dot] [Title] [Detail] [Microglyph] [Spacer] [Recency]`. The leading dot is used by the per-item detail's recent timeline (done / skipped / missed); omit it elsewhere.
 
@@ -89,6 +93,10 @@ Two failure modes to recognize:
 
 - **An inset highlight on an ordinary list row** reads as a chip floating *on top of* the row rather than the row itself being selected. Inset is only for palettes and source lists.
 - **Two competing highlight systems on one surface** (a blue outline on the selected row, an accent fill on the drop-hover row) is a bug, full stop. Drop targets and hover reuse the same token as selection.
+
+**Pointer hover is one wash on every platform** (#851). With a mouse, trackpad or Pencil hover, a clickable element shows primary ink at `registry/tokens.json` `selection.pointerHoverOpacity` behind it, in the element's own shape; a text-only link (a "Show N logged items" footer) lifts to primary ink instead. Selection, press and drop target win over hover. Plain text shows no hover. The one primitive per shell: `rowHover` / `inlineHover` / `PlainHoverRowButtonStyle` (SwiftUI, Mac and iPad), `KitHoverTracker` + `SeptaskKitTheme.pointerHoverFill` (AppKit), the ripple hover state layer set from `RegistryPointerHover` in `SeptenaAndroidTheme` (Android), and `--bg-hover` plus the pointer cursor in `globals.css` (web).
+
+**Select mode shows a selection mark on every platform** (#841). Select mode is the touch Select mode (a row's Select, iPhone, iPad and Android) or a pointer multi-selection of two or more rows (Mac, iPad with a pointer, web). In select mode every task row shows the mark in its checkbox column instead of the checkbox: an empty ring in the open-box ink on a row that is not selected, the accent disc with the accent's check ink on a selected row. The glyph is `registry/icons.json` `selection.mark` (off / on). A tap or click on the mark adds the row to the selection or takes it out. The selected row keeps the §4.5 row fill (`selection.emphasizedAlpha*`), and a selected row shows no hover. The one primitive per shell: `SelectionMark` via `TaskCheckboxSlot` (SwiftUI), `KitCheckboxView.selectionMark` (AppKit), `SeptenaTaskCheckbox(isSelectionCircle = true)` with `LocalSelectionWashAlpha` (Android), and `SelectionMarkControl` in `TaskRowItem.tsx` (web).
 
 Chips use a wash plus *matching* ink rather than a saturated slab with white text, because that form is contrast-safe for any tint in both appearances — the fill is a low-opacity derivative of the ink it carries, so the two can never collide.
 
@@ -224,6 +232,10 @@ Any animation a user can trigger repeatedly — and every celebratory flourish (
 The two sanctioned exceptions are `LogCommit.swift` and `CommitMotion.swift`, which gate once at the overlay so the primitives inside them can animate freely; both say so in a comment at the call site. Everything else is enforced by `scripts/lint-design.sh` (§14).
 
 **A task list moves as whole rows.** When a row leaves, arrives or folds, the title, the checkbox and the card surface of every other row move as one piece, on one curve:
+
+- **Standard completion settle (`tokens.json` `motion.completion`):** On Apple, Android, and Web, checking off a task plays a brief checkbox stamp pop (`checkPopMs`: 280 ms) plus outward pulse ring (`pulseRingMs`: 400 ms, skipped under Reduce Motion or when logging animations are off), immediately restyles the row as checked and struck through in place, holds the row for `settleDelayMs` (3000 ms — re-tapping unchecks and aborts the fade), and then fades the row out over `fadeOutMs` (350 ms) while sibling rows slide smoothly into place. Switching lists clears any active settle immediately.
+
+- **One completion motion, every surface.** `tokens.json` `motion.completion` holds the whole stamp, not only its timings: the fill pops from `popFromScale` through `popPeakScale`, the check mark from `markFromScale` through `markPeakScale`, and one ring grows from `ringFromScale` to `ringToScale` at `ringOpacity`. `motion.cleared` holds the day-cleared comet: the last open Today task checked plays it once, as a half-circle sweep over the list (`sweep*`) or a full orbit round a circle or card (`orbit*`). The readers: SwiftUI (`TaskCheckbox`, `CommitMotion.arc`), AppKit (`KitCheckboxView.playPulse`, `KitClearedComet`), Android (`SeptenaTaskCheckbox`, the day-cleared overlay), web (CSS custom properties from `DESIGN_TOKENS.motion`), septena.app/beta (`septena/site` `components/beta-checklist.*`, which copies this registry), and the orb (`septena/orb` `src/motion.h`, generated from this file by its `scripts/build_assets.py`). A surface never types these numbers itself and never adds its own celebration (no sparks, no confetti). Change the motion here and every surface follows on its next build. The completion haptics follow the same rule: `tokens.json` `haptics.patterns` (`taskDone`, `taskDoneToday`, `dayCleared`, `inboxCleared`) play on iPhone, iPad and Android. The only canvas flourish is the comet; the life-OS flourishes (burst, snap, bloom, sink, ripple, fill, the streak ignition) were removed on 2026-11-29.
 
 - SwiftUI: everything that can shift in a task list carries `.geometryGroup()` (`taskCardChrome`, `asListRow`, `plainListChrome` and the group headers have it). Without it every leaf animates its own position and the titles drift away from their rows. A row or header leaves with `TaskListRowExit`.
 - Checking a row never changes its layout: the trailing cluster stays until the row leaves (`TaskRow.isSettling`).

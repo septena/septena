@@ -22,6 +22,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  FlaskConical,
   Globe,
   Info,
   KeyRound,
@@ -80,6 +81,9 @@ import type {
 import { HeaderWashPreview } from "./HeaderWash";
 import { PlanBenefitRow, PlanHead, PlanMark, PlanPriceLine, PlanSheet } from "./PlanLanguage";
 import { SignInMethodsSection } from "./SignInMethodsSection";
+import { AccountAvatar, AvatarEditor, type AccountAvatarController } from "./Avatar";
+import { avatarCopy } from "@/lib/avatar";
+import { useEscapeToClose } from "@/lib/useEscapeToClose";
 
 export type SettingsTab = (typeof SETTINGS_REGISTRY.desktopTabs)[number]["id"];
 
@@ -105,10 +109,16 @@ interface SettingsModalProps {
   onOpenSupport: () => void;
   /** Unread support replies: a dot on the Contact Support row. */
   supportUnread: number;
+  /** The account holds a beta tester's grant: shows the Beta tab (SUPPORT_SPEC §11.2). */
+  betaTester: boolean;
+  /** Opens Contact Support in beta mode (the `beta_feedback` surface). */
+  onOpenBetaFeedback: () => void;
   /** The tab to show when the modal opens. Without it, the last tab stays. */
   initialTab?: SettingsTab;
   /** Called when the user switches tabs inside Settings so the URL stays in sync. */
   onTabChange?: (tab: SettingsTab) => void;
+  /** The account avatar (#857). */
+  accountAvatar: AccountAvatarController;
 }
 
 interface RegistryItem {
@@ -143,17 +153,21 @@ interface RegistryPage {
   sections: readonly RegistrySection[];
 }
 
+// The Beta tab (SUPPORT_SPEC §11.2) shows only for a beta tester.
 const DESKTOP_TABS = SETTINGS_REGISTRY.desktopTabs;
+const NON_TESTER_TABS = DESKTOP_TABS.filter((t) => t.id !== "beta");
 const PAGES = SETTINGS_REGISTRY.pages as readonly RegistryPage[];
 const PAGE_BY_ID = new Map<string, RegistryPage>(PAGES.map((p) => [p.id, p]));
 const TAB_BY_ID = new Map<string, (typeof DESKTOP_TABS)[number]>(DESKTOP_TABS.map((t) => [t.id, t]));
 
 const NEW_KEY_PROMPT = SURFACES_CATALOG.prompts.text.find((p) => p.id === "newAgentKey");
 const KEY_CREATED_PROMPT = SURFACES_CATALOG.prompts.items.find((p) => p.id === "agentKeyCreated");
+const BETA_TITLE_LABEL =
+  SURFACES_CATALOG.support.copy.find((c) => c.id === "betaTitle")?.label ?? SURFACES_CATALOG.support.title;
 const SUPPORT_UNREAD_LABEL =
   SURFACES_CATALOG.support.copy.find((c) => c.id === "unreadReply")?.label ?? SURFACES_CATALOG.support.title;
 const CUSTOMIZABLE_SMART_LISTS: SmartDestination[] = SIDEBAR_DESTINATIONS.map((d) => d.id);
-const CONNECTOR_URL = "https://api.septena.app/mcp";
+const CONNECTOR_URL = FIRST_RUN.connectorUrl;
 
 const LUCIDE_BY_NAME: Record<string, ComponentType<{ className?: string }>> = {
   "user-circle": UserCircle,
@@ -177,6 +191,7 @@ const LUCIDE_BY_NAME: Record<string, ComponentType<{ className?: string }>> = {
   "circle-plus": CirclePlus,
   "circle-help": CircleHelp,
   code: Code,
+  "flask-conical": FlaskConical,
   send: Send,
   wrench: Wrench,
   activity: Activity,
@@ -265,10 +280,14 @@ export function SettingsModal({
   onOpenShortcuts,
   onOpenSupport,
   supportUnread,
+  betaTester,
+  onOpenBetaFeedback,
   initialTab,
   onTabChange,
+  accountAvatar,
 }: SettingsModalProps) {
   const [tab, setTab] = useState<SettingsTab>("general");
+  const [avatarEditorOpen, setAvatarEditorOpen] = useState(false);
   const [pageStack, setPageStack] = useState<string[]>([]);
   const [access, setAccess] = useState<AccessSummary | null>(null);
   const [accessError, setAccessError] = useState<string | null>(null);
@@ -390,10 +409,19 @@ export function SettingsModal({
     if (tab === "account" || tab === "agents" || activePageId === "devices_access" || activePageId === "agents") {
       void loadAccess();
     }
+    if (tab === "account") void accountAvatar.store.refresh();
     if (tab === "connections" || activePageId === "calendar") {
       void loadIcal();
     }
-  }, [activePageId, loadAccess, loadEntitlement, loadIcal, open, tab]);
+  }, [accountAvatar.store, activePageId, loadAccess, loadEntitlement, loadIcal, open, tab]);
+
+  // Escape closes an open confirmation first, then Settings. The avatar editor
+  // and the plan sheet register their own layer on top.
+  useEscapeToClose(open, () => {
+    if (deleteDialogOpen) setDeleteDialogOpen(false);
+    else if (confirmRotateIcal) setConfirmRotateIcal(false);
+    else onClose();
+  });
 
   if (!open) return null;
 
@@ -608,6 +636,7 @@ export function SettingsModal({
     if (!appliesToWeb(item.platforms)) return false;
     if (item.visibility === "signedIn") return signedIn;
     if (item.visibility === "signedOut") return !signedIn;
+    if (item.visibility === "betaTester") return betaTester;
     if (item.visibility === "debugOnly" || item.visibility === "minAppleOS27") return false;
     return true;
   };
@@ -744,6 +773,15 @@ export function SettingsModal({
             onChange={(v) => onChangePref("sidebarCounts", v)}
           />
         );
+      case "betaFeedbackButton":
+        return (
+          <ToggleRow
+            label={label}
+            detail={detail}
+            checked={prefs.betaFeedbackButton}
+            onChange={(v) => onChangePref("betaFeedbackButton", v)}
+          />
+        );
       case "loggingAnimationsEnabled":
         return (
           <ToggleRow
@@ -751,6 +789,15 @@ export function SettingsModal({
             detail={detail}
             checked={prefs.loggingAnimationsEnabled}
             onChange={(v) => onChangePref("loggingAnimationsEnabled", v)}
+          />
+        );
+      case "inboxZeroMotionEnabled":
+        return (
+          <ToggleRow
+            label={label}
+            detail={detail}
+            checked={prefs.inboxZeroMotionEnabled}
+            onChange={(v) => onChangePref("inboxZeroMotionEnabled", v)}
           />
         );
       case "agentsPaused":
@@ -762,6 +809,32 @@ export function SettingsModal({
             onChange={(v) => void engine.setSetting("agentsPaused", v)}
           />
         );
+      case "agentCommentNotifications": {
+        const opts = SETTINGS_REGISTRY.keys.agentCommentNotifications.options;
+        const current =
+          typeof snapshot.settings.agentCommentNotifications === "string"
+            ? snapshot.settings.agentCommentNotifications
+            : SETTINGS_REGISTRY.keys.agentCommentNotifications.default;
+        return (
+          <div className="flex items-center justify-between gap-3 py-2.5">
+            <div className="min-w-0">
+              <p className="text-xs font-medium text-[var(--text-primary)]">{label}</p>
+              {detail && <p className="text-[11px] text-[var(--text-muted)]">{detail}</p>}
+            </div>
+            <select
+              value={current}
+              onChange={(e) => void engine.setSetting("agentCommentNotifications", e.target.value)}
+              className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2.5 py-1 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+            >
+              {opts.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {registryText(opt.title, lang)}
+                </option>
+              ))}
+            </select>
+          </div>
+        );
+      }
       case "textSizeStep":
         return (
           <div className="py-2.5">
@@ -826,6 +899,33 @@ export function SettingsModal({
       case "account_profile_editor":
         return (
           <div className="py-2">
+            {signedIn && (
+              <div className="mb-3 flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setAvatarEditorOpen(true)}
+                  aria-label={avatarCopy("edit", lang)}
+                  title={avatarCopy("edit", lang)}
+                  className="rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+                >
+                  <AccountAvatar api={api} state={accountAvatar.state} name={welcomeName} isDark={isDark} size={56} />
+                </button>
+                <div className="min-w-0">
+                  <button
+                    type="button"
+                    onClick={() => setAvatarEditorOpen(true)}
+                    className="text-xs font-medium text-[var(--accent)] hover:underline"
+                  >
+                    {avatarCopy("edit", lang)}
+                  </button>
+                  {accountAvatar.state.photoProblem && (
+                    <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                      {avatarCopy(accountAvatar.state.photoProblem, lang)}
+                    </p>
+                  )}
+                </div>
+              </div>
+            )}
             <label className="block text-xs font-medium text-[var(--text-primary)]">
               {registryText(item.label ?? "Your name", lang)}
             </label>
@@ -980,13 +1080,13 @@ export function SettingsModal({
                       </span>
                     )}
                   </p>
-                  {dev.lastUsedAt && (
+                  {(dev.lastSeen ?? dev.lastUsedAt) && (
                     <p className="text-[11px] text-[var(--text-muted)]">
                       {settingsCopy(
                         "access_devices",
                         dev.syncing === false ? "activeNotSyncing" : "active",
                         lang,
-                        { time: new Date(dev.lastUsedAt).toLocaleDateString() },
+                        { time: new Date((dev.lastSeen ?? dev.lastUsedAt)!).toLocaleDateString() },
                       )}
                     </p>
                   )}
@@ -1428,17 +1528,60 @@ export function SettingsModal({
                         </form>
                       ) : (
                         <>
-                          <div>
+                          <div className="min-w-0 flex-1">
                             <p className="font-medium text-[var(--text-primary)]">{displayName}</p>
                             <p className="text-[11px] text-[var(--text-muted)]">
-                              {conn.lastUsedAt
+                              {(conn.lastUsed ?? conn.lastUsedAt)
                                 ? settingsCopy("access_agents", "lastUsed", lang, {
-                                    time: new Date(conn.lastUsedAt).toLocaleDateString(),
+                                    time: new Date((conn.lastUsed ?? conn.lastUsedAt)!).toLocaleDateString(),
                                   })
                                 : "Connected"}
                             </p>
                           </div>
                           <div className="flex items-center gap-1">
+                            <select
+                              aria-label={`${displayName} ${settingsCopy("access_agents", "notificationsLabel", lang)}`}
+                              value={
+                                typeof (
+                                  snapshot.settings.agentCommentNotificationsByAgent as
+                                    | Record<string, string>
+                                    | undefined
+                                )?.[displayName] === "string"
+                                  ? (
+                                      snapshot.settings.agentCommentNotificationsByAgent as Record<
+                                        string,
+                                        string
+                                      >
+                                    )[displayName]
+                                  : ""
+                              }
+                              onChange={(e) => {
+                                const prev =
+                                  snapshot.settings.agentCommentNotificationsByAgent &&
+                                  typeof snapshot.settings.agentCommentNotificationsByAgent === "object" &&
+                                  !Array.isArray(snapshot.settings.agentCommentNotificationsByAgent)
+                                    ? {
+                                        ...(snapshot.settings.agentCommentNotificationsByAgent as Record<
+                                          string,
+                                          string
+                                        >),
+                                      }
+                                    : {};
+                                if (!e.target.value) delete prev[displayName];
+                                else prev[displayName] = e.target.value;
+                                void engine.setSetting("agentCommentNotificationsByAgent", prev);
+                              }}
+                              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)] outline-none focus:border-[var(--accent)]"
+                            >
+                              <option value="">
+                                {settingsCopy("access_agents", "notificationsDefault", lang)}
+                              </option>
+                              {SETTINGS_REGISTRY.keys.agentCommentNotifications.options.map((opt) => (
+                                <option key={opt.value} value={opt.value}>
+                                  {registryText(opt.title, lang)}
+                                </option>
+                              ))}
+                            </select>
                             <button
                               type="button"
                               onClick={() => {
@@ -1954,7 +2097,7 @@ export function SettingsModal({
       case "open_source":
         return (
           <a
-            href="https://github.com/michellzappa/septena"
+            href="https://github.com/septena/septena"
             target="_blank"
             rel="noreferrer"
             className="flex w-full items-center gap-2.5 py-2.5 text-left text-xs text-[var(--text-primary)] hover:opacity-80"
@@ -1998,18 +2141,6 @@ export function SettingsModal({
           </button>
         );
 
-      case "reset_get_started":
-        return (
-          <button
-            type="button"
-            onClick={() => void engine.setSetting("getStartedDismissed", false)}
-            className="flex w-full items-center gap-2.5 py-2.5 text-left text-xs text-[var(--text-primary)] hover:opacity-80"
-          >
-            <RotateCcw className="h-4 w-4 text-[var(--text-muted)]" />
-            <span>{registryText(item.label ?? "Show Get Started Again", lang)}</span>
-          </button>
-        );
-
       case "reset_first_run":
         return (
           <button
@@ -2022,6 +2153,26 @@ export function SettingsModal({
           >
             <Info className="h-4 w-4 text-[var(--text-muted)]" />
             <span>{registryText(item.label ?? "Show Welcome Again", lang)}</span>
+          </button>
+        );
+
+      case "beta_feedback":
+        return (
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onOpenBetaFeedback();
+            }}
+            className="flex w-full items-start gap-2.5 py-2.5 text-left text-xs text-[var(--text-primary)] hover:opacity-80"
+          >
+            <Send className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+            <span className="min-w-0">
+              <span className="block">{registryText(item.label ?? BETA_TITLE_LABEL, lang)}</span>
+              {item.detail && (
+                <span className="block text-[11px] text-[var(--text-muted)]">{registryText(item.detail, lang)}</span>
+              )}
+            </span>
           </button>
         );
 
@@ -2164,11 +2315,14 @@ export function SettingsModal({
     );
   };
 
-  const identityTabs = DESKTOP_TABS.filter((t) => t.group === "identity");
-  const mainTabs = DESKTOP_TABS.filter((t) => t.group === "main");
-  const aboutTabs = DESKTOP_TABS.filter((t) => t.group === "about");
+  const shownTabs = betaTester ? DESKTOP_TABS : NON_TESTER_TABS;
+  const identityTabs = shownTabs.filter((t) => t.group === "identity");
+  const mainTabs = shownTabs.filter((t) => t.group === "main");
+  const aboutTabs = shownTabs.filter((t) => t.group === "about");
+  // A non-tester who lands on the Beta tab (an old link) sees General.
+  const shownTab: SettingsTab = tab === "beta" && !betaTester ? "general" : tab;
 
-  const currentTabTitle = registryText(TAB_BY_ID.get(tab)?.title ?? "Settings", lang);
+  const currentTabTitle = registryText(TAB_BY_ID.get(shownTab)?.title ?? "Settings", lang);
   const currentHeaderTitle = activePageId
     ? activePageId === "plus" && isPro
       ? registryText(tierCard("pro")?.title ?? PLAN_UI.proName, lang)
@@ -2178,12 +2332,6 @@ export function SettingsModal({
     pageStack.length > 1
       ? registryText(PAGE_BY_ID.get(pageStack[pageStack.length - 2])?.title ?? currentTabTitle, lang)
       : currentTabTitle;
-
-  const initials = (welcomeName || "S")
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("");
 
   return (
     <div
@@ -2197,7 +2345,7 @@ export function SettingsModal({
         {/* Left Settings Sidebar generated from registry/settings.json desktopTabs */}
         <aside className="hidden w-52 shrink-0 flex-col border-r border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-2.5 sm:flex">
           {identityTabs.map((t) => {
-            const active = tab === t.id;
+            const active = shownTab === t.id;
             return (
               <button
                 key={t.id}
@@ -2209,9 +2357,7 @@ export function SettingsModal({
                     : "hover:bg-[var(--bg-hover)]"
                 }`}
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-xs font-semibold text-[var(--text-primary)]">
-                  {initials}
-                </span>
+                <AccountAvatar api={api} state={accountAvatar.state} name={welcomeName} isDark={isDark} size={36} />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
                     {welcomeName || settingsCopy("account_profile_card", "yourProfile", lang)}
@@ -2232,7 +2378,7 @@ export function SettingsModal({
           <nav className="space-y-0.5">
             {mainTabs.map((t) => {
               const Icon = iconFor(t.icon);
-              const active = tab === t.id;
+              const active = shownTab === t.id;
               return (
                 <button
                   key={t.id}
@@ -2255,7 +2401,7 @@ export function SettingsModal({
             <nav className="mt-3 border-t border-[var(--border-subtle)] pt-3 space-y-0.5">
               {aboutTabs.map((t) => {
                 const Icon = iconFor(t.icon);
-                const active = tab === t.id;
+                const active = shownTab === t.id;
                 return (
                   <button
                     key={t.id}
@@ -2306,13 +2452,13 @@ export function SettingsModal({
 
           {/* Compact tab strip on narrow screens */}
           <div className="flex gap-1 overflow-x-auto border-b border-[var(--border-subtle)] px-3 py-2 text-xs sm:hidden">
-            {DESKTOP_TABS.map((t) => (
+            {shownTabs.map((t) => (
               <button
                 key={t.id}
                 type="button"
                 onClick={() => selectTab(t.id)}
                 className={`shrink-0 rounded-lg px-2.5 py-1 font-medium ${
-                  tab === t.id
+                  shownTab === t.id
                     ? "bg-[var(--bg-selected)] text-[var(--text-primary)]"
                     : "text-[var(--text-secondary)]"
                 }`}
@@ -2324,10 +2470,20 @@ export function SettingsModal({
 
           <div className="flex-1 overflow-y-auto p-5 text-sm">
             {/* Each desktop tab is the depth-1 page with its id (registry/settings.json). */}
-            {renderPageContent(activePageId ?? tab)}
+            {renderPageContent(activePageId ?? shownTab)}
           </div>
         </div>
       </div>
+      {avatarEditorOpen && (
+        <AvatarEditor
+          api={api}
+          controller={accountAvatar}
+          name={welcomeName}
+          isDark={isDark}
+          lang={lang}
+          onClose={() => setAvatarEditorOpen(false)}
+        />
+      )}
       <PlanSheet
         open={planSheet !== null}
         onClose={() => setPlanSheet(null)}

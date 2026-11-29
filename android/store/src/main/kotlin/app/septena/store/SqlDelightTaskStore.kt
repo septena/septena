@@ -2,6 +2,7 @@ package app.septena.store
 
 import app.cash.sqldelight.db.SqlDriver
 import app.septena.core.JsonValue
+import app.septena.core.LocalWrite
 import app.septena.core.QueuedOperation
 import app.septena.core.RejectedSyncOperation
 import app.septena.core.ShareRejections
@@ -11,6 +12,7 @@ import app.septena.core.SyncRecord
 import app.septena.core.SyncResultStatus
 import app.septena.core.SyncTurn
 import app.septena.core.SyncWireCodec
+import app.septena.core.SyncedSettingsMutator
 import app.septena.core.TaskStore
 import app.septena.core.WireTimestamp
 import app.septena.core.stringValue
@@ -154,33 +156,50 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
     }
 
     override suspend fun writeLocalAndEnqueue(record: SyncRecord, operation: SyncOperation, notBefore: Instant) {
-        require(record.entity in RegistryEntityNames.all) {
-            "Local record entity '${record.entity}' is not in the registry"
-        }
-        require(operation !is SyncOperation.AppendTurn) { "Append turns use appendTurnAndEnqueue" }
-        require(operation.entityId() == (record.entity to record.id)) {
-            "Operation row does not match the local record"
-        }
-        database.transaction {
-            val previous = queries.selectRecord(record.entity, record.id).executeAsOneOrNull()
-            val shadow = queries.selectShadow(record.entity, record.id).executeAsOneOrNull()
-            val remoteKnown = previous?.remoteKnown == 1L || shadow?.remoteKnown == 1L
-            queries.upsertRecord(
-                entity = record.entity,
-                id = record.id,
-                fields_json = encodeObject(record.fields),
-                revision = record.revision ?: previous?.revision,
-                updated_at = record.updatedAt ?: previous?.updatedAt,
-                deleted_at = record.deletedAt,
-                remote_known = if (remoteKnown) 1L else 0L,
-            )
-            when (operation) {
-                is SyncOperation.Upsert -> enqueueUpsert(operation, notBefore)
-                is SyncOperation.Delete -> enqueueDelete(operation, notBefore, remoteKnown)
-                is SyncOperation.AppendTurn -> error("Append turns use appendTurnAndEnqueue")
+        writeLocalAndEnqueueAll(listOf(LocalWrite(record, operation, notBefore)))
+    }
+
+    /** All rows and ops in one SQLite transaction (#826). Every write is checked before any lands. */
+    override suspend fun writeLocalAndEnqueueAll(writes: List<LocalWrite>) {
+        if (writes.isEmpty()) return
+        for ((record, operation) in writes) {
+            require(record.entity in RegistryEntityNames.all) {
+                "Local record entity '${record.entity}' is not in the registry"
+            }
+            require(operation !is SyncOperation.AppendTurn) { "Append turns use appendTurnAndEnqueue" }
+            require(operation.entityId() == (record.entity to record.id)) {
+                "Operation row does not match the local record"
             }
         }
-        invalidateCache(record.entity)
+        try {
+            database.transaction {
+                for (write in writes) writeInTransaction(write.record, write.operation, write.notBefore)
+            }
+        } finally {
+            // A rolled-back transaction can still have filled a cache inside it.
+            for (entity in writes.map { it.record.entity }.toSet()) invalidateCache(entity)
+        }
+    }
+
+    /** One row and its op; the caller holds the transaction. */
+    private fun writeInTransaction(record: SyncRecord, operation: SyncOperation, notBefore: Instant) {
+        val previous = queries.selectRecord(record.entity, record.id).executeAsOneOrNull()
+        val shadow = queries.selectShadow(record.entity, record.id).executeAsOneOrNull()
+        val remoteKnown = previous?.remoteKnown == 1L || shadow?.remoteKnown == 1L
+        queries.upsertRecord(
+            entity = record.entity,
+            id = record.id,
+            fields_json = encodeObject(record.fields),
+            revision = record.revision ?: previous?.revision,
+            updated_at = record.updatedAt ?: previous?.updatedAt,
+            deleted_at = record.deletedAt,
+            remote_known = if (remoteKnown) 1L else 0L,
+        )
+        when (operation) {
+            is SyncOperation.Upsert -> enqueueUpsert(operation, notBefore)
+            is SyncOperation.Delete -> enqueueDelete(operation, notBefore, remoteKnown)
+            is SyncOperation.AppendTurn -> error("Append turns use appendTurnAndEnqueue")
+        }
     }
 
     override suspend fun purgeLocalAndEnqueue(
@@ -280,13 +299,14 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
                         queries.deleteOutbox(result.clientOpId)
                     }
                     SyncResultStatus.REJECTED -> {
-                        // A shared project's rule: the next pull brings the real row.
-                        if (result.reason !in ShareRejections.reasons) queries.upsertRejected(
+                        // A shared project's rule: the next pull brings the real row, so a retry
+                        // cannot help. It is still listed: a refused write never vanishes (#617).
+                        queries.upsertRejected(
                             client_op_id = result.clientOpId,
                             op_json = row.operationJson,
                             reason = result.reason?.takeIf(String::isNotBlank) ?: "The server rejected this change",
                             rejected_at_ms = at.toEpochMilli(),
-                            retryable = 1L,
+                            retryable = if (result.reason in ShareRejections.reasons) 0L else 1L,
                         )
                         restoreRejectedOperation(
                             operation = operation,
@@ -471,7 +491,7 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
         val last = queries.selectLastRowOperation(operation.entity, operation.id).executeAsOneOrNull()
         if (last != null && last.kind == "upsert" && last.sent == 0L) {
             val lastFields = parseObject(last.payloadJson)
-            val mergedFields = lastFields + operation.fields
+            val mergedFields = mergeUpsertFields(lastFields, operation.fields)
             // The queued write holds the notes the server knows; its base is the older one.
             val base = if (RegistryEntityFields.Task.NOTES in lastFields) {
                 (SyncWireCodec.decodeOperation(last.operationJson) as? SyncOperation.Upsert)?.base
@@ -489,6 +509,26 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
         }
         if (last != null && last.kind == "delete" && last.sent == 0L) queries.deleteOutbox(last.clientOpId)
         insertOperation(operation, SyncWireCodec.encodeOperation(operation).canonicalJson(), notBefore)
+    }
+
+    /**
+     * The fields of two queued upserts of one row, the newer winning. A setting patch (#827)
+     * merges key by key, so two quick Sort By changes both reach the backend. When either write
+     * has no patch, the merged write replaces the value whole.
+     */
+    private fun mergeUpsertFields(
+        last: Map<String, JsonValue>,
+        incoming: Map<String, JsonValue>,
+    ): Map<String, JsonValue> {
+        val merged = (last + incoming).toMutableMap()
+        val lastPatch = last[SyncedSettingsMutator.PATCH_FIELD] as? JsonValue.ObjectValue
+        val newPatch = incoming[SyncedSettingsMutator.PATCH_FIELD] as? JsonValue.ObjectValue
+        if (lastPatch != null && newPatch != null) {
+            merged[SyncedSettingsMutator.PATCH_FIELD] = JsonValue.ObjectValue(lastPatch.fields + newPatch.fields)
+        } else {
+            merged.remove(SyncedSettingsMutator.PATCH_FIELD)
+        }
+        return merged
     }
 
     private fun enqueueDelete(operation: SyncOperation.Delete, notBefore: Instant, remoteKnown: Boolean) {
@@ -540,7 +580,7 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
                 val restoredFields = parseObject(row.fieldsJson).toMutableMap()
                 val remainingUpserts = pendingOperations.filterIsInstance<SyncOperation.Upsert>()
                     .filter { it.entity == operation.entity && it.id == operation.id }
-                for (field in operation.fields.keys) {
+                for (field in operation.fields.keys - SyncedSettingsMutator.PATCH_FIELD) {
                     val pendingValue = remainingUpserts.asReversed()
                         .firstOrNull { field in it.fields }
                         ?.fields
@@ -569,7 +609,9 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
         when (operation) {
             is SyncOperation.Upsert -> {
                 val existing = queries.selectShadow(operation.entity, operation.id).executeAsOneOrNull()
-                val fields = existing?.fieldsJson?.let(::parseObject).orEmpty() + operation.fields
+                // A setting patch is an op field, not a row field (#827): the pull brings the merged value.
+                val fields = existing?.fieldsJson?.let(::parseObject).orEmpty() +
+                    (operation.fields - SyncedSettingsMutator.PATCH_FIELD)
                 queries.upsertShadow(
                     entity = operation.entity,
                     id = operation.id,

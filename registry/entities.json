@@ -48,8 +48,10 @@
     "turnNoteMax": 100000
   },
   "enums": {
-    "taskStatus": ["open", "done", "cancelled"],
+    "taskStatus": ["open", "done", "cancelled", "checklistChecked"],
+    "checklistMode": ["plain", "groceries"],
     "taskSource": ["app", "mcp"],
+    "taskAddedVia": ["typed", "quick_entry", "quick_add", "share", "shortcut", "import", "agent", "api"],
     "projectStatus": ["active", "done", "cancelled"],
     "taskKind": ["heading"],
     "listSort": ["manual", "when", "deadline", "title", "created"],
@@ -121,6 +123,7 @@
         "reminderDismissedAt": { "kind": "text", "format": "stamp", "max": 40, "nullable": true },
         "source": { "kind": "text", "max": 64, "nullable": true },
         "sourceClient": { "kind": "text", "max": 64, "nullable": true },
+        "addedVia": { "kind": "text", "enum": "taskAddedVia", "nullable": true },
         "acknowledgedAt": { "kind": "text", "format": "stamp", "max": 40, "nullable": true },
         "createdAt": { "kind": "text", "format": "stamp", "max": 40, "nullable": true },
         "touchedAt": { "kind": "text", "format": "stamp", "max": 40, "nullable": true },
@@ -156,6 +159,7 @@
       "columns": {
         "title": { "kind": "text", "max": 2000, "nullable": true },
         "status": { "kind": "text", "max": 32, "nullable": true },
+        "checklistMode": { "kind": "text", "enum": "checklistMode", "nullable": true },
         "area": { "kind": "text", "format": "id", "nullable": true },
         "created": { "kind": "text", "format": "day", "nullable": true },
         "completedAt": { "kind": "text", "format": "stamp", "max": 40, "nullable": true },

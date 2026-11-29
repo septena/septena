@@ -30,7 +30,15 @@
       "enum": [
         "open",
         "done",
-        "cancelled"
+        "cancelled",
+        "checklistChecked"
+      ]
+    },
+    "checklistMode": {
+      "type": "string",
+      "enum": [
+        "plain",
+        "groceries"
       ]
     },
     "taskSource": {
@@ -38,6 +46,19 @@
       "enum": [
         "app",
         "mcp"
+      ]
+    },
+    "taskAddedVia": {
+      "type": "string",
+      "enum": [
+        "typed",
+        "quick_entry",
+        "quick_add",
+        "share",
+        "shortcut",
+        "import",
+        "agent",
+        "api"
       ]
     },
     "projectStatus": {
@@ -590,6 +611,16 @@
             }
           ]
         },
+        "addedVia": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/taskAddedVia"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
         "acknowledgedAt": {
           "anyOf": [
             {
@@ -836,6 +867,16 @@
             {
               "type": "string",
               "maxLength": 32
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "checklistMode": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/checklistMode"
             },
             {
               "type": "null"

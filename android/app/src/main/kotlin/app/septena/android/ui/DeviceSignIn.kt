@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
@@ -17,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -72,6 +74,24 @@ internal fun deviceSignInCopy(id: String, languageTag: String): String {
     val entry = entries.firstOrNull { (it as? JsonValue.ObjectValue)?.fields?.get("id").stringValue() == id }
         as? JsonValue.ObjectValue
     return registryText(entry?.fields?.get("label").stringValue(), languageTag)
+}
+
+/** surfaces.json `deviceSignIn.countdown`: the time left on the shown code as m:ss, ticking each second. */
+@Composable
+private fun SignInCountdown(expiresInSeconds: Long, languageTag: String) {
+    val deadline = remember(expiresInSeconds) { System.currentTimeMillis() + expiresInSeconds * 1000L }
+    val left by produceState(initialValue = expiresInSeconds, deadline) {
+        while (true) {
+            value = ((deadline - System.currentTimeMillis()) / 1000L).coerceAtLeast(0L)
+            if (value == 0L) break
+            delay(1000L)
+        }
+    }
+    val time = "%d:%02d".format(left / 60, left % 60)
+    Text(
+        deviceSignInCopy("countdown", languageTag).replace("{time}", time),
+        style = MaterialTheme.typography.bodySmall,
+    )
 }
 
 /** surfaces.json `accountSwitch`: the question before another account replaces this device's tasks. */
@@ -158,6 +178,10 @@ internal fun DeviceSignInPanel(
                     when (result) {
                         DevicePollResult.Pending -> Unit
                         DevicePollResult.Expired -> break
+                        DevicePollResult.Denied -> {
+                            step = SignInStep.Failed(deviceSignInCopy("declined", languageTag))
+                            return@LaunchedEffect
+                        }
                         is DevicePollResult.Approved -> {
                             runCatching {
                                 completeSignIn(graph, result.tokens) { question = it }
@@ -190,7 +214,10 @@ internal fun DeviceSignInPanel(
             } else {
                 Button(onClick = { step = SignInStep.Requesting }) { Text(startTitle) }
             }
-            SignInStep.Requesting -> CircularProgressIndicator()
+            SignInStep.Requesting -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CircularProgressIndicator()
+                Text(deviceSignInCopy("generating", languageTag))
+            }
             is SignInStep.ShowCode -> {
                 Text(deviceSignInCopy("approve", languageTag))
                 current.device.qr?.let { SignInQrImage(it) }
@@ -200,7 +227,11 @@ internal fun DeviceSignInPanel(
                     fontFamily = FontFamily.Monospace,
                 )
                 Text(deviceSignInCopy("lifetime", languageTag))
-                CircularProgressIndicator()
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    CircularProgressIndicator()
+                    Text(deviceSignInCopy("awaiting", languageTag))
+                }
+                SignInCountdown(current.device.expiresInSeconds, languageTag)
             }
             is SignInStep.Failed -> {
                 Text(current.message)

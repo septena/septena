@@ -43,6 +43,12 @@ struct TaskListView: View {
   /// title + notes (and any project roll-up) *inside* the scrolling list, so
   /// the header scrolls away with the rows instead of pinning at the top.
   let embeddedHeader: () -> AnyView
+  /// Selection ids (`SelectableNavRow`) of the embedded header's own rows —
+  /// an area page's project rows and its "New Project" line — in screen
+  /// order. They lead the ↑/↓ order and take Return through
+  /// `onActivateNavRow` (#850).
+  var embeddedNavRowIDs: [String] = []
+  var onActivateNavRow: (String) -> Void = { _ in }
 
   @AppStorage(SettingsKey.todayShowCompleted) private var todayShowCompleted: Bool = true
   /// Global switch: show faded tasks inside projects and areas (collapsed
@@ -112,6 +118,8 @@ struct TaskListView: View {
 
   @State private var areas: [Area]
   @State private var projects: [Project]
+  /// Checklist projects whose Checked group the user folded (#860). Expanded by default.
+  @State private var checklistCheckedCollapsed: Set<String> = []
 
   /// Which area/project cluster (if any) is currently the hovered drop
   /// target during a drag. All rows + header sharing the same key light
@@ -127,11 +135,15 @@ struct TaskListView: View {
     filter: TaskFilter,
     embedded: Bool = false,
     excludeProjectedTasks: Bool = false,
+    embeddedNavRowIDs: [String] = [],
+    onActivateNavRow: @escaping (String) -> Void = { _ in },
     @ViewBuilder embeddedHeader: @escaping () -> H
   ) {
     self.filter = filter
     self.embedded = embedded
     self.excludeProjectedTasks = excludeProjectedTasks
+    self.embeddedNavRowIDs = embeddedNavRowIDs
+    self.onActivateNavRow = onActivateNavRow
     self.embeddedHeader = { AnyView(embeddedHeader()) }
     // Memoized: this init re-runs on every parent render (the values are
     // discarded for installed views), so a per-construction fetch was waste.
@@ -204,10 +216,8 @@ struct TaskListView: View {
     var pinned = draftEditIds
     if let expandedEditId { pinned.insert(expandedEditId) }
     if let quickAddDraftId { pinned.insert(quickAddDraftId) }
-    let keepsInbox = filter == .today
     return ListSort.ordered(
-      rows, sort: sort,
-      isSortable: { $0.status == .open && !$0.isHeading && !(keepsInbox && $0.isUnfiled) },
+      rows, in: filter, sort: sort,
       pinned: pinned,
       onScreen: storageFilter == filter ? itemsStorage.map(\.id) : [])
   }
@@ -346,6 +356,15 @@ struct TaskListView: View {
     #else
     false
     #endif
+  }
+
+  /// Select mode (#841): the touch Select mode, or a pointer multi-selection
+  /// of two or more tasks. Every task row then shows the selection mark in its
+  /// checkbox column, as on Mac, Android and web.
+  private var showsSelectionMarks: Bool {
+    if touchSelectionActive { return true }
+    guard usesSelectionModel else { return false }
+    return selection.lazy.filter { !Self.isNonTaskRow($0) }.prefix(2).count > 1
   }
 
   private var allowsTouchMultiSelect: Bool {
@@ -520,6 +539,8 @@ struct TaskListView: View {
   @AppStorage("septena.tasks.projectFadedCollapsed") private var scopeFadedCollapsedData: Data = Data()
   /// Whether Review's Faded group is open.
   @AppStorage(ReviewGroup.fadedExpandedKey) private var reviewFadedExpanded = false
+  /// Whether Review's Tracked group is open (ADR 0066). It starts closed, like Faded.
+  @AppStorage(ReviewGroup.trackedExpandedKey) private var reviewTrackedExpanded = false
   private var scopeFadedCollapsedIds: Set<String> {
     (try? JSONDecoder().decode(Set<String>.self, from: scopeFadedCollapsedData)) ?? []
   }
@@ -575,7 +596,8 @@ struct TaskListView: View {
   @State private var tagsByID: [String: TaskTag] = [:]
   @State private var checklistCounts: [String: (done: Int, total: Int)] = [:]
   @State private var fromRefKinds: [String: String] = [:]
-  @State private var issueRefs: [String: TaskRefRow] = [:]
+  /// Review ▸ Tracked: each tracked task's link (`LocalCache.trackedLinkRefs`).
+  @State private var trackedLinks: [String: TaskRefRow] = [:]
   /// The task whose Add Reference sheet is open (row menu).
   @State private var referenceTargetId: String?
   /// The task whose Waiting On… sheet is open (docs/REVIEW_SPEC.md §6).
@@ -638,14 +660,20 @@ struct TaskListView: View {
   /// ids are left out here: move, delete, schedule, copy and the rest find
   /// nothing to act on when only steps are selected.
   private var selectionScope: ListSelectionScope<String> {
-    ListSelectionScope(selection: selection.filter { TaskNoticeStep.stepID(fromSelection: $0) == nil },
+    ListSelectionScope(selection: selection.filter { !Self.isNonTaskRow($0) },
                        orderedIDs: keyboardOrderedTaskIds)
   }
 
   /// A task (or the New task line) is selected, not only Get started steps.
   /// Gates the task commands' menu and shortcut entries.
   private var hasTaskSelection: Bool {
-    selection.contains { TaskNoticeStep.stepID(fromSelection: $0) == nil }
+    selection.contains { !Self.isNonTaskRow($0) }
+  }
+
+  /// A list row that is not a task: a Get started step or an embedded
+  /// navigation row (`SelectableNavRow`). No task command applies to one.
+  private static func isNonTaskRow(_ id: String) -> Bool {
+    TaskNoticeStep.stepID(fromSelection: id) != nil || SelectableNavRow.isNavRow(id)
   }
 
   /// The selected Get started steps, in list order.
@@ -1193,11 +1221,14 @@ struct TaskListView: View {
       // an open task: the orb stays hidden. Any other exit clears it.
       if pageTaskId == nil {
         nav.isTaskEditorOpen = false
+        nav.openTaskID = nil
       }
       #endif
     }
     #if os(iOS)
     .onChange(of: isTaskEditorOpen) { _, _ in syncTaskEditorChrome() }
+    .onChange(of: pageTaskId) { _, _ in syncTaskEditorChrome() }
+    .onChange(of: expandedEditId) { _, _ in syncTaskEditorChrome() }
     #endif
     #if os(iOS)
     .toolbar {
@@ -1428,7 +1459,7 @@ struct TaskListView: View {
   /// The `from` reference icon and the Review rows' issue: one read each.
   private func refreshReferenceDecorations() {
     fromRefKinds = LocalCache.fromRefKinds(in: modelContext)
-    issueRefs = filter == .review ? LocalCache.newestIssueRefs(in: modelContext) : [:]
+    trackedLinks = filter == .review ? LocalCache.trackedLinkRefs(in: modelContext) : [:]
   }
 
   private func refreshTodayNotices() {
@@ -1870,7 +1901,7 @@ struct TaskListView: View {
 
   private var selectableVisibleTaskIDs: [String] {
     keyboardOrderedTaskIds.filter { id in
-      id != Self.quickAddScrollID && TaskNoticeStep.stepID(fromSelection: id) == nil
+      id != Self.quickAddScrollID && !Self.isNonTaskRow(id)
     }
   }
 
@@ -2077,6 +2108,12 @@ struct TaskListView: View {
     }
     if id == Self.quickAddScrollID {
       startCreate()  // folds any open editor first, same press
+      return
+    }
+    // A project row (or "New Project") in the area page's header: Return
+    // does what its click does (#850).
+    if SelectableNavRow.isNavRow(id) {
+      onActivateNavRow(id)
       return
     }
     // A Get started step: Return, a double-click or a tap does the step.
@@ -2307,7 +2344,7 @@ struct TaskListView: View {
       A11y.announce(InboxZeroMotion.announcementText)
     }
     if outcome.playHaptic {
-      Haptics.play(CheckFeel.tuck.hapticSpec())
+      Haptics.play(RegistryTokens.HapticPatterns.inboxCleared)
     }
     if outcome.playVisualMotion {
       inboxZeroHoldTask?.cancel()
@@ -2622,6 +2659,8 @@ struct TaskListView: View {
       }
     } else {
       embeddedHeader()
+        // The header's navigation rows draw their selection from the list's.
+        .environment(\.selectableScrollSelection, selection)
         .plainListChrome()
         .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
     }
@@ -2826,6 +2865,16 @@ struct TaskListView: View {
 
   @ViewBuilder
   private func noticeAction(_ notice: TaskNotice) -> some View {
+    if notice.id == .beta {
+      HStack(spacing: 8) {
+        Button(notice.primaryTitle ?? "") { openBetaProject() }
+          .buttonStyle(.bordered)
+          .controlSize(.small)
+        Button(notice.secondaryTitle ?? "") { dismissNotice(.beta) }
+          .buttonStyle(.bordered)
+          .controlSize(.small)
+      }
+    }
     if notice.id == .weeklySweep {
       Button(notice.primaryTitle ?? "") {
         let candidates = TaskNotices.sweepCandidates(context: modelContext)
@@ -2866,6 +2915,15 @@ struct TaskListView: View {
       SeptaskSettingsLink.request(pageID)
       nav.showSettings = true
     }
+  }
+
+  /// The beta card's open button: the beta project the server seeded in the
+  /// tester's list. Opening it closes the card for good, as "Not now" does.
+  /// Without a project it only closes the card.
+  private func openBetaProject() {
+    let projectID = BetaCenter.shared.projectID
+    TaskNotices.dismiss(.beta, today: clock.today, context: modelContext)
+    if let projectID { nav.go(to: .project(id: projectID)) }
   }
 
   private func dismissNotice(_ id: TaskNotice.ID) {
@@ -2934,8 +2992,8 @@ struct TaskListView: View {
 
   /// Review (docs/REVIEW_SPEC.md §1): one section per `ReviewGroup`, in
   /// registry order, headers only above non-empty groups. Agent work in
-  /// progress (Working, Queued, Stopped) follows Finished work. Faded is
-  /// last, behind its toggle.
+  /// progress (Working, Queued, Stopped) follows Finished work. Tracked and
+  /// Faded are last, each behind its toggle; both start closed.
   @ViewBuilder
   private var reviewGroupRows: some View {
     let byGroup = ReviewGroup.grouped(visibleItems)
@@ -2949,44 +3007,72 @@ struct TaskListView: View {
             fadedPileNotice(tasks)
             cardedRows(tasks)
           }
+        } else if group == .tracked {
+          groupHeader(icon: group.group?.sfSymbol ?? "circle",
+                      title: group.group?.title ?? group.rawValue)
+          trackedToggleRow(count: tasks.count, isExpanded: reviewTrackedExpanded) {
+            reviewTrackedExpanded.toggle()
+          }
+          if reviewTrackedExpanded {
+            trackedRows(tasks)
+          }
         } else {
           groupHeader(icon: group.group?.sfSymbol ?? "circle",
                       title: group.group?.title ?? group.rawValue)
-          if group == .finished {
-            reviewRows(tasks)
-          } else {
-            cardedRows(tasks)
-          }
+          reviewRows(tasks, group: group)
         }
       }
     }
   }
 
-  /// Finished work rows (`needs_verify`, #87): each row carries Accept and Send
-  /// back right in the list. A tap opens the task page (pushed on iPhone, the
-  /// inspector on wide screens). It never expands inline: the review row's
-  /// layout is not a task row, so the inline editor broke it.
+  /// The rows of every Review group but Faded: one row design
+  /// (docs/REVIEW_SPEC.md §2, "The Review row", #854). Finished work rows
+  /// carry Accept and Send back. A tap opens the task page (pushed on iPhone,
+  /// the inspector on wide screens). It never expands inline: the Review row
+  /// is not a task row, so the inline editor would break it.
   @ViewBuilder
-  private func reviewRows(_ rows: [SeptenaTask]) -> some View {
+  private func reviewRows(_ rows: [SeptenaTask], group: ReviewGroup) -> some View {
     ForEach(Array(rows.enumerated()), id: \.element.id) { idx, task in
       let position = TaskCardPosition(index: idx, count: rows.count)
+      let finished = group == .finished
       ReviewTaskRow(
         task: task,
-        issue: issueRefs[task.id],
+        group: group,
         isSelected: selection.contains(task.id),
         listLabel: reviewListLabel(task),
         onOpen: { openPage(task) },
-        onAccept: { acceptReview(task) },
-        onSendBack: {
+        onAccept: finished ? { acceptReview(task) } : nil,
+        onSendBack: finished ? {
           // Send back needs a note: open the page with its field ready.
           AgentPromptRequests.shared.sendBackTaskID = task.id
           openPage(task)
-        }
+        } : nil
       )
       .asListRow()
       .taskCardChrome(position, isSelected: selection.contains(task.id))
       .taskCardContextMenu(position) { taskContextMenu(for: task) }
     }
+  }
+
+  /// Review ▸ Tracked rows (ADR 0066): title, end-state note and the issue
+  /// link. A tap opens the task page; the row menu is `task.tracked`.
+  @ViewBuilder
+  private func trackedRows(_ rows: [SeptenaTask]) -> some View {
+    ForEach(Array(rows.enumerated()), id: \.element.id) { idx, task in
+      let position = TaskCardPosition(index: idx, count: rows.count)
+      TrackedTaskRow(task: task, link: trackedLinks[task.id], onOpen: { openPage(task) })
+        .asListRow()
+        .taskCardChrome(position, isSelected: selection.contains(task.id))
+        .taskCardContextMenu(position) { taskContextMenu(for: task) }
+    }
+  }
+
+  /// Bring Back (registry `task.bringBack`, ADR 0066): the user sets
+  /// `endState = open`, so the tasks return to their lists. One undo step.
+  private func bringBackTracked(_ ids: [String]) {
+    Haptics.commit()
+    TaskUndo.bringBack(ids: ids, mutator: mutator)
+    Task { await load() }
   }
 
   /// Accept a Review row: completes it and clears the review (with undo).
@@ -3183,6 +3269,47 @@ struct TaskListView: View {
     headingsStorage = storedProjectHeadings()
   }
 
+  /// The project on screen when it is a Checklist (#860): the standard project
+  /// list, with Checked as a group and empty headings hidden.
+  private var checklistProjectId: String? {
+    guard case .project(let id) = filter,
+          ProjectChecklist.isChecklist(projects.first(where: { $0.id == id })) else { return nil }
+    return id
+  }
+
+  /// Checked rows of a Checklist project, in list order.
+  private var checklistCheckedItems: [SeptenaTask] {
+    guard checklistProjectId != nil else { return [] }
+    return chipFiltered(items.filter { $0.status == .checklistChecked })
+  }
+
+  /// The headings of a Checklist that hold active rows (core `projectChecklist`
+  /// groups). Nil for a regular project: every heading shows.
+  private var checklistActiveHeadingIds: Set<String>? {
+    guard checklistProjectId != nil,
+          let layout = ProjectChecklist.layout(rows: projectHeadingList + items) else { return nil }
+    return Set(layout.groups.map(\.id))
+  }
+
+  /// One Checked group after the active rows, built from status, with the
+  /// list's standard foldable header and rows.
+  @ViewBuilder
+  private var checklistCheckedSection: some View {
+    if let pid = checklistProjectId {
+      let checked = checklistCheckedItems
+      if !checked.isEmpty {
+        let collapsed = checklistCheckedCollapsed.contains(pid)
+        AnyView(foldableSectionHeader(icon: "checkmark.circle", title: RegistrySurfaces.checklistChecked,
+                                      count: checked.count, isCollapsed: collapsed) {
+          if collapsed { checklistCheckedCollapsed.remove(pid) } else { checklistCheckedCollapsed.insert(pid) }
+        })
+        if !collapsed {
+          cardedRows(checked, grouped: true)
+        }
+      }
+    }
+  }
+
   private var projectHeadingIds: Set<String> { Set(projectHeadingList.map(\.id)) }
 
   /// Project detail, partitioned by heading: the un-headed block first (with
@@ -3192,22 +3319,44 @@ struct TaskListView: View {
   /// `TaskEntity.isHeading`).
   @ViewBuilder
   private var projectGroupedRows: some View {
-    let headings = projectHeadingList
-    let headingIds = Set(headings.map(\.id))
-    let unheaded = visibleItems.filter { t in
-      guard let h = t.heading else { return true }
-      return !headingIds.contains(h)
-    }
-    cardedRows(unheaded,
+    let layout = projectLayout
+    cardedRows(layout.unheaded,
                quickMenu: { model.filingSuggestions[$0.id] != nil },
                appendQuickAdd: attachesQuickAddToVisibleCard,
                reorderable: true,
                grouped: true)
-    ForEach(headings) { heading in
-      AnyView(headingRow(heading))
-      let members = visibleItems.filter { $0.heading == heading.id }
-      cardedRows(members, reorderable: true, grouped: true, magicContext: heading.title)
+    // A Checklist hides a heading with no active rows; the heading row stays.
+    let active = checklistActiveHeadingIds
+    ForEach(layout.sections.filter { active?.contains($0.id) ?? true }) { section in
+      AnyView(headingRow(section.heading))
+      cardedRows(section.members, reorderable: true, grouped: true,
+                 magicContext: section.heading.title)
     }
+    AnyView(checklistCheckedSection)
+  }
+
+  /// One heading of a project page and the open rows filed under it.
+  private struct ProjectSection: Identifiable {
+    let heading: SeptenaTask
+    let members: [SeptenaTask]
+    var id: String { heading.id }
+  }
+
+  /// The project page as it renders: the un-headed block, then each heading
+  /// with its members, every block in `visibleItems` order (so in the list's
+  /// Sort By). `projectGroupedRows` draws it and `keyboardOrderedTaskIds`
+  /// walks it, so ↑/↓ follow the rows on screen.
+  private var projectLayout: (unheaded: [SeptenaTask], sections: [ProjectSection]) {
+    let headings = projectHeadingList
+    let headingIds = Set(headings.map(\.id))
+    let rows = visibleItems
+    let unheaded = rows.filter { t in
+      guard let h = t.heading else { return true }
+      return !headingIds.contains(h)
+    }
+    let byHeading = Dictionary(grouping: rows.filter { $0.heading.map(headingIds.contains) ?? false },
+                               by: { $0.heading! })
+    return (unheaded, headings.map { ProjectSection(heading: $0, members: byHeading[$0.id] ?? []) })
   }
 
   private var isProjectFilter: Bool {
@@ -3431,13 +3580,38 @@ struct TaskListView: View {
                comment: "Project/area footer — expand faded tasks (plural)")
   }
 
+  private func trackedToggleLabel(count: Int, isExpanded: Bool) -> String {
+    if isExpanded {
+      return count == 1
+        ? String(localized: "Hide 1 tracked item",
+                 comment: "Review footer — collapse tracked tasks (singular)")
+        : String(localized: "Hide \(count) tracked items",
+                 comment: "Review footer — collapse tracked tasks (plural)")
+    }
+    return count == 1
+      ? String(localized: "Show 1 tracked item",
+               comment: "Review footer — expand tracked tasks (singular)")
+      : String(localized: "Show \(count) tracked items",
+               comment: "Review footer — expand tracked tasks (plural)")
+  }
+
+  /// The link that folds Review's Tracked rows: the Faded toggle's twin.
+  private func trackedToggleRow(count: Int, isExpanded: Bool, toggle: @escaping () -> Void) -> some View {
+    toggleRow(label: trackedToggleLabel(count: count, isExpanded: isExpanded), toggle: toggle)
+  }
+
   /// The footer link that folds faded rows, in a project, an area and Review.
   private func fadedToggleRow(count: Int, isExpanded: Bool, toggle: @escaping () -> Void) -> some View {
+    toggleRow(label: fadedToggleLabel(count: count, isExpanded: isExpanded), toggle: toggle)
+  }
+
+  /// One quiet link that folds a group of rows (Faded, Tracked).
+  private func toggleRow(label: String, toggle: @escaping () -> Void) -> some View {
     Button {
       if closeActiveEditIfNeeded() { return }
       toggle()
     } label: {
-      Text(fadedToggleLabel(count: count, isExpanded: isExpanded))
+      Text(label)
         .font(.septenaMeta)
         .monospacedDigit()
         .foregroundStyle(Theme.inkSecondary)
@@ -3672,14 +3846,28 @@ struct TaskListView: View {
     case .review:
       let byGroup = ReviewGroup.grouped(visibleItems)
       return ReviewGroup.allCases.flatMap { group in
-        group == .faded && !reviewFadedExpanded ? [] : (byGroup[group] ?? []).map(\.id)
+        (group == .faded && !reviewFadedExpanded) || (group == .tracked && !reviewTrackedExpanded)
+          ? [] : (byGroup[group] ?? []).map(\.id)
       }
     case .upcoming:
       // Upcoming has no inline trigger (`allowsInlineCreate` false) → sentinel empty.
       return upcomingBuckets().flatMap { $0.tasks.map(\.id) }
     case .project, .area:
-      // Foot-of-card quick-add sits after the open rows, before the faded & logged scopes.
-      var ids = visibleItems.map(\.id) + quickAddOrderedIds
+      // The rows in the order they render. A project page draws the
+      // un-headed block first (its card carries the foot quick-add), then
+      // each heading's members (`projectLayout`); `visibleItems` alone
+      // interleaves headed and un-headed rows. Faded & logged scopes follow.
+      // The embedded header's own rows (an area's projects) render first.
+      var ids: [String] = embedded ? embeddedNavRowIDs : []
+      if isProjectFilter {
+        let layout = projectLayout
+        let attached = attachesQuickAddToVisibleCard
+        ids += layout.unheaded.map(\.id) + (attached ? quickAddOrderedIds : [])
+        for section in layout.sections { ids.append(contentsOf: section.members.map(\.id)) }
+        if !attached { ids.append(contentsOf: quickAddOrderedIds) }
+      } else {
+        ids += visibleItems.map(\.id) + quickAddOrderedIds
+      }
       if isScopeFadedExpanded {
         ids.append(contentsOf: fadedScopeItems.map(\.id))
       }
@@ -3829,7 +4017,7 @@ struct TaskListView: View {
     if let id = selection.first(where: { currentTask(id: $0) != nil }) { return id }
     // Never a Get started step: no task command applies to one.
     guard let first = keyboardOrderedTaskIds.first(where: {
-      TaskNoticeStep.stepID(fromSelection: $0) == nil
+      !Self.isNonTaskRow($0)
     }) else { return nil }
     selectOnly(first)
     return first
@@ -3921,8 +4109,8 @@ struct TaskListView: View {
     whenSheet = WhenSheet(taskIds: ids, kind: .deadline)
   }
 
-  /// ⌥⌘S — favorite the selected rows, or unfavorite them when all are
-  /// favorites. The same write and undo entry as the row menu's item.
+  /// ⌥⌘S — star the selected rows, or unstar them when all are
+  /// starred. The same write and undo entry as the row menu's item.
   private func toggleStarForSelected() {
     let ids = orderedActionIDs()
     let tasks = ids.compactMap { currentTask(id: $0) }
@@ -4065,6 +4253,7 @@ struct TaskListView: View {
   private func applyCancel(_ id: String) {
     Haptics.warning()
     noteInboxGesture(ids: [id])
+    let previousStatus = currentTask(id: id)?.status ?? .open
     // Cancellation settles exactly like completion: the row lingers in place
     // for the beat (struck through + dimmed), then fades out and lives on in
     // the Logbook alongside completed work. Open the settle window BEFORE the
@@ -4078,7 +4267,12 @@ struct TaskListView: View {
     }
     motion.run(Theme.Motion.settle) { flipStatus(id: id, to: .cancelled) }
     model.noteCompleted(id, done: true)
-    mutator.cancel(id: id)
+    // A rolled-back cancel (#826) leaves the task open: no undo entry.
+    guard mutator.cancel(id: id) else {
+      model.settle.cancel(id)
+      motion.run(Theme.Motion.settle) { flipStatus(id: id, to: previousStatus) }
+      return
+    }
     // Shake / ⌘Z reopens it, same inverse the Mac shell uses.
     TaskUndo.recordCancel(ids: [id], mutator: mutator)
   }
@@ -4325,7 +4519,7 @@ struct TaskListView: View {
       row(task, quickMenu: quickMenu)
         .asTaskRow(id: task.id,
                    isSelected: selection.contains(task.id),
-                   isComplete: task.status == .done)
+                   isComplete: task.status == .done || task.status == .checklistChecked)
     }
   }
 
@@ -4342,6 +4536,7 @@ struct TaskListView: View {
       presentation: .inline,
       deferredCreate: draftEditIds.contains(task.id),
       allowsHeadingPrefix: isProjectFilter,
+      checklistProjectId: draftEditIds.contains(task.id) ? checklistProjectId : nil,
       onClose: { collapseEdit() },
       onToggleComplete: { toggle(task) },
       titleMatchID: "edit-title-\(task.id)",
@@ -4350,8 +4545,22 @@ struct TaskListView: View {
       heroMatchIsSource: expandedEditId == task.id,
       showsTodayIndicator: filter != .today,
       onDone: {
-        if draftEditIds.contains(task.id) { draftEditIds.remove(task.id) }
+        let wasDraft = draftEditIds.contains(task.id)
+        if wasDraft { draftEditIds.remove(task.id) }
         clearQuickAddCaptureSlot(for: task.id)
+        // A new Checklist item with no heading joins the core's suggested group.
+        if wasDraft, let pid = checklistProjectId,
+           let saved = LocalCache.task(id: task.id, in: modelContext), saved.heading == nil {
+          ProjectChecklist.placeNewItem(id: saved.id, title: saved.title, project: pid,
+                                        mutator: mutator, in: modelContext)
+        }
+        // The first task a new user saves on Today: say once where it went (#814).
+        if wasDraft, filter == .today,
+           let saved = LocalCache.task(id: task.id, in: modelContext),
+           !saved.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+           let cue = FirstSaveCue.take() {
+          showToast(cue)
+        }
         if LocalCache.task(id: task.id, in: modelContext) == nil {
           removeLocally(id: task.id)
           selection.remove(task.id)
@@ -4612,7 +4821,7 @@ struct TaskListView: View {
       showsTodayIndicator: filter != .today,
       showsFadedIndicator: !isInFadedPile(task),
       isListSelected: selection.contains(task.id),
-      checkboxDimmed: touchSelectionActive,
+      selectionMark: showsSelectionMarks ? selection.contains(task.id) : nil,
       isSettling: model.settle.isSettling(task.id),
       showsOwnAssignee: {
         if case .project = filter { return true }
@@ -4630,11 +4839,19 @@ struct TaskListView: View {
         if touchSelectionActive {
           Haptics.selection()
           toggleTouchSelection(task.id)
+        } else if showsSelectionMarks {
+          togglePointerSelection(task.id)
         } else {
           toggle(task)
         }
       },
-      onTap: nil
+      onTap: nil,
+      // The area / project name opens that list, as its group header does.
+      // Off in touch multi-select, where a tap anywhere picks the row.
+      onOpenList: touchSelectionActive ? nil : { route in
+        if closeActiveEditIfNeeded() { return }
+        nav.go(to: route)
+      }
     )
     // Covers the row ↔ editor swap. The row's own arrival and exit is
     // `rowTransition` on the card slice (`cardedRows`). Both only play inside
@@ -4741,6 +4958,10 @@ struct TaskListView: View {
   // "Thread stack size exceeded" in rowActionsMenu from reviewRows).
   private func rowActionsMenu(target: ActionTarget) -> AnyView {
     if showingRecentlyDeleted { return AnyView(recentlyDeletedRowMenu(target: target)) }
+    if filter == .review, !target.tasks.isEmpty,
+       target.tasks.allSatisfy({ $0.reviewGroup == .tracked }) {
+      return AnyView(trackedRowMenu(target: target))
+    }
     if !target.tasks.isEmpty && target.tasks.allSatisfy(\.isFaded) {
       return AnyView(fadedRowMenu(target: target))
     }
@@ -4759,6 +4980,30 @@ struct TaskListView: View {
           return .init { restoreTasks(target.ids) }
         case .taskDeletePermanently:
           return .init { requestPurge(ids: target.ids) }
+        default: return nil
+        }
+      })
+  }
+
+  @inline(never) @ViewBuilder
+  private func trackedRowMenu(target: ActionTarget) -> some View {
+    // Review ▸ Tracked (registry `task.tracked`, ADR 0066): Bring Back sets
+    // `endState = open`; Complete and Delete are the usual handlers.
+    RegistryMenuContent(nodes: RegistryMenuResolver.resolve(
+      RegistryActions.menu(.taskTracked)) { id in
+        switch id {
+        case .taskBringBack: return .init { bringBackTracked(target.ids) }
+        case .taskToggleComplete:
+          return .init(variant: target.count > 1 ? .plural : .base) {
+            for id in target.ids {
+              if let task = currentTask(id: id) { toggle(task) }
+            }
+          }
+        case .taskDelete:
+          return .init(variant: target.count > 1 ? .plural : .base) {
+            Haptics.warning()
+            for id in target.ids { applyDelete(id) }
+          }
         default: return nil
         }
       })
@@ -5001,6 +5246,16 @@ struct TaskListView: View {
     #endif
   }
 
+  /// The selection mark of a pointer multi-selection: adds `id` to the
+  /// selection or takes it out, as a ⌘-click does.
+  private func togglePointerSelection(_ id: String) {
+    if selection.contains(id) {
+      selection.remove(id)
+    } else {
+      selection.insert(id)
+    }
+  }
+
   private func selectAllOrClearVisibleTasks() {
     let all = selectableVisibleTaskIDs
     guard !all.isEmpty else { return }
@@ -5024,11 +5279,12 @@ struct TaskListView: View {
   /// Publishes `isTaskEditorOpen` so the root fades the Magic Plus orb.
   /// The pushed page keeps it while the list is off screen.
   private func syncTaskEditorChrome() {
-    #if os(iOS)
     if isOnScreen || pageTaskId != nil {
+      #if os(iOS)
       nav.isTaskEditorOpen = isTaskEditorOpen
+      #endif
+      nav.openTaskID = pageTaskId ?? expandedEditId
     }
-    #endif
   }
 
   private func syncMultiSelectChrome() {
@@ -5781,6 +6037,10 @@ struct TaskListView: View {
       restoreTasks([task.id])
       return
     }
+    if mutator.isProjectChecklistItem(id: task.id) {
+      TaskUndo.toggleProjectChecklist(id: task.id, mutator: mutator)
+      return
+    }
     let newStatus: TaskStatus = task.status == .done ? .open : .done
     if newStatus == .open { Haptics.commit() }
 
@@ -5831,10 +6091,15 @@ struct TaskListView: View {
     }
     model.noteCompleted(task.id, done: newStatus == .done)
 
-    if newStatus == .done {
-      mutator.complete(id: task.id)
-    } else {
-      mutator.uncomplete(id: task.id)
+    let landed = newStatus == .done
+      ? mutator.complete(id: task.id)
+      : mutator.uncomplete(id: task.id)
+    // A rolled-back write (#826): put the row back and record no undo. The
+    // store did not change, so there is nothing to undo.
+    guard landed else {
+      model.settle.cancel(task.id)
+      motion.run(Theme.Motion.settle) { flipStatus(id: task.id, to: task.status) }
+      return
     }
     // The shared undo stack (`TaskUndo`) — this is what makes ⌘Z, shake, and
     // three-finger undo take back an accidental check on every surface, not

@@ -15,16 +15,10 @@ At the same time, Septena uses a EUR baseline (€7 / €60 for Plus; €14 / �
 ## Decision
 
 1. **Standardize on RevenueCat across all stores.** RevenueCat (free up to $2,500 USD Monthly Tracked Revenue, 1% above) manages subscriptions across Apple App Store, Google Play and Web/Windows (Stripe / RevenueCat Web Billing). Every purchase binds to the Septena backend user id (`u_…`) as RevenueCat's `app_user_id`. RevenueCat webhooks sync entitlement state (`plus` / `pro`, status, expiry, source) into the user's Durable Object `entitlements` table, so the server plan table and every limit gate remain unchanged.
-2. **Pin EUR, USD, GBP and BRL; auto-equalize the rest from EUR.** Clean `.00` price points apply on Apple App Store, Google Play and Web/Windows checkout (BRL uses Brazil PPP pricing, added 2026-11-27):
-
-   | Plan | EUR (base, incl. VAT) | USD (+ applicable tax) | GBP (incl. VAT) | BRL (PPP, incl. taxes) | Other storefronts |
-   |---|---|---|---|---|---|
-   | **Plus** | €7/month · €60/year | $7/month · $60/year | £6/month · £50/year | R$ 29/month · R$ 240/year | Auto-equalized from EUR |
-   | **Pro** | €14/month · €120/year | $14/month · $120/year | £12/month · £100/year | R$ 58/month · R$ 480/year | Auto-equalized from EUR |
-
-   - **App Store & Google Play:** Pin EUR, USD, GBP and BRL to the table above; let the store auto-equalize all other storefronts from the EUR base. Additional regional PPP tiers are deferred until post-launch.
-   - **Web & Windows checkout:** Charge fixed EUR, USD, GBP or BRL prices matching the table above. Do not use dynamic FX conversion (such as Stripe Adaptive Pricing) on subscriptions.
-   - **Website (`/pricing` and home plan cards):** Geo-default to EUR, USD, GBP or BRL via Cloudflare `CF-IPCountry` (`/api/geo`) with a quiet inline currency switcher directly above the plan cards (not in the footer) and currency-aware tax footnotes (VAT/tax included in EUR/GBP/BRL; plus applicable local sales tax in USD).
+2. **Thematic EUR = USD 1:1 parity; auto-equalize everything else from EUR (amended by mz, 2026-11-27).** EUR is the canonical baseline in `registry/plans.json` (**€7/month · €70/year · €210 / 7 years** for Plus; **€14/month · €140/year** for Pro), and **USD matches 1:1 numerically** (**$7/month · $70/year · $210 / 7 years** for Plus; **$14/month · $140/year** for Pro) because EU prices include ~21% VAT while US prices exclude local sales tax — keeping the thematic multiples of 7 (`7 / 70 / 210`, `14 / 140`) intact in both EUR and USD without hurting net proceeds.
+   - **App Store & Google Play:** Set the EUR baseline (`€7 / €70 / €210`, `€14 / €140`), pin USD 1:1 (`$7 / $70 / $210`, `$14 / $140`), and let each store auto-equalize every other storefront from the EUR base.
+   - **Web & Windows checkout:** Anchor EUR (`€7 / €70 / €210`, `€14 / €140`) and USD 1:1 (`$7 / $70 / $210`, `$14 / $140`) via RevenueCat / Stripe, letting Stripe/RevenueCat handle local currency presentation elsewhere.
+   - **Website (`/pricing` and home plan cards):** Show a minimal inline currency dropdown directly above the plan cards (not in the footer) with only `EUR` and `USD`, plus the visitor's own local currency auto-detected via `/api/geo` (`CF-IPCountry` + daily edge-cached EUR FX rates) whenever they visit from outside EUR/USD. `EUR` shows exact VAT-inclusive numbers; `USD` shows exact 1:1 numbers with a "+ applicable local sales tax" footnote; any other local currency shows an approximate live-FX conversion from EUR with an estimate footnote.
 3. **Annual signup price guarantee currency and tax rule.** A subscriber's protected annual renewal price is locked in the **purchase currency within the same store** (never re-converted to EUR at renewal). The guarantee protects Septena's subscription price tier; statutory VAT or sales tax changes are excluded and disclosed plainly. Switching store or storefront currency starts a new subscription at current public pricing.
 
 ## Consequences

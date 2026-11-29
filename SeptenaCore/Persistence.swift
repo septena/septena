@@ -170,6 +170,11 @@ final class TaskEntity {
   var source: String?
   /// Friendly label for `source` (e.g. "Claude"). Permanent, optional.
   var sourceClient: String?
+  /// How the task was added (`TaskAddedVia` raw value, ADR 0064). Stamped
+  /// once at creation by the creating path; pulled from the backend for
+  /// rows made elsewhere. PERMANENT: no edit path writes it. Optional, so
+  /// the SwiftData store migrates lightweight; old rows read nil (unknown).
+  var addedVia: String?
   /// Transient freshness cue. `nil` until the user engages with an
   /// agent-created row (open / complete / edit / "Mark seen"); stamped
   /// then so the cue clears and — being synced — stays cleared on every
@@ -233,6 +238,7 @@ final class TaskEntity {
        cloudKitSystemFields: Data? = nil,
        source: String? = nil,
        sourceClient: String? = nil,
+       addedVia: String? = nil,
        acknowledgedAt: Date? = nil,
        createdAt: Date = Date.distantPast,
        kind: String = "",
@@ -279,6 +285,7 @@ final class TaskEntity {
     self.cloudKitSystemFields = cloudKitSystemFields
     self.source = source
     self.sourceClient = sourceClient
+    self.addedVia = addedVia
     self.acknowledgedAt = acknowledgedAt
     self.createdAt = createdAt
     self.kind = kind
@@ -363,8 +370,9 @@ final class TaskEntity {
   /// Inbox member: open, not deleted, not faded, not a heading, unfiled. The
   /// one Inbox rule lives in `TaskInbox`; mirror of `SeptenaTask.isInInbox`.
   var isInInbox: Bool {
+    // A tracked task (ADR 0066) is in no working list: the core's answer.
     TaskInbox.contains(status: status, isHeading: isHeading, isDeleted: deletedAt != nil,
-                       isFaded: isFaded, area: area, project: project)
+                       isFaded: isFaded, area: area, project: project) && !isTracked
   }
 
   /// The triage band: Inbox members not yet ratified — the layer rendered
@@ -434,6 +442,7 @@ final class TaskEntity {
 
 @Model
 final class ProjectEntity {
+  var checklistModeRaw: String?
   // Mirrors `TaskEntity` — the sidebar filters on both columns.
   #Index<ProjectEntity>([\.deletedAt], [\.area])
 
@@ -468,6 +477,7 @@ final class ProjectEntity {
   init(id: String,
        title: String,
        statusRaw: String = ProjectStatus.active.rawValue,
+       checklistModeRaw: String? = nil,
        area: String? = nil,
        created: String? = nil,
        completedAt: String? = nil,
@@ -484,6 +494,7 @@ final class ProjectEntity {
     self.id = id
     self.title = title
     self.statusRaw = statusRaw
+    self.checklistModeRaw = checklistModeRaw
     self.area = area
     self.created = created
     self.completedAt = completedAt
@@ -684,6 +695,7 @@ extension SeptenaTask {
       deletedAt: e.deletedAt,
       source: e.source,
       sourceClient: e.sourceClient,
+      addedVia: e.addedVia,
       acknowledgedAt: e.acknowledgedAt,
       createdAt: e.createdAt,
       position: e.position,
@@ -846,6 +858,7 @@ extension Project {
     self.init(id: e.id,
               title: e.title,
               status: e.status,
+              checklistMode: e.checklistModeRaw.flatMap(ProjectChecklistMode.init(rawValue:)),
               area: e.area,
               created: e.created,
               completedAt: e.completedAt,
@@ -1288,9 +1301,11 @@ enum LocalCache {
           && e.project != nil && e.kind != "heading"
       }
     )
-    // Only the three columns the counters read: the rest of each row
-    // (notes, conversation JSON, recurrence) stays a fault.
-    descriptor.propertiesToFetch = [\.project, \.statusRaw, \.fadedAt]
+    // Only the columns the counters read: the rest of each row (notes,
+    // recurrence) stays a fault.
+    // The conversation column only tells a tracked task (ADR 0066) apart;
+    // rows without one never reach the core.
+    descriptor.propertiesToFetch = [\.project, \.statusRaw, \.fadedAt, \.conversationJSON]
     let rows = StoreHealth.fetch(context, descriptor)
     var done: [String: Int] = [:]
     var total: [String: Int] = [:]
@@ -1302,10 +1317,11 @@ enum LocalCache {
         done[project, default: 0] += 1
         total[project, default: 0] += 1
       case .open:
-        guard row.fadedAt == nil else { continue }
+        // Faded and tracked (ADR 0066) tasks leave the project's list and count.
+        guard row.fadedAt == nil, !row.isTracked else { continue }
         total[project, default: 0] += 1
         open[project, default: 0] += 1
-      case .cancelled:
+      case .cancelled, .checklistChecked:
         break
       }
     }
@@ -1574,10 +1590,11 @@ enum LocalCache {
       guard e.status == .done || e.status == .cancelled else { return nil }
       return SeptenaTask(e)
     case .project(let pid):
-      guard e.project == pid else { return nil }
+      // A tracked task (ADR 0066) leaves its area and project lists.
+      guard e.project == pid, !e.isTracked else { return nil }
       return SeptenaTask(e)
     case .area(let aid):
-      guard e.area == aid else { return nil }
+      guard e.area == aid, !e.isTracked else { return nil }
       return SeptenaTask(e)
     case .faded, .recentlyDeleted:
       // Handled by the early-returns above; unreachable here.
@@ -1661,6 +1678,7 @@ enum LocalCache {
       case .open: open += 1
       case .done: done += 1
       case .cancelled: cancelled += 1
+      case .checklistChecked: break
       }
       if e.today { todayFlag += 1 }
       if let s = e.scheduled, s <= today { scheduledLE += 1 }

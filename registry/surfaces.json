@@ -64,7 +64,7 @@
           {
             "id": "connectAI",
             "title": "Connect your agent",
-            "detail": "Let Claude or your own agent work your list"
+            "detail": "Let your agent work from your list"
           },
           {
             "id": "importTasks",
@@ -292,6 +292,15 @@
         "message": "{name} can no longer read or change your tasks. To use it again, connect it again.",
         "confirmTitle": "Disconnect",
         "featureId": "agents.connector"
+      },
+      {
+        "id": "changeNotSaved",
+        "kind": "fork",
+        "title": "A change couldn’t be saved",
+        "message": "One edit was rolled back and is not stored. Anything you typed just now may need retyping. Later changes still save normally.",
+        "confirmTitle": "OK",
+        "options": [],
+        "featureId": "sync.backend"
       },
       {
         "id": "agentKeyCreated",
@@ -555,10 +564,15 @@
   "firstRun": {
     "featureId": "onboarding.first-run",
     "completionSetting": "onboardedAt",
+    "connectorUrl": "https://api.septena.app/mcp",
     "chrome": [
       {
         "id": "close",
         "label": "Close"
+      },
+      {
+        "id": "back",
+        "label": "Back"
       }
     ],
     "prompts": {
@@ -572,110 +586,123 @@
         "icon": "onboarding.welcome",
         "title": "Welcome to Septena",
         "body": "Tasks that think with you.",
-        "points": [
-          {
-            "icon": "onboarding.devices",
-            "title": "On every device",
-            "detail": "Your tasks stay in step on every device you sign in to."
-          },
-          {
-            "icon": "onboarding.agent",
-            "title": "Your agents do the work",
-            "detail": "You decide when it’s done."
-          },
-          {
-            "icon": "onboarding.notes",
-            "title": "Notes keep the context",
-            "detail": "Each project has notes, so you and Claude know what it’s for."
-          }
-        ],
         "primary": {
-          "title": "Continue",
-          "action": "next"
+          "title": "Create account",
+          "action": "createAccount"
+        },
+        "secondary": {
+          "title": "Sign in",
+          "action": "showSignIn"
         }
+      },
+      {
+        "id": "create",
+        "kind": "createAccount",
+        "icon": "onboarding.account",
+        "title": "Create your account",
+        "body": "Your account is free on this device.",
+        "skipWhen": "signedIn",
+        "links": [
+          {
+            "title": "Already have an account? Sign in",
+            "action": "showSignIn"
+          }
+        ]
       },
       {
         "id": "account",
         "kind": "account",
-        "platforms": [
-          "ios",
-          "ipados",
-          "macos"
-        ],
         "icon": "onboarding.account",
-        "title": "Sign in to sync",
-        "body": "Sign in with Apple to keep your tasks on all your devices and to let Claude connect. Septena never sees your Apple password.",
-        "footnote": "If you skip this, your tasks stay on this device until you sign in.",
+        "title": "Sign in to Septena",
+        "body": "Use the same method as before.",
         "skipWhen": "signedIn",
-        "primary": {
-          "title": "Sign in with Apple",
-          "action": "signIn"
-        },
-        "secondary": {
-          "title": "Not now",
-          "action": "next"
-        }
+        "links": [
+          {
+            "title": "New to Septena? Create an account",
+            "action": "createAccount"
+          }
+        ]
       },
       {
-        "id": "accountDevice",
-        "kind": "account",
-        "platforms": [
-          "android"
-        ],
-        "icon": "onboarding.account",
-        "title": "Sign in to sync",
-        "body": "Use a device where Septena is already signed in. It approves this one with a code, and your tasks sync here.",
-        "skipWhen": "signedIn",
-        "primary": {
-          "title": "Get a sign-in code",
-          "action": "signIn"
-        }
-      },
-      {
-        "id": "connectClaude",
-        "kind": "connectAgent",
-        "featureId": "agents.connector",
-        "icon": "settings.claude",
-        "title": "Connect Claude",
-        "body": "Claude reads and changes your tasks through your Septena account. You decide which tasks it works on.",
-        "requires": "signedIn",
-        "completesGetStartedStep": "connectAI",
-        "instructions": [
-          "Copy the setup prompt and paste it into Claude.",
-          "When Claude shows a code, enter it below.",
-          "Paste the first prompt. Claude sets up your areas and projects with you."
+        "id": "beta",
+        "kind": "beta",
+        "icon": "onboarding.beta",
+        "title": "You’re in the beta",
+        "body": "Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way.",
+        "requires": "betaMember",
+        "points": [
+          {
+            "icon": "action.checklist",
+            "title": "Your checklist",
+            "detail": "The Septena beta project in your list has one task for each part to try."
+          },
+          {
+            "icon": "settings.feedback",
+            "title": "Send feedback",
+            "detail": "The feedback button on every screen sends me a note with a screenshot."
+          },
+          {
+            "icon": "onboarding.gift",
+            "title": "A year of Pro",
+            "detail": "Everyone in the beta gets a year of Pro from the day Septena launches."
+          }
         ],
         "primary": {
-          "title": "Copy setup prompt",
-          "action": "copySetupPrompt"
-        },
-        "tertiary": {
-          "title": "Copy first prompt",
-          "action": "copyFirstPrompt"
-        },
-        "secondary": {
-          "title": "Later",
-          "action": "next"
-        },
-        "afterDone": {
-          "title": "Continue",
-          "action": "next"
+          "title": "Start testing",
+          "action": "finish"
         }
       },
       {
         "id": "done",
         "kind": "finish",
         "icon": "onboarding.done",
-        "title": "You’re all set",
-        "body": "Today shows what to do now. Anything you skipped stays on the Get started list.",
-        "returningTitle": "Welcome back",
-        "returningBody": "This account is already set up. Your tasks are syncing to this device.",
+        "title": "Welcome back",
+        "body": "This account is already set up. Your tasks are syncing to this device.",
         "primary": {
           "title": "Open Today",
           "action": "finish"
         }
       }
-    ]
+    ],
+    "firstSaveCue": "Your task is in the Inbox on Today. Add another with +.",
+    "starterProject": {
+      "title": "Welcome to Septena",
+      "body": "These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done.",
+      "tasks": [
+        {
+          "key": "discuss",
+          "title": "Tap Discuss on this task",
+          "detail": "Open this task to answer the question Septena asks you.",
+          "today": true,
+          "discuss": {
+            "body": "Want to see how Septena asks before it acts?",
+            "options": [
+              {
+                "label": "Show me"
+              },
+              {
+                "label": "Not now"
+              }
+            ]
+          }
+        },
+        {
+          "key": "capture",
+          "title": "Add a task with +",
+          "detail": "Type it and press Return. New tasks wait in the Inbox on Today until you plan them."
+        },
+        {
+          "key": "import",
+          "title": "Bring in your tasks from another app",
+          "detail": "Settings ▸ Import & Export moves your tasks in."
+        },
+        {
+          "key": "agent",
+          "title": "Connect your agent",
+          "detail": "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done."
+        }
+      ]
+    }
   },
   "sharing": {
     "featureId": "sharing.projects",
@@ -787,6 +814,84 @@
       }
     ]
   },
+  "avatar": {
+    "featureId": "account.avatar",
+    "title": "Avatar",
+    "kinds": [
+      "photo",
+      "emoji",
+      "initials"
+    ],
+    "maxPhotoBytes": 262144,
+    "photoSize": 256,
+    "maxInitials": 3,
+    "copy": [
+      {
+        "id": "edit",
+        "label": "Edit Avatar"
+      },
+      {
+        "id": "photo",
+        "label": "Photo"
+      },
+      {
+        "id": "emoji",
+        "label": "Emoji"
+      },
+      {
+        "id": "initials",
+        "label": "Initials"
+      },
+      {
+        "id": "color",
+        "label": "Color"
+      },
+      {
+        "id": "choosePhoto",
+        "label": "Choose a Photo"
+      },
+      {
+        "id": "usePhoto",
+        "label": "Use Photo"
+      },
+      {
+        "id": "removePhoto",
+        "label": "Remove Photo"
+      },
+      {
+        "id": "cropHint",
+        "label": "Drag and zoom to fit the photo in the circle."
+      },
+      {
+        "id": "emojiHint",
+        "label": "Pick one emoji."
+      },
+      {
+        "id": "initialsHint",
+        "label": "ABC"
+      },
+      {
+        "id": "save",
+        "label": "Save"
+      },
+      {
+        "id": "cancel",
+        "label": "Cancel"
+      },
+      {
+        "id": "photoPending",
+        "label": "The photo uploads when this device is online."
+      },
+      {
+        "id": "photoTooLarge",
+        "label": "This photo is too big. Pick one under 5 MB."
+      },
+      {
+        "id": "photoFailed",
+        "label": "The photo did not upload. Try again."
+      }
+    ]
+  },
   "deviceSignIn": {
     "featureId": "sync.backend",
     "title": "Sign in to Septena",
@@ -818,6 +923,22 @@
       {
         "id": "retry",
         "label": "Get a new code"
+      },
+      {
+        "id": "generating",
+        "label": "Getting a sign-in code…"
+      },
+      {
+        "id": "awaiting",
+        "label": "Waiting for approval…"
+      },
+      {
+        "id": "countdown",
+        "label": "Expires in {time}"
+      },
+      {
+        "id": "declined",
+        "label": "The other device declined this sign-in."
       }
     ]
   },
@@ -942,6 +1063,50 @@
       {
         "id": "closeTitle",
         "label": "Done"
+      },
+      {
+        "id": "screenshotAdd",
+        "label": "Add Screenshot"
+      },
+      {
+        "id": "screenshotChoose",
+        "label": "Choose Image…"
+      },
+      {
+        "id": "screenshotRemove",
+        "label": "Remove Screenshot"
+      },
+      {
+        "id": "screenshotDetail",
+        "label": "Shows where you were. Check it before you send: it can show your tasks."
+      },
+      {
+        "id": "screenshotTooLarge",
+        "label": "The image must be 5 MB or smaller."
+      },
+      {
+        "id": "betaTitle",
+        "label": "Send Beta Feedback"
+      },
+      {
+        "id": "betaPlaceholder",
+        "label": "What broke, what confused you, what worked well?"
+      },
+      {
+        "id": "betaDiagnosticsDetail",
+        "label": "Beta feedback always includes diagnostics: your device, Septena version, sync status, the screen you were on and the app log. It never includes your tasks, except what the screenshot shows."
+      },
+      {
+        "id": "betaButtonLabel",
+        "label": "Beta feedback"
+      },
+      {
+        "id": "betaButtonHide",
+        "label": "Hide Feedback Button"
+      },
+      {
+        "id": "betaButtonHidden",
+        "label": "To show the button again, open Settings, then Beta."
       }
     ]
   },
@@ -996,7 +1161,7 @@
     },
     {
       "id": "star",
-      "label": "Favorite",
+      "label": "Star",
       "icon": "action.star",
       "toggle": true,
       "commitContract": "pickCommits",
@@ -1357,6 +1522,7 @@
   },
   "taskDateBoard": {
     "id": "taskDateBoard",
+    "openFocus": "none",
     "overdue": {
       "label": "Overdue"
     },
@@ -1509,8 +1675,8 @@
       "historyRepeatResumed": "Repeat resumed",
       "historyReminderSet": "Reminder set",
       "historyReminderRemoved": "Reminder removed",
-      "historyFavorited": "Favorited",
-      "historyUnfavorited": "Unfavorited",
+      "historyStarred": "Starred",
+      "historyUnstarred": "Unstarred",
       "reminderNone": "No reminder",
       "reminderInOneHour": "In 1 hour",
       "reminderTonight": "Tonight 18:00",
@@ -1678,12 +1844,101 @@
       "back": "Back"
     }
   },
+  "checklistProjects": {
+    "id": "checklistProjects",
+    "addItem": "Add item",
+    "addItemToGroup": "Add item to {group}",
+    "onList": "On list",
+    "checked": "Checked",
+    "chooseGroup": "Choose group",
+    "moveToGroup": "Move to group",
+    "ungrouped": "Ungrouped",
+    "addTyped": "Add “{title}”",
+    "projectType": "Project type",
+    "project": "Project",
+    "checklist": "Checklist",
+    "groups": {
+      "produce": "Produce",
+      "dairy": "Dairy",
+      "bakery": "Bakery",
+      "meatSeafood": "Meat & Seafood",
+      "pantry": "Pantry",
+      "frozen": "Frozen"
+    }
+  },
   "listSort": {
     "id": "listSort",
     "featureId": "lists.sort",
     "menuTitle": "Sort By",
     "icon": "action.sort",
     "sortedBy": "Sorted by {sort}"
+  },
+  "topBar": {
+    "id": "topBar",
+    "featureId": "lists.today",
+    "description": "The phone top bar (compact width): the buttons each screen shows, in order. Leading and trailing hold groups; where the system draws Liquid Glass each group is one capsule, elsewhere a group is plain icons side by side. An item shows only when its `when` holds, and a group with no item showing is left out. Search is always a group of its own. Sort By lives inside More, never as its own button. `when`: always; pageActions (the screen has actions for More: Sort By, New Project and the like); openStarred (the list has an open starred task; never on Starred, the Logbook, Recently Deleted or Faded). Wide layouts keep their own toolbars.",
+    "items": [
+      {
+        "button": "settings",
+        "icon": "action.settings",
+        "when": "always"
+      },
+      {
+        "button": "back",
+        "icon": "action.go_back",
+        "when": "always"
+      },
+      {
+        "button": "more",
+        "icon": "action.more",
+        "when": "pageActions"
+      },
+      {
+        "button": "star",
+        "icon": "action.star",
+        "when": "openStarred"
+      },
+      {
+        "button": "search",
+        "icon": "action.search",
+        "when": "always"
+      }
+    ],
+    "screens": [
+      {
+        "screen": "listsHome",
+        "leading": [
+          [
+            "settings"
+          ]
+        ],
+        "trailing": [
+          [
+            "more"
+          ],
+          [
+            "search"
+          ]
+        ]
+      },
+      {
+        "screen": "list",
+        "leading": [
+          [
+            "back"
+          ]
+        ],
+        "trailing": [
+          [
+            "more",
+            "star"
+          ],
+          [
+            "search"
+          ]
+        ]
+      }
+    ]
   },
   "fadeSweep": {
     "id": "fadeSweep",
@@ -1692,6 +1947,7 @@
     "dismissTitle": "Not now",
     "intro": "Choose Keep for anything you still need. The rest move to your Logbook as let go, never deleted.",
     "keptAllTitle": "You kept everything.",
+    "letGoTitle": "It can wait. The rest is in your Logbook.",
     "emptyTitle": "No faded tasks to check.",
     "keptAllDetail": "Kept tasks are back in their lists.",
     "remainingOne": "1 task remaining",
@@ -1701,5 +1957,31 @@
     "daysWithoutActivity": "{days} days without activity",
     "pastDate": "Past date",
     "noDate": "No date"
+  },
+  "reviewRow": {
+    "id": "reviewRow",
+    "featureId": "lists.review",
+    "description": "One row design for every Review group but Tracked and Faded (docs/REVIEW_SPEC.md §2): the group's icon in the checkbox column, the title, a context line of at most contextMaxLines lines, and a meta line \"Area › Project · {age}\". {ago} is the full relative time (\"4 hours ago\", \"yesterday\").",
+    "contextMaxLines": 2,
+    "age": {
+      "questions": {
+        "format": "asked {ago}"
+      },
+      "finished": {
+        "format": "handed over {ago}"
+      },
+      "waiting": {
+        "format": "started waiting {ago}"
+      },
+      "working": {
+        "format": "updated {ago}"
+      },
+      "queued": {
+        "format": "updated {ago}"
+      },
+      "stopped": {
+        "format": "updated {ago}"
+      }
+    }
   }
 }

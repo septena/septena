@@ -10,6 +10,7 @@ import { refreshAccounts } from "../admin/accounts.js";
 import { SIGN_IN } from "../generated/registries.js";
 import { PAGE_CSS, PAIR_MAX_FAILURES, PAIR_TTL_MS, zAgentName } from "./oauth.js";
 import { MCP_READ_SCOPE, MCP_WRITE_SCOPE, createAgentKey } from "./tokens.js";
+import { FAVICON_LINK } from "../generated/brand.js";
 
 // Headless agent account creation & connection (ADR 0056,
 // docs/AGENT_ACCOUNT_CREATION_SPEC.md).
@@ -311,7 +312,7 @@ function htmlPage(title: string, main: string, status = 200): Response {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>${escapeHtml(title)}</title>
+<title>${escapeHtml(title)}</title>${FAVICON_LINK}
 <style>${PAGE_CSS}
   form { margin: 0 0 10px; }
   button { width: 100%; padding: 12px; border: 0; border-radius: 10px; font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }

@@ -1,22 +1,29 @@
 package app.septena.android.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -31,29 +38,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.septena.android.AndroidAppGraph
-import app.septena.ui.ChevronLeftGlyph
+import app.septena.android.StarterProject
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistryTaskDetail
 import app.septena.core.stringValue
+import app.septena.ui.ChevronLeftGlyph
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// The first run on Android, as on iOS (`SeptaskFirstRunView`): every step, its copy, its platforms and what
-// each button does come from registry/surfaces.json `firstRun`. This file renders a step by its `kind` and
-// runs the closed set of button actions the registry may name; it holds no copy of its own (ADR 0015).
-// A step limited to other platforms (`platforms`), or whose `featureId` does not ship on Android, is
-// skipped. "choices" steps (the Apple importers) have no Android action, so they are skipped too.
+// The first run on Android, as on iOS and the Mac (`SeptaskFirstRunView`, reworked 2026-11-29): a welcome
+// with two ways in, Create account and Sign in, each opening its account step with the sign-in methods in
+// place. Septena needs an account, so the welcome has no skip. After sign-in an invited beta tester sees the
+// beta screen, an account that already exists sees "Welcome back", and a new account goes to Today. The flow
+// wears Persimmon whatever accent the user picked. Every step, its copy, its platforms and what each button
+// does come from registry/surfaces.json `firstRun`. This file renders a step by its `kind` and runs the
+// closed set of button actions the registry may name; it holds no copy of its own (ADR 0015).
 
 private data class FirstRunButton(val title: String, val action: String)
 
@@ -71,23 +82,26 @@ private data class FirstRunStep(
     val requires: String?,
     val platforms: List<String>,
     val featureId: String?,
-    val points: List<FirstRunPoint>,
-    val instructions: List<String>,
     val primary: FirstRunButton?,
     val secondary: FirstRunButton?,
-    val tertiary: FirstRunButton?,
-    /** Replaces [secondary] once the step's work is done (Claude is paired). */
-    val afterDone: FirstRunButton?,
-)
+    /** Quiet text buttons under the primary one. */
+    val links: List<FirstRunButton>,
+    /** Lines for this platform only. */
+    val hints: List<String>,
+    val points: List<FirstRunPoint>,
+) {
+    val isAccount: Boolean get() = kind == "account" || kind == "createAccount"
+}
 
 /**
- * The first-run button actions Android runs. The account step's sign-in action needs no entry: that step
- * renders the sign-in panel in place of its primary button. The Apple importers never reach a button here.
+ * The first-run button actions Android runs. The account steps' sign-in action needs no entry: those steps
+ * render the sign-in panel in place of a primary button. The Apple importers never reach a button here.
  */
-private val SUPPORTED_ACTIONS = setOf("next", "finish", "copySetupPrompt", "copyFirstPrompt")
+// First-run action ids, not the Get started step that shares the name `importTasks`.
+private val SUPPORTED_ACTIONS = setOf("next", "finish", "createAccount", "showSignIn", "importTasks") // septena-lint:allow registry-id-literal
 
 /** The step kinds this file draws. */
-private val RENDERED_KINDS = setOf("intro", "account", "connectAgent", "finish")
+private val RENDERED_KINDS = setOf("intro", "createAccount", "account", "beta", "finish")
 
 private val firstRun: JsonValue.ObjectValue?
     get() = RegistryCatalog.document("surfaces").fields["firstRun"] as? JsonValue.ObjectValue
@@ -117,34 +131,33 @@ private fun firstRunSteps(languageTag: String): List<FirstRunStep> {
             requires = f["requires"].stringValue(),
             platforms = strings(f["platforms"]),
             featureId = f["featureId"].stringValue(),
+            primary = button(f["primary"]),
+            secondary = button(f["secondary"]),
+            links = (f["links"] as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull(::button),
+            hints = (f["hints"] as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull { hint ->
+                val h = (hint as? JsonValue.ObjectValue)?.fields ?: return@mapNotNull null
+                val on = strings(h["platforms"])
+                if (on.isNotEmpty() && RegistryPlatformIds.ANDROID !in on) null else text(h["detail"])
+            },
             points = (f["points"] as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull { point ->
                 val p = (point as? JsonValue.ObjectValue)?.fields ?: return@mapNotNull null
                 FirstRunPoint(text(p["title"]), text(p["detail"]))
             },
-            instructions = strings(f["instructions"]).map { registryText(it, languageTag) },
-            primary = button(f["primary"]),
-            secondary = button(f["secondary"]),
-            tertiary = button(f["tertiary"]),
-            afterDone = button(f["afterDone"]),
         )
     }
 }
 
-/** Whether this step shows on Android in the current sign-in state (`applies` on iOS). */
-private fun FirstRunStep.applies(signedIn: Boolean): Boolean {
+/** Whether this step shows on Android in the current state (`applies` on iOS). */
+private fun FirstRunStep.applies(signedIn: Boolean, betaMember: Boolean): Boolean {
     if (platforms.isNotEmpty() && RegistryPlatformIds.ANDROID !in platforms) return false
     featureId?.let { id ->
         if (RegistryCatalog.capabilityStatus(id) !in setOf("ships", "partial")) return false
     }
     if (skipWhen == "signedIn" && signedIn) return false
     if (requires == "signedIn" && !signedIn) return false
+    if (requires == "betaMember" && !betaMember) return false
     if (kind !in RENDERED_KINDS) return false
     return true
-}
-
-private fun firstRunPrompt(key: String, languageTag: String): String {
-    val prompts = firstRun?.fields?.get("prompts") as? JsonValue.ObjectValue
-    return registryText(prompts?.fields?.get(key).stringValue(), languageTag)
 }
 
 private fun firstRunChrome(id: String, languageTag: String): String {
@@ -154,80 +167,141 @@ private fun firstRunChrome(id: String, languageTag: String): String {
     return registryText(entry?.fields?.get("label").stringValue(), languageTag)
 }
 
+/** The one-time line after the first task saved on Today (`firstRun.firstSaveCue`). */
+internal fun firstSaveCueText(languageTag: String): String =
+    registryText(firstRun?.fields?.get("firstSaveCue").stringValue(), languageTag)
+
+/** How long the first run waits for the pull after sign-in before it goes on. */
+private const val SIGN_IN_PULL_WAIT_MS = 15_000L
+
 /** The first-run flow. Finishing or closing it stamps the first run as done (`FirstRunState.markComplete`). */
 @Composable
 fun FirstRunScreen(graph: AndroidAppGraph) {
-    val context = LocalContext.current
+    val dark = LocalSeptenaDarkTheme.current
+    val brand = FruitAccents.persimmon.color(dark)
+    val brandInk = FruitAccents.persimmon.check(dark)
+    // Persimmon on every control of the flow, whatever accent the user picked.
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme.copy(
+            primary = brand,
+            onPrimary = brandInk,
+            secondary = brand,
+            onSecondary = brandInk,
+        ),
+    ) {
+        FirstRunContent(graph, brand)
+    }
+}
+
+@Composable
+private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
     val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
     val scope = rememberCoroutineScope()
     val signedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
+    val beta by graph.beta.state.collectAsStateWithLifecycle()
     val steps = remember(languageTag) { firstRunSteps(languageTag) }
     var currentId by rememberSaveable { mutableStateOf(steps.firstOrNull()?.id.orEmpty()) }
     val history = remember { mutableStateListOf<String>() }
     /** Sign-in found an account that already finished its first run. */
     var returning by rememberSaveable { mutableStateOf(false) }
     var checkingAccount by remember { mutableStateOf(false) }
-    /** Steps whose work is done: they show `afterDone`. */
-    val doneSteps = remember { mutableStateListOf<String>() }
-    /** The copy action that ran last on this step; its button reads "Copied", as on iOS. */
-    var copiedAction by remember(currentId) { mutableStateOf<String?>(null) }
+    /** "Bring in your tasks": the import section in place of the step. */
+    var importing by rememberSaveable { mutableStateOf(false) }
     val step = steps.firstOrNull { it.id == currentId } ?: return
 
     val backTitle = RegistryCatalog.surface(RegistryTaskDetail.ID)
         ?.fields?.get("controls")?.let { it as? JsonValue.ObjectValue }?.fields?.get("back")
         .stringValue().let { registryText(it, languageTag) }
 
+    fun show(id: String) {
+        if (id == currentId) return
+        val target = steps.firstOrNull { it.id == id }
+        // Switching between the two account steps replaces the step, so Back still returns to the welcome.
+        val swaps = step.isAccount && target?.isAccount == true
+        if (!swaps) history.add(currentId)
+        currentId = id
+    }
+
     fun advance() {
         val index = steps.indexOfFirst { it.id == currentId }
         if (index < 0) return
-        val next = steps.drop(index + 1).firstOrNull { it.applies(graph.credentials.signedIn.value) } ?: steps.last()
-        if (next.id == currentId) return
-        history.add(currentId)
-        currentId = next.id
+        val next = steps.drop(index + 1).firstOrNull { it.applies(graph.credentials.signedIn.value, beta != null) }
+            ?: steps.last()
+        show(next.id)
     }
 
     fun finish() {
-        scope.launch { withContext(Dispatchers.IO) { graph.firstRun.markComplete(graph) } }
+        // A new user gets one line after the first task saved on Today.
+        val newUser = !returning
+        val tester = graph.beta.state.value != null
+        // The beta screen said what the Today card says.
+        if (step.kind == "beta") graph.beta.dismissCard()
+        if (newUser) graph.firstRun.armFirstSaveCue()
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                // A new account gets the starter project once (#812). Read before the stamp: `onboardedAt`
+                // counts as prior use. Seed before the stamp too: the stamp closes this screen. A beta tester
+                // gets the server's beta checklist project instead, so one welcome project is enough.
+                if (newUser && !tester && !graph.firstRun.accountIsEstablished()) {
+                    runCatching { StarterProject.seed(graph, languageTag) }
+                }
+                graph.firstRun.markComplete(graph)
+            }
+        }
+    }
+
+    // Signed in: pull and read the beta state, each bounded, then the beta screen for an invited tester,
+    // "Welcome back" for an account that already exists, else Today.
+    suspend fun continueSignedIn() {
+        if (checkingAccount) return
+        checkingAccount = true
+        runCatching { withTimeoutOrNull(SIGN_IN_PULL_WAIT_MS) { withContext(Dispatchers.IO) { graph.sync.syncAndWait() } } }
+        val member = graph.beta.refreshAndWait(signedIn = true) != null
+        val established = withContext(Dispatchers.IO) { graph.firstRun.accountIsEstablished() }
+        checkingAccount = false
+        returning = established
+        val betaStep = steps.firstOrNull { it.kind == "beta" }?.takeIf { it.applies(true, member) }
+        when {
+            betaStep != null -> show(betaStep.id)
+            established -> show(steps.last().id)
+            else -> finish()
+        }
+    }
+
+    fun openAccountStep(kind: String) {
+        // Already signed in (Show Welcome Again): skip to what follows sign-in.
+        if (graph.credentials.signedIn.value) {
+            scope.launch { continueSignedIn() }
+            return
+        }
+        steps.firstOrNull { it.kind == kind }?.let { show(it.id) }
     }
 
     fun perform(action: String) {
         when (action) {
             "next" -> advance()
             "finish" -> finish()
-            "copySetupPrompt" -> {
-                copyToClipboard(context, step.title, firstRunPrompt("setup", languageTag))
-                copiedAction = action
-            }
-            "copyFirstPrompt" -> {
-                copyToClipboard(context, step.title, firstRunPrompt("first", languageTag))
-                copiedAction = action
-            }
+            "createAccount" -> openAccountStep("createAccount")
+            "showSignIn" -> openAccountStep("account")
+            "importTasks" -> importing = true // septena-lint:allow registry-id-literal
         }
     }
 
-    // Signed in on the account step: pull, then carry on, or jump to the "Welcome back" finish when the
-    // account already finished its first run on another device or already holds tasks.
     LaunchedEffect(signedIn, step.kind) {
-        if (!signedIn || step.kind != "account") return@LaunchedEffect
-        checkingAccount = true
-        runCatching { withContext(Dispatchers.IO) { graph.sync.syncAndWait() } }
-        val established = withContext(Dispatchers.IO) { graph.firstRun.accountIsEstablished() }
-        checkingAccount = false
-        if (established) {
-            returning = true
-            history.add(currentId)
-            currentId = steps.last().id
-        } else {
-            advance()
-        }
+        if (!signedIn || !step.isAccount) return@LaunchedEffect
+        continueSignedIn()
     }
 
-    // Back skips a step that no longer applies: the account step once signed in would only advance again.
-    fun previousIndex(): Int = history.indexOfLast { id -> steps.firstOrNull { it.id == id }?.applies(signedIn) == true }
-    val copiedTitle = settingsCopy(CLAUDE_CONNECTOR, "copied", languageTag)
-    fun buttonTitle(button: FirstRunButton): String = if (button.action == copiedAction) copiedTitle else button.title
-    val canGoBack = step.kind != "finish" && previousIndex() >= 0
+    // Back skips a step that no longer applies: an account step once signed in would only advance again.
+    fun previousIndex(): Int =
+        history.indexOfLast { id -> steps.firstOrNull { it.id == id }?.applies(signedIn, beta != null) == true }
+    val canGoBack = importing ||
+        (step.kind != "finish" && step.kind != "beta" && !checkingAccount && previousIndex() >= 0)
     fun goBack() {
+        if (importing) {
+            importing = false
+            return
+        }
         val index = previousIndex()
         if (index < 0) return
         val target = history[index]
@@ -236,113 +310,129 @@ fun FirstRunScreen(graph: AndroidAppGraph) {
     }
     BackHandler(enabled = canGoBack, onBack = ::goBack)
 
-    Column(modifier = Modifier.fillMaxSize()) {
-        Row(
-            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (canGoBack) {
-                IconButton(
-                    onClick = ::goBack,
-                    modifier = Modifier.semantics { contentDescription = backTitle },
-                ) {
-                    ChevronLeftGlyph(tint = MaterialTheme.colorScheme.onSurface)
+    val isIntro = step.kind == "intro"
+    Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+        if (!importing) BrandWashBackdrop(fadeHeight = if (isIntro) 520.dp else 300.dp)
+        Column(modifier = Modifier.fillMaxSize()) {
+            Row(
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (canGoBack) {
+                    IconButton(
+                        onClick = ::goBack,
+                        modifier = Modifier.semantics { contentDescription = backTitle },
+                    ) {
+                        ChevronLeftGlyph(tint = MaterialTheme.colorScheme.onSurface)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                // Septena needs an account (mz, 2026-11-29), so the welcome has no close while signed out.
+                // Signed in (Settings ▸ About ▸ Show Welcome Again) it closes, and closing counts as finished.
+                if (signedIn && step.kind != "finish" && step.kind != "beta") {
+                    TextButton(onClick = ::finish) { Text(firstRunChrome("close", languageTag)) }
                 }
             }
-            Spacer(Modifier.weight(1f))
-            // Closing counts as finished, so the first run never traps the user (as on iOS).
-            // Settings ▸ About ▸ Show Welcome Again brings it back.
-            if (step.kind != "finish") {
-                TextButton(onClick = ::finish) { Text(firstRunChrome("close", languageTag)) }
+            if (importing) {
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    DataTransferSection(graph, languageTag)
+                }
+                return@Column
             }
-        }
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            val title = if (returning) step.returningTitle ?: step.title else step.title
-            val body = if (returning) step.returningBody ?: step.body else step.body
-            Text(
-                title,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.Bold,
-                textAlign = TextAlign.Center,
-            )
-            if (body.isNotEmpty()) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 24.dp, vertical = 16.dp),
+                verticalArrangement = if (isIntro) {
+                    Arrangement.spacedBy(24.dp, Alignment.CenterVertically)
+                } else {
+                    Arrangement.spacedBy(20.dp)
+                },
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                // The welcome wears the Upright Compass, the app's own icon, never a generic glyph.
+                if (isIntro) SeptenaCompassMark(size = 112.dp)
+                val title = if (returning) step.returningTitle ?: step.title else step.title
+                val body = if (returning) step.returningBody ?: step.body else step.body
                 Text(
-                    body,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    title,
+                    style = if (isIntro) MaterialTheme.typography.displaySmall else MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                 )
+                if (body.isNotEmpty()) {
+                    Text(
+                        body,
+                        style = if (isIntro) MaterialTheme.typography.titleMedium else MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+                for (hint in step.hints) {
+                    Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                when {
+                    step.isAccount -> AccountStepContent(graph, languageTag, checkingAccount, step.kind == "createAccount")
+                    step.kind == "beta" -> BetaPoints(step.points, brand)
+                }
             }
-            StepContent(
-                step = step,
-                graph = graph,
-                languageTag = languageTag,
-                signedIn = signedIn,
-                checkingAccount = checkingAccount,
-                buttonTitle = ::buttonTitle,
-                perform = ::perform,
-                onDone = { if (step.id !in doneSteps) doneSteps.add(step.id) },
-            )
+            StepButtons(step, checkingAccount, ::perform)
         }
-        StepButtons(step, done = step.id in doneSteps, checkingAccount, ::buttonTitle, ::perform)
     }
 }
 
+/** An account step: every way in, nothing else. A new account leaves out device approval. */
 @Composable
-private fun StepContent(
-    step: FirstRunStep,
-    graph: AndroidAppGraph,
-    languageTag: String,
-    signedIn: Boolean,
-    checkingAccount: Boolean,
-    buttonTitle: (FirstRunButton) -> String,
-    perform: (String) -> Unit,
-    onDone: () -> Unit,
-) {
-    when (step.kind) {
-        "intro" -> Column(
-            modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            for (point in step.points) {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(point.title, style = MaterialTheme.typography.titleMedium)
-                    Text(point.detail, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
-            }
-        }
-        "account" -> if (checkingAccount) {
-            CircularProgressIndicator()
-        } else {
+private fun AccountStepContent(graph: AndroidAppGraph, languageTag: String, checkingAccount: Boolean, newAccount: Boolean) {
+    if (checkingAccount) {
+        CircularProgressIndicator()
+    } else {
+        Box(modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth()) {
             SignInMethodsPanel(
                 graph = graph,
                 languageTag = languageTag,
-                deviceStartTitle = step.primary?.title ?: deviceSignInCopy("start", languageTag),
+                forNewAccount = newAccount,
+                showSubheading = false,
             )
         }
-        // The code field is the one on Settings ▸ Agents. Its approval dialog ticks the Get started
-        // step itself (`completeConnectAgentStep`), so this step only marks itself done.
-        "connectAgent" -> Column(
-            modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            step.instructions.forEachIndexed { index, line ->
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("${index + 1}.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text(line)
+    }
+}
+
+/** The beta screen's points, each behind a Persimmon dot, on one quiet card. */
+@Composable
+private fun BetaPoints(points: List<FirstRunPoint>, brand: Color) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        tonalElevation = 1.dp,
+        modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            for (point in points) {
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .padding(top = 7.dp)
+                            .size(8.dp)
+                            .background(brand, CircleShape),
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(point.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            point.detail,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
-            step.tertiary?.takeIf { it.action in SUPPORTED_ACTIONS }?.let { tertiary ->
-                OutlinedButton(onClick = { perform(tertiary.action) }) { Text(buttonTitle(tertiary)) }
-            }
-            PairingCodeField(graph, signedIn, languageTag, onApproved = onDone)
         }
     }
 }
@@ -350,28 +440,35 @@ private fun StepContent(
 @Composable
 private fun StepButtons(
     step: FirstRunStep,
-    done: Boolean,
     checkingAccount: Boolean,
-    buttonTitle: (FirstRunButton) -> String,
     perform: (String) -> Unit,
 ) {
     Column(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        // The account step's primary button is the sign-in panel's own first button.
-        if (step.kind != "account") {
+        // An account step's buttons are the sign-in methods in its content.
+        if (!step.isAccount) {
             step.primary?.takeIf { it.action in SUPPORTED_ACTIONS }?.let { primary ->
                 Button(
                     onClick = { perform(primary.action) },
-                    modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth(),
-                ) { Text(buttonTitle(primary)) }
+                    enabled = !checkingAccount,
+                    contentPadding = ButtonDefaults.ContentPadding,
+                    modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth().heightIn(min = 52.dp),
+                ) { Text(primary.title, style = MaterialTheme.typography.titleMedium) }
             }
         }
-        val secondaryButton = if (done) step.afterDone ?: step.secondary else step.secondary
-        secondaryButton?.takeIf { it.action in SUPPORTED_ACTIONS }?.let { secondary ->
-            TextButton(onClick = { perform(secondary.action) }, enabled = !checkingAccount) { Text(secondary.title) }
+        step.secondary?.takeIf { it.action in SUPPORTED_ACTIONS }?.let { secondary ->
+            OutlinedButton(
+                onClick = { perform(secondary.action) },
+                enabled = !checkingAccount,
+                modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth().heightIn(min = 52.dp),
+            ) { Text(secondary.title, style = MaterialTheme.typography.titleMedium) }
+        }
+        if (checkingAccount && step.kind == "intro") CircularProgressIndicator()
+        for (link in step.links.filter { it.action in SUPPORTED_ACTIONS }) {
+            TextButton(onClick = { perform(link.action) }, enabled = !checkingAccount) { Text(link.title) }
         }
         step.footnote?.let {
             Text(

@@ -35,6 +35,8 @@ final class SeptaskKitWindowController: NSWindowController, NSWindowDelegate {
     // Registered before any list content loads, so nothing that runs during
     // that load can build a second shell.
     current = controller
+    // A shell starts with no history, whatever the last one left.
+    controller.syncHistoryMirror()
     controller.restoreDestination()
     controller.syncDo()
     controller.window?.makeKeyAndOrderFront(nil)
@@ -62,6 +64,9 @@ final class SeptaskKitWindowController: NSWindowController, NSWindowDelegate {
   private var currentDestinationKey: String?
   /// Its title, for the way back from the Do screen.
   private var destinationTitle = ""
+  /// Back / Forward through the lists this window showed (⌘[ / ⌘], #849),
+  /// by `KitSidebarDestination.key`.
+  private var history = NavigationHistory<String>()
   /// Split-view resize observer (sidebar-hidden mirror). Process-lived like
   /// the window, but removed on close all the same.
   private var layoutObserver: NSObjectProtocol?
@@ -105,6 +110,8 @@ final class SeptaskKitWindowController: NSWindowController, NSWindowDelegate {
     split.addSplitViewItem(inspectorItem)
     list.onSelectionChange = { [weak inspector, weak inspectorItem] task in
       inspector?.show(task, isVisible: inspectorItem?.isCollapsed == false)
+      // The selected task is the open one, for support diagnostics.
+      SupportContext.openTaskID = task?.id
     }
     split.splitView.autosaveName = "SeptaskKitSplit"
     // Same path Quick Find uses: steer the sidebar, which drives the list —
@@ -305,7 +312,12 @@ final class SeptaskKitWindowController: NSWindowController, NSWindowDelegate {
       inspector?.flushPendingEdits()
       currentDestinationKey = destination.key
       UserDefaults.standard.set(destination.key, forKey: SeptaskKitStateKey.lastDestination)
+      // A step Back or Forward lands here too; the history ignores a visit
+      // to the destination it already holds.
+      history.visit(destination.key)
+      syncHistoryMirror()
     }
+    if doScreen == nil { SupportContext.screen = destination.key }
     // A pick in a sidebar the user opened over the Do screen leaves the
     // screen. Any other change (a rebuild, a deleted project) only moves the
     // list behind it.
@@ -363,6 +375,7 @@ final class SeptaskKitWindowController: NSWindowController, NSWindowDelegate {
   }
 
   private func showDoScreen(_ doing: DoState) {
+    SupportContext.screen = "do"
     // Set on each call: a newer Do replaces the shown one.
     defer {
       window?.title = RegistryDoing.notice(title: doing.title)
@@ -402,6 +415,7 @@ final class SeptaskKitWindowController: NSWindowController, NSWindowDelegate {
     guard let screen = doScreen, let list, let detail else { return }
     screen.flushPendingEdits()
     doScreen = nil
+    SupportContext.screen = currentDestinationKey
     detail.display(list)
     inspectorItem?.isCollapsed = !UserDefaults.standard.bool(
       forKey: SettingsKey.septaskInspectorVisible)
@@ -486,6 +500,42 @@ final class SeptaskKitWindowController: NSWindowController, NSWindowDelegate {
     leaveDoScreenForList()
     sidebar?.select(filter)
   }
+
+  var canGoBack: Bool { history.canGoBack }
+  var canGoForward: Bool { history.canGoForward }
+
+  /// ⌘[ — the previous list this window showed. A deleted area or project
+  /// is skipped. Selecting the row drives the list, as every jump does.
+  func goBack() {
+    guard let sidebar else { return }
+    let key = history.goBack(exists: { sidebar.hasDestination(key: $0) })
+    syncHistoryMirror()
+    guard let key else { return }
+    leaveDoScreenForList()
+    sidebar.select(key: key)
+  }
+
+  /// ⌘] — the list Back left.
+  func goForward() {
+    guard let sidebar else { return }
+    let key = history.goForward(exists: { sidebar.hasDestination(key: $0) })
+    syncHistoryMirror()
+    guard let key else { return }
+    leaveDoScreenForList()
+    sidebar.select(key: key)
+  }
+
+  /// Go ▸ Back / Forward turn off at either end. A `Commands` body
+  /// re-evaluates on `@AppStorage`, so the shell mirrors the two states there.
+  private func syncHistoryMirror() {
+    let defaults = UserDefaults.standard
+    if defaults.bool(forKey: SeptaskKitStateKey.canGoBack) != history.canGoBack {
+      defaults.set(history.canGoBack, forKey: SeptaskKitStateKey.canGoBack)
+    }
+    if defaults.bool(forKey: SeptaskKitStateKey.canGoForward) != history.canGoForward {
+      defaults.set(history.canGoForward, forKey: SeptaskKitStateKey.canGoForward)
+    }
+  }
   func revealTask(id taskId: String, in filter: TaskFilter, opensPage: Bool = false) {
     leaveDoScreenForList()
     sidebar?.select(filter)
@@ -500,7 +550,7 @@ final class SeptaskKitWindowController: NSWindowController, NSWindowDelegate {
   /// Do goes on.
   func newTask() {
     if doScreen == nil {
-      list?.createTask()
+      list?.createTaskFromCommand()
     } else {
       SeptaskKitQuickEntry.show()
     }
@@ -561,7 +611,7 @@ final class SeptaskKitWindowController: NSWindowController, NSWindowDelegate {
       (.taskDeadline, .deadline, ["due", "date"]),
       (.taskReminder, .reminder, ["alarm", "notify", "alert"]),
       (.taskRepeat, .repeatEditor, ["recur", "recurring", "schedule"]),
-      (.taskToggleStar, .toggleStar, ["star", "favorite", "pin"]),
+      (.taskToggleStar, .toggleStar, ["star", "pin"]),
       (.taskWaitingOn, .waitingOn, ["wait", "delegate", "follow up"]),
       (.taskGotItBack, .gotItBack, ["waiting", "received", "unblock"]),
       (.taskEditDetails, .rename, ["rename", "edit", "title"]),
@@ -750,6 +800,9 @@ final class SeptaskKitWindowController: NSWindowController, NSWindowDelegate {
     if let doObserver { NotificationCenter.default.removeObserver(doObserver) }
     doObserver = nil
     Self.current = nil
+    // The next shell starts with no history: turn Back / Forward off.
+    history = NavigationHistory()
+    syncHistoryMirror()
   }
 
   /// The window's undo manager is the ONE shared task stack, whatever pane
@@ -797,6 +850,10 @@ enum SeptaskKitStateKey {
   static let sidebarHidden = "septaskKitSidebarHidden"
   /// The Do screen collapsed the sidebar: it opens again when the screen goes.
   static let doHidSidebar = "septaskKitDoHidSidebar"
+  /// Mirrors of the shell's Back / Forward history (#849), so Go ▸ Back and
+  /// Go ▸ Forward turn off at either end. A new shell starts with none.
+  static let canGoBack = "septaskKitCanGoBack"
+  static let canGoForward = "septaskKitCanGoForward"
 }
 
 /// Hosts the middle split pane's child (the task list) with manual
@@ -805,9 +862,25 @@ enum SeptaskKitStateKey {
 @MainActor
 private final class KitDetailPaneController: NSViewController {
   private weak var current: NSViewController?
+  /// A beta tester's feedback button (docs/SUPPORT_SPEC.md §11.2), over the
+  /// list's bottom trailing corner, as in the SwiftUI split layout.
+  private var feedbackHost: NSView?
 
   override func loadView() {
     view = NSView()
+    let button = NSHostingView(rootView: BetaFeedbackButton { SeptaskSupport.open(.beta) })
+    button.sizingOptions = [.intrinsicContentSize]
+    button.translatesAutoresizingMaskIntoConstraints = false
+    let toast = KitToastHost(store: BetaFeedbackToast.store)
+    view.addSubview(button)
+    view.addSubview(toast)
+    NSLayoutConstraint.activate([
+      button.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -16),
+      button.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -16),
+      toast.centerXAnchor.constraint(equalTo: view.centerXAnchor),
+      toast.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+    ])
+    feedbackHost = button
   }
 
   func display(_ child: NSViewController) {
@@ -831,7 +904,12 @@ private final class KitDetailPaneController: NSViewController {
     addChild(child)
     child.view.translatesAutoresizingMaskIntoConstraints = false
     child.viewWillAppear()
-    view.addSubview(child.view)
+    // Under the feedback button and its toast, which stay on top.
+    if let feedbackHost {
+      view.addSubview(child.view, positioned: .below, relativeTo: feedbackHost)
+    } else {
+      view.addSubview(child.view)
+    }
     NSLayoutConstraint.activate([
       child.view.topAnchor.constraint(equalTo: view.topAnchor),
       child.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
@@ -894,6 +972,20 @@ enum SeptaskKitCommands {
   static func showInspector() { shell?.showInspector() }
   static func toggleSidebar() { shell?.toggleSidebar() }
   static func toggleSidebarCounts() { shell?.toggleSidebarCounts() }
+  /// Back / Forward target the shell whenever one exists, like the other
+  /// navigation commands (`canNavigate`).
+  static var canGoBack: Bool { SeptaskKitWindowController.existing?.canGoBack ?? false }
+  static var canGoForward: Bool { SeptaskKitWindowController.existing?.canGoForward ?? false }
+  static func goBack() {
+    guard let controller = SeptaskKitWindowController.existing else { return }
+    controller.focusWindow()
+    controller.goBack()
+  }
+  static func goForward() {
+    guard let controller = SeptaskKitWindowController.existing else { return }
+    controller.focusWindow()
+    controller.goForward()
+  }
   static func row(_ command: SeptaskKitWindowController.RowCommand) {
     shell?.rowCommand(command)
   }

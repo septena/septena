@@ -17,6 +17,7 @@ export type SettingsTabId =
   | "agents"
   | "connections"
   | "privacy"
+  | "beta"
   | "about";
 
 export interface ParsedWebRoute {
@@ -50,7 +51,7 @@ const SMART_CANONICAL_PATH: Record<SmartDestination, string> = {
   upcoming: "/upcoming",
   repeating: "/repeating",
   anytime: "/anytime",
-  starred: "/favorites",
+  starred: "/starred",
   logbook: "/logbook",
 };
 
@@ -61,6 +62,7 @@ const SETTINGS_TAB_TO_SLUG: Record<SettingsTabId, string> = {
   agents: "agents",
   connections: "connections",
   privacy: "privacy",
+  beta: "beta",
   about: "about",
 };
 
@@ -230,17 +232,11 @@ export function parseWebRoute(pathname: string, search = ""): ParsedWebRoute {
         destination: { kind: "smart", id: "anytime" },
         canonicalize: true,
       };
-    case "favorites":
-      return {
-        ...base,
-        destination: { kind: "smart", id: "starred" },
-        canonicalize: segments.length > 1 || segments[0] !== "favorites" || hasTrailingSlash,
-      };
     case "starred":
       return {
         ...base,
         destination: { kind: "smart", id: "starred" },
-        canonicalize: true,
+        canonicalize: segments.length > 1 || segments[0] !== "starred" || hasTrailingSlash,
       };
     case "logbook": {
       const sub = segments[1]?.toLowerCase();

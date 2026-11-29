@@ -19,6 +19,7 @@
       "showsCalendarAgenda": false,
       "showsInboxBand": false,
       "supportsInlineCreate": true,
+      "newTaskTarget": "here",
       "dropBehavior": "clearPlace",
       "featureId": "lists.inbox",
       "emptyState": { "title": "Inbox is empty", "detail": "New tasks wait at the top of Today until you schedule or file them." }
@@ -40,9 +41,10 @@
       "showsCalendarAgenda": true,
       "showsInboxBand": true,
       "supportsInlineCreate": true,
+      "newTaskTarget": "here",
       "dropBehavior": "setToday",
       "featureId": "lists.today",
-      "emptyState": { "title": "Nothing on Today", "detail": "Add a task or move one here when you want to work on it today." }
+      "emptyState": { "title": "Nothing on Today", "detail": "Today can stay empty. Add a task when you want one." }
     },
     {
       "id": "review",
@@ -61,18 +63,20 @@
       "showsCalendarAgenda": false,
       "showsInboxBand": false,
       "supportsInlineCreate": false,
+      "newTaskTarget": "today",
       "dropBehavior": "none",
       "featureId": "lists.review",
       "groups": [
         { "id": "questions", "title": "Questions", "icon": "agent.your_turn" },
-        { "id": "finished", "title": "Finished work", "icon": "list.review" },
+        { "id": "finished", "title": "Finished work", "icon": "agent.handed_over" },
         { "id": "waiting", "title": "Waiting", "icon": "list.waiting" },
         { "id": "working", "title": "Working", "icon": "agent.working" },
         { "id": "queued", "title": "Queued", "icon": "agent.queued" },
         { "id": "stopped", "title": "Stopped", "icon": "agent.stopped" },
+        { "id": "tracked", "title": "Tracked", "icon": "list.tracked" },
         { "id": "faded", "title": "Faded", "icon": "list.faded" }
       ],
-      "emptyState": { "title": "Nothing to review", "detail": "Your agent's questions, finished work and tasks in progress show up here, and so do tasks you are waiting on. Faded tasks do too." }
+      "emptyState": { "title": "Nothing to review", "detail": "Your agent's questions, finished work and tasks in progress show up here. So do tasks you are waiting on, tasks tracked elsewhere and faded tasks." }
     },
     {
       "id": "agent",
@@ -89,6 +93,7 @@
       "showsCalendarAgenda": false,
       "showsInboxBand": false,
       "supportsInlineCreate": false,
+      "newTaskTarget": "today",
       "dropBehavior": "none",
       "featureId": "lists.agent",
       "emptyState": { "title": "No agent work", "detail": "Tasks you assign to Claude show up in Review, grouped by where the work stands." }
@@ -110,6 +115,7 @@
       "showsCalendarAgenda": true,
       "showsInboxBand": false,
       "supportsInlineCreate": false,
+      "newTaskTarget": "tomorrow",
       "dropBehavior": "scheduleTomorrow",
       "featureId": "lists.upcoming",
       "emptyState": { "title": "Nothing upcoming", "detail": "Tasks with a future When or Deadline date appear here." }
@@ -131,6 +137,7 @@
       "showsCalendarAgenda": false,
       "showsInboxBand": false,
       "supportsInlineCreate": false,
+      "newTaskTarget": "today",
       "dropBehavior": "none",
       "featureId": "lists.repeating",
       "emptyState": { "title": "No repeating tasks", "detail": "Give any task a Repeat rule and it will show up here." }
@@ -152,6 +159,7 @@
       "showsCalendarAgenda": false,
       "showsInboxBand": false,
       "supportsInlineCreate": true,
+      "newTaskTarget": "here",
       "dropBehavior": "clearDates",
       "featureId": "lists.anytime",
       "emptyState": { "title": "Nothing in Anytime", "detail": "Open tasks without a date live here." }
@@ -173,6 +181,7 @@
       "showsCalendarAgenda": false,
       "showsInboxBand": false,
       "supportsInlineCreate": false,
+      "newTaskTarget": "today",
       "dropBehavior": "complete",
       "featureId": "lists.logbook",
       "emptyState": { "title": "Logbook is empty", "detail": "Tasks you complete or let go end up here." }
@@ -181,7 +190,7 @@
       "id": "starred",
       "navigationKey": "starred",
       "serverView": "all",
-      "title": "Favorites",
+      "title": "Starred",
       "icon": "list.starred",
       "sidebarOrder": 7,
       "sidebarSection": "top",
@@ -194,9 +203,10 @@
       "showsCalendarAgenda": false,
       "showsInboxBand": false,
       "supportsInlineCreate": true,
+      "newTaskTarget": "today",
       "dropBehavior": "none",
       "featureId": "lists.starred",
-      "emptyState": { "title": "No Favorites", "detail": "Favorite important tasks to keep them one tap away." }
+      "emptyState": { "title": "No starred tasks", "detail": "Star tasks to keep them one tap away." }
     },
     {
       "id": "faded",
@@ -213,6 +223,7 @@
       "showsCalendarAgenda": false,
       "showsInboxBand": false,
       "supportsInlineCreate": false,
+      "newTaskTarget": "today",
       "dropBehavior": "none",
       "featureId": "lists.faded",
       "emptyState": { "title": "No Faded Tasks", "detail": "Tasks without activity for 14 days appear here until you keep them or let them go." }
@@ -232,6 +243,7 @@
       "showsCalendarAgenda": false,
       "showsInboxBand": false,
       "supportsInlineCreate": false,
+      "newTaskTarget": "today",
       "dropBehavior": "delete",
       "featureId": "lists.recently-deleted",
       "emptyState": { "title": "No Deleted Tasks", "detail": "Septena keeps deleted tasks here for 30 days, then deletes them for good." }

@@ -48,16 +48,21 @@ struct TaskNotice: Identifiable, Equatable {
     case weeklySweep
     /// Explainer: untouched tasks fade over 14 days (docs/TASK_FADE_SPEC.md §4).
     case fadeIntro
-    /// The first-run checklist (Septask): steps drawn like task rows that
+    /// The first-run checklist (Septena): steps drawn like task rows that
     /// tick off as the user does them.
     case getStarted
     /// Upsell (spec §3.2): the free account's trial ran out.
     case trialEnd
     /// Upsell (spec §3.2): the free account syncs another device, not this one.
     case secondDevice
+    /// The beta welcome card (docs/BETA_ONBOARDING_SPEC.md §7). Testers
+    /// only; its words come from `GET /v1/beta`, so it has no registry row.
+    case beta
 
-    var registryID: RegistryNoticeID {
+    /// The notice's row in `registry/surfaces.json`. Nil for the beta card.
+    var registryID: RegistryNoticeID? {
       switch self {
+      case .beta: return nil
       case .signIn: return .signIn
       case .rolledIn: return .rolledIn
       case .weeklySweep: return .weeklySweep
@@ -76,6 +81,9 @@ struct TaskNotice: Identifiable, Equatable {
   var detail: String?
   /// Title of the trailing action. The shell wires the action itself by `id`.
   var primaryTitle: String?
+  /// Title of a second action beside the primary one (the beta card's
+  /// "Not now"). The shell wires it by `id`, like the primary one.
+  var secondaryTitle: String? = nil
   /// The `registry/plans.json` upsell this notice shows; the shell opens the
   /// Plus sheet with it. Nil for every other notice.
   var upsellID: String? = nil
@@ -117,10 +125,13 @@ struct TaskNoticeStep: Identifiable, Equatable {
 enum TaskNotices {
   /// The notices for Today, in display order. `pool` is the list's open rows
   /// on Today; `requiresSignIn` is true where the app is backend-only and has
-  /// no session (Septask).
+  /// no session (Septena).
   static func today(pool: [SeptenaTask], requiresSignIn: Bool,
                     today: String, context: ModelContext) -> [TaskNotice] {
     var out: [TaskNotice] = []
+    // The beta card leads Today: shown once, until the tester opens the
+    // checklist or closes it (docs/BETA_ONBOARDING_SPEC.md §7).
+    if let card = beta { out.append(card) }
     if requiresSignIn, !hasSeen(.signIn) { out.append(signIn) }
     if let upsell = upsell(context: context) { out.append(upsell) }
     if let sweep = weeklySweep(context: context) { out.append(sweep) }
@@ -128,11 +139,10 @@ enum TaskNotices {
     // carry-over is daily noise the user dismisses every morning. Today's
     // rollover behavior (Ask vs. Clean slate, like Microsoft To Do's My Day)
     // decides what replaces it: #139. `rolledIn` stays for that work.
-    // Onboarding counts as the one explainer slot: never a tip and a
-    // checklist at once.
-    if let start = getStarted(context: context) {
-      out.append(start)
-    } else if let explainer = explainers(pool: pool).first {
+    // The Get started checklist is retired (#812): the starter project's
+    // real tasks teach the same steps. Its synced keys stay for older
+    // clients, and `getStarted(context:)` stays for them to read.
+    if let explainer = explainers(pool: pool).first {
       out.append(explainer)
     }
     // A notice whose capability does not ship here never shows (ADR 0015).
@@ -140,7 +150,7 @@ enum TaskNotices {
   }
 
   private static func isShippedHere(_ notice: TaskNotice) -> Bool {
-    guard let row = RegistryNotices.byId[notice.id.registryID] else { return true }
+    guard let id = notice.id.registryID, let row = RegistryNotices.byId[id] else { return true }
     return RegistryCapabilities.isAvailable(row.featureId, on: RegistryPlatform.current)
   }
 
@@ -163,6 +173,8 @@ enum TaskNotices {
       markSeen(id)
     case .trialEnd, .secondDevice:
       if let upsell = registry(id).upsellId { markUpsellSeen(upsell, context: context) }
+    case .beta:
+      BetaCenter.shared.dismissCard()
     }
   }
 
@@ -243,7 +255,7 @@ enum TaskNotices {
   /// The registry owns symbol, kind, copy and dismissibility; this file owns
   /// only when a notice shows.
   private static func registry(_ id: TaskNotice.ID) -> RegistryNotice {
-    guard let row = RegistryNotices.byId[id.registryID] else {
+    guard let registryID = id.registryID, let row = RegistryNotices.byId[registryID] else {
       preconditionFailure("registry/surfaces.json has no notice \(id.rawValue)")
     }
     return row
@@ -290,6 +302,17 @@ enum TaskNotices {
 
   private static var signIn: TaskNotice { notice(.signIn) }
 
+  /// The beta welcome card: copy from the server, two buttons (open the
+  /// beta project, not now), each closing the card for good.
+  private static var beta: TaskNotice? {
+    let center = BetaCenter.shared
+    guard center.showsCard, let copy = center.card?.copy else { return nil }
+    return TaskNotice(
+      id: .beta, kind: .info, symbol: RegistryIcons.sfSymbol(for: "action.checklist"),
+      title: copy.cardTitle, detail: copy.cardBody,
+      primaryTitle: copy.cardOpen, secondaryTitle: copy.cardDismiss, dismissible: false)
+  }
+
   /// Tasks that arrived on Today on their own. Same rule as the row's arrived
   /// dot (`SeptenaTask.showsArrivedToday`, `docs/TASK_DATES_SPEC.md` R8), so
   /// the notice never counts a task that carries no dot, or the reverse.
@@ -301,7 +324,7 @@ enum TaskNotices {
     return notice(.rolledIn, title: RegistryNotices.rolledInTitle(count: count))
   }
 
-  // MARK: - Get started (Septask)
+  // MARK: - Get started (Septena)
   //
   // Shown until every step is done or the user dismisses it. A step is done
   // once ticked, or once the data shows it happened: a task an agent wrote
@@ -433,5 +456,61 @@ enum TaskNotices {
     var seen = Set(UserDefaults.standard.stringArray(forKey: seenKey) ?? [])
     seen.insert(id.rawValue)
     UserDefaults.standard.set(seen.sorted(), forKey: seenKey)
+  }
+}
+
+/// The one-time line after the first task saved on Today (#814,
+/// `RegistryFirstRun.firstSaveCue`). Finishing the first run as a new user
+/// arms it on this device; the first task saved on Today shows it as a toast
+/// and disarms it, so it never shows twice. Android keeps the same flag in
+/// `FirstRunState`.
+@MainActor
+enum FirstSaveCue {
+  private static let key = "septena.firstRun.firstSaveCue.v1"
+
+  static func arm() { UserDefaults.standard.set(true, forKey: key) }
+
+  /// The cue's text the first time, then nil.
+  static func take() -> String? {
+    guard UserDefaults.standard.bool(forKey: key) else { return nil }
+    UserDefaults.standard.removeObject(forKey: key)
+    return RegistryFirstRun.firstSaveCue
+  }
+}
+
+/// The "Welcome to Septena" starter project (#812,
+/// `RegistryFirstRun.starterProject`): a real, deletable project with real
+/// tasks, one of them carrying a seeded Discuss question with tap-to-answer
+/// options, so the first conversation needs no account and no agent.
+///
+/// It is seeded once per account. The first run calls `seed()` only when a
+/// new user finishes it (not "Welcome back") and the account shows no prior
+/// use, which includes the synced `onboardedAt` stamp that the same finish
+/// writes. So a relaunch, another device that signs in, or a deleted starter
+/// project never seeds it again. Android (`StarterProject.kt`) and the web
+/// (`starterProject.ts`) follow the same rule.
+@MainActor
+enum StarterProject {
+  static func seed() async {
+    let services = SeptenaServices.shared
+    let projects = services.projectsMutator
+    let tasks = services.taskMutator
+    guard let project = try? await projects.create(title: RegistryFirstRun.starterProjectTitle) else {
+      SeptenaLog.error("[StarterProject] project create failed", nil)
+      return
+    }
+    try? await projects.setNotes(id: project.id, notes: RegistryFirstRun.starterProjectNotes)
+    for item in RegistryFirstRun.starterTasks {
+      let task = tasks.create(title: item.title, project: project.id, today: item.today,
+                              notes: item.notes, atBottom: true)
+      if let question = item.question, !item.options.isEmpty {
+        // A provider turn with options: the Discuss card shows it as a
+        // question with one pill per option (ConversationCard).
+        tasks.appendConvoTurn(id: task.id, ConvoTurn(
+          seq: 0, role: .provider, step: .confirm, provider: .onDevice, confidence: 1,
+          question: question, options: item.options, chosen: nil, otherText: nil,
+          inReplyTo: nil, note: nil, ts: Date()))
+      }
+    }
   }
 }

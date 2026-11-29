@@ -56,6 +56,19 @@ export function turnSyntheticId(taskId: string, seq: number): string {
   return `${taskId}:${seq}`;
 }
 
+/**
+ * The fields of two queued upserts of one row, the newer winning. A setting `patch` (#827)
+ * merges key by key, so two quick Sort By changes both reach the backend. When either write has
+ * no patch, the merged write is a whole-value replace with the newer value.
+ */
+function mergeUpsertFields(prev: Record<string, unknown>, incoming: Record<string, unknown>): Record<string, unknown> {
+  const merged = { ...prev, ...incoming };
+  const isRecord = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+  if (isRecord(prev.patch) && isRecord(incoming.patch)) merged.patch = { ...prev.patch, ...incoming.patch };
+  else delete merged.patch;
+  return merged;
+}
+
 export function coalesceOutboxOp(existing: OutboxOp[], incoming: OutboxOp): OutboxOp[] {
   const next = [...existing];
   if (incoming.op === "appendTurn") {
@@ -81,7 +94,7 @@ export function coalesceOutboxOp(existing: OutboxOp[], incoming: OutboxOp): Outb
     if (prev.op === "upsert") {
       next[idx] = {
         ...prev,
-        fields: { ...prev.fields, ...incoming.fields },
+        fields: mergeUpsertFields(prev.fields, incoming.fields),
         queuedAt: incoming.queuedAt,
       };
       return next;

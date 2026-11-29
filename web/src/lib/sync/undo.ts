@@ -1,6 +1,8 @@
 // Single shared undo/redo stack for the web app (mirrors SeptenaCore/TaskUndo.swift).
 // Recorded ONLY at user gestures, never inside sync applies.
 
+import { DOMAIN_RULES } from "../generated/registries.ts";
+
 export interface UndoEntry {
   label: string;
   undo: () => Promise<void>;
@@ -16,6 +18,9 @@ export interface UndoSnapshot {
 }
 
 const MAX_STACK = 50;
+
+/** How long every snackbar stays on screen (`registry/rules.json` `toastDurationSeconds`). */
+export const TOAST_DURATION_MS = DOMAIN_RULES.toastDurationSeconds * 1000;
 
 export class UndoStack {
   private undoStack: UndoEntry[] = [];
@@ -64,7 +69,7 @@ export class UndoStack {
     this.toastTimer = setTimeout(() => {
       this.toast = null;
       this.emit();
-    }, 4500);
+    }, TOAST_DURATION_MS);
   }
 
   dismissToast(): void {

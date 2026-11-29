@@ -1,5 +1,5 @@
 // GENERATED FILE — DO NOT EDIT BY HAND.
-// Sources: registry/entities.json, registry/rules.json, registry/destinations.json
+// Sources: registry/entities.json, registry/rules.json, registry/destinations.json, registry/surfaces.json
 // Regenerate: node scripts/gen-registries.mjs
 #![allow(dead_code)]
 
@@ -22,6 +22,7 @@ pub mod rules {
     pub const DELETE_GRACE_SECONDS: i64 = 120;
     pub const DO_STALE_HOURS: i64 = 4;
     pub const DO_LAPSE_HOURS: i64 = 24;
+    pub const NAVIGATION_HISTORY_LIMIT: i64 = 50;
 }
 
 /// Wire limits (`registry/entities.json` `limits`).
@@ -59,12 +60,38 @@ pub mod enums {
         pub const OPEN: &str = "open";
         pub const DONE: &str = "done";
         pub const CANCELLED: &str = "cancelled";
-        pub const ALL: &[&str] = &["open", "done", "cancelled"];
+        pub const CHECKLIST_CHECKED: &str = "checklistChecked";
+        pub const ALL: &[&str] = &["open", "done", "cancelled", "checklistChecked"];
+    }
+    pub mod checklist_mode {
+        pub const PLAIN: &str = "plain";
+        pub const GROCERIES: &str = "groceries";
+        pub const ALL: &[&str] = &["plain", "groceries"];
     }
     pub mod task_source {
         pub const APP: &str = "app";
         pub const MCP: &str = "mcp";
         pub const ALL: &[&str] = &["app", "mcp"];
+    }
+    pub mod task_added_via {
+        pub const TYPED: &str = "typed";
+        pub const QUICK_ENTRY: &str = "quick_entry";
+        pub const QUICK_ADD: &str = "quick_add";
+        pub const SHARE: &str = "share";
+        pub const SHORTCUT: &str = "shortcut";
+        pub const IMPORT: &str = "import";
+        pub const AGENT: &str = "agent";
+        pub const API: &str = "api";
+        pub const ALL: &[&str] = &[
+            "typed",
+            "quick_entry",
+            "quick_add",
+            "share",
+            "shortcut",
+            "import",
+            "agent",
+            "api",
+        ];
     }
     pub mod project_status {
         pub const ACTIVE: &str = "active";
@@ -250,4 +277,9 @@ pub mod destination_ids {
     pub const STARRED: &str = "starred";
     pub const FADED: &str = "faded";
     pub const RECENTLY_DELETED: &str = "recentlyDeleted";
+}
+
+/// Checklist group keys (`registry/surfaces.json` `checklistProjects.groups`).
+pub mod checklist_groups {
+    pub const KEYS: &[&str] = &["produce", "dairy", "bakery", "meatSeafood", "pantry", "frozen"];
 }

@@ -140,7 +140,7 @@ enum Theme {
     #endif
   }()
 
-  /// Done-checkbox fill — user's selected Septena accent in Septask
+  /// Done-checkbox fill — user's selected accent in Septena
   /// (`Colorful` default = system blue, or one of the 7 fruit accents),
   /// matching native system checkboxes in both light and dark appearances.
   @MainActor static var checkboxFill: Color { selectionAccent }
@@ -207,7 +207,7 @@ enum Theme {
   }
   #endif
 
-  /// Selection color: in Septask, the user's chosen accent (`Colorful` default
+  /// Selection color: in Septena, the user's chosen accent (`Colorful` default
   /// = blue, or one of the 7 fruit accents); in Septena, the platform accent.
   /// Restrained reach (ADR 0019): selection wash, done checkboxes, active
   /// chips/pills, active iOS tab, primary modal CTA, unread dot, header wash.
@@ -460,11 +460,16 @@ enum Theme {
     /// Settle: a checked item fades out of the open list after lingering
     /// (see `SettleStore`). Gentle enough to read as "drifting away", not a
     /// snap. Paired with `TaskListRowExit` on the open-list rows.
-    static let settle: Animation = .easeInOut(duration: 0.35)
+    static let settle: Animation = .easeInOut(
+      duration: Double(RegistryTokens.CompletionMotion.fadeOutMs) / 1000.0
+    )
     /// Check: the checkbox fill + checkmark popping in (`TaskCheckbox`).
     /// A quick spring with a touch of overshoot — fast enough that rapid
     /// checking never waits on it, springy enough to feel like a stamp.
-    static let check: Animation = .spring(response: 0.28, dampingFraction: 0.55)
+    static let check: Animation = .spring(
+      response: Double(RegistryTokens.CompletionMotion.checkPopMs) / 1000.0,
+      dampingFraction: 0.55
+    )
     /// Gauge fill: a tile's progress bar sweeping to a new value after a log
     /// (`ModuleTile.ProgressRow`). Slower and looser than `.check` so the bar
     /// visibly *travels* and settles with a touch of overshoot — the motion

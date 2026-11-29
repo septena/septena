@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.CalendarContract
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -39,7 +40,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -52,12 +52,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -71,6 +73,7 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.isCtrlPressed
 import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -90,8 +93,10 @@ import app.septena.android.AndroidAppGraph
 import app.septena.android.calendar.AndroidCalendarReader
 import app.septena.android.doing.DoCopy
 import app.septena.android.widgets.WidgetLaunchAction
+import app.septena.core.TopBar
 import app.septena.core.JsonValue
 import app.septena.core.generated.RegistrySettingKeys
+import app.septena.ui.InboxHeaderMotion
 import app.septena.core.stringValue
 import app.septena.ui.CalendarAgendaRow
 import app.septena.core.RegistryActionContext
@@ -125,17 +130,29 @@ import app.septena.ui.TaskDragStackOverlay
 import app.septena.ui.TaskListItem
 import app.septena.ui.TaskReorderDragState
 import app.septena.ui.reorderPositions
+import app.septena.ui.DayClearedComet
 import app.septena.ui.TaskHomeContent
 import app.septena.ui.TaskMenuActionIcon
 import app.septena.ui.TaskRowMenuAction
 import app.septena.ui.TaskSelection
+import app.septena.ui.InlineEditDim
+import app.septena.ui.LocalInlineEditDim
 import app.septena.ui.insertionPosition
+import app.septena.ui.positionAbove
+import app.septena.ui.positionsAbove
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import app.septena.android.R
+import app.septena.core.generated.RegistryHaptics
+import app.septena.core.generated.RegistryInboxZeroMotion
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 fun TaskHomeScreen(
     graph: AndroidAppGraph,
     launchAction: WidgetLaunchAction? = null,
@@ -163,10 +180,16 @@ fun TaskHomeScreen(
     var logbookShowingDeleted by rememberSaveable { mutableStateOf(false) }
     var pendingPurgeRequest by remember { mutableStateOf<PurgeTasksRequest?>(null) }
     var homeQuickAddDraft by remember { mutableStateOf<QuickAddDraft?>(null) }
+    var inlineDraftIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     val factory = remember(graph) { TaskHomeViewModelFactory(graph) }
     val homeViewModel: TaskHomeViewModel = viewModel(factory = factory)
     val state by homeViewModel.state.collectAsStateWithLifecycle()
     val doing by graph.doing.ui.collectAsStateWithLifecycle()
+    // Gesture haptics from the view model (docs/HAPTICS_SPEC.md), played on this window.
+    val gestureHaptics = rememberSeptenaHaptics()
+    LaunchedEffect(homeViewModel, gestureHaptics) {
+        homeViewModel.hapticCues.collect(gestureHaptics::play)
+    }
     val selectHomeLocation: (TaskHomeLocation) -> Unit = { location ->
         expandedTaskId = null
         logbookShowingDeleted = false
@@ -176,6 +199,10 @@ fun TaskHomeScreen(
     LaunchedEffect(state.selectedIds) {
         if (state.selectedIds.isNotEmpty()) expandedTaskId = null
     }
+    // Set when a new task must open on Today once Today has loaded: Magic Plus
+    // from a list whose `newTaskTarget` is today, and the Quick Add shortcut,
+    // tile and widget +.
+    var pendingTodayNewTask by remember { mutableStateOf(false) }
     LaunchedEffect(launchAction) {
         when (launchAction) {
             null -> Unit
@@ -206,7 +233,15 @@ fun TaskHomeScreen(
                 openedTaskAttribute = null
                 expandedTaskId = null
                 showingListsHome = false
-                homeQuickAddDraft = QuickAddDraft(today = launchAction.today)
+                // The standard inline new task on Today, the same draft Magic
+                // Plus opens (not the Quick Add sheet). The Do screen has no
+                // list behind it, so it keeps the sheet.
+                if (doing.current?.takeIf { doing.isFullHere } != null) {
+                    homeQuickAddDraft = QuickAddDraft(today = launchAction.today)
+                } else {
+                    pendingTodayNewTask = true
+                    selectHomeLocation(TaskHomeLocation.SmartList(RegistryDestinationIds.TODAY))
+                }
                 onConsumeLaunchAction()
             }
             is WidgetLaunchAction.JoinShare -> {
@@ -234,6 +269,37 @@ fun TaskHomeScreen(
     val shareTitle = RegistryCatalog.actionTitle(RegistryActionIds.TASK_SHARE, languageTag = languageTag).orEmpty()
     val toggleExpandTask: (String) -> Unit = { id ->
         expandedTaskId = if (expandedTaskId == id) null else id
+    }
+    // Inline create (InlineDraft.kt): the new row opens in place with its title focused.
+    val startInlineDraft: (QuickAddDraft) -> Unit = { draft ->
+        homeViewModel.createInlineDraft(draft) { id ->
+            inlineDraftIds = inlineDraftIds + id
+            expandedTaskId = id
+        }
+    }
+    // Magic Plus tap / app.newTask from this list (`newTaskTarget` in destinations.json,
+    // Apple `triggerInlineNewTask`): a draft here, a draft here on tomorrow, or a jump
+    // to Today, where the draft opens once Today has loaded.
+    val newTaskFromHere: () -> Unit = {
+        val destId = (state.location as? TaskHomeLocation.SmartList)?.destinationId
+        val target = destId?.let(RegistryCatalog::destinationNewTaskTarget) ?: RegistryCatalog.NEW_TASK_HERE
+        when {
+            target == RegistryCatalog.NEW_TASK_TOMORROW -> startInlineDraft(
+                QuickAddDraft(whenDay = graph.clock.today(graph.clock.now()).plusDays(1).toString()),
+            )
+            target == RegistryCatalog.NEW_TASK_TODAY && destId != RegistryDestinationIds.TODAY -> {
+                pendingTodayNewTask = true
+                selectHomeLocation(TaskHomeLocation.SmartList(RegistryDestinationIds.TODAY))
+            }
+            else -> startInlineDraft(inlineNewTaskDraft(state))
+        }
+    }
+    LaunchedEffect(pendingTodayNewTask, state.location, state.hasLoaded) {
+        val onToday = (state.location as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.TODAY
+        if (pendingTodayNewTask && onToday && state.hasLoaded) {
+            pendingTodayNewTask = false
+            startInlineDraft(inlineNewTaskDraft(state))
+        }
     }
     val openTaskWithAttribute: (String, String?) -> Unit = { id, attribute ->
         expandedTaskId = null
@@ -275,11 +341,13 @@ fun TaskHomeScreen(
             actionId == RegistryActionIds.TASK_DELETE_PERMANENTLY -> {
                 pendingPurgeRequest = PurgeTasksRequest(listOf(id), RegistryPromptIds.DELETE_PERMANENTLY)
             }
-            actionId == RegistryActionIds.TASK_ACCEPT_REVIEW -> homeViewModel.complete(id)
+            actionId == RegistryActionIds.TASK_ACCEPT_REVIEW -> homeViewModel.acceptReview(id)
             actionId == RegistryActionIds.TASK_SEND_BACK_REVIEW -> openTaskSendBack(id)
             actionId == RegistryActionIds.TASK_KEEP_FADED -> homeViewModel.keepFaded(id)
             actionId == RegistryActionIds.TASK_WAITING_ON -> waitingTaskId = id
             actionId == RegistryActionIds.TASK_GOT_IT_BACK -> homeViewModel.gotItBack(id)
+            actionId == RegistryActionIds.TASK_BRING_BACK -> homeViewModel.bringBack(id)
+            actionId == RegistryActionIds.TASK_TOGGLE_COMPLETE -> homeViewModel.complete(id)
             actionId == RegistryActionIds.TASK_LET_GO_FADED -> homeViewModel.letGoFaded(id)
             actionId == RegistryActionIds.TASK_SELECT -> homeViewModel.toggleSelection(id)
         }
@@ -294,16 +362,37 @@ fun TaskHomeScreen(
         languageTag = languageTag,
     ).orEmpty()
 
+    // The first task a new user saves on Today: say once where it went (#814, Apple `FirstSaveCue`). A new
+    // task is an inline draft; it is saved when its foldout closes with a title.
+    var lastExpandedId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(expandedTaskId) {
+        val closed = lastExpandedId
+        lastExpandedId = expandedTaskId
+        if (closed == null || closed !in inlineDraftIds) return@LaunchedEffect
+        val onToday = (state.location as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.TODAY
+        if (!onToday) return@LaunchedEffect
+        val titled = withContext(Dispatchers.IO) {
+            graph.taskStore.record(RegistryEntityNames.TASK, closed)
+                ?.takeIf { it.deletedAt == null }
+                ?.fields?.get(RegistryEntityFields.Task.TITLE).stringValue()
+                ?.isNotBlank() == true
+        }
+        if (titled && graph.firstRun.takeFirstSaveCue()) {
+            undoSnackbarHostState.showToast(
+                message = firstSaveCueText(languageTag),
+                withDismissAction = true,
+            )
+        }
+    }
     LaunchedEffect(graph, undoSnackbarHostState, undoTitle, undoMessage) {
         var lastEditId = graph.taskUndoHistory.state.value.latestEditId
         graph.taskUndoHistory.state.collect { undoState ->
             if (undoState.latestEditId == lastEditId) return@collect
             lastEditId = undoState.latestEditId
-            val result = undoSnackbarHostState.showSnackbar(
+            val result = undoSnackbarHostState.showToast(
                 message = undoMessage,
                 actionLabel = undoTitle,
                 withDismissAction = true,
-                duration = SnackbarDuration.Long,
             )
             if (result == SnackbarResult.ActionPerformed) {
                 val undone = runCatching {
@@ -514,6 +603,21 @@ fun TaskHomeScreen(
     val smartListNavOrder = remember(state.topSmartLists, state.bottomSmartLists) {
         (state.topSmartLists + state.bottomSmartLists).map { it.location }
     }
+    // app.goBack / app.goForward (#849): the keys come from the registry shortcut.
+    val goBackKey = remember { registryShortcutKey(RegistryActionIds.APP_GO_BACK) }
+    val goForwardKey = remember { registryShortcutKey(RegistryActionIds.APP_GO_FORWARD) }
+    val stepHistory: (TaskHomeLocation?) -> Boolean = { target ->
+        if (target != null) {
+            settingsOpen = false
+            quickFindOpen = false
+            openedTaskId = null
+            expandedTaskId = null
+            selectHomeLocation(target)
+        }
+        // Consumed at either end too, so the key never types into a field.
+        true
+    }
+    val backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
     val hardwareShortcutModifier = Modifier.onPreviewKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
         val primary = event.isCtrlPressed || event.isMetaPressed
@@ -523,7 +627,8 @@ fun TaskHomeScreen(
                 quickFindOpen = false
                 openedTaskId = null
                 expandedTaskId = null
-                homeQuickAddDraft = defaultQuickAddDraft(state.location)
+                // app.newTask (⌘N): the same new task as a Magic Plus tap.
+                newTaskFromHere()
                 true
             }
             primary && event.key == Key.K -> {
@@ -552,6 +657,8 @@ fun TaskHomeScreen(
                 }
                 true
             }
+            primary && !event.isShiftPressed && event.key == goBackKey -> stepHistory(homeViewModel.historyBack())
+            primary && !event.isShiftPressed && event.key == goForwardKey -> stepHistory(homeViewModel.historyForward())
             primary && event.key in KEYBOARD_LIST_INDEX -> {
                 val index = KEYBOARD_LIST_INDEX.getValue(event.key)
                 val target = smartListNavOrder.getOrNull(index) ?: return@onPreviewKeyEvent false
@@ -566,9 +673,15 @@ fun TaskHomeScreen(
                 quickFindOpen -> { quickFindOpen = false; true }
                 settingsOpen -> { settingsOpen = false; true }
                 openedTaskId != null -> {
-                    openedTaskId = null
-                    openedTaskAttribute = null
-                    openedTaskSendBack = false
+                    // Escape takes Back's path, so the detail saves the text
+                    // the user typed before it closes, as Back does.
+                    if (backDispatcher != null) {
+                        backDispatcher.onBackPressed()
+                    } else {
+                        openedTaskId = null
+                        openedTaskAttribute = null
+                        openedTaskSendBack = false
+                    }
                     true
                 }
                 expandedTaskId != null -> {
@@ -583,6 +696,24 @@ fun TaskHomeScreen(
             }
             else -> false
         }
+    }
+
+    // Where the person is, for support diagnostics (SUPPORT_SPEC §11.3): ids only, never titles.
+    val fullDoShown = doing.current != null && doing.isFullHere
+    SideEffect {
+        graph.supportWhere.screen = when {
+            fullDoShown -> "do"
+            settingsOpen -> "settings"
+            quickFindOpen -> RegistrySurfaceIds.QUICK_FIND
+            openedTaskId != null -> "task"
+            !wideLayout && showingListsHome -> "lists"
+            else -> when (val location = state.location) {
+                is TaskHomeLocation.SmartList -> if (showingDeleted) RegistryDestinationIds.RECENTLY_DELETED else location.destinationId
+                is TaskHomeLocation.Area -> "area"
+                is TaskHomeLocation.Project -> "project"
+            }
+        }
+        graph.supportWhere.openTaskId = openedTaskId ?: expandedTaskId
     }
 
     Box(modifier = Modifier.fillMaxSize().then(hardwareShortcutModifier)) {
@@ -625,8 +756,8 @@ fun TaskHomeScreen(
                                     selectHomeLocation(created)
                                 }
                             },
-                            onCreateProject = { title, areaId, insertIndex ->
-                                homeViewModel.createProject(title, areaId = areaId, insertIndex = insertIndex) { created ->
+                            onCreateProject = { title, areaId, insertIndex, checklistMode ->
+                                homeViewModel.createProject(title, areaId = areaId, insertIndex = insertIndex, checklistMode = checklistMode) { created ->
                                     selectHomeLocation(created)
                                 }
                             },
@@ -685,6 +816,9 @@ fun TaskHomeScreen(
                         expandedTaskId = expandedTaskId,
                         onToggleExpandTask = toggleExpandTask,
                         onCollapseExpandedTask = { expandedTaskId = null },
+                        inlineDraftIds = inlineDraftIds,
+                        onStartInlineDraft = startInlineDraft,
+                        onNewTaskHere = newTaskFromHere,
                         onOpenFullPage = { openTaskWithAttribute(it, null) },
                         onSendBackReview = openTaskSendBack,
                         onTaskAction = onTaskAction,
@@ -741,8 +875,8 @@ fun TaskHomeScreen(
                             selectHomeLocation(created)
                         }
                     },
-                    onCreateProject = { title, areaId, insertIndex ->
-                        homeViewModel.createProject(title, areaId = areaId, insertIndex = insertIndex) { created ->
+                    onCreateProject = { title, areaId, insertIndex, checklistMode ->
+                        homeViewModel.createProject(title, areaId = areaId, insertIndex = insertIndex, checklistMode = checklistMode) { created ->
                             selectHomeLocation(created)
                         }
                     },
@@ -787,6 +921,9 @@ fun TaskHomeScreen(
                     expandedTaskId = expandedTaskId,
                     onToggleExpandTask = toggleExpandTask,
                     onCollapseExpandedTask = { expandedTaskId = null },
+                    inlineDraftIds = inlineDraftIds,
+                    onStartInlineDraft = startInlineDraft,
+                    onNewTaskHere = newTaskFromHere,
                     onOpenFullPage = { openTaskWithAttribute(it, null) },
                     onSendBackReview = openTaskSendBack,
                     onTaskAction = onTaskAction,
@@ -815,6 +952,21 @@ fun TaskHomeScreen(
                 .imePadding()
                 // The exits of the Do screen stay free.
                 .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (fullDo != null) 132.dp else 16.dp),
+        )
+
+        // Beta feedback (SUPPORT_SPEC §11.2): a tester's button at the bottom leading corner, so it
+        // never covers the add-task orb (bottom trailing). It steps aside like the orb does.
+        // It stays composed while it steps aside, so an open form keeps its text.
+        BetaFeedbackButton(
+            graph = graph,
+            snackbarHostState = undoSnackbarHostState,
+            languageTag = languageTag,
+            stepAside = fullDo != null || state.selectedIds.isNotEmpty() ||
+                undoSnackbarHostState.currentSnackbarData != null || WindowInsets.isImeVisible,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .navigationBarsPadding()
+                .padding(start = 16.dp, bottom = 20.dp),
         )
     }
 }
@@ -1136,9 +1288,16 @@ private fun TaskHomeScaffold(
     onLogbookShowingDeletedChange: (Boolean) -> Unit = {},
     onRequestEmptyTrash: () -> Unit = {},
     snackbarVisible: Boolean = false,
+    /** Ids of inline-create drafts made in this session (InlineDraft.kt). */
+    inlineDraftIds: Set<String> = emptySet(),
+    /** Magic Plus: make a draft row in a place and open it inline. */
+    onStartInlineDraft: (QuickAddDraft) -> Unit = {},
+    /** Magic Plus tap: the new task this list makes (`newTaskTarget`). */
+    onNewTaskHere: () -> Unit = {},
 ) {
-    var quickAddDraft by remember { mutableStateOf<QuickAddDraft?>(null) }
-    var newSectionTrigger by remember { mutableIntStateOf(0) }
+    // Keyed on the place, so a count from another page never opens a prompt here.
+    var newSectionTrigger by remember(state.location) { mutableIntStateOf(0) }
+    var newProjectTrigger by remember(state.location) { mutableIntStateOf(0) }
     var selectionPicker by remember { mutableStateOf<SelectionPicker?>(null) }
     var pendingFixedReschedule by remember { mutableStateOf<PendingFixedReschedule?>(null) }
     var allOnToday by remember { mutableStateOf(false) }
@@ -1156,12 +1315,20 @@ private fun TaskHomeScaffold(
     val appearance = LocalAppearance.current
     val selecting = state.selectedIds.isNotEmpty()
     val destinationId = (state.location as? TaskHomeLocation.SmartList)?.destinationId
-    val canCreateHere = state.location !is TaskHomeLocation.SmartList || state.canQuickAdd
+    val betaSignedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
+    val inboxHeaderMotion = rememberInboxZeroMotion(graph, homeViewModel, state, destinationId)
+    // The beta card (ADR 0064) reads the beta state each time Today opens.
+    LaunchedEffect(destinationId == RegistryDestinationIds.TODAY, betaSignedIn) {
+        if (destinationId == RegistryDestinationIds.TODAY) graph.beta.refresh(betaSignedIn)
+    }
     val showStarFilterButton = destinationId != RegistryDestinationIds.STARRED &&
         destinationId != RegistryDestinationIds.RECENTLY_DELETED &&
         !(destinationId == RegistryDestinationIds.LOGBOOK && logbookShowingDeleted)
     val imeVisible = WindowInsets.isImeVisible
     val formLabels = remember(languageTag) { TaskFormLabels.fromRegistry(languageTag) }
+    val trackedRowMenuGroups = remember(languageTag) {
+        taskRowMenuGroups(TRACKED_ROW_MENU, RegistryDestinationIds.REVIEW, languageTag, offersDo = false)
+    }
     val selectToggleLabel = remember(languageTag) {
         RegistryCatalog.actionTitle(RegistryActionIds.TASK_SELECT, languageTag = languageTag).orEmpty()
     }
@@ -1250,10 +1417,9 @@ private fun TaskHomeScaffold(
     }
     BackHandler(enabled = selecting) { homeViewModel.clearSelection() }
 
-    val openDefaultQuickAdd: () -> Unit = {
-        quickAddDraft = defaultQuickAddDraft(state.location)
-    }
-    magicPlusDrag.fallbackDrop = { if (canCreateHere) openDefaultQuickAdd() }
+    // A Magic Plus drop on no target makes the same task as a tap (Apple `fallbackDrop`).
+    val newTaskHere: () -> Unit = onNewTaskHere
+    magicPlusDrag.fallbackDrop = { newTaskHere() }
 
     val openGroupTarget: (String) -> Unit = { targetKey ->
         when {
@@ -1272,19 +1438,6 @@ private fun TaskHomeScaffold(
         }
     }
 
-    quickAddDraft?.let { initial ->
-        QuickAddSheet(
-            today = graph.clock.today(graph.clock.now()),
-            errorMessage = state.errorMessage,
-            areas = state.areas,
-            projects = state.projects,
-            languageTag = languageTag,
-            initialDraft = initial,
-            onDismiss = { quickAddDraft = null },
-            onAdd = { draft -> homeViewModel.quickAdd(draft) { quickAddDraft = null } },
-            onAddAndDo = addAndDo(graph, homeViewModel) { quickAddDraft = null },
-        )
-    }
     pendingFixedReschedule?.let { pending ->
         RescheduleFixedRepeatDialog(
             languageTag = languageTag,
@@ -1387,6 +1540,20 @@ private fun TaskHomeScaffold(
                     end = TaskCardMetrics.Margin,
                     bottom = 10.dp,
                 ),
+            )
+        }
+        if (destinationId == RegistryDestinationIds.TODAY) {
+            BetaTodayCard(
+                graph = graph,
+                isDark = isDark,
+                hasActiveTexture = appearance.hasActiveTexture,
+                onOpenProject = { projectId ->
+                    val project = state.projects.firstOrNull {
+                        (it.location as? TaskHomeLocation.Project)?.id == projectId
+                    }?.location ?: TaskHomeLocation.Project(projectId, "")
+                    onSelectHomeLocation(project)
+                },
+                modifier = Modifier.padding(bottom = 10.dp),
             )
         }
         val noticedDo = doing.current?.takeIf { doing.showsNotice }
@@ -1508,6 +1675,8 @@ private fun TaskHomeScaffold(
     CompositionLocalProvider(
         LocalMagicPlusDrag provides magicPlusDrag,
         LocalTaskReorderDrag provides reorderDrag,
+        // An open inline editor dims the rest of the list; a tap there folds it (Apple inlineEditDimmed).
+        LocalInlineEditDim provides InlineEditDim(isActive = expandedTaskId != null, onDismiss = onCollapseExpandedTask),
     ) {
         Box(modifier = Modifier.fillMaxSize().background(canvasBackground)) {
             HeaderWashBackdrop()
@@ -1583,38 +1752,45 @@ private fun TaskHomeScaffold(
                         } else {
                             {}
                         },
-                        // Home top nav is Star + Search (matching iOS; Settings lives in sidebar & title nav menu).
+                        // The phone top bar from the registry (surfaces.json `topBar`, screen
+                        // `list`): More (Sort By) · Star · Search, in that order on every platform.
                         actions = {
-                            if (showStarFilterButton) {
-                                IconButton(
-                                    onClick = onToggleStarFilter,
-                                    modifier = Modifier.semantics { contentDescription = starredFilterTitle },
-                                ) {
-                                    StarGlyph(
-                                        filled = state.starredOnly,
-                                        tint = if (state.starredOnly) {
-                                            MaterialTheme.colorScheme.secondary
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurface
-                                        },
-                                        size = 21.dp,
-                                    )
+                            TopBar.order(TopBar.Screen.LIST, "trailing").forEach { button ->
+                                when (button) {
+                                    TopBar.Button.MORE -> state.listSort?.let { currentSort ->
+                                        ListSortMenuButton(
+                                            copy = listSortCopy,
+                                            current = currentSort,
+                                            expanded = sortMenuOpen,
+                                            onExpandedChange = { sortMenuOpen = it },
+                                            onPick = homeViewModel::setListSort,
+                                        )
+                                    }
+                                    // Star shows while the list holds an open starred task, or while
+                                    // its filter is on (so it can be turned off again).
+                                    TopBar.Button.STAR -> if (showStarFilterButton && (state.hasOpenStarred || state.starredOnly)) {
+                                        IconButton(
+                                            onClick = onToggleStarFilter,
+                                            modifier = Modifier.semantics { contentDescription = starredFilterTitle },
+                                        ) {
+                                            StarGlyph(
+                                                filled = state.starredOnly,
+                                                tint = if (state.starredOnly) {
+                                                    MaterialTheme.colorScheme.secondary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurface
+                                                },
+                                                size = 21.dp,
+                                            )
+                                        }
+                                    }
+                                    TopBar.Button.SEARCH -> IconButton(
+                                        onClick = onQuickFind,
+                                        modifier = Modifier.semantics { contentDescription = quickFindTitle },
+                                    ) {
+                                        SearchGlyph(tint = MaterialTheme.colorScheme.onSurface)
+                                    }
                                 }
-                            }
-                            state.listSort?.let { currentSort ->
-                                ListSortMenuButton(
-                                    copy = listSortCopy,
-                                    current = currentSort,
-                                    expanded = sortMenuOpen,
-                                    onExpandedChange = { sortMenuOpen = it },
-                                    onPick = homeViewModel::setListSort,
-                                )
-                            }
-                            IconButton(
-                                onClick = onQuickFind,
-                                modifier = Modifier.semantics { contentDescription = quickFindTitle },
-                            ) {
-                                SearchGlyph(tint = MaterialTheme.colorScheme.onSurface)
                             }
                         },
                     )
@@ -1636,6 +1812,7 @@ private fun TaskHomeScaffold(
                     },
                     modifier = Modifier.fillMaxSize().padding(contentPadding),
                 ) {
+                    val currentExpandedTaskId by rememberUpdatedState(expandedTaskId)
                     val expandedTaskContent: @Composable (TaskListItem, TaskCardPosition, Modifier) -> Unit = { task, position, rowModifier ->
                         TaskInlineFoldout(
                             graph = graph,
@@ -1651,6 +1828,9 @@ private fun TaskHomeScaffold(
                             },
                             onCollapse = onCollapseExpandedTask,
                             modifier = rowModifier,
+                            isDraft = task.id in inlineDraftIds,
+                            isStillOpen = { currentExpandedTaskId == task.id },
+                            onUserWrite = { homeViewModel.noteInboxGesture(listOf(task.id)) },
                         )
                     }
                     when (val location = state.location) {
@@ -1675,7 +1855,8 @@ private fun TaskHomeScaffold(
                                 onSelectHomeLocation(project)
                             },
                             onOpenTask = onToggleExpandTask,
-                            onMagicPlusDrop = { draft -> quickAddDraft = draft },
+                            onMagicPlusDrop = onStartInlineDraft,
+                            newProjectTrigger = newProjectTrigger,
                             expandedTaskId = expandedTaskId,
                             expandedTaskContent = expandedTaskContent,
                         )
@@ -1698,7 +1879,7 @@ private fun TaskHomeScaffold(
                             onLeftProject = {
                                 onSelectHomeLocation(TaskHomeLocation.SmartList(RegistryDestinationIds.TODAY))
                             },
-                            onMagicPlusDrop = { draft -> quickAddDraft = draft },
+                            onMagicPlusDrop = onStartInlineDraft,
                             expandedTaskId = expandedTaskId,
                             expandedTaskContent = expandedTaskContent,
                         )
@@ -1769,17 +1950,21 @@ private fun TaskHomeScaffold(
                             onOpenGroupTarget = openGroupTarget,
                             onDropInboxHeader = if (isTodayList && state.canQuickAdd) {
                                 {
-                                    quickAddDraft = QuickAddDraft(
-                                        today = false,
-                                        position = inboxPositions.firstOrNull()?.let { it - 1.0 },
+                                    onStartInlineDraft(
+                                        QuickAddDraft(
+                                            today = false,
+                                            position = positionAbove(inboxPositions.firstOrNull()),
+                                        ),
                                     )
                                 }
                             } else null,
                             onDropInboxRow = if (isTodayList && state.canQuickAdd) {
                                 { index, before ->
-                                    quickAddDraft = QuickAddDraft(
-                                        today = false,
-                                        position = insertionPosition(inboxPositions, index, before),
+                                    onStartInlineDraft(
+                                        QuickAddDraft(
+                                            today = false,
+                                            position = insertionPosition(inboxPositions, index, before),
+                                        ),
                                     )
                                 }
                             } else null,
@@ -1788,18 +1973,20 @@ private fun TaskHomeScaffold(
                                     val dayIso = if (isUpcomingList) {
                                         displayedTasks.getOrNull(index)?.group?.key?.removePrefix("day:")
                                     } else null
-                                    quickAddDraft = defaultQuickAddDraft(location).copy(
-                                        whenDay = dayIso,
-                                        position = if (isUpcomingList) null else insertionPosition(taskPositions, index, before),
-                                        useTodayPosition = isTodayList,
+                                    onStartInlineDraft(
+                                        defaultQuickAddDraft(location).copy(
+                                            whenDay = dayIso,
+                                            position = if (isUpcomingList) null else insertionPosition(taskPositions, index, before),
+                                            useTodayPosition = isTodayList,
+                                        ),
                                     )
                                 }
                             } else null,
                             onDropGroupHeader = if (state.canQuickAdd || isUpcomingList) {
                                 { targetLocationKey ->
                                     if (targetLocationKey.startsWith("day:")) {
-                                        quickAddDraft = QuickAddDraft(
-                                            whenDay = targetLocationKey.removePrefix("day:"),
+                                        onStartInlineDraft(
+                                            QuickAddDraft(whenDay = targetLocationKey.removePrefix("day:")),
                                         )
                                     } else {
                                         val firstInGroupPos = displayedTasks
@@ -1809,11 +1996,13 @@ private fun TaskHomeScaffold(
                                             .takeIf { targetLocationKey.startsWith("area:") }
                                         val projectId = targetLocationKey.removePrefix("project:")
                                             .takeIf { targetLocationKey.startsWith("project:") }
-                                        quickAddDraft = defaultQuickAddDraft(location).copy(
-                                            areaId = areaId,
-                                            projectId = projectId,
-                                            position = firstInGroupPos?.let { it - 1.0 },
-                                            useTodayPosition = isTodayList,
+                                        onStartInlineDraft(
+                                            defaultQuickAddDraft(location).copy(
+                                                areaId = areaId,
+                                                projectId = projectId,
+                                                position = positionAbove(firstInGroupPos),
+                                                useTodayPosition = isTodayList,
+                                            ),
                                         )
                                     }
                                 }
@@ -1823,7 +2012,7 @@ private fun TaskHomeScaffold(
                             onReorderInboxHeader = if (isTodayList) {
                                 { ids ->
                                     val topPos = inboxPositions.firstOrNull() ?: 0.0
-                                    val newPositions = List(ids.size) { i -> topPos - (ids.size - i).toDouble() }
+                                    val newPositions = positionsAbove(topPos, ids.size)
                                     homeViewModel.reorderTasks(
                                         ids = ids,
                                         positions = newPositions,
@@ -1874,7 +2063,7 @@ private fun TaskHomeScaffold(
                                         val firstInGroupPos = displayedTasks
                                             .firstOrNull { it.group?.targetLocationKey == targetLocationKey }
                                             ?.position ?: 0.0
-                                        val newPositions = List(ids.size) { i -> firstInGroupPos - (ids.size - i).toDouble() }
+                                        val newPositions = positionsAbove(firstInGroupPos, ids.size)
                                         homeViewModel.reorderTasks(
                                             ids = ids,
                                             positions = newPositions,
@@ -1887,34 +2076,62 @@ private fun TaskHomeScaffold(
                             onApplyFilingSuggestion = homeViewModel::applyFilingSuggestion,
                             reviewAcceptTitle = reviewAcceptTitle,
                             reviewSendBackTitle = reviewSendBackTitle,
-                            onAcceptReview = if (isReviewList) onComplete else null,
+                            onAcceptReview = if (isReviewList) homeViewModel::acceptReview else null,
+                            inboxHeaderMotion = inboxHeaderMotion,
                             onSendBackReview = if (isReviewList) onSendBackReview else null,
-                            collapsibleGroup = state.fadedGroup?.let { header ->
-                                CollapsibleTaskGroup(
-                                    header = header,
-                                    tasks = state.fadedTasks,
-                                    isExpanded = state.fadedGroupExpanded,
-                                    onToggle = homeViewModel::toggleFadedGroup,
-                                    banner = fadedBanner,
-                                )
-                            },
+                            collapsibleGroups = listOfNotNull(
+                                // Tracked (ADR 0066): its own row menu, and a row opens the task page.
+                                state.trackedGroup?.let { header ->
+                                    CollapsibleTaskGroup(
+                                        header = header,
+                                        tasks = state.trackedTasks,
+                                        isExpanded = state.trackedGroupExpanded,
+                                        onToggle = homeViewModel::toggleTrackedGroup,
+                                        rowMenuGroups = trackedRowMenuGroups,
+                                        onOpenTask = onOpenFullPage,
+                                    )
+                                },
+                                state.fadedGroup?.let { header ->
+                                    CollapsibleTaskGroup(
+                                        header = header,
+                                        tasks = state.fadedTasks,
+                                        isExpanded = state.fadedGroupExpanded,
+                                        onToggle = homeViewModel::toggleFadedGroup,
+                                        banner = fadedBanner,
+                                    )
+                                },
+                            ),
                         )
                         }
                     }
                 }
+                // The day-cleared comet over the list: draws only, takes no touches.
+                val dayCleared by homeViewModel.dayCleared.collectAsStateWithLifecycle()
+                DayClearedComet(
+                    trigger = dayCleared,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.fillMaxSize().padding(contentPadding),
+                )
             }
 
             // Round Magic Plus orb (matches iPhone `MagicPlusOrb`): visible on
             // creatable smart lists, areas and projects; hides during multi-select,
             // while an inline foldout is open, while a snackbar is up, or when the software keyboard is showing.
-            if (canCreateHere && !selecting && expandedTaskId == null && !snackbarVisible && !imeVisible && !reorderDrag.isDragging) {
+            // Shown on every list, as on iPhone: a list that cannot hold a new task sends it to Today.
+            if (!selecting && expandedTaskId == null && !snackbarVisible && !imeVisible && !reorderDrag.isDragging) {
                 MagicPlusOrb(
                     drag = magicPlusDrag,
                     isViewingProject = state.location is TaskHomeLocation.Project,
-                    accessibilityLabel = quickAddTitle,
+                    // The orb makes a new task in place (app.newTask), not Quick Add.
+                    accessibilityLabel = RegistryCatalog.actionTitle(
+                        RegistryActionIds.APP_NEW_TASK,
+                        languageTag = languageTag,
+                    ).orEmpty(),
                     languageTag = languageTag,
-                    onNewTask = openDefaultQuickAdd,
+                    onNewTask = newTaskHere,
                     onNewSection = { newSectionTrigger += 1 },
+                    isViewingArea = state.location is TaskHomeLocation.Area,
+                    onNewProjectInArea = { newProjectTrigger += 1 },
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .navigationBarsPadding()
@@ -1928,6 +2145,20 @@ private fun TaskHomeScaffold(
                 modifier = Modifier.fillMaxSize(),
             )
         }
+    }
+}
+
+/**
+ * The draft a Magic Plus tap or app.newTask makes (Apple `startCreate`): the
+ * list's own fields, at its foot. On Today with Inbox rows it is an Inbox task
+ * at the foot of the Inbox band.
+ */
+private fun inlineNewTaskDraft(state: TaskHomeUiState): QuickAddDraft {
+    val destinationId = (state.location as? TaskHomeLocation.SmartList)?.destinationId
+    return if (destinationId == RegistryDestinationIds.TODAY && state.inboxTasks.isNotEmpty()) {
+        QuickAddDraft()
+    } else {
+        defaultQuickAddDraft(state.location)
     }
 }
 
@@ -1958,7 +2189,8 @@ private fun ListSortMenuButton(
             onClick = { onExpandedChange(true) },
             modifier = Modifier.semantics { contentDescription = copy.menuTitle },
         ) {
-            SortGlyph(tint = MaterialTheme.colorScheme.onSurface)
+            // Sort By lives inside More (registry `topBar`): the button is the `action.more` glyph.
+            MoreGlyph(tint = MaterialTheme.colorScheme.onSurface)
         }
         val isDark = LocalSeptenaDarkTheme.current
         DropdownMenu(
@@ -1999,22 +2231,13 @@ private fun ListSortMenuButton(
     }
 }
 
-/** The `action.sort` glyph of registry/icons.json (Material `swap_vert`): an up and a down arrow. */
+/** The `action.more` glyph of registry/icons.json (Material `more_horiz`): three dots in a row. */
 @Composable
-private fun SortGlyph(tint: Color) {
+private fun MoreGlyph(tint: Color) {
     Canvas(modifier = Modifier.size(21.dp)) {
-        val stroke = 1.9.dp.toPx()
-        val head = size.width * 0.16f
-        val upX = size.width * 0.34f
-        val downX = size.width * 0.66f
-        val top = size.height * 0.18f
-        val bottom = size.height * 0.82f
-        drawLine(tint, Offset(upX, top), Offset(upX, bottom), strokeWidth = stroke, cap = StrokeCap.Round)
-        drawLine(tint, Offset(upX, top), Offset(upX - head, top + head), strokeWidth = stroke, cap = StrokeCap.Round)
-        drawLine(tint, Offset(upX, top), Offset(upX + head, top + head), strokeWidth = stroke, cap = StrokeCap.Round)
-        drawLine(tint, Offset(downX, top), Offset(downX, bottom), strokeWidth = stroke, cap = StrokeCap.Round)
-        drawLine(tint, Offset(downX, bottom), Offset(downX - head, bottom - head), strokeWidth = stroke, cap = StrokeCap.Round)
-        drawLine(tint, Offset(downX, bottom), Offset(downX + head, bottom - head), strokeWidth = stroke, cap = StrokeCap.Round)
+        val radius = 1.8.dp.toPx()
+        val y = size.height / 2f
+        listOf(0.22f, 0.5f, 0.78f).forEach { x -> drawCircle(tint, radius = radius, center = Offset(size.width * x, y)) }
     }
 }
 
@@ -2059,6 +2282,8 @@ private fun taskRowMenuGroups(
 ): List<List<TaskRowMenuAction>> {
     val supportedActions = if (menuId == "task.recentlyDeleted") {
         setOf(RegistryActionIds.TASK_RESTORE, RegistryActionIds.TASK_DELETE_PERMANENTLY)
+    } else if (menuId == TRACKED_ROW_MENU) {
+        setOf(RegistryActionIds.TASK_BRING_BACK, RegistryActionIds.TASK_TOGGLE_COMPLETE, RegistryActionIds.TASK_DELETE)
     } else {
         setOfNotNull(
             RegistryActionIds.TASK_DO.takeIf { offersDo },
@@ -2125,6 +2350,9 @@ private fun List<TaskRowMenuAction>.withAssign(menuId: String, languageTag: Stri
 
 private const val TASK_ROW_MENU = "task.row"
 
+/** The row menu of Review ▸ Tracked (registry/actions.json `task.tracked`, ADR 0066). */
+private const val TRACKED_ROW_MENU = "task.tracked"
+
 /** The `task.row` submenu that opens the member list. */
 private const val ASSIGN_SUBMENU = "assign"
 
@@ -2147,9 +2375,19 @@ private fun actionMenuIcon(actionId: String): TaskMenuActionIcon = when (actionI
     RegistryActionIds.TASK_KEEP_FADED -> TaskMenuActionIcon.Check
     RegistryActionIds.TASK_LET_GO_FADED -> TaskMenuActionIcon.Cancel
     RegistryActionIds.TASK_WAITING_ON -> TaskMenuActionIcon.Assign
-    RegistryActionIds.TASK_GOT_IT_BACK -> TaskMenuActionIcon.Restore
+    RegistryActionIds.TASK_GOT_IT_BACK,
+    RegistryActionIds.TASK_BRING_BACK -> TaskMenuActionIcon.Restore
+    RegistryActionIds.TASK_TOGGLE_COMPLETE -> TaskMenuActionIcon.Check
     else -> TaskMenuActionIcon.None
 }
+
+/** A registry shortcut key as a Compose [Key]; null for a key this screen does not bind. */
+private fun registryShortcutKey(actionId: String): Key? =
+    when (RegistryCatalog.actionShortcutKey(actionId)) {
+        "[" -> Key.LeftBracket
+        "]" -> Key.RightBracket
+        else -> null
+    }
 
 private val KEYBOARD_LIST_INDEX: Map<Key, Int> = mapOf(
     Key.One to 0,
@@ -2239,3 +2477,71 @@ private class TaskHomeViewModelFactory(
         return TaskHomeViewModel(graph) as T
     }
 }
+
+/**
+ * Inbox zero on Today (docs/INBOX_ZERO_MOTION_SPEC.md): evaluates each new Inbox state
+ * through the view model's tracker and runs the header motion, the inboxCleared haptic
+ * and the TalkBack announcement. The motion plays only with the setting on and system
+ * animations on; the announcement posts every time the trigger fires.
+ */
+@Composable
+private fun rememberInboxZeroMotion(
+    graph: AndroidAppGraph,
+    homeViewModel: TaskHomeViewModel,
+    state: TaskHomeUiState,
+    destinationId: String?,
+): InboxHeaderMotion {
+    val deviceSettingsVersion by graph.deviceSettings.changes.collectAsStateWithLifecycle()
+    val settingOn = remember(deviceSettingsVersion) {
+        graph.deviceSettings.bool(RegistrySettingKeys.INBOX_ZERO_MOTION_ENABLED)
+    }
+    val systemAnimationsOn = rememberSystemAnimationsOn()
+    val haptics = rememberSeptenaHaptics()
+    val view = LocalView.current
+    val announcement = stringResource(R.string.inbox_zero_announcement)
+    val motionScope = rememberCoroutineScope()
+    var motion by remember { mutableStateOf(InboxHeaderMotion.Rest) }
+    val motionJob = remember { arrayOfNulls<Job>(1) }
+    val isToday = destinationId == RegistryDestinationIds.TODAY
+    val inboxIds = remember(state.inboxTasks) { state.inboxTasks.mapTo(HashSet()) { it.id } }
+    LaunchedEffect(isToday, inboxIds, state.starredOnly, state.hasLoaded) {
+        // The placeholder state before the first load is not the list: never observe it.
+        if (!state.hasLoaded) return@LaunchedEffect
+        val outcome = homeViewModel.observeInboxZero(
+            isToday = isToday,
+            inboxIds = inboxIds,
+            filterActive = state.starredOnly,
+            settingEnabled = settingOn,
+            reduceMotion = !systemAnimationsOn,
+        )
+        if (outcome.cancelInFlightMotion) {
+            // Spec §5: undo, a new capture or leaving Today: straight back to rest.
+            motionJob[0]?.cancel()
+            motion = InboxHeaderMotion.Rest
+            return@LaunchedEffect
+        }
+        if (outcome.announce) {
+            @Suppress("DEPRECATION")
+            view.announceForAccessibility(announcement)
+        }
+        if (outcome.playHaptic) haptics.play(RegistryHaptics.INBOX_CLEARED)
+        if (outcome.playVisualMotion) {
+            motionJob[0]?.cancel()
+            motionJob[0] = motionScope.launch {
+                motion = InboxHeaderMotion.Checkmark
+                delay(RegistryInboxZeroMotion.HOLD_MS)
+                homeViewModel.finishInboxZeroMotion()
+                motion = InboxHeaderMotion.Settling
+                delay(INBOX_ZERO_SETTLE_MS)
+                motion = InboxHeaderMotion.Rest
+            }
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { homeViewModel.cancelInboxZeroMotion() }
+    }
+    return motion
+}
+
+/** The empty tray shows this long before the header leaves (Apple: 350 ms). */
+private const val INBOX_ZERO_SETTLE_MS = 350L

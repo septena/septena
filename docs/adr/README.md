@@ -67,6 +67,11 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0060](0060-revenuecat-subscriptions-and-pinned-currencies.md) | Standardize on RevenueCat across stores and pin EUR, USD and GBP currencies (amends 0026) | accepted |
 | [0061](0061-seven-year-plus-pass.md) | Offer a 7-year one-time Plus pass at half the annual rate (amends 0023, 0060) | accepted |
 | [0062](0062-native-linux-app-shares-the-desktop-shell.md) | Build the native Linux app on the shared Compose desktop shell (extends 0013, 0025) | accepted |
+| [0063](0063-user-stats-are-content-free-daily-counts.md) | User stats are content-free daily counts, never streaks (extends 0006, 0025, 0043, 0058) | proposed |
+| [0064](0064-beta-by-invite-code-tied-to-email.md) | The beta is by invite code, and the thank-you follows the email (extends 0043, 0045, 0047) | accepted |
+| [0065](0065-every-capability-names-its-help.md) | Every capability names its help, and the site build checks it (extends 0015, 0020, 0028) | accepted |
+| [0066](0066-tracked-work-is-a-review-group.md) | Work that goes on elsewhere is a Review group: Tracked (amends 0044, 0046) | accepted |
+| [0067](0067-one-translation-source-for-app-and-site.md) | One translation source for the app and septena.app | accepted |
 
 ## Template
 

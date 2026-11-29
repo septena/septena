@@ -222,7 +222,9 @@ actor TaskBackendClient {
     switch status {
     case 200: return .approved(try decode(BackendSession.self, from: data, what: "session"))
     case 202: return .pending
-    case 410: return .expired
+    case 410:
+      let code = (try? JSONDecoder().decode(BackendErrorBody.self, from: data))?.error
+      return code == "denied" ? .denied : .expired
     default: throw Self.httpError(status, data)
     }
   }
@@ -587,6 +589,65 @@ actor TaskBackendClient {
     return try decode(CreatedAgentKey.self, from: data, what: "agent key")
   }
 
+  // MARK: - Account avatar (#857, backend/src/api/avatar.ts)
+
+  func getAccount() async throws -> BackendAccount {
+    let (data, status) = try await authed(path: "/v1/account", method: "GET", body: nil)
+    guard status == 200 else { throw Self.httpError(status, data) }
+    return try decode(BackendAccount.self, from: data, what: "account")
+  }
+
+  /// Initials or an emoji. A late offline edit older than the stored one
+  /// answers `applied: false` with the stored avatar.
+  func patchAvatar(_ patch: AccountAvatarPatch) async throws -> BackendAvatarReply {
+    let body = try JSONEncoder().encode(patch)
+    let (data, status) = try await authed(path: "/v1/account/avatar", method: "PATCH", body: body)
+    guard status == 200 else { throw Self.httpError(status, data) }
+    return try decode(BackendAvatarReply.self, from: data, what: "avatar")
+  }
+
+  /// A square JPEG (`RegistryAvatar.photoSize`). 413 when it is over
+  /// `RegistryAvatar.maxPhotoBytes`, 415 when it is not an image.
+  func putAvatarPhoto(_ jpeg: Data) async throws -> BackendAvatarReply {
+    let (data, status) = try await authed(path: "/v1/account/avatar", method: "PUT", body: jpeg,
+                                          contentType: "image/jpeg")
+    guard status == 200 else { throw Self.httpError(status, data) }
+    return try decode(BackendAvatarReply.self, from: data, what: "avatar")
+  }
+
+  /// Back to initials. The server keeps the color and typed initials and
+  /// deletes the photo.
+  func deleteAvatar() async throws -> AccountAvatar {
+    let (data, status) = try await authed(path: "/v1/account/avatar", method: "DELETE", body: nil)
+    guard status == 200 else { throw Self.httpError(status, data) }
+    return try decode(BackendAvatarReply.self, from: data, what: "avatar").avatar
+  }
+
+  /// This account's photo bytes.
+  func avatarPhoto(photoId: String) async throws -> Data {
+    try await photoBytes(path: "/v1/account/avatar/photo?v=\(Self.queryValue(photoId))")
+  }
+
+  /// A member's photo bytes. 404 unless this account is a member of the share.
+  func memberAvatarPhoto(shareID: String, memberID: String, photoId: String) async throws -> Data {
+    let share = shareID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? shareID
+    let member = memberID.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? memberID
+    return try await photoBytes(path: "/v1/shares/\(share)/members/\(member)/avatar?v=\(Self.queryValue(photoId))")
+  }
+
+  private func photoBytes(path: String) async throws -> Data {
+    let (data, status) = try await authed(path: path, method: "GET", body: nil)
+    guard status == 200 else { throw Self.httpError(status, data) }
+    guard !data.isEmpty else { throw TaskBackendError.badResponse("photo") }
+    return data
+  }
+
+  private static func queryValue(_ value: String) -> String {
+    var allowed = CharacterSet.urlQueryAllowed
+    allowed.remove(charactersIn: "&=+?#")
+    return value.addingPercentEncoding(withAllowedCharacters: allowed) ?? value
+  }
+
   // MARK: - Shared projects (docs/PROJECT_SHARING_SPEC.md)
 
   func createShare(projectID: String, name: String) async throws -> ProjectShare {
@@ -750,6 +811,23 @@ actor TaskBackendClient {
   func markSupportRead(supportKey: String) async throws {
     let (data, status) = try await support(path: "/v1/support/read", method: "POST", body: nil, supportKey: supportKey)
     guard status == 204 || status == 200 else { throw Self.httpError(status, data) }
+  }
+
+  // MARK: - Beta checklist (ADR 0064, docs/BETA_ONBOARDING_SPEC.md §7)
+
+  /// `GET /v1/beta?platform=…`: `{ member: false }`, or the tester's
+  /// checklist for this platform.
+  func betaState(platform: String) async throws -> BetaWire.State {
+    let (data, status) = try await authed(path: "/v1/beta?platform=\(platform)", method: "GET", body: nil)
+    guard status == 200 else { throw Self.httpError(status, data) }
+    return try decode(BetaWire.State.self, from: data, what: "beta")
+  }
+
+  /// `POST /v1/beta/progress`: one change. 204, or 404 for a non-tester.
+  func betaProgress(_ change: BetaWire.Progress) async throws {
+    let body = try JSONEncoder().encode(change)
+    let (data, status) = try await authed(path: "/v1/beta/progress", method: "POST", body: body)
+    guard status == 204 else { throw Self.httpError(status, data) }
   }
 
   // MARK: - HTTP

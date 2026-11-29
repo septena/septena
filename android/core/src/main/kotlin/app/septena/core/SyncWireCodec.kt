@@ -24,7 +24,16 @@ object SyncWireCodec {
         }
         return when (operation) {
             is SyncOperation.Upsert -> {
-                RegistryValidator.requireValidUpsert(operation.entity, operation.id, operation.fields, insert = null)
+                // A setting patch (#827) is an op field beside `value`, not a registry column.
+                val patch = operation.fields[SyncedSettingsMutator.PATCH_FIELD]
+                if (patch != null) {
+                    require(operation.entity == RegistryEntityNames.SETTING && patch is JsonValue.ObjectValue) {
+                        "A patch is only for a setting record"
+                    }
+                }
+                RegistryValidator.requireValidUpsert(
+                    operation.entity, operation.id, operation.fields - SyncedSettingsMutator.PATCH_FIELD, insert = null,
+                )
                 val encoded = linkedMapOf<String, JsonValue>(
                     "clientOpId" to JsonValue.StringValue(operation.clientOpId),
                     "op" to JsonValue.StringValue("upsert"),

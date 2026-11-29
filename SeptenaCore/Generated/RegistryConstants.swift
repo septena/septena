@@ -67,8 +67,10 @@ enum RegistryEntityPatterns {
 
 /// Canonical enum wire strings shared with the backend (`registry/entities.json`).
 enum RegistryEntityEnums {
-  static let taskStatus: [String] = ["open", "done", "cancelled"]
+  static let taskStatus: [String] = ["open", "done", "cancelled", "checklistChecked"]
+  static let checklistMode: [String] = ["plain", "groceries"]
   static let taskSource: [String] = ["app", "mcp"]
+  static let taskAddedVia: [String] = ["typed", "quick_entry", "quick_add", "share", "shortcut", "import", "agent", "api"]
   static let projectStatus: [String] = ["active", "done", "cancelled"]
   static let taskKind: [String] = ["heading"]
   static let listSort: [String] = ["manual", "when", "deadline", "title", "created"]
@@ -109,12 +111,13 @@ enum RegistryRules {
   static let deleteGraceSeconds: Int = 120
   static let doStaleHours: Int = 4
   static let doLapseHours: Int = 24
+  static let navigationHistoryLimit: Int = 50
 }
 
 /// Semantic icon ID → SF Symbol lookup (`registry/icons.json`).
 enum RegistryIcons {
   static let sfSymbols: [String: String] = [
-    "onboarding.welcome": "sparkles",
+    "onboarding.welcome": "safari",
     "onboarding.devices": "laptopcomputer.and.iphone",
     "onboarding.agent": "bubble.left.and.text.bubble.right",
     "onboarding.notes": "note.text",
@@ -122,6 +125,8 @@ enum RegistryIcons {
     "onboarding.move_in": "tray.and.arrow.down",
     "onboarding.things": "checkmark.square",
     "onboarding.fresh": "plus.circle",
+    "onboarding.beta": "flask",
+    "onboarding.gift": "gift",
     "onboarding.done": "checkmark.circle.fill",
     "list.today": "sun.max.fill",
     "list.inbox": "tray.full",
@@ -131,6 +136,7 @@ enum RegistryIcons {
     "agent.working": "ellipsis.circle",
     "agent.your_turn": "questionmark.bubble",
     "agent.stopped": "stop.circle",
+    "agent.handed_over": "checkmark.seal",
     "agent.done": "checkmark.circle",
     "list.upcoming": "calendar",
     "list.repeating": "arrow.clockwise",
@@ -138,6 +144,8 @@ enum RegistryIcons {
     "list.logbook": "checkmark",
     "list.faded": "circle.dashed",
     "list.waiting": "hourglass",
+    "list.tracked": "arrow.up.forward.square",
+    "action.bring_back": "arrow.uturn.backward",
     "action.waiting": "hourglass",
     "action.got_it_back": "arrow.uturn.backward.circle",
     "list.starred": "star.fill",
@@ -157,6 +165,7 @@ enum RegistryIcons {
     "action.copy": "doc.on.doc",
     "action.paste": "doc.on.clipboard",
     "action.duplicate": "plus.square.on.square",
+    "selection.mark": "circle",
     "action.complete": "checkmark.circle",
     "action.do": "play.circle",
     "action.do_stop": "pause.circle",
@@ -185,7 +194,10 @@ enum RegistryIcons {
     "action.move_up": "chevron.up",
     "action.move_down": "chevron.down",
     "action.add": "plus",
+    "action.go_back": "chevron.backward",
+    "action.go_forward": "chevron.forward",
     "action.search": "magnifyingglass",
+    "action.settings": "gearshape",
     "action.sidebar": "sidebar.leading",
     "action.notes": "text.alignleft",
     "action.discuss": "bubble.left.and.bubble.right",
@@ -236,6 +248,7 @@ enum RegistryIcons {
     "settings.backend": "arrow.up.doc",
     "settings.animations": "party.popper",
     "settings.help": "questionmark.circle",
+    "settings.beta": "flask",
     "settings.feedback": "paperplane",
     "settings.open_source": "chevron.left.forwardslash.chevron.right",
     "settings.paste": "doc.on.clipboard",
@@ -274,6 +287,7 @@ enum RegistryIcons {
 
   /// Filled variants (`icons.json` `sfSymbolOn`) a control shows while it is on.
   static let sfSymbolsOn: [String: String] = [
+    "selection.mark": "checkmark.circle.fill",
     "action.do": "play.circle.fill",
     "action.star": "star.fill",
   ]
@@ -297,6 +311,32 @@ struct RegistryFruitAccent: Sendable, Hashable, Identifiable {
   let multicolor: Bool
 }
 
+/// One avatar fill: a single-color fruit accent (`registry/tokens.json` `avatarColors`, #857).
+struct RegistryAvatarColor: Sendable, Hashable, Identifiable {
+  let id: String
+  let name: String
+  let lightHex: String
+  let darkHex: String
+  /// Ink for initials on the fill.
+  let inkLightHex: String
+  let inkDarkHex: String
+}
+
+/// One haptic beat (`registry/tokens.json` `haptics.patterns`). A continuous beat lasts durationMs.
+struct RegistryHapticBeat: Sendable, Hashable {
+  let continuous: Bool
+  let atMs: Int
+  let durationMs: Int
+  let intensity: Float
+  let sharpness: Float
+}
+
+/// A composed haptic and the vocabulary event (`haptics.events`) a device without composed haptics plays.
+struct RegistryHapticPattern: Sendable, Hashable {
+  let beats: [RegistryHapticBeat]
+  let fallback: String
+}
+
 /// Procedural header-wash texture descriptor (`registry/tokens.json`, ADR 0019).
 struct RegistryTextureOption: Sendable, Hashable, Identifiable {
   let id: String
@@ -312,7 +352,7 @@ enum RegistryTokens {
     static let unemphasizedAlphaLight: Double = 0.1
     static let unemphasizedAlphaDark: Double = 0.14
     static let chipSelectedFillOpacity: Double = 0.22
-    static let pointerHoverOpacity: Double = 0.012
+    static let pointerHoverOpacity: Double = 0.05
   }
   enum Radii {
     static let card: Double = 22
@@ -334,7 +374,68 @@ enum RegistryTokens {
     static let verticalInset: Double = 48
     static let titleBarGap: Double = 20
   }
+  enum CompletionMotion {
+    static let settleDelayMs: Int = 3000
+    static let fadeOutMs: Int = 350
+    static let checkPopMs: Int = 280
+    static let pulseRingMs: Int = 400
+    static let popFromScale: Double = 0.55
+    static let popPeakScale: Double = 1.14
+    static let markFromScale: Double = 0.25
+    static let markPeakScale: Double = 1.12
+    static let ringFromScale: Double = 0.9
+    static let ringToScale: Double = 1.9
+    static let ringOpacity: Double = 0.55
+  }
+  /// The day-cleared comet (`motion.cleared`): orbit = round a circle or card, sweep = over the top of the screen.
+  enum ClearedMotion {
+    static let fadeInMs: Int = 120
+    static let fadeOutMs: Int = 400
+    static let fadeOutLeadMs: Int = 50
+    static let orbitTravelMs: Int = 800
+    static let sweepTravelMs: Int = 600
+    static let orbitTail: Double = 0.22
+    static let sweepTail: Double = 0.35
+    static let sweepRadiusFraction: Double = 0.45
+  }
+  /// The Inbox zero header motion (`motion.inboxZero`, docs/INBOX_ZERO_MOTION_SPEC.md).
+  enum InboxZeroMotion {
+    static let holdMs: Int = 900
+  }
+  /// The composed completion haptics (`haptics.patterns`, docs/HAPTICS_SPEC.md).
+  enum HapticPatterns {
+    static let taskDone = RegistryHapticPattern(beats: [
+      RegistryHapticBeat(continuous: false, atMs: 40, durationMs: 0, intensity: 0.42, sharpness: 0.78),
+      RegistryHapticBeat(continuous: false, atMs: 120, durationMs: 0, intensity: 0.14, sharpness: 0.45),
+    ], fallback: "commit")
+    static let taskDoneToday = RegistryHapticPattern(beats: [
+      RegistryHapticBeat(continuous: false, atMs: 40, durationMs: 0, intensity: 0.45, sharpness: 0.7),
+      RegistryHapticBeat(continuous: false, atMs: 160, durationMs: 0, intensity: 0.22, sharpness: 0.3),
+    ], fallback: "commit")
+    static let dayCleared = RegistryHapticPattern(beats: [
+      RegistryHapticBeat(continuous: true, atMs: 0, durationMs: 450, intensity: 0.4, sharpness: 0.4),
+      RegistryHapticBeat(continuous: false, atMs: 460, durationMs: 0, intensity: 0.6, sharpness: 0.7),
+    ], fallback: "commit")
+    static let inboxCleared = RegistryHapticPattern(beats: [
+      RegistryHapticBeat(continuous: false, atMs: 0, durationMs: 0, intensity: 0.4, sharpness: 0.25),
+      RegistryHapticBeat(continuous: false, atMs: 220, durationMs: 0, intensity: 0.24, sharpness: 0.45),
+    ], fallback: "commit")
+  }
   static let accentPalette: [String] = ["#ef4444", "#f97316", "#f59e0b", "#eab308", "#84cc16", "#22c55e", "#10b981", "#14b8a6", "#06b6d4", "#0ea5e9", "#3b82f6", "#6366f1", "#8b5cf6", "#a855f7", "#ec4899", "#f43f5e"]
+  static let avatarColors: [RegistryAvatarColor] = [
+    RegistryAvatarColor(id: "tamarillo", name: RegistryL10n.t("Tamarillo"), lightHex: "#D6333F", darkHex: "#FF5C67", inkLightHex: "#FFFFFF", inkDarkHex: "#FFFFFF"),
+    RegistryAvatarColor(id: "persimmon", name: RegistryL10n.t("Persimmon"), lightHex: "#E05212", darkHex: "#FF7738", inkLightHex: "#FFFFFF", inkDarkHex: "#FFFFFF"),
+    RegistryAvatarColor(id: "yuzu", name: RegistryL10n.t("Yuzu"), lightHex: "#C28500", darkHex: "#F2BF2C", inkLightHex: "#FFFFFF", inkDarkHex: "#141518"),
+    RegistryAvatarColor(id: "carambola", name: RegistryL10n.t("Carambola"), lightHex: "#5B8C00", darkHex: "#9EE034", inkLightHex: "#FFFFFF", inkDarkHex: "#141518"),
+    RegistryAvatarColor(id: "haskap", name: RegistryL10n.t("Haskap"), lightHex: "#1D63DC", darkHex: "#4E94FF", inkLightHex: "#FFFFFF", inkDarkHex: "#FFFFFF"),
+    RegistryAvatarColor(id: "acai", name: RegistryL10n.t("Açaí"), lightHex: "#6544D6", darkHex: "#9B82FF", inkLightHex: "#FFFFFF", inkDarkHex: "#FFFFFF"),
+    RegistryAvatarColor(id: "pitaya", name: RegistryL10n.t("Pitaya"), lightHex: "#D4266C", darkHex: "#FF5C9B", inkLightHex: "#FFFFFF", inkDarkHex: "#FFFFFF"),
+    RegistryAvatarColor(id: "jabuticaba", name: RegistryL10n.t("Jabuticaba"), lightHex: "#27272E", darkHex: "#E4E4EA", inkLightHex: "#FFFFFF", inkDarkHex: "#141518"),
+  ]
+  /// The fill of an account that never picked one, and of a member without an avatar.
+  static let avatarDefaultColorId = "persimmon"
+  /// Tag colors stored before the fruit palette, read as the nearest fruit (`tokens.json` `tagColors.legacy`).
+  static let tagColorLegacy: [String: String] = ["blue": "haskap", "teal": "haskap", "amber": "persimmon", "green": "carambola", "red": "tamarillo", "purple": "acai", "pink": "pitaya"]
   static let fruitAccents: [RegistryFruitAccent] = [
     RegistryFruitAccent(id: "colorful", name: RegistryL10n.t("Colorful"), origin: "Default · Blue + semantic", lightHex: "#007AFF", darkHex: "#0A84FF", checkLightHex: "#FFFFFF", checkDarkHex: "#FFFFFF", multicolor: true),
     RegistryFruitAccent(id: "tamarillo", name: RegistryL10n.t("Tamarillo"), origin: "Andes · Crimson", lightHex: "#D6333F", darkHex: "#FF5C67", checkLightHex: "#FFFFFF", checkDarkHex: "#FFFFFF", multicolor: false),
@@ -441,7 +542,7 @@ struct RegistrySettingsPage: Sendable, Hashable, Identifiable {
 enum RegistrySettings {
   /// The help center. Help rows and menu items open it or a page below it.
   static let helpURL = URL(string: "https://septena.app/help")!
-  static let syncedKeys: [String] = ["welcomeName", "telemetryLevel", "calendarHiddenTitles", "rolledInDismissedOn", "homeTimezone", "agentsPaused", "getStartedDismissed", "getStartedSteps", "upsellsSeen", "onboardedAt", "accentColor", "canvasTexture", "textureIntensity", "textureMotion", "smartListOrder", "smartListHidden", "smartListPlacement", "listSort", "tasksShowAging", "fadeSweptAt", "fadeSweepDismissedOn"]
+  static let syncedKeys: [String] = ["welcomeName", "telemetryLevel", "calendarHiddenTitles", "rolledInDismissedOn", "homeTimezone", "agentsPaused", "agentCommentNotifications", "agentCommentNotificationsByAgent", "getStartedDismissed", "getStartedSteps", "upsellsSeen", "onboardedAt", "accentColor", "canvasTexture", "textureIntensity", "textureMotion", "smartListOrder", "smartListHidden", "smartListPlacement", "listSort", "tasksShowAging", "fadeSweptAt", "fadeSweepDismissedOn"]
 
   enum StorageKey {
     static let welcomeName = "septena.homepage.welcomeName"
@@ -475,12 +576,14 @@ enum RegistrySettings {
     static let showModelLabels = "septena.ai.showModelTags"
     static let pccRoutingEnabled = "septena.ai.pccRoutingEnabled"
     static let pccReasoning = "septena.ai.pccReasoning"
+    static let betaFeedbackButton = "septena.beta.feedbackButton"
   }
 
   enum Defaults {
     static let welcomeName: String = ""
     static let telemetryLevel: String = "balanced"
     static let agentsPaused: Bool = false
+    static let agentCommentNotifications: String = "needs_input"
     static let getStartedDismissed: Bool = false
     static let accentColor: String = "colorful"
     static let canvasTexture: String = "none"
@@ -506,10 +609,12 @@ enum RegistrySettings {
     static let showModelLabels: Bool = true
     static let pccRoutingEnabled: Bool = false
     static let pccReasoning: String = "balanced"
+    static let betaFeedbackButton: Bool = true
   }
 
   enum TabID {
     static let account = "account"
+    static let beta = "beta"
     static let general = "general"
     static let appearance = "appearance"
     static let agents = "agents"
@@ -535,9 +640,11 @@ enum RegistrySettings {
     static let importExport = "import_export"
     static let about = "about"
     static let advanced = "advanced"
+    static let beta = "beta"
   }
 
   static let optionsByKey: [String: [RegistrySettingsOption]] = [
+    "agentCommentNotifications": [RegistrySettingsOption(value: "every_comment", title: RegistryL10n.t("Every comment")), RegistrySettingsOption(value: "needs_input", title: RegistryL10n.t("Needs my answer or approval")), RegistrySettingsOption(value: "daily_digest", title: RegistryL10n.t("Daily digest")), RegistrySettingsOption(value: "off", title: RegistryL10n.t("No notifications"))],
     "listSort": [RegistrySettingsOption(value: "manual", title: RegistryL10n.t("Manual")), RegistrySettingsOption(value: "when", title: RegistryL10n.t("When")), RegistrySettingsOption(value: "deadline", title: RegistryL10n.t("Deadline")), RegistrySettingsOption(value: "title", title: RegistryL10n.t("Title")), RegistrySettingsOption(value: "created", title: RegistryL10n.t("Created"))],
     "appearanceMode": [RegistrySettingsOption(value: "system", title: RegistryL10n.t("System")), RegistrySettingsOption(value: "light", title: RegistryL10n.t("Light")), RegistrySettingsOption(value: "dark", title: RegistryL10n.t("Dark"))],
     "tasksTitleLines": [RegistrySettingsOption(value: "1", title: RegistryL10n.t("One")), RegistrySettingsOption(value: "2", title: RegistryL10n.t("Two")), RegistrySettingsOption(value: "3", title: RegistryL10n.t("Three"))],
@@ -547,6 +654,7 @@ enum RegistrySettings {
 
   static let desktopTabs: [RegistrySettingsTab] = [
     RegistrySettingsTab(id: "account", title: RegistryL10n.t("Account"), iconId: "settings.account", sfSymbol: "person.crop.circle", group: "identity", paletteSlot: nil, featureId: "sync.backend"),
+    RegistrySettingsTab(id: "beta", title: RegistryL10n.t("Beta"), iconId: "settings.beta", sfSymbol: "flask", group: "main", paletteSlot: nil, featureId: "support.contact"),
     RegistrySettingsTab(id: "general", title: RegistryL10n.t("General"), iconId: "settings.general", sfSymbol: "slider.horizontal.3", group: "main", paletteSlot: 0, featureId: "lists.today"),
     RegistrySettingsTab(id: "appearance", title: RegistryL10n.t("Appearance"), iconId: "settings.appearance", sfSymbol: "paintpalette", group: "main", paletteSlot: 2, featureId: "settings.display"),
     RegistrySettingsTab(id: "agents", title: RegistryL10n.t("Agents"), iconId: "settings.agents", sfSymbol: "person.2", group: "main", paletteSlot: 4, featureId: "agents.connector"),
@@ -558,6 +666,9 @@ enum RegistrySettings {
   static let rootGroups: [RegistrySettingsGroup] = [
     RegistrySettingsGroup(id: "account_root", header: nil, mobilePresentation: "card", items: [
       RegistrySettingsItem(kind: "pageLink", key: nil, page: "account", surface: "account_profile_card", label: RegistryL10n.t("Account"), detail: nil, iconId: "settings.account", sfSymbol: "person.crop.circle", statusKey: "syncStatus", visibility: "always", platforms: nil, featureId: "sync.backend"),
+    ]),
+    RegistrySettingsGroup(id: "beta_root", header: nil, mobilePresentation: "inline", items: [
+      RegistrySettingsItem(kind: "pageLink", key: nil, page: "beta", surface: nil, label: RegistryL10n.t("Beta"), detail: nil, iconId: "settings.beta", sfSymbol: "flask", statusKey: nil, visibility: "betaTester", platforms: nil, featureId: "support.contact"),
     ]),
     RegistrySettingsGroup(id: "places_root", header: nil, mobilePresentation: "inline", items: [
       RegistrySettingsItem(kind: "pageLink", key: nil, page: "general", surface: nil, label: RegistryL10n.t("General"), detail: nil, iconId: "settings.general", sfSymbol: "slider.horizontal.3", statusKey: nil, visibility: "always", platforms: nil, featureId: "lists.today"),
@@ -651,12 +762,15 @@ enum RegistrySettings {
         RegistrySettingsItem(kind: "setting", key: "textSizeStep", page: nil, surface: nil, label: RegistryL10n.t("Text Size"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "appearance.text-size"),
         RegistrySettingsItem(kind: "setting", key: "tasksTitleLines", page: nil, surface: nil, label: RegistryL10n.t("Title lines"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["ios", "ipados", "android"], featureId: "settings.display"),
         RegistrySettingsItem(kind: "setting", key: "loggingAnimationsEnabled", page: nil, surface: nil, label: RegistryL10n.t("Completion animations"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
-        RegistrySettingsItem(kind: "setting", key: "inboxZeroMotionEnabled", page: nil, surface: nil, label: RegistryL10n.t("Inbox zero animation"), detail: RegistryL10n.t("Play a short animation when you empty the Inbox."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["ios", "ipados", "macos"], featureId: "settings.display"),
+        RegistrySettingsItem(kind: "setting", key: "inboxZeroMotionEnabled", page: nil, surface: nil, label: RegistryL10n.t("Inbox zero animation"), detail: RegistryL10n.t("Play a short animation when you empty the Inbox."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["ios", "ipados", "macos", "android", "web"], featureId: "settings.display"),
       ]),
     ]),
     RegistrySettingsPage(id: "agents", title: RegistryL10n.t("Agents"), iconId: "settings.agents", sfSymbol: "person.2", depth: 1, platforms: nil, featureId: "agents.connector", sections: [
       RegistrySettingsSection(id: "pause", header: nil, footer: RegistryL10n.t("While paused, no agent can pick up or work on a task. Stop one task from its conversation instead. Agents never close assigned tasks on their own; finished work lands in Review for you to accept or send back."), platforms: nil, items: [
         RegistrySettingsItem(kind: "setting", key: "agentsPaused", page: nil, surface: nil, label: RegistryL10n.t("Pause all agents"), detail: RegistryL10n.t("While paused, no agent can start or work on a task."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "agents.stop-pause"),
+      ]),
+      RegistrySettingsSection(id: "notifications", header: RegistryL10n.t("Notifications"), footer: RegistryL10n.t("Choose when agent comments notify you. You can override this for any connected agent below."), platforms: nil, items: [
+        RegistrySettingsItem(kind: "setting", key: "agentCommentNotifications", page: nil, surface: nil, label: RegistryL10n.t("Agent comments"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "agents.connector"),
       ]),
       RegistrySettingsSection(id: "agents", header: RegistryL10n.t("Connected agents"), footer: RegistryL10n.t("Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Account, Devices."), platforms: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "access_agents", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "agents.connector"),
@@ -690,7 +804,7 @@ enum RegistrySettings {
     ]),
     RegistrySettingsPage(id: "privacy", title: RegistryL10n.t("Privacy & Data"), iconId: "settings.privacy", sfSymbol: "hand.raised", depth: 1, platforms: nil, featureId: "settings.display", sections: [
       RegistrySettingsSection(id: "data_locality", header: RegistryL10n.t("Your data"), footer: nil, platforms: nil, items: [
-        RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "privacy_explainer", label: nil, detail: RegistryL10n.t("Your tasks, areas, projects, and conversations stay on this device until you sign in. When signed in, they sync through Septena’s private server at api.septena.app, encrypted at rest (not end-to-end, so connected agents can read them when you choose). AI on your device stays on your device. Connect an agent under Agents."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
+        RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "privacy_explainer", label: nil, detail: RegistryL10n.t("Your tasks, areas, projects, and conversations are saved on this device first and sync through Septena’s private server at api.septena.app, encrypted at rest (not end-to-end, so connected agents can read them when you choose). AI on your device stays on your device. Connect an agent under Agents."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
       ]),
       RegistrySettingsSection(id: "transfer", header: nil, footer: nil, platforms: nil, items: [
         RegistrySettingsItem(kind: "pageLink", key: nil, page: "import_export", surface: nil, label: RegistryL10n.t("Import & Export"), detail: nil, iconId: "settings.data", sfSymbol: "square.and.arrow.up", statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
@@ -713,7 +827,6 @@ enum RegistrySettings {
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "contact_support", label: RegistryL10n.t("Contact Support"), detail: nil, iconId: "settings.feedback", sfSymbol: "paperplane", statusKey: nil, visibility: "always", platforms: nil, featureId: "support.contact"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "keyboard_shortcuts", label: RegistryL10n.t("Keyboard Shortcuts"), detail: nil, iconId: "settings.shortcuts", sfSymbol: "keyboard", statusKey: nil, visibility: "always", platforms: ["web"], featureId: "mac.keyboard"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "check_updates", label: RegistryL10n.t("Check for Updates…"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["macos", "windows", "linux"], featureId: "mac.updates"),
-        RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "reset_get_started", label: RegistryL10n.t("Show Get Started Again"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "reset_first_run", label: RegistryL10n.t("Show Welcome Again"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "onboarding.first-run"),
       ]),
       RegistrySettingsSection(id: "open_source", header: nil, footer: nil, platforms: nil, items: [
@@ -726,6 +839,12 @@ enum RegistrySettings {
     RegistrySettingsPage(id: "advanced", title: RegistryL10n.t("Advanced"), iconId: "settings.advanced", sfSymbol: "wrench.and.screwdriver", depth: 2, platforms: nil, featureId: "settings.display", sections: [
       RegistrySettingsSection(id: "diagnostics", header: nil, footer: nil, platforms: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "sync_diagnostics", label: RegistryL10n.t("Sync & storage diagnostics"), detail: RegistryL10n.t("Changes the server refused appear here, newest first. The server kept its own version of each."), iconId: "settings.diagnostics", sfSymbol: "stethoscope", statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
+      ]),
+    ]),
+    RegistrySettingsPage(id: "beta", title: RegistryL10n.t("Beta"), iconId: "settings.beta", sfSymbol: "flask", depth: 1, platforms: nil, featureId: "support.contact", sections: [
+      RegistrySettingsSection(id: "feedback", header: nil, footer: nil, platforms: nil, items: [
+        RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "beta_feedback", label: RegistryL10n.t("Send Beta Feedback"), detail: RegistryL10n.t("Sends your note with a screenshot of the screen you were on."), iconId: "settings.feedback", sfSymbol: "paperplane", statusKey: nil, visibility: "always", platforms: nil, featureId: "support.contact"),
+        RegistrySettingsItem(kind: "setting", key: "betaFeedbackButton", page: nil, surface: nil, label: RegistryL10n.t("Show the feedback button"), detail: RegistryL10n.t("A small button on every screen that opens beta feedback."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "support.contact"),
       ]),
     ]),
   ]
@@ -776,6 +895,8 @@ enum RegistrySettings {
     "access_devices.deviceBrowser": RegistryL10n.t("Browser"),
     "access_devices.deviceUnknown": RegistryL10n.t("Unknown device"),
     "access_agents.paused": RegistryL10n.t("Paused"),
+    "access_agents.notificationsLabel": RegistryL10n.t("Notifications"),
+    "access_agents.notificationsDefault": RegistryL10n.t("Use default"),
     "ai_explainer.title": RegistryL10n.t("How AI helps"),
     "ai_explainer.intro": RegistryL10n.t("Some tasks need thinking before you can act. Tap Discuss and talk them through, right on the task."),
     "ai_explainer.flowHeader": RegistryL10n.t("How a task conversation moves"),
@@ -821,18 +942,20 @@ enum RegistrySettings {
     "sign_in_approval.tooManyAttempts": RegistryL10n.t("Too many wrong codes. Try again in 10 minutes."),
     "sign_in_approval.doneConnector": RegistryL10n.t("Agent connected. Go back to your browser to finish."),
     "claude_connector.signInHeader": RegistryL10n.t("Sign in to connect an agent"),
-    "claude_connector.signInBody": RegistryL10n.t("Sign in so Claude or another MCP agent can connect to your tasks through your private Septena account."),
-    "claude_connector.setupPrompt": RegistryL10n.t("Claude setup prompt"),
-    "claude_connector.setupPromptDetail": RegistryL10n.t("Paste into Claude to start connecting"),
-    "claude_connector.firstPrompt": RegistryL10n.t("Claude starter prompt"),
+    "claude_connector.signInBody": RegistryL10n.t("Sign in so your agent can connect to your tasks through your private Septena account."),
+    "claude_connector.setupPrompt": RegistryL10n.t("Setup prompt"),
+    "claude_connector.setupPromptDetail": RegistryL10n.t("Paste into your agent to connect your account"),
+    "claude_connector.firstPrompt": RegistryL10n.t("Starter prompt"),
     "claude_connector.firstPromptDetail": RegistryL10n.t("Set up your areas, projects, and tasks"),
-    "claude_connector.connectorUrl": RegistryL10n.t("Connector URL"),
-    "claude_connector.connectorUrlDetail": RegistryL10n.t("Add as a custom MCP connector in Claude or any MCP client"),
+    "claude_connector.connectorUrl": RegistryL10n.t("MCP server URL"),
+    "claude_connector.connectorUrlDetail": RegistryL10n.t("Add as a custom MCP server in any MCP client"),
     "claude_connector.approveHeader": RegistryL10n.t("Approve connection code"),
+    "claude_connector.haveCode": RegistryL10n.t("Have a connection code?"),
+    "claude_connector.codeHint": RegistryL10n.t("If your browser showed an 8-character code, enter it here. Only enter a code from a window you opened yourself."),
     "claude_connector.copy": RegistryL10n.t("Copy"),
     "claude_connector.copied": RegistryL10n.t("Copied"),
     "claude_connector.codePlaceholder": RegistryL10n.t("ABCD-EFGH"),
-    "claude_connector.footer": RegistryL10n.t("Add the connector URL to Claude or any MCP client, or paste the setup prompt into Claude. When your browser shows an 8-character code, enter it above. Only enter a code from a browser window you opened yourself."),
+    "claude_connector.footer": RegistryL10n.t("Add the MCP server URL to any MCP client, or paste the setup prompt into your agent. When your browser shows an 8-character code, enter it above. Only enter a code from a window you opened yourself."),
     "aiMode.onDeviceOnlyNoModel": RegistryL10n.t("Discuss never leaves this device. Septena has no on-device model here, so Discuss is off."),
     "aiMode.autoNoModel": RegistryL10n.t("Septena has no on-device model here, so Discuss hands the task to your own Claude. Recommended."),
     "smart_lists_editor.topHeader": RegistryL10n.t("Above Areas & Projects"),
@@ -914,6 +1037,9 @@ struct RegistryDestination: Sendable, Hashable, Identifiable {
   let canMoveSection: Bool
   /// The list keeps a manual order and takes a Sort By (docs/LIST_SORT_SPEC.md).
   let supportsManualOrder: Bool
+  /// Where a Magic Plus tap creates the draft on this list: `here`, `tomorrow`
+  /// (here, on tomorrow) or `today` (opens Today first).
+  let newTaskTarget: String
   let emptyTitle: String
   let emptyDetail: String
   let featureId: String
@@ -937,17 +1063,17 @@ enum RegistryDestinations {
   ]
 
   static let all: [RegistryDestination] = [
-    RegistryDestination(id: .inbox, navigationKey: "triage", serverView: "triage", title: RegistryL10n.t("Inbox"), iconId: "list.inbox", sfSymbol: "tray.full", sidebarSection: "top", visibility: "todayBand", canHide: false, canMoveSection: false, supportsManualOrder: false, emptyTitle: RegistryL10n.t("Inbox is empty"), emptyDetail: RegistryL10n.t("New tasks wait at the top of Today until you schedule or file them."), featureId: "lists.inbox"),
-    RegistryDestination(id: .today, navigationKey: "today", serverView: "today", title: RegistryL10n.t("Today"), iconId: "list.today", sfSymbol: "sun.max.fill", sidebarSection: "top", visibility: "always", canHide: false, canMoveSection: false, supportsManualOrder: true, emptyTitle: RegistryL10n.t("Nothing on Today"), emptyDetail: RegistryL10n.t("Add a task or move one here when you want to work on it today."), featureId: "lists.today"),
-    RegistryDestination(id: .review, navigationKey: "review", serverView: "all", title: RegistryL10n.t("Review"), iconId: "list.review", sfSymbol: "eye", sidebarSection: "top", visibility: "whenNonEmpty", canHide: true, canMoveSection: false, supportsManualOrder: false, emptyTitle: RegistryL10n.t("Nothing to review"), emptyDetail: RegistryL10n.t("Your agent's questions, finished work and tasks in progress show up here, and so do tasks you are waiting on. Faded tasks do too."), featureId: "lists.review"),
-    RegistryDestination(id: .agent, navigationKey: "agent", serverView: "all", title: RegistryL10n.t("Agent"), iconId: "list.agent", sfSymbol: "person.2.badge.gearshape", sidebarSection: "top", visibility: "reviewGroup", canHide: false, canMoveSection: false, supportsManualOrder: false, emptyTitle: RegistryL10n.t("No agent work"), emptyDetail: RegistryL10n.t("Tasks you assign to Claude show up in Review, grouped by where the work stands."), featureId: "lists.agent"),
-    RegistryDestination(id: .upcoming, navigationKey: "upcoming", serverView: "upcoming", title: RegistryL10n.t("Upcoming"), iconId: "list.upcoming", sfSymbol: "calendar", sidebarSection: "top", visibility: "always", canHide: true, canMoveSection: false, supportsManualOrder: false, emptyTitle: RegistryL10n.t("Nothing upcoming"), emptyDetail: RegistryL10n.t("Tasks with a future When or Deadline date appear here."), featureId: "lists.upcoming"),
-    RegistryDestination(id: .repeating, navigationKey: "repeating", serverView: "all", title: RegistryL10n.t("Repeating"), iconId: "list.repeating", sfSymbol: "arrow.clockwise", sidebarSection: "top", visibility: "always", canHide: true, canMoveSection: false, supportsManualOrder: false, emptyTitle: RegistryL10n.t("No repeating tasks"), emptyDetail: RegistryL10n.t("Give any task a Repeat rule and it will show up here."), featureId: "lists.repeating"),
-    RegistryDestination(id: .anytime, navigationKey: "unscheduled", serverView: "unscheduled", title: RegistryL10n.t("Anytime"), iconId: "list.anytime", sfSymbol: "rectangle.stack.fill", sidebarSection: "top", visibility: "always", canHide: true, canMoveSection: false, supportsManualOrder: true, emptyTitle: RegistryL10n.t("Nothing in Anytime"), emptyDetail: RegistryL10n.t("Open tasks without a date live here."), featureId: "lists.anytime"),
-    RegistryDestination(id: .logbook, navigationKey: "logbook", serverView: "logbook", title: RegistryL10n.t("Logbook"), iconId: "list.logbook", sfSymbol: "checkmark", sidebarSection: "bottom", visibility: "always", canHide: true, canMoveSection: false, supportsManualOrder: false, emptyTitle: RegistryL10n.t("Logbook is empty"), emptyDetail: RegistryL10n.t("Tasks you complete or let go end up here."), featureId: "lists.logbook"),
-    RegistryDestination(id: .starred, navigationKey: "starred", serverView: "all", title: RegistryL10n.t("Favorites"), iconId: "list.starred", sfSymbol: "star.fill", sidebarSection: "top", visibility: "whenNonEmpty", canHide: true, canMoveSection: false, supportsManualOrder: false, emptyTitle: RegistryL10n.t("No Favorites"), emptyDetail: RegistryL10n.t("Favorite important tasks to keep them one tap away."), featureId: "lists.starred"),
-    RegistryDestination(id: .faded, navigationKey: "faded", serverView: "all", title: RegistryL10n.t("Faded"), iconId: "list.faded", sfSymbol: "circle.dashed", sidebarSection: "top", visibility: "reviewGroup", canHide: false, canMoveSection: false, supportsManualOrder: false, emptyTitle: RegistryL10n.t("No Faded Tasks"), emptyDetail: RegistryL10n.t("Tasks without activity for 14 days appear here until you keep them or let them go."), featureId: "lists.faded"),
-    RegistryDestination(id: .recentlyDeleted, navigationKey: "recentlyDeleted", serverView: "all", title: RegistryL10n.t("Deleted"), iconId: "list.recently_deleted", sfSymbol: "trash", sidebarSection: "top", visibility: "logbookTab", canHide: false, canMoveSection: false, supportsManualOrder: false, emptyTitle: RegistryL10n.t("No Deleted Tasks"), emptyDetail: RegistryL10n.t("Septena keeps deleted tasks here for 30 days, then deletes them for good."), featureId: "lists.recently-deleted"),
+    RegistryDestination(id: .inbox, navigationKey: "triage", serverView: "triage", title: RegistryL10n.t("Inbox"), iconId: "list.inbox", sfSymbol: "tray.full", sidebarSection: "top", visibility: "todayBand", canHide: false, canMoveSection: false, supportsManualOrder: false, newTaskTarget: "here", emptyTitle: RegistryL10n.t("Inbox is empty"), emptyDetail: RegistryL10n.t("New tasks wait at the top of Today until you schedule or file them."), featureId: "lists.inbox"),
+    RegistryDestination(id: .today, navigationKey: "today", serverView: "today", title: RegistryL10n.t("Today"), iconId: "list.today", sfSymbol: "sun.max.fill", sidebarSection: "top", visibility: "always", canHide: false, canMoveSection: false, supportsManualOrder: true, newTaskTarget: "here", emptyTitle: RegistryL10n.t("Nothing on Today"), emptyDetail: RegistryL10n.t("Today can stay empty. Add a task when you want one."), featureId: "lists.today"),
+    RegistryDestination(id: .review, navigationKey: "review", serverView: "all", title: RegistryL10n.t("Review"), iconId: "list.review", sfSymbol: "eye", sidebarSection: "top", visibility: "whenNonEmpty", canHide: true, canMoveSection: false, supportsManualOrder: false, newTaskTarget: "today", emptyTitle: RegistryL10n.t("Nothing to review"), emptyDetail: RegistryL10n.t("Your agent's questions, finished work and tasks in progress show up here. So do tasks you are waiting on, tasks tracked elsewhere and faded tasks."), featureId: "lists.review"),
+    RegistryDestination(id: .agent, navigationKey: "agent", serverView: "all", title: RegistryL10n.t("Agent"), iconId: "list.agent", sfSymbol: "person.2.badge.gearshape", sidebarSection: "top", visibility: "reviewGroup", canHide: false, canMoveSection: false, supportsManualOrder: false, newTaskTarget: "today", emptyTitle: RegistryL10n.t("No agent work"), emptyDetail: RegistryL10n.t("Tasks you assign to Claude show up in Review, grouped by where the work stands."), featureId: "lists.agent"),
+    RegistryDestination(id: .upcoming, navigationKey: "upcoming", serverView: "upcoming", title: RegistryL10n.t("Upcoming"), iconId: "list.upcoming", sfSymbol: "calendar", sidebarSection: "top", visibility: "always", canHide: true, canMoveSection: false, supportsManualOrder: false, newTaskTarget: "tomorrow", emptyTitle: RegistryL10n.t("Nothing upcoming"), emptyDetail: RegistryL10n.t("Tasks with a future When or Deadline date appear here."), featureId: "lists.upcoming"),
+    RegistryDestination(id: .repeating, navigationKey: "repeating", serverView: "all", title: RegistryL10n.t("Repeating"), iconId: "list.repeating", sfSymbol: "arrow.clockwise", sidebarSection: "top", visibility: "always", canHide: true, canMoveSection: false, supportsManualOrder: false, newTaskTarget: "today", emptyTitle: RegistryL10n.t("No repeating tasks"), emptyDetail: RegistryL10n.t("Give any task a Repeat rule and it will show up here."), featureId: "lists.repeating"),
+    RegistryDestination(id: .anytime, navigationKey: "unscheduled", serverView: "unscheduled", title: RegistryL10n.t("Anytime"), iconId: "list.anytime", sfSymbol: "rectangle.stack.fill", sidebarSection: "top", visibility: "always", canHide: true, canMoveSection: false, supportsManualOrder: true, newTaskTarget: "here", emptyTitle: RegistryL10n.t("Nothing in Anytime"), emptyDetail: RegistryL10n.t("Open tasks without a date live here."), featureId: "lists.anytime"),
+    RegistryDestination(id: .logbook, navigationKey: "logbook", serverView: "logbook", title: RegistryL10n.t("Logbook"), iconId: "list.logbook", sfSymbol: "checkmark", sidebarSection: "bottom", visibility: "always", canHide: true, canMoveSection: false, supportsManualOrder: false, newTaskTarget: "today", emptyTitle: RegistryL10n.t("Logbook is empty"), emptyDetail: RegistryL10n.t("Tasks you complete or let go end up here."), featureId: "lists.logbook"),
+    RegistryDestination(id: .starred, navigationKey: "starred", serverView: "all", title: RegistryL10n.t("Starred"), iconId: "list.starred", sfSymbol: "star.fill", sidebarSection: "top", visibility: "whenNonEmpty", canHide: true, canMoveSection: false, supportsManualOrder: false, newTaskTarget: "today", emptyTitle: RegistryL10n.t("No starred tasks"), emptyDetail: RegistryL10n.t("Star tasks to keep them one tap away."), featureId: "lists.starred"),
+    RegistryDestination(id: .faded, navigationKey: "faded", serverView: "all", title: RegistryL10n.t("Faded"), iconId: "list.faded", sfSymbol: "circle.dashed", sidebarSection: "top", visibility: "reviewGroup", canHide: false, canMoveSection: false, supportsManualOrder: false, newTaskTarget: "today", emptyTitle: RegistryL10n.t("No Faded Tasks"), emptyDetail: RegistryL10n.t("Tasks without activity for 14 days appear here until you keep them or let them go."), featureId: "lists.faded"),
+    RegistryDestination(id: .recentlyDeleted, navigationKey: "recentlyDeleted", serverView: "all", title: RegistryL10n.t("Deleted"), iconId: "list.recently_deleted", sfSymbol: "trash", sidebarSection: "top", visibility: "logbookTab", canHide: false, canMoveSection: false, supportsManualOrder: false, newTaskTarget: "today", emptyTitle: RegistryL10n.t("No Deleted Tasks"), emptyDetail: RegistryL10n.t("Septena keeps deleted tasks here for 30 days, then deletes them for good."), featureId: "lists.recently-deleted"),
   ]
 
   static let byId: [RegistryDestinationID: RegistryDestination] = Dictionary(uniqueKeysWithValues: all.map { ($0.id, $0) })
@@ -973,11 +1099,12 @@ enum RegistryDestinations {
   static let groups: [RegistryDestinationID: [RegistryDestinationGroup]] = [
     .review: [
       RegistryDestinationGroup(id: "questions", title: RegistryL10n.t("Questions"), iconId: "agent.your_turn", sfSymbol: "questionmark.bubble"),
-      RegistryDestinationGroup(id: "finished", title: RegistryL10n.t("Finished work"), iconId: "list.review", sfSymbol: "eye"),
+      RegistryDestinationGroup(id: "finished", title: RegistryL10n.t("Finished work"), iconId: "agent.handed_over", sfSymbol: "checkmark.seal"),
       RegistryDestinationGroup(id: "waiting", title: RegistryL10n.t("Waiting"), iconId: "list.waiting", sfSymbol: "hourglass"),
       RegistryDestinationGroup(id: "working", title: RegistryL10n.t("Working"), iconId: "agent.working", sfSymbol: "ellipsis.circle"),
       RegistryDestinationGroup(id: "queued", title: RegistryL10n.t("Queued"), iconId: "agent.queued", sfSymbol: "clock"),
       RegistryDestinationGroup(id: "stopped", title: RegistryL10n.t("Stopped"), iconId: "agent.stopped", sfSymbol: "stop.circle"),
+      RegistryDestinationGroup(id: "tracked", title: RegistryL10n.t("Tracked"), iconId: "list.tracked", sfSymbol: "arrow.up.forward.square"),
       RegistryDestinationGroup(id: "faded", title: RegistryL10n.t("Faded"), iconId: "list.faded", sfSymbol: "circle.dashed"),
     ],
   ]
@@ -1028,6 +1155,7 @@ enum RegistryActionID: String, CaseIterable, Hashable, Sendable {
   case taskWhen = "task.when"
   case taskWaitingOn = "task.waitingOn"
   case taskGotItBack = "task.gotItBack"
+  case taskBringBack = "task.bringBack"
   case taskDeadline = "task.deadline"
   case taskReminder = "task.reminder"
   case taskMove = "task.move"
@@ -1052,6 +1180,8 @@ enum RegistryActionID: String, CaseIterable, Hashable, Sendable {
   case projectRename = "project.rename"
   case projectMoveUp = "project.moveUp"
   case projectMoveDown = "project.moveDown"
+  case projectMove = "project.move"
+  case projectUseAsChecklist = "project.useAsChecklist"
   case projectMarkDone = "project.markDone"
   case projectCancel = "project.cancel"
   case projectDelete = "project.delete"
@@ -1072,6 +1202,8 @@ enum RegistryActionID: String, CaseIterable, Hashable, Sendable {
   case appShareCaptureAdd = "app.shareCapture.add"
   case appQuickEntry = "app.quickEntry"
   case appQuickFind = "app.quickFind"
+  case appGoBack = "app.goBack"
+  case appGoForward = "app.goForward"
   case appPauseAgents = "app.pauseAgents"
   case taskConversationStop = "task.conversation.stop"
   case taskConversationOther = "task.conversation.other"
@@ -1084,6 +1216,7 @@ enum RegistryActionID: String, CaseIterable, Hashable, Sendable {
   case settingsSave = "settings.save"
   case appHelp = "app.help"
   case appContactSupport = "app.contactSupport"
+  case appBetaFeedback = "app.betaFeedback"
   case appKeyboardShortcuts = "app.keyboardShortcuts"
   case appToggleSidebarCounts = "app.toggleSidebarCounts"
   case appTextSizeIncrease = "app.textSizeIncrease"
@@ -1099,6 +1232,7 @@ enum RegistryContextMenuID: String, CaseIterable, Hashable, Sendable {
   case taskReference = "task.reference"
   case taskRecentlyDeleted = "task.recentlyDeleted"
   case taskFaded = "task.faded"
+  case taskTracked = "task.tracked"
   case sidebarArea = "sidebar.area"
   case sidebarProject = "sidebar.project"
   case sidebarEmpty = "sidebar.empty"
@@ -1191,7 +1325,7 @@ enum RegistryActions {
     .taskToggleComplete: RegistryL10n.t("Mark as Complete"),
     .taskCancel: RegistryL10n.t("Cancel Task"),
     .taskToggleToday: RegistryL10n.t("Toggle Today"),
-    .taskToggleStar: RegistryL10n.t("Toggle Favorite"),
+    .taskToggleStar: RegistryL10n.t("Toggle Star"),
     .taskTags: RegistryL10n.t("Tags…"),
     .taskAddChecklistItem: RegistryL10n.t("Add Checklist Item"),
     .taskAddReference: RegistryL10n.t("Add Reference…"),
@@ -1204,6 +1338,7 @@ enum RegistryActions {
     .taskWhen: RegistryL10n.t("When…"),
     .taskWaitingOn: RegistryL10n.t("Waiting On…"),
     .taskGotItBack: RegistryL10n.t("Got It Back"),
+    .taskBringBack: RegistryL10n.t("Bring Back"),
     .taskDeadline: RegistryL10n.t("Deadline…"),
     .taskReminder: RegistryL10n.t("Reminder…"),
     .taskMove: RegistryL10n.t("Move…"),
@@ -1228,6 +1363,8 @@ enum RegistryActions {
     .projectRename: RegistryL10n.t("Rename"),
     .projectMoveUp: RegistryL10n.t("Move Up"),
     .projectMoveDown: RegistryL10n.t("Move Down"),
+    .projectMove: RegistryL10n.t("Move…"),
+    .projectUseAsChecklist: RegistryL10n.t("Use as Checklist"),
     .projectMarkDone: RegistryL10n.t("Mark Done"),
     .projectCancel: RegistryL10n.t("Cancel Project"),
     .projectDelete: RegistryL10n.t("Delete Project"),
@@ -1248,6 +1385,8 @@ enum RegistryActions {
     .appShareCaptureAdd: RegistryL10n.t("Add"),
     .appQuickEntry: RegistryL10n.t("Quick Entry"),
     .appQuickFind: RegistryL10n.t("Quick Find…"),
+    .appGoBack: RegistryL10n.t("Back"),
+    .appGoForward: RegistryL10n.t("Forward"),
     .appPauseAgents: RegistryL10n.t("Pause all agents"),
     .taskConversationStop: RegistryL10n.t("Stop"),
     .taskConversationOther: RegistryL10n.t("Other…"),
@@ -1260,6 +1399,7 @@ enum RegistryActions {
     .settingsSave: RegistryL10n.t("Save"),
     .appHelp: RegistryL10n.t("Septena Help"),
     .appContactSupport: RegistryL10n.t("Contact Support…"),
+    .appBetaFeedback: RegistryL10n.t("Send Beta Feedback…"),
     .appKeyboardShortcuts: RegistryL10n.t("Keyboard Shortcuts"),
     .appToggleSidebarCounts: RegistryL10n.t("Show Sidebar Counts"),
     .appTextSizeIncrease: RegistryL10n.t("Increase Text Size"),
@@ -1304,6 +1444,7 @@ enum RegistryActions {
     .taskWhen: "calendar",
     .taskWaitingOn: "hourglass",
     .taskGotItBack: "arrow.uturn.backward.circle",
+    .taskBringBack: "arrow.uturn.backward",
     .taskDeadline: "flag",
     .taskReminder: "bell",
     .taskMove: "folder",
@@ -1328,6 +1469,8 @@ enum RegistryActions {
     .projectRename: "pencil",
     .projectMoveUp: "chevron.up",
     .projectMoveDown: "chevron.down",
+    .projectMove: "folder",
+    .projectUseAsChecklist: "checklist",
     .projectMarkDone: "checkmark.circle",
     .projectCancel: "xmark.circle",
     .projectDelete: "trash",
@@ -1348,6 +1491,8 @@ enum RegistryActions {
     .appShareCaptureAdd: "plus",
     .appQuickEntry: "plus",
     .appQuickFind: "magnifyingglass",
+    .appGoBack: "chevron.backward",
+    .appGoForward: "chevron.forward",
     .appPauseAgents: "cpu",
     .taskConversationStop: "xmark.circle",
     .taskConversationOther: "info.circle",
@@ -1360,6 +1505,7 @@ enum RegistryActions {
     .settingsSave: "checkmark.circle",
     .appHelp: "questionmark.circle",
     .appContactSupport: "paperplane",
+    .appBetaFeedback: "paperplane",
     .appKeyboardShortcuts: "info.circle",
     .appToggleSidebarCounts: "number",
     .appTextSizeIncrease: "textformat.size",
@@ -1379,13 +1525,14 @@ enum RegistryActions {
     .taskToggleComplete: ["shortTitle": RegistryL10n.t("Complete")],
     .taskCancel: ["pluralTitle": RegistryL10n.t("Cancel Tasks")],
     .taskToggleToday: ["addTitle": RegistryL10n.t("Move to Today"), "removeTitle": RegistryL10n.t("Remove from Today"), "shortTitle": RegistryL10n.t("Today")],
-    .taskToggleStar: ["addTitle": RegistryL10n.t("Favorite"), "removeTitle": RegistryL10n.t("Unfavorite")],
+    .taskToggleStar: ["addTitle": RegistryL10n.t("Star"), "removeTitle": RegistryL10n.t("Unstar")],
     .taskAddReference: ["shortTitle": RegistryL10n.t("Add Reference")],
     .taskWhen: ["shortTitle": RegistryL10n.t("Schedule")],
     .taskReminder: ["addTitle": RegistryL10n.t("Add Reminder…")],
     .taskMove: ["pluralTitle": RegistryL10n.t("Move Tasks"), "shortTitle": RegistryL10n.t("Move")],
     .taskPauseResumeRepeat: ["activeTitle": RegistryL10n.t("Resume Repeat")],
     .taskDelete: ["pluralTitle": RegistryL10n.t("Delete Tasks")],
+    .projectMove: ["shortTitle": RegistryL10n.t("Move")],
     .noticeToggleStep: ["activeTitle": RegistryL10n.t("Mark as Not Done")],
     .appQuickAdd: ["addTitle": RegistryL10n.t("Add")],
     .appQuickFind: ["desktopTitle": RegistryL10n.t("Command Bar…")],
@@ -1421,8 +1568,11 @@ enum RegistryActions {
     .appQuickAdd: RegistryShortcut(key: "i", modifiers: ["primary"], keycaps: ["⌘", "I"], excludePlatforms: []),
     .appQuickEntry: RegistryShortcut(key: "space", modifiers: ["ctrl", "alt"], keycaps: ["⌃", "⌥", "space"], excludePlatforms: []),
     .appQuickFind: RegistryShortcut(key: "k", modifiers: ["primary"], keycaps: ["⌘", "K"], excludePlatforms: [], alternates: [RegistryShortcut(key: "f", modifiers: ["primary", "shift"], keycaps: ["⇧", "⌘", "F"], excludePlatforms: [])]),
+    .appGoBack: RegistryShortcut(key: "[", modifiers: ["primary"], keycaps: ["⌘", "["], excludePlatforms: []),
+    .appGoForward: RegistryShortcut(key: "]", modifiers: ["primary"], keycaps: ["⌘", "]"], excludePlatforms: []),
     .appToggleSidebar: RegistryShortcut(key: "s", modifiers: ["ctrl", "primary"], keycaps: ["⌃", "⌘", "S"], excludePlatforms: ["ios", "ipados"]),
     .appSettings: RegistryShortcut(key: ",", modifiers: ["primary"], keycaps: ["⌘", ","], excludePlatforms: []),
+    .appBetaFeedback: RegistryShortcut(key: "f", modifiers: ["primary", "alt"], keycaps: ["⌥", "⌘", "F"], excludePlatforms: []),
     .appKeyboardShortcuts: RegistryShortcut(key: "/", modifiers: ["primary", "shift"], keycaps: ["⇧", "⌘", "/"], excludePlatforms: []),
     .appTextSizeIncrease: RegistryShortcut(key: "+", modifiers: ["primary"], keycaps: ["⌘", "+"], excludePlatforms: []),
     .appTextSizeDecrease: RegistryShortcut(key: "-", modifiers: ["primary"], keycaps: ["⌘", "-"], excludePlatforms: []),
@@ -1495,6 +1645,7 @@ enum RegistryActions {
     .taskWhen: RegistryActionAvailability(selection: "any", platforms: [], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "task.when-deadline"),
     .taskWaitingOn: RegistryActionAvailability(selection: "single", platforms: [], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "review.waiting"),
     .taskGotItBack: RegistryActionAvailability(selection: "any", platforms: [], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "review.waiting"),
+    .taskBringBack: RegistryActionAvailability(selection: "any", platforms: [], excludeDestinations: [], onlyDestinations: [.review], requiresRecurrence: false, featureId: "review.tracked"),
     .taskDeadline: RegistryActionAvailability(selection: "any", platforms: [], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "task.when-deadline"),
     .taskReminder: RegistryActionAvailability(selection: "single", platforms: [], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "task.alerts"),
     .taskMove: RegistryActionAvailability(selection: "any", platforms: [], excludeDestinations: [.recentlyDeleted], onlyDestinations: [], requiresRecurrence: false, featureId: "places.projects"),
@@ -1519,6 +1670,8 @@ enum RegistryActions {
     .projectRename: RegistryActionAvailability(selection: "single", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "places.projects"),
     .projectMoveUp: RegistryActionAvailability(selection: "single", platforms: ["ios", "ipados", "android"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "places.projects"),
     .projectMoveDown: RegistryActionAvailability(selection: "single", platforms: ["ios", "ipados", "android"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "places.projects"),
+    .projectMove: RegistryActionAvailability(selection: "single", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "places.projects"),
+    .projectUseAsChecklist: RegistryActionAvailability(selection: "single", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "places.projects"),
     .projectMarkDone: RegistryActionAvailability(selection: "single", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "places.projects"),
     .projectCancel: RegistryActionAvailability(selection: "single", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "places.projects"),
     .projectDelete: RegistryActionAvailability(selection: "single", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "places.projects"),
@@ -1539,6 +1692,8 @@ enum RegistryActions {
     .appShareCaptureAdd: RegistryActionAvailability(selection: "none", platforms: ["android"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "capture.share-target"),
     .appQuickEntry: RegistryActionAvailability(selection: "none", platforms: ["macos", "windows", "linux"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "capture.quick-entry"),
     .appQuickFind: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "find.quick-find"),
+    .appGoBack: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "mac.keyboard"),
+    .appGoForward: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "mac.keyboard"),
     .appPauseAgents: RegistryActionAvailability(selection: "none", platforms: ["android"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "agents.stop-pause"),
     .taskConversationStop: RegistryActionAvailability(selection: "single", platforms: ["android"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "agents.stop-pause"),
     .taskConversationOther: RegistryActionAvailability(selection: "single", platforms: ["android"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "ai.discuss"),
@@ -1551,6 +1706,7 @@ enum RegistryActions {
     .settingsSave: RegistryActionAvailability(selection: "none", platforms: ["android"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "settings.display"),
     .appHelp: RegistryActionAvailability(selection: "none", platforms: ["macos", "ipados", "web", "windows", "linux"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "settings.display"),
     .appContactSupport: RegistryActionAvailability(selection: "none", platforms: ["macos", "ipados", "web", "windows", "linux"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "support.contact"),
+    .appBetaFeedback: RegistryActionAvailability(selection: "none", platforms: ["macos", "ipados", "web", "windows", "linux"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "support.contact"),
     .appKeyboardShortcuts: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "mac.keyboard"),
     .appToggleSidebarCounts: RegistryActionAvailability(selection: "none", platforms: ["macos", "ipados", "web", "windows", "linux"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "settings.display"),
     .appTextSizeIncrease: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "settings.display"),
@@ -1574,7 +1730,7 @@ enum RegistryActions {
       RegistryMenuItem(kind: "action", id: "task.tags", actionId: .taskTags, title: RegistryL10n.t("Tags…"), sfSymbol: "tag", items: []),
       RegistryMenuItem(kind: "action", id: "task.deadline", actionId: .taskDeadline, title: RegistryL10n.t("Deadline…"), sfSymbol: "flag", items: []),
       RegistryMenuItem(kind: "action", id: "task.waitingOn", actionId: .taskWaitingOn, title: RegistryL10n.t("Waiting On…"), sfSymbol: "hourglass", items: []),
-      RegistryMenuItem(kind: "action", id: "task.toggleStar", actionId: .taskToggleStar, title: RegistryL10n.t("Toggle Favorite"), sfSymbol: "star", items: []),
+      RegistryMenuItem(kind: "action", id: "task.toggleStar", actionId: .taskToggleStar, title: RegistryL10n.t("Toggle Star"), sfSymbol: "star", items: []),
       RegistryMenuItem(kind: "divider", id: "divider.13", actionId: nil, title: nil, sfSymbol: nil, items: []),
       RegistryMenuItem(kind: "action", id: "task.open", actionId: .taskOpen, title: RegistryL10n.t("Open"), sfSymbol: "arrow.up.left.and.arrow.down.right", items: []),
       RegistryMenuItem(kind: "action", id: "task.addReference", actionId: .taskAddReference, title: RegistryL10n.t("Add Reference…"), sfSymbol: "link.badge.plus", items: []),
@@ -1603,6 +1759,13 @@ enum RegistryActions {
       RegistryMenuItem(kind: "divider", id: "divider.2", actionId: nil, title: nil, sfSymbol: nil, items: []),
       RegistryMenuItem(kind: "action", id: "task.delete", actionId: .taskDelete, title: RegistryL10n.t("Delete"), sfSymbol: "trash", items: []),
     ],
+    .taskTracked: [
+      RegistryMenuItem(kind: "action", id: "task.bringBack", actionId: .taskBringBack, title: RegistryL10n.t("Bring Back"), sfSymbol: "arrow.uturn.backward", items: []),
+      RegistryMenuItem(kind: "divider", id: "divider.1", actionId: nil, title: nil, sfSymbol: nil, items: []),
+      RegistryMenuItem(kind: "action", id: "task.toggleComplete", actionId: .taskToggleComplete, title: RegistryL10n.t("Mark as Complete"), sfSymbol: "checkmark.circle", items: []),
+      RegistryMenuItem(kind: "divider", id: "divider.3", actionId: nil, title: nil, sfSymbol: nil, items: []),
+      RegistryMenuItem(kind: "action", id: "task.delete", actionId: .taskDelete, title: RegistryL10n.t("Delete"), sfSymbol: "trash", items: []),
+    ],
     .sidebarArea: [
       RegistryMenuItem(kind: "action", id: "area.newProject", actionId: .areaNewProject, title: RegistryL10n.t("New Project in Area"), sfSymbol: "plus", items: []),
       RegistryMenuItem(kind: "divider", id: "divider.1", actionId: nil, title: nil, sfSymbol: nil, items: []),
@@ -1618,12 +1781,13 @@ enum RegistryActions {
       RegistryMenuItem(kind: "action", id: "project.moveUp", actionId: .projectMoveUp, title: RegistryL10n.t("Move Up"), sfSymbol: "chevron.up", items: []),
       RegistryMenuItem(kind: "action", id: "project.moveDown", actionId: .projectMoveDown, title: RegistryL10n.t("Move Down"), sfSymbol: "chevron.down", items: []),
       RegistryMenuItem(kind: "divider", id: "divider.3", actionId: nil, title: nil, sfSymbol: nil, items: []),
-      RegistryMenuItem(kind: "submenu", id: "moveToArea", actionId: nil, title: RegistryL10n.t("Move to Area"), sfSymbol: "folder", items: [RegistryMenuItem(kind: "slot", id: "moveToAreaDestinations", actionId: nil, title: nil, sfSymbol: nil, items: [])]),
+      RegistryMenuItem(kind: "action", id: "project.move", actionId: .projectMove, title: RegistryL10n.t("Move…"), sfSymbol: "folder", items: []),
+      RegistryMenuItem(kind: "action", id: "project.useAsChecklist", actionId: .projectUseAsChecklist, title: RegistryL10n.t("Use as Checklist"), sfSymbol: "checklist", items: []),
       RegistryMenuItem(kind: "action", id: "project.share", actionId: .projectShare, title: RegistryL10n.t("Share Project…"), sfSymbol: "person.crop.circle.badge.plus", items: []),
-      RegistryMenuItem(kind: "divider", id: "divider.6", actionId: nil, title: nil, sfSymbol: nil, items: []),
+      RegistryMenuItem(kind: "divider", id: "divider.7", actionId: nil, title: nil, sfSymbol: nil, items: []),
       RegistryMenuItem(kind: "action", id: "project.markDone", actionId: .projectMarkDone, title: RegistryL10n.t("Mark Done"), sfSymbol: "checkmark.circle", items: []),
       RegistryMenuItem(kind: "action", id: "project.cancel", actionId: .projectCancel, title: RegistryL10n.t("Cancel Project"), sfSymbol: "xmark.circle", items: []),
-      RegistryMenuItem(kind: "divider", id: "divider.9", actionId: nil, title: nil, sfSymbol: nil, items: []),
+      RegistryMenuItem(kind: "divider", id: "divider.10", actionId: nil, title: nil, sfSymbol: nil, items: []),
       RegistryMenuItem(kind: "action", id: "project.delete", actionId: .projectDelete, title: RegistryL10n.t("Delete Project"), sfSymbol: "trash", items: []),
     ],
     .sidebarEmpty: [
@@ -1669,10 +1833,13 @@ enum RegistryActions {
       RegistryMenuItem(kind: "submenu", id: "textSize", actionId: nil, title: RegistryL10n.t("Text Size"), sfSymbol: "textformat.size", items: [RegistryMenuItem(kind: "slot", id: "textSizeSteps", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "divider", id: "divider.1", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "action", id: "app.textSizeIncrease", actionId: .appTextSizeIncrease, title: RegistryL10n.t("Increase Text Size"), sfSymbol: "textformat.size", items: []), RegistryMenuItem(kind: "action", id: "app.textSizeDecrease", actionId: .appTextSizeDecrease, title: RegistryL10n.t("Decrease Text Size"), sfSymbol: "textformat.size", items: []), RegistryMenuItem(kind: "action", id: "app.textSizeReset", actionId: .appTextSizeReset, title: RegistryL10n.t("Reset Text Size"), sfSymbol: "textformat.size", items: [])]),
     ]),
     RegistryMenu(id: .go, title: RegistryL10n.t("Go"), system: nil, items: [
+      RegistryMenuItem(kind: "action", id: "app.goBack", actionId: .appGoBack, title: RegistryL10n.t("Back"), sfSymbol: "chevron.backward", items: []),
+      RegistryMenuItem(kind: "action", id: "app.goForward", actionId: .appGoForward, title: RegistryL10n.t("Forward"), sfSymbol: "chevron.forward", items: []),
+      RegistryMenuItem(kind: "divider", id: "divider.2", actionId: nil, title: nil, sfSymbol: nil, items: []),
       RegistryMenuItem(kind: "slot", id: "smartLists", actionId: nil, title: nil, sfSymbol: nil, items: []),
-      RegistryMenuItem(kind: "divider", id: "divider.1", actionId: nil, title: nil, sfSymbol: nil, items: []),
+      RegistryMenuItem(kind: "divider", id: "divider.4", actionId: nil, title: nil, sfSymbol: nil, items: []),
       RegistryMenuItem(kind: "action", id: "app.quickFind", actionId: .appQuickFind, title: RegistryL10n.t("Quick Find…"), sfSymbol: "magnifyingglass", items: []),
-      RegistryMenuItem(kind: "divider", id: "divider.3", actionId: nil, title: nil, sfSymbol: nil, items: []),
+      RegistryMenuItem(kind: "divider", id: "divider.6", actionId: nil, title: nil, sfSymbol: nil, items: []),
       RegistryMenuItem(kind: "action", id: "app.septenaWindow", actionId: .appSeptenaWindow, title: RegistryL10n.t("Septena Window"), sfSymbol: "macwindow", items: []),
       RegistryMenuItem(kind: "action", id: "app.classicWindow", actionId: .appClassicWindow, title: RegistryL10n.t("Classic Window"), sfSymbol: "macwindow", items: []),
       RegistryMenuItem(kind: "action", id: "app.quickEntry", actionId: .appQuickEntry, title: RegistryL10n.t("Quick Entry"), sfSymbol: "plus", items: []),
@@ -1695,7 +1862,7 @@ enum RegistryActions {
       RegistryMenuItem(kind: "action", id: "task.reminder", actionId: .taskReminder, title: RegistryL10n.t("Reminder…"), sfSymbol: "bell", items: []),
       RegistryMenuItem(kind: "action", id: "task.waitingOn", actionId: .taskWaitingOn, title: RegistryL10n.t("Waiting On…"), sfSymbol: "hourglass", items: []),
       RegistryMenuItem(kind: "action", id: "task.gotItBack", actionId: .taskGotItBack, title: RegistryL10n.t("Got It Back"), sfSymbol: "arrow.uturn.backward.circle", items: []),
-      RegistryMenuItem(kind: "action", id: "task.toggleStar", actionId: .taskToggleStar, title: RegistryL10n.t("Toggle Favorite"), sfSymbol: "star", items: []),
+      RegistryMenuItem(kind: "action", id: "task.toggleStar", actionId: .taskToggleStar, title: RegistryL10n.t("Toggle Star"), sfSymbol: "star", items: []),
       RegistryMenuItem(kind: "divider", id: "divider.18", actionId: nil, title: nil, sfSymbol: nil, items: []),
       RegistryMenuItem(kind: "action", id: "task.editDetails", actionId: .taskEditDetails, title: RegistryL10n.t("Rename"), sfSymbol: "info.circle", items: []),
       RegistryMenuItem(kind: "action", id: "task.duplicate", actionId: .taskDuplicate, title: RegistryL10n.t("Duplicate"), sfSymbol: "plus.square.on.square", items: []),
@@ -1710,6 +1877,7 @@ enum RegistryActions {
     RegistryMenu(id: .help, title: RegistryL10n.t("Help"), system: "help", items: [
       RegistryMenuItem(kind: "action", id: "app.help", actionId: .appHelp, title: RegistryL10n.t("Septena Help"), sfSymbol: "questionmark.circle", items: []),
       RegistryMenuItem(kind: "action", id: "app.contactSupport", actionId: .appContactSupport, title: RegistryL10n.t("Contact Support…"), sfSymbol: "paperplane", items: []),
+      RegistryMenuItem(kind: "action", id: "app.betaFeedback", actionId: .appBetaFeedback, title: RegistryL10n.t("Send Beta Feedback…"), sfSymbol: "paperplane", items: []),
       RegistryMenuItem(kind: "action", id: "app.keyboardShortcuts", actionId: .appKeyboardShortcuts, title: RegistryL10n.t("Keyboard Shortcuts"), sfSymbol: "info.circle", items: []),
     ]),
   ]
@@ -1719,6 +1887,8 @@ enum RegistryActions {
     RegistryShortcutEntry(id: "app.quickAdd", actionId: .appQuickAdd, label: RegistryL10n.t("Quick Add…"), keycaps: ["⌘", "I"], excludePlatforms: []),
     RegistryShortcutEntry(id: "app.quickFind", actionId: .appQuickFind, label: RegistryL10n.t("Quick Find…"), keycaps: ["⌘", "K"], excludePlatforms: []),
     RegistryShortcutEntry(id: "app.quickFind.alt0", actionId: .appQuickFind, label: RegistryL10n.t("Quick Find…"), keycaps: ["⇧", "⌘", "F"], excludePlatforms: []),
+    RegistryShortcutEntry(id: "app.goBack", actionId: .appGoBack, label: RegistryL10n.t("Back"), keycaps: ["⌘", "["], excludePlatforms: []),
+    RegistryShortcutEntry(id: "app.goForward", actionId: .appGoForward, label: RegistryL10n.t("Forward"), keycaps: ["⌘", "]"], excludePlatforms: []),
     RegistryShortcutEntry(id: "app.toggleSidebar", actionId: .appToggleSidebar, label: RegistryL10n.t("Show / Hide Sidebar"), keycaps: ["⌃", "⌘", "S"], excludePlatforms: ["ios", "ipados"]),
     RegistryShortcutEntry(id: "app.settings", actionId: .appSettings, label: RegistryL10n.t("Settings…"), keycaps: ["⌘", ","], excludePlatforms: []),
     RegistryShortcutEntry(id: "app.keyboardShortcuts", actionId: .appKeyboardShortcuts, label: RegistryL10n.t("Keyboard Shortcuts"), keycaps: ["⇧", "⌘", "/"], excludePlatforms: []),
@@ -1732,7 +1902,7 @@ enum RegistryActions {
     RegistryShortcutEntry(id: "task.toggleComplete", actionId: .taskToggleComplete, label: RegistryL10n.t("Mark as Complete"), keycaps: ["⌘", "↩"], excludePlatforms: []),
     RegistryShortcutEntry(id: "task.cancel", actionId: .taskCancel, label: RegistryL10n.t("Cancel Task"), keycaps: ["⌥", "⌘", "↩"], excludePlatforms: []),
     RegistryShortcutEntry(id: "task.toggleToday", actionId: .taskToggleToday, label: RegistryL10n.t("Toggle Today"), keycaps: ["⌘", "T"], excludePlatforms: []),
-    RegistryShortcutEntry(id: "task.toggleStar", actionId: .taskToggleStar, label: RegistryL10n.t("Toggle Favorite"), keycaps: ["⌥", "⌘", "S"], excludePlatforms: []),
+    RegistryShortcutEntry(id: "task.toggleStar", actionId: .taskToggleStar, label: RegistryL10n.t("Toggle Star"), keycaps: ["⌥", "⌘", "S"], excludePlatforms: []),
     RegistryShortcutEntry(id: "task.tags", actionId: .taskTags, label: RegistryL10n.t("Tags…"), keycaps: ["⇧", "⌘", "T"], excludePlatforms: []),
     RegistryShortcutEntry(id: "task.addChecklistItem", actionId: .taskAddChecklistItem, label: RegistryL10n.t("Add Checklist Item"), keycaps: ["⇧", "⌘", "C"], excludePlatforms: ["ios", "ipados"]),
     RegistryShortcutEntry(id: "task.when", actionId: .taskWhen, label: RegistryL10n.t("When…"), keycaps: ["⌘", "S"], excludePlatforms: []),
@@ -1797,7 +1967,7 @@ enum RegistryNotices {
   static let all: [RegistryNotice] = [
     RegistryNotice(id: .signIn, kind: "actionNeeded", priority: 0, iconId: "notice.sign_in", sfSymbol: "person.crop.circle.badge.exclamationmark", dismissScope: "device", dismissible: true, explainerSlot: false, featureId: "sync.backend", title: RegistryL10n.t("Not signed in"), detail: RegistryL10n.t("Your changes stay on this device until you sign in."), platformDetails: ["macos": RegistryL10n.t("Your changes stay on this Mac until you sign in."), "ipados": RegistryL10n.t("Your changes stay on this iPad until you sign in."), "ios": RegistryL10n.t("Your changes stay on this iPhone until you sign in.")], primaryTitle: RegistryL10n.t("Sign in…"), upsellId: nil, steps: []),
     RegistryNotice(id: .rolledIn, kind: "info", priority: 1, iconId: "notice.rolled_in", sfSymbol: "arrow.down.circle", dismissScope: "accountDay", dismissible: true, explainerSlot: false, featureId: "lists.today", title: nil, detail: nil, platformDetails: [:], primaryTitle: nil, upsellId: nil, steps: []),
-    RegistryNotice(id: .getStarted, kind: "info", priority: 2, iconId: "notice.get_started", sfSymbol: "sparkles", dismissScope: "account", dismissible: true, explainerSlot: true, featureId: "lists.today", title: RegistryL10n.t("Get started with Septena"), detail: nil, platformDetails: [:], primaryTitle: nil, upsellId: nil, steps: [RegistryNoticeStep(id: "connectAI", title: RegistryL10n.t("Connect your agent"), detail: RegistryL10n.t("Let Claude or your own agent work your list"), platformDetails: [:]), RegistryNoticeStep(id: "importTasks", title: RegistryL10n.t("Bring in your tasks"), detail: RegistryL10n.t("Import from another app"), platformDetails: [:]), RegistryNoticeStep(id: "addTask", title: RegistryL10n.t("Add your first task"), detail: RegistryL10n.t("It lands in your Inbox until you schedule or file it"), platformDetails: ["macos": RegistryL10n.t("Or press ⌃⌥Space anywhere on your Mac")])]),
+    RegistryNotice(id: .getStarted, kind: "info", priority: 2, iconId: "notice.get_started", sfSymbol: "sparkles", dismissScope: "account", dismissible: true, explainerSlot: true, featureId: "lists.today", title: RegistryL10n.t("Get started with Septena"), detail: nil, platformDetails: [:], primaryTitle: nil, upsellId: nil, steps: [RegistryNoticeStep(id: "connectAI", title: RegistryL10n.t("Connect your agent"), detail: RegistryL10n.t("Let your agent work from your list"), platformDetails: [:]), RegistryNoticeStep(id: "importTasks", title: RegistryL10n.t("Bring in your tasks"), detail: RegistryL10n.t("Import from another app"), platformDetails: [:]), RegistryNoticeStep(id: "addTask", title: RegistryL10n.t("Add your first task"), detail: RegistryL10n.t("It lands in your Inbox until you schedule or file it"), platformDetails: ["macos": RegistryL10n.t("Or press ⌃⌥Space anywhere on your Mac")])]),
     RegistryNotice(id: .trialEnd, kind: "info", priority: 1, iconId: "notice.trial_end", sfSymbol: "hourglass", dismissScope: "account", dismissible: true, explainerSlot: false, featureId: "sync.backend", title: nil, detail: nil, platformDetails: [:], primaryTitle: RegistryL10n.t("See Plus"), upsellId: "trial_end", steps: []),
     RegistryNotice(id: .secondDevice, kind: "info", priority: 1, iconId: "notice.second_device", sfSymbol: "laptopcomputer.and.iphone", dismissScope: "account", dismissible: true, explainerSlot: false, featureId: "sync.backend", title: nil, detail: nil, platformDetails: [:], primaryTitle: RegistryL10n.t("See Plus"), upsellId: "second_device", steps: []),
     RegistryNotice(id: .weeklySweep, kind: "info", priority: 3, iconId: "notice.weekly_sweep", sfSymbol: "circle.dashed", dismissScope: "accountWeek", dismissible: true, explainerSlot: false, featureId: "fade.sweep", title: nil, detail: RegistryL10n.t("Still want any of them?"), platformDetails: [:], primaryTitle: RegistryL10n.t("Review"), upsellId: nil, steps: []),
@@ -1819,6 +1989,7 @@ enum RegistryPromptID: String, CaseIterable, Hashable, Sendable {
   case clearLogged = "clearLogged"
   case rescheduleFixedRepeat = "rescheduleFixedRepeat"
   case disconnectAgent = "disconnectAgent"
+  case changeNotSaved = "changeNotSaved"
   case agentKeyCreated = "agentKeyCreated"
   case agentReplaces = "agentReplaces"
   case scanSignInCode = "scanSignInCode"
@@ -1876,6 +2047,7 @@ enum RegistryPrompts {
   static let fixed: [RegistryPromptID: RegistryPromptCopy] = [
     .deleteSection: RegistryPromptCopy(id: .deleteSection, title: RegistryL10n.t("Delete this section?"), message: RegistryL10n.t("Its tasks stay in the project."), confirmTitle: RegistryL10n.t("Delete Section"), options: []),
     .rescheduleFixedRepeat: RegistryPromptCopy(id: .rescheduleFixedRepeat, title: RegistryL10n.t("Reschedule repeating task?"), message: RegistryL10n.t("Move only this task, or update the repeating schedule to the new date?"), confirmTitle: nil, options: [RegistryPromptOption(id: .exception, title: RegistryL10n.t("Only This Task")), RegistryPromptOption(id: .updateRule, title: RegistryL10n.t("Update Schedule"))]),
+    .changeNotSaved: RegistryPromptCopy(id: .changeNotSaved, title: RegistryL10n.t("A change couldn’t be saved"), message: RegistryL10n.t("One edit was rolled back and is not stored. Anything you typed just now may need retyping. Later changes still save normally."), confirmTitle: RegistryL10n.t("OK"), options: []),
     .agentKeyCreated: RegistryPromptCopy(id: .agentKeyCreated, title: RegistryL10n.t("Your agent key"), message: RegistryL10n.t("Septena shows this key only once. Paste it into your script or agent. To stop the agent, disconnect it in this list."), confirmTitle: RegistryL10n.t("Copy Key"), options: []),
     .agentReplaces: RegistryPromptCopy(id: .agentReplaces, title: RegistryL10n.t("Replaces"), message: RegistryL10n.t("If this agent takes the place of one you connected before, pick it. That agent stops working."), confirmTitle: nil, options: [RegistryPromptOption(id: .none, title: RegistryL10n.t("Nothing, a new agent")), RegistryPromptOption(id: .agent, title: RegistryL10n.t("An agent below"))]),
     .scanSignInCode: RegistryPromptCopy(id: .scanSignInCode, title: RegistryL10n.t("Scan a sign-in code"), message: RegistryL10n.t("Point the camera at the QR code on the other screen."), confirmTitle: RegistryL10n.t("Scan Code"), options: []),
@@ -1987,7 +2159,7 @@ enum RegistrySurfaces {
     RegistryTaskAttribute(id: .deadline, label: RegistryL10n.t("Deadline"), iconId: "action.deadline", sfSymbol: "flag", commitContract: "pickCommits", surfaceTier: "popover", featureId: "task.when-deadline", editOnly: false, workingLabel: nil),
     RegistryTaskAttribute(id: .reminder, label: RegistryL10n.t("Remind"), iconId: "action.reminder", sfSymbol: "bell", commitContract: "pickCommits", surfaceTier: "popover", featureId: "task.alerts", editOnly: false, workingLabel: nil),
     RegistryTaskAttribute(id: .repeat, label: RegistryL10n.t("Repeat"), iconId: "action.repeat", sfSymbol: "arrow.clockwise", commitContract: "closeCommits", surfaceTier: "popover", featureId: "task.repeat", editOnly: false, workingLabel: nil),
-    RegistryTaskAttribute(id: .star, label: RegistryL10n.t("Favorite"), iconId: "action.star", sfSymbol: "star", commitContract: "pickCommits", surfaceTier: "inline", featureId: "lists.starred", editOnly: false, workingLabel: nil),
+    RegistryTaskAttribute(id: .star, label: RegistryL10n.t("Star"), iconId: "action.star", sfSymbol: "star", commitContract: "pickCommits", surfaceTier: "inline", featureId: "lists.starred", editOnly: false, workingLabel: nil),
     RegistryTaskAttribute(id: .list, label: RegistryL10n.t("List"), iconId: "action.move", sfSymbol: "folder", commitContract: "pickCommits", surfaceTier: "popover", featureId: "places.projects", editOnly: false, workingLabel: nil),
     RegistryTaskAttribute(id: .tags, label: RegistryL10n.t("Tags"), iconId: "action.tag", sfSymbol: "tag", commitContract: "pickCommits", surfaceTier: "popover", featureId: "task.tags", editOnly: true, workingLabel: nil),
     RegistryTaskAttribute(id: .checklist, label: RegistryL10n.t("Checklist"), iconId: "action.checklist", sfSymbol: "checklist", commitContract: "pickCommits", surfaceTier: "inline", featureId: "task.checklists", editOnly: true, workingLabel: nil),
@@ -2040,6 +2212,9 @@ enum RegistrySurfaces {
   static func dateBoardRows(for attribute: RegistryDateBoardAttribute, on platform: String) -> [RegistryDateBoardRow] {
     dateBoardRows.filter { $0.applies(to: attribute, on: platform) }
   }
+  /// The date board opens with the start cell focused (`taskDateBoard.openFocus`).
+  /// False: no cell is focused until the first arrow key or the pointer.
+  static let dateBoardFocusesOnOpen: Bool = false
   static let taskDateBoardOverdueLabel: String = RegistryL10n.t("Overdue")
   /// The calendar row when the task has a date past the day strip.
   static func dateBoardCalendarLabel(date: String) -> String { RegistryL10n.format("Pick another date (%@)", english: "Pick another date (%@)", args: [date]) }
@@ -2057,12 +2232,34 @@ enum RegistrySurfaces {
   static let agentPromptAcceptedLabel: String = RegistryL10n.t("Accepted")
   /// The weekly fade sweep's title (`surfaces.json` `fadeSweep`).
   static let fadeSweepTitle: String = RegistryL10n.t("Faded Tasks")
+  /// The sweep's closing line after Let the rest go (#711, a permission line).
+  static let fadeSweepLetGoTitle: String = RegistryL10n.t("It can wait. The rest is in your Logbook.")
   /// Quick Find copy (`surfaces.json` `quickFind`).
   static let quickFindPlaceholder: String = RegistryL10n.t("Search tasks, projects, areas…")
   static let quickFindCommandPlaceholder: String = RegistryL10n.t("Search or run a command…")
   static let quickFindEmptyTitle: String = RegistryL10n.t("Search Tasks")
   static let quickFindEmptyDetail: String = RegistryL10n.t("Find any task, project, or area.")
   static let quickFindCompletedLabel: String = RegistryL10n.t("Completed")
+  static let checklistAddItem: String = RegistryL10n.t("Add item")
+  static let checklistOnList: String = RegistryL10n.t("On list")
+  static let checklistChecked: String = RegistryL10n.t("Checked")
+  /// The last add-field suggestion: Add "<typed text>" (docs/PROJECT_CHECKLIST_SPEC.md).
+  static func checklistAddTyped(title: String) -> String { RegistryL10n.format("Add “%@”", english: "Add “%@”", args: [title]) }
+  static let checklistProjectType: String = RegistryL10n.t("Project type")
+  static let standardProjectTitle: String = RegistryL10n.t("Project")
+  static let checklistProjectTitle: String = RegistryL10n.t("Checklist")
+  /// The heading title for a core grocery group key (`checklistProjects.groups`), nil for an unknown key.
+  static func checklistGroupTitle(_ key: String) -> String? {
+    switch key {
+    case "produce": return RegistryL10n.t("Produce")
+    case "dairy": return RegistryL10n.t("Dairy")
+    case "bakery": return RegistryL10n.t("Bakery")
+    case "meatSeafood": return RegistryL10n.t("Meat & Seafood")
+    case "pantry": return RegistryL10n.t("Pantry")
+    case "frozen": return RegistryL10n.t("Frozen")
+    default: return nil
+    }
+  }
   /// Sort By copy (`surfaces.json` `listSort`, docs/LIST_SORT_SPEC.md).
   static let listSortMenuTitle: String = RegistryL10n.t("Sort By")
   static let listSortSymbol: String = "arrow.up.arrow.down"
@@ -2220,12 +2417,52 @@ enum RegistryWaiting {
   static let defaultCheckBackDays = 7
 }
 
+/// The one Review row (`registry/surfaces.json` `reviewRow`, docs/REVIEW_SPEC.md §2).
+enum RegistryReviewRow {
+  /// The context line shows at most this many lines, then truncates.
+  static let contextMaxLines = 2
+  /// The age on the meta line for a Review group id ("asked 4 hours ago"), nil for a group with no age.
+  static func age(group: String, ago: String) -> String? {
+    switch group {
+    case "questions": return RegistryL10n.format("asked %@", english: "asked %@", args: [ago])
+    case "finished": return RegistryL10n.format("handed over %@", english: "handed over %@", args: [ago])
+    case "waiting": return RegistryL10n.format("started waiting %@", english: "started waiting %@", args: [ago])
+    case "working": return RegistryL10n.format("updated %@", english: "updated %@", args: [ago])
+    case "queued": return RegistryL10n.format("updated %@", english: "updated %@", args: [ago])
+    case "stopped": return RegistryL10n.format("updated %@", english: "updated %@", args: [ago])
+    default: return nil
+    }
+  }
+}
+
 /// The notes on a project's or an area's page (`registry/surfaces.json` `placeNotes`).
 enum RegistryPlaceNotes {
   /// Lines of the folded notes.
   static let previewLines = 3
   static let showMoreTitle: String = RegistryL10n.t("Show more")
   static let showLessTitle: String = RegistryL10n.t("Show less")
+}
+
+/// A button of the phone top bar (`registry/surfaces.json` `topBar`).
+enum RegistryTopBarItem: String {
+  case settings, back, more, star, search
+}
+
+/// The phone top bar: the buttons each screen shows, in order, as groups (`registry/surfaces.json` `topBar`).
+enum RegistryTopBar {
+  enum Screen { case listsHome, list }
+  static func leading(_ screen: Screen) -> [[RegistryTopBarItem]] {
+    switch screen {
+    case .listsHome: return [[.settings]]
+    case .list: return [[.back]]
+    }
+  }
+  static func trailing(_ screen: Screen) -> [[RegistryTopBarItem]] {
+    switch screen {
+    case .listsHome: return [[.more], [.search]]
+    case .list: return [[.more, .star], [.search]]
+    }
+  }
 }
 
 /// Shared projects (`registry/surfaces.json` `sharing`).
@@ -2259,6 +2496,30 @@ enum RegistrySharing {
   static let nobody: String = RegistryL10n.t("Nobody")
 }
 
+/// The avatar editor (`registry/surfaces.json` `avatar`, #857).
+enum RegistryAvatar {
+  static let title: String = RegistryL10n.t("Avatar")
+  static let maxPhotoBytes = 262144
+  static let photoSize = 256
+  static let maxInitials = 3
+  static let edit: String = RegistryL10n.t("Edit Avatar")
+  static let photo: String = RegistryL10n.t("Photo")
+  static let emoji: String = RegistryL10n.t("Emoji")
+  static let initials: String = RegistryL10n.t("Initials")
+  static let color: String = RegistryL10n.t("Color")
+  static let choosePhoto: String = RegistryL10n.t("Choose a Photo")
+  static let usePhoto: String = RegistryL10n.t("Use Photo")
+  static let removePhoto: String = RegistryL10n.t("Remove Photo")
+  static let cropHint: String = RegistryL10n.t("Drag and zoom to fit the photo in the circle.")
+  static let emojiHint: String = RegistryL10n.t("Pick one emoji.")
+  static let initialsHint: String = RegistryL10n.t("ABC")
+  static let save: String = RegistryL10n.t("Save")
+  static let cancel: String = RegistryL10n.t("Cancel")
+  static let photoPending: String = RegistryL10n.t("The photo uploads when this device is online.")
+  static let photoTooLarge: String = RegistryL10n.t("This photo is too big. Pick one under 5 MB.")
+  static let photoFailed: String = RegistryL10n.t("The photo did not upload. Try again.")
+}
+
 /// Sign-in by device approval (`registry/surfaces.json` `deviceSignIn`).
 enum RegistryDeviceSignIn {
   static let title: String = RegistryL10n.t("Sign in to Septena")
@@ -2269,6 +2530,10 @@ enum RegistryDeviceSignIn {
   static let expired: String = RegistryL10n.t("The code expired.")
   static let unreachable: String = RegistryL10n.t("Could not reach Septena.")
   static let retry: String = RegistryL10n.t("Get a new code")
+  static let generating: String = RegistryL10n.t("Getting a sign-in code…")
+  static let awaiting: String = RegistryL10n.t("Waiting for approval…")
+  static let countdown: String = RegistryL10n.t("Expires in {time}")
+  static let declined: String = RegistryL10n.t("The other device declined this sign-in.")
 }
 
 /// The question before a sign-in replaces another account's tasks (`registry/surfaces.json` `accountSwitch`).
@@ -2307,14 +2572,25 @@ enum RegistrySupport {
   static let tooManyMessages: String = RegistryL10n.t("Too many messages. Try again later.")
   static let unreadReply: String = RegistryL10n.t("New reply")
   static let closeTitle: String = RegistryL10n.t("Done")
+  static let screenshotAdd: String = RegistryL10n.t("Add Screenshot")
+  static let screenshotChoose: String = RegistryL10n.t("Choose Image…")
+  static let screenshotRemove: String = RegistryL10n.t("Remove Screenshot")
+  static let screenshotDetail: String = RegistryL10n.t("Shows where you were. Check it before you send: it can show your tasks.")
+  static let screenshotTooLarge: String = RegistryL10n.t("The image must be 5 MB or smaller.")
+  static let betaTitle: String = RegistryL10n.t("Send Beta Feedback")
+  static let betaPlaceholder: String = RegistryL10n.t("What broke, what confused you, what worked well?")
+  static let betaDiagnosticsDetail: String = RegistryL10n.t("Beta feedback always includes diagnostics: your device, Septena version, sync status, the screen you were on and the app log. It never includes your tasks, except what the screenshot shows.")
+  static let betaButtonLabel: String = RegistryL10n.t("Beta feedback")
+  static let betaButtonHide: String = RegistryL10n.t("Hide Feedback Button")
+  static let betaButtonHidden: String = RegistryL10n.t("To show the button again, open Settings, then Beta.")
 }
 
 /// Canonical first-run step IDs (`registry/surfaces.json` `firstRun.steps`).
 enum RegistryFirstRunStepID: String, CaseIterable, Hashable, Sendable {
   case welcome = "welcome"
+  case create = "create"
   case account = "account"
-  case accountDevice = "accountDevice"
-  case connectClaude = "connectClaude"
+  case beta = "beta"
   case done = "done"
 }
 
@@ -2323,10 +2599,12 @@ enum RegistryFirstRunActionID: String, CaseIterable, Hashable, Sendable {
   case next = "next"
   case finish = "finish"
   case signIn = "signIn"
+  case createAccount = "createAccount"
+  case showSignIn = "showSignIn"
+  case importTasks = "importTasks"
   case importThings = "importThings"
   case importReminders = "importReminders"
   case copySetupPrompt = "copySetupPrompt"
-  case copyFirstPrompt = "copyFirstPrompt"
 }
 
 /// One button in the first run. `action` is one of a closed set the client implements.
@@ -2339,6 +2617,12 @@ struct RegistryFirstRunPoint: Sendable, Hashable {
   let icon: String
   let title: String
   let detail: String
+}
+
+/// One line a step shows only on `platforms` (empty: every platform).
+struct RegistryFirstRunHint: Sendable, Hashable {
+  let text: String
+  let platforms: [String]
 }
 
 struct RegistryFirstRunChoice: Sendable, Hashable, Identifiable {
@@ -2369,26 +2653,51 @@ struct RegistryFirstRunStep: Sendable, Hashable, Identifiable {
   let featureId: String?
   let points: [RegistryFirstRunPoint]
   let choices: [RegistryFirstRunChoice]
-  let instructions: [String]
   let primary: RegistryFirstRunButton?
   let secondary: RegistryFirstRunButton?
-  let tertiary: RegistryFirstRunButton?
   /// Replaces `secondary` once the step's work is done (paired, imported).
   let afterDone: RegistryFirstRunButton?
+  /// Quiet text buttons under the primary button.
+  let links: [RegistryFirstRunButton]
+  let hints: [RegistryFirstRunHint]
+}
+
+/// One task of the starter project (`firstRun.starterProject.tasks`, #812).
+struct RegistryStarterTask: Sendable, Hashable {
+  let key: String
+  let title: String
+  let notes: String?
+  let today: Bool
+  /// The question of the seeded Discuss turn, with its tap-to-answer options.
+  let question: String?
+  let options: [String]
 }
 
 enum RegistryFirstRun {
   static let featureId: String = "onboarding.first-run"
   /// The synced setting that records a finished first run, so a second device skips it.
   static let completionSetting: String = "onboardedAt"
+  static let connectorUrl: String = "https://api.septena.app/mcp"
+  static let backTitle: String = RegistryL10n.t("Back")
   static let setupPrompt: String = RegistryL10n.t("Set up Septena for me using https://septena.app/agents.md")
   static let firstPrompt: String = RegistryL10n.t("Set up my Septena areas, projects, and tasks by following https://api.septena.app/onboard.md")
+  /// The one-time line after the first task saved on Today (#814).
+  static let firstSaveCue: String = RegistryL10n.t("Your task is in the Inbox on Today. Add another with +.")
+  /// The starter project a new account gets once (#812).
+  static let starterProjectTitle: String = RegistryL10n.t("Welcome to Septena")
+  static let starterProjectNotes: String = RegistryL10n.t("These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done.")
+  static let starterTasks: [RegistryStarterTask] = [
+    RegistryStarterTask(key: "discuss", title: RegistryL10n.t("Tap Discuss on this task"), notes: RegistryL10n.t("Open this task to answer the question Septena asks you."), today: true, question: RegistryL10n.t("Want to see how Septena asks before it acts?"), options: [RegistryL10n.t("Show me"), RegistryL10n.t("Not now")]),
+    RegistryStarterTask(key: "capture", title: RegistryL10n.t("Add a task with +"), notes: RegistryL10n.t("Type it and press Return. New tasks wait in the Inbox on Today until you plan them."), today: false, question: nil, options: []),
+    RegistryStarterTask(key: "import", title: RegistryL10n.t("Bring in your tasks from another app"), notes: RegistryL10n.t("Settings ▸ Import & Export moves your tasks in."), today: false, question: nil, options: []),
+    RegistryStarterTask(key: "agent", title: RegistryL10n.t("Connect your agent"), notes: RegistryL10n.t("Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done."), today: false, question: nil, options: []),
+  ]
   static let steps: [RegistryFirstRunStep] = [
-    RegistryFirstRunStep(id: .welcome, kind: "intro", icon: "onboarding.welcome", title: RegistryL10n.t("Welcome to Septena"), body: RegistryL10n.t("Tasks that think with you."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [RegistryFirstRunPoint(icon: "onboarding.devices", title: RegistryL10n.t("On every device"), detail: RegistryL10n.t("Your tasks stay in step on every device you sign in to.")), RegistryFirstRunPoint(icon: "onboarding.agent", title: RegistryL10n.t("Your agents do the work"), detail: RegistryL10n.t("You decide when it’s done.")), RegistryFirstRunPoint(icon: "onboarding.notes", title: RegistryL10n.t("Notes keep the context"), detail: RegistryL10n.t("Each project has notes, so you and Claude know what it’s for."))], choices: [], instructions: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Continue"), action: .next), secondary: nil, tertiary: nil, afterDone: nil),
-    RegistryFirstRunStep(id: .account, kind: "account", icon: "onboarding.account", title: RegistryL10n.t("Sign in to sync"), body: RegistryL10n.t("Sign in with Apple to keep your tasks on all your devices and to let Claude connect. Septena never sees your Apple password."), footnote: RegistryL10n.t("If you skip this, your tasks stay on this device until you sign in."), returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: ["ios", "ipados", "macos"], featureId: nil, points: [], choices: [], instructions: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Sign in with Apple"), action: .signIn), secondary: RegistryFirstRunButton(title: RegistryL10n.t("Not now"), action: .next), tertiary: nil, afterDone: nil),
-    RegistryFirstRunStep(id: .accountDevice, kind: "account", icon: "onboarding.account", title: RegistryL10n.t("Sign in to sync"), body: RegistryL10n.t("Use a device where Septena is already signed in. It approves this one with a code, and your tasks sync here."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: ["android"], featureId: nil, points: [], choices: [], instructions: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Get a sign-in code"), action: .signIn), secondary: nil, tertiary: nil, afterDone: nil),
-    RegistryFirstRunStep(id: .connectClaude, kind: "connectAgent", icon: "settings.claude", title: RegistryL10n.t("Connect Claude"), body: RegistryL10n.t("Claude reads and changes your tasks through your Septena account. You decide which tasks it works on."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: "signedIn", completesGetStartedStep: "connectAI", platforms: [], featureId: "agents.connector", points: [], choices: [], instructions: [RegistryL10n.t("Copy the setup prompt and paste it into Claude."), RegistryL10n.t("When Claude shows a code, enter it below."), RegistryL10n.t("Paste the first prompt. Claude sets up your areas and projects with you.")], primary: RegistryFirstRunButton(title: RegistryL10n.t("Copy setup prompt"), action: .copySetupPrompt), secondary: RegistryFirstRunButton(title: RegistryL10n.t("Later"), action: .next), tertiary: RegistryFirstRunButton(title: RegistryL10n.t("Copy first prompt"), action: .copyFirstPrompt), afterDone: RegistryFirstRunButton(title: RegistryL10n.t("Continue"), action: .next)),
-    RegistryFirstRunStep(id: .done, kind: "finish", icon: "onboarding.done", title: RegistryL10n.t("You’re all set"), body: RegistryL10n.t("Today shows what to do now. Anything you skipped stays on the Get started list."), footnote: nil, returningTitle: RegistryL10n.t("Welcome back"), returningBody: RegistryL10n.t("This account is already set up. Your tasks are syncing to this device."), skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], instructions: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Open Today"), action: .finish), secondary: nil, tertiary: nil, afterDone: nil),
+    RegistryFirstRunStep(id: .welcome, kind: "intro", icon: "onboarding.welcome", title: RegistryL10n.t("Welcome to Septena"), body: RegistryL10n.t("Tasks that think with you."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Create account"), action: .createAccount), secondary: RegistryFirstRunButton(title: RegistryL10n.t("Sign in"), action: .showSignIn), afterDone: nil, links: [], hints: []),
+    RegistryFirstRunStep(id: .create, kind: "createAccount", icon: "onboarding.account", title: RegistryL10n.t("Create your account"), body: RegistryL10n.t("Your account is free on this device."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("Already have an account? Sign in"), action: .showSignIn)], hints: []),
+    RegistryFirstRunStep(id: .account, kind: "account", icon: "onboarding.account", title: RegistryL10n.t("Sign in to Septena"), body: RegistryL10n.t("Use the same method as before."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("New to Septena? Create an account"), action: .createAccount)], hints: []),
+    RegistryFirstRunStep(id: .beta, kind: "beta", icon: "onboarding.beta", title: RegistryL10n.t("You’re in the beta"), body: RegistryL10n.t("Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: "betaMember", completesGetStartedStep: nil, platforms: [], featureId: nil, points: [RegistryFirstRunPoint(icon: "action.checklist", title: RegistryL10n.t("Your checklist"), detail: RegistryL10n.t("The Septena beta project in your list has one task for each part to try.")), RegistryFirstRunPoint(icon: "settings.feedback", title: RegistryL10n.t("Send feedback"), detail: RegistryL10n.t("The feedback button on every screen sends me a note with a screenshot.")), RegistryFirstRunPoint(icon: "onboarding.gift", title: RegistryL10n.t("A year of Pro"), detail: RegistryL10n.t("Everyone in the beta gets a year of Pro from the day Septena launches."))], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Start testing"), action: .finish), secondary: nil, afterDone: nil, links: [], hints: []),
+    RegistryFirstRunStep(id: .done, kind: "finish", icon: "onboarding.done", title: RegistryL10n.t("Welcome back"), body: RegistryL10n.t("This account is already set up. Your tasks are syncing to this device."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Open Today"), action: .finish), secondary: nil, afterDone: nil, links: [], hints: []),
   ]
 }
 
@@ -2479,18 +2788,18 @@ enum RegistryPlans {
   static let trialDays = 14
   static var trialTitle: String { RegistryL10n.t("Every new account starts with 14 days of Plus") }
   static var trialDetail: String { RegistryL10n.t("You do not need a card. After 14 days the account becomes a free account, and your tasks stay where they are.") }
-  static var priceFootnote: String { RegistryL10n.t("Prices include VAT where it applies. Outside the euro area, the App Store charges its matching local price.") }
+  static var priceFootnote: String { RegistryL10n.t("Prices include VAT where it applies. In the US, prices are the same numbers in USD plus applicable local sales tax. Elsewhere, the App Store and Google Play charge their matching local price.") }
   static var prices: [RegistryPlanPrice] { [
-    RegistryPlanPrice(id: "annual", productId: "com.septena.tasks.sync.annual", amountMinor: 6000, currency: "EUR", interval: "year", highlighted: true, label: RegistryL10n.t("€60 a year"), detail: RegistryL10n.t("€5 a month. You save €24 against paying monthly.")),
+    RegistryPlanPrice(id: "annual", productId: "com.septena.tasks.sync.annual", amountMinor: 7000, currency: "EUR", interval: "year", highlighted: true, label: RegistryL10n.t("€70 a year"), detail: RegistryL10n.t("Two months free. You save €14 against paying monthly.")),
     RegistryPlanPrice(id: "monthly", productId: "com.septena.tasks.sync.monthly", amountMinor: 700, currency: "EUR", interval: "month", highlighted: false, label: RegistryL10n.t("€7 a month"), detail: RegistryL10n.t("Cancel at any time.")),
   ] }
   /// What Pro costs (ADR 0059): the higher level of the same subscription group.
   static var proPrices: [RegistryPlanPrice] { [
-    RegistryPlanPrice(id: "pro_annual", productId: "com.septena.tasks.sync.pro.annual", amountMinor: 12000, currency: "EUR", interval: "year", highlighted: true, label: RegistryL10n.t("€120 a year"), detail: RegistryL10n.t("€10 a month. You save €48 against paying monthly.")),
+    RegistryPlanPrice(id: "pro_annual", productId: "com.septena.tasks.sync.pro.annual", amountMinor: 14000, currency: "EUR", interval: "year", highlighted: true, label: RegistryL10n.t("€140 a year"), detail: RegistryL10n.t("Two months free. You save €28 against paying monthly.")),
     RegistryPlanPrice(id: "pro_monthly", productId: "com.septena.tasks.sync.pro.monthly", amountMinor: 1400, currency: "EUR", interval: "month", highlighted: false, label: RegistryL10n.t("€14 a month"), detail: RegistryL10n.t("Cancel at any time.")),
   ] }
   /// The 7-Year Plus Pass (ADR 0061): one-time Non-Renewing Subscription, Plus only.
-  static var pass: RegistryPlanPass { RegistryPlanPass(id: "plus_7year", plan: "plus", productId: "com.septena.tasks.sync.plus.7year", years: 7, amountMinor: 21000, currency: "EUR", title: RegistryL10n.t("Pay once for seven years of Plus"), detail: RegistryL10n.t("If you prefer not to keep a subscription, one payment covers seven years of Septena Plus across your devices. That works out to half the annual rate. When the seven years end, your tasks stay on your devices, and you can extend, move to a free account, or export everything. Support for running the open-source sync server on your own Cloudflare account is on the roadmap."), label: RegistryL10n.t("€210 once"), rateDetail: RegistryL10n.t("€30 a year for 7 years. Half the annual rate."), action: RegistryL10n.t("Get 7-Year Pass")) }
+  static var pass: RegistryPlanPass { RegistryPlanPass(id: "plus_7year", plan: "plus", productId: "com.septena.tasks.sync.plus.7year", years: 7, amountMinor: 21000, currency: "EUR", title: RegistryL10n.t("Pay once for seven years of Plus"), detail: RegistryL10n.t("If you prefer not to keep a subscription, one payment covers seven years of Septena Plus across your devices, for the price of three annual years. When the seven years end, your tasks stay on your devices, and you can extend, move to a free account, or export everything. Support for running the open-source sync server on your own Cloudflare account is on the roadmap."), label: RegistryL10n.t("€210 once"), rateDetail: RegistryL10n.t("€30 a year for 7 years. Pay for 3 years, get 7."), action: RegistryL10n.t("Get 7-Year Pass")) }
   static var plusBenefits: [RegistryPlanBenefit] { [
     RegistryPlanBenefit(id: "devices", icon: "plans.devices", title: RegistryL10n.t("Every device, always current"), detail: RegistryL10n.t("Your list on all your devices, updated as you type.")),
     RegistryPlanBenefit(id: "agents", icon: "plans.agents", title: RegistryL10n.t("Three agents at work"), detail: RegistryL10n.t("Connect Claude and two more. Each one asks before it acts.")),
@@ -2682,6 +2991,7 @@ enum RegistrySignIn {
     static func terms(terms: String, privacy: String) -> String { RegistryL10n.format("By continuing, you agree to the %@ and the %@.", english: "By continuing, you agree to the %@ and the %@.", args: [terms, privacy]) }
     static var termsLabel: String { RegistryL10n.t("Terms of Use") }
     static var privacyLabel: String { RegistryL10n.t("Privacy Policy") }
+    static var loading: String { RegistryL10n.t("Loading Septena") }
   }
   enum Email {
     static var emailLabel: String { RegistryL10n.t("Email") }
@@ -2751,14 +3061,14 @@ enum RegistryImportSources {
 /// Canonical capability parity ledger (`registry/capabilities.json`, ADR 0013 / ADR 0015).
 enum RegistryCapabilities {
   static let byPlatform: [String: [String: String]] = [
-    "ios": ["lists.inbox": "ships", "lists.today": "ships", "lists.review": "ships", "review.waiting": "ships", "lists.agent": "ships", "lists.upcoming": "ships", "lists.anytime": "ships", "lists.sort": "ships", "lists.repeating": "ships", "lists.logbook": "ships", "lists.faded": "ships", "lists.starred": "ships", "lists.recently-deleted": "ships", "places.areas": "ships", "places.projects": "ships", "places.sections": "ships", "task.when-deadline": "ships", "task.repeat": "ships", "task.notes": "ships", "task.attachments": "ships", "task.do": "ships", "task.references": "ships", "task.history": "ships", "task.provenance": "ships", "task.aging": "ships", "task.checklists": "ships", "task.tags": "ships", "task.share": "ships", "task.alerts": "ships", "fade.sweep": "ships", "capture.quick-add": "ships", "sharing.projects": "ships", "capture.share-target": "ships", "capture.quick-entry": "not_applicable", "edit.filing-suggestion": "ships", "edit.undo": "ships", "edit.multi-select": "ships", "find.quick-find": "ships", "task.page": "partial", "mac.keyboard": "not_applicable", "mac.updates": "not_applicable", "calendar.events": "ships", "import.reminders": "ships", "import.things": "ships", "ai.discuss": "ships", "ai.reach-dial": "ships", "agents.connector": "ships", "onboarding.first-run": "ships", "agents.stop-pause": "ships", "sync.backend": "ships", "account.delete": "ships", "account.sign-in-apple": "ships", "account.sign-in-google": "planned", "account.sign-in-microsoft": "planned", "account.sign-in-email": "ships", "account.sign-in-device": "ships", "task.times": "ships", "calendar.feed": "ships", "widgets.tasks": "ships", "system.shortcuts": "ships", "watch.app": "not_applicable", "data.import-export": "ships", "agents.list": "ships", "settings.display": "ships", "support.contact": "ships", "appearance.accents": "ships", "appearance.textures": "ships", "appearance.mode": "ships", "appearance.text-size": "ships"],
-    "ipados": ["lists.inbox": "ships", "lists.today": "ships", "lists.review": "ships", "review.waiting": "ships", "lists.agent": "ships", "lists.upcoming": "ships", "lists.anytime": "ships", "lists.sort": "ships", "lists.repeating": "ships", "lists.logbook": "ships", "lists.faded": "ships", "lists.starred": "ships", "lists.recently-deleted": "ships", "places.areas": "ships", "places.projects": "ships", "places.sections": "ships", "task.when-deadline": "ships", "task.repeat": "ships", "task.notes": "ships", "task.attachments": "ships", "task.do": "ships", "task.references": "ships", "task.history": "ships", "task.provenance": "ships", "task.aging": "ships", "task.checklists": "ships", "task.tags": "ships", "task.share": "ships", "task.alerts": "ships", "fade.sweep": "ships", "capture.quick-add": "ships", "sharing.projects": "ships", "capture.share-target": "ships", "capture.quick-entry": "not_applicable", "edit.filing-suggestion": "ships", "edit.undo": "ships", "edit.multi-select": "ships", "find.quick-find": "ships", "task.page": "partial", "mac.keyboard": "ships", "mac.updates": "not_applicable", "calendar.events": "ships", "import.reminders": "ships", "import.things": "ships", "ai.discuss": "ships", "ai.reach-dial": "ships", "agents.connector": "ships", "onboarding.first-run": "ships", "agents.stop-pause": "ships", "sync.backend": "ships", "account.delete": "ships", "account.sign-in-apple": "ships", "account.sign-in-google": "planned", "account.sign-in-microsoft": "planned", "account.sign-in-email": "ships", "account.sign-in-device": "ships", "task.times": "ships", "calendar.feed": "ships", "widgets.tasks": "ships", "system.shortcuts": "ships", "watch.app": "not_applicable", "data.import-export": "ships", "agents.list": "ships", "settings.display": "ships", "support.contact": "ships", "appearance.accents": "ships", "appearance.textures": "ships", "appearance.mode": "ships", "appearance.text-size": "ships"],
-    "macos": ["lists.inbox": "ships", "lists.today": "ships", "lists.review": "ships", "review.waiting": "ships", "lists.agent": "ships", "lists.upcoming": "ships", "lists.anytime": "ships", "lists.sort": "ships", "lists.repeating": "ships", "lists.logbook": "ships", "lists.faded": "ships", "lists.starred": "ships", "lists.recently-deleted": "ships", "places.areas": "ships", "places.projects": "ships", "places.sections": "ships", "task.when-deadline": "ships", "task.repeat": "ships", "task.notes": "ships", "task.attachments": "ships", "task.do": "ships", "task.references": "ships", "task.history": "ships", "task.provenance": "ships", "task.aging": "ships", "task.checklists": "ships", "task.tags": "ships", "task.share": "ships", "task.alerts": "ships", "fade.sweep": "ships", "capture.quick-add": "not_applicable", "sharing.projects": "ships", "capture.share-target": "not_applicable", "capture.quick-entry": "ships", "edit.filing-suggestion": "ships", "edit.undo": "ships", "edit.multi-select": "ships", "find.quick-find": "ships", "task.page": "partial", "mac.keyboard": "ships", "mac.updates": "ships", "calendar.events": "ships", "import.reminders": "ships", "import.things": "ships", "ai.discuss": "ships", "ai.reach-dial": "ships", "agents.connector": "ships", "onboarding.first-run": "ships", "agents.stop-pause": "ships", "sync.backend": "ships", "account.delete": "ships", "account.sign-in-apple": "ships", "account.sign-in-google": "planned", "account.sign-in-microsoft": "planned", "account.sign-in-email": "ships", "account.sign-in-device": "ships", "task.times": "ships", "calendar.feed": "ships", "widgets.tasks": "ships", "system.shortcuts": "ships", "watch.app": "not_applicable", "data.import-export": "ships", "agents.list": "ships", "settings.display": "ships", "support.contact": "ships", "appearance.accents": "ships", "appearance.textures": "ships", "appearance.mode": "ships", "appearance.text-size": "ships"],
-    "web": ["lists.inbox": "ships", "lists.today": "ships", "lists.review": "ships", "review.waiting": "ships", "lists.agent": "ships", "lists.upcoming": "ships", "lists.anytime": "ships", "lists.sort": "ships", "lists.repeating": "ships", "lists.logbook": "ships", "lists.faded": "ships", "lists.starred": "ships", "lists.recently-deleted": "ships", "places.areas": "ships", "places.projects": "ships", "places.sections": "ships", "task.when-deadline": "ships", "task.repeat": "ships", "task.notes": "ships", "task.attachments": "ships", "task.do": "planned", "task.references": "ships", "task.history": "ships", "task.provenance": "ships", "task.aging": "ships", "task.checklists": "ships", "task.tags": "ships", "task.share": "ships", "task.alerts": "ships", "fade.sweep": "ships", "capture.quick-add": "ships", "sharing.projects": "planned", "capture.share-target": "ships", "capture.quick-entry": "not_applicable", "edit.filing-suggestion": "not_applicable", "edit.undo": "ships", "edit.multi-select": "ships", "find.quick-find": "ships", "task.page": "partial", "mac.keyboard": "ships", "mac.updates": "not_applicable", "calendar.events": "planned", "import.reminders": "not_applicable", "import.things": "not_applicable", "ai.discuss": "ships", "ai.reach-dial": "ships", "agents.connector": "ships", "onboarding.first-run": "ships", "agents.stop-pause": "ships", "sync.backend": "ships", "account.delete": "ships", "account.sign-in-apple": "planned", "account.sign-in-google": "planned", "account.sign-in-microsoft": "planned", "account.sign-in-email": "ships", "account.sign-in-device": "ships", "task.times": "ships", "calendar.feed": "ships", "widgets.tasks": "not_applicable", "system.shortcuts": "not_applicable", "watch.app": "not_applicable", "data.import-export": "ships", "agents.list": "ships", "settings.display": "ships", "support.contact": "ships", "appearance.accents": "ships", "appearance.textures": "ships", "appearance.mode": "ships", "appearance.text-size": "ships"],
-    "android": ["lists.inbox": "ships", "lists.today": "ships", "lists.review": "ships", "review.waiting": "ships", "lists.agent": "ships", "lists.upcoming": "ships", "lists.anytime": "ships", "lists.sort": "ships", "lists.repeating": "ships", "lists.logbook": "ships", "lists.faded": "ships", "lists.starred": "ships", "lists.recently-deleted": "ships", "places.areas": "ships", "places.projects": "ships", "places.sections": "ships", "task.when-deadline": "ships", "task.repeat": "ships", "task.notes": "ships", "task.attachments": "ships", "task.do": "ships", "task.references": "ships", "task.history": "ships", "task.provenance": "ships", "task.aging": "ships", "task.checklists": "ships", "task.tags": "ships", "task.share": "ships", "task.alerts": "ships", "fade.sweep": "ships", "capture.quick-add": "ships", "sharing.projects": "ships", "capture.share-target": "ships", "capture.quick-entry": "not_applicable", "edit.filing-suggestion": "ships", "edit.undo": "ships", "edit.multi-select": "ships", "find.quick-find": "ships", "task.page": "partial", "mac.keyboard": "ships", "mac.updates": "not_applicable", "calendar.events": "ships", "import.reminders": "not_applicable", "import.things": "not_applicable", "ai.discuss": "partial", "ai.reach-dial": "ships", "agents.connector": "ships", "onboarding.first-run": "ships", "agents.stop-pause": "ships", "sync.backend": "ships", "account.delete": "ships", "account.sign-in-apple": "planned", "account.sign-in-google": "planned", "account.sign-in-microsoft": "planned", "account.sign-in-email": "ships", "account.sign-in-device": "ships", "task.times": "ships", "calendar.feed": "ships", "widgets.tasks": "ships", "system.shortcuts": "not_applicable", "watch.app": "not_applicable", "data.import-export": "ships", "agents.list": "ships", "settings.display": "ships", "support.contact": "ships", "appearance.accents": "ships", "appearance.textures": "ships", "appearance.mode": "ships", "appearance.text-size": "ships"],
-    "windows": ["lists.inbox": "planned", "lists.today": "planned", "lists.review": "planned", "review.waiting": "planned", "lists.agent": "planned", "lists.upcoming": "planned", "lists.anytime": "planned", "lists.sort": "planned", "lists.repeating": "planned", "lists.logbook": "planned", "lists.faded": "planned", "lists.starred": "planned", "lists.recently-deleted": "planned", "places.areas": "planned", "places.projects": "planned", "places.sections": "planned", "task.when-deadline": "planned", "task.repeat": "planned", "task.notes": "planned", "task.attachments": "planned", "task.do": "planned", "task.references": "planned", "task.history": "planned", "task.provenance": "planned", "task.aging": "planned", "task.checklists": "planned", "task.tags": "planned", "task.share": "planned", "task.alerts": "planned", "fade.sweep": "planned", "capture.quick-add": "not_applicable", "sharing.projects": "planned", "capture.share-target": "planned", "capture.quick-entry": "planned", "edit.filing-suggestion": "planned", "edit.undo": "planned", "edit.multi-select": "planned", "find.quick-find": "planned", "task.page": "planned", "mac.keyboard": "planned", "mac.updates": "planned", "calendar.events": "planned", "import.reminders": "not_applicable", "import.things": "not_applicable", "ai.discuss": "planned", "ai.reach-dial": "planned", "agents.connector": "planned", "onboarding.first-run": "planned", "agents.stop-pause": "planned", "sync.backend": "planned", "account.delete": "planned", "account.sign-in-apple": "planned", "account.sign-in-google": "planned", "account.sign-in-microsoft": "planned", "account.sign-in-email": "planned", "account.sign-in-device": "planned", "task.times": "planned", "calendar.feed": "planned", "widgets.tasks": "planned", "system.shortcuts": "not_applicable", "watch.app": "not_applicable", "data.import-export": "planned", "agents.list": "planned", "settings.display": "planned", "support.contact": "planned", "appearance.accents": "planned", "appearance.textures": "planned", "appearance.mode": "planned", "appearance.text-size": "planned"],
-    "linux": ["lists.inbox": "planned", "lists.today": "planned", "lists.review": "planned", "review.waiting": "planned", "lists.agent": "planned", "lists.upcoming": "planned", "lists.anytime": "planned", "lists.sort": "planned", "lists.repeating": "planned", "lists.logbook": "planned", "lists.faded": "planned", "lists.starred": "planned", "lists.recently-deleted": "planned", "places.areas": "planned", "places.projects": "planned", "places.sections": "planned", "task.when-deadline": "planned", "task.repeat": "planned", "task.notes": "planned", "task.attachments": "planned", "task.do": "planned", "task.references": "planned", "task.history": "planned", "task.provenance": "planned", "task.aging": "planned", "task.checklists": "planned", "task.tags": "planned", "task.share": "planned", "task.alerts": "planned", "fade.sweep": "planned", "capture.quick-add": "not_applicable", "sharing.projects": "planned", "capture.share-target": "planned", "capture.quick-entry": "planned", "edit.filing-suggestion": "planned", "edit.undo": "planned", "edit.multi-select": "planned", "find.quick-find": "planned", "task.page": "planned", "mac.keyboard": "planned", "mac.updates": "planned", "calendar.events": "planned", "import.reminders": "not_applicable", "import.things": "not_applicable", "ai.discuss": "planned", "ai.reach-dial": "planned", "agents.connector": "planned", "onboarding.first-run": "planned", "agents.stop-pause": "planned", "sync.backend": "planned", "account.delete": "planned", "account.sign-in-apple": "planned", "account.sign-in-google": "planned", "account.sign-in-microsoft": "planned", "account.sign-in-email": "planned", "account.sign-in-device": "planned", "task.times": "planned", "calendar.feed": "planned", "widgets.tasks": "planned", "system.shortcuts": "not_applicable", "watch.app": "not_applicable", "data.import-export": "planned", "agents.list": "planned", "settings.display": "planned", "support.contact": "planned", "appearance.accents": "planned", "appearance.textures": "planned", "appearance.mode": "planned", "appearance.text-size": "planned"],
-    "watchos": ["lists.inbox": "partial", "lists.today": "partial", "lists.review": "not_applicable", "review.waiting": "not_applicable", "lists.agent": "not_applicable", "lists.upcoming": "not_applicable", "lists.anytime": "not_applicable", "lists.sort": "not_applicable", "lists.repeating": "not_applicable", "lists.logbook": "not_applicable", "lists.faded": "not_applicable", "lists.starred": "not_applicable", "lists.recently-deleted": "not_applicable", "places.areas": "not_applicable", "places.projects": "not_applicable", "places.sections": "not_applicable", "task.when-deadline": "not_applicable", "task.repeat": "not_applicable", "task.notes": "not_applicable", "task.attachments": "not_applicable", "task.do": "planned", "task.references": "not_applicable", "task.history": "not_applicable", "task.provenance": "not_applicable", "task.aging": "not_applicable", "task.checklists": "not_applicable", "task.tags": "not_applicable", "task.share": "not_applicable", "task.alerts": "not_applicable", "fade.sweep": "not_applicable", "capture.quick-add": "not_applicable", "sharing.projects": "not_applicable", "capture.share-target": "not_applicable", "capture.quick-entry": "not_applicable", "edit.filing-suggestion": "not_applicable", "edit.undo": "not_applicable", "edit.multi-select": "not_applicable", "find.quick-find": "not_applicable", "task.page": "partial", "mac.keyboard": "not_applicable", "mac.updates": "not_applicable", "calendar.events": "not_applicable", "import.reminders": "not_applicable", "import.things": "not_applicable", "ai.discuss": "not_applicable", "ai.reach-dial": "not_applicable", "agents.connector": "not_applicable", "onboarding.first-run": "not_applicable", "agents.stop-pause": "not_applicable", "sync.backend": "planned", "account.delete": "not_applicable", "account.sign-in-apple": "not_applicable", "account.sign-in-google": "not_applicable", "account.sign-in-microsoft": "not_applicable", "account.sign-in-email": "not_applicable", "account.sign-in-device": "not_applicable", "task.times": "not_applicable", "calendar.feed": "not_applicable", "widgets.tasks": "not_applicable", "system.shortcuts": "not_applicable", "watch.app": "ships", "data.import-export": "not_applicable", "agents.list": "not_applicable", "settings.display": "not_applicable", "support.contact": "not_applicable", "appearance.accents": "not_applicable", "appearance.textures": "not_applicable", "appearance.mode": "not_applicable", "appearance.text-size": "not_applicable"],
+    "ios": ["lists.inbox": "ships", "lists.today": "ships", "lists.review": "ships", "review.waiting": "ships", "review.tracked": "ships", "lists.agent": "ships", "lists.upcoming": "ships", "lists.anytime": "ships", "lists.sort": "ships", "lists.repeating": "ships", "lists.logbook": "ships", "lists.faded": "ships", "lists.starred": "ships", "lists.recently-deleted": "ships", "places.areas": "ships", "places.projects": "ships", "places.sections": "ships", "task.when-deadline": "ships", "task.repeat": "ships", "task.notes": "ships", "task.attachments": "ships", "task.do": "ships", "task.references": "ships", "task.history": "ships", "task.provenance": "ships", "task.aging": "ships", "task.checklists": "ships", "task.tags": "ships", "task.share": "ships", "task.alerts": "ships", "fade.sweep": "ships", "capture.quick-add": "ships", "sharing.projects": "ships", "capture.share-target": "ships", "capture.quick-entry": "not_applicable", "edit.filing-suggestion": "ships", "edit.undo": "ships", "edit.multi-select": "ships", "find.quick-find": "ships", "task.page": "partial", "mac.keyboard": "not_applicable", "mac.updates": "not_applicable", "calendar.events": "ships", "import.reminders": "ships", "import.things": "ships", "ai.discuss": "ships", "ai.reach-dial": "ships", "agents.connector": "ships", "onboarding.first-run": "ships", "agents.stop-pause": "ships", "sync.backend": "ships", "account.delete": "ships", "account.avatar": "ships", "account.sign-in-apple": "ships", "account.sign-in-google": "planned", "account.sign-in-microsoft": "planned", "account.sign-in-email": "ships", "account.sign-in-device": "ships", "task.times": "ships", "calendar.feed": "ships", "widgets.tasks": "ships", "system.shortcuts": "ships", "watch.app": "not_applicable", "data.import-export": "ships", "agents.list": "ships", "settings.display": "ships", "support.contact": "ships", "appearance.accents": "ships", "appearance.textures": "ships", "appearance.mode": "ships", "appearance.text-size": "ships"],
+    "ipados": ["lists.inbox": "ships", "lists.today": "ships", "lists.review": "ships", "review.waiting": "ships", "review.tracked": "ships", "lists.agent": "ships", "lists.upcoming": "ships", "lists.anytime": "ships", "lists.sort": "ships", "lists.repeating": "ships", "lists.logbook": "ships", "lists.faded": "ships", "lists.starred": "ships", "lists.recently-deleted": "ships", "places.areas": "ships", "places.projects": "ships", "places.sections": "ships", "task.when-deadline": "ships", "task.repeat": "ships", "task.notes": "ships", "task.attachments": "ships", "task.do": "ships", "task.references": "ships", "task.history": "ships", "task.provenance": "ships", "task.aging": "ships", "task.checklists": "ships", "task.tags": "ships", "task.share": "ships", "task.alerts": "ships", "fade.sweep": "ships", "capture.quick-add": "ships", "sharing.projects": "ships", "capture.share-target": "ships", "capture.quick-entry": "not_applicable", "edit.filing-suggestion": "ships", "edit.undo": "ships", "edit.multi-select": "ships", "find.quick-find": "ships", "task.page": "partial", "mac.keyboard": "ships", "mac.updates": "not_applicable", "calendar.events": "ships", "import.reminders": "ships", "import.things": "ships", "ai.discuss": "ships", "ai.reach-dial": "ships", "agents.connector": "ships", "onboarding.first-run": "ships", "agents.stop-pause": "ships", "sync.backend": "ships", "account.delete": "ships", "account.avatar": "ships", "account.sign-in-apple": "ships", "account.sign-in-google": "planned", "account.sign-in-microsoft": "planned", "account.sign-in-email": "ships", "account.sign-in-device": "ships", "task.times": "ships", "calendar.feed": "ships", "widgets.tasks": "ships", "system.shortcuts": "ships", "watch.app": "not_applicable", "data.import-export": "ships", "agents.list": "ships", "settings.display": "ships", "support.contact": "ships", "appearance.accents": "ships", "appearance.textures": "ships", "appearance.mode": "ships", "appearance.text-size": "ships"],
+    "macos": ["lists.inbox": "ships", "lists.today": "ships", "lists.review": "ships", "review.waiting": "ships", "review.tracked": "ships", "lists.agent": "ships", "lists.upcoming": "ships", "lists.anytime": "ships", "lists.sort": "ships", "lists.repeating": "ships", "lists.logbook": "ships", "lists.faded": "ships", "lists.starred": "ships", "lists.recently-deleted": "ships", "places.areas": "ships", "places.projects": "ships", "places.sections": "ships", "task.when-deadline": "ships", "task.repeat": "ships", "task.notes": "ships", "task.attachments": "ships", "task.do": "ships", "task.references": "ships", "task.history": "ships", "task.provenance": "ships", "task.aging": "ships", "task.checklists": "ships", "task.tags": "ships", "task.share": "ships", "task.alerts": "ships", "fade.sweep": "ships", "capture.quick-add": "not_applicable", "sharing.projects": "ships", "capture.share-target": "not_applicable", "capture.quick-entry": "ships", "edit.filing-suggestion": "ships", "edit.undo": "ships", "edit.multi-select": "ships", "find.quick-find": "ships", "task.page": "partial", "mac.keyboard": "ships", "mac.updates": "ships", "calendar.events": "ships", "import.reminders": "ships", "import.things": "ships", "ai.discuss": "ships", "ai.reach-dial": "ships", "agents.connector": "ships", "onboarding.first-run": "ships", "agents.stop-pause": "ships", "sync.backend": "ships", "account.delete": "ships", "account.avatar": "ships", "account.sign-in-apple": "ships", "account.sign-in-google": "planned", "account.sign-in-microsoft": "planned", "account.sign-in-email": "ships", "account.sign-in-device": "ships", "task.times": "ships", "calendar.feed": "ships", "widgets.tasks": "ships", "system.shortcuts": "ships", "watch.app": "not_applicable", "data.import-export": "ships", "agents.list": "ships", "settings.display": "ships", "support.contact": "ships", "appearance.accents": "ships", "appearance.textures": "ships", "appearance.mode": "ships", "appearance.text-size": "ships"],
+    "web": ["lists.inbox": "ships", "lists.today": "ships", "lists.review": "ships", "review.waiting": "ships", "review.tracked": "ships", "lists.agent": "ships", "lists.upcoming": "ships", "lists.anytime": "ships", "lists.sort": "ships", "lists.repeating": "ships", "lists.logbook": "ships", "lists.faded": "ships", "lists.starred": "ships", "lists.recently-deleted": "ships", "places.areas": "ships", "places.projects": "ships", "places.sections": "ships", "task.when-deadline": "ships", "task.repeat": "ships", "task.notes": "ships", "task.attachments": "ships", "task.do": "planned", "task.references": "ships", "task.history": "ships", "task.provenance": "ships", "task.aging": "ships", "task.checklists": "ships", "task.tags": "ships", "task.share": "ships", "task.alerts": "ships", "fade.sweep": "ships", "capture.quick-add": "ships", "sharing.projects": "planned", "capture.share-target": "ships", "capture.quick-entry": "not_applicable", "edit.filing-suggestion": "not_applicable", "edit.undo": "ships", "edit.multi-select": "ships", "find.quick-find": "ships", "task.page": "partial", "mac.keyboard": "ships", "mac.updates": "not_applicable", "calendar.events": "planned", "import.reminders": "not_applicable", "import.things": "not_applicable", "ai.discuss": "ships", "ai.reach-dial": "ships", "agents.connector": "ships", "onboarding.first-run": "ships", "agents.stop-pause": "ships", "sync.backend": "ships", "account.delete": "ships", "account.avatar": "ships", "account.sign-in-apple": "planned", "account.sign-in-google": "planned", "account.sign-in-microsoft": "planned", "account.sign-in-email": "ships", "account.sign-in-device": "ships", "task.times": "ships", "calendar.feed": "ships", "widgets.tasks": "not_applicable", "system.shortcuts": "not_applicable", "watch.app": "not_applicable", "data.import-export": "ships", "agents.list": "ships", "settings.display": "ships", "support.contact": "ships", "appearance.accents": "ships", "appearance.textures": "ships", "appearance.mode": "ships", "appearance.text-size": "ships"],
+    "android": ["lists.inbox": "ships", "lists.today": "ships", "lists.review": "ships", "review.waiting": "ships", "review.tracked": "ships", "lists.agent": "ships", "lists.upcoming": "ships", "lists.anytime": "ships", "lists.sort": "ships", "lists.repeating": "ships", "lists.logbook": "ships", "lists.faded": "ships", "lists.starred": "ships", "lists.recently-deleted": "ships", "places.areas": "ships", "places.projects": "ships", "places.sections": "ships", "task.when-deadline": "ships", "task.repeat": "ships", "task.notes": "ships", "task.attachments": "ships", "task.do": "ships", "task.references": "ships", "task.history": "ships", "task.provenance": "ships", "task.aging": "ships", "task.checklists": "ships", "task.tags": "ships", "task.share": "ships", "task.alerts": "ships", "fade.sweep": "ships", "capture.quick-add": "ships", "sharing.projects": "ships", "capture.share-target": "ships", "capture.quick-entry": "not_applicable", "edit.filing-suggestion": "ships", "edit.undo": "ships", "edit.multi-select": "ships", "find.quick-find": "ships", "task.page": "partial", "mac.keyboard": "ships", "mac.updates": "not_applicable", "calendar.events": "ships", "import.reminders": "not_applicable", "import.things": "not_applicable", "ai.discuss": "partial", "ai.reach-dial": "ships", "agents.connector": "ships", "onboarding.first-run": "ships", "agents.stop-pause": "ships", "sync.backend": "ships", "account.delete": "ships", "account.avatar": "ships", "account.sign-in-apple": "planned", "account.sign-in-google": "planned", "account.sign-in-microsoft": "planned", "account.sign-in-email": "ships", "account.sign-in-device": "ships", "task.times": "ships", "calendar.feed": "ships", "widgets.tasks": "ships", "system.shortcuts": "not_applicable", "watch.app": "not_applicable", "data.import-export": "ships", "agents.list": "ships", "settings.display": "ships", "support.contact": "ships", "appearance.accents": "ships", "appearance.textures": "ships", "appearance.mode": "ships", "appearance.text-size": "ships"],
+    "windows": ["lists.inbox": "planned", "lists.today": "planned", "lists.review": "planned", "review.waiting": "planned", "review.tracked": "planned", "lists.agent": "planned", "lists.upcoming": "planned", "lists.anytime": "planned", "lists.sort": "planned", "lists.repeating": "planned", "lists.logbook": "planned", "lists.faded": "planned", "lists.starred": "planned", "lists.recently-deleted": "planned", "places.areas": "planned", "places.projects": "planned", "places.sections": "planned", "task.when-deadline": "planned", "task.repeat": "planned", "task.notes": "planned", "task.attachments": "planned", "task.do": "planned", "task.references": "planned", "task.history": "planned", "task.provenance": "planned", "task.aging": "planned", "task.checklists": "planned", "task.tags": "planned", "task.share": "planned", "task.alerts": "planned", "fade.sweep": "planned", "capture.quick-add": "not_applicable", "sharing.projects": "planned", "capture.share-target": "planned", "capture.quick-entry": "planned", "edit.filing-suggestion": "planned", "edit.undo": "planned", "edit.multi-select": "planned", "find.quick-find": "planned", "task.page": "planned", "mac.keyboard": "planned", "mac.updates": "planned", "calendar.events": "planned", "import.reminders": "not_applicable", "import.things": "not_applicable", "ai.discuss": "planned", "ai.reach-dial": "planned", "agents.connector": "planned", "onboarding.first-run": "planned", "agents.stop-pause": "planned", "sync.backend": "planned", "account.delete": "planned", "account.avatar": "planned", "account.sign-in-apple": "planned", "account.sign-in-google": "planned", "account.sign-in-microsoft": "planned", "account.sign-in-email": "planned", "account.sign-in-device": "planned", "task.times": "planned", "calendar.feed": "planned", "widgets.tasks": "planned", "system.shortcuts": "not_applicable", "watch.app": "not_applicable", "data.import-export": "planned", "agents.list": "planned", "settings.display": "planned", "support.contact": "planned", "appearance.accents": "planned", "appearance.textures": "planned", "appearance.mode": "planned", "appearance.text-size": "planned"],
+    "linux": ["lists.inbox": "planned", "lists.today": "planned", "lists.review": "planned", "review.waiting": "planned", "review.tracked": "planned", "lists.agent": "planned", "lists.upcoming": "planned", "lists.anytime": "planned", "lists.sort": "planned", "lists.repeating": "planned", "lists.logbook": "planned", "lists.faded": "planned", "lists.starred": "planned", "lists.recently-deleted": "planned", "places.areas": "planned", "places.projects": "planned", "places.sections": "planned", "task.when-deadline": "planned", "task.repeat": "planned", "task.notes": "planned", "task.attachments": "planned", "task.do": "planned", "task.references": "planned", "task.history": "planned", "task.provenance": "planned", "task.aging": "planned", "task.checklists": "planned", "task.tags": "planned", "task.share": "planned", "task.alerts": "planned", "fade.sweep": "planned", "capture.quick-add": "not_applicable", "sharing.projects": "planned", "capture.share-target": "planned", "capture.quick-entry": "planned", "edit.filing-suggestion": "planned", "edit.undo": "planned", "edit.multi-select": "planned", "find.quick-find": "planned", "task.page": "planned", "mac.keyboard": "planned", "mac.updates": "planned", "calendar.events": "planned", "import.reminders": "not_applicable", "import.things": "not_applicable", "ai.discuss": "planned", "ai.reach-dial": "planned", "agents.connector": "planned", "onboarding.first-run": "planned", "agents.stop-pause": "planned", "sync.backend": "planned", "account.delete": "planned", "account.avatar": "planned", "account.sign-in-apple": "planned", "account.sign-in-google": "planned", "account.sign-in-microsoft": "planned", "account.sign-in-email": "planned", "account.sign-in-device": "planned", "task.times": "planned", "calendar.feed": "planned", "widgets.tasks": "planned", "system.shortcuts": "not_applicable", "watch.app": "not_applicable", "data.import-export": "planned", "agents.list": "planned", "settings.display": "planned", "support.contact": "planned", "appearance.accents": "planned", "appearance.textures": "planned", "appearance.mode": "planned", "appearance.text-size": "planned"],
+    "watchos": ["lists.inbox": "partial", "lists.today": "partial", "lists.review": "not_applicable", "review.waiting": "not_applicable", "review.tracked": "not_applicable", "lists.agent": "not_applicable", "lists.upcoming": "not_applicable", "lists.anytime": "not_applicable", "lists.sort": "not_applicable", "lists.repeating": "not_applicable", "lists.logbook": "not_applicable", "lists.faded": "not_applicable", "lists.starred": "not_applicable", "lists.recently-deleted": "not_applicable", "places.areas": "not_applicable", "places.projects": "not_applicable", "places.sections": "not_applicable", "task.when-deadline": "not_applicable", "task.repeat": "not_applicable", "task.notes": "not_applicable", "task.attachments": "not_applicable", "task.do": "planned", "task.references": "not_applicable", "task.history": "not_applicable", "task.provenance": "not_applicable", "task.aging": "not_applicable", "task.checklists": "not_applicable", "task.tags": "not_applicable", "task.share": "not_applicable", "task.alerts": "not_applicable", "fade.sweep": "not_applicable", "capture.quick-add": "not_applicable", "sharing.projects": "not_applicable", "capture.share-target": "not_applicable", "capture.quick-entry": "not_applicable", "edit.filing-suggestion": "not_applicable", "edit.undo": "not_applicable", "edit.multi-select": "not_applicable", "find.quick-find": "not_applicable", "task.page": "partial", "mac.keyboard": "not_applicable", "mac.updates": "not_applicable", "calendar.events": "not_applicable", "import.reminders": "not_applicable", "import.things": "not_applicable", "ai.discuss": "not_applicable", "ai.reach-dial": "not_applicable", "agents.connector": "not_applicable", "onboarding.first-run": "not_applicable", "agents.stop-pause": "not_applicable", "sync.backend": "planned", "account.delete": "not_applicable", "account.avatar": "not_applicable", "account.sign-in-apple": "not_applicable", "account.sign-in-google": "not_applicable", "account.sign-in-microsoft": "not_applicable", "account.sign-in-email": "not_applicable", "account.sign-in-device": "not_applicable", "task.times": "not_applicable", "calendar.feed": "not_applicable", "widgets.tasks": "not_applicable", "system.shortcuts": "not_applicable", "watch.app": "ships", "data.import-export": "not_applicable", "agents.list": "not_applicable", "settings.display": "not_applicable", "support.contact": "not_applicable", "appearance.accents": "not_applicable", "appearance.textures": "not_applicable", "appearance.mode": "not_applicable", "appearance.text-size": "not_applicable"],
   ]
 
   /// `ships`, `partial`, `planned` or `not_applicable`; nil for an unknown platform or ID.

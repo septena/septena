@@ -3,7 +3,8 @@
 // A `HapticPatternSpec` is a sequence of beats plus a non-CoreHaptics
 // fallback. It carries no app-layer concepts (kept that way so this file
 // can stay a member of every target — Watch, Widgets — that has no notion
-// of CommitMotion). The CommitMotion→spec mapping lives in the app layer.
+// of the registry). The registry→spec mapping (`Haptics.play(RegistryHapticPattern)`)
+// lives in the app layer, in TaskCheckbox.swift.
 
 /// One beat in a composed haptic: a sharp tap (`.transient`) or a swell
 /// (`.continuous`, which uses `duration`). Intensity/sharpness are the

@@ -176,7 +176,7 @@ struct QuickFindView: View {
         (.taskTags, ["tag", "label"]),
         (.taskDeadline, ["due", "date"]),
         (.taskReminder, ["alarm", "notify", "alert"]),
-        (.taskToggleStar, ["star", "favorite", "pin"]),
+        (.taskToggleStar, ["star", "pin"]),
         (.taskWaitingOn, ["wait", "delegate", "follow up"]),
         (.taskGotItBack, ["waiting", "received", "unblock"]),
         (.taskEditDetails, ["rename", "edit", "title"]),
@@ -310,11 +310,11 @@ struct QuickFindView: View {
       out.append(QuickFindHit(
         id: "t:\(t.id)",
         taskID: t.id,
-        kind: .task(done: t.status == .done, today: t.isOnToday),
+        kind: .task(done: t.status.isFinished, today: t.isOnToday),
         title: t.title,
         subtitle: taskSubtitle(t),
         shortcut: nil,
-        score: s + (t.status == .done ? (pointing[t.id] == nil ? -1 : -5_000) : 0),
+        score: s + (t.status.isFinished ? (pointing[t.id] == nil ? -1 : -5_000) : 0),
         route: routeForTask(t),
         command: nil
       ))
@@ -410,6 +410,8 @@ struct QuickFindView: View {
   // MARK: - Routing helpers
 
   private func routeForTask(_ t: TaskEntity) -> Route {
+    // A tracked task (ADR 0066) is in Review, not on its project or area page.
+    if t.status == .open, t.isTracked { return .filter(t.isOnToday ? .today : .review) }
     if let pid = t.project, let p = projects.first(where: { $0.id == pid }) {
       return .project(id: p.id)
     }

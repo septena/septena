@@ -3,7 +3,7 @@ import Observation
 import SwiftData
 
 // The app-side task sync client (docs/SEPTASK_BACKEND.md §6, §7, §9).
-// Active only in Septask, which is backend-only and never starts CloudKit
+// Active only in Septena, which is backend-only and never starts CloudKit
 // (phase 4, 2026-11-19). In Septena every entry point is a no-op.
 //
 // Local edit → backend:
@@ -30,7 +30,7 @@ import SwiftData
 // window stays on screen behind other apps, so its list must keep up with
 // edits from the phone or Claude. Only iOS closes the socket in background.
 //
-// Settings: Septask's account-wide settings sync as the `setting` entity
+// Settings: Septena's account-wide settings sync as the `setting` entity
 // (TaskSyncSettings.swift), through the same outbox, shadow and pull.
 //
 // Signed out: nothing is sent or pulled, but every local edit is still
@@ -129,6 +129,10 @@ final class TaskSyncEngine {
   static let doSessionsReadyKey = "septena.taskSync.doSessionsReady"
   /// Backend user id of the last sign-in, compared on the next sign-in.
   static let lastUserKey = "septena.taskSync.lastUserID"
+  /// True while a session for another account is stored but not adopted:
+  /// from the sign-in until the user's answer and the wipe are done (#825).
+  /// A launch that finds it true signs that session out (`start`).
+  static let unadoptedSessionKey = "septena.taskSync.unadoptedSession"
   @ObservationIgnored private static let issueCap = 200
 
   /// Optional lifecycle hooks for remote push token registration/cleanup
@@ -158,6 +162,16 @@ final class TaskSyncEngine {
   /// Thrown by `signIn` when the user kept the other account's tasks. Not an
   /// error to show: the sign-in did what the user chose.
   struct AccountSwitchDeclined: Error {}
+
+  /// Thrown by `signIn` when the user chose Replace and the local wipe did
+  /// not save (#825). The new session is signed out and the previous
+  /// account stays the owner of this device's data. Signing in again asks
+  /// again and retries the wipe.
+  struct AccountSwitchFailed: LocalizedError {
+    var errorDescription: String? {
+      "The tasks on this device could not be removed, so nothing was replaced. Sign in again to try once more."
+    }
+  }
 
   /// Asks the user before a sign-in with another account replaces the tasks on
   /// this device. The app sets it (`SeptaskAccountSwitchPrompt`). When it is
@@ -194,9 +208,22 @@ final class TaskSyncEngine {
 
   // MARK: - Lifecycle
 
-  /// Called from `SeptenaServices.start()`. No-op outside Septask.
+  /// Called from `SeptenaServices.start()`. No-op outside Septena.
   func start() {
     guard !isRunning, !DemoSeedMode.isOn else { return }
+    if UserDefaults.standard.bool(forKey: Self.unadoptedSessionKey) {
+      // The app quit while another account's session waited for the
+      // account-switch answer or the wipe (#825). That session never owned
+      // this device's data: sign it out before any sync can push the
+      // previous account's outbox with it. The user signs in again.
+      Task { @MainActor in
+        await self.client.signOut()
+        UserDefaults.standard.set(false, forKey: Self.unadoptedSessionKey)
+        SeptenaLog.info("[TaskSync] signed out a session that was never adopted")
+        self.start()
+      }
+      return
+    }
     guard let store = store() else { return }
     if !settingsReady || !taskRefsReady || !doSessionsReady {
       // Pulls before this build skipped setting, reference and Do rows, and
@@ -221,6 +248,8 @@ final class TaskSyncEngine {
       return
     }
     SeptenaLog.info("[TaskSync] started since=\(since) pending=\(pendingOps)")
+    // An avatar edit made offline before the last quit (#857).
+    AvatarStore.shared.flushIfPending()
     Task { @MainActor in
       if !self.deviceNotSyncing {
         await self.runSync(reconcileFirst: true)
@@ -263,6 +292,7 @@ final class TaskSyncEngine {
       }
     }
     startPolling()
+    AvatarStore.shared.flushIfPending()
   }
 
   /// Applies fresh server plan limits from `PlanStatus.refresh()` (spec §6.3).
@@ -733,6 +763,11 @@ final class TaskSyncEngine {
     if entity == .doSession {
       patch = patch.filter { !["taskId", "startedAt", "sourceClient"].contains($0.key) }
     }
+    if entity == .task {
+      // How the task was added is set once, with the insert (ADR 0064). A
+      // later edit never sends it, so no device overwrites it.
+      patch.removeValue(forKey: "addedVia")
+    }
     if !patch.isEmpty {
       enqueueUpsert(entity, id, entity == .project ? withNotesBase(patch, key: key, old: old) : patch, store: store)
     }
@@ -980,6 +1015,8 @@ final class TaskSyncEngine {
     await SeptenaServices.shared.areasMutator.sweepDeletedContainerOrphans()
     lastSyncAt = Date()
     SeptenaServices.shared.runFadePassIfDue()
+    // A finished run means the network is back: send an avatar edit that waited (#857).
+    AvatarStore.shared.flushIfPending()
   }
 
   /// When this process last finished a push and a pull.
@@ -1041,12 +1078,18 @@ final class TaskSyncEngine {
   /// instead (`settingsRefused`), because the likely cause is a server that
   /// predates settings, and a repair pull would then repeat on every sync.
   /// Its shadow goes, so the next launch sends the value again.
-  private func noteRejected(_ entity: BackendEntity, id: String, store: TaskSyncStore) {
+  ///
+  /// Any other row: the repair pull puts the backend's row back, so the edit
+  /// is gone on this device. It never goes silently (#617): the user gets the
+  /// same alert as a rolled-back save (`StoreHealthState`), a shared project's
+  /// rule included.
+  private func noteRejected(_ entity: BackendEntity, id: String, reason: String?, store: TaskSyncStore) {
     if entity == .setting {
       settingsRefused = true
       store.removeShadow("setting:\(id)")
     } else {
       needsRepairPull = true
+      StoreHealthState.shared.noteRefusedWrite("\(entity.rawValue) \(id): refused by the backend (\(reason ?? "no reason"))")
     }
   }
 
@@ -1194,8 +1237,9 @@ final class TaskSyncEngine {
         }
         store.remove(op)
         if result.reason?.hasPrefix("shared_") == true {
-          // A rule of a shared project, not a fault: the pull puts the row back.
-          noteRejected(entity, id: op.rowID, store: store)
+          // A rule of a shared project, not a fault: the pull puts the row
+          // back. Not a sync issue, but the user still hears of it.
+          noteRejected(entity, id: op.rowID, reason: result.reason, store: store)
           continue
         }
         addIssue(entity, op.rowID, "rejected by the backend: \(result.reason ?? "no reason")")
@@ -1204,7 +1248,7 @@ final class TaskSyncEngine {
             store.remove(upload)
           }
         }
-        noteRejected(entity, id: op.rowID, store: store)
+        noteRejected(entity, id: op.rowID, reason: result.reason, store: store)
       }
     }
     for (entity, id) in dropped { handleDropped(entity, id, store: store) }
@@ -1231,7 +1275,7 @@ final class TaskSyncEngine {
         return
       }
       addIssue(entity, op.rowID, "refused by the backend: \(why)")
-      noteRejected(entity, id: op.rowID, store: store)
+      noteRejected(entity, id: op.rowID, reason: why, store: store)
     }
     if !bad.isEmpty {
       for i in bad.sorted() { reject(batch[i], message) }
@@ -1630,27 +1674,48 @@ final class TaskSyncEngine {
     // No stored id (the first sign-in on this device, or a session from a
     // build before this check): keep the local data, as before.
     if let last = lastUserID, last != userID {
-      // Another account: the tasks here are the previous account's. Ask
-      // before removing them, unless there is nothing to remove (#575).
+      // Another account: the tasks here are the previous account's. The new
+      // session is stored but not adopted until the answer and the wipe are
+      // done; a launch in between signs it out (#825).
+      UserDefaults.standard.set(true, forKey: Self.unadoptedSessionKey)
+      // Ask before removing them, unless there is nothing to remove (#575).
       let summary = accountSwitchSummary()
       if summary.tasks > 0 || summary.unsent > 0 {
         let choice = await Self.confirmAccountSwitch?(summary) ?? .cancel
         guard choice == .replace else {
-          await client.signOut()
-          signedIn = TaskBackendClient.hasSession
+          await dropUnadoptedSession()
           SeptenaLog.info("[TaskSync] another account signed in; the user kept this device's tasks")
           throw AccountSwitchDeclined()
         }
       }
-      wipeLocalTaskData()
+      let outcome = wipeLocalTaskData()
+      guard outcome == .wiped else {
+        // Fail closed (#825): the previous account stays the owner, the new
+        // session goes, and nothing syncs with it. `.rowsKept` changed
+        // nothing; `.outboxKept` keeps the queued edits for the previous
+        // account. A new sign-in asks again and retries the wipe.
+        await dropUnadoptedSession()
+        SeptenaLog.error("[TaskSync] account switch stopped: the local wipe did not save (\(outcome))")
+        throw AccountSwitchFailed()
+      }
       SeptenaLog.info("[TaskSync] signed in as another account; local task data wiped")
     }
+    let changedAccount = lastUserID != userID
     lastUserID = userID
+    UserDefaults.standard.set(false, forKey: Self.unadoptedSessionKey)
     signedIn = TaskBackendClient.hasSession
     lastError = nil
     // Today's upsell notices read the plan (spec §3.2).
     Task { @MainActor in await PlanStatus.shared.refresh() }
+    AvatarStore.shared.accountSignedIn(changedAccount: changedAccount)
     Self.onSignInHook?()
+  }
+
+  /// Signs out a session `signIn` did not adopt. `lastUserID` stays.
+  private func dropUnadoptedSession() async {
+    await client.signOut()
+    UserDefaults.standard.set(false, forKey: Self.unadoptedSessionKey)
+    signedIn = TaskBackendClient.hasSession
   }
 
   /// Ends the session on this device. Local tasks and the outbox stay: edits
@@ -1673,6 +1738,7 @@ final class TaskSyncEngine {
     localOnlyAttachmentReasons = [:]
     elsewhereAttachmentIDs = []
     Task { @MainActor in await PlanStatus.shared.refresh() }
+    AvatarStore.shared.clear()
     // The launch snapshot shows this account's Today (#82).
     TodaySnapshotStore.invalidate()
     TasksWidgetSnapshotStore.invalidate()
@@ -1727,29 +1793,58 @@ final class TaskSyncEngine {
       start()
       throw error
     }
-    wipeLocalTaskData()
-    lastUserID = nil
+    let outcome = wipeLocalTaskData()
     signedIn = TaskBackendClient.hasSession
+    AvatarStore.shared.clear()
+    guard outcome == .wiped else {
+      // The account is gone on the server, so this does not throw. The
+      // deleted account's id stays as the last user: the next sign-in sees
+      // another account, asks, and retries the wipe (#825).
+      lastError = AccountSwitchFailed().errorDescription
+      SeptenaLog.error("[TaskSync] account deleted; the local wipe did not save (\(outcome))")
+      return
+    }
+    lastUserID = nil
     SeptenaLog.info("[TaskSync] account deleted; local task data wiped")
   }
 
   /// Object-by-object deletes through the context, never `delete(model:)`:
   /// a batch delete leaves objects the context already holds registered,
   /// and the next read of one of them traps (see `TaskSyncStore`).
-  private func wipeLocalTaskData() {
+  ///
+  /// The order is `AccountWipePlan` (#825): the row save first, attachment
+  /// files only after it committed, then the outbox. A rolled-back row save
+  /// changes nothing and returns `.rowsKept`.
+  @discardableResult
+  private func wipeLocalTaskData() -> AccountWipePlan.Outcome {
     let context = main
-    for a in (try? context.fetch(FetchDescriptor<TaskAttachmentEntity>())) ?? [] {
-      if let url = TaskAttachmentFiles.url(for: a) { try? FileManager.default.removeItem(at: url) }
-      context.delete(a)
-    }
-    for c in (try? context.fetch(FetchDescriptor<TaskChecklistItemEntity>())) ?? [] { context.delete(c) }
-    for r in (try? context.fetch(FetchDescriptor<TaskRefEntity>())) ?? [] { context.delete(r) }
-    for s in (try? context.fetch(FetchDescriptor<DoSessionEntity>())) ?? [] { context.delete(s) }
-    for t in (try? context.fetch(FetchDescriptor<TaskEntity>())) ?? [] { context.delete(t) }
-    for p in (try? context.fetch(FetchDescriptor<ProjectEntity>())) ?? [] { context.delete(p) }
-    for a in (try? context.fetch(FetchDescriptor<AreaEntity>())) ?? [] { context.delete(a) }
-    for t in (try? context.fetch(FetchDescriptor<TagEntity>())) ?? [] { context.delete(t) }
-    _ = StoreHealth.save(context, op: "taskSync.wipe")
+    let plan = AccountWipePlan(
+      stageRowDeletes: {
+        var files: [URL] = []
+        for a in (try? context.fetch(FetchDescriptor<TaskAttachmentEntity>())) ?? [] {
+          if let url = TaskAttachmentFiles.url(for: a) { files.append(url) }
+          context.delete(a)
+        }
+        for c in (try? context.fetch(FetchDescriptor<TaskChecklistItemEntity>())) ?? [] { context.delete(c) }
+        for r in (try? context.fetch(FetchDescriptor<TaskRefEntity>())) ?? [] { context.delete(r) }
+        for s in (try? context.fetch(FetchDescriptor<DoSessionEntity>())) ?? [] { context.delete(s) }
+        for t in (try? context.fetch(FetchDescriptor<TaskEntity>())) ?? [] { context.delete(t) }
+        for p in (try? context.fetch(FetchDescriptor<ProjectEntity>())) ?? [] { context.delete(p) }
+        for a in (try? context.fetch(FetchDescriptor<AreaEntity>())) ?? [] { context.delete(a) }
+        for t in (try? context.fetch(FetchDescriptor<TagEntity>())) ?? [] { context.delete(t) }
+        return files
+      },
+      saveRows: { StoreHealth.save(context, op: "taskSync.wipe") },
+      removeFile: { try? FileManager.default.removeItem(at: $0) },
+      clearOutbox: { [weak self] in self?.store()?.deleteEverything() ?? false },
+      clearAccountState: { [weak self] in self?.clearAccountScopedState() }
+    )
+    return plan.run()
+  }
+
+  /// Everything account-scoped besides the rows and the outbox. Runs once the
+  /// rows are gone, so the next sign-in pulls from rev 0.
+  private func clearAccountScopedState() {
     // Account switch / delete: clear cached per-account synced settings and
     // smart-list mirrors so the previous account cannot leak into the next one.
     SeptaskSyncedSettings.clearLocal()
@@ -1762,7 +1857,6 @@ final class TaskSyncEngine {
     #if os(iOS)
     WatchBridge.shared.accountChanged()
     #endif
-    store()?.deleteEverything()
     since = 0
     settingsReady = false
     lastPull = nil
@@ -1822,21 +1916,35 @@ final class TaskSyncEngine {
       let old = shadow.map { TaskSyncJSON.decode($0.fields) } ?? [:]
       if shadow == nil, value.isNull { continue }
       if shadow != nil, (old["value"] ?? .null).canonical == value.canonical { continue }
-      enqueueSetting(key, value, store: store)
+      // Sort By (#827): send only the lists that changed since the shadow,
+      // so the backend keeps the lists another device sorted.
+      let patch = key == "listSort" // septena-lint:allow registry-id-literal
+        ? SeptaskSyncedSettings.recordPatch(from: old["value"] ?? .null, to: value) : nil
+      enqueueSetting(key, value, patch: patch, store: store)
       writeShadow(shadow, shadowKey, old: old, new: ["value": value], store: store)
       queued = true
     }
     return queued
   }
 
-  private func enqueueSetting(_ key: String, _ value: BackendJSON, store: TaskSyncStore) {
+  /// `patch`: the keys this write changed (`listSort` only, #827). The
+  /// backend applies it and ignores `value`; `value` stays in the payload so
+  /// a pull does not overwrite the queued write. Two queued patches merge;
+  /// when the queued write has none, the newer write replaces the value whole.
+  private func enqueueSetting(_ key: String, _ value: BackendJSON, patch: [String: BackendJSON]? = nil,
+                              store: TaskSyncStore) {
+    var payload: [String: BackendJSON] = ["value": value]
     if let last = store.lastRowOp(entity: BackendEntity.setting.rawValue, rowID: key),
        last.kind == TaskSyncOpKind.upsert, !last.sent {
-      last.payload = TaskSyncJSON.encode(["value": value])
+      if let patch, case .object(let queued)? = TaskSyncJSON.decode(last.payload)["patch"] {
+        payload["patch"] = .object(queued.merging(patch) { _, newer in newer })
+      }
+      last.payload = TaskSyncJSON.encode(payload)
       store.saveSoon()
     } else {
+      if let patch { payload["patch"] = .object(patch) }
       store.append(kind: TaskSyncOpKind.upsert, entity: BackendEntity.setting.rawValue, rowID: key,
-                   payload: ["value": value])
+                   payload: payload)
     }
   }
 

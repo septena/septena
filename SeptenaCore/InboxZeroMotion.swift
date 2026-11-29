@@ -13,8 +13,8 @@ enum InboxZeroMotion {
   static let lastPlayedDayKey = "septena.ui.inboxZeroMotionLastDay"
 
   /// How long the checkmark holds before replacing back to the empty tray
-  /// (spec §3: "+ ~0.9 s").
-  static let holdDuration: TimeInterval = 0.9
+  /// (spec §3; `registry/tokens.json` `motion.inboxZero.holdMs`).
+  static let holdDuration: TimeInterval = Double(RegistryTokens.InboxZeroMotion.holdMs) / 1000
 
   static let filledTraySymbol = "tray.full"
   static let emptyTraySymbol = "tray"
@@ -61,7 +61,7 @@ struct InboxZeroMotionTracker {
     /// True only when §2 fires, §2a budget is free, setting is on, and
     /// Reduce Motion is off.
     var playVisualMotion: Bool = false
-    /// Play `CheckFeel.tuck.hapticSpec()`. True when §2 fires, §2a budget is
+    /// Play `RegistryTokens.HapticPatterns.inboxCleared`. True when §2 fires, §2a budget is
     /// free, and setting is on — even under Reduce Motion (spec §6).
     var playHaptic: Bool = false
     /// Post `A11y.announce("Inbox clear")`. True whenever §2 fires, regardless

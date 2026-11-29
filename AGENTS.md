@@ -80,15 +80,19 @@ remote-build "xcodegen generate && SEPTENA_NO_SIGNING=1 ./scripts/build.sh Septa
 `.github/workflows/android.yml` on `ubuntu-latest`, using Temurin JDK 17 and
 the checked-in `android/gradlew` wrapper. The workflow uploads a short-lived
 debug APK artifact for the user to install on a connected device with `adb`.
-It does not run tests or launch the app. The mini currently has no Java runtime,
-so do not use `remote-build` for Android or install toolchains unless the user
-explicitly asks for that download.
+It does not run tests or launch the app. The mini has no Java on its default
+path, but it has JDK 17 at `~/opt/jdk-17/Contents/Home` and an Android SDK at
+`~/Library/Android/sdk`. An Android compile there:
+`remote-build 'cd android && ANDROID_HOME=$HOME/Library/Android/sdk JAVA_HOME=$HOME/opt/jdk-17/Contents/Home ./gradlew -Porg.gradle.java.installations.paths=$HOME/opt/jdk-17/Contents/Home -Porg.gradle.java.installations.auto-download=false :core:compileTestKotlin :app:compileDebugKotlin --no-daemon'`.
+The core conformance tests (`:core:test`) do not run on the mini: the core
+release ships JVM natives for Linux and Windows only. Never install toolchains
+unless the user explicitly asks for that download.
 
 **The website rebuilds on a registry change.** septena.app copies
 `registry/`, the changelog and the connector's tool list from `main`. When a
 push to `main` touches `registry/**`, `changelog/**`, `tools/changelog.mjs` or
 `backend/src/**`, `.github/workflows/site-rebuild.yml` sends the
-`app-registry-changed` repository_dispatch to `michellzappa/septena-site`. The
+`app-registry-changed` repository_dispatch to `septena/site`. The
 site's workflow then builds against this repo's `main` and deploys. The job
 needs the secret `SITE_DISPATCH_TOKEN` (a fine-grained token with Contents
 read and write on septena-site). Without it, the job skips with a notice.
@@ -172,7 +176,7 @@ Full guide: `docs/VERSIONING.md`. The rules that bite:
   What's New + the auto "What's New" sheet on update, read by `SeptenaCore/
   Changelog.swift` — which hides the Unreleased entry from the launch sheet via
   `latestReleased`) AND mirrored to the website at build time
-  (`../septena-site/scripts/sync-changelog.mjs` → `/changelog`; both surfaces
+  (`../site/scripts/sync-changelog.mjs` → `/changelog`; both surfaces
   show the build number). **Author here, never in two places.** It is NOT
   generated from the runtime DB — that's life-data; release notes come from git.
   A highlight's optional `section` key drives its accent color on both surfaces.
@@ -231,7 +235,7 @@ typically runs 3–5 agent sessions at once, Claude and Gemini/Antigravity both
 single working tree they silently clobber each other's files (no conflict, no
 warning — just lost work).
 
-**Before you edit or commit in `~/Dev/septena` itself, check it is yours.** Run
+**Before you edit or commit in `~/Dev/septena/septena` itself, check it is yours.** Run
 `git status`: the branch must be `main` and no rebase, merge or cherry-pick may
 be in progress. If another agent's operation is in progress, never touch it (no
 `add`, `checkout`, `rebase --continue/--abort`, `stash`). Do your work in a
@@ -243,7 +247,7 @@ per session fixes it structurally: separate working dir (no file collisions) and
 separate path-keyed DerivedData (no build contention). Use the helpers:
 
 ```bash
-scripts/wt-new <name>     # creates ../septena-<name> on a short-lived wt/<name> branch
+scripts/wt-new <name>     # creates ../worktrees/<name> on a short-lived wt/<name> branch
 #  …work the session in that dir, build with scripts/build.sh, commit on the branch…
 scripts/wt-done <name>    # green-gated merge back to main (build the MERGED tree,
                           # finalize + push only if green, else abort), then cleanup
@@ -415,6 +419,13 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   row, and native-`List` surfaces (sidebar) rename via an alert/the composer.
   Inline-edit-in-row is fine on iOS (no split-view focus war) and fine for a
   *non-selectable* dedicated row (the quick-add line).
+- **A folding Mac composer row lays out as the closed row.** The fold
+  shrinks the row with the `KitComposerCell` still on screen and swaps in the
+  task cell only at the end. `collapseComposer` calls `prepareToFold()` first:
+  one tail-truncated title line, no re-measuring, height callbacks off.
+  Without it a wrapped title kept its open frame in the one-line band (#848).
+  `configure` restores wrapping, so a pooled cell opens at full height. The
+  controller's height callbacks also check `composingTaskId == task.id`.
 - **A rolled-back save looks exactly like "the user typed nothing" — never
   purge on that evidence alone.** `StoreHealth.save` rolls the context back
   when a save fails, so the write is discarded and the row keeps its old
@@ -429,6 +440,10 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
      `TasksBackend.update` and `commitAndPush` return `Bool`
      (`@discardableResult`, so plain field writes keep their shape). Any caller
      that DESTROYS a row on the strength of a write must check it.
+     `complete`, `uncomplete` and `cancel` return `Bool` too (#826). A
+     repeating task's close and its next occurrence commit in ONE save
+     (`commitClosing`); Android does the same with
+     `TaskStore.writeLocalAndEnqueueAll`, web with one IndexedDB transaction.
   2. Purge needs evidence the user typed nothing, not just an empty store.
      On macOS read `KitComposerCell.pendingTitle` — the field contents survive
      a rolled-back save. On iOS gate the host's `onVanish` on `draft.canSave`.
@@ -456,6 +471,10 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   `StoreHealthState.failureNotification` and raises the same words as an
   `NSAlert` sheet, guarded against stacking (a wedged context fails every save
   the same way).
+  A write the backend refuses raises the same alert
+  (`StoreHealthState.noteRefusedWrite`, from `TaskSyncEngine.noteRejected`):
+  the repair pull takes the edit back, so it is a lost write too (#617). The
+  copy is the registry prompt `changeNotSaved`, which Android shows as well.
   Related, still open: `deferPush` means a new row is local-only until the
   first title write, so a crash in that window leaves a titleless task.
 - **A stored `@Model` property must not reuse an `NSManagedObject` method
@@ -529,7 +548,7 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
     (`StructureOrder.nextAppendPosition` / `nextStructurePosition`) so a new
     item never jumps ahead of existing `0` rows.
   - **List-grouped views:** Today (when `todayGroupByList` is on), Anytime, and
-    Favorites all group in exact sidebar order (unfiled → each area's direct
+    Starred all group in exact sidebar order (unfiled → each area's direct
     tasks then its projects → standalone projects) via `TaskListOrder.byList`
     (Apple), `groupTasksByList` (Web), and `groupByAreaAndProject` (Android).
 
@@ -546,6 +565,11 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
 
 ## Layout map
 
+- **On disk (mz, 2026-11-27):** `~/Dev/septena/` is a plain folder, not a repo.
+  It holds `septena/` (this repo, `septena/septena`), `site/`
+  (`septena/site`), `orb/` (`septena/orb`, the desk-toy firmware),
+  `worktrees/` (every worktree, made by `scripts/wt-new`) and `_archive/`.
+  Never nest a repo inside this public repo.
 - `SeptenaCore/` — models, SwiftData (`Persistence.swift`), task sync
   (`TaskBackend/`), import, mutators, `SeptenaServices.swift` (process-wide
   runtime singleton).
@@ -559,20 +583,22 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   (`docs/WATCH.md`). `SeptaskWidgets/`, `ShareExtension/` — extensions.
 - `android/` — the Android app. `core/` — the shared Rust core. `backend/` — the
   task backend and MCP server. `registry/` — copy, actions and settings.
-- `appstore/` — App Store packaging (iPhone/iPad/Mac/Watch): copy in
-  `docs/APPSTORE.md`, panel visuals in `appstore/panels.config.mjs`, surfaces in
-  `appstore/devices.mjs`. `appstore/capture.sh <device>` shoots raw screens, `npm run all`
-  renders + validates, and the website's `/about/brand#app-store` is the review
-  page (no viewer in this repo), and `appstore/upload.sh` uploads through
-  fastlane deliver. It is outward-facing: run it only when mz asks; never a
-  binary, never a review submission (docs/APPSTORE-SEPTASK.md "Uploading").
+- **Marketing lives in `septena/studio` (private, `~/Dev/septena/studio`,
+  moved out 2026-11-27):** the App Store and Play Store panels, capture,
+  metadata and upload (`appstore/`, `fastlane/`), the store copy docs
+  (`docs/APPSTORE-SEPTASK.md`, `docs/APPSTORE.md`, `docs/PLAYSTORE.md`), the
+  3D, bento and photo studios and the logo galleries. It reads this repo's
+  `registry/` and runs the screenshot UI tests here, so those stay here, with
+  the icon generator (`scripts/dial-svg.mjs`) and the Play Store release
+  notes (`android/playstore/whatsnew/`). Uploading is outward-facing: run it
+  only when mz asks; never a binary, never a review submission.
   The Mac is the macOS platform of the same App Store Connect record as
   iPhone and iPad (one bundle id, universal purchase, mz 2026-11-26), with its
-  own deliver run: `docs/APPSTORE-SEPTASK.md`. The separate record in
-  `docs/APPSTORE.md` is Septena Life.
+  own deliver run (studio `docs/APPSTORE-SEPTASK.md`). The separate record in
+  studio `docs/APPSTORE.md` is Septena Life.
   For generated Photo Studio lifestyle images and device variants, use
-  `docs/photo-studio/SKILL.md`. A device screen in a photo is always a composed
-  PNG, never a generated screen: `docs/photo-composite/SKILL.md`.
+  studio `docs/photo-studio/SKILL.md`. A device screen in a photo is always a
+  composed PNG, never a generated screen: studio `docs/photo-composite/SKILL.md`.
 
 ## Conventions
 
@@ -595,6 +621,11 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   `capabilities.json`, `destinations.json`). Copy either says the general thing
   ("Import from other task apps") or is built from that list, with its status.
   A hand-written "Import from X and Y" goes stale when Z ships (mz, 2026-11-25).
+- **Every color a person picks is a fruit accent.** Tags, avatars, accents
+  and any new color choice read `registry/tokens.json` `fruitAccents` (ADR
+  0019). Never add a second palette, never use system colors (`.blue`,
+  `systemOrange`) for a user color. Before you add a color, search
+  `tokens.json` for the list that exists (mz, 2026-11-28).
 - **Same behavior on every platform.** iPhone, iPad, Mac and Android do
   the same thing for the same feature. A platform-specific behavior needs a
   strong reason (a platform rule, a missing API, a different input device),
@@ -698,7 +729,7 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
 - **Planning: start at `docs/README.md`.** It indexes every doc with a status
   and sets the rules: decisions as ADRs in `docs/adr/`, features as specs,
   order in `docs/ROADMAP.md`, work as GitHub issues + milestones on
-  `michellzappa/septena`. Write an ADR before a spec that rests on a
+  `septena/septena`. Write an ADR before a spec that rests on a
   hard-to-reverse decision. Mark a superseded doc with a header; never delete
   or move it. **Septena is leaving iCloud** (ADR 0002): new specs design for
   the own backend only.
@@ -713,7 +744,7 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   messaging, the supporter model, the feature catalog and the **book**
   (`/strategy/the-instrument-manifesto`) do NOT belong in this repo. When the
   work is strategy/positioning/book copy, edit it *there*, not here. The copies
-  in `../septena-site/docs/` are older; the workspace wins. App engineering docs
+  in `../site/docs/` are older; the workspace wins. App engineering docs
   (schema, design spec, plans, specs) stay public in this `docs/`;
   `docs/MAKER_IDENTITY.md` stays here too because it sources in-app maker copy.
 - **Feature map of the task app:** Starlings Docs
@@ -725,6 +756,16 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   platform is generated from `registry/capabilities.json` into
   `docs/FEATURE_MAP.md`; edit the JSON, then run the generator.
   (`/strategy/feature-catalog` is the older Septena Life catalog.)
+- **Help follows the feature (ADR 0065, mz 2026-11-28).** A PR that ships,
+  changes, renames or removes something a user sees also updates its help.
+  In `registry/capabilities.json` each shipping capability names its site
+  guides in `docs`, or `{ "pending": "<septena/site issue URL>" }`. A removed
+  or renamed concept adds its old name to `registry/retired-terms.json`. A
+  word a user must understand gets its one-sentence meaning in the registry,
+  never only on the site. Help, docs and marketing describe the app as it is.
+  `gen-registries.mjs --check` fails on a shipping capability without
+  `docs`; `scripts/lint-retired-terms.mjs` (run from `lint-design.sh`) fails
+  on a retired term in registry copy, the agent briefs and `skills/`.
 - Match surrounding code: comment density, naming, idiom.
 - **Maker voice & identity** (the "made by mz" story across app, site, support,
   journal) is specified in `docs/MAKER_IDENTITY.md` — pull facts and copy blocks

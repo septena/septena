@@ -50,6 +50,9 @@ class SignInQr(val size: Int, val modules: BooleanArray) {
 sealed interface DevicePollResult {
     data object Pending : DevicePollResult
     data object Expired : DevicePollResult
+
+    /** The other device turned the sign-in down (410 `denied`). */
+    data object Denied : DevicePollResult
     data class Approved(val tokens: SessionTokens) : DevicePollResult
 }
 
@@ -244,7 +247,11 @@ class SeptenaAuthClient(
         return when (response.statusCode) {
             200 -> DevicePollResult.Approved(parseSession(response.body))
             202 -> DevicePollResult.Pending
-            410 -> DevicePollResult.Expired
+            410 -> if (errorBody(response.body)?.get("error").stringValue() == "denied") {
+                DevicePollResult.Denied
+            } else {
+                DevicePollResult.Expired
+            }
             else -> throw AuthHttpException(response.statusCode, response.body)
         }
     }
