@@ -819,6 +819,8 @@ fun TaskCardRow(
                                         )
                                     }
                                 }
+                                // Every other part draws in the trailing cluster, not on this line.
+                                else -> Unit
                             }
                         }
                         if (task.filingSuggestionLabel != null && onApplyFilingSuggestion != null && !selecting) {
