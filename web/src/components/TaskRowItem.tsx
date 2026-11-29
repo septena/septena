@@ -37,7 +37,7 @@ import {
   X,
 } from "lucide-react";
 import { attributeLabel } from "@/lib/dateBoard";
-import { ACTIONS_CATALOG, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
+import { ACTIONS_CATALOG, registryText } from "@/lib/generated/registries";
 import {
   completedLocalDay,
   type CoreConversationState,
