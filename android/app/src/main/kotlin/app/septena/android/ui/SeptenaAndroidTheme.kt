@@ -365,6 +365,7 @@ internal fun registryTaskRowAnatomy(): TaskRowAnatomy {
         alertColor = alertColor,
         opacity = opacity,
         titleTone = titleTone,
+        boxOpacity = boxOpacity,
     )
     return TaskRowAnatomy(
         boxMarks = spec.boxMarks.map { it.part() },

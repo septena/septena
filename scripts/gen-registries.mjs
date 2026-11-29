@@ -833,7 +833,9 @@ function validateTaskRow(surfaces, icons, tokens, caps) {
   for (const m of marks) {
     assert(typeof m.id === "string" && m.id.startsWith("taskRow.box.") && !ids.has(m.id), `surfaces.json: taskRow box mark id "${m.id}" must be unique and start with taskRow.box.`);
     ids.add(m.id);
-    assert(m.icon in icons.icons, `surfaces.json: taskRow ${m.id} unknown icon "${m.icon}"`);
+    if (m.icon !== undefined) assert(m.icon in icons.icons, `surfaces.json: taskRow ${m.id} unknown icon "${m.icon}"`);
+    if (m.boxOpacity !== undefined) assert(typeof m.boxOpacity === "number" && m.boxOpacity > 0 && m.boxOpacity <= 1, `surfaces.json: taskRow ${m.id} boxOpacity must be in (0, 1]`);
+    assert(m.icon !== undefined || m.boxOpacity !== undefined, `surfaces.json: taskRow ${m.id} needs an icon or a boxOpacity`);
     color(m, "color");
     if (m.titleTone !== undefined) assert(m.titleTone === "secondary", `surfaces.json: taskRow ${m.id} titleTone must be "secondary"`);
     if (m.opacity !== undefined) assert(typeof m.opacity === "number" && m.opacity > 0 && m.opacity <= 1, `surfaces.json: taskRow ${m.id} opacity must be in (0, 1]`);
@@ -2446,12 +2448,14 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  let opacity: Double");
   lines.push("  /// A box mark that lowers the title to the secondary text color (`titleTone`).");
   lines.push("  let titleIsSecondary: Bool");
+  lines.push("  /// Alpha of the box outline while this box mark shows (`boxOpacity`, default 1).");
+  lines.push("  let boxOpacity: Double");
   lines.push("}");
   lines.push("");
   lines.push("/// The task row anatomy (`registry/surfaces.json` `taskRow`, ADR 0068): every row");
   lines.push("/// draws the box marks, the title-end glyphs and the trailing items in this order.");
   lines.push("enum RegistryTaskRow {");
-  const rowItem = (t, form, face) => `RegistryTaskRowItem(id: .${swiftCaseName(t.id)}, form: .${form}, face: .${face}, sfSymbol: ${t.icon ? swiftStr(icons.icons[t.icon].sfSymbol) : "nil"}, color: ${rowColor(t.color)}, alertColor: ${rowColor(t.alertColor)}, opacity: ${t.opacity ?? 1}, titleIsSecondary: ${t.titleTone === "secondary"})`;
+  const rowItem = (t, form, face) => `RegistryTaskRowItem(id: .${swiftCaseName(t.id)}, form: .${form}, face: .${face}, sfSymbol: ${t.icon ? swiftStr(icons.icons[t.icon].sfSymbol) : "nil"}, color: ${rowColor(t.color)}, alertColor: ${rowColor(t.alertColor)}, opacity: ${t.opacity ?? 1}, titleIsSecondary: ${t.titleTone === "secondary"}, boxOpacity: ${t.boxOpacity ?? 1})`;
   lines.push("  static let boxMarks: [RegistryTaskRowItem] = [");
   for (const m of taskRow.box.marks) lines.push(`    ${rowItem(m, "glyph", "sans")},`);
   lines.push("  ]");

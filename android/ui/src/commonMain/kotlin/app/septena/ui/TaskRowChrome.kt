@@ -302,6 +302,8 @@ fun SeptenaTaskCheckbox(
     modifier: Modifier = Modifier,
     /** A mark centered inside the empty box (the Today sun, ADR 0068); hidden once checked. */
     innerMark: (@Composable () -> Unit)? = null,
+    /** Alpha of the empty box outline (the faded box, registry `boxOpacity`); the checked box stays full. */
+    boxOpacity: Float = 1f,
 ) {
     val motion = LocalCompletionMotion.current
     val fillColor = MaterialTheme.colorScheme.primary
@@ -418,7 +420,7 @@ fun SeptenaTaskCheckbox(
             } else {
                 if (fillAlpha < 0.99f) {
                     drawRoundRect(
-                        color = strokeColor.copy(alpha = strokeColor.alpha * (1f - fillAlpha)),
+                        color = strokeColor.copy(alpha = strokeColor.alpha * boxOpacity * (1f - fillAlpha)),
                         topLeft = Offset(inset, inset),
                         size = boxSize,
                         cornerRadius = corner,
@@ -586,7 +588,7 @@ fun TaskCardRow(
 ) {
     // The row draws its parts from the registry anatomy (surfaces.json `taskRow`, ADR 0068).
     val anatomy = LocalTaskRowAnatomy.current
-    // One mark in the box (ADR 0068): the faded circle wins over the Today sun. The sun
+    // One mark in the box (ADR 0068): the faded box wins over the Today sun. The sun
     // hides when the red Today deadline shows (#854).
     val boxMark = anatomy.boxMark(TaskRowPartKind.BoxFaded)?.takeIf { task.showsFadedMark(showFadedIndicator) }
         ?: anatomy.boxMark(TaskRowPartKind.BoxToday)?.takeIf { task.showsTodayMark(showTodayIndicator) }
@@ -673,7 +675,8 @@ fun TaskCardRow(
                                 accessibilityLabel = completeTitle,
                                 isDark = isDark,
                                 onToggle = { if (!task.isCompleted || task.isSettling) onComplete(task.id) },
-                                innerMark = if (boxMark != null) {
+                                boxOpacity = boxMark?.boxOpacity ?: 1f,
+                                innerMark = if (boxMark?.material != null) {
                                     {
                                         RegistryIconGlyph(
                                             material = boxMark.material,

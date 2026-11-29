@@ -96,6 +96,8 @@ data class TaskRowItem(
     val opacity: Float = 1f,
     /** The title's text tone while this box mark shows (`titleTone`, e.g. `secondary`), or null. */
     val titleTone: String? = null,
+    /** Alpha of the box outline while this box mark shows (`boxOpacity`, default 1). */
+    val boxOpacity: Float = 1f,
 )
 
 /** The task row anatomy (surfaces.json `taskRow`), each list in registry order. */
@@ -299,6 +301,11 @@ object RegistryCatalog {
                     else -> 1f
                 },
                 titleTone = fields.stringAt("titleTone"),
+                boxOpacity = when (val o = fields["boxOpacity"]) {
+                    is JsonValue.DecimalValue -> o.value.toFloat()
+                    is JsonValue.IntegerValue -> o.value.toFloat()
+                    else -> 1f
+                },
             )
         }
         return TaskRowSpec(
