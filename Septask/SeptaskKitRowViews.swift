@@ -44,9 +44,9 @@ final class KitCheckboxView: NSButton {
   /// draws a small sun at its center. The caller decides the rule
   /// (`TaskRowMarks.showsTodaySun`). A click still completes the task.
   var isToday = false { didSet { syncDisplay() } }
-  /// The faded mark (`taskRow.box.faded`): a dashed circle at the center of an
-  /// open, not-dashed box, in muted ink. The caller decides the rule
-  /// (`TaskRowMarks.showsFadedMark`); it wins over the sun.
+  /// The faded mark (`taskRow.box.faded`): the outline of an open, not-dashed
+  /// box drops to the mark's `boxOpacity`, with nothing inside. The caller
+  /// decides the rule (`TaskRowMarks.showsFadedMark`); it wins over the sun.
   var isFadedMark = false { didSet { syncDisplay() } }
   /// Days carried on Today as 0…1 (`SeptenaTask.todayTenureFill`). The box
   /// draws nothing for it: the cell fades its row instead (`TaskFade`). Kept
@@ -131,6 +131,9 @@ final class KitCheckboxView: NSButton {
     cueOverlay.agentCue = selectionMark == nil && !isDone && agentCue
     let showsBoxMark = selectionMark == nil && !isDone && !isDashed
     cueOverlay.fadedMark = showsBoxMark && isFadedMark
+    // The faded box: the open outline fades, the checked box stays full.
+    standardBox.alphaValue = cueOverlay.fadedMark
+      ? CGFloat(RegistryTaskRow.item(.taskRowBoxFaded).boxOpacity) : 1
     cueOverlay.todaySun = showsBoxMark && !isFadedMark && isToday
     cueOverlay.isHidden = !cueOverlay.cornerDot && !cueOverlay.agentCue
       && !cueOverlay.todaySun && !cueOverlay.fadedMark
@@ -337,7 +340,8 @@ private final class KitCheckboxCueOverlay: NSView {
     // (`RegistryTaskRow.boxMarks`, matches iOS TaskCheckbox and Web): the
     // faded mark in muted ink, else the Today sun.
     let markID: RegistryTaskRowItemID? = fadedMark ? .taskRowBoxFaded : (todaySun ? .taskRowBoxToday : nil)
-    if let markID {
+    // A mark with no icon (the faded box) draws nothing inside the box.
+    if let markID, RegistryTaskRow.item(markID).sfSymbol != nil {
       let mark = RegistryTaskRow.item(markID)
       let fallback = markID == .taskRowBoxFaded ? SeptaskKitTheme.inkSecondary : SeptaskKitTheme.todayAccent
       let color = SeptaskKitTheme.taskRowColor(mark.color) ?? fallback

@@ -44,6 +44,8 @@ data class TaskRowPart(
     val opacity: Float = 1f,
     /** The title's text tone while this box mark shows (registry `titleTone`), or null. */
     val titleTone: String? = null,
+    /** Alpha of the box outline while this box mark shows (registry `boxOpacity`, default 1). */
+    val boxOpacity: Float = 1f,
 )
 
 /**

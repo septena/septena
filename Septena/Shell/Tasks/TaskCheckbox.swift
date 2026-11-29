@@ -46,9 +46,10 @@ struct TaskCheckbox: View {
   /// The caller decides the rule (`TaskRowMarks.showsTodaySun`). The box tap
   /// still completes the task.
   var isToday: Bool = false
-  /// The faded mark (`taskRow.box.faded`): a dashed circle at the center of an
-  /// open, not-dashed box, in muted ink. The caller decides the rule
-  /// (`TaskRowMarks.showsFadedMark`); it wins over the sun.
+  /// The faded mark (`taskRow.box.faded`): the box outline of an open,
+  /// not-dashed box drops to the mark's `boxOpacity`, with nothing inside.
+  /// The caller decides the rule (`TaskRowMarks.showsFadedMark`); it wins
+  /// over the sun.
   var isFadedMark: Bool = false
   /// Days carried on Today as 0…1 (`SeptenaTask.todayTenureFill`), nil when
   /// not carried. The box draws nothing for it: the row fades instead
@@ -116,17 +117,29 @@ struct TaskCheckbox: View {
       .scaleEffect(ringScale)
   }
 
+  /// True when the faded mark shows: an open, not-dashed box.
+  private var showsFadedMark: Bool {
+    isFadedMark && !isDone && !(dashed && TaskRowFlags.languageV2)
+  }
+
+  /// Alpha of the open box outline: the faded mark's `boxOpacity`, else 1.
+  private var boxOutlineOpacity: Double {
+    showsFadedMark ? RegistryTaskRow.item(.taskRowBoxFaded).boxOpacity : 1
+  }
+
   /// The box mark inside the empty box: the faded mark, else the Today sun.
   /// Never on a done or dashed box.
   @ViewBuilder private var todayMark: some View {
-    if isFadedMark && !isDone && !(dashed && TaskRowFlags.languageV2) {
+    if showsFadedMark {
       let mark = RegistryTaskRow.item(.taskRowBoxFaded)
-      Image(systemName: mark.sfSymbol ?? "circle.dashed")
-        .font(.system(size: Self.boxSize * 0.5, weight: .semibold))
-        .foregroundStyle(Theme.taskRowColor(mark.color) ?? Theme.inkSecondary)
-        .opacity(mark.opacity)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+      if let symbol = mark.sfSymbol {
+        Image(systemName: symbol)
+          .font(.system(size: Self.boxSize * 0.5, weight: .semibold))
+          .foregroundStyle(Theme.taskRowColor(mark.color) ?? Theme.inkSecondary)
+          .opacity(mark.opacity)
+          .allowsHitTesting(false)
+          .accessibilityHidden(true)
+      }
     } else if isToday && !isDone && !(dashed && TaskRowFlags.languageV2) {
       let mark = RegistryTaskRow.item(.taskRowBoxToday)
       Image(systemName: mark.sfSymbol ?? "sun.max.fill")
@@ -158,6 +171,7 @@ struct TaskCheckbox: View {
       Toggle("", isOn: Binding(get: { isDone }, set: { _ in onToggle() }))
         .toggleStyle(.checkbox)
         .labelsHidden()
+        .opacity(boxOutlineOpacity)
       todayMark
       cornerDotOverlay
     }
@@ -180,7 +194,7 @@ struct TaskCheckbox: View {
                         style: StrokeStyle(lineWidth: Self.boxStroke,
                                            dash: (dashed && TaskRowFlags.languageV2) ? [2.5, 2] : []))
           .frame(width: Self.boxSize, height: Self.boxSize)
-          .opacity(isDone ? 0 : 1)
+          .opacity(isDone ? 0 : boxOutlineOpacity)
           .a11yAnimation(Theme.Motion.quick, value: isDone)
           .a11yAnimation(Theme.Motion.quick, value: isToday)
 

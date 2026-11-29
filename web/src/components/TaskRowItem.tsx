@@ -77,7 +77,8 @@ import { RegistryIcon } from "./RegistryIcon";
 
 /** The task row anatomy (surfaces.json `taskRow`, ADR 0068). */
 const TASK_ROW = SURFACES_CATALOG.taskRow;
-const boxMark = (id: string) => TASK_ROW.box.marks.find((m) => m.id === id) as { icon: string; opacity?: number; titleTone?: string };
+const boxMark = (id: string) =>
+  TASK_ROW.box.marks.find((m) => m.id === id) as { icon?: string; opacity?: number; titleTone?: string; boxOpacity?: number };
 const TODAY_MARK = boxMark("taskRow.box.today");
 const FADED_MARK = boxMark("taskRow.box.faded");
 
@@ -275,10 +276,12 @@ function TaskCheckboxControl({
   justChecked: boolean;
   /** The Today sun inside an open, committed box (surfaces.json taskRow.box.today, ADR 0068). */
   todayMarkColor?: string;
-  /** The faded mark inside an open, committed box (surfaces.json taskRow.box.faded, ADR 0068). */
+  /** The faded box: an open, committed box whose outline fades (surfaces.json taskRow.box.faded, ADR 0068). */
   fadedMark?: boolean;
   onToggle: (e: React.MouseEvent) => void;
 }) {
+  const showsFadedBox = Boolean(fadedMark) && !isDone && !isCancelled && !isProposal;
+  const fadedBoxPercent = Math.round((FADED_MARK.boxOpacity ?? 1) * 100);
   return (
     <button
       type="button"
@@ -298,7 +301,13 @@ function TaskCheckboxControl({
                 ? "border-dashed border-[var(--checkbox-stroke)] hover:border-[var(--accent)]"
                 : "border-[var(--checkbox-stroke)] hover:border-[var(--accent)]"
         }`}
-        style={isDone ? { color: "var(--accent-check)" } : undefined}
+        style={
+          isDone
+            ? { color: "var(--accent-check)" }
+            : showsFadedBox
+              ? { borderColor: `color-mix(in srgb, var(--checkbox-stroke) ${fadedBoxPercent}%, transparent)` }
+              : undefined
+        }
       >
         {justChecked && (
           <span
@@ -315,13 +324,14 @@ function TaskCheckboxControl({
             style={{ color: todayMarkColor, opacity: TODAY_MARK.opacity ?? 1 }}
           />
         )}
-        {fadedMark && !isDone && !isCancelled && !isProposal && (
+        {showsFadedBox && FADED_MARK.icon && (
           <RegistryIcon
             token={FADED_MARK.icon}
-            aria-label="Faded"
+            aria-hidden="true"
             className="h-[10px] w-[10px] stroke-[2.5] text-[var(--text-muted)]"
           />
         )}
+        {showsFadedBox && <span className="sr-only">Faded</span>}
         {hasCornerDot && (
           <span
             aria-hidden="true"
