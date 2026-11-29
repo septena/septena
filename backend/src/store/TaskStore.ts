@@ -2024,6 +2024,62 @@ export class TaskStore extends DurableObject<Env> {
       .sort((a, b) => Date.parse(b.startedAt as string) - Date.parse(a.startedAt as string));
   }
 
+  /// Compact metadata for `GET /v1/companion/snapshot` (CD5 #979) in one DO
+  /// round-trip: current revision, active Do, live agent claims, recent stopped
+  /// Do sessions, recent human let-go tasks, and account companion settings.
+  readCompanionMeta(nowIso: string): {
+    rev: number;
+    doing: Doing | null;
+    workingIds: string[];
+    recentDoSessions: Array<{ taskId: string; startedAt: string; endedAt: string; exit: string }>;
+    letGoRows: Row[];
+    settings: { homeTimezone: Json; accentColor: Json; dailyReviewTime: Json };
+  } {
+    const nowMs = Date.parse(nowIso);
+    const rev = this.head();
+    const doing = this.readDoing();
+    const claimed = this.sql.exec<{ id: string; claimUntil: string | null }>(`
+      SELECT t.id AS id, c.claimUntil AS claimUntil
+      FROM tasks t
+      JOIN convos c ON c.id = t.id
+      WHERE t.deletedAt IS NULL AND t.status = 'open' AND (t.kind IS NULL OR t.kind != 'heading')
+        AND c.deletedAt IS NULL AND c.claimedBy IS NOT NULL AND c.claimUntil IS NOT NULL
+    `).toArray();
+    const workingIds = claimed
+      .filter((r) => !!r.claimUntil && Date.parse(r.claimUntil) > nowMs)
+      .map((r) => r.id);
+    const cutoffMs = nowMs - 48 * 3600 * 1000;
+    const recentDoSessions = this.sql.exec<{ taskId: string; startedAt: string; endedAt: string; exit: string }>(`
+      SELECT taskId, startedAt, endedAt, exit
+      FROM do_sessions
+      WHERE deletedAt IS NULL AND endedAt IS NOT NULL AND exit IN ('stopped', 'later', 'replaced')
+      ORDER BY endedAt DESC
+      LIMIT 200
+    `).toArray().filter((r) => {
+      const endMs = Date.parse(r.endedAt);
+      return Number.isFinite(endMs) && endMs >= cutoffMs;
+    });
+    const letGoRows = this.sql.exec(`
+      SELECT * FROM tasks
+      WHERE deletedAt IS NULL AND status = 'cancelled' AND dropReason IN ('user', 'faded')
+        AND (kind IS NULL OR kind != 'heading')
+      ORDER BY rev DESC
+      LIMIT 100
+    `).toArray().map((r) => decodeRow(ENTITIES.task, r) as Row);
+    return {
+      rev,
+      doing,
+      workingIds,
+      recentDoSessions,
+      letGoRows,
+      settings: {
+        homeTimezone: this.readSetting("homeTimezone"),
+        accentColor: this.readSetting("accentColor"),
+        dailyReviewTime: this.readSetting("dailyReviewTime"),
+      },
+    };
+  }
+
   // ---- task references (docs/TASK_REFERENCES_SPEC.md, ADR 0031) ----
 
   /// A permanently deleted task takes its references with it.

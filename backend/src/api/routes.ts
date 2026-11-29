@@ -101,6 +101,7 @@ import { notesHistoryRest } from "./notesHistoryRest.js";
 import { shares } from "./shares.js";
 import { projectStoreFor } from "../store/ProjectStore.js";
 import { tasksRest } from "./tasksRest.js";
+import { companionRest } from "./companionRest.js";
 import { betaJoin, betaJoinPreflight, betaProgress, betaState, publicTestimonials, zBetaProgressBody, zBetaQuery } from "./beta.js";
 import { ERROR_FORMAT_HEADER, envelopeResponse } from "../errors.js";
 
@@ -587,6 +588,7 @@ api.use("/auth/link/oidc/*", requireUser);
 // but takes no sync device slot of its own.
 api.use("/tasks", requireUser, loadPlan("open", "tasks"));
 api.use("/tasks/*", requireUser, loadPlan("open", "tasks"));
+api.use("/companion/*", requireUser, loadPlan("open", "tasks"));
 api.use("/shares", apiHostOnly, requireUser);
 api.use("/shares/*", apiHostOnly, requireUser);
 api.use("/access", apiHostOnly, requireUser);
@@ -913,6 +915,7 @@ api.delete("/devices/push-token", async (c) => {
 // number only.
 api.get("/tasks/live", liveSocket);
 api.route("/tasks", tasksRest);
+api.route("/companion", companionRest);
 
 // ---- shared projects (src/api/shares.ts) ----
 
