@@ -49,7 +49,15 @@ pub struct BandTask {
 /// Faded band even when it is on Today.
 /// Hosts call it through `invoke_json("bandTasks", …)`.
 pub fn band_tasks(tasks: Vec<BandTask>) -> Vec<String> {
-    let band = |t: &BandTask| if t.faded { 2 } else if t.on_today { 0 } else { 1 };
+    let band = |t: &BandTask| {
+        if t.faded {
+            2
+        } else if t.on_today {
+            0
+        } else {
+            1
+        }
+    };
     let mut out = Vec::with_capacity(tasks.len());
     for b in 0..3 {
         out.extend(tasks.iter().filter(|t| band(t) == b).map(|t| t.id.clone()));
@@ -137,8 +145,17 @@ mod tests {
 
     #[test]
     fn bands_put_today_first_and_faded_last() {
-        let t = |id: &str, on_today: bool, faded: bool| BandTask { id: id.into(), on_today, faded };
-        let out = band_tasks(vec![t("f", false, true), t("a", false, false), t("t", true, false), t("ft", true, true)]);
+        let t = |id: &str, on_today: bool, faded: bool| BandTask {
+            id: id.into(),
+            on_today,
+            faded,
+        };
+        let out = band_tasks(vec![
+            t("f", false, true),
+            t("a", false, false),
+            t("t", true, false),
+            t("ft", true, true),
+        ]);
         assert_eq!(out, vec!["t", "a", "f", "ft"]);
     }
 
