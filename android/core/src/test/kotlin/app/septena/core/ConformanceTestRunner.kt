@@ -32,6 +32,10 @@ object ConformanceTestRunner {
             pushResponseVectors()
             rejectionReasonVectors()
         }
+        ListBandsTest().run {
+            bandVectors()
+            bandInGroupsKeepsGroupsAndFixedRows()
+        }
         FixedRepeatRescheduleConformanceTest().runAll()
         RecurringCompletionCommitTest().runAll()
         NavigationHistoryTest().run {

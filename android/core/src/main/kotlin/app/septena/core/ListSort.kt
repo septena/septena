@@ -201,7 +201,8 @@ object ListSortRules {
         return run.map { item -> if (!isFixed(item) && snapshot(item) != null && order.hasNext()) order.next() else item }
     }
 
-    private fun <T> pin(sorted: List<T>, pinnedId: String?, previousIds: List<String>, id: (T) -> String): List<T> {
+    /** Keeps [pinnedId] (a row in inline edit) in its slot of [previousIds], the order the list showed before. */
+    fun <T> pin(sorted: List<T>, pinnedId: String?, previousIds: List<String>, id: (T) -> String): List<T> {
         if (pinnedId == null) return sorted
         val pinned = sorted.firstOrNull { id(it) == pinnedId } ?: return sorted
         val present = sorted.mapTo(HashSet(), id)
@@ -224,4 +225,87 @@ object ListSortRules {
             "deadline" to JsonValue.stringOrNull(task.deadline),
         ),
     )
+}
+
+/** One task as the band rule reads it (ADR 0069): `onToday` is the core's `isOnToday`, `faded` is `fadedAt` set. */
+data class BandTask(val id: String, val onToday: Boolean, val faded: Boolean)
+
+/**
+ * Bands (docs/LIST_SORT_SPEC.md §7, ADR 0069), from the shared core (`sort.rs`,
+ * `bandTasks`), verified by registry/conformance/list-sort.json `bands`: tasks on
+ * Today, the rest, faded tasks, each band in its input order. The rule lives only
+ * in the core; this file passes tasks in and reads ids out.
+ */
+object ListBands {
+    private const val BAND_TASKS = "bandTasks"
+
+    /**
+     * The ids of [tasks] (one group, in its shown order) in band order. Any failure of the
+     * linked core (a core without `bandTasks` included) returns the input order.
+     */
+    fun bandedIds(tasks: List<BandTask>): List<String> {
+        val input = tasks.map(BandTask::id)
+        if (tasks.size < 2) return input
+        return runCatching {
+            val payload = JsonValue.ObjectValue(
+                linkedMapOf(
+                    "tasks" to JsonValue.ArrayValue(
+                        tasks.map { task ->
+                            JsonValue.ObjectValue(
+                                linkedMapOf(
+                                    "id" to JsonValue.StringValue(task.id),
+                                    "onToday" to JsonValue.BooleanValue(task.onToday),
+                                    "faded" to JsonValue.BooleanValue(task.faded),
+                                ),
+                            )
+                        },
+                    ),
+                ),
+            )
+            val out = JsonValue.parse(invokeJson(BAND_TASKS, payload.canonicalJson())) as JsonValue.ArrayValue
+            val ids = out.values.map { requireNotNull(it.stringValue()) }
+            // Only a permutation of the input is a valid answer.
+            require(ids.size == input.size && ids.toSet() == input.toSet())
+            ids
+        }.getOrDefault(input)
+    }
+
+    /**
+     * Bands [items] (in their manual or Sort By order) inside each run of the same
+     * [groupKey]. Groups keep their order; rows where [isFixed] holds (completed rows
+     * that settle) and rows with no [band] keep their slot.
+     */
+    fun <T> bandInGroups(
+        items: List<T>,
+        groupKey: (T) -> String?,
+        band: (T) -> BandTask?,
+        isFixed: (T) -> Boolean = { false },
+    ): List<T> {
+        if (items.size < 2) return items
+        val result = ArrayList<T>(items.size)
+        var start = 0
+        while (start < items.size) {
+            val key = groupKey(items[start])
+            var end = start + 1
+            while (end < items.size && groupKey(items[end]) == key) end += 1
+            result += bandRun(items.subList(start, end), band, isFixed)
+            start = end
+        }
+        return result
+    }
+
+    /** The band index of [task]: 0 on Today, 1 the rest, 2 faded. Only for drag clamping; the order comes from the core. */
+    fun bandIndex(task: BandTask): Int = when {
+        task.faded -> 2
+        task.onToday -> 0
+        else -> 1
+    }
+
+    private fun <T> bandRun(run: List<T>, band: (T) -> BandTask?, isFixed: (T) -> Boolean): List<T> {
+        val movable = run.mapNotNull { item -> band(item)?.takeIf { !isFixed(item) }?.let { item to it } }
+        if (movable.size < 2) return run
+        val byId = movable.associate { (item, task) -> task.id to item }
+        val order = bandedIds(movable.map { it.second }).mapNotNull(byId::get).iterator()
+        return run.map { item -> if (!isFixed(item) && band(item) != null && order.hasNext()) order.next() else item }
+    }
 }

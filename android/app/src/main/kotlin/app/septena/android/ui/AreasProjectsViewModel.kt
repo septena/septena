@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import app.septena.android.AndroidAppGraph
 import app.septena.core.JsonValue
 import app.septena.core.ListSortPreferences
+import app.septena.core.BandTask
+import app.septena.core.ListBands
 import app.septena.core.ListSortRules
 import app.septena.core.NotesBase
 import app.septena.core.ProjectChecklistRules
@@ -97,10 +99,25 @@ data class AreasProjectsUiState(
     val listSort: String = RegistryEntityEnums.ListSort.MANUAL,
     /** The rows the core sorts, by id. Empty under Manual. */
     val sortSnapshots: Map<String, TaskSnapshot> = emptyMap(),
+    /**
+     * Each group's rows before the bands (ADR 0069), by group key ([GROUP_AREA],
+     * [GROUP_UNSECTIONED], [sectionGroup]). A drag writes its new order from these, so
+     * the bands never turn into stored positions.
+     */
+    val unbanded: Map<String, List<PlaceTaskRow>> = emptyMap(),
     val errorMessage: String? = null,
 ) {
     /** A sorted page turns drag between rows off; drops on headings still work (spec §6). */
     val isSorted: Boolean get() = listSort != RegistryEntityEnums.ListSort.MANUAL
+
+    /** The rows of [group] before the bands; [shown] when the page drew no bands. */
+    fun unbandedRows(group: String, shown: List<PlaceTaskRow>): List<PlaceTaskRow> = unbanded[group] ?: shown
+
+    companion object {
+        const val GROUP_AREA = "area"
+        const val GROUP_UNSECTIONED = "unsectioned"
+        fun sectionGroup(id: String): String = "section:$id"
+    }
 }
 
 /** Store-backed area/project detail state. Reads stay on IO and reload after every sync data-version change. */
@@ -153,34 +170,49 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         pinnedTaskId.value = id
     }
 
-    /** Sorts the area's tasks, the tasks above the first heading, and each heading's tasks; headings keep their order. */
+    /**
+     * Sorts the area's tasks, the tasks above the first heading, and each heading's tasks;
+     * headings keep their order. Then bands each group (ADR 0069): Today first, faded last.
+     */
     private fun applyListSort(places: AreasProjectsUiState, pinned: String?): AreasProjectsUiState {
         val destination = places.destination
-        if (destination == null || !places.isSorted) {
+        if (destination == null) {
             lastShownOrder = emptyMap()
             return places
         }
         val shown = mutableMapOf<String, List<String>>()
+        val unbanded = mutableMapOf<String, List<PlaceTaskRow>>()
         val previous = lastShownOrder
-        fun sort(group: String, rows: List<PlaceTaskRow>): List<PlaceTaskRow> {
+        fun arrange(group: String, rows: List<PlaceTaskRow>): List<PlaceTaskRow> {
             val key = "${destination.key}|$group"
-            val sorted = ListSortRules.sortInGroups(
-                items = rows,
-                sort = places.listSort,
-                id = PlaceTaskRow::id,
+            val sorted = if (places.isSorted) {
+                ListSortRules.sortInGroups(
+                    items = rows,
+                    sort = places.listSort,
+                    id = PlaceTaskRow::id,
+                    groupKey = { null },
+                    snapshot = { places.sortSnapshots[it.id] },
+                    isFixed = { it.item.isCompleted },
+                )
+            } else {
+                rows
+            }
+            unbanded[group] = sorted
+            val banded = ListBands.bandInGroups(
+                items = sorted,
                 groupKey = { null },
-                snapshot = { places.sortSnapshots[it.id] },
+                band = { BandTask(it.id, onToday = it.item.isOnToday, faded = it.item.isFaded) },
                 isFixed = { it.item.isCompleted },
-                pinnedId = pinned,
-                previousIds = previous[key].orEmpty(),
             )
-            shown[key] = sorted.map(PlaceTaskRow::id)
-            return sorted
+            val result = ListSortRules.pin(banded, pinned, previous[key].orEmpty(), PlaceTaskRow::id)
+            shown[key] = result.map(PlaceTaskRow::id)
+            return result
         }
         val result = places.copy(
-            areaTasks = sort("area", places.areaTasks),
-            unsectionedTasks = sort("unsectioned", places.unsectionedTasks),
-            sections = places.sections.map { it.copy(tasks = sort("section:${it.id}", it.tasks)) },
+            areaTasks = arrange(AreasProjectsUiState.GROUP_AREA, places.areaTasks),
+            unsectionedTasks = arrange(AreasProjectsUiState.GROUP_UNSECTIONED, places.unsectionedTasks),
+            sections = places.sections.map { it.copy(tasks = arrange(AreasProjectsUiState.sectionGroup(it.id), it.tasks)) },
+            unbanded = unbanded,
         )
         lastShownOrder = shown
         return result

@@ -129,6 +129,7 @@ import app.septena.ui.TaskCardPosition
 import app.septena.ui.TaskDragStackOverlay
 import app.septena.ui.TaskListItem
 import app.septena.ui.TaskReorderDragState
+import app.septena.ui.bandedDrop
 import app.septena.ui.reorderPositions
 import app.septena.ui.DayClearedComet
 import app.septena.ui.TaskHomeContent
@@ -2038,13 +2039,36 @@ private fun TaskHomeScaffold(
                                     if (isUpcomingList && targetGroup != null && targetGroup.startsWith("day:")) {
                                         homeViewModel.rescheduleToDay(ids, targetGroup.removePrefix("day:"))
                                     } else {
-                                        val newPositions = reorderPositions(taskPositions, index, before, ids.size)
-                                        homeViewModel.reorderTasks(
-                                            ids = ids,
-                                            positions = newPositions,
-                                            useTodayPosition = isTodayList,
-                                            targetGroupKey = targetGroup,
-                                        )
+                                        // A banded list (ADR 0069): the drop stays in the dragged task's band,
+                                        // and the order comes from the unbanded rows, never from the bands.
+                                        val unbanded = state.unbandedTasks.takeUnless { showingDeletedTab }
+                                        if (unbanded == null) {
+                                            val newPositions = reorderPositions(taskPositions, index, before, ids.size)
+                                            homeViewModel.reorderTasks(
+                                                ids = ids,
+                                                positions = newPositions,
+                                                useTodayPosition = isTodayList,
+                                                targetGroupKey = targetGroup,
+                                            )
+                                        } else {
+                                            bandedDrop(
+                                                shown = displayedTasks,
+                                                unbanded = unbanded,
+                                                id = TaskListItem::id,
+                                                band = TaskListItem::bandIndex,
+                                                group = { it.group?.key },
+                                                draggedIds = ids,
+                                                targetIndex = index,
+                                                before = before,
+                                            )?.let { drop ->
+                                                homeViewModel.reorderTasks(
+                                                    ids = ids,
+                                                    positions = reorderPositions(unbanded.map { it.position }, drop.index, drop.before, ids.size),
+                                                    useTodayPosition = isTodayList,
+                                                    targetGroupKey = unbanded[drop.index].group?.targetLocationKey,
+                                                )
+                                            }
+                                        }
                                     }
                                 }
                             } else null,
@@ -2060,7 +2084,8 @@ private fun TaskHomeScaffold(
                                             }
                                         }
                                     } else {
-                                        val firstInGroupPos = displayedTasks
+                                        // The top of the group in its manual order (the bands are not positions).
+                                        val firstInGroupPos = (state.unbandedTasks ?: displayedTasks)
                                             .firstOrNull { it.group?.targetLocationKey == targetLocationKey }
                                             ?.position ?: 0.0
                                         val newPositions = positionsAbove(firstInGroupPos, ids.size)
