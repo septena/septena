@@ -6,6 +6,7 @@ import app.septena.android.AndroidAppGraph
 import app.septena.core.InboxZeroMotionTracker
 import app.septena.core.JsonValue
 import app.septena.core.ListSortPreferences
+import app.septena.core.ListBands
 import app.septena.core.ListSortRules
 import app.septena.core.NavigationHistory
 import app.septena.core.ProjectShare
@@ -125,8 +126,16 @@ data class TaskHomeUiState(
      * order and takes no sort (docs/LIST_SORT_SPEC.md §1).
      */
     val listSort: String? = null,
+    /**
+     * [tasks] before the bands (ADR 0069), null when the list draws no bands. A drag
+     * writes its order from these, so the bands never become stored positions.
+     */
+    val unbandedTasks: List<TaskListItem>? = null,
     val errorMessage: String? = null,
 ) {
+    /** True on a list that bands its groups: Today first, faded last (ADR 0069). */
+    val hasBands: Boolean get() = unbandedTasks != null
+
     /** True when the list shows a sort other than Manual: drag between rows is off (spec §6). */
     val isSorted: Boolean get() = listSort != null && listSort != RegistryEntityEnums.ListSort.MANUAL
 
@@ -180,6 +189,8 @@ private data class LoadedTaskHome(
     val listSort: String = RegistryEntityEnums.ListSort.MANUAL,
     /** The listed tasks the core sorts, by id. */
     val sortSnapshots: Map<String, TaskSnapshot> = emptyMap(),
+    /** [tasks] before the bands, null when the list draws none (ADR 0069). */
+    val unbandedTasks: List<TaskListItem>? = null,
 )
 
 /** Reads the store on IO and refreshes from the sync controller's data version flow. */
@@ -258,6 +269,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             projects = home.projects,
             inboxTasks = if (applyStar) home.inboxTasks.filter(TaskListItem::isStarred) else home.inboxTasks,
             tasks = if (applyStar) home.tasks.filter(TaskListItem::isStarred) else home.tasks,
+            unbandedTasks = home.unbandedTasks?.let { if (applyStar) it.filter(TaskListItem::isStarred) else it },
             deletedTasks = home.deletedTasks,
             trackedGroup = home.trackedGroup?.takeIf { trackedTasks.isNotEmpty() }?.copy(count = trackedTasks.size),
             trackedTasks = trackedTasks,
@@ -395,24 +407,50 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         }
     }
 
+    /**
+     * The list's Sort By inside each group, then the bands (ADR 0069) on area and project
+     * pages, Anytime and Starred: Today first, faded last, inside each group.
+     */
     private fun applyListSort(home: LoadedTaskHome, pinned: String?): LoadedTaskHome {
-        if (home.listSortKey == null || home.listSort == RegistryEntityEnums.ListSort.MANUAL) {
+        val sorting = home.listSortKey != null && home.listSort != RegistryEntityEnums.ListSort.MANUAL
+        val banding = hasBands(home.location)
+        if (!sorting && !banding) {
             lastShownOrder = home.listSortKey to home.tasks.map(TaskListItem::id)
             return home
         }
         val previous = lastShownOrder.takeIf { it.first == home.listSortKey }?.second.orEmpty()
-        val sorted = ListSortRules.sortInGroups(
-            items = home.tasks,
-            sort = home.listSort,
-            id = TaskListItem::id,
-            groupKey = { it.group?.key },
-            snapshot = { home.sortSnapshots[it.id] },
-            isFixed = TaskListItem::isCompleted,
-            pinnedId = pinned,
-            previousIds = previous,
-        )
-        lastShownOrder = home.listSortKey to sorted.map(TaskListItem::id)
-        return home.copy(tasks = sorted)
+        val sorted = if (sorting) {
+            ListSortRules.sortInGroups(
+                items = home.tasks,
+                sort = home.listSort,
+                id = TaskListItem::id,
+                groupKey = { it.group?.key },
+                snapshot = { home.sortSnapshots[it.id] },
+                isFixed = TaskListItem::isCompleted,
+            )
+        } else {
+            home.tasks
+        }
+        val banded = if (banding) {
+            ListBands.bandInGroups(
+                items = sorted,
+                groupKey = { it.group?.key },
+                band = TaskListItem::bandTask,
+                isFixed = TaskListItem::isCompleted,
+            )
+        } else {
+            sorted
+        }
+        val shown = ListSortRules.pin(banded, pinned, previous, TaskListItem::id)
+        lastShownOrder = home.listSortKey to shown.map(TaskListItem::id)
+        return home.copy(tasks = shown, unbandedTasks = sorted.takeIf { banding })
+    }
+
+    /** The lists that band their groups (ADR 0069 §2): area and project pages, Anytime, Starred. */
+    private fun hasBands(location: TaskHomeLocation): Boolean = when (location) {
+        is TaskHomeLocation.Area, is TaskHomeLocation.Project -> true
+        is TaskHomeLocation.SmartList ->
+            location.destinationId == RegistryDestinationIds.ANYTIME || location.destinationId == RegistryDestinationIds.STARRED
     }
 
     /** Long-press enters selection with the row; in selection a tap adds or removes a row. */

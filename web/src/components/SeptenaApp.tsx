@@ -88,6 +88,8 @@ import {
   nextListSortMap,
   readListSortMap,
   sortListItems,
+  bandListItems,
+  bandIndex,
   sortedByLine,
   type ListSort,
 } from "@/lib/listSort";
@@ -1265,7 +1267,9 @@ export function SeptenaApp() {
     );
   }, [expandedTaskId]);
 
-  const listedTasks = useMemo(() => {
+  // The list in manual order or its Sort By order, before the bands (ADR 0069). A drag
+  // reorders in this order, so the bands never get written into the manual positions.
+  const unbandedTasks = useMemo(() => {
     const tagFiltered = tagFilterId
       ? destinationTasks.filter(({ task }) => {
           const tags = Array.isArray(task.tags) ? task.tags : [];
@@ -1330,6 +1334,34 @@ export function SeptenaApp() {
     prefs.todayGroupByList,
     tagFilterId,
   ]);
+
+  // Today first, Faded last (ADR 0069, docs/LIST_SORT_SPEC.md §7) on the lists that show
+  // both kinds, inside the same groups the list draws. Order only: no header marks a band.
+  const bandsApply =
+    destination.kind === "area" ||
+    destination.kind === "project" ||
+    (destination.kind === "smart" && (destination.id === "anytime" || destination.id === "starred"));
+  const bandOf = useCallback(
+    (i: EvaluatedTask) => ({ id: i.task.id, onToday: i.membership.isOnToday, faded: Boolean(i.task.fadedAt) }),
+    [],
+  );
+  const listGroupOf = useCallback(
+    (i: EvaluatedTask): string =>
+      destination.kind === "project"
+        ? (i.task.heading ?? "")
+        : destination.kind === "smart" && (destination.id === "anytime" || destination.id === "starred")
+          ? i.task.project
+            ? `p:${i.task.project}`
+            : i.task.area
+              ? `a:${i.task.area}`
+              : ""
+          : "",
+    [destination],
+  );
+  const listedTasks = useMemo(
+    () => (bandsApply ? bandListItems(unbandedTasks, bandOf, listGroupOf) : unbandedTasks),
+    [bandOf, bandsApply, listGroupOf, unbandedTasks],
+  );
 
   // Review grouped by what waits on the user, then agent work in progress (docs/REVIEW_SPEC.md §1), in registry order.
   const reviewGroups = useMemo(() => {
@@ -2161,15 +2193,46 @@ export function SeptenaApp() {
         if (refile) await reorderWithUndo(null, field, sourceId, refile);
         return;
       }
-      const reordered = moveIdToTarget(
-        visibleTasks.map((v) => v.task.id),
-        sourceId,
-        targetId,
+      // A drag stays inside its band (ADR 0069): a drop on a task of another band lands at
+      // the nearest edge of the dragged task's own band, in its group. The new order is
+      // written in the unbanded order, so the bands never become manual positions.
+      let dropId = targetId;
+      if (bandsApply) {
+        const shown = visibleTasks;
+        const src = shown.find((v) => v.task.id === sourceId);
+        const tgt = shown.find((v) => v.task.id === targetId);
+        if (src && tgt) {
+          const sb = bandIndex(bandOf(src));
+          const tb = bandIndex(bandOf(tgt));
+          if (sb !== tb) {
+            const own = shown.filter(
+              (v) => v.task.id !== sourceId && bandIndex(bandOf(v)) === sb && listGroupOf(v) === listGroupOf(src),
+            );
+            const edge = tb < sb ? own[0] : own[own.length - 1];
+            if (!edge) return;
+            dropId = edge.task.id;
+          }
+        }
+      }
+      const order = (destination.kind === "smart" && destination.id === "review" ? visibleTasks : unbandedTasks).map(
+        (v) => v.task.id,
       );
+      const reordered = moveIdToTarget(order, sourceId, dropId);
       if (!reordered) return;
       await reorderWithUndo(reordered, field, sourceId, refile);
     },
-    [canReorderRows, destination, draggedTaskId, reorderWithUndo, syncState.snapshot.tasks, visibleTasks],
+    [
+      bandOf,
+      bandsApply,
+      canReorderRows,
+      destination,
+      draggedTaskId,
+      listGroupOf,
+      reorderWithUndo,
+      syncState.snapshot.tasks,
+      unbandedTasks,
+      visibleTasks,
+    ],
   );
 
   // A project heading dropped on another heading: reorder the project's headings. Its tasks

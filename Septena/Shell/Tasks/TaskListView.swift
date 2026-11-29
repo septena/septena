@@ -206,20 +206,35 @@ struct TaskListView: View {
   /// between rows is off (spec §6).
   private var isSortedList: Bool { listSort != ListSort.manual }
 
-  /// `rows` in this list's sort, through the shared core (`ListSort`).
+  /// `rows` in this list's sort, through the shared core (`ListSort`), then
+  /// in bands: Today first, Faded last (ADR 0069), on the lists that band.
   /// Only open tasks move. On Today the Inbox rows (unfiled) keep their
   /// place: the Inbox band keeps its own order. An open inline editor or a
   /// new draft stays where it appeared until the edit ends.
   private func sortedForList(_ rows: [SeptenaTask]) -> [SeptenaTask] {
     let sort = listSort
-    guard sort != ListSort.manual else { return rows }
+    let bands = ListSort.takesBands(filter)
+    guard sort != ListSort.manual || bands else { return rows }
     var pinned = draftEditIds
     if let expandedEditId { pinned.insert(expandedEditId) }
     if let quickAddDraftId { pinned.insert(quickAddDraftId) }
-    return ListSort.ordered(
-      rows, in: filter, sort: sort,
-      pinned: pinned,
-      onScreen: storageFilter == filter ? itemsStorage.map(\.id) : [])
+    let onScreen = storageFilter == filter ? itemsStorage.map(\.id) : []
+    let sorted = ListSort.ordered(rows, in: filter, sort: sort, pinned: pinned, onScreen: onScreen)
+    return ListSort.banded(sorted, in: filter, pinned: pinned, onScreen: onScreen)
+  }
+
+  /// A drop at gap `insertion` of `shown` (a group's rows on screen, dragged
+  /// rows removed) mapped to the manual order (ADR 0069): on a banded list it
+  /// stays inside the dragged rows' band and the gap is read in the manual
+  /// order, so the write never bakes the bands into positions. Nil: no order
+  /// to write. Other lists get `shown` and `insertion` back.
+  private func manualDrop(ids: [String], shown: [SeptenaTask],
+                          insertion: Int) -> (sequence: [SeptenaTask], insertion: Int)? {
+    guard ListSort.takesBands(filter) else { return (shown, insertion) }
+    // A new task (Magic Plus) joins the middle band.
+    let draggedBand = ids.lazy.compactMap { currentTask(id: $0) }.first.map(ListSort.band) ?? 1
+    return ListSort.manualInsertion(draggedBand: draggedBand, shown: shown,
+                                    insertion: insertion, lane: orderLane)
   }
 
   private func preHydrationTriage() -> [SeptenaTask] {
@@ -3211,11 +3226,12 @@ struct TaskListView: View {
       let remaining = excludingQuickAddCapture(visibleItems)
       let destination = group.map(todayDropDestination)
       if let targetIdx = remaining.firstIndex(where: { $0.id == target.id }) {
+        let drop = manualDrop(ids: ids, shown: remaining, insertion: before ? targetIdx : targetIdx + 1)
         return createInlineDraftAtDrop(
           areaId: destination?.areaId,
           projectId: destination?.projectId,
-          insertInto: remaining,
-          at: before ? targetIdx : targetIdx + 1
+          insertInto: drop?.sequence,
+          at: drop?.insertion
         )
       }
       return createInlineDraftAtDrop(
@@ -3229,13 +3245,16 @@ struct TaskListView: View {
     guard let targetIdx = remaining.firstIndex(where: { $0.id == target.id }) else {
       return group.map { handleTodayMoveDrop(ids: ids, target: $0) } ?? false
     }
+    // A banded list (ADR 0069): the drop stays in the dragged rows' band and
+    // writes against the manual order. No other row of the band: no order.
+    guard let drop = manualDrop(ids: ids, shown: remaining,
+                                insertion: before ? targetIdx : targetIdx + 1) else { return false }
     // Snapshot every row the drop can rewrite (a renumber touches the whole
     // sequence), so shake / ⌘Z puts the old order back.
     let undoBefore = TaskUndo.reorderSnapshot(of: remaining.map(\.id) + ids, lane: orderLane,
                                               in: modelContext)
     if let group { _ = handleTodayMoveDrop(ids: ids, target: group) }
-    applyManualOrder(ids: ids, into: remaining,
-                     at: before ? targetIdx : targetIdx + 1)
+    applyManualOrder(ids: ids, into: drop.sequence, at: drop.insertion)
     TaskUndo.recordReorder(undoBefore, context: modelContext, mutator: mutator)
     Haptics.commit()
     if touchSelectionActive { clearSelection() }
@@ -3448,10 +3467,11 @@ struct TaskListView: View {
       let group = target.heading
       let groupRows = visibleItems.filter { $0.heading == group }
       let targetIdx = groupRows.firstIndex(where: { $0.id == target.id })
+      let drop = targetIdx.flatMap { manualDrop(ids: ids, shown: groupRows, insertion: before ? $0 : $0 + 1) }
       return createInlineDraftAtDrop(
         headingId: group,
-        insertInto: targetIdx != nil ? groupRows : nil,
-        at: targetIdx.map { before ? $0 : $0 + 1 }
+        insertInto: drop?.sequence,
+        at: drop?.insertion
       )
     }
     let dragged = Set(ids)
@@ -3465,8 +3485,11 @@ struct TaskListView: View {
     for id in ids where byId[id]?.heading != group {
       mutator.setHeading(id: id, heading: group)
     }
-    applyManualOrder(ids: ids, into: groupRows,
-                     at: before ? targetIdx : targetIdx + 1)
+    // Bands (ADR 0069): inside the dragged rows' band of the target group,
+    // written against the manual order. No row of that band there: file only.
+    if let drop = manualDrop(ids: ids, shown: groupRows, insertion: before ? targetIdx : targetIdx + 1) {
+      applyManualOrder(ids: ids, into: drop.sequence, at: drop.insertion)
+    }
     Haptics.commit()
     if touchSelectionActive { clearSelection() }
     Task { await load() }
@@ -3478,10 +3501,11 @@ struct TaskListView: View {
   private func handleHeadingDrop(ids: [String], targetHeading: SeptenaTask, before: Bool) -> Bool {
     if TaskDragIDs.isNewTaskPayload(ids) {
       let members = visibleItems.filter { $0.heading == targetHeading.id }
+      let drop = manualDrop(ids: ids, shown: members, insertion: 0)
       return createInlineDraftAtDrop(
         headingId: targetHeading.id,
-        insertInto: members,
-        at: 0
+        insertInto: drop?.sequence,
+        at: drop?.insertion
       )
     }
     let dragged = Set(ids)
@@ -3502,7 +3526,10 @@ struct TaskListView: View {
       // rows back where they were filed.
       let undoBefore = filingSnapshots(ids)
       for id in ids { mutator.setHeading(id: id, heading: targetHeading.id) }
-      applyManualOrder(ids: ids, into: members, at: 0)
+      // The top of the dragged rows' band under this heading (ADR 0069).
+      if let drop = manualDrop(ids: ids, shown: members, insertion: 0) {
+        applyManualOrder(ids: ids, into: drop.sequence, at: drop.insertion)
+      }
       TaskUndo.recordMove(before: undoBefore, context: modelContext, mutator: mutator)
     }
     Haptics.commit()

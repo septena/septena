@@ -684,3 +684,45 @@ fun TaskDragStackOverlay(
         }
     }
 }
+
+/** Where a row drop lands in the unbanded order: before or after the row at [index]. */
+data class BandedDrop(val index: Int, val before: Boolean)
+
+/**
+ * A row drop on a banded list (ADR 0069, docs/LIST_SORT_SPEC.md §7). A drag reorders only
+ * inside the dragged task's band: a drop on a row of another band lands at the nearest
+ * edge of the dragged task's own band, in its group. The result indexes [unbanded] (the
+ * list's order before the bands), so the caller writes positions from that order and the
+ * bands never become stored positions. [band] is the shell's band index (from the core).
+ * Null when the drop moves nothing.
+ */
+fun <T> bandedDrop(
+    shown: List<T>,
+    unbanded: List<T>,
+    id: (T) -> String,
+    band: (T) -> Int,
+    group: (T) -> String?,
+    draggedIds: Collection<String>,
+    targetIndex: Int,
+    before: Boolean,
+): BandedDrop? {
+    val target = shown.getOrNull(targetIndex) ?: return null
+    val source = shown.firstOrNull { id(it) in draggedIds }
+    var edge: T = target
+    var edgeBefore = before
+    if (source != null && band(source) != band(target)) {
+        val sourceBand = band(source)
+        val own = shown.filter { id(it) !in draggedIds && band(it) == sourceBand && group(it) == group(source) }
+        if (own.isEmpty()) return null
+        if (band(target) < sourceBand) {
+            edge = own.first()
+            edgeBefore = true
+        } else {
+            edge = own.last()
+            edgeBefore = false
+        }
+    }
+    val edgeId = id(edge)
+    val index = unbanded.indexOfFirst { id(it) == edgeId }
+    return if (index < 0) null else BandedDrop(index, edgeBefore)
+}
