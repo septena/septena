@@ -1169,7 +1169,7 @@ export function TaskDetailEditor({
             onToggle={() => {
               if (animateCompletion && !isDone) {
                 setJustChecked(true);
-                setTimeout(() => setJustChecked(false), 260);
+                setTimeout(() => setJustChecked(false), COMPLETION_MOTION.pulseRingMs + 40);
               }
               props.onToggleDone();
             }}
