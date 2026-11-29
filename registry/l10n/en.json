@@ -118,6 +118,12 @@
       "settings.pages.beta.sections.feedback.items.1.detail"
     ]
   },
+  "A year of Pro": {
+    "text": "A year of Pro",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.2.title"
+    ]
+  },
   "A year of history": {
     "text": "A year of history",
     "paths": [
@@ -468,7 +474,7 @@
   "Already have an account? Sign in": {
     "text": "Already have an account? Sign in",
     "paths": [
-      "surfaces.firstRun.steps.welcome.links.0.title"
+      "surfaces.firstRun.steps.create.links.0.title"
     ]
   },
   "Also in {name}": {
@@ -715,8 +721,7 @@
   "Bring in your tasks": {
     "text": "Bring in your tasks",
     "paths": [
-      "surfaces.notices.items.getStarted.steps.importTasks.title",
-      "surfaces.firstRun.steps.welcome.links.1.title"
+      "surfaces.notices.items.getStarted.steps.importTasks.title"
     ]
   },
   "Bring in your tasks from another app": {
@@ -1223,11 +1228,23 @@
       "actions.actions.task.createNextCopy.title"
     ]
   },
+  "Create account": {
+    "text": "Create account",
+    "paths": [
+      "surfaces.firstRun.steps.welcome.primary.title"
+    ]
+  },
   "Create and invite": {
     "text": "Create and invite",
     "paths": [
       "plans.outcomes.agents.rows.share.cells.plus",
       "plans.outcomes.agents.rows.share.cells.pro"
+    ]
+  },
+  "Create your account": {
+    "text": "Create your account",
+    "paths": [
+      "surfaces.firstRun.steps.create.title"
     ]
   },
   "Created": {
@@ -1718,6 +1735,12 @@
       "plans.subhead"
     ]
   },
+  "Everyone in the beta gets a year of Pro from the day Septena launches.": {
+    "text": "Everyone in the beta gets a year of Pro from the day Septena launches.",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.2.detail"
+    ]
+  },
   "Everything in Free is included.": {
     "text": "Everything in Free is included.",
     "paths": [
@@ -2134,12 +2157,6 @@
     "text": "If you prefer not to keep a subscription, one payment covers seven years of Septena Plus across your devices, for the price of three annual years. When the seven years end, your tasks stay on your devices, and you can extend, move to a free account, or export everything. Support for running the open-source sync server on your own Cloudflare account is on the roadmap.",
     "paths": [
       "plans.pass.detail"
-    ]
-  },
-  "If you skip this, your tasks stay on this device until you sign in.": {
-    "text": "If you skip this, your tasks stay on this device until you sign in.",
-    "paths": [
-      "surfaces.firstRun.steps.account.footnote"
     ]
   },
   "If you subscribe during the trial, billing starts on the day you subscribe.": {
@@ -2813,6 +2830,12 @@
       "destinations.destinations.inbox.emptyState.detail"
     ]
   },
+  "New to Septena? Create an account": {
+    "text": "New to Septena? Create an account",
+    "paths": [
+      "surfaces.firstRun.steps.account.links.0.title"
+    ]
+  },
   "Next month": {
     "text": "Next month",
     "paths": [
@@ -2966,7 +2989,6 @@
   "Not now": {
     "text": "Not now",
     "paths": [
-      "surfaces.firstRun.steps.account.secondary.title",
       "surfaces.firstRun.starterProject.tasks.0.discuss.options.1.label",
       "surfaces.fadeSweep.dismissTitle"
     ]
@@ -3171,7 +3193,6 @@
   "Open Today": {
     "text": "Open Today",
     "paths": [
-      "surfaces.firstRun.steps.welcome.primary.title",
       "surfaces.firstRun.steps.done.primary.title"
     ]
   },
@@ -3441,12 +3462,6 @@
     ],
     "paths": [
       "settings.copy.aiMode.useMyClaude.label"
-    ]
-  },
-  "Press ⌃⌥Space anywhere to add a task": {
-    "text": "Press ⌃⌥Space anywhere to add a task",
-    "paths": [
-      "surfaces.firstRun.steps.welcome.hints.0.detail"
     ]
   },
   "Preview and import a Septena JSON export": {
@@ -4076,6 +4091,12 @@
       "signIn.email.sendCode"
     ]
   },
+  "Send feedback": {
+    "text": "Send feedback",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.1.title"
+    ]
+  },
   "Sending…": {
     "text": "Sending…",
     "paths": [
@@ -4379,7 +4400,7 @@
     "text": "Sign in",
     "paths": [
       "settings.copy.syncStatus.needsSignIn.label",
-      "surfaces.firstRun.steps.account.primary.title",
+      "surfaces.firstRun.steps.welcome.secondary.title",
       "signIn.email.signIn"
     ]
   },
@@ -4401,6 +4422,7 @@
   "Sign in to Septena": {
     "text": "Sign in to Septena",
     "paths": [
+      "surfaces.firstRun.steps.account.title",
       "surfaces.deviceSignIn.title",
       "signIn.copy.heading"
     ]
@@ -4421,18 +4443,6 @@
     "text": "Sign in to connect an agent",
     "paths": [
       "settings.copy.claude_connector.signInHeader.label"
-    ]
-  },
-  "Sign in to keep your tasks in sync on all your devices and let your agents connect. Your first sign-in creates your account.": {
-    "text": "Sign in to keep your tasks in sync on all your devices and let your agents connect. Your first sign-in creates your account.",
-    "paths": [
-      "surfaces.firstRun.steps.account.body"
-    ]
-  },
-  "Sign in to sync": {
-    "text": "Sign in to sync",
-    "paths": [
-      "surfaces.firstRun.steps.account.title"
     ]
   },
   "Sign in to sync every device": {
@@ -4579,6 +4589,12 @@
     "paths": [
       "destinations.destinations.starred.title",
       "surfaces.taskDetail.controls.historyStarred"
+    ]
+  },
+  "Start testing": {
+    "text": "Start testing",
+    "paths": [
+      "surfaces.firstRun.steps.beta.primary.title"
     ]
   },
   "Starter prompt": {
@@ -4870,6 +4886,12 @@
       "actions.menuBar.view.items.textSize.title"
     ]
   },
+  "Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way.": {
+    "text": "Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way.",
+    "paths": [
+      "surfaces.firstRun.steps.beta.body"
+    ]
+  },
   "That code is wrong or has expired.": {
     "text": "That code is wrong or has expired.",
     "paths": [
@@ -4906,6 +4928,12 @@
       "signIn.manage.alreadyLinked"
     ]
   },
+  "The Septena beta project in your list has one task for each part to try.": {
+    "text": "The Septena beta project in your list has one task for each part to try.",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.0.detail"
+    ]
+  },
   "The Shortcuts app lists every Septena action. Add them to your own shortcuts.": {
     "text": "The Shortcuts app lists every Septena action. Add them to your own shortcuts.",
     "paths": [
@@ -4934,6 +4962,12 @@
     "text": "The code works for 10 minutes. After you approve it, this screen continues by itself.",
     "paths": [
       "surfaces.deviceSignIn.copy.lifetime.label"
+    ]
+  },
+  "The feedback button on every screen sends me a note with a screenshot.": {
+    "text": "The feedback button on every screen sends me a note with a screenshot.",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.1.detail"
     ]
   },
   "The full task app on one device. You do not need an account.": {
@@ -5395,6 +5429,12 @@
       "settings.keys.aiMode.options.2.title"
     ]
   },
+  "Use the same method as before.": {
+    "text": "Use the same method as before.",
+    "paths": [
+      "surfaces.firstRun.steps.account.body"
+    ]
+  },
   "Version {version}": {
     "text": "Version {version}",
     "placeholders": [
@@ -5745,6 +5785,12 @@
       "plans.promises.cancel.detail"
     ]
   },
+  "Your account is free on this device.": {
+    "text": "Your account is free on this device.",
+    "paths": [
+      "surfaces.firstRun.steps.create.body"
+    ]
+  },
   "Your account is now a free account. One device keeps syncing. Your tasks on every device stay where they are.": {
     "text": "Your account is now a free account. One device keeps syncing. Your tasks on every device stay where they are.",
     "paths": [
@@ -5803,6 +5849,12 @@
     "text": "Your changes stay on this iPhone until you sign in.",
     "paths": [
       "surfaces.notices.items.signIn.platformDetails.2.detail"
+    ]
+  },
+  "Your checklist": {
+    "text": "Your checklist",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.0.title"
     ]
   },
   "Your data": {
@@ -5888,6 +5940,12 @@
     "text": "Your turn: a question is waiting",
     "paths": [
       "settings.copy.ai_explainer.turnYours.label"
+    ]
+  },
+  "You’re in the beta": {
+    "text": "You’re in the beta",
+    "paths": [
+      "surfaces.firstRun.steps.beta.title"
     ]
   },
   "Yuzu": {

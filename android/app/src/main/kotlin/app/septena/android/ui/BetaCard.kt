@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 // The beta (ADR 0064): the checklist is a normal project in the tester's list, seeded by the
 // server. Android shows one welcome card on Today until the tester opens or closes it. Every
@@ -41,6 +43,22 @@ internal class BetaModel(
                 .onSuccess { _state.value = it }
                 .onFailure { _state.value = null }
         }
+    }
+
+    /**
+     * Reads the beta state and waits for the answer, at most [timeoutMs]. The first run asks it
+     * right after sign-in to pick the beta screen. A failure or a timeout answers null.
+     */
+    suspend fun refreshAndWait(signedIn: Boolean, timeoutMs: Long = 8_000L): BetaStatus? {
+        if (!signedIn) {
+            _state.value = null
+            return null
+        }
+        val status = withContext(Dispatchers.IO) {
+            runCatching { withTimeoutOrNull(timeoutMs) { client.status() } }.getOrNull()
+        }
+        _state.value = status
+        return status
     }
 
     fun dismissCard() {

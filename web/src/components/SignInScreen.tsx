@@ -3,12 +3,11 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, RefreshCw, Smartphone } from "lucide-react";
 import { ApiError, SeptenaApiClient } from "@/lib/api/client";
-import { DESIGN_TOKENS, PLAN_UI, SIGN_IN, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
+import { DESIGN_TOKENS, FIRST_RUN, SIGN_IN, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
 import { hexWithAlpha } from "@/lib/headerWash";
 import { planColors } from "@/lib/plans";
 import type { AuthMethodEntry, DeviceStartResponse, SessionResponse } from "@/lib/types";
 import { HeaderWash } from "./HeaderWash";
-import { PlanMark } from "./PlanLanguage";
 import { QrCode } from "./QrCode";
 import { RegistryIcon } from "./RegistryIcon";
 
@@ -93,7 +92,45 @@ interface PendingCollisionLink {
   linkToken?: string;
 }
 
+/**
+ * The welcome's three cards (registry `firstRun`, as on every device): the
+ * welcome with Create account and Sign in, then the account step each opens.
+ */
+type WelcomeMode = "choose" | "createAccount" | "account";
+
+interface WelcomeButton {
+  title: string;
+  action: string;
+}
+interface WelcomeStep {
+  id: string;
+  kind: string;
+  title: string;
+  body?: string;
+  footnote?: string;
+  primary?: WelcomeButton;
+  secondary?: WelcomeButton;
+  links?: readonly WelcomeButton[];
+}
+const WELCOME_STEPS: readonly WelcomeStep[] = FIRST_RUN.steps;
+const welcomeStep = (kind: string) => WELCOME_STEPS.find((s) => s.kind === kind);
+
+/** The card a first-run action opens. */
+function modeFor(action: string): WelcomeMode | null {
+  if (action === "createAccount") return "createAccount";
+  if (action === "showSignIn") return "account";
+  return null;
+}
+
+/** A provider redirect lands back here mid sign-in: show the account card, not the welcome. */
+function initialMode(): WelcomeMode {
+  if (typeof window === "undefined") return "choose";
+  const params = new URLSearchParams(window.location.search);
+  return params.has("oidc_code") || params.has("oidc_error") ? "account" : "choose";
+}
+
 export function SignInScreen({ api, language, isDark, dayISO, onSignedIn }: SignInScreenProps) {
+  const [mode, setMode] = useState<WelcomeMode>(initialMode);
   // null: the server's method list has not answered yet.
   const [methods, setMethods] = useState<MethodId[] | null>(null);
   const [showDevice, setShowDevice] = useState(false);
@@ -169,7 +206,8 @@ export function SignInScreen({ api, language, isDark, dayISO, onSignedIn }: Sign
 
   const oidcMethods = (methods ?? []).filter((m): m is OidcProviderId => OIDC_PROVIDERS.has(m));
   const hasEmail = methods?.includes("email") ?? false;
-  const hasDevice = methods?.includes("device") ?? false;
+  // Device approval signs in to an account that exists on another device, so Create account leaves it out.
+  const hasDevice = (methods?.includes("device") ?? false) && mode !== "createAccount";
   const hasPrimary = oidcMethods.length > 0 || hasEmail;
   const deviceActive = methods !== null && hasDevice && (!hasPrimary || showDevice);
 
@@ -262,26 +300,31 @@ export function SignInScreen({ api, language, isDark, dayISO, onSignedIn }: Sign
 
         <section className="flex justify-center lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:items-center lg:justify-end">
           <div className="w-full max-w-[420px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 p-7 shadow-lg backdrop-blur-sm">
-            <h1 className="text-lg font-semibold tracking-tight text-[var(--text-primary)]">
-              {registryText(SIGN_IN.copy.heading, language)}
-            </h1>
-            <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-              {registryText(SIGN_IN.copy.subheading, language)}
-            </p>
-
-            {methods !== null && hasPrimary && !collision && !deviceActive && (
-              <div className="mt-5 flex items-start gap-3 rounded-xl bg-[var(--bg-sidebar)] p-3">
-                <PlanMark tier="plus" size={32} />
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">
-                    {registryText(PLAN_UI.trial.title, language)}
+            {mode === "choose" ? (
+              <WelcomeChoice language={language} onChoose={setMode} />
+            ) : (
+              <>
+                {!collision && !deviceActive && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOidcError(null);
+                      setMode("choose");
+                    }}
+                    className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+                  >
+                    <ArrowLeft className="h-4 w-4" />
+                    {registryText(FIRST_RUN.chrome.find((c) => c.id === "back")?.label ?? "", language)}
+                  </button>
+                )}
+                <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
+                  {registryText(welcomeStep(mode)?.title ?? SIGN_IN.copy.heading, language)}
+                </h1>
+                {welcomeStep(mode)?.body && (
+                  <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                    {registryText(welcomeStep(mode)?.body ?? "", language)}
                   </p>
-                  <p className="mt-0.5 text-xs leading-relaxed text-[var(--text-secondary)]">
-                    {registryText(PLAN_UI.trial.detail, language)}
-                  </p>
-                </div>
-              </div>
-            )}
+                )}
 
             <div className="mt-5">
               {(methods === null || oidcBusy) && (
@@ -358,9 +401,30 @@ export function SignInScreen({ api, language, isDark, dayISO, onSignedIn }: Sign
               )}
             </div>
 
-            <p className="mt-5 text-center text-xs leading-relaxed text-[var(--text-muted)]">
-              {withLinks(registryText(SIGN_IN.copy.terms, language), links)}
-            </p>
+                {!collision && !deviceActive &&
+                  (welcomeStep(mode)?.links ?? []).map((link) => {
+                    const next = modeFor(link.action);
+                    if (!next) return null;
+                    return (
+                      <p key={link.title} className="mt-5 text-center text-sm">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setOidcError(null);
+                            setMode(next);
+                          }}
+                          className="font-medium text-[var(--accent)] hover:opacity-90"
+                        >
+                          {registryText(link.title, language)}
+                        </button>
+                      </p>
+                    );
+                  })}
+                <p className="mt-5 text-center text-xs leading-relaxed text-[var(--text-muted)]">
+                  {withLinks(registryText(SIGN_IN.copy.terms, language), links)}
+                </p>
+              </>
+            )}
             <p className="mt-3 text-center text-xs">
               <a
                 href={stage.getAppsURL}
@@ -377,6 +441,42 @@ export function SignInScreen({ api, language, isDark, dayISO, onSignedIn }: Sign
         </div>
       </div>
     </main>
+  );
+}
+
+// ── The welcome: Create account or Sign in ────────────────────────────────
+
+function WelcomeChoice({ language, onChoose }: { language: string; onChoose: (mode: WelcomeMode) => void }) {
+  const step = welcomeStep("intro");
+  if (!step) return null;
+  const button = (b: WelcomeButton | undefined, primary: boolean) => {
+    const next = b ? modeFor(b.action) : null;
+    if (!b || !next) return null;
+    return (
+      <button
+        type="button"
+        onClick={() => onChoose(next)}
+        className={
+          primary
+            ? "inline-flex w-full items-center justify-center rounded-xl bg-[var(--accent)] px-4 py-3 text-[15px] font-semibold text-[var(--accent-check)] shadow-sm hover:opacity-95"
+            : "inline-flex w-full items-center justify-center rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-4 py-3 text-[15px] font-semibold text-[var(--text-primary)] hover:bg-[var(--bg-sidebar)]"
+        }
+      >
+        {registryText(b.title, language)}
+      </button>
+    );
+  };
+  return (
+    <div>
+      <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
+        {registryText(step.title, language)}
+      </h1>
+      {step.body && <p className="mt-1.5 text-sm text-[var(--text-secondary)]">{registryText(step.body, language)}</p>}
+      <div className="mt-7 space-y-2.5">
+        {button(step.primary, true)}
+        {button(step.secondary, false)}
+      </div>
+    </div>
   );
 }
 

@@ -224,11 +224,22 @@ enum SeptaskSignInStep: String, Identifiable {
   var id: String { rawValue }
 }
 
+/// Why the person signs in. The welcome has two ways in: a new account and an
+/// existing one. Both reach the same server call (a first sign-in creates the
+/// account), so the purpose only changes the words and leaves out device
+/// approval for a new account: that method signs in to an account that
+/// exists on another device.
+enum SeptaskSignInPurpose {
+  case signIn
+  case createAccount
+}
+
 /// The sign-in methods, in registry order, with the Terms line under them.
 /// Apple runs in place; email and device approval hand their step to
 /// `onChoose`. `compact` is the size for an inline notice.
 struct SeptaskSignInMethodList: View {
   var compact = false
+  var purpose: SeptaskSignInPurpose = .signIn
   let onChoose: (SeptaskSignInStep) -> Void
   @Environment(\.colorScheme) private var colorScheme
   @State private var rawNonce: String?
@@ -239,7 +250,7 @@ struct SeptaskSignInMethodList: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 10) {
-      ForEach(available.methods) { method in
+      ForEach(shownMethods) { method in
         switch method.id {
         case .apple:
           if SeptaskSignIn.appleAvailable {
@@ -266,6 +277,17 @@ struct SeptaskSignInMethodList: View {
     .sheet(item: $collision) { item in
       SeptaskCollisionLinkSheet(collision: item) { collision = nil }
     }
+  }
+
+  /// The Apple button matches the height of a large bordered button.
+  #if os(macOS)
+  private static let appleButtonHeight: CGFloat = 36
+  #else
+  private static let appleButtonHeight: CGFloat = 50
+  #endif
+
+  private var shownMethods: [RegistrySignInMethod] {
+    purpose == .createAccount ? available.methods.filter { $0.id != .device } : available.methods
   }
 
   private func startOidc(provider: String) {
@@ -299,7 +321,7 @@ struct SeptaskSignInMethodList: View {
     if working {
       ProgressView().controlSize(.small).frame(height: compact ? 32 : 36)
     } else {
-      SignInWithAppleButton(.signIn) { request in
+      SignInWithAppleButton(purpose == .createAccount ? .signUp : .signIn) { request in
         rawNonce = SeptaskSignIn.prepare(request)
       } onCompletion: { result in
         working = true
@@ -315,15 +337,15 @@ struct SeptaskSignInMethodList: View {
       }
       .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
       // Apple's minimum for the "Sign in with Apple" label is 140 x 30.
-      .frame(width: compact ? 180 : nil, height: compact ? 32 : 36)
-      .frame(maxWidth: 320)
+      .frame(width: compact ? 180 : nil, height: compact ? 32 : Self.appleButtonHeight)
+      .frame(maxWidth: compact ? 320 : 400)
     }
   }
 
   private func methodButton(_ method: RegistrySignInMethod, action: @escaping () -> Void) -> some View {
     Button(action: action) {
       Label(method.title, systemImage: RegistryIcons.sfSymbols[method.icon] ?? "person.crop.circle")
-        .frame(maxWidth: compact ? nil : 320)
+        .frame(maxWidth: compact ? nil : 400)
     }
     .buttonStyle(.bordered)
     .controlSize(compact ? .regular : .large)
@@ -497,6 +519,11 @@ struct SeptaskSignInScreen: View {
 struct SeptaskSignInButton: View {
   var compact = false
   var title: String?
+  var purpose: SeptaskSignInPurpose = .signIn
+  /// The tint of the sheet the email and device steps open in. The first run
+  /// passes the brand color, because a sheet does not take the tint of the
+  /// view that presents it.
+  var sheetTint: Color?
   @State private var presented: SeptaskSignInStep?
 
   var body: some View {
@@ -506,11 +533,12 @@ struct SeptaskSignInButton: View {
           .buttonStyle(.bordered)
           .controlSize(.small)
       } else {
-        SeptaskSignInMethodList { presented = $0 }
+        SeptaskSignInMethodList(purpose: purpose) { presented = $0 }
       }
     }
     .sheet(item: $presented) { step in
       SeptaskSignInScreen(start: step) { presented = nil }
+        .tint(sheetTint)
     }
   }
 }

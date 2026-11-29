@@ -10,6 +10,8 @@
     "onboarding.move_in": { "sfSymbol": "tray.and.arrow.down", "material": "move_to_inbox", "lucide": "inbox" },
     "onboarding.things": { "sfSymbol": "checkmark.square", "material": "check_box", "lucide": "square-check" },
     "onboarding.fresh": { "sfSymbol": "plus.circle", "material": "add_circle", "lucide": "circle-plus" },
+    "onboarding.beta": { "sfSymbol": "flask", "material": "science", "lucide": "flask-conical" },
+    "onboarding.gift": { "sfSymbol": "gift", "material": "redeem", "lucide": "gift" },
     "onboarding.done": { "sfSymbol": "checkmark.circle.fill", "material": "check_circle", "lucide": "circle-check" },
     "list.today": { "sfSymbol": "sun.max.fill", "material": "wb_sunny", "lucide": "sun" },
     "list.inbox": { "sfSymbol": "tray.full", "material": "inbox", "lucide": "inbox" },

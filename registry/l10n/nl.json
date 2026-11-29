@@ -867,5 +867,10 @@
   "Getting a sign-in code…": "Inlogcode wordt gemaakt…",
   "Waiting for approval…": "Wachten op goedkeuring…",
   "Expires in {time}": "Verloopt over {time}",
-  "The other device declined this sign-in.": "Het andere apparaat heeft deze aanmelding geweigerd."
+  "The other device declined this sign-in.": "Het andere apparaat heeft deze aanmelding geweigerd.",
+  "Create account": "Account maken",
+  "Create your account": "Maak je account",
+  "Your account is free on this device.": "Je account is gratis op dit apparaat.",
+  "Use the same method as before.": "Gebruik dezelfde methode als eerst.",
+  "New to Septena? Create an account": "Nieuw bij Septena? Maak een account"
 }

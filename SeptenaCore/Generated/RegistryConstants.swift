@@ -125,6 +125,8 @@ enum RegistryIcons {
     "onboarding.move_in": "tray.and.arrow.down",
     "onboarding.things": "checkmark.square",
     "onboarding.fresh": "plus.circle",
+    "onboarding.beta": "flask",
+    "onboarding.gift": "gift",
     "onboarding.done": "checkmark.circle.fill",
     "list.today": "sun.max.fill",
     "list.inbox": "tray.full",
@@ -2547,7 +2549,9 @@ enum RegistrySupport {
 /// Canonical first-run step IDs (`registry/surfaces.json` `firstRun.steps`).
 enum RegistryFirstRunStepID: String, CaseIterable, Hashable, Sendable {
   case welcome = "welcome"
+  case create = "create"
   case account = "account"
+  case beta = "beta"
   case done = "done"
 }
 
@@ -2556,6 +2560,7 @@ enum RegistryFirstRunActionID: String, CaseIterable, Hashable, Sendable {
   case next = "next"
   case finish = "finish"
   case signIn = "signIn"
+  case createAccount = "createAccount"
   case showSignIn = "showSignIn"
   case importTasks = "importTasks"
   case importThings = "importThings"
@@ -2650,8 +2655,10 @@ enum RegistryFirstRun {
     RegistryStarterTask(key: "agent", title: RegistryL10n.t("Connect your agent"), notes: RegistryL10n.t("Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done."), today: false, question: nil, options: []),
   ]
   static let steps: [RegistryFirstRunStep] = [
-    RegistryFirstRunStep(id: .welcome, kind: "intro", icon: "onboarding.welcome", title: RegistryL10n.t("Welcome to Septena"), body: RegistryL10n.t("Tasks that think with you."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Open Today"), action: .finish), secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("Already have an account? Sign in"), action: .showSignIn), RegistryFirstRunButton(title: RegistryL10n.t("Bring in your tasks"), action: .importTasks)], hints: [RegistryFirstRunHint(text: RegistryL10n.t("Press ⌃⌥Space anywhere to add a task"), platforms: ["macos"])]),
-    RegistryFirstRunStep(id: .account, kind: "account", icon: "onboarding.account", title: RegistryL10n.t("Sign in to sync"), body: RegistryL10n.t("Sign in to keep your tasks in sync on all your devices and let your agents connect. Your first sign-in creates your account."), footnote: RegistryL10n.t("If you skip this, your tasks stay on this device until you sign in."), returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Sign in"), action: .signIn), secondary: RegistryFirstRunButton(title: RegistryL10n.t("Not now"), action: .finish), afterDone: nil, links: [], hints: []),
+    RegistryFirstRunStep(id: .welcome, kind: "intro", icon: "onboarding.welcome", title: RegistryL10n.t("Welcome to Septena"), body: RegistryL10n.t("Tasks that think with you."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Create account"), action: .createAccount), secondary: RegistryFirstRunButton(title: RegistryL10n.t("Sign in"), action: .showSignIn), afterDone: nil, links: [], hints: []),
+    RegistryFirstRunStep(id: .create, kind: "createAccount", icon: "onboarding.account", title: RegistryL10n.t("Create your account"), body: RegistryL10n.t("Your account is free on this device."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("Already have an account? Sign in"), action: .showSignIn)], hints: []),
+    RegistryFirstRunStep(id: .account, kind: "account", icon: "onboarding.account", title: RegistryL10n.t("Sign in to Septena"), body: RegistryL10n.t("Use the same method as before."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("New to Septena? Create an account"), action: .createAccount)], hints: []),
+    RegistryFirstRunStep(id: .beta, kind: "beta", icon: "onboarding.beta", title: RegistryL10n.t("You’re in the beta"), body: RegistryL10n.t("Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: "betaMember", completesGetStartedStep: nil, platforms: [], featureId: nil, points: [RegistryFirstRunPoint(icon: "action.checklist", title: RegistryL10n.t("Your checklist"), detail: RegistryL10n.t("The Septena beta project in your list has one task for each part to try.")), RegistryFirstRunPoint(icon: "settings.feedback", title: RegistryL10n.t("Send feedback"), detail: RegistryL10n.t("The feedback button on every screen sends me a note with a screenshot.")), RegistryFirstRunPoint(icon: "onboarding.gift", title: RegistryL10n.t("A year of Pro"), detail: RegistryL10n.t("Everyone in the beta gets a year of Pro from the day Septena launches."))], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Start testing"), action: .finish), secondary: nil, afterDone: nil, links: [], hints: []),
     RegistryFirstRunStep(id: .done, kind: "finish", icon: "onboarding.done", title: RegistryL10n.t("Welcome back"), body: RegistryL10n.t("This account is already set up. Your tasks are syncing to this device."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Open Today"), action: .finish), secondary: nil, afterDone: nil, links: [], hints: []),
   ]
 }

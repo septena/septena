@@ -136,7 +136,7 @@ import { ContextMenu, type ContextMenuEntry, type ContextMenuState } from "./Con
 import { DateBoardPopover, anchorOf, type DateBoardAnchor } from "./DateBoard";
 import { DayClearedComet } from "./DayClearedComet";
 import { FadeSweepModal } from "./FadeSweepModal";
-import { FirstRunModal } from "./FirstRunModal";
+import { FirstRunModal, type FirstRunStepKind } from "./FirstRunModal";
 import { seedStarterProject } from "@/lib/starterProject";
 import { HeaderWash } from "./HeaderWash";
 import { KeyboardShortcutsModal, formatShortcutKeycaps } from "./KeyboardShortcutsModal";
@@ -378,7 +378,11 @@ export function SeptenaApp() {
   const [waitingTaskId, setWaitingTaskId] = useState<string | null>(null);
   /** Project ▸ Move… (`project.move`): the project whose area picker is open. */
   const [movingProjectId, setMovingProjectId] = useState<string | null>(null);
-  const [firstRunOpen, setFirstRunOpen] = useState(false);
+  /** What follows sign-in: the beta screen or "Welcome back". Null: closed. */
+  const [firstRunStep, setFirstRunStep] = useState<FirstRunStepKind | null>(null);
+  const firstRunOpen = firstRunStep !== null;
+  /** The session began on the sign-in screen in this tab, not from a stored session. */
+  const signedInHereRef = useRef(false);
   const [infoToast, setInfoToast] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [datePicker, setDatePicker] = useState<{
@@ -694,6 +698,7 @@ export function SeptenaApp() {
 
   const handleSignedIn = useCallback(
     async (session: SessionResponse) => {
+      signedInHereRef.current = true;
       await beginSession(session.userId);
     },
     [beginSession],
@@ -995,23 +1000,59 @@ export function SeptenaApp() {
     return () => clearInterval(timer);
   }, [bootPhase, syncState.snapshot.tasks]);
 
-  // Auto-open First-Run welcome for brand-new empty accounts (synced onboardedAt unset).
+  // What follows sign-in, once the first pull has landed (as on every device): the beta screen for an
+  // invited tester, "Welcome back" for an account that already exists, and for a new account the starter
+  // project and Today. The beta read is bounded, so a slow answer never holds the account back.
   const autoOnboardCheckedRef = useRef(false);
+  const finishFirstRunRef = useRef<(step: FirstRunStepKind | null, tester: boolean) => Promise<void>>(async () => {});
   useEffect(() => {
     if (
-      bootPhase === "signed_in" &&
-      !syncState.syncing &&
-      syncState.snapshot.lastSyncedAt !== null &&
-      !autoOnboardCheckedRef.current
+      bootPhase !== "signed_in" ||
+      syncState.syncing ||
+      syncState.snapshot.lastSyncedAt === null ||
+      autoOnboardCheckedRef.current
     ) {
-      autoOnboardCheckedRef.current = true;
-      const onboarded = Boolean(syncState.snapshot.settings.onboardedAt);
-      const hasTasks = syncState.snapshot.tasks.some((t) => !t.deletedAt && t.kind !== "heading");
-      if (!onboarded && !hasTasks) {
-        setFirstRunOpen(true);
-      }
+      return;
     }
-  }, [bootPhase, syncState.snapshot.lastSyncedAt, syncState.snapshot.settings.onboardedAt, syncState.snapshot.tasks, syncState.syncing]);
+    autoOnboardCheckedRef.current = true;
+    const onboarded = Boolean(syncState.snapshot.settings.onboardedAt);
+    const hasTasks = syncState.snapshot.tasks.some((t) => !t.deletedAt && t.kind !== "heading");
+    const established = onboarded || hasTasks;
+    const signedInHere = signedInHereRef.current;
+    if (established && !signedInHere) return;
+    void (async () => {
+      let member = false;
+      try {
+        const state = await Promise.race([
+          api.getBeta(),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 8000)),
+        ]);
+        member = Boolean(state.member);
+      } catch {
+        // No answer: no beta screen.
+      }
+      if (member && (signedInHere || !onboarded)) setFirstRunStep("beta");
+      else if (established) setFirstRunStep("finish");
+      else await finishFirstRunRef.current(null, false);
+    })();
+  }, [api, bootPhase, syncState.snapshot.lastSyncedAt, syncState.snapshot.settings.onboardedAt, syncState.snapshot.tasks, syncState.syncing]);
+  // Closing what follows sign-in stamps the first run as done. A new account gets the starter project
+  // once (#812), read before the stamp: `onboardedAt` counts as prior use. A beta tester gets the
+  // server's beta checklist project instead, and the beta screen said what the Today card says.
+  useEffect(() => {
+    finishFirstRunRef.current = async (step, tester) => {
+      const seedsStarter =
+        !tester &&
+        !syncState.snapshot.settings.onboardedAt &&
+        !syncState.snapshot.tasks.some((t) => !t.deletedAt) &&
+        !syncState.snapshot.projects.some((p) => !p.deletedAt);
+      if (seedsStarter) await seedStarterProject(engine, lang).catch(() => undefined);
+      if (step === "beta") dismissBetaCard();
+      await engine.setSetting("onboardedAt", new Date().toISOString());
+      setFirstRunStep(null);
+      setDestination({ kind: "smart", id: "today" });
+    };
+  });
 
   const smartCounts = useMemo(() => {
     const counts: Record<SmartDestination, number> = {
@@ -3790,7 +3831,7 @@ export function SeptenaApp() {
       onChangePref={handleChangePref}
       onSignOut={() => void handleSignOut()}
       onDeleteAccount={handleDeleteAccount}
-      onShowWelcomeAgain={() => setFirstRunOpen(true)}
+      onShowWelcomeAgain={() => setFirstRunStep(beta ? "beta" : "finish")}
       onOpenShortcuts={() => setShortcutsOpen(true)}
       onOpenSupport={() => setSupportMode("support")}
       supportUnread={supportUnread}
@@ -5883,23 +5924,10 @@ export function SeptenaApp() {
       />
 
       <FirstRunModal
-        open={firstRunOpen}
+        step={firstRunStep}
         language={lang}
-        api={api}
-        hasExistingTasks={hasAnyActiveTasks}
-        onFinish={async () => {
-          // A new account gets the starter project once (#812). Read before the stamp: `onboardedAt`
-          // counts as prior use.
-          const seedsStarter =
-            !syncState.snapshot.settings.onboardedAt &&
-            !syncState.snapshot.tasks.some((t) => !t.deletedAt) &&
-            !syncState.snapshot.projects.some((p) => !p.deletedAt);
-          if (seedsStarter) await seedStarterProject(engine, lang).catch(() => undefined);
-          await engine.setSetting("onboardedAt", new Date().toISOString());
-          setFirstRunOpen(false);
-          setDestination({ kind: "smart", id: "today" });
-        }}
-        onClose={() => setFirstRunOpen(false)}
+        isDark={isDark}
+        onFinish={() => finishFirstRunRef.current(firstRunStep, beta !== null)}
       />
 
       {pendingReschedule && (() => {
