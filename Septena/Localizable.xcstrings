@@ -42193,6 +42193,10 @@
       "comment" : "Generated from registry plans.paywall.upgradeElsewhere. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "To show the button again, open Settings, then Beta." : {
+      "comment" : "Generated from registry surfaces.support.copy.betaButtonHidden.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or enter that code here." : {
       "comment" : "Generated from registry settings.copy.sign_in_approval.footer.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",

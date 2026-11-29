@@ -2523,7 +2523,7 @@ enum RegistrySupport {
   static let betaDiagnosticsDetail: String = RegistryL10n.t("Beta feedback always includes diagnostics: your device, Septena version, sync status, the screen you were on and the app log. It never includes your tasks, except what the screenshot shows.")
   static let betaButtonLabel: String = RegistryL10n.t("Beta feedback")
   static let betaButtonHide: String = RegistryL10n.t("Hide Feedback Button")
-  static let betaButtonHidden: String = RegistryL10n.t("The button is hidden. Settings, Beta brings it back.")
+  static let betaButtonHidden: String = RegistryL10n.t("To show the button again, open Settings, then Beta.")
 }
 
 /// Canonical first-run step IDs (`registry/surfaces.json` `firstRun.steps`).

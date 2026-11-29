@@ -4924,12 +4924,6 @@
       "settings.pages.agents.sections.connect.items.1.detail"
     ]
   },
-  "The button is hidden. Settings, Beta brings it back.": {
-    "text": "The button is hidden. Settings, Beta brings it back.",
-    "paths": [
-      "surfaces.support.copy.betaButtonHidden.label"
-    ]
-  },
   "The code expired.": {
     "text": "The code expired.",
     "paths": [
@@ -5169,6 +5163,12 @@
     "text": "To move to Pro, change your plan in the store where you bought Plus.",
     "paths": [
       "plans.paywall.upgradeElsewhere"
+    ]
+  },
+  "To show the button again, open Settings, then Beta.": {
+    "text": "To show the button again, open Settings, then Beta.",
+    "paths": [
+      "surfaces.support.copy.betaButtonHidden.label"
     ]
   },
   "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or enter that code here.": {
