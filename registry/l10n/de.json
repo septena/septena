@@ -867,5 +867,10 @@
   "Getting a sign-in code…": "Sign-in-Code wird erstellt…",
   "Waiting for approval…": "Warten auf Bestätigung…",
   "Expires in {time}": "Läuft ab in {time}",
-  "The other device declined this sign-in.": "Das andere Gerät hat diese Anmeldung abgelehnt."
+  "The other device declined this sign-in.": "Das andere Gerät hat diese Anmeldung abgelehnt.",
+  "Create account": "Konto erstellen",
+  "Create your account": "Konto erstellen",
+  "Your account is free on this device.": "Dein Konto ist auf diesem Gerät kostenlos.",
+  "Use the same method as before.": "Nutze dieselbe Methode wie zuvor.",
+  "New to Septena? Create an account": "Neu bei Septena? Konto erstellen"
 }

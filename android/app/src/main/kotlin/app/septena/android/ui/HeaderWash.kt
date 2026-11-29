@@ -75,15 +75,15 @@ internal fun HeaderWashBackdrop(modifier: Modifier = Modifier, fadeHeight: Dp = 
 }
 
 /**
- * The first run's backdrop (#814): the topography wash in the brand color (Persimmon under Colorful,
- * `LocalMagicPlusColors`), whatever texture the user picked, because a new install has picked nothing.
+ * The first run's backdrop (#814): the topography wash (the height map) in Persimmon, whatever texture
+ * or accent the user picked, because a new install has picked nothing.
  * It drifts unless animations are off or Battery Saver is on, as on iPhone (`SeptaskFirstRunWash`).
  */
 @Composable
 internal fun BrandWashBackdrop(modifier: Modifier = Modifier, fadeHeight: Dp = 360.dp) {
     WashCanvas(
         style = HeaderWashEngine.TOPOGRAPHY,
-        accent = LocalMagicPlusColors.current.fill,
+        accent = FruitAccents.persimmon.color(LocalSeptenaDarkTheme.current),
         intensity = 70,
         seed = 7,
         drift = true,

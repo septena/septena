@@ -555,11 +555,14 @@ function validateActions(actions, icons, caps, destIds) {
 // First run (ADR 0015): the steps, copy and button actions every client
 // renders. `kind` picks the view; `action` is the only behavior a button may
 // name, so a client implements a closed set and the registry stays data.
-const FIRST_RUN_KINDS = new Set(["intro", "account", "choices", "connectAgent", "finish"]);
-// `showSignIn` opens the account step from Arrival; `importTasks` opens the
-// client's import picker (#814).
-const FIRST_RUN_ACTIONS = new Set(["next", "finish", "signIn", "showSignIn", "importTasks", "importThings", "importReminders", "copySetupPrompt"]);
-const FIRST_RUN_CONDITIONS = new Set(["signedIn"]);
+// `createAccount` and `account` are the two ways in from the welcome (new
+// account, existing account); `beta` thanks an invited tester after sign-in.
+const FIRST_RUN_KINDS = new Set(["intro", "createAccount", "account", "beta", "choices", "connectAgent", "finish"]);
+// `createAccount` and `showSignIn` open the two account steps from the
+// welcome; `importTasks` opens the client's import picker (#814).
+const FIRST_RUN_ACTIONS = new Set(["next", "finish", "signIn", "createAccount", "showSignIn", "importTasks", "importThings", "importReminders", "copySetupPrompt"]);
+// `betaMember`: the account holds a beta tester's grant (`GET /v1/beta`).
+const FIRST_RUN_CONDITIONS = new Set(["signedIn", "betaMember"]);
 
 function validateFirstRun(surfaces, icons, caps, settings) {
   const fr = surfaces.firstRun;

@@ -336,6 +336,25 @@ final class AppearancePreferences {
     return RGBTriple.fromHex(isDark ? f.darkHex : f.lightHex)
   }
 
+  /// Persimmon, the Septena mark. The welcome, the sign-in steps and the
+  /// beta screen always wear it, whatever accent the user picked: the first
+  /// thing a person sees reads as Septena, never as a stock blue control.
+  private static var persimmon: RegistryFruitAccent? {
+    RegistryTokens.fruitAccents.first(where: { $0.id == "persimmon" })
+  }
+
+  /// Persimmon as RGB. The first run's wash draws in it (#814).
+  func onboardingRGB(isDark: Bool) -> RGBTriple {
+    guard let f = Self.persimmon else { return brandRGB(isDark: isDark) }
+    return RGBTriple.fromHex(isDark ? f.darkHex : f.lightHex)
+  }
+
+  /// The first run's tint: Persimmon in light and dark.
+  var onboardingSwiftUIColor: Color {
+    guard let f = Self.persimmon else { return magicPlusSwiftUIColor }
+    return Self.dynamicColor(light: RGBTriple.fromHex(f.lightHex), dark: RGBTriple.fromHex(f.darkHex))
+  }
+
   /// Fill for the Magic Plus orb: Persimmon under Colorful, else the accent.
   var magicPlusSwiftUIColor: Color {
     let f = brandFruit

@@ -193,6 +193,12 @@ internal object FruitAccents {
             .also { require(it.isNotEmpty()) { "Missing fruitAccents in registry/tokens.json" } }
     }
 
+    /**
+     * Persimmon, the Septena mark. The welcome, the sign-in steps and the beta screen always wear
+     * it, whatever accent the user picked (Apple `onboardingSwiftUIColor`).
+     */
+    val persimmon: FruitAccent by lazy { all.firstOrNull { it.id == "persimmon" } ?: all.first() }
+
     /** The chosen accent, or the first one (Colorful) for an unknown id. */
     fun resolve(id: String): FruitAccent = all.firstOrNull { it.id == id } ?: all.first()
 }

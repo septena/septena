@@ -586,26 +586,26 @@
         "icon": "onboarding.welcome",
         "title": "Welcome to Septena",
         "body": "Tasks that think with you.",
-        "hints": [
-          {
-            "platforms": [
-              "macos"
-            ],
-            "detail": "Press ⌃⌥Space anywhere to add a task"
-          }
-        ],
         "primary": {
-          "title": "Open Today",
-          "action": "finish"
+          "title": "Create account",
+          "action": "createAccount"
         },
+        "secondary": {
+          "title": "Sign in",
+          "action": "showSignIn"
+        }
+      },
+      {
+        "id": "create",
+        "kind": "createAccount",
+        "icon": "onboarding.account",
+        "title": "Create your account",
+        "body": "Your account is free on this device.",
+        "skipWhen": "signedIn",
         "links": [
           {
             "title": "Already have an account? Sign in",
             "action": "showSignIn"
-          },
-          {
-            "title": "Bring in your tasks",
-            "action": "importTasks"
           }
         ]
       },
@@ -613,16 +613,42 @@
         "id": "account",
         "kind": "account",
         "icon": "onboarding.account",
-        "title": "Sign in to sync",
-        "body": "Sign in to keep your tasks in sync on all your devices and let your agents connect. Your first sign-in creates your account.",
-        "footnote": "If you skip this, your tasks stay on this device until you sign in.",
+        "title": "Sign in to Septena",
+        "body": "Use the same method as before.",
         "skipWhen": "signedIn",
+        "links": [
+          {
+            "title": "New to Septena? Create an account",
+            "action": "createAccount"
+          }
+        ]
+      },
+      {
+        "id": "beta",
+        "kind": "beta",
+        "icon": "onboarding.beta",
+        "title": "You’re in the beta",
+        "body": "Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way.",
+        "requires": "betaMember",
+        "points": [
+          {
+            "icon": "action.checklist",
+            "title": "Your checklist",
+            "detail": "The Septena beta project in your list has one task for each part to try."
+          },
+          {
+            "icon": "settings.feedback",
+            "title": "Send feedback",
+            "detail": "The feedback button on every screen sends me a note with a screenshot."
+          },
+          {
+            "icon": "onboarding.gift",
+            "title": "A year of Pro",
+            "detail": "Everyone in the beta gets a year of Pro from the day Septena launches."
+          }
+        ],
         "primary": {
-          "title": "Sign in",
-          "action": "signIn"
-        },
-        "secondary": {
-          "title": "Not now",
+          "title": "Start testing",
           "action": "finish"
         }
       },
@@ -669,11 +695,6 @@
           "key": "import",
           "title": "Bring in your tasks from another app",
           "detail": "Settings ▸ Import & Export moves your tasks in."
-        },
-        {
-          "key": "sync",
-          "title": "Sign in to sync every device",
-          "detail": "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card."
         },
         {
           "key": "agent",

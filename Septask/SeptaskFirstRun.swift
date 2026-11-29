@@ -4,20 +4,23 @@ import SwiftUI
 import UIKit
 #endif
 
-// The first run (#814): one Arrival beat (the Compass over the brand wash,
-// Open Today, and quiet Sign in / Import links), the account step only when
-// the user asks for it, and "Welcome back" only for an account that already
-// exists. Nothing stands between Arrival and the first saved task. Every step,
-// its copy, its icons, its platforms and what each button does come from
-// `registry/surfaces.json` (`firstRun`, generated as `RegistryFirstRun`). This
-// file renders a step by its `kind` and runs the closed set of button actions
-// the registry may name; it holds no copy of its own (ADR 0015).
+// The first run (#814, reworked 2026-11-29): a welcome with two ways in,
+// Create account and Sign in, each opening its account step with every
+// sign-in method in place. Septena needs an account, so the welcome has no
+// skip. After sign-in an invited beta tester sees the beta screen, an account
+// that already exists sees "Welcome back", and a new account goes to Today.
+// Every step, its copy, its icons, its platforms and what each button does
+// come from `registry/surfaces.json` (`firstRun`, generated as
+// `RegistryFirstRun`). This file renders a step by its `kind` and runs the
+// closed set of button actions the registry may name; it holds no copy of
+// its own (ADR 0015).
 //
 // Whether the first run has happened is the synced `onboardedAt` setting
 // (`RegistryFirstRun.completionSetting`), mirrored into the device-local
 // `SettingsKey.welcomeCompleted` flag by `SettingsStore`. A second device
-// cannot know before it signs in, so it shows Arrival; once sign-in pulls a
-// finished first run or existing tasks, it jumps to the "Welcome back" finish.
+// cannot know before it signs in, so it shows the welcome; once sign-in pulls
+// a finished first run or existing tasks, it jumps to the "Welcome back"
+// finish.
 
 // MARK: - Gate
 
@@ -65,6 +68,13 @@ enum SeptaskFirstRunGate {
 
 /// The first-run flow. `onFinish` dismisses it; the completion stamp is
 /// written before it runs.
+///
+/// The welcome offers two ways in, Create account and Sign in. Each opens its
+/// account step with the sign-in methods in place. After sign-in the flow
+/// pulls the account, then shows the beta screen to an invited tester,
+/// "Welcome back" to an account that already exists, or Today to a new one.
+/// The whole flow wears Persimmon (`onboardingSwiftUIColor`), whatever
+/// accent the user picked.
 struct SeptaskFirstRunView: View {
   var onFinish: () -> Void
 
@@ -81,15 +91,23 @@ struct SeptaskFirstRunView: View {
   @State private var showingThings = false
   @State private var showingReminders = false
   private var sync: TaskSyncEngine { .shared }
+  private let appearance = AppearancePreferences.shared
+
+  private var brand: Color { appearance.onboardingSwiftUIColor }
 
   private var step: RegistryFirstRunStep? {
     RegistryFirstRun.steps.first { $0.id == currentID }
   }
 
+  private static func isAccountKind(_ kind: String) -> Bool {
+    kind == "account" || kind == "createAccount"
+  }
+
   var body: some View {
     layout
+      .tint(brand)
       .onChange(of: sync.signedIn) { _, signedIn in
-        if signedIn, step?.kind == "account" { Task { await afterSignIn() } }
+        if signedIn, let step, Self.isAccountKind(step.kind) { Task { await continueSignedIn() } }
       }
       .sheet(isPresented: $showingImport) {
         importSheet {
@@ -107,69 +125,103 @@ struct SeptaskFirstRunView: View {
 
   // MARK: Layout
 
-  /// iPhone and iPad: one column with the wash behind its top. Mac: a wide
-  /// two-column stage, the brand on the left and the step on the right,
-  /// because a tall phone stack reads wrong in a desktop sheet.
+  /// iPhone and iPad: one column with the wash behind its top; the welcome
+  /// sits in the middle of the screen with its two buttons at the bottom.
+  /// Mac: a wide two-column stage, the brand on the left and the step on the
+  /// right, because a tall phone stack reads wrong in a desktop sheet.
   @ViewBuilder
   private var layout: some View {
     #if os(macOS)
     HStack(spacing: 0) {
       brandPanel
-        .frame(width: 300)
+        .frame(width: 340)
         .frame(maxHeight: .infinity)
-      Divider()
       VStack(spacing: 0) {
         topBar
-        ScrollView {
-          if let step {
-            stepContent(step, showsMark: false)
-              .frame(maxWidth: .infinity, alignment: .leading)
-              .padding(.horizontal, 32)
-              .padding(.top, 8)
-              .padding(.bottom, 16)
-              .id(step.id)
-              .transition(.opacity)
+        if let step {
+          if step.kind == "intro" {
+            VStack(alignment: .leading, spacing: 0) {
+              Spacer(minLength: 0)
+              stepContent(step)
+              Spacer(minLength: 24)
+              buttons(for: step)
+            }
+            .padding(.horizontal, 40)
+            .padding(.bottom, 36)
+            .id(step.id)
+            .transition(.opacity)
+          } else {
+            ScrollView {
+              stepContent(step)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 40)
+                .padding(.top, 8)
+                .padding(.bottom, 16)
+            }
+            .scrollBounceBehavior(.basedOnSize)
+            .id(step.id)
+            .transition(.opacity)
+            buttons(for: step)
+              .padding(.horizontal, 40)
+              .padding(.bottom, 28)
           }
         }
-        .scrollBounceBehavior(.basedOnSize)
-        if let step { buttons(for: step) }
       }
       .frame(maxWidth: .infinity)
     }
     .background(Theme.paperBackground.ignoresSafeArea())
-    .frame(minWidth: 720, idealWidth: 760, minHeight: 460, idealHeight: 480)
+    .frame(minWidth: 820, idealWidth: 840, minHeight: 540, idealHeight: 560)
     #else
     VStack(spacing: 0) {
       topBar
-      ScrollView {
-        if let step {
-          stepContent(step, showsMark: true)
-            .frame(maxWidth: 460)
-            .frame(maxWidth: .infinity)
-            .padding(.horizontal, 24)
-            .padding(.top, 24)
-            .padding(.bottom, 32)
-            .id(step.id)
-            .transition(.opacity)
+      if let step {
+        if step.kind == "intro" {
+          VStack(spacing: 0) {
+            Spacer(minLength: 24)
+            stepContent(step)
+              .frame(maxWidth: 460)
+              .padding(.horizontal, 24)
+            Spacer(minLength: 24)
+            buttons(for: step)
+          }
+          .frame(maxWidth: .infinity)
+          .id(step.id)
+          .transition(.opacity)
+        } else {
+          ScrollView {
+            stepContent(step)
+              .frame(maxWidth: 460)
+              .frame(maxWidth: .infinity)
+              .padding(.horizontal, 24)
+              .padding(.top, 16)
+              .padding(.bottom, 24)
+          }
+          .scrollBounceBehavior(.basedOnSize)
+          .id(step.id)
+          .transition(.opacity)
+          buttons(for: step)
         }
       }
-      .scrollBounceBehavior(.basedOnSize)
-      if let step { buttons(for: step) }
     }
     .background(alignment: .top) {
-      SeptaskFirstRunWash(height: 360).ignoresSafeArea(edges: .top)
+      SeptaskFirstRunWash(height: step?.kind == "intro" ? 560 : 320).ignoresSafeArea(edges: .top)
     }
     .background(Theme.paperBackground.ignoresSafeArea())
     #endif
   }
 
   #if os(macOS)
-  /// The Mac stage's left column: the wash and the Compass.
+  /// The Mac stage's left column: the wash, the Compass and the name.
   private var brandPanel: some View {
     ZStack {
-      SeptaskFirstRunWash(height: 480)
-      SeptenaIconTile(size: 112)
-        .accessibilityHidden(true)
+      SeptaskFirstRunWash(height: 560)
+      VStack(spacing: 16) {
+        SeptenaIconTile(size: 120)
+        // The product name, never translated.
+        Text(verbatim: "Septena") // septena-lint:allow registry-owned-literal
+          .font(.title2.weight(.semibold))
+      }
+      .accessibilityHidden(true)
     }
     .clipped()
   }
@@ -179,18 +231,20 @@ struct SeptaskFirstRunView: View {
 
   private var topBar: some View {
     HStack {
-      if !history.isEmpty, step?.kind != "finish" {
+      if !history.isEmpty, let step, step.kind != "finish", step.kind != "beta" {
         Button {
           a11yAnimate(.easeInOut(duration: 0.2)) { currentID = history.removeLast() }
         } label: {
           Label(RegistryFirstRun.backTitle, systemImage: "chevron.left")
         }
         .buttonStyle(.borderless)
+        .disabled(checkingAccount)
       }
       Spacer()
-      // Closing counts as finished, so the first run never traps the user
-      // (2026-11-22). About ▸ Show Welcome Again brings it back.
-      if step?.kind != "finish" {
+      // Septena needs an account (mz, 2026-11-29), so the welcome has no
+      // close while signed out. Signed in (Settings ▸ About ▸ Show Welcome
+      // Again) it closes, and closing counts as finished.
+      if sync.signedIn, let step, step.kind != "finish", step.kind != "beta" {
         Button(action: finish) {
           Label("Close", systemImage: "xmark")
             .labelStyle(.iconOnly)
@@ -208,38 +262,29 @@ struct SeptaskFirstRunView: View {
   #if os(macOS)
   private let alignment: HorizontalAlignment = .leading
   private let textAlignment: TextAlignment = .leading
+  private let frameAlignment: Alignment = .leading
   #else
   private let alignment: HorizontalAlignment = .center
   private let textAlignment: TextAlignment = .center
+  private let frameAlignment: Alignment = .center
   #endif
 
   @ViewBuilder
-  private func stepContent(_ step: RegistryFirstRunStep, showsMark: Bool) -> some View {
-    VStack(alignment: alignment, spacing: 20) {
-      if showsMark {
-        if step.kind == "intro" {
-          // The Upright Compass, the app's own icon, never a generic glyph.
-          SeptenaIconTile(size: 96)
-            .accessibilityHidden(true)
-        } else {
-          Image(systemName: RegistryIcons.sfSymbol(for: step.icon))
-            .resizable()
-            .scaledToFit()
-            .frame(width: 56, height: 56)
-            .foregroundStyle(.tint)
-            .accessibilityHidden(true)
-        }
-      }
+  private func stepContent(_ step: RegistryFirstRunStep) -> some View {
+    VStack(alignment: alignment, spacing: 24) {
+      mark(for: step)
       VStack(alignment: alignment, spacing: 10) {
         Text(title(for: step))
-          .font(.largeTitle.bold())
+          .font(step.kind == "intro" ? .largeTitle.bold() : .title.bold())
           .multilineTextAlignment(textAlignment)
+          .fixedSize(horizontal: false, vertical: true)
         let body = body(for: step)
         if !body.isEmpty {
           Text(body)
-            .font(.body)
+            .font(step.kind == "intro" ? .title3 : .body)
             .foregroundStyle(.secondary)
             .multilineTextAlignment(textAlignment)
+            .fixedSize(horizontal: false, vertical: true)
         }
       }
       ForEach(hints(for: step), id: \.text) { hint in
@@ -251,23 +296,68 @@ struct SeptaskFirstRunView: View {
     }
   }
 
+  /// The welcome wears the Upright Compass, the app's own icon (on the Mac
+  /// it is on the brand panel). Every other step wears its symbol in a
+  /// Persimmon disc.
+  @ViewBuilder
+  private func mark(for step: RegistryFirstRunStep) -> some View {
+    if step.kind == "intro" {
+      #if !os(macOS)
+      SeptenaIconTile(size: 112)
+        .shadow(color: .black.opacity(0.12), radius: 16, y: 8)
+        .accessibilityHidden(true)
+      #endif
+    } else {
+      Image(systemName: RegistryIcons.sfSymbol(for: step.icon))
+        .font(.system(size: 26, weight: .semibold))
+        .foregroundStyle(brand)
+        .frame(width: 60, height: 60)
+        .background(brand.opacity(0.14), in: Circle())
+        .accessibilityHidden(true)
+    }
+  }
+
   @ViewBuilder
   private func kindContent(_ step: RegistryFirstRunStep) -> some View {
     switch step.kind {
-    case "account":
-      // The trial reads as the plan the user meets in Settings and in the
-      // sheet (docs/PREMIUM_LANGUAGE.md, "Onboarding").
-      VStack(alignment: .leading, spacing: 14) {
-        PlanHead(tier: .plus, line: RegistryPlans.trialTitle, markSize: 44)
-        ForEach(PlanTier.plus.benefits) { PlanBenefitRow(benefit: $0) }
-        Text(RegistryPlans.trialDetail)
-          .font(.footnote)
-          .foregroundStyle(.secondary)
-          .fixedSize(horizontal: false, vertical: true)
+    case "account", "createAccount":
+      Group {
+        if checkingAccount {
+          ProgressView()
+            .controlSize(.regular)
+            .frame(maxWidth: .infinity, minHeight: 120)
+        } else {
+          // Every method the server has on (Apple where the build may use
+          // it, Google, Microsoft, email, another device), so a Developer ID
+          // Mac never lands on device approval alone (#664). A new account
+          // leaves out device approval.
+          SeptaskSignInButton(purpose: step.kind == "createAccount" ? .createAccount : .signIn,
+                              sheetTint: brand)
+        }
       }
-      .frame(maxWidth: .infinity, alignment: .leading)
-      .padding(16)
-      .background(Theme.cardSurface, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+      .frame(maxWidth: 400, alignment: frameAlignment)
+    case "beta":
+      VStack(alignment: .leading, spacing: 18) {
+        ForEach(step.points, id: \.self) { point in
+          HStack(alignment: .top, spacing: 14) {
+            Image(systemName: RegistryIcons.sfSymbol(for: point.icon))
+              .font(.system(size: 18, weight: .semibold))
+              .foregroundStyle(brand)
+              .frame(width: 28, height: 28)
+              .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+              Text(point.title).font(.headline)
+              Text(point.detail)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+          }
+        }
+      }
+      .frame(maxWidth: 440, alignment: .leading)
+      .padding(20)
+      .background(Theme.cardSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     default:
       EmptyView()
     }
@@ -275,49 +365,60 @@ struct SeptaskFirstRunView: View {
 
   // MARK: Buttons
 
+  #if os(macOS)
+  private let buttonWidth: CGFloat = 320
+  #else
+  private let buttonWidth: CGFloat = 400
+  #endif
+
   @ViewBuilder
   private func buttons(for step: RegistryFirstRunStep) -> some View {
-    VStack(spacing: 10) {
-      if step.kind == "account" {
-        if checkingAccount {
-          ProgressView().controlSize(.regular).frame(height: 50)
-        } else {
-          // Every method the server has on (Apple where the build may use
-          // it, Google, Microsoft, email, another device), so a Developer ID
-          // Mac never lands on device approval alone (#664).
-          SeptaskSignInButton()
-            .frame(maxWidth: 400)
-        }
-      } else if let primary = step.primary {
+    VStack(alignment: alignment, spacing: 12) {
+      // An account step's buttons are the sign-in methods in its content.
+      if !Self.isAccountKind(step.kind), let primary = step.primary {
         Button { perform(primary.action) } label: {
           Text(copiedAction == primary.action ? RegistrySettings.copy("claude_connector", "copied") : primary.title)
-            .frame(maxWidth: 400)
+            .font(.headline)
+            .frame(maxWidth: buttonWidth)
         }
         .buttonStyle(.borderedProminent)
-        .controlSize(.large)
+        .controlSize(.extraLarge)
         .keyboardShortcut(.defaultAction)
+        .disabled(checkingAccount)
       }
       if let secondary = step.secondary {
-        Button(secondary.title) { perform(secondary.action) }
-          .buttonStyle(.borderless)
-          .controlSize(.large)
-          .disabled(checkingAccount)
+        Button { perform(secondary.action) } label: {
+          Text(secondary.title)
+            .font(.headline)
+            .frame(maxWidth: buttonWidth)
+        }
+        .buttonStyle(.bordered)
+        .controlSize(.extraLarge)
+        .disabled(checkingAccount)
+      }
+      if checkingAccount, step.kind == "intro" {
+        ProgressView().controlSize(.small)
       }
       ForEach(step.links, id: \.title) { link in
         Button(link.title) { perform(link.action) }
           .buttonStyle(.borderless)
+          .disabled(checkingAccount)
       }
       if let footnote = step.footnote {
         Text(footnote)
           .font(.footnote)
           .foregroundStyle(.secondary)
-          .multilineTextAlignment(.center)
-          .frame(maxWidth: 400)
+          .multilineTextAlignment(textAlignment)
+          .frame(maxWidth: buttonWidth, alignment: frameAlignment)
+          .fixedSize(horizontal: false, vertical: true)
       }
     }
+    .frame(maxWidth: .infinity, alignment: frameAlignment)
+    #if !os(macOS)
     .padding(.horizontal, 24)
     .padding(.top, 12)
     .padding(.bottom, 24)
+    #endif
   }
 
   // MARK: Actions (the closed set `scripts/gen-registries.mjs` allows)
@@ -332,8 +433,10 @@ struct SeptaskFirstRunView: View {
       // The sign-in list starts sign-in itself; `onChange(of: signedIn)`
       // continues the flow.
       break
+    case .createAccount:
+      openAccountStep(kind: "createAccount")
     case .showSignIn:
-      show(.account)
+      openAccountStep(kind: "account")
     case .importTasks:
       showingImport = true
     case .importThings:
@@ -346,11 +449,27 @@ struct SeptaskFirstRunView: View {
     }
   }
 
+  /// Opens the Create account or Sign in step. Already signed in (Show
+  /// Welcome Again), it skips to what follows sign-in instead.
+  private func openAccountStep(kind: String) {
+    if sync.signedIn {
+      Task { await continueSignedIn() }
+      return
+    }
+    guard let target = RegistryFirstRun.steps.first(where: { $0.kind == kind }) else { return }
+    show(target.id)
+  }
+
   private func show(_ id: RegistryFirstRunStepID) {
     guard id != currentID else { return }
     copiedAction = nil
+    let target = RegistryFirstRun.steps.first { $0.id == id }
+    // Switching between the two account steps replaces the step, so Back
+    // still returns to the welcome.
+    let swaps = step.map { Self.isAccountKind($0.kind) } == true
+      && target.map { Self.isAccountKind($0.kind) } == true
     a11yAnimate(.easeInOut(duration: 0.2)) {
-      history.append(currentID)
+      if !swaps { history.append(currentID) }
       currentID = id
     }
   }
@@ -373,34 +492,54 @@ struct SeptaskFirstRunView: View {
     }
     if step.skipWhen == "signedIn", sync.signedIn { return false }
     if step.requires == "signedIn", !sync.signedIn { return false }
+    if step.requires == "betaMember", !BetaCenter.shared.isMember { return false }
     return true
   }
 
-  /// Signed in on the account step: pull, then jump to the "Welcome back"
-  /// finish when the account already finished its first run (on another
-  /// device) or already holds tasks. A new account goes straight to Today.
-  private func afterSignIn() async {
-    guard let step, step.kind == "account" else { return }
+  /// Signed in: pull the account and read the beta state, each bounded so
+  /// the step never waits forever. Then the beta screen for an invited
+  /// tester, "Welcome back" for an account that already finished its first
+  /// run (on another device) or already holds tasks, else Today.
+  private func continueSignedIn() async {
+    guard !checkingAccount else { return }
     checkingAccount = true
-    await sync.syncNow()
+    await Self.bounded(seconds: 15) { await TaskSyncEngine.shared.syncNow() }
     settings.reloadFromMirror(context: modelContext)
+    await Self.bounded(seconds: 8) { await BetaCenter.shared.refresh() }
     checkingAccount = false
-    let finished = settings.serverSettings?.onboardedAt != nil
+    let established = settings.serverSettings?.onboardedAt != nil
       || SettingsMirror.accountHasExistingContent(context: modelContext)
-    if finished, let last = RegistryFirstRun.steps.last {
-      returning = true
+    returning = established
+    if let beta = RegistryFirstRun.steps.first(where: { $0.kind == "beta" }), applies(beta) {
+      show(beta.id)
+    } else if established, let last = RegistryFirstRun.steps.last {
       show(last.id)
     } else {
       finish()
     }
   }
 
+  /// Runs `work`, giving up on the wait after `seconds`.
+  private static func bounded(seconds: Double, _ work: @escaping @MainActor @Sendable () async -> Void) async {
+    await withTaskGroup(of: Void.self) { group in
+      group.addTask { await work() }
+      group.addTask { try? await Task.sleep(for: .seconds(seconds)) }
+      await group.next()
+      group.cancelAll()
+    }
+  }
+
   private func finish() {
     // A new account gets the starter project once (#812). Read before the
-    // stamp below: `onboardedAt` counts as prior use.
-    let seedsStarter = !returning
+    // stamp below: `onboardedAt` counts as prior use. A beta tester gets the
+    // server's beta checklist project instead, so one welcome project
+    // is enough.
+    let tester = BetaCenter.shared.isMember
+    let seedsStarter = !returning && !tester
       && settings.serverSettings?.onboardedAt == nil
       && !SettingsMirror.accountHasExistingContent(context: modelContext)
+    // The beta screen said what the Today card says.
+    if step?.kind == "beta" { BetaCenter.shared.dismissCard() }
     settings.markOnboardingComplete(now: dayClock.now, context: modelContext,
                                     engine: SeptenaServices.shared.ckEngine)
     if seedsStarter { Task { await StarterProject.seed() } }
@@ -437,6 +576,7 @@ struct SeptaskFirstRunView: View {
           }
         }
     }
+    .tint(brand)
     #if os(macOS)
     .frame(minWidth: 520, minHeight: 560)
     #endif
@@ -445,8 +585,8 @@ struct SeptaskFirstRunView: View {
 
 // MARK: - Wash
 
-/// The first run's backdrop: the procedural Header Wash in the brand color
-/// (`topography`, Persimmon under Colorful), whatever texture the user has
+/// The first run's backdrop: the procedural Header Wash in Persimmon
+/// (`topography`, the height map), whatever texture or accent the user has
 /// picked, because a new install has picked nothing yet. It drifts slowly
 /// unless Reduce Motion or Low Power Mode is on, then it holds still.
 struct SeptaskFirstRunWash: View {
@@ -462,7 +602,7 @@ struct SeptaskFirstRunWash: View {
     return HeaderWashParams(
       style: .topography,
       isDark: isDark,
-      accent: appearance.brandRGB(isDark: isDark),
+      accent: appearance.onboardingRGB(isDark: isDark),
       intensity: 70,
       seed: 7,
       phase: phase,

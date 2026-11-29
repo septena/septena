@@ -867,5 +867,10 @@
   "Getting a sign-in code…": "Gerando um código de acesso…",
   "Waiting for approval…": "Aguardando aprovação…",
   "Expires in {time}": "Expira em {time}",
-  "The other device declined this sign-in.": "O outro dispositivo recusou este acesso."
+  "The other device declined this sign-in.": "O outro dispositivo recusou este acesso.",
+  "Create account": "Criar conta",
+  "Create your account": "Crie sua conta",
+  "Your account is free on this device.": "Sua conta é gratuita neste dispositivo.",
+  "Use the same method as before.": "Use o mesmo método de antes.",
+  "New to Septena? Create an account": "Novo no Septena? Crie uma conta"
 }
