@@ -139,7 +139,7 @@ import { FirstRunModal } from "./FirstRunModal";
 import { seedStarterProject } from "@/lib/starterProject";
 import { HeaderWash } from "./HeaderWash";
 import { KeyboardShortcutsModal, formatShortcutKeycaps } from "./KeyboardShortcutsModal";
-import { SupportModal, supportKey } from "./SupportModal";
+import { SupportModal, supportCopy, supportKey } from "./SupportModal";
 import { BetaCard, useBeta } from "./BetaCard";
 import { QuickAddModal, type QuickAddInitial } from "./QuickAddModal";
 import { QuickFindModal, type CommandBarItem } from "./QuickFindModal";
@@ -337,10 +337,13 @@ export function SeptenaApp() {
   >(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // Contact Support (ADR 0054): the modal and the unread replies' dot.
-  const [supportOpen, setSupportOpen] = useState(false);
+  // Beta mode (SUPPORT_SPEC §11.2) is the same form with diagnostics always on.
+  const [supportMode, setSupportMode] = useState<"support" | "beta" | null>(null);
+  const supportOpen = supportMode !== null;
   const [supportUnread, setSupportUnread] = useState(0);
   // The beta Today card (docs/BETA_ONBOARDING_SPEC.md §7): testers only, read at sign-in.
   const { beta, dismissCard: dismissBetaCard } = useBeta(api, bootPhase === "signed_in");
+  const betaTester = beta !== null;
   // The account avatar (#857): cached, refreshed after sign-in, edits flushed when online.
   const accountAvatar = useAccountAvatar(api, bootPhase === "signed_in");
   // The dot on Settings, About, Contact Support: read when Settings opens.
@@ -2178,6 +2181,13 @@ export function SeptenaApp() {
         setQuickFindOpen((v) => !v);
         return;
       }
+      // app.betaFeedback (SUPPORT_SPEC §11.2): ⌥⌘F / Alt+Ctrl+F, testers only.
+      // e.code, because Option changes e.key on a Mac.
+      if (betaTester && primary && e.altKey && !e.shiftKey && e.code === "KeyF") {
+        e.preventDefault();
+        setSupportMode((m) => (m === "beta" ? null : "beta"));
+        return;
+      }
       if (primary && key === ",") {
         e.preventDefault();
         setSettingsOpen((v) => !v);
@@ -2421,6 +2431,7 @@ export function SeptenaApp() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [
     activeSelectedTasks,
+    betaTester,
     bootPhase,
     collapseInlineTask,
     completeMany,
@@ -3648,14 +3659,22 @@ export function SeptenaApp() {
       makeCmd("app.keyboardShortcuts", () => setShortcutsOpen(true), {
         keywords: ["keys", "hotkeys", "help"],
       }),
-      makeCmd("app.contactSupport", () => setSupportOpen(true), {
+      makeCmd("app.contactSupport", () => setSupportMode("support"), {
         keywords: ["support", "feedback", "help", "bug", "contact"],
       }),
     );
+    if (betaTester) {
+      items.push(
+        makeCmd("app.betaFeedback", () => setSupportMode("beta"), {
+          keywords: ["beta", "feedback", "bug", "report"],
+        }),
+      );
+    }
 
     return items;
   }, [
     activeSelectedTasks,
+    betaTester,
     completeMany,
     destination,
     engine,
@@ -3731,8 +3750,10 @@ export function SeptenaApp() {
       onDeleteAccount={handleDeleteAccount}
       onShowWelcomeAgain={() => setFirstRunOpen(true)}
       onOpenShortcuts={() => setShortcutsOpen(true)}
-      onOpenSupport={() => setSupportOpen(true)}
+      onOpenSupport={() => setSupportMode("support")}
       supportUnread={supportUnread}
+      betaTester={betaTester}
+      onOpenBetaFeedback={() => setSupportMode("beta")}
       accountAvatar={accountAvatar}
     />
     </>
@@ -5580,6 +5601,37 @@ export function SeptenaApp() {
           </div>
         )}
 
+        {/* Beta feedback button (SUPPORT_SPEC §11.2): testers only, bottom right,
+            above the content and below the task page. Right click offers Hide. */}
+        {betaTester && prefs.betaFeedbackButton && (
+          <button
+            type="button"
+            onClick={() => setSupportMode("beta")}
+            onContextMenu={(e) => {
+              e.preventDefault();
+              setContextMenu({
+                x: e.clientX,
+                y: e.clientY,
+                items: [
+                  {
+                    kind: "item",
+                    label: supportCopy("betaButtonHide", lang),
+                    onSelect: () => {
+                      handleChangePref("betaFeedbackButton", false);
+                      showToast(supportCopy("betaButtonHidden", lang));
+                    },
+                  },
+                ],
+              });
+            }}
+            title={supportCopy("betaButtonLabel", lang)}
+            aria-label={supportCopy("betaButtonLabel", lang)}
+            className="fixed right-4 bottom-4 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)] shadow-lg hover:text-[var(--text-primary)]"
+          >
+            <RegistryIcon token="settings.feedback" className="h-4 w-4" />
+          </button>
+        )}
+
         {/* Shared Undo / Info Toast */}
         {(undoSnap.toast || infoToast) && selectedIds.size <= 1 && (
           <div className="pointer-events-none fixed right-0 bottom-5 left-0 z-30 flex justify-center px-4">
@@ -5764,8 +5816,17 @@ export function SeptenaApp() {
         open={supportOpen}
         language={lang}
         api={api}
-        onClose={() => setSupportOpen(false)}
+        onClose={() => setSupportMode(null)}
         onUnreadChange={setSupportUnread}
+        mode={supportMode ?? "support"}
+        context={{
+          openTaskId: taskPageId ?? expandedTaskId,
+          appearanceMode: prefs.appearanceMode,
+          isDark,
+          pendingWrites: syncState.snapshot.outbox.length,
+          lastSyncError: syncState.lastError,
+          liveConnected: syncState.liveConnected,
+        }}
       />
 
       <KeyboardShortcutsModal

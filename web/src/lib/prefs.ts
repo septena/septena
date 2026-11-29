@@ -1,5 +1,7 @@
 // Device-local UI preferences keyed identically to registry/settings.json storageKey values.
 
+import { SETTINGS_REGISTRY } from "@/lib/generated/registries";
+
 export interface WebDisplayPrefs {
   appearanceMode: "system" | "light" | "dark";
   textSizeStep: number;
@@ -12,6 +14,8 @@ export interface WebDisplayPrefs {
   sidebarCounts: boolean;
   loggingAnimationsEnabled: boolean;
   aiMode: "onDeviceOnly" | "auto" | "useMyClaude";
+  /** The floating beta feedback button (SUPPORT_SPEC §11.2), shown only for a beta tester. */
+  betaFeedbackButton: boolean;
 }
 
 export const DEFAULT_WEB_PREFS: WebDisplayPrefs = {
@@ -26,6 +30,7 @@ export const DEFAULT_WEB_PREFS: WebDisplayPrefs = {
   sidebarCounts: true,
   loggingAnimationsEnabled: true,
   aiMode: "auto",
+  betaFeedbackButton: SETTINGS_REGISTRY.keys.betaFeedbackButton.default,
 };
 
 const KEYS = {
@@ -40,6 +45,7 @@ const KEYS = {
   sidebarCounts: "septena.septask.sidebarCounts",
   loggingAnimationsEnabled: "septena.ui.loggingAnimations",
   aiMode: "septena.ai.mode",
+  betaFeedbackButton: SETTINGS_REGISTRY.keys.betaFeedbackButton.storageKey,
 } as const;
 
 function readBool(key: string, fallback: boolean): boolean {
@@ -77,6 +83,7 @@ export function loadWebPrefs(): WebDisplayPrefs {
       sidebarCounts: readBool(KEYS.sidebarCounts, true),
       loggingAnimationsEnabled: readBool(KEYS.loggingAnimationsEnabled, true),
       aiMode: ai === "onDeviceOnly" || ai === "auto" || ai === "useMyClaude" ? ai : "auto",
+      betaFeedbackButton: readBool(KEYS.betaFeedbackButton, DEFAULT_WEB_PREFS.betaFeedbackButton),
     };
   } catch {
     return DEFAULT_WEB_PREFS;

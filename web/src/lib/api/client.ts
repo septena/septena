@@ -41,18 +41,36 @@ import { normalizeAvatar } from "../avatar";
 const DEFAULT_API_BASE = "https://api.septena.app";
 
 /** `/v1/support/*` wire (backend/src/support/routes.ts). */
+/** The backend's `zDiagnostics` (backend/src/support/starlings.ts, SUPPORT_SPEC §4 and §11.3). Never task content. */
 export interface SupportDiagnostics {
   platform: "web";
   osVersion?: string;
   deviceModel?: string;
   appVersion?: string;
   signedIn?: boolean;
+  lastSyncError?: string;
+  locale?: string;
+  timeZone?: string;
+  screen?: string;
+  openTaskId?: string;
+  network?: string;
+  appearance?: string;
+  windowSize?: string;
+  pendingWrites?: number;
+  appLog?: string;
+  extra?: Record<string, string | number | boolean>;
+}
+/** One image per message, base64 without the data: prefix, at most 5 MB of bytes (SUPPORT_SPEC §11.1). */
+export interface SupportScreenshot {
+  type: "image/png" | "image/jpeg";
+  data: string;
 }
 export interface SupportOutgoing {
   message_id: string;
   text: string;
   email?: string;
   diagnostics?: SupportDiagnostics;
+  screenshot?: SupportScreenshot;
 }
 export interface SupportMessage {
   id: string;
