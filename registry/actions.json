@@ -1511,10 +1511,6 @@
       },
       {
         "kind": "action",
-        "id": "task.waitingOn"
-      },
-      {
-        "kind": "action",
         "id": "task.toggleStar"
       },
       {
