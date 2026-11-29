@@ -24,13 +24,21 @@ struct SeptaskDeviceSignInSheet: View {
   @State private var step: Step = .requesting
   /// Restarts the task below for a new code.
   @State private var attempt = 0
+  /// When the shown code stops working; drives the countdown line.
+  @State private var deadline = Date()
 
   var body: some View {
     VStack(spacing: 16) {
       Text(RegistryDeviceSignIn.title).font(.title2.weight(.semibold))
       switch step {
       case .requesting:
-        ProgressView().frame(height: 220)
+        VStack(spacing: 8) {
+          ProgressView()
+          Text(RegistryDeviceSignIn.generating)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+        }
+        .frame(height: 220)
       case .code(let device):
         Text(RegistryDeviceSignIn.approve)
           .multilineTextAlignment(.center)
@@ -46,7 +54,17 @@ struct SeptaskDeviceSignInSheet: View {
           .foregroundStyle(.secondary)
           .multilineTextAlignment(.center)
           .fixedSize(horizontal: false, vertical: true)
-        ProgressView().controlSize(.small)
+        HStack(spacing: 6) {
+          ProgressView().controlSize(.small)
+          Text(RegistryDeviceSignIn.awaiting)
+            .font(.callout)
+            .foregroundStyle(.secondary)
+        }
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+          Text(Self.countdown(until: deadline, now: context.date))
+            .font(.callout.monospacedDigit())
+            .foregroundStyle(.secondary)
+        }
       case .failed(let message):
         Text(message).foregroundStyle(.secondary)
         Button(RegistryDeviceSignIn.retry) {
@@ -73,8 +91,9 @@ struct SeptaskDeviceSignInSheet: View {
       if !Task.isCancelled { step = .failed(RegistryDeviceSignIn.unreachable) }
       return
     }
-    step = .code(device)
     let deadline = Date().addingTimeInterval(TimeInterval(device.expiresIn))
+    self.deadline = deadline
+    step = .code(device)
     while Date() < deadline {
       do { try await Task.sleep(for: .seconds(max(device.interval, 2))) } catch { return }
       // A failed poll (offline for a moment) is retried until the deadline.
@@ -84,6 +103,9 @@ struct SeptaskDeviceSignInSheet: View {
         continue
       case .expired:
         step = .failed(RegistryDeviceSignIn.expired)
+        return
+      case .denied:
+        step = .failed(RegistryDeviceSignIn.declined)
         return
       case .approved(let session):
         // Its own task: the sheet goes away when `signedIn` flips, and the
@@ -97,6 +119,13 @@ struct SeptaskDeviceSignInSheet: View {
       }
     }
     step = .failed(RegistryDeviceSignIn.expired)
+  }
+
+  /// surfaces.json `deviceSignIn.countdown` with the time left as m:ss.
+  private static func countdown(until deadline: Date, now: Date) -> String {
+    let left = max(0, Int(deadline.timeIntervalSince(now).rounded(.down)))
+    let time = String(format: "%d:%02d", left / 60, left % 60)
+    return RegistryDeviceSignIn.countdown.replacingOccurrences(of: "{time}", with: time)
   }
 
   /// Shown to the approving app. Must match the server's client-name pattern

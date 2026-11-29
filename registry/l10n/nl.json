@@ -863,5 +863,9 @@
   "Settings ▸ Import & Export moves your tasks in.": "Instellingen ▸ Importeren en exporteren haalt je taken binnen.",
   "Sign in to sync every device": "Log in om elk apparaat te synchroniseren",
   "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card.": "Instellingen ▸ Account. Elk nieuw account begint met 14 dagen Plus. Je hebt geen kaart nodig.",
-  "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": "Instellingen ▸ Agents koppelt de agent die je al gebruikt. Jij bepaalt waaraan hij werkt, en alleen jij vinkt het af."
+  "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": "Instellingen ▸ Agents koppelt de agent die je al gebruikt. Jij bepaalt waaraan hij werkt, en alleen jij vinkt het af.",
+  "Getting a sign-in code…": "Inlogcode wordt gemaakt…",
+  "Waiting for approval…": "Wachten op goedkeuring…",
+  "Expires in {time}": "Verloopt over {time}",
+  "The other device declined this sign-in.": "Het andere apparaat heeft deze aanmelding geweigerd."
 }

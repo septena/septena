@@ -866,7 +866,7 @@ function DeviceApproval({
       {status === "starting" && (
         <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-xl bg-[var(--bg-sidebar)] text-sm text-[var(--text-muted)]">
           <RefreshCw className="h-5 w-5 animate-spin" />
-          <span>Generating sign-in code…</span>
+          <span>{deviceSignInCopy("generating", language)}</span>
         </div>
       )}
 
@@ -883,10 +883,10 @@ function DeviceApproval({
           <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
             <span className="inline-flex items-center gap-1.5">
               <Smartphone className="h-3.5 w-3.5" />
-              Waiting for approval…
+              {deviceSignInCopy("awaiting", language)}
             </span>
             <span className="font-mono-tabular">
-              Expires in {mins}:{secs}
+              {deviceSignInCopy("countdown", language).replace("{time}", `${mins}:${secs}`)}
             </span>
           </div>
         </div>
@@ -895,7 +895,7 @@ function DeviceApproval({
       {(status === "denied" || status === "expired" || status === "error") && (
         <div className="rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-5 text-center">
           <p className="mb-3 text-sm text-[var(--text-secondary)]">
-            {status === "denied" && "Sign-in was denied from the other device."}
+            {status === "denied" && deviceSignInCopy("declined", language)}
             {status === "expired" && deviceSignInCopy("expired", language)}
             {status === "error" && (errorMessage ?? deviceSignInCopy("unreachable", language))}
           </p>

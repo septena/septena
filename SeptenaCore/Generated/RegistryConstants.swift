@@ -2451,6 +2451,10 @@ enum RegistryDeviceSignIn {
   static let expired: String = RegistryL10n.t("The code expired.")
   static let unreachable: String = RegistryL10n.t("Could not reach Septena.")
   static let retry: String = RegistryL10n.t("Get a new code")
+  static let generating: String = RegistryL10n.t("Getting a sign-in code…")
+  static let awaiting: String = RegistryL10n.t("Waiting for approval…")
+  static let countdown: String = RegistryL10n.t("Expires in {time}")
+  static let declined: String = RegistryL10n.t("The other device declined this sign-in.")
 }
 
 /// The question before a sign-in replaces another account's tasks (`registry/surfaces.json` `accountSwitch`).
