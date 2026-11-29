@@ -108,6 +108,9 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
     val accessModel = remember(graph) { AccessSettingsModel(graph, scope) }
     val syncState by graph.sync.state.collectAsStateWithLifecycle()
     val plans = remember(graph) { PlanSettingsModel(graph) }
+    val beta by graph.beta.state.collectAsStateWithLifecycle()
+    val betaTester = beta != null
+    LaunchedEffect(signedIn) { graph.beta.refresh(signedIn) }
 
     LaunchedEffect(graph, dataVersion) {
         loading = true
@@ -232,7 +235,7 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
                 val pageId = currentPageId
                 if (pageId == null) {
                     rootGroups.forEach { group ->
-                        val visibleItems = group.items.filter { it.isVisible(signedIn) }
+                        val visibleItems = group.items.filter { it.isVisible(signedIn, betaTester) }
                         if (visibleItems.isNotEmpty()) {
                             if (group.header != null) {
                                 Text(
@@ -265,7 +268,7 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
                     val page = pages[pageId]
                     page?.sections.orEmpty().filter { it.platforms.isEmpty() || RegistryPlatformIds.ANDROID in it.platforms }
                         .forEach { section ->
-                            val visibleItems = section.items.filter { it.isVisible(signedIn) }
+                            val visibleItems = section.items.filter { it.isVisible(signedIn, betaTester) }
                             if (visibleItems.isNotEmpty()) {
                                 if (section.header != null) {
                                     Text(
@@ -722,12 +725,12 @@ private fun JsonValue?.asSettingsItem(languageTag: String): RegistrySettingRow? 
     )
 }
 
-private fun RegistrySettingRow.isVisible(signedIn: Boolean): Boolean = when (visibility) {
+private fun RegistrySettingRow.isVisible(signedIn: Boolean, betaTester: Boolean): Boolean = when (visibility) {
     "signedIn" -> signedIn
     "signedOut" -> !signedIn
     "debugOnly" -> false
-    // A beta tester's rows (SUPPORT_SPEC §11.2): hidden until the Android beta surfaces ship.
-    "betaTester" -> false
+    // A beta tester's rows (SUPPORT_SPEC §11.2): `GET /v1/beta` says the account holds a grant.
+    "betaTester" -> betaTester
     else -> true
 } && (platforms.isEmpty() || RegistryPlatformIds.ANDROID in platforms)
 

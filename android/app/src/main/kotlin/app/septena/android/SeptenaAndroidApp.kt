@@ -118,6 +118,8 @@ class AndroidAppGraph(application: Application) {
     /** Contact Support (ADR 0054): the client and this device's support key. */
     val support = SeptenaSupportClient(credentials, clientVersion)
     val supportKeys = app.septena.android.auth.SupportKeyStore(application)
+    /** Where the person is (screen, open task), for support diagnostics (SUPPORT_SPEC §11.3). */
+    internal val supportWhere = app.septena.android.ui.SupportWhere()
     val taskBackend = SeptenaTaskBackendClient(credentials, clientVersion)
     val attachments = TaskAttachmentStore(application, taskStore, registryEntityMutator, clock, taskBackend)
     val accountWipe = AccountWipe(application, taskStore, attachments, taskUndoHistory)

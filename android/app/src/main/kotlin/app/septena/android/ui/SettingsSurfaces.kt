@@ -49,7 +49,7 @@ internal class SettingsSurfaceEnv(
 
 /** The custom surfaces this file renders; the others stay in SettingsScreen or their own files. */
 internal val SETTINGS_SURFACES = setOf(
-    "about_header", "open_source", "open_help", CONTACT_SUPPORT, "privacy_explainer", "ai_explainer",
+    "about_header", "open_source", "open_help", CONTACT_SUPPORT, BETA_FEEDBACK, "privacy_explainer", "ai_explainer",
     "mcp_skills", "sync_diagnostics", "smart_lists_editor", "plus_offer", "calendar_detail",
     "reset_first_run", DELETE_ACCOUNT,
     "sign_in_approval", "sign_in_methods", "claude_connector", "import_export",
@@ -69,6 +69,7 @@ internal fun SettingsCustomSurface(
         "open_source" -> OpenSourceRow(label, detail) { openUrl(context, REPO_URL) }
         "open_help" -> ActionRow(label) { openUrl(context, RegistryLinks.HELP) }
         CONTACT_SUPPORT -> ContactSupportRow(label, env, languageTag)
+        BETA_FEEDBACK -> BetaFeedbackRow(label, detail, env)
         "privacy_explainer" -> detail?.let { Text(it, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
         "ai_explainer" -> ExpandableRow(label) { AiExplainer(appName(context), languageTag) }
         // This device only: the synced `onboardedAt` stays, so other devices are not asked again (as on iOS).
