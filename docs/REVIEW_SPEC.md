@@ -89,7 +89,7 @@ link, above) until it moves onto this one (#924). The copy is
   usual menu (Accept and Send back on Finished work).
 
 **Today once on every row.** On any list, a task whose deadline is today
-shows the red "Today" deadline only. The Today pill hides.
+shows the red "Today" deadline only. The Today sun in the box hides (ADR 0068).
 
 ## 3. Rules the store enforces
 
