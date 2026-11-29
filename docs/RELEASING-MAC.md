@@ -7,6 +7,13 @@ The Mac app ships on two channels (ADR 0026):
 - **The Mac App Store:** planned for launch (#266). It sells Plus through
   Apple. The download cannot, and honors a Plus bought anywhere else.
 
+**TestFlight has no Mac build yet.** TestFlight gets only the iOS build
+(`testflight-ios.yml`). On an Apple Silicon Mac, TestFlight installs that
+iPad build when "iPhone and iPad Apps on Apple Silicon Macs" is on in App
+Store Connect. Nobody tests the iPad build on a Mac, and its sidebar does not
+take clicks on areas and projects. Keep that setting off. Send Mac testers to
+the download until the Mac App Store lane exists (#266).
+
 ## Release
 
 MZ decides when a release goes out. Then, in one session on mz-mini:
