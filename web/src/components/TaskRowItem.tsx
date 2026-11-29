@@ -77,7 +77,9 @@ import { RegistryIcon } from "./RegistryIcon";
 
 /** The task row anatomy (surfaces.json `taskRow`, ADR 0068). */
 const TASK_ROW = SURFACES_CATALOG.taskRow;
-const TODAY_MARK = TASK_ROW.box.marks[0] as { opacity?: number };
+const boxMark = (id: string) => TASK_ROW.box.marks.find((m) => m.id === id) as { icon: string; opacity?: number; titleTone?: string };
+const TODAY_MARK = boxMark("taskRow.box.today");
+const FADED_MARK = boxMark("taskRow.box.faded");
 
 export interface TaskRowItemProps {
   task: TaskRow;
@@ -263,6 +265,7 @@ function TaskCheckboxControl({
   hasCornerDot,
   justChecked,
   todayMarkColor,
+  fadedMark,
   onToggle,
 }: {
   isDone: boolean;
@@ -272,6 +275,8 @@ function TaskCheckboxControl({
   justChecked: boolean;
   /** The Today sun inside an open, committed box (surfaces.json taskRow.box.today, ADR 0068). */
   todayMarkColor?: string;
+  /** The faded mark inside an open, committed box (surfaces.json taskRow.box.faded, ADR 0068). */
+  fadedMark?: boolean;
   onToggle: (e: React.MouseEvent) => void;
 }) {
   return (
@@ -308,6 +313,13 @@ function TaskCheckboxControl({
             aria-label="On Today"
             className="h-[10px] w-[10px] stroke-[2.5]"
             style={{ color: todayMarkColor, opacity: TODAY_MARK.opacity ?? 1 }}
+          />
+        )}
+        {fadedMark && !isDone && !isCancelled && !isProposal && (
+          <RegistryIcon
+            token={FADED_MARK.icon}
+            aria-label="Faded"
+            className="h-[10px] w-[10px] stroke-[2.5] text-[var(--text-muted)]"
           />
         )}
         {hasCornerDot && (
@@ -1414,7 +1426,9 @@ export function TaskRowItem(props: TaskRowItemProps) {
     Number.isFinite(Date.parse(task.reminderSnoozedUntil || task.reminderAt!)) &&
     Date.parse(task.reminderSnoozedUntil || task.reminderAt!) <= Date.now();
 
-  const showFadedPill = Boolean(
+  // Faded is a mark in the box (surfaces.json taskRow.box.faded, ADR 0068), the
+  // opposite of the Today sun; the title drops to the secondary color.
+  const showFadedMark = Boolean(
     showsFadedIndicator && task.fadedAt && !isDeletedView && !isInactive,
   );
   const deadlineYMD = task.deadline ? task.deadline.slice(0, 10) : null;
@@ -1422,7 +1436,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
   // Today once on a row (docs/REVIEW_SPEC.md §2): a deadline of today shows
   // the red "Today" deadline, so the Today sun in the box hides (ADR 0068).
   const showTodayMark = Boolean(
-    !showFadedPill &&
+    !showFadedMark &&
       showsTodayIndicator &&
       isToday &&
       !isDeletedView &&
@@ -1500,16 +1514,6 @@ export function TaskRowItem(props: TaskRowItemProps) {
           >
             Accept
           </button>
-        )}
-      </>
-    ),
-    "taskRow.faded": (
-      <>
-        {showFadedPill && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-            <RegistryIcon token="list.faded" className="h-[11px] w-[11px] shrink-0" />
-            <span>Faded</span>
-          </span>
         )}
       </>
     ),
@@ -1741,6 +1745,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
               hasCornerDot={hasCornerDot}
               justChecked={justChecked}
               todayMarkColor={showTodayMark ? todayColor : undefined}
+              fadedMark={showFadedMark}
               onToggle={(e) => {
                 e.stopPropagation();
                 props.onToggleDone();
@@ -1752,7 +1757,11 @@ export function TaskRowItem(props: TaskRowItemProps) {
         <div className="flex items-center gap-1.5">
           <span
             className={`line-clamp-2 text-[15px] leading-[1.3] ${
-              isInactive ? "text-[var(--text-muted)] line-through" : "text-[var(--text-primary)]"
+              isInactive
+                ? "text-[var(--text-muted)] line-through"
+                : showFadedMark && FADED_MARK.titleTone === "secondary"
+                  ? "text-[var(--text-secondary)]"
+                  : "text-[var(--text-primary)]"
             }`}
           >
             {task.title}
