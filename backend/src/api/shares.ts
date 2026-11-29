@@ -11,6 +11,7 @@ import { storeFor } from "./session.js";
 import { accountStoreFor } from "../store/AccountStore.js";
 import { publicAvatar } from "../store/avatar.js";
 import { avatarPhotoResponse } from "./avatar.js";
+import { FAVICON_LINK } from "../generated/brand.js";
 
 // Shared projects (docs/PROJECT_SHARING_SPEC.md §5). Mounted at /v1/shares
 // behind requireUser, so only an app session reaches it, never an agent.
@@ -173,7 +174,7 @@ export async function joinLanding(c: Context<{ Bindings: Env }>) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<title>Septena invite</title>
+<title>Septena invite</title>${FAVICON_LINK}
 <style>${PAGE_CSS}
   .button { display: block; text-align: center; padding: 12px; border-radius: 10px; background: #1a1a1a; color: #fff; text-decoration: none; font-weight: 600; }
   @media (prefers-color-scheme: dark) { .button { background: #f5f5f5; color: #0a0a0a; } }

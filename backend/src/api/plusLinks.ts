@@ -9,6 +9,7 @@ import { addMonths, plusLinkGrantId, type PlusLink, type PlusLinkInput } from ".
 import { PAGE_CSS, PAIR_TTL_MS, normalizePairCode, openApprovalCode, pairingFor } from "../shadow/oauth.js";
 import { pairApproveUrl, pairQrSvg } from "../shadow/pairQr.js";
 import { storeFor } from "./session.js";
+import { FAVICON_LINK } from "../generated/brand.js";
 
 // Plus links (ADR 0043): https://api.septena.app/plus/<token>.
 //
@@ -119,7 +120,7 @@ function page(title: string, main: string, opts: { status?: number; refresh?: st
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 ${opts.refresh ? `<meta http-equiv="refresh" content="3;url=${escapeHtml(opts.refresh)}">` : ""}
-<title>${escapeHtml(title)}</title>
+<title>${escapeHtml(title)}</title>${FAVICON_LINK}
 <style>${PAGE_CSS}
   button { width: 100%; padding: 12px; border: 0; border-radius: 10px; background: #1a1a1a; color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
   form { margin: 0 0 14px; }

@@ -221,6 +221,11 @@ The icon is generated, not designed by hand: regenerate rather than retouch.
 `scripts/generate-app-icons.mjs` writes every icon set. Decisions:
 `docs/APP_ICON_DECISIONS.md`.
 
+Each service host has its own accent, so its browser tab does not look
+like the website or the web app (Persimmon). api.septena.app uses Haskap
+(`backend/scripts/gen-brand.mjs` writes `backend/src/generated/brand.ts`).
+Septena Studio uses Pitaya.
+
 ## P4 Findings (2026-07-02)
 
 - **`SeptenaCore/SiblingNudge.swift`**: Darwin-notification hint between the
