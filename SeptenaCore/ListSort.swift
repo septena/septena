@@ -136,6 +136,110 @@ enum ListSort {
     return result
   }
 
+  // MARK: - Bands (ADR 0069, spec §7)
+
+  /// The lists that band their rows: Today first, the rest, Faded last.
+  /// Today, Upcoming, Repeating, Review and the Logbook keep their own order.
+  static func takesBands(_ filter: TaskFilter) -> Bool {
+    switch filter {
+    case .area, .project, .unscheduled, .starred: return true
+    default: return false
+    }
+  }
+
+  /// The band of a task: 0 on Today, 1 the rest, 2 faded (faded wins over
+  /// Today). Only for drag clamping; the order itself comes from the core.
+  static func band(_ task: SeptenaTask) -> Int {
+    task.fadedAt != nil ? 2 : (task.isOnToday ? 0 : 1)
+  }
+
+  /// `rows` of `filter`'s list with each group in band order, after the
+  /// manual order or the Sort By choice (spec §7: manual, `sortTasks`, then
+  /// `bandTasks`). Only rows `isSortable` accepts move, and only into the
+  /// slots sortable rows held, as in `ordered`. The bands run over the whole
+  /// read: each group (a section, an area or project group) is formed from
+  /// the result in order, and a subset of a stably banded run is banded, so
+  /// every group comes out banded with its own order inside each band.
+  /// `pinned` rows (a live editor) keep their place, as in `ordered`.
+  /// Fails safe: a list without bands, or any core error, gives `rows` back.
+  static func banded(_ rows: [SeptenaTask], in filter: TaskFilter,
+                     pinned: Set<String> = [],
+                     onScreen: [String] = []) -> [SeptenaTask] {
+    guard takesBands(filter) else { return rows }
+    let pinned = pinned.intersection(rows.filter { isSortable($0, in: filter) }.map(\.id))
+    let slots = rows.indices.filter { isSortable(rows[$0], in: filter) && !pinned.contains(rows[$0].id) }
+    let movable = slots.map { rows[$0] }
+    // Nothing to band unless two bands meet.
+    guard Set(movable.map(band)).count > 1 else { return rows }
+    guard let ids = bandedIDs(movable) else { return rows }
+    let byID = Dictionary(movable.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+    let banded = ids.compactMap { byID[$0] }
+    guard banded.count == movable.count, Set(ids).count == ids.count else { return rows }
+    var result = rows
+    for (slot, task) in zip(slots, banded) { result[slot] = task }
+    return pinnedBack(result, manual: rows, pinned: pinned, onScreen: onScreen)
+  }
+
+  /// A drag reorder in a banded group (ADR 0069 §3). `shown` is the group's
+  /// open rows as on screen, without the dragged rows; `insertion` is the gap
+  /// the drop chose in it. The drop stays inside the dragged rows' band
+  /// (`draggedBand`): a gap outside the band lands at the band's nearest
+  /// edge. The result is the same rows in manual order (`lane`, the store's
+  /// order: key, then id) and the gap in it, so the write never bakes the
+  /// bands into positions. Nil when the group holds no other row of that
+  /// band: there is no order to write.
+  static func manualInsertion(draggedBand: Int, shown: [SeptenaTask], insertion: Int,
+                              lane: TaskOrderLane) -> (sequence: [SeptenaTask], insertion: Int)? {
+    // Only open tasks are in a band; other rows keep their slots.
+    let inBand = { (t: SeptenaTask) in t.status == .open && !t.isHeading && band(t) == draggedBand }
+    let own = shown.filter(inBand)
+    guard let last = own.last else { return nil }
+    let gap = min(max(insertion, 0), shown.count)
+    // Own-band rows above the gap: a gap above the band gives 0 (its top
+    // edge), a gap below gives `own.count` (its bottom edge).
+    let k = shown[..<gap].filter(inBand).count
+    let manual = shown.enumerated().sorted { a, b in
+      let ka = a.element.orderKey(in: lane), kb = b.element.orderKey(in: lane)
+      if ka != kb { return ka < kb }
+      if a.element.id != b.element.id { return a.element.id < b.element.id }
+      return a.offset < b.offset
+    }.map(\.element)
+    let anchorIndex: Int?
+    if k < own.count {
+      anchorIndex = manual.firstIndex { $0.id == own[k].id }
+    } else {
+      anchorIndex = manual.firstIndex { $0.id == last.id }.map { $0 + 1 }
+    }
+    guard let anchorIndex else { return nil }
+    return (manual, anchorIndex)
+  }
+
+  /// One call to the shared core: the ids in band order, nil on any error.
+  private static func bandedIDs(_ tasks: [SeptenaTask]) -> [String]? {
+    let input = BandInput(tasks: tasks.map {
+      BandTask(id: $0.id, onToday: $0.isOnToday, faded: $0.fadedAt != nil)
+    })
+    guard let data = try? JSONEncoder().encode(input),
+          let json = String(data: data, encoding: .utf8) else { return nil }
+    do {
+      let out = try invokeJson(function: "bandTasks", inputJson: json)
+      return try JSONDecoder().decode([String].self, from: Data(out.utf8))
+    } catch {
+      SeptenaLog.error("[ListSort] bandTasks failed", error)
+      return nil
+    }
+  }
+
+  private struct BandInput: Encodable {
+    let tasks: [BandTask]
+  }
+
+  private struct BandTask: Encodable {
+    let id: String
+    let onToday: Bool
+    let faded: Bool
+  }
+
   /// One call to the shared core: the ids in sorted order, nil on any error.
   private static func sortedIDs(_ tasks: [SeptenaTask], sort: String) -> [String]? {
     let input = Input(tasks: tasks.map(Snapshot.init), sort: sort)

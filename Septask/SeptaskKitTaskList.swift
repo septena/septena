@@ -1488,15 +1488,34 @@ final class SeptaskKitTaskListController: NSViewController {
   /// same rule as `TaskListView.sortedForList`. Only open tasks move; on
   /// Today the Inbox rows (unfiled) keep their place. A live editor (rename,
   /// a new draft, the composer) stays where it is on screen until it closes.
+  ///
+  /// Then the bands (ADR 0069), on the lists that band: Today first, Faded
+  /// last, each group in its own order inside each band.
   private func sortedForList(_ rows: [SeptenaTask]) -> [SeptenaTask] {
     let sort = listSort
-    guard sort != ListSort.manual else { return rows }
+    guard sort != ListSort.manual || ListSort.takesBands(filter) else { return rows }
     var pinned = liveEditorIDs
     if let editingTaskId { pinned.insert(editingTaskId) }
-    return ListSort.ordered(
-      rows, in: filter, sort: sort,
-      pinned: pinned,
-      onScreen: self.rows.compactMap { $0.task?.id })
+    let onScreen = self.rows.compactMap { $0.task?.id }
+    let sorted = ListSort.ordered(rows, in: filter, sort: sort, pinned: pinned, onScreen: onScreen)
+    return ListSort.banded(sorted, in: filter, pinned: pinned, onScreen: onScreen)
+  }
+
+  /// A drop at gap `insertion` of `shown` (a group's open rows on screen,
+  /// dragged rows removed) mapped to the manual order (ADR 0069): on a banded
+  /// list it stays inside the dragged rows' band and the gap is read in the
+  /// manual order, so the write never bakes the bands into positions. Nil:
+  /// no order to write. Other lists get `shown` and `insertion` back. The
+  /// same rule as `TaskListView.manualDrop`.
+  private func manualDrop(ids: [String], shown: [SeptenaTask],
+                          insertion: Int) -> (sequence: [SeptenaTask], insertion: Int)? {
+    guard ListSort.takesBands(filter) else { return (shown, insertion) }
+    let onScreen = rows.compactMap(\.task)
+    let draggedBand = ids.lazy.compactMap { id in
+      onScreen.first { $0.id == id } ?? LocalCache.task(id: id, in: self.context)
+    }.first.map(ListSort.band) ?? 1
+    return ListSort.manualInsertion(draggedBand: draggedBand, shown: shown,
+                                    insertion: insertion, lane: orderLane)
   }
 
   /// Rows whose CELL holds live state a reload must not touch: the open
@@ -3404,8 +3423,18 @@ final class SeptaskKitTaskListController: NSViewController {
     guard let neighbor,
           let neighborPos = sequence.firstIndex(where: { $0.id == neighbor.id })
     else { NSSound.beep(); return }
+    // Bands (ADR 0069): a move stays inside its band. A selection across
+    // bands, or a neighbour in another band (the band's edge), beeps.
+    if ListSort.takesBands(filter) {
+      let selected = groupTasks.filter { chosen.contains($0.id) }
+      guard Set(selected.map(ListSort.band)).count == 1,
+            ListSort.band(neighbor) == ListSort.band(selected[0]) else { NSSound.beep(); return }
+    }
+    guard let drop = manualDrop(ids: ids, shown: sequence,
+                                insertion: up ? neighborPos : neighborPos + 1)
+    else { NSSound.beep(); return }
     let before = TaskUndo.reorderSnapshot(of: groupTasks.map(\.id), lane: orderLane, in: context)
-    applyManualOrder(ids: ids, into: sequence, at: up ? neighborPos : neighborPos + 1)
+    applyManualOrder(ids: ids, into: drop.sequence, at: drop.insertion)
     TaskUndo.recordReorder(before, context: context, mutator: mutator)
     reload()
     if let moved = rows.firstIndex(where: { $0.task.map { chosen.contains($0.id) } ?? false }) {
@@ -6141,8 +6170,11 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     let refiled = refileIfGroupedDrop(ids: ids, at: insertAt)
     let rescheduled = rescheduleIfUpcomingDrop(ids: ids, at: insertAt)
     // Through the shared midpoint-with-renumber fallback, so an exhausted
-    // gap can't land the row next to the wrong neighbour.
-    applyManualOrder(ids: ids, into: sequence, at: insertion)
+    // gap can't land the row next to the wrong neighbour. On a banded list
+    // the drop stays in its band and writes the manual order (ADR 0069).
+    if let drop = manualDrop(ids: ids, shown: sequence, insertion: insertion) {
+      applyManualOrder(ids: ids, into: drop.sequence, at: drop.insertion)
+    }
 
     if refiled {
       TaskUndo.recordMove(before: filingBefore, context: context, mutator: mutator)
@@ -6381,7 +6413,11 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       }
       return refiled
     }
-    applyManualOrder(ids: ids, into: groupRows, at: insertion)
+    // Bands (ADR 0069): inside the dragged rows' band of the group, written
+    // against the manual order. No row of that band there: file only.
+    if let drop = manualDrop(ids: ids, shown: groupRows, insertion: insertion) {
+      applyManualOrder(ids: ids, into: drop.sequence, at: drop.insertion)
+    }
     if refiled {
       TaskUndo.recordMove(before: filingBefore, context: context, mutator: mutator)
     }
