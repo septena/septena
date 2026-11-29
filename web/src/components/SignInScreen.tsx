@@ -122,15 +122,39 @@ function modeFor(action: string): WelcomeMode | null {
   return null;
 }
 
-/** A provider redirect lands back here mid sign-in: show the account card, not the welcome. */
+/**
+ * The card to open first. A provider redirect lands back here mid sign-in: the account card. A link
+ * from septena.app names its card with `?start=create` or `?start=signin`; the parameter is taken off
+ * the address once read, so a reload shows the welcome.
+ */
+let firstMode: WelcomeMode | null = null;
 function initialMode(): WelcomeMode {
   if (typeof window === "undefined") return "choose";
+  // Read once per page load: React may call an initializer twice.
+  if (firstMode !== null) return firstMode;
+  firstMode = readStartMode();
+  return firstMode;
+}
+
+function readStartMode(): WelcomeMode {
   const params = new URLSearchParams(window.location.search);
-  return params.has("oidc_code") || params.has("oidc_error") ? "account" : "choose";
+  if (params.has("oidc_code") || params.has("oidc_error")) return "account";
+  const start = params.get("start");
+  if (start === null) return "choose";
+  params.delete("start");
+  const rest = params.toString();
+  window.history.replaceState({}, "", `${window.location.pathname}${rest ? `?${rest}` : ""}${window.location.hash}`);
+  if (start === "create") return "createAccount";
+  if (start === "signin") return "account";
+  return "choose";
 }
 
 export function SignInScreen({ api, language, isDark, dayISO, onSignedIn }: SignInScreenProps) {
   const [mode, setMode] = useState<WelcomeMode>(initialMode);
+  // The link's card applies to this page load only: after a sign-out the welcome opens.
+  useEffect(() => {
+    firstMode = "choose";
+  }, []);
   // null: the server's method list has not answered yet.
   const [methods, setMethods] = useState<MethodId[] | null>(null);
   const [showDevice, setShowDevice] = useState(false);
