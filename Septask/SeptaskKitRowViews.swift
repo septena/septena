@@ -44,6 +44,10 @@ final class KitCheckboxView: NSButton {
   /// draws a small sun at its center. The caller decides the rule
   /// (`TaskRowMarks.showsTodaySun`). A click still completes the task.
   var isToday = false { didSet { syncDisplay() } }
+  /// The faded mark (`taskRow.box.faded`): a dashed circle at the center of an
+  /// open, not-dashed box, in muted ink. The caller decides the rule
+  /// (`TaskRowMarks.showsFadedMark`); it wins over the sun.
+  var isFadedMark = false { didSet { syncDisplay() } }
   /// Days carried on Today as 0…1 (`SeptenaTask.todayTenureFill`). The box
   /// draws nothing for it: the cell fades its row instead (`TaskFade`). Kept
   /// for the VoiceOver hint only.
@@ -125,8 +129,11 @@ final class KitCheckboxView: NSButton {
     }
     cueOverlay.cornerDot = selectionMark == nil && !isDone && cornerDot
     cueOverlay.agentCue = selectionMark == nil && !isDone && agentCue
-    cueOverlay.todaySun = selectionMark == nil && !isDone && !isDashed && isToday
-    cueOverlay.isHidden = !cueOverlay.cornerDot && !cueOverlay.agentCue && !cueOverlay.todaySun
+    let showsBoxMark = selectionMark == nil && !isDone && !isDashed
+    cueOverlay.fadedMark = showsBoxMark && isFadedMark
+    cueOverlay.todaySun = showsBoxMark && !isFadedMark && isToday
+    cueOverlay.isHidden = !cueOverlay.cornerDot && !cueOverlay.agentCue
+      && !cueOverlay.todaySun && !cueOverlay.fadedMark
     cueOverlay.needsDisplay = !cueOverlay.isHidden
     needsDisplay = true
     refreshAccessibility()
@@ -297,13 +304,14 @@ extension KitCheckboxView {
 }
 
 /// Non-interactive overlay drawing the agent cue ring and unread-context corner
-/// dot above `KitCheckboxView`'s standard checkbox control, and the Today sun
-/// inside the empty box.
+/// dot above `KitCheckboxView`'s standard checkbox control, and the box marks
+/// (Today sun, faded mark) inside the empty box.
 @MainActor
 private final class KitCheckboxCueOverlay: NSView {
   var cornerDot = false
   var agentCue = false
   var todaySun = false
+  var fadedMark = false
 
   override var isFlipped: Bool { true }
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -325,14 +333,17 @@ private final class KitCheckboxCueOverlay: NSView {
       ring.stroke()
     }
 
-    // The Today sun, centered inside the empty box at about half its size
-    // (`RegistryTaskRow.boxMarks`, matches iOS TaskCheckbox and Web).
-    if todaySun {
-      let mark = RegistryTaskRow.item(.taskRowBoxToday)
-      let color = SeptaskKitTheme.taskRowColor(mark.color) ?? SeptaskKitTheme.todayAccent
+    // The box mark, centered inside the empty box at about half its size
+    // (`RegistryTaskRow.boxMarks`, matches iOS TaskCheckbox and Web): the
+    // faded mark in muted ink, else the Today sun.
+    let markID: RegistryTaskRowItemID? = fadedMark ? .taskRowBoxFaded : (todaySun ? .taskRowBoxToday : nil)
+    if let markID {
+      let mark = RegistryTaskRow.item(markID)
+      let fallback = markID == .taskRowBoxFaded ? SeptaskKitTheme.inkSecondary : SeptaskKitTheme.todayAccent
+      let color = SeptaskKitTheme.taskRowColor(mark.color) ?? fallback
       let config = NSImage.SymbolConfiguration(pointSize: boxSize * 0.5, weight: .semibold)
         .applying(NSImage.SymbolConfiguration(paletteColors: [color]))
-      if let image = NSImage(systemSymbolName: mark.sfSymbol ?? "sun.max.fill", accessibilityDescription: nil)?
+      if let image = NSImage(systemSymbolName: mark.sfSymbol ?? "circle", accessibilityDescription: nil)?
         .withSymbolConfiguration(config) {
         let size = image.size
         // The overlay is flipped: `respectFlipped` keeps the glyph upright.
