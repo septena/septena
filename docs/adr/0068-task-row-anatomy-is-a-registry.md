@@ -48,4 +48,4 @@
 - The `when` of each item stays in the shells for now. Most conditions
   already come from core membership (`isOnToday`, `deadlineRed`). Moving
   the visibility rules into `septena-core` with a conformance file is the
-  next step; it is filed as an issue.
+  next step (#981).
