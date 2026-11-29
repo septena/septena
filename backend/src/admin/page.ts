@@ -24,6 +24,7 @@ export const ADMIN_PAGES = [
   { id: "website", path: "/website", title: "Website" },
   { id: "product", path: "/product", title: "Product" },
   { id: "plans", path: "/plans", title: "Plans" },
+  { id: "beta", path: "/beta", title: "Beta" },
   { id: "accounts", path: "/accounts", title: "Accounts" },
   { id: "signups", path: "/signups", title: "Signups" },
   { id: "feedback", path: "/feedback", title: "Feedback" },
@@ -57,7 +58,7 @@ export interface AdminView {
   newUrl?: string;
   error?: string;
   now: number;
-  /// The beta by invite code (ADR 0064), on the Plans page.
+  /// The beta by invite code (ADR 0064), on the Beta page.
   beta?: {
     codes: BetaCode[]; counts: Record<string, { joined: number; granted: number }>; launchAt: number | null;
     /// Every invited tester, without the email.
@@ -463,8 +464,13 @@ function plansPage(v: AdminView): string {
   <button class="primary">Make a link</button>
 </form>
 <div style="margin-top:14px">${table(["Label", "Plan", "Lasts", "Used", "State", "Made", "Accounts", ""], v.links.filter((l) => !l.label.startsWith(BETA_LINK_PREFIX)).map((l) => linkRow(l, v.uses)), "No links yet.")}</div>`,
-    "Close stops new people and keeps the plan for those who have it. Take back ends it. Beta testers’ own links are counted under Beta.")
-    + (v.beta ? betaCard(v.beta, v.now) + quotesCard(v.beta.stories ?? []) : "");
+    "Close stops new people and keeps the plan for those who have it. Take back ends it. Beta testers’ own links are counted under Beta.");
+}
+
+/// The beta (ADR 0064): codes, the testers' activation and checklist, the
+/// day-14 quotes. Its own tab: it is about testing, not plans.
+function betaPage(v: AdminView): string {
+  return v.beta ? betaCard(v.beta, v.now) + quotesCard(v.beta.stories ?? []) : card("Beta", `<p class="warn">The beta store does not answer.</p>`);
 }
 
 /// Each tester's plan link carries this label prefix (src/api/beta.ts).
@@ -672,7 +678,7 @@ function feedbackPage(v: AdminView): string {
 }
 
 const PAGES: Record<AdminPage, (v: AdminView) => string> = {
-  overview: overviewPage, website: websitePage, product: productPage, plans: plansPage, accounts: accountsPage, signups: signupsPage,
+  overview: overviewPage, website: websitePage, product: productPage, plans: plansPage, beta: betaPage, accounts: accountsPage, signups: signupsPage,
   feedback: feedbackPage,
 };
 

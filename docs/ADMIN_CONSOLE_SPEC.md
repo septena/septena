@@ -38,8 +38,10 @@ every account row.
 | Website | `/admin/website` | Traffic cards, visitors and signups per day, calls to action with conversion, where visitors come from. |
 | Product | `/admin/product` | Retention by start week, devices and versions, agents, sign-in methods, Mac downloads, appearance mix, usage counts. |
 | Plans | `/admin/plans` | Plan counts, then plan links: make, close, take back. |
+| Beta | `/admin/beta` | Beta codes, the testers' activation and checklist, repeat use, the day-7 answers, one tester's lookup, the day-14 quotes (ADR 0064). |
 | Accounts | `/admin/accounts` | Search and the account table: give or take back a plan. |
 | Signups | `/admin/signups` | Signup counts by list, screen, task app, week and page; the latest 50; CSV. |
+| Feedback | `/admin/feedback` | The one support queue: every message from Contact Support, beta feedback and TestFlight, with screenshot, diagnostics and status (SUPPORT_SPEC §11.5). |
 
 Rules for the layout: every block is a titled card with one line that says
 what it counts. A number has its label and its window ("7 days", "30 days",

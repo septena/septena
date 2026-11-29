@@ -49,11 +49,12 @@ async function requireAdmin(c: Ctx, next: Next) {
 admin.use("*", requireAdmin);
 
 /// Each page loads only what it shows.
-const NEEDS: Record<AdminPage, { accounts?: true; links?: true; signups?: true; history?: true; traffic?: true; releases?: true }> = {
+const NEEDS: Record<AdminPage, { accounts?: true; links?: true; beta?: true; signups?: true; history?: true; traffic?: true; releases?: true }> = {
   overview: { accounts: true, signups: true, history: true, traffic: true },
   website: { signups: true, traffic: true },
   product: { accounts: true, releases: true },
   plans: { accounts: true, links: true },
+  beta: { beta: true },
   accounts: { accounts: true },
   signups: { signups: true },
   feedback: {},
@@ -83,7 +84,7 @@ async function renderPage(c: Ctx, page: AdminPage, opts: { query?: string; newUr
     need.traffic ? trafficView(c.env) : { state: "off" as const },
     need.releases ? macReleases(c.env) : [],
   ]);
-  const beta = need.links ? { ...(await accounts.listBetaCodes()), stories: await accounts.betaStories(), newCode: opts.newCode, lookup: opts.betaLookup } : undefined;
+  const beta = need.beta ? { ...(await accounts.listBetaCodes()), stories: await accounts.betaStories(), newCode: opts.newCode, lookup: opts.betaLookup } : undefined;
   const view: AdminView = {
     admin: c.get("email"), accounts: list, links: plus.links, uses: plus.uses, signups, query, history, traffic, releases,
     emailSignups: found, emailUserId: identity?.userId ?? null, newUrl: opts.newUrl, error: opts.error, now, beta,
@@ -182,16 +183,16 @@ const zBetaCode = z.object({
 
 admin.post("/beta/codes", async (c) => {
   const input = zBetaCode.safeParse(await c.req.parseBody());
-  if (!input.success) return renderPage(c, "plans", { error: "A beta code needs 8 to 32 letters or digits, a label and a number of people." });
+  if (!input.success) return renderPage(c, "beta", { error: "A beta code needs 8 to 32 letters or digits, a label and a number of people." });
   const { code, label, maxUses, ends } = input.data;
   const made = await accountStoreFor(c.env)?.createBetaCode({ code, label, maxUses, endsAt: ends ?? null });
-  if (!made) return renderPage(c, "plans", { error: `The code ${code} exists already. Pick another.` });
+  if (!made) return renderPage(c, "beta", { error: `The code ${code} exists already. Pick another.` });
   logEvent("beta_code_created", { codeId: made.id, maxUses });
-  return renderPage(c, "plans", { newCode: made.code });
+  return renderPage(c, "beta", { newCode: made.code });
 });
 
 admin.post("/beta/codes/:id/close", async (c) =>
-  await accountStoreFor(c.env)?.closeBetaCode(c.req.param("id")) ? back(c, "plans") : c.notFound());
+  await accountStoreFor(c.env)?.closeBetaCode(c.req.param("id")) ? back(c, "beta") : c.notFound());
 
 // One tester by email: a POST, so the address never lands in a URL or a
 // log. It reads the tester's account again before it shows the rows.
@@ -201,12 +202,12 @@ admin.post("/beta/tester", async (c) => {
   // From the table: an opaque ref. From the form: the address.
   const ref = typeof body.ref === "string" && /^t[0-9a-z]{1,13}$/.test(body.ref) ? body.ref : null;
   const email = ref ? null : z.string().trim().toLowerCase().max(254).email().safeParse(body.email);
-  if (!ref && !email?.success) return renderPage(c, "plans", { error: "Type the tester’s email address." });
+  if (!ref && !email?.success) return renderPage(c, "beta", { error: "Type the tester’s email address." });
   const tester = ref ? await accounts?.betaTesterByRef(ref) : await accounts?.betaTester(email!.data!);
   if (tester?.grantedUserId) await refreshBetaUsage(c.env, tester).catch((e) => logEvent("beta_usage_failed", { error: String(e) }));
   const fresh = tester ? await accounts?.betaTester(tester.email) : null;
   const shown = ref ? (fresh ? maskEmail(fresh.email) : "that tester") : email!.data!;
-  return renderPage(c, "plans", { betaLookup: { email: shown, tester: fresh ? testerStats(fresh) : null } });
+  return renderPage(c, "beta", { betaLookup: { email: shown, tester: fresh ? testerStats(fresh) : null } });
 });
 
 // One beta quote: mz's shortened version, approve, hide, feature
@@ -220,17 +221,17 @@ const zStoryModeration = z.object({
 admin.post("/beta/stories/:id", async (c) => {
   const id = c.req.param("id");
   const input = zStoryModeration.safeParse(await c.req.parseBody());
-  if (!/^bs_[A-Za-z0-9]{1,40}$/.test(id) || !input.success) return renderPage(c, "plans", { error: "A shortened quote is at most 400 characters." });
+  if (!/^bs_[A-Za-z0-9]{1,40}$/.test(id) || !input.success) return renderPage(c, "beta", { error: "A shortened quote is at most 400 characters." });
   if (!(await accountStoreFor(c.env)?.betaModerateStory(id, input.data))) return c.notFound();
   logEvent("beta_story_moderated", { status: input.data.status, featured: input.data.featured });
-  return back(c, "plans");
+  return back(c, "beta");
 });
 
 admin.post("/beta/launch", async (c) => {
   const input = z.object({ day: zDay }).safeParse(await c.req.parseBody());
-  if (!input.success) return renderPage(c, "plans", { error: "Pick the launch day." });
-  if (!(await setBetaLaunch(c.env, input.data.day))) return renderPage(c, "plans", { error: "The launch day is set already." });
-  return back(c, "plans");
+  if (!input.success) return renderPage(c, "beta", { error: "Pick the launch day." });
+  if (!(await setBetaLaunch(c.env, input.data.day))) return renderPage(c, "beta", { error: "The launch day is set already." });
+  return back(c, "beta");
 });
 
 /// One account of the index, or null: an id that is not listed gets no store.

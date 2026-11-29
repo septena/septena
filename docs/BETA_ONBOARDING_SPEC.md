@@ -343,7 +343,7 @@ replaces it. The thanks page offers the feedback link.
 
 ### 7.4 Admin
 
-The Beta card on the Plans page: the codes; the funnel per code and in
+The Beta card on the admin Beta page (`/admin/beta`, its own tab since 2026-11-29): the codes; the funnel per code and in
 total, with the drop between steps; per item, testers who did it and who
 ticked it; per week (1, 2, 4), testers whose week has ended and those active
 on 3+ days in it; medians of a normal week and of agent loops; the day-7
@@ -406,7 +406,7 @@ the day-7 answer. A tester removes the quote with the box.
 
 ### 8.3 Edits and approval
 
-mz reads every answer on the admin Plans page (card "Beta quotes", masked
+mz reads every answer on the admin Beta page (card "Beta quotes", masked
 address, the day-7 answer, active days). mz may edit a quote down for the
 site (`shown`) without asking the tester again: the form says so. New words
 from the tester put the row back to `pending` and drop mz's edit. Nothing

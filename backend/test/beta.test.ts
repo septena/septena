@@ -521,13 +521,13 @@ describe("The checklist in the app", () => {
       history: [], traffic: { state: "off" }, releases: [], now: Date.now(),
       beta: { ...listed, lookup: { email: "ana@example.com", tester: testerStats(h.accounts.betaTester("ana@example.com")!) } },
     };
-    const html = renderAdmin("plans", view as never);
+    const html = renderAdmin("beta", view as never);
     assert.match(html, /Activation/);
     assert.match(html, /Did it/);
     assert.match(html, /bar: 40%/);
     assert.match(html, /action="\/admin\/beta\/tester"/);
     assert.equal((html.match(/ana@example\.com/g) ?? []).length, 1, "only the looked-up address, once");
-    const noLookup = renderAdmin("plans", { ...view, beta: { ...listed } } as never);
+    const noLookup = renderAdmin("beta", { ...view, beta: { ...listed } } as never);
     assert.ok(!noLookup.includes("ana@example.com"));
   });
 });
