@@ -61,6 +61,9 @@ pub fn run_conformance(fixture: String, json: String) -> Result<ConformanceRepor
                 let input = json!({ "tasks": case["tasks"], "sort": case["sort"] });
                 run.check("cases", case, "sortTasks", input, false);
             }
+            for case in cases(&doc, "bands") {
+                run.check("bands", case, "bandTasks", json!({ "tasks": case["tasks"] }), false);
+            }
         }
         "project-checklist" => {
             for (section, function) in [

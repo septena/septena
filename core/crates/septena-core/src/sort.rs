@@ -1,5 +1,6 @@
 //! List sort: the order of a task list when the user picks a sort other than
-//! Manual (`docs/LIST_SORT_SPEC.md`). Vectors: `list-sort.json`.
+//! Manual (`docs/LIST_SORT_SPEC.md`), and the Today / rest / Faded bands that
+//! every place list puts first (ADR 0069). Vectors: `list-sort.json`.
 //!
 //! The host passes the tasks of ONE group (one heading, one list group) in
 //! manual order. The sort is stable, so manual order breaks every tie. A task
@@ -27,6 +28,41 @@ pub fn sort_tasks(tasks: Vec<TaskSnapshot>, sort: String) -> Result<Vec<String>,
     };
     let keys: Vec<Key> = tasks.iter().map(key).collect();
     Ok(stable_order(&keys).into_iter().map(|i| tasks[i].id.clone()).collect())
+}
+
+/// One task as the bands read it: is it on Today, has it faded. The host
+/// takes both from the core's own rules (`isOnToday` of the view membership,
+/// a set `fadedAt`).
+#[derive(Clone, Debug, Default, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BandTask {
+    pub id: String,
+    #[serde(default)]
+    pub on_today: bool,
+    #[serde(default)]
+    pub faded: bool,
+}
+
+/// The task ids of one group in band order (ADR 0069): tasks on Today first,
+/// then the rest, then faded tasks. The input is the group in its shown order
+/// (manual or Sort By); each band keeps that order. A faded task is in the
+/// Faded band even when it is on Today.
+/// Hosts call it through `invoke_json("bandTasks", …)`.
+pub fn band_tasks(tasks: Vec<BandTask>) -> Vec<String> {
+    let band = |t: &BandTask| {
+        if t.faded {
+            2
+        } else if t.on_today {
+            0
+        } else {
+            1
+        }
+    };
+    let mut out = Vec::with_capacity(tasks.len());
+    for b in 0..3 {
+        out.extend(tasks.iter().filter(|t| band(t) == b).map(|t| t.id.clone()));
+    }
+    out
 }
 
 /// What one task sorts by. A missing value sorts after every present one.
@@ -105,6 +141,22 @@ mod tests {
     fn manual_keeps_input_order() {
         let out = sort_tasks(vec![task("b", "B"), task("a", "A")], "manual".into()).unwrap();
         assert_eq!(out, vec!["b", "a"]);
+    }
+
+    #[test]
+    fn bands_put_today_first_and_faded_last() {
+        let t = |id: &str, on_today: bool, faded: bool| BandTask {
+            id: id.into(),
+            on_today,
+            faded,
+        };
+        let out = band_tasks(vec![
+            t("f", false, true),
+            t("a", false, false),
+            t("t", true, false),
+            t("ft", true, true),
+        ]);
+        assert_eq!(out, vec!["t", "a", "f", "ft"]);
     }
 
     #[test]
