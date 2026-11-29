@@ -1,6 +1,6 @@
 # Mac App Store build and Mac TestFlight
 
-Status: **building** (2026-11-29; phases 1 and 2 done, phase 3 landed). Issue #266. Rests on ADR 0007 (one bundle
+Status: **building** (2026-11-29: phases 1 to 4 done. Build 0.9.0 (3584) is in Public beta and waits for Apple beta review). Issue #266. Rests on ADR 0007 (one bundle
 id, universal purchase) and ADR 0026 (the Mac moves to the Mac App Store; the
 Developer ID download stays as a second channel, amended 2026-11-25).
 
