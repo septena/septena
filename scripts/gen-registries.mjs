@@ -1167,9 +1167,7 @@ function validateSignIn(signIn, icons, caps, plans) {
   assert(signIn.errors.wrongCode?.other?.includes("{count}"), "sign-in.json: errors.wrongCode must be a plural with {count}");
   assert(plans.legal?.terms && plans.legal?.privacy, "sign-in.json: the Terms and Privacy URLs come from plans.json legal");
   const st = signIn.stage;
-  assert(st && typeof st.headline === "string" && typeof st.question === "string", "sign-in.json: stage needs headline and question");
-  assert(Array.isArray(st.options) && st.options.length >= 2 && st.options.length <= 4, "sign-in.json: stage.options needs 2 to 4 answers");
-  assert(st.reply?.includes("{choice}"), "sign-in.json: stage.reply needs {choice}");
+  assert(st && typeof st.headline === "string" && typeof st.getApps === "string", "sign-in.json: stage needs headline and getApps");
   assert(/^https:\/\/septena\.app\//.test(st.getAppsURL ?? ""), "sign-in.json: stage.getAppsURL must be a septena.app URL");
 }
 

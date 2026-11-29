@@ -449,20 +449,19 @@ export function SignInScreen({ api, language, isDark, dayISO, onSignedIn }: Sign
                 </p>
               </>
             )}
-            <p className="mt-3 text-center text-xs">
-              <a
-                href={stage.getAppsURL}
-                className="font-medium text-[var(--text-secondary)] underline-offset-4 hover:text-[var(--accent)] hover:underline"
-              >
-                {registryText(stage.getApps, language)}
-              </a>
-            </p>
           </div>
         </section>
 
-        <div className="lg:col-start-1 lg:row-start-2 lg:self-start">
-          <StagePreview language={language} />
-        </div>
+        {/* The apps link sits outside the sign-in card, so it does not read as
+            a sign-in method. On a phone it is the last line of the page. */}
+        <p className="text-center text-sm lg:col-start-1 lg:row-start-2 lg:self-start lg:text-left">
+          <a
+            href={stage.getAppsURL}
+            className="font-medium text-[var(--text-secondary)] underline-offset-4 hover:text-[var(--accent)] hover:underline"
+          >
+            {registryText(stage.getApps, language)}
+          </a>
+        </p>
       </div>
     </main>
   );
@@ -495,77 +494,11 @@ function WelcomeChoice({ language, onChoose }: { language: string; onChoose: (mo
       <h1 className="text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
         {registryText(step.title, language)}
       </h1>
-      {step.body && <p className="mt-1.5 text-sm text-[var(--text-secondary)]">{registryText(step.body, language)}</p>}
+      {/* The intro step's body is the tagline, which the stage headline above
+          the card already shows on web. The apps show it here. */}
       <div className="mt-7 space-y-2.5">
         {button(step.primary, true)}
         {button(step.secondary, false)}
-      </div>
-    </div>
-  );
-}
-
-// ── The playable preview on the brand side (#815) ─────────────────────────
-
-/**
- * One task with an agent's question and tap-to-answer pills, drawn like a
- * Discuss turn in the task row. It is local state only: nothing is sent.
- */
-function StagePreview({ language }: { language: string }) {
-  const stage = SIGN_IN.stage;
-  const t = (key: string, vars?: Record<string, string | number>) => registryText(key, language, vars);
-  const [chosen, setChosen] = useState<string | null>(null);
-
-  return (
-    <div className="max-w-md rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/90 p-4 shadow-lg backdrop-blur-sm">
-      <p className="text-xs font-medium text-[var(--accent)]">{t(stage.kicker)}</p>
-      <div className="mt-3 flex items-center gap-2.5">
-        <span aria-hidden="true" className="h-[18px] w-[18px] shrink-0 rounded-full border-[1.5px] border-[var(--text-muted)]" />
-        <p className="text-sm font-medium text-[var(--text-primary)]">{t(stage.task)}</p>
-      </div>
-      <div className="mt-3 space-y-2 text-sm" aria-live="polite">
-        <div className="mr-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-secondary)]">
-          <p className="mb-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)]">
-            <RegistryIcon token="list.agent" className="h-3 w-3" />
-            {t(stage.speaker)}
-          </p>
-          <p className="font-medium text-[var(--text-primary)]">{t(stage.question)}</p>
-          {chosen === null && (
-            <div className="mt-2 flex flex-wrap gap-1.5">
-              {stage.options.map((opt) => (
-                <button
-                  key={opt}
-                  type="button"
-                  onClick={() => setChosen(opt)}
-                  className="rounded-full border border-[var(--accent)]/40 bg-[var(--bg-selected)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] motion-safe:transition-colors hover:bg-[var(--accent)] hover:text-[var(--accent-check)]"
-                >
-                  {t(opt)}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-        {chosen !== null && (
-          <>
-            <div className="ml-6 rounded-lg bg-[var(--bg-selected)] px-3 py-2 text-[var(--text-primary)]">
-              <p className="mb-0.5 text-[11px] font-medium text-[var(--text-muted)]">{t(stage.you)}</p>
-              <p className="font-medium">{t(chosen)}</p>
-            </div>
-            <div className="mr-4 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-3 py-2 text-[var(--text-secondary)]">
-              <p className="mb-0.5 inline-flex items-center gap-1 text-[11px] font-medium text-[var(--text-muted)]">
-                <RegistryIcon token="list.agent" className="h-3 w-3" />
-                {t(stage.speaker)}
-              </p>
-              <p>{t(stage.reply, { choice: t(chosen) })}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setChosen(null)}
-              className="text-xs font-medium text-[var(--accent)] hover:opacity-90"
-            >
-              {t(stage.again)}
-            </button>
-          </>
-        )}
       </div>
     </div>
   );
