@@ -395,8 +395,7 @@
   "Agent": {
     "text": "Agent",
     "paths": [
-      "destinations.destinations.agent.title",
-      "signIn.stage.speaker"
+      "destinations.destinations.agent.title"
     ]
   },
   "Agent comments": {
@@ -596,12 +595,6 @@
     "text": "Areas, projects, sections, notes and attachments",
     "paths": [
       "plans.fullApp.points.structure.title"
-    ]
-  },
-  "Ask again": {
-    "text": "Ask again",
-    "paths": [
-      "signIn.stage.again"
     ]
   },
   "Assign To": {
@@ -2223,12 +2216,6 @@
       "settings.copy.import_export.importedCount.label"
     ]
   },
-  "In two weeks": {
-    "text": "In two weeks",
-    "paths": [
-      "signIn.stage.options.1"
-    ]
-  },
   "Inactive tasks start to fade": {
     "text": "Inactive tasks start to fade",
     "paths": [
@@ -2836,18 +2823,6 @@
       "surfaces.firstRun.steps.account.links.0.title"
     ]
   },
-  "Next month": {
-    "text": "Next month",
-    "paths": [
-      "signIn.stage.options.2"
-    ]
-  },
-  "Next week": {
-    "text": "Next week",
-    "paths": [
-      "signIn.stage.options.0"
-    ]
-  },
   "No Deadline": {
     "text": "No Deadline",
     "paths": [
@@ -3364,12 +3339,6 @@
     "text": "Pitaya",
     "paths": [
       "tokens.fruitAccents.pitaya.name"
-    ]
-  },
-  "Plan the team offsite": {
-    "text": "Plan the team offsite",
-    "paths": [
-      "signIn.stage.task"
     ]
   },
   "Planned": {
@@ -5284,12 +5253,6 @@
       "settings.copy.sign_in_approval.tryAnother.label"
     ]
   },
-  "Try it. Tap an answer.": {
-    "text": "Try it. Tap an answer.",
-    "paths": [
-      "signIn.stage.kicker"
-    ]
-  },
   "Tuesday": {
     "text": "Tuesday",
     "paths": [
@@ -5620,12 +5583,6 @@
       "surfaces.doing.screen.lastTime.title"
     ]
   },
-  "Which week should I plan for?": {
-    "text": "Which week should I plan for?",
-    "paths": [
-      "signIn.stage.question"
-    ]
-  },
   "While paused, no agent can pick up or work on a task. Stop one task from its conversation instead. Agents never close assigned tasks on their own; finished work lands in Review for you to accept or send back.": {
     "text": "While paused, no agent can pick up or work on a task. Stop one task from its conversation instead. Agents never close assigned tasks on their own; finished work lands in Review for you to accept or send back.",
     "paths": [
@@ -5682,8 +5639,7 @@
     "paths": [
       "surfaces.sharing.copy.you.label",
       "surfaces.support.copy.fromYou.label",
-      "surfaces.taskPage.blocks.taskPage.provenance.selfLabel",
-      "signIn.stage.you"
+      "surfaces.taskPage.blocks.taskPage.provenance.selfLabel"
     ]
   },
   "You can cancel at any time in Settings.": {
@@ -5999,15 +5955,6 @@
     ],
     "paths": [
       "settings.copy.ai_explainer.privateBody.label"
-    ]
-  },
-  "{choice} it is. I’ll draft an agenda and show you before I change anything.": {
-    "text": "{choice} it is. I’ll draft an agenda and show you before I change anything.",
-    "placeholders": [
-      "choice"
-    ],
-    "paths": [
-      "signIn.stage.reply"
     ]
   },
   "{client} can read and change your tasks. You can pause it in Agents.": {
