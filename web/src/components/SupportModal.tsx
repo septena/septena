@@ -244,7 +244,7 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange, mod
                       })}
                     </span>
                   </div>
-                  <p className="whitespace-pre-wrap text-[var(--text-primary)]">{m.text}</p>
+                  <p className="whitespace-pre-wrap text-[var(--text-primary)] select-text">{m.text}</p>
                 </div>
               ))
             )}
