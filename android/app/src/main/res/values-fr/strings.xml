@@ -9,4 +9,6 @@
     <string name="shortcut_inbox_label">Boîte de réception</string>
     <string name="process_text_add_to_septena">Ajouter à Septena</string>
     <string name="tile_quick_add_label">Nouvelle tâche</string>
+    <!-- TalkBack, when a gesture empties the Inbox on Today (docs/INBOX_ZERO_MOTION_SPEC.md §6). -->
+    <string name="inbox_zero_announcement">Boîte de réception vide</string>
 </resources>

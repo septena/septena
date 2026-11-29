@@ -2340,7 +2340,7 @@ struct TaskListView: View {
       A11y.announce(InboxZeroMotion.announcementText)
     }
     if outcome.playHaptic {
-      Haptics.play(CheckFeel.tuck.hapticSpec())
+      Haptics.play(RegistryTokens.HapticPatterns.inboxCleared)
     }
     if outcome.playVisualMotion {
       inboxZeroHoldTask?.cancel()

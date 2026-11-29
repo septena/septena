@@ -137,6 +137,8 @@ internal fun TaskInlineFoldout(
      * row that scrolls off screen; that is not a fold, so a draft is kept.
      */
     isStillOpen: () -> Boolean = { false },
+    /** Called at each user write and completion, before it runs (Inbox zero, spec §2 item 3). */
+    onUserWrite: () -> Unit = {},
 ) {
     val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
     val labels = remember(languageTag) { TaskDetailLabels.fromRegistry(languageTag) }
@@ -146,6 +148,7 @@ internal fun TaskInlineFoldout(
     }
     val dataVersion by graph.sync.dataVersion.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    val haptics = rememberSeptenaHaptics()
 
     var data by remember(taskId) { mutableStateOf<TaskDetailData?>(null) }
     var titleDraft by remember(taskId) { mutableStateOf(fallbackTitle) }
@@ -476,7 +479,14 @@ internal fun TaskInlineFoldout(
         }
     }
 
-    fun write(block: suspend () -> Unit) = save { graph.captureTaskEdit(taskId, mutation = block) }
+    // A discrete field write (star, When, deadline, move, tags) is a commit (docs/HAPTICS_SPEC.md §2).
+    fun write(block: suspend () -> Unit) {
+        if (canEdit) {
+            haptics.commit()
+            onUserWrite()
+        }
+        save { graph.captureTaskEdit(taskId, mutation = block) }
+    }
 
     fun writeChecklist(block: suspend () -> Unit) = save {
         block()
@@ -502,9 +512,11 @@ internal fun TaskInlineFoldout(
     fun toggleComplete() {
         if (!canEdit) return
         if (isCompleted) {
-            // `reopen` gives a checked Checklist row the core reopen patch (#860).
-            write { check(graph.taskMutator.reopen(taskId) != null) }
+            // `reopen` gives a checked Checklist row the core reopen patch (#860). No haptic, as on Apple.
+            save { graph.captureTaskEdit(taskId) { check(graph.taskMutator.reopen(taskId) != null) } }
         } else {
+            haptics.play(completionPattern(isToday = isToday, clearedToday = false))
+            onUserWrite()
             save { check(graph.completeTask(taskId)) }
             onCollapse()
         }

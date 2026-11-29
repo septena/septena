@@ -184,7 +184,30 @@ function validateTokens(tokens) {
   for (const k of ["orbitTail", "sweepTail", "sweepRadiusFraction"]) {
     assert(typeof cl[k] === "number" && cl[k] > 0 && cl[k] < 1, `tokens.json: motion.cleared.${k} must be a number in (0, 1)`);
   }
+  assert(Number.isInteger(tokens.motion?.inboxZero?.holdMs) && tokens.motion.inboxZero.holdMs > 0, "tokens.json: motion.inboxZero.holdMs must be a positive integer");
+  const hp = tokens.haptics;
+  assert(hp && typeof hp === "object", "tokens.json: missing haptics");
+  for (const id of HAPTIC_EVENTS) {
+    const e = hp.events?.[id];
+    assert(e && typeof e.ios === "string" && typeof e.android === "string", `tokens.json: haptics.events.${id} needs ios and android`);
+  }
+  assert(Object.keys(hp.events).length === HAPTIC_EVENTS.length, `tokens.json: haptics.events must be exactly ${HAPTIC_EVENTS.join(", ")}`);
+  for (const id of HAPTIC_PATTERNS) {
+    const pt = hp.patterns?.[id];
+    assert(pt && HAPTIC_EVENTS.includes(pt.fallback), `tokens.json: haptics.patterns.${id} needs a fallback event`);
+    assert(Array.isArray(pt.beats) && pt.beats.length > 0, `tokens.json: haptics.patterns.${id} needs beats`);
+    for (const b of pt.beats) {
+      assert(b.kind === "transient" || b.kind === "continuous", `tokens.json: haptics.patterns.${id} beat kind`);
+      assert(Number.isInteger(b.atMs) && b.atMs >= 0, `tokens.json: haptics.patterns.${id} beat atMs`);
+      assert(b.kind === "transient" || (Number.isInteger(b.durationMs) && b.durationMs > 0), `tokens.json: haptics.patterns.${id} continuous beat needs durationMs`);
+      for (const k of ["intensity", "sharpness"]) assert(typeof b[k] === "number" && b[k] >= 0 && b[k] <= 1, `tokens.json: haptics.patterns.${id} beat ${k} must be in [0, 1]`);
+    }
+  }
+  assert(Object.keys(hp.patterns).length === HAPTIC_PATTERNS.length, `tokens.json: haptics.patterns must be exactly ${HAPTIC_PATTERNS.join(", ")}`);
 }
+
+const HAPTIC_EVENTS = ["press", "selection", "commit", "threshold", "success", "warning"];
+const HAPTIC_PATTERNS = ["taskDone", "taskDoneToday", "dayCleared", "inboxCleared"];
 
 function validateCapabilities(caps) {
   assert(caps.version === 1, "capabilities.json: version must be 1");
@@ -1331,6 +1354,21 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  let inkDarkHex: String");
   lines.push("}");
   lines.push("");
+  lines.push("/// One haptic beat (`registry/tokens.json` `haptics.patterns`). A continuous beat lasts durationMs.");
+  lines.push("struct RegistryHapticBeat: Sendable, Hashable {");
+  lines.push("  let continuous: Bool");
+  lines.push("  let atMs: Int");
+  lines.push("  let durationMs: Int");
+  lines.push("  let intensity: Float");
+  lines.push("  let sharpness: Float");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// A composed haptic and the vocabulary event (`haptics.events`) a device without composed haptics plays.");
+  lines.push("struct RegistryHapticPattern: Sendable, Hashable {");
+  lines.push("  let beats: [RegistryHapticBeat]");
+  lines.push("  let fallback: String");
+  lines.push("}");
+  lines.push("");
   lines.push("/// Procedural header-wash texture descriptor (`registry/tokens.json`, ADR 0019).");
   lines.push("struct RegistryTextureOption: Sendable, Hashable, Identifiable {");
   lines.push("  let id: String");
@@ -1384,6 +1422,21 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   }
   for (const k of ["orbitTail", "sweepTail", "sweepRadiusFraction"]) {
     lines.push(`    static let ${k}: Double = ${Number(tokens.motion.cleared[k])}`);
+  }
+  lines.push("  }");
+  lines.push("  /// The Inbox zero header motion (`motion.inboxZero`, docs/INBOX_ZERO_MOTION_SPEC.md).");
+  lines.push("  enum InboxZeroMotion {");
+  lines.push(`    static let holdMs: Int = ${tokens.motion.inboxZero.holdMs}`);
+  lines.push("  }");
+  lines.push("  /// The composed completion haptics (`haptics.patterns`, docs/HAPTICS_SPEC.md).");
+  lines.push("  enum HapticPatterns {");
+  for (const id of HAPTIC_PATTERNS) {
+    const pt = tokens.haptics.patterns[id];
+    lines.push(`    static let ${id} = RegistryHapticPattern(beats: [`);
+    for (const b of pt.beats) {
+      lines.push(`      RegistryHapticBeat(continuous: ${b.kind === "continuous"}, atMs: ${b.atMs}, durationMs: ${b.durationMs ?? 0}, intensity: ${b.intensity}, sharpness: ${b.sharpness}),`);
+    }
+    lines.push(`    ], fallback: ${swiftStr(pt.fallback)})`);
   }
   lines.push("  }");
   lines.push(`  static let accentPalette: [String] = [${tokens.accentPalette.map(swiftStr).join(", ")}]`);
@@ -2845,7 +2898,7 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   lines.push(`export const DESTINATIONS = ${JSON.stringify(dests.destinations)} as const;`);
   lines.push(`export const GENERIC_EMPTY_STATE = ${JSON.stringify(dests.genericEmptyState)} as const;`);
   lines.push(`export const ICONS = ${JSON.stringify(icons.icons)} as const;`);
-  lines.push(`export const DESIGN_TOKENS = ${JSON.stringify({ accentPolicy: tokens.accentPolicy, fruitAccents: tokens.fruitAccents ?? [], textures: tokens.textures ?? [], selection: tokens.selection, colors: tokens.colors, multicolorGlyphs: tokens.multicolorGlyphs?.glyphs ?? {}, accentPalette: tokens.accentPalette, avatarColors: avatarColorList(tokens), avatarDefaultColor: tokens.avatarColors.default, tagColorLegacy: tokens.tagColors.legacy, radii: tokens.radii, spacing: tokens.spacing, desktopColumn: tokens.desktopColumn, textScale: tokens.textScale, motion: tokens.motion })} as const;`);
+  lines.push(`export const DESIGN_TOKENS = ${JSON.stringify({ accentPolicy: tokens.accentPolicy, fruitAccents: tokens.fruitAccents ?? [], textures: tokens.textures ?? [], selection: tokens.selection, colors: tokens.colors, multicolorGlyphs: tokens.multicolorGlyphs?.glyphs ?? {}, accentPalette: tokens.accentPalette, avatarColors: avatarColorList(tokens), avatarDefaultColor: tokens.avatarColors.default, tagColorLegacy: tokens.tagColors.legacy, radii: tokens.radii, spacing: tokens.spacing, desktopColumn: tokens.desktopColumn, textScale: tokens.textScale, motion: tokens.motion, haptics: tokens.haptics })} as const;`);
   // `docs` names site guides (ADR 0065): the site reads it from the registry; the clients do not.
   const capsForClients = Object.fromEntries(Object.entries(caps.capabilities).map(([id, { docs, ...rest }]) => [id, rest]));
   lines.push(`export const CAPABILITIES = ${JSON.stringify(capsForClients)} as const;`);
@@ -3053,6 +3106,33 @@ function generateKotlinCore(bundle) {
   }
   for (const [k, name] of [["orbitTail", "ORBIT_TAIL"], ["sweepTail", "SWEEP_TAIL"], ["sweepRadiusFraction", "SWEEP_RADIUS_FRACTION"]]) {
     lines.push(`    const val ${name}: Float = ${Number(tokens.motion.cleared[k])}f`);
+  }
+  lines.push("}");
+  lines.push("");
+  lines.push("/** The Inbox zero header motion (`registry/tokens.json` `motion.inboxZero`). */");
+  lines.push("object RegistryInboxZeroMotion {");
+  lines.push(`    const val HOLD_MS: Long = ${tokens.motion.inboxZero.holdMs}L`);
+  lines.push("}");
+  lines.push("");
+  lines.push("/** One haptic beat (`registry/tokens.json` `haptics.patterns`): a continuous beat lasts durationMs. */");
+  lines.push("data class RegistryHapticBeat(val continuous: Boolean, val atMs: Int, val durationMs: Int, val intensity: Float, val sharpness: Float)");
+  lines.push("");
+  lines.push("/** A composed haptic and the event a device without composed haptics plays instead. */");
+  lines.push("data class RegistryHapticPattern(val beats: List<RegistryHapticBeat>, val fallback: String)");
+  lines.push("");
+  lines.push("/** The haptic vocabulary (`registry/tokens.json` `haptics`, docs/HAPTICS_SPEC.md). */");
+  lines.push("object RegistryHaptics {");
+  lines.push("    /** Event id to the HapticFeedbackConstants name that plays it. */");
+  lines.push("    val EVENT_FEEDBACK: Map<String, String> = mapOf(");
+  for (const id of HAPTIC_EVENTS) lines.push(`        ${JSON.stringify(id)} to ${JSON.stringify(tokens.haptics.events[id].android)},`);
+  lines.push("    )");
+  for (const id of HAPTIC_EVENTS) lines.push(`    const val ${id.toUpperCase()}: String = ${JSON.stringify(id)}`);
+  for (const id of HAPTIC_PATTERNS) {
+    const pt = tokens.haptics.patterns[id];
+    const name = id.replace(/([A-Z])/g, "_$1").toUpperCase();
+    lines.push(`    val ${name}: RegistryHapticPattern = RegistryHapticPattern(listOf(`);
+    for (const b of pt.beats) lines.push(`        RegistryHapticBeat(${b.kind === "continuous"}, ${b.atMs}, ${b.durationMs ?? 0}, ${b.intensity}f, ${b.sharpness}f),`);
+    lines.push(`    ), ${JSON.stringify(pt.fallback)})`);
   }
   lines.push("}");
   lines.push("");

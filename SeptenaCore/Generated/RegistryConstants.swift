@@ -322,6 +322,21 @@ struct RegistryAvatarColor: Sendable, Hashable, Identifiable {
   let inkDarkHex: String
 }
 
+/// One haptic beat (`registry/tokens.json` `haptics.patterns`). A continuous beat lasts durationMs.
+struct RegistryHapticBeat: Sendable, Hashable {
+  let continuous: Bool
+  let atMs: Int
+  let durationMs: Int
+  let intensity: Float
+  let sharpness: Float
+}
+
+/// A composed haptic and the vocabulary event (`haptics.events`) a device without composed haptics plays.
+struct RegistryHapticPattern: Sendable, Hashable {
+  let beats: [RegistryHapticBeat]
+  let fallback: String
+}
+
 /// Procedural header-wash texture descriptor (`registry/tokens.json`, ADR 0019).
 struct RegistryTextureOption: Sendable, Hashable, Identifiable {
   let id: String
@@ -382,6 +397,29 @@ enum RegistryTokens {
     static let orbitTail: Double = 0.22
     static let sweepTail: Double = 0.35
     static let sweepRadiusFraction: Double = 0.45
+  }
+  /// The Inbox zero header motion (`motion.inboxZero`, docs/INBOX_ZERO_MOTION_SPEC.md).
+  enum InboxZeroMotion {
+    static let holdMs: Int = 900
+  }
+  /// The composed completion haptics (`haptics.patterns`, docs/HAPTICS_SPEC.md).
+  enum HapticPatterns {
+    static let taskDone = RegistryHapticPattern(beats: [
+      RegistryHapticBeat(continuous: false, atMs: 40, durationMs: 0, intensity: 0.42, sharpness: 0.78),
+      RegistryHapticBeat(continuous: false, atMs: 120, durationMs: 0, intensity: 0.14, sharpness: 0.45),
+    ], fallback: "commit")
+    static let taskDoneToday = RegistryHapticPattern(beats: [
+      RegistryHapticBeat(continuous: false, atMs: 40, durationMs: 0, intensity: 0.45, sharpness: 0.7),
+      RegistryHapticBeat(continuous: false, atMs: 160, durationMs: 0, intensity: 0.22, sharpness: 0.3),
+    ], fallback: "commit")
+    static let dayCleared = RegistryHapticPattern(beats: [
+      RegistryHapticBeat(continuous: true, atMs: 0, durationMs: 450, intensity: 0.4, sharpness: 0.4),
+      RegistryHapticBeat(continuous: false, atMs: 460, durationMs: 0, intensity: 0.6, sharpness: 0.7),
+    ], fallback: "commit")
+    static let inboxCleared = RegistryHapticPattern(beats: [
+      RegistryHapticBeat(continuous: false, atMs: 0, durationMs: 0, intensity: 0.4, sharpness: 0.25),
+      RegistryHapticBeat(continuous: false, atMs: 220, durationMs: 0, intensity: 0.24, sharpness: 0.45),
+    ], fallback: "commit")
   }
   static let accentPalette: [String] = ["#ef4444", "#f97316", "#f59e0b", "#eab308", "#84cc16", "#22c55e", "#10b981", "#14b8a6", "#06b6d4", "#0ea5e9", "#3b82f6", "#6366f1", "#8b5cf6", "#a855f7", "#ec4899", "#f43f5e"]
   static let avatarColors: [RegistryAvatarColor] = [
@@ -724,7 +762,7 @@ enum RegistrySettings {
         RegistrySettingsItem(kind: "setting", key: "textSizeStep", page: nil, surface: nil, label: RegistryL10n.t("Text Size"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "appearance.text-size"),
         RegistrySettingsItem(kind: "setting", key: "tasksTitleLines", page: nil, surface: nil, label: RegistryL10n.t("Title lines"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["ios", "ipados", "android"], featureId: "settings.display"),
         RegistrySettingsItem(kind: "setting", key: "loggingAnimationsEnabled", page: nil, surface: nil, label: RegistryL10n.t("Completion animations"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
-        RegistrySettingsItem(kind: "setting", key: "inboxZeroMotionEnabled", page: nil, surface: nil, label: RegistryL10n.t("Inbox zero animation"), detail: RegistryL10n.t("Play a short animation when you empty the Inbox."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["ios", "ipados", "macos"], featureId: "settings.display"),
+        RegistrySettingsItem(kind: "setting", key: "inboxZeroMotionEnabled", page: nil, surface: nil, label: RegistryL10n.t("Inbox zero animation"), detail: RegistryL10n.t("Play a short animation when you empty the Inbox."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["ios", "ipados", "macos", "android", "web"], featureId: "settings.display"),
       ]),
     ]),
     RegistrySettingsPage(id: "agents", title: RegistryL10n.t("Agents"), iconId: "settings.agents", sfSymbol: "person.2", depth: 1, platforms: nil, featureId: "agents.connector", sections: [

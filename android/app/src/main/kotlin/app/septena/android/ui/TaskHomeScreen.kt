@@ -40,7 +40,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
@@ -97,6 +96,7 @@ import app.septena.android.widgets.WidgetLaunchAction
 import app.septena.core.TopBar
 import app.septena.core.JsonValue
 import app.septena.core.generated.RegistrySettingKeys
+import app.septena.ui.InboxHeaderMotion
 import app.septena.core.stringValue
 import app.septena.ui.CalendarAgendaRow
 import app.septena.core.RegistryActionContext
@@ -143,6 +143,13 @@ import app.septena.ui.positionsAbove
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import app.septena.android.R
+import app.septena.core.generated.RegistryHaptics
+import app.septena.core.generated.RegistryInboxZeroMotion
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -178,6 +185,11 @@ fun TaskHomeScreen(
     val homeViewModel: TaskHomeViewModel = viewModel(factory = factory)
     val state by homeViewModel.state.collectAsStateWithLifecycle()
     val doing by graph.doing.ui.collectAsStateWithLifecycle()
+    // Gesture haptics from the view model (docs/HAPTICS_SPEC.md), played on this window.
+    val gestureHaptics = rememberSeptenaHaptics()
+    LaunchedEffect(homeViewModel, gestureHaptics) {
+        homeViewModel.hapticCues.collect(gestureHaptics::play)
+    }
     val selectHomeLocation: (TaskHomeLocation) -> Unit = { location ->
         expandedTaskId = null
         logbookShowingDeleted = false
@@ -329,7 +341,7 @@ fun TaskHomeScreen(
             actionId == RegistryActionIds.TASK_DELETE_PERMANENTLY -> {
                 pendingPurgeRequest = PurgeTasksRequest(listOf(id), RegistryPromptIds.DELETE_PERMANENTLY)
             }
-            actionId == RegistryActionIds.TASK_ACCEPT_REVIEW -> homeViewModel.complete(id)
+            actionId == RegistryActionIds.TASK_ACCEPT_REVIEW -> homeViewModel.acceptReview(id)
             actionId == RegistryActionIds.TASK_SEND_BACK_REVIEW -> openTaskSendBack(id)
             actionId == RegistryActionIds.TASK_KEEP_FADED -> homeViewModel.keepFaded(id)
             actionId == RegistryActionIds.TASK_WAITING_ON -> waitingTaskId = id
@@ -366,10 +378,9 @@ fun TaskHomeScreen(
                 ?.isNotBlank() == true
         }
         if (titled && graph.firstRun.takeFirstSaveCue()) {
-            undoSnackbarHostState.showSnackbar(
+            undoSnackbarHostState.showToast(
                 message = firstSaveCueText(languageTag),
                 withDismissAction = true,
-                duration = SnackbarDuration.Short,
             )
         }
     }
@@ -378,11 +389,10 @@ fun TaskHomeScreen(
         graph.taskUndoHistory.state.collect { undoState ->
             if (undoState.latestEditId == lastEditId) return@collect
             lastEditId = undoState.latestEditId
-            val result = undoSnackbarHostState.showSnackbar(
+            val result = undoSnackbarHostState.showToast(
                 message = undoMessage,
                 actionLabel = undoTitle,
                 withDismissAction = true,
-                duration = SnackbarDuration.Long,
             )
             if (result == SnackbarResult.ActionPerformed) {
                 val undone = runCatching {
@@ -1306,6 +1316,7 @@ private fun TaskHomeScaffold(
     val selecting = state.selectedIds.isNotEmpty()
     val destinationId = (state.location as? TaskHomeLocation.SmartList)?.destinationId
     val betaSignedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
+    val inboxHeaderMotion = rememberInboxZeroMotion(graph, homeViewModel, state, destinationId)
     // The beta card (ADR 0064) reads the beta state each time Today opens.
     LaunchedEffect(destinationId == RegistryDestinationIds.TODAY, betaSignedIn) {
         if (destinationId == RegistryDestinationIds.TODAY) graph.beta.refresh(betaSignedIn)
@@ -1819,6 +1830,7 @@ private fun TaskHomeScaffold(
                             modifier = rowModifier,
                             isDraft = task.id in inlineDraftIds,
                             isStillOpen = { currentExpandedTaskId == task.id },
+                            onUserWrite = { homeViewModel.noteInboxGesture(listOf(task.id)) },
                         )
                     }
                     when (val location = state.location) {
@@ -2064,7 +2076,8 @@ private fun TaskHomeScaffold(
                             onApplyFilingSuggestion = homeViewModel::applyFilingSuggestion,
                             reviewAcceptTitle = reviewAcceptTitle,
                             reviewSendBackTitle = reviewSendBackTitle,
-                            onAcceptReview = if (isReviewList) onComplete else null,
+                            onAcceptReview = if (isReviewList) homeViewModel::acceptReview else null,
+                            inboxHeaderMotion = inboxHeaderMotion,
                             onSendBackReview = if (isReviewList) onSendBackReview else null,
                             collapsibleGroups = listOfNotNull(
                                 // Tracked (ADR 0066): its own row menu, and a row opens the task page.
@@ -2464,3 +2477,71 @@ private class TaskHomeViewModelFactory(
         return TaskHomeViewModel(graph) as T
     }
 }
+
+/**
+ * Inbox zero on Today (docs/INBOX_ZERO_MOTION_SPEC.md): evaluates each new Inbox state
+ * through the view model's tracker and runs the header motion, the inboxCleared haptic
+ * and the TalkBack announcement. The motion plays only with the setting on and system
+ * animations on; the announcement posts every time the trigger fires.
+ */
+@Composable
+private fun rememberInboxZeroMotion(
+    graph: AndroidAppGraph,
+    homeViewModel: TaskHomeViewModel,
+    state: TaskHomeUiState,
+    destinationId: String?,
+): InboxHeaderMotion {
+    val deviceSettingsVersion by graph.deviceSettings.changes.collectAsStateWithLifecycle()
+    val settingOn = remember(deviceSettingsVersion) {
+        graph.deviceSettings.bool(RegistrySettingKeys.INBOX_ZERO_MOTION_ENABLED)
+    }
+    val systemAnimationsOn = rememberSystemAnimationsOn()
+    val haptics = rememberSeptenaHaptics()
+    val view = LocalView.current
+    val announcement = stringResource(R.string.inbox_zero_announcement)
+    val motionScope = rememberCoroutineScope()
+    var motion by remember { mutableStateOf(InboxHeaderMotion.Rest) }
+    val motionJob = remember { arrayOfNulls<Job>(1) }
+    val isToday = destinationId == RegistryDestinationIds.TODAY
+    val inboxIds = remember(state.inboxTasks) { state.inboxTasks.mapTo(HashSet()) { it.id } }
+    LaunchedEffect(isToday, inboxIds, state.starredOnly, state.hasLoaded) {
+        // The placeholder state before the first load is not the list: never observe it.
+        if (!state.hasLoaded) return@LaunchedEffect
+        val outcome = homeViewModel.observeInboxZero(
+            isToday = isToday,
+            inboxIds = inboxIds,
+            filterActive = state.starredOnly,
+            settingEnabled = settingOn,
+            reduceMotion = !systemAnimationsOn,
+        )
+        if (outcome.cancelInFlightMotion) {
+            // Spec §5: undo, a new capture or leaving Today: straight back to rest.
+            motionJob[0]?.cancel()
+            motion = InboxHeaderMotion.Rest
+            return@LaunchedEffect
+        }
+        if (outcome.announce) {
+            @Suppress("DEPRECATION")
+            view.announceForAccessibility(announcement)
+        }
+        if (outcome.playHaptic) haptics.play(RegistryHaptics.INBOX_CLEARED)
+        if (outcome.playVisualMotion) {
+            motionJob[0]?.cancel()
+            motionJob[0] = motionScope.launch {
+                motion = InboxHeaderMotion.Checkmark
+                delay(RegistryInboxZeroMotion.HOLD_MS)
+                homeViewModel.finishInboxZeroMotion()
+                motion = InboxHeaderMotion.Settling
+                delay(INBOX_ZERO_SETTLE_MS)
+                motion = InboxHeaderMotion.Rest
+            }
+        }
+    }
+    DisposableEffect(Unit) {
+        onDispose { homeViewModel.cancelInboxZeroMotion() }
+    }
+    return motion
+}
+
+/** The empty tray shows this long before the header leaves (Apple: 350 ms). */
+private const val INBOX_ZERO_SETTLE_MS = 350L

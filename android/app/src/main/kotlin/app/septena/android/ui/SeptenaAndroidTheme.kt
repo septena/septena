@@ -43,6 +43,7 @@ import app.septena.android.SeptenaAndroidApp
 import app.septena.ui.ClearedMotionConfig
 import app.septena.ui.CompletionMotionConfig
 import app.septena.ui.LocalCompletionMotion
+import app.septena.ui.LocalTaskHaptics
 import app.septena.ui.LocalMagicPlusColor
 import app.septena.ui.LocalSelectionWashAlpha
 
@@ -114,6 +115,7 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
     val scaledDensity = Density(density.density, density.fontScale * textScaleFactor(appearance.textSizeStep))
 
     val completionMotion = rememberCompletionMotion()
+    val haptics = rememberSeptenaHaptics()
 
     CompositionLocalProvider(
         LocalDensity provides scaledDensity,
@@ -124,6 +126,7 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
         LocalMagicPlusColor provides themeColors.magicPlus,
         LocalSelectionWashAlpha provides themeColors.selectionAlpha,
         LocalCompletionMotion provides completionMotion,
+        LocalTaskHaptics provides haptics,
     ) {
         MaterialTheme(colorScheme = colors) {
             // Pointer hover (mouse, trackpad, ChromeOS) on every clickable:
@@ -291,14 +294,7 @@ private fun rememberCompletionMotion(): CompletionMotionConfig {
         (context.applicationContext as? SeptenaAndroidApp)?.let { it.graph.deviceSettings }
     }
     val settingsVersion = deviceSettings?.changes?.collectAsState()?.value
-    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
-    val systemAnimations = remember(lifecycleState) {
-        android.provider.Settings.Global.getFloat(
-            context.contentResolver,
-            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
-            1f,
-        ) > 0f
-    }
+    val systemAnimations = rememberSystemAnimationsOn()
     val settingOn = remember(settingsVersion, deviceSettings) {
         deviceSettings?.bool(RegistrySettingKeys.LOGGING_ANIMATIONS_ENABLED) ?: true
     }
@@ -327,5 +323,22 @@ private fun rememberCompletionMotion(): CompletionMotionConfig {
                 sweepRadiusFraction = RegistryClearedMotion.SWEEP_RADIUS_FRACTION,
             ),
         )
+    }
+}
+
+/**
+ * False when the system animator scale is 0 (Remove animations), Android's Reduce Motion.
+ * Read again on each resume.
+ */
+@Composable
+fun rememberSystemAnimationsOn(): Boolean {
+    val context = LocalContext.current
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    return remember(lifecycleState) {
+        android.provider.Settings.Global.getFloat(
+            context.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) > 0f
     }
 }
