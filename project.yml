@@ -120,6 +120,9 @@ targetTemplates:
         excludes:
           - "**/.DS_Store"
           - "**/*.entitlements"
+          # The iOS and Mac Info.plists. Copied as resources they read as a
+          # nested bundle, and App Store validation refuses the upload.
+          - "Info*.plist"
       - path: SeptenaCore
         excludes:
           - "**/.DS_Store"

@@ -64,7 +64,7 @@ needs:
 | Feature | In the sandbox | Change |
 |---|---|---|
 | Sync with `api.septena.app` | `network.client` | Entitlement |
-| Calendar band, Reminders import | `personal-information.calendars`, `.reminders` | Already in the entitlements |
+| Calendar band, Reminders import | `personal-information.calendars` covers both. App Store validation refuses `.reminders` on macOS (2026-11-29) | The store entitlements carry calendars only |
 | Sign-in code scanner | `device.camera` | Already in the entitlements |
 | Sign in with Apple | `com.apple.developer.applesignin` | Works in the store build (not in Developer ID) |
 | Quick Entry hotkey ⌃⌥Space | Carbon `RegisterEventHotKey` works sandboxed | None |
