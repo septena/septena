@@ -485,12 +485,8 @@
       "reason": "Android has no Help menu; Contact Support opens from Settings (ADR 0054)",
       "issue": "#676"
     },
-    "RegistrySettingKeys.BETA_FEEDBACK_BUTTON": {
-      "reason": "Beta feedback and screenshot UI lands per client (SUPPORT_SPEC §11).",
-      "issue": "#954"
-    },
     "RegistryActionIds.APP_BETA_FEEDBACK": {
-      "reason": "Beta feedback and screenshot UI lands per client (SUPPORT_SPEC §11).",
+      "reason": "Android has no Help menu; beta feedback opens from the floating button and Settings, Beta (SUPPORT_SPEC §11.2)",
       "issue": "#954"
     }
   },

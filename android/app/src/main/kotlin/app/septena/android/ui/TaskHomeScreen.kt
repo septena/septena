@@ -53,6 +53,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -143,7 +144,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 fun TaskHomeScreen(
     graph: AndroidAppGraph,
     launchAction: WidgetLaunchAction? = null,
@@ -686,6 +687,24 @@ fun TaskHomeScreen(
         }
     }
 
+    // Where the person is, for support diagnostics (SUPPORT_SPEC §11.3): ids only, never titles.
+    val fullDoShown = doing.current != null && doing.isFullHere
+    SideEffect {
+        graph.supportWhere.screen = when {
+            fullDoShown -> "do"
+            settingsOpen -> "settings"
+            quickFindOpen -> RegistrySurfaceIds.QUICK_FIND
+            openedTaskId != null -> "task"
+            !wideLayout && showingListsHome -> "lists"
+            else -> when (val location = state.location) {
+                is TaskHomeLocation.SmartList -> if (showingDeleted) RegistryDestinationIds.RECENTLY_DELETED else location.destinationId
+                is TaskHomeLocation.Area -> "area"
+                is TaskHomeLocation.Project -> "project"
+            }
+        }
+        graph.supportWhere.openTaskId = openedTaskId ?: expandedTaskId
+    }
+
     Box(modifier = Modifier.fillMaxSize().then(hardwareShortcutModifier)) {
         val fullDo = doing.current?.takeIf { doing.isFullHere }
         if (fullDo != null) {
@@ -922,6 +941,21 @@ fun TaskHomeScreen(
                 .imePadding()
                 // The exits of the Do screen stay free.
                 .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = if (fullDo != null) 132.dp else 16.dp),
+        )
+
+        // Beta feedback (SUPPORT_SPEC §11.2): a tester's button at the bottom leading corner, so it
+        // never covers the add-task orb (bottom trailing). It steps aside like the orb does.
+        // It stays composed while it steps aside, so an open form keeps its text.
+        BetaFeedbackButton(
+            graph = graph,
+            snackbarHostState = undoSnackbarHostState,
+            languageTag = languageTag,
+            stepAside = fullDo != null || state.selectedIds.isNotEmpty() ||
+                undoSnackbarHostState.currentSnackbarData != null || WindowInsets.isImeVisible,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .navigationBarsPadding()
+                .padding(start = 16.dp, bottom = 20.dp),
         )
     }
 }
