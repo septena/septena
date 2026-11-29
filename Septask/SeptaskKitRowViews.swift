@@ -1570,7 +1570,6 @@ private final class KitCardGlassOverlayView: NSView {
     NSGraphicsContext.restoreGraphicsState()
   }
 }
-#endif
 
 // MARK: - Day-cleared comet
 
@@ -1671,3 +1670,4 @@ final class KitClearedComet: NSView {
     }
   }
 }
+#endif
