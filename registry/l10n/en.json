@@ -88,6 +88,12 @@
       "plans.outcomes.nothing_lost.rows.files.cells.pro"
     ]
   },
+  "A change couldn’t be saved": {
+    "text": "A change couldn’t be saved",
+    "paths": [
+      "surfaces.prompts.items.changeNotSaved.title"
+    ]
+  },
   "A free account connects one agent. Plus connects three. Pro has no limit.": {
     "text": "A free account connects one agent. Plus connects three. Pro has no limit.",
     "paths": [
@@ -106,10 +112,28 @@
       "plans.upsells.second_device.detail"
     ]
   },
+  "A small button on every screen that opens beta feedback.": {
+    "text": "A small button on every screen that opens beta feedback.",
+    "paths": [
+      "settings.pages.beta.sections.feedback.items.1.detail"
+    ]
+  },
+  "A year of Pro": {
+    "text": "A year of Pro",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.2.title"
+    ]
+  },
   "A year of history": {
     "text": "A year of history",
     "paths": [
       "plans.benefits.plus.history.title"
+    ]
+  },
+  "ABC": {
+    "text": "ABC",
+    "paths": [
+      "surfaces.avatar.copy.initialsHint.label"
     ]
   },
   "ABCD-EFGH": {
@@ -241,16 +265,22 @@
       "actions.actions.task.reminder.addTitle"
     ]
   },
+  "Add Screenshot": {
+    "text": "Add Screenshot",
+    "paths": [
+      "surfaces.support.copy.screenshotAdd.label"
+    ]
+  },
   "Add a device": {
     "text": "Add a device",
     "paths": [
       "settings.pages.devices_access.sections.sign_in_approval.header"
     ]
   },
-  "Add a task or move one here when you want to work on it today.": {
-    "text": "Add a task or move one here when you want to work on it today.",
+  "Add a task with +": {
+    "text": "Add a task with +",
     "paths": [
-      "destinations.destinations.today.emptyState.detail"
+      "surfaces.firstRun.starterProject.tasks.1.title"
     ]
   },
   "Add and Do": {
@@ -332,6 +362,15 @@
     ],
     "paths": [
       "signIn.manage.addProvider"
+    ]
+  },
+  "Add “{title}”": {
+    "text": "Add “{title}”",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.checklistProjects.addTyped"
     ]
   },
   "Added by": {
@@ -429,6 +468,12 @@
     "text": "Already a task",
     "paths": [
       "surfaces.taskReferences.alreadyTask.title"
+    ]
+  },
+  "Already have an account? Sign in": {
+    "text": "Already have an account? Sign in",
+    "paths": [
+      "surfaces.firstRun.steps.create.links.0.title"
     ]
   },
   "Also in {name}": {
@@ -576,6 +621,12 @@
       "settings.keys.aiMode.options.1.title"
     ]
   },
+  "Avatar": {
+    "text": "Avatar",
+    "paths": [
+      "surfaces.avatar.title"
+    ]
+  },
   "Açaí": {
     "text": "Açaí",
     "paths": [
@@ -585,6 +636,7 @@
   "Back": {
     "text": "Back",
     "paths": [
+      "actions.actions.app.goBack.title",
       "surfaces.firstRun.chrome.back.label"
     ]
   },
@@ -592,6 +644,12 @@
     "text": "Backup on our server",
     "paths": [
       "plans.outcomes.everywhere.rows.backup.label"
+    ]
+  },
+  "Bakery": {
+    "text": "Bakery",
+    "paths": [
+      "surfaces.checklistProjects.groups.bakery"
     ]
   },
   "Balanced": {
@@ -612,6 +670,26 @@
       "settings.copy.smart_lists_editor.bottomHeader.label"
     ]
   },
+  "Beta": {
+    "text": "Beta",
+    "paths": [
+      "settings.desktopTabs.beta.title",
+      "settings.rootGroups.beta_root.items.0.label",
+      "settings.pages.beta.title"
+    ]
+  },
+  "Beta feedback": {
+    "text": "Beta feedback",
+    "paths": [
+      "surfaces.support.copy.betaButtonLabel.label"
+    ]
+  },
+  "Beta feedback always includes diagnostics: your device, Septena version, sync status, the screen you were on and the app log. It never includes your tasks, except what the screenshot shows.": {
+    "text": "Beta feedback always includes diagnostics: your device, Septena version, sync status, the screen you were on and the app log. It never includes your tasks, except what the screenshot shows.",
+    "paths": [
+      "surfaces.support.copy.betaDiagnosticsDetail.label"
+    ]
+  },
   "Beyond conversations, {app} learns small patterns locally, like the “Move to…” suggestion that predicts where a task belongs from your own history. That model trains on your device and never leaves it.": {
     "text": "Beyond conversations, {app} learns small patterns locally, like the “Move to…” suggestion that predicts where a task belongs from your own history. That model trains on your device and never leaves it.",
     "placeholders": [
@@ -627,10 +705,22 @@
       "surfaces.taskReferences.roles.blocked_by.label"
     ]
   },
+  "Bring Back": {
+    "text": "Bring Back",
+    "paths": [
+      "actions.actions.task.bringBack.title"
+    ]
+  },
   "Bring in your tasks": {
     "text": "Bring in your tasks",
     "paths": [
       "surfaces.notices.items.getStarted.steps.importTasks.title"
+    ]
+  },
+  "Bring in your tasks from another app": {
+    "text": "Bring in your tasks from another app",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.2.title"
     ]
   },
   "Browser": {
@@ -678,6 +768,7 @@
     "text": "Cancel",
     "paths": [
       "surfaces.prompts.cancelTitle",
+      "surfaces.avatar.copy.cancel.label",
       "surfaces.accountSwitch.copy.cancel.label",
       "signIn.manage.cancel"
     ]
@@ -772,6 +863,18 @@
     "paths": [
       "surfaces.taskAttributes.checklist.label",
       "surfaces.checklistProjects.checklist"
+    ]
+  },
+  "Choose Image…": {
+    "text": "Choose Image…",
+    "paths": [
+      "surfaces.support.copy.screenshotChoose.label"
+    ]
+  },
+  "Choose a Photo": {
+    "text": "Choose a Photo",
+    "paths": [
+      "surfaces.avatar.copy.choosePhoto.label"
     ]
   },
   "Choose a plan": {
@@ -871,6 +974,12 @@
       "signIn.email.codeLabel"
     ]
   },
+  "Color": {
+    "text": "Color",
+    "paths": [
+      "surfaces.avatar.copy.color.label"
+    ]
+  },
   "Colorful": {
     "text": "Colorful",
     "paths": [
@@ -928,20 +1037,14 @@
   "Connect an agent": {
     "text": "Connect an agent",
     "paths": [
-      "settings.pages.agents.sections.connect.header",
-      "surfaces.firstRun.steps.agentSetup.title"
-    ]
-  },
-  "Connect the agent you already use. You choose what it works on, and only you mark work done.": {
-    "text": "Connect the agent you already use. You choose what it works on, and only you mark work done.",
-    "paths": [
-      "surfaces.firstRun.steps.agentSetup.body"
+      "settings.pages.agents.sections.connect.header"
     ]
   },
   "Connect your agent": {
     "text": "Connect your agent",
     "paths": [
-      "surfaces.notices.items.getStarted.steps.connectAI.title"
+      "surfaces.notices.items.getStarted.steps.connectAI.title",
+      "surfaces.firstRun.starterProject.tasks.3.title"
     ]
   },
   "Connect {client} to your tasks?": {
@@ -983,9 +1086,7 @@
   "Continue": {
     "text": "Continue",
     "paths": [
-      "settings.copy.sign_in_approval.continue.label",
-      "surfaces.firstRun.steps.welcome.primary.title",
-      "surfaces.firstRun.steps.agentSetup.afterDone.title"
+      "settings.copy.sign_in_approval.continue.label"
     ]
   },
   "Continue with Apple": {
@@ -1063,12 +1164,6 @@
       "settings.copy.calendar_detail.copyUrl.label"
     ]
   },
-  "Copy setup prompt": {
-    "text": "Copy setup prompt",
-    "paths": [
-      "surfaces.firstRun.steps.agentSetup.primary.title"
-    ]
-  },
   "Could not add sign-in method.": {
     "text": "Could not add sign-in method.",
     "paths": [
@@ -1126,11 +1221,23 @@
       "actions.actions.task.createNextCopy.title"
     ]
   },
+  "Create account": {
+    "text": "Create account",
+    "paths": [
+      "surfaces.firstRun.steps.welcome.primary.title"
+    ]
+  },
   "Create and invite": {
     "text": "Create and invite",
     "paths": [
       "plans.outcomes.agents.rows.share.cells.plus",
       "plans.outcomes.agents.rows.share.cells.pro"
+    ]
+  },
+  "Create your account": {
+    "text": "Create your account",
+    "paths": [
+      "surfaces.firstRun.steps.create.title"
     ]
   },
   "Created": {
@@ -1164,6 +1271,12 @@
     "text": "Daily digest",
     "paths": [
       "settings.keys.agentCommentNotifications.options.2.title"
+    ]
+  },
+  "Dairy": {
+    "text": "Dairy",
+    "paths": [
+      "surfaces.checklistProjects.groups.dairy"
     ]
   },
   "Dark": {
@@ -1450,6 +1563,12 @@
       "plans.paywall.done"
     ]
   },
+  "Drag and zoom to fit the photo in the circle.": {
+    "text": "Drag and zoom to fit the photo in the circle.",
+    "paths": [
+      "surfaces.avatar.copy.cropHint.label"
+    ]
+  },
   "Duplicate": {
     "text": "Duplicate",
     "paths": [
@@ -1480,16 +1599,16 @@
       "surfaces.sharing.copy.inviteNote.label"
     ]
   },
-  "Each project has notes, so you and your agents know what it’s for.": {
-    "text": "Each project has notes, so you and your agents know what it’s for.",
-    "paths": [
-      "surfaces.firstRun.steps.welcome.points.2.detail"
-    ]
-  },
   "Early builds on TestFlight": {
     "text": "Early builds on TestFlight",
     "paths": [
       "plans.outcomes.everywhere.rows.beta.label"
+    ]
+  },
+  "Edit Avatar": {
+    "text": "Edit Avatar",
+    "paths": [
+      "surfaces.avatar.copy.edit.label"
     ]
   },
   "Edit Details…": {
@@ -1522,6 +1641,12 @@
     "text": "Email thread",
     "paths": [
       "surfaces.taskReferences.kinds.thread.label"
+    ]
+  },
+  "Emoji": {
+    "text": "Emoji",
+    "paths": [
+      "surfaces.avatar.copy.emoji.label"
     ]
   },
   "Empty Trash": {
@@ -1603,6 +1728,12 @@
       "plans.subhead"
     ]
   },
+  "Everyone in the beta gets a year of Pro from the day Septena launches.": {
+    "text": "Everyone in the beta gets a year of Pro from the day Septena launches.",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.2.detail"
+    ]
+  },
   "Everything in Free is included.": {
     "text": "Everything in Free is included.",
     "paths": [
@@ -1631,6 +1762,15 @@
     "text": "Expires",
     "paths": [
       "surfaces.sharing.copy.expires.label"
+    ]
+  },
+  "Expires in {time}": {
+    "text": "Expires in {time}",
+    "placeholders": [
+      "time"
+    ],
+    "paths": [
+      "surfaces.deviceSignIn.copy.countdown.label"
     ]
   },
   "Export CSV": {
@@ -1718,25 +1858,6 @@
       "surfaces.fadeSweep.title"
     ]
   },
-  "Favorite": {
-    "text": "Favorite",
-    "paths": [
-      "actions.actions.task.toggleStar.addTitle",
-      "surfaces.taskAttributes.star.label"
-    ]
-  },
-  "Favorite important tasks to keep them one tap away.": {
-    "text": "Favorite important tasks to keep them one tap away.",
-    "paths": [
-      "destinations.destinations.starred.emptyState.detail"
-    ]
-  },
-  "Favorites": {
-    "text": "Favorites",
-    "paths": [
-      "destinations.destinations.starred.title"
-    ]
-  },
   "Field Matrix": {
     "text": "Field Matrix",
     "paths": [
@@ -1786,6 +1907,12 @@
       "plans.cards.pro.detail"
     ]
   },
+  "Forward": {
+    "text": "Forward",
+    "paths": [
+      "actions.actions.app.goForward.title"
+    ]
+  },
   "Found {areas} areas, {projects} projects, and {tasks} tasks.": {
     "text": "Found {areas} areas, {projects} projects, and {tasks} tasks.",
     "placeholders": [
@@ -1823,6 +1950,12 @@
       "surfaces.taskDetail.calendarWeekdays.5.title"
     ]
   },
+  "Frozen": {
+    "text": "Frozen",
+    "paths": [
+      "surfaces.checklistProjects.groups.frozen"
+    ]
+  },
   "Full Septena tasks, areas, projects, and checklists (importable)": {
     "text": "Full Septena tasks, areas, projects, and checklists (importable)",
     "paths": [
@@ -1844,6 +1977,12 @@
       "plans.pass.action"
     ]
   },
+  "Get Septena on every device": {
+    "text": "Get Septena on every device",
+    "paths": [
+      "signIn.stage.getApps"
+    ]
+  },
   "Get a new code": {
     "text": "Get a new code",
     "paths": [
@@ -1860,6 +1999,12 @@
     "text": "Get started with Septena",
     "paths": [
       "surfaces.notices.items.getStarted.title"
+    ]
+  },
+  "Getting a sign-in code…": {
+    "text": "Getting a sign-in code…",
+    "paths": [
+      "surfaces.deviceSignIn.copy.generating.label"
     ]
   },
   "GitHub issue": {
@@ -1884,12 +2029,6 @@
     "text": "Got It Back",
     "paths": [
       "actions.actions.task.gotItBack.title"
-    ]
-  },
-  "Groceries": {
-    "text": "Groceries",
-    "paths": [
-      "surfaces.checklistProjects.groceries"
     ]
   },
   "Group Today by list": {
@@ -1939,6 +2078,12 @@
     "text": "Help that keeps working",
     "paths": [
       "plans.outcomes.agents.title"
+    ]
+  },
+  "Hide Feedback Button": {
+    "text": "Hide Feedback Button",
+    "paths": [
+      "surfaces.support.copy.betaButtonHide.label"
     ]
   },
   "Hide Get Started": {
@@ -2011,12 +2156,6 @@
     "text": "If you prefer not to keep a subscription, one payment covers seven years of Septena Plus across your devices, for the price of three annual years. When the seven years end, your tasks stay on your devices, and you can extend, move to a free account, or export everything. Support for running the open-source sync server on your own Cloudflare account is on the roadmap.",
     "paths": [
       "plans.pass.detail"
-    ]
-  },
-  "If you skip this, your tasks stay on this device until you sign in.": {
-    "text": "If you skip this, your tasks stay on this device until you sign in.",
-    "paths": [
-      "surfaces.firstRun.steps.account.footnote"
     ]
   },
   "If you subscribe during the trial, billing starts on the day you subscribe.": {
@@ -2137,6 +2276,12 @@
       "tokens.textures.fieldMatrix.tag"
     ]
   },
+  "Initials": {
+    "text": "Initials",
+    "paths": [
+      "surfaces.avatar.copy.initials.label"
+    ]
+  },
   "Invite Someone": {
     "text": "Invite Someone",
     "paths": [
@@ -2153,6 +2298,12 @@
     "text": "It also removes your tasks from this device and signs you out. You can’t undo this.",
     "paths": [
       "settings.copy.delete_account.consequence.label"
+    ]
+  },
+  "It can wait. The rest is in your Logbook.": {
+    "text": "It can wait. The rest is in your Logbook.",
+    "paths": [
+      "surfaces.fadeSweep.letGoTitle"
     ]
   },
   "It lands in your Inbox until you schedule or file it": {
@@ -2331,6 +2482,12 @@
       "settings.pages.smart_lists.title"
     ]
   },
+  "Loading Septena": {
+    "text": "Loading Septena",
+    "paths": [
+      "signIn.copy.loading"
+    ]
+  },
   "Logbook": {
     "text": "Logbook",
     "paths": [
@@ -2409,6 +2566,12 @@
       "actions.actions.notice.toggleStep.activeTitle"
     ]
   },
+  "Meat & Seafood": {
+    "text": "Meat & Seafood",
+    "paths": [
+      "surfaces.checklistProjects.groups.meatSeafood"
+    ]
+  },
   "Medium": {
     "text": "Medium",
     "paths": [
@@ -2456,6 +2619,7 @@
     "text": "Move",
     "paths": [
       "actions.actions.task.move.shortTitle",
+      "actions.actions.project.move.shortTitle",
       "actions.contextMenus.task.row.move.title"
     ]
   },
@@ -2508,12 +2672,6 @@
     "text": "Move only this task, or update the repeating schedule to the new date?",
     "paths": [
       "surfaces.prompts.items.rescheduleFixedRepeat.message"
-    ]
-  },
-  "Move to Area": {
-    "text": "Move to Area",
-    "paths": [
-      "actions.contextMenus.sidebar.project.moveToArea.title"
     ]
   },
   "Move to Suggested List": {
@@ -2592,7 +2750,8 @@
   "Move…": {
     "text": "Move…",
     "paths": [
-      "actions.actions.task.move.title"
+      "actions.actions.task.move.title",
+      "actions.actions.project.move.title"
     ]
   },
   "Name": {
@@ -2676,6 +2835,12 @@
       "destinations.destinations.inbox.emptyState.detail"
     ]
   },
+  "New to Septena? Create an account": {
+    "text": "New to Septena? Create an account",
+    "paths": [
+      "surfaces.firstRun.steps.account.links.0.title"
+    ]
+  },
   "No Deadline": {
     "text": "No Deadline",
     "paths": [
@@ -2692,12 +2857,6 @@
     "text": "No Faded Tasks",
     "paths": [
       "destinations.destinations.faded.emptyState.title"
-    ]
-  },
-  "No Favorites": {
-    "text": "No Favorites",
-    "paths": [
-      "destinations.destinations.starred.emptyState.title"
     ]
   },
   "No agent work": {
@@ -2790,6 +2949,12 @@
       "settings.copy.smart_lists_editor.empty.label"
     ]
   },
+  "No starred tasks": {
+    "text": "No starred tasks",
+    "paths": [
+      "destinations.destinations.starred.emptyState.title"
+    ]
+  },
   "No tasks, projects, or areas match your search.": {
     "text": "No tasks, projects, or areas match your search.",
     "paths": [
@@ -2817,7 +2982,7 @@
   "Not now": {
     "text": "Not now",
     "paths": [
-      "surfaces.firstRun.steps.account.secondary.title",
+      "surfaces.firstRun.starterProject.tasks.0.discuss.options.1.label",
       "surfaces.fadeSweep.dismissTitle"
     ]
   },
@@ -2831,12 +2996,6 @@
     "text": "Notes",
     "paths": [
       "surfaces.taskAttributes.notes.label"
-    ]
-  },
-  "Notes keep the context": {
-    "text": "Notes keep the context",
-    "paths": [
-      "surfaces.firstRun.steps.welcome.points.2.title"
     ]
   },
   "Nothing here yet": {
@@ -2898,6 +3057,7 @@
   "OK": {
     "text": "OK",
     "paths": [
+      "surfaces.prompts.items.changeNotSaved.confirmTitle",
       "surfaces.prompts.error.confirmTitle"
     ]
   },
@@ -2935,12 +3095,6 @@
     "text": "On day",
     "paths": [
       "surfaces.taskDetail.monthlyRules.1.title"
-    ]
-  },
-  "On every device": {
-    "text": "On every device",
-    "paths": [
-      "surfaces.firstRun.steps.welcome.points.0.title"
     ]
   },
   "On list": {
@@ -2989,6 +3143,12 @@
     "text": "One",
     "paths": [
       "settings.keys.tasksTitleLines.options.0.title"
+    ]
+  },
+  "One edit was rolled back and is not stored. Anything you typed just now may need retyping. Later changes still save normally.": {
+    "text": "One edit was rolled back and is not stored. Anything you typed just now may need retyping. Later changes still save normally.",
+    "paths": [
+      "surfaces.prompts.items.changeNotSaved.message"
     ]
   },
   "Only This Task": {
@@ -3053,6 +3213,12 @@
       "destinations.destinations.anytime.emptyState.detail"
     ]
   },
+  "Open this task to answer the question Septena asks you.": {
+    "text": "Open this task to answer the question Septena asks you.",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.0.detail"
+    ]
+  },
   "Open {name}": {
     "text": "Open {name}",
     "placeholders": [
@@ -3097,6 +3263,12 @@
     "text": "Owner",
     "paths": [
       "surfaces.sharing.copy.owner.label"
+    ]
+  },
+  "Pantry": {
+    "text": "Pantry",
+    "paths": [
+      "surfaces.checklistProjects.groups.pantry"
     ]
   },
   "Paste": {
@@ -3154,6 +3326,12 @@
       "tokens.fruitAccents.persimmon.name"
     ]
   },
+  "Photo": {
+    "text": "Photo",
+    "paths": [
+      "surfaces.avatar.copy.photo.label"
+    ]
+  },
   "Pick another date": {
     "text": "Pick another date",
     "paths": [
@@ -3167,6 +3345,12 @@
     ],
     "paths": [
       "surfaces.taskDateBoard.rows.dateBoard.calendar.valueLabel"
+    ]
+  },
+  "Pick one emoji.": {
+    "text": "Pick one emoji.",
+    "paths": [
+      "surfaces.avatar.copy.emojiHint.label"
     ]
   },
   "Pitaya": {
@@ -3339,6 +3523,12 @@
       "plans.status.proThrough"
     ]
   },
+  "Produce": {
+    "text": "Produce",
+    "paths": [
+      "surfaces.checklistProjects.groups.produce"
+    ]
+  },
   "Project": {
     "text": "Project",
     "paths": [
@@ -3492,6 +3682,18 @@
       "actions.actions.task.reference.remove.title",
       "surfaces.sharing.copy.remove.label",
       "signIn.manage.remove"
+    ]
+  },
+  "Remove Photo": {
+    "text": "Remove Photo",
+    "paths": [
+      "surfaces.avatar.copy.removePhoto.label"
+    ]
+  },
+  "Remove Screenshot": {
+    "text": "Remove Screenshot",
+    "paths": [
+      "surfaces.support.copy.screenshotRemove.label"
     ]
   },
   "Remove from Today": {
@@ -3714,6 +3916,7 @@
       "actions.actions.task.detail.save.title",
       "actions.actions.settings.save.title",
       "surfaces.prompts.text.nameAgent.confirmTitle",
+      "surfaces.avatar.copy.save.label",
       "surfaces.waiting.sheet.confirmTitle",
       "surfaces.doing.stopNote.confirmTitle"
     ]
@@ -3838,6 +4041,19 @@
       "actions.actions.task.sendBackReview.title"
     ]
   },
+  "Send Beta Feedback": {
+    "text": "Send Beta Feedback",
+    "paths": [
+      "settings.pages.beta.sections.feedback.items.0.label",
+      "surfaces.support.copy.betaTitle.label"
+    ]
+  },
+  "Send Beta Feedback…": {
+    "text": "Send Beta Feedback…",
+    "paths": [
+      "actions.actions.app.betaFeedback.title"
+    ]
+  },
   "Send a new code": {
     "text": "Send a new code",
     "paths": [
@@ -3862,10 +4078,22 @@
       "signIn.email.sendCode"
     ]
   },
+  "Send feedback": {
+    "text": "Send feedback",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.1.title"
+    ]
+  },
   "Sending…": {
     "text": "Sending…",
     "paths": [
       "surfaces.support.copy.sending.label"
+    ]
+  },
+  "Sends your note with a screenshot of the screen you were on.": {
+    "text": "Sends your note with a screenshot of the screen you were on.",
+    "paths": [
+      "settings.pages.beta.sections.feedback.items.0.detail"
     ]
   },
   "Sent. The reply shows here.": {
@@ -3980,6 +4208,18 @@
       "settings.copy.claude_connector.firstPromptDetail.label"
     ]
   },
+  "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": {
+    "text": "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.3.detail"
+    ]
+  },
+  "Settings ▸ Import & Export moves your tasks in.": {
+    "text": "Settings ▸ Import & Export moves your tasks in.",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.2.detail"
+    ]
+  },
   "Settings…": {
     "text": "Settings…",
     "paths": [
@@ -4041,12 +4281,6 @@
       "actions.actions.app.toggleSidebar.title"
     ]
   },
-  "Show Get Started Again": {
-    "text": "Show Get Started Again",
-    "paths": [
-      "settings.pages.about.sections.actions.items.4.label"
-    ]
-  },
   "Show Info": {
     "text": "Show Info",
     "paths": [
@@ -4074,7 +4308,7 @@
   "Show Welcome Again": {
     "text": "Show Welcome Again",
     "paths": [
-      "settings.pages.about.sections.actions.items.5.label"
+      "settings.pages.about.sections.actions.items.4.label"
     ]
   },
   "Show calendar events": {
@@ -4107,6 +4341,12 @@
       "surfaces.placeNotes.showLess.title"
     ]
   },
+  "Show me": {
+    "text": "Show me",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.0.discuss.options.0.label"
+    ]
+  },
   "Show more": {
     "text": "Show more",
     "paths": [
@@ -4119,18 +4359,29 @@
       "settings.pages.general.sections.lists.items.7.label"
     ]
   },
+  "Show the feedback button": {
+    "text": "Show the feedback button",
+    "paths": [
+      "settings.pages.beta.sections.feedback.items.1.label"
+    ]
+  },
   "Shown when non-empty": {
     "text": "Shown when non-empty",
     "paths": [
       "settings.copy.smart_lists_editor.whenNonEmpty.label"
     ]
   },
+  "Shows where you were. Check it before you send: it can show your tasks.": {
+    "text": "Shows where you were. Check it before you send: it can show your tasks.",
+    "paths": [
+      "surfaces.support.copy.screenshotDetail.label"
+    ]
+  },
   "Sign in": {
     "text": "Sign in",
     "paths": [
       "settings.copy.syncStatus.needsSignIn.label",
-      "surfaces.firstRun.steps.account.primary.title",
-      "surfaces.firstRun.steps.accountDevice.primary.title",
+      "surfaces.firstRun.steps.welcome.secondary.title",
       "signIn.email.signIn"
     ]
   },
@@ -4152,6 +4403,7 @@
   "Sign in to Septena": {
     "text": "Sign in to Septena",
     "paths": [
+      "surfaces.firstRun.steps.account.title",
       "surfaces.deviceSignIn.title",
       "signIn.copy.heading"
     ]
@@ -4172,20 +4424,6 @@
     "text": "Sign in to connect an agent",
     "paths": [
       "settings.copy.claude_connector.signInHeader.label"
-    ]
-  },
-  "Sign in to keep your tasks in sync on all your devices and let your agents connect. Your first sign-in creates your account.": {
-    "text": "Sign in to keep your tasks in sync on all your devices and let your agents connect. Your first sign-in creates your account.",
-    "paths": [
-      "surfaces.firstRun.steps.account.body",
-      "surfaces.firstRun.steps.accountDevice.body"
-    ]
-  },
-  "Sign in to sync": {
-    "text": "Sign in to sync",
-    "paths": [
-      "surfaces.firstRun.steps.account.title",
-      "surfaces.firstRun.steps.accountDevice.title"
     ]
   },
   "Sign in with {email}, then add {provider} in Settings.": {
@@ -4247,7 +4485,6 @@
   "Skip": {
     "text": "Skip",
     "paths": [
-      "surfaces.firstRun.steps.agentSetup.secondary.title",
       "surfaces.doing.stopNote.dismissTitle"
     ]
   },
@@ -4303,16 +4540,42 @@
       "settings.copy.import_export.exportCsvDetail.label"
     ]
   },
+  "Star": {
+    "text": "Star",
+    "paths": [
+      "actions.actions.task.toggleStar.addTitle",
+      "surfaces.taskAttributes.star.label"
+    ]
+  },
+  "Star tasks to keep them one tap away.": {
+    "text": "Star tasks to keep them one tap away.",
+    "paths": [
+      "destinations.destinations.starred.emptyState.detail"
+    ]
+  },
   "Starlings record": {
     "text": "Starlings record",
     "paths": [
       "surfaces.taskReferences.kinds.door.label"
     ]
   },
+  "Starred": {
+    "text": "Starred",
+    "paths": [
+      "destinations.destinations.starred.title",
+      "surfaces.taskDetail.controls.historyStarred"
+    ]
+  },
   "Start fresh next time": {
     "text": "Start fresh next time",
     "paths": [
       "surfaces.missedRepeat.options.startFresh.title"
+    ]
+  },
+  "Start testing": {
+    "text": "Start testing",
+    "paths": [
+      "surfaces.firstRun.steps.beta.primary.title"
     ]
   },
   "Starter prompt": {
@@ -4487,6 +4750,12 @@
       "destinations.genericEmptyState.touchDetail"
     ]
   },
+  "Tap Discuss on this task": {
+    "text": "Tap Discuss on this task",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.0.title"
+    ]
+  },
   "Task": {
     "text": "Task",
     "paths": [
@@ -4539,7 +4808,8 @@
   "Tasks that think with you.": {
     "text": "Tasks that think with you.",
     "paths": [
-      "surfaces.firstRun.steps.welcome.body"
+      "surfaces.firstRun.steps.welcome.body",
+      "signIn.stage.headline"
     ]
   },
   "Tasks with a future When or Deadline date appear here.": {
@@ -4597,6 +4867,12 @@
       "actions.menuBar.view.items.textSize.title"
     ]
   },
+  "Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way.": {
+    "text": "Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way.",
+    "paths": [
+      "surfaces.firstRun.steps.beta.body"
+    ]
+  },
   "That code is wrong or has expired.": {
     "text": "That code is wrong or has expired.",
     "paths": [
@@ -4633,6 +4909,12 @@
       "signIn.manage.alreadyLinked"
     ]
   },
+  "The Septena beta project in your list has one task for each part to try.": {
+    "text": "The Septena beta project in your list has one task for each part to try.",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.0.detail"
+    ]
+  },
   "The Shortcuts app lists every Septena action. Add them to your own shortcuts.": {
     "text": "The Shortcuts app lists every Septena action. Add them to your own shortcuts.",
     "paths": [
@@ -4663,16 +4945,46 @@
       "surfaces.deviceSignIn.copy.lifetime.label"
     ]
   },
+  "The feedback button on every screen sends me a note with a screenshot.": {
+    "text": "The feedback button on every screen sends me a note with a screenshot.",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.1.detail"
+    ]
+  },
   "The full task app on one device. You do not need an account.": {
     "text": "The full task app on one device. You do not need an account.",
     "paths": [
       "plans.cards.free.detail"
     ]
   },
+  "The image must be 5 MB or smaller.": {
+    "text": "The image must be 5 MB or smaller.",
+    "paths": [
+      "surfaces.support.copy.screenshotTooLarge.label"
+    ]
+  },
+  "The other device declined this sign-in.": {
+    "text": "The other device declined this sign-in.",
+    "paths": [
+      "surfaces.deviceSignIn.copy.declined.label"
+    ]
+  },
   "The other members lose this project. You keep it and its tasks.": {
     "text": "The other members lose this project. You keep it and its tasks.",
     "paths": [
       "surfaces.sharing.copy.stopDetail.label"
+    ]
+  },
+  "The photo did not upload. Try again.": {
+    "text": "The photo did not upload. Try again.",
+    "paths": [
+      "surfaces.avatar.copy.photoFailed.label"
+    ]
+  },
+  "The photo uploads when this device is online.": {
+    "text": "The photo uploads when this device is online.",
+    "paths": [
+      "surfaces.avatar.copy.photoPending.label"
     ]
   },
   "The project leaves your account. Everyone else keeps it.": {
@@ -4725,6 +5037,12 @@
       "surfaces.prompts.items.deleteProject.variants.withTasks.message"
     ]
   },
+  "These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done.": {
+    "text": "These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done.",
+    "paths": [
+      "surfaces.firstRun.starterProject.body"
+    ]
+  },
   "Thinking…": {
     "text": "Thinking…",
     "paths": [
@@ -4740,7 +5058,7 @@
   "This account is already set up. Your tasks are syncing to this device.": {
     "text": "This account is already set up. Your tasks are syncing to this device.",
     "paths": [
-      "surfaces.firstRun.steps.done.returningBody"
+      "surfaces.firstRun.steps.done.body"
     ]
   },
   "This code has expired. Get a new code and try again.": {
@@ -4783,6 +5101,12 @@
     "text": "This invite no longer works. Ask for a new link.",
     "paths": [
       "surfaces.sharing.copy.invalid.label"
+    ]
+  },
+  "This photo is too big. Pick one under 5 MB.": {
+    "text": "This photo is too big. Pick one under 5 MB.",
+    "paths": [
+      "surfaces.avatar.copy.photoTooLarge.label"
     ]
   },
   "This project has no room for another member or invite.": {
@@ -4856,6 +5180,12 @@
       "plans.paywall.upgradeElsewhere"
     ]
   },
+  "To show the button again, open Settings, then Beta.": {
+    "text": "To show the button again, open Settings, then Beta.",
+    "paths": [
+      "surfaces.support.copy.betaButtonHidden.label"
+    ]
+  },
   "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or enter that code here.": {
     "text": "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or enter that code here.",
     "paths": [
@@ -4869,10 +5199,10 @@
       "actions.actions.task.toggleToday.shortTitle"
     ]
   },
-  "Today shows what to do now. Anything you skipped stays on the Get started list.": {
-    "text": "Today shows what to do now. Anything you skipped stays on the Get started list.",
+  "Today can stay empty. Add a task when you want one.": {
+    "text": "Today can stay empty. Add a task when you want one.",
     "paths": [
-      "surfaces.firstRun.steps.done.body"
+      "destinations.destinations.today.emptyState.detail"
     ]
   },
   "Toggle Checklist Item": {
@@ -4881,8 +5211,8 @@
       "actions.actions.task.toggleChecklistItem.title"
     ]
   },
-  "Toggle Favorite": {
-    "text": "Toggle Favorite",
+  "Toggle Star": {
+    "text": "Toggle Star",
     "paths": [
       "actions.actions.task.toggleStar.title"
     ]
@@ -4929,6 +5259,12 @@
       "tokens.textures.topography.name"
     ]
   },
+  "Tracked": {
+    "text": "Tracked",
+    "paths": [
+      "destinations.destinations.review.groups.tracked.title"
+    ]
+  },
   "Try Plus free for 14 days": {
     "text": "Try Plus free for 14 days",
     "paths": [
@@ -4972,6 +5308,12 @@
       "destinations.genericEmptyState.detail"
     ]
   },
+  "Type it and press Return. New tasks wait in the Inbox on Today until you plan them.": {
+    "text": "Type it and press Return. New tasks wait in the Inbox on Today until you plan them.",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.1.detail"
+    ]
+  },
   "Type your answer": {
     "text": "Type your answer",
     "paths": [
@@ -4984,12 +5326,6 @@
       "actions.actions.app.undo.title"
     ]
   },
-  "Unfavorite": {
-    "text": "Unfavorite",
-    "paths": [
-      "actions.actions.task.toggleStar.removeTitle"
-    ]
-  },
   "Ungrouped": {
     "text": "Ungrouped",
     "paths": [
@@ -5000,6 +5336,18 @@
     "text": "Unknown device",
     "paths": [
       "settings.copy.access_devices.deviceUnknown.label"
+    ]
+  },
+  "Unstar": {
+    "text": "Unstar",
+    "paths": [
+      "actions.actions.task.toggleStar.removeTitle"
+    ]
+  },
+  "Unstarred": {
+    "text": "Unstarred",
+    "paths": [
+      "surfaces.taskDetail.controls.historyUnstarred"
     ]
   },
   "Unused invites": {
@@ -5020,6 +5368,12 @@
       "surfaces.prompts.items.rescheduleFixedRepeat.options.updateRule.title"
     ]
   },
+  "Use Photo": {
+    "text": "Use Photo",
+    "paths": [
+      "surfaces.avatar.copy.usePhoto.label"
+    ]
+  },
   "Use a device where Septena is already signed in.": {
     "text": "Use a device where Septena is already signed in.",
     "paths": [
@@ -5035,7 +5389,7 @@
   "Use as Checklist": {
     "text": "Use as Checklist",
     "paths": [
-      "surfaces.checklistProjects.useAsChecklist"
+      "actions.actions.project.useAsChecklist.title"
     ]
   },
   "Use default": {
@@ -5044,16 +5398,16 @@
       "settings.copy.access_agents.notificationsDefault.label"
     ]
   },
-  "Use for Groceries": {
-    "text": "Use for Groceries",
-    "paths": [
-      "surfaces.checklistProjects.useForGroceries"
-    ]
-  },
   "Use my Claude": {
     "text": "Use my Claude",
     "paths": [
       "settings.keys.aiMode.options.2.title"
+    ]
+  },
+  "Use the same method as before.": {
+    "text": "Use the same method as before.",
+    "paths": [
+      "surfaces.firstRun.steps.account.body"
     ]
   },
   "Version {version}": {
@@ -5095,6 +5449,12 @@
       "plans.paywall.pending"
     ]
   },
+  "Waiting for approval…": {
+    "text": "Waiting for approval…",
+    "paths": [
+      "surfaces.deviceSignIn.copy.awaiting.label"
+    ]
+  },
   "Waiting on {name}": {
     "text": "Waiting on {name}",
     "placeholders": [
@@ -5102,6 +5462,12 @@
     ],
     "paths": [
       "surfaces.waiting.label.format"
+    ]
+  },
+  "Want to see how Septena asks before it acts?": {
+    "text": "Want to see how Septena asks before it acts?",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.0.discuss.body"
     ]
   },
   "Washi Paper": {
@@ -5163,14 +5529,21 @@
   "Welcome back": {
     "text": "Welcome back",
     "paths": [
-      "surfaces.firstRun.steps.done.returningTitle",
+      "surfaces.firstRun.steps.done.title",
       "plans.paywall.welcomeBack"
     ]
   },
   "Welcome to Septena": {
     "text": "Welcome to Septena",
     "paths": [
-      "surfaces.firstRun.steps.welcome.title"
+      "surfaces.firstRun.steps.welcome.title",
+      "surfaces.firstRun.starterProject.title"
+    ]
+  },
+  "What broke, what confused you, what worked well?": {
+    "text": "What broke, what confused you, what worked well?",
+    "paths": [
+      "surfaces.support.copy.betaPlaceholder.label"
     ]
   },
   "What happened, and what did you expect?": {
@@ -5320,12 +5693,6 @@
       "surfaces.prompts.items.emptyTrash.message"
     ]
   },
-  "You decide when it’s done.": {
-    "text": "You decide when it’s done.",
-    "paths": [
-      "surfaces.firstRun.steps.welcome.points.1.detail"
-    ]
-  },
   "You do not need a card. After 14 days the account becomes a free account, and your tasks stay where they are.": {
     "text": "You do not need a card. After 14 days the account becomes a free account, and your tasks stay where they are.",
     "paths": [
@@ -5386,6 +5753,12 @@
       "plans.promises.cancel.detail"
     ]
   },
+  "Your account is free on this device.": {
+    "text": "Your account is free on this device.",
+    "paths": [
+      "surfaces.firstRun.steps.create.body"
+    ]
+  },
   "Your account is now a free account. One device keeps syncing. Your tasks on every device stay where they are.": {
     "text": "Your account is now a free account. One device keeps syncing. Your tasks on every device stay where they are.",
     "paths": [
@@ -5410,16 +5783,10 @@
       "plans.upsells.agents_full.title"
     ]
   },
-  "Your agent's questions, finished work and tasks in progress show up here, and so do tasks you are waiting on. Faded tasks do too.": {
-    "text": "Your agent's questions, finished work and tasks in progress show up here, and so do tasks you are waiting on. Faded tasks do too.",
+  "Your agent's questions, finished work and tasks in progress show up here. So do tasks you are waiting on, tasks tracked elsewhere and faded tasks.": {
+    "text": "Your agent's questions, finished work and tasks in progress show up here. So do tasks you are waiting on, tasks tracked elsewhere and faded tasks.",
     "paths": [
       "destinations.destinations.review.emptyState.detail"
-    ]
-  },
-  "Your agents do the work": {
-    "text": "Your agents do the work",
-    "paths": [
-      "surfaces.firstRun.steps.welcome.points.1.title"
     ]
   },
   "Your attachments": {
@@ -5450,6 +5817,12 @@
     "text": "Your changes stay on this iPhone until you sign in.",
     "paths": [
       "surfaces.notices.items.signIn.platformDetails.2.detail"
+    ]
+  },
+  "Your checklist": {
+    "text": "Your checklist",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.0.title"
     ]
   },
   "Your data": {
@@ -5513,10 +5886,10 @@
       "settings.copy.delete_account.conversations.label"
     ]
   },
-  "Your tasks stay in step on every device you sign in to.": {
-    "text": "Your tasks stay in step on every device you sign in to.",
+  "Your task is in the Inbox on Today. Add another with +.": {
+    "text": "Your task is in the Inbox on Today. Add another with +.",
     "paths": [
-      "surfaces.firstRun.steps.welcome.points.0.detail"
+      "surfaces.firstRun.firstSaveCue"
     ]
   },
   "Your tasks, areas and projects": {
@@ -5525,8 +5898,8 @@
       "settings.copy.delete_account.tasks.label"
     ]
   },
-  "Your tasks, areas, projects, and conversations stay on this device until you sign in. When signed in, they sync through Septena’s private server at api.septena.app, encrypted at rest (not end-to-end, so connected agents can read them when you choose). AI on your device stays on your device. Connect an agent under Agents.": {
-    "text": "Your tasks, areas, projects, and conversations stay on this device until you sign in. When signed in, they sync through Septena’s private server at api.septena.app, encrypted at rest (not end-to-end, so connected agents can read them when you choose). AI on your device stays on your device. Connect an agent under Agents.",
+  "Your tasks, areas, projects, and conversations are saved on this device first and sync through Septena’s private server at api.septena.app, encrypted at rest (not end-to-end, so connected agents can read them when you choose). AI on your device stays on your device. Connect an agent under Agents.": {
+    "text": "Your tasks, areas, projects, and conversations are saved on this device first and sync through Septena’s private server at api.septena.app, encrypted at rest (not end-to-end, so connected agents can read them when you choose). AI on your device stays on your device. Connect an agent under Agents.",
     "paths": [
       "settings.pages.privacy.sections.data_locality.items.0.detail"
     ]
@@ -5537,10 +5910,10 @@
       "settings.copy.ai_explainer.turnYours.label"
     ]
   },
-  "You’re all set": {
-    "text": "You’re all set",
+  "You’re in the beta": {
+    "text": "You’re in the beta",
     "paths": [
-      "surfaces.firstRun.steps.done.title"
+      "surfaces.firstRun.steps.beta.title"
     ]
   },
   "Yuzu": {
@@ -5549,10 +5922,48 @@
       "tokens.fruitAccents.yuzu.name"
     ]
   },
+  "asked {ago}": {
+    "text": "asked {ago}",
+    "placeholders": [
+      "ago"
+    ],
+    "paths": [
+      "surfaces.reviewRow.age.questions.format"
+    ]
+  },
+  "handed over {ago}": {
+    "text": "handed over {ago}",
+    "placeholders": [
+      "ago"
+    ],
+    "paths": [
+      "surfaces.reviewRow.age.finished.format"
+    ]
+  },
   "iPhone or iPad": {
     "text": "iPhone or iPad",
     "paths": [
       "settings.copy.access_devices.deviceApplePhone.label"
+    ]
+  },
+  "started waiting {ago}": {
+    "text": "started waiting {ago}",
+    "placeholders": [
+      "ago"
+    ],
+    "paths": [
+      "surfaces.reviewRow.age.waiting.format"
+    ]
+  },
+  "updated {ago}": {
+    "text": "updated {ago}",
+    "placeholders": [
+      "ago"
+    ],
+    "paths": [
+      "surfaces.reviewRow.age.working.format",
+      "surfaces.reviewRow.age.queued.format",
+      "surfaces.reviewRow.age.stopped.format"
     ]
   },
   "you@example.com": {

@@ -62,6 +62,7 @@ import {
 import { MCP_READ_SCOPE, MCP_WRITE_SCOPE, createAgentKey, disconnectFamily, hasScope, isMcpAccessToken, verifyMcpAccess } from "../shadow/tokens.js";
 import { pollAgentSignup, startAgentSignup, zAgentSignupPollBody, zAgentSignupStartBody } from "../shadow/agentSignup.js";
 import { refreshAccounts } from "../admin/accounts.js";
+import { deleteAvatar, getAccount, getOwnAvatarPhoto, patchAvatar, putAvatarPhoto } from "./avatar.js";
 import { MAX_AGENT_WEBHOOKS, validateWebhookUrl } from "./agentWake.js";
 import {
   TRIAL_ROW_ID,
@@ -100,6 +101,7 @@ import { notesHistoryRest } from "./notesHistoryRest.js";
 import { shares } from "./shares.js";
 import { projectStoreFor } from "../store/ProjectStore.js";
 import { tasksRest } from "./tasksRest.js";
+import { betaJoin, betaJoinPreflight, betaProgress, betaState, publicTestimonials, zBetaProgressBody, zBetaQuery } from "./beta.js";
 import { ERROR_FORMAT_HEADER, envelopeResponse } from "../errors.js";
 
 // Task backend API, mounted at /v1 (docs/SEPTASK_BACKEND.md in the app repo).
@@ -123,6 +125,12 @@ type Ctx = Context<{ Bindings: Env; Variables: Vars }>;
 
 export const api = new Hono<{ Bindings: Env; Variables: Vars }>();
 
+// The beta join from septena.app/beta (ADR 0064). Its own CORS (the site, not
+// the web client), so it sits before the web client's middleware.
+api.options("/beta/join", betaJoinPreflight);
+api.post("/beta/join", betaJoin);
+// The beta quotes septena.app shows (spec §8): approved by mz, allowed by the tester.
+api.get("/testimonials", publicTestimonials);
 // CORS for browser clients (docs/WEB_CLIENT_SPEC.md §5).
 api.use("*", webCorsMiddleware);
 // Contact Support (ADR 0054): its own sender rules, signed in or not.
@@ -560,6 +568,7 @@ api.use("/account", async (c, next) => {
   }
   await next();
 }, requireUser);
+api.use("/account/*", requireUser);
 api.use("/devices/*", requireUser);
 api.use("/ical/settings", requireUser);
 api.use("/changes", requireUser, loadPlan("open", "changes"), requireSyncDevice);
@@ -567,6 +576,8 @@ api.use("/notes/*", requireUser);
 api.use("/pair/*", requireUser);
 api.use("/auth/device", requireUser);
 api.use("/auth/identities", requireUser);
+api.use("/beta", requireUser);
+api.use("/beta/progress", requireUser);
 api.use("/auth/identities/*", requireUser);
 api.use("/auth/link/email/*", requireUser);
 api.use("/auth/link/apple", requireUser);
@@ -765,6 +776,23 @@ api.post("/auth/device", async (c) => {
 // ---- Sign-in methods management (ADR 0047 decision 6, #171, #643) ----
 // Only app sessions reach these routes; agents cannot list, add, or remove
 // sign-in methods.
+
+// The beta checklist (ADR 0064, registry/beta.json): only a tester's account
+// gets anything to draw.
+api.get("/beta", async (c) => {
+  const q = zBetaQuery.safeParse(c.req.query());
+  if (!q.success) return c.json({ error: "invalid_request", issues: q.error.issues.slice(0, 5) }, 400);
+  let ctx: { waitUntil(p: Promise<unknown>): void } | undefined;
+  try { ctx = c.executionCtx; } catch { /* no execution context: measure inline */ }
+  return c.json(await betaState(c.env, c.get("userId"), ctx), 200, { "Cache-Control": "no-store" });
+});
+
+api.post("/beta/progress", async (c) => {
+  const body = await parse(c, zBetaProgressBody);
+  if (body instanceof Response) return body;
+  if (!(await betaProgress(c.env, c.get("userId"), body))) return c.json({ error: "not_a_tester" }, 404);
+  return c.body(null, 204);
+});
 
 api.get("/auth/identities", async (c) => {
   return c.json(await listUserIdentities(c.env, c.get("userId")), 200, { "Cache-Control": "no-store" });
@@ -1500,6 +1528,14 @@ api.delete("/agent/webhooks/:id", async (c) => {
   logEvent("agent_webhook_deleted", { webhookId: id.data });
   return c.body(null, 204);
 });
+
+// ---- the account and its avatar (#857, src/api/avatar.ts) ----
+
+api.get("/account", getAccount);
+api.patch("/account/avatar", patchAvatar);
+api.put("/account/avatar", putAvatarPhoto);
+api.delete("/account/avatar", deleteAvatar);
+api.get("/account/avatar/photo", getOwnAvatarPhoto);
 
 // ---- account deletion (§10) ----
 

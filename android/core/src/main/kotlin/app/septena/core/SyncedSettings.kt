@@ -54,7 +54,13 @@ class SyncedSettingsMutator(
     private val ids: TaskIdGenerator,
     private val platform: String = RegistryPlatformIds.ANDROID,
 ) {
-    suspend fun set(key: String, value: JsonValue): SyncRecord {
+    /**
+     * Writes [value] for [key]. [patch] (`listSort` only, #827): the keys this write changed,
+     * null for a removed key. The backend applies the patch and ignores the full value, so
+     * another device's lists survive. The value stays the local row and the op's `value`, so a
+     * pull keeps this write while it waits.
+     */
+    suspend fun set(key: String, value: JsonValue, patch: JsonValue.ObjectValue? = null): SyncRecord {
         val definition = RegistryCatalog.setting(key)
             ?: throw IllegalArgumentException("Unknown registry setting '$key'")
         require(definition.stringAt("scope") == "synced") {
@@ -73,11 +79,17 @@ class SyncedSettingsMutator(
             revision = existing?.revision,
             updatedAt = existing?.updatedAt,
         )
+        val opFields = if (patch != null) fields + (PATCH_FIELD to patch) else fields
         store.writeLocalAndEnqueue(
             record = updated,
-            operation = SyncOperation.Upsert(ids.nextClientOpId(), RegistryEntityNames.SETTING, key, fields),
+            operation = SyncOperation.Upsert(ids.nextClientOpId(), RegistryEntityNames.SETTING, key, opFields),
         )
         return updated
+    }
+
+    companion object {
+        /** The op field of a setting patch (#827). Never a row field: stores keep it out of rows and shadows. */
+        const val PATCH_FIELD = "patch"
     }
 
     private fun JsonValue.ObjectValue.stringAt(key: String): String? = fields[key].stringValue()

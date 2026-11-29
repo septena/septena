@@ -67,3 +67,87 @@ extension ReviewGroup {
     return byGroup
   }
 }
+
+/// What one Review row shows (docs/REVIEW_SPEC.md §2, "The Review row"): the
+/// context line and the meta line's age, from `registry/surfaces.json`
+/// `reviewRow`. Every group but Faded draws this row; the iOS row
+/// (`ReviewTaskRow`) and the AppKit cell (`KitReviewTaskCell`) both read it.
+struct ReviewRowContent: Equatable {
+  let group: ReviewGroup
+  /// The question, the hand-off note, "Waiting on Anna" or the agent's newest
+  /// turn. Nil when there is no text.
+  let context: String?
+  /// "asked 4 hours ago"; nil when the group has no stamp to count from.
+  let age: String?
+
+  /// The registry symbol of the group's icon, drawn in the checkbox column.
+  var symbol: String { group.group?.sfSymbol ?? "circle" }
+
+  @MainActor
+  init(task: SeptenaTask, group: ReviewGroup) {
+    self.init(task: task, group: group, now: DayClock.appNow, today: DayClock.appToday)
+  }
+
+  init(task: SeptenaTask, group: ReviewGroup, now: Date, today: String) {
+    self.group = group
+    let convo = task.conversation
+    // The agent's newest turn: the question it asks, or what it narrates.
+    let newest = convo.thread.filter { $0.role == .provider }.max { $0.seq < $1.seq }
+    func clean(_ s: String?) -> String? {
+      let t = s?.trimmingCharacters(in: .whitespacesAndNewlines)
+      return t?.isEmpty == false ? t : nil
+    }
+    var stamp: Date?
+    switch group {
+    case .questions:
+      context = clean(newest?.question) ?? clean(newest?.note)
+      stamp = newest?.ts
+    case .finished:
+      context = clean(convo.endStateNote) ?? RegistrySurfaces.agentPromptReviewFallback
+      stamp = convo.endStateAt
+    case .waiting:
+      let name = TaskWaiting.normalizedName(task.waitingOn) ?? task.sharedWaitingTarget?.name
+      context = name.map { RegistryWaiting.label(name: $0) }
+      // A wait is a day, not a moment: "today", "yesterday", "5 days ago".
+      if let days = TaskWaiting.days(since: task.effectiveWaitingSince, today: today) {
+        age = RegistryReviewRow.age(group: group.rawValue, ago: Self.daysAgo(days))
+      } else {
+        age = nil
+      }
+      return
+    case .working, .queued, .stopped:
+      context = clean(newest?.note) ?? clean(newest?.question)
+      stamp = newest?.ts
+    case .tracked, .faded:
+      // Tracked and Faded draw their own rows (docs/REVIEW_SPEC.md §2).
+      context = nil
+      stamp = nil
+    }
+    age = stamp.flatMap { at in
+      let ago = Self.ago(at, now: now)
+      return ago.isEmpty ? nil : RegistryReviewRow.age(group: group.rawValue, ago: ago)
+    }
+  }
+
+  /// The full relative time: "4 hours ago", never "4 hr." (#854).
+  static func ago(_ date: Date, now: Date) -> String {
+    let f = RelativeDateTimeFormatter()
+    f.unitsStyle = .full
+    f.dateTimeStyle = .named
+    return f.localizedString(for: date, relativeTo: now)
+  }
+
+  /// Whole days as "today", "yesterday" or "5 days ago".
+  static func daysAgo(_ days: Int) -> String {
+    let f = RelativeDateTimeFormatter()
+    f.unitsStyle = .full
+    f.dateTimeStyle = .named
+    return f.localizedString(from: DateComponents(day: -days))
+  }
+
+  /// The meta line: the list, then the age.
+  static func meta(list: String?, age: String?) -> String? {
+    let parts = [list, age].compactMap { $0 }.filter { !$0.isEmpty }
+    return parts.isEmpty ? nil : parts.joined(separator: " · ")
+  }
+}

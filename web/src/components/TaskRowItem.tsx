@@ -3,7 +3,7 @@
 import { SURFACES_CATALOG } from "../lib/generated/registries";
 import type { MissedRepeatBehavior } from "../lib/types";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   AlignLeft,
   Bell,
@@ -46,6 +46,18 @@ import {
 } from "@/lib/core";
 import { agentStageTitle } from "@/lib/destinations";
 import { COMPLETION_MOTION } from "@/lib/settle";
+import {
+  orderTaskRefs,
+  referencePlaceholder,
+  taskAttributeLabel,
+  taskPageAttributes,
+  taskPageBlockText,
+  taskPageBlocks,
+  taskPageDepth,
+  type TaskPageAttribute,
+  type TaskPageBlock,
+} from "@/lib/taskPage";
+import { trackedLink } from "@/lib/tracked";
 import { assigneeLabel, sharedWaitingTarget, sharingCopy, waitingLabel, waitingName } from "@/lib/waiting";
 import type {
   AreaRow,
@@ -68,12 +80,20 @@ export interface TaskRowItemProps {
   membership: CoreMembership;
   opacity: number;
   containerLabel?: string | null;
+  /** Opens the list that `containerLabel` names (the row's area or project). */
+  onOpenContainer?: () => void;
   hasPendingOp: boolean;
   selected: boolean;
   multiSelected?: boolean;
+  /** Select mode (#841, two or more rows selected): the row shows the selection mark in its checkbox column. */
+  selectionMarks?: boolean;
+  /** A click on the selection mark: adds the row to the selection or takes it out. */
+  onToggleSelect?: () => void;
   expanded: boolean;
   isDeletedView?: boolean;
   isFadedView?: boolean;
+  /** Review > Tracked (ADR 0066): the row shows the end-state note and its issue link. */
+  isTrackedView?: boolean;
   /** True on off-Today lists (Projects, Areas, Anytime, etc.); false on Today (matching iOS TaskRow.showsTodayIndicator). */
   showsTodayIndicator?: boolean;
   /** True on Projects/Areas when faded tasks are shown inline. */
@@ -145,6 +165,8 @@ export interface TaskRowItemProps {
   onSendReply: (note: string) => void;
   onAcceptReview: () => void;
   onSendBackReview: (note: string) => void;
+  /** Review ▸ Send back on a row opens the task page with the note field open (docs/REVIEW_SPEC.md §2). */
+  sendBackOpenInitially?: boolean;
   onStopAgent: () => void;
   onResumeAgent: () => void;
   onLoadHistory: () => Promise<ChangeEntry[]>;
@@ -285,6 +307,44 @@ function TaskCheckboxControl({
   );
 }
 
+/**
+ * The selection mark in select mode (#841), the same mark every platform draws
+ * (registry/icons.json `selection.mark`): an empty ring in the checkbox ink on
+ * a row that is not selected, the accent disc with the accent's check ink on a
+ * selected row. It stands in the checkbox's 22px column.
+ */
+export function SelectionMarkControl({
+  isSelected,
+  label,
+  onToggle,
+}: {
+  isSelected: boolean;
+  label: string;
+  onToggle: (e: React.MouseEvent) => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={isSelected}
+      aria-label={label}
+      onClick={onToggle}
+      className="flex h-[22px] w-[22px] shrink-0 items-center justify-center"
+    >
+      <span
+        className={`flex h-[18px] w-[18px] items-center justify-center rounded-full border-[1.4px] transition-colors ${
+          isSelected
+            ? "border-[var(--accent)] bg-[var(--accent)]"
+            : "border-[var(--checkbox-stroke)]"
+        }`}
+        style={isSelected ? { color: "var(--accent-check)" } : undefined}
+      >
+        {isSelected && <Check className="h-[11px] w-[11px] stroke-[3]" />}
+      </span>
+    </button>
+  );
+}
+
 export function TaskDetailEditor({
   props,
   isPageMode = false,
@@ -317,7 +377,7 @@ export function TaskDetailEditor({
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [replyDraft, setReplyDraft] = useState("");
-  const [sendBackOpen, setSendBackOpen] = useState(false);
+  const [sendBackOpen, setSendBackOpen] = useState(Boolean(props.sendBackOpenInitially));
   const [sendBackNote, setSendBackNote] = useState("");
   const [showHistory, setShowHistory] = useState(isPageMode);
   const [historyRows, setHistoryRows] = useState<ChangeEntry[] | null>(null);
@@ -338,7 +398,7 @@ export function TaskDetailEditor({
     }
   }, [historyRows, isPageMode, props, showHistory]);
 
-  const isDone = task.status === "done";
+  const isDone = task.status === "done" || task.status === "checklistChecked";
   const isCancelled = task.status === "cancelled";
   const isToday = membership.isOnToday;
   const taskTagIds = Array.isArray(task.tags) ? task.tags : [];
@@ -385,113 +445,21 @@ export function TaskDetailEditor({
   const hasCornerDot =
     !isProposal && !isDone && !isCancelled && props.convoProjection?.badge != null;
 
-  return (
-    <div
-      data-task-id={task.id}
-      className={
-        isPageMode
-          ? "space-y-4"
-          : "bg-[var(--bg-elevated)] px-3 py-3.5"
-      }
-      onDragOver={(e) => {
-        if (e.dataTransfer.types.includes("Files")) {
-          e.preventDefault();
-        }
-      }}
-      onDrop={(e) => {
-        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-          e.preventDefault();
-          void handleFiles(e.dataTransfer.files);
-        }
-      }}
-    >
-      <div className="flex items-start gap-2.5">
-        <div className="mt-[1px]">
-          <TaskCheckboxControl
-            isDone={isDone}
-            isCancelled={isCancelled}
-            isProposal={isProposal}
-            hasCornerDot={hasCornerDot}
-            justChecked={justChecked}
-            onToggle={() => {
-              if (animateCompletion && !isDone) {
-                setJustChecked(true);
-                setTimeout(() => setJustChecked(false), 260);
-              }
-              props.onToggleDone();
-            }}
-          />
-        </div>
+  // The registry decides the blocks, their order and the attribute row (#952).
+  const lang = props.lang;
+  const depth = taskPageDepth(isPageMode, Boolean(convoState?.needsHumanReview));
+  const blocks = taskPageBlocks(depth, lang);
+  const attributes = taskPageAttributes(lang);
+  const hasHistoryBlock = blocks.some((b) => b.kind === "history");
+  const orderedRefs = orderTaskRefs(taskRefs);
+  const agentFallbackName = taskPageBlockText("provenance", "agentFallbackName", lang);
+  const selfLabel = taskPageBlockText("provenance", "selfLabel", lang);
 
-        <div className="min-w-0 flex-1 space-y-3">
-          {/* 1. Header */}
-          <div className="flex items-center gap-1.5">
-            <input
-              type="text"
-              value={titleDraft}
-              onChange={(e) => setTitleDraft(e.target.value)}
-              onBlur={commitTitle}
-              onKeyDown={(e) => {
-                if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                  e.preventDefault();
-                  commitTitle();
-                  e.currentTarget.blur();
-                  props.onCollapse?.();
-                } else if (e.key === "Enter") {
-                  e.currentTarget.blur();
-                } else if (e.key === "Escape" && props.onCollapse) {
-                  props.onCollapse();
-                }
-              }}
-              className="min-w-0 flex-1 bg-transparent text-[15px] font-medium text-[var(--text-primary)] outline-none"
-              placeholder="Task title"
-            />
-            <button
-              type="button"
-              onClick={props.onToggleStar}
-              title={task.starred ? "Unfavorite (⌘⌥S)" : "Favorite (⌘⌥S)"}
-              className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
-            >
-              <Star
-                className="h-4 w-4"
-                style={task.starred ? { color: "#f59e0b", fill: "#f59e0b" } : undefined}
-              />
-            </button>
-            {!isPageMode && props.onOpenTaskPage && (
-              <button
-                type="button"
-                onClick={props.onOpenTaskPage}
-                title="Open Task Page (⌘⌥I)"
-                className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-              >
-                <Maximize2 className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-
-          {/* 2. Notes */}
-          <textarea
-            value={notesDraft}
-            onChange={(e) => setNotesDraft(e.target.value)}
-            onBlur={commitNotes}
-            onKeyDown={(e) => {
-              if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
-                e.preventDefault();
-                commitNotes();
-                e.currentTarget.blur();
-                props.onCollapse?.();
-              } else if (e.key === "Escape" && props.onCollapse) {
-                commitNotes();
-                props.onCollapse();
-              }
-            }}
-            rows={isPageMode ? 4 : 3}
-            placeholder="Notes"
-            className="w-full resize-y bg-transparent text-sm leading-relaxed text-[var(--text-secondary)] outline-none placeholder:text-[var(--text-muted)]"
-          />
-
-          {/* 3. Attributes */}
-          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs">
+  const renderAttribute = (attribute: TaskPageAttribute) => {
+    switch (attribute.id) {
+      case "when":
+        return (
+          <>
             <button
               type="button"
               onClick={props.onToggleToday}
@@ -518,45 +486,53 @@ export function TaskDetailEditor({
               onTimeSlotChange={props.onSetTimeSlot}
               onRepeat={() => openRepeatSelect(repeatSelectRef.current)}
             />
-
-            <DateBoardButton
-              attribute="deadline"
-              value={task.deadline ?? null}
-              today={props.todayYMD}
-              lang={props.lang}
-              red={membership.deadlineRed}
-              onPick={props.onSetDeadline}
-              onClear={() => props.onSetDeadline(null)}
+          </>
+        );
+      case "deadline":
+        return (
+          <DateBoardButton
+            attribute="deadline"
+            value={task.deadline ?? null}
+            today={props.todayYMD}
+            lang={props.lang}
+            red={membership.deadlineRed}
+            onPick={props.onSetDeadline}
+            onClear={() => props.onSetDeadline(null)}
+          />
+        );
+      case "reminder":
+        return (
+          <label className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 text-[var(--text-secondary)]">
+            <Bell className="h-3.5 w-3.5" />
+            <span>{attribute.label}</span>
+            <input
+              type="datetime-local"
+              value={isoToLocalDatetimeInput(task.reminderAt)}
+              onChange={(e) => {
+                const val = e.target.value;
+                props.onSetReminder(val ? new Date(val).toISOString() : null);
+              }}
+              className="font-mono-tabular bg-transparent text-[var(--text-primary)] outline-none"
             />
-
-            <label className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 text-[var(--text-secondary)]">
-              <Bell className="h-3.5 w-3.5" />
-              <span>Remind</span>
-              <input
-                type="datetime-local"
-                value={isoToLocalDatetimeInput(task.reminderAt)}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  props.onSetReminder(val ? new Date(val).toISOString() : null);
+            {task.reminderAt && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  props.onSetReminder(null);
                 }}
-                className="font-mono-tabular bg-transparent text-[var(--text-primary)] outline-none"
-              />
-              {task.reminderAt && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    props.onSetReminder(null);
-                  }}
-                  className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  title="Clear reminder"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-            </label>
-
-            <label className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 text-[var(--text-secondary)]">
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                title="Clear reminder"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </label>
+        );
+      case "repeat":
+        return (
+          <>
+            <label title={attribute.label} className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 text-[var(--text-secondary)]">
               <Repeat className="h-3.5 w-3.5" />
               <select
                 ref={repeatSelectRef}
@@ -628,40 +604,43 @@ export function TaskDetailEditor({
                 {task.recurrencePaused ? "Paused" : "Active"}
               </button>
             )}
-
-            <label className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 text-[var(--text-secondary)]">
-              <Folder className="h-3.5 w-3.5" />
-              <select
-                value={moveValue}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (v === "inbox") props.onMoveTask({ area: null, project: null });
-                  else if (v.startsWith("area:")) props.onMoveTask({ area: v.slice(5), project: null });
-                  else if (v.startsWith("project:")) {
-                    const pId = v.slice(8);
-                    const proj = projects.find((p) => p.id === pId);
-                    props.onMoveTask({ area: proj?.area ?? null, project: pId });
-                  }
-                }}
-                className="bg-transparent text-[var(--text-primary)] outline-none"
-              >
-                <option value="inbox">Inbox (unfiled)</option>
-                {areas.map((a) => (
-                  <option key={a.id} value={`area:${a.id}`}>
-                    {a.emoji ? `${a.emoji} ` : ""}{a.title}
-                  </option>
-                ))}
-                {projects.map((p) => (
-                  <option key={p.id} value={`project:${p.id}`}>
-                    ○ {p.title}
-                  </option>
-                ))}
-              </select>
-            </label>
-          </div>
-
-          {/* Tags */}
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
+          </>
+        );
+      case "list":
+        return (
+          <label title={attribute.label} className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 text-[var(--text-secondary)]">
+            <Folder className="h-3.5 w-3.5" />
+            <select
+              value={moveValue}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === "inbox") props.onMoveTask({ area: null, project: null });
+                else if (v.startsWith("area:")) props.onMoveTask({ area: v.slice(5), project: null });
+                else if (v.startsWith("project:")) {
+                  const pId = v.slice(8);
+                  const proj = projects.find((p) => p.id === pId);
+                  props.onMoveTask({ area: proj?.area ?? null, project: pId });
+                }
+              }}
+              className="bg-transparent text-[var(--text-primary)] outline-none"
+            >
+              <option value="inbox">Inbox (unfiled)</option>
+              {areas.map((a) => (
+                <option key={a.id} value={`area:${a.id}`}>
+                  {a.emoji ? `${a.emoji} ` : ""}{a.title}
+                </option>
+              ))}
+              {projects.map((p) => (
+                <option key={p.id} value={`project:${p.id}`}>
+                  ○ {p.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        );
+      case "tags":
+        return (
+          <div title={attribute.label} className="flex w-full flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
             <Tag className="h-3.5 w-3.5 text-[var(--text-muted)]" />
             {allTags.map((t) => {
               const active = taskTagIds.includes(t.id);
@@ -698,8 +677,92 @@ export function TaskDetailEditor({
               />
             </form>
           </div>
+        );
+      default:
+        return null;
+    }
+  };
 
-          {/* 4. Checklist */}
+  const renderBlock = (block: TaskPageBlock) => {
+    switch (block.kind) {
+      case "header":
+        return (
+          <div className="flex items-center gap-1.5">
+            <input
+              type="text"
+              value={titleDraft}
+              onChange={(e) => setTitleDraft(e.target.value)}
+              onBlur={commitTitle}
+              onKeyDown={(e) => {
+                if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                  e.preventDefault();
+                  commitTitle();
+                  e.currentTarget.blur();
+                  props.onCollapse?.();
+                } else if (e.key === "Enter") {
+                  e.currentTarget.blur();
+                } else if (e.key === "Escape" && props.onCollapse) {
+                  props.onCollapse();
+                }
+              }}
+              className="min-w-0 flex-1 bg-transparent text-[15px] font-medium text-[var(--text-primary)] outline-none"
+              placeholder="Task title"
+            />
+            <button
+              type="button"
+              onClick={props.onToggleStar}
+              title={task.starred ? "Unstar (⌘⌥S)" : "Star (⌘⌥S)"}
+              className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+            >
+              <Star
+                className="h-4 w-4"
+                style={task.starred ? { color: "#f59e0b", fill: "#f59e0b" } : undefined}
+              />
+            </button>
+            {!isPageMode && props.onOpenTaskPage && (
+              <button
+                type="button"
+                onClick={props.onOpenTaskPage}
+                title="Open Task Page (⌘⌥I)"
+                className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              >
+                <Maximize2 className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        );
+      case "notes":
+        return (
+          <textarea
+            value={notesDraft}
+            onChange={(e) => setNotesDraft(e.target.value)}
+            onBlur={commitNotes}
+            onKeyDown={(e) => {
+              if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+                e.preventDefault();
+                commitNotes();
+                e.currentTarget.blur();
+                props.onCollapse?.();
+              } else if (e.key === "Escape" && props.onCollapse) {
+                commitNotes();
+                props.onCollapse();
+              }
+            }}
+            rows={isPageMode ? 4 : 3}
+            placeholder={taskAttributeLabel("notes", lang)}
+            className="w-full resize-y bg-transparent text-sm leading-relaxed text-[var(--text-secondary)] outline-none placeholder:text-[var(--text-muted)]"
+          />
+        );
+      case "attributes":
+        return (
+          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs">
+            {attributes.map((attribute) => (
+              <Fragment key={attribute.id}>{renderAttribute(attribute)}</Fragment>
+            ))}
+          </div>
+        );
+      case "checklist":
+        return (
           <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2.5">
             {checklistItems.map((item) => (
               <div key={item.id} className="group flex items-center gap-2 text-sm">
@@ -750,8 +813,9 @@ export function TaskDetailEditor({
               />
             </form>
           </div>
-
-          {/* 5. Attachments (upload + download + delete) */}
+        );
+      case "attachments":
+        return (
           <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
               <Paperclip className="h-3.5 w-3.5 text-[var(--text-muted)]" />
@@ -802,12 +866,13 @@ export function TaskDetailEditor({
             </div>
             {uploadError && <p className="text-[11px] text-[var(--overdue-red)]">{uploadError}</p>}
           </div>
-
-          {/* 6. References (shared Rust WASM core parseRef) */}
+        );
+      case "references":
+        return (
           <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
               <Link2 className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-              {taskRefs.map((ref) => {
+              {orderedRefs.map((ref) => {
                 const href = ref.snapshot?.url ?? (ref.key.startsWith("url:") ? ref.key.slice(4) : null);
                 const label = ref.snapshot?.title || ref.key;
                 return (
@@ -857,20 +922,21 @@ export function TaskDetailEditor({
                   type="text"
                   value={newRefInput}
                   onChange={(e) => setNewRefInput(e.target.value)}
-                  placeholder="+ Paste a link or GitHub issue (owner/repo#123)…"
+                  placeholder={referencePlaceholder(lang)}
                   className="min-w-[180px] flex-1 bg-transparent px-1 text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
                 />
               </form>
             </div>
             {refError && <p className="text-[11px] text-[var(--overdue-red)]">{refError}</p>}
           </div>
-
-          {/* 7. Conversation / Discuss */}
+        );
+      case "conversation":
+        return (
           <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-3 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
                 <MessageSquare className="h-3.5 w-3.5 text-[var(--accent)]" />
-                Discuss
+                {taskAttributeLabel("discuss", lang)}
                 {convoState?.agentStage && (
                   <span className="rounded bg-[var(--bg-selected)] px-1.5 py-0.5 text-[10px] font-medium">
                     {agentStageTitle(convoState.agentStage)}
@@ -914,10 +980,10 @@ export function TaskDetailEditor({
             {convoState?.needsHumanReview && (
               <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5">
                 <p className="text-[10px] font-semibold tracking-wide text-amber-700 uppercase dark:text-amber-300">
-                  Review requested
+                  {taskPageBlockText("conversation", "reviewKicker", lang)}
                 </p>
-                <p className="mt-0.5 whitespace-pre-wrap text-[var(--text-primary)]">
-                  {convo?.endStateNote || "Ready for review"}
+                <p className="mt-0.5 whitespace-pre-wrap text-[var(--text-primary)] select-text">
+                  {convo?.endStateNote || taskPageBlockText("conversation", "reviewFallback", lang)}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <button
@@ -969,7 +1035,7 @@ export function TaskDetailEditor({
             {convo?.artifact && (
               <div className="rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5">
                 <p className="font-medium text-[var(--text-primary)]">{convo.artifact.title}</p>
-                <p className="mt-1 whitespace-pre-wrap text-[var(--text-secondary)]">
+                <p className="mt-1 whitespace-pre-wrap text-[var(--text-secondary)] select-text">
                   {convo.artifact.body}
                 </p>
               </div>
@@ -977,7 +1043,7 @@ export function TaskDetailEditor({
 
             {convo?.handoff && (
               <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-2.5">
-                <span className="text-[var(--text-secondary)]">{convo.handoff.instruction}</span>
+                <span className="text-[var(--text-secondary)] select-text">{convo.handoff.instruction}</span>
                 {convo.handoff.actionType === "open_url" && convo.handoff.payload && (
                   <a
                     href={convo.handoff.payload}
@@ -1008,13 +1074,13 @@ export function TaskDetailEditor({
                       }`}
                     >
                       <div className="mb-0.5 flex items-center justify-between text-[10px] text-[var(--text-muted)]">
-                        <span className="font-medium">{isUser ? "You" : (turn.provider || "Claude")}</span>
+                        <span className="font-medium">{isUser ? selfLabel : (turn.provider || agentFallbackName)}</span>
                         <span className="font-mono-tabular">#{turn.seq}</span>
                       </div>
-                      {turn.question && <p className="font-medium text-[var(--text-primary)]">{turn.question}</p>}
-                      {turn.chosen && <p className="font-medium">{turn.chosen}</p>}
-                      {turn.otherText && <p className="whitespace-pre-wrap">{turn.otherText}</p>}
-                      {turn.note && <p className="mt-0.5 whitespace-pre-wrap">{turn.note}</p>}
+                      {turn.question && <p className="font-medium text-[var(--text-primary)] select-text">{turn.question}</p>}
+                      {turn.chosen && <p className="font-medium select-text">{turn.chosen}</p>}
+                      {turn.otherText && <p className="whitespace-pre-wrap select-text">{turn.otherText}</p>}
+                      {turn.note && <p className="mt-0.5 whitespace-pre-wrap select-text">{turn.note}</p>}
                       {showOptions && (
                         <div className="mt-2 flex flex-wrap gap-1.5">
                           {turn.options!.map((opt) => (
@@ -1061,8 +1127,9 @@ export function TaskDetailEditor({
               </button>
             </form>
           </div>
-
-          {/* 8. Provenance */}
+        );
+      case "provenance":
+        return (
           <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
             {task.source === "mcp" && (
               <RegistryIcon
@@ -1071,50 +1138,100 @@ export function TaskDetailEditor({
               />
             )}
             <span>
-              Added by{" "}
+              {block.label}{" "}
               <strong className="font-medium text-[var(--text-secondary)]">
-                {task.source === "mcp" ? (task.sourceClient || "Claude") : "You"}
+                {task.source === "mcp" ? (task.sourceClient || agentFallbackName) : selfLabel}
               </strong>
               {task.createdAt ? ` · ${new Date(task.createdAt).toLocaleDateString()}` : ""}
             </span>
           </div>
+        );
+      case "history":
+        if (!showHistory) return null;
+        return (
+          <div className="rounded-lg border border-[var(--border-subtle)] p-2.5 text-[11px] text-[var(--text-muted)]">
+            {historyRows === null ? (
+              <span>Loading history…</span>
+            ) : historyRows.length === 0 ? (
+              <span>No recorded history.</span>
+            ) : (
+              <div className="max-h-36 space-y-1 overflow-y-auto">
+                {historyRows.map((h) => (
+                  <div key={h.rev} className="font-mono-tabular flex justify-between gap-2">
+                    <span className="truncate">{h.actor} · {h.op ?? "edit"}</span>
+                    <span className="shrink-0">{new Date(h.at).toLocaleString()}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
 
-          {/* 9. History */}
-          {showHistory && (
-            <div className="rounded-lg border border-[var(--border-subtle)] p-2.5 text-[11px] text-[var(--text-muted)]">
-              {historyRows === null ? (
-                <span>Loading history…</span>
-              ) : historyRows.length === 0 ? (
-                <span>No recorded history.</span>
-              ) : (
-                <div className="max-h-36 space-y-1 overflow-y-auto">
-                  {historyRows.map((h) => (
-                    <div key={h.rev} className="font-mono-tabular flex justify-between gap-2">
-                      <span className="truncate">{h.actor} · {h.op ?? "edit"}</span>
-                      <span className="shrink-0">{new Date(h.at).toLocaleString()}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+  return (
+    <div
+      data-task-id={task.id}
+      className={
+        isPageMode
+          ? "space-y-4"
+          : "bg-[var(--bg-elevated)] px-3 py-3.5"
+      }
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes("Files")) {
+          e.preventDefault();
+        }
+      }}
+      onDrop={(e) => {
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          e.preventDefault();
+          void handleFiles(e.dataTransfer.files);
+        }
+      }}
+    >
+      <div className="flex items-start gap-2.5">
+        <div className="mt-[1px]">
+          <TaskCheckboxControl
+            isDone={isDone}
+            isCancelled={isCancelled}
+            isProposal={isProposal}
+            hasCornerDot={hasCornerDot}
+            justChecked={justChecked}
+            onToggle={() => {
+              if (animateCompletion && !isDone) {
+                setJustChecked(true);
+                setTimeout(() => setJustChecked(false), COMPLETION_MOTION.pulseRingMs + 40);
+              }
+              props.onToggleDone();
+            }}
+          />
+        </div>
+
+        <div className="min-w-0 flex-1 space-y-3">
+          {blocks.map((block) => (
+            <Fragment key={block.id}>{renderBlock(block)}</Fragment>
+          ))}
 
           {/* Footer actions */}
           <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
-            <button
-              type="button"
-              onClick={async () => {
-                const next = !showHistory;
-                setShowHistory(next);
-                if (next && historyRows === null) {
-                  setHistoryRows(await props.onLoadHistory());
-                }
-              }}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-            >
-              <History className="h-3.5 w-3.5" />
-              History
-            </button>
+            {hasHistoryBlock && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const next = !showHistory;
+                  setShowHistory(next);
+                  if (next && historyRows === null) {
+                    setHistoryRows(await props.onLoadHistory());
+                  }
+                }}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              >
+                <History className="h-3.5 w-3.5" />
+                {taskAttributeLabel("history", lang)}
+              </button>
+            )}
             <button
               type="button"
               onClick={props.onDuplicate}
@@ -1216,9 +1333,11 @@ export function TaskRowItem(props: TaskRowItemProps) {
     hasPendingOp,
     selected,
     multiSelected = false,
+    selectionMarks = false,
     expanded,
     isDeletedView,
     isFadedView,
+    isTrackedView = false,
     showsTodayIndicator = true,
     showsFadedIndicator = false,
     todayYMD,
@@ -1230,11 +1349,13 @@ export function TaskRowItem(props: TaskRowItemProps) {
     checklistItems,
     allTags,
     attachments,
+    taskRefs,
+    convo,
     convoProjection,
     convoState,
   } = props;
 
-  const isDone = task.status === "done";
+  const isDone = task.status === "done" || task.status === "checklistChecked";
   const [justChecked, setJustChecked] = useState(false);
   const prevIsDoneRef = useRef(isDone);
 
@@ -1267,6 +1388,8 @@ export function TaskRowItem(props: TaskRowItemProps) {
   const checkedCount = checklistItems.filter((c) => c.checked).length;
   const todayColor = isColorfulAccent ? "var(--today-gold)" : "var(--accent)";
   const hasActiveReminder = Boolean(task.reminderAt && !task.reminderDismissedAt);
+  const rowTrackedLink = isTrackedView ? trackedLink(taskRefs) : null;
+  const rowTrackedNote = isTrackedView ? convo?.endStateNote?.trim() || null : null;
   const rowWaitingLabel = isDone || isCancelled ? null : waitingLabel(task, props.todayYMD, props.lang, props.projectShare);
   const waitingCoversAssignee = Boolean(rowWaitingLabel && !waitingName(task) && sharedWaitingTarget(task, props.projectShare));
   const rowAssigneeLabel = waitingCoversAssignee
@@ -1280,17 +1403,19 @@ export function TaskRowItem(props: TaskRowItemProps) {
   const showFadedPill = Boolean(
     showsFadedIndicator && task.fadedAt && !isDeletedView && !isInactive,
   );
+  const deadlineYMD = task.deadline ? task.deadline.slice(0, 10) : null;
+  const deadlineIsToday = deadlineYMD === todayYMD;
+  // Today once on a row (docs/REVIEW_SPEC.md §2): a deadline of today shows
+  // the red "Today" deadline, so the Today pill hides.
   const showTodayPill = Boolean(
     !showFadedPill &&
       showsTodayIndicator &&
       isToday &&
       !isDeletedView &&
       !isInactive &&
-      !task.fadedAt,
+      !task.fadedAt &&
+      !deadlineIsToday,
   );
-
-  const deadlineYMD = task.deadline ? task.deadline.slice(0, 10) : null;
-  const deadlineIsToday = deadlineYMD === todayYMD;
   const scheduledYMD = task.scheduled ? task.scheduled.slice(0, 10) : null;
   const showScheduledDate = Boolean(
     !isInactive &&
@@ -1332,7 +1457,16 @@ export function TaskRowItem(props: TaskRowItemProps) {
               : "hover:bg-[var(--bg-hover)]"
           }`}
         >
-          {!isDeletedView && (
+          {selectionMarks ? (
+            <SelectionMarkControl
+              isSelected={multiSelected}
+              label={registryText(ACTIONS_CATALOG.actions["task.select"].title, props.lang)}
+              onToggle={(e) => {
+                e.stopPropagation();
+                props.onToggleSelect?.();
+              }}
+            />
+          ) : !isDeletedView && (
             <TaskCheckboxControl
               isDone={isDone}
               isCancelled={isCancelled}
@@ -1365,7 +1499,26 @@ export function TaskRowItem(props: TaskRowItemProps) {
 
         {containerLabel && (
           <div className="mt-0.5 truncate text-[12px] leading-tight text-[var(--text-muted)]">
-            {containerLabel}
+            {props.onOpenContainer ? (
+              // Its own target: a click opens the list, the rest of the row opens the task.
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (e.metaKey || e.ctrlKey || e.shiftKey) {
+                    props.onRowClick(e);
+                    return;
+                  }
+                  props.onOpenContainer!();
+                }}
+                onKeyDown={(e) => e.stopPropagation()}
+                className="max-w-full truncate text-left hover:text-[var(--text-secondary)] hover:underline"
+              >
+                {containerLabel}
+              </button>
+            ) : (
+              containerLabel
+            )}
           </div>
         )}
       </div>
@@ -1441,6 +1594,26 @@ export function TaskRowItem(props: TaskRowItemProps) {
             />
             <span>Today</span>
           </span>
+        )}
+
+        {rowTrackedNote && (
+          <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+            <RegistryIcon token="list.tracked" className="h-[11px] w-[11px] shrink-0" />
+            <span className="truncate">{rowTrackedNote}</span>
+          </span>
+        )}
+
+        {rowTrackedLink && (
+          <a
+            href={rowTrackedLink.url}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex min-w-0 items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] hover:underline"
+          >
+            <span className="truncate">{rowTrackedLink.label}</span>
+            <ExternalLink className="h-[11px] w-[11px] shrink-0" />
+          </a>
         )}
 
         {rowWaitingLabel && !isDeletedView && (
@@ -1548,7 +1721,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
           <Star
             className="h-[12px] w-[12px] shrink-0"
             style={{ color: "var(--today-gold)", fill: "var(--today-gold)" }}
-            aria-label="Favorite"
+            aria-label="Starred"
           />
         )}
 

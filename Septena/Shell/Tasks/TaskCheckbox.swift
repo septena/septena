@@ -1,81 +1,10 @@
 import SwiftUI
 
-// The task checkbox and its celebration vocabulary — the highest-frequency
-// control in the app, and the one place the row's motion feel is defined.
-// Split out of TaskComponents.swift.
-
-// MARK: - Checkbox feel
-//
-// The checkbox's celebration vocabulary — the checkbox-local counterpart of
-// `CommitMotion`. Checkable rows celebrate *at the box*, never on the canvas
-// (checking things off is the app's highest-frequency action; full-screen
-// flourishes there would wear out fast).
-//
-// STANDARDIZED: every checkable row (tasks, habits, supplements, chores) now
-// shares `.stamp` — one consistent tap across the app. The other three feels
-// remain as an available vocabulary, demoed in Settings ▸ Customize's Motion
-// Gallery, and can be reassigned per row type if we ever want to differentiate
-// again:
-//
-//   • .stamp                — a crisp stamp + one pulse ring. Done. (in use)
-//   • .echo                 — the pulse answers itself: one more mark on the
-//                             streak, today echoed by the days behind it.
-//   • .drop                 — the fill falls in and lands with a soft
-//                             splash. One more capsule down.
-//   • .tuck                 — stamps, dips, and files the ring downward.
-//                             Put away, onto the pile.
-//
-// Every feel lives in the box's own geometry and resolves within ~0.45s,
-// with a matched CoreHaptics pattern timed to its visual beats — quiet
-// transients and faint swells, never a flat buzz.
-enum CheckFeel {
-  case stamp
-  case echo
-  case drop
-  case tuck
-
-  /// The compact haptic that pairs with this feel — same beats the visual
-  /// plays, built from quiet transients + faint swells. `intensity` nudges
-  /// loudness inside a narrow band (rows pass day-progress); the band is
-  /// clamped tight on purpose — these stay subtle at any count.
-  ///
-  /// What separates the feels is *rhythm*, not loudness: stamp is one beat,
-  /// echo is two spaced beats, drop is a fall-then-thud, tuck is a thud
-  /// then a later, softer close. Each timing matches its visual exactly.
-  func hapticSpec(intensity: Double = 1) -> HapticPatternSpec {
-    let i = Float(min(1.2, max(0.7, intensity)))
-    switch self {
-    case .stamp:
-      // ONE beat. Crisp at the check's landing, then the faintest settle
-      // riding right behind it — reads as a single crack.
-      return HapticPatternSpec(beats: [
-        HapticBeat(kind: .transient, time: 0.04, intensity: 0.42 * i, sharpness: 0.78),
-        HapticBeat(kind: .transient, time: 0.12, intensity: 0.14 * i, sharpness: 0.45),
-      ], fallback: .commit)
-    case .echo:
-      // TWO beats, clearly spaced: today's mark, answered by a quieter,
-      // rounder echo (visual ring at +0.18s). The gap is the signature.
-      return HapticPatternSpec(beats: [
-        HapticBeat(kind: .transient, time: 0,    intensity: 0.45 * i, sharpness: 0.62),
-        HapticBeat(kind: .transient, time: 0.18, intensity: 0.24 * i, sharpness: 0.38),
-      ], fallback: .commit)
-    case .drop:
-      // FALL → THUD: a faint swell of air while the fill falls, then a
-      // soft round landing synced to the impact squash (~0.15s).
-      return HapticPatternSpec(beats: [
-        HapticBeat(kind: .continuous, time: 0, duration: 0.13, intensity: 0.18 * i, sharpness: 0.15),
-        HapticBeat(kind: .transient, time: 0.15, intensity: 0.45 * i, sharpness: 0.3),
-      ], fallback: .commit)
-    case .tuck:
-      // THUD → soft CLOSE: a low muted thud, then the drawer easing shut
-      // synced to the visual's dip (~0.22s). Slowest rhythm of the four.
-      return HapticPatternSpec(beats: [
-        HapticBeat(kind: .transient, time: 0,    intensity: 0.4 * i,  sharpness: 0.25),
-        HapticBeat(kind: .transient, time: 0.22, intensity: 0.24 * i, sharpness: 0.45),
-      ], fallback: .commit)
-    }
-  }
-}
+// The task checkbox, the highest-frequency control in the app, and the one
+// place the row's completion motion is defined: the stamp. The fill pops,
+// the check lands, and one ring leaves the box (`registry/tokens.json`
+// `motion.completion`). Checkable rows celebrate at the box, never on the
+// canvas. Split out of TaskComponents.swift.
 
 // MARK: - Task row language flag
 
@@ -124,13 +53,6 @@ struct TaskCheckbox: View {
   /// Rising-edge counter from `PromoteFlashStore` — plays a brief amber ring
   /// when the row is pinned to Today.
   var promotePulseTrigger: Int = 0
-  /// Which celebration plays on check. Standardized to `.stamp` across every
-  /// checkable row; the other feels stay available (see `CheckFeel`).
-  var feel: CheckFeel = .stamp
-  /// When true, ignore the user's "Logging animations" opt-out and always
-  /// play the feel on check (Reduce Motion is still honored). Set only by
-  /// the Motion Gallery, where the whole point is to feel it on demand.
-  var ignoresUserPreference: Bool = false
   let onToggle: () -> Void
 
   // Smaller rounded square than the old circle glyph — reads as a checkbox,
@@ -156,23 +78,17 @@ struct TaskCheckbox: View {
   }
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  /// Decorative feel honors the same opt-out as the commit flourishes
+  /// The stamp honors the same opt-out as the commit flourishes
   /// (Settings ▸ Customize). The check/uncheck state change itself still
   /// animates via `.a11yAnimation` — that's feedback, not decoration.
   @AppStorage(SettingsKey.loggingAnimationsEnabled) private var animationsEnabled = true
 
-  // One-shot feel state, driven imperatively from onChange (same pattern as
-  // the flourish renderers). All values rest at "invisible"; `resetFeel()`
-  // snaps them back on uncheck so a mid-animation undo can't strand them.
+  // One-shot ring state, driven imperatively from onChange. It rests at
+  // "invisible"; `resetRing()` snaps it back on uncheck so a mid-animation
+  // undo can't strand it.
   @State private var ringScale: CGFloat = 1
   @State private var ringOpacity: Double = 0
   @State private var ringStroke: Color? = nil
-  @State private var ringDrift: CGFloat = 0    // tuck: ring files downward
-  @State private var echoScale: CGFloat = 1    // echo: the second, quieter ring
-  @State private var echoOpacity: Double = 0
-  @State private var bodyDrop: CGFloat = 0     // drop: fill falls in from above
-  @State private var bodySquash: CGFloat = 1   // drop: impact squash
-  @State private var bodyDip: CGFloat = 0      // tuck: box dips, then recovers
 
   /// On macOS, use the native system checkbox control for standard states in
   /// `Colorful` mode. Fall back to custom drawing for dashed proposals and
@@ -188,19 +104,12 @@ struct TaskCheckbox: View {
   }
 
   @ViewBuilder private var pulseRings: some View {
-    // Echo ring (habits) — the second, quieter pulse behind the main one.
-    RoundedRectangle(cornerRadius: Self.boxCorner, style: .continuous)
-      .strokeBorder((tint ?? boxFillColor).opacity(echoOpacity), lineWidth: 1.2)
-      .frame(width: Self.boxSize, height: Self.boxSize)
-      .scaleEffect(echoScale)
-    // Main pulse ring — every feel throws exactly one (tuck's drifts
-    // down as it fades). Local and brief on purpose: checkable rows
-    // celebrate at the box, never on the canvas.
+    // The stamp's one pulse ring. Local and brief on purpose: checkable
+    // rows celebrate at the box, never on the canvas.
     RoundedRectangle(cornerRadius: Self.boxCorner, style: .continuous)
       .strokeBorder((ringStroke ?? tint ?? boxFillColor).opacity(ringOpacity), lineWidth: 1.5)
       .frame(width: Self.boxSize, height: Self.boxSize)
       .scaleEffect(ringScale)
-      .offset(y: ringDrift)
   }
 
   @ViewBuilder private var cornerDotOverlay: some View {
@@ -223,8 +132,6 @@ struct TaskCheckbox: View {
       Toggle("", isOn: Binding(get: { isDone }, set: { _ in onToggle() }))
         .toggleStyle(.checkbox)
         .labelsHidden()
-        .scaleEffect(x: 1, y: bodySquash, anchor: .bottom)
-        .offset(y: bodyDrop + bodyDip)
       cornerDotOverlay
     }
     .frame(width: Theme.checkboxTap, height: Theme.checkboxTap)
@@ -250,26 +157,23 @@ struct TaskCheckbox: View {
           .a11yAnimation(Theme.Motion.quick, value: isDone)
           .a11yAnimation(Theme.Motion.quick, value: isToday)
 
-        // Fill + check, grouped so the feel choreography (drop, squash, dip)
-        // moves them as one body. The fill pops with a touch of overshoot;
+        // Fill + check. The fill pops with a touch of overshoot;
         // the check stamps in from smaller, reading as follow-through.
         // Uncheck shrinks away quietly (undo is a correction, not a moment).
         ZStack {
           RoundedRectangle(cornerRadius: Self.boxCorner, style: .continuous)
             .fill(boxFillColor)
             .frame(width: Self.boxSize, height: Self.boxSize)
-            .scaleEffect(isDone ? 1 : 0.55)
+            .scaleEffect(isDone ? 1 : CGFloat(RegistryTokens.CompletionMotion.popFromScale))
             .opacity(isDone ? 1 : 0)
             .a11yAnimation(isDone ? Theme.Motion.check : Theme.Motion.quick, value: isDone)
           Image(systemName: "checkmark")
             .scaledFont(size: Self.checkSize, weight: .bold)
             .foregroundStyle(Theme.checkboxCheck)
-            .scaleEffect(isDone ? 1 : 0.25)
+            .scaleEffect(isDone ? 1 : CGFloat(RegistryTokens.CompletionMotion.markFromScale))
             .opacity(isDone ? 1 : 0)
             .a11yAnimation(isDone ? Theme.Motion.check : Theme.Motion.quick, value: isDone)
         }
-        .scaleEffect(x: 1, y: bodySquash, anchor: .bottom)
-        .offset(y: bodyDrop + bodyDip)
 
         cornerDotOverlay
       }
@@ -314,9 +218,9 @@ struct TaskCheckbox: View {
     .onChange(of: isDone) { _, done in
       // Celebrate only on a live check. `onChange` skips first render, so a
       // list of already-done rows (Logbook) never fires a wall of ripples.
-      guard done else { resetFeel(); return }
-      guard !reduceMotion, animationsEnabled || ignoresUserPreference else { return }
-      playFeel()
+      guard done else { resetRing(); return }
+      guard !reduceMotion, animationsEnabled else { return }
+      pulse()
     }
     .onChange(of: promotePulseTrigger) { old, new in
       guard new > old, !reduceMotion, animationsEnabled else { return }
@@ -324,13 +228,12 @@ struct TaskCheckbox: View {
     }
   }
 
-  /// One ring pulse from the box outward. `reach` tunes how far it travels —
-  /// the splash of a drop stays tighter than a stamp's pulse.
-  private func pulse(color: Color? = nil, reach: CGFloat = 1.9) {
+  /// One ring pulse from the box outward. `reach` tunes how far it travels.
+  private func pulse(color: Color? = nil,
+                     reach: CGFloat = CGFloat(RegistryTokens.CompletionMotion.ringToScale)) {
     ringStroke = color
-    ringScale = 0.9
-    ringOpacity = 0.55
-    ringDrift = 0
+    ringScale = CGFloat(RegistryTokens.CompletionMotion.ringFromScale)
+    ringOpacity = RegistryTokens.CompletionMotion.ringOpacity
     a11yAnimate(.easeOut(duration: Double(RegistryTokens.CompletionMotion.pulseRingMs) / 1000.0)) {
       ringScale = reach
       ringOpacity = 0
@@ -342,99 +245,32 @@ struct TaskCheckbox: View {
     pulse(color: Theme.todayAccent, reach: 1.6)
   }
 
-  /// The per-feel choreography. Imperative (like the flourish renderers) so
-  /// beats can be sequenced; everything resolves within ~0.6s and ends at
-  /// rest, so nothing lingers and rapid checking never queues motion.
-  ///
-  /// The four are separated by RHYTHM (the same axis the haptics use):
-  /// stamp = one beat · echo = two spaced beats · drop = fall-then-thud ·
-  /// tuck = thud then a slow settle down. Loudness stays near-constant.
-  private func playFeel() {
-    switch feel {
-    case .stamp:
-      // One beat: a single immediate pulse. The reference the others
-      // deviate from.
-      pulse()
-
-    case .echo:
-      // Two beats: the first ring tight and quick, the echo clearly
-      // separated (+0.18s), smaller and softer — today's mark answered by
-      // the days behind it. Timed to the haptic's second beat.
-      pulse(reach: 1.7)
-      Task { @MainActor in
-        try? await Task.sleep(for: .milliseconds(180))
-        echoScale = 0.9
-        echoOpacity = 0.4
-        a11yAnimate(.easeOut(duration: 0.4)) {
-          echoScale = 1.45
-          echoOpacity = 0
-        }
-      }
-
-    case .drop:
-      // Fall → thud: a taller fall than feels polite, so the landing reads —
-      // deep squash on impact, a tight splash, then spring back round.
-      bodyDrop = -11
-      a11yAnimate(.spring(response: 0.34, dampingFraction: 0.62)) { bodyDrop = 0 }
-      Task { @MainActor in
-        try? await Task.sleep(for: .milliseconds(140))
-        a11yAnimate(.easeOut(duration: 0.08)) { bodySquash = 0.78 }
-        pulse(reach: 1.5)
-        try? await Task.sleep(for: .milliseconds(90))
-        a11yAnimate(.spring(response: 0.2, dampingFraction: 0.5)) { bodySquash = 1 }
-      }
-
-    case .tuck:
-      // Thud → slow close: the ring drifts well downward as it fades —
-      // filed onto the pile — and the box takes a deep, unhurried dip
-      // (+0.22s, matching the haptic's close) before recovering.
-      ringScale = 0.95
-      ringOpacity = 0.5
-      ringDrift = 0
-      a11yAnimate(.easeOut(duration: 0.55)) {
-        ringScale = 1.3
-        ringOpacity = 0
-        ringDrift = 11
-      }
-      Task { @MainActor in
-        try? await Task.sleep(for: .milliseconds(180))
-        a11yAnimate(.easeOut(duration: 0.14)) { bodyDip = 4 }
-        a11yAnimate(.spring(response: 0.3, dampingFraction: 0.65).delay(0.14)) { bodyDip = 0 }
-      }
-    }
-  }
-
-  /// Snap every feel value back to rest, unanimated. Called on uncheck so an
-  /// undo mid-celebration can't strand a half-played ring or squash.
-  private func resetFeel() {
+  /// Snap the ring back to rest, unanimated. Called on uncheck so an undo
+  /// mid-stamp can't strand a half-played ring.
+  private func resetRing() {
     ringScale = 1
     ringOpacity = 0
     ringStroke = nil
-    ringDrift = 0
-    echoScale = 1
-    echoOpacity = 0
-    bodyDrop = 0
-    bodySquash = 1
-    bodyDip = 0
   }
 }
 
 // MARK: - Completion celebration
 //
-// Tasks celebrate at the checkbox (the `.stamp` feel above) — with ONE
-// exception that earns the canvas. The celebration-budget rule: if a moment
-// can fire twice in an hour, it never gets the screen. Clearing the last
-// open Today task fires at most once a day, so it plays `.arc` — a comet
-// arcing across the screen, the day's arc completed (Today's glyph is the
-// sun; the metaphor comes free). Everything else scales the *haptic* only:
+// Tasks celebrate at the checkbox (the stamp above), with ONE exception that
+// earns the canvas. The celebration-budget rule: if a moment can fire twice
+// in an hour, it never gets the screen. Clearing the last open Today task
+// fires at most once a day, so it plays `.arc`, a comet that completes the
+// day's arc. Everything else scales the haptic only. The haptics are the
+// registry's completion patterns (`registry/tokens.json` `haptics.patterns`),
+// so Android plays the same rhythm:
 //
-//   • ordinary task          → the plain stamp — crisp, quiet
-//   • Today task             → stamp + a low, soft "filed" after-beat
-//   • the LAST Today task    → the `.arc` flourish + its matched sweep haptic
+//   • ordinary task          → `taskDone`: the plain stamp, crisp and quiet
+//   • Today task             → `taskDoneToday`: the stamp + a soft "filed" beat
+//   • the LAST Today task    → `dayCleared` + the `.arc` flourish
 //
-// Owned by the toggle call sites (same pattern as ChoreRow / HabitRow):
-// only they know their list context, so they pass `clearedToday`. `logCommit`
-// is nil-safe — hosts outside the root env keep the haptic, skip the visual.
+// Owned by the toggle call sites: only they know their list context, so
+// they pass `clearedToday`. `logCommit` is nil-safe: hosts outside the root
+// env keep the haptic and skip the visual.
 
 @MainActor
 enum TaskCelebration {
@@ -443,19 +279,35 @@ enum TaskCelebration {
                         accent: Color,
                         logCommit: LogCommitCenter?) {
     if clearedToday {
-      // A canvas moment by the containment policy (see CommitFeedback.commit):
-      // clearing the last open Today task fires at most once a day, so it earns
-      // the `.arc` flourish + its matched sweep haptic.
-      Haptics.play(CommitMotion.arc.hapticSpec(intensity: 1))
+      Haptics.play(RegistryTokens.HapticPatterns.dayCleared)
       logCommit?.fire(.flourish(motion: .arc, accent: accent, intensity: 1))
     } else if isToday {
-      // A Today task: the stamp, then a rounder, lower "filed" beat.
-      Haptics.play(HapticPatternSpec(beats: [
-        HapticBeat(kind: .transient, time: 0.04, intensity: 0.45, sharpness: 0.7),
-        HapticBeat(kind: .transient, time: 0.16, intensity: 0.22, sharpness: 0.3),
-      ], fallback: .commit))
+      Haptics.play(RegistryTokens.HapticPatterns.taskDoneToday)
     } else {
-      Haptics.play(CheckFeel.stamp.hapticSpec())
+      Haptics.play(RegistryTokens.HapticPatterns.taskDone)
     }
+  }
+}
+
+// MARK: - Registry haptic patterns
+
+extension Haptics {
+  /// Play a registry pattern (`registry/tokens.json` `haptics.patterns`).
+  /// The pattern's `fallback` names a vocabulary event; the CoreHaptics
+  /// fallback supports press, commit and success, and maps the rest to commit.
+  static func play(_ pattern: RegistryHapticPattern) {
+    let fallback: HapticPatternSpec.Fallback
+    switch pattern.fallback {
+    case "press": fallback = .press
+    case "success": fallback = .success
+    default: fallback = .commit
+    }
+    play(HapticPatternSpec(beats: pattern.beats.map { beat in
+      HapticBeat(kind: beat.continuous ? .continuous : .transient,
+                 time: Double(beat.atMs) / 1000,
+                 duration: Double(beat.durationMs) / 1000,
+                 intensity: beat.intensity,
+                 sharpness: beat.sharpness)
+    }, fallback: fallback))
   }
 }

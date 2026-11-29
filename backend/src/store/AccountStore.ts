@@ -3,6 +3,8 @@ import type { Env } from "../env.js";
 import { randomId, sha256Base64Url } from "../util.js";
 import type { AccountSummary } from "./TaskStore.js";
 import { PlusLinks, type PlusLink, type PlusLinkClaim, type PlusLinkInput, type PlusLinkUse } from "./plusLinks.js";
+import { BetaInvites, parseUsage, type BetaAnswer, type BetaCode, type BetaCodeInput, type BetaJoinStart, type BetaStory, type BetaStoryInput, type BetaStoryStatus, type BetaTester, type BetaUsage, type PublicQuote } from "./betaInvites.js";
+import { defaultAvatar, type StoredAvatar } from "./avatar.js";
 
 // AccountStore — global Durable Object (SQLite) holding the identity table
 // (ADR 0016, issue #168). Maps `provider:subject` (e.g. `apple:<sub>`,
@@ -105,6 +107,41 @@ export function normalizeSubject(provider: string, subject: string): string {
   return provider === "email" ? trimmed.toLowerCase() : trimmed;
 }
 
+/// One tester as the Beta card counts it: no full email, no task text.
+/// `mask` (first letter and the domain) tells rows apart; `ref` opens the
+/// one-tester view without putting the address in the page.
+export interface BetaTesterStats {
+  mask: string;
+  ref: string;
+  codeId: string;
+  joinedAt: number;
+  grantedAt: number | null;
+  usage: BetaUsage | null;
+  answer: BetaAnswer | null;
+  answeredAt: number | null;
+}
+
+/// "a•••@example.com": enough to tell testers apart on the card.
+export function maskEmail(email: string): string {
+  const at = email.indexOf("@");
+  return at > 0 ? `${email[0]}•••${email.slice(at)}` : "•••";
+}
+
+/// A stable, opaque handle for one tester (FNV-1a of the address).
+export function testerRef(email: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < email.length; i++) { h ^= email.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return `t${h.toString(36)}`;
+}
+
+export function testerStats(t: BetaTester): BetaTesterStats {
+  const usage = parseUsage(t.usage);
+  return {
+    mask: maskEmail(t.email), ref: testerRef(t.email),
+    codeId: t.codeId, joinedAt: t.joinedAt, grantedAt: t.grantedUserId ? t.grantedAt : null, usage, answer: t.answer, answeredAt: t.answeredAt,
+  };
+}
+
 /// Returns the global `AccountStore` stub, or null when the binding is absent
 /// (e.g. in unit tests that exercise unrelated routes without binding it).
 export function accountStoreFor(env: Env): DurableObjectStub<AccountStore> | null {
@@ -115,11 +152,13 @@ export function accountStoreFor(env: Env): DurableObjectStub<AccountStore> | nul
 export class AccountStore extends DurableObject<Env> {
   private sql: SqlStorage;
   private links: PlusLinks;
+  private beta: BetaInvites;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
     this.sql = ctx.storage.sql;
     this.links = new PlusLinks(this.sql);
+    this.beta = new BetaInvites(this.sql);
     ctx.blockConcurrencyWhile(async () => {
       this.migrate();
       await this.hashSubjects();
@@ -162,8 +201,14 @@ export class AccountStore extends DurableObject<Env> {
         day  TEXT PRIMARY KEY,
         data TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS avatars (
+        userId    TEXT PRIMARY KEY,
+        data      TEXT NOT NULL,
+        updatedAt INTEGER NOT NULL
+      );
     `);
     this.links.migrate();
+    this.beta.migrate();
   }
 
   /// Rows written before subjects were hashed (2026-11-24 to 25).
@@ -400,12 +445,43 @@ export class AccountStore extends DurableObject<Env> {
   deleteIdentitiesForUser(userId: string): number {
     return this.ctx.storage.transactionSync(() => {
       this.sql.exec("DELETE FROM account_index WHERE userId = ?", userId);
+      this.sql.exec("DELETE FROM avatars WHERE userId = ?", userId);
       this.links.forgetUser(userId);
+      this.beta.forgetUser(userId);
       this.sql.exec(
         "DELETE FROM email_codes WHERE email IN (SELECT subject FROM identities WHERE userId = ? AND provider = 'email')",
         userId,
       );
       return this.sql.exec("DELETE FROM identities WHERE userId = ?", userId).rowsWritten;
+    });
+  }
+
+  // ---- the avatar (#857, src/store/avatar.ts, src/api/avatar.ts) ----
+
+  /// The account's avatar, or the default one when it never set one.
+  getAvatar(userId: string): StoredAvatar {
+    const row = this.sql.exec<{ data: string }>("SELECT data FROM avatars WHERE userId = ?", userId).toArray()[0];
+    return row ? JSON.parse(row.data) as StoredAvatar : defaultAvatar();
+  }
+
+  /// Writes the avatar unless a newer one is stored (an edit made offline
+  /// that arrives late). `replacedPhotoKey` is the photo the write let go,
+  /// for the caller to delete from R2; it is never the photo now in use.
+  setAvatar(userId: string, next: StoredAvatar): { avatar: StoredAvatar; applied: boolean; replacedPhotoKey: string | null } {
+    if (!USER_ID_RE.test(userId)) throw new Error("invalid userId");
+    return this.ctx.storage.transactionSync(() => {
+      const current = this.getAvatar(userId);
+      if (next.updatedAt < current.updatedAt) {
+        // A photo that lost the race is not in use either.
+        const lost = next.photoKey && next.photoKey !== current.photoKey ? next.photoKey : null;
+        return { avatar: current, applied: false, replacedPhotoKey: lost };
+      }
+      this.sql.exec(
+        "INSERT INTO avatars (userId, data, updatedAt) VALUES (?, ?, ?) ON CONFLICT(userId) DO UPDATE SET data = excluded.data, updatedAt = excluded.updatedAt",
+        userId, JSON.stringify(next), next.updatedAt,
+      );
+      const replaced = current.photoKey && current.photoKey !== next.photoKey ? current.photoKey : null;
+      return { avatar: next, applied: true, replacedPhotoKey: replaced };
     });
   }
 
@@ -524,5 +600,171 @@ export class AccountStore extends DurableObject<Env> {
 
   revokePlusLink(id: string, userId: string | null, now = Date.now()): string[] | null {
     return this.ctx.storage.transactionSync(() => this.links.revoke(id, userId, now));
+  }
+
+  // ---- The beta by invite code (src/store/betaInvites.ts, ADR 0064) ----
+
+  createBetaCode(input: BetaCodeInput, now = Date.now()): BetaCode | null {
+    return this.beta.createCode(input, now);
+  }
+
+  /// The Beta card: codes, counts per code, the launch day and every invited
+  /// tester's measured rows without the email (counts are made from them).
+  listBetaCodes(): { codes: BetaCode[]; counts: Record<string, { joined: number; granted: number }>; launchAt: number | null; testers: BetaTesterStats[] } {
+    return {
+      codes: this.beta.listCodes(), counts: Object.fromEntries(this.beta.codeCounts()), launchAt: this.beta.launchAt(),
+      testers: this.beta.invited().map(testerStats),
+    };
+  }
+
+  closeBetaCode(id: string, now = Date.now()): boolean {
+    return this.beta.closeCode(id, now);
+  }
+
+  betaStartJoin(email: string, code: string, now = Date.now()): BetaJoinStart {
+    return this.beta.startJoin(email, code, now);
+  }
+
+  betaFinishJoin(email: string, codeId: string, ascState: "invited" | "failed", ascTesterId: string | null, now = Date.now()): BetaTester {
+    return this.ctx.storage.transactionSync(() => this.beta.finishJoin(email, codeId, ascState, ascTesterId, now));
+  }
+
+  betaTester(email: string): BetaTester | null {
+    return this.beta.tester(email);
+  }
+
+  /// The tester behind a `ref` from the Beta card's table.
+  betaTesterByRef(ref: string): BetaTester | null {
+    return this.beta.invited().find((t) => testerRef(t.email) === ref) ?? null;
+  }
+
+  betaSetPlanLink(email: string, linkId: string, linkHash: string): void {
+    this.beta.setPlanLink(email, linkId, linkHash);
+  }
+
+  betaNoteWelcome(email: string, now = Date.now()): void {
+    this.beta.noteWelcome(email, now);
+  }
+
+  /// A plan link was claimed. When it is a tester's link, notes the account
+  /// and answers the launch date (null before launch). Answers undefined for
+  /// any other link.
+  betaLinkClaimed(linkId: string, userId: string, now = Date.now()): { launchAt: number | null } | undefined {
+    const tester = this.beta.testerForLink(linkId);
+    if (!tester) return undefined;
+    this.beta.noteGranted(tester.email, userId, now);
+    return { launchAt: this.beta.launchAt() };
+  }
+
+  betaTakeCheckinsDue(joinedBefore: number, now = Date.now()): BetaTester[] {
+    return this.ctx.storage.transactionSync(() => this.beta.takeCheckinsDue(joinedBefore, now));
+  }
+
+  /// The beta state of one account, or null when it is not a tester's.
+  betaForUser(userId: string): BetaTester | null {
+    return this.beta.testerForUser(userId);
+  }
+
+  /// False when the account is not a tester's.
+  betaDismissCard(userId: string, now = Date.now()): boolean {
+    return this.beta.dismissCard(userId, now);
+  }
+
+  betaTakeSeed(userId: string, now = Date.now()): BetaTester | null {
+    return this.ctx.storage.transactionSync(() => this.beta.takeSeed(userId, now));
+  }
+
+  betaFinishSeed(email: string, projectId: string, taskIds: Record<string, string>): void {
+    this.beta.finishSeed(email, projectId, taskIds);
+  }
+
+  /// The tester's day-14 answers, or null.
+  betaStory(email: string): BetaStory | null {
+    return this.beta.story(email);
+  }
+
+  betaDropSeed(email: string): void {
+    this.beta.dropSeed(email);
+  }
+
+  betaUnseeded(limit = 20): BetaTester[] {
+    return this.beta.unseeded(limit);
+  }
+
+  betaSaveUsage(email: string, usage: BetaUsage, now = Date.now()): BetaUsage {
+    return this.ctx.storage.transactionSync(() => this.beta.saveUsage(email, usage, now));
+  }
+
+  betaStaleUsage(before: number, limit = 25): BetaTester[] {
+    return this.beta.staleUsage(before, limit);
+  }
+
+  betaQuestionsDue(joinedBefore: number): BetaTester[] {
+    return this.beta.questionsDue(joinedBefore);
+  }
+
+  betaTakeQuestion(email: string, tokenHash: string, now = Date.now()): boolean {
+    return this.beta.takeQuestion(email, tokenHash, now);
+  }
+
+  betaHasAnswerToken(tokenHash: string): boolean {
+    return this.beta.hasAnswerToken(tokenHash);
+  }
+
+  betaAnswer(tokenHash: string, answer: BetaAnswer, now = Date.now()): boolean {
+    return this.beta.answer(tokenHash, answer, now);
+  }
+
+  betaStoriesDue(joinedBefore: number): BetaTester[] {
+    return this.beta.storiesDue(joinedBefore);
+  }
+
+  betaTakeStory(email: string, tokenHash: string, now = Date.now()): boolean {
+    return this.beta.takeStory(email, tokenHash, now);
+  }
+
+  /// The tester behind a day-14 link, with their answers so far.
+  betaStoryForToken(tokenHash: string): { tester: BetaTester; story: BetaStory | null } | null {
+    const tester = this.beta.testerForStoryToken(tokenHash);
+    return tester ? { tester, story: this.beta.story(tester.email) } : null;
+  }
+
+  /// Null for an unknown token.
+  betaSaveStory(tokenHash: string, input: BetaStoryInput, now = Date.now()): BetaStory | null {
+    return this.ctx.storage.transactionSync(() => {
+      const tester = this.beta.testerForStoryToken(tokenHash);
+      if (!tester) return null;
+      const u = parseUsage(tester.usage);
+      return this.beta.saveStory(tester.email, input, u ? u.activeDays.w1 + u.activeDays.w2 : null, now);
+    });
+  }
+
+  /// The admin card: every story with a masked address and the day-7 answer.
+  betaStories(): (BetaStory & { mask: string; answer: BetaAnswer | null })[] {
+    return this.beta.stories().map((s) => ({ ...s, email: "", mask: maskEmail(s.email), answer: this.beta.tester(s.email)?.answer ?? null }));
+  }
+
+  betaModerateStory(id: string, change: { shown?: string | null; status?: BetaStoryStatus; featured?: boolean }, now = Date.now()): boolean {
+    return this.beta.moderateStory(id, change, now) !== null;
+  }
+
+  betaPublicQuotes(): PublicQuote[] {
+    return this.beta.publicQuotes();
+  }
+
+  betaInvited(): BetaTester[] {
+    return this.beta.invited();
+  }
+
+  /// Sets the launch date once. Answers the accounts that hold a tester's
+  /// link, so the caller can write the end date on each grant. Null when it
+  /// was set before.
+  betaSetLaunch(at: number): { linkId: string; userId: string }[] | null {
+    return this.ctx.storage.transactionSync(() => {
+      if (this.beta.launchAt() !== null) return null;
+      this.beta.setLaunchAt(at);
+      const ids = new Set(this.beta.planLinkIds());
+      return this.links.uses().filter((u) => ids.has(u.linkId) && u.revokedAt === null).map((u) => ({ linkId: u.linkId, userId: u.userId }));
+    });
   }
 }

@@ -2,10 +2,13 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Folder, Link2, Star, Sun, X } from "lucide-react";
-import type { AreaRow, ProjectRow } from "@/lib/types";
+import type { AreaRow, ProjectRow, TaskAddedVia } from "@/lib/types";
 import { DateBoardButton } from "./DateBoard";
+import { useEscapeToClose } from "@/lib/useEscapeToClose";
 
 export interface QuickAddInitial {
+  /** How the sheet was reached, recorded on the new task (ADR 0064). Default "quick_add". */
+  addedVia?: Extract<TaskAddedVia, "quick_add" | "share">;
   title?: string;
   notes?: string;
   referenceUrl?: string;
@@ -71,6 +74,8 @@ export function QuickAddModal({
     setTimeout(() => titleRef.current?.focus(), 0);
   }, [initial, open]);
 
+  useEscapeToClose(open, onClose);
+
   if (!open) return null;
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -113,10 +118,7 @@ export function QuickAddModal({
         onSubmit={(e) => void handleSubmit(e)}
         onClick={(e) => e.stopPropagation()}
         onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.preventDefault();
-            onClose();
-          } else if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
+          if ((e.metaKey || e.ctrlKey) && e.key === "Enter") {
             e.preventDefault();
             void handleSubmit(e);
           }
@@ -251,7 +253,7 @@ export function QuickAddModal({
                   ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
                   : "bg-[var(--bg-hover)] text-[var(--text-secondary)]"
               }`}
-              title="Favorite"
+              title="Star"
             >
               <Star
                 className="h-3.5 w-3.5"

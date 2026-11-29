@@ -9,7 +9,15 @@
       "type": "string",
       "maxLength": 200,
       "default": "",
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "sync.backend"
     },
     "telemetryLevel": {
@@ -19,7 +27,15 @@
       "enum": "telemetryLevel",
       "default": "balanced",
       "ui": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "settings.display"
     },
     "calendarHiddenTitles": {
@@ -28,7 +44,15 @@
       "maxItems": 500,
       "itemMaxLength": 500,
       "default": [],
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "calendar.events"
     },
     "rolledInDismissedOn": {
@@ -38,7 +62,15 @@
       "format": "day",
       "default": null,
       "ui": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "lists.today"
     },
     "homeTimezone": {
@@ -47,28 +79,69 @@
       "maxLength": 64,
       "default": null,
       "ui": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "sync.backend"
     },
     "agentsPaused": {
       "scope": "synced",
       "type": "bool",
       "default": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "agents.stop-pause"
     },
     "agentCommentNotifications": {
       "scope": "synced",
       "type": "enum",
-      "values": ["every_comment", "needs_input", "daily_digest", "off"],
+      "values": [
+        "every_comment",
+        "needs_input",
+        "daily_digest",
+        "off"
+      ],
       "default": "needs_input",
       "options": [
-        { "value": "every_comment", "title": "Every comment" },
-        { "value": "needs_input", "title": "Needs my answer or approval" },
-        { "value": "daily_digest", "title": "Daily digest" },
-        { "value": "off", "title": "No notifications" }
+        {
+          "value": "every_comment",
+          "title": "Every comment"
+        },
+        {
+          "value": "needs_input",
+          "title": "Needs my answer or approval"
+        },
+        {
+          "value": "daily_digest",
+          "title": "Daily digest"
+        },
+        {
+          "value": "off",
+          "title": "No notifications"
+        }
       ],
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "agents.connector"
     },
     "agentCommentNotificationsByAgent": {
@@ -76,10 +149,23 @@
       "type": "record",
       "maxEntries": 64,
       "keyMaxLength": 120,
-      "values": ["every_comment", "needs_input", "daily_digest", "off"],
+      "values": [
+        "every_comment",
+        "needs_input",
+        "daily_digest",
+        "off"
+      ],
       "default": {},
       "ui": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "agents.connector"
     },
     "getStartedDismissed": {
@@ -87,7 +173,15 @@
       "type": "bool",
       "default": false,
       "ui": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "lists.today"
     },
     "getStartedSteps": {
@@ -97,7 +191,15 @@
       "itemMaxLength": 64,
       "default": [],
       "ui": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "lists.today"
     },
     "upsellsSeen": {
@@ -107,7 +209,15 @@
       "itemMaxLength": 64,
       "default": [],
       "ui": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "sync.backend"
     },
     "onboardedAt": {
@@ -116,7 +226,15 @@
       "format": "stamp",
       "default": null,
       "ui": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "onboarding.first-run"
     },
     "accentColor": {
@@ -126,7 +244,15 @@
       "enum": "accentColor",
       "default": "colorful",
       "ui": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "appearance.accents"
     },
     "canvasTexture": {
@@ -136,7 +262,15 @@
       "enum": "canvasTexture",
       "default": "none",
       "ui": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "appearance.textures"
     },
     "textureIntensity": {
@@ -147,7 +281,15 @@
       "max": 100,
       "default": 55,
       "ui": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "appearance.textures"
     },
     "textureMotion": {
@@ -157,7 +299,15 @@
       "enum": "textureMotion",
       "default": "still",
       "ui": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "appearance.textures"
     },
     "smartListOrder": {
@@ -167,7 +317,15 @@
       "maxItems": 32,
       "itemMaxLength": 64,
       "default": [],
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "settings.display"
     },
     "smartListHidden": {
@@ -177,7 +335,15 @@
       "maxItems": 32,
       "itemMaxLength": 64,
       "default": [],
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "settings.display"
     },
     "smartListPlacement": {
@@ -186,9 +352,20 @@
       "type": "record",
       "maxEntries": 32,
       "keyMaxLength": 64,
-      "values": ["top", "bottom"],
+      "values": [
+        "top",
+        "bottom"
+      ],
       "default": {},
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "settings.display"
     },
     "listSort": {
@@ -200,14 +377,37 @@
       "enum": "listSort",
       "default": {},
       "options": [
-        { "value": "manual", "title": "Manual" },
-        { "value": "when", "title": "When" },
-        { "value": "deadline", "title": "Deadline" },
-        { "value": "title", "title": "Title" },
-        { "value": "created", "title": "Created" }
+        {
+          "value": "manual",
+          "title": "Manual"
+        },
+        {
+          "value": "when",
+          "title": "When"
+        },
+        {
+          "value": "deadline",
+          "title": "Deadline"
+        },
+        {
+          "value": "title",
+          "title": "Title"
+        },
+        {
+          "value": "created",
+          "title": "Created"
+        }
       ],
       "ui": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "lists.sort"
     },
     "appearanceMode": {
@@ -217,12 +417,29 @@
       "enum": "appearanceMode",
       "default": "system",
       "options": [
-        { "value": "system", "title": "System" },
-        { "value": "light", "title": "Light" },
-        { "value": "dark", "title": "Dark" }
+        {
+          "value": "system",
+          "title": "System"
+        },
+        {
+          "value": "light",
+          "title": "Light"
+        },
+        {
+          "value": "dark",
+          "title": "Dark"
+        }
       ],
       "ui": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "appearance.mode"
     },
     "syncTheme": {
@@ -231,7 +448,15 @@
       "type": "bool",
       "default": true,
       "ui": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "appearance.mode"
     },
     "appIconFinish": {
@@ -241,7 +466,11 @@
       "enum": "appIconFinish",
       "default": "obsidian",
       "ui": false,
-      "platforms": ["ios", "ipados", "macos"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos"
+      ],
       "featureId": "settings.display"
     },
     "todayShowCompleted": {
@@ -249,7 +478,15 @@
       "storageKey": "septena.today.showCompleted",
       "type": "bool",
       "default": true,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "lists.today"
     },
     "todayGroupByList": {
@@ -257,7 +494,15 @@
       "storageKey": "septena.today.groupByList",
       "type": "bool",
       "default": true,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "lists.today"
     },
     "tasksShowAging": {
@@ -265,7 +510,15 @@
       "storageKey": "septena.tasks.showAging",
       "type": "bool",
       "default": true,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "task.aging"
     },
     "fadeSweptAt": {
@@ -274,7 +527,15 @@
       "format": "stamp",
       "default": null,
       "ui": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "fade.sweep"
     },
     "fadeSweepDismissedOn": {
@@ -283,7 +544,15 @@
       "format": "day",
       "default": null,
       "ui": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "fade.sweep"
     },
     "tasksShowFaded": {
@@ -291,7 +560,15 @@
       "storageKey": "septena.tasks.showFaded",
       "type": "bool",
       "default": true,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "task.aging"
     },
     "tasksTitleLines": {
@@ -302,11 +579,24 @@
       "max": 3,
       "default": 2,
       "options": [
-        { "value": "1", "title": "One" },
-        { "value": "2", "title": "Two" },
-        { "value": "3", "title": "Three" }
+        {
+          "value": "1",
+          "title": "One"
+        },
+        {
+          "value": "2",
+          "title": "Two"
+        },
+        {
+          "value": "3",
+          "title": "Three"
+        }
       ],
-      "platforms": ["ios", "ipados", "android"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "android"
+      ],
       "featureId": "settings.display"
     },
     "tasksFilingSuggestions": {
@@ -314,7 +604,14 @@
       "storageKey": "septena.tasks.filingSuggestions",
       "type": "bool",
       "default": true,
-      "platforms": ["ios", "ipados", "macos", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "edit.filing-suggestion"
     },
     "tasksShowCalendarEvents": {
@@ -322,7 +619,15 @@
       "storageKey": "septena.tasks.showCalendarEvents",
       "type": "bool",
       "default": true,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "calendar.events"
     },
     "badgeShowOverdue": {
@@ -331,7 +636,9 @@
       "sharedAppGroup": true,
       "type": "bool",
       "default": false,
-      "platforms": ["macos"],
+      "platforms": [
+        "macos"
+      ],
       "featureId": "settings.display"
     },
     "loggingAnimationsEnabled": {
@@ -339,7 +646,15 @@
       "storageKey": "septena.ui.loggingAnimations",
       "type": "bool",
       "default": true,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "settings.display"
     },
     "inboxZeroMotionEnabled": {
@@ -347,7 +662,13 @@
       "storageKey": "septena.ui.inboxZeroMotion",
       "type": "bool",
       "default": true,
-      "platforms": ["ios", "ipados", "macos"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "android",
+        "web"
+      ],
       "featureId": "settings.display"
     },
     "textSizeStep": {
@@ -357,7 +678,15 @@
       "min": -2,
       "max": 2,
       "default": 0,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "appearance.text-size"
     },
     "sidebarCounts": {
@@ -365,21 +694,47 @@
       "storageKey": "septena.septask.sidebarCounts",
       "type": "bool",
       "default": true,
-      "platforms": ["macos", "web", "windows", "linux"],
+      "platforms": [
+        "macos",
+        "web",
+        "windows",
+        "linux"
+      ],
       "featureId": "settings.display"
     },
     "aiMode": {
       "scope": "device",
       "storageKey": "septena.ai.mode",
       "type": "enum",
-      "values": ["onDeviceOnly", "auto", "useMyClaude"],
+      "values": [
+        "onDeviceOnly",
+        "auto",
+        "useMyClaude"
+      ],
       "default": "auto",
       "options": [
-        { "value": "onDeviceOnly", "title": "On-device only" },
-        { "value": "auto", "title": "Automatic" },
-        { "value": "useMyClaude", "title": "Use my Claude" }
+        {
+          "value": "onDeviceOnly",
+          "title": "On-device only"
+        },
+        {
+          "value": "auto",
+          "title": "Automatic"
+        },
+        {
+          "value": "useMyClaude",
+          "title": "Use my Claude"
+        }
       ],
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "ai.reach-dial"
     },
     "diagnosticsEnabled": {
@@ -388,7 +743,15 @@
       "storageKey": "septask.diagnostics.enabled",
       "type": "bool",
       "default": false,
-      "platforms": ["ios", "ipados", "macos", "web", "android", "windows", "linux"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
       "featureId": "settings.display"
     },
     "showModelLabels": {
@@ -397,7 +760,11 @@
       "storageKey": "septena.ai.showModelTags",
       "type": "bool",
       "default": true,
-      "platforms": ["ios", "ipados", "macos"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos"
+      ],
       "featureId": "ai.reach-dial"
     },
     "pccRoutingEnabled": {
@@ -406,7 +773,11 @@
       "storageKey": "septena.ai.pccRoutingEnabled",
       "type": "bool",
       "default": false,
-      "platforms": ["ios", "ipados", "macos"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos"
+      ],
       "featureId": "ai.reach-dial"
     },
     "pccReasoning": {
@@ -414,201 +785,696 @@
       "scope": "device",
       "storageKey": "septena.ai.pccReasoning",
       "type": "enum",
-      "values": ["light", "balanced", "thorough"],
+      "values": [
+        "light",
+        "balanced",
+        "thorough"
+      ],
       "default": "balanced",
       "options": [
-        { "value": "light", "title": "Light" },
-        { "value": "balanced", "title": "Balanced" },
-        { "value": "thorough", "title": "Thorough" }
+        {
+          "value": "light",
+          "title": "Light"
+        },
+        {
+          "value": "balanced",
+          "title": "Balanced"
+        },
+        {
+          "value": "thorough",
+          "title": "Thorough"
+        }
       ],
-      "platforms": ["ios", "ipados", "macos"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos"
+      ],
       "featureId": "ai.reach-dial"
+    },
+    "betaFeedbackButton": {
+      "scope": "device",
+      "storageKey": "septena.beta.feedbackButton",
+      "type": "bool",
+      "default": true,
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
+      "featureId": "support.contact"
     }
   },
   "copy": {
     "delete_account": [
-      { "id": "button", "label": "Delete account" },
-      { "id": "footer", "label": "Deletes your account and all your tasks on the Septena server." },
-      { "id": "title", "label": "Delete your account?" },
-      { "id": "intro", "label": "This deletes the following from the Septena server:" },
-      { "id": "tasks", "label": "Your tasks, areas and projects" },
-      { "id": "attachments", "label": "Your attachments" },
-      { "id": "conversations", "label": "Your task conversations" },
-      { "id": "settings", "label": "Your synced settings" },
-      { "id": "consequence", "label": "It also removes your tasks from this device and signs you out. You can’t undo this." },
-      { "id": "failed", "label": "Couldn’t delete your account. Nothing was deleted." }
+      {
+        "id": "button",
+        "label": "Delete account"
+      },
+      {
+        "id": "footer",
+        "label": "Deletes your account and all your tasks on the Septena server."
+      },
+      {
+        "id": "title",
+        "label": "Delete your account?"
+      },
+      {
+        "id": "intro",
+        "label": "This deletes the following from the Septena server:"
+      },
+      {
+        "id": "tasks",
+        "label": "Your tasks, areas and projects"
+      },
+      {
+        "id": "attachments",
+        "label": "Your attachments"
+      },
+      {
+        "id": "conversations",
+        "label": "Your task conversations"
+      },
+      {
+        "id": "settings",
+        "label": "Your synced settings"
+      },
+      {
+        "id": "consequence",
+        "label": "It also removes your tasks from this device and signs you out. You can’t undo this."
+      },
+      {
+        "id": "failed",
+        "label": "Couldn’t delete your account. Nothing was deleted."
+      }
     ],
     "account_profile_card": [
-      { "id": "yourProfile", "label": "Your Profile" },
-      { "id": "signInToSync", "label": "On this device · Sign in to sync" }
+      {
+        "id": "yourProfile",
+        "label": "Your Profile"
+      },
+      {
+        "id": "signInToSync",
+        "label": "On this device · Sign in to sync"
+      }
     ],
     "sync_account_status": [
-      { "id": "accountIdLabel", "label": "Account ID" },
-      { "id": "accountIdFooter", "label": "Share this ID with support if you need help with your account." },
-      { "id": "copy", "label": "Copy" },
-      { "id": "copied", "label": "Copied" }
+      {
+        "id": "accountIdLabel",
+        "label": "Account ID"
+      },
+      {
+        "id": "accountIdFooter",
+        "label": "Share this ID with support if you need help with your account."
+      },
+      {
+        "id": "copy",
+        "label": "Copy"
+      },
+      {
+        "id": "copied",
+        "label": "Copied"
+      }
     ],
     "syncStatus": [
-      { "id": "syncing", "label": "Syncing" },
-      { "id": "synced", "label": "Synced" },
-      { "id": "offline", "label": "Offline" },
-      { "id": "needsSignIn", "label": "Sign in" }
+      {
+        "id": "syncing",
+        "label": "Syncing"
+      },
+      {
+        "id": "synced",
+        "label": "Synced"
+      },
+      {
+        "id": "offline",
+        "label": "Offline"
+      },
+      {
+        "id": "needsSignIn",
+        "label": "Sign in"
+      }
     ],
     "access_devices": [
-      { "id": "currentDevice", "label": "Current device" },
-      { "id": "signOutTitle", "label": "Sign out {name}?" },
-      { "id": "signOutMessage", "label": "That device stops syncing within the hour. Its tasks stay on it until you sign in there again." },
-      { "id": "active", "label": "Active {time}" },
-      { "id": "activeNotSyncing", "label": "Active {time} · not syncing" },
-      { "id": "deviceApplePhone", "label": "iPhone or iPad" },
-      { "id": "deviceMac", "label": "Mac" },
-      { "id": "deviceWatch", "label": "Apple Watch" },
-      { "id": "deviceAndroid", "label": "Android" },
-      { "id": "deviceBrowser", "label": "Browser" },
-      { "id": "deviceUnknown", "label": "Unknown device" }
+      {
+        "id": "currentDevice",
+        "label": "Current device"
+      },
+      {
+        "id": "signOutTitle",
+        "label": "Sign out {name}?"
+      },
+      {
+        "id": "signOutMessage",
+        "label": "That device stops syncing within the hour. Its tasks stay on it until you sign in there again."
+      },
+      {
+        "id": "active",
+        "label": "Active {time}"
+      },
+      {
+        "id": "activeNotSyncing",
+        "label": "Active {time} · not syncing"
+      },
+      {
+        "id": "deviceApplePhone",
+        "label": "iPhone or iPad"
+      },
+      {
+        "id": "deviceMac",
+        "label": "Mac"
+      },
+      {
+        "id": "deviceWatch",
+        "label": "Apple Watch"
+      },
+      {
+        "id": "deviceAndroid",
+        "label": "Android"
+      },
+      {
+        "id": "deviceBrowser",
+        "label": "Browser"
+      },
+      {
+        "id": "deviceUnknown",
+        "label": "Unknown device"
+      }
     ],
     "access_agents": [
-      { "id": "lastUsed", "label": "Last used {time}" },
-      { "id": "paused", "label": "Paused" },
-      { "id": "notificationsLabel", "label": "Notifications" },
-      { "id": "notificationsDefault", "label": "Use default" }
+      {
+        "id": "lastUsed",
+        "label": "Last used {time}"
+      },
+      {
+        "id": "paused",
+        "label": "Paused"
+      },
+      {
+        "id": "notificationsLabel",
+        "label": "Notifications"
+      },
+      {
+        "id": "notificationsDefault",
+        "label": "Use default"
+      }
     ],
     "ai_explainer": [
-      { "id": "title", "label": "How AI helps" },
-      { "id": "intro", "label": "Some tasks need thinking before you can act. Tap Discuss and talk them through, right on the task." },
-      { "id": "flowHeader", "label": "How a task conversation moves" },
-      { "id": "captureTitle", "label": "Capture" },
-      { "id": "captureDetail", "label": "Jot down the task. A few words are enough." },
-      { "id": "confirmTitle", "label": "Confirm" },
-      { "id": "confirmDetail", "label": "AI asks what you mean. Nothing happens until you answer." },
-      { "id": "lookUpTitle", "label": "Look up" },
-      { "id": "lookUpDetail", "label": "Pulls relevant context from your own data." },
-      { "id": "decideTitle", "label": "Decide" },
-      { "id": "decideDetail", "label": "Offers a few options for you to pick. A harder call may use the cloud." },
-      { "id": "workTitle", "label": "Work" },
-      { "id": "workDetail", "label": "Does what it can: a draft, a comparison. Uses the web or your Claude only when needed." },
-      { "id": "handOffTitle", "label": "Hand off" },
-      { "id": "handOffDetail", "label": "Anything only you can do (pay, send) becomes one clear button." },
-      { "id": "runsOnDevice", "label": "On-device" },
-      { "id": "runsReaches", "label": "On-device ↗" },
-      { "id": "flowFooter", "label": "On Automatic, every step runs on your device first. It reaches further only for steps your device can’t do (↗)." },
-      { "id": "turnHeader", "label": "Whose turn?" },
-      { "id": "turnYours", "label": "Your turn: a question is waiting" },
-      { "id": "turnAI", "label": "AI’s turn: it’s working" },
-      { "id": "turnDone", "label": "Done" },
-      { "id": "localHeader", "label": "Some help is always on your device" },
-      { "id": "localBody", "label": "Beyond conversations, {app} learns small patterns locally, like the “Move to…” suggestion that predicts where a task belongs from your own history. That model trains on your device and never leaves it." },
-      { "id": "privateHeader", "label": "Your AI, never our servers" },
-      { "id": "privateBody", "label": "{app}’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations." },
-      { "id": "closing", "label": "Nothing important happens on its own. AI can fill in small, reversible details; any real decision or action that can’t be undone waits for your confirmation." }
+      {
+        "id": "title",
+        "label": "How AI helps"
+      },
+      {
+        "id": "intro",
+        "label": "Some tasks need thinking before you can act. Tap Discuss and talk them through, right on the task."
+      },
+      {
+        "id": "flowHeader",
+        "label": "How a task conversation moves"
+      },
+      {
+        "id": "captureTitle",
+        "label": "Capture"
+      },
+      {
+        "id": "captureDetail",
+        "label": "Jot down the task. A few words are enough."
+      },
+      {
+        "id": "confirmTitle",
+        "label": "Confirm"
+      },
+      {
+        "id": "confirmDetail",
+        "label": "AI asks what you mean. Nothing happens until you answer."
+      },
+      {
+        "id": "lookUpTitle",
+        "label": "Look up"
+      },
+      {
+        "id": "lookUpDetail",
+        "label": "Pulls relevant context from your own data."
+      },
+      {
+        "id": "decideTitle",
+        "label": "Decide"
+      },
+      {
+        "id": "decideDetail",
+        "label": "Offers a few options for you to pick. A harder call may use the cloud."
+      },
+      {
+        "id": "workTitle",
+        "label": "Work"
+      },
+      {
+        "id": "workDetail",
+        "label": "Does what it can: a draft, a comparison. Uses the web or your Claude only when needed."
+      },
+      {
+        "id": "handOffTitle",
+        "label": "Hand off"
+      },
+      {
+        "id": "handOffDetail",
+        "label": "Anything only you can do (pay, send) becomes one clear button."
+      },
+      {
+        "id": "runsOnDevice",
+        "label": "On-device"
+      },
+      {
+        "id": "runsReaches",
+        "label": "On-device ↗"
+      },
+      {
+        "id": "flowFooter",
+        "label": "On Automatic, every step runs on your device first. It reaches further only for steps your device can’t do (↗)."
+      },
+      {
+        "id": "turnHeader",
+        "label": "Whose turn?"
+      },
+      {
+        "id": "turnYours",
+        "label": "Your turn: a question is waiting"
+      },
+      {
+        "id": "turnAI",
+        "label": "AI’s turn: it’s working"
+      },
+      {
+        "id": "turnDone",
+        "label": "Done"
+      },
+      {
+        "id": "localHeader",
+        "label": "Some help is always on your device"
+      },
+      {
+        "id": "localBody",
+        "label": "Beyond conversations, {app} learns small patterns locally, like the “Move to…” suggestion that predicts where a task belongs from your own history. That model trains on your device and never leaves it."
+      },
+      {
+        "id": "privateHeader",
+        "label": "Your AI, never our servers"
+      },
+      {
+        "id": "privateBody",
+        "label": "{app}’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations."
+      },
+      {
+        "id": "closing",
+        "label": "Nothing important happens on its own. AI can fill in small, reversible details; any real decision or action that can’t be undone waits for your confirmation."
+      }
     ],
     "mcp_skills": [
-      { "id": "copySkill", "label": "Copy Skill" },
-      { "id": "copyFooter", "label": "Paste into a model's context to teach it the task tools without connecting MCP." },
-      { "id": "loadFailed", "label": "The brief did not load. Check your connection and open this page again." }
+      {
+        "id": "copySkill",
+        "label": "Copy Skill"
+      },
+      {
+        "id": "copyFooter",
+        "label": "Paste into a model's context to teach it the task tools without connecting MCP."
+      },
+      {
+        "id": "loadFailed",
+        "label": "The brief did not load. Check your connection and open this page again."
+      }
     ],
     "sign_in_approval": [
-      { "id": "title", "label": "Approve a device sign-in" },
-      { "id": "footer", "label": "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or enter that code here." },
-      { "id": "codePlaceholder", "label": "ABCD-EFGH" },
-      { "id": "enterFooter", "label": "Enter the 8-character code shown on the new device." },
-      { "id": "continue", "label": "Continue" },
-      { "id": "checking", "label": "Checking the code…" },
-      { "id": "safetyFooter", "label": "Only approve a code you started yourself. Septena never asks for a code by email, text or phone call." },
-      { "id": "approve", "label": "Approve" },
-      { "id": "dontApprove", "label": "Don't approve" },
-      { "id": "approving", "label": "Approving…" },
-      { "id": "tryAnother", "label": "Try another code" },
-      { "id": "done", "label": "Done" },
-      { "id": "invalidCode", "label": "That code is wrong or has expired." },
-      { "id": "codeUsed", "label": "That code was already used." },
-      { "id": "tooManyAttempts", "label": "Too many wrong codes. Try again in 10 minutes." },
-      { "id": "confirmDevice", "label": "Sign in on {client}?" },
-      { "id": "confirmConnector", "label": "Connect {client} to your tasks?" },
-      { "id": "detailDevice", "label": "{client} gets full access to your Septena account, including tasks, lists, conversations and settings. It stays signed in until you sign it out." },
-      { "id": "detailConnector", "label": "{client} can read and change your tasks. You can pause it in Agents." },
-      { "id": "doneDevice", "label": "{client} is signed in." },
-      { "id": "doneConnector", "label": "Agent connected. Go back to your browser to finish." }
+      {
+        "id": "title",
+        "label": "Approve a device sign-in"
+      },
+      {
+        "id": "footer",
+        "label": "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or enter that code here."
+      },
+      {
+        "id": "codePlaceholder",
+        "label": "ABCD-EFGH"
+      },
+      {
+        "id": "enterFooter",
+        "label": "Enter the 8-character code shown on the new device."
+      },
+      {
+        "id": "continue",
+        "label": "Continue"
+      },
+      {
+        "id": "checking",
+        "label": "Checking the code…"
+      },
+      {
+        "id": "safetyFooter",
+        "label": "Only approve a code you started yourself. Septena never asks for a code by email, text or phone call."
+      },
+      {
+        "id": "approve",
+        "label": "Approve"
+      },
+      {
+        "id": "dontApprove",
+        "label": "Don't approve"
+      },
+      {
+        "id": "approving",
+        "label": "Approving…"
+      },
+      {
+        "id": "tryAnother",
+        "label": "Try another code"
+      },
+      {
+        "id": "done",
+        "label": "Done"
+      },
+      {
+        "id": "invalidCode",
+        "label": "That code is wrong or has expired."
+      },
+      {
+        "id": "codeUsed",
+        "label": "That code was already used."
+      },
+      {
+        "id": "tooManyAttempts",
+        "label": "Too many wrong codes. Try again in 10 minutes."
+      },
+      {
+        "id": "confirmDevice",
+        "label": "Sign in on {client}?"
+      },
+      {
+        "id": "confirmConnector",
+        "label": "Connect {client} to your tasks?"
+      },
+      {
+        "id": "detailDevice",
+        "label": "{client} gets full access to your Septena account, including tasks, lists, conversations and settings. It stays signed in until you sign it out."
+      },
+      {
+        "id": "detailConnector",
+        "label": "{client} can read and change your tasks. You can pause it in Agents."
+      },
+      {
+        "id": "doneDevice",
+        "label": "{client} is signed in."
+      },
+      {
+        "id": "doneConnector",
+        "label": "Agent connected. Go back to your browser to finish."
+      }
     ],
     "claude_connector": [
-      { "id": "signInHeader", "label": "Sign in to connect an agent" },
-      { "id": "signInBody", "label": "Sign in so your agent can connect to your tasks through your private Septena account." },
-      { "id": "setupPrompt", "label": "Setup prompt" },
-      { "id": "setupPromptDetail", "label": "Paste into your agent to connect your account" },
-      { "id": "firstPrompt", "label": "Starter prompt" },
-      { "id": "firstPromptDetail", "label": "Set up your areas, projects, and tasks" },
-      { "id": "connectorUrl", "label": "MCP server URL" },
-      { "id": "connectorUrlDetail", "label": "Add as a custom MCP server in any MCP client" },
-      { "id": "approveHeader", "label": "Approve connection code" },
-      { "id": "haveCode", "label": "Have a connection code?" },
-      { "id": "codeHint", "label": "If your browser showed an 8-character code, enter it here. Only enter a code from a window you opened yourself." },
-      { "id": "copy", "label": "Copy" },
-      { "id": "copied", "label": "Copied" },
-      { "id": "codePlaceholder", "label": "ABCD-EFGH" },
-      { "id": "footer", "label": "Add the MCP server URL to any MCP client, or paste the setup prompt into your agent. When your browser shows an 8-character code, enter it above. Only enter a code from a window you opened yourself." }
+      {
+        "id": "signInHeader",
+        "label": "Sign in to connect an agent"
+      },
+      {
+        "id": "signInBody",
+        "label": "Sign in so your agent can connect to your tasks through your private Septena account."
+      },
+      {
+        "id": "setupPrompt",
+        "label": "Setup prompt"
+      },
+      {
+        "id": "setupPromptDetail",
+        "label": "Paste into your agent to connect your account"
+      },
+      {
+        "id": "firstPrompt",
+        "label": "Starter prompt"
+      },
+      {
+        "id": "firstPromptDetail",
+        "label": "Set up your areas, projects, and tasks"
+      },
+      {
+        "id": "connectorUrl",
+        "label": "MCP server URL"
+      },
+      {
+        "id": "connectorUrlDetail",
+        "label": "Add as a custom MCP server in any MCP client"
+      },
+      {
+        "id": "approveHeader",
+        "label": "Approve connection code"
+      },
+      {
+        "id": "haveCode",
+        "label": "Have a connection code?"
+      },
+      {
+        "id": "codeHint",
+        "label": "If your browser showed an 8-character code, enter it here. Only enter a code from a window you opened yourself."
+      },
+      {
+        "id": "copy",
+        "label": "Copy"
+      },
+      {
+        "id": "copied",
+        "label": "Copied"
+      },
+      {
+        "id": "codePlaceholder",
+        "label": "ABCD-EFGH"
+      },
+      {
+        "id": "footer",
+        "label": "Add the MCP server URL to any MCP client, or paste the setup prompt into your agent. When your browser shows an 8-character code, enter it above. Only enter a code from a window you opened yourself."
+      }
     ],
     "aiMode": [
-      { "id": "useMyClaude", "label": "Prefer your connected Claude for reasoning (your account, your data). {app} still never runs AI on your tasks." },
-      { "id": "onDeviceOnlyNoModel", "label": "Discuss never leaves this device. Septena has no on-device model here, so Discuss is off." },
-      { "id": "autoNoModel", "label": "Septena has no on-device model here, so Discuss hands the task to your own Claude. Recommended." }
+      {
+        "id": "useMyClaude",
+        "label": "Prefer your connected Claude for reasoning (your account, your data). {app} still never runs AI on your tasks."
+      },
+      {
+        "id": "onDeviceOnlyNoModel",
+        "label": "Discuss never leaves this device. Septena has no on-device model here, so Discuss is off."
+      },
+      {
+        "id": "autoNoModel",
+        "label": "Septena has no on-device model here, so Discuss hands the task to your own Claude. Recommended."
+      }
     ],
     "smart_lists_editor": [
-      { "id": "topHeader", "label": "Above Areas & Projects" },
-      { "id": "topFooter", "label": "Working lists shown at the top of the sidebar." },
-      { "id": "bottomHeader", "label": "Below Areas & Projects" },
-      { "id": "bottomFooter", "label": "Archive and utility lists shown below your areas and projects. Drag to reorder within a section, or use the arrow button to move a list above or below. Changes sync across all your devices." },
-      { "id": "bottomFooterButtons", "label": "Archive and utility lists shown below your areas and projects. Use the arrows to reorder a list or to move it above or below. Changes sync across all your devices." },
-      { "id": "reset", "label": "Reset to Defaults" },
-      { "id": "empty", "label": "No smart lists in this section" },
-      { "id": "alwaysShown", "label": "Always shown" },
-      { "id": "whenNonEmpty", "label": "Shown when non-empty" },
-      { "id": "moveBelow", "label": "Move below Areas & Projects" },
-      { "id": "moveAbove", "label": "Move above Areas & Projects" },
-      { "id": "moveUp", "label": "Move up" },
-      { "id": "moveDown", "label": "Move down" }
+      {
+        "id": "topHeader",
+        "label": "Above Areas & Projects"
+      },
+      {
+        "id": "topFooter",
+        "label": "Working lists shown at the top of the sidebar."
+      },
+      {
+        "id": "bottomHeader",
+        "label": "Below Areas & Projects"
+      },
+      {
+        "id": "bottomFooter",
+        "label": "Archive and utility lists shown below your areas and projects. Drag to reorder within a section, or use the arrow button to move a list above or below. Changes sync across all your devices."
+      },
+      {
+        "id": "bottomFooterButtons",
+        "label": "Archive and utility lists shown below your areas and projects. Use the arrows to reorder a list or to move it above or below. Changes sync across all your devices."
+      },
+      {
+        "id": "reset",
+        "label": "Reset to Defaults"
+      },
+      {
+        "id": "empty",
+        "label": "No smart lists in this section"
+      },
+      {
+        "id": "alwaysShown",
+        "label": "Always shown"
+      },
+      {
+        "id": "whenNonEmpty",
+        "label": "Shown when non-empty"
+      },
+      {
+        "id": "moveBelow",
+        "label": "Move below Areas & Projects"
+      },
+      {
+        "id": "moveAbove",
+        "label": "Move above Areas & Projects"
+      },
+      {
+        "id": "moveUp",
+        "label": "Move up"
+      },
+      {
+        "id": "moveDown",
+        "label": "Move down"
+      }
     ],
     "sync_diagnostics": [
-      { "id": "issues", "label": "Sync issues" },
-      { "id": "clear", "label": "Clear sync issues" }
+      {
+        "id": "issues",
+        "label": "Sync issues"
+      },
+      {
+        "id": "clear",
+        "label": "Clear sync issues"
+      }
     ],
     "calendar_detail": [
-      { "id": "deviceHeader", "label": "Device calendars" },
-      { "id": "deviceToggle", "label": "Show calendar events" },
-      { "id": "deviceToggleDetail", "label": "Read-only agenda in Today and Upcoming" },
-      { "id": "devicePermissionAction", "label": "Allow calendar access" },
-      { "id": "feedHeader", "label": "Calendar Feed (iCal)" },
-      { "id": "feedSignIn", "label": "Sign in to Septena sync to create a private calendar feed URL for Apple Calendar, Google Calendar, or Outlook." },
-      { "id": "feedToggle", "label": "Private iCal feed" },
-      { "id": "include", "label": "Include" },
-      { "id": "scopeAll", "label": "All dated tasks" },
-      { "id": "scopeTimed", "label": "Timed tasks only" },
-      { "id": "copyUrl", "label": "Copy URL" },
-      { "id": "openInCalendar", "label": "Open in Calendar" },
-      { "id": "rotate", "label": "Rotate Link" },
-      { "id": "rotateTitle", "label": "Rotate Calendar Feed Link?" },
-      { "id": "rotateMessage", "label": "Rotating replaces your private feed link immediately. Existing calendar subscriptions will stop updating until you re-subscribe with the new URL." },
-      { "id": "feedFooter", "label": "Read-only subscription feed for your scheduled tasks and deadlines. Anyone with the private URL can read titles and notes in the feed; rotate or disable it anytime." }
+      {
+        "id": "deviceHeader",
+        "label": "Device calendars"
+      },
+      {
+        "id": "deviceToggle",
+        "label": "Show calendar events"
+      },
+      {
+        "id": "deviceToggleDetail",
+        "label": "Read-only agenda in Today and Upcoming"
+      },
+      {
+        "id": "devicePermissionAction",
+        "label": "Allow calendar access"
+      },
+      {
+        "id": "feedHeader",
+        "label": "Calendar Feed (iCal)"
+      },
+      {
+        "id": "feedSignIn",
+        "label": "Sign in to Septena sync to create a private calendar feed URL for Apple Calendar, Google Calendar, or Outlook."
+      },
+      {
+        "id": "feedToggle",
+        "label": "Private iCal feed"
+      },
+      {
+        "id": "include",
+        "label": "Include"
+      },
+      {
+        "id": "scopeAll",
+        "label": "All dated tasks"
+      },
+      {
+        "id": "scopeTimed",
+        "label": "Timed tasks only"
+      },
+      {
+        "id": "copyUrl",
+        "label": "Copy URL"
+      },
+      {
+        "id": "openInCalendar",
+        "label": "Open in Calendar"
+      },
+      {
+        "id": "rotate",
+        "label": "Rotate Link"
+      },
+      {
+        "id": "rotateTitle",
+        "label": "Rotate Calendar Feed Link?"
+      },
+      {
+        "id": "rotateMessage",
+        "label": "Rotating replaces your private feed link immediately. Existing calendar subscriptions will stop updating until you re-subscribe with the new URL."
+      },
+      {
+        "id": "feedFooter",
+        "label": "Read-only subscription feed for your scheduled tasks and deadlines. Anyone with the private URL can read titles and notes in the feed; rotate or disable it anytime."
+      }
     ],
     "import_export": [
-      { "id": "exportJsonTitle", "label": "Export JSON backup" },
-      { "id": "exportJsonDetail", "label": "Full Septena tasks, areas, projects, and checklists (importable)" },
-      { "id": "exportMarkdownTitle", "label": "Export Markdown" },
-      { "id": "exportMarkdownDetail", "label": "Readable checklist grouped by area and project" },
-      { "id": "exportCsvTitle", "label": "Export CSV" },
-      { "id": "exportCsvDetail", "label": "Spreadsheet-friendly table of tasks" },
-      { "id": "importJsonTitle", "label": "Import JSON backup…" },
-      { "id": "importJsonDetail", "label": "Preview and import a Septena JSON export" },
-      { "id": "importDialogTitle", "label": "Import Septena backup" },
-      { "id": "importSummary", "label": "Found {areas} areas, {projects} projects, and {tasks} tasks." },
-      { "id": "importSkipped", "label": "{count} non-task records will be skipped." },
-      { "id": "importNote", "label": "Existing items with matching IDs are kept; new items are added and synced." },
-      { "id": "importConfirm", "label": "Import" },
-      { "id": "exportedJson", "label": "Exported JSON backup." },
-      { "id": "exportedMarkdown", "label": "Exported Markdown." },
-      { "id": "exportedCsv", "label": "Exported CSV." },
-      { "id": "importedCount", "label": "Imported {count} items." },
-      { "id": "exportFailed", "label": "Export failed." },
-      { "id": "importFailed", "label": "Import failed." }
+      {
+        "id": "exportJsonTitle",
+        "label": "Export JSON backup"
+      },
+      {
+        "id": "exportJsonDetail",
+        "label": "Full Septena tasks, areas, projects, and checklists (importable)"
+      },
+      {
+        "id": "exportMarkdownTitle",
+        "label": "Export Markdown"
+      },
+      {
+        "id": "exportMarkdownDetail",
+        "label": "Readable checklist grouped by area and project"
+      },
+      {
+        "id": "exportCsvTitle",
+        "label": "Export CSV"
+      },
+      {
+        "id": "exportCsvDetail",
+        "label": "Spreadsheet-friendly table of tasks"
+      },
+      {
+        "id": "importJsonTitle",
+        "label": "Import JSON backup…"
+      },
+      {
+        "id": "importJsonDetail",
+        "label": "Preview and import a Septena JSON export"
+      },
+      {
+        "id": "importDialogTitle",
+        "label": "Import Septena backup"
+      },
+      {
+        "id": "importSummary",
+        "label": "Found {areas} areas, {projects} projects, and {tasks} tasks."
+      },
+      {
+        "id": "importSkipped",
+        "label": "{count} non-task records will be skipped."
+      },
+      {
+        "id": "importNote",
+        "label": "Existing items with matching IDs are kept; new items are added and synced."
+      },
+      {
+        "id": "importConfirm",
+        "label": "Import"
+      },
+      {
+        "id": "exportedJson",
+        "label": "Exported JSON backup."
+      },
+      {
+        "id": "exportedMarkdown",
+        "label": "Exported Markdown."
+      },
+      {
+        "id": "exportedCsv",
+        "label": "Exported CSV."
+      },
+      {
+        "id": "importedCount",
+        "label": "Imported {count} items."
+      },
+      {
+        "id": "exportFailed",
+        "label": "Export failed."
+      },
+      {
+        "id": "importFailed",
+        "label": "Import failed."
+      }
     ]
   },
   "desktopTabs": [
@@ -618,6 +1484,13 @@
       "icon": "settings.account",
       "group": "identity",
       "featureId": "sync.backend"
+    },
+    {
+      "id": "beta",
+      "title": "Beta",
+      "icon": "settings.beta",
+      "group": "main",
+      "featureId": "support.contact"
     },
     {
       "id": "general",
@@ -680,6 +1553,20 @@
           "icon": "settings.account",
           "statusKey": "syncStatus",
           "featureId": "sync.backend"
+        }
+      ]
+    },
+    {
+      "id": "beta_root",
+      "mobilePresentation": "inline",
+      "items": [
+        {
+          "kind": "pageLink",
+          "page": "beta",
+          "label": "Beta",
+          "icon": "settings.beta",
+          "featureId": "support.contact",
+          "visibility": "betaTester"
         }
       ]
     },
@@ -755,7 +1642,9 @@
               "kind": "customSurface",
               "surface": "account_profile_editor",
               "label": "Your name",
-              "ownsKeys": ["welcomeName"]
+              "ownsKeys": [
+                "welcomeName"
+              ]
             }
           ]
         },
@@ -869,12 +1758,16 @@
         },
         {
           "id": "watch",
-          "platforms": ["ios"],
+          "platforms": [
+            "ios"
+          ],
           "items": [
             {
               "kind": "customSurface",
               "surface": "apple_watch",
-              "platforms": ["ios"],
+              "platforms": [
+                "ios"
+              ],
               "featureId": "sync.backend"
             }
           ]
@@ -932,28 +1825,36 @@
               "kind": "setting",
               "key": "badgeShowOverdue",
               "label": "Overdue app icon badge",
-              "platforms": ["macos"],
+              "platforms": [
+                "macos"
+              ],
               "platformsReason": "Dock icon badge"
             },
             {
               "kind": "setting",
               "key": "sidebarCounts",
               "label": "Show sidebar counts",
-              "platforms": ["web"]
+              "platforms": [
+                "web"
+              ]
             }
           ]
         },
         {
           "id": "notifications",
           "header": "Notifications",
-          "platforms": ["web"],
+          "platforms": [
+            "web"
+          ],
           "items": [
             {
               "kind": "customSurface",
               "surface": "browser_notifications",
               "label": "Timed reminders",
               "icon": "settings.notifications",
-              "platforms": ["web"],
+              "platforms": [
+                "web"
+              ],
               "featureId": "task.alerts",
               "platformsReason": "browser notification permission; other platforms use the system notification settings"
             }
@@ -962,14 +1863,18 @@
         {
           "id": "language",
           "header": "Language",
-          "platforms": ["web"],
+          "platforms": [
+            "web"
+          ],
           "items": [
             {
               "kind": "customSurface",
               "surface": "web_language",
               "label": "Language",
               "icon": "settings.language",
-              "platforms": ["web"],
+              "platforms": [
+                "web"
+              ],
               "featureId": "settings.display",
               "platformsReason": "other platforms follow the system language"
             }
@@ -1003,7 +1908,11 @@
             {
               "kind": "customSurface",
               "surface": "smart_lists_editor",
-              "ownsKeys": ["smartListOrder", "smartListHidden", "smartListPlacement"]
+              "ownsKeys": [
+                "smartListOrder",
+                "smartListHidden",
+                "smartListPlacement"
+              ]
             }
           ]
         }
@@ -1018,13 +1927,21 @@
       "sections": [
         {
           "id": "on_device",
-          "platforms": ["ios", "ipados", "macos"],
+          "platforms": [
+            "ios",
+            "ipados",
+            "macos"
+          ],
           "items": [
             {
               "kind": "customSurface",
               "surface": "apple_intelligence_status",
               "label": "Apple Intelligence",
-              "platforms": ["ios", "ipados", "macos"],
+              "platforms": [
+                "ios",
+                "ipados",
+                "macos"
+              ],
               "featureId": "ai.reach-dial"
             }
           ]
@@ -1071,15 +1988,25 @@
               "icon": "settings.appearance",
               "featureId": "appearance.accents",
               "parts": [
-                { "id": "mode", "label": "Appearance", "featureId": "appearance.mode" },
-                { "id": "texture", "label": "Header Texture", "featureId": "appearance.textures" },
+                {
+                  "id": "mode",
+                  "label": "Appearance",
+                  "featureId": "appearance.mode"
+                },
+                {
+                  "id": "texture",
+                  "label": "Header Texture",
+                  "featureId": "appearance.textures"
+                },
                 {
                   "id": "motion",
                   "label": "Slow drift",
                   "detail": "Refreshes daily · pauses under Reduce Motion and Low Power.",
                   "platformDetails": [
                     {
-                      "platforms": ["android"],
+                      "platforms": [
+                        "android"
+                      ],
                       "detail": "Refreshes daily · pauses when animations are off or Battery Saver is on."
                     }
                   ],
@@ -1096,7 +2023,11 @@
               "kind": "setting",
               "key": "tasksTitleLines",
               "label": "Title lines",
-              "platforms": ["ios", "ipados", "android"]
+              "platforms": [
+                "ios",
+                "ipados",
+                "android"
+              ]
             },
             {
               "kind": "setting",
@@ -1108,7 +2039,13 @@
               "key": "inboxZeroMotionEnabled",
               "label": "Inbox zero animation",
               "detail": "Play a short animation when you empty the Inbox.",
-              "platforms": ["ios", "ipados", "macos"]
+              "platforms": [
+                "ios",
+                "ipados",
+                "macos",
+                "android",
+                "web"
+              ]
             }
           ]
         }
@@ -1204,7 +2141,11 @@
               "label": "Reminders",
               "icon": "settings.reminders",
               "statusKey": "remindersStatus",
-              "platforms": ["ios", "ipados", "macos"],
+              "platforms": [
+                "ios",
+                "ipados",
+                "macos"
+              ],
               "featureId": "import.reminders",
               "platformsReason": "Apple Reminders (EventKit)"
             },
@@ -1213,7 +2154,11 @@
               "page": "shortcuts",
               "label": "Siri & Shortcuts",
               "icon": "settings.siri_shortcuts",
-              "platforms": ["ios", "ipados", "macos"],
+              "platforms": [
+                "ios",
+                "ipados",
+                "macos"
+              ],
               "platformsReason": "system Shortcuts API",
               "featureId": "system.shortcuts"
             }
@@ -1234,7 +2179,10 @@
             {
               "kind": "customSurface",
               "surface": "calendar_detail",
-              "ownsKeys": ["tasksShowCalendarEvents", "calendarHiddenTitles"],
+              "ownsKeys": [
+                "tasksShowCalendarEvents",
+                "calendarHiddenTitles"
+              ],
               "featureId": "calendar.events"
             }
           ]
@@ -1246,7 +2194,11 @@
       "title": "Reminders",
       "icon": "settings.reminders",
       "depth": 2,
-      "platforms": ["ios", "ipados", "macos"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos"
+      ],
       "featureId": "import.reminders",
       "sections": [
         {
@@ -1255,7 +2207,11 @@
             {
               "kind": "customSurface",
               "surface": "reminders_inbox",
-              "platforms": ["ios", "ipados", "macos"],
+              "platforms": [
+                "ios",
+                "ipados",
+                "macos"
+              ],
               "featureId": "import.reminders"
             }
           ]
@@ -1268,7 +2224,11 @@
       "title": "Siri & Shortcuts",
       "icon": "settings.siri_shortcuts",
       "depth": 2,
-      "platforms": ["ios", "ipados", "macos"],
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos"
+      ],
       "platformsReason": "system Shortcuts API",
       "featureId": "system.shortcuts",
       "sections": [
@@ -1282,7 +2242,11 @@
               "label": "Open Shortcuts",
               "detail": "Septena works with Siri and the Shortcuts app. Ask Siri to add a task, or build a shortcut that adds, completes or shows your tasks.",
               "icon": "settings.siri_shortcuts",
-              "platforms": ["ios", "ipados", "macos"],
+              "platforms": [
+                "ios",
+                "ipados",
+                "macos"
+              ],
               "platformsReason": "system Shortcuts API",
               "featureId": "system.shortcuts"
             }
@@ -1304,7 +2268,7 @@
             {
               "kind": "customSurface",
               "surface": "privacy_explainer",
-              "detail": "Your tasks, areas, projects, and conversations stay on this device until you sign in. When signed in, they sync through Septena’s private server at api.septena.app, encrypted at rest (not end-to-end, so connected agents can read them when you choose). AI on your device stays on your device. Connect an agent under Agents."
+              "detail": "Your tasks, areas, projects, and conversations are saved on this device first and sync through Septena’s private server at api.septena.app, encrypted at rest (not end-to-end, so connected agents can read them when you choose). AI on your device stays on your device. Connect an agent under Agents."
             }
           ]
         },
@@ -1333,14 +2297,22 @@
           "id": "move_in",
           "header": "Move from another app",
           "footer": "You can undo an import.",
-          "platforms": ["ios", "ipados", "macos"],
+          "platforms": [
+            "ios",
+            "ipados",
+            "macos"
+          ],
           "items": [
             {
               "kind": "customSurface",
               "surface": "import_sources",
               "label": "Move from another app",
               "icon": "settings.import",
-              "platforms": ["ios", "ipados", "macos"],
+              "platforms": [
+                "ios",
+                "ipados",
+                "macos"
+              ],
               "featureId": "import.things"
             }
           ]
@@ -1395,20 +2367,21 @@
               "surface": "keyboard_shortcuts",
               "label": "Keyboard Shortcuts",
               "icon": "settings.shortcuts",
-              "platforms": ["web"],
+              "platforms": [
+                "web"
+              ],
               "featureId": "mac.keyboard"
             },
             {
               "kind": "customSurface",
               "surface": "check_updates",
               "label": "Check for Updates…",
-              "platforms": ["macos", "windows", "linux"],
+              "platforms": [
+                "macos",
+                "windows",
+                "linux"
+              ],
               "featureId": "mac.updates"
-            },
-            {
-              "kind": "customSurface",
-              "surface": "reset_get_started",
-              "label": "Show Get Started Again"
             },
             {
               "kind": "customSurface",
@@ -1461,6 +2434,34 @@
               "detail": "Changes the server refused appear here, newest first. The server kept its own version of each.",
               "icon": "settings.diagnostics",
               "featureId": "sync.backend"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "beta",
+      "title": "Beta",
+      "icon": "settings.beta",
+      "depth": 1,
+      "featureId": "support.contact",
+      "sections": [
+        {
+          "id": "feedback",
+          "items": [
+            {
+              "kind": "customSurface",
+              "surface": "beta_feedback",
+              "label": "Send Beta Feedback",
+              "icon": "settings.feedback",
+              "featureId": "support.contact",
+              "detail": "Sends your note with a screenshot of the screen you were on."
+            },
+            {
+              "kind": "setting",
+              "key": "betaFeedbackButton",
+              "label": "Show the feedback button",
+              "detail": "A small button on every screen that opens beta feedback."
             }
           ]
         }

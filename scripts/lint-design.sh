@@ -177,7 +177,7 @@ if [ -n "$android_text_back" ]; then
 fi
 
 # ── AppKit transient surfaces (docs/SEPTASK_APPKIT_SURFACES.md) ─────────────
-# Every popover, floating panel and filter list in the Septask AppKit shell is
+# Every popover, floating panel and filter list in the Septena AppKit shell is
 # built in Septask/SeptaskKitSurface.swift, so material, corner radius, field
 # face and row height have one source of truth. They did not before: the shell
 # carried two corner radii, three placements for the same scope of edit, a
@@ -316,6 +316,18 @@ if command -v node >/dev/null 2>&1; then
     printf '%s✗ %s%s\n' "$RED" "platform-copy" "$OFF"
     errors=$((errors + 1))
     printf '%s' "$DIM"; printf '%s\n' "$pc_out" | sed 's/^/    /'
+    printf '%s\n' "$OFF"
+  fi
+fi
+
+# ── Retired terms (ADR 0065) ─────────────────────────────────────────────────
+# Copy never uses a name the product dropped (registry/retired-terms.json):
+# same copy as platform-copy. A removal or rename adds the old name there.
+if command -v node >/dev/null 2>&1; then
+  if ! rt_out=$(node scripts/lint-retired-terms.mjs 2>&1); then
+    printf '%s✗ %s%s\n' "$RED" "retired-term" "$OFF"
+    errors=$((errors + 1))
+    printf '%s' "$DIM"; printf '%s\n' "$rt_out" | sed 's/^/    /'
     printf '%s\n' "$OFF"
   fi
 fi

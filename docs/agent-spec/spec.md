@@ -12,7 +12,7 @@ This spec defines the contract between Septena and an agent: the records, their 
 - `https://septena.app/spec/conformance/run.mjs`: a runner for the vectors, with no dependencies.
 - `https://api.septena.app/openapi.json`: the OpenAPI 3.1 document for the `/v1` HTTP API.
 
-The source is `docs/agent-spec/` in the public app repository, `github.com/michellzappa/septena`. The tables in this document, the schema and the OpenAPI document are generated from the code and the registry. CI fails when one of them is out of date.
+The source is `docs/agent-spec/` in the public app repository, `github.com/septena/septena`. The tables in this document, the schema and the OpenAPI document are generated from the code and the registry. CI fails when one of them is out of date.
 
 ## Where an agent connects
 
@@ -75,6 +75,7 @@ Required on create: `title`, `status`. Can be deleted.
 | `reminderDismissedAt` | stamp | may be null |
 | `source` | text, ≤ 64 | may be null |
 | `sourceClient` | text, ≤ 64 | may be null |
+| `addedVia` | one of `taskAddedVia` | may be null |
 | `acknowledgedAt` | stamp | may be null |
 | `createdAt` | stamp | may be null |
 | `touchedAt` | stamp | may be null |
@@ -255,6 +256,7 @@ One step of a task's conversation, in its `thread`. Turns are appended, never ch
 | `recurrenceMissed` | `keepOneOpen`, `startFresh`, `keepEach` |
 | `checklistMode` | `plain`, `groceries` |
 | `taskSource` | `app`, `mcp` |
+| `taskAddedVia` | `typed`, `quick_entry`, `quick_add`, `share`, `shortcut`, `import`, `agent`, `api` |
 | `projectStatus` | `active`, `done`, `cancelled` |
 | `taskKind` | `heading` |
 | `listSort` | `manual`, `when`, `deadline`, `title`, `created` |
@@ -394,17 +396,17 @@ The conformance vectors are the cases every Septena implementation passes: the a
 
 | File | Suites (cases) |
 |---|---|
-| [`convo-derived.json`](https://septena.app/spec/conformance/convo-derived.json) | `cases` (10), `conversationState` (11) |
+| [`convo-derived.json`](https://septena.app/spec/conformance/convo-derived.json) | `cases` (10), `conversationState` (15) |
 | [`do-session.json`](https://septena.app/spec/conformance/do-session.json) | `resolve` (16), `endWins` (4) |
 | [`list-sort.json`](https://septena.app/spec/conformance/list-sort.json) | `cases` (15) |
-| [`project-checklist.json`](https://septena.app/spec/conformance/project-checklist.json) | `layout` (3), `check` (2) |
+| [`project-checklist.json`](https://septena.app/spec/conformance/project-checklist.json) | `layout` (4), `check` (2), `heading` (10) |
 | [`recurrence.json`](https://septena.app/spec/conformance/recurrence.json) | `missedWindows` (7), `nextScheduledDate` (36), `occurrenceID` (3), `checklistOccurrenceID` (3) |
 | [`refs.json`](https://septena.app/spec/conformance/refs.json) | `parseRef` (110), `normalizeRefKey` (63), `findIssueRefs` (10), `emailRefKeys` (12), `taskRefId` (3) |
 | [`reminders.json`](https://septena.app/spec/conformance/reminders.json) | `shiftReminderForRecurrence` (6), `shiftReminderOnReschedule` (5), `shouldArmReminder` (8) |
 | [`sync-engine.json`](https://septena.app/spec/conformance/sync-engine.json) | `pullPage` (7), `pullRow` (13), `pushResponse` (7), `rejectionReason` (7) |
 | [`task-dates.json`](https://septena.app/spec/conformance/task-dates.json) | `actions` (53), `normalize` (13), `nextOccurrence` (2) |
-| [`task-fade.json`](https://septena.app/spec/conformance/task-fade.json) | `rowOpacity` (6), `shouldFade` (15) |
-| [`task-views.json`](https://septena.app/spec/conformance/task-views.json) | `cases` (31) |
+| [`task-fade.json`](https://septena.app/spec/conformance/task-fade.json) | `rowOpacity` (6), `shouldFade` (17) |
+| [`task-views.json`](https://septena.app/spec/conformance/task-views.json) | `cases` (39) |
 
 To check your own client, write a module that exports one object per file, with one function per suite you implement. The object's name is the file name without `.json`, in camel case: `task-dates.json` is `taskDates`. Each function takes the case and the file's context and returns what your code computes:
 

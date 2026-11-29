@@ -11,6 +11,11 @@ enum TaskStatus: String, Codable, Hashable {
   case cancelled
   case checklistChecked
   case repeatExpired
+
+  /// Checked off: a completed task, or a checked Checklist row (#860). Surfaces
+  /// that draw a checkmark or skip a second completion read this, so a checked
+  /// row never looks or acts open.
+  var isFinished: Bool { self == .done || self == .checklistChecked }
 }
 
 /// Provenance values stamped on a row's `source` field — what authored it.
@@ -26,6 +31,37 @@ public enum TaskSource {
   public static let mcp = "mcp"
   /// Imported from Cultured Code Things.
   public static let things = "things"
+}
+
+/// How a task was added (`addedVia`, registry `taskAddedVia`, ADR 0064 beta
+/// measurement). Stamped ONCE when the row is created, by the path that
+/// created it, and never changed by a later edit. Raw values are the
+/// registry enum's values; `TaskBackendMapping` sends only values the
+/// generated `RegistryEntityEnums.taskAddedVia` lists. Rows from before the
+/// field read as nil (unknown).
+public enum TaskAddedVia: String, CaseIterable, Sendable {
+  /// Normal in-app creation (task list, inline row, composer). The default.
+  case typed
+  /// The Mac Quick Entry panel.
+  case quickEntry = "quick_entry"
+  /// The iPhone/iPad Quick Add sheet.
+  case quickAdd = "quick_add"
+  /// The Share extension, into the Inbox.
+  case share
+  /// App Intents: Siri, Shortcuts, widgets.
+  case shortcut
+  /// Things import, Apple Reminders into the Inbox, JSON import.
+  case `import`
+  /// Written by an agent through the backend. The app never stamps it.
+  case agent
+  /// Written through the public API. The app never stamps it.
+  case api
+
+  /// The value the backend accepts, or nil when the registry does not list it.
+  public static func wireValue(_ raw: String?) -> String? {
+    guard let raw, RegistryEntityEnums.taskAddedVia.contains(raw) else { return nil }
+    return raw
+  }
 }
 
 /// Values stamped on a task row's `kind` field — what *shape* of row it is.
@@ -127,6 +163,8 @@ struct SeptenaTask: Identifiable, Codable, Hashable {
   var source: String? = nil
   /// Friendly label for `source` (e.g. "Claude"). Permanent.
   var sourceClient: String? = nil
+  /// How the task was added (`TaskAddedVia` raw value). Permanent.
+  var addedVia: String? = nil
   /// Set once the user engages an agent-created row; clears the cue. Transient.
   var acknowledgedAt: Date? = nil
   /// Canonical creation instant. Drives the cue decay window.
@@ -242,7 +280,8 @@ struct SeptenaTask: Identifiable, Codable, Hashable {
       createdAt: createdAt,
       created: created,
       now: now,
-      today: today
+      today: today,
+      endState: conversationEndState
     )
   }
 
@@ -429,8 +468,9 @@ struct SeptenaTask: Identifiable, Codable, Hashable {
   /// Inbox member — see `TaskInbox.contains`. DTO mirror of
   /// `TaskEntity.isInInbox`.
   var isInInbox: Bool {
+    // A tracked task (ADR 0066) is in no working list: the core's answer.
     TaskInbox.contains(status: status, isHeading: isHeading, isDeleted: deletedAt != nil,
-                       isFaded: isFaded, area: area, project: project)
+                       isFaded: isFaded, area: area, project: project) && !isTracked
   }
 
   /// Whether this task sits in the **triage band**: the Inbox members not yet
@@ -477,6 +517,7 @@ struct SeptenaTask: Identifiable, Codable, Hashable {
     deletedAt: String?,
     source: String? = nil,
     sourceClient: String? = nil,
+    addedVia: String? = nil,
     acknowledgedAt: Date? = nil,
     createdAt: Date = .distantPast,
     position: Double = 0,
@@ -522,6 +563,7 @@ struct SeptenaTask: Identifiable, Codable, Hashable {
     self.deletedAt = deletedAt
     self.source = source
     self.sourceClient = sourceClient
+    self.addedVia = addedVia
     self.acknowledgedAt = acknowledgedAt
     self.createdAt = createdAt
     self.position = position

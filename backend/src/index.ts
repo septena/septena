@@ -1,5 +1,7 @@
 import { Hono } from "hono";
 import type { Env } from "./env.js";
+import { logEvent } from "./util.js";
+import { MARK_SVG } from "./generated/brand.js";
 import { api } from "./api/routes.js";
 import { plusContinue, plusLanding, plusStart } from "./api/plusLinks.js";
 import { joinLanding } from "./api/shares.js";
@@ -7,6 +9,8 @@ import { admin } from "./admin/routes.js";
 import { sweepAccounts } from "./admin/accounts.js";
 import { recordMetrics } from "./admin/metrics.js";
 import { sweepSupport } from "./support/routes.js";
+import { sweepTestFlight } from "./support/testflight.js";
+import { betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave, sweepBeta } from "./api/beta.js";
 import * as oauth from "./shadow/oauth.js";
 import * as agentSignup from "./shadow/agentSignup.js";
 import { previewMcpHandler } from "./shadow/mcp.js";
@@ -51,6 +55,15 @@ app.use("*", async (c, next) => {
 });
 
 app.get("/health", (c) => c.json({ ok: true }));
+
+// The api.septena.app mark (Septena Compass in Haskap, src/generated/brand.ts).
+// Browsers ask for /favicon.ico on their own; both paths serve the SVG.
+const favicon = () =>
+  new Response(MARK_SVG, {
+    headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" },
+  });
+app.get("/favicon.svg", favicon);
+app.get("/favicon.ico", favicon);
 
 // The agent brief for the task tools, as markdown.
 app.get("/skill.md", (c) =>
@@ -104,6 +117,12 @@ app.get("/join/:token", joinLanding);
 app.get("/plus/:token", plusLanding);
 app.post("/plus/:token/start", plusStart);
 app.get("/plus/:token/continue", plusContinue);
+// The day-7 beta question (src/api/beta.ts): GET shows, POST answers.
+app.get("/beta/answer/:token", betaAnswerPage);
+app.post("/beta/answer/:token", betaAnswerSave);
+// The day-14 beta questions (src/api/beta.ts): GET shows the form, POST saves.
+app.get("/beta/story/:token", betaStoryPage);
+app.post("/beta/story/:token", betaStorySave);
 app.post("/oauth/token", oauth.token);
 app.post("/oauth/revoke", oauth.revoke);
 
@@ -130,7 +149,9 @@ export default {
     if (env.MAINTENANCE !== "true") {
       await sweepAccounts(env);
       await recordMetrics(env);
+      await sweepTestFlight(env).catch((e) => logEvent("testflight_feedback", { ok: false, error: String(e) }));
       await sweepSupport(env);
+      await sweepBeta(env);
     }
   },
 } satisfies ExportedHandler<Env>;

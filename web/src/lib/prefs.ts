@@ -1,5 +1,7 @@
 // Device-local UI preferences keyed identically to registry/settings.json storageKey values.
 
+import { SETTINGS_REGISTRY } from "@/lib/generated/registries";
+
 export interface WebDisplayPrefs {
   appearanceMode: "system" | "light" | "dark";
   textSizeStep: number;
@@ -7,10 +9,15 @@ export interface WebDisplayPrefs {
   todayGroupByList: boolean;
   todayShowCompleted: boolean;
   reviewFadedExpanded: boolean;
+  reviewTrackedExpanded: boolean;
   tasksShowFaded: boolean;
   sidebarCounts: boolean;
   loggingAnimationsEnabled: boolean;
+  /** Settings ▸ Display ▸ "Inbox zero animation" (docs/INBOX_ZERO_MOTION_SPEC.md §7). */
+  inboxZeroMotionEnabled: boolean;
   aiMode: "onDeviceOnly" | "auto" | "useMyClaude";
+  /** The floating beta feedback button (SUPPORT_SPEC §11.2), shown only for a beta tester. */
+  betaFeedbackButton: boolean;
 }
 
 export const DEFAULT_WEB_PREFS: WebDisplayPrefs = {
@@ -20,10 +27,13 @@ export const DEFAULT_WEB_PREFS: WebDisplayPrefs = {
   todayGroupByList: true,
   todayShowCompleted: true,
   reviewFadedExpanded: false,
+  reviewTrackedExpanded: false,
   tasksShowFaded: true,
   sidebarCounts: true,
   loggingAnimationsEnabled: true,
+  inboxZeroMotionEnabled: SETTINGS_REGISTRY.keys.inboxZeroMotionEnabled.default,
   aiMode: "auto",
+  betaFeedbackButton: SETTINGS_REGISTRY.keys.betaFeedbackButton.default,
 };
 
 const KEYS = {
@@ -33,10 +43,13 @@ const KEYS = {
   todayGroupByList: "septena.today.groupByList",
   todayShowCompleted: "septena.today.showCompleted",
   reviewFadedExpanded: "septena.web.reviewFadedExpanded",
+  reviewTrackedExpanded: "septena.web.reviewTrackedExpanded",
   tasksShowFaded: "septena.tasks.showFaded",
   sidebarCounts: "septena.septask.sidebarCounts",
   loggingAnimationsEnabled: "septena.ui.loggingAnimations",
+  inboxZeroMotionEnabled: SETTINGS_REGISTRY.keys.inboxZeroMotionEnabled.storageKey,
   aiMode: "septena.ai.mode",
+  betaFeedbackButton: SETTINGS_REGISTRY.keys.betaFeedbackButton.storageKey,
 } as const;
 
 function readBool(key: string, fallback: boolean): boolean {
@@ -69,10 +82,13 @@ export function loadWebPrefs(): WebDisplayPrefs {
       todayGroupByList: readBool(KEYS.todayGroupByList, true),
       todayShowCompleted: readBool(KEYS.todayShowCompleted, true),
       reviewFadedExpanded: readBool(KEYS.reviewFadedExpanded, false),
+      reviewTrackedExpanded: readBool(KEYS.reviewTrackedExpanded, false),
       tasksShowFaded: readBool(KEYS.tasksShowFaded, true),
       sidebarCounts: readBool(KEYS.sidebarCounts, true),
       loggingAnimationsEnabled: readBool(KEYS.loggingAnimationsEnabled, true),
+      inboxZeroMotionEnabled: readBool(KEYS.inboxZeroMotionEnabled, DEFAULT_WEB_PREFS.inboxZeroMotionEnabled),
       aiMode: ai === "onDeviceOnly" || ai === "auto" || ai === "useMyClaude" ? ai : "auto",
+      betaFeedbackButton: readBool(KEYS.betaFeedbackButton, DEFAULT_WEB_PREFS.betaFeedbackButton),
     };
   } catch {
     return DEFAULT_WEB_PREFS;

@@ -1,16 +1,16 @@
 import Foundation
 
-// Septask's synced settings (docs/SEPTASK_BACKEND.md §5.2 `settings`). Septask
+// Septena's synced settings (docs/SEPTASK_BACKEND.md §5.2 `settings`). Septena
 // syncs no CloudKit record, so the few account-wide settings it uses ride the
 // task backend as the `setting` entity: one row per key, `value` = JSON.
 //
-// Where the values live on the device: a JSON `AppSettings` blob in Septask's
+// Where the values live on the device: a JSON `AppSettings` blob in Septena's
 // own defaults (`storeKey`), holding ONLY the keys below. It is NOT the shared
-// `SettingsEntity` row. Septena and Septask open the same SwiftData store, and
-// Septena still syncs that row through CloudKit: if Septask synced it too,
+// `SettingsEntity` row. Septena Life and Septena open the same SwiftData store, and
+// Septena Life still syncs that row through CloudKit: if Septena synced it too,
 // each app's sync would keep writing the other's older value back.
 //
-// In Septask, `SettingsMirror.loadSettings` reads this blob and
+// In Septena, `SettingsMirror.loadSettings` reads this blob and
 // `SettingsMirror.upsert` writes it, so `SettingsStore`
 // and every caller keep their API. A write diffs the keys and hands the
 // changed ones to `TaskSyncEngine.captureSettings()`; a pull writes the blob
@@ -59,6 +59,21 @@ enum SeptaskSyncedSettings {
     var only = empty
     for key in keys { _ = apply(key, value(key, in: settings), to: &only) }
     return (try? JSONEncoder().encode(only)) ?? Data("{}".utf8)
+  }
+
+  /// The keys of a record setting that differ from `old` to `new`: a changed
+  /// key maps to its new value, a removed key to null. Sort By sends it as
+  /// `fields.patch` (#827), so two devices that sort different lists both
+  /// keep their choice.
+  static func recordPatch(from old: BackendJSON, to new: BackendJSON) -> [String: BackendJSON] {
+    let before: [String: BackendJSON]
+    if case .object(let o) = old { before = o } else { before = [:] }
+    let after: [String: BackendJSON]
+    if case .object(let n) = new { after = n } else { after = [:] }
+    var patch: [String: BackendJSON] = [:]
+    for key in before.keys where after[key] == nil { patch[key] = .null }
+    for (key, value) in after where before[key] != value { patch[key] = value }
+    return patch
   }
 
   // MARK: Key ⇄ field
@@ -277,7 +292,7 @@ enum SeptaskSyncedSettings {
 
   private static let seededKey = "septask.syncedSettings.seeded"
 
-  /// First run of a CloudKit-free Septask: start the blob from the values
+  /// First run of a CloudKit-free Septena: start the blob from the values
   /// the shared `SettingsEntity` row holds (what CloudKit last synced to this
   /// device). The backend still wins: these values are pushed only for keys
   /// the first pull did not bring (`TaskSyncEngine.reconcileSettings`).
@@ -292,7 +307,7 @@ enum SeptaskSyncedSettings {
 }
 
 extension Notification.Name {
-  /// A pull changed Septask's synced settings. `SettingsStore` reloads and
+  /// A pull changed Septena's synced settings. `SettingsStore` reloads and
   /// copies the values into the device-local mirrors.
   static let septaskSettingsPulled = Notification.Name("septask.settingsPulled")
 }

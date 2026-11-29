@@ -55,6 +55,23 @@ policy: mz@centaur-labs.io.
 - Given up: the sender's own mail client. A reply comes in the app (or by the
   Starlings link for website senders), not as a mail thread.
 
+## Amendment 1 (2026-11-29): screenshots, beta feedback, one queue
+
+mz decided on 2026-11-29 (spec §11):
+
+1. **Every support message can carry one screenshot.** The app offers a
+   picture of its own window. Starlings gets a link behind Access.
+2. **Beta testers get a floating feedback button and a top Settings row.**
+   For them diagnostics are always on and the toggle is hidden. This
+   replaces "Diagnostics are opt-in per message" for testers only. The
+   privacy policy says so.
+3. **Diagnostics hold all device, app and account metadata,** never task
+   content. Only the screenshot can show tasks, and the sender sees it.
+4. **TestFlight feedback lands in the same queue.** The backend reads it from
+   App Store Connect.
+5. **`SupportStore` is the one queue,** with a source and a status per item,
+   shown on `/admin/feedback`. Agents work it later.
+
 ## Links
 
 Spec [SUPPORT_SPEC.md](../SUPPORT_SPEC.md). Starlings `docs/SUPPORT.md`,

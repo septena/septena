@@ -14,6 +14,7 @@ import { SIGN_IN } from "../generated/registries.js";
 import { pairApproveUrl, pairQrMatrix, pairQrSvg } from "./pairQr.js";
 import { REVIEWER_MAX_FAILURES, reviewerCodeMatches, reviewerMode } from "./reviewer.js";
 import { AGENT_NAME_MAX, MCP_CLIENT_PREFIX, MCP_GRANT_SCOPE, MCP_SCOPES, issueMcpTokens, redeemMcpRefresh, revokeMcpToken, settleNewAgent } from "./tokens.js";
+import { FAVICON_LINK } from "../generated/brand.js";
 
 // OAuth 2.1 for the MCP task connector on api.septena.app (phase 2,
 // "shadow", of docs/SEPTASK_BACKEND.md in the app repo; read-write since
@@ -23,7 +24,7 @@ import { AGENT_NAME_MAX, MCP_CLIENT_PREFIX, MCP_GRANT_SCOPE, MCP_SCOPES, issueMc
 // PAIRING instead of a web login:
 //   1. Claude registers (DCR) and opens /oauth/authorize here.
 //   2. The page shows a short code and refreshes itself.
-//   3. The user enters the code in Septask; the app calls
+//   3. The user enters the code in Septena; the app calls
 //      POST /v1/pair/approve with its own bearer token, which binds its user id
 //      to the pending authorization (PairingStore).
 //   4. The page's next refresh sees the approval and redirects back to Claude
@@ -355,7 +356,7 @@ export async function pairReviewer(c: Context<{ Bindings: Env }>) {
 //
 // A new device (the Android client first) has no Apple identity. It calls
 // POST /v1/auth/device/start, shows the 8-character code, and the user enters
-// it where Septask already takes connector codes (POST /v1/pair/approve, which
+// it where Septena already takes connector codes (POST /v1/pair/approve, which
 // handles both purposes). The device polls POST /v1/auth/device/poll with the
 // secret only it holds; after approval the poll returns an app session for the
 // approving user. The purpose check in PairingStore keeps the two flows apart.
@@ -871,7 +872,7 @@ function pairPage(
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <noscript><meta http-equiv="refresh" content="3;url=/oauth/pair/continue"></noscript>
-<title>Connect Septena tasks</title>
+<title>Connect Septena tasks</title>${FAVICON_LINK}
 <style>${PAGE_CSS}${EMAIL_FORM_CSS}</style>
 </head>
 <body>
@@ -910,7 +911,7 @@ export function pairLanding(c: Context<{ Bindings: Env }>) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Septena sign-in code</title>
+<title>Septena sign-in code</title>${FAVICON_LINK}
 <style>${PAGE_CSS}</style>
 </head>
 <body><main class="card">
@@ -932,7 +933,7 @@ function messagePage(c: Context<{ Bindings: Env }>, message: string, status: num
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Connect Septena tasks</title>
+<title>Connect Septena tasks</title>${FAVICON_LINK}
 <style>${PAGE_CSS}</style>
 </head>
 <body><main class="card"><h1>Connect Septena tasks</h1><p>${escapeHtml(message)}</p></main></body>

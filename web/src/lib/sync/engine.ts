@@ -50,6 +50,7 @@ import type {
   SyncedEntity,
   TagRow,
   TaskRefRow,
+  TaskAddedVia,
   TaskRow,
   TurnRow,
   WireTurn,
@@ -329,6 +330,8 @@ export class WebSyncEngine {
     project?: string | null;
     tags?: string[] | null;
     position?: number | null;
+    /** How the task was added (ADR 0064). Default "typed". Written once here, never on edits. */
+    addedVia?: TaskAddedVia | null;
   }): Promise<TaskRow> {
     await ensureCoreReady();
     const title = input.title.trim();
@@ -347,6 +350,7 @@ export class WebSyncEngine {
       touchedAt: now,
       source: "app",
       sourceClient: "web",
+      addedVia: input.addedVia === undefined ? "typed" : input.addedVia,
       today: Boolean(input.today),
       todaySetOn: input.today ? todayYMD : null,
       starred: Boolean(input.starred),
@@ -437,6 +441,8 @@ export class WebSyncEngine {
       touchedAt: now,
       source: "app",
       sourceClient: "web",
+      // The next occurrence keeps how its series was added: it is the same task, not a new add.
+      addedVia: task.addedVia ?? null,
       ...dateFields,
     };
 
@@ -624,13 +630,14 @@ export class WebSyncEngine {
     const ops: OutboxOp[] = [];
     tasks.forEach((row, idx) => {
       const task = this.liveTask(row.id) ?? row;
+      if (task.status === "checklistChecked") return;
       const writes = this.completionWrites(task, now, queuedAt + idx * 10);
       mutations.push(...writes.mutations);
       ops.push(...writes.ops);
       receipt.before.push({ task, convo: writes.reviewed, checklistPatch: writes.checklistPatch });
       if (writes.spawnedTaskId) receipt.spawnedTaskIds.push(writes.spawnedTaskId);
     });
-    await this.commit(mutations, ops);
+    if (mutations.length) await this.commit(mutations, ops);
     return receipt;
   }
 
@@ -1057,7 +1064,9 @@ export class WebSyncEngine {
         : {};
     await this.patchTask(task, {
       ...filePatch,
-      area: target.area,
+      // A task in a project has no area of its own (same rule as the Apple
+      // TasksBackend.moveToList): the project carries the area.
+      area: target.project ? null : target.area,
       project: target.project,
       heading: target.heading ?? null,
       touchedAt: now,
@@ -1098,6 +1107,8 @@ export class WebSyncEngine {
       area: task.area ?? null,
       project: task.project ?? null,
       tags: task.tags ?? null,
+      // A restored task is the same task again: it keeps how it was first added.
+      addedVia: task.addedVia ?? null,
     });
   }
 
@@ -1379,6 +1390,8 @@ export class WebSyncEngine {
       touchedAt: now,
       source: "app",
       sourceClient: "web",
+      // A duplicate is a new task the user made in the app: the normal add path.
+      addedVia: "typed",
     };
     const row: TaskRow = { id, title: task.title, status: "open", ...fields };
     const queuedAt = Date.now();
@@ -1635,6 +1648,7 @@ export class WebSyncEngine {
         touchedAt: now,
         source: "app",
         sourceClient: "web",
+        addedVia: "import",
         recurrenceUnit: task.recurrenceUnit ?? null,
         recurrenceInterval: task.recurrenceInterval ?? null,
         recurrenceAfterCompletion: Boolean(task.recurrenceAfterCompletion),
@@ -1809,6 +1823,18 @@ export class WebSyncEngine {
     );
   }
 
+  /**
+   * A question with tap-to-answer options, written by the app itself: the starter project's Discuss
+   * task (#812, `lib/starterProject.ts`). Agents write their own provider turns through the backend.
+   */
+  async appendProviderQuestion(taskId: string, question: string, options: string[]): Promise<void> {
+    const seq = this.nextTurnSeq(taskId);
+    const turn: WireTurn = { role: "provider", step: "confirm", question, options, ts: new Date().toISOString() };
+    const localTurn: TurnRow = { id: turnSyntheticId(taskId, seq), taskId, seq, ...turn };
+    const op: OutboxOp = { clientOpId: newClientOpId(), op: "appendTurn", taskId, turn, queuedAt: Date.now() };
+    await this.commit([{ entity: "turn", action: "put", id: localTurn.id, row: localTurn }], [op]);
+  }
+
   async appendUserTurn(
     taskId: string,
     input: {
@@ -1864,6 +1890,20 @@ export class WebSyncEngine {
     );
   }
 
+  /**
+   * Bring Back (ADR 0066): the user takes a tracked task back into the working lists. Sets
+   * `endState = open` and clears the note. Returns the conversation it replaced, for undo.
+   */
+  async bringBackTracked(task: TaskRow): Promise<ConvoRow> {
+    const convo = this.existingConvo(task.id);
+    const convoFields: Record<string, unknown> = { endState: "open", endStateNote: null };
+    await this.commit(
+      [{ entity: "convo", action: "put", id: task.id, row: { ...convo, ...convoFields } }],
+      [{ clientOpId: newClientOpId(), op: "upsert", entity: "convo", id: task.id, fields: convoFields, queuedAt: Date.now() }],
+    );
+    return convo;
+  }
+
   /** Sends a hand-off back with the user's note. Returns the conversation it replaced. */
   async sendBackAgentReview(task: TaskRow, note: string): Promise<ConvoRow> {
     const trimmed = note.trim();
@@ -1898,11 +1938,17 @@ export class WebSyncEngine {
     return convo;
   }
 
-  async setSetting(key: string, value: unknown): Promise<void> {
+  /**
+   * Writes a synced setting. `patch` (only `listSort`, #827): the keys this write changed. The
+   * backend applies the patch and ignores the full `value`, which stays the local row and keeps
+   * the pull from overwriting this write while it waits.
+   */
+  async setSetting(key: string, value: unknown, patch?: Record<string, unknown>): Promise<void> {
     const row = { id: key, value };
+    const fields: Record<string, unknown> = patch ? { value, patch } : { value };
     await this.commit(
       [{ entity: "setting", action: "put", id: key, row }],
-      [{ clientOpId: newClientOpId(), op: "upsert", entity: "setting", id: key, fields: { value }, queuedAt: Date.now() }],
+      [{ clientOpId: newClientOpId(), op: "upsert", entity: "setting", id: key, fields, queuedAt: Date.now() }],
     );
   }
 

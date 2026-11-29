@@ -85,6 +85,48 @@
         }
       }
     },
+    "%@ it is. I’ll draft an agenda and show you before I change anything." : {
+      "comment" : "Generated from registry signIn.stage.reply. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, alles klar. Ich entwerfe eine Agenda und zeige sie dir, bevor ich etwas ändere."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, perfecto. Preparo una agenda y te la enseño antes de cambiar nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, c’est noté. Je prépare un programme et je vous le montre avant de changer quoi que ce soit."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, d’accordo. Preparo un’agenda e te la mostro prima di cambiare qualcosa."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, prima. Ik maak een agenda en laat die zien voordat ik iets verander."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, combinado. Vou montar uma pauta e mostrar para você antes de mudar qualquer coisa."
+          }
+        }
+      }
+    },
     "€30 a year for 7 years. Pay for 3 years, get 7." : {
       "comment" : "Generated from registry plans.pass.rateDetail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -4086,6 +4128,10 @@
         }
       }
     },
+    "A change couldn’t be saved" : {
+      "comment" : "Generated from registry surfaces.prompts.items.changeNotSaved.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "A free account connects one agent. Plus connects three. Pro has no limit." : {
       "comment" : "Generated from registry plans.upsells.agents_full.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -4174,8 +4220,20 @@
         }
       }
     },
+    "A small button on every screen that opens beta feedback." : {
+      "comment" : "Generated from registry settings.pages.beta.sections.feedback.items.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "A year of history" : {
       "comment" : "Generated from registry plans.benefits.plus.history.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "A year of Pro" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.2.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "ABC" : {
+      "comment" : "Generated from registry surfaces.avatar.copy.initialsHint.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "ABCD-EFGH" : {
@@ -4710,6 +4768,10 @@
         }
       }
     },
+    "Add “%@”" : {
+      "comment" : "Generated from registry surfaces.checklistProjects.addTyped. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Add %@" : {
       "comment" : "Generated from registry signIn.manage.addProvider. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -4988,6 +5050,48 @@
         }
       }
     },
+    "Add a task with +" : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.1.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge mit + eine Aufgabe hinzu"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade una tarea con +"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez une tâche avec +"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi un’attività con +"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg een taak toe met +"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione uma tarefa com +"
+          }
+        }
+      }
+    },
     "Add another sign-in method before removing your last one." : {
       "comment" : "Generated from registry signIn.manage.lastMethod. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -5221,6 +5325,10 @@
           }
         }
       }
+    },
+    "Add Screenshot" : {
+      "comment" : "Generated from registry surfaces.support.copy.screenshotAdd.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Add Section" : {
       "localizations" : {
@@ -6593,6 +6701,48 @@
         }
       }
     },
+    "Already have an account? Sign in" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.create.links.0.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schon ein Konto? Anmelden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Ya tienes una cuenta? Inicia sesión"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez déjà un compte ? Se connecter"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai già un account? Accedi"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heb je al een account? Inloggen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Já tem uma conta? Entrar"
+          }
+        }
+      }
+    },
     "Also in %@" : {
       "comment" : "Generated from registry surfaces.taskReferences.alsoIn.format. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -6679,28 +6829,10 @@
     },
     "Amber" : {
       "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Âmbar"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Amber"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bernstein"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ambre"
           }
         },
         "es" : {
@@ -6709,10 +6841,28 @@
             "value" : "Ámbar"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ambre"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ambra"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Amber"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Âmbar"
           }
         }
       }
@@ -7578,6 +7728,90 @@
         }
       }
     },
+    "Ask again" : {
+      "comment" : "Generated from registry signIn.stage.again. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noch mal fragen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preguntar de nuevo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demander à nouveau"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chiedi di nuovo"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opnieuw vragen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perguntar de novo"
+          }
+        }
+      }
+    },
+    "asked %@" : {
+      "comment" : "Generated from registry surfaces.reviewRow.age.questions.format. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gefragt %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "preguntó %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "question posée %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "chiesto %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gevraagd %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "perguntou %@"
+          }
+        }
+      }
+    },
     "Assign To" : {
       "comment" : "Generated from registry actions.contextMenus.task.row.assign.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -7776,6 +8010,10 @@
         }
       }
     },
+    "Avatar" : {
+      "comment" : "Generated from registry surfaces.avatar.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "avg %@" : {
       "localizations" : {
         "nl" : {
@@ -7959,6 +8197,10 @@
           }
         }
       }
+    },
+    "Bakery" : {
+      "comment" : "Generated from registry surfaces.checklistProjects.groups.bakery. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Balanced" : {
       "comment" : "Generated from registry settings.keys.pccReasoning.options.1.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -8218,6 +8460,18 @@
         }
       }
     },
+    "Beta" : {
+      "comment" : "Generated from registry settings.desktopTabs.beta.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Beta feedback" : {
+      "comment" : "Generated from registry surfaces.support.copy.betaButtonLabel.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Beta feedback always includes diagnostics: your device, Septena version, sync status, the screen you were on and the app log. It never includes your tasks, except what the screenshot shows." : {
+      "comment" : "Generated from registry surfaces.support.copy.betaDiagnosticsDetail.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Between" : {
       "localizations" : {
         "pt-BR" : {
@@ -8372,28 +8626,10 @@
     },
     "Blue" : {
       "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Azul"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Blauw"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blau"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bleu"
           }
         },
         "es" : {
@@ -8402,10 +8638,28 @@
             "value" : "Azul"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bleu"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blu"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Blauw"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azul"
           }
         }
       }
@@ -8478,6 +8732,10 @@
         }
       }
     },
+    "Bring Back" : {
+      "comment" : "Generated from registry actions.actions.task.bringBack.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Bring in your tasks" : {
       "comment" : "Generated from registry surfaces.notices.items.getStarted.steps.importTasks.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -8516,6 +8774,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importar suas tarefas"
+          }
+        }
+      }
+    },
+    "Bring in your tasks from another app" : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.2.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hol deine Aufgaben aus einer anderen App"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trae tus tareas de otra app"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importez vos tâches d’une autre app"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta le tue attività da un’altra app"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haal je taken uit een andere app"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traga suas tarefas de outro app"
           }
         }
       }
@@ -9360,12 +9660,20 @@
         }
       }
     },
+    "Choose a Photo" : {
+      "comment" : "Generated from registry surfaces.avatar.copy.choosePhoto.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Choose a plan" : {
       "comment" : "Generated from registry plans.paywall.choosePlan. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Choose group" : {
       "comment" : "Generated from registry surfaces.checklistProjects.chooseGroup. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Choose Image…" : {
+      "comment" : "Generated from registry surfaces.support.copy.screenshotChoose.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Choose when agent comments notify you. You can override this for any connected agent below." : {
@@ -10245,6 +10553,10 @@
           }
         }
       }
+    },
+    "Color" : {
+      "comment" : "Generated from registry surfaces.avatar.copy.color.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Colorful" : {
       "comment" : "Generated from registry tokens.fruitAccents.colorful.name. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -12030,6 +12342,48 @@
         }
       }
     },
+    "Create account" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.welcome.primary.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto erstellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer un compte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea account"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Account maken"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar conta"
+          }
+        }
+      }
+    },
     "Create and invite" : {
       "comment" : "Generated from registry plans.outcomes.agents.rows.share.cells.plus. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -12110,6 +12464,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Criar próxima cópia"
+          }
+        }
+      }
+    },
+    "Create your account" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.create.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konto erstellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea tu cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créez votre compte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea il tuo account"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Maak je account"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crie sua conta"
           }
         }
       }
@@ -12360,6 +12756,10 @@
     },
     "Daily digest" : {
       "comment" : "Generated from registry settings.keys.agentCommentNotifications.options.2.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Dairy" : {
+      "comment" : "Generated from registry surfaces.checklistProjects.groups.dairy. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Dark" : {
@@ -14511,6 +14911,10 @@
         }
       }
     },
+    "Drag and zoom to fit the photo in the circle." : {
+      "comment" : "Generated from registry surfaces.avatar.copy.cropHint.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Drawer" : {
       "localizations" : {
         "pt-BR" : {
@@ -14983,6 +15387,10 @@
         }
       }
     },
+    "Edit Avatar" : {
+      "comment" : "Generated from registry surfaces.avatar.copy.edit.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Edit Details…" : {
       "comment" : "Generated from registry actions.actions.task.editDetails.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -15188,6 +15596,10 @@
           }
         }
       }
+    },
+    "Emoji" : {
+      "comment" : "Generated from registry surfaces.avatar.copy.emoji.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Empty Trash" : {
       "comment" : "Generated from registry actions.actions.task.emptyTrash.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -15621,6 +16033,10 @@
         }
       }
     },
+    "Every new account starts with 14 days of Plus. You do not need a card." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.create.footnote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Every plan has the full task app" : {
       "comment" : "Generated from registry plans.fullApp.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -15704,6 +16120,10 @@
           }
         }
       }
+    },
+    "Everyone in the beta gets a year of Pro from the day Septena launches." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.2.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Everything in Free is included." : {
       "comment" : "Generated from registry plans.cards.plus.footnote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -15983,6 +16403,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Expira"
+          }
+        }
+      }
+    },
+    "Expires in %@" : {
+      "comment" : "Generated from registry surfaces.deviceSignIn.copy.countdown.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läuft ab in %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caduca en %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expire dans %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scade tra %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verloopt over %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expira em %@"
           }
         }
       }
@@ -16683,132 +17145,6 @@
         }
       }
     },
-    "Favorite" : {
-      "comment" : "Generated from registry actions.actions.task.toggleStar.addTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favorisieren"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Marcar como favorita"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favori"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiungi ai preferiti"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favoriet"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favoritar"
-          }
-        }
-      }
-    },
-    "Favorite important tasks to keep them one tap away." : {
-      "comment" : "Generated from registry destinations.destinations.starred.emptyState.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Markiere wichtige Aufgaben als Favoriten, damit sie nur einen Tipp entfernt sind."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Marca las tareas importantes como favoritas para tenerlas a un toque."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ajoutez les tâches importantes aux favoris pour y accéder en un geste."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aggiungi le attività importanti ai preferiti per averle a portata di tocco."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Markeer belangrijke taken als favoriet, zodat je ze met één tik kunt openen."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Marque as tarefas importantes como favoritas para acessá-las com um toque."
-          }
-        }
-      }
-    },
-    "Favorites" : {
-      "comment" : "Generated from registry destinations.destinations.starred.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favoriten"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favoritas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favoris"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Preferiti"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favorieten"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favoritas"
-          }
-        }
-      }
-    },
     "Fiber" : {
       "localizations" : {
         "pt-BR" : {
@@ -17335,6 +17671,48 @@
         }
       }
     },
+    "Forward" : {
+      "comment" : "Generated from registry actions.actions.app.goForward.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorwärts"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adelante"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avancer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avanti"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vooruit"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avançar"
+          }
+        }
+      }
+    },
     "Found %@ areas, %@ projects, and %@ tasks." : {
       "comment" : "Generated from registry settings.copy.import_export.importSummary.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -17583,6 +17961,10 @@
         }
       }
     },
+    "Frozen" : {
+      "comment" : "Generated from registry surfaces.checklistProjects.groups.frozen. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Full Septena tasks, areas, projects, and checklists (importable)" : {
       "comment" : "Generated from registry settings.copy.import_export.exportJsonDetail.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -17755,6 +18137,48 @@
         }
       }
     },
+    "Get Septena on every device" : {
+      "comment" : "Generated from registry signIn.stage.getApps. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Septena auf jedem Gerät"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Septena en todos tus dispositivos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Septena sur tous vos appareils"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Septena su ogni dispositivo"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Septena op elk apparaat"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Septena em todos os seus dispositivos"
+          }
+        }
+      }
+    },
     "Get Started" : {
       "localizations" : {
         "nl" : {
@@ -17827,6 +18251,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Comece a usar o Septena"
+          }
+        }
+      }
+    },
+    "Getting a sign-in code…" : {
+      "comment" : "Generated from registry surfaces.deviceSignIn.copy.generating.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sign-in-Code wird erstellt…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obteniendo un código de inicio de sesión…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Création d’un code de connexion…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Creazione del codice di accesso…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inlogcode wordt gemaakt…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gerando um código de acesso…"
           }
         }
       }
@@ -18147,9 +18613,31 @@
         }
       }
     },
+    "Graphite" : {
+      "comment" : "Generated from registry tokens.avatarColors.colors.graphite.name. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Green" : {
       "localizations" : {
-        "pt-BR" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Grün"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verde"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vert"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verde"
@@ -18161,25 +18649,7 @@
             "value" : "Groen"
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Grün"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vert"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Verde"
-          }
-        },
-        "it" : {
+        "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verde"
@@ -18370,6 +18840,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Atribuir"
+          }
+        }
+      }
+    },
+    "handed over %@" : {
+      "comment" : "Generated from registry surfaces.reviewRow.age.finished.format. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "übergeben %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "entregado %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "remis %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "consegnato %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "overgedragen %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "entregue %@"
           }
         }
       }
@@ -18812,6 +19324,10 @@
           }
         }
       }
+    },
+    "Hide Feedback Button" : {
+      "comment" : "Generated from registry surfaces.support.copy.betaButtonHide.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Hide Get Started" : {
       "comment" : "Generated from registry actions.actions.notice.hideGetStarted.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -20030,6 +20546,48 @@
         }
       }
     },
+    "In two weeks" : {
+      "comment" : "Generated from registry signIn.stage.options.1. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In zwei Wochen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En dos semanas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dans deux semaines"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tra due settimane"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Over twee weken"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daqui a duas semanas"
+          }
+        }
+      }
+    },
     "Inactive tasks start to fade" : {
       "comment" : "Generated from registry surfaces.notices.items.fadeIntro.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -20367,22 +20925,16 @@
     },
     "Indigo" : {
       "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Índigo"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indigo"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Indigo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Índigo"
           }
         },
         "fr" : {
@@ -20391,7 +20943,13 @@
             "value" : "Indigo"
           }
         },
-        "es" : {
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indigo"
+          }
+        },
+        "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Índigo"
@@ -20440,6 +20998,10 @@
           }
         }
       }
+    },
+    "Initials" : {
+      "comment" : "Generated from registry surfaces.avatar.copy.initials.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Insights" : {
       "localizations" : {
@@ -20707,6 +21269,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Isso também remove suas tarefas deste dispositivo e tira você da conta. Não é possível desfazer."
+          }
+        }
+      }
+    },
+    "It can wait. The rest is in your Logbook." : {
+      "comment" : "Generated from registry surfaces.fadeSweep.letGoTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das kann warten. Der Rest ist in deinem Protokoll."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Puede esperar. El resto está en tu Registro."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ça peut attendre. Le reste est dans votre Journal."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Può aspettare. Il resto è nel tuo Registro."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het kan wachten. De rest staat in je Logboek."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isso pode esperar. O resto está no seu Registro."
           }
         }
       }
@@ -21883,6 +22487,48 @@
         }
       }
     },
+    "Loading Septena" : {
+      "comment" : "Generated from registry signIn.copy.loading. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Septena wird geladen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargando Septena"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chargement de Septena"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caricamento di Septena"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Septena wordt geladen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carregando o Septena"
+          }
+        }
+      }
+    },
     "Loading…" : {
       "localizations" : {
         "pt-BR" : {
@@ -22525,6 +23171,10 @@
           }
         }
       }
+    },
+    "Meat & Seafood" : {
+      "comment" : "Generated from registry surfaces.checklistProjects.groups.meatSeafood. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Medium" : {
       "extractionState" : "manual",
@@ -24868,6 +25518,48 @@
         }
       }
     },
+    "New to Septena? Create an account" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.account.links.0.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neu bei Septena? Konto erstellen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Nuevo en Septena? Crea una cuenta"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nouveau sur Septena ? Créer un compte"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nuovo su Septena? Crea un account"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuw bij Septena? Maak een account"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novo no Septena? Crie uma conta"
+          }
+        }
+      }
+    },
     "Next" : {
       "localizations" : {
         "pt-BR" : {
@@ -24904,6 +25596,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Prossime"
+          }
+        }
+      }
+    },
+    "Next month" : {
+      "comment" : "Generated from registry signIn.stage.options.2. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächsten Monat"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El mes que viene"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le mois prochain"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il mese prossimo"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volgende maand"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mês que vem"
+          }
+        }
+      }
+    },
+    "Next week" : {
+      "comment" : "Generated from registry signIn.stage.options.0. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nächste Woche"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La semana que viene"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La semaine prochaine"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La settimana prossima"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volgende week"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Semana que vem"
           }
         }
       }
@@ -25172,48 +25948,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nenhuma tarefa inativa"
-          }
-        }
-      }
-    },
-    "No Favorites" : {
-      "comment" : "Generated from registry destinations.destinations.starred.emptyState.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Keine Favoriten"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "No hay favoritas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucun favori"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nessun preferito"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geen favorieten"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nenhuma tarefa favorita"
           }
         }
       }
@@ -25728,6 +26462,48 @@
         }
       }
     },
+    "No starred tasks" : {
+      "comment" : "Generated from registry destinations.destinations.starred.emptyState.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keine Aufgaben mit Stern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No hay tareas con estrella"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune tâche avec étoile"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuna attività con stella"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen taken met ster"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma tarefa com estrela"
+          }
+        }
+      }
+    },
     "No tasks, projects, or areas match your search." : {
       "comment" : "Generated from registry surfaces.quickFind.noResults.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -25895,7 +26671,7 @@
       }
     },
     "Not now" : {
-      "comment" : "Generated from registry surfaces.firstRun.steps.account.secondary.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.0.discuss.options.1.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -27597,6 +28373,10 @@
         }
       }
     },
+    "One edit was rolled back and is not stored. Anything you typed just now may need retyping. Later changes still save normally." : {
+      "comment" : "Generated from registry surfaces.prompts.items.changeNotSaved.message. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Only approve a code you started yourself. Septena never asks for a code by email, text or phone call." : {
       "comment" : "Generated from registry settings.copy.sign_in_approval.safetyFooter.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -28015,6 +28795,48 @@
         }
       }
     },
+    "Open this task to answer the question Septena asks you." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne diese Aufgabe und beantworte die Frage, die Septena dir stellt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre esta tarea para responder la pregunta que te hace Septena."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrez cette tâche pour répondre à la question que Septena vous pose."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri questa attività per rispondere alla domanda che Septena ti fa."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open deze taak om de vraag te beantwoorden die Septena je stelt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abra esta tarefa para responder à pergunta que o Septena faz a você."
+          }
+        }
+      }
+    },
     "Open Today" : {
       "comment" : "Generated from registry surfaces.firstRun.steps.done.primary.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -28141,25 +28963,7 @@
     },
     "Orange" : {
       "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laranja"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Oranje"
-          }
-        },
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Orange"
-          }
-        },
-        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Orange"
@@ -28169,6 +28973,24 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Naranja"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Orange"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oranje"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laranja"
           }
         }
       }
@@ -28380,6 +29202,10 @@
           }
         }
       }
+    },
+    "Pantry" : {
+      "comment" : "Generated from registry surfaces.checklistProjects.groups.pantry. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Parameters" : {
       "localizations" : {
@@ -28803,6 +29629,10 @@
         }
       }
     },
+    "Photo" : {
+      "comment" : "Generated from registry surfaces.avatar.copy.photo.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Pick another date" : {
       "localizations" : {
         "de" : {
@@ -28885,9 +29715,31 @@
         }
       }
     },
+    "Pick one emoji." : {
+      "comment" : "Generated from registry surfaces.avatar.copy.emojiHint.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Pink" : {
       "localizations" : {
-        "pt-BR" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pink"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rosa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rose"
+          }
+        },
+        "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rosa"
@@ -28899,25 +29751,7 @@
             "value" : "Roze"
           }
         },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pink"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rose"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rosa"
-          }
-        },
-        "it" : {
+        "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rosa"
@@ -28963,6 +29797,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pitaya"
+          }
+        }
+      }
+    },
+    "Plan the team offsite" : {
+      "comment" : "Generated from registry signIn.stage.task. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teamklausur planen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planificar el retiro del equipo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organiser le séminaire d’équipe"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Organizzare l’offsite del team"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De teamdag plannen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Planejar o offsite da equipe"
           }
         }
       }
@@ -29481,6 +30357,48 @@
         }
       }
     },
+    "Press ⌃⌥Space anywhere to add a task" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.welcome.hints.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drücke überall ⌃⌥Leertaste, um eine Aufgabe hinzuzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pulsa ⌃⌥Espacio en cualquier lugar para añadir una tarea"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Appuyez sur ⌃⌥Espace n’importe où pour ajouter une tâche"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Premi ⌃⌥Spazio ovunque per aggiungere un’attività"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Druk overal op ⌃⌥Spatie om een taak toe te voegen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pressione ⌃⌥Espaço em qualquer lugar para adicionar uma tarefa"
+          }
+        }
+      }
+    },
     "Preview" : {
       "localizations" : {
         "nl" : {
@@ -29939,6 +30857,10 @@
         }
       }
     },
+    "Produce" : {
+      "comment" : "Generated from registry surfaces.checklistProjects.groups.produce. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Project" : {
       "localizations" : {
         "de" : {
@@ -30192,28 +31114,10 @@
     },
     "Purple" : {
       "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Roxo"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paars"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lila"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Violet"
           }
         },
         "es" : {
@@ -30222,10 +31126,28 @@
             "value" : "Morado"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Violet"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Viola"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paars"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Roxo"
           }
         }
       }
@@ -30895,28 +31817,10 @@
     },
     "Red" : {
       "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Vermelho"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rood"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rot"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rouge"
           }
         },
         "es" : {
@@ -30925,10 +31829,28 @@
             "value" : "Rojo"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rouge"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Rosso"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rood"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vermelho"
           }
         }
       }
@@ -31307,6 +32229,14 @@
           }
         }
       }
+    },
+    "Remove Photo" : {
+      "comment" : "Generated from registry surfaces.avatar.copy.removePhoto.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Remove Screenshot" : {
+      "comment" : "Generated from registry surfaces.support.copy.screenshotRemove.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Rename" : {
       "comment" : "SeptaskKit localization pass 2026-08-09",
@@ -33893,12 +34823,20 @@
         }
       }
     },
+    "Send Beta Feedback" : {
+      "comment" : "Generated from registry settings.pages.beta.sections.feedback.items.0.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Send Beta Feedback…" : {
+      "comment" : "Generated from registry actions.actions.app.betaFeedback.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Send code" : {
       "comment" : "Generated from registry signIn.email.sendCode. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Send feedback" : {
-      "comment" : "Generated from registry settings.pages.about.sections.actions.items.4.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.1.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -33980,6 +34918,10 @@
           }
         }
       }
+    },
+    "Sends your note with a screenshot of the screen you were on." : {
+      "comment" : "Generated from registry settings.pages.beta.sections.feedback.items.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Sent. The reply shows here." : {
       "comment" : "Generated from registry surfaces.support.copy.sent.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -34814,6 +35756,132 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Impostazioni"
+          }
+        }
+      }
+    },
+    "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.3.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen ▸ Konto. Jedes neue Konto beginnt mit 14 Tagen Plus. Du brauchst keine Karte."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes ▸ Cuenta. Cada cuenta nueva empieza con 14 días de Plus. No necesitas tarjeta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages ▸ Compte. Chaque nouveau compte commence avec 14 jours de Plus. Aucune carte n’est nécessaire."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni ▸ Account. Ogni nuovo account parte con 14 giorni di Plus. Non serve una carta."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instellingen ▸ Account. Elk nieuw account begint met 14 dagen Plus. Je hebt geen kaart nodig."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes ▸ Conta. Toda conta nova começa com 14 dias de Plus. Você não precisa de cartão."
+          }
+        }
+      }
+    },
+    "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.3.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen ▸ Agenten verbindet den Agenten, den du schon nutzt. Du entscheidest, woran er arbeitet, und nur du hakst es ab."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes ▸ Agentes conecta el agente que ya usas. Tú decides en qué trabaja y solo tú lo das por hecho."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages ▸ Agents connecte l’agent que vous utilisez déjà. Vous décidez sur quoi il travaille, et vous seul le marquez comme fait."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni ▸ Agenti collega l’agente che usi già. Decidi tu su cosa lavora, e solo tu lo segni come fatto."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instellingen ▸ Agents koppelt de agent die je al gebruikt. Jij bepaalt waaraan hij werkt, en alleen jij vinkt het af."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes ▸ Agentes conecta o agente que você já usa. Você decide no que ele trabalha, e só você marca como feito."
+          }
+        }
+      }
+    },
+    "Settings ▸ Import & Export moves your tasks in." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.2.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Einstellungen ▸ Import und Export holt deine Aufgaben herein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes ▸ Importar y exportar trae tus tareas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réglages ▸ Importer et exporter fait venir vos tâches."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Impostazioni ▸ Importa ed esporta porta dentro le tue attività."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instellingen ▸ Importeren en exporteren haalt je taken binnen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajustes ▸ Importar e exportar traz suas tarefas."
           }
         }
       }
@@ -35745,6 +36813,48 @@
         }
       }
     },
+    "Show me" : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.0.discuss.options.0.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeig es mir"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muéstramelo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montrez-moi"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fammi vedere"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laat zien"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar"
+          }
+        }
+      }
+    },
     "Show more" : {
       "comment" : "Generated from registry surfaces.placeNotes.showMore.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -35875,8 +36985,12 @@
         }
       }
     },
+    "Show the feedback button" : {
+      "comment" : "Generated from registry settings.pages.beta.sections.feedback.items.1.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Show Welcome Again" : {
-      "comment" : "Generated from registry settings.pages.about.sections.actions.items.5.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry settings.pages.about.sections.actions.items.4.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -35958,6 +37072,10 @@
           }
         }
       }
+    },
+    "Shows where you were. Check it before you send: it can show your tasks." : {
+      "comment" : "Generated from registry surfaces.support.copy.screenshotDetail.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Sign in" : {
       "comment" : "Generated from registry settings.copy.syncStatus.needsSignIn.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -36056,7 +37174,7 @@
       "extractionState" : "manual"
     },
     "Sign in to Septena" : {
-      "comment" : "Generated from registry surfaces.deviceSignIn.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry surfaces.firstRun.steps.account.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -36345,6 +37463,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Entrar para sincronizar"
+          }
+        }
+      }
+    },
+    "Sign in to sync every device" : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.3.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Melde dich an, um jedes Gerät zu synchronisieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inicia sesión para sincronizar cada dispositivo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Connectez-vous pour synchroniser chaque appareil"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accedi per sincronizzare ogni dispositivo"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Log in om elk apparaat te synchroniseren"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre para sincronizar cada dispositivo"
           }
         }
       }
@@ -37150,10 +38310,82 @@
       "comment" : "Generated from registry actions.actions.task.toggleStar.addTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stern setzen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Poner estrella"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter une étoile"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi stella"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ster geven"
+          }
+        },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Marcar com estrela"
+          }
+        }
+      }
+    },
+    "Star tasks to keep them one tap away." : {
+      "comment" : "Generated from registry destinations.destinations.starred.emptyState.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib wichtigen Aufgaben einen Stern, damit du sie mit einem Tippen öffnen kannst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pon una estrella a las tareas importantes para tenerlas a un toque."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez une étoile aux tâches importantes pour les retrouver en un geste."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi una stella alle attività importanti per trovarle con un tocco."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geef belangrijke taken een ster, zodat je ze met één tik terugvindt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Marque tarefas importantes com uma estrela para acessá-las com um toque."
           }
         }
       }
@@ -37204,28 +38436,28 @@
       "comment" : "Generated from registry destinations.destinations.starred.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favoritas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favoris"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Favoriten"
+            "value" : "Mit Stern"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Favoritas"
+            "value" : "Con estrella"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec étoile"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con stella"
           }
         },
         "nl" : {
@@ -37234,10 +38466,56 @@
             "value" : "Met ster"
           }
         },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com estrela"
+          }
+        }
+      }
+    },
+    "Start testing" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.primary.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "started waiting %@" : {
+      "comment" : "Generated from registry surfaces.reviewRow.age.waiting.format. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warten begonnen %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "empezó a esperar %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "attente commencée %@"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Preferite"
+            "value" : "attesa iniziata %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "begon met wachten %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "começou a esperar %@"
           }
         }
       }
@@ -38517,6 +39795,48 @@
         }
       }
     },
+    "Tap Discuss on this task" : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.0.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe bei dieser Aufgabe auf Besprechen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toca Conversar en esta tarea"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Touchez Discuter sur cette tâche"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tocca Parlane su questa attività"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tik bij deze taak op Overleggen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque em Conversar nesta tarefa"
+          }
+        }
+      }
+    },
     "Target" : {
       "localizations" : {
         "pt-BR" : {
@@ -39290,28 +40610,10 @@
     },
     "Teal" : {
       "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Azul-petróleo"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Groenblauw"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Blaugrün"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sarcelle"
           }
         },
         "es" : {
@@ -39320,10 +40622,28 @@
             "value" : "Verde azulado"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sarcelle"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verde acqua"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Groenblauw"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azul-petróleo"
           }
         }
       }
@@ -39371,6 +40691,10 @@
           }
         }
       }
+    },
+    "Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "That code is wrong or has expired." : {
       "comment" : "Generated from registry settings.copy.sign_in_approval.invalidCode.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -39644,6 +40968,10 @@
         }
       }
     },
+    "The button is hidden. Settings, Beta brings it back." : {
+      "comment" : "Generated from registry surfaces.support.copy.betaButtonHidden.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "The code expired." : {
       "comment" : "Generated from registry surfaces.deviceSignIn.copy.expired.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -39728,6 +41056,10 @@
         }
       }
     },
+    "The feedback button on every screen sends me a note with a screenshot." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "The full task app on one device. You do not need an account." : {
       "comment" : "Generated from registry plans.cards.free.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -39766,6 +41098,52 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O app completo de tarefas em um dispositivo. Você não precisa de uma conta."
+          }
+        }
+      }
+    },
+    "The image must be 5 MB or smaller." : {
+      "comment" : "Generated from registry surfaces.support.copy.screenshotTooLarge.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "The other device declined this sign-in." : {
+      "comment" : "Generated from registry surfaces.deviceSignIn.copy.declined.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das andere Gerät hat diese Anmeldung abgelehnt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El otro dispositivo rechazó este inicio de sesión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’autre appareil a refusé cette connexion."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’altro dispositivo ha rifiutato questo accesso."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het andere apparaat heeft deze aanmelding geweigerd."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O outro dispositivo recusou este acesso."
           }
         }
       }
@@ -39811,6 +41189,14 @@
           }
         }
       }
+    },
+    "The photo did not upload. Try again." : {
+      "comment" : "Generated from registry surfaces.avatar.copy.photoFailed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "The photo uploads when this device is online." : {
+      "comment" : "Generated from registry surfaces.avatar.copy.photoPending.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "The project leaves your account. Everyone else keeps it." : {
       "comment" : "Generated from registry surfaces.sharing.copy.leaveDetail.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -40064,6 +41450,10 @@
         }
       }
     },
+    "The Septena beta project in your list has one task for each part to try." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "The Shortcuts app lists every Septena action. Add them to your own shortcuts." : {
       "comment" : "Generated from registry settings.pages.shortcuts.sections.actions.footer. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -40190,6 +41580,48 @@
         }
       }
     },
+    "These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das sind echte Aufgaben zum Ausprobieren von Septena. Hake sie nach und nach ab oder lösche das Projekt, wenn du fertig bist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Son tareas reales para probar Septena. Márcalas a medida que avanzas o elimina el proyecto cuando termines."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce sont de vraies tâches pour essayer Septena. Cochez-les au fur et à mesure, ou supprimez le projet quand vous avez fini."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sono attività vere per provare Septena. Spuntale man mano, oppure elimina il progetto quando hai finito."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dit zijn echte taken om Septena uit te proberen. Vink ze af terwijl je bezig bent, of verwijder het project als je klaar bent."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "São tarefas reais para experimentar o Septena. Marque-as conforme avança ou apague o projeto quando terminar."
+          }
+        }
+      }
+    },
     "Thinking…" : {
       "localizations" : {
         "de" : {
@@ -40231,7 +41663,7 @@
       }
     },
     "This account is already set up. Your tasks are syncing to this device." : {
-      "comment" : "Generated from registry surfaces.firstRun.steps.done.returningBody. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry surfaces.firstRun.steps.done.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -40540,6 +41972,10 @@
           }
         }
       }
+    },
+    "This photo is too big. Pick one under 5 MB." : {
+      "comment" : "Generated from registry surfaces.avatar.copy.photoTooLarge.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "This project has no room for another member or invite." : {
       "comment" : "Generated from registry surfaces.sharing.copy.full.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -40927,6 +42363,10 @@
       "comment" : "Generated from registry plans.paywall.upgradeElsewhere. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "To show the button again, open Settings, then Beta." : {
+      "comment" : "Generated from registry surfaces.support.copy.betaButtonHidden.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or enter that code here." : {
       "comment" : "Generated from registry settings.copy.sign_in_approval.footer.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -41084,6 +42524,48 @@
         }
       }
     },
+    "Today can stay empty. Add a task when you want one." : {
+      "comment" : "Generated from registry destinations.destinations.today.emptyState.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Heute darf leer bleiben. Füge eine Aufgabe hinzu, wenn du eine möchtest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoy puede quedarse vacío. Añade una tarea cuando quieras."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aujourd’hui peut rester vide. Ajoutez une tâche quand vous le souhaitez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oggi può restare vuoto. Aggiungi un’attività quando vuoi."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vandaag mag leeg blijven. Voeg een taak toe wanneer je wilt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoje pode ficar vazio. Adicione uma tarefa quando quiser."
+          }
+        }
+      }
+    },
     "Today shows what to do now. Anything you skipped stays on the Get started list." : {
       "comment" : "Generated from registry surfaces.firstRun.steps.done.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -41168,44 +42650,44 @@
         }
       }
     },
-    "Toggle Favorite" : {
+    "Toggle Star" : {
       "comment" : "Generated from registry actions.actions.task.toggleStar.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Favorit umschalten"
+            "value" : "Stern umschalten"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Marcar o quitar de favoritas"
+            "value" : "Alternar estrella"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Activer/désactiver le favori"
+            "value" : "Activer/désactiver l’étoile"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Attiva/disattiva preferito"
+            "value" : "Attiva/disattiva stella"
           }
         },
         "nl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Favoriet aan- of uitzetten"
+            "value" : "Ster aan- of uitzetten"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alternar favorito"
+            "value" : "Alternar estrela"
           }
         }
       }
@@ -41461,6 +42943,10 @@
         }
       }
     },
+    "Tracked" : {
+      "comment" : "Generated from registry destinations.destinations.review.groups.tracked.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Training" : {
       "localizations" : {
         "pt-BR" : {
@@ -41575,6 +43061,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Tentar outro código"
+          }
+        }
+      }
+    },
+    "Try it. Tap an answer." : {
+      "comment" : "Generated from registry signIn.stage.kicker. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probier es aus. Tippe auf eine Antwort."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pruébalo. Toca una respuesta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Essayez. Touchez une réponse."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Provalo. Tocca una risposta."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probeer het. Tik op een antwoord."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Experimente. Toque em uma resposta."
           }
         }
       }
@@ -41791,6 +43319,48 @@
         }
       }
     },
+    "Type it and press Return. New tasks wait in the Inbox on Today until you plan them." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe sie ein und drücke die Eingabetaste. Neue Aufgaben warten im Eingang auf Heute, bis du sie planst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escríbela y pulsa Intro. Las tareas nuevas esperan en la Bandeja de entrada de Hoy hasta que las planifiques."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez-la et appuyez sur Retour. Les nouvelles tâches attendent dans la boîte de réception d’Aujourd’hui jusqu’à ce que vous les planifiiez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivila e premi Invio. Le nuove attività aspettano nella Posta in arrivo di Oggi finché non le pianifichi."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typ hem en druk op Return. Nieuwe taken wachten in Postvak IN op Vandaag tot je ze plant."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite e pressione Return. Tarefas novas esperam na Caixa de entrada de Hoje até você planejá-las."
+          }
+        }
+      }
+    },
     "Type your answer" : {
       "comment" : "Generated from registry surfaces.prompts.text.conversationOther.placeholder. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -41871,48 +43441,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desfazer"
-          }
-        }
-      }
-    },
-    "Unfavorite" : {
-      "comment" : "Generated from registry actions.actions.task.toggleStar.removeTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual",
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Favorit entfernen"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quitar de favoritas"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Retirer des favoris"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Rimuovi dai preferiti"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Niet meer als favoriet markeren"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Remover dos favoritos"
           }
         }
       }
@@ -42008,6 +43536,90 @@
         }
       }
     },
+    "Unstar" : {
+      "comment" : "Generated from registry actions.actions.task.toggleStar.removeTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stern entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quitar estrella"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer l’étoile"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi stella"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ster verwijderen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover estrela"
+          }
+        }
+      }
+    },
+    "Unstarred" : {
+      "comment" : "Generated from registry surfaces.taskDetail.controls.historyUnstarred. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stern entfernt"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estrella quitada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Étoile retirée"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Stella rimossa"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ster verwijderd"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estrela removida"
+          }
+        }
+      }
+    },
     "Unused invites" : {
       "comment" : "Generated from registry surfaces.sharing.copy.invites.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -42049,6 +43661,10 @@
           }
         }
       }
+    },
+    "Up to 3 letters" : {
+      "comment" : "Generated from registry surfaces.avatar.copy.initialsHint.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Upcoming" : {
       "localizations" : {
@@ -42128,6 +43744,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Atualizar repetição"
+          }
+        }
+      }
+    },
+    "updated %@" : {
+      "comment" : "Generated from registry surfaces.reviewRow.age.working.format. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aktualisiert %@"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "actualizado %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "mis à jour %@"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "aggiornato %@"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "bijgewerkt %@"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "atualizado %@"
           }
         }
       }
@@ -42255,7 +43913,7 @@
       "extractionState" : "manual"
     },
     "Use as Checklist" : {
-      "comment" : "Generated from registry surfaces.checklistProjects.useAsChecklist. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry actions.actions.project.useAsChecklist.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Use default" : {
@@ -42307,6 +43965,56 @@
           }
         }
       }
+    },
+    "Use Photo" : {
+      "comment" : "Generated from registry surfaces.avatar.copy.usePhoto.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Use the same method as before." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.account.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nutze dieselbe Methode wie zuvor."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa el mismo método que antes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisez la même méthode qu’avant."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa lo stesso metodo di prima."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruik dezelfde methode als eerst."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Use o mesmo método de antes."
+          }
+        }
+      }
+    },
+    "Use the same sign-in as before. Your tasks sync to this device." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.account.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Values" : {
       "localizations" : {
@@ -42640,6 +44348,48 @@
         }
       }
     },
+    "Waiting for approval…" : {
+      "comment" : "Generated from registry surfaces.deviceSignIn.copy.awaiting.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Warten auf Bestätigung…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando la aprobación…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En attente d’approbation…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In attesa di approvazione…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wachten op goedkeuring…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguardando aprovação…"
+          }
+        }
+      }
+    },
     "Waiting On" : {
       "comment" : "Generated from registry surfaces.waiting.sheet.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -42762,6 +44512,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Aguardando…"
+          }
+        }
+      }
+    },
+    "Want to see how Septena asks before it acts?" : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.0.discuss.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Möchtest du sehen, wie Septena fragt, bevor es handelt?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Quieres ver cómo Septena pregunta antes de actuar?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voulez-vous voir comment Septena demande avant d’agir ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vuoi vedere come Septena chiede prima di agire?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wil je zien hoe Septena eerst vraagt voordat het iets doet?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quer ver como o Septena pergunta antes de agir?"
           }
         }
       }
@@ -43173,7 +44965,7 @@
       }
     },
     "Welcome back" : {
-      "comment" : "Generated from registry surfaces.firstRun.steps.done.returningTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry surfaces.firstRun.steps.done.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -43253,6 +45045,10 @@
           }
         }
       }
+    },
+    "What broke, what confused you, what worked well?" : {
+      "comment" : "Generated from registry surfaces.support.copy.betaPlaceholder.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "What happened, and what did you expect?" : {
       "comment" : "Generated from registry surfaces.support.copy.messagePlaceholder.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -43659,6 +45455,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Onde a IA funciona"
+          }
+        }
+      }
+    },
+    "Which week should I plan for?" : {
+      "comment" : "Generated from registry signIn.stage.question. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Für welche Woche soll ich planen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Para qué semana lo planifico?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour quelle semaine dois-je l’organiser ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per quale settimana lo organizzo?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voor welke week zal ik het plannen?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para qual semana devo planejar?"
           }
         }
       }
@@ -44574,6 +46412,10 @@
         }
       }
     },
+    "You’re in the beta" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "you@example.com" : {
       "comment" : "Generated from registry signIn.email.emailPlaceholder. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -44658,6 +46500,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Sua conta passa a ser gratuita. Cada dispositivo mantém suas tarefas, e o servidor guarda a cópia sincronizada por 12 meses."
+          }
+        }
+      }
+    },
+    "Your account is free on this device." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.create.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Konto ist auf diesem Gerät kostenlos."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu cuenta es gratis en este dispositivo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre compte est gratuit sur cet appareil."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo account è gratuito su questo dispositivo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je account is gratis op dit apparaat."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua conta é gratuita neste dispositivo."
           }
         }
       }
@@ -44879,6 +46763,10 @@
           }
         }
       }
+    },
+    "Your agent's questions, finished work and tasks in progress show up here. So do tasks you are waiting on, tasks tracked elsewhere and faded tasks." : {
+      "comment" : "Generated from registry destinations.destinations.review.emptyState.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Your agents do the work" : {
       "comment" : "Generated from registry surfaces.firstRun.steps.welcome.points.1.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -45173,6 +47061,10 @@
           }
         }
       }
+    },
+    "Your checklist" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.0.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Your data" : {
       "comment" : "Generated from registry settings.pages.privacy.sections.data_locality.header. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -45560,6 +47452,48 @@
         }
       }
     },
+    "Your task is in the Inbox on Today. Add another with +." : {
+      "comment" : "Generated from registry surfaces.firstRun.firstSaveCue. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Aufgabe steht im Eingang auf Heute. Mit + fügst du noch eine hinzu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu tarea está en la Bandeja de entrada de Hoy. Añade otra con +."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre tâche est dans la boîte de réception d’Aujourd’hui. Ajoutez-en une autre avec +."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua attività è nella Posta in arrivo di Oggi. Aggiungine un’altra con +."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je taak staat in Postvak IN op Vandaag. Voeg er nog een toe met +."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua tarefa está na Caixa de entrada de Hoje. Adicione outra com +."
+          }
+        }
+      }
+    },
     "Your tasks stay in step on every device you sign in to." : {
       "comment" : "Generated from registry surfaces.firstRun.steps.welcome.points.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -45602,6 +47536,10 @@
         }
       }
     },
+    "Your tasks sync to every device, and your agents can help with them." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.create.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Your tasks, areas and projects" : {
       "comment" : "Generated from registry settings.copy.delete_account.tasks.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -45640,6 +47578,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Suas tarefas, áreas e projetos"
+          }
+        }
+      }
+    },
+    "Your tasks, areas, projects, and conversations are saved on this device first and sync through Septena’s private server at api.septena.app, encrypted at rest (not end-to-end, so connected agents can read them when you choose). AI on your device stays on your device. Connect an agent under Agents." : {
+      "comment" : "Generated from registry settings.pages.privacy.sections.data_locality.items.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Aufgaben, Bereiche, Projekte und Unterhaltungen werden zuerst auf diesem Gerät gespeichert und über Septenas privaten Server unter api.septena.app synchronisiert, verschlüsselt gespeichert (nicht Ende-zu-Ende, damit verbundene Agenten sie lesen können, wenn du es willst). KI auf deinem Gerät bleibt auf deinem Gerät. Verbinde einen Agenten unter Agenten."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tus tareas, áreas, proyectos y conversaciones se guardan primero en este dispositivo y se sincronizan a través del servidor privado de Septena en api.septena.app, cifradas en reposo (no de extremo a extremo, para que los agentes conectados puedan leerlas cuando tú quieras). La IA de tu dispositivo se queda en tu dispositivo. Conecta un agente en Agentes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tes tâches, domaines, projets et conversations sont d’abord enregistrés sur cet appareil et se synchronisent via le serveur privé de Septena sur api.septena.app, chiffrés au repos (pas de bout en bout, pour que les agents connectés puissent les lire quand tu le choisis). L’IA de ton appareil reste sur ton appareil. Connecte un agent dans Agents."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le tue attività, aree, progetti e conversazioni vengono salvati prima su questo dispositivo e si sincronizzano tramite il server privato di Septena su api.septena.app, cifrati a riposo (non end-to-end, così gli agenti collegati possono leggerli quando lo scegli tu). L’IA sul tuo dispositivo resta sul tuo dispositivo. Collega un agente in Agenti."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je taken, gebieden, projecten en gesprekken worden eerst op dit apparaat bewaard en synchroniseren via de privéserver van Septena op api.septena.app, versleuteld opgeslagen (niet end-to-end, zodat gekoppelde agents ze kunnen lezen als jij dat kiest). AI op je apparaat blijft op je apparaat. Koppel een agent onder Agents."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suas tarefas, áreas, projetos e conversas são salvos primeiro neste dispositivo e sincronizam pelo servidor privado do Septena em api.septena.app, criptografados em repouso (não de ponta a ponta, para que agentes conectados possam lê-los quando você escolher). A IA do seu dispositivo fica no seu dispositivo. Conecte um agente em Agentes."
           }
         }
       }

@@ -3,7 +3,7 @@ import SwiftData
 
 // MARK: - TaskUndo
 //
-// ONE undo stack for every task surface: Septena and Septask, iOS and macOS,
+// ONE undo stack for every task surface: Septena Life and Septena, iOS and macOS,
 // SwiftUI and AppKit.
 //
 // Why this lives in core rather than in a shell: undo was built first inside
@@ -280,6 +280,9 @@ enum TaskUndo {
 
   /// Complete / uncomplete. The inverse of completing is uncompleting, which
   /// restores the row to its list; the inverse of uncompleting is completing.
+  /// Call it only AFTER the write, with the ids whose write returned true:
+  /// an entry for a rolled-back completion would "undo" a change that never
+  /// happened (#826).
   static func recordCompletion(ids: [String],
                                wasDone: Bool,
                                mutator: TaskMutator) {
@@ -292,13 +295,13 @@ enum TaskUndo {
     let fromReview = wasDone ? [] : ids.filter(mutator.completedFromReview)
     record(name: name,
            undo: {
-             for id in ids { wasDone ? mutator.complete(id: id) : mutator.uncomplete(id: id) }
+             for id in ids { _ = wasDone ? mutator.complete(id: id) : mutator.uncomplete(id: id) }
              for id in fromReview {
                mutator.setConvoEndState(id: id, .needsVerify, note: mutator.conversation(id: id)?.endStateNote)
              }
            },
            redo: {
-             for id in ids { wasDone ? mutator.uncomplete(id: id) : mutator.complete(id: id) }
+             for id in ids { _ = wasDone ? mutator.uncomplete(id: id) : mutator.complete(id: id) }
            })
   }
 
@@ -307,7 +310,7 @@ enum TaskUndo {
   /// Undoing reopens the task AND puts it back in Review with its check note.
   static func acceptReview(id: String, mutator: TaskMutator) {
     let previousNote = mutator.conversation(id: id)?.endStateNote
-    mutator.complete(id: id)
+    guard mutator.complete(id: id) else { return }
     let acknowledged = mutator.acknowledge(id: id)
     mutator.touch(id: id)
     record(name: String(localized: "Accept Review", comment: "Undo action name"),
@@ -375,6 +378,23 @@ enum TaskUndo {
     record(name: String(localized: "Send Back", comment: "Undo action name"),
            undo: { mutator.restoreConvo(id: id, before) },
            redo: { mutator.restoreConvo(id: id, after) })
+  }
+
+  /// Bring Back a tracked task (Review > Tracked, ADR 0066): the user sets
+  /// `endState` to `open`, so the task returns to its working lists. The
+  /// end-state note belongs to `decomposed` and goes with it. One undo step
+  /// restores every conversation as it was.
+  static func bringBack(ids: [String], mutator: TaskMutator) {
+    let before = ids.compactMap { id in mutator.conversation(id: id).map { (id, $0) } }
+    guard !before.isEmpty else { return }
+    for (id, _) in before {
+      mutator.setConvoEndState(id: id, .open, note: nil)
+      mutator.touch(id: id)
+    }
+    let after = before.compactMap { entry in mutator.conversation(id: entry.0).map { (entry.0, $0) } }
+    record(name: RegistryActions.title(.taskBringBack),
+           undo: { for (id, convo) in before { mutator.restoreConvo(id: id, convo) } },
+           redo: { for (id, convo) in after { mutator.restoreConvo(id: id, convo) } })
   }
 
   /// Cancel / reopen. Cancelling parks a task as "won't do" rather than

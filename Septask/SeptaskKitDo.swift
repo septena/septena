@@ -143,8 +143,8 @@ final class SeptaskKitDo {
       return
     }
     let mutator = SeptenaServices.shared.taskMutator
+    guard mutator.complete(id: task.id) else { return }
     TaskUndo.recordCompletion(ids: [task.id], wasDone: false, mutator: mutator)
-    mutator.complete(id: task.id)
     mutator.acknowledge(id: task.id)
   }
 

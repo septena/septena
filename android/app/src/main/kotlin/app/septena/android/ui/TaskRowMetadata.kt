@@ -36,7 +36,12 @@ internal data class TaskRowMetadataCatalog(
     val shares: Map<String, ProjectShare> = emptyMap(),
     /** Tasks an agent handed over for the user to check. */
     val reviewTaskIds: Set<String> = emptySet(),
+    /** The conversation `endState` of each task, by task id ([TaskConversation.endStates]). */
+    val endStates: Map<String, String> = emptyMap(),
 ) {
+    /** The task as the rules read it, with its shared project and conversation end state. */
+    fun snapshot(record: SyncRecord): TaskSnapshot = TaskSnapshot.from(record, shares, endStates[record.id])
+
     companion object {
         suspend fun load(store: TaskStore): TaskRowMetadataCatalog {
             val checklist = mutableMapOf<String, Pair<Int, Int>>()
@@ -62,14 +67,16 @@ internal data class TaskRowMetadataCatalog(
                     add(taskId)
                 }
             }
+            val convos = store.records(EntityNames.CONVO)
             return TaskRowMetadataCatalog(
                 checklistCounts = checklist,
                 tagNames = tags,
                 attachmentTaskIds = attachments,
                 shares = ProjectShare.byProject(store),
-                reviewTaskIds = store.records(EntityNames.CONVO)
+                reviewTaskIds = convos
                     .filter { TaskConversation.needsHumanReview(it) }
                     .mapTo(HashSet(), SyncRecord::id),
+                endStates = TaskConversation.endStates(convos),
             )
         }
     }
@@ -89,6 +96,7 @@ internal fun buildTaskListItem(
     showsOwnAssignee: Boolean = false,
     languageTag: String = Locale.getDefault().toLanguageTag(),
     zoneId: ZoneId = ZoneId.systemDefault(),
+    subtitleTargetKey: String? = null,
 ): TaskListItem {
     val isOpen = snapshot.status == RegistryEntityEnums.TaskStatus.OPEN
     val isDeleted = snapshot.deletedAt != null
@@ -103,6 +111,7 @@ internal fun buildTaskListItem(
     var deadlineText: String? = null
     var deadlineIsRed = false
     var deadlineShowsFlag = false
+    var deadlineIsToday = false
     var scheduledText: String? = null
     var completedDateText: String? = null
 
@@ -119,6 +128,7 @@ internal fun buildTaskListItem(
             when (membership.dueState) {
                 TaskViewRules.DUE_TODAY -> {
                     deadlineText = todayLabel
+                    deadlineIsToday = true
                     deadlineIsRed = membership.deadlineRed
                     deadlineShowsFlag = false
                 }
@@ -213,7 +223,9 @@ internal fun buildTaskListItem(
         isWaiting = isWaiting,
         waitingText = waitingText,
         subtitle = subtitle,
-        isCompleted = snapshot.status == RegistryEntityEnums.TaskStatus.DONE,
+        subtitleTargetKey = subtitleTargetKey,
+        isCompleted = snapshot.status == RegistryEntityEnums.TaskStatus.DONE ||
+            snapshot.status == RegistryEntityEnums.TaskStatus.CHECKLIST_CHECKED,
         isOnToday = membership.isOnToday,
         isStarred = snapshot.starred,
         isFaded = isFaded,
@@ -221,6 +233,7 @@ internal fun buildTaskListItem(
         deadlineText = deadlineText,
         deadlineIsRed = deadlineIsRed,
         deadlineShowsFlag = deadlineShowsFlag,
+        deadlineIsToday = deadlineIsToday,
         scheduledText = scheduledText,
         completedDateText = completedDateText,
         timeSlotText = timeSlotText,
@@ -271,6 +284,7 @@ internal fun TaskListItem.withFade(
             today = today.toString(),
             isAwaitingHuman = conversation?.awaitsHuman == true,
             isProposal = isProposal,
+            endState = conversation?.endState ?: snapshot.endState,
         )
     }.getOrNull()
     return copy(opacity = TaskFadeRules.rowOpacity(fill).toFloat())

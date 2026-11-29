@@ -214,13 +214,26 @@ struct TaskCheckboxSlot: View {
   let isToday: Bool
   let tenureFill: Double?
   let promoteFlashTrigger: Int
-  let feel: CheckFeel
   let checkboxMatchID: String?
   let heroMatchNS: Namespace.ID?
   let heroMatchIsSource: Bool
+  /// Select mode (#841): non-nil draws the `SelectionMark` (selected or not)
+  /// in place of the checkbox, and a tap runs `onToggle`, which the list
+  /// routes to the selection.
+  var selectionMark: Bool? = nil
   let onToggle: () -> Void
 
   var body: some View {
+    if let selectionMark {
+      Button(action: onToggle) { SelectionMark(isSelected: selectionMark) }
+        .buttonStyle(.plain)
+        .focusable(false)
+    } else {
+      checkbox
+    }
+  }
+
+  private var checkbox: some View {
     TaskCheckbox(
       tint: tint,
       isDone: isDone,
@@ -229,7 +242,6 @@ struct TaskCheckboxSlot: View {
       isToday: isToday,
       tenureFill: tenureFill,
       promotePulseTrigger: promoteFlashTrigger,
-      feel: feel,
       onToggle: onToggle
     )
     .matchedHeroGeometry(checkboxMatchID, heroMatchNS, isSource: heroMatchIsSource)
@@ -251,6 +263,10 @@ struct CheckableRow<Leading: View, Trailing: View>: View {
   /// marker lives in `TaskRow`'s trailing cluster (right-aligned), not here.
   var showsNotesGlyph: Bool = false
   var subtitle: String? = nil
+  /// Set when the subtitle names a list (the task's area or project): the
+  /// subtitle is then its own button that opens that list, and a tap on the
+  /// rest of the row still reaches the row (#842).
+  var onSubtitleTap: (() -> Void)? = nil
   /// Fixed minimum height for the title's single-line box, centered on the
   /// checkbox line. Task rows opt in (via `TaskRow`) so the CLOSED row's title
   /// `Text` and the OPEN inline editor's title field (`InlineTitleTextView` on
@@ -267,9 +283,6 @@ struct CheckableRow<Leading: View, Trailing: View>: View {
   var isSelected: Bool = false
   /// Native `List(selection:)` cursor — keep title ink dark on the gray capsule.
   var isListSelected: Bool = false
-  /// Soften the leading checkbox while touch multi-select is active so the row
-  /// visually cues "tap anywhere to select" rather than "tap to complete".
-  var checkboxDimmed: Bool = false
   /// Rising-edge counter from `PromoteFlashStore` — plays a brief amber row wash.
   var promoteFlashTrigger: Int = 0
   /// Optional hero-animation anchors (`matchedGeometryEffect`): the Things-style
@@ -318,7 +331,7 @@ struct CheckableRow<Leading: View, Trailing: View>: View {
         .alignmentGuide(.rowTitleCenter) { d in d[VerticalAlignment.center] }
         // The leading control fades with the row, by the same amount (mz, 2026-11-20),
         // so a slipping task reads as one fading line. It stays tappable.
-        .opacity(TaskFade.rowOpacity(tenureFill) * (checkboxDimmed ? 0.45 : 1))
+        .opacity(TaskFade.rowOpacity(tenureFill))
 
       if let leadingEmoji {
         Text(leadingEmoji).font(.body)
@@ -331,11 +344,14 @@ struct CheckableRow<Leading: View, Trailing: View>: View {
           .frame(minHeight: titleBandHeight ?? 0, alignment: .center)
           .alignmentGuide(.rowTitleCenter) { d in d[VerticalAlignment.center] }
         if let subtitle {
-          Text(subtitle)
-            .font(.septenaMeta)
-            .foregroundStyle(Theme.inkSecondary)
-            .lineLimit(1)
-            .truncationMode(.tail)
+          if let onSubtitleTap {
+            // `.borderless`, not `.plain`: the button takes only its own
+            // label's taps, and the row's tap gesture keeps every other point.
+            Button(action: onSubtitleTap) { subtitleText(subtitle) }
+              .buttonStyle(.borderless)
+          } else {
+            subtitleText(subtitle)
+          }
         }
       }
       .frame(maxWidth: .infinity, alignment: .leading)
@@ -354,6 +370,14 @@ struct CheckableRow<Leading: View, Trailing: View>: View {
       guard new > old, !reduceMotion, animationsEnabled else { return }
       playPromoteWash()
     }
+  }
+
+  private func subtitleText(_ text: String) -> some View {
+    Text(text)
+      .font(.septenaMeta)
+      .foregroundStyle(Theme.inkSecondary)
+      .lineLimit(1)
+      .truncationMode(.tail)
   }
 
   private func playPromoteWash() {
@@ -385,17 +409,17 @@ extension CheckableRow where Leading == TaskCheckboxSlot {
     dashed: Bool = false,
     cornerDot: Color? = nil,
     tenureFill: Double? = nil,
-    feel: CheckFeel = .stamp,
     isInactive: Bool,
     leadingEmoji: String? = nil,
     title: String,
     showsNotesGlyph: Bool = false,
     subtitle: String? = nil,
+    onSubtitleTap: (() -> Void)? = nil,
     titleBandHeight: CGFloat? = nil,
     titleLineLimit: Int = 2,
     isSelected: Bool = false,
     isListSelected: Bool = false,
-    checkboxDimmed: Bool = false,
+    selectionMark: Bool? = nil,
     promoteFlashTrigger: Int = 0,
     titleMatchID: String? = nil,
     checkboxMatchID: String? = nil,
@@ -412,11 +436,11 @@ extension CheckableRow where Leading == TaskCheckboxSlot {
       title: title,
       showsNotesGlyph: showsNotesGlyph,
       subtitle: subtitle,
+      onSubtitleTap: onSubtitleTap,
       titleBandHeight: titleBandHeight,
       titleLineLimit: titleLineLimit,
       isSelected: isSelected,
       isListSelected: isListSelected,
-      checkboxDimmed: checkboxDimmed,
       promoteFlashTrigger: promoteFlashTrigger,
       titleMatchID: titleMatchID,
       heroMatchNS: heroMatchNS,
@@ -430,10 +454,10 @@ extension CheckableRow where Leading == TaskCheckboxSlot {
           isToday: isToday,
           tenureFill: tenureFill,
           promoteFlashTrigger: promoteFlashTrigger,
-          feel: feel,
           checkboxMatchID: checkboxMatchID,
           heroMatchNS: heroMatchNS,
           heroMatchIsSource: heroMatchIsSource,
+          selectionMark: selectionMark,
           onToggle: onToggle
         )
       },
@@ -511,7 +535,7 @@ struct TaskCheckboxModel {
     // yet" form. Human captures stay solid; only MCP triage-band rows read so.
     let isProposal = task.isInTriageBand && task.source == TaskSource.mcp
     tint = accent
-    isDone = task.status == .done
+    isDone = task.status == .done || task.status == .checklistChecked
     // A row in Recently Deleted is out of every list, Today included, so it
     // never shows Today status or fading.
     let isDeleted = task.deletedAt != nil
@@ -539,16 +563,16 @@ struct TaskCheckboxModel {
 }
 
 extension TaskCheckbox {
-  /// Build the row checkbox from the shared model. Selection / promote-pulse /
-  /// feel stay per-call — they're surface chrome (list highlight, pin flash),
+  /// Build the row checkbox from the shared model. Selection and promote-pulse
+  /// stay per-call — they're surface chrome (list highlight, pin flash),
   /// not task identity, so they don't belong in the shared model.
-  init(model: TaskCheckboxModel, promotePulseTrigger: Int = 0, feel: CheckFeel = .stamp,
+  init(model: TaskCheckboxModel, promotePulseTrigger: Int = 0,
        onToggle: @escaping () -> Void) {
     self.init(tint: model.tint, isDone: model.isDone, dashed: model.dashed,
               cornerDot: model.cornerDot,
               isToday: model.isToday, tenureFill: model.tenureFill,
               promotePulseTrigger: promotePulseTrigger,
-              feel: feel, onToggle: onToggle)
+              onToggle: onToggle)
   }
 }
 
@@ -631,8 +655,9 @@ struct TaskRow: View {
   var isSelected: Bool = false
   /// Native `List(selection:)` cursor on the deep task list.
   var isListSelected: Bool = false
-  /// Soften the checkbox during iOS touch multi-select mode.
-  var checkboxDimmed: Bool = false
+  /// Select mode (#841): non-nil shows the selection mark in place of the
+  /// checkbox, filled when true. `onToggle` then changes the selection.
+  var selectionMark: Bool? = nil
   /// The row was just checked and still holds its place (`SettleStore`). Its
   /// trailing cluster stays as it was, so the title never rewraps and the rows
   /// below do not move until the row leaves.
@@ -660,6 +685,8 @@ struct TaskRow: View {
   var heroMatchIsSource: Bool = true
   let onToggle: () -> Void
   var onTap: (() -> Void)? = nil
+  /// Opens the list the subtitle names. Nil keeps the subtitle plain text.
+  var onOpenList: ((Route) -> Void)? = nil
 
   @Environment(PromoteFlashStore.self) private var promoteFlash
   @Environment(DayClock.self) private var clock
@@ -682,7 +709,7 @@ struct TaskRow: View {
   }
 
   private var isInactive: Bool {
-    task.status == .done || task.status == .cancelled
+    task.status == .done || task.status == .cancelled || task.status == .checklistChecked
   }
   private var hasNotes: Bool {
     !(task.notes ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -690,11 +717,11 @@ struct TaskRow: View {
 
   /// Project wins over area (a task in a project implies its area), each
   /// honoring its suppression flag. Mirrors the old `TaskListView.metaLine`.
-  private var subtitle: String? {
+  private var subtitle: (title: String, route: Route)? {
     if !suppressProject, let pid = task.project,
-       let p = projects.first(where: { $0.id == pid }) { return p.title }
+       let p = projects.first(where: { $0.id == pid }) { return (p.title, .project(id: p.id)) }
     if !suppressArea, let aid = task.area,
-       let a = areas.first(where: { $0.id == aid }) { return a.title }
+       let a = areas.first(where: { $0.id == aid }) { return (a.title, .area(id: a.id)) }
     return nil
   }
 
@@ -704,6 +731,11 @@ struct TaskRow: View {
     let box = TaskCheckboxModel(task: task, accent: accent,
                                 showsTodayIndicator: showsTodayIndicator,
                                 showsFadedIndicator: showsFadedIndicator)
+    let list = subtitle
+    let openList: (() -> Void)? = {
+      guard let list, let onOpenList else { return nil }
+      return { onOpenList(list.route) }
+    }()
     return CheckableRow(
       tint: box.tint,
       isDone: box.isDone,
@@ -714,7 +746,8 @@ struct TaskRow: View {
       isInactive: isInactive,
       title: task.title,
       showsNotesGlyph: hasNotes,
-      subtitle: subtitle,
+      subtitle: list?.title,
+      onSubtitleTap: openList,
       // Pin the title box to the checkbox band so it matches the inline editor's
       // field (closest reliable view↔edit match). Normal rows already stand at
       // this height (the checkbox sets it), so nothing visibly changes here.
@@ -722,7 +755,7 @@ struct TaskRow: View {
       titleLineLimit: titleLineLimit,
       isSelected: isSelected,
       isListSelected: isListSelected,
-      checkboxDimmed: checkboxDimmed,
+      selectionMark: selectionMark,
       promoteFlashTrigger: promoteFlash.trigger(for: task.id),
       titleMatchID: titleMatchID,
       checkboxMatchID: checkboxMatchID,
@@ -754,7 +787,9 @@ struct TaskRow: View {
     if showsFadedIndicator && task.isFaded {
       TaskStatusPill(symbol: "circle.dashed",
                      title: TaskFilter.faded.title)
-    } else if showsTodayIndicator && task.isOnToday && task.status == .open && task.deletedAt == nil && !task.isFaded {
+    } else if showsTodayIndicator && task.isOnToday && task.status == .open && task.deletedAt == nil && !task.isFaded
+                && task.deadlineState(today: clock.today) != .dueToday {
+      // A deadline of today already says "Today" in red: show Today once (#854).
       TaskStatusPill(symbol: "sun.max.fill",
                      title: TaskFilter.today.title)
     }

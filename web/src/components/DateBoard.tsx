@@ -14,6 +14,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
+  DATE_BOARD_FOCUSES_ON_OPEN,
   DEFAULT_START_TIME,
   QUICK_DURATIONS,
   addDays,
@@ -34,6 +35,7 @@ import {
   type DateBoardAttribute,
 } from "@/lib/dateBoard";
 import { registryText } from "@/lib/generated/registries";
+import { useEscapeToClose } from "@/lib/useEscapeToClose";
 
 /** The Lucide names that the date rows and pills use in `registry/icons.json`. */
 const LUCIDE: Record<string, LucideIcon> = {
@@ -92,6 +94,8 @@ export function DateBoardPopover(props: DateBoardPopoverProps) {
   const beyondStrip = value !== null && !days.includes(value);
   const [timeOpen, setTimeOpen] = useState(Boolean(props.startTime));
   const [calendarDay, setCalendarDay] = useState<string | null>(null);
+  // Escape closes the month calendar first, then the board.
+  useEscapeToClose(true, () => (calendarDay ? setCalendarDay(null) : onClose()));
 
   const rows = useMemo(
     () =>
@@ -106,11 +110,15 @@ export function DateBoardPopover(props: DateBoardPopoverProps) {
   const focusRows = rows.filter((row) => !(row.kind === "time" && timeOpen));
   const cellCount = days.length + focusRows.length;
 
-  const [focus, setFocus] = useState(() => {
+  // The first arrow key focuses the cell that holds the task's value, else Today.
+  const startFocus = (() => {
     if (value !== null && days.includes(value)) return days.indexOf(value);
     if (!beyondStrip) return 0;
     return days.length + Math.max(0, focusRows.findIndex((row) => row.kind === "calendar"));
-  });
+  })();
+  // null while no cell is focused: the board opens that way, so a cell that
+  // only holds the task's value never reads as the keyboard highlight.
+  const [focus, setFocus] = useState<number | null>(() => (DATE_BOARD_FOCUSES_ON_OPEN ? startFocus : null));
 
   const boardRef = useRef<HTMLDivElement | null>(null);
   const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
@@ -170,12 +178,6 @@ export function DateBoardPopover(props: DateBoardPopoverProps) {
     // The app and the surface under the board bind the same keys, so no key
     // leaves the board.
     e.stopPropagation();
-    if (e.key === "Escape") {
-      e.preventDefault();
-      if (calendarDay) setCalendarDay(null);
-      else onClose();
-      return;
-    }
     // The time field, the duration pills and the month buttons keep their keys.
     if (e.target instanceof Element && e.target.closest("[data-date-board-control]")) return;
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
@@ -185,11 +187,12 @@ export function DateBoardPopover(props: DateBoardPopoverProps) {
         const vertical = e.key === "ArrowUp" || e.key === "ArrowDown";
         setCalendarDay(addDays(calendarDay, vertical ? step * 7 : step));
       } else {
-        setFocus((i) => Math.max(0, Math.min(cellCount - 1, i + step)));
+        setFocus((i) => (i === null ? startFocus : Math.max(0, Math.min(cellCount - 1, i + step))));
       }
     } else if (e.key === "Enter") {
       e.preventDefault();
       if (calendarDay) pick(calendarDay);
+      else if (focus === null) return;
       else if (focus < days.length) pick(days[focus]);
       else if (focusRows[focus - days.length]) activate(focusRows[focus - days.length]);
     }

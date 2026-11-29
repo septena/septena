@@ -1,5 +1,6 @@
 package app.septena.core
 
+import app.septena.core.generated.RegistryEntities
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityLimits
@@ -54,6 +55,8 @@ class TaskMutator(
         source: String = app.septena.core.generated.RegistryEntityEnums.TaskSource.APP,
         heading: String? = null,
         position: Double? = null,
+        /** How the user added the task (ADR 0064). Written once here, never on later edits. */
+        addedVia: TaskAddedVia = TaskAddedVia.TYPED,
         /**
          * An inline-create draft (empty title): the row stays on this device
          * until its first title write, like Apple's `deferPush`.
@@ -71,6 +74,7 @@ class TaskMutator(
         kind = null,
         heading = heading,
         position = position,
+        addedVia = addedVia,
         deferPush = deferPush,
     )
 
@@ -101,6 +105,7 @@ class TaskMutator(
         kind: String?,
         heading: String?,
         position: Double?,
+        addedVia: TaskAddedVia = TaskAddedVia.TYPED,
         explicitId: String? = null,
         deferPush: Boolean = false,
     ): TaskRecord {
@@ -122,6 +127,7 @@ class TaskMutator(
             notes = notes,
             source = source,
             sourceClient = sourceClient,
+            addedVia = addedVia,
             kind = kind,
             heading = heading,
             position = position,
@@ -591,6 +597,36 @@ class TaskMutator(
         return row.deletedAt == null && row.fields[RegistryEntityFields.Project.CHECKLIST_MODE].stringValue() != null
     }
 
+    /** True when [id] is a live row of a Checklist project (#860). */
+    suspend fun isChecklistRow(id: String): Boolean {
+        val task = store.record(RegistryEntityNames.TASK, id)?.asTaskRecord() ?: return false
+        return task.deletedAt == null && isChecklistItem(task)
+    }
+
+    /**
+     * A new Checklist item added with no heading joins the core's suggested
+     * group under one stable heading per project (core `checklistHeading`).
+     * [groupTitle] gives the registry title of a group key. Unknown items stay
+     * ungrouped. Returns the heading id, or null.
+     */
+    suspend fun placeChecklistItem(id: String, title: String, groupTitle: (String) -> String?): String? {
+        val task = store.record(RegistryEntityNames.TASK, id)?.asTaskRecord() ?: return null
+        if (task.deletedAt != null || !isChecklistItem(task)) return null
+        if (task.fields[RegistryEntityFields.Task.HEADING].stringValue() != null) return null
+        val project = task.fields[RegistryEntityFields.Task.PROJECT].stringValue() ?: return null
+        val group = ProjectChecklistRules.layout(emptyList(), title).suggestedGroup ?: return null
+        val name = groupTitle(group) ?: return null
+        val headings = store.records(RegistryEntityNames.TASK).filter { row ->
+            row.fields[RegistryEntityFields.Task.PROJECT].stringValue() == project &&
+                row.fields[RegistryEntityFields.Task.KIND].stringValue() == RegistryEntityEnums.TaskKind.HEADING
+        }
+        val decision = ProjectChecklistRules.heading(project, group, name, headings)
+        val heading = decision.heading ?: return null
+        if (decision.create) createHeading(name, project, id = heading)
+        updateFields(id, mapOf(RegistryEntityFields.Task.HEADING to JsonValue.StringValue(heading)))
+        return heading
+    }
+
     suspend fun toggleProjectChecklist(id: String): TaskRecord? {
         val task = store.record(RegistryEntityNames.TASK, id)?.asTaskRecord() ?: return null
         if (task.deletedAt != null || !isChecklistItem(task)) return null
@@ -615,16 +651,80 @@ class TaskMutator(
         RegistryValidator.requireValidUpsert(RegistryEntityNames.TASK, id, changes, insert = false)
         val updated = existing.changing(changes)
         val operation = SyncOperation.Upsert(ids.nextClientOpId(), RegistryEntityNames.TASK, id, changes)
-        store.writeLocalAndEnqueue(updated.asSyncRecord(), operation)
+        // The completion and the next row land in one transaction (#826): a failed write throws
+        // and leaves the task open with no next row, so the caller records no undo step.
+        store.writeLocalAndEnqueueAll(listOf(LocalWrite(updated.asSyncRecord(), operation)) + nextOccurrenceWrites(existing))
         endDoIfClosed(updated)
-        spawnNextOccurrence(existing)
         return updated
+    }
+
+    /** The next row's day and id when [source] closes on [today]; null when it does not repeat (or is paused). */
+    /**
+     * A calendar-driven repeat (`startFresh`, `keepEach`) gets no next row on close: the window
+     * planner ([reconcileRepeatWindows]) creates its rows from the calendar and passes [calendarDay]
+     * and the [series] id.
+     */
+    private fun nextOccurrence(
+        source: TaskRecord,
+        today: String,
+        calendarDay: String? = null,
+        series: String? = null,
+    ): Pair<String, String>? {
+        val f = source.fields
+        if (f[RegistryEntityFields.Task.RECURRENCE_PAUSED].booleanValue() == true) return null
+        val rule = RecurrenceRules.fromFields(f) ?: return null
+        if (calendarDay == null && !rule.afterCompletion && RecurrenceRules.followsCalendar(rule.missed)) return null
+        val next = calendarDay ?: RecurrenceRules.nextScheduledDate(
+            completedOn = today,
+            scheduled = f[RegistryEntityFields.Task.SCHEDULED].stringValue(),
+            logicalScheduled = f[RegistryEntityFields.Task.RECURRENCE_ANCHOR_DATE].stringValue(),
+            rule = rule,
+        ) ?: return null
+        return next to RecurrenceRules.occurrenceId(series ?: source.id, next)
+    }
+
+    /**
+     * The id of the row that completing or cancelling the open task [id] now would create; null when it
+     * creates none. The caller reads it before the write, so Undo can take back that row (#915).
+     */
+    suspend fun nextOccurrenceId(id: String): String? {
+        val existing = store.record(RegistryEntityNames.TASK, id)?.asTaskRecord() ?: return null
+        if (existing.deletedAt != null || existing.status != TaskStatus.OPEN || isChecklistItem(existing)) return null
+        return nextOccurrence(existing, clock.today(clock.now()).toString())?.second
+    }
+
+    /**
+     * Undo of a repeating completion or cancel (#915), as on Apple (`retractSpawnedOccurrence`) and web
+     * (`undoCompletion`): removes the next row the gesture created when it still holds every value it was
+     * created with ([spawned]) and no checklist item of it is checked. A row the user worked with stays.
+     */
+    suspend fun retractSpawnedOccurrence(id: String, spawned: Map<String, JsonValue>): Boolean {
+        val current = store.record(RegistryEntityNames.TASK, id) ?: return false
+        if (current.deletedAt != null) return false
+        val columns = RegistryEntities.all.getValue(RegistryEntityNames.TASK).columns
+        val userFields = (current.fields.keys + spawned.keys).filter { columns[it]?.serverOwned != true }
+        if (userFields.any { (current.fields[it] ?: JsonValue.Null) != (spawned[it] ?: JsonValue.Null) }) return false
+        val items = store.records(RegistryEntityNames.CHECKLIST_ITEM)
+            .filter { it.deletedAt == null && it.fields[RegistryEntityFields.ChecklistItem.TASK_ID].stringValue() == id }
+        if (items.any { it.fields[RegistryEntityFields.ChecklistItem.CHECKED].booleanValue() == true }) return false
+        for (item in items) {
+            store.purgeLocalAndEnqueue(
+                RegistryEntityNames.CHECKLIST_ITEM,
+                item.id,
+                SyncOperation.Delete(ids.nextClientOpId(), RegistryEntityNames.CHECKLIST_ITEM, item.id),
+            )
+        }
+        return purge(id)
     }
 
     /** Reopens a completed or cancelled task (e.g. unchecking during the completion settle window). */
     suspend fun reopen(id: String): TaskRecord? {
         val existing = store.record(RegistryEntityNames.TASK, id)?.asTaskRecord() ?: return null
         if (existing.deletedAt != null || existing.status == TaskStatus.OPEN) return null
+        // A checked Checklist row reopens with the core patch: open, still undated.
+        if (existing.status == TaskStatus.CHECKLIST_CHECKED && isChecklistItem(existing)) {
+            return writeChecklistState(existing)
+        }
         return updateFields(
             id,
             linkedMapOf(
@@ -640,22 +740,15 @@ class TaskMutator(
      * apps and the backend do. The core computes the next day, the row id and
      * its date fields, so a completion here and one on the phone or by an
      * agent converge on the same row. An existing row with that id is kept.
+     * Returns the writes, with its checklist; [complete] commits them with the
+     * completion in one transaction.
      */
-    private suspend fun spawnNextOccurrence(source: TaskRecord, calendarDay: String? = null, series: String? = null) {
+    private suspend fun nextOccurrenceWrites(source: TaskRecord, calendarDay: String? = null, series: String? = null): List<LocalWrite> {
         val f = source.fields
-        if (f[RegistryEntityFields.Task.RECURRENCE_PAUSED].booleanValue() == true) return
-        val rule = RecurrenceRules.fromFields(f) ?: return
-        if (calendarDay == null && !rule.afterCompletion && RecurrenceRules.followsCalendar(rule.missed)) return
         val now = clock.now()
         val today = clock.today(now).toString()
-        val next = calendarDay ?: RecurrenceRules.nextScheduledDate(
-            completedOn = today,
-            scheduled = f[RegistryEntityFields.Task.SCHEDULED].stringValue(),
-            logicalScheduled = f[RegistryEntityFields.Task.RECURRENCE_ANCHOR_DATE].stringValue(),
-            rule = rule,
-        ) ?: return
-        val nextId = RecurrenceRules.occurrenceId(series ?: source.id, next)
-        if (store.record(RegistryEntityNames.TASK, nextId) != null) return
+        val (next, nextId) = nextOccurrence(source, today, calendarDay, series) ?: return emptyList()
+        if (store.record(RegistryEntityNames.TASK, nextId) != null) return emptyList()
 
         val fields = linkedMapOf<String, JsonValue>(
             RegistryEntityFields.Task.STATUS to JsonValue.StringValue(app.septena.core.generated.RegistryEntityEnums.TaskStatus.OPEN),
@@ -670,7 +763,7 @@ class TaskMutator(
             RegistryEntityFields.Task.TITLE, RegistryEntityFields.Task.KIND, RegistryEntityFields.Task.HEADING,
             RegistryEntityFields.Task.AREA, RegistryEntityFields.Task.PROJECT, RegistryEntityFields.Task.NOTES,
             RegistryEntityFields.Task.STARRED, RegistryEntityFields.Task.TAGS, RegistryEntityFields.Task.POSITION,
-            RegistryEntityFields.Task.SOURCE, RegistryEntityFields.Task.SOURCE_CLIENT,
+            RegistryEntityFields.Task.SOURCE, RegistryEntityFields.Task.SOURCE_CLIENT, RegistryEntityFields.Task.ADDED_VIA,
             RegistryEntityFields.Task.RECURRENCE_UNIT, RegistryEntityFields.Task.RECURRENCE_INTERVAL,
             RegistryEntityFields.Task.RECURRENCE_AFTER_COMPLETION, RegistryEntityFields.Task.RECURRENCE_WEEKDAYS,
             RegistryEntityFields.Task.RECURRENCE_MONTH_DAY, RegistryEntityFields.Task.RECURRENCE_ORDINAL_WEEKDAY,
@@ -694,7 +787,7 @@ class TaskMutator(
         dates.acknowledgedAt?.let { fields[RegistryEntityFields.Task.ACKNOWLEDGED_AT] = JsonValue.StringValue(it) }
         RegistryValidator.requireValidUpsert(RegistryEntityNames.TASK, nextId, fields, insert = true)
         val task = TaskRecord(nextId, fields)
-        store.writeLocalAndEnqueue(task.asSyncRecord(), task.toUpsert(ids.nextClientOpId()))
+        val writes = mutableListOf(LocalWrite(task.asSyncRecord(), task.toUpsert(ids.nextClientOpId())))
 
         // The open checklist comes along, unchecked, with ids every device derives alike.
         val items = store.records(RegistryEntityNames.CHECKLIST_ITEM)
@@ -713,11 +806,12 @@ class TaskMutator(
             )
             item.fields[RegistryEntityFields.ChecklistItem.POSITION]?.let { itemFields[RegistryEntityFields.ChecklistItem.POSITION] = it }
             RegistryValidator.requireValidUpsert(RegistryEntityNames.CHECKLIST_ITEM, itemId, itemFields, insert = true)
-            store.writeLocalAndEnqueue(
+            writes += LocalWrite(
                 SyncRecord(RegistryEntityNames.CHECKLIST_ITEM, itemId, itemFields),
                 SyncOperation.Upsert(ids.nextClientOpId(), RegistryEntityNames.CHECKLIST_ITEM, itemId, itemFields),
             )
         }
+        return writes
     }
 
     suspend fun reconcileRepeatWindows(): Boolean {
@@ -739,7 +833,7 @@ class TaskMutator(
             val starts = head.fields[RegistryEntityFields.Task.RECURRENCE_MISSED_FROM].stringValue().orEmpty()
             for (due in plan.create) {
                 if (due >= starts && store.record(RegistryEntityNames.TASK, RecurrenceRules.occurrenceId(id, due)) == null) {
-                    spawnNextOccurrence(head, calendarDay = due, series = id)
+                    store.writeLocalAndEnqueueAll(nextOccurrenceWrites(head, calendarDay = due, series = id))
                     changed = true
                 }
             }
@@ -841,7 +935,9 @@ class TaskMutator(
         var faded = 0
         for (record in store.records(RegistryEntityNames.TASK)) {
             if (record.deletedAt != null) continue
-            val task = runCatching { TaskSnapshot.from(record, shares) }.getOrNull() ?: continue
+            val task = runCatching {
+                TaskSnapshot.from(record, shares, endState = conversations[record.id]?.endState)
+            }.getOrNull() ?: continue
             if (task.status != app.septena.core.generated.RegistryEntityEnums.TaskStatus.OPEN || task.fadedAt != null) continue
             // A waiting task never fades (docs/REVIEW_SPEC.md §6).
             if (task.isWaiting) continue
@@ -864,6 +960,7 @@ class TaskMutator(
                     today = today,
                     isAwaitingHuman = convo?.awaitsHuman == true,
                     isProposal = TaskProvenance.isProposal(task.source, task.acknowledgedAt),
+                    endState = task.endState,
                 )
             }.getOrDefault(false)
             if (!fades) continue
@@ -873,13 +970,26 @@ class TaskMutator(
         return faded
     }
 
-    suspend fun cancel(id: String): TaskRecord? = updateFields(
-        id,
-        linkedMapOf(
+    /**
+     * Cancelling one row of a repeat skips that one, not the series (#915): an open repeating task creates
+     * its next row as [complete] does, in the same transaction. Apple's `cancel` does the same.
+     */
+    suspend fun cancel(id: String): TaskRecord? {
+        val changes = linkedMapOf(
             RegistryEntityFields.Task.STATUS to JsonValue.StringValue(app.septena.core.generated.RegistryEntityEnums.TaskStatus.CANCELLED),
             RegistryEntityFields.Task.COMPLETED_AT to JsonValue.StringValue(WireTimestamp.format(clock.now())),
-        ),
-    )
+        )
+        val existing = store.record(RegistryEntityNames.TASK, id)?.asTaskRecord()
+        if (existing == null || existing.deletedAt != null || existing.status != TaskStatus.OPEN || isChecklistItem(existing)) {
+            return updateFields(id, changes)
+        }
+        RegistryValidator.requireValidUpsert(RegistryEntityNames.TASK, id, changes, insert = false)
+        val updated = existing.changing(changes)
+        val operation = SyncOperation.Upsert(ids.nextClientOpId(), RegistryEntityNames.TASK, id, changes)
+        store.writeLocalAndEnqueueAll(listOf(LocalWrite(updated.asSyncRecord(), operation)) + nextOccurrenceWrites(existing))
+        endDoIfClosed(updated)
+        return updated
+    }
 
     suspend fun delete(id: String): TaskRecord? {
         val existing = store.record(RegistryEntityNames.TASK, id)?.asTaskRecord() ?: return null

@@ -1,6 +1,6 @@
 // The task app's changelog: one file per user-visible change in
 // changelog/updates/ (changelog/README.md). septena.app/changelog renders the
-// JSON this prints (../septena-site/scripts/sync-changelog.mjs).
+// JSON this prints (../site/scripts/sync-changelog.mjs).
 //
 // Usage: node tools/changelog.mjs           prints the updates, newest first
 //        node tools/changelog.mjs --check   checks every update file (exit 1 on a problem)
@@ -15,7 +15,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 export const KINDS = ['new', 'improved', 'fixed', 'removed'];
-export const PLATFORMS = ['ios', 'ipad', 'mac', 'watch'];
+export const PLATFORMS = ['ios', 'ipad', 'mac', 'watch', 'web', 'android', 'windows', 'linux'];
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const UPDATES = join(ROOT, 'changelog', 'updates');
 const FILE_RE = /^\d{4}-\d{2}-\d{2}-[a-z0-9-]+\.md$/;

@@ -1,6 +1,7 @@
 import {
   AlignLeft,
   ArrowUpDown,
+  BadgeCheck,
   Bell,
   Bot,
   Calendar,
@@ -29,6 +30,7 @@ import {
   Paperclip,
   Plus,
   Repeat,
+  SquareArrowOutUpRight,
   Star,
   Sun,
   Trash2,
@@ -46,6 +48,7 @@ import { ICONS } from "@/lib/generated/registries";
 const LUCIDE: Record<string, LucideIcon> = {
   "align-left": AlignLeft,
   "arrow-up-down": ArrowUpDown,
+  "badge-check": BadgeCheck,
   bell: Bell,
   bot: Bot,
   calendar: Calendar,
@@ -73,6 +76,7 @@ const LUCIDE: Record<string, LucideIcon> = {
   paperclip: Paperclip,
   plus: Plus,
   repeat: Repeat,
+  "square-arrow-out-up-right": SquareArrowOutUpRight,
   star: Star,
   sun: Sun,
   "trash-2": Trash2,

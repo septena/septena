@@ -4,12 +4,16 @@ import type { PlusLink, PlusLinkUse } from "../store/plusLinks.js";
 import { deviceLabel, lastSeen, overview, planView } from "./accounts.js";
 import type { SignupRow, SignupView } from "./signups.js";
 import {
-  SERIES_DAYS, agentMix, change, clientMix, releaseAdoption, cumulative, lastDays, perDay, providerMix, snapshotSeries, weeklyCohorts, windowChange,
+  SERIES_DAYS, agentMix, appearanceMix, change, clientMix, releaseAdoption, cumulative, lastDays, perDay, providerMix, snapshotSeries, weeklyCohorts, windowChange,
   type MetricDay, type Tally,
 } from "./metrics.js";
 import type { Row as TrafficRow, TrafficResult } from "./plausible.js";
 import type { MacRelease } from "./releases.js";
-import { DESIGN_TOKENS } from "../generated/registries.js";
+import { BETA_CHECKLIST, DESIGN_TOKENS, SETTINGS_REGISTRY } from "../generated/registries.js";
+import { BETA_ANSWERS, shownName, type BetaAnswer, type BetaCode, type BetaStory } from "../store/betaInvites.js";
+import type { BetaTesterStats } from "../store/AccountStore.js";
+import { QUEUE_STATUSES, type QueueItem, type QueueStatus } from "../support/store.js";
+import { FAVICON_LINK } from "../generated/brand.js";
 
 // The admin pages (docs/ADMIN_CONSOLE_SPEC.md §3). Each page is one HTML
 // document: no script, no external file. Every value goes through `esc`.
@@ -21,8 +25,10 @@ export const ADMIN_PAGES = [
   { id: "website", path: "/website", title: "Website" },
   { id: "product", path: "/product", title: "Product" },
   { id: "plans", path: "/plans", title: "Plans" },
+  { id: "beta", path: "/beta", title: "Beta" },
   { id: "accounts", path: "/accounts", title: "Accounts" },
   { id: "signups", path: "/signups", title: "Signups" },
+  { id: "feedback", path: "/feedback", title: "Feedback" },
 ] as const;
 export type AdminPage = (typeof ADMIN_PAGES)[number]["id"];
 
@@ -34,7 +40,7 @@ export const PAGE_HEADERS = {
   "Cache-Control": "no-store",
   "Referrer-Policy": "same-origin",
   "X-Robots-Tag": "noindex, nofollow",
-  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src https://septena.app; frame-src https://plausible.io; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
+  "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src 'self' https://septena.app data:; frame-src https://plausible.io; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",
 };
 
 export interface AdminView {
@@ -53,14 +59,27 @@ export interface AdminView {
   newUrl?: string;
   error?: string;
   now: number;
+  /// The beta by invite code (ADR 0064), on the Beta page.
+  beta?: {
+    codes: BetaCode[]; counts: Record<string, { joined: number; granted: number }>; launchAt: number | null;
+    /// Every invited tester, without the email.
+    testers: BetaTesterStats[];
+    newCode?: string;
+    /// The one tester mz typed the email of (a POST, never a URL).
+    lookup?: { email: string; tester: BetaTesterStats | null };
+    /// The day-14 answers, with a masked address (spec §8).
+    stories?: (BetaStory & { mask: string; answer: BetaAnswer | null })[];
+  };
+  /// The one support queue (docs/SUPPORT_SPEC.md §11.5).
+  feedback?: { items: QueueItem[]; counts: Record<QueueStatus, number>; status: QueueStatus | null };
 }
 
 const CSS = `
   :root { color-scheme: light dark;
-    --bg: #faf9f7; --card: #fff; --line: #e8e5e0; --text: #26231f; --dim: #74706a; --bad: #c0392b;
+    --bg: #faf9f7; --card: #fff; --field: #f4f2ef; --line: #e8e5e0; --text: #26231f; --dim: #74706a; --bad: #c0392b;
     --accent: ${BRAND.light}; --accent-soft: color-mix(in oklab, var(--accent) 12%, transparent); }
   @media (prefers-color-scheme: dark) { :root {
-    --bg: #1b1a18; --card: #24221f; --line: #34312d; --text: #f4f2ee; --dim: #a29d96; --bad: #ff6b5e;
+    --bg: #1b1a18; --card: #24221f; --field: #2c2a26; --line: #34312d; --text: #f4f2ee; --dim: #a29d96; --bad: #ff6b5e;
     --accent: ${BRAND.dark}; } }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
@@ -91,9 +110,16 @@ const CSS = `
   tbody tr:hover { background: var(--accent-soft); }
   td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   code { font: 12px ui-monospace, Menlo, monospace; overflow-wrap: anywhere; }
-  form { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: end; margin: 0; }
-  label { display: grid; gap: 3px; font-size: 12px; color: var(--dim); }
-  input, select, button { font: inherit; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); }
+  form { display: inline-flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; margin: 0; }
+  label { display: grid; grid-template-rows: auto 40px; gap: 3px; font-size: 12px; line-height: 16px; color: var(--dim); }
+  input, select, button { box-sizing: border-box; height: 40px; font: inherit; font-size: 14px; line-height: 20px; padding: 0 12px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text); }
+  input, select { background: var(--field); }
+  select { appearance: none; -webkit-appearance: none; padding-right: 32px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%2374706a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center; }
+  input[type=date] { appearance: none; -webkit-appearance: none; min-width: 150px; }
+  input[type=date]::-webkit-date-and-time-value { text-align: left; }
   input:focus, select:focus, button:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   button { cursor: pointer; } button:hover { border-color: var(--accent); }
   button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
@@ -366,6 +392,23 @@ function clientsSection(v: AdminView): string {
   <p class="dim">A device with no version runs a build from before the version header. Store installs and revenue come with RevenueCat (#644, #645).</p>`;
 }
 
+/// The appearance mix (#859): accent, texture, and for a texture its
+/// intensity and motion. Names come from registry/tokens.json.
+function appearanceSection(v: AdminView): string {
+  const mix = appearanceMix(v.accounts, v.now);
+  const named = (rows: Tally[], names: Map<string, string>) => rows.map((r) => ({ name: names.get(r.name) ?? r.name, n: r.n }));
+  const accents = new Map<string, string>(DESIGN_TOKENS.fruitAccents.map((a) => [a.id, a.name]));
+  const textures = new Map<string, string>(DESIGN_TOKENS.textures.map((t) => [t.id, t.name]));
+  const d = SETTINGS_REGISTRY.keys.textureIntensity.default;
+  const intensity = new Map([["default", `Default (${d})`], ["lower", `Below ${d}`], ["higher", `Above ${d}`]]);
+  const motion = new Map([["still", "Still"], ["slowDrift", "Slow drift"]]);
+  const other = new Map([["other", "Other value"]]);
+  const withOther = (m: Map<string, string>) => new Map([...m, ...other]);
+  return `<div class="tiles">${tile(mix.accounts, "active signed-in accounts")}</div>
+  <div class="cols">${tallyList("Accent color", named(mix.accentColor, withOther(accents)))}${tallyList("Texture", named(mix.canvasTexture, withOther(textures)))}${tallyList("Texture intensity, with a texture", named(mix.textureIntensity, withOther(intensity)))}${tallyList("Texture motion, with a texture", named(mix.textureMotion, withOther(motion)))}</div>
+  <p class="dim">Accounts without sign-in keep their settings on the device and are not counted. A setting never changed counts as its default.</p>`;
+}
+
 /// A titled card: the unit every page is built from.
 const card = (title: string, body: string, note = "", id = "") =>
   `<section class="card"${id ? ` id="${esc(id)}"` : ""}><header><h2>${esc(title)}</h2>${note ? `<p class="dim">${note}</p>` : ""}</header>${body}</section>`;
@@ -375,7 +418,7 @@ function shell(page: AdminPage, v: AdminView, body: string): string {
   const tabs = ADMIN_PAGES.map((p) => `<a href="/admin${p.path}"${p.id === page ? ' aria-current="page"' : ""}>${esc(p.title)}</a>`).join("");
   return `<!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${esc(title)} · Septena admin</title><style>${CSS}</style></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${esc(title)} · Septena admin</title>${FAVICON_LINK}<style>${CSS}</style></head>
 <body>
 <div class="top"><div class="in">
   <div class="brand"><h1><img class="mark" src="https://septena.app/icon.svg" alt="" width="22" height="22">Septena admin</h1>
@@ -402,14 +445,17 @@ function productPage(v: AdminView): string {
   const o = overview(v.accounts, v.now);
   return card("Retention by week", retentionSection(v), "The accounts that started each week (Monday, UTC), as they are now.")
     + card("Clients and agents", clientsSection(v), "Devices and versions seen in the last 30 days.")
-    + card("Usage", `<div class="tiles">${tile(o.openTasks, "open tasks")}${tile(o.closedTasks, "closed tasks")}${tile(o.files, `files (${size(o.fileBytes)})`)}${tile(o.agentChangesWeek, "agent changes, 7 days")}</div>`, "Counts only, every account.");
+    + card("Appearance", appearanceSection(v), "Accent color and texture of the signed-in accounts seen in the last 30 days.")
+    + card("Usage", `<div class="tiles">${tile(o.openTasks, "open tasks")}${tile(o.closedTasks, "closed tasks")}${tile(o.files, `files (${size(o.fileBytes)})`)}${tile(o.agentChangesWeek, "agent changes, 7 days")}</div>
+<div class="tiles" style="margin-top:8px">${tile(o.agentLoops7d, "agent loops done, 7 days")}${tile(o.userTasksAdded7d, "tasks people added, 7 days")}${tile(o.userTasksDone7d, "tasks people completed, 7 days")}${tile(o.userMovedToday7d, "moved to Today, 7 days")}</div>`,
+      "Counts only, every account. An agent loop: an agent worked a task, asked a question the person answered, and the person accepted its work in Review. People’s counts leave out agents and imports.");
 }
 
 function plansPage(v: AdminView): string {
   const o = overview(v.accounts, v.now);
   const made = v.newUrl ? `<div class="note"><b>New plan link</b><p><code>${esc(v.newUrl)}</code></p><span class="dim">Copy it now. Only a hash is stored, so this page cannot show it again.</span></div>` : "";
   return made + card("Plans", `<div class="tiles">
-  ${tile(o.paid, `paid (${o.paidYear} year, ${o.paidMonth} month)`)}${tile(o.granted, `granted (${o.pro} Pro)`)}${tile(o.onTrial, "on trial")}${tile(o.trialsConverted, `bought, of ${o.trialsStarted} trials`)}${tile(o.lapsed, "lapsed")}
+  ${tile(o.paid, `paid (${o.paidYear} year, ${o.paidMonth} month)`)}${tile(o.granted, `granted (${o.pro} Pro)`)}${tile(o.onTrial, "in the trial")}${tile(o.trialsConverted, `bought, of ${o.trialsStarted} trials`)}${tile(o.lapsed, "lapsed")}
 </div>`, "Counts refresh hourly, each account at most a day old. Revenue and renewals are in App Store Connect.")
     + card("Plan links", `<form method="post" action="/admin/links">
   <label>Label<input name="label" maxlength="60" required placeholder="Anna, press"></label>
@@ -418,8 +464,173 @@ function plansPage(v: AdminView): string {
   <label>People<input name="maxUses" type="number" min="1" max="500" value="1" required></label>
   <button class="primary">Make a link</button>
 </form>
-<div style="margin-top:14px">${table(["Label", "Plan", "Lasts", "Used", "State", "Made", "Accounts", ""], v.links.map((l) => linkRow(l, v.uses)), "No links yet.")}</div>`,
-    "Close stops new people and keeps the plan for those who have it. Take back ends it.");
+<div style="margin-top:14px">${table(["Label", "Plan", "Lasts", "Used", "State", "Made", "Accounts", ""], v.links.filter((l) => !l.label.startsWith(BETA_LINK_PREFIX)).map((l) => linkRow(l, v.uses)), "No links yet.")}</div>`,
+    "Close stops new people and keeps the plan for those who have it. Take back ends it. Beta testers’ own links are counted under Beta.");
+}
+
+/// The beta (ADR 0064): codes, the testers' activation and checklist, the
+/// day-14 quotes. Its own tab: it is about testing, not plans.
+function betaPage(v: AdminView): string {
+  return v.beta ? betaCard(v.beta, v.now) + quotesCard(v.beta.stories ?? []) : card("Beta", `<p class="warn">The beta store does not answer.</p>`);
+}
+
+/// Each tester's plan link carries this label prefix (src/api/beta.ts).
+const BETA_LINK_PREFIX = "beta: ";
+
+const WEEK = 7 * 86_400_000;
+const median = (xs: number[]): number | null => {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+const itemTitle = (title: string) => title.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
+
+/// The activation funnel steps (spec §7). Apple's invite accepted is not
+/// known to us, so it is not a step.
+export const BETA_FUNNEL: { label: string; at: (t: BetaTesterStats) => number | null }[] = [
+  { label: "Joined", at: (t) => t.joinedAt },
+  { label: "Signed in (Pro on an account)", at: (t) => t.grantedAt },
+  { label: "First own task added", at: (t) => t.usage?.firstTaskAt ?? null },
+  { label: "First task completed", at: (t) => t.usage?.firstDoneAt ?? null },
+  { label: "3+ active days in week 1", at: (t) => t.usage?.week1ThirdDayAt ?? null },
+  { label: "Day-7 answer given", at: (t) => t.answeredAt },
+];
+
+/// Counts per funnel step, each step counting only testers who reached
+/// every step before it.
+export function betaFunnel(testers: BetaTesterStats[]): number[] {
+  return BETA_FUNNEL.map((_, i) => testers.filter((t) => BETA_FUNNEL.slice(0, i + 1).every((s) => s.at(t) !== null)).length);
+}
+
+const ANSWER_WORDS: Record<BetaAnswer, string> = { very: "Very disappointed", somewhat: "Somewhat disappointed", not: "Not disappointed" };
+
+function betaCard(b: NonNullable<AdminView["beta"]>, now: number): string {
+  const made = b.newCode ? `<div class="note"><b>New beta code</b><p><code>${esc(b.newCode)}</code></p><span class="dim">Send it with the link <code>https://septena.app/beta?code=${esc(b.newCode)}</code>.</span></div>` : "";
+  const rows = b.codes.map((c) => {
+    const n = b.counts[c.id] ?? { joined: 0, granted: 0 };
+    const state = c.closedAt ? "closed" : c.endsAt !== null && c.endsAt <= now ? "ended" : c.useCount >= c.maxUses ? "used up" : "open";
+    const close = state === "open" ? `<form method="post" action="/admin/beta/codes/${esc(c.id)}/close"><button>Close</button></form>` : "";
+    return `<tr><td><code>${esc(c.code)}</code></td><td>${esc(c.label)}</td><td class="n">${c.useCount} of ${c.maxUses}</td><td class="n">${n.granted}</td>
+      <td><span class="${state === "open" ? "ok" : "dim"}">${state}</span></td><td>${c.endsAt === null ? "no end" : day(c.endsAt)}</td><td>${day(c.createdAt)}</td><td>${close}</td></tr>`;
+  });
+  const launch = b.launchAt !== null
+    ? `<p>Launch day: <b>${day(b.launchAt)}</b>. Every beta Pro grant ends 12 months after it.</p>`
+    : `<form method="post" action="/admin/beta/launch"><label>Launch day<input name="day" type="date" required></label>
+  <details><summary>Set the launch day</summary><p class="dim">This writes the end date on every beta grant and mails every tester “Your year of Pro has started”. It happens once.</p><button class="primary">Set it and send the mail</button></details></form>`;
+
+  // The funnel, in total and per code.
+  const groups = [{ name: "All", testers: b.testers }, ...b.codes.map((c) => ({ name: c.label, testers: b.testers.filter((t) => t.codeId === c.id) }))];
+  const funnels = groups.map((g) => betaFunnel(g.testers));
+  const funnelRows = BETA_FUNNEL.map((s, i) => `<tr><td>${esc(s.label)}</td>${funnels.map((f) =>
+    `<td class="n">${f[i]}${i > 0 ? `<div class="dim">${f[i - 1] > 0 ? `${Math.round((f[i] / f[i - 1]) * 100)}% of above` : "none above"}</div>` : ""}</td>`).join("")}</tr>`);
+
+  // Did it (measured) vs ticked (the seeded task is done).
+  const measured = b.testers.filter((t) => t.usage);
+  const itemRows = BETA_CHECKLIST.items.map((i) => `<tr><td>${esc(itemTitle(i.title))}</td>
+    <td class="n">${measured.filter((t) => t.usage!.did[i.id] != null).length}</td><td class="n">${measured.filter((t) => t.usage!.ticked[i.id]).length}</td></tr>`);
+
+  // Repeat use: a week counts once it has ended.
+  const granted = b.testers.filter((t) => t.grantedAt !== null);
+  const weekRows = ([[1, "w1"], [2, "w2"], [4, "w4"]] as const).map(([n, key]) => {
+    const reached = granted.filter((t) => now >= t.joinedAt + n * WEEK);
+    const active = reached.filter((t) => (t.usage?.activeDays[key] ?? 0) >= 3).length;
+    return `<tr><td>Week ${n}</td><td class="n">${reached.length}</td><td class="n">${active}</td></tr>`;
+  });
+
+  // A normal week and the agent loop, medians across granted testers.
+  const depth = granted.filter((t) => t.usage);
+  const med = (pick: (u: NonNullable<BetaTesterStats["usage"]>) => number) => {
+    const m = median(depth.map((t) => pick(t.usage!)));
+    return m === null ? "none yet" : String(m);
+  };
+
+  // The day-7 question (Sean Ellis). The usual bar is 40% "very".
+  const answered = b.testers.filter((t) => t.answer);
+  const per = (a: BetaAnswer) => answered.filter((t) => t.answer === a).length;
+  const share = answered.length ? `${Math.round((per("very") / answered.length) * 100)}%` : "none yet";
+
+  return made + card("Beta", `<form method="post" action="/admin/beta/codes">
+  <label>Code<input name="code" minlength="8" maxlength="32" required pattern="[A-Za-z0-9]{8,32}" placeholder="FIRSTWAVE"></label>
+  <label>Label<input name="label" maxlength="60" required placeholder="Friends, first wave"></label>
+  <label>People<input name="maxUses" type="number" min="1" max="1000" value="50" required></label>
+  <label>Ends<input name="ends" type="date" value="${new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10)}"></label>
+  <button class="primary">Make a code</button>
+</form>
+<div style="margin-top:14px">${table(["Code", "Label", "Joined", "Pro on an account", "State", "Ends", "Made", ""], rows, "No codes yet.")}</div>
+<h3>Activation</h3>
+${table(["Step", ...groups.map((g) => g.name)], funnelRows, "No testers yet.")}
+<p class="dim">Each step counts the testers who reached every step before it. The small number is the share of the step above that reached this one.</p>
+<h3>The checklist</h3>
+${table(["Item", "Did it", "Ticked it"], itemRows, "No items.")}
+<p class="dim">Did it: measured from the tester’s own data. Ticked it: the task in their Septena beta project is done. ${measured.length} of ${b.testers.length} testers measured.</p>
+<div class="grid2">
+<div><h3>Repeat use</h3>${table(["Week", "Testers who reached it", "Active on 3+ days"], weekRows, "")}</div>
+<div><h3>A normal week (last 7 days, median per tester)</h3><div class="tiles">${tile(med((u) => u.week.added), "tasks added")}${tile(med((u) => u.week.done), "tasks completed")}${tile(med((u) => u.week.movedToday), "moved to Today")}${tile(med((u) => u.loops.week), "agent loops")}</div>
+<p class="dim">${depth.filter((t) => t.usage!.loops.total > 0).length} testers completed at least one agent loop.</p></div>
+</div>
+<h3>One question on day 7</h3>
+<div class="tiles">${BETA_ANSWERS.map((a) => tile(per(a), ANSWER_WORDS[a])).join("")}${tile(share, "very disappointed (bar: 40%)")}</div>
+<h3>Every tester</h3>
+${table(["Tester", "Code", "Joined", "Pro on account", "Did", "Ticked", "Active days w1", "Agent loops", "Day 7", ""], b.testers.map((t) => testerRow(t, codeLabel(b, t.codeId))), "No testers yet.")}
+<p class="dim">Did and Ticked count the checklist items, out of ${BETA_CHECKLIST.items.length}. Open a row for the items, the steps and the weeks.</p>
+<h3>One tester</h3>
+<form method="post" action="/admin/beta/tester"><label>Tester email<input name="email" type="email" maxlength="254" required></label><button class="primary">Look up</button></form>
+${b.lookup ? betaLookup(b.lookup, now) : ""}
+<div style="margin-top:14px">${launch}</div>`,
+    "A person joins on septena.app/beta with their email and a code. Apple sends the TestFlight invite; Septena sends the welcome mail with their Pro link. Counts only: what testers did and when, never what they wrote.");
+}
+
+/// The day-14 answers. mz reads all four, shortens the quote when it is
+/// long, and approves it for the site. The site shows only approved quotes
+/// the tester allowed.
+function quotesCard(stories: NonNullable<NonNullable<AdminView["beta"]>["stories"]>): string {
+  const shown = stories.filter((s) => s.status === "approved" && s.consent).length;
+  const rows = stories.map((s) => {
+    const answer = (label: string, text: string | null) => text ? `<p><span class="dim">${label}</span><br>${esc(text)}</p>` : "";
+    const statusOpts = (["pending", "approved", "hidden"] as const).map((st) => `<option value="${st}"${st === s.status ? " selected" : ""}>${st}</option>`).join("");
+    return `<div class="note"><b>${esc(shownName(s.name, s.nameStyle))}</b>${s.role && s.nameStyle !== "anonymous" ? `, ${esc(s.role)}` : ""}
+  <span class="dim"><code>${esc(s.mask)}</code> · ${day(s.submittedAt)} · ${s.activeDays ?? "?"} active days in weeks 1 and 2 · day 7: ${s.answer ? esc(ANSWER_WORDS[s.answer]) : "no answer"} · ${s.consent ? "may be shown" : "<b>private</b>"}</span>
+  ${answer("Used it for", s.usedFor)}${answer("What changed", s.changed)}${answer("Almost stopped", s.almostStopped)}${answer("To a friend", s.quote)}
+  ${s.consent && s.quote ? `<form method="post" action="/admin/beta/stories/${esc(s.id)}">
+    <label>Shortened for the site (empty shows their words)<textarea name="shown" maxlength="400" rows="2">${esc(s.shown ?? "")}</textarea></label>
+    <label>State<select name="status">${statusOpts}</select></label>
+    <label><input type="checkbox" name="featured" value="yes"${s.featured ? " checked" : ""}> Featured</label>
+    <button class="primary">Save</button></form>` : ""}</div>`;
+  });
+  return card("Beta quotes", rows.join("") || `<p class="dim">No answers yet. The four questions go out 14 days after a tester joins.</p>`,
+    `${stories.length} testers answered; ${stories.filter((s) => s.consent).length} allow a quote; ${shown} shown on septena.app. A tester who sends new words goes back to pending.`);
+}
+
+const codeLabel = (b: NonNullable<AdminView["beta"]>, id: string) => b.codes.find((c) => c.id === id)?.label ?? "";
+
+function testerRow(t: BetaTesterStats, code: string): string {
+  const u = t.usage;
+  const did = u ? Object.values(u.did).filter((v) => v != null).length : 0;
+  const ticked = u ? Object.values(u.ticked).filter(Boolean).length : 0;
+  return `<tr><td><code>${esc(t.mask)}</code></td><td>${esc(code)}</td><td>${day(t.joinedAt)}</td><td>${t.grantedAt ? day(t.grantedAt) : "no"}</td>
+    <td class="n">${u ? did : "n/a"}</td><td class="n">${u ? ticked : "n/a"}</td><td class="n">${u?.activeDays.w1 ?? 0}</td><td class="n">${u?.loops.total ?? 0}</td>
+    <td>${t.answer ? esc(ANSWER_WORDS[t.answer]) : ""}</td>
+    <td><form method="post" action="/admin/beta/tester"><input type="hidden" name="ref" value="${esc(t.ref)}"><button>Open</button></form></td></tr>`;
+}
+
+function betaLookup(l: NonNullable<NonNullable<AdminView["beta"]>["lookup"]>, now: number): string {
+  if (!l.tester) return `<p class="dim">No tester joined with ${esc(l.email)}.</p>`;
+  const t = l.tester;
+  const u = t.usage;
+  const items = BETA_CHECKLIST.items.map((i) => `<tr><td>${esc(itemTitle(i.title))}</td>
+    <td>${u?.did[i.id] != null ? day(u.did[i.id]!) : "no"}</td><td>${u?.ticked[i.id] ? "yes" : "no"}</td></tr>`);
+  const steps = BETA_FUNNEL.map((s) => `<tr><td>${esc(s.label)}</td><td>${s.at(t) !== null ? day(s.at(t)) : "no"}</td></tr>`);
+  const weeks = ([[1, "w1"], [2, "w2"], [4, "w4"]] as const).map(([n, key]) =>
+    `<tr><td>Week ${n}</td><td class="n">${u?.activeDays[key] ?? 0}</td><td>${now >= t.joinedAt + n * WEEK ? "ended" : "not over yet"}</td></tr>`);
+  return `<div class="note"><b>${esc(l.email)}</b> <span class="dim">joined ${day(t.joinedAt)}${u ? "" : ", not measured yet"}</span>
+<div class="grid2" style="margin-top:10px">
+<div>${table(["Item", "Did it", "Ticked it"], items, "")}</div>
+<div>${table(["Step", "Date"], steps, "")}
+<div style="margin-top:10px">${table(["Week", "Active days", ""], weeks, "")}</div>
+<div class="tiles" style="margin-top:10px">${tile(u?.week.added ?? 0, "tasks added, 7 days")}${tile(u?.week.done ?? 0, "completed, 7 days")}${tile(u?.week.movedToday ?? 0, "moved to Today, 7 days")}${tile(`${u?.loops.total ?? 0} (${u?.loops.week ?? 0})`, "agent loops (7 days)")}</div>
+<p>Day-7 answer: <b>${t.answer ? esc(ANSWER_WORDS[t.answer]) : "none"}</b></p></div>
+</div></div>`;
 }
 
 function accountsPage(v: AdminView): string {
@@ -439,8 +650,37 @@ function signupsPage(v: AdminView): string {
     + card("Latest 50", signupTable(sg.latest));
 }
 
+const SOURCE_WORDS: Record<QueueItem["source"], string> = { app: "Contact Support", beta: "Beta feedback", testflight: "TestFlight" };
+
+/// The one queue: every message from the apps, beta testers and TestFlight,
+/// newest first. mz answers in Starlings; the status here says where the
+/// work on it stands. Agents get this queue later (spec §11.5).
+function feedbackPage(v: AdminView): string {
+  const f = v.feedback;
+  if (!f) return card("Feedback", `<p class="warn">The support store does not answer.</p>`);
+  const filters = [`<a href="/admin/feedback"${f.status === null ? ' aria-current="page"' : ""}>All</a>`,
+    ...QUEUE_STATUSES.map((st) => `<a href="/admin/feedback?status=${st}"${f.status === st ? ' aria-current="page"' : ""}>${st} (${f.counts[st]})</a>`)].join(" · ");
+  const rows = f.items.map((m) => {
+    let d: Record<string, unknown> = {};
+    try { d = m.diagnostics ? JSON.parse(m.diagnostics) as Record<string, unknown> : {}; } catch { d = {}; }
+    const { appLog, extra, ...rest } = d as { appLog?: string; extra?: Record<string, unknown> };
+    const meta = Object.entries({ ...rest, ...(extra ?? {}) }).map(([k, val]) => `<code>${esc(k)}</code> ${esc(String(val))}`).join(" · ");
+    const opts = QUEUE_STATUSES.map((st) => `<option value="${st}"${st === m.status ? " selected" : ""}>${st}</option>`).join("");
+    const who = m.reporterRef.startsWith("user:") ? `account <code>${esc(m.reporterRef.slice(5))}</code>` : esc(m.email ?? "signed out");
+    return `<div class="note"><b>${esc(SOURCE_WORDS[m.source])}</b> <span class="dim">${day(m.createdAt)} · ${who} · ${m.state === "sent" ? "in Starlings" : "not yet in Starlings"}${m.replies ? ` · ${m.replies} replies` : ""}</span>
+  <p style="white-space:pre-wrap">${esc(m.text)}</p>
+  ${m.screenshot ? `<a href="/admin/feedback/${esc(m.id)}/screenshot"><img src="/admin/feedback/${esc(m.id)}/screenshot" alt="Screenshot" style="max-width:240px;max-height:240px;border-radius:8px;border:1px solid var(--line)"></a>` : ""}
+  ${meta ? `<p class="dim" style="font-size:12px">${meta}</p>` : ""}
+  ${appLog ? `<details><summary class="dim">App log</summary><pre style="white-space:pre-wrap;font-size:11px">${esc(appLog)}</pre></details>` : ""}
+  <form method="post" action="/admin/feedback/${esc(m.id)}"><label>Status<select name="status">${opts}</select></label><button>Save</button></form></div>`;
+  });
+  return card("Feedback", `<p>${filters}</p>${rows.join("") || `<p class="dim">Nothing here.</p>`}`,
+    "Every message from Contact Support, the beta feedback button and TestFlight, newest first. Replies are written in Starlings.");
+}
+
 const PAGES: Record<AdminPage, (v: AdminView) => string> = {
-  overview: overviewPage, website: websitePage, product: productPage, plans: plansPage, accounts: accountsPage, signups: signupsPage,
+  overview: overviewPage, website: websitePage, product: productPage, plans: plansPage, beta: betaPage, accounts: accountsPage, signups: signupsPage,
+  feedback: feedbackPage,
 };
 
 export function renderAdmin(page: AdminPage, v: AdminView): string {

@@ -137,7 +137,11 @@
       "reason": "Android FirstRunScreen iterates steps dynamically from registry/surfaces.json.",
       "issue": "#367"
     },
-    "RegistryFirstRunStepIds.ACCOUNT_DEVICE": {
+    "RegistryFirstRunStepIds.CREATE": {
+      "reason": "Android FirstRunScreen iterates steps dynamically from registry/surfaces.json.",
+      "issue": "#367"
+    },
+    "RegistryFirstRunStepIds.BETA": {
       "reason": "Android FirstRunScreen iterates steps dynamically from registry/surfaces.json.",
       "issue": "#367"
     },
@@ -203,14 +207,6 @@
     },
     "RegistrySettingKeys.BADGE_SHOW_OVERDUE": {
       "reason": "Apple-only app icon badge setting.",
-      "issue": "#180"
-    },
-    "RegistrySettingKeys.LOGGING_ANIMATIONS_ENABLED": {
-      "reason": "Apple-only logging animation toggle.",
-      "issue": "#180"
-    },
-    "RegistrySettingKeys.INBOX_ZERO_MOTION_ENABLED": {
-      "reason": "Apple-only inbox-zero motion toggle.",
       "issue": "#180"
     },
     "RegistrySettingKeys.SIDEBAR_COUNTS": {
@@ -341,10 +337,6 @@
       "reason": "Discuss conversation parity on Android is tracked as partial in capabilities.json.",
       "issue": "#242"
     },
-    "RegistryEntityEnums.ConvoEndState.DECOMPOSED": {
-      "reason": "Discuss conversation parity on Android is tracked as partial in capabilities.json.",
-      "issue": "#242"
-    },
     "RegistryEntityEnums.ConvoEndState.PROMOTED_TO_TODAY": {
       "reason": "Discuss conversation parity on Android is tracked as partial in capabilities.json.",
       "issue": "#242"
@@ -417,10 +409,6 @@
       "reason": "Android ships Recently Deleted but does not read the retention rule; the purge moves to the shared core.",
       "issue": "#247"
     },
-    "RegistryRules.TOAST_DURATION_SECONDS": {
-      "reason": "Android uses Material Snackbar durations rather than TOAST_DURATION_SECONDS.",
-      "issue": "#241"
-    },
     "RegistryEntityFields.TaskRef.CREATED_BY": {
       "reason": "Server-owned audit column not rendered on Android.",
       "issue": "#390"
@@ -448,31 +436,19 @@
     "RegistryActionIds.APP_CONTACT_SUPPORT": {
       "reason": "Android has no Help menu; Contact Support opens from Settings (ADR 0054)",
       "issue": "#676"
+    },
+    "RegistryActionIds.APP_BETA_FEEDBACK": {
+      "reason": "Android has no Help menu; beta feedback opens from the floating button and Settings, Beta (SUPPORT_SPEC §11.2)",
+      "issue": "#954"
     }
   },
   "ships": {
-    "web:task.references": {
-      "reason": "Web ships task references with local UI labels rather than reading registry action/surface IDs yet.",
-      "issue": "#390"
-    },
     "web:task.provenance": {
       "reason": "Web ships task provenance chips without referencing taskPage.provenance surface ID yet.",
       "issue": "#285"
     },
-    "web:task.checklists": {
-      "reason": "Web ships task checklists with local UI labels rather than reading registry action/surface IDs yet.",
-      "issue": "#285"
-    },
     "web:task.share": {
       "reason": "Web ships task sharing without referencing the task.share action ID yet.",
-      "issue": "#285"
-    },
-    "web:task.alerts": {
-      "reason": "Web ships task reminders without referencing task.reminder / reminder registry IDs yet.",
-      "issue": "#285"
-    },
-    "web:ai.discuss": {
-      "reason": "Web ships agent discuss threads without referencing conversationReply / discuss registry IDs yet.",
       "issue": "#285"
     }
   }

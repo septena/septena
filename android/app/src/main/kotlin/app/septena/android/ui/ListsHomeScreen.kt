@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import app.septena.core.TopBar
 import app.septena.core.JsonValue
 import app.septena.core.RegistryActionContext
 import app.septena.core.RegistryActionResolver
@@ -183,22 +184,31 @@ internal fun ListsHomePage(
                             scrolledContainerColor = Color.Transparent,
                         ),
                         title = {},
-                        actions = {
-                            IconButton(
-                                onClick = onQuickFind,
-                                modifier = Modifier.semantics { contentDescription = quickFindTitle },
-                            ) {
-                                SearchGlyph(tint = MaterialTheme.colorScheme.onSurface)
+                        // The phone top bar from the registry (surfaces.json `topBar`, screen
+                        // `listsHome`): Settings leading, Search trailing, as on every platform.
+                        navigationIcon = {
+                            if (TopBar.order(TopBar.Screen.LISTS_HOME, "leading").contains(TopBar.Button.SETTINGS)) {
+                                IconButton(
+                                    onClick = onOpenSettings,
+                                    modifier = Modifier.semantics { contentDescription = settingsTitle },
+                                ) {
+                                    SeptenaGlyph(
+                                        kind = SeptenaIconKind.Settings,
+                                        tint = MaterialTheme.colorScheme.onSurface,
+                                        size = 21.dp,
+                                    )
+                                }
                             }
-                            IconButton(
-                                onClick = onOpenSettings,
-                                modifier = Modifier.semantics { contentDescription = settingsTitle },
-                            ) {
-                                SeptenaGlyph(
-                                    kind = SeptenaIconKind.Settings,
-                                    tint = MaterialTheme.colorScheme.onSurface,
-                                    size = 21.dp,
-                                )
+                        },
+                        actions = {
+                            // More has no rows here yet: this screen's actions sit in its content.
+                            if (TopBar.order(TopBar.Screen.LISTS_HOME, "trailing").contains(TopBar.Button.SEARCH)) {
+                                IconButton(
+                                    onClick = onQuickFind,
+                                    modifier = Modifier.semantics { contentDescription = quickFindTitle },
+                                ) {
+                                    SearchGlyph(tint = MaterialTheme.colorScheme.onSurface)
+                                }
                             }
                         },
                     )
@@ -1560,7 +1570,7 @@ private fun CompactSidebarProjectRow(
                 )
                 DropdownMenuItem(
                     text = {
-                        Text(RegistryCatalog.submenuTitle("sidebar.project", "moveToArea", languageTag).orEmpty())
+                        Text(RegistryCatalog.actionTitle(RegistryActionIds.PROJECT_MOVE, languageTag = languageTag).orEmpty())
                     },
                     onClick = {
                         menuExpanded = false
@@ -1749,8 +1759,7 @@ private fun NewProjectDialog(
     var selectedAreaId by remember(initialAreaId) { mutableStateOf(initialAreaId) }
     var checklistMode by remember { mutableStateOf<String?>(null) }
     var typeMenuOpen by remember { mutableStateOf(false) }
-    val modes = listOf(null to "project", RegistryEntityEnums.ChecklistMode.PLAIN to "checklist",
-        RegistryEntityEnums.ChecklistMode.GROCERIES to "groceries")
+    val modes = listOf(null to "project", RegistryEntityEnums.ChecklistMode.PLAIN to "checklist")
     val focusRequester = remember { FocusRequester() }
     LaunchedEffect(Unit) { focusRequester.requestFocus() }
 
@@ -1838,7 +1847,7 @@ internal fun MoveProjectToAreaDialog(
             .orEmpty()
     }
     val title = remember(languageTag) {
-        RegistryCatalog.submenuTitle("sidebar.project", "moveToArea", languageTag).orEmpty()
+        RegistryCatalog.actionTitle(RegistryActionIds.PROJECT_MOVE, "shortTitle", languageTag).orEmpty()
     }
 
     AlertDialog(

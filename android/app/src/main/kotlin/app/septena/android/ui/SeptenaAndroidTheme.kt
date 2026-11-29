@@ -6,13 +6,18 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivity
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LocalRippleConfiguration
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RippleConfiguration
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,16 +28,24 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.booleanValue
+import app.septena.core.generated.RegistryClearedMotion
 import app.septena.core.generated.RegistryCompletionMotion
+import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.generated.RegistryIconIds
+import app.septena.core.generated.RegistryPointerHover
 import app.septena.core.stringValue
+import app.septena.android.SeptenaAndroidApp
+import app.septena.ui.ClearedMotionConfig
 import app.septena.ui.CompletionMotionConfig
 import app.septena.ui.LocalCompletionMotion
+import app.septena.ui.LocalTaskHaptics
 import app.septena.ui.LocalMagicPlusColor
+import app.septena.ui.LocalSelectionWashAlpha
 
 /** The appearance store, for the Settings picker. Null outside [SeptenaAndroidTheme]. */
 val LocalAppearanceStore = staticCompositionLocalOf<AppearanceStore?> { null }
@@ -53,6 +66,7 @@ val LocalMagicPlusColors = staticCompositionLocalOf { MagicPlusColors(Color.Unsp
  * (ADR 0019): the fruit accent from registry/tokens.json, light or dark mode,
  * and the text size step.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit) {
     val appearance by store.state.collectAsStateWithLifecycle()
@@ -100,6 +114,9 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
     val density = LocalDensity.current
     val scaledDensity = Density(density.density, density.fontScale * textScaleFactor(appearance.textSizeStep))
 
+    val completionMotion = rememberCompletionMotion()
+    val haptics = rememberSeptenaHaptics()
+
     CompositionLocalProvider(
         LocalDensity provides scaledDensity,
         LocalAppearanceStore provides store,
@@ -107,15 +124,30 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
         LocalSeptenaDarkTheme provides darkTheme,
         LocalMagicPlusColors provides MagicPlusColors(themeColors.magicPlus, themeColors.magicPlusInk),
         LocalMagicPlusColor provides themeColors.magicPlus,
-        LocalCompletionMotion provides CompletionMotionConfig(
-            fadeOutMs = RegistryCompletionMotion.FADE_OUT_MS,
-            checkPopMs = RegistryCompletionMotion.CHECK_POP_MS,
-            pulseRingMs = RegistryCompletionMotion.PULSE_RING_MS,
-        ),
+        LocalSelectionWashAlpha provides themeColors.selectionAlpha,
+        LocalCompletionMotion provides completionMotion,
+        LocalTaskHaptics provides haptics,
     ) {
-        MaterialTheme(colorScheme = colors, content = content)
+        MaterialTheme(colorScheme = colors) {
+            // Pointer hover (mouse, trackpad, ChromeOS) on every clickable:
+            // the ripple's hover state layer uses the shared token, so hover
+            // matches iPad, Mac and web (#851). Press, focus and drag keep
+            // the Material 3 defaults.
+            CompositionLocalProvider(
+                LocalRippleConfiguration provides RippleConfiguration(rippleAlpha = SeptenaRippleAlpha),
+                content = content,
+            )
+        }
     }
 }
+
+/** Material 3 default state-layer alphas, with hover from `registry/tokens.json`. */
+private val SeptenaRippleAlpha = RippleAlpha(
+    draggedAlpha = 0.16f,
+    focusedAlpha = 0.10f,
+    hoveredAlpha = RegistryPointerHover.OPACITY,
+    pressedAlpha = 0.10f,
+)
 
 /** Resolved theme colors for one fruit accent in one mode. */
 internal data class RegistryThemeColors(
@@ -163,6 +195,12 @@ internal object FruitAccents {
             }
             .also { require(it.isNotEmpty()) { "Missing fruitAccents in registry/tokens.json" } }
     }
+
+    /**
+     * Persimmon, the Septena mark. The welcome, the sign-in steps and the beta screen always wear
+     * it, whatever accent the user picked (Apple `onboardingSwiftUIColor`).
+     */
+    val persimmon: FruitAccent by lazy { all.firstOrNull { it.id == "persimmon" } ?: all.first() }
 
     /** The chosen accent, or the first one (Colorful) for an unknown id. */
     fun resolve(id: String): FruitAccent = all.firstOrNull { it.id == id } ?: all.first()
@@ -242,4 +280,65 @@ internal fun registryColor(value: JsonValue?): Color {
     // form, whose low bits name the color space: 0xFF…RRGGBB there read as
     // color space 63 and crashed at launch (ArrayIndexOutOfBounds, index 63).
     return Color(0xFF000000L or rgb)
+}
+
+/**
+ * The canonical completion motion (`RegistryCompletionMotion`, `RegistryClearedMotion`).
+ * Decorative motion is off when the "Completion animations" setting is off or the
+ * system animator scale is 0 (Remove animations), read again on each resume.
+ */
+@Composable
+private fun rememberCompletionMotion(): CompletionMotionConfig {
+    val context = LocalContext.current
+    val deviceSettings = remember(context) {
+        (context.applicationContext as? SeptenaAndroidApp)?.let { it.graph.deviceSettings }
+    }
+    val settingsVersion = deviceSettings?.changes?.collectAsState()?.value
+    val systemAnimations = rememberSystemAnimationsOn()
+    val settingOn = remember(settingsVersion, deviceSettings) {
+        deviceSettings?.bool(RegistrySettingKeys.LOGGING_ANIMATIONS_ENABLED) ?: true
+    }
+    val enabled = systemAnimations && settingOn
+    return remember(enabled) {
+        CompletionMotionConfig(
+            fadeOutMs = RegistryCompletionMotion.FADE_OUT_MS,
+            checkPopMs = RegistryCompletionMotion.CHECK_POP_MS,
+            pulseRingMs = RegistryCompletionMotion.PULSE_RING_MS,
+            popFromScale = RegistryCompletionMotion.POP_FROM_SCALE,
+            popPeakScale = RegistryCompletionMotion.POP_PEAK_SCALE,
+            markFromScale = RegistryCompletionMotion.MARK_FROM_SCALE,
+            markPeakScale = RegistryCompletionMotion.MARK_PEAK_SCALE,
+            ringFromScale = RegistryCompletionMotion.RING_FROM_SCALE,
+            ringToScale = RegistryCompletionMotion.RING_TO_SCALE,
+            ringOpacity = RegistryCompletionMotion.RING_OPACITY,
+            animationsEnabled = enabled,
+            cleared = ClearedMotionConfig(
+                fadeInMs = RegistryClearedMotion.FADE_IN_MS,
+                fadeOutMs = RegistryClearedMotion.FADE_OUT_MS,
+                fadeOutLeadMs = RegistryClearedMotion.FADE_OUT_LEAD_MS,
+                orbitTravelMs = RegistryClearedMotion.ORBIT_TRAVEL_MS,
+                orbitTail = RegistryClearedMotion.ORBIT_TAIL,
+                sweepTravelMs = RegistryClearedMotion.SWEEP_TRAVEL_MS,
+                sweepTail = RegistryClearedMotion.SWEEP_TAIL,
+                sweepRadiusFraction = RegistryClearedMotion.SWEEP_RADIUS_FRACTION,
+            ),
+        )
+    }
+}
+
+/**
+ * False when the system animator scale is 0 (Remove animations), Android's Reduce Motion.
+ * Read again on each resume.
+ */
+@Composable
+fun rememberSystemAnimationsOn(): Boolean {
+    val context = LocalContext.current
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateFlow.collectAsState()
+    return remember(lifecycleState) {
+        android.provider.Settings.Global.getFloat(
+            context.contentResolver,
+            android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+            1f,
+        ) > 0f
+    }
 }

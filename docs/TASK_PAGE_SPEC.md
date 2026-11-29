@@ -39,6 +39,14 @@ The generator checks:
 
 The registry holds no geometry, spacing, focus or motion.
 
+Every platform renders from these lists and writes no section order of its
+own: Apple `RegistrySurfaces.taskPageBlocks`, Android and Windows
+`RegistryCatalog.taskPageBlocks`, web `web/src/lib/taskPage.ts`. Conformance
+checks fail when a platform renders a block or attribute the registry does
+not list, or in another order: Android `RegistryConformanceTest`, web
+`web/test/task-page.test.ts`, Windows `checkTaskPageConformance` in the smoke
+test. References render in `position` order on every platform (#952).
+
 ## 2. Depths and hosts
 
 | Platform | Inline (row tap) | Page (`task.open`) | Deeper level from the page |

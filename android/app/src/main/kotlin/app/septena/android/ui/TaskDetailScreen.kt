@@ -225,6 +225,7 @@ fun TaskDetailScreen(
     val dataVersion by graph.sync.dataVersion.collectAsStateWithLifecycle()
     val signedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
+    val haptics = rememberSeptenaHaptics()
     val checklistDrafts = remember(taskId) { mutableStateMapOf<String, String>() }
     var focusedChecklistId by remember(taskId) { mutableStateOf<String?>(null) }
 
@@ -345,7 +346,8 @@ fun TaskDetailScreen(
     val taskFields = data?.task?.fields.orEmpty()
     val deleted = data?.task?.deletedAt != null
     val status = taskFields[RegistryEntityFields.Task.STATUS].stringValue()
-    val isCompleted = status == RegistryEntityEnums.TaskStatus.DONE
+    val isCompleted = status == RegistryEntityEnums.TaskStatus.DONE ||
+        status == RegistryEntityEnums.TaskStatus.CHECKLIST_CHECKED
     val isStarred = taskFields[RegistryEntityFields.Task.STARRED].booleanValue() == true
     val scheduled = taskFields[RegistryEntityFields.Task.SCHEDULED].stringValue()
     val isToday = taskFields[RegistryEntityFields.Task.TODAY].booleanValue() == true
@@ -469,7 +471,13 @@ fun TaskDetailScreen(
         }
     }
 
-    fun write(block: suspend () -> Unit) = save { graph.captureTaskEdit(taskId, mutation = block) }
+    // A discrete field write (star, When, deadline, move, tags) is a commit (docs/HAPTICS_SPEC.md §2).
+    fun write(block: suspend () -> Unit) {
+        if (canEdit) {
+            haptics.commit()
+        }
+        save { graph.captureTaskEdit(taskId, mutation = block) }
+    }
 
     /** A checklist edit: the task row does not change, and Android has no undo for it. */
     fun writeChecklist(block: suspend () -> Unit) = save {
@@ -480,18 +488,10 @@ fun TaskDetailScreen(
     fun toggleComplete() {
         if (!canEdit) return
         if (isCompleted) {
-            write {
-                check(
-                    graph.taskMutator.updateFields(
-                        taskId,
-                        mapOf(
-                            RegistryEntityFields.Task.STATUS to JsonValue.StringValue(RegistryEntityEnums.TaskStatus.OPEN),
-                            RegistryEntityFields.Task.COMPLETED_AT to JsonValue.Null,
-                        ),
-                    ) != null,
-                )
-            }
+            // `reopen` gives a checked Checklist row the core reopen patch (#860). No haptic, as on Apple.
+            save { graph.captureTaskEdit(taskId) { check(graph.taskMutator.reopen(taskId) != null) } }
         } else {
+            haptics.play(completionPattern(isToday = isToday, clearedToday = false))
             save { check(graph.completeTask(taskId)) }
         }
     }

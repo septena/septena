@@ -7,6 +7,7 @@ import { isAllowedWebOrigin, cookieSessionResponse } from "./webAuth.js";
 import { authenticate, issueSession } from "./session.js";
 import { linkProviderToAccount, mintOidcLinkToken, resolveProviderLogin, verifyOidcLinkToken, type FederatedProvider } from "./authLink.js";
 import { PAGE_CSS, normalizePairCode, pairingFor } from "../shadow/oauth.js";
+import { FAVICON_LINK } from "../generated/brand.js";
 
 // OIDC sign-in for Google, Microsoft and web Sign in with Apple
 // (ADR 0047, docs/SIGN_IN_SURFACES_SPEC.md §4, issue #637).
@@ -370,7 +371,7 @@ function appendQuery(base: string, params: Record<string, string>): string {
 function errorHtml(title: string, body: string, status = 400): Response {
   const html = `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex,nofollow"><title>${escapeHtml(title)}</title><style>${PAGE_CSS}</style></head>
+<meta name="robots" content="noindex,nofollow"><title>${escapeHtml(title)}</title>${FAVICON_LINK}<style>${PAGE_CSS}</style></head>
 <body><main class="card"><h1>${escapeHtml(title)}</h1><p>${escapeHtml(body)}</p></main></body></html>`;
   return new Response(html, {
     status,

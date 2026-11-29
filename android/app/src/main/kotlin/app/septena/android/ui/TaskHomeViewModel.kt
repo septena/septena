@@ -3,9 +3,11 @@ package app.septena.android.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.septena.android.AndroidAppGraph
+import app.septena.core.InboxZeroMotionTracker
 import app.septena.core.JsonValue
 import app.septena.core.ListSortPreferences
 import app.septena.core.ListSortRules
+import app.septena.core.NavigationHistory
 import app.septena.core.ProjectShare
 import app.septena.core.RegistryActionContext
 import app.septena.core.RegistryActionResolver
@@ -15,7 +17,11 @@ import app.septena.core.SmartListResolver
 import app.septena.core.SmartListSection
 import app.septena.core.StructureOrder
 import app.septena.core.SyncRecord
+import app.septena.core.SyncTurn
+import app.septena.core.TaskAddedVia
 import app.septena.core.TaskConversation
+import app.septena.core.TaskRefRecord
+import app.septena.core.TaskRefResolver
 import app.septena.core.TaskFadeRules
 import app.septena.core.TaskSnapshot
 import app.septena.core.TaskViewRules
@@ -28,9 +34,11 @@ import app.septena.core.generated.RegistryDestinationIds
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames as EntityNames
+import app.septena.core.generated.RegistryHaptics
 import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.generated.RegistryTaskPageBlockIds
+import app.septena.ui.ReviewRowContent
 import app.septena.ui.SeptenaIconKind
 import app.septena.ui.TaskGroupHeader
 import app.septena.ui.TaskListItem
@@ -38,6 +46,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -82,6 +93,10 @@ data class TaskHomeUiState(
     val tasks: List<TaskListItem> = emptyList(),
     /** Soft-deleted tasks shown in Logbook's Deleted tab (#460 / #202). */
     val deletedTasks: List<TaskListItem> = emptyList(),
+    /** Review's Tracked group (ADR 0066): its header, null when nothing is tracked, and its rows. */
+    val trackedGroup: TaskGroupHeader? = null,
+    val trackedTasks: List<TaskListItem> = emptyList(),
+    val trackedGroupExpanded: Boolean = false,
     /** Review's Faded group: its header, null when nothing faded, and its rows. */
     val fadedGroup: TaskGroupHeader? = null,
     val fadedTasks: List<TaskListItem> = emptyList(),
@@ -95,6 +110,8 @@ data class TaskHomeUiState(
     val agentRequestTimes: List<java.time.Instant> = emptyList(),
     /** Top-nav Star filter toggle: shows only starred tasks in the current list. */
     val starredOnly: Boolean = false,
+    /** The list holds an open starred task: the top bar's Star shows (registry `topBar` `openStarred`). */
+    val hasOpenStarred: Boolean = false,
     /** Task ids picked by a long-press; non-empty means the list is in selection mode. */
     val selectedIds: Set<String> = emptySet(),
     /** All currently faded open tasks ready for the Faded sweep sheet. */
@@ -115,7 +132,8 @@ data class TaskHomeUiState(
 
     /** The rows the list draws, in order; a folded group draws none. */
     val visibleTasks: List<TaskListItem> by lazy(LazyThreadSafetyMode.PUBLICATION) {
-        inboxTasks + tasks + if (fadedGroupExpanded) fadedTasks else emptyList()
+        inboxTasks + tasks + (if (trackedGroupExpanded) trackedTasks else emptyList()) +
+            if (fadedGroupExpanded) fadedTasks else emptyList()
     }
 }
 
@@ -144,6 +162,8 @@ private data class LoadedTaskHome(
     val inboxTasks: List<TaskListItem>,
     val tasks: List<TaskListItem>,
     val deletedTasks: List<TaskListItem> = emptyList(),
+    val trackedGroup: TaskGroupHeader? = null,
+    val trackedTasks: List<TaskListItem> = emptyList(),
     val fadedGroup: TaskGroupHeader? = null,
     val fadedTasks: List<TaskListItem> = emptyList(),
     val canQuickAdd: Boolean,
@@ -167,11 +187,33 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     private val location = MutableStateFlow<TaskHomeLocation>(
         TaskHomeLocation.SmartList(RegistryDestinationIds.TODAY),
     )
+    /** Back / Forward through the lists this window showed (#849), by [historyKey]. */
+    private val history = NavigationHistory<String>().apply { visit(historyKey(location.value)) }
     private val starredOnly = MutableStateFlow(false)
     private val selectedIds = MutableStateFlow<Set<String>>(emptySet())
     private val errorMessage = MutableStateFlow<String?>(null)
+    private val _dayCleared = MutableStateFlow(0)
+    /**
+     * Goes up once each time a completion clears the last open task on Today,
+     * the trigger of the day-cleared comet (Apple `TaskListView` `clearedToday`).
+     * Undo and reopen never raise it.
+     */
+    val dayCleared: StateFlow<Int> = _dayCleared
+    private val _hapticCues = MutableSharedFlow<HapticCue>(
+        extraBufferCapacity = 8,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    /**
+     * The haptic of each user gesture, emitted when the gesture calls in (docs/HAPTICS_SPEC.md).
+     * The screen plays them. Sync and undo never emit: they do not run through these calls.
+     */
+    val hapticCues: SharedFlow<HapticCue> = _hapticCues
+    /** Inbox zero motion on Today (docs/INBOX_ZERO_MOTION_SPEC.md). */
+    private val inboxZero = InboxZeroMotionTracker(graph.inboxZeroBudget)
     /** The row in inline edit: it keeps its place in a sorted list until the edit ends (spec §6). */
     private val pinnedTaskId = MutableStateFlow<String?>(null)
+    /** Review ▸ Tracked starts collapsed, like Faded (docs/REVIEW_SPEC.md §2). */
+    private val trackedGroupExpanded = MutableStateFlow(false)
     /** The list key and row order the list showed last, for [pinnedTaskId]. */
     @Volatile private var lastShownOrder: Pair<String?, List<String>> = null to emptyList()
     @Volatile private var filingSuggestionsByTask: Map<String, FilingSuggestion> = emptyMap()
@@ -202,10 +244,11 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         starredOnly,
         selectedIds,
         errorMessage,
-        graph.fadeSweepStore.fadedGroupExpanded,
-    ) { home, starFilter, selected, error, fadedGroupExpanded ->
+        combine(graph.fadeSweepStore.fadedGroupExpanded, trackedGroupExpanded) { faded, tracked -> faded to tracked },
+    ) { home, starFilter, selected, error, (fadedGroupExpanded, trackedExpanded) ->
         val applyStar = starFilter && (home.location as? TaskHomeLocation.SmartList)?.destinationId != RegistryDestinationIds.STARRED
         val fadedTasks = if (applyStar) home.fadedTasks.filter(TaskListItem::isStarred) else home.fadedTasks
+        val trackedTasks = if (applyStar) home.trackedTasks.filter(TaskListItem::isStarred) else home.trackedTasks
         TaskHomeUiState(
             hasLoaded = home.hasLoaded,
             location = home.location,
@@ -216,6 +259,9 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             inboxTasks = if (applyStar) home.inboxTasks.filter(TaskListItem::isStarred) else home.inboxTasks,
             tasks = if (applyStar) home.tasks.filter(TaskListItem::isStarred) else home.tasks,
             deletedTasks = home.deletedTasks,
+            trackedGroup = home.trackedGroup?.takeIf { trackedTasks.isNotEmpty() }?.copy(count = trackedTasks.size),
+            trackedTasks = trackedTasks,
+            trackedGroupExpanded = trackedExpanded,
             fadedGroup = home.fadedGroup?.takeIf { fadedTasks.isNotEmpty() }?.copy(count = fadedTasks.size),
             fadedTasks = fadedTasks,
             fadedGroupExpanded = fadedGroupExpanded,
@@ -225,6 +271,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             reviewCount = home.reviewCount,
             agentRequestTimes = home.agentRequestTimes,
             starredOnly = applyStar,
+            hasOpenStarred = (home.inboxTasks + home.tasks + home.trackedTasks + home.fadedTasks).any { it.isStarred && !it.isCompleted },
             selectedIds = selected,
             fadedSweepItems = home.fadedSweepItems,
             weeklySweepItems = home.weeklySweepItems,
@@ -249,17 +296,54 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         val opensFaded = location == TaskHomeLocation.SmartList(RegistryDestinationIds.FADED)
         val opensAgent = location == TaskHomeLocation.SmartList(RegistryDestinationIds.AGENT)
         if (opensFaded) graph.fadeSweepStore.setFadedGroupExpanded(true)
-        this.location.value = if (opensFaded || opensAgent) TaskHomeLocation.SmartList(RegistryDestinationIds.REVIEW) else location
+        val shown = if (opensFaded || opensAgent) TaskHomeLocation.SmartList(RegistryDestinationIds.REVIEW) else location
+        this.location.value = shown
+        // A step Back or Forward lands here too; the history ignores a visit
+        // to the destination it already holds.
+        history.visit(historyKey(shown))
+    }
+
+    /**
+     * Steps Back (Ctrl or Cmd with [) and returns the list to show, or null at the end. A deleted
+     * area or project is skipped. The caller shows it through the same path as a tap.
+     */
+    fun historyBack(): TaskHomeLocation? =
+        history.goBack { historyLocation(it) != null }?.let(::historyLocation)
+
+    /** Steps Forward (Ctrl or Cmd with ]); see [historyBack]. */
+    fun historyForward(): TaskHomeLocation? =
+        history.goForward { historyLocation(it) != null }?.let(::historyLocation)
+
+    /** The live location for a history key, with its current title; null when it was deleted. */
+    private fun historyLocation(key: String): TaskHomeLocation? {
+        val (kind, id) = key.split(":", limit = 2).takeIf { it.size == 2 } ?: return null
+        val current = state.value
+        return when (kind) {
+            "smart" -> TaskHomeLocation.SmartList(id)
+            "area" -> current.areas.firstOrNull { (it.location as? TaskHomeLocation.Area)?.id == id }?.location
+            "project" -> current.projects.firstOrNull { (it.location as? TaskHomeLocation.Project)?.id == id }?.location
+            else -> null
+        }
     }
 
     fun toggleFadedGroup() {
+        cue(RegistryHaptics.SELECTION)
         val expands = !graph.fadeSweepStore.fadedGroupExpanded.value
         // A folded row must not stay in a selection the user cannot see.
         if (!expands) selectedIds.value -= state.value.fadedTasks.map(TaskListItem::id).toSet()
         graph.fadeSweepStore.setFadedGroupExpanded(expands)
     }
 
+    fun toggleTrackedGroup() {
+        cue(RegistryHaptics.SELECTION)
+        val expands = !trackedGroupExpanded.value
+        // A folded row must not stay in a selection the user cannot see.
+        if (!expands) selectedIds.value -= state.value.trackedTasks.map(TaskListItem::id).toSet()
+        trackedGroupExpanded.value = expands
+    }
+
     fun toggleStarFilter() {
+        cue(RegistryHaptics.SELECTION)
         starredOnly.value = !starredOnly.value
     }
 
@@ -298,7 +382,10 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     val liveAreas = liveIds(EntityNames.AREA)
                     val current = ListSortPreferences.fromSynced(graph.syncedSettings)
                     val next = current.setting(key, sort, liveProjects, liveAreas)
-                    if (next != current) graph.syncedSettingsMutator.set(RegistrySettingKeys.LIST_SORT, next.toJson())
+                    // Only the changed lists go to the backend, so another device's sorts survive (#827).
+                    if (next != current) {
+                        graph.syncedSettingsMutator.set(RegistrySettingKeys.LIST_SORT, next.toJson(), current.patchTo(next))
+                    }
                     next != current
                 }
             }.onSuccess { changed ->
@@ -330,6 +417,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
 
     /** Long-press enters selection with the row; in selection a tap adds or removes a row. */
     fun toggleSelection(id: String) {
+        cue(RegistryHaptics.SELECTION)
         selectedIds.value = selectedIds.value.let { if (id in it) it - id else it + id }
     }
 
@@ -338,6 +426,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun setAreaEmoji(areaId: String, emoji: String?) {
+        cue(RegistryHaptics.COMMIT)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -359,6 +448,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         insertIndex: Int? = null,
         onCreated: (TaskHomeLocation.Area) -> Unit = {},
     ) {
+        cue(RegistryHaptics.COMMIT)
         val trimmed = title.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
@@ -408,6 +498,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         checklistMode: String? = null,
         onCreated: (TaskHomeLocation.Project) -> Unit = {},
     ) {
+        cue(RegistryHaptics.COMMIT)
         val trimmed = title.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
@@ -457,6 +548,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun moveProjectToArea(projectId: String, areaId: String?) {
+        cue(RegistryHaptics.COMMIT)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -474,6 +566,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun renameArea(areaId: String, title: String) {
+        cue(RegistryHaptics.COMMIT)
         val trimmed = title.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
@@ -493,6 +586,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun renameProject(projectId: String, title: String) {
+        cue(RegistryHaptics.COMMIT)
         val trimmed = title.trim()
         if (trimmed.isEmpty()) return
         viewModelScope.launch {
@@ -512,6 +606,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun deleteArea(areaId: String) {
+        cue(RegistryHaptics.WARNING)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -530,6 +625,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun deleteProject(projectId: String) {
+        cue(RegistryHaptics.WARNING)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -548,6 +644,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun reorderAreas(orderedIds: List<String>) {
+        cue(RegistryHaptics.COMMIT)
         if (orderedIds.isEmpty()) return
         viewModelScope.launch {
             runCatching {
@@ -568,6 +665,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun reorderProjects(orderedIds: List<String>) {
+        cue(RegistryHaptics.COMMIT)
         if (orderedIds.isEmpty()) return
         viewModelScope.launch {
             runCatching {
@@ -600,6 +698,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         val title = draft.title.trim()
         if (title.isEmpty() || quickAddRunning) return
         quickAddRunning = true
+        cue(RegistryHaptics.COMMIT)
         errorMessage.value = null
         viewModelScope.launch {
             runCatching {
@@ -612,6 +711,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                         notes = draft.notes.trim().takeIf(String::isNotEmpty),
                         heading = if (draft.projectId != null) draft.headingId else null,
                         position = draft.position,
+                        addedVia = TaskAddedVia.QUICK_ADD,
                     )
                     val fields = runCatching {
                         draft.whenDay?.let { graph.taskMutator.setWhen(created.id, it) }
@@ -700,6 +800,17 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         todayEnabled: Boolean = true,
         mode: app.septena.sharedcore.RescheduleMode = app.septena.sharedcore.RescheduleMode.MAKE_EXCEPTION,
     ) {
+        if (selectedIds.value.isNotEmpty()) {
+            // Done from a menu is success; Cancel and Delete are warning (docs/HAPTICS_SPEC.md §2).
+            cue(
+                when (actionId) {
+                    RegistryActionIds.TASK_TOGGLE_COMPLETE -> RegistryHaptics.SUCCESS
+                    RegistryActionIds.TASK_CANCEL, RegistryActionIds.TASK_DELETE -> RegistryHaptics.WARNING
+                    else -> RegistryHaptics.COMMIT
+                },
+            )
+            noteInboxGesture(selectedIds.value)
+        }
         if (actionId == RegistryActionIds.TASK_TOGGLE_COMPLETE) {
             val isLogbook = (location.value as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.LOGBOOK
             val reviewKeys = if ((location.value as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.REVIEW) {
@@ -709,7 +820,10 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             }
             batchGesture { ids ->
                 if (!isLogbook) {
-                    for (id in ids) graph.completionSettle.start(id, reviewGroupId = reviewKeys[id])
+                    // A Checklist row moves to Checked at once: no settle (#860).
+                    for (id in ids) {
+                        if (!graph.taskMutator.isChecklistRow(id)) graph.completionSettle.start(id, reviewGroupId = reviewKeys[id])
+                    }
                 }
                 graph.completeTasks(ids)
             }
@@ -741,11 +855,15 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         day: String?,
         mode: app.septena.sharedcore.RescheduleMode = app.septena.sharedcore.RescheduleMode.MAKE_EXCEPTION,
     ) {
+        cue(RegistryHaptics.COMMIT)
+        noteInboxGesture(selectedIds.value)
         batch { id -> graph.taskMutator.setWhen(id, day, mode) }
     }
 
     /** Move the whole selection to an area, a project, or (both null) the Inbox. */
     fun moveSelection(areaId: String?, projectId: String?) {
+        cue(RegistryHaptics.COMMIT)
+        noteInboxGesture(selectedIds.value)
         batch { id -> graph.taskMutator.moveToList(id, areaId, projectId) }
     }
 
@@ -761,6 +879,10 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         targetGroupKey: String? = null,
         moveToInbox: Boolean = false,
     ) {
+        if (ids.isNotEmpty()) {
+            cue(RegistryHaptics.COMMIT)
+            noteInboxGesture(ids)
+        }
         if (ids.isEmpty() || positions.size < ids.size) return
         val positionKey = if (useTodayPosition) {
             RegistryEntityFields.Task.TODAY_POSITION
@@ -820,9 +942,56 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         }
     }
 
-    fun complete(id: String) {
+    private fun cue(eventId: String) {
+        _hapticCues.tryEmit(HapticCue.Event(eventId))
+    }
+
+    private val isTodayList: Boolean
+        get() = (location.value as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.TODAY
+
+    /**
+     * Records a user gesture on [ids] for Inbox zero (§2 item 3). Call it at the gesture,
+     * before the write. [clearedToday]: the same gesture clears Today, so only the comet plays.
+     */
+    fun noteInboxGesture(ids: Collection<String>, clearedToday: Boolean = false) {
+        if (!isTodayList || ids.isEmpty()) return
+        inboxZero.recordGesture(ids, state.value.inboxTasks.mapTo(HashSet()) { it.id }, clearedToday)
+    }
+
+    /** Evaluates Inbox zero for the list the screen shows now (spec §2, §5). */
+    fun observeInboxZero(
+        isToday: Boolean,
+        inboxIds: Set<String>,
+        filterActive: Boolean,
+        settingEnabled: Boolean,
+        reduceMotion: Boolean,
+    ): InboxZeroMotionTracker.Outcome = inboxZero.observe(
+        isToday = isToday,
+        inboxIds = inboxIds,
+        filterActive = filterActive,
+        // The Android Inbox band does not fold.
+        isCollapsed = false,
+        today = graph.clock.today(graph.clock.now()).toString(),
+        settingEnabled = settingEnabled,
+        reduceMotion = reduceMotion,
+    )
+
+    fun finishInboxZeroMotion() = inboxZero.finishMotion()
+
+    fun cancelInboxZeroMotion(): Boolean = inboxZero.cancelMotion()
+
+    fun complete(id: String) = completeTask(id, playHaptic = true)
+
+    /** Review ▸ Accept: it completes the task, so it plays success, not the check pattern. */
+    fun acceptReview(id: String) {
+        cue(RegistryHaptics.SUCCESS)
+        completeTask(id, playHaptic = false)
+    }
+
+    private fun completeTask(id: String, playHaptic: Boolean) {
         if (graph.completionSettle.isSettling(id)) {
             graph.completionSettle.cancel(id)
+            inboxZero.cancelGesture(listOf(id))
             viewModelScope.launch {
                 runCatching {
                     withContext(Dispatchers.IO) { graph.reopenTask(id) }
@@ -836,24 +1005,52 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             return
         }
         val destId = (location.value as? TaskHomeLocation.SmartList)?.destinationId
-        if (destId != RegistryDestinationIds.LOGBOOK) {
-            val reviewGroupKey = if (destId == RegistryDestinationIds.REVIEW) {
-                loaded.value.tasks.firstOrNull { it.id == id }?.group?.key
-            } else {
-                null
-            }
-            graph.completionSettle.start(id, reviewGroupId = reviewGroupKey)
+        val reviewGroupKey = if (destId == RegistryDestinationIds.REVIEW) {
+            loaded.value.tasks.firstOrNull { it.id == id }?.group?.key
+        } else {
+            null
         }
+        // Read before the flip, excluding [id]: after the flip this task is done, so
+        // "no other open row on Today" is Apple's `!items.contains { $0.status == .open }`.
+        val clearedToday = destId == RegistryDestinationIds.TODAY &&
+            state.value.visibleTasks.none { it.id != id && !it.isCompleted && !it.isSettling }
+        val row = state.value.visibleTasks.firstOrNull { it.id == id }
+        // A checked row reopens: no haptic, as on Apple.
+        if (playHaptic && row?.isCompleted != true) {
+            val onToday = row?.isOnToday == true || destId == RegistryDestinationIds.TODAY
+            _hapticCues.tryEmit(HapticCue.Pattern(completionPattern(isToday = onToday, clearedToday = clearedToday)))
+        }
+        if (row?.isCompleted != true) noteInboxGesture(listOf(id), clearedToday = clearedToday)
+        // Set only when the completion itself landed; a Checklist row never plays it.
+        var clearsToday = false
         viewModelScope.launch {
             runCatching {
+                // A Checklist row checks and reopens with the core patch and moves at
+                // once: no settle. Its checked row reopens here too (#860).
+                val checklist = withContext(Dispatchers.IO) { graph.taskMutator.isChecklistRow(id) }
+                if (checklist) {
+                    withContext(Dispatchers.IO) {
+                        val checked = graph.taskStore.record(EntityNames.TASK, id)
+                            ?.fields?.get(RegistryEntityFields.Task.STATUS).stringValue() ==
+                            app.septena.core.generated.RegistryEntityEnums.TaskStatus.CHECKLIST_CHECKED
+                        if (checked) graph.reopenTask(id) else graph.completeTask(id)
+                    }
+                    return@runCatching
+                }
+                if (destId != RegistryDestinationIds.LOGBOOK) {
+                    graph.completionSettle.start(id, reviewGroupId = reviewGroupKey)
+                }
                 withContext(Dispatchers.IO) { graph.completeTask(id) }
+                clearsToday = true
             }
                 .onSuccess {
                     errorMessage.value = null
+                    if (clearsToday && clearedToday) _dayCleared.value += 1
                     noteLocalChangeAndSync()
                 }
                 .onFailure {
                     graph.completionSettle.cancel(id)
+                    inboxZero.cancelGesture(listOf(id))
                     errorMessage.value = it.message
                 }
         }
@@ -861,6 +1058,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
 
     /** Assign To: [memberId] of the task's shared project, or null for nobody. */
     fun assign(id: String, memberId: String?) {
+        cue(RegistryHaptics.COMMIT)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -872,6 +1070,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun toggleStar(id: String) {
+        cue(RegistryHaptics.COMMIT)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -887,6 +1086,8 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun delete(id: String) {
+        cue(RegistryHaptics.WARNING)
+        noteInboxGesture(listOf(id))
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -899,6 +1100,16 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
 
     fun keepFaded(id: String) = editTask(id) { graph.taskMutator.keepFaded(id) }
 
+    /** Review ▸ Tracked ▸ Bring Back (ADR 0066): the conversation's end state goes back to open. */
+    fun bringBack(id: String) {
+        cue(RegistryHaptics.COMMIT)
+        viewModelScope.launch {
+            runCatching { withContext(Dispatchers.IO) { check(graph.bringBackTracked(id)) } }
+                .onSuccess { errorMessage.value = null; noteLocalChangeAndSync() }
+                .onFailure { errorMessage.value = it.message }
+        }
+    }
+
     /** Waiting On… (docs/REVIEW_SPEC.md §6): the name, and the When date (null clears it). */
     fun setWaiting(id: String, name: String, checkBack: String?) =
         editTask(id) { graph.taskMutator.setWaiting(id, name, checkBack, changesWhen = true) }
@@ -906,10 +1117,11 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     /** Got It Back: ends manual waiting and/or takes back a shared task you assigned. */
     fun gotItBack(id: String) = editTask(id) { graph.taskMutator.gotItBack(id) }
 
-    fun letGoFaded(id: String) = editTask(id, touches = false) { graph.taskMutator.letGoFaded(id) }
+    fun letGoFaded(id: String) = editTask(id, touches = false, haptic = RegistryHaptics.WARNING) { graph.taskMutator.letGoFaded(id) }
 
     /** One-tap filing from an Inbox suggestion capsule (`edit.filing-suggestion`, #368). */
     fun applyFilingSuggestion(id: String) {
+        noteInboxGesture(listOf(id))
         val suggestion = filingSuggestionsByTask[id] ?: return
         val changes = when (suggestion.kind) {
             FilingSuggestion.Kind.AREA -> mapOf(
@@ -926,6 +1138,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
 
     /** Drops all remaining sweep rows in ONE undo entry (`docs/TASK_FADE_SPEC.md` §5). */
     fun letGoFadedBatch(ids: List<String>) {
+        if (ids.isNotEmpty()) cue(RegistryHaptics.WARNING)
         if (ids.isEmpty()) return
         viewModelScope.launch {
             runCatching {
@@ -956,7 +1169,13 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     /** One undoable task edit off the main thread, then a sync. */
-    private fun editTask(id: String, touches: Boolean = true, edit: suspend () -> Any?) {
+    private fun editTask(
+        id: String,
+        touches: Boolean = true,
+        haptic: String = RegistryHaptics.COMMIT,
+        edit: suspend () -> Any?,
+    ) {
+        cue(haptic)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -973,6 +1192,10 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         dayIso: String,
         mode: app.septena.sharedcore.RescheduleMode = app.septena.sharedcore.RescheduleMode.MAKE_EXCEPTION,
     ) {
+        if (ids.isNotEmpty()) {
+            cue(RegistryHaptics.COMMIT)
+            noteInboxGesture(ids)
+        }
         if (ids.isEmpty()) return
         viewModelScope.launch {
             runCatching {
@@ -988,6 +1211,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun restore(id: String) {
+        cue(RegistryHaptics.COMMIT)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -1000,6 +1224,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
 
     /** Permanently deletes one or more trashed tasks (Delete Permanently / Empty Trash, #460). */
     fun purgeTasks(ids: List<String>) {
+        cue(RegistryHaptics.WARNING)
         if (ids.isEmpty()) return
         viewModelScope.launch {
             runCatching {
@@ -1017,6 +1242,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     fun duplicate(id: String) {
+        cue(RegistryHaptics.COMMIT)
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
@@ -1162,7 +1388,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
 
         val metadataCatalog = TaskRowMetadataCatalog.load(graph.taskStore)
         val allSnapshots = taskRecords.mapNotNull { record ->
-            runCatching { record to TaskSnapshot.from(record, metadataCatalog.shares) }.getOrNull()
+            runCatching { record to metadataCatalog.snapshot(record) }.getOrNull()
         }
         val now = graph.clock.now()
         val today = graph.clock.today(now)
@@ -1193,6 +1419,13 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         }
 
         val reviewGroups = groupHeaders(RegistryDestinationIds.REVIEW)
+        // Review ▸ Tracked rows link to the issue the work went to (docs/REVIEW_SPEC.md §2).
+        val refsByTask: Map<String, List<TaskRefRecord>> =
+            if ((selected as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.REVIEW) {
+                graph.taskStore.records(EntityNames.TASK_REF).mapNotNull(TaskRefRecord::from).groupBy(TaskRefRecord::taskId)
+            } else {
+                emptyMap()
+            }
 
         // Compute core TaskViewMembership ONCE per open non-heading non-deleted task
         // (avoids ~8,000 redundant JNA roundtrips across Done/Cancelled Logbook rows).
@@ -1205,6 +1438,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         val agentRequestTimes = mutableListOf<java.time.Instant>()
         var agentCount = 0
         var waitingCount = 0
+        var trackedCount = 0
         var starredCount = 0
         var fadedCount = 0
         var deletedCount = 0
@@ -1241,6 +1475,8 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     if (reviewGroup in ReviewGroupIds.BADGE) reviewCount += 1
                     if (reviewGroup in ReviewGroupIds.AGENT_WORK) agentCount += 1
                     if (reviewGroup == ReviewGroupIds.WAITING) waitingCount += 1
+                    // Tracked is not in the badge, but keeps Review in the sidebar (ADR 0066).
+                    if (reviewGroup == ReviewGroupIds.TRACKED) trackedCount += 1
                     val requestedAt = when {
                         convoState?.needsHumanReview == true -> conversations[snapshot.id]?.endStateAt
                         convoState?.awaitsHuman == true -> conversations[snapshot.id]?.lastTurnAt
@@ -1271,8 +1507,9 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                         )
                     } else {
                         if (snapshot.starred) starredCount += 1
-                        val projId = snapshot.project
-                        val areaId = snapshot.area
+                        // A tracked task leaves its area and project counts (ADR 0066).
+                        val projId = snapshot.project.takeUnless { membership.isTracked }
+                        val areaId = snapshot.area.takeUnless { membership.isTracked }
                         if (projId != null) {
                             projectOpenCounts[projId] = (projectOpenCounts[projId] ?: 0) + 1
                         } else if (areaId != null) {
@@ -1325,7 +1562,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         }
 
         val nonEmptyDestinations = buildSet {
-            if (reviewCount > 0 || agentCount > 0 || waitingCount > 0 || fadedCount > 0 ||
+            if (reviewCount > 0 || agentCount > 0 || waitingCount > 0 || trackedCount > 0 || fadedCount > 0 ||
                 (selected as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.REVIEW
             ) {
                 add(RegistryDestinationIds.REVIEW)
@@ -1504,31 +1741,48 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                         ?: record.fields[RegistryEntityFields.Task.POSITION].numberValue()
                     val positioned = PositionedTask(
                         when (resolvedLocation.destinationId) {
-                            RegistryDestinationIds.REVIEW -> if (groupHeader != reviewGroups[ReviewGroupIds.FINISHED]) {
-                                item.copy(group = groupHeader, position = rowPosition)
-                            } else {
-                                val note = conversation?.endStateNote?.trim()?.takeIf(String::isNotEmpty)
-                                    ?: reviewFallback
-                                val projTitle = snapshot.project?.let(projectTitles::get)
-                                val areaTitle = snapshot.area?.let(areaTitles::get)
-                                    ?: snapshot.project?.let(projectParentAreaTitle::get)
-                                val listLabel = when {
-                                    areaTitle != null && projTitle != null -> "$areaTitle › $projTitle"
-                                    projTitle != null -> projTitle
-                                    areaTitle != null -> areaTitle
-                                    else -> inboxLabel
+                            RegistryDestinationIds.REVIEW -> {
+                                // The one Review row (docs/REVIEW_SPEC.md §2, #854) for every group but Faded.
+                                val groupId = reviewGroups.entries.firstOrNull { it.value == groupHeader }?.key
+                                if (groupId == ReviewGroupIds.TRACKED) {
+                                    // Title, the end-state note as the context line, and the issue link (ADR 0066).
+                                    val link = TaskRefResolver.trackedLink(refsByTask[snapshot.id].orEmpty())
+                                    item.copy(
+                                        group = groupHeader,
+                                        position = rowPosition,
+                                        trackedNote = conversation?.endStateNote?.trim()?.takeIf(String::isNotEmpty),
+                                        trackedLinkTitle = link?.let { (ref, url) -> ref.displayTitle(url) },
+                                        trackedLinkUrl = link?.second,
+                                    )
+                                } else if (groupId == null || groupId == ReviewGroupIds.FADED) {
+                                    item.copy(group = groupHeader, position = rowPosition)
+                                } else {
+                                    item.copy(
+                                        group = groupHeader,
+                                        position = rowPosition,
+                                        reviewRow = reviewRowContent(
+                                            groupId = groupId,
+                                            snapshot = snapshot,
+                                            conversation = conversation,
+                                            turns = turnsByTask[snapshot.id].orEmpty(),
+                                            waitingName = snapshot.effectiveWaitingOn,
+                                            listLabel = run {
+                                                val projTitle = snapshot.project?.let(projectTitles::get)
+                                                val areaTitle = snapshot.area?.let(areaTitles::get)
+                                                    ?: snapshot.project?.let(projectParentAreaTitle::get)
+                                                when {
+                                                    areaTitle != null && projTitle != null -> "$areaTitle › $projTitle"
+                                                    projTitle != null -> projTitle
+                                                    areaTitle != null -> areaTitle
+                                                    else -> inboxLabel
+                                                }
+                                            },
+                                            reviewFallback = reviewFallback,
+                                            today = today,
+                                            now = now,
+                                        ),
+                                    )
                                 }
-                                val askedAgo = relativeAgo(conversation?.endStateAt)?.let { "asked $it" }
-                                val artifactTitle = (convoRecords[snapshot.id]?.fields?.get("artifact") as? JsonValue.ObjectValue)
-                                    ?.fields?.get("title")?.stringValue()?.trim()?.takeIf(String::isNotEmpty)
-                                val metaLine = listOfNotNull(listLabel, askedAgo, artifactTitle)
-                                    .joinToString(" · ")
-                                item.copy(
-                                    group = groupHeader,
-                                    position = rowPosition,
-                                    reviewNote = note,
-                                    reviewMeta = metaLine,
-                                )
                             }
                             RegistryDestinationIds.UPCOMING -> {
                                 val dayIso = membership.upcomingDay
@@ -1573,7 +1827,9 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 }
                 is TaskHomeLocation.Area -> {
                     val settleEntry = settle.entries[snapshot.id]
-                    val visibleHere = isOpenVisible(snapshot) || (settleEntry != null && !snapshot.isHeading && snapshot.deletedAt == null)
+                    // A tracked task is out of its area and project list (ADR 0066).
+                    val visibleHere = (isOpenVisible(snapshot) && !membership.isTracked) ||
+                        (settleEntry != null && !snapshot.isHeading && snapshot.deletedAt == null)
                     if (snapshot.area != resolvedLocation.id || !visibleHere) continue
                     visible += PositionedTask(
                         taskListItem(
@@ -1594,7 +1850,9 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 }
                 is TaskHomeLocation.Project -> {
                     val settleEntry = settle.entries[snapshot.id]
-                    val visibleHere = isOpenVisible(snapshot) || (settleEntry != null && !snapshot.isHeading && snapshot.deletedAt == null)
+                    // A tracked task is out of its area and project list (ADR 0066).
+                    val visibleHere = (isOpenVisible(snapshot) && !membership.isTracked) ||
+                        (settleEntry != null && !snapshot.isHeading && snapshot.deletedAt == null)
                     if (snapshot.project != resolvedLocation.id || !visibleHere) continue
                     visible += PositionedTask(
                         taskListItem(
@@ -1655,9 +1913,11 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 else -> items
             }
         }
-        // Review's Faded group folds, so the list draws it apart from the other rows.
+        // Review's Tracked and Faded groups fold, so the list draws them apart from the other rows.
         val fadedGroup = reviewGroups[ReviewGroupIds.FADED].takeIf { destinationId == RegistryDestinationIds.REVIEW }
-        val (fadedTasks, listedTasks) = orderedTasks.partition { fadedGroup != null && it.group?.key == fadedGroup.key }
+        val trackedGroup = reviewGroups[ReviewGroupIds.TRACKED].takeIf { destinationId == RegistryDestinationIds.REVIEW }
+        val (fadedTasks, unfadedTasks) = orderedTasks.partition { fadedGroup != null && it.group?.key == fadedGroup.key }
+        val (trackedTasks, listedTasks) = unfadedTasks.partition { trackedGroup != null && it.group?.key == trackedGroup.key }
         filingSuggestionsByTask = nextSuggestions
         val listSortKey = when (resolvedLocation) {
             is TaskHomeLocation.SmartList -> ListSortPreferences.smartListKey(resolvedLocation.destinationId)
@@ -1695,6 +1955,8 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             inboxTasks = inbox.sortedTaskItems(),
             tasks = listedTasks,
             deletedTasks = deleted.sortedTaskItems(RegistryDestinationIds.RECENTLY_DELETED),
+            trackedGroup = trackedGroup,
+            trackedTasks = trackedTasks.map { it.copy(group = null) },
             fadedGroup = fadedGroup,
             fadedTasks = fadedTasks.map { it.copy(group = null) },
             canQuickAdd = canQuickAdd,
@@ -1738,11 +2000,18 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             is TaskHomeLocation.Area -> projectTitle
             is TaskHomeLocation.Project -> null
         }
+        // The same key a group header opens, so a tap on the subtitle opens that list.
+        val subtitleTargetKey = when {
+            subtitle == null -> null
+            projectTitle != null -> snapshot.project?.let { "project:$it" }
+            else -> snapshot.area?.let { "area:$it" }
+        }
         return buildTaskListItem(
             record = record,
             snapshot = snapshot,
             membership = membership,
             subtitle = subtitle,
+            subtitleTargetKey = subtitleTargetKey,
             catalog = catalog,
             today = today,
             now = now,
@@ -1753,6 +2022,53 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     /** The group headers of a destination by group id, in the order registry/destinations.json lists them. */
+    /**
+     * The context and meta lines of a Review row (docs/REVIEW_SPEC.md §2). Questions: the open
+     * question, "asked {ago}". Finished work: the hand-off note, "handed over {ago}". Waiting:
+     * "Waiting on {name}", "started waiting {ago}" in days. Working, Queued, Stopped: the newest
+     * agent turn, "updated {ago}".
+     */
+    private fun reviewRowContent(
+        groupId: String,
+        snapshot: TaskSnapshot,
+        conversation: TaskConversation?,
+        turns: List<SyncTurn>,
+        waitingName: String?,
+        listLabel: String,
+        reviewFallback: String,
+        today: java.time.LocalDate,
+        now: java.time.Instant,
+    ): ReviewRowContent {
+        val languageTag = Locale.getDefault().toLanguageTag()
+        val provider = ReviewRowCopy.newestProviderTurn(turns)
+        val context: String?
+        val agoText: String?
+        when (groupId) {
+            ReviewGroupIds.FINISHED -> {
+                context = conversation?.endStateNote?.trim()?.takeIf(String::isNotEmpty) ?: reviewFallback
+                agoText = conversation?.endStateAt
+                    ?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }
+                    ?.let { ReviewRowCopy.relative(it, now) }
+            }
+            ReviewGroupIds.WAITING -> {
+                context = waitingName?.let { WaitingCopy.label(it, null, today, languageTag) }
+                agoText = ReviewRowCopy.daysSince(snapshot.effectiveWaitingSince, today)
+            }
+            else -> {
+                context = ReviewRowCopy.turnText(provider)
+                agoText = ReviewRowCopy.turnTime(provider)?.let { ReviewRowCopy.relative(it, now) }
+            }
+        }
+        val age = agoText?.let { ReviewRowCopy.age(groupId, it, languageTag) }
+        return ReviewRowContent(
+            iconKind = ReviewRowCopy.iconKind(groupId),
+            context = context,
+            meta = listOfNotNull(listLabel.takeIf(String::isNotBlank), age).joinToString(" · "),
+            contextMaxLines = ReviewRowCopy.contextMaxLines(),
+            showsActions = groupId == ReviewGroupIds.FINISHED,
+        )
+    }
+
     private fun groupHeaders(destinationId: String): LinkedHashMap<String?, TaskGroupHeader> {
         val groups = (RegistryCatalog.destination(destinationId)?.fields?.get("groups") as? JsonValue.ArrayValue)
             ?.values.orEmpty()
@@ -1761,7 +2077,12 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         for (group in groups) {
             val g = (group as? JsonValue.ObjectValue)?.fields ?: continue
             val id = g["id"].stringValue() ?: continue
-            out[id] = TaskGroupHeader(key = "$destinationId:$id", title = registryText(g["title"].stringValue() ?: id, languageTag))
+            out[id] = TaskGroupHeader(
+                key = "$destinationId:$id",
+                title = registryText(g["title"].stringValue() ?: id, languageTag),
+                // Each Review group draws its own icon (#854), none the same as the screen title's.
+                iconKind = if (destinationId == RegistryDestinationIds.REVIEW) ReviewRowCopy.iconKind(id) else SeptenaIconKind.None,
+            )
         }
         return out
     }
@@ -1905,4 +2226,11 @@ private fun JsonValue?.numberValue(): Double? = when (this) {
     is JsonValue.IntegerValue -> value.toDouble()
     is JsonValue.DecimalValue -> value
     else -> null
+}
+
+/** Stable history key: a renamed area or project stays the same entry. */
+private fun historyKey(location: TaskHomeLocation): String = when (location) {
+    is TaskHomeLocation.SmartList -> "smart:${location.destinationId}"
+    is TaskHomeLocation.Area -> "area:${location.id}"
+    is TaskHomeLocation.Project -> "project:${location.id}"
 }

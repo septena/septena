@@ -88,16 +88,6 @@
       "reasonId": "predates-rule"
     },
     {
-      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
-      "literal": "Move to Area…",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Sidebar/AreasProjectsView.swift",
-      "literal": "Move to Area",
-      "reasonId": "predates-rule"
-    },
-    {
       "file": "Septena/Shell/Sidebar/SidebarView.swift",
       "literal": "Customize Lists…",
       "reasonId": "predates-rule"
@@ -490,11 +480,6 @@
     {
       "file": "Septena/Shell/UI/AppearancePickerView.swift",
       "literal": "Refreshes daily · pauses under Reduce Motion and Low Power.",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/UI/CommitMotion.swift",
-      "literal": "Vote cast",
       "reasonId": "predates-rule"
     },
     {

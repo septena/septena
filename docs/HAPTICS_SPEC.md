@@ -43,7 +43,7 @@ Pick the verb by what the gesture **means**. The feel is decided once, in
 | `threshold()` | A gesture crossed its commit point | Pull-to-add armed, spring-load fired | medium impact |
 | `success()` | Something finished | Project done, review accepted, task completed from a menu, the planned length of a Do | success notification |
 | `warning()` | A destructive or cancelling write | Delete, delete permanently, cancel, let faded tasks go, clear the logbook | warning notification |
-| `play(_:)` | A composed pattern | Task checkbox stamp, commit flourishes (`CommitMotion`) | CoreHaptics |
+| `play(_:)` | A composed pattern | Task completion (`taskDone`, `taskDoneToday`), clearing Today (`dayCleared`), emptying the Inbox (`inboxCleared`) | CoreHaptics |
 
 `Haptics.projectStatusChanged(to:)` maps a project status to `success`,
 `warning` or `commit`, so the sidebar and the project page cannot disagree.
@@ -75,6 +75,17 @@ Rules:
 
 ## 4. Platforms
 
+**One registry for every phone and tablet (2026-11-29).** `registry/tokens.json`
+`haptics` holds the vocabulary and the composed patterns. `haptics.events`
+names the six verbs and the feel each plays on iOS and Android.
+`haptics.patterns` holds the beats of the four completion moments and the
+verb a device without composed haptics plays instead. The generator emits
+`RegistryTokens.HapticPatterns` (Swift, played through
+`Haptics.play(RegistryHapticPattern)`) and `RegistryHaptics` (Kotlin). A
+platform never types a beat itself. Change a pattern there and both apps
+follow.
+
+
 - **iOS / iPadOS.** UIKit generators built with `init(view:)` on the key
   window of the foreground-active scene. The bank moves when another window
   becomes key and detaches from the old one. With no foreground window (an
@@ -89,6 +100,14 @@ Rules:
   already answers every click, and Septena has neither guides nor
   force-click actions. The verbs compile to no-ops. `.sensoryFeedback` sites
   are left to SwiftUI's own platform mapping.
+- **Android.** `SeptenaHaptics` plays the six verbs through
+  `View.performHapticFeedback` with the constant `RegistryHaptics.EVENT_FEEDBACK`
+  names (a nearer constant on older API levels) and the patterns as
+  `VibrationEffect.Composition` primitives, with the pattern's fallback verb
+  when the device lacks them. It respects the system touch-feedback setting.
+  The view model emits a haptic at the user gesture, never from sync or undo.
+  Not wired yet: area and project page writes, checklist edits, the Undo tap,
+  dialog opens, navigation.
 - **watchOS.** `SeptaskWatch/WatchStore.swift` calls
   `WKInterfaceDevice.current().play(_:)`. That is the current watch API, and
   its mapping (`success` for complete and add, `click` for moves and cancel,

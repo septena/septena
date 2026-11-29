@@ -25,6 +25,25 @@ class AccountWipe(
         preferences.edit().putBoolean(KEY_PENDING, true).commit()
     }
 
+    /**
+     * The wipe for a sign-in that replaces another account (#825). The database transaction runs first. When
+     * it fails, it rolled back, so nothing changed: the mark is removed again and this throws, and the
+     * previous account keeps its rows and its outbox. A new sign-in asks again. Once the transaction
+     * committed, a part that fails after it throws and stays pending, as [finishIfPending] does.
+     */
+    suspend fun replace() = mutex.withLock {
+        markPending()
+        try {
+            store.wipeAllLocalData()
+        } catch (error: Exception) {
+            preferences.edit().remove(KEY_PENDING).commit()
+            throw error
+        }
+        undoHistory.clear()
+        check(attachments.wipeLocalFiles()) { "Could not delete the attachment files" }
+        preferences.edit().remove(KEY_PENDING).commit()
+    }
+
     /** Runs a pending wipe; true when one ran. Throws, and stays pending, when a part of it fails. */
     suspend fun finishIfPending(): Boolean = mutex.withLock {
         if (!preferences.getBoolean(KEY_PENDING, false)) return@withLock false

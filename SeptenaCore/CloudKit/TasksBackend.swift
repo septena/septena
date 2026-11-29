@@ -135,18 +135,71 @@ final class CloudKitTasksBackend {
     return true
   }
 
+  /// A next occurrence inserted into the context but not saved yet, with the
+  /// checklist and reference rows that come with it (#826).
+  private struct PendingOccurrence {
+    let task: TaskEntity
+    let id: String
+    let position: Double
+    let checklistIDs: [String]
+    let refIDs: [String]
+  }
+
   /// Inserts the next instance as a complete, recurring TaskEntity in one
-  /// local save. The deterministic id makes this safe when two surfaces
-  /// complete the same source row close together.
+  /// local save, with its checklist and references. The deterministic id
+  /// makes this safe when two surfaces complete the same source row close
+  /// together.
   @discardableResult
   private func createRecurringOccurrence(from entity: TaskEntity,
                                          recurrence: Recurrence,
                                          scheduled: String,
                                          calendarSeriesID: String? = nil) -> Bool {
+    guard let pending = insertRecurringOccurrence(from: entity, recurrence: recurrence,
+                                                  scheduled: scheduled,
+                                                  calendarSeriesID: calendarSeriesID) else { return false }
+    guard commitAndPush(pending.task, op: "recurrence.create") else { return false }
+    notePushed(pending)
+    return true
+  }
+
+  /// Closes a recurring source row (`complete` or `cancel`) and writes its
+  /// next occurrence in ONE save (#826). A failed save rolls back both: the
+  /// source stays open, no successor exists, and the caller gets false, so
+  /// no undo entry is recorded. Two separate saves could leave the source
+  /// open and the successor written, which is two open rows of one series.
+  private func commitClosing(_ entity: TaskEntity, op: String,
+                             recurrence: Recurrence?, nextDate: String?) -> Bool {
+    var pending: PendingOccurrence?
+    if let recurrence, let nextDate {
+      pending = insertRecurringOccurrence(from: entity, recurrence: recurrence, scheduled: nextDate)
+    }
+    guard commitAndPush(entity, op: op) else { return false }
+    if let pending { notePushed(pending) }
+    return true
+  }
+
+  /// Tells the engine about an occurrence (and its child rows) that a save
+  /// just committed. Call it only after that save returned true.
+  private func notePushed(_ pending: PendingOccurrence) {
+    spawnedPositions[pending.id] = pending.position
+    engine.noteTaskChange(id: pending.id)
+    for id in pending.checklistIDs { engine.noteChecklistItemChange(id: id) }
+    for id in pending.refIDs { engine.noteTaskRefChange(id: id) }
+    SeptenaLog.info("[CK] recurrence.create id=\(pending.id) → engine.noteTaskChange")
+    TaskChange.post(pending.id)
+  }
+
+  /// Builds the next occurrence and inserts it, with its checklist and
+  /// references, WITHOUT saving. The caller's save commits it; a failed save
+  /// rolls it back with everything else. Nil when the occurrence exists.
+  private func insertRecurringOccurrence(from entity: TaskEntity,
+                                         recurrence: Recurrence,
+                                         scheduled: String,
+                                         calendarSeriesID: String? = nil) -> PendingOccurrence? {
     let id = Recurrence.occurrenceID(sourceTaskID: calendarSeriesID ?? entity.id, scheduled: scheduled)
     guard fetch(id: id) == nil else {
       SeptenaLog.info("[CK] recurrence.create id=\(id) already exists — idempotent no-op")
-      return false
+      return nil
     }
 
     let next = TaskEntity(
@@ -182,6 +235,8 @@ final class CloudKitTasksBackend {
       pendingSync: true,
       source: entity.source,
       sourceClient: entity.sourceClient,
+      // The next occurrence of a series keeps how the series was added.
+      addedVia: entity.addedVia,
       // Completing an agent-authored row is engagement with the recurring
       // task, so the next occurrence should not immediately show a fresh cue.
       acknowledgedAt: entity.source == TaskSource.mcp ? Date() : entity.acknowledgedAt,
@@ -201,11 +256,10 @@ final class CloudKitTasksBackend {
       next.reminderMode = entity.reminderMode ?? TaskReminderMode.floating.rawValue
     }
     context.insert(next)
-    spawnedPositions[id] = next.position
-    commitAndPush(next, op: "recurrence.create")
-    copyChecklistItems(from: entity.id, to: id, deterministic: true)
-    copyAboutRefs(from: entity.id, to: id)
-    return true
+    return PendingOccurrence(
+      task: next, id: id, position: next.position,
+      checklistIDs: insertChecklistCopies(from: entity.id, to: id, deterministic: true),
+      refIDs: insertAboutRefCopies(from: entity.id, to: id))
   }
 
   // MARK: Conversation (Task Conversations — docs/TASK_CONVERSATIONS_PHASE0.md)
@@ -331,6 +385,7 @@ final class CloudKitTasksBackend {
   func create(title: String, area: String?, project: String?,
               scheduled: Date?, deadline: Date?, today: Bool,
               notes: String?, source: String = TaskSource.app,
+              addedVia: TaskAddedVia = .typed,
               acknowledged: Bool = false,
               deferPush: Bool = false,
               atBottom: Bool = false) -> SeptenaTask {
@@ -371,6 +426,8 @@ final class CloudKitTasksBackend {
       // Mirror the gateway's label for agent rows so MCP-authored tasks read as
       // "Claude" regardless of which surface (gateway / local server) wrote them.
       sourceClient: source == TaskSource.mcp ? "Claude" : currentAppClientLabel,
+      // How the task was added (ADR 0064): set here once, never by an edit.
+      addedVia: addedVia.rawValue,
       acknowledgedAt: acknowledged ? now : nil,
       createdAt: now
     )
@@ -461,15 +518,18 @@ final class CloudKitTasksBackend {
     return commitAndPush(entity, op: "projectChecklist")
   }
 
-  func complete(id: String) {
-    guard let entity = fetch(id: id) else { return }
+  /// Returns true when the completion committed. False when the task is
+  /// missing, already closed, or the save rolled back: then nothing changed
+  /// and the caller must not record an undo entry (#826).
+  @discardableResult
+  func complete(id: String) -> Bool {
+    guard let entity = fetch(id: id) else { return false }
     // Completion can arrive twice (e.g. an optimistic phone tap followed by a
     // watch write). Never spawn a second occurrence from an already-terminal
     // source row.
-    guard entity.status == .open else { return }
+    guard entity.status == .open else { return false }
     if isProjectChecklistItem(entity) {
-      _ = toggleProjectChecklist(id: id)
-      return
+      return toggleProjectChecklist(id: id) != nil
     }
     let recurrence = entity.recurrence
     // `appToday`, not `SeptenaDate.today`: the next occurrence must be computed
@@ -486,13 +546,11 @@ final class CloudKitTasksBackend {
     // Accepting / completing a task awaiting review transitions its conversation
     // out of `needs_verify` (keeping `endStateNote` intact for history), so
     // reopening the task later from Logbook does not snap it back into Review.
-    if entity.conversation.needsHumanReview {
+    let fromReview = entity.conversation.needsHumanReview
+    if fromReview {
       var convo = entity.conversation
       convo.endState = .agentAssistedDone
       entity.conversation = convo
-      completedFromReview.insert(id)
-    } else {
-      completedFromReview.remove(id)
     }
     // Do NOT clear `today` (or `scheduled`/`deadline`): every visibility test
     // (`isOnToday`, `isInTriageBand`) and every count site already gate on
@@ -502,41 +560,49 @@ final class CloudKitTasksBackend {
     // Today (or filed only in a project) silently vanished from every surface.
     // Keeping the flag means uncomplete returns the task exactly where it was.
     entity.pendingSync = true
-    commitAndPush(entity, op: "complete")
-    if let recurrence, let nextDate {
-      createRecurringOccurrence(from: entity, recurrence: recurrence, scheduled: nextDate)
-    } else if recurrence != nil && !followsCalendar {
+    if recurrence != nil && nextDate == nil && !entity.recurrencePaused && !followsCalendar {
       SeptenaLog.error("[CK] complete id=\(id) could not calculate next recurrence", nil)
     }
+    guard commitClosing(entity, op: "complete", recurrence: recurrence, nextDate: nextDate) else {
+      return false
+    }
+    if fromReview { completedFromReview.insert(id) } else { completedFromReview.remove(id) }
+    return true
   }
 
   /// Tasks whose last completion here took them out of Review, so its undo
   /// (`TaskUndo.recordCompletion`) puts them back.
   private(set) var completedFromReview: Set<String> = []
 
-  func uncomplete(id: String) {
-    guard let entity = fetch(id: id) else { return }
+  /// Returns true when the reopen committed. The spawned occurrence is
+  /// retracted only after that, so a rolled-back reopen never costs the
+  /// series its next row.
+  @discardableResult
+  func uncomplete(id: String) -> Bool {
+    guard let entity = fetch(id: id) else { return false }
     if entity.status == .checklistChecked {
-      _ = toggleProjectChecklist(id: id)
-      return
+      return toggleProjectChecklist(id: id) != nil
     }
     // Completing a recurring task spawns the next occurrence, so undoing the
     // completion has to take that occurrence back — otherwise one mis-tap
     // (or the undo button right beside it) permanently leaves TWO open rows:
     // the restored source AND the generated instance, both recurring.
-    if let recurrence = entity.recurrence,
-       recurrence.missed?.advancesOnSchedule != true,
-       !entity.recurrencePaused,
-       let completedAt = entity.completedAt {
-      retractSpawnedOccurrence(source: entity,
-                               recurrence: recurrence,
-                               completedOn: String(completedAt.prefix(10)))
-    }
+    let retract: (Recurrence, String)? = {
+      guard let recurrence = entity.recurrence,
+            recurrence.missed?.advancesOnSchedule != true,
+            !entity.recurrencePaused,
+            let completedAt = entity.completedAt else { return nil }
+      return (recurrence, String(completedAt.prefix(10)))
+    }()
     entity.statusRaw = TaskStatus.open.rawValue
     entity.completedAt = nil
     entity.dropReason = nil
     entity.pendingSync = true
-    commitAndPush(entity, op: "uncomplete")
+    guard commitAndPush(entity, op: "uncomplete") else { return false }
+    if let retract {
+      retractSpawnedOccurrence(source: entity, recurrence: retract.0, completedOn: retract.1)
+    }
+    return true
   }
 
   /// Removes the occurrence `complete` generated for this source — but only
@@ -578,8 +644,10 @@ final class CloudKitTasksBackend {
     purge(id: spawnedID)
   }
 
-  func cancel(id: String) {
-    guard let entity = fetch(id: id) else { return }
+  /// Returns true when the cancel committed (see `complete`).
+  @discardableResult
+  func cancel(id: String) -> Bool {
+    guard let entity = fetch(id: id) else { return false }
     // Cancelling one instance of a repeat is "skip this one", not "end the
     // series", so an OPEN source spawns its next occurrence exactly like
     // `complete` does (same deterministic id, so a later complete or catch-up
@@ -587,7 +655,9 @@ final class CloudKitTasksBackend {
     // when it closed; it only changes status here.
     let wasOpen = entity.status == .open
     let recurrence = wasOpen ? entity.recurrence : nil
-    let nextDate = (recurrence == nil || entity.recurrencePaused) ? nil : recurrence?.nextDate(
+    // A calendar-driven repeat gets its rows from `reconcileRepeatWindows`, not on close.
+    let followsCalendar = recurrence?.missed?.advancesOnSchedule == true
+    let nextDate = (recurrence == nil || entity.recurrencePaused || followsCalendar) ? nil : recurrence?.nextDate(
       completedOn: DayClock.appToday,
       scheduled: entity.scheduled,
       logicalScheduled: entity.recurrenceAnchorDate
@@ -602,12 +672,10 @@ final class CloudKitTasksBackend {
     // Same as `complete`: the status guard hides a cancelled task everywhere, so
     // clearing the pin would only lose placement on a future un-cancel.
     entity.pendingSync = true
-    commitAndPush(entity, op: "cancel")
-    if let recurrence, let nextDate {
-      createRecurringOccurrence(from: entity, recurrence: recurrence, scheduled: nextDate)
-    } else if recurrence != nil, !entity.recurrencePaused {
+    if recurrence != nil, nextDate == nil, !entity.recurrencePaused, !followsCalendar {
       SeptenaLog.error("[CK] cancel id=\(id) could not calculate next recurrence", nil)
     }
+    return commitClosing(entity, op: "cancel", recurrence: recurrence, nextDate: nextDate)
   }
 
   /// Soft-delete: move the task to Recently Deleted (Apple Reminders model,
@@ -855,8 +923,19 @@ final class CloudKitTasksBackend {
   /// reset to unchecked. `deterministic: true` uses `ChecklistItem.occurrenceItemID`
   /// so recurring completions on phone and agent converge without duplicates.
   func copyChecklistItems(from sourceTaskID: String, to destinationTaskID: String, deterministic: Bool = false) {
+    let createdIDs = insertChecklistCopies(from: sourceTaskID, to: destinationTaskID, deterministic: deterministic)
+    guard !createdIDs.isEmpty else { return }
+    guard StoreHealth.save(context, op: "checklist.copy") else { return }
+    for id in createdIDs { engine.noteChecklistItemChange(id: id) }
+    TaskChange.post(destinationTaskID)
+  }
+
+  /// Inserts unchecked copies of a task's checklist WITHOUT saving; returns
+  /// the new ids. The caller saves and notes them on the engine.
+  private func insertChecklistCopies(from sourceTaskID: String, to destinationTaskID: String,
+                                     deterministic: Bool) -> [String] {
     let source = LocalCache.checklistItems(forTaskID: sourceTaskID, in: context)
-    guard !source.isEmpty else { return }
+    guard !source.isEmpty else { return [] }
     var createdIDs: [String] = []
     for (idx, item) in source.enumerated() {
       let id = deterministic
@@ -876,10 +955,7 @@ final class CloudKitTasksBackend {
       context.insert(entity)
       createdIDs.append(id)
     }
-    guard !createdIDs.isEmpty else { return }
-    guard StoreHealth.save(context, op: "checklist.copy") else { return }
-    for id in createdIDs { engine.noteChecklistItemChange(id: id) }
-    TaskChange.post(destinationTaskID)
+    return createdIDs
   }
 
   // MARK: - References (docs/TASK_REFERENCES_SPEC.md)
@@ -976,6 +1052,15 @@ final class CloudKitTasksBackend {
   /// references only (§4.2). The id is a function of task and key, so phone
   /// and agent completions converge.
   func copyAboutRefs(from sourceTaskID: String, to destinationTaskID: String) {
+    let createdIDs = insertAboutRefCopies(from: sourceTaskID, to: destinationTaskID)
+    guard !createdIDs.isEmpty, StoreHealth.save(context, op: "taskRef.copy") else { return }
+    for id in createdIDs { engine.noteTaskRefChange(id: id) }
+    TaskChange.post(destinationTaskID)
+  }
+
+  /// Inserts copies of a task's `about` references WITHOUT saving; returns
+  /// the new ids. The caller saves and notes them on the engine.
+  private func insertAboutRefCopies(from sourceTaskID: String, to destinationTaskID: String) -> [String] {
     let source = LocalCache.taskRefs(forTaskID: sourceTaskID, in: context)
       .filter { $0.role == TaskRefRole.about.rawValue }
     var createdIDs: [String] = []
@@ -987,9 +1072,7 @@ final class CloudKitTasksBackend {
         snapshotJSON: ref.snapshotJSON, position: ref.position))
       createdIDs.append(id)
     }
-    guard !createdIDs.isEmpty, StoreHealth.save(context, op: "taskRef.copy") else { return }
-    for id in createdIDs { engine.noteTaskRefChange(id: id) }
-    TaskChange.post(destinationTaskID)
+    return createdIDs
   }
 
   // MARK: - Flat tags (docs/TAGS_SPEC.md)
@@ -1798,7 +1881,8 @@ final class CloudKitTasksBackend {
         createdAt: entity.createdAt,
         created: entity.created,
         now: now,
-        today: today
+        today: today,
+        endState: convo.endState?.rawValue
       ) else { continue }
       entity.fadedAt = now
       entity.pendingSync = true

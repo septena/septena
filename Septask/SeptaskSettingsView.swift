@@ -58,6 +58,8 @@ struct SeptaskSettingsView: View {
     RegistrySettings.Defaults.loggingAnimationsEnabled
   @AppStorage(SettingsKey.inboxZeroMotionEnabled) private var inboxZeroMotion: Bool =
     RegistrySettings.Defaults.inboxZeroMotionEnabled
+  @AppStorage(RegistrySettings.StorageKey.betaFeedbackButton) private var betaFeedbackButton: Bool =
+    RegistrySettings.Defaults.betaFeedbackButton
   @AppStorage(AIPolicy.modeKey) private var aiModeRaw: String =
     RegistrySettings.Defaults.aiMode
 
@@ -119,6 +121,7 @@ struct SeptaskSettingsView: View {
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
           Button("Done") { dismiss() }
+            .keyboardShortcut(.cancelAction)
         }
       }
     }
@@ -198,7 +201,7 @@ struct SeptaskSettingsView: View {
   @ViewBuilder
   private var macSidebarContent: some View {
     let identityTabs = RegistrySettings.desktopTabs.filter { $0.group == "identity" && $0.applies(to: "macos") }
-    let mainTabs = RegistrySettings.desktopTabs.filter { $0.group == "main" && $0.applies(to: "macos") }
+    let mainTabs = RegistrySettings.desktopTabs.filter { $0.group == "main" && $0.applies(to: "macos") && rootRowVisible(for: $0.id) }
     let aboutTabs = RegistrySettings.desktopTabs.filter { $0.group == "about" && $0.applies(to: "macos") }
 
     if !identityTabs.isEmpty {
@@ -290,6 +293,12 @@ struct SeptaskSettingsView: View {
 
   // MARK: - Generic Registry Item Renderer
 
+  /// A desktop tab shows when its root row does (the Beta tab for a tester only).
+  private func rootRowVisible(for pageID: String) -> Bool {
+    guard let row = RegistrySettings.rootGroups.flatMap(\.items).first(where: { $0.page == pageID }) else { return true }
+    return isItemVisible(row)
+  }
+
   private func isItemVisible(_ item: RegistrySettingsItem) -> Bool {
     guard item.applies(to: currentPlatform) else { return false }
     switch item.visibility {
@@ -305,6 +314,9 @@ struct SeptaskSettingsView: View {
       #endif
     case "minAppleOS27":
       return OnDeviceAI.pccStatus != nil
+    case "betaTester":
+      // The account holds a beta tester grant (GET /v1/beta member).
+      return BetaCenter.shared.isMember
     default:
       return true
     }
@@ -439,6 +451,10 @@ struct SeptaskSettingsView: View {
       }
     case "textSizeStep":
       inlineTextSizeRow(label: label)
+    case "betaFeedbackButton":
+      Toggle(isOn: $betaFeedbackButton) {
+        rowLabel(label, detail: item.detail)
+      }
     default:
       EmptyView()
     }
@@ -447,6 +463,15 @@ struct SeptaskSettingsView: View {
   @ViewBuilder
   private func inlineSurface(for surface: String, item: RegistrySettingsItem) -> some View {
     switch surface {
+    case SupportView.betaSurfaceID:
+      // Send Beta Feedback (spec §11.2): the support form in beta mode.
+      NavigationLink(value: SupportView.betaSurfaceID) {
+        Label {
+          rowLabel(item.label ?? "", detail: item.detail)
+        } icon: {
+          if let symbol = item.sfSymbol { Image(systemName: symbol) }
+        }
+      }
     case "accent_color":
       AppearancePickerView()
     default:
@@ -594,6 +619,8 @@ struct SeptaskSettingsView: View {
     switch pageID {
     case SupportView.surfaceID:
       SupportView()
+    case SupportView.betaSurfaceID:
+      SupportView(mode: .beta)
     case RegistrySettings.PageID.account:
       SeptaskAccountPane()
     case RegistrySettings.PageID.aiPreferences:
@@ -630,7 +657,8 @@ struct SeptaskSettingsView: View {
       SeptaskShortcutsPane()
     case RegistrySettings.PageID.general,
          RegistrySettings.PageID.connections,
-         RegistrySettings.PageID.appearance:
+         RegistrySettings.PageID.appearance,
+         RegistrySettings.PageID.beta:
       Form {
         registryPageSections(pageID)
       }
@@ -654,6 +682,8 @@ private struct SeptaskAccountPane: View {
   @AppStorage(SettingsKey.welcomeName) private var welcomeName: String =
     RegistrySettings.Defaults.welcomeName
 
+  @State private var editingAvatar = false
+
   private static let page = RegistrySettings.pageById[RegistrySettings.PageID.account]
 
   var body: some View {
@@ -665,6 +695,11 @@ private struct SeptaskAccountPane: View {
     }
     .formStyle(.grouped)
     .task { await PlanStatus.shared.refresh() }
+    // The avatar is read again each time Account opens (#857).
+    .task { await AvatarStore.shared.refresh() }
+    .sheet(isPresented: $editingAvatar) {
+      AvatarEditorSheet(name: welcomeName, isPlus: PlanStatus.shared.isPlus)
+    }
     .navigationTitle(RegistrySettings.pageById[RegistrySettings.PageID.account]?.title ?? "")
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
@@ -677,7 +712,15 @@ private struct SeptaskAccountPane: View {
     case "profile":
       Section {
         HStack(spacing: 16) {
-          ProfileAvatar(name: welcomeName, isPlus: PlanStatus.shared.isPlus, size: 64)
+          // The avatar belongs to the account, so it is editable once signed in.
+          Button { editingAvatar = true } label: {
+            ProfileAvatar(name: welcomeName, isPlus: PlanStatus.shared.isPlus, size: 64)
+              .contentShape(Circle())
+          }
+          .buttonStyle(.plain)
+          .disabled(!TaskSyncEngine.shared.signedIn)
+          .accessibilityLabel(RegistryAvatar.edit)
+          .help(RegistryAvatar.edit)
           VStack(alignment: .leading, spacing: 4) {
             TextField(RegistrySettings.label(surface: "account_profile_editor"), text: $welcomeName)
               .font(.title2.weight(.semibold))
@@ -693,6 +736,11 @@ private struct SeptaskAccountPane: View {
                 SeptenaPlusBadge(isPro: PlanStatus.shared.isPro)
               } else {
                 FreeAccountBadge()
+              }
+              if let problem = AvatarStore.shared.photoProblem {
+                Text(problem.message)
+                  .font(.caption)
+                  .foregroundStyle(.secondary)
               }
             } else {
               Text("On this device")
@@ -861,7 +909,7 @@ private struct SeptaskAboutPane: View {
       .padding(.vertical, 12)
       .listRowBackground(Color.clear)
     case "open_source":
-      Link(destination: URL(string: "https://github.com/michellzappa/septena")!) {
+      Link(destination: URL(string: "https://github.com/septena/septena")!) {
         LabeledContent {
           HStack(spacing: 4) {
             if let detail = item.detail {
@@ -892,8 +940,6 @@ private struct SeptaskAboutPane: View {
       #else
       EmptyView()
       #endif
-    case "reset_get_started":
-      Button { TaskNotices.resetGetStarted() } label: { label(item) }
     case "reset_first_run":
       // This device only: the synced `onboardedAt` stays, so other devices
       // are not asked again (`SettingsStore.resetWelcomeForTesting`).

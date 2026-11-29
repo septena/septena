@@ -34,6 +34,7 @@ import app.septena.core.TaskViewRules
 import app.septena.core.UuidTaskIdGenerator
 import app.septena.core.WireTimestamp
 import app.septena.core.booleanValue
+import app.septena.core.stringValue
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
@@ -42,6 +43,7 @@ import app.septena.store.SqlDelightTaskStore
 import app.septena.store.db.SeptenaDatabase
 import app.septena.transport.SeptenaAccessClient
 import app.septena.transport.SeptenaAuthClient
+import app.septena.transport.SeptenaAvatarClient
 import app.septena.transport.SeptenaShareClient
 import app.septena.transport.SeptenaSupportClient
 import app.septena.transport.SeptenaTaskBackendClient
@@ -88,6 +90,7 @@ class AndroidAppGraph(application: Application) {
     val taskMutator = TaskMutator(taskStore, clock, ids, doSessions)
     val taskUndoHistory = TaskUndoHistory()
     val deviceSettings = app.septena.android.ui.AndroidDeviceSettings(application)
+    val inboxZeroBudget = app.septena.android.ui.AndroidInboxZeroBudget(application)
     val filingSuggestions = app.septena.android.ui.FilingSuggestionEngine(application)
     val registryEntityMutator = RegistryEntityMutator(taskStore, clock, ids)
     val taskRefMutator = TaskRefMutator(taskStore, clock, ids)
@@ -109,9 +112,15 @@ class AndroidAppGraph(application: Application) {
     private val transport = UrlConnectionSyncTransport(credentials, clientVersion)
     val access = SeptenaAccessClient(credentials, clientVersion)
     val shares = SeptenaShareClient(access)
+    /** The account's avatar and the members' photos (#857). */
+    val avatars = AvatarStore(application, SeptenaAvatarClient(credentials, clientVersion), appScope)
+    /** The beta (ADR 0064): the one Today card. The checklist itself is a seeded project. */
+    internal val beta = app.septena.android.ui.BetaModel(app.septena.transport.SeptenaBetaClient(access), appScope)
     /** Contact Support (ADR 0054): the client and this device's support key. */
     val support = SeptenaSupportClient(credentials, clientVersion)
     val supportKeys = app.septena.android.auth.SupportKeyStore(application)
+    /** Where the person is (screen, open task), for support diagnostics (SUPPORT_SPEC §11.3). */
+    internal val supportWhere = app.septena.android.ui.SupportWhere()
     val taskBackend = SeptenaTaskBackendClient(credentials, clientVersion)
     val attachments = TaskAttachmentStore(application, taskStore, registryEntityMutator, clock, taskBackend)
     val accountWipe = AccountWipe(application, taskStore, attachments, taskUndoHistory)
@@ -170,6 +179,8 @@ class AndroidAppGraph(application: Application) {
      * pass or the uploads changed.
      */
     private suspend fun afterSync(): Boolean {
+        // An avatar edit made offline goes up once the device syncs again (#857).
+        avatars.requestFlush()
         val uploads = attachments.afterSync()
         if (!credentials.signedIn.value) return uploads
         val changed = moveFadeSettingToAccount() || uploads
@@ -241,6 +252,15 @@ class AndroidAppGraph(application: Application) {
                 delay(1500)
                 runCatching { reminders.reconcile() }
                 runCatching { app.septena.android.widgets.SeptenaWidgetUpdater.refreshAll(application) }
+            }
+        }
+    }
+
+    init {
+        // The avatar cache belongs to one account: read it after sign-in, drop it on sign-out (#857).
+        appScope.launch {
+            credentials.userId.collect { userId ->
+                if (userId.isNullOrBlank()) avatars.signedOut() else avatars.signedIn(userId)
             }
         }
     }
@@ -356,6 +376,7 @@ class AndroidAppGraph(application: Application) {
     private suspend fun captureTaskAndConvo(taskId: String, write: suspend () -> Boolean): TaskUndoHistory.Edit? {
         val beforeTask = taskStore.record(RegistryEntityNames.TASK, taskId) ?: return null
         val beforeConvo = taskStore.record(RegistryEntityNames.CONVO, taskId)
+        val nextId = newOccurrenceId(taskId)
         if (!write()) return null
         stampTouch(beforeTask)
         return TaskUndoHistory.Edit(
@@ -364,7 +385,17 @@ class AndroidAppGraph(application: Application) {
             afterTask = taskStore.record(RegistryEntityNames.TASK, taskId),
             beforeConvo = beforeConvo,
             afterConvo = taskStore.record(RegistryEntityNames.CONVO, taskId),
+            spawned = nextId?.let { taskStore.record(RegistryEntityNames.TASK, it) },
         )
+    }
+
+    /**
+     * The id of the next row a completion or cancel of [taskId] would create now, when no such row exists
+     * yet; Undo then takes that row back if nobody touched it (#915).
+     */
+    private suspend fun newOccurrenceId(taskId: String): String? {
+        val nextId = taskMutator.nextOccurrenceId(taskId) ?: return null
+        return nextId.takeIf { taskStore.record(RegistryEntityNames.TASK, it) == null }
     }
 
     /**
@@ -404,6 +435,35 @@ class AndroidAppGraph(application: Application) {
     }
 
     /**
+     * Review ▸ Tracked ▸ Bring Back (ADR 0066, docs/REVIEW_SPEC.md §2): the user sets the
+     * conversation's end state to `open`, so the task is back in its lists. Same write path and undo
+     * step as [sendBackReview]. False when the task is not tracked.
+     */
+    suspend fun bringBackTracked(taskId: String): Boolean {
+        val convo = taskStore.record(RegistryEntityNames.CONVO, taskId) ?: return false
+        if (convo.deletedAt != null ||
+            convo.fields[RegistryEntityFields.Convo.END_STATE].stringValue() != RegistryEntityEnums.ConvoEndState.DECOMPOSED
+        ) {
+            return false
+        }
+        val edit = captureTaskAndConvo(taskId) {
+            conversationMutator.update(
+                taskId,
+                mapOf(
+                    RegistryEntityFields.Convo.END_STATE to
+                        JsonValue.StringValue(RegistryEntityEnums.ConvoEndState.OPEN),
+                    // The note belongs to `decomposed`, as on Apple and web.
+                    RegistryEntityFields.Convo.END_STATE_NOTE to JsonValue.Null,
+                ),
+            )
+            taskMutator.touch(taskId)
+            true
+        } ?: return false
+        taskUndoHistory.recordTaskAndConvoEdits(listOf(edit))
+        return true
+    }
+
+    /**
      * Runs one gesture's write on each of [taskIds], stamps their fade clocks and records the lot as
      * one undo step. [touches] is false for Let Go, which drops the task instead of keeping it. A write that throws stops the batch; the tasks already
      * written stay recorded, so Undo still reverts them.
@@ -414,15 +474,18 @@ class AndroidAppGraph(application: Application) {
         mutation: suspend (String) -> Unit,
     ) {
         val edits = mutableListOf<Pair<SyncRecord?, SyncRecord?>>()
+        val spawned = mutableListOf<SyncRecord>()
         try {
             for (taskId in taskIds) {
                 val before = taskStore.record(RegistryEntityNames.TASK, taskId)
+                val nextId = newOccurrenceId(taskId)
                 mutation(taskId)
                 if (touches) stampTouch(before)
                 edits += before to taskStore.record(RegistryEntityNames.TASK, taskId)
+                nextId?.let { taskStore.record(RegistryEntityNames.TASK, it) }?.let { spawned += it }
             }
         } finally {
-            withContext(NonCancellable) { taskUndoHistory.recordEdits(edits) }
+            withContext(NonCancellable) { taskUndoHistory.recordEdits(edits, spawned) }
         }
     }
 }
