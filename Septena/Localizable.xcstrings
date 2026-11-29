@@ -35791,7 +35791,7 @@
       }
     },
     "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done." : {
-      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.4.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.3.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {

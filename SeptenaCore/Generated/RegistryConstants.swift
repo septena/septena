@@ -2651,7 +2651,6 @@ enum RegistryFirstRun {
     RegistryStarterTask(key: "discuss", title: RegistryL10n.t("Tap Discuss on this task"), notes: RegistryL10n.t("Open this task to answer the question Septena asks you."), today: true, question: RegistryL10n.t("Want to see how Septena asks before it acts?"), options: [RegistryL10n.t("Show me"), RegistryL10n.t("Not now")]),
     RegistryStarterTask(key: "capture", title: RegistryL10n.t("Add a task with +"), notes: RegistryL10n.t("Type it and press Return. New tasks wait in the Inbox on Today until you plan them."), today: false, question: nil, options: []),
     RegistryStarterTask(key: "import", title: RegistryL10n.t("Bring in your tasks from another app"), notes: RegistryL10n.t("Settings ▸ Import & Export moves your tasks in."), today: false, question: nil, options: []),
-    RegistryStarterTask(key: "sync", title: RegistryL10n.t("Sign in to sync every device"), notes: RegistryL10n.t("Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card."), today: false, question: nil, options: []),
     RegistryStarterTask(key: "agent", title: RegistryL10n.t("Connect your agent"), notes: RegistryL10n.t("Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done."), today: false, question: nil, options: []),
   ]
   static let steps: [RegistryFirstRunStep] = [

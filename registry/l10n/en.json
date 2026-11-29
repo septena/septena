@@ -1051,7 +1051,7 @@
     "text": "Connect your agent",
     "paths": [
       "surfaces.notices.items.getStarted.steps.connectAI.title",
-      "surfaces.firstRun.starterProject.tasks.4.title"
+      "surfaces.firstRun.starterProject.tasks.3.title"
     ]
   },
   "Connect {client} to your tasks?": {
@@ -4221,16 +4221,10 @@
       "settings.copy.claude_connector.firstPromptDetail.label"
     ]
   },
-  "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card.": {
-    "text": "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card.",
-    "paths": [
-      "surfaces.firstRun.starterProject.tasks.3.detail"
-    ]
-  },
   "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": {
     "text": "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.",
     "paths": [
-      "surfaces.firstRun.starterProject.tasks.4.detail"
+      "surfaces.firstRun.starterProject.tasks.3.detail"
     ]
   },
   "Settings ▸ Import & Export moves your tasks in.": {
@@ -4443,12 +4437,6 @@
     "text": "Sign in to connect an agent",
     "paths": [
       "settings.copy.claude_connector.signInHeader.label"
-    ]
-  },
-  "Sign in to sync every device": {
-    "text": "Sign in to sync every device",
-    "paths": [
-      "surfaces.firstRun.starterProject.tasks.3.title"
     ]
   },
   "Sign in with {email}, then add {provider} in Settings.": {

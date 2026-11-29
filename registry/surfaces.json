@@ -697,11 +697,6 @@
           "detail": "Settings ▸ Import & Export moves your tasks in."
         },
         {
-          "key": "sync",
-          "title": "Sign in to sync every device",
-          "detail": "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card."
-        },
-        {
           "key": "agent",
           "title": "Connect your agent",
           "detail": "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done."
