@@ -3175,11 +3175,6 @@ export function SeptenaApp() {
               shortcut: "⇧⌘D",
               onSelect: () => openDatePicker("deadline", menuTaskIds, menuAnchor),
             },
-            {
-              kind: "item",
-              label: registryText(ACTIONS_CATALOG.actions["task.waitingOn"].title, lang),
-              onSelect: () => setWaitingTaskId(task.id),
-            },
             ...(taskShare && taskShare.members.length > 0
               ? (() => {
                   const assignMenu = ACTIONS_CATALOG.contextMenus["task.row"].find(

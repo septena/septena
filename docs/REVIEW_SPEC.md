@@ -172,7 +172,7 @@ On a shared task the two fields are personal, like When *(default)*.
 
 ### Actions
 
-Row menu and task page, from `registry/actions.json`:
+From `registry/actions.json`. Waiting On… is on the task page, in the Task menu and in Quick Find; the row menu leaves it out to stay short. Got It Back is also in the row menu, on a waiting task only:
 
 | Action | Writes |
 |---|---|
