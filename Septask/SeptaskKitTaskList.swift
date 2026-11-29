@@ -285,12 +285,13 @@ final class SeptaskKitTaskListController: NSViewController {
   /// the same way the composer already does.
   private var editingTaskId: String?
   /// Row the drag would insert ABOVE (`NSTableView` gap index; `rows.count`
-  /// means after the last row). Drives `KitCardRowView.dropLine`.
+  /// means after the last row). Drives the one insertion bar (`dropMark`).
   private var dropAboveRow: Int? {
-    didSet {
-      if oldValue != dropAboveRow { refreshDropIndicator() }
-    }
+    didSet { syncDropMark() }
   }
+  /// The insertion bar of a task drag: one view in the table, above every
+  /// row view, moved to the gap `dropAboveRow` names.
+  private let dropMark = KitDropLineView()
   /// Completed rows are lingering on screen (see `beginSettle`). Reloads still
   /// run meanwhile; they keep `settlingIDs` pinned on screen (`pinned`).
   private var isSettling = false
@@ -5812,7 +5813,6 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     // New project, project targets, notices and their steps.
     rowView.isHoverable = self.tableView(tableView, shouldSelectRow: row)
     applySelectionJoins(rowView, atRow: row)
-    applyDropLine(rowView, atRow: row)
     rowView.needsDisplay = true
   }
 
@@ -5895,26 +5895,34 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     }
   }
 
-  private func applyDropLine(_ rowView: KitCardRowView, atRow row: Int) {
-    guard let drop = dropAboveRow else {
-      rowView.dropLine = .none
+  /// Put the insertion bar on the gap `dropAboveRow` names, or hide it.
+  /// Above a card row the bar sits on the last points of the row before,
+  /// like SwiftUI's `taskInsertionMark`: between the cells, clear of the
+  /// card's rounded top. Above a header, a heading or a footer it sits on
+  /// that row's top edge. The bar is a subview of the table, raised above
+  /// the row views on every move, so no row or card ever covers it.
+  private func syncDropMark() {
+    guard let gap = dropAboveRow, !rows.isEmpty else {
+      dropMark.isHidden = true
       return
     }
-    // Above a card row the bar sits on the row before it, like SwiftUI's
-    // `taskInsertionMark`: between cells, and clear of the card's rounded top.
-    let onRowBefore = drop > 0 && (drop >= rows.count || rows[drop].isCardRow)
-    if onRowBefore {
-      rowView.dropLine = row == min(drop, rows.count) - 1 ? .bottom : .none
+    let gapRow = min(max(gap, 0), rows.count)
+    let height = KitDropLineView.height
+    let y: CGFloat
+    if gapRow >= rows.count {
+      y = tableView.rect(ofRow: rows.count - 1).maxY - height
+    } else if gapRow > 0, rows[gapRow].isCardRow {
+      y = tableView.rect(ofRow: gapRow).minY - height
     } else {
-      rowView.dropLine = row == drop ? .top : .none
+      y = tableView.rect(ofRow: gapRow).minY
     }
-  }
-
-  private func refreshDropIndicator() {
-    tableView.enumerateAvailableRowViews { rowView, row in
-      guard let cardRow = rowView as? KitCardRowView, rows.indices.contains(row) else { return }
-      applyDropLine(cardRow, atRow: row)
+    let width = tableView.bounds.width
+    let inset = SeptaskKitLayout.inset(for: width)
+    dropMark.frame = NSRect(x: inset, y: y, width: max(0, width - inset * 2), height: height)
+    if dropMark.superview !== tableView || tableView.subviews.last !== dropMark {
+      tableView.addSubview(dropMark, positioned: .above, relativeTo: nil)
     }
+    dropMark.isHidden = false
   }
 
   // MARK: Drag & drop (reorder + re-file)
@@ -5983,26 +5991,83 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       dropAboveRow = nil
       return []
     }
+    let ids = KitDrag.ids(from: info)
+    let gap = dropGap(ids: ids, info: info, proposedRow: row, operation: operation)
     // Sort By (docs/LIST_SORT_SPEC.md §6): a sorted list has no drop between
     // rows. A drop that files the rows into another group still lands (they
     // take their sorted place there), and headings still reorder.
-    if isSortedList, !sortedDropFiles(ids: KitDrag.ids(from: info), at: clampDropRow(row) ?? row) {
+    if isSortedList, !sortedDropFiles(ids: ids, at: gap) {
       dropAboveRow = nil
       return []
     }
     // From the first hover until the drop, the rows this indicator points
     // at must be the rows `acceptDrop` resolves: hold sync reloads.
     isDragActive = true
-    // Never drop into the logged-footer / completed block — clamp the
-    // indicator to the open-work region above it.
-    let target = clampDropRow(row) ?? row
-    if target != row {
-      tableView.setDropRow(target, dropOperation: .above)
-    } else if operation == .on {
-      tableView.setDropRow(row, dropOperation: .above)
+    // Always a gap, never `.on`: `acceptDrop` then gets exactly the gap the
+    // bar shows.
+    if gap != row || operation != .above {
+      tableView.setDropRow(gap, dropOperation: .above)
     }
-    dropAboveRow = target
+    dropAboveRow = gap
     return .move
+  }
+
+  /// The gap a task drag lands in: the row edge nearest the pointer.
+  ///
+  /// AppKit proposes `.above` only in a thin band at a row edge and `.on`
+  /// over the rest of the row. An `.on` row becomes the gap above it when
+  /// the pointer is in its upper half, the gap below it in its lower half,
+  /// so the bar follows the pointer and every gap between two tasks is easy
+  /// to hit. Then the gap is kept to the open work: below the page title
+  /// and its bars, above the logged / faded footer. A heading drag on a
+  /// project page snaps to a section edge (above a heading, or after the
+  /// last section), because a heading moves with its whole section.
+  private func dropGap(ids: [String], info: NSDraggingInfo,
+                       proposedRow row: Int,
+                       operation: NSTableView.DropOperation) -> Int {
+    var gap = row
+    if operation == .on, rows.indices.contains(row) {
+      let pointer = tableView.convert(info.draggingLocation, from: nil)
+      gap = pointer.y < tableView.rect(ofRow: row).midY ? row : row + 1
+    }
+    gap = min(max(gap, firstDropGap), rows.count)
+    gap = clampDropRow(gap) ?? gap
+    if case .project = filter, !ids.isEmpty {
+      let headingIds = Set(rows.compactMap(\.task).filter(\.isHeading).map(\.id))
+      if ids.allSatisfy({ headingIds.contains($0) }) {
+        let dragged = Set(ids)
+        // After the last section: above the Checklist's Checked group or the
+        // footers, whichever comes first.
+        let end = rows.indices.first { index in
+          guard index >= firstDropGap else { return false }
+          switch rows[index] {
+          case .header, .fadedFooter, .trackedFooter, .loggedFooter: return true
+          default: return false
+          }
+        } ?? rows.count
+        gap = (gap..<rows.count).first { index in
+          guard let task = rows[index].task else { return false }
+          return task.isHeading && !dragged.contains(task.id)
+        }.map { min($0, end) } ?? end
+      }
+    }
+    return gap
+  }
+
+  /// The first gap a drag can land in: below the page title, its sort and
+  /// Do notices, the tag and Logbook bars and the container notes. A gap up
+  /// there still files at the top of the list, so the bar shows where the
+  /// row lands.
+  private var firstDropGap: Int {
+    rows.firstIndex { row in
+      switch row {
+      case .screenTitle, .sortIndicator, .doNotice, .logbookBar, .tagFilterBar,
+           .containerNotes, .notesProposal:
+        return false
+      default:
+        return true
+      }
+    } ?? rows.count
   }
 
   func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo,

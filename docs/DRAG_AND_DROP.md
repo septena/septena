@@ -49,7 +49,14 @@ Everything below is a consequence of these two facts.
 **One landing mark** (mz, 2026-11-24). Inside a task list, a task drag and a
 Magic Plus drag show the same mark: `TaskInsertionMark`, a 6pt bar in the Magic
 Plus color, drawn over a row edge or under a header. The list does not move.
-The Mac list draws the same bar (`KitCardRowView.dropLine`). A container whose
+The Mac list draws the same bar: one `KitDropLineView` that the task list
+keeps as a subview of the table, above every row view (`syncDropMark`). A bar
+inside a row view did not show between two tasks of one card run, only at a
+section's first or last gap. On the Mac the drop lands on the row edge nearest
+the pointer (`dropGap`): the upper half of a row is the gap above it, the lower
+half the gap below it. So a task drops between any two tasks of a section, and
+a task over a heading's lower half goes first in that section. A heading drag
+snaps to a section edge, because a heading moves with its section. A container whose
 tasks are not on screen (a sidebar row, a project card on an area page, the Move
 panel) wears the selection fill, because there is no place to mark. Android
 draws the same bar for both drags (`drawInsertionMark` in `MagicPlusDrag.kt`).
