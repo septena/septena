@@ -100,6 +100,14 @@ follow.
   already answers every click, and Septena has neither guides nor
   force-click actions. The verbs compile to no-ops. `.sensoryFeedback` sites
   are left to SwiftUI's own platform mapping.
+- **Android.** `SeptenaHaptics` plays the six verbs through
+  `View.performHapticFeedback` with the constant `RegistryHaptics.EVENT_FEEDBACK`
+  names (a nearer constant on older API levels) and the patterns as
+  `VibrationEffect.Composition` primitives, with the pattern's fallback verb
+  when the device lacks them. It respects the system touch-feedback setting.
+  The view model emits a haptic at the user gesture, never from sync or undo.
+  Not wired yet: area and project page writes, checklist edits, the Undo tap,
+  dialog opens, navigation.
 - **watchOS.** `SeptaskWatch/WatchStore.swift` calls
   `WKInterfaceDevice.current().play(_:)`. That is the current watch API, and
   its mapping (`success` for complete and add, `click` for moves and cancel,
