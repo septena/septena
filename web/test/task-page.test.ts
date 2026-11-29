@@ -48,20 +48,27 @@ test("every attribute the web editor renders is a registry attribute", () => {
 });
 
 test("the editor draws its sections only from the registry lists", () => {
-  assert.match(editorSource, /taskPageBlocks\(depth, lang\)/);
+  assert.match(editorSource, /taskPageBlocks\(depth, lang,/);
   assert.match(editorSource, /blocks\.map\(\(block\) =>/);
   assert.match(editorSource, /attributes\.map\(\(attribute\) =>/);
 });
 
 test("each depth shows the registry's blocks in the registry's order", () => {
   for (const depth of ["inline", "page", "review"] as TaskPageDepth[]) {
-    const expected = registryBlocks.filter((b) => (b.depths as readonly string[]).includes(depth)).map((b) => b.id);
+    const expected = registryBlocks
+      .filter((b) => (b.depths as readonly string[]).includes(depth))
+      .filter((b) => depth !== "inline" || !("inlineWhenStarted" in b && b.inlineWhenStarted === true))
+      .map((b) => b.id);
     assert.deepEqual(taskPageBlocks(depth).map((b) => b.id), expected, `${depth} blocks`);
   }
   assert.deepEqual(taskPageBlocks("inline").map((b) => b.kind), [
     "header", "notes", "attributes", "checklist", "attachments", "references",
   ]);
   assert.deepEqual(taskPageBlocks("review").map((b) => b.kind), ["header", "notes", "conversation", "provenance"]);
+  // The conversation joins the quick view once it has started.
+  assert.deepEqual(taskPageBlocks("inline", "en", undefined, undefined, true).map((b) => b.kind), [
+    "header", "notes", "attributes", "checklist", "attachments", "references", "conversation",
+  ]);
 });
 
 test("a block web has no renderer for is left out, the rest keep their order", () => {

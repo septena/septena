@@ -240,6 +240,11 @@ class RegistryConformanceTest {
             "inline task page blocks",
         )
 
+        // The conversation joins the quick view once it has started.
+        val startedInlineKinds = RegistryCatalog.taskPageBlocks(TaskPageDepths.INLINE, conversationStarted = true)
+            .map(TaskPageBlock::kind)
+        assertEquals(inlineKinds + TaskPageBlockKinds.CONVERSATION, startedInlineKinds, "inline blocks with a conversation")
+
         val pageKinds = RegistryCatalog.taskPageBlocks(TaskPageDepths.PAGE).map(TaskPageBlock::kind)
         assertEquals(
             listOf(

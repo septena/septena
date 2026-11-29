@@ -59,6 +59,8 @@ data class TaskPageBlock(
     val featureId: String,
     val editOnly: Boolean,
     val status: String?,
+    /** At the inline depth the block shows only once the task's conversation has started. */
+    val inlineWhenStarted: Boolean = false,
 )
 
 /** One task attribute (surfaces.json `taskAttributes`), in registry order. */
@@ -379,11 +381,14 @@ object RegistryCatalog {
      * The capability gate drops a block whose feature is `not_applicable` on
      * [platform]. A `planned` block stays in the list: the platform decides if it
      * has a renderer for that kind, and [TaskPageBlock.status] tells it the claim.
+     * At the inline depth an `inlineWhenStarted` block (the conversation) shows
+     * only when [conversationStarted] is true.
      */
     fun taskPageBlocks(
         depth: String,
         platform: String = RegistryPlatformIds.ANDROID,
         languageTag: String = "en",
+        conversationStarted: Boolean = false,
     ): List<TaskPageBlock> {
         val page = document("surfaces").objectAt(TASK_PAGE_KEY) ?: return emptyList()
         return page.arrayAt("blocks").orEmpty().mapNotNull { raw ->
@@ -395,6 +400,8 @@ object RegistryCatalog {
             if (depth !in depths) return@mapNotNull null
             val status = capabilityStatus(featureId, platform)
             if (status == CAPABILITY_NOT_APPLICABLE) return@mapNotNull null
+            val inlineWhenStarted = (fields.fields["inlineWhenStarted"] as? JsonValue.BooleanValue)?.value == true
+            if (depth == TaskPageDepths.INLINE && inlineWhenStarted && !conversationStarted) return@mapNotNull null
             TaskPageBlock(
                 id = id,
                 kind = kind,
@@ -404,6 +411,7 @@ object RegistryCatalog {
                 featureId = featureId,
                 editOnly = (fields.fields["editOnly"] as? JsonValue.BooleanValue)?.value == true,
                 status = status,
+                inlineWhenStarted = inlineWhenStarted,
             )
         }
     }

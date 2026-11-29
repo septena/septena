@@ -65,15 +65,21 @@ function capabilityStatus(featureId: string, platform: string): string | undefin
   return typeof status === "string" ? status : undefined;
 }
 
-/** The blocks for `depth`, in registry order, that this platform renders. */
+/**
+ * The blocks for `depth`, in registry order, that this platform renders. At the
+ * inline depth an `inlineWhenStarted` block (the conversation) shows only once
+ * the task's conversation has started, as on Apple and Android.
+ */
 export function taskPageBlocks(
   depth: TaskPageDepth,
   lang = "en",
   renders: readonly TaskPageBlockKind[] = WEB_TASK_PAGE_KINDS,
   platform = PLATFORM,
+  conversationStarted = false,
 ): TaskPageBlock[] {
   return SURFACES_CATALOG.taskPage.blocks
     .filter((b) => (b.depths as readonly string[]).includes(depth))
+    .filter((b) => depth !== "inline" || !("inlineWhenStarted" in b && b.inlineWhenStarted === true) || conversationStarted)
     .filter((b) => capabilityStatus(b.featureId, platform) !== "not_applicable")
     .filter((b) => renders.includes(b.kind))
     .map((b) => {
