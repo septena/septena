@@ -8,6 +8,7 @@ import app.septena.core.TaskViewRules
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
+import app.septena.ui.showsFadedMark
 import app.septena.ui.showsTodayMark
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -224,5 +225,26 @@ class TaskRowMetadataTest {
         val item = onTodayItem(record)
         assertTrue(item.isCancelled)
         assertFalse(item.showsTodayMark(showTodayIndicator = true))
+    }
+
+    @Test
+    fun fadedTaskShowsTheFadedMarkInsteadOfTheSun() {
+        val record = taskRecord(extra = mapOf(RegistryEntityFields.Task.FADED_AT to JsonValue.StringValue("2026-11-20T09:00:00Z")))
+        val item = onTodayItem(record)
+        assertTrue(item.isFaded)
+        assertTrue(item.showsFadedMark(showFadedIndicator = true))
+        assertFalse(item.showsFadedMark(showFadedIndicator = false))
+        assertFalse(item.showsTodayMark(showTodayIndicator = true))
+    }
+
+    @Test
+    fun doneFadedTaskShowsNoFadedMark() {
+        val record = taskRecord(
+            extra = mapOf(
+                RegistryEntityFields.Task.FADED_AT to JsonValue.StringValue("2026-11-20T09:00:00Z"),
+                RegistryEntityFields.Task.STATUS to JsonValue.StringValue(RegistryEntityEnums.TaskStatus.DONE),
+            ),
+        )
+        assertFalse(onTodayItem(record).showsFadedMark(showFadedIndicator = true))
     }
 }

@@ -586,9 +586,10 @@ fun TaskCardRow(
 ) {
     // The row draws its parts from the registry anatomy (surfaces.json `taskRow`, ADR 0068).
     val anatomy = LocalTaskRowAnatomy.current
-    // Today is a sun in the box (ADR 0068 §3); a deadline of today shows the red Today deadline instead (#854).
-    val todayMark = anatomy.boxMark(TaskRowPartKind.BoxToday)?.takeIf { task.showsTodayMark(showTodayIndicator) }
-    val showFadedPill = showFadedIndicator && task.isFaded && !task.isCompleted
+    // One mark in the box (ADR 0068): the faded circle wins over the Today sun. The sun
+    // hides when the red Today deadline shows (#854).
+    val boxMark = anatomy.boxMark(TaskRowPartKind.BoxFaded)?.takeIf { task.showsFadedMark(showFadedIndicator) }
+        ?: anatomy.boxMark(TaskRowPartKind.BoxToday)?.takeIf { task.showsTodayMark(showTodayIndicator) }
     var menuExpanded by remember(task.id) { mutableStateOf(false) }
     val selecting = selection.isActive
     val selected = task.id in selection.selectedIds
@@ -672,11 +673,11 @@ fun TaskCardRow(
                                 accessibilityLabel = completeTitle,
                                 isDark = isDark,
                                 onToggle = { if (!task.isCompleted || task.isSettling) onComplete(task.id) },
-                                innerMark = if (todayMark != null) {
+                                innerMark = if (boxMark != null) {
                                     {
                                         RegistryIconGlyph(
-                                            material = todayMark.material,
-                                            tint = ink.token(todayMark.color).copy(alpha = todayMark.opacity),
+                                            material = boxMark.material,
+                                            tint = ink.token(boxMark.color).copy(alpha = boxMark.opacity),
                                             size = 9.dp,
                                         )
                                     }
@@ -729,10 +730,11 @@ fun TaskCardRow(
                             lineHeight = 21.sp,
                             textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
                         ),
-                        color = if (task.isCompleted) {
-                            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
-                        } else {
-                            MaterialTheme.colorScheme.onSurface
+                        color = when {
+                            task.isCompleted -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+                            // A box mark with `titleTone: secondary` (the faded mark) drops the title.
+                            boxMark?.titleTone == TITLE_TONE_SECONDARY -> MaterialTheme.colorScheme.onSurfaceVariant
+                            else -> MaterialTheme.colorScheme.onSurface
                         },
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -752,8 +754,6 @@ fun TaskCardRow(
                                     task = task,
                                     ink = ink,
                                     isDark = isDark,
-                                    fadedTitle = fadedTitle,
-                                    showFadedPill = showFadedPill,
                                 )
                             }
                         }
@@ -2218,3 +2218,6 @@ fun ReviewTaskCardRow(
         }
     }
 }
+
+/** Registry `titleTone` value for the secondary text color. */
+private const val TITLE_TONE_SECONDARY = "secondary"
