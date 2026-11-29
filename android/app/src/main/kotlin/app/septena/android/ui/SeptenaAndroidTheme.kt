@@ -363,6 +363,8 @@ internal fun registryTaskRowAnatomy(): TaskRowAnatomy {
         material = material,
         color = color,
         alertColor = alertColor,
+        opacity = opacity,
+        titleTone = titleTone,
     )
     return TaskRowAnatomy(
         boxMarks = spec.boxMarks.map { it.part() },
@@ -374,12 +376,12 @@ internal fun registryTaskRowAnatomy(): TaskRowAnatomy {
 /** The row part kind for registry id [id] (`RegistryTaskRowIds`); an unknown id draws nothing. */
 internal fun taskRowPartKind(id: String): TaskRowPartKind = when (id) {
     RegistryTaskRowIds.TASK_ROW_BOX_TODAY -> TaskRowPartKind.BoxToday
+    RegistryTaskRowIds.TASK_ROW_BOX_FADED -> TaskRowPartKind.BoxFaded
     RegistryTaskRowIds.TASK_ROW_NOTES -> TaskRowPartKind.Notes
     RegistryTaskRowIds.TASK_ROW_ADDED_BY_AGENT -> TaskRowPartKind.AddedByAgent
     RegistryTaskRowIds.TASK_ROW_RESTORE -> TaskRowPartKind.Restore
     RegistryTaskRowIds.TASK_ROW_FADED_ACTIONS -> TaskRowPartKind.FadedActions
     RegistryTaskRowIds.TASK_ROW_ACCEPT -> TaskRowPartKind.Accept
-    RegistryTaskRowIds.TASK_ROW_FADED -> TaskRowPartKind.Faded
     RegistryTaskRowIds.TASK_ROW_TRACKED -> TaskRowPartKind.Tracked
     RegistryTaskRowIds.TASK_ROW_TRACKED_LINK -> TaskRowPartKind.TrackedLink
     RegistryTaskRowIds.TASK_ROW_WAITING -> TaskRowPartKind.Waiting

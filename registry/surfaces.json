@@ -1848,9 +1848,18 @@
     "id": "missedRepeat",
     "label": "If missed",
     "options": [
-      { "id": "keepOneOpen", "title": "Keep one open" },
-      { "id": "startFresh", "title": "Start fresh next time" },
-      { "id": "keepEach", "title": "Keep each occurrence" }
+      {
+        "id": "keepOneOpen",
+        "title": "Keep one open"
+      },
+      {
+        "id": "startFresh",
+        "title": "Start fresh next time"
+      },
+      {
+        "id": "keepEach",
+        "title": "Keep each occurrence"
+      }
     ]
   },
   "checklistProjects": {
@@ -1970,14 +1979,21 @@
   "taskRow": {
     "id": "taskRow",
     "featureId": "lists.today",
-    "description": "The task row anatomy (ADR 0068, docs/TASK_ROW_LANGUAGE_SPEC.md). Every platform draws the row from this entry: the marks inside the checkbox, the glyphs right after the title text (`titleEnd`, inline at the end of the last title line, never at the right edge), then the trailing items in this order. The registry holds order, form, face, icon and color, never geometry. Face rule: a date, a time or a count is mono; a word that names a state is sans. A red deadline is still a date: mono with its flag, only the color turns red. `color` and `alertColor` name tokens.json colors; no `color` means the muted text color (secondary for pills and buttons). `when` describes the condition; the shells evaluate it.",
+    "description": "The task row anatomy (ADR 0068, docs/TASK_ROW_LANGUAGE_SPEC.md). Every platform draws the row from this entry: the marks inside the checkbox, the glyphs right after the title text (`titleEnd`, inline at the end of the last title line, never at the right edge), then the trailing items in this order. The registry holds order, form, face, icon and color, never geometry. Face rule: a date, a time or a count is mono; a word that names a state is sans. A red deadline is still a date: mono with its flag, only the color turns red. `color` and `alertColor` name tokens.json colors; no `color` means the muted text color (secondary for pills and buttons). `titleTone` (secondary) lowers the title's contrast while the mark shows. `opacity` (0 to 1, default 1) is the item's alpha. `when` describes the condition; the shells evaluate it.",
     "box": {
       "marks": [
         {
           "id": "taskRow.box.today",
           "icon": "list.today",
           "color": "todayAccent",
+          "opacity": 0.5,
           "when": "The task is on Today (isOnToday) and the list is not Today. An open, committed box only: no mark on a done, cancelled or proposal box. The box tap still completes."
+        },
+        {
+          "id": "taskRow.box.faded",
+          "icon": "list.faded",
+          "titleTone": "secondary",
+          "when": "The task faded (fadedAt) and the list shows faded tasks. An open, committed box only. The dashed circle sits in the box in the muted ink, and the title drops to the secondary text color. Takes the place of the Today sun: a faded task shows no sun."
         }
       ]
     },
@@ -2016,13 +2032,6 @@
         "form": "button",
         "face": "sans",
         "when": "An agent handed the task over for review."
-      },
-      {
-        "id": "taskRow.faded",
-        "form": "pill",
-        "face": "sans",
-        "icon": "list.faded",
-        "when": "The task faded and the list shows faded tasks."
       },
       {
         "id": "taskRow.tracked",

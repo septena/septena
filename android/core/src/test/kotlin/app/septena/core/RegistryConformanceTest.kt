@@ -276,6 +276,10 @@ class RegistryConformanceTest {
         // glyphs, and a red deadline that keeps its flag and mono face.
         val row = RegistryCatalog.taskRow()
         val sun = row.boxMarks.single { it.id == "taskRow.box.today" }
+        val faded = row.boxMarks.single { it.id == "taskRow.box.faded" }
+        assertEquals("blur_circular", faded.material, "box faded mark icon")
+        assertEquals("secondary", faded.titleTone, "faded title tone")
+        assertTrue(row.trailing.none { it.id == "taskRow.faded" }, "no Faded pill in the trailing items")
         assertEquals("wb_sunny", sun.material, "box Today mark icon")
         assertEquals("todayAccent", sun.color, "box Today mark color")
         assertEquals(listOf("taskRow.notes", "taskRow.addedByAgent"), row.titleEnd.map(TaskRowItem::id), "title-end glyphs")

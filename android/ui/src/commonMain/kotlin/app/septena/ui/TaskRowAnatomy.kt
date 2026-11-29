@@ -40,6 +40,10 @@ data class TaskRowPart(
     val material: String? = null,
     val color: String? = null,
     val alertColor: String? = null,
+    /** Alpha of the part (registry `opacity`, default 1). */
+    val opacity: Float = 1f,
+    /** The title's text tone while this box mark shows (registry `titleTone`), or null. */
+    val titleTone: String? = null,
 )
 
 /**
@@ -67,12 +71,12 @@ val LocalTaskRowAnatomy = staticCompositionLocalOf { TaskRowAnatomy() }
  */
 enum class TaskRowPartKind {
     BoxToday,
+    BoxFaded,
     Notes,
     AddedByAgent,
     Restore,
     FadedActions,
     Accept,
-    Faded,
     Tracked,
     TrackedLink,
     Waiting,
@@ -108,6 +112,15 @@ enum class TaskRowPartKind {
  */
 fun TaskListItem.showsTodayMark(showTodayIndicator: Boolean): Boolean =
     showTodayIndicator && isOnToday && !isCompleted && !isCancelled && !isProposal && !isFaded && !deadlineIsToday
+
+/**
+ * Faded mark inside the checkbox (ADR 0068): where the list shows faded tasks,
+ * an open, committed task that faded. It takes the place of the Today sun
+ * ([showsTodayMark] is false for a faded task), and the title drops to the
+ * mark's `titleTone`.
+ */
+fun TaskListItem.showsFadedMark(showFadedIndicator: Boolean): Boolean =
+    showFadedIndicator && isFaded && !isCompleted && !isCancelled && !isProposal
 
 /** The colors a row resolves tokens.json color names against. */
 internal data class TaskRowInk(
@@ -229,14 +242,9 @@ internal fun TaskRowTrailingItem(
     task: TaskListItem,
     ink: TaskRowInk,
     isDark: Boolean,
-    fadedTitle: String,
-    showFadedPill: Boolean,
 ) {
     val tint = ink.token(part.color)
     when (part.kind) {
-        TaskRowPartKind.Faded -> if (showFadedPill && fadedTitle.isNotEmpty()) {
-            TaskRowPillItem(part, fadedTitle, iconTint = tint, isDark = isDark)
-        }
         // Done (or checked off): the day it was done, with the check.
         TaskRowPartKind.Completed -> if (task.isCompleted) {
             task.completedDateText?.let { TaskRowPlainItem(part, it, tint) }
