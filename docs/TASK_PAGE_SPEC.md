@@ -11,7 +11,8 @@ the structure; each platform renders it in its standard toolkit (ADR 0028).
 
 | Field | Meaning |
 |---|---|
-| `blocks[]` | Ordered. Each block: `id`, `kind`, `depths`, `featureId`, optional `editOnly`. |
+| `blocks[]` | Ordered. Each block: `id`, `kind`, `depths`, `featureId`, optional `editOnly`, optional `inlineWhenStarted`. |
+| `inlineWhenStarted` | At the inline depth, the block shows only once the task's conversation has started (core `hasStarted`). The conversation carries it (mz, 2026-11-29). |
 | `kind` | Closed set: `header`, `notes`, `attributes`, `checklist`, `attachments`, `references`, `conversation`, `provenance`, `history`. Each platform writes one renderer per kind. |
 | `depths` | `["inline", "page"]` or `["page"]`. |
 | `attributes` block | Renders the `taskAttributes` entries in their registry order. It holds no list of its own. |
@@ -26,7 +27,7 @@ First cut:
 | checklist | checklist | yes (from its pill) | yes |
 | attachments | attachments | yes (from its pill) | yes |
 | references | references, suggestions from the links in the text, Add Reference (page only) | yes | yes |
-| conversation | conversation | no | yes |
+| conversation | conversation | yes, once it has started | yes |
 | provenance | provenance ("Added by": the agent's name or "You", and when) | no | yes |
 | history | history | no | yes |
 

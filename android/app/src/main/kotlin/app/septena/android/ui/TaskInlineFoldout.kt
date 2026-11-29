@@ -145,14 +145,21 @@ internal fun TaskInlineFoldout(
     val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
     val labels = remember(languageTag) { TaskDetailLabels.fromRegistry(languageTag) }
     val attributes = remember(languageTag) { RegistryCatalog.taskAttributes(languageTag) }
-    val inlineBlocks = remember(languageTag) {
-        RegistryCatalog.taskPageBlocks(TaskPageDepths.INLINE, languageTag = languageTag)
-    }
     val dataVersion by graph.sync.dataVersion.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     val haptics = rememberSeptenaHaptics()
 
     var data by remember(taskId) { mutableStateOf<TaskDetailData?>(null) }
+    // The quick view shows the conversation once it has started (registry
+    // `inlineWhenStarted`): an agent's question or hand-off reads in place.
+    val conversationStarted = data?.conversationStarted == true
+    val inlineBlocks = remember(languageTag, conversationStarted) {
+        RegistryCatalog.taskPageBlocks(
+            TaskPageDepths.INLINE,
+            languageTag = languageTag,
+            conversationStarted = conversationStarted,
+        )
+    }
     var titleDraft by remember(taskId) { mutableStateOf(fallbackTitle) }
     var notesDraft by remember(taskId) { mutableStateOf("") }
     var titleBase by remember(taskId) { mutableStateOf(fallbackTitle) }
@@ -1140,6 +1147,15 @@ internal fun TaskInlineFoldout(
                         canEdit = canEdit,
                         control = labels::control,
                         embedded = true,
+                    )
+                }
+
+                if (TaskPageBlockKinds.CONVERSATION in blockKinds && savedTask != null) {
+                    TaskConversationSection(
+                        graph = graph,
+                        taskId = taskId,
+                        isTaskOpen = status == RegistryEntityEnums.TaskStatus.OPEN && !deleted,
+                        canWrite = canEdit,
                     )
                 }
 

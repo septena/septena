@@ -705,6 +705,9 @@ function validateSurfaces(surfaces, icons, caps, plans) {
     assert(Array.isArray(b.depths) && b.depths.length > 0 && b.depths.every((d) => TASK_PAGE_DEPTHS.has(d)), `surfaces.json: taskPage block ${b.id} needs depths from ${[...TASK_PAGE_DEPTHS].join(", ")}`);
     assert(b.featureId in caps.capabilities, `surfaces.json: taskPage block ${b.id} unknown featureId "${b.featureId}"`);
     if (b.attribute !== undefined) assert(attrIds.has(b.attribute), `surfaces.json: taskPage block ${b.id} unknown attribute "${b.attribute}"`);
+    if (b.inlineWhenStarted !== undefined) {
+      assert(b.inlineWhenStarted === true && b.depths.includes("inline"), `surfaces.json: taskPage block ${b.id} inlineWhenStarted must be true and needs the inline depth`);
+    }
     if (["checklist", "attachments", "references", "conversation", "history"].includes(b.kind)) {
       assert(typeof b.label === "string" || b.attribute !== undefined, `surfaces.json: taskPage block ${b.id} needs a label or an attribute`);
     }
@@ -2188,13 +2191,18 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  static let taskPageBlocks: [RegistryTaskPageBlock] = [");
   for (const b of surfaces.taskPage.blocks) {
     const label = b.label !== undefined ? L(b.label, b, "label") : b.attribute !== undefined ? attrLabel.get(b.attribute) : "nil";
-    lines.push(`    RegistryTaskPageBlock(id: ${swiftStr(b.id)}, kind: .${b.kind}, depths: [${b.depths.map((d) => "." + d).join(", ")}], label: ${label}, attributeId: ${b.attribute === undefined ? "nil" : swiftCaseRef(b.attribute)}, featureId: ${swiftStr(b.featureId)}, editOnly: ${b.editOnly === true}),`);
+    lines.push(`    RegistryTaskPageBlock(id: ${swiftStr(b.id)}, kind: .${b.kind}, depths: [${b.depths.map((d) => "." + d).join(", ")}], label: ${label}, attributeId: ${b.attribute === undefined ? "nil" : swiftCaseRef(b.attribute)}, featureId: ${swiftStr(b.featureId)}, editOnly: ${b.editOnly === true}, inlineWhenStarted: ${b.inlineWhenStarted === true}),`);
   }
   lines.push("  ]");
   lines.push("  /// The blocks a host renders at `depth` on `platform`, in order. A create");
-  lines.push("  /// (no saved task yet) passes `isEditing: false` to drop `editOnly` blocks.");
-  lines.push("  static func taskPageBlocks(_ depth: RegistryTaskPageDepth, on platform: String, isEditing: Bool = true) -> [RegistryTaskPageBlock] {");
-  lines.push("    taskPageBlocks.filter { $0.depths.contains(depth) && $0.applies(to: platform) && (isEditing || !$0.editOnly) }");
+  lines.push("  /// (no saved task yet) passes `isEditing: false` to drop `editOnly` blocks. At the");
+  lines.push("  /// inline depth an `inlineWhenStarted` block shows only once the task's");
+  lines.push("  /// conversation has started (`conversationStarted`).");
+  lines.push("  static func taskPageBlocks(_ depth: RegistryTaskPageDepth, on platform: String, isEditing: Bool = true, conversationStarted: Bool = false) -> [RegistryTaskPageBlock] {");
+  lines.push("    taskPageBlocks.filter {");
+  lines.push("      $0.depths.contains(depth) && $0.applies(to: platform) && (isEditing || !$0.editOnly)");
+  lines.push("        && (depth != .inline || !$0.inlineWhenStarted || conversationStarted)");
+  lines.push("    }");
   lines.push("  }");
   lines.push("  /// The rows under the date board's day strip, in order (`surfaces.json` `taskDateBoard`).");
   lines.push("  static let dateBoardRows: [RegistryDateBoardRow] = [");
@@ -2334,6 +2342,8 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  let attributeId: RegistryTaskAttributeID?");
   lines.push("  let featureId: String");
   lines.push("  let editOnly: Bool");
+  lines.push("  /// At the inline depth, the block shows only once the conversation has started.");
+  lines.push("  let inlineWhenStarted: Bool");
   lines.push("  /// The block shows on `platform` when its capability ships there (ADR 0015).");
   lines.push("  func applies(to platform: String) -> Bool { RegistryCapabilities.isAvailable(featureId, on: platform) }");
   lines.push("}");

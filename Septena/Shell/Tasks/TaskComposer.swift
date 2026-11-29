@@ -489,8 +489,11 @@ struct TaskComposerCard: View {
   /// The blocks to render, in registry order. A create, or an inline create
   /// held as a placeholder row, has no saved task, so `editOnly` blocks drop.
   private var pageBlocks: [RegistryTaskPageBlock] {
+    // The quick edit shows the conversation once it has started (registry
+    // `inlineWhenStarted`): an agent's question or hand-off reads in place.
     let blocks = RegistrySurfaces.taskPageBlocks(pageDepth, on: RegistryPlatform.current,
-                                                 isEditing: editingTask != nil && !deferredCreate)
+                                                 isEditing: editingTask != nil && !deferredCreate,
+                                                 conversationStarted: editingTask?.conversation.hasStarted == true)
     guard presentation == .doing else { return blocks }
     // The attribute block stays as the host of the checklist, attachments and
     // references; its rows do not show (`showsAttributes`).

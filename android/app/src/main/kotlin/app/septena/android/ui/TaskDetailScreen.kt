@@ -153,6 +153,8 @@ internal data class TaskDetailData(
     val attachmentCount: Int = 0,
     /** The task's conversation hands it to the user for review (`needs_verify`). */
     val needsReview: Boolean = false,
+    /** The task's conversation has started: the quick view shows it (`inlineWhenStarted`). */
+    val conversationStarted: Boolean = false,
     /** Shared project metadata for the task's project, if shared. */
     val projectShare: app.septena.core.ProjectShare? = null,
 )
@@ -2292,6 +2294,7 @@ internal suspend fun loadTaskDetail(graph: AndroidAppGraph, taskId: String): Tas
         tags = tags,
         attachmentCount = attachmentCount,
         needsReview = conversation?.needsHumanReview == true,
+        conversationStarted = conversation?.hasStarted == true,
         projectShare = projectShare,
     )
 }

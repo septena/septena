@@ -731,7 +731,10 @@ final class SeptaskKitTaskListController: NSViewController {
         MainActor.assumeIsolated {
           guard let self else { return }
           self.scheduleReload(locallyChanged: note.changedTaskIDs ?? [])
-          if let id = self.composingTaskId { self.composerCell(for: id)?.refreshReferences() }
+          if let id = self.composingTaskId, let cell = self.composerCell(for: id) {
+            cell.refreshReferences()
+            cell.refreshConversation()
+          }
         }
       })
     }

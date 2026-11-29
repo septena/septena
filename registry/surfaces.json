@@ -1307,11 +1307,13 @@
         "reviewFallback": "Ready for review",
         "acceptedLabel": "Accepted",
         "depths": [
+          "inline",
           "page",
           "review"
         ],
         "featureId": "ai.discuss",
-        "editOnly": true
+        "editOnly": true,
+        "inlineWhenStarted": true
       },
       {
         "id": "taskPage.provenance",

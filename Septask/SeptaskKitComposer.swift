@@ -85,6 +85,10 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   private let checklistView = KitChecklistView()
   private let attachmentsView = KitAttachmentsView()
   private let referencesView = KitReferencesView(style: .chips)
+  /// The task's conversation, once it has started (registry
+  /// `inlineWhenStarted`): an agent's question or hand-off reads in place,
+  /// with the same view and actions as the inspector.
+  private let conversationView = KitConversationView()
   /// Checklist add-field suggestions (#860); shown only for a new item in a Checklist.
   private let checklistSuggestionsView = KitChecklistSuggestionsView()
   /// The Checklist project a new item is added to, else nil. Set by the list.
@@ -140,6 +144,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   private var checklistHeightConstraint: NSLayoutConstraint!
   private var attachmentsHeightConstraint: NSLayoutConstraint!
   private var referencesHeightConstraint: NSLayoutConstraint!
+  private var conversationHeightConstraint: NSLayoutConstraint!
   private var checklistSuggestionsHeightConstraint: NSLayoutConstraint!
   /// False only before `configure(with:)` has run — an open row always shows
   /// its notes. Kept as a guard so a cell the table measures before it is
@@ -258,12 +263,14 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// notes, optional checklist, attachments and references, and pills hanging below.
   private static func height(titleHeight: CGFloat, notesHeight: CGFloat?,
                              checklistHeight: CGFloat, attachmentsHeight: CGFloat,
-                             referencesHeight: CGFloat, suggestionsHeight: CGFloat = 0) -> CGFloat {
+                             referencesHeight: CGFloat, conversationHeight: CGFloat = 0,
+                             suggestionsHeight: CGFloat = 0) -> CGFloat {
     var height = SeptaskKitTheme.rowHeight + max(0, titleHeight - titleLineHeight) + interRowGap
     if let notesHeight { height += notesHeight + interRowGap }
     if checklistHeight > 0 { height += checklistHeight + interRowGap }
     if attachmentsHeight > 0 { height += attachmentsHeight + interRowGap }
     if referencesHeight > 0 { height += referencesHeight + interRowGap }
+    if conversationHeight > 0 { height += conversationHeight + interRowGap }
     if suggestionsHeight > 0 { height += suggestionsHeight + interRowGap }
     return height + pillRowHeight + bottomPadding
   }
@@ -277,6 +284,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
                        checklistHeight: checklistH,
                        attachmentsHeight: attachH,
                        referencesHeight: referencesView.preferredHeight,
+                       conversationHeight: conversationView.isHidden ? 0 : conversationHeightConstraint.constant,
                        suggestionsHeight: checklistSuggestionsView.preferredHeight)
   }
 
@@ -390,6 +398,12 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     referencesView.translatesAutoresizingMaskIntoConstraints = false
     referencesView.isHidden = true
     column.addArrangedSubview(referencesView)
+    conversationView.translatesAutoresizingMaskIntoConstraints = false
+    conversationView.isHidden = true
+    // A reply appends a turn: re-read so it lands in the transcript, and the
+    // row grows or shrinks with it.
+    conversationView.onAppend = { [weak self] in self?.refreshConversation() }
+    column.addArrangedSubview(conversationView)
     checklistSuggestionsView.translatesAutoresizingMaskIntoConstraints = false
     checklistSuggestionsView.isHidden = true
     checklistSuggestionsView.onReopen = { [weak self] id in self?.onReopenChecklistItem?(id) }
@@ -430,6 +444,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     checklistHeightConstraint = checklistView.heightAnchor.constraint(equalToConstant: 0)
     attachmentsHeightConstraint = attachmentsView.heightAnchor.constraint(equalToConstant: 0)
     referencesHeightConstraint = referencesView.heightAnchor.constraint(equalToConstant: 0)
+    conversationHeightConstraint = conversationView.heightAnchor.constraint(equalToConstant: 0)
     checklistSuggestionsHeightConstraint = checklistSuggestionsView.heightAnchor.constraint(equalToConstant: 0)
     NSLayoutConstraint.activate([
       leadingConstraint,
@@ -453,6 +468,8 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
       attachmentsHeightConstraint,
       referencesView.widthAnchor.constraint(equalTo: column.widthAnchor),
       referencesHeightConstraint,
+      conversationView.widthAnchor.constraint(equalTo: column.widthAnchor),
+      conversationHeightConstraint,
       checklistSuggestionsView.widthAnchor.constraint(equalTo: column.widthAnchor),
       checklistSuggestionsHeightConstraint,
       pillHost.heightAnchor.constraint(equalToConstant: Self.pillRowHeight),
@@ -585,6 +602,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     attachmentsView.configure(taskID: task.id)
     syncAttachmentsHeight(notify: false)
     refreshReferences(notify: false)
+    refreshConversation(notify: false)
     updateKeyChain()
     recomputeContentHeights(notify: false)
     refreshPills(with: task, listName: listName)
@@ -673,6 +691,41 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
       referencesHeightConstraint.constant = h
       if notify { onContentHeightChanged?() }
     }
+  }
+
+  /// Show the conversation once it has started, re-read from the store. Also
+  /// the list's answer to a task change, so an agent turn that lands while
+  /// the row is open shows at once.
+  func refreshConversation(notify: Bool = true) {
+    guard let taskID = configuredTaskID,
+          let task = LocalCache.task(id: taskID, in: LocalStore.shared.container.mainContext) else { return }
+    let started = task.conversation.hasStarted
+    let inBlocks = RegistrySurfaces.taskPageBlocks(.inline, on: RegistryPlatform.current,
+                                                   conversationStarted: started)
+      .contains { $0.kind == .conversation }
+    let shown = inBlocks && conversationView.configure(taskID: taskID, convo: task.conversation,
+                                                       isTaskOpen: task.status == .open)
+    conversationView.isHidden = !shown
+    let h = shown ? conversationFittingHeight() : 0
+    if abs(conversationHeightConstraint.constant - h) > 0.5 {
+      conversationHeightConstraint.constant = h
+      if notify { onContentHeightChanged?() }
+    }
+  }
+
+  /// The conversation's height at the text column's width. The column width
+  /// constraint lives on an ancestor, which `fittingSize` does not see, so a
+  /// width constraint on the view itself stands in while it measures.
+  private func conversationFittingHeight() -> CGFloat {
+    guard let width = textColumnWidth else { return conversationHeightConstraint.constant }
+    conversationHeightConstraint.isActive = false
+    let probe = conversationView.widthAnchor.constraint(equalToConstant: width)
+    probe.isActive = true
+    conversationView.layoutSubtreeIfNeeded()
+    let h = conversationView.fittingSize.height
+    probe.isActive = false
+    conversationHeightConstraint.isActive = true
+    return ceil(h)
   }
 
   /// The suggestions follow the text. A half-typed link is not a suggestion:

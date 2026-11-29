@@ -474,7 +474,9 @@ export function TaskDetailEditor({
   // The registry decides the blocks, their order and the attribute row (#952).
   const lang = props.lang;
   const depth = taskPageDepth(isPageMode, Boolean(convoState?.needsHumanReview));
-  const blocks = taskPageBlocks(depth, lang);
+  // The quick view shows the conversation once it has started (registry
+  // `inlineWhenStarted`), so an agent's question or hand-off reads in place.
+  const blocks = taskPageBlocks(depth, lang, undefined, undefined, Boolean(convoState?.hasStarted));
   const attributes = taskPageAttributes(lang);
   const hasHistoryBlock = blocks.some((b) => b.kind === "history");
   const orderedRefs = orderTaskRefs(taskRefs);
