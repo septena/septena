@@ -6827,7 +6827,6 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   /// added by an agent) inline right after its text.
   private let title = NSTextField(labelWithString: "")
   private let chip = KitChipView()
-  private let statusChip = KitChipView()
   /// Shared projects: who does this task, when that is somebody else.
   private let assigneeChip = KitChipView()
   /// "Waiting on Anna · 5 days" (docs/REVIEW_SPEC.md §6).
@@ -7073,7 +7072,6 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     shoveCollapsed.isActive = true
     trailing.kitA11yIgnore()
     chip.kitA11yIgnore()
-    statusChip.kitA11yIgnore()
     assigneeChip.kitA11yIgnore()
     waitingChip.kitA11yIgnore()
 
@@ -7128,7 +7126,6 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   /// label: a row shows at most one of them (`configureDetail`).
   private func trailingViews(for id: RegistryTaskRowItemID) -> [NSView] {
     switch id {
-    case .taskRowFaded: return [statusChip]
     case .taskRowWaiting: return [waitingChip]
     case .taskRowAssignee: return [assigneeChip]
     case .taskRowCompleted, .taskRowCancelled, .taskRowDeadline, .taskRowScheduled:
@@ -7279,7 +7276,6 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       checkbox.isHidden = true
       checkbox.kitA11yIgnore()
       chip.isHidden = true
-      statusChip.isHidden = true
       assigneeChip.isHidden = true
       waitingChip.isHidden = true
       fromGlyph.isHidden = true
@@ -7323,6 +7319,10 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     let showFadedInScope = task.isFaded && !isInFadedPile
     checkbox.isToday = TaskRowMarks.showsTodaySun(task, listIsToday: filter == .today,
                                                   today: DayClock.appToday)
+    // The faded mark in the box (`taskRow.box.faded`), where the Faded pill
+    // used to show: every list but Review's Faded group.
+    let fadedMark = TaskRowMarks.showsFadedMark(task, listShowsFaded: !isInFadedPile)
+    checkbox.isFadedMark = fadedMark
     // Countdown toward the 14-day fade window in every open list
     // (`docs/TASK_FADE_SPEC.md` §4). In Review's Faded group rows stay at
     // full opacity; inside projects and areas faded rows render visibly faded.
@@ -7334,7 +7334,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     }
     // The whole row fades, checkbox included: same curve as `CheckableRow`.
     let fade = CGFloat(TaskFade.rowOpacity(checkbox.tenureFill))
-    for view in [checkbox, title, fromGlyph, chip, statusChip, waitingChip, assigneeChip, suggestionChip,
+    for view in [checkbox, title, fromGlyph, chip, waitingChip, assigneeChip, suggestionChip,
                  tagStack, attachmentGlyph, attachmentLabel, checklistGlyph, checklistLabel,
                  reminderGlyph, reminderLabel, scheduleGlyph, detail, timeGlyph, timeLabel,
                  repeatGlyph, starGlyph] as [NSView] {
@@ -7350,6 +7350,9 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     if done {
       titleAttributes[.foregroundColor] = SeptaskKitTheme.inkSecondary
       titleAttributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue
+    } else if fadedMark && RegistryTaskRow.item(.taskRowBoxFaded).titleIsSecondary {
+      // The faded mark lowers the title to the secondary ink (`titleTone`).
+      titleAttributes[.foregroundColor] = SeptaskKitTheme.inkSecondary
     }
     // The list name rides the TITLE LINE as a dimmed suffix rather than a
     // second line: it keeps rows single-height (a subtitle cost +14pt each,
@@ -7414,15 +7417,6 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       assigneeChip.configure(symbol: RegistryIcons.sfSymbol(for: "action.assign"), title: name)
     } else {
       assigneeChip.isHidden = true
-    }
-
-    // Today is the sun inside the box now (ADR 0068); this chip is Faded only.
-    if showFadedInScope {
-      statusChip.isHidden = false
-      statusChip.configure(symbol: RegistryTaskRow.item(.taskRowFaded).sfSymbol ?? "circle.dashed",
-                           title: TaskFilter.faded.title)
-    } else {
-      statusChip.isHidden = true
     }
 
     if attachmentCount > 0 {

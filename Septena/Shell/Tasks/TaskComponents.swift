@@ -212,6 +212,7 @@ struct TaskCheckboxSlot: View {
   let dashed: Bool
   let cornerDot: Color?
   let isToday: Bool
+  var isFadedMark: Bool = false
   let tenureFill: Double?
   let promoteFlashTrigger: Int
   let checkboxMatchID: String?
@@ -240,6 +241,7 @@ struct TaskCheckboxSlot: View {
       dashed: dashed,
       cornerDot: cornerDot,
       isToday: isToday,
+      isFadedMark: isFadedMark,
       tenureFill: tenureFill,
       promotePulseTrigger: promoteFlashTrigger,
       onToggle: onToggle
@@ -267,6 +269,9 @@ struct CheckableRow<Leading: View, Trailing: View>: View {
   var titleEndSymbols: [String] = []
   /// Who added the task, for the row's accessibility label (agent rows).
   var addedBy: String? = nil
+  /// A box mark lowers the title to the secondary ink (`titleIsSecondary`,
+  /// the faded mark).
+  var titleIsSecondary: Bool = false
   var subtitle: String? = nil
   /// Set when the subtitle names a list (the task's area or project): the
   /// subtitle is then its own button that opens that list, and a tap on the
@@ -312,7 +317,7 @@ struct CheckableRow<Leading: View, Trailing: View>: View {
   @State private var washOpacity: Double = 0
 
   private var titleInk: Color {
-    if isInactive { return Theme.inkSecondary }
+    if isInactive || titleIsSecondary { return Theme.inkSecondary }
     if isListSelected { return Theme.listSelectedInk }
     return Theme.inkPrimary
   }
@@ -422,6 +427,7 @@ extension CheckableRow where Leading == TaskCheckboxSlot {
     tint: Color,
     isDone: Bool,
     isToday: Bool = false,
+    isFadedMark: Bool = false,
     dashed: Bool = false,
     cornerDot: Color? = nil,
     tenureFill: Double? = nil,
@@ -455,6 +461,7 @@ extension CheckableRow where Leading == TaskCheckboxSlot {
       showsNotesGlyph: showsNotesGlyph,
       titleEndSymbols: titleEndSymbols,
       addedBy: addedBy,
+      titleIsSecondary: isFadedMark && RegistryTaskRow.item(.taskRowBoxFaded).titleIsSecondary,
       subtitle: subtitle,
       onSubtitleTap: onSubtitleTap,
       titleBandHeight: titleBandHeight,
@@ -472,6 +479,7 @@ extension CheckableRow where Leading == TaskCheckboxSlot {
           dashed: dashed,
           cornerDot: cornerDot,
           isToday: isToday,
+          isFadedMark: isFadedMark,
           tenureFill: tenureFill,
           promoteFlashTrigger: promoteFlashTrigger,
           checkboxMatchID: checkboxMatchID,
@@ -545,6 +553,8 @@ struct TaskCheckboxModel {
   var tint: Color
   var isDone: Bool
   var isToday: Bool
+  /// The faded mark inside the box (`taskRow.box.faded`).
+  var isFadedMark: Bool
   var dashed: Bool
   var cornerDot: Color?
   var tenureFill: Double?
@@ -561,6 +571,7 @@ struct TaskCheckboxModel {
     let isDeleted = task.deletedAt != nil
     // The Today sun inside the box (`taskRow.box.today`, ADR 0068).
     isToday = TaskRowMarks.showsTodaySun(task, listIsToday: !showsTodayIndicator, today: today)
+    isFadedMark = TaskRowMarks.showsFadedMark(task, listShowsFaded: showsFadedIndicator)
     dashed = TaskRowFlags.languageV2 && isProposal
     // Accent corner dot for an open, committed task with an active or finished
     // conversation (agent work or Discuss). Proposals read as dashed instead,
@@ -591,7 +602,8 @@ extension TaskCheckbox {
        onToggle: @escaping () -> Void) {
     self.init(tint: model.tint, isDone: model.isDone, dashed: model.dashed,
               cornerDot: model.cornerDot,
-              isToday: model.isToday, tenureFill: model.tenureFill,
+              isToday: model.isToday, isFadedMark: model.isFadedMark,
+              tenureFill: model.tenureFill,
               promotePulseTrigger: promotePulseTrigger,
               onToggle: onToggle)
   }
@@ -624,6 +636,16 @@ enum TaskRowMarks {
     let isProposal = task.isInTriageBand && task.source == TaskSource.mcp
     guard !isProposal else { return false }
     return task.deadlineState(today: today) != .dueToday
+  }
+
+  /// `taskRow.box.faded`: the dashed circle inside the empty box, where the
+  /// list shows faded tasks (`listShowsFaded`, the old Faded pill's
+  /// condition). Only an open, committed box: no mark on a done, cancelled,
+  /// deleted or proposal (dashed) box. A faded task never shows the sun
+  /// (`showsTodaySun` checks `isFaded`), so faded wins.
+  static func showsFadedMark(_ task: SeptenaTask, listShowsFaded: Bool) -> Bool {
+    guard listShowsFaded, task.isFaded, task.status == .open, task.deletedAt == nil else { return false }
+    return !(task.isInTriageBand && task.source == TaskSource.mcp)
   }
 
   /// `RegistryTaskRow.titleEnd`, in registry order: the SF Symbols drawn right
@@ -799,6 +821,7 @@ struct TaskRow: View {
       tint: box.tint,
       isDone: box.isDone,
       isToday: box.isToday,
+      isFadedMark: box.isFadedMark,
       dashed: box.dashed,
       cornerDot: box.cornerDot,
       tenureFill: box.tenureFill,
@@ -864,10 +887,6 @@ struct TaskRow: View {
     let font = Theme.taskRowFont(item.face)
     let muted = Theme.taskRowColor(item.color) ?? Theme.inkSecondary
     switch item.id {
-    case .taskRowFaded:
-      guard showsFadedIndicator, task.isFaded else { return AnyView(EmptyView()) }
-      return AnyView(TaskStatusPill(symbol: item.sfSymbol ?? "circle.dashed",
-                                    title: TaskFilter.faded.title, font: font))
     case .taskRowWaiting:
       // "Waiting on Anna · 5 days" (docs/REVIEW_SPEC.md §6).
       guard let waiting = waitingLabel(task) else { return AnyView(EmptyView()) }
@@ -1059,7 +1078,7 @@ struct TaskRow: View {
   }
 }
 
-/// Quiet read-only status pill (`◌ Faded`, `Waiting on Anna`) on the trailing
+/// Quiet read-only status pill (`Waiting on Anna`, an assignee) on the trailing
 /// edge of a task row. Uses OS 26/27 frosted Liquid Glass capsule
 /// material (falling back to solid `mutedSurface` under Reduce Transparency).
 private struct TaskStatusPill: View {
