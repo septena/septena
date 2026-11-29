@@ -1,5 +1,16 @@
 # Task Row Visual Language — Spec
 
+> **2026-11-29, ADR 0068.** The row anatomy now lives in `registry/surfaces.json`
+> `taskRow`: the marks inside the checkbox, the glyphs after the title, and the
+> trailing items in order, each with form, face, icon and color. Every shell
+> renders from it. Changes in that ADR that override this spec:
+> - **Today is a sun in the box** on every list except Today (open, committed
+>   box only). The right-edge Today chip is gone. This amends principles 1
+>   and 3 below for this one mark.
+> - **A red deadline stays a date:** mono, with its flag. Only the color is red.
+> - **Notes and the added-by-agent mark sit right after the title text,** not
+>   at the right edge.
+
 Status: **v1 built behind a flag (`taskRowLanguageV2`, on by default); local MCP
 round-trip tested.** This is the bridge from what the Tasks list renders *today*
 to the adjusted design we converged on. It is a UI + data-mapping spec; it does

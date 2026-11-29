@@ -812,6 +812,42 @@ function validateDoing(surfaces, caps, entities) {
 // References (docs/TASK_REFERENCES_SPEC.md §8): a label and an icon per key
 // kind, the fallback for a kind this build does not know, the labels of the
 // roles that show one, and the copy of Add Reference.
+// The task row anatomy (ADR 0068): the marks inside the checkbox and the
+// trailing items in order. Order, form, face, icon and color; never geometry.
+const TASK_ROW_FORMS = new Set(["plain", "pill", "glyph", "button", "tag"]);
+const TASK_ROW_FACES = new Set(["mono", "sans"]);
+function validateTaskRow(surfaces, icons, tokens, caps) {
+  const r = surfaces.taskRow;
+  assert(r && r.featureId in caps.capabilities, "surfaces.json: taskRow needs a known featureId");
+  const marks = r.box?.marks;
+  assert(Array.isArray(marks) && marks.length > 0, "surfaces.json: taskRow.box.marks missing");
+  assert(Array.isArray(r.trailing) && r.trailing.length > 0, "surfaces.json: taskRow.trailing missing");
+  const ids = new Set();
+  const color = (item, k) => {
+    if (item[k] === undefined) return;
+    assert(typeof tokens.colors?.[item[k]] === "string", `surfaces.json: taskRow ${item.id} ${k} "${item[k]}" is not a tokens.json color`);
+  };
+  for (const m of marks) {
+    assert(typeof m.id === "string" && m.id.startsWith("taskRow.box.") && !ids.has(m.id), `surfaces.json: taskRow box mark id "${m.id}" must be unique and start with taskRow.box.`);
+    ids.add(m.id);
+    assert(m.icon in icons.icons, `surfaces.json: taskRow ${m.id} unknown icon "${m.icon}"`);
+    color(m, "color");
+    assert(typeof m.when === "string" && m.when.length > 0, `surfaces.json: taskRow ${m.id} needs when`);
+  }
+  assert(Array.isArray(r.titleEnd), "surfaces.json: taskRow.titleEnd missing");
+  for (const t of r.titleEnd) assert(t.form === "glyph", `surfaces.json: taskRow ${t.id} sits after the title and must be a glyph`);
+  for (const t of [...r.titleEnd, ...r.trailing]) {
+    assert(typeof t.id === "string" && t.id.startsWith("taskRow.") && !ids.has(t.id), `surfaces.json: taskRow item id "${t.id}" must be unique and start with taskRow.`);
+    ids.add(t.id);
+    assert(TASK_ROW_FORMS.has(t.form), `surfaces.json: taskRow ${t.id} unknown form "${t.form}"`);
+    assert(TASK_ROW_FACES.has(t.face), `surfaces.json: taskRow ${t.id} unknown face "${t.face}"`);
+    if (t.icon !== undefined) assert(t.icon in icons.icons, `surfaces.json: taskRow ${t.id} unknown icon "${t.icon}"`);
+    color(t, "color");
+    color(t, "alertColor");
+    assert(typeof t.when === "string" && t.when.length > 0, `surfaces.json: taskRow ${t.id} needs when`);
+  }
+}
+
 // The Review row (docs/REVIEW_SPEC.md §2): one age format per Review group but Tracked and Faded.
 function validateReviewRow(surfaces, dests, caps) {
   const r = surfaces.reviewRow;
@@ -2378,6 +2414,46 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("}");
   lines.push("");
 
+  // 8a. The task row anatomy (surfaces.json `taskRow`, ADR 0068)
+  const taskRow = surfaces.taskRow;
+  const rowColor = (k) => (k === undefined ? "nil" : swiftStr(k));
+  emitIdEnum("RegistryTaskRowItemID", "Task row item IDs (`registry/surfaces.json` `taskRow`, ADR 0068).",
+    [...taskRow.box.marks, ...taskRow.titleEnd, ...taskRow.trailing].map((t) => t.id));
+  lines.push("/// One part of the task row (`registry/surfaces.json` `taskRow`, ADR 0068).");
+  lines.push("/// `color`/`alertColor` name tokens.json colors; nil color is the muted text color.");
+  lines.push("struct RegistryTaskRowItem: Sendable, Hashable, Identifiable {");
+  lines.push("  enum Form: String, Sendable { case plain, pill, glyph, button, tag }");
+  lines.push("  enum Face: String, Sendable { case mono, sans }");
+  lines.push("  let id: RegistryTaskRowItemID");
+  lines.push("  let form: Form");
+  lines.push("  let face: Face");
+  lines.push("  let sfSymbol: String?");
+  lines.push("  let color: String?");
+  lines.push("  let alertColor: String?");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// The task row anatomy (`registry/surfaces.json` `taskRow`, ADR 0068): every row");
+  lines.push("/// draws the box marks, the title-end glyphs and the trailing items in this order.");
+  lines.push("enum RegistryTaskRow {");
+  const rowItem = (t, form, face) => `RegistryTaskRowItem(id: .${swiftCaseName(t.id)}, form: .${form}, face: .${face}, sfSymbol: ${t.icon ? swiftStr(icons.icons[t.icon].sfSymbol) : "nil"}, color: ${rowColor(t.color)}, alertColor: ${rowColor(t.alertColor)})`;
+  lines.push("  static let boxMarks: [RegistryTaskRowItem] = [");
+  for (const m of taskRow.box.marks) lines.push(`    ${rowItem(m, "glyph", "sans")},`);
+  lines.push("  ]");
+  lines.push("  /// Glyphs drawn inline right after the title text, never at the right edge.");
+  lines.push("  static let titleEnd: [RegistryTaskRowItem] = [");
+  for (const t of taskRow.titleEnd) lines.push(`    ${rowItem(t, t.form, t.face)},`);
+  lines.push("  ]");
+  lines.push("  static let trailing: [RegistryTaskRowItem] = [");
+  for (const t of taskRow.trailing) lines.push(`    ${rowItem(t, t.form, t.face)},`);
+  lines.push("  ]");
+  lines.push("  /// The item with `id` (a box mark or a trailing item).");
+  lines.push("  static func item(_ id: RegistryTaskRowItemID) -> RegistryTaskRowItem {");
+  lines.push("    guard let i = (boxMarks + titleEnd + trailing).first(where: { $0.id == id }) else { preconditionFailure(\"unknown task row item \\(id.rawValue)\") }");
+  lines.push("    return i");
+  lines.push("  }");
+  lines.push("}");
+  lines.push("");
+
   // 8a. The Review row (surfaces.json `reviewRow`, docs/REVIEW_SPEC.md §2)
   const reviewRow = surfaces.reviewRow;
   lines.push("/// The one Review row (`registry/surfaces.json` `reviewRow`, docs/REVIEW_SPEC.md §2).");
@@ -2908,7 +2984,7 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   const capsForClients = Object.fromEntries(Object.entries(caps.capabilities).map(([id, { docs, ...rest }]) => [id, rest]));
   lines.push(`export const CAPABILITIES = ${JSON.stringify(capsForClients)} as const;`);
   lines.push(`export const ACTIONS_CATALOG = ${JSON.stringify({ actions: actions.actions, contextMenus: actions.contextMenus, menuBar: actions.menuBar, shortcutsSheet: actions.shortcutsSheet })} as const;`);
-  lines.push(`export const SURFACES_CATALOG = ${JSON.stringify({ notices: surfaces.notices, prompts: surfaces.prompts, toasts: surfaces.toasts, taskAttributes: surfaces.taskAttributes, taskDateBoard: surfaces.taskDateBoard, taskPage: surfaces.taskPage, taskReferences: surfaces.taskReferences, waiting: surfaces.waiting, reviewRow: surfaces.reviewRow, sharing: surfaces.sharing, avatar: surfaces.avatar, accountSwitch: surfaces.accountSwitch, deviceSignIn: surfaces.deviceSignIn, quickFind: surfaces.quickFind, checklistProjects: surfaces.checklistProjects, missedRepeat: surfaces.missedRepeat, listSort: surfaces.listSort, topBar: surfaces.topBar, support: surfaces.support, fadeSweep: surfaces.fadeSweep })} as const;`);
+  lines.push(`export const SURFACES_CATALOG = ${JSON.stringify({ notices: surfaces.notices, prompts: surfaces.prompts, toasts: surfaces.toasts, taskAttributes: surfaces.taskAttributes, taskDateBoard: surfaces.taskDateBoard, taskPage: surfaces.taskPage, taskReferences: surfaces.taskReferences, waiting: surfaces.waiting, reviewRow: surfaces.reviewRow, taskRow: surfaces.taskRow, sharing: surfaces.sharing, avatar: surfaces.avatar, accountSwitch: surfaces.accountSwitch, deviceSignIn: surfaces.deviceSignIn, quickFind: surfaces.quickFind, checklistProjects: surfaces.checklistProjects, missedRepeat: surfaces.missedRepeat, listSort: surfaces.listSort, topBar: surfaces.topBar, support: surfaces.support, fadeSweep: surfaces.fadeSweep })} as const;`);
   lines.push(`export const FIRST_RUN = ${JSON.stringify(surfaces.firstRun)} as const;`);
   lines.push("/** Plan limits (registry/plans.json). The server's plan table: every gate reads these, never a plan name. */");
   lines.push(`export const PLAN_LIMITS = ${JSON.stringify(plans.limits)} as const;`);
@@ -3182,6 +3258,9 @@ function generateKotlinCore(bundle) {
     RegistryFirstRunStepIds: surfaces.firstRun.steps.map((s) => s.id),
     RegistryTaskAttributeIds: surfaces.taskAttributes.map((a) => a.id),
     RegistryTaskPageBlockIds: surfaces.taskPage.blocks.map((b) => b.id),
+    // The task row parts (`taskRow`, ADR 0068): box marks, title-end glyphs, trailing items.
+    RegistryTaskRowIds: [...(surfaces.taskRow?.box?.marks ?? []), ...(surfaces.taskRow?.titleEnd ?? []), ...(surfaces.taskRow?.trailing ?? [])]
+      .map((part) => part.id),
     // Top-level surfaces looked up by id (taskRowMenu, taskSelection, ...).
     RegistrySurfaceIds: Object.values(surfaces)
       .filter((v) => v && typeof v === "object" && !Array.isArray(v) && typeof v.id === "string")
@@ -3410,6 +3489,7 @@ validateSurfaces(surfaces, icons, caps, plans);
 validateTaskReferences(surfaces, icons, caps, entities);
 validateWaiting(surfaces, caps);
 validateReviewRow(surfaces, dests, caps);
+validateTaskRow(surfaces, icons, tokens, caps);
 validatePlaceNotes(surfaces, caps);
 validateAvatar(surfaces, tokens, caps);
 validateTopBar(surfaces, icons, caps);

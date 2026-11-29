@@ -32,11 +32,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
+import app.septena.core.TaskRowItem
 import app.septena.core.booleanValue
 import app.septena.core.generated.RegistryClearedMotion
 import app.septena.core.generated.RegistryCompletionMotion
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.generated.RegistryIconIds
+import app.septena.core.generated.RegistryTaskRowIds
 import app.septena.core.generated.RegistryPointerHover
 import app.septena.core.stringValue
 import app.septena.android.SeptenaAndroidApp
@@ -46,6 +48,11 @@ import app.septena.ui.LocalCompletionMotion
 import app.septena.ui.LocalTaskHaptics
 import app.septena.ui.LocalMagicPlusColor
 import app.septena.ui.LocalSelectionWashAlpha
+import app.septena.ui.LocalTaskRowAnatomy
+import app.septena.ui.TaskRowAnatomy
+import app.septena.ui.TaskRowFace
+import app.septena.ui.TaskRowPart
+import app.septena.ui.TaskRowPartKind
 
 /** The appearance store, for the Settings picker. Null outside [SeptenaAndroidTheme]. */
 val LocalAppearanceStore = staticCompositionLocalOf<AppearanceStore?> { null }
@@ -114,6 +121,8 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
     val density = LocalDensity.current
     val scaledDensity = Density(density.density, density.fontScale * textScaleFactor(appearance.textSizeStep))
 
+    // The task row anatomy (surfaces.json `taskRow`, ADR 0068), read once.
+    val taskRowAnatomy = remember { registryTaskRowAnatomy() }
     val completionMotion = rememberCompletionMotion()
     val haptics = rememberSeptenaHaptics()
 
@@ -125,6 +134,7 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
         LocalMagicPlusColors provides MagicPlusColors(themeColors.magicPlus, themeColors.magicPlusInk),
         LocalMagicPlusColor provides themeColors.magicPlus,
         LocalSelectionWashAlpha provides themeColors.selectionAlpha,
+        LocalTaskRowAnatomy provides taskRowAnatomy,
         LocalCompletionMotion provides completionMotion,
         LocalTaskHaptics provides haptics,
     ) {
@@ -341,4 +351,49 @@ fun rememberSystemAnimationsOn(): Boolean {
             1f,
         ) > 0f
     }
+}
+
+/** The task row anatomy from the registry (`RegistryCatalog.taskRow`, ADR 0068), for the shared row. */
+internal fun registryTaskRowAnatomy(): TaskRowAnatomy {
+    val spec = RegistryCatalog.taskRow()
+    fun TaskRowItem.part() = TaskRowPart(
+        kind = taskRowPartKind(id),
+        form = form,
+        face = if (face == "mono") TaskRowFace.Mono else TaskRowFace.Sans,
+        material = material,
+        color = color,
+        alertColor = alertColor,
+    )
+    return TaskRowAnatomy(
+        boxMarks = spec.boxMarks.map { it.part() },
+        titleEnd = spec.titleEnd.map { it.part() },
+        trailing = spec.trailing.map { it.part() },
+    )
+}
+
+/** The row part kind for registry id [id] (`RegistryTaskRowIds`); an unknown id draws nothing. */
+internal fun taskRowPartKind(id: String): TaskRowPartKind = when (id) {
+    RegistryTaskRowIds.TASK_ROW_BOX_TODAY -> TaskRowPartKind.BoxToday
+    RegistryTaskRowIds.TASK_ROW_NOTES -> TaskRowPartKind.Notes
+    RegistryTaskRowIds.TASK_ROW_ADDED_BY_AGENT -> TaskRowPartKind.AddedByAgent
+    RegistryTaskRowIds.TASK_ROW_RESTORE -> TaskRowPartKind.Restore
+    RegistryTaskRowIds.TASK_ROW_FADED_ACTIONS -> TaskRowPartKind.FadedActions
+    RegistryTaskRowIds.TASK_ROW_ACCEPT -> TaskRowPartKind.Accept
+    RegistryTaskRowIds.TASK_ROW_FADED -> TaskRowPartKind.Faded
+    RegistryTaskRowIds.TASK_ROW_TRACKED -> TaskRowPartKind.Tracked
+    RegistryTaskRowIds.TASK_ROW_TRACKED_LINK -> TaskRowPartKind.TrackedLink
+    RegistryTaskRowIds.TASK_ROW_WAITING -> TaskRowPartKind.Waiting
+    RegistryTaskRowIds.TASK_ROW_ASSIGNEE -> TaskRowPartKind.Assignee
+    RegistryTaskRowIds.TASK_ROW_COMPLETED -> TaskRowPartKind.Completed
+    RegistryTaskRowIds.TASK_ROW_CANCELLED -> TaskRowPartKind.Cancelled
+    RegistryTaskRowIds.TASK_ROW_DEADLINE -> TaskRowPartKind.Deadline
+    RegistryTaskRowIds.TASK_ROW_SCHEDULED -> TaskRowPartKind.Scheduled
+    RegistryTaskRowIds.TASK_ROW_TIME -> TaskRowPartKind.Time
+    RegistryTaskRowIds.TASK_ROW_CHECKLIST -> TaskRowPartKind.Checklist
+    RegistryTaskRowIds.TASK_ROW_TAGS -> TaskRowPartKind.Tags
+    RegistryTaskRowIds.TASK_ROW_ATTACHMENTS -> TaskRowPartKind.Attachments
+    RegistryTaskRowIds.TASK_ROW_REMINDER -> TaskRowPartKind.Reminder
+    RegistryTaskRowIds.TASK_ROW_REPEAT -> TaskRowPartKind.Repeat
+    RegistryTaskRowIds.TASK_ROW_STARRED -> TaskRowPartKind.Starred
+    else -> TaskRowPartKind.Unknown
 }

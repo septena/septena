@@ -2631,6 +2631,7 @@ export function SeptenaApp() {
           : reg?.emptyState;
       return {
         title: registryText(reg?.title ?? destination.id, lang),
+        name: registryText(reg?.title ?? destination.id, lang),
         subtitle: null as string | null,
         emptyTitle: empty?.title ?? GENERIC_EMPTY_STATE.title,
         emptyDetail: empty?.detail ?? GENERIC_EMPTY_STATE.detail,
@@ -2640,6 +2641,8 @@ export function SeptenaApp() {
       const area = areaById.get(destination.id);
       return {
         title: area ? `${area.emoji ? `${area.emoji} ` : ""}${area.title}` : "Area",
+        // The emoji shows once, in the page title; copy that names the place uses the bare name.
+        name: area?.title ?? "Area",
         subtitle: "Area",
         emptyTitle: GENERIC_EMPTY_STATE.title,
         emptyDetail: GENERIC_EMPTY_STATE.detail,
@@ -2649,6 +2652,7 @@ export function SeptenaApp() {
     const parentArea = proj?.area ? areaById.get(proj.area) : null;
     return {
       title: proj?.title ?? "Project",
+      name: proj?.title ?? "Project",
       subtitle: parentArea ? parentArea.title : "Project",
       emptyTitle: GENERIC_EMPTY_STATE.title,
       emptyDetail: GENERIC_EMPTY_STATE.detail,
@@ -3910,8 +3914,8 @@ export function SeptenaApp() {
       document.title = `${registryText(destinationInfo("recentlyDeleted")?.title ?? "Deleted", lang)} — Septena`;
       return;
     }
-    document.title = `${pageMeta.title} — Septena`;
-  }, [bootPhase, destination, lang, logbookTab, pageMeta.title, settingsOpen, settingsTab, taskPageItem]);
+    document.title = `${pageMeta.name} — Septena`;
+  }, [bootPhase, destination, lang, logbookTab, pageMeta.name, settingsOpen, settingsTab, taskPageItem]);
 
   const settingsModal = (
     <>
@@ -5266,7 +5270,7 @@ export function SeptenaApp() {
                   type="text"
                   value={composerTitle}
                   onChange={(e) => setComposerTitle(e.target.value)}
-                  placeholder={`New task in ${pageMeta.title}… (press N)`}
+                  placeholder={`New task in ${pageMeta.name}… (press N)`}
                   className="min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
                 />
                 {composerTitle.trim() && !checklistView && (

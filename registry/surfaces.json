@@ -1967,6 +1967,171 @@
     "pastDate": "Past date",
     "noDate": "No date"
   },
+  "taskRow": {
+    "id": "taskRow",
+    "featureId": "lists.today",
+    "description": "The task row anatomy (ADR 0068, docs/TASK_ROW_LANGUAGE_SPEC.md). Every platform draws the row from this entry: the marks inside the checkbox, the glyphs right after the title text (`titleEnd`, inline at the end of the last title line, never at the right edge), then the trailing items in this order. The registry holds order, form, face, icon and color, never geometry. Face rule: a date, a time or a count is mono; a word that names a state is sans. A red deadline is still a date: mono with its flag, only the color turns red. `color` and `alertColor` name tokens.json colors; no `color` means the muted text color (secondary for pills and buttons). `when` describes the condition; the shells evaluate it.",
+    "box": {
+      "marks": [
+        {
+          "id": "taskRow.box.today",
+          "icon": "list.today",
+          "color": "todayAccent",
+          "when": "The task is on Today (isOnToday) and the list is not Today. An open, committed box only: no mark on a done, cancelled or proposal box. The box tap still completes."
+        }
+      ]
+    },
+    "titleEnd": [
+      {
+        "id": "taskRow.notes",
+        "form": "glyph",
+        "face": "sans",
+        "icon": "action.notes",
+        "when": "Has notes and was not added by an agent."
+      },
+      {
+        "id": "taskRow.addedByAgent",
+        "form": "glyph",
+        "face": "sans",
+        "icon": "task.added_by_agent",
+        "when": "An agent added the task."
+      }
+    ],
+    "trailing": [
+      {
+        "id": "taskRow.restore",
+        "form": "button",
+        "face": "sans",
+        "icon": "action.restore",
+        "when": "Recently Deleted: puts the task back."
+      },
+      {
+        "id": "taskRow.fadedActions",
+        "form": "button",
+        "face": "sans",
+        "when": "Faded list: Keep and Let go."
+      },
+      {
+        "id": "taskRow.accept",
+        "form": "button",
+        "face": "sans",
+        "when": "An agent handed the task over for review."
+      },
+      {
+        "id": "taskRow.faded",
+        "form": "pill",
+        "face": "sans",
+        "icon": "list.faded",
+        "when": "The task faded and the list shows faded tasks."
+      },
+      {
+        "id": "taskRow.tracked",
+        "form": "pill",
+        "face": "sans",
+        "icon": "list.tracked",
+        "when": "The work goes on elsewhere (endState decomposed): its note."
+      },
+      {
+        "id": "taskRow.trackedLink",
+        "form": "pill",
+        "face": "sans",
+        "icon": "list.tracked",
+        "when": "The tracked work has a link: opens it."
+      },
+      {
+        "id": "taskRow.waiting",
+        "form": "pill",
+        "face": "sans",
+        "icon": "action.waiting",
+        "when": "Waiting on someone."
+      },
+      {
+        "id": "taskRow.assignee",
+        "form": "pill",
+        "face": "sans",
+        "icon": "action.assign",
+        "when": "Assigned to a member of a shared project."
+      },
+      {
+        "id": "taskRow.completed",
+        "form": "plain",
+        "face": "mono",
+        "icon": "action.complete",
+        "when": "Done: the day it was done."
+      },
+      {
+        "id": "taskRow.cancelled",
+        "form": "plain",
+        "face": "mono",
+        "when": "Cancelled or let go, with the day."
+      },
+      {
+        "id": "taskRow.deadline",
+        "form": "plain",
+        "face": "mono",
+        "icon": "action.deadline",
+        "alertColor": "overdueRed",
+        "when": "Has a deadline. Due today or past (deadlineRed): alertColor, text Today or Overdue, flag and mono stay."
+      },
+      {
+        "id": "taskRow.scheduled",
+        "form": "plain",
+        "face": "mono",
+        "icon": "action.when",
+        "when": "Has a When date and no deadline, not shown on Today."
+      },
+      {
+        "id": "taskRow.time",
+        "form": "plain",
+        "face": "mono",
+        "icon": "date.time",
+        "when": "Has a start time."
+      },
+      {
+        "id": "taskRow.checklist",
+        "form": "plain",
+        "face": "mono",
+        "icon": "action.checklist",
+        "when": "Has checklist items: done/total."
+      },
+      {
+        "id": "taskRow.tags",
+        "form": "tag",
+        "face": "sans",
+        "when": "Has tags: the first two, then +N in mono."
+      },
+      {
+        "id": "taskRow.attachments",
+        "form": "plain",
+        "face": "mono",
+        "icon": "action.attachment",
+        "when": "Has attachments: the count."
+      },
+      {
+        "id": "taskRow.reminder",
+        "form": "glyph",
+        "face": "mono",
+        "icon": "action.reminder",
+        "alertColor": "overdueRed",
+        "when": "Has an active reminder; Apple shows its time. Past due: alertColor."
+      },
+      {
+        "id": "taskRow.repeat",
+        "form": "glyph",
+        "face": "sans",
+        "icon": "action.repeat",
+        "when": "Repeats. Paused: dimmed."
+      },
+      {
+        "id": "taskRow.starred",
+        "form": "glyph",
+        "face": "sans",
+        "icon": "action.star",
+        "color": "todayAccent",
+        "when": "Starred."
+      }
+    ]
+  },
   "reviewRow": {
     "id": "reviewRow",
     "featureId": "lists.review",

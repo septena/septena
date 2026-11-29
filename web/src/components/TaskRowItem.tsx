@@ -75,6 +75,9 @@ import type {
 import { DateBoardButton } from "./DateBoard";
 import { RegistryIcon } from "./RegistryIcon";
 
+/** The task row anatomy (surfaces.json `taskRow`, ADR 0068). */
+const TASK_ROW = SURFACES_CATALOG.taskRow;
+
 export interface TaskRowItemProps {
   task: TaskRow;
   membership: CoreMembership;
@@ -258,6 +261,7 @@ function TaskCheckboxControl({
   isProposal,
   hasCornerDot,
   justChecked,
+  todayMarkColor,
   onToggle,
 }: {
   isDone: boolean;
@@ -265,6 +269,8 @@ function TaskCheckboxControl({
   isProposal: boolean;
   hasCornerDot: boolean;
   justChecked: boolean;
+  /** The Today sun inside an open, committed box (surfaces.json taskRow.box.today, ADR 0068). */
+  todayMarkColor?: string;
   onToggle: (e: React.MouseEvent) => void;
 }) {
   return (
@@ -296,6 +302,9 @@ function TaskCheckboxControl({
         )}
         {isDone && <Check className={`h-[11px] w-[11px] stroke-[3] ${justChecked ? "animate-check-mark" : ""}`} />}
         {isCancelled && <X className="h-[11px] w-[11px] stroke-[2.5]" />}
+        {todayMarkColor && !isDone && !isCancelled && !isProposal && (
+          <Sun aria-label="On Today" className="h-[10px] w-[10px] stroke-[2.5]" style={{ color: todayMarkColor }} />
+        )}
         {hasCornerDot && (
           <span
             aria-hidden="true"
@@ -1406,8 +1415,8 @@ export function TaskRowItem(props: TaskRowItemProps) {
   const deadlineYMD = task.deadline ? task.deadline.slice(0, 10) : null;
   const deadlineIsToday = deadlineYMD === todayYMD;
   // Today once on a row (docs/REVIEW_SPEC.md §2): a deadline of today shows
-  // the red "Today" deadline, so the Today pill hides.
-  const showTodayPill = Boolean(
+  // the red "Today" deadline, so the Today sun in the box hides (ADR 0068).
+  const showTodayMark = Boolean(
     !showFadedPill &&
       showsTodayIndicator &&
       isToday &&
@@ -1422,9 +1431,262 @@ export function TaskRowItem(props: TaskRowItemProps) {
       !task.deadline &&
       scheduledYMD &&
       !(!showsTodayIndicator && scheduledYMD <= todayYMD) &&
-      !(showTodayPill && scheduledYMD <= todayYMD),
+      !(showTodayMark && scheduledYMD <= todayYMD),
   );
   const completedShort = formatShortDate(completedLocalDay(task.completedAt), todayYMD);
+
+  // The trailing cluster in registry order (surfaces.json `taskRow.trailing`, ADR 0068).
+  const trailingItems: Record<string, React.ReactNode> = {
+    "taskRow.restore": (
+      <>
+        {isDeletedView && props.onRestoreDeleted && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              props.onRestoreDeleted!();
+            }}
+            className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-selected)]"
+          >
+            <RotateCcw className="h-3 w-3" />
+            Restore
+          </button>
+        )}
+      </>
+    ),
+    "taskRow.fadedActions": (
+      <>
+        {isFadedView && props.onKeepFaded && props.onDropFaded && (
+          <div className="flex items-center gap-1">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                props.onKeepFaded!();
+              }}
+              className="rounded-full bg-[var(--bg-selected)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]"
+            >
+              Keep
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                props.onDropFaded!();
+              }}
+              className="rounded-full bg-[var(--bg-pill)] px-2.5 py-0.5 text-[11px] text-[var(--text-secondary)]"
+            >
+              Let go
+            </button>
+          </div>
+        )}
+      </>
+    ),
+    "taskRow.accept": (
+      <>
+        {!isDeletedView && !isFadedView && convoState?.needsHumanReview && (
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              props.onAcceptReview();
+            }}
+            className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-medium text-white hover:opacity-90"
+          >
+            Accept
+          </button>
+        )}
+      </>
+    ),
+    "taskRow.faded": (
+      <>
+        {showFadedPill && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+            <RegistryIcon token="list.faded" className="h-[11px] w-[11px] shrink-0" />
+            <span>Faded</span>
+          </span>
+        )}
+      </>
+    ),
+    "taskRow.tracked": (
+      <>
+        {rowTrackedNote && (
+          <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+            <RegistryIcon token="list.tracked" className="h-[11px] w-[11px] shrink-0" />
+            <span className="truncate">{rowTrackedNote}</span>
+          </span>
+        )}
+      </>
+    ),
+    "taskRow.trackedLink": (
+      <>
+        {rowTrackedLink && (
+          <a
+            href={rowTrackedLink.url}
+            target="_blank"
+            rel="noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex min-w-0 items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] hover:underline"
+          >
+            <span className="truncate">{rowTrackedLink.label}</span>
+            <ExternalLink className="h-[11px] w-[11px] shrink-0" />
+          </a>
+        )}
+      </>
+    ),
+    "taskRow.waiting": (
+      <>
+        {rowWaitingLabel && !isDeletedView && (
+          <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+            <RegistryIcon token="action.waiting" className="h-[11px] w-[11px] shrink-0" />
+            <span className="truncate">{rowWaitingLabel}</span>
+          </span>
+        )}
+      </>
+    ),
+    "taskRow.assignee": (
+      <>
+        {rowAssigneeLabel && !isDeletedView && (
+          <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
+            <RegistryIcon token="action.assign" className="h-[11px] w-[11px] shrink-0" />
+            <span className="truncate">{rowAssigneeLabel}</span>
+          </span>
+        )}
+      </>
+    ),
+    "taskRow.completed": (
+      <>
+        {isDone && completedShort && (
+          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-muted)]">
+            <Check className="h-3 w-3" />
+            {completedShort}
+          </span>
+        )}
+      </>
+    ),
+    "taskRow.cancelled": (
+      <>
+        {isCancelled && (
+          <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
+            {task.dropReason === "faded" ? "Let go" : "Cancelled"}
+            {completedShort ? ` · ${completedShort}` : ""}
+          </span>
+        )}
+      </>
+    ),
+    "taskRow.deadline": (
+      <>
+        {!isInactive && deadlineYMD && (
+          <span
+            className={`font-mono-tabular inline-flex items-center gap-0.5 text-[11px] ${
+              deadlineIsToday || membership.deadlineRed
+                ? "font-semibold text-[var(--overdue-red)]"
+                : "text-[var(--text-muted)]"
+            }`}
+          >
+            <Flag className="h-[11px] w-[11px]" />
+            {deadlineIsToday
+              ? "Today"
+              : membership.deadlineRed
+                ? "Overdue"
+                : formatShortDate(deadlineYMD, todayYMD)}
+          </span>
+        )}
+      </>
+    ),
+    "taskRow.scheduled": (
+      <>
+        {showScheduledDate && (
+          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-muted)]">
+            <Calendar className="h-[11px] w-[11px]" />
+            {formatShortDate(scheduledYMD, todayYMD)}
+          </span>
+        )}
+      </>
+    ),
+    "taskRow.time": (
+      <>
+        {!isInactive && task.startTime && (
+          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-muted)]">
+            <Clock className="h-[11px] w-[11px]" />
+            {task.startTime}
+          </span>
+        )}
+      </>
+    ),
+    "taskRow.checklist": (
+      <>
+        {checklistItems.length > 0 && (
+          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-muted)]">
+            <ListChecks className="h-[11px] w-[11px]" />
+            {checkedCount}/{checklistItems.length}
+          </span>
+        )}
+      </>
+    ),
+    "taskRow.tags": (
+      <>
+        {resolvedTags.slice(0, 2).map((t) => (
+          <span
+            key={t.id}
+            className="max-w-[96px] truncate rounded-full border border-[var(--text-muted)]/30 px-1.5 py-[1px] text-[10.5px] leading-tight text-[var(--text-secondary)]"
+          >
+            {t.name}
+          </span>
+        ))}
+        {resolvedTags.length > 2 && (
+          <span className="font-mono-tabular text-[10.5px] text-[var(--text-muted)]">
+            +{resolvedTags.length - 2}
+          </span>
+        )}
+      </>
+    ),
+    "taskRow.attachments": (
+      <>
+        {attachments.length > 0 && (
+          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-muted)]">
+            <Paperclip className="h-[11px] w-[11px]" />
+            {attachments.length}
+          </span>
+        )}
+      </>
+    ),
+    "taskRow.reminder": (
+      <>
+        {hasActiveReminder && (
+          <Bell
+            className={`h-[12px] w-[12px] shrink-0 ${
+              reminderPastDue ? "text-[var(--overdue-red)]" : "text-[var(--text-muted)]"
+            }`}
+            aria-label="Reminder set"
+          />
+        )}
+      </>
+    ),
+    "taskRow.repeat": (
+      <>
+        {task.recurrenceUnit && (
+          <Repeat
+            className={`h-[12px] w-[12px] shrink-0 ${
+              task.recurrencePaused ? "opacity-40" : "text-[var(--text-muted)]"
+            }`}
+            aria-label="Repeating task"
+          />
+        )}
+      </>
+    ),
+    "taskRow.starred": (
+      <>
+        {task.starred && (
+          <Star
+            className="h-[12px] w-[12px] shrink-0"
+            style={{ color: "var(--today-gold)", fill: "var(--today-gold)" }}
+            aria-label="Starred"
+          />
+        )}
+      </>
+    ),
+  };
 
   return (
     <div
@@ -1473,6 +1735,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
               isProposal={isProposal}
               hasCornerDot={hasCornerDot}
               justChecked={justChecked}
+              todayMarkColor={showTodayMark ? todayColor : undefined}
               onToggle={(e) => {
                 e.stopPropagation();
                 props.onToggleDone();
@@ -1488,6 +1751,20 @@ export function TaskRowItem(props: TaskRowItemProps) {
             }`}
           >
             {task.title}
+            {/* Title-end glyphs (surfaces.json taskRow.titleEnd): inline after the text, not at the right edge. */}
+          {hasNotes && !isAgentAuthored && (
+            <AlignLeft
+              className="ml-1.5 inline-block h-[12px] w-[12px] align-[-1px] text-[var(--text-muted)]"
+              aria-label="Has notes"
+            />
+          )}
+          {isAgentAuthored && (
+            <RegistryIcon
+              token="task.added_by_agent"
+              className="ml-1.5 inline-block h-[12px] w-[12px] align-[-1px] text-[var(--text-muted)]"
+              aria-label={`Added by ${task.sourceClient || "agent"}`}
+            />
+          )}
           </span>
           {hasPendingOp && (
             <span
@@ -1523,222 +1800,11 @@ export function TaskRowItem(props: TaskRowItemProps) {
         )}
       </div>
 
-      {/* Trailing cluster — exact iOS left-to-right order (TaskComponents.swift):
-          actions · status pill · date · time · checklist · tags · attachments · reminder · repeat · star · notes · agent provenance */}
+      {/* Trailing cluster: registry order (surfaces.json taskRow.trailing, ADR 0068). */}
       <div className="flex shrink-0 items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
-        {isDeletedView && props.onRestoreDeleted && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              props.onRestoreDeleted!();
-            }}
-            className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-selected)]"
-          >
-            <RotateCcw className="h-3 w-3" />
-            Restore
-          </button>
-        )}
-
-        {isFadedView && props.onKeepFaded && props.onDropFaded && (
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                props.onKeepFaded!();
-              }}
-              className="rounded-full bg-[var(--bg-selected)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]"
-            >
-              Keep
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                props.onDropFaded!();
-              }}
-              className="rounded-full bg-[var(--bg-pill)] px-2.5 py-0.5 text-[11px] text-[var(--text-secondary)]"
-            >
-              Let go
-            </button>
-          </div>
-        )}
-
-        {!isDeletedView && !isFadedView && convoState?.needsHumanReview && (
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              props.onAcceptReview();
-            }}
-            className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-medium text-white hover:opacity-90"
-          >
-            Accept
-          </button>
-        )}
-
-        {showFadedPill && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-            <RegistryIcon token="list.faded" className="h-[11px] w-[11px] shrink-0" />
-            <span>Faded</span>
-          </span>
-        )}
-
-        {showTodayPill && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-            <RegistryIcon
-              token="list.today"
-              className="h-[11px] w-[11px] shrink-0"
-              style={{ color: todayColor }}
-            />
-            <span>Today</span>
-          </span>
-        )}
-
-        {rowTrackedNote && (
-          <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-            <RegistryIcon token="list.tracked" className="h-[11px] w-[11px] shrink-0" />
-            <span className="truncate">{rowTrackedNote}</span>
-          </span>
-        )}
-
-        {rowTrackedLink && (
-          <a
-            href={rowTrackedLink.url}
-            target="_blank"
-            rel="noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="inline-flex min-w-0 items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--accent)] hover:underline"
-          >
-            <span className="truncate">{rowTrackedLink.label}</span>
-            <ExternalLink className="h-[11px] w-[11px] shrink-0" />
-          </a>
-        )}
-
-        {rowWaitingLabel && !isDeletedView && (
-          <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-            <RegistryIcon token="action.waiting" className="h-[11px] w-[11px] shrink-0" />
-            <span className="truncate">{rowWaitingLabel}</span>
-          </span>
-        )}
-
-        {rowAssigneeLabel && !isDeletedView && (
-          <span className="inline-flex min-w-0 items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]">
-            <RegistryIcon token="action.assign" className="h-[11px] w-[11px] shrink-0" />
-            <span className="truncate">{rowAssigneeLabel}</span>
-          </span>
-        )}
-
-        {isDone && completedShort && (
-          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-muted)]">
-            <Check className="h-3 w-3" />
-            {completedShort}
-          </span>
-        )}
-
-        {isCancelled && (
-          <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
-            {task.dropReason === "faded" ? "Let go" : "Cancelled"}
-            {completedShort ? ` · ${completedShort}` : ""}
-          </span>
-        )}
-
-        {!isInactive && deadlineYMD && (
-          deadlineIsToday ? (
-            <span className="text-[11px] font-semibold text-[var(--overdue-red)]">Today</span>
-          ) : membership.deadlineRed ? (
-            <span className="text-[11px] font-semibold text-[var(--overdue-red)]">Overdue</span>
-          ) : (
-            <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-muted)]">
-              <Flag className="h-[11px] w-[11px]" />
-              {formatShortDate(deadlineYMD, todayYMD)}
-            </span>
-          )
-        )}
-
-        {showScheduledDate && (
-          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-muted)]">
-            <Calendar className="h-[11px] w-[11px]" />
-            {formatShortDate(scheduledYMD, todayYMD)}
-          </span>
-        )}
-
-        {!isInactive && task.startTime && (
-          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-muted)]">
-            <Clock className="h-[11px] w-[11px]" />
-            {task.startTime}
-          </span>
-        )}
-
-        {checklistItems.length > 0 && (
-          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-muted)]">
-            <ListChecks className="h-[11px] w-[11px]" />
-            {checkedCount}/{checklistItems.length}
-          </span>
-        )}
-
-        {resolvedTags.slice(0, 2).map((t) => (
-          <span
-            key={t.id}
-            className="max-w-[96px] truncate rounded-full border border-[var(--text-muted)]/30 px-1.5 py-[1px] text-[10.5px] leading-tight text-[var(--text-secondary)]"
-          >
-            {t.name}
-          </span>
+        {TASK_ROW.trailing.map((item) => (
+          <Fragment key={item.id}>{trailingItems[item.id]}</Fragment>
         ))}
-        {resolvedTags.length > 2 && (
-          <span className="font-mono-tabular text-[10.5px] text-[var(--text-muted)]">
-            +{resolvedTags.length - 2}
-          </span>
-        )}
-
-        {attachments.length > 0 && (
-          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-muted)]">
-            <Paperclip className="h-[11px] w-[11px]" />
-            {attachments.length}
-          </span>
-        )}
-
-        {hasActiveReminder && (
-          <Bell
-            className={`h-[12px] w-[12px] shrink-0 ${
-              reminderPastDue ? "text-[var(--overdue-red)]" : "text-[var(--text-muted)]"
-            }`}
-            aria-label="Reminder set"
-          />
-        )}
-
-        {task.recurrenceUnit && (
-          <Repeat
-            className={`h-[12px] w-[12px] shrink-0 ${
-              task.recurrencePaused ? "opacity-40" : "text-[var(--text-muted)]"
-            }`}
-            aria-label="Repeating task"
-          />
-        )}
-
-        {task.starred && (
-          <Star
-            className="h-[12px] w-[12px] shrink-0"
-            style={{ color: "var(--today-gold)", fill: "var(--today-gold)" }}
-            aria-label="Starred"
-          />
-        )}
-
-        {hasNotes && !isAgentAuthored && (
-          <AlignLeft
-            className="h-[12px] w-[12px] shrink-0 text-[var(--text-muted)]"
-            aria-label="Has notes"
-          />
-        )}
-
-        {isAgentAuthored && (
-          <RegistryIcon
-            token="task.added_by_agent"
-            className="h-[12px] w-[12px] shrink-0 text-[var(--text-muted)]"
-            aria-label={`Added by ${task.sourceClient || "agent"}`}
-          />
-        )}
           </div>
         </div>
       </div>

@@ -8,6 +8,7 @@ import app.septena.core.TaskViewRules
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
+import app.septena.ui.showsTodayMark
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -34,7 +35,7 @@ class TaskRowMetadataTest {
     )
 
     @Test
-    fun dueTodayAndOverdueDeadlinesRenderRedWithoutFlag() {
+    fun dueTodayAndOverdueDeadlinesRenderRed() {
         val dueTodayRecord = taskRecord(extra = mapOf(RegistryEntityFields.Task.DEADLINE to JsonValue.StringValue("2026-11-24")))
         val dueTodayItem = buildTaskListItem(
             record = dueTodayRecord,
@@ -60,7 +61,7 @@ class TaskRowMetadataTest {
         )
         assertEquals("Today", dueTodayItem.deadlineText)
         assertTrue(dueTodayItem.deadlineIsRed)
-        assertFalse(dueTodayItem.deadlineShowsFlag)
+        assertTrue(dueTodayItem.deadlineIsToday)
 
         val overdueRecord = taskRecord(extra = mapOf(RegistryEntityFields.Task.DEADLINE to JsonValue.StringValue("2026-11-20")))
         val overdueItem = buildTaskListItem(
@@ -87,11 +88,11 @@ class TaskRowMetadataTest {
         )
         assertEquals("Overdue", overdueItem.deadlineText)
         assertTrue(overdueItem.deadlineIsRed)
-        assertFalse(overdueItem.deadlineShowsFlag)
+        assertFalse(overdueItem.deadlineIsToday)
     }
 
     @Test
-    fun futureDeadlineShowsMutedFlagAndFullMetadata() {
+    fun futureDeadlineIsMutedWithFullMetadata() {
         val record = taskRecord(
             extra = mapOf(
                 RegistryEntityFields.Task.DEADLINE to JsonValue.StringValue("2026-11-28"),
@@ -124,7 +125,7 @@ class TaskRowMetadataTest {
             catalog = TaskRowMetadataCatalog(
                 checklistCounts = mapOf("t1" to (2 to 5)),
                 tagNames = mapOf("tag1" to "Urgent"),
-                attachmentTaskIds = setOf("t1"),
+                attachmentCounts = mapOf("t1" to 2),
             ),
             today = today,
             now = now,
@@ -134,7 +135,6 @@ class TaskRowMetadataTest {
         )
         assertEquals("Nov 28", item.deadlineText)
         assertFalse(item.deadlineIsRed)
-        assertTrue(item.deadlineShowsFlag)
         assertNull(item.scheduledText)
         assertEquals("14:00–15:00", item.timeSlotText)
         assertEquals(2, item.checklistDone)
@@ -143,7 +143,7 @@ class TaskRowMetadataTest {
         assertTrue(item.isStarred)
         assertTrue(item.isRepeating)
         assertTrue(item.hasNotes)
-        assertTrue(item.hasAttachments)
+        assertEquals(2, item.attachmentCount)
         assertEquals("Claude", item.agentName)
         assertTrue(item.reminderIsPastDue)
     }
@@ -171,5 +171,58 @@ class TaskRowMetadataTest {
             zoneId = ZoneOffset.UTC,
         )
         assertNull(item.timeSlotText)
+    }
+
+    private fun onTodayMembership(dueState: String? = null, deadlineRed: Boolean = false) = TaskViewMembership(
+        isUnfiled = false,
+        isInboxMember = false,
+        inTriageBand = false,
+        isOnToday = true,
+        inTodayInbox = false,
+        daysOnToday = 0,
+        matchesView = emptyMap(),
+        dueState = dueState,
+        deadlineRed = deadlineRed,
+    )
+
+    private fun onTodayItem(record: SyncRecord, membership: TaskViewMembership = onTodayMembership()) = buildTaskListItem(
+        record = record,
+        snapshot = TaskSnapshot.from(record),
+        membership = membership,
+        subtitle = null,
+        catalog = TaskRowMetadataCatalog(),
+        today = today,
+        now = now,
+        showTodayIndicator = true,
+        languageTag = "en-US",
+        zoneId = ZoneOffset.UTC,
+    )
+
+    @Test
+    fun onTodayTaskShowsTheSunInTheBoxOffToday() {
+        val item = onTodayItem(taskRecord(extra = mapOf(RegistryEntityFields.Task.SCHEDULED to JsonValue.StringValue("2026-11-24"))))
+        assertTrue(item.showsTodayMark(showTodayIndicator = true))
+        // The Today list itself shows no mark.
+        assertFalse(item.showsTodayMark(showTodayIndicator = false))
+        // The sun already says today, so the scheduled date hides.
+        assertNull(item.scheduledText)
+    }
+
+    @Test
+    fun deadlineTodayHidesTheSun() {
+        val record = taskRecord(extra = mapOf(RegistryEntityFields.Task.DEADLINE to JsonValue.StringValue("2026-11-24")))
+        val item = onTodayItem(record, onTodayMembership(TaskViewRules.DUE_TODAY, deadlineRed = true))
+        assertEquals("Today", item.deadlineText)
+        assertFalse(item.showsTodayMark(showTodayIndicator = true))
+    }
+
+    @Test
+    fun cancelledTaskShowsNoSun() {
+        val record = taskRecord(
+            extra = mapOf(RegistryEntityFields.Task.STATUS to JsonValue.StringValue(RegistryEntityEnums.TaskStatus.CANCELLED)),
+        )
+        val item = onTodayItem(record)
+        assertTrue(item.isCancelled)
+        assertFalse(item.showsTodayMark(showTodayIndicator = true))
     }
 }

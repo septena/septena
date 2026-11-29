@@ -91,8 +91,6 @@ data class TaskListItem(
     val deadlineText: String? = null,
     /** True when the core (`deadlineRed`) marks this deadline red (due today or overdue). */
     val deadlineIsRed: Boolean = false,
-    /** True for a future deadline (renders flag + date); false for red Today / Overdue. */
-    val deadlineShowsFlag: Boolean = false,
     /** Scheduled When date (shown when no deadline is displayed and not covered by Today). */
     val scheduledText: String? = null,
     /** Completed/archived date for Logbook / Recently Deleted rows. */
@@ -109,11 +107,16 @@ data class TaskListItem(
     val reminderIsPastDue: Boolean = false,
     val isRepeating: Boolean = false,
     val hasNotes: Boolean = false,
-    val hasAttachments: Boolean = false,
+    /** How many files are attached (`taskRow.attachments`); 0 draws nothing. */
+    val attachmentCount: Int = 0,
     /** On-device filing suggestion target title shown as a one-tap capsule on Inbox rows (#368). */
     val filingSuggestionLabel: String? = null,
-    /** The deadline is today, so the row shows the red Today deadline and no Today pill (#854). */
+    /** The deadline is today, so the row shows the red Today deadline and no Today mark in the box (#854). */
     val deadlineIsToday: Boolean = false,
+    /** Cancelled or let go: no Today mark in the box (ADR 0068). */
+    val isCancelled: Boolean = false,
+    /** An agent proposal the user has not accepted (dashed box): no Today mark in the box (ADR 0068). */
+    val isProposal: Boolean = false,
     /** Set on a Review row of every group but Faded: the row draws as [ReviewTaskCardRow] (docs/REVIEW_SPEC.md §2). */
     val reviewRow: ReviewRowContent? = null,
     /** Review ▸ Tracked (ADR 0066): the conversation's `endStateNote`, the row's context line. */

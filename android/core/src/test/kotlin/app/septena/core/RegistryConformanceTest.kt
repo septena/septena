@@ -271,5 +271,18 @@ class RegistryConformanceTest {
 
         assertTrue(RegistryCatalog.dateBoardRows("when").isNotEmpty(), "when date board rows")
         assertTrue(RegistryCatalog.dateBoardRows("deadline").isNotEmpty(), "deadline date board rows")
+
+        // The task row anatomy (ADR 0068): the Today sun in the box, the title-end
+        // glyphs, and a red deadline that keeps its flag and mono face.
+        val row = RegistryCatalog.taskRow()
+        val sun = row.boxMarks.single { it.id == "taskRow.box.today" }
+        assertEquals("wb_sunny", sun.material, "box Today mark icon")
+        assertEquals("todayAccent", sun.color, "box Today mark color")
+        assertEquals(listOf("taskRow.notes", "taskRow.addedByAgent"), row.titleEnd.map(TaskRowItem::id), "title-end glyphs")
+        val deadline = row.trailing.single { it.id == "taskRow.deadline" }
+        assertEquals("mono", deadline.face, "deadline face")
+        assertEquals("flag", deadline.material, "deadline icon")
+        assertEquals("overdueRed", deadline.alertColor, "deadline alert color")
+        assertTrue(row.trailing.none { it.id == "taskRow.today" }, "no Today pill in the trailing items")
     }
 }

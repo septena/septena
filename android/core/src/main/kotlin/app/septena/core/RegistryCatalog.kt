@@ -3,6 +3,7 @@ package app.septena.core
 import app.septena.core.generated.RegistryCapabilities
 import app.septena.core.generated.RegistryDocuments
 import app.septena.core.generated.RegistryPlatformIds
+import app.septena.core.generated.RegistrySurfaceIds
 import java.util.concurrent.ConcurrentHashMap
 
 data class FeatureCapability(
@@ -73,6 +74,29 @@ data class TaskAttribute(
     val label: String,
     val featureId: String,
     val editOnly: Boolean,
+)
+
+/**
+ * One part of the task row (surfaces.json `taskRow`, ADR 0068): a box mark, a
+ * title-end glyph or a trailing item. [icon] is the registry icon id and
+ * [material] its Material Symbols name (icons.json). [color] and [alertColor]
+ * name tokens.json colors.
+ */
+data class TaskRowItem(
+    val id: String,
+    val form: String?,
+    val face: String?,
+    val icon: String?,
+    val material: String?,
+    val color: String?,
+    val alertColor: String?,
+)
+
+/** The task row anatomy (surfaces.json `taskRow`), each list in registry order. */
+data class TaskRowSpec(
+    val boxMarks: List<TaskRowItem>,
+    val titleEnd: List<TaskRowItem>,
+    val trailing: List<TaskRowItem>,
 )
 
 /** One contiguous action group from a generated context menu. */
@@ -243,6 +267,38 @@ object RegistryCatalog {
         requireNotNull(surface(TASK_DATE_BOARD_KEY)?.objectAt("overdue")?.stringAt("label")) {
             "Missing task date board overdue label"
         }.let { localizedString(it, languageTag) ?: it }
+
+    /**
+     * The task row anatomy (ADR 0068): the marks inside the checkbox, the glyphs
+     * after the title and the trailing items, in registry order. Each shell
+     * draws one renderer per item id and draws nothing for an id it does not know.
+     */
+    fun taskRow(): TaskRowSpec {
+        val row = requireNotNull(surface(RegistrySurfaceIds.TASK_ROW)) { "Missing taskRow surface" }
+        fun items(list: List<JsonValue>?): List<TaskRowItem> = list.orEmpty().mapNotNull { raw ->
+            val fields = raw as? JsonValue.ObjectValue ?: return@mapNotNull null
+            val id = fields.stringAt("id") ?: return@mapNotNull null
+            val icon = fields.stringAt("icon")
+            TaskRowItem(
+                id = id,
+                form = fields.stringAt("form"),
+                face = fields.stringAt("face"),
+                icon = icon,
+                material = icon?.let(::iconMaterial),
+                color = fields.stringAt("color"),
+                alertColor = fields.stringAt("alertColor"),
+            )
+        }
+        return TaskRowSpec(
+            boxMarks = items(row.objectAt("box")?.arrayAt("marks")),
+            titleEnd = items(row.arrayAt("titleEnd")),
+            trailing = items(row.arrayAt("trailing")),
+        )
+    }
+
+    /** The Material Symbols name of registry icon [id] (icons.json `material`), or null. */
+    fun iconMaterial(id: String): String? =
+        document("icons").objectAt("icons")?.objectAt(id)?.stringAt("material")
 
     /** The word for the day after today, in date labels (`taskDateBoard.tomorrow`). */
     fun tomorrowLabel(languageTag: String = "en"): String =
