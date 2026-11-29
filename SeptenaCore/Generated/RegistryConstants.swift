@@ -517,6 +517,7 @@ enum RegistrySettings {
     static let showModelLabels = "septena.ai.showModelTags"
     static let pccRoutingEnabled = "septena.ai.pccRoutingEnabled"
     static let pccReasoning = "septena.ai.pccReasoning"
+    static let betaFeedbackButton = "septena.beta.feedbackButton"
   }
 
   enum Defaults {
@@ -549,10 +550,12 @@ enum RegistrySettings {
     static let showModelLabels: Bool = true
     static let pccRoutingEnabled: Bool = false
     static let pccReasoning: String = "balanced"
+    static let betaFeedbackButton: Bool = true
   }
 
   enum TabID {
     static let account = "account"
+    static let beta = "beta"
     static let general = "general"
     static let appearance = "appearance"
     static let agents = "agents"
@@ -578,6 +581,7 @@ enum RegistrySettings {
     static let importExport = "import_export"
     static let about = "about"
     static let advanced = "advanced"
+    static let beta = "beta"
   }
 
   static let optionsByKey: [String: [RegistrySettingsOption]] = [
@@ -591,6 +595,7 @@ enum RegistrySettings {
 
   static let desktopTabs: [RegistrySettingsTab] = [
     RegistrySettingsTab(id: "account", title: RegistryL10n.t("Account"), iconId: "settings.account", sfSymbol: "person.crop.circle", group: "identity", paletteSlot: nil, featureId: "sync.backend"),
+    RegistrySettingsTab(id: "beta", title: RegistryL10n.t("Beta"), iconId: "settings.feedback", sfSymbol: "paperplane", group: "main", paletteSlot: nil, featureId: "support.contact"),
     RegistrySettingsTab(id: "general", title: RegistryL10n.t("General"), iconId: "settings.general", sfSymbol: "slider.horizontal.3", group: "main", paletteSlot: 0, featureId: "lists.today"),
     RegistrySettingsTab(id: "appearance", title: RegistryL10n.t("Appearance"), iconId: "settings.appearance", sfSymbol: "paintpalette", group: "main", paletteSlot: 2, featureId: "settings.display"),
     RegistrySettingsTab(id: "agents", title: RegistryL10n.t("Agents"), iconId: "settings.agents", sfSymbol: "person.2", group: "main", paletteSlot: 4, featureId: "agents.connector"),
@@ -602,6 +607,9 @@ enum RegistrySettings {
   static let rootGroups: [RegistrySettingsGroup] = [
     RegistrySettingsGroup(id: "account_root", header: nil, mobilePresentation: "card", items: [
       RegistrySettingsItem(kind: "pageLink", key: nil, page: "account", surface: "account_profile_card", label: RegistryL10n.t("Account"), detail: nil, iconId: "settings.account", sfSymbol: "person.crop.circle", statusKey: "syncStatus", visibility: "always", platforms: nil, featureId: "sync.backend"),
+    ]),
+    RegistrySettingsGroup(id: "beta_root", header: nil, mobilePresentation: "inline", items: [
+      RegistrySettingsItem(kind: "pageLink", key: nil, page: "beta", surface: nil, label: RegistryL10n.t("Beta"), detail: nil, iconId: "settings.feedback", sfSymbol: "paperplane", statusKey: nil, visibility: "betaTester", platforms: nil, featureId: "support.contact"),
     ]),
     RegistrySettingsGroup(id: "places_root", header: nil, mobilePresentation: "inline", items: [
       RegistrySettingsItem(kind: "pageLink", key: nil, page: "general", surface: nil, label: RegistryL10n.t("General"), detail: nil, iconId: "settings.general", sfSymbol: "slider.horizontal.3", statusKey: nil, visibility: "always", platforms: nil, featureId: "lists.today"),
@@ -772,6 +780,12 @@ enum RegistrySettings {
     RegistrySettingsPage(id: "advanced", title: RegistryL10n.t("Advanced"), iconId: "settings.advanced", sfSymbol: "wrench.and.screwdriver", depth: 2, platforms: nil, featureId: "settings.display", sections: [
       RegistrySettingsSection(id: "diagnostics", header: nil, footer: nil, platforms: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "sync_diagnostics", label: RegistryL10n.t("Sync & storage diagnostics"), detail: RegistryL10n.t("Changes the server refused appear here, newest first. The server kept its own version of each."), iconId: "settings.diagnostics", sfSymbol: "stethoscope", statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
+      ]),
+    ]),
+    RegistrySettingsPage(id: "beta", title: RegistryL10n.t("Beta"), iconId: "settings.feedback", sfSymbol: "paperplane", depth: 1, platforms: nil, featureId: "support.contact", sections: [
+      RegistrySettingsSection(id: "feedback", header: nil, footer: nil, platforms: nil, items: [
+        RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "beta_feedback", label: RegistryL10n.t("Send Beta Feedback"), detail: RegistryL10n.t("Sends your note with a screenshot of the screen you were on."), iconId: "settings.feedback", sfSymbol: "paperplane", statusKey: nil, visibility: "always", platforms: nil, featureId: "support.contact"),
+        RegistrySettingsItem(kind: "setting", key: "betaFeedbackButton", page: nil, surface: nil, label: RegistryL10n.t("Show the feedback button"), detail: RegistryL10n.t("A small button on every screen that opens beta feedback."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "support.contact"),
       ]),
     ]),
   ]
@@ -1143,6 +1157,7 @@ enum RegistryActionID: String, CaseIterable, Hashable, Sendable {
   case settingsSave = "settings.save"
   case appHelp = "app.help"
   case appContactSupport = "app.contactSupport"
+  case appBetaFeedback = "app.betaFeedback"
   case appKeyboardShortcuts = "app.keyboardShortcuts"
   case appToggleSidebarCounts = "app.toggleSidebarCounts"
   case appTextSizeIncrease = "app.textSizeIncrease"
@@ -1325,6 +1340,7 @@ enum RegistryActions {
     .settingsSave: RegistryL10n.t("Save"),
     .appHelp: RegistryL10n.t("Septena Help"),
     .appContactSupport: RegistryL10n.t("Contact Support…"),
+    .appBetaFeedback: RegistryL10n.t("Send Beta Feedback…"),
     .appKeyboardShortcuts: RegistryL10n.t("Keyboard Shortcuts"),
     .appToggleSidebarCounts: RegistryL10n.t("Show Sidebar Counts"),
     .appTextSizeIncrease: RegistryL10n.t("Increase Text Size"),
@@ -1430,6 +1446,7 @@ enum RegistryActions {
     .settingsSave: "checkmark.circle",
     .appHelp: "questionmark.circle",
     .appContactSupport: "paperplane",
+    .appBetaFeedback: "paperplane",
     .appKeyboardShortcuts: "info.circle",
     .appToggleSidebarCounts: "number",
     .appTextSizeIncrease: "textformat.size",
@@ -1496,6 +1513,7 @@ enum RegistryActions {
     .appGoForward: RegistryShortcut(key: "]", modifiers: ["primary"], keycaps: ["⌘", "]"], excludePlatforms: []),
     .appToggleSidebar: RegistryShortcut(key: "s", modifiers: ["ctrl", "primary"], keycaps: ["⌃", "⌘", "S"], excludePlatforms: ["ios", "ipados"]),
     .appSettings: RegistryShortcut(key: ",", modifiers: ["primary"], keycaps: ["⌘", ","], excludePlatforms: []),
+    .appBetaFeedback: RegistryShortcut(key: "f", modifiers: ["primary", "alt"], keycaps: ["⌥", "⌘", "F"], excludePlatforms: []),
     .appKeyboardShortcuts: RegistryShortcut(key: "/", modifiers: ["primary", "shift"], keycaps: ["⇧", "⌘", "/"], excludePlatforms: []),
     .appTextSizeIncrease: RegistryShortcut(key: "+", modifiers: ["primary"], keycaps: ["⌘", "+"], excludePlatforms: []),
     .appTextSizeDecrease: RegistryShortcut(key: "-", modifiers: ["primary"], keycaps: ["⌘", "-"], excludePlatforms: []),
@@ -1629,6 +1647,7 @@ enum RegistryActions {
     .settingsSave: RegistryActionAvailability(selection: "none", platforms: ["android"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "settings.display"),
     .appHelp: RegistryActionAvailability(selection: "none", platforms: ["macos", "ipados", "web", "windows", "linux"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "settings.display"),
     .appContactSupport: RegistryActionAvailability(selection: "none", platforms: ["macos", "ipados", "web", "windows", "linux"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "support.contact"),
+    .appBetaFeedback: RegistryActionAvailability(selection: "none", platforms: ["macos", "ipados", "web", "windows", "linux"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "support.contact"),
     .appKeyboardShortcuts: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "mac.keyboard"),
     .appToggleSidebarCounts: RegistryActionAvailability(selection: "none", platforms: ["macos", "ipados", "web", "windows", "linux"], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "settings.display"),
     .appTextSizeIncrease: RegistryActionAvailability(selection: "none", platforms: [], excludeDestinations: [], onlyDestinations: [], requiresRecurrence: false, featureId: "settings.display"),
@@ -1799,6 +1818,7 @@ enum RegistryActions {
     RegistryMenu(id: .help, title: RegistryL10n.t("Help"), system: "help", items: [
       RegistryMenuItem(kind: "action", id: "app.help", actionId: .appHelp, title: RegistryL10n.t("Septena Help"), sfSymbol: "questionmark.circle", items: []),
       RegistryMenuItem(kind: "action", id: "app.contactSupport", actionId: .appContactSupport, title: RegistryL10n.t("Contact Support…"), sfSymbol: "paperplane", items: []),
+      RegistryMenuItem(kind: "action", id: "app.betaFeedback", actionId: .appBetaFeedback, title: RegistryL10n.t("Send Beta Feedback…"), sfSymbol: "paperplane", items: []),
       RegistryMenuItem(kind: "action", id: "app.keyboardShortcuts", actionId: .appKeyboardShortcuts, title: RegistryL10n.t("Keyboard Shortcuts"), sfSymbol: "info.circle", items: []),
     ]),
   ]
@@ -2493,6 +2513,17 @@ enum RegistrySupport {
   static let tooManyMessages: String = RegistryL10n.t("Too many messages. Try again later.")
   static let unreadReply: String = RegistryL10n.t("New reply")
   static let closeTitle: String = RegistryL10n.t("Done")
+  static let screenshotAdd: String = RegistryL10n.t("Add Screenshot")
+  static let screenshotChoose: String = RegistryL10n.t("Choose Image…")
+  static let screenshotRemove: String = RegistryL10n.t("Remove Screenshot")
+  static let screenshotDetail: String = RegistryL10n.t("Shows where you were. Check it before you send: it can show your tasks.")
+  static let screenshotTooLarge: String = RegistryL10n.t("The image must be 5 MB or smaller.")
+  static let betaTitle: String = RegistryL10n.t("Send Beta Feedback")
+  static let betaPlaceholder: String = RegistryL10n.t("What broke, what confused you, what worked well?")
+  static let betaDiagnosticsDetail: String = RegistryL10n.t("Beta feedback always includes diagnostics: your device, Septena version, sync status, the screen you were on and the app log. It never includes your tasks, except what the screenshot shows.")
+  static let betaButtonLabel: String = RegistryL10n.t("Beta feedback")
+  static let betaButtonHide: String = RegistryL10n.t("Hide Feedback Button")
+  static let betaButtonHidden: String = RegistryL10n.t("The button is hidden. Settings, Beta brings it back.")
 }
 
 /// Canonical first-run step IDs (`registry/surfaces.json` `firstRun.steps`).

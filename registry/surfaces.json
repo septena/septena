@@ -1042,6 +1042,50 @@
       {
         "id": "closeTitle",
         "label": "Done"
+      },
+      {
+        "id": "screenshotAdd",
+        "label": "Add Screenshot"
+      },
+      {
+        "id": "screenshotChoose",
+        "label": "Choose Image…"
+      },
+      {
+        "id": "screenshotRemove",
+        "label": "Remove Screenshot"
+      },
+      {
+        "id": "screenshotDetail",
+        "label": "Shows where you were. Check it before you send: it can show your tasks."
+      },
+      {
+        "id": "screenshotTooLarge",
+        "label": "The image must be 5 MB or smaller."
+      },
+      {
+        "id": "betaTitle",
+        "label": "Send Beta Feedback"
+      },
+      {
+        "id": "betaPlaceholder",
+        "label": "What broke, what confused you, what worked well?"
+      },
+      {
+        "id": "betaDiagnosticsDetail",
+        "label": "Beta feedback always includes diagnostics: your device, Septena version, sync status, the screen you were on and the app log. It never includes your tasks, except what the screenshot shows."
+      },
+      {
+        "id": "betaButtonLabel",
+        "label": "Beta feedback"
+      },
+      {
+        "id": "betaButtonHide",
+        "label": "Hide Feedback Button"
+      },
+      {
+        "id": "betaButtonHidden",
+        "label": "To show the button again, open Settings, then Beta."
       }
     ]
   },
@@ -1899,12 +1943,24 @@
     "description": "One row design for every Review group but Tracked and Faded (docs/REVIEW_SPEC.md §2): the group's icon in the checkbox column, the title, a context line of at most contextMaxLines lines, and a meta line \"Area › Project · {age}\". {ago} is the full relative time (\"4 hours ago\", \"yesterday\").",
     "contextMaxLines": 2,
     "age": {
-      "questions": { "format": "asked {ago}" },
-      "finished": { "format": "handed over {ago}" },
-      "waiting": { "format": "started waiting {ago}" },
-      "working": { "format": "updated {ago}" },
-      "queued": { "format": "updated {ago}" },
-      "stopped": { "format": "updated {ago}" }
+      "questions": {
+        "format": "asked {ago}"
+      },
+      "finished": {
+        "format": "handed over {ago}"
+      },
+      "waiting": {
+        "format": "started waiting {ago}"
+      },
+      "working": {
+        "format": "updated {ago}"
+      },
+      "queued": {
+        "format": "updated {ago}"
+      },
+      "stopped": {
+        "format": "updated {ago}"
+      }
     }
   }
 }

@@ -17,6 +17,7 @@ export type SettingsTabId =
   | "agents"
   | "connections"
   | "privacy"
+  | "beta"
   | "about";
 
 export interface ParsedWebRoute {
@@ -61,6 +62,7 @@ const SETTINGS_TAB_TO_SLUG: Record<SettingsTabId, string> = {
   agents: "agents",
   connections: "connections",
   privacy: "privacy",
+  beta: "beta",
   about: "about",
 };
 
