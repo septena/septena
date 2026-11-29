@@ -237,6 +237,20 @@ code,
   animation: septena-inbox-zero-draw var(--septena-pulse-ring-ms) ease-out both;
 }
 
+/* Inline task editor focus (Apple InlineEditDimmedModifier, Android
+   Modifier.inlineEditDimmed): while a task is open in the list, everything
+   else in the list fades back. The rule dims only the topmost elements that do
+   not hold the open editor, so nothing dims twice and the editor stays full.
+   `filter` and not `opacity`: rows set their own inline opacity (faded,
+   deleted), and the two multiply as they do on Apple. A click there folds the
+   editor (SeptenaApp onClickCapture). 0.32 and 180ms match Apple and Android. */
+:where([data-inline-dim-root], [data-inline-dim-root] *):has([data-inline-open])
+  > :not([data-inline-open]):not(:has([data-inline-open])) {
+  filter: opacity(0.32);
+  pointer-events: none;
+  transition: filter 180ms ease-out;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .septena-inbox-zero-replace,
   .septena-inbox-zero-check,
@@ -256,6 +270,10 @@ code,
     display: none;
   }
   .septena-settle-row {
+    transition: none;
+  }
+  :where([data-inline-dim-root], [data-inline-dim-root] *):has([data-inline-open])
+    > :not([data-inline-open]):not(:has([data-inline-open])) {
     transition: none;
   }
 }

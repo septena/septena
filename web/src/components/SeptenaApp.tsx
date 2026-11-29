@@ -5000,7 +5000,23 @@ export function SeptenaApp() {
           </div>
         </header>
 
-        <div className="relative z-10 flex-1 overflow-y-auto px-4 py-4 md:px-10 md:py-6">
+        <div
+          data-inline-dim-root=""
+          className="relative z-10 flex-1 overflow-y-auto px-4 py-4 md:px-10 md:py-6"
+          // An open inline editor fades the rest of the list (globals.css); a
+          // click anywhere else in the list folds it and does nothing else, as
+          // on Apple and Android. Clicks from portals (menus the editor opens)
+          // reach here through the React tree but sit outside this DOM node.
+          onClickCapture={(e) => {
+            if (expandedTaskId === null) return;
+            const target = e.target as Element;
+            if (!e.currentTarget.contains(target)) return;
+            if (target.closest("[data-inline-open]")) return;
+            e.preventDefault();
+            e.stopPropagation();
+            collapseInlineTask();
+          }}
+        >
           <div className="mx-auto max-w-2xl pb-16">
             {/* The beta welcome card (docs/BETA_ONBOARDING_SPEC.md §7): once, at
                 the top of Today, until either button closes it for good. */}

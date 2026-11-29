@@ -1200,6 +1200,8 @@ export function TaskDetailEditor({
   return (
     <div
       data-task-id={task.id}
+      // The open inline editor: the list fades everything else (globals.css).
+      data-inline-open={isPageMode ? undefined : ""}
       className={
         isPageMode
           ? "space-y-4"
