@@ -708,7 +708,7 @@ fun <T> bandedDrop(
 ): BandedDrop? {
     val target = shown.getOrNull(targetIndex) ?: return null
     val source = shown.firstOrNull { id(it) in draggedIds }
-    var edge = target
+    var edge: T = target
     var edgeBefore = before
     if (source != null && band(source) != band(target)) {
         val sourceBand = band(source)
