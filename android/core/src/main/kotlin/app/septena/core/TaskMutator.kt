@@ -9,6 +9,7 @@ import app.septena.sharedcore.DateAction
 import app.septena.sharedcore.RescheduleMode
 import java.time.Duration
 import java.time.Instant
+import java.time.ZoneId
 import app.septena.sharedcore.TaskSnapshot as CoreTaskSnapshot
 import app.septena.sharedcore.applyDateAction as coreApplyDateAction
 import app.septena.sharedcore.nextOccurrenceDates as coreNextOccurrenceDates
@@ -292,6 +293,17 @@ class TaskMutator(
         val f = existing.fields
         val unit = rule?.unit
         val fixed = rule?.afterCompletion == false
+        val previous = RecurrenceRules.fromFields(f)
+        val missed = if (fixed) rule?.missed ?: previous?.missed
+            ?: RegistryEntityEnums.RecurrenceMissed.KEEP_ONE_OPEN.takeIf { previous == null } else null
+        val anchor = f[RegistryEntityFields.Task.RECURRENCE_ANCHOR_DATE].stringValue()
+            ?: f[RegistryEntityFields.Task.SCHEDULED].stringValue()
+        val starts = when {
+            missed == null -> null
+            previous?.missed == missed -> f[RegistryEntityFields.Task.RECURRENCE_MISSED_FROM].stringValue()
+            previous == null -> anchor
+            else -> rule?.let { RecurrenceRules.nextScheduledDate(clock.today().toString(), anchor, anchor, it) }
+        }
         val weekdays = rule?.weekdays?.takeIf { fixed && unit == RegistryEntityEnums.RecurrenceUnit.WEEK }
         val useMonthRule = fixed && (unit == RegistryEntityEnums.RecurrenceUnit.MONTH || unit == RegistryEntityEnums.RecurrenceUnit.YEAR)
         val ordinal = rule?.ordinalWeekday?.takeIf { useMonthRule }
@@ -299,6 +311,8 @@ class TaskMutator(
             RegistryEntityFields.Task.RECURRENCE_UNIT to JsonValue.stringOrNull(unit),
             RegistryEntityFields.Task.RECURRENCE_INTERVAL to JsonValue.integerOrNull(rule?.interval?.coerceIn(1, 99)?.toLong()),
             RegistryEntityFields.Task.RECURRENCE_AFTER_COMPLETION to JsonValue.BooleanValue(rule?.afterCompletion == true),
+            RegistryEntityFields.Task.RECURRENCE_MISSED to JsonValue.stringOrNull(missed),
+            RegistryEntityFields.Task.RECURRENCE_MISSED_FROM to JsonValue.stringOrNull(starts),
             RegistryEntityFields.Task.RECURRENCE_PAUSED to JsonValue.BooleanValue(
                 rule != null && (paused ?: f[RegistryEntityFields.Task.RECURRENCE_PAUSED].booleanValue() ?: false),
             ),
@@ -321,8 +335,23 @@ class TaskMutator(
                     "weekday" to JsonValue.IntegerValue(it.weekday.toLong()),
                 ))
             } ?: JsonValue.Null),
-        ).filter { (field, value) -> value != (f[field] ?: JsonValue.Null) }
-        return if (changes.isEmpty()) existing else updateFields(id, changes)
+        ).apply {
+            if (RecurrenceRules.followsCalendar(missed) && f[RegistryEntityFields.Task.TIME_ZONE].stringValue() == null) {
+                put(RegistryEntityFields.Task.TIME_ZONE, JsonValue.StringValue(ZoneId.systemDefault().id))
+            }
+        }.filter { (field, value) -> value != (f[field] ?: JsonValue.Null) }
+        if (changes.isEmpty()) return existing
+        val series = f[RegistryEntityFields.Task.RECURRENCE_SERIES_ID].stringValue() ?: id
+        val shared = changes - setOf(RegistryEntityFields.Task.RECURRENCE_ANCHOR_DATE, RegistryEntityFields.Task.TIME_ZONE)
+        if (shared.isNotEmpty()) {
+            for (member in store.records(RegistryEntityNames.TASK)) {
+                if (member.id != id && member.deletedAt == null &&
+                    member.fields[RegistryEntityFields.Task.RECURRENCE_SERIES_ID].stringValue() == series) {
+                    updateFields(member.id, shared)
+                }
+            }
+        }
+        return updateFields(id, changes)
     }
 
     /**
@@ -347,6 +376,8 @@ class TaskMutator(
         val f = patch.fields
         val changes = linkedMapOf<String, JsonValue>()
         for (name in patch.changed) {
+            if (name == RegistryEntityFields.Task.TIME_ZONE && f.timeZone == null &&
+                RecurrenceRules.followsCalendar(RecurrenceRules.fromFields(existing.fields)?.missed)) continue
             changes[name] = when (name) {
                 RegistryEntityFields.Task.SCHEDULED -> JsonValue.stringOrNull(f.scheduled)
                 RegistryEntityFields.Task.DEADLINE -> JsonValue.stringOrNull(f.deadline)
@@ -364,6 +395,7 @@ class TaskMutator(
                 else -> error("The core changed an unknown date field: $name")
             }
         }
+        if (changes.isEmpty()) return existing
         val updated = updateFields(id, changes) ?: return null
         val updatesSeries = when (action) {
             is DateAction.ScheduleFor -> action.mode == RescheduleMode.UPDATE_RULE
@@ -627,17 +659,28 @@ class TaskMutator(
     }
 
     /** The next row's day and id when [source] closes on [today]; null when it does not repeat (or is paused). */
-    private fun nextOccurrence(source: TaskRecord, today: String): Pair<String, String>? {
+    /**
+     * A calendar-driven repeat (`startFresh`, `keepEach`) gets no next row on close: the window
+     * planner ([reconcileRepeatWindows]) creates its rows from the calendar and passes [calendarDay]
+     * and the [series] id.
+     */
+    private fun nextOccurrence(
+        source: TaskRecord,
+        today: String,
+        calendarDay: String? = null,
+        series: String? = null,
+    ): Pair<String, String>? {
         val f = source.fields
         if (f[RegistryEntityFields.Task.RECURRENCE_PAUSED].booleanValue() == true) return null
         val rule = RecurrenceRules.fromFields(f) ?: return null
-        val next = RecurrenceRules.nextScheduledDate(
+        if (calendarDay == null && !rule.afterCompletion && RecurrenceRules.followsCalendar(rule.missed)) return null
+        val next = calendarDay ?: RecurrenceRules.nextScheduledDate(
             completedOn = today,
             scheduled = f[RegistryEntityFields.Task.SCHEDULED].stringValue(),
             logicalScheduled = f[RegistryEntityFields.Task.RECURRENCE_ANCHOR_DATE].stringValue(),
             rule = rule,
         ) ?: return null
-        return next to RecurrenceRules.occurrenceId(source.id, next)
+        return next to RecurrenceRules.occurrenceId(series ?: source.id, next)
     }
 
     /**
@@ -700,11 +743,11 @@ class TaskMutator(
      * Returns the writes, with its checklist; [complete] commits them with the
      * completion in one transaction.
      */
-    private suspend fun nextOccurrenceWrites(source: TaskRecord): List<LocalWrite> {
+    private suspend fun nextOccurrenceWrites(source: TaskRecord, calendarDay: String? = null, series: String? = null): List<LocalWrite> {
         val f = source.fields
         val now = clock.now()
         val today = clock.today(now).toString()
-        val (next, nextId) = nextOccurrence(source, today) ?: return emptyList()
+        val (next, nextId) = nextOccurrence(source, today, calendarDay, series) ?: return emptyList()
         if (store.record(RegistryEntityNames.TASK, nextId) != null) return emptyList()
 
         val fields = linkedMapOf<String, JsonValue>(
@@ -724,6 +767,7 @@ class TaskMutator(
             RegistryEntityFields.Task.RECURRENCE_UNIT, RegistryEntityFields.Task.RECURRENCE_INTERVAL,
             RegistryEntityFields.Task.RECURRENCE_AFTER_COMPLETION, RegistryEntityFields.Task.RECURRENCE_WEEKDAYS,
             RegistryEntityFields.Task.RECURRENCE_MONTH_DAY, RegistryEntityFields.Task.RECURRENCE_ORDINAL_WEEKDAY,
+            RegistryEntityFields.Task.RECURRENCE_MISSED, RegistryEntityFields.Task.RECURRENCE_MISSED_FROM,
         )) {
             val value = f[name]
             if (value != null && value != JsonValue.Null) fields[name] = value
@@ -768,6 +812,41 @@ class TaskMutator(
             )
         }
         return writes
+    }
+
+    suspend fun reconcileRepeatWindows(): Boolean {
+        val records = store.records(RegistryEntityNames.TASK).filter {
+            it.deletedAt == null && it.fields[RegistryEntityFields.Task.RECURRENCE_MISSED].stringValue() != null
+        }
+        val groups = records.groupBy { it.fields[RegistryEntityFields.Task.RECURRENCE_SERIES_ID].stringValue() ?: it.id }
+        fun slot(row: SyncRecord): String =
+            row.fields[RegistryEntityFields.Task.RECURRENCE_ANCHOR_DATE].stringValue()
+                ?: row.fields[RegistryEntityFields.Task.SCHEDULED].stringValue().orEmpty()
+        var changed = false
+        for ((id, members) in groups) {
+            val head = members.maxWithOrNull(compareBy<SyncRecord>({ slot(it) }, { it.id }))?.asTaskRecord() ?: continue
+            val rule = RecurrenceRules.fromFields(head.fields) ?: continue
+            if (head.status == TaskStatus.CANCELLED || isChecklistItem(head) || rule.afterCompletion ||
+                head.fields[RegistryEntityFields.Task.RECURRENCE_PAUSED].booleanValue() == true ||
+                !RecurrenceRules.followsCalendar(rule.missed)) continue
+            val plan = RecurrenceRules.window(rule, head.fields, clock.now()) ?: continue
+            val starts = head.fields[RegistryEntityFields.Task.RECURRENCE_MISSED_FROM].stringValue().orEmpty()
+            for (due in plan.create) {
+                if (due >= starts && store.record(RegistryEntityNames.TASK, RecurrenceRules.occurrenceId(id, due)) == null) {
+                    store.writeLocalAndEnqueueAll(nextOccurrenceWrites(head, calendarDay = due, series = id))
+                    changed = true
+                }
+            }
+            val cutoff = plan.expireBefore ?: continue
+            for (row in members) {
+                val day = slot(row)
+                if (row.asTaskRecord().status == TaskStatus.OPEN && day >= starts && day < cutoff) {
+                    updateFields(row.id, mapOf(RegistryEntityFields.Task.STATUS to JsonValue.StringValue(TaskStatus.REPEAT_EXPIRED.wireValue)))
+                    changed = true
+                }
+            }
+        }
+        return changed
     }
 
     /** Clear the agent cue: the user engaged with an agent's row. No-op for other rows. */

@@ -259,7 +259,8 @@ private suspend fun checkTaskEditor(directory: Path, clock: DayClock) {
         check(task.fields[Task.NOTES].stringValue() == "Keep the Win365 checklist.")
         check(task.fields[Task.SCHEDULED].stringValue() == scheduled.toString())
         check(task.fields[Task.DEADLINE].stringValue() == deadline.toString())
-        check(RecurrenceRules.fromFields(task.fields) == weekly)
+        // A new fixed repeat gets the default missed behavior, Keep one open.
+        check(RecurrenceRules.fromFields(task.fields) == weekly.copy(missed = RegistryEntityEnums.RecurrenceMissed.KEEP_ONE_OPEN))
         check(task.fields[Task.RECURRENCE_PAUSED].booleanValue() == false)
     }
 }

@@ -1603,7 +1603,7 @@ struct SidebarRootView: View {
         case .done:                 done[pid, default: 0] += 1; total[pid, default: 0] += 1
         case .open where tracked:   break
         case .open:                 total[pid, default: 0] += 1; projOpen[pid, default: 0] += 1
-        case .cancelled, .checklistChecked: break
+        case .cancelled, .checklistChecked, .repeatExpired: break
         }
       } else if let aid = t.area, t.status == .open, !tracked {
         areaDirectOpen[aid, default: 0] += 1
