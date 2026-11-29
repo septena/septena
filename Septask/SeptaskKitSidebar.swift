@@ -1169,7 +1169,7 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
       cell.textField?.textColor = SeptaskKitTheme.inkPrimary
       cell.imageView?.image = project.checklistMode == nil
         ? KitGlyph.progress(progress)
-        : NSImage(systemSymbolName: "checklist", accessibilityDescription: nil)
+        : KitGlyph.checklist()
       if let share = project.share {
         cell.sharedMark.isHidden = false
         cell.sharedMark.toolTip = share.membersLabel
@@ -1805,7 +1805,7 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
     let checklist = NSMenuItem(title: RegistrySurfaces.checklistProjectTitle,
                                action: #selector(newChecklistFromFooter), keyEquivalent: "")
     checklist.target = self
-    checklist.image = NSImage(systemSymbolName: "checklist", accessibilityDescription: nil)
+    checklist.image = KitGlyph.checklist(diameter: 12)
     menu.addItem(checklist)
 
     let areaItem = NSMenuItem(

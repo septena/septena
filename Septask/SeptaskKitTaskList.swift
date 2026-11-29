@@ -79,6 +79,7 @@ final class SeptaskKitTaskListController: NSViewController {
     case emoji(String)
     case areaDot
     case project(Double)
+    case checklist
     case symbol(String)
   }
 
@@ -2433,7 +2434,7 @@ final class SeptaskKitTaskListController: NSViewController {
       guard let project = snapshot.projects.first(where: { $0.id == id }) else { return nil }
       let icon: GroupIcon = project.checklistMode == nil
         ? .project(projectProgress()[id] ?? 0)
-        : .symbol("checklist")
+        : .checklist
       return .screenTitle(title: project.title, icon: icon, share: project.share)
     case .area(let id):
       guard let area = snapshot.areas.first(where: { $0.id == id }) else { return nil }
@@ -8196,6 +8197,8 @@ final class KitScreenTitleCell: NSTableCellView {
       icon.image = KitGlyph.areaDot()
     case .project(let progress):
       icon.image = KitGlyph.progress(progress)
+    case .checklist:
+      icon.image = KitGlyph.checklist()
     case .symbol(let name):
       icon.image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
         .withSymbolConfiguration(.init(pointSize: 14, weight: .medium))
@@ -9077,6 +9080,8 @@ final class KitGroupHeaderCell: NSTableCellView {
         // 13 — SwiftUI's own `ProjectProgressIcon(diameter: 14)`, dialed down
         // 1pt after visual review to sit better against the 17pt title.
         icon.image = KitGlyph.progress(progress, diameter: 13)
+      case .checklist:
+        icon.image = KitGlyph.checklist(diameter: 13)
       case .symbol(let name):
         icon.image = Self.symbolImage(named: name)
         icon.contentTintColor = SeptaskKitTheme.inkSecondary

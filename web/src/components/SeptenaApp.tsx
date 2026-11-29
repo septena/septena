@@ -224,6 +224,31 @@ function ProjectRing({ done, total }: { done: number; total: number }) {
   );
 }
 
+/** A checklist project's glyph: the ring's circle and stroke, broken into 7
+ *  equal dashes. A checklist has no progress, so it never fills. Apple
+ *  (`ProjectChecklistIcon`) and Android (`ProjectChecklistGlyph`) match. */
+function ProjectChecklistIcon() {
+  const r = 5.5;
+  const segment = (2 * Math.PI * r) / 7;
+  const dash = segment * 0.6;
+  return (
+    <svg viewBox="0 0 16 16" className="h-3.5 w-3.5 shrink-0" aria-hidden="true">
+      <circle
+        cx="8"
+        cy="8"
+        r={r}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        opacity="0.6"
+        strokeDasharray={`${dash} ${segment - dash}`}
+        strokeDashoffset={dash / 2}
+        transform="rotate(-90 8 8)"
+      />
+    </svg>
+  );
+}
+
 function formatDayHeading(ymd: string, todayYMD: string, lang: string): string {
   const [y, m, d] = ymd.split("-").map(Number);
   const dt = new Date(y, (m || 1) - 1, d || 1);
@@ -4273,7 +4298,7 @@ export function SeptenaApp() {
                     }`}
                   >
                     <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-                      {proj.checklistMode ? <span aria-hidden="true">☑</span> : <ProjectRing done={stats.done} total={stats.total} />}
+                      {proj.checklistMode ? <ProjectChecklistIcon /> : <ProjectRing done={stats.done} total={stats.total} />}
                     </span>
                     <span className="flex min-w-0 flex-1 items-center gap-1.5">
                       <span className="truncate text-left">{proj.title}</span>
@@ -4542,7 +4567,7 @@ export function SeptenaApp() {
                             }`}
                           >
                             <span className="flex h-4 w-4 shrink-0 items-center justify-center">
-                              {proj.checklistMode ? <span aria-hidden="true">☑</span> : <ProjectRing done={stats.done} total={stats.total} />}
+                              {proj.checklistMode ? <ProjectChecklistIcon /> : <ProjectRing done={stats.done} total={stats.total} />}
                             </span>
                             <span className="flex min-w-0 flex-1 items-center gap-1.5">
                               <span className="truncate text-left">{proj.title}</span>
@@ -5424,7 +5449,7 @@ export function SeptenaApp() {
                         }`}
                       >
                         <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center">
-                          {proj.checklistMode ? <span aria-hidden="true">☑</span> : <ProjectRing done={stats.done} total={stats.total} />}
+                          {proj.checklistMode ? <ProjectChecklistIcon /> : <ProjectRing done={stats.done} total={stats.total} />}
                         </span>
                         <span className="flex min-w-0 flex-1 items-center gap-1.5">
                           <span className="truncate font-semibold">{proj.title}</span>

@@ -1978,7 +1978,7 @@ struct SidebarProjectRow: View {
     HStack(spacing: Theme.sidebarRowSpacing) {
       Group {
         if isChecklist {
-          Image(systemName: "checklist").foregroundStyle(tint)
+          ProjectChecklistIcon(tint: tint)
         } else {
           ProjectProgressIcon(progress: progress, tint: tint, diameter: nil)
         }
@@ -2054,6 +2054,40 @@ struct ProjectProgressIcon: View {
     }
     .frame(width: resolvedDiameter, height: resolvedDiameter)
     .padding(resolvedLineWidth / 2)
+  }
+}
+
+/// A checklist project's glyph geometry, shared by the SwiftUI and AppKit
+/// renderers. Web (`ProjectChecklistIcon`) and Android
+/// (`ProjectChecklistGlyph`) draw the same 7 dashes.
+enum ProjectChecklistIconSpec {
+  static let segments = 7
+  /// Share of each 1/7 arc that is stroked; the rest is the gap.
+  static let dashFraction: CGFloat = 0.6
+}
+
+/// A checklist project's glyph: the progress ring's circle, stroke and tint,
+/// broken into 7 equal dashes. A checklist has no progress, so it never fills.
+struct ProjectChecklistIcon: View {
+  let tint: Color
+  var diameter: CGFloat? = nil
+  var lineWidth: CGFloat? = nil
+
+  private var resolvedDiameter: CGFloat { diameter ?? 14 }
+  private var resolvedLineWidth: CGFloat { lineWidth ?? 2.5 }
+
+  var body: some View {
+    let circumference = .pi * resolvedDiameter
+    let segment = circumference / CGFloat(ProjectChecklistIconSpec.segments)
+    let dash = segment * ProjectChecklistIconSpec.dashFraction
+    Circle()
+      .stroke(tint, style: StrokeStyle(lineWidth: resolvedLineWidth,
+                                       lineCap: .butt,
+                                       dash: [dash, segment - dash],
+                                       dashPhase: dash / 2))
+      .rotationEffect(.degrees(-90))
+      .frame(width: resolvedDiameter, height: resolvedDiameter)
+      .padding(resolvedLineWidth / 2)
   }
 }
 

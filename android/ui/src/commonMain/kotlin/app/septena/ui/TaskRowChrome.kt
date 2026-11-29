@@ -1720,6 +1720,37 @@ fun ProjectProgressRingGlyph(
     }
 }
 
+/**
+ * A checklist project's glyph: [ProjectProgressRingGlyph]'s circle, stroke and
+ * tint, broken into 7 equal dashes. A checklist has no progress, so it never
+ * fills. Apple and web draw the same `ProjectChecklistIcon`.
+ */
+@Composable
+fun ProjectChecklistGlyph(
+    tint: Color,
+    size: Dp = 17.dp,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier.size(size)) {
+        val stroke = (this.size.minDimension * 0.105f).coerceAtLeast(1.4.dp.toPx())
+        val radius = this.size.minDimension * 0.40f
+        val segments = 7
+        val segment = 360f / segments
+        val sweep = segment * 0.6f
+        repeat(segments) { index ->
+            drawArc(
+                color = tint,
+                startAngle = -90f + segment * index - sweep / 2f,
+                sweepAngle = sweep,
+                useCenter = false,
+                topLeft = Offset(center.x - radius, center.y - radius),
+                size = Size(radius * 2f, radius * 2f),
+                style = Stroke(width = stroke, cap = StrokeCap.Butt),
+            )
+        }
+    }
+}
+
 /** Muted filled dot for an Area with no custom emoji, matching iOS `AreaIcon`. */
 @Composable
 fun AreaDotGlyph(tint: Color, size: Dp = 18.dp, modifier: Modifier = Modifier) {

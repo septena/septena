@@ -732,6 +732,35 @@ enum KitGlyph {
     return image
   }
 
+  /// `ProjectChecklistIcon` — a checklist project's glyph: the progress
+  /// ring's circle, stroke and tint, broken into 7 equal dashes. A checklist
+  /// has no progress, so the ring never fills.
+  static func checklist(tint: NSColor = .secondaryLabelColor,
+                        diameter: CGFloat = 14) -> NSImage {
+    let key = "cl:\(tint.description):\(diameter)"
+    if let hit = cache[key] { return hit }
+    let lineWidth = diameter * (2.5 / 14)
+    let image = draw(size: NSSize(width: diameter + lineWidth, height: diameter + lineWidth)) { rect in
+      let segment = 360.0 / CGFloat(ProjectChecklistIconSpec.segments)
+      let sweep = segment * ProjectChecklistIconSpec.dashFraction
+      tint.setStroke()
+      for index in 0..<ProjectChecklistIconSpec.segments {
+        let mid = 90 - segment * CGFloat(index)
+        let arc = NSBezierPath()
+        arc.appendArc(withCenter: NSPoint(x: rect.midX, y: rect.midY),
+                      radius: diameter / 2,
+                      startAngle: mid + sweep / 2,
+                      endAngle: mid - sweep / 2,
+                      clockwise: true)
+        arc.lineWidth = lineWidth
+        arc.lineCapStyle = .butt
+        arc.stroke()
+      }
+    }
+    cache[key] = image
+    return image
+  }
+
   /// `SidebarAreaRow`'s filler dot — deliberately solid, so it never reads as
   /// a checkable or progress ring. `diameter` scales the whole image (dot
   /// inset stays proportional) — the group header passes a bigger one.
