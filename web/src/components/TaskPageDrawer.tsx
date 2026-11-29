@@ -12,7 +12,8 @@ interface TaskPageDrawerProps {
 
 /**
  * Dedicated slide-over Task Page inspector (ADR 0029, Cmd/Ctrl+Opt+I),
- * presenting all canonical taskPage blocks in registry order alongside the list.
+ * alongside the list. TaskDetailEditor renders the page depth of `taskPage.blocks`
+ * (src/lib/taskPage.ts), so the order is the registry's.
  */
 export function TaskPageDrawer({ open, itemProps, onClose }: TaskPageDrawerProps) {
   useEscapeToClose(open, onClose);

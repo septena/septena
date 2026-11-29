@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   AlignLeft,
   Bell,
@@ -43,6 +43,17 @@ import {
 } from "@/lib/core";
 import { agentStageTitle } from "@/lib/destinations";
 import { COMPLETION_MOTION } from "@/lib/settle";
+import {
+  orderTaskRefs,
+  referencePlaceholder,
+  taskAttributeLabel,
+  taskPageAttributes,
+  taskPageBlockText,
+  taskPageBlocks,
+  taskPageDepth,
+  type TaskPageAttribute,
+  type TaskPageBlock,
+} from "@/lib/taskPage";
 import { trackedLink } from "@/lib/tracked";
 import { assigneeLabel, sharedWaitingTarget, sharingCopy, waitingLabel, waitingName } from "@/lib/waiting";
 import type {
@@ -430,46 +441,219 @@ export function TaskDetailEditor({
   const hasCornerDot =
     !isProposal && !isDone && !isCancelled && props.convoProjection?.badge != null;
 
-  return (
-    <div
-      data-task-id={task.id}
-      className={
-        isPageMode
-          ? "space-y-4"
-          : "bg-[var(--bg-elevated)] px-3 py-3.5"
-      }
-      onDragOver={(e) => {
-        if (e.dataTransfer.types.includes("Files")) {
-          e.preventDefault();
-        }
-      }}
-      onDrop={(e) => {
-        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
-          e.preventDefault();
-          void handleFiles(e.dataTransfer.files);
-        }
-      }}
-    >
-      <div className="flex items-start gap-2.5">
-        <div className="mt-[1px]">
-          <TaskCheckboxControl
-            isDone={isDone}
-            isCancelled={isCancelled}
-            isProposal={isProposal}
-            hasCornerDot={hasCornerDot}
-            justChecked={justChecked}
-            onToggle={() => {
-              if (animateCompletion && !isDone) {
-                setJustChecked(true);
-                setTimeout(() => setJustChecked(false), 260);
-              }
-              props.onToggleDone();
-            }}
-          />
-        </div>
+  // The registry decides the blocks, their order and the attribute row (#952).
+  const lang = props.lang;
+  const depth = taskPageDepth(isPageMode, Boolean(convoState?.needsHumanReview));
+  const blocks = taskPageBlocks(depth, lang);
+  const attributes = taskPageAttributes(lang);
+  const hasHistoryBlock = blocks.some((b) => b.kind === "history");
+  const orderedRefs = orderTaskRefs(taskRefs);
+  const agentFallbackName = taskPageBlockText("provenance", "agentFallbackName", lang);
+  const selfLabel = taskPageBlockText("provenance", "selfLabel", lang);
 
-        <div className="min-w-0 flex-1 space-y-3">
-          {/* 1. Header */}
+  const renderAttribute = (attribute: TaskPageAttribute) => {
+    switch (attribute.id) {
+      case "when":
+        return (
+          <>
+            <button
+              type="button"
+              onClick={props.onToggleToday}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-medium transition-colors ${
+                isToday
+                  ? "bg-[var(--bg-selected)] text-[var(--text-primary)]"
+                  : "bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              }`}
+            >
+              <Sun className="h-3.5 w-3.5" style={isToday ? { color: todayColor } : undefined} />
+              {isToday ? "Today" : "Move to Today"}
+            </button>
+
+            <DateBoardButton
+              attribute="when"
+              value={whenDay(task, props.todayYMD)}
+              today={props.todayYMD}
+              lang={props.lang}
+              startTime={task.startTime}
+              durationMinutes={task.durationMinutes}
+              repeatTitle={repeatTitle(task, props.lang)}
+              onPick={props.onSetScheduled}
+              onClear={() => props.onSetScheduled(null)}
+              onTimeSlotChange={props.onSetTimeSlot}
+              onRepeat={() => openRepeatSelect(repeatSelectRef.current)}
+            />
+          </>
+        );
+      case "deadline":
+        return (
+          <DateBoardButton
+            attribute="deadline"
+            value={task.deadline ?? null}
+            today={props.todayYMD}
+            lang={props.lang}
+            red={membership.deadlineRed}
+            onPick={props.onSetDeadline}
+            onClear={() => props.onSetDeadline(null)}
+          />
+        );
+      case "reminder":
+        return (
+          <label className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 text-[var(--text-secondary)]">
+            <Bell className="h-3.5 w-3.5" />
+            <span>{attribute.label}</span>
+            <input
+              type="datetime-local"
+              value={isoToLocalDatetimeInput(task.reminderAt)}
+              onChange={(e) => {
+                const val = e.target.value;
+                props.onSetReminder(val ? new Date(val).toISOString() : null);
+              }}
+              className="font-mono-tabular bg-transparent text-[var(--text-primary)] outline-none"
+            />
+            {task.reminderAt && (
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.preventDefault();
+                  props.onSetReminder(null);
+                }}
+                className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                title="Clear reminder"
+              >
+                <X className="h-3 w-3" />
+              </button>
+            )}
+          </label>
+        );
+      case "repeat":
+        return (
+          <>
+            <label title={attribute.label} className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 text-[var(--text-secondary)]">
+              <Repeat className="h-3.5 w-3.5" />
+              <select
+                ref={repeatSelectRef}
+                data-repeat-task={task.id}
+                value={task.recurrenceUnit ?? ""}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  props.onSetRecurrence({
+                    unit: v ? (v as "day" | "week" | "month" | "year") : null,
+                    interval: task.recurrenceInterval ?? 1,
+                    afterCompletion: Boolean(task.recurrenceAfterCompletion),
+                    paused: Boolean(task.recurrencePaused),
+                  });
+                }}
+                className="bg-transparent text-[var(--text-primary)] outline-none"
+              >
+                <option value="">No repeat</option>
+                {Object.entries(REPEAT_UNITS).map(([unit, title]) => (
+                  <option key={unit} value={unit}>
+                    {title}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            {task.recurrenceUnit && (
+              <button
+                type="button"
+                onClick={() =>
+                  props.onSetRecurrence({
+                    unit: task.recurrenceUnit as "day" | "week" | "month" | "year",
+                    interval: task.recurrenceInterval ?? 1,
+                    afterCompletion: Boolean(task.recurrenceAfterCompletion),
+                    paused: !task.recurrencePaused,
+                  })
+                }
+                className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg-hover)] px-2 py-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                {task.recurrencePaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+                {task.recurrencePaused ? "Paused" : "Active"}
+              </button>
+            )}
+          </>
+        );
+      case "list":
+        return (
+          <label title={attribute.label} className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 text-[var(--text-secondary)]">
+            <Folder className="h-3.5 w-3.5" />
+            <select
+              value={moveValue}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === "inbox") props.onMoveTask({ area: null, project: null });
+                else if (v.startsWith("area:")) props.onMoveTask({ area: v.slice(5), project: null });
+                else if (v.startsWith("project:")) {
+                  const pId = v.slice(8);
+                  const proj = projects.find((p) => p.id === pId);
+                  props.onMoveTask({ area: proj?.area ?? null, project: pId });
+                }
+              }}
+              className="bg-transparent text-[var(--text-primary)] outline-none"
+            >
+              <option value="inbox">Inbox (unfiled)</option>
+              {areas.map((a) => (
+                <option key={a.id} value={`area:${a.id}`}>
+                  {a.emoji ? `${a.emoji} ` : ""}{a.title}
+                </option>
+              ))}
+              {projects.map((p) => (
+                <option key={p.id} value={`project:${p.id}`}>
+                  ○ {p.title}
+                </option>
+              ))}
+            </select>
+          </label>
+        );
+      case "tags":
+        return (
+          <div title={attribute.label} className="flex w-full flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
+            <Tag className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+            {allTags.map((t) => {
+              const active = taskTagIds.includes(t.id);
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => props.onToggleTag(t.id)}
+                  className={`rounded-full px-2 py-0.5 transition-colors ${
+                    active
+                      ? "bg-[var(--bg-selected)] font-medium text-[var(--text-primary)]"
+                      : "bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                  }`}
+                >
+                  {t.name}
+                </button>
+              );
+            })}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                if (!newTagName.trim()) return;
+                props.onCreateAndToggleTag(newTagName);
+                setNewTagName("");
+              }}
+              className="inline-flex"
+            >
+              <input
+                type="text"
+                value={newTagName}
+                onChange={(e) => setNewTagName(e.target.value)}
+                placeholder="+ tag"
+                className="w-20 bg-transparent px-1 text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+              />
+            </form>
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
+  const renderBlock = (block: TaskPageBlock) => {
+    switch (block.kind) {
+      case "header":
+        return (
           <div className="flex items-center gap-1.5">
             <input
               type="text"
@@ -513,8 +697,9 @@ export function TaskDetailEditor({
               </button>
             )}
           </div>
-
-          {/* 2. Notes */}
+        );
+      case "notes":
+        return (
           <textarea
             value={notesDraft}
             onChange={(e) => setNotesDraft(e.target.value)}
@@ -531,191 +716,20 @@ export function TaskDetailEditor({
               }
             }}
             rows={isPageMode ? 4 : 3}
-            placeholder="Notes"
+            placeholder={taskAttributeLabel("notes", lang)}
             className="w-full resize-y bg-transparent text-sm leading-relaxed text-[var(--text-secondary)] outline-none placeholder:text-[var(--text-muted)]"
           />
-
-          {/* 3. Attributes */}
+        );
+      case "attributes":
+        return (
           <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs">
-            <button
-              type="button"
-              onClick={props.onToggleToday}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 font-medium transition-colors ${
-                isToday
-                  ? "bg-[var(--bg-selected)] text-[var(--text-primary)]"
-                  : "bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              }`}
-            >
-              <Sun className="h-3.5 w-3.5" style={isToday ? { color: todayColor } : undefined} />
-              {isToday ? "Today" : "Move to Today"}
-            </button>
-
-            <DateBoardButton
-              attribute="when"
-              value={whenDay(task, props.todayYMD)}
-              today={props.todayYMD}
-              lang={props.lang}
-              startTime={task.startTime}
-              durationMinutes={task.durationMinutes}
-              repeatTitle={repeatTitle(task, props.lang)}
-              onPick={props.onSetScheduled}
-              onClear={() => props.onSetScheduled(null)}
-              onTimeSlotChange={props.onSetTimeSlot}
-              onRepeat={() => openRepeatSelect(repeatSelectRef.current)}
-            />
-
-            <DateBoardButton
-              attribute="deadline"
-              value={task.deadline ?? null}
-              today={props.todayYMD}
-              lang={props.lang}
-              red={membership.deadlineRed}
-              onPick={props.onSetDeadline}
-              onClear={() => props.onSetDeadline(null)}
-            />
-
-            <label className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 text-[var(--text-secondary)]">
-              <Bell className="h-3.5 w-3.5" />
-              <span>Remind</span>
-              <input
-                type="datetime-local"
-                value={isoToLocalDatetimeInput(task.reminderAt)}
-                onChange={(e) => {
-                  const val = e.target.value;
-                  props.onSetReminder(val ? new Date(val).toISOString() : null);
-                }}
-                className="font-mono-tabular bg-transparent text-[var(--text-primary)] outline-none"
-              />
-              {task.reminderAt && (
-                <button
-                  type="button"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    props.onSetReminder(null);
-                  }}
-                  className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  title="Clear reminder"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-            </label>
-
-            <label className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 text-[var(--text-secondary)]">
-              <Repeat className="h-3.5 w-3.5" />
-              <select
-                ref={repeatSelectRef}
-                data-repeat-task={task.id}
-                value={task.recurrenceUnit ?? ""}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  props.onSetRecurrence({
-                    unit: v ? (v as "day" | "week" | "month" | "year") : null,
-                    interval: task.recurrenceInterval ?? 1,
-                    afterCompletion: Boolean(task.recurrenceAfterCompletion),
-                    paused: Boolean(task.recurrencePaused),
-                  });
-                }}
-                className="bg-transparent text-[var(--text-primary)] outline-none"
-              >
-                <option value="">No repeat</option>
-                {Object.entries(REPEAT_UNITS).map(([unit, title]) => (
-                  <option key={unit} value={unit}>
-                    {title}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            {task.recurrenceUnit && (
-              <button
-                type="button"
-                onClick={() =>
-                  props.onSetRecurrence({
-                    unit: task.recurrenceUnit as "day" | "week" | "month" | "year",
-                    interval: task.recurrenceInterval ?? 1,
-                    afterCompletion: Boolean(task.recurrenceAfterCompletion),
-                    paused: !task.recurrencePaused,
-                  })
-                }
-                className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg-hover)] px-2 py-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-              >
-                {task.recurrencePaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-                {task.recurrencePaused ? "Paused" : "Active"}
-              </button>
-            )}
-
-            <label className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 text-[var(--text-secondary)]">
-              <Folder className="h-3.5 w-3.5" />
-              <select
-                value={moveValue}
-                onChange={(e) => {
-                  const v = e.target.value;
-                  if (v === "inbox") props.onMoveTask({ area: null, project: null });
-                  else if (v.startsWith("area:")) props.onMoveTask({ area: v.slice(5), project: null });
-                  else if (v.startsWith("project:")) {
-                    const pId = v.slice(8);
-                    const proj = projects.find((p) => p.id === pId);
-                    props.onMoveTask({ area: proj?.area ?? null, project: pId });
-                  }
-                }}
-                className="bg-transparent text-[var(--text-primary)] outline-none"
-              >
-                <option value="inbox">Inbox (unfiled)</option>
-                {areas.map((a) => (
-                  <option key={a.id} value={`area:${a.id}`}>
-                    {a.emoji ? `${a.emoji} ` : ""}{a.title}
-                  </option>
-                ))}
-                {projects.map((p) => (
-                  <option key={p.id} value={`project:${p.id}`}>
-                    ○ {p.title}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {attributes.map((attribute) => (
+              <Fragment key={attribute.id}>{renderAttribute(attribute)}</Fragment>
+            ))}
           </div>
-
-          {/* Tags */}
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
-            <Tag className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-            {allTags.map((t) => {
-              const active = taskTagIds.includes(t.id);
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  onClick={() => props.onToggleTag(t.id)}
-                  className={`rounded-full px-2 py-0.5 transition-colors ${
-                    active
-                      ? "bg-[var(--bg-selected)] font-medium text-[var(--text-primary)]"
-                      : "bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
-                  }`}
-                >
-                  {t.name}
-                </button>
-              );
-            })}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!newTagName.trim()) return;
-                props.onCreateAndToggleTag(newTagName);
-                setNewTagName("");
-              }}
-              className="inline-flex"
-            >
-              <input
-                type="text"
-                value={newTagName}
-                onChange={(e) => setNewTagName(e.target.value)}
-                placeholder="+ tag"
-                className="w-20 bg-transparent px-1 text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
-              />
-            </form>
-          </div>
-
-          {/* 4. Checklist */}
+        );
+      case "checklist":
+        return (
           <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2.5">
             {checklistItems.map((item) => (
               <div key={item.id} className="group flex items-center gap-2 text-sm">
@@ -766,8 +780,9 @@ export function TaskDetailEditor({
               />
             </form>
           </div>
-
-          {/* 5. Attachments (upload + download + delete) */}
+        );
+      case "attachments":
+        return (
           <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
               <Paperclip className="h-3.5 w-3.5 text-[var(--text-muted)]" />
@@ -818,12 +833,13 @@ export function TaskDetailEditor({
             </div>
             {uploadError && <p className="text-[11px] text-[var(--overdue-red)]">{uploadError}</p>}
           </div>
-
-          {/* 6. References (shared Rust WASM core parseRef) */}
+        );
+      case "references":
+        return (
           <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
               <Link2 className="h-3.5 w-3.5 text-[var(--text-muted)]" />
-              {taskRefs.map((ref) => {
+              {orderedRefs.map((ref) => {
                 const href = ref.snapshot?.url ?? (ref.key.startsWith("url:") ? ref.key.slice(4) : null);
                 const label = ref.snapshot?.title || ref.key;
                 return (
@@ -873,20 +889,21 @@ export function TaskDetailEditor({
                   type="text"
                   value={newRefInput}
                   onChange={(e) => setNewRefInput(e.target.value)}
-                  placeholder="+ Paste a link or GitHub issue (owner/repo#123)…"
+                  placeholder={referencePlaceholder(lang)}
                   className="min-w-[180px] flex-1 bg-transparent px-1 text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
                 />
               </form>
             </div>
             {refError && <p className="text-[11px] text-[var(--overdue-red)]">{refError}</p>}
           </div>
-
-          {/* 7. Conversation / Discuss */}
+        );
+      case "conversation":
+        return (
           <div className="space-y-2.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-3 text-xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
                 <MessageSquare className="h-3.5 w-3.5 text-[var(--accent)]" />
-                Discuss
+                {taskAttributeLabel("discuss", lang)}
                 {convoState?.agentStage && (
                   <span className="rounded bg-[var(--bg-selected)] px-1.5 py-0.5 text-[10px] font-medium">
                     {agentStageTitle(convoState.agentStage)}
@@ -930,10 +947,10 @@ export function TaskDetailEditor({
             {convoState?.needsHumanReview && (
               <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5">
                 <p className="text-[10px] font-semibold tracking-wide text-amber-700 uppercase dark:text-amber-300">
-                  Review requested
+                  {taskPageBlockText("conversation", "reviewKicker", lang)}
                 </p>
                 <p className="mt-0.5 whitespace-pre-wrap text-[var(--text-primary)] select-text">
-                  {convo?.endStateNote || "Ready for review"}
+                  {convo?.endStateNote || taskPageBlockText("conversation", "reviewFallback", lang)}
                 </p>
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   <button
@@ -1024,7 +1041,7 @@ export function TaskDetailEditor({
                       }`}
                     >
                       <div className="mb-0.5 flex items-center justify-between text-[10px] text-[var(--text-muted)]">
-                        <span className="font-medium">{isUser ? "You" : (turn.provider || "Claude")}</span>
+                        <span className="font-medium">{isUser ? selfLabel : (turn.provider || agentFallbackName)}</span>
                         <span className="font-mono-tabular">#{turn.seq}</span>
                       </div>
                       {turn.question && <p className="font-medium text-[var(--text-primary)] select-text">{turn.question}</p>}
@@ -1077,8 +1094,9 @@ export function TaskDetailEditor({
               </button>
             </form>
           </div>
-
-          {/* 8. Provenance */}
+        );
+      case "provenance":
+        return (
           <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
             {task.source === "mcp" && (
               <RegistryIcon
@@ -1087,50 +1105,100 @@ export function TaskDetailEditor({
               />
             )}
             <span>
-              Added by{" "}
+              {block.label}{" "}
               <strong className="font-medium text-[var(--text-secondary)]">
-                {task.source === "mcp" ? (task.sourceClient || "Claude") : "You"}
+                {task.source === "mcp" ? (task.sourceClient || agentFallbackName) : selfLabel}
               </strong>
               {task.createdAt ? ` · ${new Date(task.createdAt).toLocaleDateString()}` : ""}
             </span>
           </div>
+        );
+      case "history":
+        if (!showHistory) return null;
+        return (
+          <div className="rounded-lg border border-[var(--border-subtle)] p-2.5 text-[11px] text-[var(--text-muted)]">
+            {historyRows === null ? (
+              <span>Loading history…</span>
+            ) : historyRows.length === 0 ? (
+              <span>No recorded history.</span>
+            ) : (
+              <div className="max-h-36 space-y-1 overflow-y-auto">
+                {historyRows.map((h) => (
+                  <div key={h.rev} className="font-mono-tabular flex justify-between gap-2">
+                    <span className="truncate">{h.actor} · {h.op ?? "edit"}</span>
+                    <span className="shrink-0">{new Date(h.at).toLocaleString()}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
 
-          {/* 9. History */}
-          {showHistory && (
-            <div className="rounded-lg border border-[var(--border-subtle)] p-2.5 text-[11px] text-[var(--text-muted)]">
-              {historyRows === null ? (
-                <span>Loading history…</span>
-              ) : historyRows.length === 0 ? (
-                <span>No recorded history.</span>
-              ) : (
-                <div className="max-h-36 space-y-1 overflow-y-auto">
-                  {historyRows.map((h) => (
-                    <div key={h.rev} className="font-mono-tabular flex justify-between gap-2">
-                      <span className="truncate">{h.actor} · {h.op ?? "edit"}</span>
-                      <span className="shrink-0">{new Date(h.at).toLocaleString()}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
+  return (
+    <div
+      data-task-id={task.id}
+      className={
+        isPageMode
+          ? "space-y-4"
+          : "bg-[var(--bg-elevated)] px-3 py-3.5"
+      }
+      onDragOver={(e) => {
+        if (e.dataTransfer.types.includes("Files")) {
+          e.preventDefault();
+        }
+      }}
+      onDrop={(e) => {
+        if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+          e.preventDefault();
+          void handleFiles(e.dataTransfer.files);
+        }
+      }}
+    >
+      <div className="flex items-start gap-2.5">
+        <div className="mt-[1px]">
+          <TaskCheckboxControl
+            isDone={isDone}
+            isCancelled={isCancelled}
+            isProposal={isProposal}
+            hasCornerDot={hasCornerDot}
+            justChecked={justChecked}
+            onToggle={() => {
+              if (animateCompletion && !isDone) {
+                setJustChecked(true);
+                setTimeout(() => setJustChecked(false), 260);
+              }
+              props.onToggleDone();
+            }}
+          />
+        </div>
+
+        <div className="min-w-0 flex-1 space-y-3">
+          {blocks.map((block) => (
+            <Fragment key={block.id}>{renderBlock(block)}</Fragment>
+          ))}
 
           {/* Footer actions */}
           <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
-            <button
-              type="button"
-              onClick={async () => {
-                const next = !showHistory;
-                setShowHistory(next);
-                if (next && historyRows === null) {
-                  setHistoryRows(await props.onLoadHistory());
-                }
-              }}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
-            >
-              <History className="h-3.5 w-3.5" />
-              History
-            </button>
+            {hasHistoryBlock && (
+              <button
+                type="button"
+                onClick={async () => {
+                  const next = !showHistory;
+                  setShowHistory(next);
+                  if (next && historyRows === null) {
+                    setHistoryRows(await props.onLoadHistory());
+                  }
+                }}
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              >
+                <History className="h-3.5 w-3.5" />
+                {taskAttributeLabel("history", lang)}
+              </button>
+            )}
             <button
               type="button"
               onClick={props.onDuplicate}

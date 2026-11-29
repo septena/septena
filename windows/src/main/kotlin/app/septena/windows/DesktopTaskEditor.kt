@@ -33,7 +33,11 @@ import app.septena.core.JsonValue
 import app.septena.core.RecurrenceRule
 import app.septena.core.RecurrenceRules
 import app.septena.core.RegistryCatalog
+import app.septena.core.TaskAttribute
 import app.septena.core.TaskMutator
+import app.septena.core.TaskPageBlock
+import app.septena.core.TaskPageBlockKinds
+import app.septena.core.TaskPageDepths
 import app.septena.core.TaskRecord
 import app.septena.core.TaskStatus
 import app.septena.core.booleanValue
@@ -42,9 +46,10 @@ import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryDestinationIds
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields.Task
+import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistryPromptIds
+import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.generated.RegistryTaskDetail
-import app.septena.core.generated.RegistryTaskPageBlockIds
 import app.septena.core.stringValue
 import app.septena.sharedcore.RescheduleMode
 import java.time.Instant
@@ -58,6 +63,30 @@ internal sealed interface DesktopTaskEdit {
     data class Repeat(val rule: RecurrenceRule?, val paused: Boolean) : DesktopTaskEdit
     data class Conversation(val edit: ConversationEdit) : DesktopTaskEdit
 }
+
+/** The block kinds the desktop editor has a renderer for. The registry decides their order (#952). */
+internal val DESKTOP_TASK_PAGE_KINDS: Set<String> = setOf(
+    TaskPageBlockKinds.HEADER,
+    TaskPageBlockKinds.NOTES,
+    TaskPageBlockKinds.ATTRIBUTES,
+    TaskPageBlockKinds.CONVERSATION,
+)
+
+/** The attributes the desktop editor has a row for. The registry decides their order. */
+internal val DESKTOP_TASK_ATTRIBUTE_IDS: Set<String> = setOf(
+    RegistryTaskAttributeIds.WHEN,
+    RegistryTaskAttributeIds.DEADLINE,
+    RegistryTaskAttributeIds.REPEAT,
+)
+
+/** The task page blocks the desktop editor shows, in registry order (docs/TASK_PAGE_SPEC.md §1). */
+internal fun desktopTaskPageBlocks(languageTag: String = "en"): List<TaskPageBlock> =
+    RegistryCatalog.taskPageBlocks(TaskPageDepths.PAGE, RegistryPlatformIds.WINDOWS, languageTag)
+        .filter { it.kind in DESKTOP_TASK_PAGE_KINDS }
+
+/** The attribute rows the desktop editor shows, in registry order. */
+internal fun desktopTaskAttributes(languageTag: String = "en"): List<TaskAttribute> =
+    RegistryCatalog.taskAttributes(languageTag).filter { it.id in DESKTOP_TASK_ATTRIBUTE_IDS }
 
 private enum class TaskEditorPanel { Details, When, Deadline, Repeat, Reschedule, Conversation }
 
@@ -79,6 +108,8 @@ internal fun DesktopTaskEditor(
     val currentNotes = task.fields[Task.NOTES].stringValue().orEmpty()
     var notes by remember(task.id) { mutableStateOf(currentNotes) }
     val copy = remember(languageTag) { TaskEditorCopy(languageTag) }
+    val blocks = remember(languageTag) { desktopTaskPageBlocks(languageTag) }
+    val attributes = remember(languageTag) { desktopTaskAttributes(languageTag) }
     val scheduled = dayFromField(task.fields[Task.SCHEDULED])
     val whenDay = if (task.fields[Task.TODAY].booleanValue() == true) today else scheduled
     val deadline = dayFromField(task.fields[Task.DEADLINE])
@@ -95,36 +126,48 @@ internal fun DesktopTaskEditor(
             title = { Text(copy.title) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        value = title,
-                        onValueChange = { title = it },
-                        singleLine = true,
-                        enabled = !busy,
-                        label = { Text(copy.field(RegistryTaskDetail.Fields.TITLE)) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    OutlinedTextField(
-                        value = notes,
-                        onValueChange = { notes = it },
-                        minLines = 3,
-                        maxLines = 6,
-                        enabled = !busy,
-                        label = { Text(copy.field(RegistryTaskDetail.Fields.NOTES)) },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    EditorAttribute(copy.field(RegistryTaskDetail.Fields.WHEN), copy.dayLabel(whenDay, today), !busy) {
-                        panel = TaskEditorPanel.When
+                    // The registry owns which blocks show and their order. No section order is written here.
+                    for (block in blocks) when (block.kind) {
+                        TaskPageBlockKinds.HEADER -> OutlinedTextField(
+                            value = title,
+                            onValueChange = { title = it },
+                            singleLine = true,
+                            enabled = !busy,
+                            label = { Text(copy.field(RegistryTaskDetail.Fields.TITLE)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        TaskPageBlockKinds.NOTES -> OutlinedTextField(
+                            value = notes,
+                            onValueChange = { notes = it },
+                            minLines = 3,
+                            maxLines = 6,
+                            enabled = !busy,
+                            label = { Text(copy.field(RegistryTaskDetail.Fields.NOTES)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        TaskPageBlockKinds.ATTRIBUTES -> for (attribute in attributes) {
+                            when (attribute.id) {
+                                RegistryTaskAttributeIds.WHEN ->
+                                    EditorAttribute(copy.field(RegistryTaskDetail.Fields.WHEN), copy.dayLabel(whenDay, today), !busy) {
+                                        panel = TaskEditorPanel.When
+                                    }
+                                RegistryTaskAttributeIds.DEADLINE ->
+                                    EditorAttribute(copy.field(RegistryTaskDetail.Fields.DEADLINE), copy.dayLabel(deadline, today), !busy) {
+                                        panel = TaskEditorPanel.Deadline
+                                    }
+                                RegistryTaskAttributeIds.REPEAT -> {
+                                    val repeatLabel = rule?.let { "${it.interval} ${copy.units[it.unit].orEmpty()}" }.orEmpty()
+                                    EditorAttribute(copy.field(RegistryTaskDetail.Fields.REPEAT), repeatLabel, !busy) {
+                                        panel = TaskEditorPanel.Repeat
+                                    }
+                                }
+                                else -> Unit
+                            }
+                        }
+                        TaskPageBlockKinds.CONVERSATION ->
+                            EditorAttribute(block.label.orEmpty(), "", !busy) { panel = TaskEditorPanel.Conversation }
+                        else -> Unit
                     }
-                    EditorAttribute(copy.field(RegistryTaskDetail.Fields.DEADLINE), copy.dayLabel(deadline, today), !busy) {
-                        panel = TaskEditorPanel.Deadline
-                    }
-                    val repeatLabel = rule?.let { "${it.interval} ${copy.units[it.unit].orEmpty()}" }.orEmpty()
-                    EditorAttribute(copy.field(RegistryTaskDetail.Fields.REPEAT), repeatLabel, !busy) {
-                        panel = TaskEditorPanel.Repeat
-                    }
-                    val threadLabel = RegistryCatalog.surface(RegistryTaskPageBlockIds.TASK_PAGE_CONVERSATION)
-                        ?.get("label").stringValue().orEmpty()
-                    EditorAttribute(copy.label(threadLabel), "", !busy) { panel = TaskEditorPanel.Conversation }
                     EditorError(error)
                 }
             },
