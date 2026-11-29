@@ -109,3 +109,19 @@ One synced record setting, `listSort` in `registry/settings.json`:
 - Sort direction (ascending or descending): each choice has one direction.
 - A priority sort: Septena has no priority field.
 - An MCP or REST parameter. Agents read the manual order.
+
+## 7. Bands (ADR 0069)
+
+Before any sort shows, a list splits each group into three bands: tasks on
+Today, the rest, faded tasks. The manual order or the Sort By choice applies
+inside each band.
+
+- Lists: area pages, project pages, Anytime, Starred.
+- Rule: `band_tasks` in `sort.rs`, through
+  `invoke_json("bandTasks", {"tasks": [{"id", "onToday", "faded"}…]})`, which
+  returns the ids in band order. Vectors: `list-sort.json` `bands`.
+- Pipeline per group: manual order, then `sortTasks`, then `bandTasks`.
+- A faded task is in the Faded band, also when it is on Today.
+- Drag reorders only inside a band. A drop across a band boundary lands at
+  the nearest edge of the task's own band. It never changes Today or fade.
+- No header, line or gap marks a band.

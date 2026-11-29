@@ -17,7 +17,7 @@ use crate::{
     email_ref_keys, fade_fill, find_issue_refs, next_occurrence_dates, next_scheduled_date, normalize_ref_key,
     normalize_task_dates, occurrence_id, parse_ref, plan_pull_row, plan_push_response, row_opacity,
     server_rejection_reason, shift_reminder_for_recurrence, shift_reminder_on_reschedule, should_arm_reminder,
-    should_fade, sort_tasks, task_ref_id, task_view_membership,
+    should_fade, sort_tasks, band_tasks, BandTask, task_ref_id, task_view_membership,
 };
 
 /// The functions `invoke_json` accepts.
@@ -27,6 +27,7 @@ pub const JSON_FUNCTIONS: &[&str] = &[
     "fadeFill",
     "taskViewMembership",
     "sortTasks",
+    "bandTasks",
     "projectChecklist",
     "checklistCheckPatch",
     "checklistHeading",
@@ -88,6 +89,10 @@ pub(crate) fn invoke_value(function: &str, input: Value) -> Result<Value, CoreEr
         "sortTasks" => {
             let args: SortArgs = decode(input).map_err(|e| parse(&e))?;
             Ok(json!(sort_tasks(args.tasks, args.sort)?))
+        }
+        "bandTasks" => {
+            let args: BandArgs = decode(input).map_err(|e| parse(&e))?;
+            Ok(json!(band_tasks(args.tasks)))
         }
         "recurrenceWindow" => recurrence_window(&input),
         "projectChecklist" => project_checklist(&input),
@@ -276,6 +281,11 @@ pub(crate) struct ViewArgs {
 pub(crate) struct SortArgs {
     pub tasks: Vec<TaskSnapshot>,
     pub sort: String,
+}
+
+#[derive(Deserialize)]
+pub(crate) struct BandArgs {
+    pub tasks: Vec<BandTask>,
 }
 
 #[derive(Deserialize)]

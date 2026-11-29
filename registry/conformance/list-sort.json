@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Golden conformance vectors for sortTasks (docs/LIST_SORT_SPEC.md). Input tasks arrive in manual order; the sort is stable, so manual order breaks every tie. A task without the sorted field sinks to the bottom. when and deadline: earliest day first. title: A to Z, ignoring case and accents, then accented after plain. created: newest first (createdAt, else the created day). An invalid day reads as no date.",
+  "description": "Golden conformance vectors for sortTasks (docs/LIST_SORT_SPEC.md). Input tasks arrive in manual order; the sort is stable, so manual order breaks every tie. A task without the sorted field sinks to the bottom. when and deadline: earliest day first. title: A to Z, ignoring case and accents, then accented after plain. created: newest first (createdAt, else the created day). An invalid day reads as no date. bands (bandTasks, ADR 0069): the group arrives in its shown order; tasks on Today first, then the rest, then faded tasks, each band keeping the input order. A faded task is in the Faded band even when it is on Today.",
   "cases": [
     {
       "name": "manual keeps the input order",
@@ -396,6 +396,148 @@
       "expected": {
         "error": "`sort` is not a list sort: priority"
       }
+    }
+  ],
+  "bands": [
+    {
+      "name": "today first, faded last, the rest between",
+      "tasks": [
+        {
+          "id": "f",
+          "onToday": false,
+          "faded": true
+        },
+        {
+          "id": "a",
+          "onToday": false,
+          "faded": false
+        },
+        {
+          "id": "t",
+          "onToday": true,
+          "faded": false
+        },
+        {
+          "id": "b",
+          "onToday": false,
+          "faded": false
+        }
+      ],
+      "expected": [
+        "t",
+        "a",
+        "b",
+        "f"
+      ]
+    },
+    {
+      "name": "each band keeps the input order",
+      "tasks": [
+        {
+          "id": "t2",
+          "onToday": true,
+          "faded": false
+        },
+        {
+          "id": "r2",
+          "onToday": false,
+          "faded": false
+        },
+        {
+          "id": "f2",
+          "onToday": false,
+          "faded": true
+        },
+        {
+          "id": "t1",
+          "onToday": true,
+          "faded": false
+        },
+        {
+          "id": "r1",
+          "onToday": false,
+          "faded": false
+        },
+        {
+          "id": "f1",
+          "onToday": false,
+          "faded": true
+        }
+      ],
+      "expected": [
+        "t2",
+        "t1",
+        "r2",
+        "r1",
+        "f2",
+        "f1"
+      ]
+    },
+    {
+      "name": "a faded task on Today is in the Faded band",
+      "tasks": [
+        {
+          "id": "ft",
+          "onToday": true,
+          "faded": true
+        },
+        {
+          "id": "r",
+          "onToday": false,
+          "faded": false
+        }
+      ],
+      "expected": [
+        "r",
+        "ft"
+      ]
+    },
+    {
+      "name": "no Today and no faded keeps the order",
+      "tasks": [
+        {
+          "id": "c",
+          "onToday": false,
+          "faded": false
+        },
+        {
+          "id": "a",
+          "onToday": false,
+          "faded": false
+        },
+        {
+          "id": "b",
+          "onToday": false,
+          "faded": false
+        }
+      ],
+      "expected": [
+        "c",
+        "a",
+        "b"
+      ]
+    },
+    {
+      "name": "missing flags read as false",
+      "tasks": [
+        {
+          "id": "x"
+        },
+        {
+          "id": "t",
+          "onToday": true,
+          "faded": false
+        }
+      ],
+      "expected": [
+        "t",
+        "x"
+      ]
+    },
+    {
+      "name": "an empty group bands to an empty group",
+      "tasks": [],
+      "expected": []
     }
   ]
 }
