@@ -451,20 +451,12 @@
     }
   },
   "ships": {
-    "web:task.references": {
-      "reason": "Web ships task references with local UI labels rather than reading registry action/surface IDs yet.",
-      "issue": "#390"
-    },
     "web:task.provenance": {
       "reason": "Web ships task provenance chips without referencing taskPage.provenance surface ID yet.",
       "issue": "#285"
     },
     "web:task.share": {
       "reason": "Web ships task sharing without referencing the task.share action ID yet.",
-      "issue": "#285"
-    },
-    "web:task.alerts": {
-      "reason": "Web ships task reminders without referencing task.reminder / reminder registry IDs yet.",
       "issue": "#285"
     }
   }

@@ -4,9 +4,11 @@ import app.septena.core.DayClock
 import app.septena.core.JsonValue
 import app.septena.core.QuickFindSubtitle
 import app.septena.core.QuickFindTarget
+import app.septena.core.RegistryCatalog
 import app.septena.core.RecurrenceRule
 import app.septena.core.RecurrenceRules
 import app.septena.core.SyncOperation
+import app.septena.core.TaskPageDepths
 import app.septena.core.TaskStatus
 import app.septena.core.asTaskRecord
 import app.septena.core.generated.RegistryDestinationIds
@@ -14,6 +16,7 @@ import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityFields.Task
 import app.septena.core.generated.RegistryEntityNames
+import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.booleanValue
 import app.septena.core.stringValue
 import app.septena.sharedcore.RescheduleMode
@@ -25,6 +28,7 @@ import java.time.Instant
 import java.time.LocalDate
 
 fun main() = runBlocking {
+    checkTaskPageConformance()
     val directory = Files.createTempDirectory("septena-windows-smoke-").toFile()
     val path = directory.resolve("tasks.db").toPath()
     val clock = object : DayClock {
@@ -82,7 +86,7 @@ fun main() = runBlocking {
     } finally {
         check(directory.deleteRecursively()) { "SQLite files remained locked after close" }
     }
-    println("Windows spike smoke passed: lists, offline persistence, editor undo, Quick Find, conversations, agent controls, peer pull, cleanup")
+    println("Windows spike smoke passed: task page registry order, lists, offline persistence, editor undo, Quick Find, conversations, agent controls, peer pull, cleanup")
 }
 
 private suspend fun checkConversations(directory: Path, clock: DayClock) {
@@ -316,4 +320,32 @@ private suspend fun checkPlaceParity(directory: Path, clock: DayClock) {
         check(lists.rows(area).isEmpty())
         check(lists.rows(project).map { it.title }.toSet() == setOf("Run checks", "Update the project", "Triage feedback"))
     }
+}
+
+/**
+ * Task page conformance (#952, docs/TASK_PAGE_SPEC.md §1): the editor shows
+ * registry blocks and attributes only, in registry order, and its renderer
+ * branches name only the kinds and attributes it claims.
+ */
+private fun checkTaskPageConformance() {
+    val registryBlocks = RegistryCatalog.taskPageBlocks(TaskPageDepths.PAGE, RegistryPlatformIds.WINDOWS)
+    val registryKinds = registryBlocks.map { it.kind }
+    check(DESKTOP_TASK_PAGE_KINDS.all { it in registryKinds }) { "Editor renders a block kind the registry does not list" }
+    check(desktopTaskPageBlocks().map { it.id } == registryBlocks.filter { it.kind in DESKTOP_TASK_PAGE_KINDS }.map { it.id }) {
+        "Editor blocks are not in registry order"
+    }
+    val registryAttributes = RegistryCatalog.taskAttributes().map { it.id }
+    check(DESKTOP_TASK_ATTRIBUTE_IDS.all { it in registryAttributes }) { "Editor renders an attribute the registry does not list" }
+    check(desktopTaskAttributes().map { it.id } == registryAttributes.filter { it in DESKTOP_TASK_ATTRIBUTE_IDS }) {
+        "Editor attributes are not in registry order"
+    }
+    check(desktopTaskPageBlocks().first().kind == "header") { "The header is not the first block" }
+
+    val source = Path.of("src/main/kotlin/app/septena/windows/DesktopTaskEditor.kt")
+    check(Files.exists(source)) { "Run the smoke test from windows/: $source not found" }
+    val text = Files.readString(source)
+    val kindBranches = Regex("""TaskPageBlockKinds\.([A-Z_]+) ->""").findAll(text).map { it.groupValues[1].lowercase() }.toSet()
+    check(kindBranches == DESKTOP_TASK_PAGE_KINDS) { "Editor block branches $kindBranches differ from DESKTOP_TASK_PAGE_KINDS" }
+    val attributeBranches = Regex("""RegistryTaskAttributeIds\.([A-Z_]+) ->""").findAll(text).map { it.groupValues[1].lowercase() }.toSet()
+    check(attributeBranches == DESKTOP_TASK_ATTRIBUTE_IDS) { "Editor attribute branches $attributeBranches differ from DESKTOP_TASK_ATTRIBUTE_IDS" }
 }
