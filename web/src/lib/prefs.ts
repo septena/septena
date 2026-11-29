@@ -13,6 +13,8 @@ export interface WebDisplayPrefs {
   tasksShowFaded: boolean;
   sidebarCounts: boolean;
   loggingAnimationsEnabled: boolean;
+  /** Settings ▸ Display ▸ "Inbox zero animation" (docs/INBOX_ZERO_MOTION_SPEC.md §7). */
+  inboxZeroMotionEnabled: boolean;
   aiMode: "onDeviceOnly" | "auto" | "useMyClaude";
   /** The floating beta feedback button (SUPPORT_SPEC §11.2), shown only for a beta tester. */
   betaFeedbackButton: boolean;
@@ -29,6 +31,7 @@ export const DEFAULT_WEB_PREFS: WebDisplayPrefs = {
   tasksShowFaded: true,
   sidebarCounts: true,
   loggingAnimationsEnabled: true,
+  inboxZeroMotionEnabled: SETTINGS_REGISTRY.keys.inboxZeroMotionEnabled.default,
   aiMode: "auto",
   betaFeedbackButton: SETTINGS_REGISTRY.keys.betaFeedbackButton.default,
 };
@@ -44,6 +47,7 @@ const KEYS = {
   tasksShowFaded: "septena.tasks.showFaded",
   sidebarCounts: "septena.septask.sidebarCounts",
   loggingAnimationsEnabled: "septena.ui.loggingAnimations",
+  inboxZeroMotionEnabled: SETTINGS_REGISTRY.keys.inboxZeroMotionEnabled.storageKey,
   aiMode: "septena.ai.mode",
   betaFeedbackButton: SETTINGS_REGISTRY.keys.betaFeedbackButton.storageKey,
 } as const;
@@ -82,6 +86,7 @@ export function loadWebPrefs(): WebDisplayPrefs {
       tasksShowFaded: readBool(KEYS.tasksShowFaded, true),
       sidebarCounts: readBool(KEYS.sidebarCounts, true),
       loggingAnimationsEnabled: readBool(KEYS.loggingAnimationsEnabled, true),
+      inboxZeroMotionEnabled: readBool(KEYS.inboxZeroMotionEnabled, DEFAULT_WEB_PREFS.inboxZeroMotionEnabled),
       aiMode: ai === "onDeviceOnly" || ai === "auto" || ai === "useMyClaude" ? ai : "auto",
       betaFeedbackButton: readBool(KEYS.betaFeedbackButton, DEFAULT_WEB_PREFS.betaFeedbackButton),
     };
