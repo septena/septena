@@ -248,6 +248,7 @@ enum RegistryIcons {
     "settings.backend": "arrow.up.doc",
     "settings.animations": "party.popper",
     "settings.help": "questionmark.circle",
+    "settings.beta": "flask",
     "settings.feedback": "paperplane",
     "settings.open_source": "chevron.left.forwardslash.chevron.right",
     "settings.paste": "doc.on.clipboard",
@@ -615,7 +616,7 @@ enum RegistrySettings {
 
   static let desktopTabs: [RegistrySettingsTab] = [
     RegistrySettingsTab(id: "account", title: RegistryL10n.t("Account"), iconId: "settings.account", sfSymbol: "person.crop.circle", group: "identity", paletteSlot: nil, featureId: "sync.backend"),
-    RegistrySettingsTab(id: "beta", title: RegistryL10n.t("Beta"), iconId: "settings.feedback", sfSymbol: "paperplane", group: "main", paletteSlot: nil, featureId: "support.contact"),
+    RegistrySettingsTab(id: "beta", title: RegistryL10n.t("Beta"), iconId: "settings.beta", sfSymbol: "flask", group: "main", paletteSlot: nil, featureId: "support.contact"),
     RegistrySettingsTab(id: "general", title: RegistryL10n.t("General"), iconId: "settings.general", sfSymbol: "slider.horizontal.3", group: "main", paletteSlot: 0, featureId: "lists.today"),
     RegistrySettingsTab(id: "appearance", title: RegistryL10n.t("Appearance"), iconId: "settings.appearance", sfSymbol: "paintpalette", group: "main", paletteSlot: 2, featureId: "settings.display"),
     RegistrySettingsTab(id: "agents", title: RegistryL10n.t("Agents"), iconId: "settings.agents", sfSymbol: "person.2", group: "main", paletteSlot: 4, featureId: "agents.connector"),
@@ -629,7 +630,7 @@ enum RegistrySettings {
       RegistrySettingsItem(kind: "pageLink", key: nil, page: "account", surface: "account_profile_card", label: RegistryL10n.t("Account"), detail: nil, iconId: "settings.account", sfSymbol: "person.crop.circle", statusKey: "syncStatus", visibility: "always", platforms: nil, featureId: "sync.backend"),
     ]),
     RegistrySettingsGroup(id: "beta_root", header: nil, mobilePresentation: "inline", items: [
-      RegistrySettingsItem(kind: "pageLink", key: nil, page: "beta", surface: nil, label: RegistryL10n.t("Beta"), detail: nil, iconId: "settings.feedback", sfSymbol: "paperplane", statusKey: nil, visibility: "betaTester", platforms: nil, featureId: "support.contact"),
+      RegistrySettingsItem(kind: "pageLink", key: nil, page: "beta", surface: nil, label: RegistryL10n.t("Beta"), detail: nil, iconId: "settings.beta", sfSymbol: "flask", statusKey: nil, visibility: "betaTester", platforms: nil, featureId: "support.contact"),
     ]),
     RegistrySettingsGroup(id: "places_root", header: nil, mobilePresentation: "inline", items: [
       RegistrySettingsItem(kind: "pageLink", key: nil, page: "general", surface: nil, label: RegistryL10n.t("General"), detail: nil, iconId: "settings.general", sfSymbol: "slider.horizontal.3", statusKey: nil, visibility: "always", platforms: nil, featureId: "lists.today"),
@@ -802,7 +803,7 @@ enum RegistrySettings {
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "sync_diagnostics", label: RegistryL10n.t("Sync & storage diagnostics"), detail: RegistryL10n.t("Changes the server refused appear here, newest first. The server kept its own version of each."), iconId: "settings.diagnostics", sfSymbol: "stethoscope", statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
       ]),
     ]),
-    RegistrySettingsPage(id: "beta", title: RegistryL10n.t("Beta"), iconId: "settings.feedback", sfSymbol: "paperplane", depth: 1, platforms: nil, featureId: "support.contact", sections: [
+    RegistrySettingsPage(id: "beta", title: RegistryL10n.t("Beta"), iconId: "settings.beta", sfSymbol: "flask", depth: 1, platforms: nil, featureId: "support.contact", sections: [
       RegistrySettingsSection(id: "feedback", header: nil, footer: nil, platforms: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "beta_feedback", label: RegistryL10n.t("Send Beta Feedback"), detail: RegistryL10n.t("Sends your note with a screenshot of the screen you were on."), iconId: "settings.feedback", sfSymbol: "paperplane", statusKey: nil, visibility: "always", platforms: nil, featureId: "support.contact"),
         RegistrySettingsItem(kind: "setting", key: "betaFeedbackButton", page: nil, surface: nil, label: RegistryL10n.t("Show the feedback button"), detail: RegistryL10n.t("A small button on every screen that opens beta feedback."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "support.contact"),
