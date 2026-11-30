@@ -1857,9 +1857,17 @@ final class SeptaskKitTaskListController: NSViewController {
   /// The one selected task a Do can start on.
   var startableTask: SeptenaTask? {
     let selection = actionableSelection
-    guard selection.count == 1, let task = selection.first, task.status == .open,
-          task.deletedAt == nil else { return nil }
+    // One rule for every Do surface (`DoFlow.canDo`): never a task that
+    // waits on the person in Review (docs/AGENT_QUESTIONS_SPEC.md §2).
+    guard selection.count == 1, let task = selection.first, DoFlow.canDo(task) else { return nil }
     return task
+  }
+
+  /// The window's snackbar, for a surface beside the list (the inspector's
+  /// answer to an agent's question). One toast at a time, as everywhere.
+  func showToast(_ message: String, undo: (() -> Void)?,
+                 duration: Double = RegistryToasts.durationSeconds) {
+    toastStore.show(message, undo: undo, duration: duration)
   }
 
   /// ⌘J, the row menu and Task ▸ Do. A Do that was open ends, with no dialog.

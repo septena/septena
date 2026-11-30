@@ -206,6 +206,58 @@ object SyncWireCodec {
             else -> error("Turn options must be an array of strings or null")
         }
 
+        when (val questions = turn[AgentQuestions.QUESTIONS_FIELD]) {
+            null, JsonValue.Null -> Unit
+            is JsonValue.ArrayValue -> require(questions.values.size <= RegistryEntityLimits.TURN_MAX_QUESTIONS) {
+                "Turn has more questions than the registry allows"
+            }
+            else -> error("Turn questions must be an array or null")
+        }
+
+        // A user turn's answers (ADR 0071): one object per question, chosen labels and an optional otherText.
+        when (val answers = turn[AgentQuestions.ANSWERS_FIELD]) {
+            null, JsonValue.Null -> Unit
+            is JsonValue.ArrayValue -> {
+                require(answers.values.size <= RegistryEntityLimits.TURN_MAX_QUESTIONS) {
+                    "Turn has more answers than the registry allows"
+                }
+                require(turn["inReplyTo"] is JsonValue.IntegerValue) { "Turn answers need inReplyTo" }
+                answers.values.forEachIndexed { index, value ->
+                    val answer = value as? JsonValue.ObjectValue ?: error("Turn answer $index must be an object")
+                    require((answer.keys - setOf("chosen", "otherText")).isEmpty()) {
+                        "Turn answer $index contains fields outside the backend schema"
+                    }
+                    val chosen = when (val raw = answer["chosen"]) {
+                        null, JsonValue.Null -> emptyList()
+                        is JsonValue.ArrayValue -> raw.values.mapIndexed { i, label ->
+                            val text = label.stringValue() ?: error("Turn answer $index label $i must be a string")
+                            require(text.isNotBlank() && text.length.toLong() <= RegistryEntityLimits.TURN_OPTION_LABEL_MAX) {
+                                "Turn answer $index label $i exceeds the registry length limit"
+                            }
+                            text
+                        }
+                        else -> error("Turn answer $index chosen must be an array of strings")
+                    }
+                    require(chosen.size.toLong() <= RegistryEntityLimits.TURN_QUESTION_MAX_OPTIONS) {
+                        "Turn answer $index has more labels than the registry allows"
+                    }
+                    val other = when (val raw = answer["otherText"]) {
+                        null, JsonValue.Null -> null
+                        is JsonValue.StringValue -> raw.value.also {
+                            require(it.length.toLong() <= RegistryEntityLimits.TURN_OTHER_TEXT_MAX) {
+                                "Turn answer $index otherText exceeds the registry length limit"
+                            }
+                        }
+                        else -> error("Turn answer $index otherText must be a string or null")
+                    }
+                    require(chosen.isNotEmpty() || !other.isNullOrBlank()) {
+                        "Turn answer $index needs a chosen label or an otherText"
+                    }
+                }
+            }
+            else -> error("Turn answers must be an array or null")
+        }
+
         when (val reply = turn["inReplyTo"]) {
             null, JsonValue.Null -> Unit
             is JsonValue.IntegerValue -> require(reply.value > 0) { "Turn inReplyTo must be positive" }

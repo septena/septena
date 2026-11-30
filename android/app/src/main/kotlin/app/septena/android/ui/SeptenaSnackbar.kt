@@ -5,11 +5,18 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import app.septena.core.generated.RegistryRules
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+
+/**
+ * The app's snackbar host, for a screen drawn above the list (the task page) that shows
+ * its own toast: "Answered" with Undo (docs/AGENT_QUESTIONS_SPEC.md §4). Null outside it.
+ */
+internal val LocalToastHost = staticCompositionLocalOf<SnackbarHostState?> { null }
 
 /** A snackbar with no Material timeout: [showToast] dismisses it. */
 private class ToastVisuals(

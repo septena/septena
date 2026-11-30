@@ -244,6 +244,8 @@ One step of a task's conversation, in its `thread`. Turns are appended, never ch
 | `options` | list of text, ≤ 20 items |
 | `chosen` | text, ≤ 500 |
 | `otherText` | text, ≤ 10000 |
+| `questions` | list of objects, 1 to 4 items (see "Questions and answers") |
+| `answers` | list of objects, 1 to 4 items (see "Questions and answers") |
 | `inReplyTo` | integer |
 | `note` | text, ≤ 100000 |
 | `ts` | stamp with zone, required |
@@ -276,6 +278,28 @@ One step of a task's conversation, in its `thread`. Turns are appended, never ch
 | `canvasTexture` | `none`, `topography`, `fieldMatrix`, `stippleDrift`, `ridges`, `washiPaper` |
 | `textureMotion` | `still`, `slowDrift` |
 
+## Questions and answers
+
+Ask only for a decision that is the person's: a preference, an approval, a meaning you cannot settle. Never ask what the task, its notes or your tools can tell you. Put every decision you need now into one turn.
+
+A `provider` turn asks with `questions`, a list of 1 to 4:
+
+| Field | Rule |
+| --- | --- |
+| `header` | Required. At most 12 characters. Names the decision. |
+| `question` | Required. Ends with "?" and makes sense alone. |
+| `multiSelect` | Optional, false by default. True when the person can pick more than one option. |
+| `options` | Required. 2 to 4 items: `{label, description?, recommended?}`. |
+| `options[].label` | Required. At most 80 characters, unique in the question. Never "Other": the client adds Other. |
+| `options[].description` | Optional. At most 300 characters. The trade-off or what the choice causes. |
+| `options[].recommended` | Optional. At most one option in a question. Put it first. |
+
+A turn has `questions` or the legacy `question` with `options`, never both. The server writes the legacy `question` (the first question's text, with " (+n more)" when there are more) and `options` (the first question's labels), so a client that reads only those still shows the first question.
+
+A `user` turn answers with `inReplyTo` and `answers`, one for each question, in the same order. An answer is `{chosen, otherText?}`: `chosen` lists the picked labels (exactly one for a single-select question, one or more for multi-select, empty when the person typed in Other), and `otherText` is what the person typed. Each answer has a label or an `otherText`, and every label must be one of that question's labels. The server writes the legacy `chosen` (the first answer's labels joined by ", ") and `otherText` (the first answer's). A legacy answer with only `chosen` or `otherText` stays valid and answers the first question. A turn that breaks a rule is refused as `invalid_arguments`, and the message names the field.
+
+Read `answers` when the turn has them, else `chosen` and `otherText`. The person can undo a tap answer for a few seconds before it is written, so act on the `user_turn` event.
+
 ## IDs
 
 - An `id` is an opaque string that matches `^[A-Za-z0-9._:-]{1,128}$`. Septena makes it when the record is created. It never changes, also when the title changes.
@@ -294,7 +318,7 @@ An agent that works a task follows these steps. The rules are enforced by the ta
 1. **Find work.** `tasks_pending_reasoning` lists the tasks waiting for an agent. `tasks_agent_events(since)` returns the events since a cursor; pass back `nextSince`. Events are pointers (`rev`, `kind`, `taskId`, `at`), never task text. The kinds are `assigned`, `user_turn`, `stopped`, `resumed`, `paused`, `unpaused`, `do_started` and `do_ended`. `GET /v1/agent/events/stream` carries the same events. A webhook carries only the kinds that wake an agent (`assigned`, `user_turn`, `resumed`, `unpaused`), retried twice on a network error, 408, 425, 429 or 5xx. Dedupe on `rev`. The poll is the fallback: it carries every event.
 2. **Claim.** `tasks_claim(id, agent)` before the first write. A claim is a lease: 30 minutes by default, 4 hours at most. Claim again to renew it while you work. One agent holds a task at a time; another agent gets `held` until `claimUntil`. The claim returns the notes of the task's project and area. Read them before you decide anything.
 3. **Work in turns.** Write each step as a turn with `tasks_thread_append`. The steps are `confirm`, `ground`, `scope`, `decide` and `work`. Confirm what the task means before anything else.
-4. **Ask.** To ask the person, append a `provider` turn with a `question` and 2 to 4 `options`, then stop. The question ends your claim. The person's answer is a `user` turn with `chosen` and `inReplyTo`; it arrives as a `user_turn` event. Never write the person's choice yourself.
+4. **Ask.** To ask the person, append a `provider` turn with `questions`, then stop. The question ends your claim. The person's answer is a `user` turn with `answers` and `inReplyTo`; it arrives as a `user_turn` event. Never write the person's choice yourself. The rules are in "Questions and answers" below.
 5. **Hand off.** When the work is done, call `tasks_set_endstate(id, "needs_verify", note)`. The note says what to check; a hand-off without one is refused (`note_required`). This releases the claim and puts the task in the person's **Review**. `decomposed` is the only other end state an agent may set: the work goes on as an issue or smaller tasks.
 6. **Release.** `tasks_release(id, agent, why)` when you stop without a hand-off, with one line on what you did.
 7. **Review.** Only the person takes a task out of Review. **Accept** completes it. **Send back** returns it to the agent with a note. While a task is in Review an agent may hand it over again with a new note, and nothing else (`in_review`).
@@ -396,7 +420,7 @@ The conformance vectors are the cases every Septena implementation passes: the a
 
 | File | Suites (cases) |
 |---|---|
-| [`convo-derived.json`](https://septena.app/spec/conformance/convo-derived.json) | `cases` (10), `conversationState` (15) |
+| [`convo-derived.json`](https://septena.app/spec/conformance/convo-derived.json) | `cases` (12), `conversationState` (15) |
 | [`do-session.json`](https://septena.app/spec/conformance/do-session.json) | `resolve` (16), `endWins` (4) |
 | [`list-sort.json`](https://septena.app/spec/conformance/list-sort.json) | `cases` (15), `bands` (6) |
 | [`project-checklist.json`](https://septena.app/spec/conformance/project-checklist.json) | `layout` (4), `check` (2), `heading` (10) |
@@ -428,3 +452,4 @@ The runner reads the `.json` files next to it, calls each function, and compares
 ## Changes
 
 - **v0** (2026-11-26): first published version.
+- **v0, additive** (2026-11-30, ADR 0071): a turn gains `questions` (provider) and `answers` (user). See "Questions and answers". The legacy `question`, `options`, `chosen` and `otherText` stay, and the server fills them from the new fields. A client that ignores the new fields keeps working.

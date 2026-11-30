@@ -586,6 +586,8 @@ extension TaskSyncEngine {
       options: options,
       chosen: row["chosen"]?.stringValue,
       otherText: row["otherText"]?.stringValue,
+      questions: row["questions"]?.decoded([ConvoQuestion].self).flatMap { $0.isEmpty ? nil : $0 },
+      answers: row["answers"]?.decoded([ConvoAnswer].self).flatMap { $0.isEmpty ? nil : $0 },
       inReplyTo: int(row["inReplyTo"]),
       note: row["note"]?.stringValue,
       ts: parseStamp(row["ts"]?.stringValue) ?? Date())

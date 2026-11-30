@@ -14,7 +14,7 @@ Each skill is one procedure from this brief, as a file an agent can load:
 - [connect-septena](https://septena.app/skills/connect-septena/SKILL.md): connect to the person's tasks and check the connection.
 - [add-a-task-once](https://septena.app/skills/add-a-task-once/SKILL.md): search, link the source item with role `from`, respect `existing` and `dismissed`, retry with the same `idempotency_key`.
 - [work-a-task](https://septena.app/skills/work-a-task/SKILL.md): claim, read the notes, write each step as a turn, hand over to Review.
-- [ask-the-person](https://septena.app/skills/ask-the-person/SKILL.md): a provider turn with options, then wait for the `user_turn` event.
+- [ask-the-person](https://septena.app/skills/ask-the-person/SKILL.md): when to ask, a provider turn with structured `questions`, then wait for the `user_turn` event and read its `answers`. Two worked examples.
 
 This brief stays the full set of rules. When a skill and this brief disagree, this brief wins.
 
@@ -99,7 +99,7 @@ A task can point at up to 20 items: an email, a mail thread, a calendar event, a
 #### Working a task as an agent
 
 - **`tasks_claim(id, agent)`** before you write to a task you work on. The claim is a lease (default 30 minutes): call it again to renew while you work. A refusal names its rule (`paused`, `stopped`, `your_turn`, `held`, `doing`, `budget`): respect it. Only `held` is `retryable` (claim again after `claimUntil`, or pick another task). The claim returns the project and area notes.
-- **`tasks_release(id, agent, why)`** when you stop, with one line on what you did. A provider turn with options also ends the claim.
+- **`tasks_release(id, agent, why)`** when you stop, with one line on what you did. A provider turn that asks (with `questions`, or the legacy `options`) also ends the claim.
 - **`tasks_agent_events(since)`** lists what changed for agents since your cursor (assignments, user answers, stops, pauses). Pass the returned `nextSince` next time. Events are pointers: read the task itself.
 - **`tasks_activity(id?)`** shows who changed what and why, for one task or all of them. Read it before you continue work an earlier run started.
 
@@ -114,10 +114,34 @@ possible choice. The loop is `confirm → ground → (scope if epic) → decide 
 - **`tasks_thread_get(id)`** — read the full `TaskConvo` (confirmedIntent, acceptance,
   thread, artifact, handoff, endState, assignee) before acting.
 - **`tasks_thread_append(id, turn)`** — append one turn. **Propose and choose are separate
-  turns**: a `provider` turn carries `question` + `options` (offer 2–4 + let the user pick);
-  a later `user` turn carries `chosen` + `inReplyTo`. **Never invent the user's choice** —
-  append the provider turn and stop. A `confirm`-step turn with a `chosen` also sets
+  turns**: a `provider` turn asks with `questions` (see "Asking the person" below); a later
+  `user` turn carries `answers` + `inReplyTo`. **Never invent the user's choice**: append
+  the provider turn and stop. A `confirm`-step turn with a `chosen` also sets
   `confirmedIntent` (put the resolved intent sentence in `note`).
+- **Asking the person.** Ask only for a decision that is theirs: a preference, an approval,
+  a meaning you cannot settle, a choice that costs them something. Never ask what the task,
+  the notes or your tools can tell you; decide small reversible things yourself and say so in
+  a turn. Put every decision you need now into **one** provider turn with `questions`
+  (1 to 4), not one turn each. Each question:
+  - `header`: at most 12 characters, names the decision ("Venue").
+  - `question`: ends with "?" and stands alone; the person may see only the card.
+  - `multiSelect`: true when the choices combine. Otherwise the options exclude each other.
+  - `options`: 2 to 4, each `{label, description, recommended?}`. Label: 1 to 5 words,
+    unique. Description: one line with the trade-off or what the choice causes. Put your
+    recommended option first with `recommended: true` and say why in its description (at
+    most one per question).
+  - Never an "Other" option: the app adds "Other…", where the person types an answer.
+  - Never send `questions` with the legacy `question` + `options`: the server writes those
+    from your first question. The legacy shape still works, but use `questions`.
+  A break of these rules is refused as `invalid_arguments`, naming the field. Example:
+  `{"role":"provider","step":"decide","questions":[{"header":"Venue","question":"Which venue should I book for the March offsite?","options":[{"label":"Lisbon","description":"Direct flights for all 8 people. Fits the budget.","recommended":true},{"label":"Berlin","description":"Shorter travel for 5 people, 1,200 EUR over the budget."}]}]}`.
+- **Reading the answer.** A `user_turn` event in `tasks_agent_events` means the person
+  answered; then read `tasks_thread_get`. Their turn has `inReplyTo` and `answers`: one
+  `{chosen: [labels], otherText?}` per question, in your order (`otherText` is what they
+  typed in Other: read it, it wins over a label). Without `answers` (an older app), read
+  `chosen` and `otherText`: they answer your first question only. A tap answer can be undone
+  for a few seconds, so act on the `user_turn` event, never on a card you polled. Full guide
+  with a 3-question example: https://septena.app/skills/ask-the-person/SKILL.md.
 - **Confirm first, always.** Don't ground or work until the user has confirmed what the task
   means — append a `confirm` provider turn with readings as options. Don't assume meaning.
 - **Don't assume size.** If grounding reveals an epic (e.g. "build a section"), use a `scope`

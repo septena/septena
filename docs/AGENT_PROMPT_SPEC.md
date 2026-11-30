@@ -51,7 +51,7 @@ fallbacks come from the `conversation` block in the same file (`askKicker`,
 | Use | Kicker | Question | Choices | Free text |
 | --- | --- | --- | --- | --- |
 | Review (`needs_verify`) | "Review requested · {ago}" | `endStateNote`, or "Ready for review" | Accept (primary) | `sendBackReview` ("Send back…") |
-| Open question | "Your agent asks" | turn `question` | each option | `conversationOther` ("Other…") |
+| Open question | "Your agent asks · {ago}" | see [AGENT_QUESTIONS_SPEC.md](AGENT_QUESTIONS_SPEC.md) §3 (ADR 0071): structured questions, the question card and the Answer page | each option as a row (label, description, Recommended), checkboxes for multi-select | `conversationOther` ("Other…") |
 | Follow-up | none | none | none | `conversationReply` ("Reply…"), field only |
 
 Order is the same on every surface: **Accept first, Send back second**, on the

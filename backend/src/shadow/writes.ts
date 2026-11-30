@@ -8,6 +8,7 @@ import { advancesBySchedule } from "../store/repeatWindows.js";
 import { storeFor } from "../api/session.js";
 import { MAX_REFS_PER_TASK, MAX_TAGS_PER_TASK, TAG_NAME_MAX, zId } from "../store/columns.js";
 import { zPushBody, type Op, type OpResult } from "../store/ops.js";
+import { refineTurnQuestions, zTurnAnswers, zTurnQuestions } from "../store/turnQuestions.js";
 import { AGENT_WRITE_RULES, isAgentActor, type Row, type TaskStore } from "../store/TaskStore.js";
 import { Refusal } from "../errors.js";
 import {
@@ -179,10 +180,12 @@ export const zWriteArgs = {
       options: z.array(z.string()).optional(),
       chosen: z.string().optional(),
       otherText: z.string().optional(),
+      questions: zTurnQuestions.optional(),
+      answers: zTurnAnswers.optional(),
       inReplyTo: z.number().int().positive().optional(),
       note: z.string().optional(),
       ts: z.string().datetime({ offset: true }).optional(),
-    }),
+    }).superRefine(refineTurnQuestions),
   }),
   tasks_set_acceptance: z.object({ id: zId, acceptance: z.string() }),
   tasks_set_endstate: z.object({
@@ -376,6 +379,9 @@ export function requireApplied(r: OpResult | undefined, id: string): void {
   }
   if (r?.status === "rejected" && r.reason === "human_accepts") {
     throw new Refusal("human_accepts", `Task ${id} was not completed (human_accepts): ${r.rule ?? AGENT_WRITE_RULES.human_accepts}`);
+  }
+  if (r?.status === "rejected" && r.reason === "invalid_arguments") {
+    throw new Refusal("invalid_arguments", `Task ${id} was not changed: ${r.rule ?? r.reason}`);
   }
   if (r?.status === "rejected") throw new Refusal(r.reason, `Task ${id} was not changed: ${r.reason}`);
   throw new Error(`Task ${id} was not changed: no result`);
@@ -1122,6 +1128,8 @@ async function threadAppend(
     options: t.options,
     chosen: t.chosen,
     otherText: t.otherText,
+    questions: t.questions,
+    answers: t.answers,
     inReplyTo: t.inReplyTo,
     note: t.note,
     ts: t.ts ?? new Date().toISOString(),

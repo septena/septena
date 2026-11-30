@@ -1442,9 +1442,9 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             project.id to project.title
         }.toMap()
 
-        val metadataCatalog = TaskRowMetadataCatalog.load(graph.taskStore)
+        val baseCatalog = TaskRowMetadataCatalog.load(graph.taskStore)
         val allSnapshots = taskRecords.mapNotNull { record ->
-            runCatching { record to metadataCatalog.snapshot(record) }.getOrNull()
+            runCatching { record to baseCatalog.snapshot(record) }.getOrNull()
         }
         val now = graph.clock.now()
         val today = graph.clock.today(now)
@@ -1473,6 +1473,9 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 runCatching { convo.evaluate(now) }.getOrNull()?.let { convoStates[id] = it }
             }
         }
+        val metadataCatalog = baseCatalog.copy(
+            questionTaskIds = convoStates.filterValues { it.hasOpenProviderQuestion }.keys,
+        )
 
         val reviewGroups = groupHeaders(RegistryDestinationIds.REVIEW)
         // Review ▸ Tracked rows link to the issue the work went to (docs/REVIEW_SPEC.md §2).

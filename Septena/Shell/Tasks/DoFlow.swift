@@ -28,9 +28,13 @@ enum DoFlow {
   /// False where the capability is planned: no Do screen and no notice there.
   static var isAvailable: Bool { RegistryActions.isAvailableOnPlatform(.taskDo) }
 
-  /// `task.do` acts on one open task. Headings and closed tasks cannot be done.
+  /// `task.do` acts on one open task. Headings and closed tasks cannot be done,
+  /// nor a task that waits on the person in Review: an agent's open question
+  /// or finished work to verify (docs/AGENT_QUESTIONS_SPEC.md §2). Every Do
+  /// surface asks here: the page, the row menus and the Mac shell.
   static func canDo(_ task: SeptenaTask) -> Bool {
     isAvailable && task.status == .open && !task.isHeading && task.deletedAt == nil
+      && !task.conversation.opensAtReviewDepth
   }
 
   /// Starts a Do, or shows the one this task already has. No dialog when

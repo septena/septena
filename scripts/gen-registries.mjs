@@ -104,6 +104,7 @@ function validateRules(rules) {
     "spotlightCompletedDays",
     "upcomingCalendarDays",
     "toastDurationSeconds",
+    "answerUndoSeconds",
     "agentRunBudget",
     "claimTtlDefaultSeconds",
     "claimTtlMaxSeconds",
@@ -750,6 +751,9 @@ function validateSurfaces(surfaces, icons, caps, plans) {
     assert(Array.isArray(b.depths) && b.depths.length > 0 && b.depths.every((d) => TASK_PAGE_DEPTHS.has(d)), `surfaces.json: taskPage block ${b.id} needs depths from ${[...TASK_PAGE_DEPTHS].join(", ")}`);
     assert(b.featureId in caps.capabilities, `surfaces.json: taskPage block ${b.id} unknown featureId "${b.featureId}"`);
     if (b.attribute !== undefined) assert(attrIds.has(b.attribute), `surfaces.json: taskPage block ${b.id} unknown attribute "${b.attribute}"`);
+    if (b.leadsAt !== undefined) {
+      assert(Array.isArray(b.leadsAt) && b.leadsAt.every((d) => b.depths.includes(d)), `surfaces.json: taskPage block ${b.id} leadsAt must name depths the block shows at`);
+    }
     if (b.inlineWhenStarted !== undefined) {
       assert(b.inlineWhenStarted === true && b.depths.includes("inline"), `surfaces.json: taskPage block ${b.id} inlineWhenStarted must be true and needs the inline depth`);
     }
@@ -759,7 +763,7 @@ function validateSurfaces(surfaces, icons, caps, plans) {
     // The agent prompt copy (docs/AGENT_PROMPT_SPEC.md): the kickers, the
     // question when a hand-off has no note, and the line after Accept.
     if (b.kind === "conversation") {
-      for (const k of ["askKicker", "reviewKicker", "reviewFallback", "acceptedLabel"]) {
+      for (const k of ["askKicker", "reviewKicker", "reviewFallback", "acceptedLabel", "recommendedLabel", "submitTitle", "answeredToast", "editTaskTitle"]) {
         assert(typeof b[k] === "string" && b[k].length > 0, `surfaces.json: taskPage block ${b.id} needs ${k}`);
       }
     }
@@ -2278,7 +2282,7 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  static let taskPageBlocks: [RegistryTaskPageBlock] = [");
   for (const b of surfaces.taskPage.blocks) {
     const label = b.label !== undefined ? L(b.label, b, "label") : b.attribute !== undefined ? attrLabel.get(b.attribute) : "nil";
-    lines.push(`    RegistryTaskPageBlock(id: ${swiftStr(b.id)}, kind: .${b.kind}, depths: [${b.depths.map((d) => "." + d).join(", ")}], label: ${label}, attributeId: ${b.attribute === undefined ? "nil" : swiftCaseRef(b.attribute)}, featureId: ${swiftStr(b.featureId)}, editOnly: ${b.editOnly === true}, inlineWhenStarted: ${b.inlineWhenStarted === true}),`);
+    lines.push(`    RegistryTaskPageBlock(id: ${swiftStr(b.id)}, kind: .${b.kind}, depths: [${b.depths.map((d) => "." + d).join(", ")}], label: ${label}, attributeId: ${b.attribute === undefined ? "nil" : swiftCaseRef(b.attribute)}, featureId: ${swiftStr(b.featureId)}, editOnly: ${b.editOnly === true}, inlineWhenStarted: ${b.inlineWhenStarted === true}, leadsAt: [${(b.leadsAt ?? []).map((d) => "." + d).join(", ")}]),`);
   }
   lines.push("  ]");
   lines.push("  /// The blocks a host renders at `depth` on `platform`, in order. A create");
@@ -2286,10 +2290,17 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  /// inline depth an `inlineWhenStarted` block shows only once the task's");
   lines.push("  /// conversation has started (`conversationStarted`).");
   lines.push("  static func taskPageBlocks(_ depth: RegistryTaskPageDepth, on platform: String, isEditing: Bool = true, conversationStarted: Bool = false) -> [RegistryTaskPageBlock] {");
-  lines.push("    taskPageBlocks.filter {");
+  lines.push("    let shown = taskPageBlocks.filter {");
   lines.push("      $0.depths.contains(depth) && $0.applies(to: platform) && (isEditing || !$0.editOnly)");
   lines.push("        && (depth != .inline || !$0.inlineWhenStarted || conversationStarted)");
   lines.push("    }");
+  lines.push("    // A block that `leadsAt` this depth moves up, right after the header");
+  lines.push("    // (docs/AGENT_QUESTIONS_SPEC.md §2: the question comes first).");
+  lines.push("    let leading = shown.filter { $0.leadsAt.contains(depth) }");
+  lines.push("    guard !leading.isEmpty else { return shown }");
+  lines.push("    let rest = shown.filter { !$0.leadsAt.contains(depth) }");
+  lines.push("    let headerCount = rest.prefix { $0.kind == .header }.count");
+  lines.push("    return Array(rest.prefix(headerCount)) + leading + Array(rest.dropFirst(headerCount))");
   lines.push("  }");
   lines.push("  /// The rows under the date board's day strip, in order (`surfaces.json` `taskDateBoard`).");
   lines.push("  static let dateBoardRows: [RegistryDateBoardRow] = [");
@@ -2321,7 +2332,7 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push(`  static let provenanceAgentSymbol: String = ${swiftStr(icons.icons[prov.icon].sfSymbol)}`);
   const convoBlock = surfaces.taskPage.blocks.find((b) => b.kind === "conversation");
   lines.push("  /// Agent prompt copy (`taskPage.conversation`, docs/AGENT_PROMPT_SPEC.md).");
-  for (const k of ["askKicker", "reviewKicker", "reviewFallback", "acceptedLabel"]) {
+  for (const k of ["askKicker", "reviewKicker", "reviewFallback", "acceptedLabel", "recommendedLabel", "submitTitle", "answeredToast", "editTaskTitle"]) {
     lines.push(`  static let agentPrompt${k[0].toUpperCase()}${k.slice(1)}: String = ${L(convoBlock[k], convoBlock, k)}`);
   }
   lines.push("  /// The weekly fade sweep's title (`surfaces.json` `fadeSweep`).");
@@ -2431,6 +2442,8 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  let editOnly: Bool");
   lines.push("  /// At the inline depth, the block shows only once the conversation has started.");
   lines.push("  let inlineWhenStarted: Bool");
+  lines.push("  /// At these depths the block comes right after the header.");
+  lines.push("  let leadsAt: [RegistryTaskPageDepth]");
   lines.push("  /// The block shows on `platform` when its capability ships there (ADR 0015).");
   lines.push("  func applies(to platform: String) -> Bool { RegistryCapabilities.isAvailable(featureId, on: platform) }");
   lines.push("}");

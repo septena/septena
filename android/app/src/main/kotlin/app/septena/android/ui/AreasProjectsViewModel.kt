@@ -557,6 +557,8 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 position = pos,
                 isSettling = settleEntry != null,
                 isFadingOut = settleEntry?.fadingOut == true,
+                hasOpenQuestion = task.status == RegistryEntityEnums.TaskStatus.OPEN &&
+                    conversations[record.id]?.hasOpenProviderQuestion == true,
             ).withFade(task, conversations[record.id], now, today, showAging)
             return PlaceTaskRow(
                 id = record.id,

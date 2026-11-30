@@ -25,6 +25,13 @@ struct ConvoTurn: Codable, Hashable {
   var options: [String]?         // the buttons offered
   var chosen: String?            // user turns: which button…
   var otherText: String?         // …or the free-text escape hatch
+  /// Provider turns: 1 to 4 structured questions (ADR 0071,
+  /// docs/AGENT_QUESTIONS_SPEC.md §1). The server also fills the legacy
+  /// `question` and `options` from the first one.
+  var questions: [ConvoQuestion]?
+  /// User turns: one answer per question of the turn it replies to, in order.
+  /// The legacy `chosen` and `otherText` carry the first answer as well.
+  var answers: [ConvoAnswer]?
   var inReplyTo: Int?            // user turn → the proposal turn (`seq`) it answers
   var note: String?              // narration / `compute` output
   var ts: Date
@@ -46,6 +53,114 @@ struct ConvoTurn: Codable, Hashable {
       let raw = try decoder.singleValueContainer().decode(String.self)
       self = Provider(rawValue: raw) ?? .unknown
     }
+  }
+}
+
+/// One structured question of a provider turn (docs/AGENT_QUESTIONS_SPEC.md
+/// §1): a short header chip, the question, and 2 to 4 options. The client
+/// adds "Other…"; the agent never sends it.
+struct ConvoQuestion: Codable, Hashable {
+  var header: String?
+  var question: String
+  var multiSelect: Bool = false
+  var options: [ConvoQuestionOption]
+}
+
+struct ConvoQuestionOption: Codable, Hashable {
+  var label: String
+  var description: String?
+  var recommended: Bool?
+}
+
+/// The person's answer to one question: the picked labels, or the text they
+/// typed in Other.
+struct ConvoAnswer: Codable, Hashable {
+  var chosen: [String] = []
+  var otherText: String?
+
+  /// At least one label or some typed text.
+  var isAnswered: Bool {
+    !chosen.isEmpty || !(otherText?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
+  }
+
+  /// "Label, Label" or the typed text: how an answer reads in a line.
+  var displayText: String {
+    if let otherText, !otherText.isEmpty { return otherText }
+    return chosen.joined(separator: ", ")
+  }
+}
+
+// Tolerant decoding: `conversationJSON` syncs across devices that run
+// different app versions, so a missing or malformed field must never make the
+// whole conversation undecodable. Missing keys take their defaults.
+extension ConvoQuestion {
+  private enum Keys: String, CodingKey { case header, question, multiSelect, options }
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: Keys.self)
+    // The server enforces the limits (docs/AGENT_QUESTIONS_SPEC.md §1); the
+    // clamps here keep a turn from an older or broken writer drawable.
+    header = ((try? c.decodeIfPresent(String.self, forKey: .header)) ?? nil)
+      .map { String($0.prefix(RegistryEntityLimits.turnHeaderMax)) }
+    question = (try? c.decodeIfPresent(String.self, forKey: .question)) ?? ""
+    multiSelect = (try? c.decodeIfPresent(Bool.self, forKey: .multiSelect)) ?? false
+    options = Array((((try? c.decodeIfPresent([ConvoQuestionOption].self, forKey: .options)) ?? nil)?
+      .filter { !$0.label.isEmpty } ?? []).prefix(RegistryEntityLimits.turnQuestionMaxOptions))
+  }
+}
+
+extension ConvoQuestionOption {
+  private enum Keys: String, CodingKey { case label, description, recommended }
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: Keys.self)
+    label = String(((try? c.decodeIfPresent(String.self, forKey: .label)) ?? "").prefix(RegistryEntityLimits.turnOptionLabelMax))
+    description = ((try? c.decodeIfPresent(String.self, forKey: .description)) ?? nil)
+      .map { String($0.prefix(RegistryEntityLimits.turnOptionDescriptionMax)) }
+    recommended = (try? c.decodeIfPresent(Bool.self, forKey: .recommended)) ?? nil
+  }
+}
+
+extension ConvoAnswer {
+  private enum Keys: String, CodingKey { case chosen, otherText }
+  init(from decoder: Decoder) throws {
+    let c = try decoder.container(keyedBy: Keys.self)
+    chosen = (try? c.decodeIfPresent([String].self, forKey: .chosen)) ?? []
+    otherText = (try? c.decodeIfPresent(String.self, forKey: .otherText)) ?? nil
+  }
+}
+
+extension ConvoTurn {
+  /// True when the turn carries structured `questions` (ADR 0071).
+  var hasStructuredQuestions: Bool {
+    guard let questions, !questions.isEmpty else { return false }
+    return questions.allSatisfy { $0.options.count >= RegistryEntityLimits.turnQuestionMinOptions }
+  }
+
+  /// The turn's questions in the structured shape. A legacy turn (`question`
+  /// with `options`) reads as one single-select question with no header and
+  /// label-only options (docs/AGENT_QUESTIONS_SPEC.md §1 "Legacy turns").
+  var askedQuestions: [ConvoQuestion] {
+    // A structured question needs at least the minimum options. Answers must
+    // align one to one with the questions, so a turn with any short question
+    // draws as its legacy fields instead.
+    if hasStructuredQuestions, let questions { return questions }
+    guard let options, !options.isEmpty else { return [] }
+    return [ConvoQuestion(header: nil, question: question ?? "", multiSelect: false,
+                          options: options.map { ConvoQuestionOption(label: $0) })]
+  }
+
+  /// The user turn that answers this provider turn. A structured turn gets
+  /// `answers` (one per question) plus the legacy `chosen` (the first
+  /// answer's labels joined by ", ") and `otherText`, so an agent that reads
+  /// only the legacy fields still works. A legacy turn gets the legacy
+  /// fields only, as before. `seq: 0`: the mutator assigns the real one.
+  func answerTurn(_ answers: [ConvoAnswer], at ts: Date = Date()) -> ConvoTurn {
+    let first = answers.first
+    let chosen = first.flatMap { $0.chosen.isEmpty ? nil : $0.chosen.joined(separator: ", ") }
+    let other = first?.otherText.flatMap { $0.isEmpty ? nil : $0 }
+    return ConvoTurn(seq: 0, role: .user, step: step,
+                     chosen: chosen, otherText: other,
+                     answers: hasStructuredQuestions ? answers : nil,
+                     inReplyTo: seq, ts: ts)
   }
 }
 

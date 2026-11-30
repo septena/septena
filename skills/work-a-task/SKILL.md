@@ -34,7 +34,15 @@ task out of Review.
    earlier run started, read `tasks_activity(id)`.
 4. **Confirm the meaning.** When the task has no `confirmedIntent`, ask with a
    `confirm` question first. When the task turns out to be large, ask with a
-   `scope` question. Do not assume.
+   `scope` question. Do not assume. Ask with a provider turn that has
+   `questions`: every decision you need now in one turn (up to 4), each with
+   a header of at most 12 characters, a question that ends with "?", and 2
+   to 4 options with a label and a one-line description. Put your
+   recommended option first with `recommended: true`, and never add an
+   "Other" option (the app adds it). Never ask what you can find out
+   yourself. Then stop and wait for the `user_turn` event, and read its
+   `answers`. The full guide, with examples:
+   [ask-the-person](https://septena.app/skills/ask-the-person/SKILL.md).
 5. **Do the work.** Write each step as a provider turn with
    `tasks_thread_append`. Attach what you made with `tasks_set_artifact`. When
    the person must do the last step (open a link, send a draft), set it with

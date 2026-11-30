@@ -61,7 +61,14 @@ data class TaskPageBlock(
     val status: String?,
     /** At the inline depth the block shows only once the task's conversation has started. */
     val inlineWhenStarted: Boolean = false,
-)
+    /**
+     * The depths at which the block comes right after the header (`leadsAt`, ADR 0071):
+     * at the review depth the conversation leads, so the question comes first.
+     */
+    val leadsAt: List<String> = emptyList(),
+) {
+    fun leads(depth: String): Boolean = depth in leadsAt
+}
 
 /** One task attribute (surfaces.json `taskAttributes`), in registry order. */
 data class DateBoardRow(
@@ -434,6 +441,7 @@ object RegistryCatalog {
                 editOnly = (fields.fields["editOnly"] as? JsonValue.BooleanValue)?.value == true,
                 status = status,
                 inlineWhenStarted = inlineWhenStarted,
+                leadsAt = fields.arrayAt("leadsAt").orEmpty().mapNotNull { it.stringValue() },
             )
         }
     }

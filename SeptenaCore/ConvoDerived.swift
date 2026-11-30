@@ -39,6 +39,12 @@ extension TaskConvo {
   /// Review smart list and badge. A single-field read: it stays in Swift.
   var needsHumanReview: Bool { endState == .needsVerify }
 
+  /// The task opens at the review depth of its page (ADR 0029, ADR 0071):
+  /// finished agent work to verify, or an agent's open question (the Answer
+  /// page). The same rule hides Do: Do starts work the person does and
+  /// never answers an agent (docs/AGENT_QUESTIONS_SPEC.md §2).
+  var opensAtReviewDepth: Bool { needsHumanReview || hasOpenProviderQuestion }
+
   /// True when the conversation is waiting on a human action — either verifying
   /// finished agent work (`needs_verify`) or answering an open choice card.
   var awaitsHuman: Bool { coreState()?.awaitsHuman ?? needsHumanReview }

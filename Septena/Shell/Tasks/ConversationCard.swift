@@ -15,7 +15,6 @@ struct ConversationCard: View {
 
   @State private var convo: TaskConvo
   @State private var isTaskOpen: Bool = true
-  @State private var showOther = false
   @State private var showSendBack = false
   @State private var showReply = false
   /// The task's newest `issue` reference: the Open link.
@@ -77,6 +76,9 @@ struct ConversationCard: View {
       }
     }
     .onAppear {
+      // Opening this task writes a held answer of another task at once
+      // (docs/AGENT_QUESTIONS_SPEC.md §4).
+      AgentAnswerHold.shared.flush(except: taskID)
       reload()
       // The Review row's Send back opens this page with the field open.
       if AgentPromptRequests.shared.sendBackTaskID == taskID {
@@ -85,6 +87,13 @@ struct ConversationCard: View {
       }
     }
     .onReceive(NotificationCenter.default.publisher(for: .septenaTasksChanged)) { _ in reload() }
+    // Closing the page writes its held answer at once; so does pointing this
+    // card at another task (a docked inspector moving between rows).
+    .onDisappear { AgentAnswerHold.shared.flush(taskID: taskID) }
+    .onChange(of: taskID) { old, _ in
+      AgentAnswerHold.shared.flush(taskID: old)
+      reload()
+    }
   }
 
   /// Everything except the current open question (which renders as the title).
@@ -96,7 +105,24 @@ struct ConversationCard: View {
   // MARK: Transcript (resolved history)
 
   @ViewBuilder private func transcriptRow(_ t: ConvoTurn) -> some View {
-    if t.role == .provider {
+    if t.role == .provider, t.hasStructuredQuestions {
+      // Answered structured questions: each question, header first.
+      VStack(alignment: .leading, spacing: 6) {
+        ForEach(Array(t.askedQuestions.enumerated()), id: \.offset) { _, q in
+          row(icon: "bubble.left", tint: .secondary, text: Self.questionLine(q), font: .subheadline)
+        }
+      }
+    } else if t.role == .user, let answers = t.answers, !answers.isEmpty {
+      // One line per answer, with its question's header when known.
+      let asked = t.inReplyTo.flatMap { seq in convo.thread.first { $0.seq == seq } }?.askedQuestions ?? []
+      VStack(alignment: .leading, spacing: 6) {
+        ForEach(Array(answers.enumerated()), id: \.offset) { index, answer in
+          row(icon: "checkmark.circle.fill", tint: .green,
+              text: Self.answerLine(answer, header: index < asked.count ? asked[index].header : nil),
+              font: .subheadline, weight: .medium)
+        }
+      }
+    } else if t.role == .provider {
       if let q = t.question {
         row(icon: "bubble.left", tint: .secondary, text: q, font: .subheadline)
       } else if let note = t.note {
@@ -105,6 +131,18 @@ struct ConversationCard: View {
     } else if let answer = t.chosen ?? t.otherText ?? t.note {
       row(icon: "checkmark.circle.fill", tint: .green, text: answer, font: .subheadline, weight: .medium)
     }
+  }
+
+  /// "Header · Question?" for a transcript line.
+  static func questionLine(_ q: ConvoQuestion) -> String {
+    guard let header = q.header, !header.isEmpty else { return q.question }
+    return "\(header) · \(q.question)"
+  }
+
+  /// "Header: answer" for a transcript line.
+  static func answerLine(_ answer: ConvoAnswer, header: String?) -> String {
+    guard let header, !header.isEmpty else { return answer.displayText }
+    return "\(header): \(answer.displayText)"
   }
 
   @ViewBuilder
@@ -120,23 +158,13 @@ struct ConversationCard: View {
 
   // MARK: Open question — the prominent title + option pills
 
-  /// The open question as an agent prompt (docs/AGENT_PROMPT_SPEC.md): the
-  /// question in full, its options as a vertical list, Other… last.
+  /// The open question as the question card (docs/AGENT_QUESTIONS_SPEC.md
+  /// §3): structured questions, or a legacy question read as one.
   @ViewBuilder private func questionBlock(_ q: ConvoTurn) -> some View {
     VStack(alignment: .leading, spacing: 8) {
-      AgentPromptCard(
-        kicker: RegistrySurfaces.agentPromptAskKicker,
-        question: q.question ?? "",
-        choices: (q.options ?? []).map { option in
-          AgentPromptChoice(id: option, title: option) { choose(option, replyTo: q.seq, step: q.step) }
-        },
-        freeText: RegistryPrompts.text[.conversationOther].map { prompt in
-          AgentPromptFreeText(buttonTitle: prompt.title, prompt: prompt) { text in
-            submitOther(text, replyTo: q.seq, step: q.step)
-          }
-        },
-        freeTextOpen: $showOther
-      )
+      AgentQuestionCard(taskID: taskID, turn: q, onWrite: reload)
+        // A new question starts a new card: no picks carry over.
+        .id(q.seq)
       // Beta diagnostic: which model raised this question (hidden when off).
       if q.provider != nil {
         AIModelTagBadge(tag: AIModelTag(q.provider))
@@ -353,15 +381,6 @@ struct ConversationCard: View {
     Haptics.commit()
     showSendBack = false
     reload()
-  }
-
-  private func choose(_ label: String, replyTo: Int, step: ConvoTurn.Step) {
-    append(ConvoTurn(seq: 0, role: .user, step: step, chosen: label, inReplyTo: replyTo, ts: Date()))
-  }
-
-  private func submitOther(_ text: String, replyTo: Int, step: ConvoTurn.Step) {
-    append(ConvoTurn(seq: 0, role: .user, step: step, otherText: text, inReplyTo: replyTo, ts: Date()))
-    showOther = false
   }
 
   private func submitReply(_ text: String) {

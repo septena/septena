@@ -448,10 +448,35 @@ export interface TurnRow {
   options?: string[] | null;
   chosen?: string | null;
   otherText?: string | null;
+  /** ADR 0071: 1 to 4 structured questions on a provider turn. Decode with `lib/agentQuestions.ts`. */
+  questions?: AgentQuestion[] | null;
+  /** ADR 0071: one answer for each question, on the user turn that answers them. */
+  answers?: AgentAnswer[] | null;
   inReplyTo?: number | null;
   note?: string | null;
   ts: string;
   [key: string]: unknown;
+}
+
+/** One option of an agent question (docs/AGENT_QUESTIONS_SPEC.md §1). */
+export interface AgentQuestionOption {
+  label: string;
+  description?: string | null;
+  recommended?: boolean | null;
+}
+
+/** One structured agent question. A legacy turn reads as one with header "" and label-only options. */
+export interface AgentQuestion {
+  header: string;
+  question: string;
+  multiSelect: boolean;
+  options: AgentQuestionOption[];
+}
+
+/** The person's answer to one question: the picked labels, or the text typed in Other. */
+export interface AgentAnswer {
+  chosen: string[];
+  otherText?: string | null;
 }
 
 export interface WireTurn {
@@ -463,6 +488,8 @@ export interface WireTurn {
   options?: string[] | null;
   chosen?: string | null;
   otherText?: string | null;
+  questions?: AgentQuestion[] | null;
+  answers?: AgentAnswer[] | null;
   inReplyTo?: number | null;
   note?: string | null;
   ts: string;

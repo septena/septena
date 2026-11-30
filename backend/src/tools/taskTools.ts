@@ -197,14 +197,14 @@ export const TASK_TOOLS: Tool[] = [
   {
     name: "tasks_thread_get",
     title: "Get task conversation",
-    description: "Read a task's conversation (TaskConvo: confirmedIntent, acceptance, thread of turns, artifact, handoff, endState, assignee).",
+    description: "Read a task's conversation (TaskConvo: confirmedIntent, acceptance, thread of turns, artifact, handoff, endState, assignee). A provider turn that asks carries `questions` (structured) or only the legacy question and options. A user turn that answers carries `answers` (one per question, in order) and the legacy chosen and otherText, which hold the first answer.",
     inputSchema: threadGetJsonSchema,
     annotations: { title: "Get task conversation", readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
   {
     name: "tasks_thread_append",
     title: "Append to task conversation",
-    description: "Append one turn to a task's conversation. Provider turns propose (question+options); user turns choose (chosen+inReplyTo). A confirm-step turn carrying a chosen also sets confirmedIntent — put the resolved intent sentence in note.",
+    description: "Append one turn to a task's conversation. To ask the person, send a provider turn with `questions` (preferred): 1 to 4 related decisions in one turn, each {header (at most 12 characters), question (ends with \"?\"), multiSelect?, options: 2 to 4 of {label, description, recommended?}}. Put the recommended option first with recommended: true. Never add an \"Other\" option: the app adds it. The server also writes the legacy question and options from the first question, so never send both shapes. The legacy shape (question + plain options) still works. A user turn answers with `answers` (one {chosen: [labels], otherText?} per question, in order) or the legacy chosen/otherText, plus inReplyTo. Asking ends your claim; a user_turn event brings the answer. A confirm-step turn carrying a chosen also sets confirmedIntent: put the resolved intent sentence in note. Guide: https://septena.app/skills/ask-the-person/SKILL.md",
     inputSchema: threadAppendJsonSchema,
     annotations: { title: "Append to task conversation", readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
   },

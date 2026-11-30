@@ -10,24 +10,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.septena.android.AndroidAppGraph
+import app.septena.core.AgentAnswer
+import app.septena.core.AgentQuestions
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.SyncRecord
@@ -39,11 +43,20 @@ import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
 import app.septena.core.generated.RegistryPromptIds
+import app.septena.core.generated.RegistryRules
 import app.septena.core.generated.RegistryTaskPageBlockIds
 import app.septena.core.stringValue
+import app.septena.ui.AgentPromptField
+import app.septena.ui.AgentQuestionCard
+import app.septena.ui.QuestionCardAnswer
+import app.septena.ui.QuestionCardCopy
+import app.septena.ui.QuestionCardOption
+import app.septena.ui.QuestionCardQuestion
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.time.Instant
 
 private data class ConversationLine(
@@ -56,6 +69,23 @@ private data class ConversationLine(
     val otherText: String?,
     val note: String?,
     val inReplyTo: Long?,
+    /** The turn as stored, for the structured questions and answers (ADR 0071). */
+    val fields: Map<String, JsonValue>,
+)
+
+/**
+ * Which part of the conversation a section draws. The Answer page (review depth,
+ * docs/AGENT_QUESTIONS_SPEC.md §2) draws the PROMPT right after the header and the
+ * THREAD at the block's place; every other page draws ALL.
+ */
+internal enum class ConversationPart { ALL, PROMPT, THREAD }
+
+/** A single-select answer held for the undo window (spec §4) before its turn is written. */
+private data class HeldAnswer(
+    val questionSequence: Long,
+    val questionFields: Map<String, JsonValue>,
+    val answers: List<QuestionCardAnswer>,
+    val written: Boolean = false,
 )
 
 private data class ConversationSectionData(
@@ -72,18 +102,52 @@ internal fun TaskConversationSection(
     canWrite: Boolean,
     heading: String? = null,
     openSendBackInitially: Boolean = false,
+    part: ConversationPart = ConversationPart.ALL,
 ) {
     val dataVersion by graph.sync.dataVersion.collectAsStateWithLifecycle()
     val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
     val scope = rememberCoroutineScope()
     var data by remember(taskId) { mutableStateOf<ConversationSectionData?>(null) }
-    var otherVisible by remember(taskId) { mutableStateOf(false) }
     var replyVisible by remember(taskId) { mutableStateOf(false) }
-    var otherText by remember(taskId) { mutableStateOf("") }
     var replyText by remember(taskId) { mutableStateOf("") }
     var sendBackVisible by remember(taskId, openSendBackInitially) { mutableStateOf(openSendBackInitially) }
     var sendBackText by remember(taskId) { mutableStateOf("") }
     var busy by remember(taskId) { mutableStateOf(false) }
+    var held by remember(taskId) { mutableStateOf<HeldAnswer?>(null) }
+
+    /**
+     * Writes the held answer now. Runs at the end of the undo window, and at once when
+     * the page closes, the app goes to the background or another task opens (spec §4).
+     * The write outlives this screen. It stamps the task's touch like every answer.
+     */
+    fun writeHeld() {
+        val pending = held ?: return
+        if (pending.written) return
+        held = pending.copy(written = true)
+        val fields = AgentQuestions.answerTurn(
+            questionTurn = pending.questionFields,
+            questionSequence = pending.questionSequence,
+            answers = pending.answers.map { AgentAnswer(it.chosen, it.otherText) },
+            timestamp = WireTimestamp.format(graph.clock.now()),
+        )
+        graph.launch {
+            appendUserTurn(graph, taskId, fields)
+            graph.sync.noteLocalChange()
+            graph.sync.requestSync()
+        }
+    }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner, taskId) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) writeHeld()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            writeHeld()
+        }
+    }
 
     LaunchedEffect(graph, taskId, dataVersion) {
         data = withContext(Dispatchers.IO) {
@@ -101,13 +165,15 @@ internal fun TaskConversationSection(
     val current = data ?: return
     val conversation = current.conversation
     if (!conversation.hasStarted && !conversation.isHandedToClaude) {
-        DiscussStart(graph, taskId, isTaskOpen, canWrite, languageTag)
+        if (part != ConversationPart.PROMPT) DiscussStart(graph, taskId, isTaskOpen, canWrite, languageTag)
         return
     }
 
+    // The open question: the last turn is a provider turn that asks (its `questions`, or the legacy options).
     val openQuestion = current.turns.lastOrNull()?.takeIf {
-        it.role == RegistryEntityEnums.ConvoTurnRole.PROVIDER && it.options.isNotEmpty()
+        it.role == RegistryEntityEnums.ConvoTurnRole.PROVIDER && AgentQuestions.questions(it.fields).isNotEmpty()
     }
+    val openQuestions = openQuestion?.let { AgentQuestions.questions(it.fields) }.orEmpty()
     val transcript = if (openQuestion == null) current.turns else current.turns.dropLast(1)
     val stopTitle = RegistryCatalog.actionTitle(
         RegistryActionIds.TASK_CONVERSATION_STOP,
@@ -130,6 +196,43 @@ internal fun TaskConversationSection(
     val reviewRequested = registryText(promptCopy?.get("reviewKicker").stringValue(), languageTag)
     val reviewKicker = relativeAgo(conversation.endStateAt)?.let { "$reviewRequested · $it" } ?: reviewRequested
     val readyForReview = registryText(promptCopy?.get("reviewFallback").stringValue(), languageTag)
+    val answeredToast = registryText(promptCopy?.get("answeredToast").stringValue(), languageTag)
+    val undoTitle = RegistryCatalog.actionTitle(RegistryActionIds.APP_UNDO, languageTag = languageTag).orEmpty()
+    val questionCopy = QuestionCardCopy(
+        kicker = relativeAgo(conversation.lastTurnAt)?.let { "$askKicker · $it" } ?: askKicker,
+        recommended = registryText(promptCopy?.get("recommendedLabel").stringValue(), languageTag),
+        submit = registryText(promptCopy?.get("submitTitle").stringValue(), languageTag),
+        cancel = cancelTitle,
+        other = otherTitle,
+        otherPlaceholder = otherPrompt.placeholder,
+        otherConfirm = otherPrompt.confirmTitle.ifEmpty { sendTitle },
+    )
+
+    // The undo window of a held answer: "Answered" with Undo in the app's snackbar.
+    // Undo drops the answer and the card opens again; otherwise the turn is written.
+    val toastHost = LocalToastHost.current
+    LaunchedEffect(held) {
+        val pending = held ?: return@LaunchedEffect
+        if (pending.written) return@LaunchedEffect
+        val windowMs = RegistryRules.ANSWER_UNDO_SECONDS * 1_000L
+        val undone = if (toastHost == null) {
+            delay(windowMs)
+            false
+        } else {
+            withTimeoutOrNull(windowMs) {
+                toastHost.showSnackbar(
+                    message = answeredToast,
+                    actionLabel = undoTitle,
+                    duration = SnackbarDuration.Indefinite,
+                ) == SnackbarResult.ActionPerformed
+            } ?: false
+        }
+        if (undone) {
+            if (held == pending) held = null
+        } else {
+            writeHeld()
+        }
+    }
 
     fun appendTurn(fields: Map<String, JsonValue>, afterSuccess: () -> Unit = {}) {
         if (!canWrite || busy) return
@@ -148,21 +251,24 @@ internal fun TaskConversationSection(
         }
     }
 
-    fun answer(question: ConversationLine, value: String, asOther: Boolean = false) {
-        val clean = value.trim()
-        if (clean.isEmpty()) return
-        appendTurn(
-            buildMap {
-                put("role", JsonValue.StringValue(RegistryEntityEnums.ConvoTurnRole.USER))
-                put("step", JsonValue.StringValue(question.step ?: RegistryEntityEnums.ConvoTurnStep.WORK))
-                put(if (asOther) "otherText" else "chosen", JsonValue.StringValue(clean))
-                put("inReplyTo", JsonValue.IntegerValue(question.sequence))
-                put("ts", JsonValue.StringValue(WireTimestamp.format(graph.clock.now())))
-            },
-        ) {
-            otherText = ""
-            otherVisible = false
+    /**
+     * One single-select question: the answer is held for the undo window. Several
+     * questions or a multi-select one: the Submit step was the review, so it writes now.
+     */
+    fun answer(question: ConversationLine, answers: List<QuestionCardAnswer>, hold: Boolean) {
+        if (!canWrite || busy || answers.isEmpty() || answers.any(QuestionCardAnswer::isEmpty)) return
+        if (hold) {
+            held = HeldAnswer(question.sequence, question.fields, answers)
+            return
         }
+        appendTurn(
+            AgentQuestions.answerTurn(
+                questionTurn = question.fields,
+                questionSequence = question.sequence,
+                answers = answers.map { AgentAnswer(it.chosen, it.otherText) },
+                timestamp = WireTimestamp.format(graph.clock.now()),
+            ),
+        )
     }
 
     fun sendReply() {
@@ -241,11 +347,18 @@ internal fun TaskConversationSection(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         // The heading shows only when the conversation has started, so an empty task shows no empty section.
-        if (heading != null) Text(heading, style = MaterialTheme.typography.titleMedium)
-        transcript.forEach { line ->
+        if (heading != null && part != ConversationPart.PROMPT) Text(heading, style = MaterialTheme.typography.titleMedium)
+        if (part != ConversationPart.PROMPT) transcript.forEach { line ->
+            // An answered set of questions shows each question, and the answer as "Header: labels".
             val text = when (line.role) {
-                RegistryEntityEnums.ConvoTurnRole.PROVIDER -> line.question ?: line.note
-                RegistryEntityEnums.ConvoTurnRole.USER -> line.chosen ?: line.otherText ?: line.note
+                RegistryEntityEnums.ConvoTurnRole.PROVIDER ->
+                    AgentQuestions.questionLines(line.fields).takeIf { it.isNotEmpty() }?.joinToString("\n")
+                        ?: line.question ?: line.note
+                RegistryEntityEnums.ConvoTurnRole.USER -> {
+                    val asked = line.inReplyTo?.let { seq -> current.turns.firstOrNull { it.sequence == seq } }
+                    AgentQuestions.answerLines(line.fields, asked?.fields).takeIf { it.isNotEmpty() }?.joinToString("\n")
+                        ?: line.chosen ?: line.otherText ?: line.note
+                }
                 else -> null
             }
             if (!text.isNullOrBlank()) {
@@ -261,45 +374,32 @@ internal fun TaskConversationSection(
             }
         }
 
-        ConversationArtifact(current.record)
+        if (part != ConversationPart.PROMPT) ConversationArtifact(current.record)
 
-        // The agent prompt (docs/AGENT_PROMPT_SPEC.md): kicker, question, a vertical
-        // list of full-width choices, and a last choice that turns into a field.
+        // The question card (docs/AGENT_QUESTIONS_SPEC.md §3): kicker, progress, the
+        // question, the options as full-width rows, and Other… that turns into a field.
         if (openQuestion != null) {
-            AgentPromptKicker(askKicker)
-            Text(openQuestion.question.orEmpty(), style = MaterialTheme.typography.titleMedium)
-            openQuestion.options.forEach { option ->
-                OutlinedButton(
-                    onClick = { answer(openQuestion, option) },
+            if (part != ConversationPart.THREAD) {
+                AgentQuestionCard(
+                    key = openQuestion.sequence,
+                    questions = openQuestions.map { question ->
+                        QuestionCardQuestion(
+                            header = question.header,
+                            text = question.question,
+                            multiSelect = question.multiSelect,
+                            options = question.options.map { QuestionCardOption(it.label, it.description, it.recommended) },
+                        )
+                    },
+                    copy = questionCopy,
                     enabled = canWrite && !busy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = PROMPT_TARGET_HEIGHT),
-                ) {
-                    Text(option, modifier = Modifier.fillMaxWidth())
-                }
-            }
-            if (otherVisible) {
-                AgentPromptField(
-                    value = otherText,
-                    onValueChange = { otherText = it },
-                    label = otherPrompt.placeholder,
-                    minLines = 3,
-                    confirmTitle = otherPrompt.confirmTitle.ifEmpty { sendTitle },
-                    cancelTitle = cancelTitle,
-                    enabled = canWrite && !busy,
-                    onSend = { answer(openQuestion, otherText, asOther = true) },
-                    onCancel = { otherVisible = false },
+                    heldAnswer = held?.takeIf { it.questionSequence == openQuestion.sequence }?.answers?.firstOrNull(),
+                    onAnswer = { answers, hold -> answer(openQuestion, answers, hold) },
                 )
-            } else {
-                OutlinedButton(
-                    onClick = { otherVisible = true },
-                    enabled = canWrite && !busy,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = PROMPT_TARGET_HEIGHT),
-                ) {
-                    Text(otherTitle, modifier = Modifier.fillMaxWidth())
-                }
             }
         } else if (conversation.needsHumanReview) {
-            if (isTaskOpen) {
+            if (part == ConversationPart.THREAD) {
+                // The Answer page draws the review prompt after the header.
+            } else if (isTaskOpen) {
                 AgentPromptKicker(reviewKicker)
                 Text(
                     conversation.endStateNote?.takeIf(String::isNotBlank) ?: readyForReview,
@@ -337,11 +437,11 @@ internal fun TaskConversationSection(
             } else {
                 conversation.endStateNote?.takeIf(String::isNotBlank)?.let { Text(it) }
             }
-        } else {
+        } else if (part != ConversationPart.PROMPT) {
             ConversationStatus(current.record, conversation, stopTitle, canWrite && !busy, languageTag, ::toggleStopped)
         }
 
-        if (openQuestion == null && isTaskOpen && !conversation.needsHumanReview) {
+        if (part != ConversationPart.PROMPT && openQuestion == null && isTaskOpen && !conversation.needsHumanReview) {
             if (replyVisible) {
                 AgentPromptField(
                     value = replyText,
@@ -361,7 +461,7 @@ internal fun TaskConversationSection(
             }
         }
 
-        ConversationAcceptance(current.record, languageTag)
+        if (part != ConversationPart.PROMPT) ConversationAcceptance(current.record, languageTag)
     }
 }
 
@@ -376,53 +476,6 @@ private fun AgentPromptKicker(text: String) {
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-}
-
-/**
- * "Tell the agent instead": a multi-line field that grows to about six lines,
- * a primary send button and Cancel. The field takes focus when it appears.
- * The draft lives in the caller's state, so Cancel keeps it for the next open.
- */
-@Composable
-private fun AgentPromptField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    label: String,
-    minLines: Int,
-    confirmTitle: String,
-    cancelTitle: String,
-    enabled: Boolean,
-    onSend: () -> Unit,
-    onCancel: () -> Unit,
-) {
-    val focusRequester = remember { FocusRequester() }
-    LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        modifier = Modifier.fillMaxWidth().focusRequester(focusRequester),
-        enabled = enabled,
-        singleLine = false,
-        minLines = minLines,
-        maxLines = 6,
-    )
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        TextButton(onClick = onCancel, modifier = Modifier.heightIn(min = PROMPT_TARGET_HEIGHT)) {
-            Text(cancelTitle)
-        }
-        Button(
-            onClick = onSend,
-            enabled = enabled && value.isNotBlank(),
-            modifier = Modifier.heightIn(min = PROMPT_TARGET_HEIGHT),
-        ) {
-            Text(confirmTitle)
-        }
-    }
 }
 
 /** "2 hours ago" from a wire timestamp, or null when it is missing or unreadable. */
@@ -441,6 +494,7 @@ private fun SyncTurn.asConversationLine(): ConversationLine = ConversationLine(
     chosen = fields["chosen"].stringValue(),
     otherText = fields["otherText"].stringValue(),
     note = fields["note"].stringValue(),
+    fields = fields,
     inReplyTo = when (val value = fields["inReplyTo"]) {
         is JsonValue.IntegerValue -> value.value
         is JsonValue.DecimalValue -> value.value.toLong()

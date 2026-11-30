@@ -9,6 +9,8 @@
     "options",
     "chosen",
     "otherText",
+    "questions",
+    "answers",
     "inReplyTo",
     "note",
     "ts"
@@ -43,6 +45,12 @@
     "turnQuestionMax": 10000,
     "turnOptionMax": 500,
     "turnMaxOptions": 20,
+    "turnMaxQuestions": 4,
+    "turnQuestionMinOptions": 2,
+    "turnQuestionMaxOptions": 4,
+    "turnHeaderMax": 12,
+    "turnOptionLabelMax": 80,
+    "turnOptionDescriptionMax": 300,
     "turnChosenMax": 500,
     "turnOtherTextMax": 10000,
     "turnNoteMax": 100000

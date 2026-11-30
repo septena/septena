@@ -1345,6 +1345,11 @@
         "reviewKicker": "Review requested",
         "reviewFallback": "Ready for review",
         "acceptedLabel": "Accepted",
+        "recommendedLabel": "Recommended",
+        "submitTitle": "Submit",
+        "answeredToast": "Answered",
+        "editTaskTitle": "Edit Task",
+        "leadsAt": ["review"],
         "depths": [
           "inline",
           "page",

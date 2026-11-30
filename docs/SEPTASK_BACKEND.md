@@ -152,10 +152,19 @@ githubRepo, attachment, position, rev, updatedAt, deletedAt.
 createdAt, r2Key, rev, updatedAt, deletedAt.
 
 **turns:** taskId, seq, role, step, provider, confidence, question, options,
-chosen, otherText, inReplyTo, note, ts, plus the per-task fields of
+chosen, otherText, questions, answers, inReplyTo, note, ts, plus the per-task fields of
 `ConvoTurn`'s parent struct that are not turns (status, assignee, handoff,
 artifact, acceptance, endstate) in a `task_convo` row. Exact split follows
-`SeptenaCore/TaskConvo.swift` at build time.
+`SeptenaCore/TaskConvo.swift` at build time. `options`, `questions` and
+`answers` are JSON text; a pull and every read carry them parsed, and omit
+them when null. `questions` (a provider turn: 1 to 4 questions, each with a
+header and 2 to 4 options of label, description and recommended) and
+`answers` (a user turn: one `{chosen[], otherText}` per question) came with
+ADR 0071 (docs/AGENT_QUESTIONS_SPEC.md §1). The store checks them in
+`appendTurn` (`backend/src/store/turnQuestions.ts`), refuses a break as
+`invalid_arguments` with the field in `rule`, and writes the legacy
+`question`/`options` and `chosen`/`otherText` from them. An existing Durable
+Object gains the two columns in `migrate()`.
 
 **settings** (added 2026-11-19): id (the setting key), value (JSON), rev,
 updatedAt, deletedAt. One row per key of `SETTING_VALUES` in the gateway's

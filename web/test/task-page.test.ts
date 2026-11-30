@@ -59,12 +59,15 @@ test("each depth shows the registry's blocks in the registry's order", () => {
       .filter((b) => (b.depths as readonly string[]).includes(depth))
       .filter((b) => depth !== "inline" || !("inlineWhenStarted" in b && b.inlineWhenStarted === true))
       .map((b) => b.id);
-    assert.deepEqual(taskPageBlocks(depth).map((b) => b.id), expected, `${depth} blocks`);
+    // `leadsAt` moves a block up, so compare as sets here; the order checks follow.
+    assert.deepEqual(new Set(taskPageBlocks(depth).map((b) => b.id)), new Set(expected), `${depth} blocks`);
   }
   assert.deepEqual(taskPageBlocks("inline").map((b) => b.kind), [
     "header", "notes", "attributes", "checklist", "attachments", "references",
   ]);
-  assert.deepEqual(taskPageBlocks("review").map((b) => b.kind), ["header", "notes", "conversation", "provenance"]);
+  // At the review depth the conversation `leadsAt`: it comes right after the header (AGENT_QUESTIONS_SPEC §2).
+  assert.deepEqual(taskPageBlocks("review").map((b) => b.kind), ["header", "conversation", "notes", "provenance"]);
+  assert.deepEqual(taskPageBlocks("page").map((b) => b.kind).slice(0, 2), ["header", "notes"]);
   // The conversation joins the quick view once it has started.
   assert.deepEqual(taskPageBlocks("inline", "en", undefined, undefined, true).map((b) => b.kind), [
     "header", "notes", "attributes", "checklist", "attachments", "references", "conversation",
@@ -89,6 +92,14 @@ test("the page shows the review depth while the task waits for review", () => {
   assert.equal(taskPageDepth(false, true), "inline");
   assert.equal(taskPageDepth(true, false), "page");
   assert.equal(taskPageDepth(true, true), "review");
+});
+
+test("an open question opens the Answer page; Edit Task goes on to the page depth (ADR 0071)", () => {
+  assert.equal(taskPageDepth(true, false, true), "review");
+  assert.equal(taskPageDepth(false, false, true), "inline");
+  assert.equal(taskPageDepth(true, false, true, true), "page");
+  assert.equal(taskPageDepth(true, true, false, true), "page");
+  assert.equal(taskPageDepth(true, false, false, false), "page");
 });
 
 test("the reference field placeholder is the registry's", () => {

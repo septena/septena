@@ -250,14 +250,23 @@ final class SeptaskPushNotifications {
         ?? turnSeq.flatMap { seq in existing?.thread.first(where: { $0.seq == seq })?.step }
         ?? .decide
 
-      let turn = ConvoTurn(
-        seq: 0,
-        role: .user,
-        step: step,
-        chosen: chosen,
-        inReplyTo: turnSeq,
-        ts: Date()
-      )
+      // A notification answers the first question (the legacy `options`
+      // the server fills). A turn with one structured question gets its
+      // `answers` too, the same turn the question card writes (ADR 0071).
+      let asked = turnSeq.flatMap { seq in existing?.thread.first(where: { $0.seq == seq }) }
+      let turn: ConvoTurn
+      if let asked, asked.hasStructuredQuestions, asked.askedQuestions.count == 1 {
+        turn = asked.answerTurn([ConvoAnswer(chosen: [chosen])])
+      } else {
+        turn = ConvoTurn(
+          seq: 0,
+          role: .user,
+          step: step,
+          chosen: chosen,
+          inReplyTo: turnSeq,
+          ts: Date()
+        )
+      }
       let seq = mutator.appendConvoTurn(id: taskID, turn)
       if seq > 0 {
         mutator.touch(id: taskID)

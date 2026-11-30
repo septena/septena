@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ENTITIES, ENTITY_NAMES, LIST_SORT_PATCH, SETTING_KEYS, SETTING_VALUES, pushableFields, zId, type EntityName } from "./columns.js";
 import { DELETABLE_ENTITIES, ENTITY_ENUMS, ENTITY_LIMITS, ENTITY_PATTERNS } from "../generated/registries.js";
+import { refineTurnQuestions, zTurnAnswers, zTurnQuestions } from "./turnQuestions.js";
 
 // Wire shapes for POST /v1/sync/push (docs/SEPTASK_BACKEND.md §6.1).
 // Validated in the Worker before anything reaches the Durable Object.
@@ -60,10 +61,16 @@ export const zTurn = z.object({
   options: z.array(z.string().max(ENTITY_LIMITS.turnOptionMax)).max(ENTITY_LIMITS.turnMaxOptions).nullable().optional(),
   chosen: z.string().max(ENTITY_LIMITS.turnChosenMax).nullable().optional(),
   otherText: z.string().max(ENTITY_LIMITS.turnOtherTextMax).nullable().optional(),
+  /// Structured questions on a provider turn (ADR 0071). The server writes
+  /// the legacy `question` and `options` from them.
+  questions: zTurnQuestions.nullable().optional(),
+  /// One answer for each question of the turn in `inReplyTo` (ADR 0071). The
+  /// server writes the legacy `chosen` and `otherText` from the first one.
+  answers: zTurnAnswers.nullable().optional(),
   inReplyTo: z.number().int().positive().nullable().optional(),
   note: z.string().max(ENTITY_LIMITS.turnNoteMax).nullable().optional(),
   ts: z.string().datetime({ offset: true }),
-}).strict();
+}).strict().superRefine(refineTurnQuestions);
 export type Turn = z.infer<typeof zTurn>;
 
 const zAppendTurn = z.object({

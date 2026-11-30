@@ -9,7 +9,7 @@ description: Read and change the person's Septena tasks, areas and projects over
 
 Septena: tasks that think with you. Your agents do the work. You decide when it’s done.
 
-Septena is a task app for iPhone, iPad and Mac. Its tasks live on Septena's
+Septena is a task app on every device. Its tasks live on Septena's
 task server (`https://api.septena.app/mcp`, MCP over streamable HTTP with OAuth
 PKCE). Full setup instructions for humans and agents live at
 https://septena.app/agents.md (human version: https://septena.app/agents).
@@ -42,9 +42,20 @@ Tasks assigned to you show up in `tasks_pending_reasoning`. Each has a `stage`:
    Use `tasks_get`, `tasks_thread_get` and `tasks_activity` to see the task,
    its conversation and what earlier runs did.
 3. **Write each step as a turn** with `tasks_thread_append` (role `provider`).
-4. **Ask with options.** When you need the person, append a provider turn with a
-   `question` and 2 to 4 `options`. That ends your claim. Wait for a `user_turn`
-   event on the task before you continue.
+4. **Ask with structured questions.** Ask only for a decision that is the
+   person's (a preference, an approval, a meaning you cannot settle). Never ask
+   what the task, its notes or your tools can tell you. Append one provider
+   turn with `questions`: every decision you need now, up to 4, not one turn
+   each. Each question has a `header` (at most 12 characters, names the
+   decision), a `question` that ends with "?" and makes sense alone,
+   `multiSelect` when the choices combine, and 2 to 4 `options`, each with a
+   `label` (1 to 5 words) and a `description` (the trade-off or consequence).
+   Put your recommended option first with `recommended: true` and say why in
+   its description. Never add an "Other" option: the app adds it. Asking ends
+   your claim. Wait for a `user_turn` event, then read the turn's `answers`
+   (one per question, in order: `chosen` labels, and `otherText` when the
+   person typed their own answer). Full guide with examples:
+   https://septena.app/skills/ask-the-person/SKILL.md.
 5. **Hand back the result** with `tasks_set_artifact`, and a `tasks_set_handoff`
    when the person has to finish something themselves. When your part is done,
    call `tasks_set_endstate` with `needs_verify` and a note that says what to

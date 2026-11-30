@@ -49,6 +49,27 @@ enum BackendJSON: Codable, Hashable, Sendable {
   static func from(_ d: Double?) -> BackendJSON { d.map { .double($0) } ?? .null }
 
   var stringValue: String? { if case .string(let s) = self { return s }; return nil }
+
+  /// Any `Encodable` value as a JSON value (nil when it does not encode).
+  static func encoding<T: Encodable>(_ value: T) -> BackendJSON? {
+    guard let data = try? JSONEncoder().encode(value) else { return nil }
+    return try? JSONDecoder().decode(BackendJSON.self, from: data)
+  }
+
+  /// This JSON value decoded as `T`. A string holding JSON text decodes
+  /// too: a column stored as JSON text may arrive either way.
+  func decoded<T: Decodable>(_ type: T.Type) -> T? {
+    let data: Data?
+    if case .string(let text) = self {
+      data = text.data(using: .utf8)
+    } else if isNull {
+      data = nil
+    } else {
+      data = try? JSONEncoder().encode(self)
+    }
+    guard let data else { return nil }
+    return try? JSONDecoder().decode(T.self, from: data)
+  }
   var isNull: Bool { self == .null }
   /// The value as JSON text; nil for null.
   var jsonText: String? {

@@ -96,6 +96,7 @@ import app.septena.core.generated.RegistryEntityNames
 import app.septena.core.generated.RegistrySurfaceIds
 import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.generated.RegistryTaskDetail
+import app.septena.core.generated.RegistryTaskPageBlockIds
 import app.septena.core.stringValue
 import app.septena.ui.AgentSparkleBubbleGlyph
 import app.septena.ui.BellSmallGlyph
@@ -153,6 +154,8 @@ internal data class TaskDetailData(
     val attachmentCount: Int = 0,
     /** The task's conversation hands it to the user for review (`needs_verify`). */
     val needsReview: Boolean = false,
+    /** An agent asks and waits for the answer: the task opens as the Answer page (ADR 0071). */
+    val hasOpenQuestion: Boolean = false,
     /** The task's conversation has started: the quick view shows it (`inlineWhenStarted`). */
     val conversationStarted: Boolean = false,
     /** Shared project metadata for the task's project, if shared. */
@@ -249,11 +252,18 @@ fun TaskDetailScreen(
     var doTitleEditing by remember(taskId) { mutableStateOf(false) }
     var waitingSheetOpen by remember(taskId) { mutableStateOf(false) }
     var assignDialogOpen by remember(taskId) { mutableStateOf(false) }
+    // The Answer page (docs/AGENT_QUESTIONS_SPEC.md §2): a task opened with an open question stays
+    // at the review depth after the answer, until Edit Task. A row action that opens an attribute
+    // (When…, Tags…) goes to the full page.
+    var answerPage by remember(taskId) { mutableStateOf(false) }
+    var editTaskChosen by remember(taskId, initialAttribute) { mutableStateOf(initialAttribute != null) }
+    var answerMenuOpen by remember(taskId) { mutableStateOf(false) }
 
     LaunchedEffect(graph, taskId, dataVersion) {
         val loaded = withContext(Dispatchers.IO) { loadTaskDetail(graph, taskId) }
         data = loaded
         hasLoaded = true
+        if (loaded?.hasOpenQuestion == true) answerPage = true
         if (loaded != null && !textIsDirty) {
             titleDraft = loaded.task.fields[RegistryEntityFields.Task.TITLE].stringValue().orEmpty()
             notesDraft = loaded.task.fields[RegistryEntityFields.Task.NOTES].stringValue().orEmpty()
@@ -431,7 +441,7 @@ fun TaskDetailScreen(
     val savedTask = data?.task
     val canEdit = savedTask != null && !deleted && !saving
     val isTaskOpen = status == RegistryEntityEnums.TaskStatus.OPEN && !deleted
-    val isReviewDepth = isTaskOpen && data?.needsReview == true
+    val isReviewDepth = isTaskOpen && !editTaskChosen && (data?.needsReview == true || answerPage)
     val isDoPage = doPage != null
     val pageBlocks = remember(languageTag, isReviewDepth, isDoPage) {
         RegistryCatalog.taskPageBlocks(
@@ -440,7 +450,9 @@ fun TaskDetailScreen(
         ).filter { !isDoPage || it.kind in DO_PAGE_BLOCKS }
     }
     val doAction = RegistryCatalog.actionTitle(RegistryActionIds.TASK_DO, languageTag = languageTag).orEmpty()
-    val offersDo = !isDoPage && isTaskOpen && graph.doing.isAvailable &&
+    // Do starts work the person does; it never answers an agent (spec §2).
+    val offersDo = !isDoPage && isTaskOpen && graph.doing.isAvailable && !isReviewDepth &&
+        data?.hasOpenQuestion != true && data?.needsReview != true &&
         taskFields[RegistryEntityFields.Task.KIND].stringValue() != RegistryEntityEnums.TaskKind.HEADING
     val repeatSummary = labels.repeatUnits.firstOrNull { it.value == repeatUnit }?.title?.let { unitTitle ->
         if (repeatInterval > 1L) "$repeatInterval × $unitTitle" else unitTitle
@@ -452,6 +464,16 @@ fun TaskDetailScreen(
     val conversationBlock = pageBlocks.firstOrNull { it.kind == TaskPageBlockKinds.CONVERSATION }
     val conversationInAttributes = conversationBlock != null &&
         pageBlocks.any { it.kind == TaskPageBlockKinds.ATTRIBUTES }
+    // At the review depth the conversation leads (`leadsAt`): the question or the review prompt
+    // comes right after the header, and the rest of the conversation stays at the block's place.
+    val promptLeads = isReviewDepth && !isDoPage && conversationBlock?.leads(TaskPageDepths.REVIEW) == true &&
+        (data?.hasOpenQuestion == true || data?.needsReview == true)
+    // The review depth has no edit chrome: the title and notes read only, and empty notes hide.
+    val answerChrome = isReviewDepth && !isDoPage
+    val textEditable = canEdit && !answerChrome
+    val notesShown = !answerChrome || notesDraft.isNotBlank()
+    val promptCopy = RegistryCatalog.surface(RegistryTaskPageBlockIds.TASK_PAGE_CONVERSATION)?.fields
+    val editTaskTitle = registryText(promptCopy?.get("editTaskTitle").stringValue(), languageTag)
     val discussHeading = attributes.firstOrNull { it.id == RegistryTaskAttributeIds.DISCUSS }?.label
         ?: conversationBlock?.let { RegistryCatalog.taskPageBlockHeading(it, languageTag) }
 
@@ -772,7 +794,27 @@ fun TaskDetailScreen(
                                 )
                             }
                         }
-                        if (textIsDirty || saveFailed) {
+                        if (answerChrome && savedTask != null && !deleted) {
+                            // The Answer page's ••• menu: Edit Task opens the full page.
+                            Box {
+                                IconButton(
+                                    onClick = { answerMenuOpen = true },
+                                    modifier = Modifier.semantics { contentDescription = editTaskTitle },
+                                ) {
+                                    MoreGlyph(tint = MaterialTheme.colorScheme.onSurface)
+                                }
+                                DropdownMenu(expanded = answerMenuOpen, onDismissRequest = { answerMenuOpen = false }) {
+                                    DropdownMenuItem(
+                                        text = { Text(editTaskTitle) },
+                                        onClick = {
+                                            answerMenuOpen = false
+                                            editTaskChosen = true
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        if ((textIsDirty || saveFailed) && !answerChrome) {
                             TextButton(
                                 onClick = ::saveTaskText,
                                 enabled = data != null && !saving && titleDraft.isNotBlank(),
@@ -834,7 +876,7 @@ fun TaskDetailScreen(
 
                             when (block.kind) {
                                 TaskPageBlockKinds.HEADER -> {
-                                    val headerPosition = if (nextKind == TaskPageBlockKinds.NOTES) {
+                                    val headerPosition = if (nextKind == TaskPageBlockKinds.NOTES && notesShown && !promptLeads) {
                                         TaskCardPosition.Top
                                     } else {
                                         TaskCardPosition.Solo
@@ -882,7 +924,7 @@ fun TaskDetailScreen(
                                                             textIsDirty = true
                                                             saveFailed = false
                                                         },
-                                                        enabled = canEdit,
+                                                        enabled = textEditable,
                                                         textStyle = MaterialTheme.typography.titleMedium.copy(
                                                             fontSize = 19.sp,
                                                             lineHeight = 25.sp,
@@ -999,10 +1041,31 @@ fun TaskDetailScreen(
                                             modifier = Modifier.padding(horizontal = TaskCardMetrics.HeaderLeading, vertical = 4.dp),
                                         )
                                     }
+
+                                    // The Answer page: the question card (or the review prompt) right after the header.
+                                    if (promptLeads) {
+                                        TaskCardSlice(
+                                            position = TaskCardPosition.Solo,
+                                            isSelected = false,
+                                            isDark = isDark,
+                                            hasActiveTexture = hasActiveTexture,
+                                        ) {
+                                            Box(modifier = Modifier.padding(14.dp)) {
+                                                TaskConversationSection(
+                                                    graph = graph,
+                                                    taskId = taskId,
+                                                    isTaskOpen = isTaskOpen,
+                                                    canWrite = canEdit,
+                                                    openSendBackInitially = openSendBackInitially,
+                                                    part = ConversationPart.PROMPT,
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
 
-                                TaskPageBlockKinds.NOTES -> {
-                                    val notesPosition = if (prevKind == TaskPageBlockKinds.HEADER) {
+                                TaskPageBlockKinds.NOTES -> if (notesShown) {
+                                    val notesPosition = if (prevKind == TaskPageBlockKinds.HEADER && !promptLeads) {
                                         TaskCardPosition.Bottom
                                     } else {
                                         TaskCardPosition.Solo
@@ -1039,7 +1102,7 @@ fun TaskDetailScreen(
                                                     textIsDirty = true
                                                     saveFailed = false
                                                 },
-                                                enabled = canEdit,
+                                                enabled = textEditable,
                                                 textStyle = MaterialTheme.typography.bodyLarge.copy(
                                                     fontSize = 15.sp,
                                                     lineHeight = 21.sp,
@@ -1496,7 +1559,8 @@ fun TaskDetailScreen(
                                                 isTaskOpen = isTaskOpen,
                                                 canWrite = canEdit,
                                                 heading = heading,
-                                                openSendBackInitially = openSendBackInitially,
+                                                openSendBackInitially = openSendBackInitially && !promptLeads,
+                                                part = if (promptLeads) ConversationPart.THREAD else ConversationPart.ALL,
                                             )
                                         }
                                     }
@@ -2294,6 +2358,7 @@ internal suspend fun loadTaskDetail(graph: AndroidAppGraph, taskId: String): Tas
         tags = tags,
         attachmentCount = attachmentCount,
         needsReview = conversation?.needsHumanReview == true,
+        hasOpenQuestion = conversation?.hasOpenProviderQuestion == true,
         conversationStarted = conversation?.hasStarted == true,
         projectShare = projectShare,
     )

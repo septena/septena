@@ -70,6 +70,9 @@ import { IDEMPOTENCY_KEY_FIELD, IDEMPOTENCY_KEY_SCHEMA, withIdempotency, zIdempo
 // 2026-11-19 hold `tasks:read` only; a write tool tells those users to
 // reconnect.
 
+/// The full guide to asking the person (skills/ask-the-person/SKILL.md, served by the site).
+const ASK_GUIDE_URL = "https://septena.app/skills/ask-the-person/SKILL.md";
+
 const INSTRUCTIONS =
   "New here? Call tasks_orientation first: it returns this guide, every tool by family, and which areas have a brief.\n\n" +
   "Septena tasks. These tools read the signed-in user's tasks, areas, projects and " +
@@ -88,8 +91,13 @@ const INSTRUCTIONS =
   "call again only when retryable is true.\n\n" +
   "Working a task as an agent: find work with tasks_pending_reasoning (or tasks_agent_events with a cursor), " +
   "tasks_claim it with your agent name before you write, renew the claim while you work, write each step as a " +
-  "conversation turn, and tasks_release with one line on what you did. Ask the user with a provider turn that has " +
-  "options; that ends your claim, and a user_turn event tells you the answer arrived. Project and area notes are the " +
+  "conversation turn, and tasks_release with one line on what you did. Ask the user only for a decision that is theirs " +
+  "(a preference, an approval, a choice you cannot find out yourself): append a provider turn with `questions`, 1 to 4 " +
+  "related decisions in one turn, each with a header of at most 12 characters, a question that ends with \"?\", and 2 to " +
+  "4 options with a label and a one-line description; put your recommended option first with recommended: true, and " +
+  "never add an \"Other\" option (the app adds it). Asking ends your claim. A user_turn event tells you the answer " +
+  `arrived: read its \`answers\` (one per question, in order), or \`chosen\` and \`otherText\` when it has none. Guide: ${ASK_GUIDE_URL}. ` +
+  "Project and area notes are the " +
   "context for every decision: tasks_claim returns them; read them before you act, and record decisions and " +
   "learnings with tasks_notes_log. The brief above `## Log` is the user's. When you finish an " +
   "agent-assigned or claimed task, do not mark it done, cancel it or delete it (refused as human_accepts), also after you release it. Call " +
@@ -725,6 +733,24 @@ function orientation(areas: Row[], doing: Doing | null) {
   return {
     guide: INSTRUCTIONS,
     help: `${HELP_URL}.md`,
+    asking: {
+      guide: ASK_GUIDE_URL,
+      when: "Ask only for a decision that is the person's: a preference, an approval, or a choice you cannot find out from the task, its notes or your tools. Decide the rest yourself and say what you decided in a turn.",
+      how: "One provider turn with `questions`: 1 to 4 related decisions together, not one turn each. Each question: `header` (at most 12 characters, names the decision), `question` (ends with \"?\", makes sense alone), `multiSelect` (true when choices combine), and 2 to 4 `options`, each with a `label` (1 to 5 words) and a `description` (the trade-off or consequence). Put your recommended option first with `recommended: true` and say why in its description. Never add an \"Other\" option: the app adds it.",
+      answer: "The answer arrives as a user_turn event. Read `answers` (one per question, in order: `chosen` labels and `otherText` when the person typed one), or `chosen` and `otherText` when the turn has no `answers`. The person can undo a tap for a few seconds, so act on the user_turn event, never on a card you polled.",
+      example: {
+        role: "provider",
+        step: "decide",
+        questions: [{
+          header: "Venue",
+          question: "Where should the offsite be?",
+          options: [
+            { label: "Lisbon", description: "Recommended: direct flights for everyone, fits the budget.", recommended: true },
+            { label: "Berlin", description: "Closer for most of the team, hotels cost 30% more." },
+          ],
+        }],
+      },
+    },
     ...(doing && !doing.isStale ? { doing: { taskId: doing.taskId, title: doing.title, startedAt: doing.startedAt } } : {}),
     tools: families,
     areas: areas.map((r) => {

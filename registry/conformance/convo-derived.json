@@ -34,6 +34,27 @@
       "expected": { "stage": "clarifying", "badge": "working", "pendingReasoning": true }
     },
     {
+      "name": "provider turn with structured questions awaits human (ADR 0071: the server writes the legacy options)",
+      "convo": {
+        "assignee": "claude",
+        "thread": [
+          { "seq": 1, "role": "provider", "step": "decide", "question": "Where should the offsite be? (+1 more)", "options": ["Lisbon", "Berlin"], "questions": [{ "header": "Venue", "question": "Where should the offsite be?", "options": [{ "label": "Lisbon", "description": "Direct flights for everyone.", "recommended": true }, { "label": "Berlin", "description": "Hotels cost more." }] }, { "header": "Days", "question": "Which days work?", "multiSelect": true, "options": [{ "label": "Monday" }, { "label": "Tuesday" }] }], "ts": "2026-11-20T10:00:00Z" }
+        ]
+      },
+      "expected": { "stage": "awaitingHuman", "badge": "needsYou", "pendingReasoning": true }
+    },
+    {
+      "name": "user turn with answers closes the structured question",
+      "convo": {
+        "assignee": "claude",
+        "thread": [
+          { "seq": 1, "role": "provider", "step": "decide", "question": "Where should the offsite be? (+1 more)", "options": ["Lisbon", "Berlin"], "questions": [{ "header": "Venue", "question": "Where should the offsite be?", "options": [{ "label": "Lisbon", "description": "Direct flights for everyone.", "recommended": true }, { "label": "Berlin", "description": "Hotels cost more." }] }, { "header": "Days", "question": "Which days work?", "multiSelect": true, "options": [{ "label": "Monday" }, { "label": "Tuesday" }] }], "ts": "2026-11-20T10:00:00Z" },
+          { "seq": 2, "role": "user", "step": "decide", "chosen": "Lisbon", "answers": [{ "chosen": ["Lisbon"] }, { "chosen": ["Monday", "Tuesday"], "otherText": "not before 10" }], "inReplyTo": 1, "ts": "2026-11-20T10:05:00Z" }
+        ]
+      },
+      "expected": { "stage": "clarifying", "badge": "working", "pendingReasoning": true }
+    },
+    {
       "name": "confirmed intent with user reply -> inProgress/working",
       "convo": {
         "assignee": "claude",

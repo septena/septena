@@ -53,6 +53,7 @@ import type {
   TaskAddedVia,
   TaskRow,
   TurnRow,
+  AgentAnswer,
   WireTurn,
 } from "../types";
 
@@ -1850,6 +1851,8 @@ export class WebSyncEngine {
       step?: WireTurn["step"];
       chosen?: string | null;
       otherText?: string | null;
+      /** ADR 0071: one answer for each question (`lib/agentQuestions.ts` `answerTurnInput`). */
+      answers?: AgentAnswer[] | null;
       inReplyTo?: number | null;
       note?: string | null;
     },
@@ -1861,6 +1864,7 @@ export class WebSyncEngine {
       step: input.step ?? (input.inReplyTo ? "decide" : "work"),
       ...(input.chosen ? { chosen: input.chosen } : {}),
       ...(input.otherText ? { otherText: input.otherText } : {}),
+      ...(input.answers && input.answers.length > 0 ? { answers: input.answers } : {}),
       ...(input.inReplyTo ? { inReplyTo: input.inReplyTo } : {}),
       ...(input.note ? { note: input.note } : {}),
       ts: now,
@@ -1878,6 +1882,20 @@ export class WebSyncEngine {
       turn,
       queuedAt: Date.now(),
     };
+    // An answer is a user gesture on the task: it stamps `touchedAt`
+    // (docs/TASK_FADE_SPEC.md §3, AGENT_QUESTIONS_SPEC §4), in the same write.
+    const task = input.inReplyTo ? this.liveTask(taskId) : null;
+    if (task) {
+      const fields = { touchedAt: now };
+      await this.commit(
+        [
+          { entity: "turn", action: "put", id: localTurn.id, row: localTurn },
+          { entity: "task", action: "put", id: task.id, row: { ...task, ...fields } },
+        ],
+        [op, { clientOpId: newClientOpId(), op: "upsert", entity: "task", id: task.id, fields, queuedAt: op.queuedAt + 1 }],
+      );
+      return;
+    }
     await this.commit([{ entity: "turn", action: "put", id: localTurn.id, row: localTurn }], [op]);
   }
 

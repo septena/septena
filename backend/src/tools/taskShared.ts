@@ -1,3 +1,4 @@
+import type { TurnAnswer, TurnQuestion } from "../store/turnQuestions.js";
 import { DOMAIN_RULES, VIEW_ALIASES } from "../generated/registries.js";
 import { deriveConversation, taskViewMembership, type CoreConversation, type CoreMembership, type CoreTask } from "../core/index.js";
 
@@ -262,6 +263,8 @@ export interface ConvoTurn {
   options?: string[];
   chosen?: string;
   otherText?: string;
+  questions?: TurnQuestion[];         // provider turn: 1 to 4 structured questions (ADR 0071)
+  answers?: TurnAnswer[];             // user turn: one answer for each question, in order
   inReplyTo?: number;                 // user turn → the proposal turn (seq) it answers
   note?: string;
   ts: string;                         // ISO-8601 (matches the app's coders)

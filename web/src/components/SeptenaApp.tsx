@@ -180,6 +180,8 @@ import {
   type TaskRowItemProps,
 } from "./TaskRowItem";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
+import { taskPageBlockText } from "@/lib/taskPage";
+import { AnswerHold, answerTurnInput, tapAnswers, turnQuestions, type HeldAnswer } from "@/lib/agentQuestions";
 
 interface EvaluatedTask {
   task: TaskRow;
@@ -339,6 +341,33 @@ export function SeptenaApp() {
     }
   }, []);
   const [syncState, setSyncState] = useState<SyncState>(() => engine.getState());
+  // A one-tap answer waits `answerUndoSeconds` for Undo, then it is written
+  // (docs/AGENT_QUESTIONS_SPEC.md §4). It is never lost: leaving the task,
+  // closing the page or hiding the tab writes it at once.
+  const answerHoldRef = useRef<AnswerHold | null>(null);
+  if (!answerHoldRef.current) {
+    answerHoldRef.current = new AnswerHold((held) => {
+      void engine.appendUserTurn(held.taskId, { step: "decide", ...held.input });
+    });
+  }
+  const answerHold = answerHoldRef.current;
+  const [heldAnswer, setHeldAnswer] = useState<HeldAnswer | null>(null);
+  useEffect(() => answerHold.subscribe(setHeldAnswer), [answerHold]);
+  useEffect(() => {
+    const flush = () => answerHold.flush();
+    const onVisibility = () => {
+      if (document.visibilityState === "hidden") answerHold.flush();
+    };
+    window.addEventListener("pagehide", flush);
+    window.addEventListener("beforeunload", flush);
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("beforeunload", flush);
+      document.removeEventListener("visibilitychange", onVisibility);
+      answerHold.flush();
+    };
+  }, [answerHold]);
   const [undoSnap, setUndoSnap] = useState<UndoSnapshot>(() => undoStack.getSnapshot());
   const [settleSnap, setSettleSnap] = useState<SettleSnapshot>(() => settle.getSnapshot());
 
@@ -387,6 +416,12 @@ export function SeptenaApp() {
   useEffect(() => {
     if (sendBackTaskId && taskPageId !== sendBackTaskId) setSendBackTaskId(null);
   }, [sendBackTaskId, taskPageId]);
+  // The person left the task that holds an answer (the page closed, another
+  // task opened): write the held answer now (AGENT_QUESTIONS_SPEC §4).
+  useEffect(() => {
+    const held = answerHold.current();
+    if (held && held.taskId !== taskPageId && held.taskId !== expandedTaskId) answerHold.flush();
+  }, [answerHold, expandedTaskId, taskPageId]);
   const [inboxCollapsed, setInboxCollapsed] = useState(false);
   const [todayLoggedExpanded, setTodayLoggedExpanded] = useState(false);
   const [scopeLoggedExpandedIds, setScopeLoggedExpandedIds] = useState<Set<string>>(() => new Set());
@@ -1903,13 +1938,16 @@ export function SeptenaApp() {
       const faded = task.status === "open" && !task.deletedAt && Boolean(task.fadedAt);
       if (faded) void keepFaded(task);
       const onReview = destination.kind === "smart" && destination.id === "review";
-      if (surface === "page" || (faded && onReview)) {
+      // A task with an open agent question opens on its Answer page, also from
+      // Edit Details… (docs/AGENT_QUESTIONS_SPEC.md §2).
+      const hasOpenQuestion = Boolean(evaluateTask(task).convoState?.hasOpenProviderQuestion);
+      if (surface === "page" || (faded && onReview) || hasOpenQuestion) {
         setTaskPageId(task.id);
       } else {
         setExpandedTaskId(task.id);
       }
     },
-    [destination, keepFaded],
+    [destination, evaluateTask, keepFaded],
   );
 
   const toggleExpanded = useCallback(
@@ -3677,8 +3715,27 @@ export function SeptenaApp() {
       onDownloadAttachment: (att) => void api.downloadAttachment(att.id, att.filename),
       onDeleteAttachment: (att) => void engine.deleteAttachment(att),
       onAssignToAgent: (assignee) => void engine.assignTaskToAgent(task.id, assignee),
-      onAnswerQuestion: (inReplyTo, chosen) =>
-        void engine.appendUserTurn(task.id, { step: "decide", inReplyTo, chosen }),
+      onAnswerQuestion: (questionTurn, answers, hold) => {
+        const input = answerTurnInput(questionTurn, answers);
+        if (hold && tapAnswers(turnQuestions(questionTurn))) {
+          answerHold.hold({ taskId: task.id, input });
+        } else {
+          // Submit: the Submit step was the review, so the answer is written at once.
+          void engine.appendUserTurn(task.id, { step: "decide", ...input });
+        }
+      },
+      heldAnswer:
+        heldAnswer?.taskId === task.id && heldAnswer.input.inReplyTo
+          ? {
+              inReplyTo: heldAnswer.input.inReplyTo,
+              answers: heldAnswer.input.answers ?? [
+                {
+                  chosen: heldAnswer.input.chosen ? [heldAnswer.input.chosen] : [],
+                  ...(heldAnswer.input.otherText ? { otherText: heldAnswer.input.otherText } : {}),
+                },
+              ],
+            }
+          : null,
       onSendReply: (note) => void engine.appendUserTurn(task.id, { step: "work", note }),
       onAcceptReview: () => void acceptReview(task),
       onSendBackReview: (note) => void sendBackReview(task, note),
@@ -6213,7 +6270,28 @@ export function SeptenaApp() {
         </div>
 
         {/* Shared Undo / Info Toast */}
-        {(undoSnap.toast || infoToast) && selectedIds.size <= 1 && (
+        {/* The held answer's toast: "Answered" with Undo for `answerUndoSeconds` (AGENT_QUESTIONS_SPEC §4). */}
+        {heldAnswer && (
+          <div className="pointer-events-none fixed right-0 bottom-5 left-0 z-30 flex justify-center px-4">
+            <div
+              role="status"
+              className="pointer-events-auto flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5 text-xs shadow-lg"
+            >
+              <span className="text-[var(--text-primary)]">
+                {taskPageBlockText("conversation", "answeredToast", lang)}
+              </span>
+              <button
+                type="button"
+                onClick={() => answerHold.undo()}
+                className="inline-flex items-center gap-1 rounded-md bg-[var(--bg-selected)] px-2 py-1 font-medium text-[var(--text-primary)]"
+              >
+                <Undo2 className="h-3 w-3" />
+                {registryText(ACTIONS_CATALOG.actions["app.undo"].title, lang)}
+              </button>
+            </div>
+          </div>
+        )}
+        {!heldAnswer && (undoSnap.toast || infoToast) && selectedIds.size <= 1 && (
           <div className="pointer-events-none fixed right-0 bottom-5 left-0 z-30 flex justify-center px-4">
             <div className="pointer-events-auto flex items-center gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5 text-xs shadow-lg">
               <span className="text-[var(--text-primary)]">

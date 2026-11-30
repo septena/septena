@@ -89,7 +89,10 @@ The task connector serves five agent-loop tools (`src/shadow/agent.ts`, app repo
 
 The rules are enforced in `TaskStore`, so they hold for every caller:
 
-- A question from the agent (provider turn with options) releases its claim.
+- A question from the agent (a provider turn with `questions`, or the legacy
+  `options`) releases its claim. The store checks `questions` and `answers`
+  (ADR 0071, `src/store/turnQuestions.ts`) and writes the legacy fields from
+  them.
 - `convo.stoppedAt` and the `agentsPaused` setting are written by app actors
   only. While a task is stopped, every `mcp:` write to it is refused.
 - A human turn from the app sets `runsSinceUser` to 0. The 6th fresh claim
