@@ -6951,6 +6951,48 @@
         }
       }
     },
+    "An agent asked you something. Answer it on the task." : {
+      "comment" : "Generated from registry destinations.destinations.review.groups.questions.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Agent hat dir eine Frage gestellt. Antworte in der Aufgabe."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un agente te ha preguntado algo. Responde en la tarea."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un agent vous a posé une question. Répondez dans la tâche."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un agente ti ha fatto una domanda. Rispondi nell'attività."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een agent heeft je iets gevraagd. Antwoord in de taak."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um agente te fez uma pergunta. Responda na tarefa."
+          }
+        }
+      }
+    },
     "An agent below" : {
       "comment" : "Generated from registry surfaces.prompts.items.agentReplaces.options.agent.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -6989,6 +7031,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Um dos agentes abaixo"
+          }
+        }
+      }
+    },
+    "An agent is on these right now." : {
+      "comment" : "Generated from registry destinations.destinations.review.groups.working.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Agent arbeitet gerade daran."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un agente está trabajando en esto ahora."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un agent y travaille en ce moment."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un agente ci sta lavorando adesso."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een agent werkt hier nu aan."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um agente está trabalhando nisto agora."
+          }
+        }
+      }
+    },
+    "An agent says this is done. Accept it or send it back." : {
+      "comment" : "Generated from registry destinations.destinations.review.groups.finished.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Agent meldet die Arbeit als fertig. Nimm sie an oder schick sie zurück."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un agente dice que esto está hecho. Acéptalo o devuélvelo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un agent indique que c'est terminé. Acceptez ou renvoyez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un agente dice che è fatto. Accettalo o rimandalo indietro."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een agent meldt dat dit klaar is. Accepteer het of stuur het terug."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um agente diz que isto está pronto. Aceite ou devolva."
           }
         }
       }
@@ -25944,6 +26070,48 @@
         }
       }
     },
+    "Next in line for an agent." : {
+      "comment" : "Generated from registry destinations.destinations.review.groups.queued.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als Nächstes für einen Agenten dran."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Los siguientes en la cola de un agente."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Prochaines tâches pour un agent."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "I prossimi in coda per un agente."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als volgende aan de beurt voor een agent."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Os próximos na fila de um agente."
+          }
+        }
+      }
+    },
     "Next month" : {
       "comment" : "Generated from registry signIn.stage.options.2. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -26928,6 +27096,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ninguém"
+          }
+        }
+      }
+    },
+    "Nobody touched these in a while. Keep them or let them go." : {
+      "comment" : "Generated from registry destinations.destinations.review.groups.faded.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Daran hat länger niemand gearbeitet. Behalte sie oder lass sie los."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nadie las ha tocado en un tiempo. Consérvalas o déjalas ir."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Personne n'y a touché depuis un moment. Gardez-les ou laissez-les partir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nessuno le tocca da un po'. Tienile o lasciale andare."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hier is al een tijd niemand aan geweest. Houd ze of laat ze gaan."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ninguém mexe nelas há um tempo. Mantenha ou deixe ir."
           }
         }
       }
@@ -38646,6 +38856,48 @@
         }
       }
     },
+    "Someone else has the next step." : {
+      "comment" : "Generated from registry destinations.destinations.review.groups.waiting.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der nächste Schritt liegt bei jemand anderem."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El siguiente paso lo tiene otra persona."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La prochaine étape revient à quelqu'un d'autre."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il prossimo passo spetta a qualcun altro."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De volgende stap ligt bij iemand anders."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O próximo passo é de outra pessoa."
+          }
+        }
+      }
+    },
     "Sort By" : {
       "comment" : "Generated from registry actions.menuBar.view.items.sortBy.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -41966,6 +42218,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "As tarefas vão para Apagadas recentemente. Você pode desfazer."
+          }
+        }
+      }
+    },
+    "The work goes on elsewhere, in an issue or smaller tasks." : {
+      "comment" : "Generated from registry destinations.destinations.review.groups.tracked.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Arbeit läuft woanders weiter, in einem Issue oder kleineren Aufgaben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El trabajo sigue en otro sitio, en una incidencia o en tareas más pequeñas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le travail continue ailleurs, dans un ticket ou des tâches plus petites."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il lavoro continua altrove, in una issue o in attività più piccole."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Het werk gaat elders verder, in een issue of kleinere taken."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O trabalho continua em outro lugar, em uma issue ou em tarefas menores."
           }
         }
       }
@@ -46798,6 +47092,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Você entrou com outra conta. As tarefas deste dispositivo pertencem à conta que você usava antes. Elas são removidas deste dispositivo, e as tarefas desta conta ficam no lugar."
+          }
+        }
+      }
+    },
+    "You stopped the agent. Resume it or take the task back." : {
+      "comment" : "Generated from registry destinations.destinations.review.groups.stopped.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Du hast den Agenten gestoppt. Setz ihn fort oder nimm die Aufgabe zurück."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Detuviste al agente. Reanúdalo o recupera la tarea."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vous avez arrêté l'agent. Relancez-le ou reprenez la tâche."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hai fermato l'agente. Riprendilo o riprenditi l'attività."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je hebt de agent gestopt. Hervat hem of neem de taak terug."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você parou o agente. Retome ou pegue a tarefa de volta."
           }
         }
       }

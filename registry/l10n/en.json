@@ -504,10 +504,28 @@
       "settings.copy.smart_lists_editor.alwaysShown.label"
     ]
   },
+  "An agent asked you something. Answer it on the task.": {
+    "text": "An agent asked you something. Answer it on the task.",
+    "paths": [
+      "destinations.destinations.review.groups.questions.detail"
+    ]
+  },
   "An agent below": {
     "text": "An agent below",
     "paths": [
       "surfaces.prompts.items.agentReplaces.options.agent.title"
+    ]
+  },
+  "An agent is on these right now.": {
+    "text": "An agent is on these right now.",
+    "paths": [
+      "destinations.destinations.review.groups.working.detail"
+    ]
+  },
+  "An agent says this is done. Accept it or send it back.": {
+    "text": "An agent says this is done. Accept it or send it back.",
+    "paths": [
+      "destinations.destinations.review.groups.finished.detail"
     ]
   },
   "Android": {
@@ -2898,6 +2916,12 @@
       "surfaces.firstRun.steps.account.links.0.title"
     ]
   },
+  "Next in line for an agent.": {
+    "text": "Next in line for an agent.",
+    "paths": [
+      "destinations.destinations.review.groups.queued.detail"
+    ]
+  },
   "No Deadline": {
     "text": "No Deadline",
     "paths": [
@@ -3022,6 +3046,12 @@
     "text": "Nobody",
     "paths": [
       "surfaces.sharing.copy.nobody.label"
+    ]
+  },
+  "Nobody touched these in a while. Keep them or let them go.": {
+    "text": "Nobody touched these in a while. Keep them or let them go.",
+    "paths": [
+      "destinations.destinations.review.groups.faded.detail"
     ]
   },
   "Not Now": {
@@ -4589,6 +4619,12 @@
       "settings.copy.ai_explainer.intro.label"
     ]
   },
+  "Someone else has the next step.": {
+    "text": "Someone else has the next step.",
+    "paths": [
+      "destinations.destinations.review.groups.waiting.detail"
+    ]
+  },
   "Sort By": {
     "text": "Sort By",
     "paths": [
@@ -5106,6 +5142,12 @@
       "surfaces.prompts.items.deleteArea.variants.tasksOnly.message",
       "surfaces.prompts.items.deleteArea.variants.projectsAndTasks.message",
       "surfaces.prompts.items.deleteProject.variants.withTasks.message"
+    ]
+  },
+  "The work goes on elsewhere, in an issue or smaller tasks.": {
+    "text": "The work goes on elsewhere, in an issue or smaller tasks.",
+    "paths": [
+      "destinations.destinations.review.groups.tracked.detail"
     ]
   },
   "These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done.": {
@@ -5798,6 +5840,12 @@
     "text": "You signed in with a different account. The tasks on this device belong to the account you used before. They are removed from this device, and this account’s tasks take their place.",
     "paths": [
       "surfaces.accountSwitch.copy.body.label"
+    ]
+  },
+  "You stopped the agent. Resume it or take the task back.": {
+    "text": "You stopped the agent. Resume it or take the task back.",
+    "paths": [
+      "destinations.destinations.review.groups.stopped.detail"
     ]
   },
   "Your 14 days of Plus have ended": {
