@@ -185,7 +185,7 @@ struct ImportFlowView: View {
         ProgressView(String(localized: "Reading \(displayName)"))
       }
       if let readError {
-        Text(readError).foregroundStyle(.red).font(.callout)
+        Text(readError).foregroundStyle(OverdueRed.color).font(.callout)
       }
     } header: {
       Text(copyFor("accountHeader"))
