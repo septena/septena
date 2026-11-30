@@ -343,8 +343,8 @@ struct TaskListRowExit: Transition {
 
   private var slide: CGFloat {
     switch exit {
-    case .forward: return TaskLeaveTiming.slideDistance * trailingSign
-    case .back: return -TaskLeaveTiming.slideDistance * trailingSign
+    case .some(.forward): return TaskLeaveTiming.slideDistance * trailingSign
+    case .some(.back): return -TaskLeaveTiming.slideDistance * trailingSign
     default: return 0
     }
   }

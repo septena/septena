@@ -744,7 +744,7 @@ final class SeptaskKitTaskListController: NSViewController {
       ) { [weak self] note in
         // A local mutation names its ids (`TaskChange.post`); a CloudKit
         // batch, a structure change and a migration don't. The ids keep this
-        // process's own edits off the passive-sync cues (`ghostCheck…` /
+        // process's own edits off the passive-sync cues (`classifyVanished` /
         // `queueTodayArrivalFlashes` in `reload`). Notifications are posted
         // synchronously, but the actual repaint is coalesced so a multi-field
         // gesture does not rebuild the whole page once per write.
@@ -7551,7 +7551,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   }
 
   /// The ordinary check-landing ring, played for a completion that happened
-  /// on another device (`ghostCheckRemoteCompletions`) — the same pulse a
+  /// on another device (`classifyVanished`) — the same pulse a
   /// click plays in `KitCheckboxView.fire`, so a phantom check reads as a
   /// touch. The click path keeps its own trigger; this one is controller-driven.
   func playGhostCheckPulse() {
