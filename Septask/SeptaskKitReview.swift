@@ -3,17 +3,18 @@ import AppKit
 import SwiftData
 
 // The one Review row for the AppKit shell (docs/REVIEW_SPEC.md §2, "The
-// Review row", #854). Every group but Faded draws it inside the standard
-// `KitCardRowView` card run: the group's icon in the checkbox column, the
-// title, the context line and the meta line from `ReviewRowContent`
-// ("Area › Project · asked 4 hours ago"). Finished work adds two direct
+// Review row", #854). Every group but Tracked and Faded draws it inside the
+// standard `KitCardRowView` card run: the standard task checkbox, the title,
+// the context line and the meta line from `ReviewRowContent`
+// ("Area › Project · asked 4 hours ago"). Checking the box is a plain
+// completion; on Finished work it is Accept. Finished work adds two direct
 // actions, Accept (completes the task) and Send back. Send back does not open
 // a field in the row: the list opens the inspector with the Send back field
 // open and focused (the agent prompt in `KitConversationView`).
 
 @MainActor
 final class KitReviewTaskCell: NSTableCellView {
-  private let glyph = NSImageView()
+  private let checkbox = KitCheckboxView()
   private let titleLabel = NSTextField(labelWithString: "")
   private let contextLabel = NSTextField(wrappingLabelWithString: "")
   private let metaLabel = NSTextField(labelWithString: "")
@@ -24,6 +25,8 @@ final class KitReviewTaskCell: NSTableCellView {
   private var trailingConstraint: NSLayoutConstraint!
   private var taskId: String = ""
 
+  /// The checkbox: the row menu's Complete, or Accept on Finished work.
+  var onToggle: ((String) -> Void)?
   var onAccept: ((String) -> Void)?
   var onSendBack: ((String) -> Void)?
 
@@ -35,10 +38,11 @@ final class KitReviewTaskCell: NSTableCellView {
     super.init(frame: .zero)
     self.identifier = identifier
 
-    glyph.translatesAutoresizingMaskIntoConstraints = false
-    glyph.contentTintColor = SeptaskKitTheme.inkSecondary
-    glyph.imageScaling = .scaleNone
-    glyph.kitA11yIgnore()
+    checkbox.translatesAutoresizingMaskIntoConstraints = false
+    checkbox.onToggle = { [weak self] in
+      guard let self else { return }
+      self.onToggle?(self.taskId)
+    }
 
     titleLabel.font = SeptaskKitTheme.taskTitle
     titleLabel.textColor = .labelColor
@@ -69,7 +73,7 @@ final class KitReviewTaskCell: NSTableCellView {
 
     acceptButton.title = RegistryActions.title(.taskAcceptReview)
     acceptButton.bezelStyle = .rounded
-    acceptButton.controlSize = .small
+    acceptButton.controlSize = .regular
     // Primary look without a Return key equivalent: a default button would
     // answer Return anywhere in the window, list included.
     acceptButton.bezelColor = .controlAccentColor
@@ -80,7 +84,7 @@ final class KitReviewTaskCell: NSTableCellView {
 
     sendBackButton.title = RegistryActions.title(.taskSendBackReview)
     sendBackButton.bezelStyle = .rounded
-    sendBackButton.controlSize = .small
+    sendBackButton.controlSize = .regular
     sendBackButton.target = self
     sendBackButton.action = #selector(sendBackTapped)
     sendBackButton.refusesFirstResponder = true
@@ -95,7 +99,7 @@ final class KitReviewTaskCell: NSTableCellView {
     buttons.setContentHuggingPriority(.required, for: .horizontal)
     buttons.setContentCompressionResistancePriority(.required, for: .horizontal)
 
-    addSubview(glyph)
+    addSubview(checkbox)
     addSubview(textStack)
     addSubview(buttons)
 
@@ -113,11 +117,13 @@ final class KitReviewTaskCell: NSTableCellView {
       trailingConstraint,
       textStack.topAnchor.constraint(equalTo: topAnchor, constant: Self.verticalPad),
 
-      // The icon rides the checkbox axis, centered on the title's first line.
-      glyph.centerXAnchor.constraint(equalTo: textStack.leadingAnchor,
-                                     constant: -(7 + KitCheckboxView.tapSize / 2)),
-      glyph.centerYAnchor.constraint(equalTo: titleLabel.topAnchor,
-                                     constant: Self.titleLineHeight / 2),
+      // The checkbox sits in the task row's checkbox column, centered on the
+      // title's first line.
+      checkbox.trailingAnchor.constraint(equalTo: textStack.leadingAnchor, constant: -7),
+      checkbox.centerYAnchor.constraint(equalTo: titleLabel.topAnchor,
+                                        constant: Self.titleLineHeight / 2),
+      checkbox.widthAnchor.constraint(equalToConstant: KitCheckboxView.tapSize),
+      checkbox.heightAnchor.constraint(equalToConstant: KitCheckboxView.tapSize),
 
       buttons.leadingAnchor.constraint(equalTo: textStack.leadingAnchor),
       buttons.topAnchor.constraint(equalTo: textStack.bottomAnchor, constant: Self.buttonGap),
@@ -143,8 +149,11 @@ final class KitReviewTaskCell: NSTableCellView {
   func configure(with task: SeptenaTask, group: ReviewGroup, contextText: String?) {
     taskId = task.id
     let content = ReviewRowContent(task: task, group: group)
-    glyph.image = NSImage(systemSymbolName: content.symbol, accessibilityDescription: nil)?
-      .withSymbolConfiguration(Self.glyphConfiguration)
+    // The same box as a task row. Review draws no Today sun, no fade and no
+    // conversation dot: every Review row has a conversation (§2, "No chips").
+    let done = task.status != .open
+    checkbox.isDone = done
+    checkbox.isDashed = !done && task.isInTriageBand && task.source == TaskSource.mcp
     titleLabel.stringValue = task.title
     contextLabel.stringValue = content.context ?? ""
     contextLabel.isHidden = content.context == nil
@@ -159,7 +168,7 @@ final class KitReviewTaskCell: NSTableCellView {
   }
 
   override func accessibilityChildren() -> [Any]? {
-    buttons.isHidden ? [] : [acceptButton, sendBackButton]
+    buttons.isHidden ? [checkbox] : [checkbox, acceptButton, sendBackButton]
   }
 
   @objc private func acceptTapped() {
@@ -170,12 +179,15 @@ final class KitReviewTaskCell: NSTableCellView {
     onSendBack?(taskId)
   }
 
-  /// One symbol size and weight for the row icon, as for the group headers.
-  static let glyphConfiguration = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular)
-
   private static let verticalPad: CGFloat = 10
   private static let buttonGap: CGFloat = 8
-  private static let buttonRowHeight: CGFloat = 22
+  /// The height of a regular-size push button, measured once.
+  private static let buttonRowHeight: CGFloat = {
+    let probe = NSButton(title: RegistryActions.title(.taskAcceptReview), target: nil, action: nil)
+    probe.bezelStyle = .rounded
+    probe.controlSize = .regular
+    return ceil(probe.intrinsicContentSize.height)
+  }()
   private static var titleLineHeight: CGFloat {
     ceil(SeptaskKitTheme.taskTitle.ascender - SeptaskKitTheme.taskTitle.descender + SeptaskKitTheme.taskTitle.leading)
   }

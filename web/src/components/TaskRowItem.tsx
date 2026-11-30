@@ -267,7 +267,30 @@ export function openRepeatSelect(select: HTMLSelectElement | null | undefined) {
  * - 7px haloed accent corner dot on committed tasks with unread agent context
  * - Centered inside a fixed 22px column so every row aligns with group header icons
  */
-function TaskCheckboxControl({
+/**
+ * True for one pulse after the box goes from open to done: the check pops and
+ * the ring plays (COMPLETION_MOTION). `replay` starts from open, so a replayed
+ * completion pulses on mount.
+ */
+export function useCompletionPulse(isDone: boolean, animate: boolean, replay = false): boolean {
+  const [justChecked, setJustChecked] = useState(false);
+  const prevIsDoneRef = useRef(replay ? false : isDone);
+
+  useEffect(() => {
+    const wasDone = prevIsDoneRef.current;
+    prevIsDoneRef.current = isDone;
+    if (!wasDone && isDone && animate) {
+      setJustChecked(true);
+      const timer = setTimeout(() => setJustChecked(false), COMPLETION_MOTION.pulseRingMs + 40);
+      return () => clearTimeout(timer);
+    }
+    if (!isDone) setJustChecked(false);
+  }, [animate, isDone]);
+
+  return justChecked;
+}
+
+export function TaskCheckboxControl({
   isDone,
   isCancelled,
   isProposal,
@@ -1404,19 +1427,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
   } = props;
 
   const isDone = task.status === "done" || task.status === "checklistChecked";
-  const [justChecked, setJustChecked] = useState(false);
-  const prevIsDoneRef = useRef(props.replayStamp ? false : isDone);
-
-  useEffect(() => {
-    const wasDone = prevIsDoneRef.current;
-    prevIsDoneRef.current = isDone;
-    if (!wasDone && isDone && animateCompletion) {
-      setJustChecked(true);
-      const timer = setTimeout(() => setJustChecked(false), COMPLETION_MOTION.pulseRingMs + 40);
-      return () => clearTimeout(timer);
-    }
-    if (!isDone) setJustChecked(false);
-  }, [animateCompletion, isDone]);
+  const justChecked = useCompletionPulse(isDone, animateCompletion, Boolean(props.replayStamp));
 
   if (expanded) {
     return <TaskDetailEditor props={props} />;

@@ -58,6 +58,7 @@ import {
   destinationInfo,
   newTaskTargetOf,
   reviewGroupOf,
+  showsFilterBar,
   type SidebarDestination,
 } from "@/lib/destinations";
 import {
@@ -1351,15 +1352,17 @@ export function SeptenaApp() {
 
   // The list in manual order or its Sort By order, before the bands (ADR 0069). A drag
   // reorders in this order, so the bands never get written into the manual positions.
+  // Review draws no filter bar: the groups are the filter (REVIEW_SPEC §2).
+  const filterBarShown = showsFilterBar(destination);
   const unbandedTasks = useMemo(() => {
-    const tagFiltered = tagFilterId
+    const tagFiltered = tagFilterId && filterBarShown
       ? destinationTasks.filter(({ task }) => {
           const tags = Array.isArray(task.tags) ? task.tags : [];
           return tags.includes(tagFilterId);
         })
       : destinationTasks;
     const filtered =
-      destination.kind === "project" && assigneeFilter !== null
+      destination.kind === "project" && filterBarShown && assigneeFilter !== null
         ? tagFiltered.filter(({ task }) =>
             assigneeFilter === "" ? !task.assignedTo : task.assignedTo === assigneeFilter,
           )
@@ -1410,6 +1413,7 @@ export function SeptenaApp() {
     destination,
     destinationTasks,
     editFrozenTask,
+    filterBarShown,
     logbookTab,
     prefs.todayGroupByList,
     tagFilterId,
@@ -3729,7 +3733,7 @@ export function SeptenaApp() {
     return parts.length > 0 ? parts.join(" › ") : registryText(INBOX_TITLE, lang);
   };
 
-  const renderReviewRow = (item: EvaluatedTask, group: { id: string; icon: string }) => {
+  const renderReviewRow = (item: EvaluatedTask, group: { id: string }) => {
     const base = buildTaskRowProps(item);
     const { task } = item;
     const share = shareForTask(task);
@@ -3740,7 +3744,11 @@ export function SeptenaApp() {
         key={task.id}
         taskId={task.id}
         title={task.title}
-        icon={group.icon}
+        isDone={task.status === "done"}
+        hasCornerDot={task.status === "open" && base.convoProjection?.badge != null}
+        animateCompletion={base.animateCompletion ?? true}
+        // Checking the box is a plain completion; on Finished work it is the Accept (REVIEW_SPEC §4).
+        onToggleDone={() => void (group.id === "finished" ? acceptReview(task) : toggleDone(task))}
         context={context}
         meta={reviewMeta(reviewListLabel(task), age)}
         opacity={base.opacity}
@@ -3811,6 +3819,7 @@ export function SeptenaApp() {
   const renderSectionHeader = ({
     leading,
     title,
+    detail,
     badge,
     count,
     muted = false,
@@ -3821,6 +3830,8 @@ export function SeptenaApp() {
   }: {
     leading?: React.ReactNode;
     title: string;
+    /** A subtitle on a second line in muted ink (a Review group's `detail`). */
+    detail?: string;
     badge?: React.ReactNode;
     count?: number;
     muted?: boolean;
@@ -3846,27 +3857,40 @@ export function SeptenaApp() {
             {leading}
           </span>
         )}
-        <span
-          className={`truncate text-[15px] font-semibold tracking-[-0.01em] ${
-            muted ? "text-[var(--text-secondary)]" : "text-[var(--text-primary)]"
-          }`}
-        >
-          {title}
-        </span>
+        {detail ? (
+          <span className="flex min-w-0 flex-col">
+            <span
+              className={`truncate text-[15px] font-semibold tracking-[-0.01em] ${
+                muted ? "text-[var(--text-secondary)]" : "text-[var(--text-primary)]"
+              }`}
+            >
+              {title}
+            </span>
+            <span className="text-[13px] font-normal leading-snug text-[var(--text-muted)]">{detail}</span>
+          </span>
+        ) : (
+          <span
+            className={`truncate text-[15px] font-semibold tracking-[-0.01em] ${
+              muted ? "text-[var(--text-secondary)]" : "text-[var(--text-primary)]"
+            }`}
+          >
+            {title}
+          </span>
+        )}
         {badge}
         {typeof count === "number" && (
-          <span className="font-mono-tabular ml-auto text-[13px] font-normal text-[var(--text-muted)]">
+          <span className={`font-mono-tabular ml-auto text-[13px] font-normal text-[var(--text-muted)] ${detail ? "mt-[2px]" : ""}`}>
             {count}
           </span>
         )}
         {collapse && (
           <Chevron
-            className={`h-4 w-4 shrink-0 text-[var(--text-muted)] ${typeof count === "number" ? "" : "ml-auto"}`}
+            className={`h-4 w-4 shrink-0 text-[var(--text-muted)] ${typeof count === "number" ? "" : "ml-auto"} ${detail ? "mt-[3px]" : ""}`}
           />
         )}
       </>
     );
-    const className = "flex w-full items-center gap-2.5 px-3 pb-2 text-left";
+    const className = `flex w-full ${detail ? "items-start" : "items-center"} gap-2.5 px-3 pb-2 text-left`;
     if (collapse) {
       return (
         <button
@@ -3920,13 +3944,14 @@ export function SeptenaApp() {
       grp.kind === "project" ? { kind: "project", id: grp.projectId } : { kind: "area", id: grp.areaId },
     );
 
+  // A Review group header: the title and, under it, the group's subtitle. No icon (REVIEW_SPEC §2).
   const renderGroupHeader = (
-    group: { title: string; icon: string; items: EvaluatedTask[] },
+    group: { title: string; detail: string; items: EvaluatedTask[] },
     collapse?: { expanded: boolean; onToggle: () => void },
   ) =>
     renderSectionHeader({
-      leading: <RegistryIcon token={group.icon} className="h-4 w-4 text-[var(--text-muted)]" />,
       title: registryText(group.title, lang),
+      detail: registryText(group.detail, lang),
       count: collapse && !collapse.expanded ? group.items.length : undefined,
       collapse,
     });
@@ -5504,7 +5529,7 @@ export function SeptenaApp() {
             )}
 
             {/* Person filter strip on shared projects (PROJECT_SHARING_SPEC §8) */}
-            {destination.kind === "project" && (() => {
+            {destination.kind === "project" && filterBarShown && (() => {
               const share = projectShareOf(projectById.get(destination.id));
               if (!share || share.members.length === 0) return null;
               const orderedMembers = [
@@ -5559,6 +5584,7 @@ export function SeptenaApp() {
 
             {/* Tag filter strip — progressive disclosure (only tags present in this list) */}
             {availableTagsInList.length > 0 &&
+              filterBarShown &&
               !(destination.kind === "smart" && destination.id === "logbook") && (
                 <div className="mb-3 flex flex-wrap items-center gap-1.5 px-1 text-xs">
                   <Tag className="h-3 w-3 text-[var(--text-muted)]" />
