@@ -297,7 +297,7 @@ struct CalendarDetail: View {
         if let icalError {
           Text(icalError)
             .font(.caption)
-            .foregroundStyle(.red)
+            .foregroundStyle(OverdueRed.color)
         }
       }
     } header: {

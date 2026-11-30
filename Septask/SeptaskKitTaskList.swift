@@ -10115,7 +10115,7 @@ private final class KitLogbookBarCell: NSTableCellView {
     emptyTrashButton.isBordered = false
     emptyTrashButton.bezelStyle = .inline
     emptyTrashButton.font = .systemFont(ofSize: SeptenaTypeScale.size(.caption1), weight: .medium)
-    emptyTrashButton.contentTintColor = .systemRed
+    emptyTrashButton.contentTintColor = OverdueRed.nsColor
     emptyTrashButton.image = NSImage(systemSymbolName: "trash", accessibilityDescription: nil)?
       .withSymbolConfiguration(.init(pointSize: 11, weight: .medium))
     emptyTrashButton.imagePosition = .imageLeading
@@ -10169,7 +10169,7 @@ private final class KitLogbookBarCell: NSTableCellView {
       string: emptyTitle,
       attributes: [
         .font: NSFont.systemFont(ofSize: SeptenaTypeScale.size(.caption1), weight: .medium),
-        .foregroundColor: NSColor.systemRed,
+        .foregroundColor: OverdueRed.nsColor,
       ])
     window?.invalidateCursorRects(for: self)
   }

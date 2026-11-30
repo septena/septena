@@ -56,7 +56,7 @@ struct SeptaskWatchSettingsPage: View {
         }
       } footer: {
         if let error = bridge.lastError {
-          Text(error).foregroundStyle(.red)
+          Text(error).foregroundStyle(OverdueRed.color)
         }
       }
 

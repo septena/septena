@@ -2714,7 +2714,7 @@ struct TaskListView: View {
             } label: {
               Label(RegistryActions.title(.taskEmptyTrash), systemImage: "trash")
                 .font(.septenaCaption.weight(.medium))
-                .foregroundStyle(Color.red)
+                .foregroundStyle(OverdueRed.color)
                 .padding(.horizontal, 10)
                 .padding(.vertical, 4)
                 .contentShape(Rectangle())

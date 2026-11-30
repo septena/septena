@@ -225,7 +225,7 @@ struct SeptaskAgentsSections: View {
       agentsFullRow
       newKeyRow
       if let error = roster.lastError {
-        Text(error).font(.caption).foregroundStyle(.red)
+        Text(error).font(.caption).foregroundStyle(OverdueRed.color)
       }
     } header: {
       if let header = Self.section?.header { Text(header) }

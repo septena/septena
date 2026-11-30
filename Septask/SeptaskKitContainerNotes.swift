@@ -376,7 +376,7 @@ enum KitNotesProposalLayout {
       case .removed:
         prefix = "− "
         fg = NSColor.secondaryLabelColor
-        bg = NSColor.systemRed.withAlphaComponent(0.11)
+        bg = OverdueRed.nsColor.withAlphaComponent(0.11)
         strike = true
       case .context:
         prefix = "  "

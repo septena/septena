@@ -111,6 +111,7 @@ fun main() {
                             onSurface = Color(RegistryInk.PRIMARY_LIGHT),
                             onBackground = Color(RegistryInk.PRIMARY_LIGHT),
                             onSurfaceVariant = Color(RegistryInk.SECONDARY_LIGHT),
+                            error = Color(0xFFDE5B55), // tokens.json overdueRed: the app's one soft red
                         )
                     }
                     MaterialTheme(colorScheme = inkColors) {

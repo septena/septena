@@ -123,16 +123,16 @@ struct NotesProposalCard: View {
       HStack(alignment: .firstTextBaseline, spacing: 6) {
         Text("−")
           .font(.system(.caption, design: .monospaced).weight(.semibold))
-          .foregroundStyle(.red)
+          .foregroundStyle(OverdueRed.color)
         Text(line.text.isEmpty ? " " : line.text)
           .font(.septenaMeta)
           .foregroundStyle(Theme.inkSecondary)
-          .strikethrough(true, color: .red.opacity(0.6))
+          .strikethrough(true, color: OverdueRed.color.opacity(0.6))
           .frame(maxWidth: .infinity, alignment: .leading)
       }
       .padding(.horizontal, 4)
       .padding(.vertical, 1)
-      .background(Color.red.opacity(0.09), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
+      .background(OverdueRed.color.opacity(0.09), in: RoundedRectangle(cornerRadius: 4, style: .continuous))
     case .context:
       HStack(alignment: .firstTextBaseline, spacing: 6) {
         Text(" ")

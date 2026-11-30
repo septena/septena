@@ -1115,7 +1115,7 @@ private fun PlaceSectionHeader(
 ) {
     var menuOpen by remember(section.id) { mutableStateOf(false) }
     val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant
-    val destructiveRed = if (isDark) Color(0xFFFF453A) else Color(0xFFFF3B30)
+    val destructiveRed = app.septena.ui.overdueRed(isDark)
     val menuBg = if (isDark) MaterialTheme.colorScheme.surfaceContainerHigh else Color(0xF7FFFFFF)
 
     Row(

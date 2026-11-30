@@ -1002,9 +1002,9 @@ struct MagicPlusOrb: View {
         Color.clear
         Image(systemName: "xmark")
           .scaledFont(size: 18, weight: .semibold)
-          .foregroundStyle(drag.isOverCancelSocket ? Color.red : Color.secondary)
+          .foregroundStyle(drag.isOverCancelSocket ? OverdueRed.color : Color.secondary)
       }
-      .glassCircle(tint: drag.isOverCancelSocket ? .red : nil)
+      .glassCircle(tint: drag.isOverCancelSocket ? OverdueRed.color : nil)
       .opacity(drag.isDragging ? 1 : 0)
       .scaleEffect(drag.isDragging ? (drag.isOverCancelSocket ? 1.08 : 0.94) : 0.75)
     }

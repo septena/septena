@@ -1373,7 +1373,7 @@ struct SeptaskImportExportPane: View {
       if let exportError {
         Text(exportError)
           .font(.septenaCaption)
-          .foregroundStyle(.red)
+          .foregroundStyle(OverdueRed.color)
       }
     } header: {
       Text("Export")
@@ -1438,7 +1438,7 @@ struct SeptaskImportExportPane: View {
       if let importMessage {
         Text(importMessage)
           .font(.septenaCaption)
-          .foregroundStyle(importIsError ? .red : .secondary)
+          .foregroundStyle(importIsError ? OverdueRed.color : .secondary)
       }
     } header: {
       Text("Restore backup")

@@ -133,7 +133,7 @@ struct SeptaskApproveSignInFlow: View {
 
     case .failed(let message):
       Section {
-        Text(message).foregroundStyle(.red)
+        Text(message).foregroundStyle(OverdueRed.color)
       }
       Section {
         Button(RegistrySettings.copy("sign_in_approval", "tryAnother")) {
