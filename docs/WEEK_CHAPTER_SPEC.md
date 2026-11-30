@@ -86,6 +86,9 @@ decoration, not a control.
   button.
 - **Sizes and tokens** come from `registry/tokens.json` (one entry), so every
   platform draws the same mark.
+- **Rejected: a seven-ray sun** (mz, 2026-11-30, after a preview). The
+  Today sun keeps its stock eight rays on every platform. Do not put the
+  week into the sun.
 
 ## 5. Someday
 
