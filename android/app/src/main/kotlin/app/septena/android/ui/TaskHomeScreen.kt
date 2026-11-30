@@ -131,7 +131,7 @@ import app.septena.ui.TaskListItem
 import app.septena.ui.TaskReorderDragState
 import app.septena.ui.bandedDrop
 import app.septena.ui.reorderPositions
-import app.septena.ui.DayClearedComet
+import app.septena.ui.DayClearedBurst
 import app.septena.ui.TaskHomeContent
 import app.septena.ui.TaskMenuActionIcon
 import app.septena.ui.TaskRowMenuAction
@@ -2135,9 +2135,9 @@ private fun TaskHomeScaffold(
                         }
                     }
                 }
-                // The day-cleared comet over the list: draws only, takes no touches.
+                // The day-cleared burst over the list: draws only, takes no touches.
                 val dayCleared by homeViewModel.dayCleared.collectAsStateWithLifecycle()
-                DayClearedComet(
+                DayClearedBurst(
                     trigger = dayCleared,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.fillMaxSize().padding(contentPadding),

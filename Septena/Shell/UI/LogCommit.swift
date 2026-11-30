@@ -4,8 +4,8 @@ import SwiftData
 // The app-root canvas overlay.
 //
 // One overlay, mounted once at the app root, that any surface can fire
-// through `LogCommitCenter`. Today it plays one moment: the `.arc` comet
-// when the last open Today task is done (`TaskCelebration`).
+// through `LogCommitCenter`. Today it plays one moment: the `.burst` when
+// the last open Today task is done on a full enough day (`TaskCelebration`).
 //
 // Reduce Motion and the "Logging animations" setting are honored centrally
 // in `LogCommitOverlay`: the visual is skipped and only the call site's
@@ -23,9 +23,8 @@ enum LogCommitStyle: Equatable {
 // MARK: - Center (the fire API)
 
 /// The hero day dial's circle in *global* coordinates, published by
-/// `DayDialHero` while it's on screen. The `.arc` flourish orbits this circle
-/// when it can — clearing the last Today task then visibly completes the
-/// ring the dial draws all day — and falls back to its screen-wide sweep
+/// `DayDialHero` while it's on screen. The `.burst` flourish explodes from
+/// this circle's center when it can, and falls back to the screen center
 /// when the dial isn't visible (other tabs, hero hidden, scrolled away).
 struct DayDialAnchor: Equatable {
   var center: CGPoint
@@ -43,7 +42,7 @@ final class LogCommitCenter {
   private(set) var trigger: Int = 0
   /// Where the hero day dial currently sits (global coords), or nil when it
   /// isn't on screen. Written by `DayDialHero`; read by the overlay only
-  /// while an `.arc` flourish renders, so routine scroll updates don't
+  /// while a `.burst` flourish renders, so routine scroll updates don't
   /// invalidate anything.
   var dayDialAnchor: DayDialAnchor?
 
@@ -92,7 +91,7 @@ struct LogCommitStyleView: View {
     case .flourish(let motion, let accent, let intensity):
       CommitFlourish(motion: motion, accent: accent,
                      intensity: intensity, trigger: trigger,
-                     dialAnchor: motion == .arc ? dialAnchor : nil)
+                     dialAnchor: motion == .burst ? dialAnchor : nil)
     }
   }
 }

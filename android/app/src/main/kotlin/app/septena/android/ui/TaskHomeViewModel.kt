@@ -35,6 +35,7 @@ import app.septena.core.booleanValue
 import app.septena.core.formatUpcomingDayHeader
 import app.septena.core.stringValue
 import app.septena.core.generated.RegistryActionIds
+import app.septena.core.generated.RegistryClearedMotion
 import app.septena.core.generated.RegistryDestinationIds
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
@@ -212,8 +213,9 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     private val errorMessage = MutableStateFlow<String?>(null)
     private val _dayCleared = MutableStateFlow(0)
     /**
-     * Goes up once each time a completion clears the last open task on Today,
-     * the trigger of the day-cleared comet (Apple `TaskListView` `clearedToday`).
+     * Goes up once each time a completion clears the last open task on Today and
+     * at least `RegistryClearedMotion.MIN_DONE_TODAY` tasks are done today, the trigger
+     * of the day-cleared burst (Apple `TaskListView` `clearedToday`).
      * Undo and reopen never raise it.
      */
     val dayCleared: StateFlow<Int> = _dayCleared
@@ -235,6 +237,8 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     /** The list key and row order the list showed last, for [pinnedTaskId]. */
     @Volatile private var lastShownOrder: Pair<String?, List<String>> = null to emptyList()
     @Volatile private var filingSuggestionsByTask: Map<String, FilingSuggestion> = emptyMap()
+    /** The local day and its done-task count from the last [load] (the Logbook count). */
+    @Volatile private var doneTodaySnapshot: Pair<java.time.LocalDate, Int>? = null
     /** The rows the list drew last, to find the rows that left it (docs/TASK_LEAVE_MOTION_SPEC.md §6). */
     private val leaveTracker = TaskLeaveTracker<TaskListItem>(TaskListItem::id)
 
@@ -1003,7 +1007,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
 
     /**
      * Records a user gesture on [ids] for Inbox zero (§2 item 3). Call it at the gesture,
-     * before the write. [clearedToday]: the same gesture clears Today, so only the comet plays.
+     * before the write. [clearedToday]: the same gesture clears Today, so only the burst plays.
      */
     fun noteInboxGesture(ids: Collection<String>, clearedToday: Boolean = false) {
         if (!isTodayList || ids.isEmpty()) return
@@ -1064,8 +1068,11 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         }
         // Read before the flip, excluding [id]: after the flip this task is done, so
         // "no other open row on Today" is Apple's `!items.contains { $0.status == .open }`.
+        // The burst also needs a real day: MIN_DONE_TODAY done today, this task included.
+        // The last load's count does not hold [id] yet (its write comes below), so add 1.
         val clearedToday = destId == RegistryDestinationIds.TODAY &&
-            state.value.visibleTasks.none { it.id != id && !it.isCompleted && !it.isSettling && it.leave == null }
+            state.value.visibleTasks.none { it.id != id && !it.isCompleted && !it.isSettling && it.leave == null } &&
+            doneTodayIncluding() >= RegistryClearedMotion.MIN_DONE_TODAY
         val row = state.value.visibleTasks.firstOrNull { it.id == id }
         // A checked row reopens: no haptic, as on Apple.
         if (playHaptic && row?.isCompleted != true) {
@@ -1106,6 +1113,13 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     errorMessage.value = it.message
                 }
         }
+    }
+
+    /** Tasks done today counting the one completed now: the last load's count plus 1. */
+    private fun doneTodayIncluding(): Int {
+        val today = graph.clock.today(graph.clock.now())
+        val base = doneTodaySnapshot?.takeIf { it.first == today }?.second ?: 0
+        return base + 1
     }
 
     /** Assign To: [memberId] of the task's shared project, or null for nobody. */
@@ -1582,7 +1596,9 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                         runCatching { java.time.Instant.parse(it).atZone(zoneId).toLocalDate() }.getOrNull()
                             ?: runCatching { java.time.LocalDate.parse(it.take(10)) }.getOrNull()
                     }
-                    if (completedDay == today) doneTodayCount += 1
+                    // The fast path counted these in the store already (settling rows are done
+                    // there too): count here only on the full-history Logbook read.
+                    if (needsFullHistory && completedDay == today) doneTodayCount += 1
                     snapshot.project?.let { projId ->
                         projectDoneCounts[projId] = (projectDoneCounts[projId] ?: 0) + 1
                     }
@@ -1629,6 +1645,8 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             if (starredCount > 0) add(RegistryDestinationIds.STARRED)
             if (deletedCount > 0) add(RegistryDestinationIds.RECENTLY_DELETED)
         }
+
+        doneTodaySnapshot = today to doneTodayCount
 
         fun smartListCount(destinationId: String): Int? = when (destinationId) {
             RegistryDestinationIds.TODAY -> todayCount

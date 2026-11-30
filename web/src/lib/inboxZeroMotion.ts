@@ -85,8 +85,8 @@ export class InboxZeroMotionTracker {
   /**
    * A user gesture on rows (complete, cancel, move or file, move to Today,
    * schedule, delete). Only ids now in the Inbox are kept. Pass
-   * `clearedTodayArc` when the same gesture also plays the day-cleared comet:
-   * then only the comet plays (§2).
+   * `clearedTodayArc` when the same gesture also plays the day-cleared burst:
+   * then only the burst plays (§2).
    */
   recordGesture(itemIds: readonly string[], clearedTodayArc = false): void {
     const matched = itemIds.filter((id) => this.lastObservedIds.has(id));

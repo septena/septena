@@ -262,19 +262,24 @@ data class CompletionMotionConfig(
 )
 
 /**
- * The day-cleared comet (`registry/tokens.json` `motion.cleared`). Populated by the
+ * The day-cleared burst (`registry/tokens.json` `motion.cleared`). Populated by the
  * Android host from `RegistryClearedMotion`; the defaults equal the token values.
- * Android draws the screen sweep only. The orbit values are for a dial anchor.
+ * Distances, sizes and the core diameter are in dp. The `minDoneToday` floor is
+ * applied by the view model, not by the drawing.
  */
 data class ClearedMotionConfig(
-    val fadeInMs: Int = 120,
-    val fadeOutMs: Int = 400,
-    val fadeOutLeadMs: Int = 50,
-    val orbitTravelMs: Int = 800,
-    val orbitTail: Float = 0.22f,
-    val sweepTravelMs: Int = 600,
-    val sweepTail: Float = 0.35f,
-    val sweepRadiusFraction: Float = 0.45f,
+    val sparkCount: Int = 40,
+    val travelMs: Int = 1100,
+    val corePopMs: Int = 400,
+    val minDistance: Int = 90,
+    val maxDistance: Int = 220,
+    val gravity: Int = 40,
+    val minSparkSize: Int = 4,
+    val maxSparkSize: Int = 10,
+    val spinDegrees: Int = 260,
+    val coreDiameter: Int = 90,
+    val corePeakScale: Float = 1.9f,
+    val coreOpacity: Float = 0.9f,
 )
 
 val LocalCompletionMotion = staticCompositionLocalOf { CompletionMotionConfig() }

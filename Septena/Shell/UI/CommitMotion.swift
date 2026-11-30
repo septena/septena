@@ -3,22 +3,23 @@ import SwiftUI
 // CommitMotion — the one canvas moment the task app plays.
 //
 // Tasks celebrate at the checkbox (the stamp, `TaskCheckbox`). The canvas is
-// kept for one moment that fires at most once a day: clearing the last open
-// Today task plays `.arc`, a comet round the day dial or over the screen.
-// Its numbers come from `registry/tokens.json` `motion.cleared`; its haptic
-// is `RegistryTokens.HapticPatterns.dayCleared`. The Mac (AppKit), Android,
-// web, the site and the orb draw the same comet from the same tokens
+// kept for one moment: clearing the last open Today task on a day with at
+// least `motion.cleared.minDoneToday` tasks done plays `.burst`, sparks and
+// a ring that explode from the day dial (or the screen center). Its numbers
+// come from `registry/tokens.json` `motion.cleared`; its haptic is
+// `RegistryTokens.HapticPatterns.dayCleared`. The Mac (AppKit), Android, web,
+// the site and the orb draw the same burst from the same tokens
 // (docs/DesignSpec.md §9).
 //
-// The other full-screen flourishes (burst, snap, bloom, sink, ripple, fill)
-// came from the life OS and had no caller in the task app. They were
-// deleted on 2026-11-29; git history keeps them.
+// The burst came back from the life OS on 2026-11-30 (mz: the comet that
+// replaced it was "very meh"). The other life OS flourishes (snap, bloom,
+// sink, ripple, fill) stay deleted; git history keeps them.
 
 /// The choreography to play when a moment earns the canvas.
 enum CommitMotion: Equatable {
-  /// A glowing comet that completes an arc. Tasks' one canvas moment:
-  /// clearing the last open Today task.
-  case arc
+  /// A radial explosion of sparks and a ring punching out from the center.
+  /// Tasks' one canvas moment: clearing the last open Today task.
+  case burst
 }
 
 /// Renders a `CommitMotion` as a full-canvas, non-interactive overlay.
@@ -39,8 +40,8 @@ struct CommitFlourish: View {
   /// render (Reduce Motion is still honored).
   var ignoresUserPreference: Bool = false
   /// The hero day dial's circle (global coords), when it's on screen. The
-  /// comet then orbits the dial instead of sweeping the screen. Passed only
-  /// by the root `LogCommitOverlay`.
+  /// burst then explodes from the dial's center instead of the screen
+  /// center. Passed only by the root `LogCommitOverlay`.
   var dialAnchor: DayDialAnchor? = nil
 
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -51,9 +52,9 @@ struct CommitFlourish: View {
     ZStack {
       if !reduceMotion && (animationsEnabled || ignoresUserPreference) {
         switch motion {
-        case .arc:
-          ArcFlourish(color: accent, intensity: intensity, trigger: trigger,
-                      dialAnchor: dialAnchor)
+        case .burst:
+          BurstFlourish(color: accent, intensity: intensity, trigger: trigger,
+                        dialAnchor: dialAnchor)
         }
       }
     }
@@ -61,162 +62,106 @@ struct CommitFlourish: View {
   }
 }
 
-// MARK: - arc — a large glowing comet arcing across the screen (toward a target)
+// MARK: - burst — a radial explosion of sparks + a ring punching out
 //
-// Two geometries, one comet. Default: the screen-wide sweep (left → over the
-// top → right). When the hero day dial is on screen (`dialAnchor`), the comet
-// instead orbits the dial's own ring — one full clockwise revolution from
-// midnight back to midnight — so clearing the last Today task visibly
-// completes the circle the dial draws all day. Same envelope, same haptic.
+// Sparks shoot out in every direction at varied speeds and sizes, spinning
+// and drifting down under a touch of gravity, while a bright ring punches
+// out from the center as the flash of the burst. Every number is the
+// registry's `motion.cleared`; `intensity` scales spark count and reach.
 
-private struct ArcFlourish: View {
+private struct BurstFlourish: View {
+  private typealias M = RegistryTokens.ClearedMotion
+
   let color: Color
   var intensity: Double = 1
   let trigger: Int
-  /// The hero dial's circle in global coordinates, when visible. See above.
+  /// The hero dial's circle in global coordinates, when visible.
   var dialAnchor: DayDialAnchor? = nil
 
-  @State private var t: CGFloat = 0
-  @State private var opacity: Double = 0
+  @State private var sparks: [Spark] = []
+  @State private var coreScale: CGFloat = 0
+  @State private var coreOpacity: Double = 0
 
-  /// Point on the top arc (left → over the top → right) at progress `t`.
-  private func point(_ t: CGFloat, _ radius: CGFloat) -> CGSize {
-    let theta = Double.pi * (1 - Double(t))   // pi → 0
-    return CGSize(width: CGFloat(cos(theta)) * radius,
-                  height: -CGFloat(sin(theta)) * radius)
-  }
-
-  /// Point on the dial orbit at progress `t` — full clockwise revolution,
-  /// midnight (top) → midnight, matching the wheel's angle convention.
-  private func orbitPoint(_ t: CGFloat, center: CGPoint, radius: CGFloat) -> CGPoint {
-    let a = Double(t) * 2 * .pi
-    return CGPoint(x: center.x + radius * CGFloat(sin(a)),
-                   y: center.y - radius * CGFloat(cos(a)))
+  private var count: Int {
+    max(12, Int((Double(M.sparkCount) * intensity).rounded()))
   }
 
   var body: some View {
     GeometryReader { geo in
-      if let orbit = resolvedOrbit(in: geo) {
-        // Orbit the dial: glow underlay + crisp trail + a head sized to the
-        // dial's scale (16pt vs the screen sweep's 22).
-        ZStack {
-          OrbitTrail(progress: t, center: orbit.center, radius: orbit.radius)
-            .stroke(color.opacity(opacity * 0.5),
-                    style: StrokeStyle(lineWidth: 6, lineCap: .round))
-            .blur(radius: 4)
-          OrbitTrail(progress: t, center: orbit.center, radius: orbit.radius)
-            .stroke(color.opacity(opacity * 0.9),
-                    style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-          Circle()
-            .fill(color.opacity(opacity))
-            .frame(width: 16, height: 16)
-            .blur(radius: 0.5)
-            .position(orbitPoint(t, center: orbit.center, radius: orbit.radius))
+      ZStack {
+        Circle()
+          .strokeBorder(color.opacity(coreOpacity), lineWidth: 4)
+          .frame(width: CGFloat(M.coreDiameter), height: CGFloat(M.coreDiameter))
+          .scaleEffect(coreScale)
+        ForEach(sparks) { s in
+          Group {
+            if s.isRect {
+              RoundedRectangle(cornerRadius: 1.5, style: .continuous)
+                .fill(color.opacity(s.opacity))
+            } else {
+              Circle().fill(color.opacity(s.opacity))
+            }
+          }
+          .frame(width: s.size, height: s.size)
+          .rotationEffect(.degrees(s.rotation))
+          .offset(s.offset)
         }
-        .frame(width: geo.size.width, height: geo.size.height)
-      } else {
-        // Span most of the screen width.
-        let radius = min(geo.size.width, geo.size.height) * CGFloat(RegistryTokens.ClearedMotion.sweepRadiusFraction)
-        ZStack {
-          // Soft glow underlay + crisp trail on top.
-          ArcTrail(progress: t, radius: radius)
-            .stroke(color.opacity(opacity * 0.5),
-                    style: StrokeStyle(lineWidth: 7, lineCap: .round))
-            .blur(radius: 5)
-          ArcTrail(progress: t, radius: radius)
-            .stroke(color.opacity(opacity * 0.9),
-                    style: StrokeStyle(lineWidth: 3, lineCap: .round))
-          Circle()
-            .fill(color.opacity(opacity))
-            .frame(width: 22, height: 22)
-            .blur(radius: 0.5)
-            .offset(point(t, radius))
-        }
-        .frame(width: geo.size.width, height: geo.size.height)
       }
+      .position(origin(in: geo))
     }
     .ignoresSafeArea()
     .task(id: trigger) {
       guard trigger > 0 else { return }
-      t = 0; opacity = 0
-      // The full revolution gets a touch more time than the half-screen
-      // sweep so its perceived speed matches.
-      // Timings are the canonical day-cleared comet (`tokens.json` `motion.cleared`),
-      // shared with Android, web, septena.app/beta and the orb.
-      let travel = Double(dialAnchor != nil ? RegistryTokens.ClearedMotion.orbitTravelMs : RegistryTokens.ClearedMotion.sweepTravelMs) / 1000
-      withAnimation(.easeIn(duration: Double(RegistryTokens.ClearedMotion.fadeInMs) / 1000)) { opacity = 1 }
-      withAnimation(.easeInOut(duration: travel)) { t = 1 }
-      withAnimation(.easeOut(duration: Double(RegistryTokens.ClearedMotion.fadeOutMs) / 1000)
-        .delay(travel - Double(RegistryTokens.ClearedMotion.fadeOutLeadMs) / 1000)) { opacity = 0 }
+      let pop = Double(M.corePopMs) / 1000
+      let travel = Double(M.travelMs) / 1000
+      coreScale = 0.2; coreOpacity = M.coreOpacity
+      withAnimation(.easeOut(duration: pop)) { coreScale = CGFloat(M.corePeakScale); coreOpacity = 0 }
+
+      let reach = 0.7 + 0.3 * intensity
+      sparks = (0..<count).map { _ in
+        let angle = Double.random(in: 0 ..< (2 * .pi))
+        let distance = Double.random(in: Double(M.minDistance)...Double(M.maxDistance)) * reach
+        return Spark(
+          id: UUID(),
+          size: .random(in: CGFloat(M.minSparkSize)...CGFloat(M.maxSparkSize)),
+          end: CGSize(width: cos(angle) * distance,
+                      height: sin(angle) * distance + Double(M.gravity)),
+          endRotation: .random(in: -Double(M.spinDegrees)...Double(M.spinDegrees)),
+          isRect: Bool.random()
+        )
+      }
+      withAnimation(.easeOut(duration: travel)) {
+        for i in sparks.indices {
+          sparks[i].offset = sparks[i].end
+          sparks[i].rotation = sparks[i].endRotation
+          sparks[i].opacity = 0
+        }
+      }
+      try? await Task.sleep(for: .milliseconds(M.travelMs + 50))
+      sparks = []
     }
   }
 
-  /// The anchor converted into this view's coordinates — or nil when there
-  /// is no anchor or its circle isn't actually within the visible canvas
-  /// (scrolled away / stale frame), which falls back to the screen sweep.
-  private func resolvedOrbit(in geo: GeometryProxy) -> DayDialAnchor? {
-    guard let dialAnchor else { return nil }
+  /// The dial's center in this view's coordinates when the dial is within
+  /// the visible canvas; otherwise the canvas center.
+  private func origin(in geo: GeometryProxy) -> CGPoint {
+    let mid = CGPoint(x: geo.size.width / 2, y: geo.size.height / 2)
+    guard let dialAnchor else { return mid }
     let frame = geo.frame(in: .global)
     let local = CGPoint(x: dialAnchor.center.x - frame.minX,
                         y: dialAnchor.center.y - frame.minY)
-    let circle = CGRect(x: local.x - dialAnchor.radius,
-                        y: local.y - dialAnchor.radius,
-                        width: dialAnchor.radius * 2,
-                        height: dialAnchor.radius * 2)
-    let canvas = CGRect(origin: .zero, size: geo.size).insetBy(dx: -24, dy: -24)
-    guard canvas.intersects(circle) else { return nil }
-    return DayDialAnchor(center: local, radius: dialAnchor.radius)
+    let canvas = CGRect(origin: .zero, size: geo.size)
+    return canvas.contains(local) ? local : mid
   }
-}
 
-/// Trailing segment of the dial orbit — same point math as `orbitPoint` so
-/// the comet and its tail always align. The tail spans the last ~22% of the
-/// revolution, shorter than the screen arc's (a tight circle reads cleaner
-/// with less smear).
-private struct OrbitTrail: Shape {
-  var progress: CGFloat
-  let center: CGPoint
-  let radius: CGFloat
-  var animatableData: CGFloat {
-    get { progress }
-    set { progress = newValue }
-  }
-  func path(in rect: CGRect) -> Path {
-    var p = Path()
-    let start = max(0, progress - CGFloat(RegistryTokens.ClearedMotion.orbitTail))
-    let steps = 32
-    for k in 0...steps {
-      let s = start + (progress - start) * CGFloat(k) / CGFloat(steps)
-      let a = Double(s) * 2 * .pi
-      let pt = CGPoint(x: center.x + radius * CGFloat(sin(a)),
-                       y: center.y - radius * CGFloat(cos(a)))
-      if k == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
-    }
-    return p
-  }
-}
-
-/// Trailing segment of the arc, built from the same point math as the dot
-/// so the comet and its tail always align.
-private struct ArcTrail: Shape {
-  var progress: CGFloat
-  let radius: CGFloat
-  var animatableData: CGFloat {
-    get { progress }
-    set { progress = newValue }
-  }
-  func path(in rect: CGRect) -> Path {
-    var p = Path()
-    let center = CGPoint(x: rect.midX, y: rect.midY)
-    let start = max(0, progress - CGFloat(RegistryTokens.ClearedMotion.sweepTail))
-    let steps = 24
-    for k in 0...steps {
-      let s = start + (progress - start) * CGFloat(k) / CGFloat(steps)
-      let theta = Double.pi * (1 - Double(s))
-      let pt = CGPoint(x: center.x + CGFloat(cos(theta)) * radius,
-                       y: center.y - CGFloat(sin(theta)) * radius)
-      if k == 0 { p.move(to: pt) } else { p.addLine(to: pt) }
-    }
-    return p
+  private struct Spark: Identifiable {
+    let id: UUID
+    let size: CGFloat
+    let end: CGSize
+    let endRotation: Double
+    let isRect: Bool
+    var opacity: Double = 1
+    var offset: CGSize = .zero
+    var rotation: Double = 0
   }
 }

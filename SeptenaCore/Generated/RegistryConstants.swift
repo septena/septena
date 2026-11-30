@@ -429,16 +429,21 @@ enum RegistryTokens {
     static let ringToScale: Double = 1.9
     static let ringOpacity: Double = 0.55
   }
-  /// The day-cleared comet (`motion.cleared`): orbit = round a circle or card, sweep = over the top of the screen.
+  /// The day-cleared burst (`motion.cleared`): sparks and a core ring from one point. Plays only when at least `minDoneToday` tasks are done today.
   enum ClearedMotion {
-    static let fadeInMs: Int = 120
-    static let fadeOutMs: Int = 400
-    static let fadeOutLeadMs: Int = 50
-    static let orbitTravelMs: Int = 800
-    static let sweepTravelMs: Int = 600
-    static let orbitTail: Double = 0.22
-    static let sweepTail: Double = 0.35
-    static let sweepRadiusFraction: Double = 0.45
+    static let minDoneToday: Int = 3
+    static let sparkCount: Int = 40
+    static let travelMs: Int = 1100
+    static let corePopMs: Int = 400
+    static let minDistance: Int = 90
+    static let maxDistance: Int = 220
+    static let gravity: Int = 40
+    static let minSparkSize: Int = 4
+    static let maxSparkSize: Int = 10
+    static let spinDegrees: Int = 260
+    static let coreDiameter: Int = 90
+    static let corePeakScale: Double = 1.9
+    static let coreOpacity: Double = 0.9
   }
   /// The Inbox zero header motion (`motion.inboxZero`, docs/INBOX_ZERO_MOTION_SPEC.md).
   enum InboxZeroMotion {

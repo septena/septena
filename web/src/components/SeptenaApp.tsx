@@ -122,7 +122,7 @@ import {
   sharingCopy,
   waitingName,
 } from "@/lib/waiting";
-import { COMPLETION_MOTION, CompletionSettleController, completionMotionCssVars, type SettleSnapshot } from "@/lib/settle";
+import { CLEARED_MOTION, COMPLETION_MOTION, CompletionSettleController, completionMotionCssVars, type SettleSnapshot } from "@/lib/settle";
 import {
   LeaveController,
   leaveCause,
@@ -149,7 +149,7 @@ import { nextIsoDay } from "@/lib/upcomingGroups";
 import { AccountSwitchDialog, type AccountSwitchChoice } from "./AccountSwitchDialog";
 import { ContextMenu, type ContextMenuEntry, type ContextMenuState } from "./ContextMenu";
 import { DateBoardPopover, anchorOf, type DateBoardAnchor } from "./DateBoard";
-import { DayClearedComet } from "./DayClearedComet";
+import { DayClearedBurst } from "./DayClearedBurst";
 import { InboxZeroIcon, type InboxZeroIconPhase } from "./InboxZeroIcon";
 import { FadeSweepModal } from "./FadeSweepModal";
 import { FirstRunModal, type FirstRunStepKind } from "./FirstRunModal";
@@ -320,7 +320,7 @@ export function SeptenaApp() {
   const leave = leaveRef.current;
 
   const [bootPhase, setBootPhase] = useState<"loading" | "signed_out" | "signed_in">("loading");
-  // Day-cleared comet: bumps once per completion that empties Today.
+  // Day-cleared burst: bumps once per completion that empties Today.
   const [dayClearedTrigger, setDayClearedTrigger] = useState(0);
   // Inbox zero motion (docs/INBOX_ZERO_MOTION_SPEC.md). The tracker holds the
   // §2 trigger rules; gesture sites record the row ids before they write.
@@ -1204,6 +1204,8 @@ export function SeptenaApp() {
       faded: 0,
     };
     let deletedCount = 0;
+    // Tasks done (not cancelled) today: the day-cleared burst floor.
+    let doneToday = 0;
 
     for (const { task, membership, convoState } of evaluatedTasks) {
       if (task.deletedAt) {
@@ -1211,7 +1213,10 @@ export function SeptenaApp() {
         continue;
       }
       if (task.status === "done" || task.status === "cancelled") {
-        if (completedLocalDay(task.completedAt) === todayYMD) counts.logbook++;
+        if (completedLocalDay(task.completedAt) === todayYMD) {
+          counts.logbook++;
+          if (task.status === "done") doneToday++;
+        }
         continue;
       }
       if (task.status !== "open") continue;
@@ -1228,7 +1233,7 @@ export function SeptenaApp() {
       if (task.starred) counts.starred++;
       if (task.fadedAt) counts.faded++;
     }
-    return { counts, deletedCount };
+    return { counts, deletedCount, doneToday };
   }, [evaluatedTasks, shareForTask, todayYMD]);
 
   // Sidebar smart lists from registry/destinations.json + synced user customization.
@@ -1811,9 +1816,12 @@ export function SeptenaApp() {
           settle.start(task.id, { reviewGroup: reviewGroupForSettle(task) });
         }
       }
-      // The last open Today task: play the day-cleared comet once (Apple
-      // TaskListView `clearedToday`). Only the Today screen sees the whole
-      // Today set. Undo and redo do not come through here, so they never play it.
+      // The last open Today task: play the day-cleared burst once (Apple
+      // TaskListView `clearedToday`), but only when at least
+      // `motion.cleared.minDoneToday` tasks are done today, this one included.
+      // The done-today count is `smartCounts.doneToday` (status done, not
+      // cancelled, like Apple). Only the Today screen sees the whole Today set. Undo and redo
+      // do not come through here, so they never play it.
       const clearsToday =
         !wasDone &&
         task.status === "open" &&
@@ -1821,8 +1829,12 @@ export function SeptenaApp() {
         destination.id === "today" &&
         listedTasks.some((i) => i.task.id === task.id) &&
         listedTasks.every((i) => i.task.id === task.id || i.task.status !== "open");
-      if (clearsToday && prefs.loggingAnimationsEnabled) setDayClearedTrigger((n) => n + 1);
-      if (!wasDone) noteInboxGesture([task.id], clearsToday);
+      const playsBurst =
+        clearsToday &&
+        prefs.loggingAnimationsEnabled &&
+        smartCounts.doneToday + 1 >= CLEARED_MOTION.minDoneToday;
+      if (playsBurst) setDayClearedTrigger((n) => n + 1);
+      if (!wasDone) noteInboxGesture([task.id], playsBurst);
       const receipt = await engine.toggleTaskDone(task);
       recordCompletion(
         wasDone ? `Reopened “${task.title}”` : isChecklist ? `Checked “${task.title}”` : `Completed “${task.title}”`,
@@ -1831,7 +1843,7 @@ export function SeptenaApp() {
         isChecklist || !wasDone,
       );
     },
-    [destination, engine, listedTasks, noteInboxGesture, prefs.loggingAnimationsEnabled, projectById, recordCompletion, reviewGroupForSettle, settle],
+    [destination, engine, listedTasks, noteInboxGesture, prefs.loggingAnimationsEnabled, projectById, recordCompletion, reviewGroupForSettle, settle, smartCounts],
   );
 
   const acceptReview = useCallback(
@@ -6459,7 +6471,7 @@ export function SeptenaApp() {
         />
       )}
 
-      <DayClearedComet trigger={dayClearedTrigger} />
+      <DayClearedBurst trigger={dayClearedTrigger} />
 
       {sweepTasks && (
         <FadeSweepModal
