@@ -683,6 +683,7 @@ private struct SeptaskAccountPane: View {
     RegistrySettings.Defaults.welcomeName
 
   @State private var editingAvatar = false
+  @State private var signInMethods = SeptaskSignInMethodsModel()
 
   private static let page = RegistrySettings.pageById[RegistrySettings.PageID.account]
 
@@ -694,6 +695,7 @@ private struct SeptaskAccountPane: View {
       }
     }
     .formStyle(.grouped)
+    .septaskSignInMethodsHost(signInMethods)
     .task { await PlanStatus.shared.refresh() }
     // The avatar is read again each time Account opens (#857).
     .task { await AvatarStore.shared.refresh() }
@@ -774,7 +776,7 @@ private struct SeptaskAccountPane: View {
         }
       }
     case "sign_in_methods":
-      SeptaskSignInMethodsSection()
+      SeptaskSignInMethodsSection(model: signInMethods)
     case "sync":
       SeptaskSyncAccountSection()
     case "delete_account":

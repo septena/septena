@@ -833,122 +833,32 @@ struct SeptaskSyncAccountSection: View {
 
 // MARK: - Settings ▸ Account ▸ Sign-in methods (ADR 0047 decision 6, #171, #643)
 
-struct SeptaskSignInMethodsSection: View {
-  private var sync: TaskSyncEngine { .shared }
-  private var available: SeptaskSignInMethods { .shared }
+/// The sheet the Sign-in methods section opens.
+enum SeptaskLinkSheet: String, Identifiable {
+  case email, apple
+  var id: String { rawValue }
+}
 
-  @State private var linked: BackendLinkedIdentities?
-  @State private var loading = false
-  @State private var busy = false
-  @State private var error: String?
-  @State private var status: String?
-  @State private var showingAddEmail = false
-  @State private var showingAddApple = false
+/// The state of Settings ▸ Account ▸ Sign-in methods. The pane owns it, not
+/// the section: a modifier on a `Section` applies to each of its rows (the
+/// same trap as a `Group`, see AGENTS.md), so a `.sheet` there was presented
+/// once per row and closed again as soon as a row changed.
+@MainActor
+@Observable
+final class SeptaskSignInMethodsModel {
+  var linked: BackendLinkedIdentities?
+  var loading = false
+  var busy = false
+  var error: String?
+  var status: String?
+  var adding: SeptaskLinkSheet?
 
-  var body: some View {
-    if sync.signedIn {
-      Section {
-        if loading && linked == nil {
-          ProgressView().controlSize(.small)
-        }
-        if let linked {
-          ForEach(linked.identities) { item in
-            HStack {
-              let iconKey = RegistrySignInMethodId(rawValue: item.provider).flatMap { RegistrySignIn.method($0)?.icon }
-              Label(item.label, systemImage: iconKey.flatMap { RegistryIcons.sfSymbols[$0] } ?? "person.crop.circle")
-              Spacer()
-              if linked.canRemove {
-                Button(RegistrySignIn.Manage.remove, role: .destructive) {
-                  remove(id: item.id)
-                }
-                .buttonStyle(.borderless)
-                .disabled(busy)
-              }
-            }
-          }
-          if canAddApple {
-            Button {
-              if SeptaskSignIn.appleAvailable {
-                showingAddApple = true
-              } else {
-                addOidc(provider: "apple")
-              }
-            } label: {
-              let name = RegistrySignIn.method(.apple)?.name ?? "Apple"
-              Label(RegistrySignIn.Manage.addProvider(provider: name), systemImage: RegistryIcons.sfSymbols["auth.apple"] ?? "apple.logo")
-            }
-            .disabled(busy)
-          }
-          if canAddOidc(.google) {
-            Button { addOidc(provider: "google") } label: {
-              let name = RegistrySignIn.method(.google)?.name ?? "Google"
-              Label(RegistrySignIn.Manage.addProvider(provider: name), systemImage: RegistryIcons.sfSymbols["auth.google"] ?? "g.circle")
-            }
-            .disabled(busy)
-          }
-          if canAddOidc(.microsoft) {
-            Button { addOidc(provider: "microsoft") } label: {
-              let name = RegistrySignIn.method(.microsoft)?.name ?? "Microsoft"
-              Label(RegistrySignIn.Manage.addProvider(provider: name), systemImage: RegistryIcons.sfSymbols["auth.microsoft"] ?? "square.grid.2x2")
-            }
-            .disabled(busy)
-          }
-          if available.serverEntry(for: .email) != nil {
-            Button { showingAddEmail = true } label: {
-              Label(RegistrySignIn.Manage.addEmail, systemImage: RegistryIcons.sfSymbols["auth.email"] ?? "envelope")
-            }
-            .disabled(busy)
-          }
-        }
-        if let error {
-          Text(error).font(.caption).foregroundStyle(OverdueRed.color)
-        }
-        if let status {
-          Text(status).font(.caption).foregroundStyle(.secondary)
-        }
-      } header: {
-        Text(RegistrySignIn.Manage.heading)
-      } footer: {
-        Text(RegistrySignIn.Manage.footer)
-      }
-      .task(id: sync.signedIn) {
-        await available.refresh()
-        await reload()
-      }
-      .sheet(isPresented: $showingAddEmail) {
-        SeptaskLinkEmailSheet { updated in
-          linked = updated
-          status = RegistrySignIn.Manage.added
-          showingAddEmail = false
-        } onCancel: {
-          showingAddEmail = false
-        }
-      }
-      .sheet(isPresented: $showingAddApple) {
-        SeptaskLinkAppleSheet { updated in
-          linked = updated
-          status = RegistrySignIn.Manage.added
-          showingAddApple = false
-        } onCancel: {
-          showingAddApple = false
-        }
-      }
+  func reload() async {
+    guard TaskSyncEngine.shared.signedIn else {
+      linked = nil
+      return
     }
-  }
-
-  private var linkedProviders: Set<String> {
-    Set((linked?.identities ?? []).map(\.provider))
-  }
-
-  private var canAddApple: Bool {
-    !linkedProviders.contains("apple") && (SeptaskSignIn.appleAvailable || available.serverEntry(for: .apple)?.web == true)
-  }
-
-  private func canAddOidc(_ id: RegistrySignInMethodId) -> Bool {
-    !linkedProviders.contains(id.rawValue) && available.serverEntry(for: id)?.web == true
-  }
-
-  private func reload() async {
+    await SeptaskSignInMethods.shared.refresh()
     loading = true
     error = nil
     defer { loading = false }
@@ -959,7 +869,14 @@ struct SeptaskSignInMethodsSection: View {
     }
   }
 
-  private func remove(id: String) {
+  func didLink(_ updated: BackendLinkedIdentities) {
+    linked = updated
+    error = nil
+    status = RegistrySignIn.Manage.added
+    adding = nil
+  }
+
+  func remove(id: String) {
     guard !busy else { return }
     busy = true
     error = nil
@@ -977,7 +894,7 @@ struct SeptaskSignInMethodsSection: View {
     }
   }
 
-  private func addOidc(provider: String) {
+  func addOidc(provider: String) {
     guard !busy else { return }
     busy = true
     error = nil
@@ -1004,6 +921,162 @@ struct SeptaskSignInMethodsSection: View {
   }
 }
 
+extension View {
+  /// Hangs the Sign-in methods load and its sheets on the pane's `Form`, a
+  /// container that always exists.
+  func septaskSignInMethodsHost(_ model: SeptaskSignInMethodsModel) -> some View {
+    modifier(SeptaskSignInMethodsHost(model: model))
+  }
+}
+
+private struct SeptaskSignInMethodsHost: ViewModifier {
+  @Bindable var model: SeptaskSignInMethodsModel
+
+  func body(content: Content) -> some View {
+    content
+      .task(id: TaskSyncEngine.shared.signedIn) { await model.reload() }
+      .sheet(item: $model.adding) { sheet in
+        switch sheet {
+        case .email:
+          SeptaskLinkEmailSheet(onLinked: model.didLink) { model.adding = nil }
+        case .apple:
+          SeptaskLinkAppleSheet(onLinked: model.didLink) { model.adding = nil }
+        }
+      }
+  }
+}
+
+struct SeptaskSignInMethodsSection: View {
+  let model: SeptaskSignInMethodsModel
+  private var sync: TaskSyncEngine { .shared }
+  private var available: SeptaskSignInMethods { .shared }
+
+  var body: some View {
+    if sync.signedIn {
+      Section {
+        if model.loading && model.linked == nil {
+          ProgressView().controlSize(.small)
+        }
+        if let linked = model.linked {
+          ForEach(linked.identities) { item in
+            HStack {
+              let iconKey = RegistrySignInMethodId(rawValue: item.provider).flatMap { RegistrySignIn.method($0)?.icon }
+              Label(item.label, systemImage: iconKey.flatMap { RegistryIcons.sfSymbols[$0] } ?? "person.crop.circle")
+              Spacer()
+              if linked.canRemove {
+                Button(RegistrySignIn.Manage.remove, role: .destructive) {
+                  model.remove(id: item.id)
+                }
+                .buttonStyle(.borderless)
+                .disabled(model.busy)
+              }
+            }
+          }
+          if canAddApple {
+            Button {
+              if SeptaskSignIn.appleAvailable {
+                model.adding = .apple
+              } else {
+                model.addOidc(provider: "apple")
+              }
+            } label: {
+              let name = RegistrySignIn.method(.apple)?.name ?? "Apple"
+              Label(RegistrySignIn.Manage.addProvider(provider: name), systemImage: RegistryIcons.sfSymbols["auth.apple"] ?? "apple.logo")
+            }
+            .disabled(model.busy)
+          }
+          if canAddOidc(.google) {
+            Button { model.addOidc(provider: "google") } label: {
+              let name = RegistrySignIn.method(.google)?.name ?? "Google"
+              Label(RegistrySignIn.Manage.addProvider(provider: name), systemImage: RegistryIcons.sfSymbols["auth.google"] ?? "g.circle")
+            }
+            .disabled(model.busy)
+          }
+          if canAddOidc(.microsoft) {
+            Button { model.addOidc(provider: "microsoft") } label: {
+              let name = RegistrySignIn.method(.microsoft)?.name ?? "Microsoft"
+              Label(RegistrySignIn.Manage.addProvider(provider: name), systemImage: RegistryIcons.sfSymbols["auth.microsoft"] ?? "square.grid.2x2")
+            }
+            .disabled(model.busy)
+          }
+          if available.serverEntry(for: .email) != nil {
+            Button { model.adding = .email } label: {
+              Label(RegistrySignIn.Manage.addEmail, systemImage: RegistryIcons.sfSymbols["auth.email"] ?? "envelope")
+            }
+            .disabled(model.busy)
+          }
+        }
+        if let error = model.error {
+          Text(error).font(.caption).foregroundStyle(OverdueRed.color)
+        }
+        if let status = model.status {
+          Text(status).font(.caption).foregroundStyle(.secondary)
+        }
+      } header: {
+        Text(RegistrySignIn.Manage.heading)
+      } footer: {
+        Text(RegistrySignIn.Manage.footer)
+      }
+    }
+  }
+
+  private var linkedProviders: Set<String> {
+    Set((model.linked?.identities ?? []).map(\.provider))
+  }
+
+  private var canAddApple: Bool {
+    !linkedProviders.contains("apple") && (SeptaskSignIn.appleAvailable || available.serverEntry(for: .apple)?.web == true)
+  }
+
+  private func canAddOidc(_ id: RegistrySignInMethodId) -> Bool {
+    !linkedProviders.contains(id.rawValue) && available.serverEntry(for: id)?.web == true
+  }
+}
+
+/// The frame of the add-method sheets: a standard titled sheet with Cancel
+/// and the primary action in the toolbar, and a grouped form for content.
+private struct SeptaskLinkSheetFrame<Content: View>: View {
+  let title: String
+  var primaryTitle: String?
+  var primaryEnabled = true
+  var working = false
+  var onPrimary: () -> Void = {}
+  let onCancel: () -> Void
+  @ViewBuilder var content: Content
+
+  var body: some View {
+    NavigationStack {
+      Form { content }
+        .formStyle(.grouped)
+        .navigationTitle(title)
+        #if os(iOS)
+        .navigationBarTitleDisplayMode(.inline)
+        #endif
+        .toolbar {
+          ToolbarItem(placement: .cancellationAction) {
+            Button(RegistrySignIn.Manage.cancel, role: .cancel, action: onCancel)
+          }
+          if let primaryTitle {
+            ToolbarItem(placement: .confirmationAction) {
+              if working {
+                ProgressView().controlSize(.small)
+              } else {
+                Button(primaryTitle, action: onPrimary)
+                  .disabled(!primaryEnabled)
+              }
+            }
+          }
+        }
+    }
+    .interactiveDismissDisabled(working)
+    #if os(macOS)
+    .frame(width: 420, height: 260)
+    #else
+    .presentationDetents([.medium, .large])
+    #endif
+  }
+}
+
 private struct SeptaskLinkAppleSheet: View {
   let onLinked: (BackendLinkedIdentities) -> Void
   let onCancel: () -> Void
@@ -1013,37 +1086,25 @@ private struct SeptaskLinkAppleSheet: View {
   @State private var error: String?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
-      let appleName = RegistrySignIn.method(.apple)?.name ?? "Apple"
-      Text(RegistrySignIn.Manage.addProvider(provider: appleName)).font(.title2.weight(.semibold))
-      Text(RegistrySignIn.Manage.addAppleDetail)
-        .foregroundStyle(.secondary)
-        .fixedSize(horizontal: false, vertical: true)
-      if working {
-        ProgressView().controlSize(.small)
-      } else {
+    let appleName = RegistrySignIn.method(.apple)?.name ?? "Apple"
+    SeptaskLinkSheetFrame(title: RegistrySignIn.Manage.addProvider(provider: appleName),
+                          working: working, onCancel: onCancel) {
+      Section {
         SignInWithAppleButton(.continue) { request in
           rawNonce = SeptaskSignIn.prepare(request)
         } onCompletion: { result in
           handleApple(result)
         }
         .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
-        .frame(height: 36)
-      }
-      if let error {
-        Text(error).font(.callout).foregroundStyle(OverdueRed.color)
-      }
-      HStack {
-        Spacer()
-        Button(RegistrySignIn.Manage.cancel, role: .cancel, action: onCancel).keyboardShortcut(.cancelAction)
+        .frame(height: 44)
+        .disabled(working)
+      } footer: {
+        VStack(alignment: .leading, spacing: 6) {
+          Text(RegistrySignIn.Manage.addAppleDetail)
+          if let error { Text(error).foregroundStyle(OverdueRed.color) }
+        }
       }
     }
-    .padding(24)
-    #if os(macOS)
-    .frame(width: 380)
-    #else
-    .presentationDetents([.height(260)])
-    #endif
   }
 
   private func handleApple(_ result: Result<ASAuthorization, Error>) {
@@ -1076,76 +1137,96 @@ private struct SeptaskLinkAppleSheet: View {
   }
 }
 
+/// Add email: the address, then the emailed code. The same two steps as
+/// email sign-in (`SeptaskEmailSignInForm`), in a standard form sheet.
 private struct SeptaskLinkEmailSheet: View {
   let onLinked: (BackendLinkedIdentities) -> Void
   let onCancel: () -> Void
+
+  private enum Field: Hashable { case email, code }
+
   @State private var email = ""
   @State private var sentTo: String?
   @State private var code = ""
+  @State private var codeLength = 6
   @State private var working = false
   @State private var error: String?
+  @FocusState private var focus: Field?
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 14) {
-      Text(RegistrySignIn.Manage.addEmail).font(.title2.weight(.semibold))
+    SeptaskLinkSheetFrame(
+      title: RegistrySignIn.Manage.addEmail,
+      primaryTitle: sentTo == nil ? RegistrySignIn.Email.sendCode : RegistrySignIn.Manage.addEmail,
+      primaryEnabled: sentTo == nil
+        ? !email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        : code.count == codeLength,
+      working: working,
+      onPrimary: primary,
+      onCancel: onCancel
+    ) {
       if let sentTo {
-        Text(RegistrySignIn.Email.codeSent(email: sentTo))
-          .fixedSize(horizontal: false, vertical: true)
-        TextField(RegistrySignIn.Email.codeLabel, text: $code)
-          .textContentType(.oneTimeCode)
-          #if os(iOS)
-          .keyboardType(.numberPad)
-          #endif
-          .autocorrectionDisabled()
-          .textFieldStyle(.roundedBorder)
-          .onChange(of: code) { _, value in
-            let digits = String(value.filter { ("0"..."9").contains($0) }.prefix(6))
-            if digits != value { code = digits }
-          }
-          .disabled(working)
-        Button { verify(sentTo) } label: {
-          Text(RegistrySignIn.Manage.addEmail).frame(maxWidth: .infinity)
+        Section {
+          TextField(RegistrySignIn.Email.codeLabel, text: $code,
+                    prompt: Text(String(repeating: "0", count: codeLength)))
+            .textContentType(.oneTimeCode)
+            #if os(iOS)
+            .keyboardType(.numberPad)
+            #endif
+            .autocorrectionDisabled()
+            .font(.title3.monospacedDigit())
+            .focused($focus, equals: .code)
+            .onSubmit(primary)
+            .onChange(of: code) { _, value in
+              let digits = String(value.filter { ("0"..."9").contains($0) }.prefix(codeLength))
+              if digits != value { code = digits }
+            }
+            .disabled(working)
+        } footer: {
+          footer(RegistrySignIn.Email.codeSent(email: sentTo))
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
-        .disabled(working || code.count != 6)
+        Section {
+          Button(RegistrySignIn.Email.resend) { send(to: sentTo) }
+          Button(RegistrySignIn.Email.differentEmail, action: useDifferentEmail)
+        }
+        .disabled(working)
       } else {
-        TextField(RegistrySignIn.Email.emailLabel, text: $email,
-                  prompt: Text(RegistrySignIn.Email.emailPlaceholder))
-          .textContentType(.emailAddress)
-          #if os(iOS)
-          .keyboardType(.emailAddress)
-          .textInputAutocapitalization(.never)
-          #endif
-          .autocorrectionDisabled()
-          .textFieldStyle(.roundedBorder)
-          .disabled(working)
-        Button { send() } label: {
-          Text(RegistrySignIn.Email.sendCode).frame(maxWidth: .infinity)
+        Section {
+          TextField(RegistrySignIn.Email.emailLabel, text: $email,
+                    prompt: Text(RegistrySignIn.Email.emailPlaceholder))
+            .textContentType(.emailAddress)
+            #if os(iOS)
+            .keyboardType(.emailAddress)
+            .textInputAutocapitalization(.never)
+            #endif
+            .autocorrectionDisabled()
+            .focused($focus, equals: .email)
+            .onSubmit(primary)
+            .disabled(working)
+        } footer: {
+          footer(nil)
         }
-        .buttonStyle(.borderedProminent)
-        .controlSize(.large)
-        .disabled(working || email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-      }
-      if working { ProgressView().controlSize(.small) }
-      if let error {
-        Text(error).font(.callout).foregroundStyle(OverdueRed.color)
-      }
-      HStack {
-        Spacer()
-        Button(RegistrySignIn.Manage.cancel, role: .cancel, action: onCancel).keyboardShortcut(.cancelAction)
       }
     }
-    .padding(24)
-    #if os(macOS)
-    .frame(width: 400)
-    #else
-    .presentationDetents([.medium])
-    #endif
+    .onAppear { focus = sentTo == nil ? .email : .code }
   }
 
-  private func send() {
-    let address = email.trimmingCharacters(in: .whitespacesAndNewlines)
+  @ViewBuilder
+  private func footer(_ line: String?) -> some View {
+    if line != nil || error != nil {
+      VStack(alignment: .leading, spacing: 6) {
+        if let line { Text(line) }
+        if let error { Text(error).foregroundStyle(OverdueRed.color) }
+      }
+    }
+  }
+
+  private func primary() {
+    if let sentTo { verify(sentTo) } else { send(to: email) }
+  }
+
+  private func send(to raw: String) {
+    let address = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !working else { return }
     guard SeptaskEmailSignInForm.isPlausibleEmail(address) else {
       error = RegistrySignIn.Errors.invalidEmail
       return
@@ -1155,9 +1236,13 @@ private struct SeptaskLinkEmailSheet: View {
     Task { @MainActor in
       defer { working = false }
       do {
-        _ = try await TaskBackendClient.shared.startLinkEmail(email: address)
+        let sent = try await TaskBackendClient.shared.startLinkEmail(email: address)
+        codeLength = sent.codeLength
         sentTo = address
         code = ""
+        focus = .code
+      } catch BackendEmailSignInError.invalidRequest {
+        error = RegistrySignIn.Errors.invalidEmail
       } catch BackendEmailSignInError.rateLimited {
         error = RegistrySignIn.Errors.rateLimited
       } catch {
@@ -1167,7 +1252,7 @@ private struct SeptaskLinkEmailSheet: View {
   }
 
   private func verify(_ address: String) {
-    guard code.count == 6, !working else { return }
+    guard code.count == codeLength, !working else { return }
     working = true
     error = nil
     Task { @MainActor in
@@ -1180,6 +1265,7 @@ private struct SeptaskLinkEmailSheet: View {
       } catch BackendEmailSignInError.wrongCode(let left) where left > 0 {
         code = ""
         error = RegistrySignIn.Errors.wrongCode(count: left)
+        focus = .code
       } catch BackendEmailSignInError.wrongCode, BackendEmailSignInError.tooManyAttempts {
         error = RegistrySignIn.Errors.tooManyTries
       } catch BackendEmailSignInError.expired {
@@ -1188,6 +1274,13 @@ private struct SeptaskLinkEmailSheet: View {
         self.error = RegistrySignIn.Errors.network
       }
     }
+  }
+
+  private func useDifferentEmail() {
+    sentTo = nil
+    code = ""
+    error = nil
+    focus = .email
   }
 }
 
