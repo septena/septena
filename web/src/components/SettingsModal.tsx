@@ -201,6 +201,8 @@ const LUCIDE_BY_NAME: Record<string, ComponentType<{ className?: string }>> = {
   send: Send,
   wrench: Wrench,
   activity: Activity,
+  download: Download,
+  upload: Upload,
 };
 
 function iconFor(iconId?: string): ComponentType<{ className?: string }> {
