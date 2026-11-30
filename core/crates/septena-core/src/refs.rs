@@ -511,25 +511,19 @@ fn file_key_ref(id: &str) -> Result<ParsedRef, CoreError> {
 /// proposes several tasks from one meeting or one mail. Each part is its own
 /// item for the duplicate check and the memory of turned-down proposals. The
 /// source is normalised like any key, so every spelling of it gives one key.
-/// The part keeps ASCII letters (lowercased) and digits and every character
-/// outside ASCII as written. Any other run becomes one `-`, with none at the
-/// ends. No Unicode case tables: they do not fit the native size budget.
+/// The part is a slug: ASCII letters (lowercased), digits, `-` and any
+/// character outside ASCII. No Unicode case tables: they do not fit the
+/// native size budget.
 fn item_key_ref(id: &str) -> Result<ParsedRef, CoreError> {
-    let bad = || CoreError::invalid("An item key is item:<key or URL>#<part>");
-    let (source, text) = id.rsplit_once('#').ok_or_else(bad)?;
+    let bad = || CoreError::invalid("An item key is item:<key or URL>#<slug>");
+    let (source, part) = id.rsplit_once('#').ok_or_else(bad)?;
     let source = parse_ref(source.to_string())?;
-    let mut part = String::new();
-    for c in text.chars() {
-        if c.is_ascii_alphanumeric() || !c.is_ascii() {
-            part.push(c.to_ascii_lowercase());
-        } else if !part.is_empty() && !part.ends_with('-') {
-            part.push('-');
-        }
-    }
-    if part.ends_with('-') {
-        part.pop();
-    }
-    if source.kind == ITEM || part.is_empty() || part.len() > ITEM_PART_MAX {
+    let part = part.trim().to_ascii_lowercase();
+    if source.kind == ITEM
+        || part.len() > ITEM_PART_MAX
+        || part.trim_matches('-').is_empty()
+        || part.contains(|c: char| c.is_ascii() && !c.is_ascii_alphanumeric() && c != '-')
+    {
         return Err(bad());
     }
     build(ITEM, format!("{}#{part}", source.key), id, source.url)
@@ -694,26 +688,15 @@ mod tests {
     #[test]
     fn item_keys() {
         assert_eq!(
-            key("item:https://Notes.Granola.ai/d/abc?utm_source=x#Send the deck!").unwrap(),
+            key("item:https://Notes.Granola.ai/d/abc?utm_source=x#Send-The-Deck").unwrap(),
             "item:url:https://notes.granola.ai/d/abc#send-the-deck"
         );
-        assert_eq!(
-            key("item:url:https://notes.granola.ai/d/abc#send-the-deck").unwrap(),
-            "item:url:https://notes.granola.ai/d/abc#send-the-deck"
-        );
-        assert_eq!(key("item:email:<A@B.COM>#Ask 2").unwrap(), "item:email:A@b.com#ask-2");
+        assert_eq!(key("item:email:<A@B.COM>#ask-2").unwrap(), "item:email:A@b.com#ask-2");
         assert_eq!(key("item:issue:Acme/App#7#fix").unwrap(), "item:issue:acme/app#7#fix");
-        assert_eq!(
-            key("item:url:https://x.com/#Reunião às 9h").unwrap(),
-            "item:url:https://x.com/#reunião-às-9h"
-        );
+        assert_eq!(key("item:url:https://x.com/#reunião-às-9h").unwrap(), "item:url:https://x.com/#reunião-às-9h");
         let parsed = parse_ref("item:https://notes.granola.ai/d/abc#a".to_string()).unwrap();
         assert_eq!(parsed.kind, "item");
         assert_eq!(parsed.url.as_deref(), Some("https://notes.granola.ai/d/abc"));
-        assert_eq!(
-            normalize_ref_key("item:url:https://x.com/#A B".to_string()).unwrap(),
-            "item:url:https://x.com/#a-b"
-        );
     }
 
     #[test]
@@ -722,6 +705,7 @@ mod tests {
             "item:url:https://x.com/",
             "item:url:https://x.com/#",
             "item:url:https://x.com/#--",
+            "item:url:https://x.com/#send the deck",
             "item:issue:acme/app#7",
             "item:item:url:https://x.com/#a#b",
             "item:nope#a",
