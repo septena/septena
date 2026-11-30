@@ -26,8 +26,8 @@ const ITEM: &str = "item";
 
 const KIND_MAX: usize = 32;
 const ROW_ID_MAX: usize = 128;
-/// Characters in the part of an `item:` key.
-const ITEM_PART_MAX: usize = 64;
+/// Bytes in the part of an `item:` key.
+const ITEM_PART_MAX: usize = 128;
 const GITHUB_PATH: &str = "github.com/";
 const STARLINGS_SUFFIX: &str = ".starlings.work";
 
@@ -511,37 +511,28 @@ fn file_key_ref(id: &str) -> Result<ParsedRef, CoreError> {
 /// proposes several tasks from one meeting or one mail. Each part is its own
 /// item for the duplicate check and the memory of turned-down proposals. The
 /// source is normalised like any key, so every spelling of it gives one key.
+/// The part keeps ASCII letters (lowercased) and digits and every character
+/// outside ASCII as written. Any other run becomes one `-`, with none at the
+/// ends. No Unicode case tables: they do not fit the native size budget.
 fn item_key_ref(id: &str) -> Result<ParsedRef, CoreError> {
     let bad = || CoreError::invalid("An item key is item:<key or URL>#<part>");
-    let (source, part) = id.rsplit_once('#').ok_or_else(bad)?;
-    let source = parse_ref(source.to_string()).map_err(|_| bad())?;
-    if source.kind == ITEM {
-        return Err(bad());
-    }
-    let part = item_part(part).ok_or_else(bad)?;
-    build(ITEM, format!("{}#{part}", source.key), id, source.url)
-}
-
-/// ASCII letters lowercased, ASCII digits, and every other character outside
-/// ASCII that is not white space, in NFC. Any other run of characters becomes
-/// one `-`, with none at the ends. None when nothing is left or the part is
-/// too long. Case folding stops at ASCII: Unicode case tables do not fit the
-/// size budget of the native core.
-fn item_part(text: &str) -> Option<String> {
-    let mut out = String::new();
-    let mut gap = false;
-    for c in nfc(text).chars() {
-        if c.is_ascii_alphanumeric() || (!c.is_ascii() && !c.is_whitespace()) {
-            if gap && !out.is_empty() {
-                out.push('-');
-            }
-            gap = false;
-            out.push(c.to_ascii_lowercase());
-        } else {
-            gap = true;
+    let (source, text) = id.rsplit_once('#').ok_or_else(bad)?;
+    let source = parse_ref(source.to_string())?;
+    let mut part = String::new();
+    for c in text.chars() {
+        if c.is_ascii_alphanumeric() || !c.is_ascii() {
+            part.push(c.to_ascii_lowercase());
+        } else if !part.is_empty() && !part.ends_with('-') {
+            part.push('-');
         }
     }
-    (!out.is_empty() && out.chars().count() <= ITEM_PART_MAX).then_some(out)
+    if part.ends_with('-') {
+        part.pop();
+    }
+    if source.kind == ITEM || part.is_empty() || part.len() > ITEM_PART_MAX {
+        return Err(bad());
+    }
+    build(ITEM, format!("{}#{part}", source.key), id, source.url)
 }
 
 // MARK: Web URLs
@@ -737,6 +728,6 @@ mod tests {
         ] {
             assert!(key(input).is_err(), "{input}");
         }
-        assert!(key(&format!("item:url:https://x.com/#{}", "a".repeat(65))).is_err());
+        assert!(key(&format!("item:url:https://x.com/#{}", "a".repeat(129))).is_err());
     }
 }
