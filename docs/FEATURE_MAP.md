@@ -8,10 +8,10 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 
 | Status | iPhone | iPad | Mac | Web | Android | Windows | linux | Watch |
 |---|---|---|---|---|---|---|---|---|
-| ships | 66 | 67 | 67 | 56 | 60 | 0 | 0 | 1 |
+| ships | 67 | 68 | 68 | 57 | 61 | 0 | 0 | 1 |
 | partial | 1 | 1 | 1 | 1 | 2 | 0 | 0 | 3 |
-| planned | 2 | 2 | 2 | 7 | 5 | 68 | 68 | 2 |
-| - | 4 | 3 | 3 | 9 | 6 | 5 | 5 | 67 |
+| planned | 2 | 2 | 2 | 7 | 5 | 69 | 69 | 2 |
+| - | 4 | 3 | 3 | 9 | 6 | 5 | 5 | 68 |
 
 **Agent** lists the MCP tools at `api.septena.app/mcp` that reach the feature; **none** means an agent cannot reach it.
 
@@ -68,6 +68,7 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | `ai.discuss` | Discuss: conversation on one task | ships | ships | ships | ships | partial | planned | planned | - | `tasks_thread_get`, `tasks_thread_append`, `tasks_set_acceptance`, `tasks_set_artifact`, `tasks_set_handoff` | `discuss` |
 | `ai.reach-dial` | Where AI runs | ships | ships | ships | ships | ships | planned | planned | - | none | `discuss` |
 | `agents.connector` | Official MCP connector at api.septena.app/mcp | ships | ships | ships | ships | ships | planned | planned | - | `tasks_orientation` | `agent-delegation`, `what-to-expect` |
+| `agents.sources` | Source skills: your agent proposes tasks from the apps you use | ships | ships | ships | ships | ships | planned | planned | - | `tasks_find_by_ref`, `tasks_create` | `agent-sources` |
 | `onboarding.first-run` | First run: a welcome with Create account and Sign in, the beta screen for invited testers, the connect-an-agent step for a new account, then Today | ships | ships | ships | ships | ships | planned | planned | - | none | `getting-started` |
 | `agents.stop-pause` | Stop one task, pause all agents | ships | ships | ships | ships | ships | planned | planned | - | `tasks_agent_events` | `agent-delegation` |
 | `sync.backend` | Sync through api.septena.app | ships | ships | ships | ships | ships | planned | planned | planned | none | `what-to-expect` |

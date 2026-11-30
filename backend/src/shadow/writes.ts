@@ -64,7 +64,7 @@ const ORDER_GAP = 1024;
 type StoreMethod =
   | "readTasks" | "readReviewTasks" | "readOpenQuestions" | "readTask" | "readAreas" | "readProjects" | "readConvoCandidates" | "readTaskLinks"
   | "readAttachments" | "hasAttachment" | "attachmentBytes" | "finishUpload"
-  | "readTaskRefs" | "findByRef" | "isDismissed" | "newRefId"
+  | "readTaskRefs" | "findByRef" | "findItemsOf" | "isDismissed" | "newRefId"
   | "readChecklistItems" | "readChecklistItem" | "readChecklistCounts"
   | "readTags" | "readTagByName"
   | "readOrderTop" | "readSetting" | "push" | "captureTask" | "claim" | "release" | "agentEvents" | "history" | "head"
@@ -596,6 +596,12 @@ async function createTask(ctx: WriteContext, input: CreateTaskInput) {
   let id = newTaskId();
   for (let i = 0; i < 3 && (await store.readTask(id)); i++) id = newTaskId();
 
+  // A suggestion with an area or project is filed at once and skips the
+  // Inbox, so it never goes on Today without the user's tap (#500).
+  const filed = !plan.committed && !ctx.source && Boolean(input.area || input.project || input.heading);
+  const todayDropped = filed && input.today === true;
+  if (todayDropped) input = { ...input, today: false };
+
   const today = todayYMD(ctx.timeZone);
   const now = new Date().toISOString();
   const position = await topPosition(store);
@@ -708,7 +714,8 @@ async function createTask(ctx: WriteContext, input: CreateTaskInput) {
   return {
     id,
     title: input.title,
-    placement: plan.placement,
+    placement: filed ? "filed" : plan.placement,
+    ...(todayDropped ? { today_dropped: true } : {}),
     ...plan.echo,
     ...(resolvedTagNames.length > 0 ? { tags: resolvedTagNames } : {}),
     ...(createdChecklist.length > 0 ? { checklist: createdChecklist } : {}),

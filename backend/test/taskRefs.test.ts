@@ -571,3 +571,50 @@ describe("Issue links become references (§6.6)", () => {
     assert.equal(store.head(), head, "a second run writes nothing");
   });
 });
+
+describe("items inside an item (TASK_REFERENCES_SPEC §3.1, #501)", () => {
+  type Found = { items?: Array<{ id: string; part: string }>; dismissed_parts?: string[] };
+  const SOURCE = "email:a@example.com";
+  const part = (p: string) => ({ key: `item:${SOURCE}#${p}`, role: "from" });
+
+  it("one source gives one task per part, and a turned-down part blocks only itself", async () => {
+    const h = await harness();
+    const a = await h.run("tasks_create", { title: "Send the deck", refs: [part("send-deck")] }) as unknown as { id: string; placement: string };
+    const b = await h.run("tasks_create", { title: "Book the room", refs: [part("book-room")] }) as unknown as { id: string; placement: string };
+    assert.equal(a.placement, "inbox_proposal");
+    assert.equal(b.placement, "inbox_proposal");
+    assert.notEqual(a.id, b.id);
+    assert.equal((await h.run("tasks_create", { title: "Deck again", refs: [part("send-deck")] }) as unknown as { placement: string }).placement, "existing");
+
+    let found = await h.findByRef(h.rpc, SOURCE) as Found;
+    assert.deepEqual(found.items?.map((t) => t.part).sort(), ["book-room", "send-deck"]);
+    assert.equal(found.dismissed_parts, undefined);
+
+    h.push(HUMAN, { op: "delete", entity: "task", id: b.id });
+    found = await h.findByRef(h.rpc, SOURCE) as Found;
+    assert.deepEqual(found.dismissed_parts, ["book-room"]);
+    assert.deepEqual(found.items?.map((t) => t.part), ["send-deck"]);
+    assert.equal((await h.run("tasks_create", { title: "Room", refs: [part("book-room")] }) as unknown as { placement: string }).placement, "dismissed");
+    assert.equal((await h.run("tasks_create", { title: "Agenda", refs: [part("write-agenda")] }) as unknown as { placement: string }).placement, "inbox_proposal");
+    // The source key itself is not turned down.
+    assert.equal((await h.findByRef(h.rpc, SOURCE) as { dismissed?: boolean }).dismissed, undefined);
+  });
+});
+
+describe("a filed suggestion (#500)", () => {
+  it("reports placement filed and never goes on Today", async () => {
+    const h = await harness();
+    const id = "area-work";
+    assert.equal(h.push(HUMAN, { op: "upsert", entity: "area", id, fields: { title: "Work" } }).status, "applied");
+    const filed = await h.run("tasks_create", { title: "Filed", area: id, today: true }) as unknown as { id: string; placement: string; today_dropped?: boolean };
+    assert.equal(filed.placement, "filed");
+    assert.equal(filed.today_dropped, true);
+    assert.equal(h.store.readTask(filed.id)?.task.today, false);
+    const loose = await h.run("tasks_create", { title: "Loose" }) as unknown as { placement: string; today_dropped?: boolean };
+    assert.equal(loose.placement, "inbox_proposal");
+    assert.equal(loose.today_dropped, undefined);
+    const asked = await h.run("tasks_create", { title: "Asked", area: id, today: true, origin: "user_request" }) as unknown as { id: string; placement: string };
+    assert.equal(asked.placement, "committed");
+    assert.equal(h.store.readTask(asked.id)?.task.today, true);
+  });
+});
