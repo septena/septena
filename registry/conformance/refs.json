@@ -119,7 +119,7 @@
     {"name": "item with no part", "input": "item:url:https://x.com/", "expected": {"error": "An item key is item:<key or URL>#<part>"}},
     {"name": "item whose part has no letter or digit", "input": "item:url:https://x.com/#--", "expected": {"error": "An item key is item:<key or URL>#<part>"}},
     {"name": "item of an item", "input": "item:item:url:https://x.com/#a#b", "expected": {"error": "An item key is item:<key or URL>#<part>"}},
-    {"name": "item part over 64 characters", "input": "item:url:https://x.com/#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "expected": {"error": "An item key is item:<key or URL>#<part>"}}
+    {"name": "item part over 128 bytes", "input": "item:url:https://x.com/#aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "expected": {"error": "An item key is item:<key or URL>#<part>"}}
   ],
   "normalizeRefKey": [
     {"name": "issue", "input": " issue:A/B#7 ", "expected": "issue:a/b#7"},
