@@ -1,6 +1,7 @@
 import { RegistryIcon } from "./RegistryIcon";
 import { SelectionMarkControl } from "./TaskRowItem";
 import { REVIEW_ROW } from "@/lib/reviewRow";
+import { LeaveChip, leaveRowAttrs, type RowLeave } from "./LeaveChip";
 
 // The one Review row (docs/REVIEW_SPEC.md §2, #854), for every Review group
 // but Faded: the group's icon in the checkbox column, the title, a context
@@ -23,6 +24,8 @@ export interface ReviewRowProps {
   onRowClick: (e: React.MouseEvent) => void;
   onContextMenu?: (e: React.MouseEvent) => void;
   isFadingOut?: boolean;
+  /** The row is leaving Review (docs/TASK_LEAVE_MOTION_SPEC.md §4). */
+  leave?: RowLeave | null;
   taskId: string;
   /** Finished work only: Accept, then Send back. */
   actions?: {
@@ -38,7 +41,11 @@ const CONTEXT_CLAMP = REVIEW_ROW.contextMaxLines;
 export function ReviewRow(props: ReviewRowProps) {
   const { actions } = props;
   return (
-    <div className="septena-settle-row" data-fading-out={props.isFadingOut ? "true" : undefined}>
+    <div
+      className="septena-settle-row"
+      data-fading-out={props.isFadingOut ? "true" : undefined}
+      {...leaveRowAttrs(props.leave)}
+    >
       <div className="septena-settle-row-inner">
         <div
           data-task-id={props.taskId}
@@ -112,6 +119,10 @@ export function ReviewRow(props: ReviewRowProps) {
               </div>
             )}
           </div>
+          {props.leave?.chip && (
+            // A Review row has no trailing cluster: the chip stands at the trailing edge (§4.1).
+            <LeaveChip chip={props.leave.chip} phase={props.leave.phase} />
+          )}
         </div>
       </div>
     </div>

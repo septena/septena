@@ -74,6 +74,7 @@ import type {
 } from "@/lib/types";
 import { DateBoardButton } from "./DateBoard";
 import { RegistryIcon } from "./RegistryIcon";
+import { LeaveChip, leaveRowAttrs, type RowLeave } from "./LeaveChip";
 
 /** The task row anatomy (surfaces.json `taskRow`, ADR 0068). */
 const TASK_ROW = SURFACES_CATALOG.taskRow;
@@ -117,6 +118,13 @@ export interface TaskRowItemProps {
   isSettling?: boolean;
   /** True during the final fade-out beat of the settle window. */
   isFadingOut?: boolean;
+  /**
+   * A completion from another device (docs/TASK_LEAVE_MOTION_SPEC.md §6): the
+   * row mounts already done, and still plays the stamp once.
+   */
+  replayStamp?: boolean;
+  /** The row is leaving its list (TASK_LEAVE_MOTION_SPEC §4): its exit, beat and destination chip. */
+  leave?: RowLeave | null;
   draggable?: boolean;
   isDropTarget?: boolean;
   checklistItems: ChecklistItemRow[];
@@ -1397,7 +1405,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
 
   const isDone = task.status === "done" || task.status === "checklistChecked";
   const [justChecked, setJustChecked] = useState(false);
-  const prevIsDoneRef = useRef(isDone);
+  const prevIsDoneRef = useRef(props.replayStamp ? false : isDone);
 
   useEffect(() => {
     const wasDone = prevIsDoneRef.current;
@@ -1715,6 +1723,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
     <div
       className="septena-settle-row"
       data-fading-out={isFadingOut ? "true" : undefined}
+      {...leaveRowAttrs(props.leave)}
     >
       <div className="septena-settle-row-inner">
         <div
@@ -1829,11 +1838,16 @@ export function TaskRowItem(props: TaskRowItemProps) {
       </div>
 
       {/* Trailing cluster: registry order (surfaces.json taskRow.trailing, ADR 0068). */}
+      {props.leave?.chip ? (
+        // The destination chip takes the trailing cluster's place for the hold and the exit (§4.1).
+        <LeaveChip chip={props.leave.chip} phase={props.leave.phase} />
+      ) : (
       <div className="flex shrink-0 items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
         {TASK_ROW.trailing.map((item) => (
           <Fragment key={item.id}>{trailingItems[item.id]}</Fragment>
         ))}
           </div>
+      )}
         </div>
       </div>
     </div>

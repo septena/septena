@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import {
   Bell,
   Check,
@@ -122,6 +122,18 @@ import {
   waitingName,
 } from "@/lib/waiting";
 import { COMPLETION_MOTION, CompletionSettleController, completionMotionCssVars, type SettleSnapshot } from "@/lib/settle";
+import {
+  LeaveController,
+  leaveCause,
+  leaveExitOf,
+  leaveMotionCssVars,
+  leaveTaskOf,
+  type LeaveEntry,
+  type LeaveSnapshot,
+  type LeaveStart,
+} from "@/lib/leave";
+import type { RowLeave, RowLeaveChip } from "./LeaveChip";
+import { formatUpcomingDayLabel } from "@/lib/upcomingGroups";
 import { TOAST_DURATION_MS, UndoStack, type UndoSnapshot } from "@/lib/sync/undo";
 import { INBOX_ZERO_ANNOUNCEMENT, INBOX_ZERO_HOLD_MS, InboxZeroMotionTracker } from "@/lib/inboxZeroMotion";
 import type {
@@ -296,11 +308,14 @@ export function SeptenaApp() {
   if (!engineRef.current) engineRef.current = new WebSyncEngine(apiRef.current);
   if (!undoRef.current) undoRef.current = new UndoStack();
   if (!settleRef.current) settleRef.current = new CompletionSettleController();
+  const leaveRef = useRef<LeaveController | null>(null);
+  if (!leaveRef.current) leaveRef.current = new LeaveController();
 
   const api = apiRef.current;
   const engine = engineRef.current;
   const undoStack = undoRef.current;
   const settle = settleRef.current;
+  const leave = leaveRef.current;
 
   const [bootPhase, setBootPhase] = useState<"loading" | "signed_out" | "signed_in">("loading");
   // Day-cleared comet: bumps once per completion that empties Today.
@@ -312,12 +327,13 @@ export function SeptenaApp() {
   const [inboxZeroAnnouncement, setInboxZeroAnnouncement] = useState("");
   const noteInboxGesture = useCallback((ids: readonly string[], clearedTodayArc = false) => {
     inboxZeroRef.current.recordGesture(ids, clearedTodayArc);
-  }, []);
+    leave.noteGesture(ids);
+  }, [leave]);
 
   // The completion stamp and settle numbers, once, as CSS custom properties
   // that globals.css reads (registry/tokens.json motion.completion).
   useEffect(() => {
-    for (const [name, value] of Object.entries(completionMotionCssVars())) {
+    for (const [name, value] of Object.entries({ ...completionMotionCssVars(), ...leaveMotionCssVars() })) {
       document.documentElement.style.setProperty(name, value);
     }
   }, []);
@@ -332,6 +348,23 @@ export function SeptenaApp() {
       settle.clearAll();
     };
   }, [settle]);
+  // Task leave motion (docs/TASK_LEAVE_MOTION_SPEC.md): leaving rows hold their slot.
+  const [leaveSnap, setLeaveSnap] = useState<LeaveSnapshot>(() => leave.getSnapshot());
+  useEffect(() => {
+    const unsub = leave.subscribe(() => setLeaveSnap(leave.getSnapshot()));
+    return () => {
+      unsub();
+      leave.clearAll();
+    };
+  }, [leave]);
+  // The words of a remote leave for screen readers (§4.1), in the live region.
+  const [leaveAnnouncement, setLeaveAnnouncement] = useState("");
+  useEffect(() => {
+    if (!leaveAnnouncement) return;
+    // Empty the region again, so the same words announce on the next leave.
+    const timer = setTimeout(() => setLeaveAnnouncement(""), 4000);
+    return () => clearTimeout(timer);
+  }, [leaveAnnouncement]);
   const [prefs, setPrefs] = useState<WebDisplayPrefs>(() => loadWebPrefs());
   const [systemDark, setSystemDark] = useState<boolean>(false);
 
@@ -924,49 +957,72 @@ export function SeptenaApp() {
     [projectById],
   );
 
-  // Clear any active completion settle window when switching lists.
+  // Clear any active completion settle window and every leave when switching lists (§5.4).
   useEffect(() => {
     settle.clearAll();
-  }, [destination, settle]);
+    leave.clearAll();
+  }, [destination, leave, logbookTab, settle]);
 
   // Evaluate membership, fade opacity, and conversation projection/state via the shared Rust WASM core.
+  const evaluateTask = useCallback(
+    (task: TaskRow): EvaluatedTask => {
+      const share = shareForTask(task);
+      const settling = settleSnap.entries.has(task.id);
+      // While a just-completed/cancelled row lingers in its settle window,
+      // evaluate list membership as open so it stays in its exact slot until fade-out.
+      const endState = convoByTask.get(task.id)?.endState ?? null;
+      const membershipTask = settling && task.status !== "open"
+        ? { ...task, status: "open" as const, assignedToOther: isAssignedToOther(task, share), endState }
+        : { ...task, assignedToOther: isAssignedToOther(task, share), endState };
+      const membership = taskViewMembership(
+        membershipTask,
+        todayYMD,
+        nowIso,
+      );
+      const convo = convoByTask.get(task.id) ?? null;
+      const turns = turnsByTask.get(task.id) ?? [];
+
+      const conversation = evaluateConversation(convo, turns, nowIso);
+      const fill = fade.enabled
+        ? fadeFill(
+            fadeInput(task, convo, conversation, { now: nowIso, today: todayYMD, utcOffsetSeconds }, share),
+          )
+        : null;
+
+      return {
+        task,
+        membership,
+        opacity: rowOpacity(fill),
+        convoProjection: conversation?.projection ?? null,
+        convoState: conversation?.state ?? null,
+      };
+    },
+    [convoByTask, fade.enabled, nowIso, settleSnap, shareForTask, todayYMD, turnsByTask, utcOffsetSeconds],
+  );
   const evaluatedTasks = useMemo((): EvaluatedTask[] => {
     if (bootPhase !== "signed_in") return [];
-    return syncState.snapshot.tasks
-      .filter((t) => t.kind !== "heading")
-      .map((task) => {
-        const share = shareForTask(task);
-        const settling = settleSnap.entries.has(task.id);
-        // While a just-completed/cancelled row lingers in its settle window,
-        // evaluate list membership as open so it stays in its exact slot until fade-out.
-        const endState = convoByTask.get(task.id)?.endState ?? null;
-        const membershipTask = settling && task.status !== "open"
-          ? { ...task, status: "open" as const, assignedToOther: isAssignedToOther(task, share), endState }
-          : { ...task, assignedToOther: isAssignedToOther(task, share), endState };
-        const membership = taskViewMembership(
-          membershipTask,
-          todayYMD,
-          nowIso,
-        );
-        const convo = convoByTask.get(task.id) ?? null;
-        const turns = turnsByTask.get(task.id) ?? [];
+    return syncState.snapshot.tasks.filter((t) => t.kind !== "heading").map(evaluateTask);
+  }, [bootPhase, evaluateTask, syncState.snapshot.tasks]);
 
-        const conversation = evaluateConversation(convo, turns, nowIso);
-        const fill = fade.enabled
-          ? fadeFill(
-              fadeInput(task, convo, conversation, { now: nowIso, today: todayYMD, utcOffsetSeconds }, share),
-            )
-          : null;
-
-        return {
-          task,
-          membership,
-          opacity: rowOpacity(fill),
-          convoProjection: conversation?.projection ?? null,
-          convoState: conversation?.state ?? null,
-        };
-      });
-  }, [bootPhase, convoByTask, fade.enabled, nowIso, settleSnap, shareForTask, syncState.snapshot.tasks, todayYMD, turnsByTask, utcOffsetSeconds]);
+  // The open list's source rows: a leaving row is drawn as the list drew it
+  // (its `before`) until its exit ends, so it keeps its slot after its nearest
+  // surviving neighbour (docs/TASK_LEAVE_MOTION_SPEC.md §5.5). A row the store
+  // no longer has is added back for the same beats. Only the list reads this:
+  // counts and the sidebar read the store as it is.
+  const listEvaluatedTasks = useMemo((): EvaluatedTask[] => {
+    if (leaveSnap.entries.size === 0) return evaluatedTasks;
+    const pinned = new Set<string>();
+    const rows = evaluatedTasks.map((item) => {
+      const entry = leaveSnap.entries.get(item.task.id);
+      if (!entry) return item;
+      pinned.add(item.task.id);
+      return evaluateTask(entry.before);
+    });
+    for (const [id, entry] of leaveSnap.entries) {
+      if (!pinned.has(id)) rows.push(evaluateTask(entry.before));
+    }
+    return rows;
+  }, [evaluateTask, evaluatedTasks, leaveSnap]);
 
   // Project progress = done / (done + open). Cancelled and faded rows do not
   // count toward either side, matching iOS SidebarView.aggregate (docs/TASK_FADE_SPEC.md §4).
@@ -1205,7 +1261,7 @@ export function SeptenaApp() {
   }, [destination, syncState.snapshot.tasks]);
 
   const destinationTasks = useMemo(() => {
-    return evaluatedTasks.filter(({ task, membership, convoState }) => {
+    return listEvaluatedTasks.filter(({ task, membership, convoState }) => {
       const settleEntry = settleSnap.entries.get(task.id);
       const isSettling = Boolean(settleEntry);
       if (destination.kind === "smart") {
@@ -1240,7 +1296,7 @@ export function SeptenaApp() {
       if (destination.kind === "area") return !task.project && task.area === destination.id;
       return task.project === destination.id;
     });
-  }, [destination, evaluatedTasks, logbookTab, prefs.tasksShowFaded, settleSnap, shareForTask]);
+  }, [destination, listEvaluatedTasks, logbookTab, prefs.tasksShowFaded, settleSnap, shareForTask]);
 
   // Progressive disclosure (matching iOS TaskListView.swift): only surface tags
   // that actually appear on tasks in the current list; empty → zero chrome.
@@ -1442,7 +1498,12 @@ export function SeptenaApp() {
       activeHeadingIds: new Set(layout.groups.map((group) => group.id)),
     };
   }, [checklistProjectId, composerTitle, syncState.snapshot.tasks]);
-  const selectableTasks = useMemo(() => visibleTasks.concat(savedCheckedItems), [visibleTasks, savedCheckedItems]);
+  // Every task row on screen. A leaving row is on screen but not selectable (§5.5).
+  const onScreenTasks = useMemo(() => visibleTasks.concat(savedCheckedItems), [visibleTasks, savedCheckedItems]);
+  const selectableTasks = useMemo(
+    () => (leaveSnap.entries.size === 0 ? onScreenTasks : onScreenTasks.filter((i) => !leaveSnap.entries.has(i.task.id))),
+    [leaveSnap, onScreenTasks],
+  );
 
   // Today's logged block: tasks completed or cancelled TODAY (local calendar
   // day), newest first — 1:1 with Apple LocalCache.tasksCompleted(onDay: today)
@@ -1745,6 +1806,29 @@ export function SeptenaApp() {
     [engine, recordCompletion, reviewGroupForSettle, settle],
   );
 
+  // Cancel: the struck title and the completion settle, then undo (TASK_LEAVE_MOTION_SPEC §4).
+  // The one path for the row menu, the inline editor and the task page.
+  const cancelTask = useCallback(
+    async (task: TaskRow) => {
+      const inLogbook = destination.kind === "smart" && destination.id === "logbook";
+      if (!inLogbook) settle.start(task.id, { reviewGroup: reviewGroupForSettle(task) });
+      noteInboxGesture([task.id]);
+      await engine.cancelTask(task);
+      undoStack.record(
+        {
+          label: `Cancelled “${task.title}”`,
+          undo: () => {
+            settle.cancel(task.id);
+            return engine.reopenTask(task);
+          },
+          redo: () => engine.cancelTask(task),
+        },
+        true,
+      );
+    },
+    [destination, engine, noteInboxGesture, reviewGroupForSettle, settle, undoStack],
+  );
+
   const completeMany = useCallback(
     async (tasks: TaskRow[]) => {
       const inLogbook = destination.kind === "smart" && destination.id === "logbook";
@@ -1797,6 +1881,7 @@ export function SeptenaApp() {
   // Keep and Let Go for faded tasks, with undo back into the pile.
   const keepFaded = useCallback(
     async (task: TaskRow) => {
+      leave.noteGesture([task.id]);
       await engine.keepFadedTask(task);
       undoStack.record({
         label: `Kept “${task.title}”`,
@@ -1804,7 +1889,7 @@ export function SeptenaApp() {
         redo: () => engine.keepFadedTask(task),
       });
     },
-    [engine, undoStack],
+    [engine, leave, undoStack],
   );
 
   // Open a task in the list or on its page. Opening a faded task keeps it
@@ -1834,6 +1919,7 @@ export function SeptenaApp() {
 
   const letGoFaded = useCallback(
     async (tasks: TaskRow[]) => {
+      leave.noteGesture(tasks.map((t) => t.id));
       const dropped = await engine.dropFadedTasks(tasks);
       if (dropped.length === 0) return;
       undoStack.record(
@@ -1847,7 +1933,7 @@ export function SeptenaApp() {
         true,
       );
     },
-    [engine, undoStack],
+    [engine, leave, undoStack],
   );
 
   const destinationKey = `${destination.kind}:${destination.id}`;
@@ -2702,6 +2788,166 @@ export function SeptenaApp() {
   ]);
 
   const lang = prefs.language;
+
+  // ---- Task leave motion (docs/TASK_LEAVE_MOTION_SPEC.md) ----
+
+  // The destination chip (§4.1): the destination's registry icon, or the project
+  // or area glyph as the sidebar draws it, and the words a screen reader hears.
+  const leaveChipOf = useCallback(
+    (entry: LeaveEntry): (RowLeaveChip & { announce: string }) | null => {
+      const d = entry.destination;
+      if (!entry.marked || !d) return null;
+      const listTitle = (id: string) => registryText(destinationInfo(id)?.title ?? id, lang);
+      const icon = (token: string, style?: React.CSSProperties) => (
+        <RegistryIcon token={token} className="h-3.5 w-3.5" style={style} aria-hidden />
+      );
+      const movedTo = (label: string) => registryText("Moved to {destination}", lang, { destination: label });
+      switch (d.kind) {
+        case "today": {
+          const label = listTitle("today");
+          const tint = isColorfulAccent ? "var(--today-gold)" : "var(--accent)";
+          return { icon: icon(destinationInfo("today")?.icon ?? "list.today", { color: tint }), label, travel: "back", announce: movedTo(label) };
+        }
+        case "anytime": {
+          const label = listTitle("anytime");
+          return { icon: icon(destinationInfo("anytime")?.icon ?? "list.anytime"), label, travel: "forward", announce: movedTo(label) };
+        }
+        case "day": {
+          const label = formatUpcomingDayLabel(d.date, todayYMD, lang);
+          return {
+            icon: icon(destinationInfo("upcoming")?.icon ?? "list.upcoming"),
+            label,
+            travel: "forward",
+            announce: registryText("Moved to {date} (When)", lang, { date: label }),
+          };
+        }
+        case "place": {
+          const project = d.projectId ? projectById.get(d.projectId) : undefined;
+          if (project) {
+            const stats = projectStats.get(project.id) ?? { done: 0, total: 0 };
+            return {
+              icon: project.checklistMode ? <ProjectChecklistIcon /> : <ProjectRing done={stats.done} total={stats.total} />,
+              label: project.title,
+              travel: "none",
+              announce: movedTo(project.title),
+            };
+          }
+          const area = d.areaId ? areaById.get(d.areaId) : undefined;
+          if (area) {
+            return {
+              icon: area.emoji ? (
+                <span className="text-[12px] leading-none">{area.emoji}</span>
+              ) : (
+                <Folder className="h-3.5 w-3.5" aria-hidden />
+              ),
+              label: area.title,
+              travel: "none",
+              announce: movedTo(area.title),
+            };
+          }
+          const label = listTitle("inbox");
+          return { icon: icon(destinationInfo("inbox")?.icon ?? "list.inbox"), label, travel: "none", announce: movedTo(label) };
+        }
+      }
+    },
+    [areaById, isColorfulAccent, lang, projectById, projectStats, todayYMD],
+  );
+
+  const rowLeaveOf = useCallback(
+    (id: string): RowLeave | null => {
+      const entry = leaveSnap.entries.get(id);
+      if (!entry) return null;
+      const chip = leaveChipOf(entry);
+      return {
+        exit: leaveExitOf(entry.cause),
+        phase: entry.phase,
+        chip: chip ? { icon: chip.icon, label: chip.label, travel: chip.travel } : null,
+      };
+    },
+    [leaveChipOf, leaveSnap],
+  );
+
+  // An undo, or another device, that puts a leaving task back cancels its leave (§5.2).
+  const taskByIdForLeave = useMemo(
+    () => new Map(syncState.snapshot.tasks.map((t) => [t.id, t])),
+    [syncState.snapshot.tasks],
+  );
+  useEffect(() => {
+    leave.reconcile((id) => taskByIdForLeave.get(id) ?? null, todayYMD);
+  }, [leave, taskByIdForLeave, todayYMD]);
+
+  // The rows the list drew last, to diff against the next render (§6). A row
+  // that vanished takes its cause's leave; the controller pins it again before
+  // the browser paints, so it never blinks out. Local gestures and remote
+  // changes go through the same diff; a gesture tag (noteGesture) only tells
+  // them apart and carries the size of the change. The key resets the diff
+  // when the list, its filter or the day changes: that is not a leave.
+  const leaveBaselineRef = useRef<{ key: string; rows: Map<string, { task: TaskRow; pinned: boolean }> } | null>(null);
+  const leaveListKey = [
+    bootPhase,
+    destination.kind,
+    destination.id,
+    logbookTab,
+    tagFilterId ?? "",
+    assigneeFilter ?? "",
+    // A new day moves rows between lists by itself: not a leave.
+    todayYMD,
+  ].join("|");
+  const leaveContextRef = useRef({ origin: syncState.snapshotOrigin, chipOf: leaveChipOf, reviewGroupForSettle });
+  leaveContextRef.current = { origin: syncState.snapshotOrigin, chipOf: leaveChipOf, reviewGroupForSettle };
+  useLayoutEffect(() => {
+    const rows = new Map<string, { task: TaskRow; pinned: boolean }>();
+    for (const item of onScreenTasks) {
+      rows.set(item.task.id, {
+        task: item.task,
+        pinned: settleSnap.entries.has(item.task.id) || leaveSnap.entries.has(item.task.id),
+      });
+    }
+    const prev = leaveBaselineRef.current;
+    leaveBaselineRef.current = { key: leaveListKey, rows };
+    // §5.3: a change that lands while the page is hidden does not replay on return.
+    if (!prev || prev.key !== leaveListKey || bootPhase !== "signed_in") return;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+
+    const vanished: { id: string; before: TaskRow }[] = [];
+    for (const [id, row] of prev.rows) {
+      // A pinned row that is gone has finished its settle or its exit.
+      if (rows.has(id) || row.pinned) continue;
+      vanished.push({ id, before: row.task });
+    }
+    if (vanished.length === 0) return;
+
+    const ctx = leaveContextRef.current;
+    const ids = vanished.map((v) => v.id);
+    const batch = leave.batchSize(ids);
+    const reducedMotion =
+      typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+    const starts: LeaveStart[] = [];
+    for (const { id, before } of vanished) {
+      const after = taskByIdForLeave.get(id) ?? null;
+      const result = leaveCause(leaveTaskOf(before), after ? leaveTaskOf(after) : null, todayYMD);
+      const remote = ctx.origin === "sync" && !leave.isGestured(id);
+      // Done and cancelled replay the completion stamp and settle (§6), silently.
+      // Over the batch cap they take their fade at once with the rest.
+      if ((result.cause === "done" || result.cause === "cancelled") && leave.marksBatch(batch)) {
+        settle.start(id, { reviewGroup: ctx.reviewGroupForSettle(before), replay: true });
+        continue;
+      }
+      starts.push({ id, before, cause: result.cause, destination: result.destination, remote });
+    }
+    leave.start(starts, { batch, reducedMotion });
+
+    // §4.1: the live region says where a remote row went, with the chip's words.
+    // A local gesture already has its toast.
+    const words: string[] = [];
+    for (const item of starts) {
+      if (!item.remote) continue;
+      const entry = leave.getSnapshot().entries.get(item.id);
+      const chip = entry ? ctx.chipOf(entry) : null;
+      if (chip) words.push(chip.announce);
+    }
+    if (words.length > 0) setLeaveAnnouncement(words.join(". "));
+  }, [bootPhase, leave, leaveListKey, leaveSnap, onScreenTasks, settle, settleSnap, taskByIdForLeave, todayYMD]);
   const movingProject = movingProjectId ? (projectById.get(movingProjectId) ?? null) : null;
   const waitingTask = waitingTaskId
     ? (syncState.snapshot.tasks.find((t) => t.id === waitingTaskId && t.status === "open" && !t.deletedAt) ?? null)
@@ -3093,7 +3339,9 @@ export function SeptenaApp() {
       animateCompletion: prefs.loggingAnimationsEnabled,
       isSettling: settleSnap.entries.has(task.id),
       isFadingOut: settleSnap.entries.get(task.id)?.fadingOut === true,
-      draggable: canManualOrder && !isDeletedView,
+      replayStamp: settleSnap.entries.get(task.id)?.replay === true,
+      leave: rowLeaveOf(task.id),
+      draggable: canManualOrder && !isDeletedView && !leaveSnap.entries.has(task.id),
       isDropTarget: dropTargetTaskId === task.id && draggedTaskId !== task.id,
       checklistItems: checklistsByTask.get(task.id) ?? [],
       allTags: activeTags,
@@ -3146,7 +3394,14 @@ export function SeptenaApp() {
             x: e.clientX,
             y: e.clientY,
             items: [
-              { kind: "item", label: "Restore", onSelect: () => void engine.restoreDeletedTask(task) },
+              {
+                kind: "item",
+                label: "Restore",
+                onSelect: () => {
+                  leave.noteGesture([task.id]);
+                  void engine.restoreDeletedTask(task);
+                },
+              },
               { kind: "divider" },
               {
                 kind: "item",
@@ -3154,6 +3409,7 @@ export function SeptenaApp() {
                 destructive: true,
                 onSelect: () => {
                   if (window.confirm("Delete this task permanently? You can’t undo this.")) {
+                    leave.noteGesture([task.id]);
                     void engine.purgeDeletedTasks([task]);
                   }
                 },
@@ -3344,10 +3600,7 @@ export function SeptenaApp() {
               kind: "item",
               label: "Cancel Task",
               shortcut: "⌘⌥K",
-              onSelect: () => {
-                noteInboxGesture([task.id]);
-                void engine.cancelTask(task);
-              },
+              onSelect: () => void cancelTask(task),
             },
             { kind: "divider" },
             {
@@ -3434,24 +3687,13 @@ export function SeptenaApp() {
       onWaitingOn: () => setWaitingTaskId(task.id),
       onGotItBack: () => void gotItBack([task]),
       onDropFaded: () => void letGoFaded([task]),
-      onRestoreDeleted: () => void engine.restoreDeletedTask(task),
+      onRestoreDeleted: () => {
+        leave.noteGesture([task.id]);
+        void engine.restoreDeletedTask(task);
+      },
       onCancelTask: async () => {
-        const inLogbook = destination.kind === "smart" && destination.id === "logbook";
-        if (!inLogbook) settle.start(task.id, { reviewGroup: reviewGroupForSettle(task) });
-        noteInboxGesture([task.id]);
-        await engine.cancelTask(task);
+        await cancelTask(task);
         setExpandedTaskId(null);
-        undoStack.record(
-          {
-            label: `Cancelled “${task.title}”`,
-            undo: () => {
-              settle.cancel(task.id);
-              return engine.reopenTask(task);
-            },
-            redo: () => engine.cancelTask(task),
-          },
-          true,
-        );
       },
       onDelete: async () => {
         settle.cancel(task.id);
@@ -3509,6 +3751,7 @@ export function SeptenaApp() {
         selectLabel={registryText(ACTIONS_CATALOG.actions["task.select"].title, lang)}
         onToggleSelect={() => base.onToggleSelect?.()}
         isFadingOut={base.isFadingOut}
+        leave={base.leave}
         onContextMenu={base.onContextMenu}
         onRowClick={(e) => {
           if (e.metaKey || e.ctrlKey || e.shiftKey) {
@@ -4931,6 +5174,7 @@ export function SeptenaApp() {
                         `Delete all ${visibleTasks.length} deleted tasks permanently? You can’t undo this.`,
                       )
                     ) {
+                      leave.noteGesture(visibleTasks.map((v) => v.task.id));
                       void engine.purgeDeletedTasks(visibleTasks.map((v) => v.task));
                     }
                   }}
@@ -5937,6 +6181,10 @@ export function SeptenaApp() {
         {/* Inbox zero: spoken each time the trigger fires (docs/INBOX_ZERO_MOTION_SPEC.md §6). */}
         <div className="sr-only" aria-live="polite" role="status">
           {inboxZeroAnnouncement}
+        </div>
+        {/* Where a row that another device or an agent moved went (TASK_LEAVE_MOTION_SPEC §4.1). */}
+        <div className="sr-only" aria-live="polite" role="status">
+          {leaveAnnouncement}
         </div>
 
         {/* Shared Undo / Info Toast */}

@@ -191,6 +191,140 @@ code,
   min-height: 0;
 }
 
+/* Task leave motion (docs/TASK_LEAVE_MOTION_SPEC.md §4). A leaving row is
+   pinned at its slot (lib/leave.ts) and carries data-leave-exit and
+   data-leave-phase. Every number is a --septena-leave-* property from
+   registry/tokens.json motion.leave (leaveMotionCssVars). Exits use keyframes,
+   not transitions, because the pinned row mounts again in its exit state.
+   Time runs toward the trailing edge; --septena-leave-dir mirrors it in RTL. */
+.septena-settle-row {
+  --septena-leave-dir: 1;
+}
+
+[dir="rtl"] .septena-settle-row {
+  --septena-leave-dir: -1;
+}
+
+.septena-settle-row[data-leave-phase] {
+  pointer-events: none;
+}
+
+.septena-settle-row[data-leave-phase="exit"] {
+  animation-timing-function: ease-in;
+  animation-fill-mode: forwards;
+}
+
+.septena-settle-row[data-leave-phase="exit"][data-leave-exit="forward"] {
+  animation-name: septena-leave-forward;
+  animation-duration: var(--septena-leave-exit-ms);
+}
+
+.septena-settle-row[data-leave-phase="exit"][data-leave-exit="back"] {
+  animation-name: septena-leave-back;
+  animation-duration: var(--septena-leave-exit-ms);
+}
+
+.septena-settle-row[data-leave-phase="exit"][data-leave-exit="lift"] {
+  animation-name: septena-leave-lift;
+  animation-duration: var(--septena-leave-exit-ms);
+}
+
+.septena-settle-row[data-leave-phase="exit"][data-leave-exit="delete"] {
+  animation-name: septena-leave-collapse;
+  animation-duration: var(--septena-leave-delete-exit-ms);
+}
+
+.septena-settle-row[data-leave-phase="exit"][data-leave-exit="none"] {
+  animation-name: septena-leave-collapse;
+  animation-duration: var(--septena-leave-exit-ms);
+}
+
+.septena-settle-row[data-leave-phase="exit"][data-leave-exit="fade"] {
+  animation-name: septena-leave-collapse;
+  animation-duration: var(--septena-settle-fade-ms);
+}
+
+/* Faded: dissolve in place with no movement, then collapse. */
+.septena-settle-row[data-leave-phase="exit"][data-leave-exit="dissolve"] {
+  animation:
+    septena-leave-fade var(--septena-leave-dissolve-ms) linear forwards,
+    septena-leave-shut var(--septena-leave-exit-ms) ease-in var(--septena-leave-dissolve-ms) forwards;
+}
+
+@keyframes septena-leave-forward {
+  from { grid-template-rows: 1fr; opacity: 1; transform: none; }
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transform: translateX(calc(var(--septena-leave-slide-distance) * var(--septena-leave-dir)));
+  }
+}
+
+@keyframes septena-leave-back {
+  from { grid-template-rows: 1fr; opacity: 1; transform: none; }
+  to {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transform: translateX(calc(var(--septena-leave-slide-distance) * var(--septena-leave-dir) * -1));
+  }
+}
+
+@keyframes septena-leave-lift {
+  from { grid-template-rows: 1fr; opacity: 1; transform: none; }
+  to { grid-template-rows: 0fr; opacity: 0; transform: scale(var(--septena-leave-lift-scale)); }
+}
+
+@keyframes septena-leave-collapse {
+  from { grid-template-rows: 1fr; opacity: 1; }
+  to { grid-template-rows: 0fr; opacity: 0; }
+}
+
+@keyframes septena-leave-fade {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes septena-leave-shut {
+  from { grid-template-rows: 1fr; }
+  to { grid-template-rows: 0fr; }
+}
+
+/* The chip comes in over markInMs: it fades in and travels the last 6px from
+   the side the row will exit toward. A retract plays it back out. */
+.septena-leave-chip {
+  animation: septena-leave-chip-in var(--septena-leave-mark-in-ms) ease-out both;
+}
+
+.septena-leave-chip[data-leave-phase="retract"] {
+  animation: septena-leave-chip-out var(--septena-leave-mark-in-ms) ease-in both;
+}
+
+.septena-leave-chip[data-leave-phase="exit"] {
+  animation: none;
+}
+
+.septena-leave-chip[data-leave-travel="forward"] {
+  --septena-leave-chip-from: calc(-6px * var(--septena-leave-dir));
+}
+
+.septena-leave-chip[data-leave-travel="back"] {
+  --septena-leave-chip-from: calc(6px * var(--septena-leave-dir));
+}
+
+.septena-leave-chip[data-leave-travel="none"] {
+  --septena-leave-chip-from: 0px;
+}
+
+@keyframes septena-leave-chip-in {
+  from { opacity: 0; transform: translateX(var(--septena-leave-chip-from)); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes septena-leave-chip-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(var(--septena-leave-chip-from)); }
+}
+
 /* Boot view (#853, BootSplash.tsx). Lives in the prerendered index.html, so
    it paints from the first frame with the theme's canvas color. */
 .septena-boot {
@@ -271,6 +405,15 @@ code,
   }
   .septena-settle-row {
     transition: none;
+  }
+  /* Reduce Motion (TASK_LEAVE_MOTION_SPEC §5.6): the chip still shows and
+     holds, without travel; the row leaves with a plain fade over exitMs, with
+     no slide, no scale and no animated collapse. */
+  .septena-leave-chip {
+    --septena-leave-chip-from: 0px !important;
+  }
+  .septena-settle-row[data-leave-phase="exit"][data-leave-exit] {
+    animation: septena-leave-fade var(--septena-leave-exit-ms) linear forwards;
   }
   :where([data-inline-dim-root], [data-inline-dim-root] *):has([data-inline-open])
     > :not([data-inline-open]):not(:has([data-inline-open])) {

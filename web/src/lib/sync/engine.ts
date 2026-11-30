@@ -77,6 +77,13 @@ export interface SyncState {
    * registry line and opens the plan sheet from it (#681).
    */
   upsell: string | null;
+  /**
+   * What produced the latest snapshot: "local" for a write made in this tab,
+   * "sync" for everything else (a pull, another tab, a load). The task list
+   * reads it to tell its own leaves from remote ones
+   * (docs/TASK_LEAVE_MOTION_SPEC.md §6).
+   */
+  snapshotOrigin: "local" | "sync";
 }
 
 /** What a completion replaced, so its undo restores exactly that. */
@@ -161,6 +168,7 @@ export class WebSyncEngine {
       lastError: null,
       notSynced: [],
       upsell: null,
+      snapshotOrigin: "sync",
     };
   }
 
@@ -175,6 +183,7 @@ export class WebSyncEngine {
   }
 
   private emit(patch: Partial<SyncState>): void {
+    if (patch.snapshot && !patch.snapshotOrigin) patch = { ...patch, snapshotOrigin: "sync" };
     this.state = { ...this.state, ...patch };
     for (const fn of this.listeners) fn(this.state);
   }
@@ -223,7 +232,7 @@ export class WebSyncEngine {
       if ("BroadcastChannel" in window && !this.channel) {
         this.channel = new BroadcastChannel("septena-web");
         this.channel.onmessage = () => {
-          void this.reloadFromDisk();
+          void this.reloadFromDisk("sync");
         };
       }
     }
@@ -294,9 +303,9 @@ export class WebSyncEngine {
     this.closeLiveSocket();
   };
 
-  private async reloadFromDisk(): Promise<void> {
+  private async reloadFromDisk(origin: SyncState["snapshotOrigin"] = "local"): Promise<void> {
     const snapshot = await this.store.loadSnapshot();
-    this.emit({ snapshot });
+    this.emit({ snapshot, snapshotOrigin: origin });
   }
 
   private broadcastChange(): void {
