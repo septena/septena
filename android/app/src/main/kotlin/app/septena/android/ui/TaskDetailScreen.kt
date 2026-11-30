@@ -494,7 +494,7 @@ fun TaskDetailScreen(
             save { graph.captureTaskEdit(taskId) { check(graph.taskMutator.reopen(taskId) != null) } }
         } else {
             haptics.play(completionPattern(isToday = isToday, clearedToday = false))
-            save { check(graph.completeTask(taskId)) }
+            save { check(graph.completeTaskSettling(taskId)) }
         }
     }
 

@@ -5,6 +5,10 @@ import androidx.lifecycle.viewModelScope
 import app.septena.android.AndroidAppGraph
 import app.septena.core.InboxZeroMotionTracker
 import app.septena.core.JsonValue
+import app.septena.core.LeaveRow
+import app.septena.core.TaskLeaveEntry
+import app.septena.core.TaskLeaveState
+import app.septena.core.TaskLeaveTracker
 import app.septena.core.ListSortPreferences
 import app.septena.core.ListBands
 import app.septena.core.ListSortRules
@@ -56,6 +60,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -230,17 +235,22 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     /** The list key and row order the list showed last, for [pinnedTaskId]. */
     @Volatile private var lastShownOrder: Pair<String?, List<String>> = null to emptyList()
     @Volatile private var filingSuggestionsByTask: Map<String, FilingSuggestion> = emptyMap()
+    /** The rows the list drew last, to find the rows that left it (docs/TASK_LEAVE_MOTION_SPEC.md §6). */
+    private val leaveTracker = TaskLeaveTracker<TaskListItem>(TaskListItem::id)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val loaded: StateFlow<LoadedTaskHome> = combine(
         location,
         graph.sync.dataVersion,
         graph.deviceSettings.changes,
-        graph.completionSettle.state,
-    ) { selected, _, _, settle ->
-        selected to settle
-    }.mapLatest { (selected, settle) ->
-        withContext(Dispatchers.IO) { load(selected, settle) }
+        graph.taskLeave.state,
+    ) { selected, _, _, leaves ->
+        selected to leaves
+    }.mapLatest { (selected, leaves) ->
+        withContext(Dispatchers.IO) { load(selected, leaves) }
+    }.onStart {
+        // Back from the background: changes made meanwhile do not replay (spec §5.3).
+        leaveTracker.reset()
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
@@ -306,7 +316,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     fun select(location: TaskHomeLocation) {
         selectedIds.value = emptySet()
         starredOnly.value = false
-        graph.completionSettle.clearAll()
+        graph.taskLeave.clearAll()
         val opensFaded = location == TaskHomeLocation.SmartList(RegistryDestinationIds.FADED)
         val opensAgent = location == TaskHomeLocation.SmartList(RegistryDestinationIds.AGENT)
         if (opensFaded) graph.fadeSweepStore.setFadedGroupExpanded(true)
@@ -428,7 +438,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 id = TaskListItem::id,
                 groupKey = { it.group?.key },
                 snapshot = { home.sortSnapshots[it.id] },
-                isFixed = TaskListItem::isCompleted,
+                isFixed = { it.isCompleted || it.leave != null },
             )
         } else {
             home.tasks
@@ -438,7 +448,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 items = sorted,
                 groupKey = { it.group?.key },
                 band = TaskListItem::bandTask,
-                isFixed = TaskListItem::isCompleted,
+                isFixed = { it.isCompleted || it.leave != null },
             )
         } else {
             sorted
@@ -862,7 +872,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 if (!isLogbook) {
                     // A Checklist row moves to Checked at once: no settle (#860).
                     for (id in ids) {
-                        if (!graph.taskMutator.isChecklistRow(id)) graph.completionSettle.start(id, reviewGroupId = reviewKeys[id])
+                        if (!graph.taskMutator.isChecklistRow(id)) graph.taskLeave.settle(id, reviewGroupId = reviewKeys[id])
                     }
                 }
                 graph.completeTasks(ids)
@@ -1029,8 +1039,8 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     private fun completeTask(id: String, playHaptic: Boolean) {
-        if (graph.completionSettle.isSettling(id)) {
-            graph.completionSettle.cancel(id)
+        if (graph.taskLeave.isSettling(id)) {
+            graph.taskLeave.cancel(id)
             inboxZero.cancelGesture(listOf(id))
             viewModelScope.launch {
                 runCatching {
@@ -1053,7 +1063,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         // Read before the flip, excluding [id]: after the flip this task is done, so
         // "no other open row on Today" is Apple's `!items.contains { $0.status == .open }`.
         val clearedToday = destId == RegistryDestinationIds.TODAY &&
-            state.value.visibleTasks.none { it.id != id && !it.isCompleted && !it.isSettling }
+            state.value.visibleTasks.none { it.id != id && !it.isCompleted && !it.isSettling && it.leave == null }
         val row = state.value.visibleTasks.firstOrNull { it.id == id }
         // A checked row reopens: no haptic, as on Apple.
         if (playHaptic && row?.isCompleted != true) {
@@ -1078,7 +1088,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     return@runCatching
                 }
                 if (destId != RegistryDestinationIds.LOGBOOK) {
-                    graph.completionSettle.start(id, reviewGroupId = reviewGroupKey)
+                    graph.taskLeave.settle(id, reviewGroupId = reviewGroupKey)
                 }
                 withContext(Dispatchers.IO) { graph.completeTask(id) }
                 clearsToday = true
@@ -1089,7 +1099,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     noteLocalChangeAndSync()
                 }
                 .onFailure {
-                    graph.completionSettle.cancel(id)
+                    graph.taskLeave.cancel(id)
                     inboxZero.cancelGesture(listOf(id))
                     errorMessage.value = it.message
                 }
@@ -1267,6 +1277,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         cue(RegistryHaptics.WARNING)
         if (ids.isEmpty()) return
         viewModelScope.launch {
+            graph.taskLeave.noteLocal(ids)
             runCatching {
                 withContext(Dispatchers.IO) {
                     for (id in ids) {
@@ -1346,8 +1357,10 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
 
     private suspend fun load(
         selected: TaskHomeLocation,
-        settle: CompletionSettleState = CompletionSettleState(),
+        leaves: TaskLeaveState = TaskLeaveState(),
     ): LoadedTaskHome {
+        // The completion settle keeps a checked row in its own list; other leaves pin below.
+        val settle = leaves.entries.filterValues(TaskLeaveEntry::settles)
         val selectedDestId = (selected as? TaskHomeLocation.SmartList)?.destinationId
         val needsFullHistory = selectedDestId == RegistryDestinationIds.LOGBOOK
         // Fast path for Today / active lists: read only open + soft-deleted tasks (skips thousands of Logbook rows),
@@ -1356,11 +1369,11 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             graph.taskStore.records(EntityNames.TASK)
         } else {
             val active = graph.taskStore.activeTasks()
-            if (settle.entries.isEmpty()) {
+            if (settle.isEmpty()) {
                 active
             } else {
                 val present = active.mapTo(HashSet(active.size), SyncRecord::id)
-                val settlingExtra = settle.entries.keys
+                val settlingExtra = settle.keys
                     .filter { it !in present }
                     .mapNotNull { id -> graph.taskStore.record(EntityNames.TASK, id) }
                 if (settlingExtra.isEmpty()) active else active + settlingExtra
@@ -1568,7 +1581,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     snapshot.project?.let { projId ->
                         projectDoneCounts[projId] = (projectDoneCounts[projId] ?: 0) + 1
                     }
-                    if (snapshot.id in settle.entries) {
+                    if (snapshot.id in settle) {
                         memberships[snapshot.id] = TaskViewRules.membership(
                             snapshot.copy(status = RegistryEntityEnums.TaskStatus.OPEN),
                             today,
@@ -1718,7 +1731,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                         )
                         continue
                     }
-                    val settleEntry = settle.entries[snapshot.id]
+                    val settleEntry = settle[snapshot.id]
                     val isSettling = settleEntry != null && resolvedLocation.destinationId != RegistryDestinationIds.LOGBOOK
                     val conversation = conversations[snapshot.id]
                     val convoState = convoStates[snapshot.id]
@@ -1867,7 +1880,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     }
                 }
                 is TaskHomeLocation.Area -> {
-                    val settleEntry = settle.entries[snapshot.id]
+                    val settleEntry = settle[snapshot.id]
                     // A tracked task is out of its area and project list (ADR 0066).
                     val visibleHere = (isOpenVisible(snapshot) && !membership.isTracked) ||
                         (settleEntry != null && !snapshot.isHeading && snapshot.deletedAt == null)
@@ -1890,7 +1903,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     )
                 }
                 is TaskHomeLocation.Project -> {
-                    val settleEntry = settle.entries[snapshot.id]
+                    val settleEntry = settle[snapshot.id]
                     // A tracked task is out of its area and project list (ADR 0066).
                     val visibleHere = (isOpenVisible(snapshot) && !membership.isTracked) ||
                         (settleEntry != null && !snapshot.isHeading && snapshot.deletedAt == null)
@@ -1986,6 +1999,33 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             fadedDates = sortedFadedSweep.mapNotNull(FadeSweepItem::fadedAt),
             zoneId = zoneId,
         )
+        // Rows that left the list since the last draw stay pinned while they leave (spec §5.5, §6).
+        val recordsById = allSnapshots.associateBy { it.second.id }
+        val natural = listOf(
+            inbox.sortedTaskItems(),
+            listedTasks,
+            trackedTasks.map { it.copy(group = null) },
+            fadedTasks.map { it.copy(group = null) },
+            deleted.sortedTaskItems(RegistryDestinationIds.RECENTLY_DELETED),
+        )
+        val naturalRows = HashMap<String, LeaveRow>()
+        for (section in natural) for (item in section) {
+            recordsById[item.id]?.let { (record, snapshot) -> LeaveRow.of(record, snapshot) }?.let { naturalRows[item.id] = it }
+        }
+        val areaEmojis = areaRecords.mapNotNull { item -> (item.location as? TaskHomeLocation.Area)?.id?.let { it to item.emoji } }.toMap()
+        val (shownInbox, shownTasks, shownTracked, shownFaded, shownDeleted) = leaveTracker.update(
+            listKey = historyKey(resolvedLocation),
+            natural = natural,
+            naturalRows = naturalRows,
+            today = today,
+            store = graph.taskLeave,
+            pinned = { it.leave != null || it.isSettling },
+            after = { id ->
+                recordsById[id]?.let { (record, snapshot) -> LeaveRow.of(record, snapshot) }
+                    ?: graph.taskStore.record(EntityNames.TASK, id)?.let { LeaveRow.of(it) }
+            },
+            mark = { item, entry -> item.leaving(entry, today, areaTitles::get, areaEmojis::get, projectTitles::get) },
+        )
         return LoadedTaskHome(
             hasLoaded = true,
             location = resolvedLocation,
@@ -1993,13 +2033,13 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             bottomSmartLists = bottomSmartListItems,
             areas = countedAreas,
             projects = countedProjects,
-            inboxTasks = inbox.sortedTaskItems(),
-            tasks = listedTasks,
-            deletedTasks = deleted.sortedTaskItems(RegistryDestinationIds.RECENTLY_DELETED),
+            inboxTasks = shownInbox,
+            tasks = shownTasks,
+            deletedTasks = shownDeleted,
             trackedGroup = trackedGroup,
-            trackedTasks = trackedTasks.map { it.copy(group = null) },
+            trackedTasks = shownTracked,
             fadedGroup = fadedGroup,
-            fadedTasks = fadedTasks.map { it.copy(group = null) },
+            fadedTasks = shownFaded,
             canQuickAdd = canQuickAdd,
             canComplete = canComplete,
             agentsPaused = agentsPaused,

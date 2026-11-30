@@ -244,7 +244,7 @@ The two sanctioned exceptions are `LogCommit.swift` and `CommitMotion.swift`, wh
 - SwiftUI: everything that can shift in a task list carries `.geometryGroup()` (`taskCardChrome`, `asListRow`, `plainListChrome` and the group headers have it). Without it every leaf animates its own position and the titles drift away from their rows. A row or header leaves with `TaskListRowExit`.
 - Checking a row never changes its layout: the trailing cluster stays until the row leaves (`TaskRow.isSettling`).
 - AppKit: one `beginUpdates`/`endUpdates` batch per reload, height changes included. A height noted after the batch starts a second animation.
-- Android: every `LazyColumn` item that can move carries `taskListMotion()`, and a group header is its own item. An item without it jumps while its neighbors slide.
+- Android: every `LazyColumn` item that can move carries `taskListMotion()`, and a group header is its own item. An item without it jumps while its neighbors slide. A row that leaves with no leave motion of its own fades over `leave.exitMs`. A leaving row is pinned by `TaskLeaveTracker` and exits with `taskLeaveExit` (Android and Windows share both).
 - Web: a leaving row stays in the list as the list drew it (`LeaveController`, `web/src/lib/leave.ts`) and leaves with the CSS keyframes in `globals.css`, which read the `--septena-leave-*` properties. The exit uses keyframes, not transitions, because the pinned row mounts again in its exit state.
 
 **Haptics have one vocabulary.** Call a `Haptics` verb by what the gesture means (`press`, `selection`, `commit`, `threshold`, `success`, `warning`, or `play` for a composed pattern); local view state uses `.sensoryFeedback`. The table and the rules are in [HAPTICS_SPEC.md](HAPTICS_SPEC.md).

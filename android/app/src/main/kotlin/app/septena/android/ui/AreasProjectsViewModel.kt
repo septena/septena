@@ -5,6 +5,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import app.septena.android.AndroidAppGraph
 import app.septena.core.JsonValue
+import app.septena.core.LeaveRow
+import app.septena.core.TaskLeaveEntry
+import app.septena.core.TaskLeaveState
+import app.septena.core.TaskLeaveTracker
 import app.septena.core.ListSortPreferences
 import app.septena.core.BandTask
 import app.septena.core.ListBands
@@ -33,6 +37,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -137,16 +142,21 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     private val pinnedTaskId = MutableStateFlow<String?>(null)
     /** The row order each group of the page showed last, for [pinnedTaskId]. */
     @Volatile private var lastShownOrder: Map<String, List<String>> = emptyMap()
+    /** The rows the page drew last, to find the rows that left it (docs/TASK_LEAVE_MOTION_SPEC.md §6). */
+    private val leaveTracker = TaskLeaveTracker<PlaceTaskRow>(PlaceTaskRow::id)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val loaded: StateFlow<AreasProjectsUiState> = combine(
         destination,
         graph.sync.dataVersion,
-        graph.completionSettle.state,
-    ) { selected, _, settle ->
-        selected to settle
-    }.mapLatest { (selected, settle) ->
-        withContext(Dispatchers.IO) { load(selected, settle) }
+        graph.taskLeave.state,
+    ) { selected, _, leaves ->
+        selected to leaves
+    }.mapLatest { (selected, leaves) ->
+        withContext(Dispatchers.IO) { load(selected, leaves) }
+    }.onStart {
+        // Back from the background: changes made meanwhile do not replay (spec §5.3).
+        leaveTracker.reset()
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
@@ -193,7 +203,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     id = PlaceTaskRow::id,
                     groupKey = { null },
                     snapshot = { places.sortSnapshots[it.id] },
-                    isFixed = { it.item.isCompleted },
+                    isFixed = { it.item.isCompleted || it.item.leave != null },
                 )
             } else {
                 rows
@@ -203,7 +213,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 items = sorted,
                 groupKey = { null },
                 band = { BandTask(it.id, onToday = it.item.isOnToday, faded = it.item.isFaded) },
-                isFixed = { it.item.isCompleted },
+                isFixed = { it.item.isCompleted || it.item.leave != null },
             )
             val result = ListSortRules.pin(banded, pinned, previous[key].orEmpty(), PlaceTaskRow::id)
             shown[key] = result.map(PlaceTaskRow::id)
@@ -221,7 +231,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
 
     fun select(destination: AreasProjectsDestination) {
         if (this.destination.value != destination) {
-            graph.completionSettle.clearAll()
+            graph.taskLeave.clearAll()
             this.destination.value = destination
             errorMessage.value = null
         }
@@ -474,8 +484,10 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
 
     private suspend fun load(
         selected: AreasProjectsDestination?,
-        settle: CompletionSettleState = CompletionSettleState(),
+        leaves: TaskLeaveState = TaskLeaveState(),
     ): AreasProjectsUiState {
+        // The completion settle keeps a checked row in its group; other leaves pin below.
+        val settle = leaves.entries.filterValues(TaskLeaveEntry::settles)
         if (selected == null) return AreasProjectsUiState(isLoading = false)
         val entity = selected.entityName()
         val container = graph.taskStore.record(entity, selected.id)
@@ -508,7 +520,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         val taskRows = allTaskRecords
             .filter { (_, task) ->
                 (task.status == RegistryEntityEnums.TaskStatus.OPEN && !TaskViewRules.isTracked(task, today, now)) ||
-                    task.id in settle.entries
+                    task.id in settle
             }
         val listSort = ListSortPreferences.fromSynced(graph.syncedSettings).sortFor(
             when (selected) {
@@ -524,7 +536,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             }
 
         fun placeRow(record: app.septena.core.SyncRecord, task: TaskSnapshot, pos: Double?): PlaceTaskRow {
-            val settleEntry = settle.entries[record.id]
+            val settleEntry = settle[record.id]
             val membershipSnapshot = if (settleEntry != null && task.status != RegistryEntityEnums.TaskStatus.OPEN) {
                 task.copy(status = RegistryEntityEnums.TaskStatus.OPEN)
             } else {
@@ -556,7 +568,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             )
         }
 
-        return when (selected) {
+        val built = when (selected) {
             is AreasProjectsDestination.Area -> {
                 val projectStats = mutableMapOf<String, Pair<Int, Int>>()
                 for ((_, task) in allTaskRecords) {
@@ -677,7 +689,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 val checkedTasks = if (checklist) {
                     allTaskRecords.asSequence()
                         .filter { (_, task) ->
-                            task.project == selected.id && task.id !in settle.entries &&
+                            task.project == selected.id && task.id !in settle &&
                                 task.status == RegistryEntityEnums.TaskStatus.CHECKLIST_CHECKED
                         }
                         .map { (record, task) ->
@@ -707,6 +719,52 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 )
             }
         }
+        return pinLeaving(built, selected, allTaskRecords.associateBy { it.first.id }, today)
+    }
+
+    /** [built] with the rows that left the page since the last draw pinned while they leave (spec §5.5, §6). */
+    private suspend fun pinLeaving(
+        built: AreasProjectsUiState,
+        selected: AreasProjectsDestination,
+        recordsById: Map<String, Pair<SyncRecord, TaskSnapshot>>,
+        today: java.time.LocalDate,
+    ): AreasProjectsUiState {
+        val natural = listOf(built.areaTasks, built.unsectionedTasks) + built.sections.map(PlaceSectionRow::tasks)
+        val naturalRows = HashMap<String, LeaveRow>()
+        for (section in natural) for (row in section) {
+            recordsById[row.id]?.let { (record, task) -> LeaveRow.of(record, task) }?.let { naturalRows[row.id] = it }
+        }
+        suspend fun live(entity: String) = graph.taskStore.records(entity).filter { it.deletedAt == null }.associateBy(SyncRecord::id)
+        val areas = live(RegistryEntityNames.AREA)
+        val projects = live(RegistryEntityNames.PROJECT)
+        val shown = leaveTracker.update(
+            listKey = selected.key,
+            natural = natural,
+            naturalRows = naturalRows,
+            today = today,
+            store = graph.taskLeave,
+            pinned = { it.item.leave != null || it.item.isSettling },
+            after = { id ->
+                recordsById[id]?.let { (record, task) -> LeaveRow.of(record, task) }
+                    ?: graph.taskStore.record(RegistryEntityNames.TASK, id)?.let { LeaveRow.of(it) }
+            },
+            mark = { row, entry ->
+                row.copy(
+                    item = row.item.leaving(
+                        entry = entry,
+                        today = today,
+                        areaTitle = { areas[it]?.fields?.get(RegistryEntityFields.Area.TITLE).stringValue() },
+                        areaEmoji = { areas[it]?.fields?.get(RegistryEntityFields.Area.EMOJI).stringValue()?.takeIf(String::isNotBlank) },
+                        projectTitle = { projects[it]?.fields?.get(RegistryEntityFields.Project.TITLE).stringValue() },
+                    ),
+                )
+            },
+        )
+        return built.copy(
+            areaTasks = shown[0],
+            unsectionedTasks = shown[1],
+            sections = built.sections.mapIndexed { index, section -> section.copy(tasks = shown[index + 2]) },
+        )
     }
 
     private fun isChecklist(project: SyncRecord): Boolean = when (
