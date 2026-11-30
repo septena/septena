@@ -22,9 +22,12 @@ const TASK: &str = "task";
 const DOOR: &str = "door";
 const URL: &str = "url";
 const FILE: &str = "file";
+const ITEM: &str = "item";
 
 const KIND_MAX: usize = 32;
 const ROW_ID_MAX: usize = 128;
+/// Characters in the part of an `item:` key.
+const ITEM_PART_MAX: usize = 64;
 const GITHUB_PATH: &str = "github.com/";
 const STARLINGS_SUFFIX: &str = ".starlings.work";
 
@@ -212,6 +215,7 @@ fn key_ref(input: &str) -> Result<ParsedRef, CoreError> {
         DOOR => door_key_ref(id),
         URL => web_ref(id),
         FILE => file_key_ref(id),
+        ITEM => item_key_ref(id),
         // An unknown kind is kept as written. `<scheme>://…` is a URL with a
         // scheme that no client opens, not a key.
         _ if id.starts_with("//") => Err(CoreError::invalid("The URL scheme is not supported")),
@@ -501,6 +505,43 @@ fn file_key_ref(id: &str) -> Result<ParsedRef, CoreError> {
     }
 }
 
+// MARK: Items
+
+/// One part of a source item: `item:<key or URL>#<part>` (§3.1). An agent
+/// proposes several tasks from one meeting or one mail. Each part is its own
+/// item for the duplicate check and the memory of turned-down proposals. The
+/// source is normalised like any key, so every spelling of it gives one key.
+fn item_key_ref(id: &str) -> Result<ParsedRef, CoreError> {
+    let bad = || CoreError::invalid("An item key is item:<key or URL>#<part>");
+    let (source, part) = id.rsplit_once('#').ok_or_else(bad)?;
+    let source = parse_ref(source.to_string()).map_err(|_| bad())?;
+    if source.kind == ITEM {
+        return Err(bad());
+    }
+    let part = item_part(part).ok_or_else(bad)?;
+    build(ITEM, format!("{}#{part}", source.key), id, source.url)
+}
+
+/// Lowercase letters and digits. Any other run of characters becomes one `-`,
+/// with none at the ends. None when nothing is left or the part is too long.
+fn item_part(text: &str) -> Option<String> {
+    let lower: String = text.chars().flat_map(char::to_lowercase).collect();
+    let mut out = String::new();
+    let mut gap = false;
+    for c in nfc(&lower).chars() {
+        if c.is_alphanumeric() {
+            if gap && !out.is_empty() {
+                out.push('-');
+            }
+            gap = false;
+            out.push(c);
+        } else {
+            gap = true;
+        }
+    }
+    (!out.is_empty() && out.chars().count() <= ITEM_PART_MAX).then_some(out)
+}
+
 // MARK: Web URLs
 
 struct WebUrl {
@@ -647,4 +688,47 @@ fn hex_pair(bytes: &[u8]) -> Option<u8> {
     let high = char::from(*bytes.first()?).to_digit(16)?;
     let low = char::from(*bytes.get(1)?).to_digit(16)?;
     u8::try_from(high * 16 + low).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn key(input: &str) -> Result<String, CoreError> {
+        parse_ref(input.to_string()).map(|r| r.key)
+    }
+
+    #[test]
+    fn item_keys() {
+        assert_eq!(
+            key("item:https://Notes.Granola.ai/d/abc?utm_source=x#Send the deck!").unwrap(),
+            "item:url:https://notes.granola.ai/d/abc#send-the-deck"
+        );
+        assert_eq!(
+            key("item:url:https://notes.granola.ai/d/abc#send-the-deck").unwrap(),
+            "item:url:https://notes.granola.ai/d/abc#send-the-deck"
+        );
+        assert_eq!(key("item:email:<A@B.COM>#Ask 2").unwrap(), "item:email:A@b.com#ask-2");
+        assert_eq!(key("item:issue:Acme/App#7#fix").unwrap(), "item:issue:acme/app#7#fix");
+        assert_eq!(key("item:url:https://x.com/#Reunião às 9h").unwrap(), "item:url:https://x.com/#reunião-às-9h");
+        let parsed = parse_ref("item:https://notes.granola.ai/d/abc#a".to_string()).unwrap();
+        assert_eq!(parsed.kind, "item");
+        assert_eq!(parsed.url.as_deref(), Some("https://notes.granola.ai/d/abc"));
+        assert_eq!(normalize_ref_key("item:url:https://x.com/#A B".to_string()).unwrap(), "item:url:https://x.com/#a-b");
+    }
+
+    #[test]
+    fn bad_item_keys() {
+        for input in [
+            "item:url:https://x.com/",
+            "item:url:https://x.com/#",
+            "item:url:https://x.com/#--",
+            "item:issue:acme/app#7",
+            "item:item:url:https://x.com/#a#b",
+            "item:nope#a",
+        ] {
+            assert!(key(input).is_err(), "{input}");
+        }
+        assert!(key(&format!("item:url:https://x.com/#{}", "a".repeat(65))).is_err());
+    }
 }

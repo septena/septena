@@ -62,6 +62,7 @@ rejected, never cut.
 | `door` | `<workspace host>\|<door>` | Any other Starlings record. Host lowercased. A door that names a GitHub issue becomes `issue:`. A door that names a Starlings task becomes `task:`. |
 | `url` | Web URL, `http` or `https` only | Scheme and host lowercased. Default port, fragment and tracking parameters (`utm_*`, `fbclid`, `gclid`) removed. Order of the other parameters kept. |
 | `file` | `attachment/<attachment id>` or `icloud/<path>` | iCloud path relative to the user's iCloud Drive, NFC. |
+| `item` | `<source key>#<part>`: one part of another item | The source is any key or URL in normal form, except an `item:` key. The part is lowercased and NFC; letters and digits are kept, any other run of characters becomes one `-`, with none at the ends; 1 to 64 characters. The last `#` starts the part. §3.1. |
 
 Rules:
 
@@ -87,6 +88,25 @@ Rules:
   `find_issue_refs(text)` (§6.6), `email_ref_keys(headers)` (§6.1) and
   `task_ref_id` (§4). Vectors: `registry/conformance/refs.json`.
 - Linked projects use the same functions for `extKey`.
+
+### 3.1 Items inside an item
+
+One meeting or one mail often holds several things to do. A `from` key on the
+meeting itself allows one task per meeting: the second proposal is
+`existing`, and a turned-down proposal blocks the whole meeting. An agent
+that proposes several tasks from one source writes one `item:` key per task:
+`item:https://notes.granola.ai/d/<id>#send-the-deck`. The duplicate check and
+the turned-down memory (§6.2) then hold per part.
+
+- The agent names the part from the thing to do, in a few words. The same
+  thing on the next run must give the same part, so the agent first reads the
+  parts that exist (`tasks_find_by_ref` on the source, §7).
+- `item:` keys open the source: `url` of the parsed key is the source's
+  address, and the store copies it into `snapshot.url`. A client that does
+  not know the kind shows the snapshot (§3).
+- `tasks_find_by_ref` with a source key also returns the tasks whose
+  `item:` keys name that source, and the parts the user turned down.
+- Added with core 1.6.0 (#501).
 
 ## 4. Data model
 
