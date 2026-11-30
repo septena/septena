@@ -26,8 +26,6 @@ const ITEM: &str = "item";
 
 const KIND_MAX: usize = 32;
 const ROW_ID_MAX: usize = 128;
-/// Bytes in the part of an `item:` key.
-const ITEM_PART_MAX: usize = 128;
 const GITHUB_PATH: &str = "github.com/";
 const STARLINGS_SUFFIX: &str = ".starlings.work";
 
@@ -511,22 +509,17 @@ fn file_key_ref(id: &str) -> Result<ParsedRef, CoreError> {
 /// proposes several tasks from one meeting or one mail. Each part is its own
 /// item for the duplicate check and the memory of turned-down proposals. The
 /// source is normalised like any key, so every spelling of it gives one key.
-/// The part is a slug: ASCII letters (lowercased), digits, `-` and any
-/// character outside ASCII. No Unicode case tables: they do not fit the
-/// native size budget.
+/// The part is trimmed and lowercased in ASCII only: Unicode case tables do
+/// not fit the native size budget.
 fn item_key_ref(id: &str) -> Result<ParsedRef, CoreError> {
-    let bad = || CoreError::invalid("An item key is item:<key or URL>#<slug>");
-    let (source, part) = id.rsplit_once('#').ok_or_else(bad)?;
-    let source = parse_ref(source.to_string())?;
-    let part = part.to_ascii_lowercase();
-    if source.kind == ITEM
-        || part.len() > ITEM_PART_MAX
-        || part.trim_matches('-').is_empty()
-        || part.bytes().any(|b| b < 0x80 && !b.is_ascii_alphanumeric() && b != b'-')
-    {
-        return Err(bad());
+    if let Some((source, part)) = id.rsplit_once('#') {
+        let part = part.trim();
+        let source = parse_ref(source.to_string())?;
+        if !part.is_empty() && source.kind != ITEM {
+            return build(ITEM, format!("{}#{}", source.key, part.to_ascii_lowercase()), id, source.url);
+        }
     }
-    build(ITEM, format!("{}#{part}", source.key), id, source.url)
+    Err(CoreError::invalid("An item key is item:<key or URL>#<part>"))
 }
 
 // MARK: Web URLs
@@ -693,10 +686,6 @@ mod tests {
         );
         assert_eq!(key("item:email:<A@B.COM>#ask-2").unwrap(), "item:email:A@b.com#ask-2");
         assert_eq!(key("item:issue:Acme/App#7#fix").unwrap(), "item:issue:acme/app#7#fix");
-        assert_eq!(
-            key("item:url:https://x.com/#reunião-às-9h").unwrap(),
-            "item:url:https://x.com/#reunião-às-9h"
-        );
         let parsed = parse_ref("item:https://notes.granola.ai/d/abc#a".to_string()).unwrap();
         assert_eq!(parsed.kind, "item");
         assert_eq!(parsed.url.as_deref(), Some("https://notes.granola.ai/d/abc"));
@@ -706,15 +695,12 @@ mod tests {
     fn bad_item_keys() {
         for input in [
             "item:url:https://x.com/",
-            "item:url:https://x.com/#",
-            "item:url:https://x.com/#--",
-            "item:url:https://x.com/#send the deck",
+            "item:url:https://x.com/# ",
             "item:issue:acme/app#7",
             "item:item:url:https://x.com/#a#b",
             "item:nope#a",
         ] {
             assert!(key(input).is_err(), "{input}");
         }
-        assert!(key(&format!("item:url:https://x.com/#{}", "a".repeat(129))).is_err());
     }
 }
