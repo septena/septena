@@ -44,14 +44,14 @@ enum ListSort {
   // MARK: - List keys (spec §5)
 
   /// The storage key of a list that takes a sort, nil for one that does not.
-  /// A smart list takes one when its registry row says `supportsManualOrder`;
+  /// A smart list takes one when its registry row says `supportsSort`;
   /// every project page and every area page takes one.
   static func key(for filter: TaskFilter) -> String? {
     switch filter {
     case .project(let id): return "project:\(id)"
     case .area(let id): return "area:\(id)"
     default:
-      guard let dest = filter.registryDestination, dest.supportsManualOrder else { return nil }
+      guard let dest = filter.registryDestination, dest.supportsSort else { return nil }
       return dest.id.rawValue
     }
   }
@@ -59,11 +59,9 @@ enum ListSort {
   // MARK: - Ordering
 
   /// The rows a sort may move on `filter`'s list: open tasks only, never a
-  /// heading. On Today the Inbox rows (unfiled) keep their place: the Inbox
-  /// band keeps its own order (spec §1). The one rule for both shells and
-  /// the Today launch snapshot, so the first frame matches the live list.
+  /// heading. The one rule for both shells.
   static func isSortable(_ task: SeptenaTask, in filter: TaskFilter) -> Bool {
-    task.status == .open && !task.isHeading && !(filter == .today && task.isUnfiled)
+    task.status == .open && !task.isHeading
   }
 
   /// `rows` of `filter`'s list in `sort` (see the other `ordered`).

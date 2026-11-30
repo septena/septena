@@ -45,7 +45,7 @@ test("a sorted list keeps pinned rows and each group's slots", async () => {
 });
 
 test("list keys follow the registry and the spec", () => {
-  assert.equal(listSortKey({ kind: "smart", id: "today" }), "today");
+  assert.equal(listSortKey({ kind: "smart", id: "today" }), null);
   assert.equal(listSortKey({ kind: "smart", id: "anytime" }), "anytime");
   assert.equal(listSortKey({ kind: "smart", id: "upcoming" }), null);
   assert.equal(listSortKey({ kind: "smart", id: "logbook" }), null);

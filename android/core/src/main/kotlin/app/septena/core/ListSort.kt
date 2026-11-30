@@ -113,10 +113,10 @@ data class ListSortPreferences(val sorts: Map<String, String> = emptyMap()) {
         suspend fun fromSynced(settings: SyncedSettings): ListSortPreferences =
             runCatching { from(settings.value(RegistrySettingKeys.LIST_SORT)) }.getOrDefault(ListSortPreferences())
 
-        /** The key of a smart list, or null when it has a fixed order (destinations.json `supportsManualOrder`). */
+        /** The key of a smart list, or null when it has a fixed order (destinations.json `supportsSort`). */
         fun smartListKey(destinationId: String): String? =
             destinationId.takeIf {
-                (RegistryCatalog.destination(it)?.fields?.get("supportsManualOrder") as? JsonValue.BooleanValue)?.value == true
+                (RegistryCatalog.destination(it)?.fields?.get("supportsSort") as? JsonValue.BooleanValue)?.value == true
             }
 
         fun projectKey(id: String): String = PROJECT_PREFIX + id

@@ -21,12 +21,12 @@ export const LIST_SORT_SURFACE = SURFACES_CATALOG.listSort;
 
 /**
  * The key a list stores its sort under, or null when the list takes no sort.
- * Smart lists take one when the registry says `supportsManualOrder`; every project and area does.
+ * Smart lists take one when the registry says `supportsSort`; every project and area does.
  */
 export function listSortKey(destination: ActiveDestination): string | null {
   if (destination.kind === "project") return `project:${destination.id}`;
   if (destination.kind === "area") return `area:${destination.id}`;
-  return destinationInfo(destination.id)?.supportsManualOrder === true ? destination.id : null;
+  return destinationInfo(destination.id)?.supportsSort === true ? destination.id : null;
 }
 
 /** The synced record, with every key that does not hold a valid non-manual choice left out. */
@@ -87,7 +87,7 @@ export function sortedByLine(sort: ListSort, lang: string): string {
 /**
  * `items` (in manual order) in the order of `sort`, sorted inside each group (`groupOf`).
  * Each group keeps the slots it held, so a later grouping by the same key sees the groups in
- * their own order. Items with `pinned` true keep their place (the Inbox band on Today).
+ * their own order. Items with `pinned` true keep their place.
  * Fails safe: on any core error the manual order comes back.
  */
 export function sortListItems<T>(
