@@ -137,13 +137,13 @@ function validateIcons(icons) {
     }
   }
   // Agent logos: one even-odd path on a 24 by 24 grid per client, matched by
-  // a term inside the client name; no match draws `fallbackIcon`.
+  // a term inside the client name; no match draws `fallback` (AI in a square).
   const al = icons.agentLogos;
   assert(al && typeof al === "object", "icons.json: missing agentLogos");
-  assert(al.fallbackIcon in icons.icons, `icons.json: agentLogos.fallbackIcon "${al.fallbackIcon}" is not an icon`);
   assert(Array.isArray(al.logos) && al.logos.length > 0, "icons.json: agentLogos.logos must be a non-empty array");
+  assert(al.fallback && al.fallback.match === undefined, "icons.json: agentLogos.fallback is a logo with no match terms");
   const logoIds = new Set();
-  for (const logo of al.logos) {
+  for (const logo of [...al.logos, { ...al.fallback, match: ["fallback"] }]) {
     assert(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(logo.id ?? ""), `icons.json: agentLogos id "${logo.id}" must be kebab-case`);
     assert(!logoIds.has(logo.id), `icons.json: duplicate agentLogos id "${logo.id}"`);
     logoIds.add(logo.id);
@@ -1430,12 +1430,13 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
     lines.push(`    RegistryAgentLogo(id: ${swiftStr(logo.id)}, name: ${swiftStr(logo.name)}, match: [${logo.match.map(swiftStr).join(", ")}]),`);
   }
   lines.push("  ]");
-  lines.push(`  /// The mark for a client no logo matches (\`${icons.agentLogos.fallbackIcon}\`).`);
-  lines.push(`  static let fallbackSFSymbol = ${swiftStr(icons.icons[icons.agentLogos.fallbackIcon].sfSymbol)}`);
-  lines.push("  /// The first logo with a match term inside the client name, or nil.");
-  lines.push("  static func logo(forClient clientName: String) -> RegistryAgentLogo? {");
+  const fb = icons.agentLogos.fallback;
+  lines.push("  /// The mark for a client no logo matches: the letters AI in a rounded square.");
+  lines.push(`  static let fallback = RegistryAgentLogo(id: ${swiftStr(fb.id)}, name: ${swiftStr(fb.name)}, match: [])`);
+  lines.push("  /// The first logo with a match term inside the client name, else `fallback`.");
+  lines.push("  static func mark(forClient clientName: String) -> RegistryAgentLogo {");
   lines.push("    let name = clientName.lowercased()");
-  lines.push("    return logos.first { logo in logo.match.contains { name.contains($0) } }");
+  lines.push("    return logos.first { logo in logo.match.contains { name.contains($0) } } ?? fallback");
   lines.push("  }");
   lines.push("}");
   lines.push("");
@@ -3087,11 +3088,11 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   lines.push(`export const GENERIC_EMPTY_STATE = ${JSON.stringify(dests.genericEmptyState)} as const;`);
   lines.push(`export const ICONS = ${JSON.stringify(icons.icons)} as const;`);
   lines.push("/** Connected agents' marks (`icons.json` `agentLogos`): one even-odd path on a 24 by 24 grid each. */");
-  lines.push(`export const AGENT_LOGOS = ${JSON.stringify({ fallbackIcon: icons.agentLogos.fallbackIcon, logos: icons.agentLogos.logos })} as const;`);
-  lines.push("/** The first logo with a match term inside the client name, or null (draw `AGENT_LOGOS.fallbackIcon`). */");
-  lines.push("export function agentLogoFor(clientName: string): (typeof AGENT_LOGOS.logos)[number] | null {");
+  lines.push(`export const AGENT_LOGOS = ${JSON.stringify({ fallback: icons.agentLogos.fallback, logos: icons.agentLogos.logos })} as const;`);
+  lines.push("/** The first logo with a match term inside the client name, else the fallback (AI in a rounded square). */");
+  lines.push("export function agentMarkFor(clientName: string): { readonly id: string; readonly name: string; readonly path: string } {");
   lines.push("  const name = clientName.toLowerCase();");
-  lines.push("  return AGENT_LOGOS.logos.find((logo) => logo.match.some((term) => name.includes(term))) ?? null;");
+  lines.push("  return AGENT_LOGOS.logos.find((logo) => logo.match.some((term) => name.includes(term))) ?? AGENT_LOGOS.fallback;");
   lines.push("}");
   lines.push(`export const DESIGN_TOKENS = ${JSON.stringify({ accentPolicy: tokens.accentPolicy, fruitAccents: tokens.fruitAccents ?? [], textures: tokens.textures ?? [], selection: tokens.selection, colors: tokens.colors, multicolorGlyphs: tokens.multicolorGlyphs?.glyphs ?? {}, accentPalette: tokens.accentPalette, avatarColors: avatarColorList(tokens), avatarDefaultColor: tokens.avatarColors.default, tagColorLegacy: tokens.tagColors.legacy, radii: tokens.radii, spacing: tokens.spacing, desktopColumn: tokens.desktopColumn, textScale: tokens.textScale, motion: tokens.motion, haptics: tokens.haptics })} as const;`);
   // `docs` names site guides (ADR 0065): the site reads it from the registry; the clients do not.
@@ -3384,12 +3385,13 @@ function generateKotlinCore(bundle) {
     lines.push(`        RegistryAgentLogo(${kotlinStr(logo.id)}, ${kotlinStr(logo.name)}, listOf(${logo.match.map(kotlinStr).join(", ")}), ${kotlinStr(logo.path)}),`);
   }
   lines.push("    )");
-  lines.push("    /** The icon id for a client no logo matches. */");
-  lines.push(`    const val FALLBACK_ICON: String = ${kotlinStr(icons.agentLogos.fallbackIcon)}`);
-  lines.push("    /** The first logo with a match term inside the client name, or null. */");
-  lines.push("    fun logoFor(clientName: String): RegistryAgentLogo? {");
+  const kfb = icons.agentLogos.fallback;
+  lines.push("    /** The mark for a client no logo matches: the letters AI in a rounded square. */");
+  lines.push(`    val FALLBACK: RegistryAgentLogo = RegistryAgentLogo(${kotlinStr(kfb.id)}, ${kotlinStr(kfb.name)}, emptyList(), ${kotlinStr(kfb.path)})`);
+  lines.push("    /** The first logo with a match term inside the client name, else [FALLBACK]. */");
+  lines.push("    fun markFor(clientName: String): RegistryAgentLogo {");
   lines.push("        val name = clientName.lowercase()");
-  lines.push("        return LOGOS.firstOrNull { logo -> logo.match.any { name.contains(it) } }");
+  lines.push("        return LOGOS.firstOrNull { logo -> logo.match.any { name.contains(it) } } ?: FALLBACK");
   lines.push("    }");
   lines.push("}");
   lines.push("");
@@ -3735,7 +3737,7 @@ function agentLogoAssets(agentLogos) {
   const dir = "Septask/Assets.xcassets/AgentLogos";
   const json = (o) => `${JSON.stringify(o, null, 2)}\n`;
   const out = [[`${dir}/Contents.json`, json({ info: { author: "xcode", version: 1 }, properties: { "provides-namespace": true } })]];
-  for (const logo of agentLogos.logos) {
+  for (const logo of [...agentLogos.logos, agentLogos.fallback]) {
     out.push([`${dir}/${logo.id}.imageset/Contents.json`, json({
       images: [{ filename: `${logo.id}.svg`, idiom: "universal" }],
       info: { author: "xcode", version: 1 },

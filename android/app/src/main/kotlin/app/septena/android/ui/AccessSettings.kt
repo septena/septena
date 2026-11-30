@@ -26,7 +26,6 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -262,8 +261,9 @@ internal fun AccessAgentsList(
             supportingContent = {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(agentDetailLine(agent, languageTag))
+                    // The per-agent override is a quiet detail of the row: no accent color.
                     TextButton(onClick = { pickingNotificationsFor = agent }) {
-                        Text("$notificationsLabel: $currentLabel")
+                        Text("$notificationsLabel: $currentLabel", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
             },
@@ -528,22 +528,16 @@ private const val MAX_AGENT_NAME = 40
 
 /**
  * A connected agent's mark (iOS `SeptaskAgentMark`): its client's logo when the registry
- * knows the client (`icons.json` `agentLogos`), else the generic agent icon.
+ * knows the client (`icons.json` `agentLogos`), else the letters AI in a rounded square.
+ * Drawn in the text color, not the accent.
  */
 @Composable
 private fun AgentMark(clientName: String) {
-    val tint = MaterialTheme.colorScheme.onSurfaceVariant
-    val logo = remember(clientName) { RegistryAgentLogos.logoFor(clientName) }
-    if (logo != null) {
-        val vector = remember(logo.id) {
-            ImageVector.Builder(name = logo.id, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
-                .addPath(pathData = addPathNodes(logo.path), fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd)
-                .build()
-        }
-        Icon(vector, contentDescription = logo.name, tint = tint)
-    } else {
-        registryIconRes(RegistryAgentLogos.FALLBACK_ICON)?.let { res ->
-            Icon(painterResource(res), contentDescription = null, tint = tint)
-        }
+    val mark = remember(clientName) { RegistryAgentLogos.markFor(clientName) }
+    val vector = remember(mark.id) {
+        ImageVector.Builder(name = mark.id, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+            .addPath(pathData = addPathNodes(mark.path), fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd)
+            .build()
     }
+    Icon(vector, contentDescription = mark.name, tint = MaterialTheme.colorScheme.onSurface)
 }

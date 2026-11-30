@@ -6,4 +6,4 @@ platforms: [ios, ipad, mac, android, web]
 refs: [septena#1020]
 ---
 
-**Each agent shows where it connected from.** In Settings ▸ Agents, an agent from Claude, ChatGPT, Codex, Gemini, Cursor and other known apps shows that app's logo. Any other agent shows a general agent icon.
+**Each agent shows where it connected from.** In Settings ▸ Agents, an agent from Claude, ChatGPT, Codex, Gemini, Cursor and other known apps shows that app's logo. Any other agent shows the letters AI.

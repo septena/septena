@@ -37,7 +37,6 @@ import {
   Send,
   Shield,
   SlidersHorizontal,
-  Brain,
   Plus,
   Sun,
   Trash2,
@@ -48,12 +47,11 @@ import {
   X,
 } from "lucide-react";
 import {
-  AGENT_LOGOS,
   DESIGN_TOKENS,
   FIRST_RUN,
   HELP_URL,
   ICONS,
-  agentLogoFor,
+  agentMarkFor,
   PLAN_UI,
   REGISTRY_LANGUAGES,
   SETTINGS_REGISTRY,
@@ -213,17 +211,14 @@ function iconFor(iconId?: string): ComponentType<{ className?: string }> {
 
 /**
  * A connected agent's mark (Apple `SeptaskAgentMark`): its client's logo when the
- * registry knows the client (`icons.json` `agentLogos`), else the generic agent icon.
+ * registry knows the client (`icons.json` `agentLogos`), else the letters AI in a
+ * rounded square. Drawn in the text color, not the accent.
  */
 function AgentMark({ clientName }: { clientName: string }) {
-  const logo = agentLogoFor(clientName);
-  if (!logo) {
-    // ICONS[AGENT_LOGOS.fallbackIcon].lucide is "brain".
-    return <Brain aria-hidden data-icon={ICONS[AGENT_LOGOS.fallbackIcon].lucide} className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />;
-  }
+  const mark = agentMarkFor(clientName);
   return (
-    <svg viewBox="0 0 24 24" role="img" aria-label={logo.name} className="h-4 w-4 shrink-0 text-[var(--text-secondary)]">
-      <path d={logo.path} fill="currentColor" fillRule="evenodd" />
+    <svg viewBox="0 0 24 24" role="img" aria-label={mark.name} className="h-4 w-4 shrink-0 text-[var(--text-primary)]">
+      <path d={mark.path} fill="currentColor" fillRule="evenodd" />
     </svg>
   );
 }
