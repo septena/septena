@@ -17,8 +17,8 @@
       "features": [
         "lists.inbox"
       ],
-      "title": "Sort your [Inbox](/workflows/capture) into [Today](/workflows/today)",
-      "try": "Capture a few tasks, then move them from the Inbox at the top of Today into Today, an area or a project."
+      "title": "File your [Inbox](/workflows/capture) into [projects](/workflows/projects)",
+      "try": "Capture a few tasks, then file them from the Inbox at the top of Today into an area or a project."
     },
     {
       "id": "do",
