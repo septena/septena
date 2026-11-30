@@ -52,6 +52,12 @@ enum RegistryEntityLimits {
   static let turnQuestionMax: Int = 10000
   static let turnOptionMax: Int = 500
   static let turnMaxOptions: Int = 20
+  static let turnMaxQuestions: Int = 4
+  static let turnQuestionMinOptions: Int = 2
+  static let turnQuestionMaxOptions: Int = 4
+  static let turnHeaderMax: Int = 12
+  static let turnOptionLabelMax: Int = 80
+  static let turnOptionDescriptionMax: Int = 300
   static let turnChosenMax: Int = 500
   static let turnOtherTextMax: Int = 10000
   static let turnNoteMax: Int = 100000
@@ -96,7 +102,7 @@ enum RegistryEntityEnums {
 
 /// Canonical conversation turn fields shared with the backend (`registry/entities.json`).
 enum RegistryTurnFields {
-  static let all: Set<String> = ["role", "step", "provider", "confidence", "question", "options", "chosen", "otherText", "inReplyTo", "note", "ts"]
+  static let all: Set<String> = ["role", "step", "provider", "confidence", "question", "options", "chosen", "otherText", "questions", "answers", "inReplyTo", "note", "ts"]
 }
 
 /// Domain thresholds and retention constants shared across platforms (`registry/rules.json`).
@@ -110,6 +116,7 @@ enum RegistryRules {
   static let spotlightCompletedDays: Int = 30
   static let upcomingCalendarDays: Int = 30
   static let toastDurationSeconds: Int = 7
+  static let answerUndoSeconds: Int = 5
   static let deleteGraceSeconds: Int = 120
   static let doStaleHours: Int = 4
   static let doLapseHours: Int = 24
@@ -2248,25 +2255,32 @@ enum RegistrySurfaces {
   }
   /// The task page (`surfaces.json` `taskPage`, ADR 0029) in block order.
   static let taskPageBlocks: [RegistryTaskPageBlock] = [
-    RegistryTaskPageBlock(id: "taskPage.header", kind: .header, depths: [.inline, .page, .review], label: nil, attributeId: nil, featureId: "lists.today", editOnly: false, inlineWhenStarted: false),
-    RegistryTaskPageBlock(id: "taskPage.notes", kind: .notes, depths: [.inline, .page, .review], label: RegistryL10n.t("Notes"), attributeId: .notes, featureId: "task.notes", editOnly: false, inlineWhenStarted: false),
-    RegistryTaskPageBlock(id: "taskPage.attributes", kind: .attributes, depths: [.inline, .page], label: nil, attributeId: nil, featureId: "lists.today", editOnly: false, inlineWhenStarted: false),
-    RegistryTaskPageBlock(id: "taskPage.checklist", kind: .checklist, depths: [.inline, .page], label: RegistryL10n.t("Checklist"), attributeId: .checklist, featureId: "task.checklists", editOnly: true, inlineWhenStarted: false),
-    RegistryTaskPageBlock(id: "taskPage.attachments", kind: .attachments, depths: [.inline, .page], label: RegistryL10n.t("Attachments"), attributeId: .attachments, featureId: "task.attachments", editOnly: true, inlineWhenStarted: false),
-    RegistryTaskPageBlock(id: "taskPage.references", kind: .references, depths: [.inline, .page], label: RegistryL10n.t("References"), attributeId: nil, featureId: "task.references", editOnly: true, inlineWhenStarted: false),
-    RegistryTaskPageBlock(id: "taskPage.conversation", kind: .conversation, depths: [.inline, .page, .review], label: RegistryL10n.t("Conversation"), attributeId: nil, featureId: "ai.discuss", editOnly: true, inlineWhenStarted: true),
-    RegistryTaskPageBlock(id: "taskPage.provenance", kind: .provenance, depths: [.page, .review], label: RegistryL10n.t("Added by"), attributeId: nil, featureId: "task.provenance", editOnly: true, inlineWhenStarted: false),
-    RegistryTaskPageBlock(id: "taskPage.history", kind: .history, depths: [.page], label: RegistryL10n.t("History"), attributeId: .history, featureId: "task.history", editOnly: true, inlineWhenStarted: false),
+    RegistryTaskPageBlock(id: "taskPage.header", kind: .header, depths: [.inline, .page, .review], label: nil, attributeId: nil, featureId: "lists.today", editOnly: false, inlineWhenStarted: false, leadsAt: []),
+    RegistryTaskPageBlock(id: "taskPage.notes", kind: .notes, depths: [.inline, .page, .review], label: RegistryL10n.t("Notes"), attributeId: .notes, featureId: "task.notes", editOnly: false, inlineWhenStarted: false, leadsAt: []),
+    RegistryTaskPageBlock(id: "taskPage.attributes", kind: .attributes, depths: [.inline, .page], label: nil, attributeId: nil, featureId: "lists.today", editOnly: false, inlineWhenStarted: false, leadsAt: []),
+    RegistryTaskPageBlock(id: "taskPage.checklist", kind: .checklist, depths: [.inline, .page], label: RegistryL10n.t("Checklist"), attributeId: .checklist, featureId: "task.checklists", editOnly: true, inlineWhenStarted: false, leadsAt: []),
+    RegistryTaskPageBlock(id: "taskPage.attachments", kind: .attachments, depths: [.inline, .page], label: RegistryL10n.t("Attachments"), attributeId: .attachments, featureId: "task.attachments", editOnly: true, inlineWhenStarted: false, leadsAt: []),
+    RegistryTaskPageBlock(id: "taskPage.references", kind: .references, depths: [.inline, .page], label: RegistryL10n.t("References"), attributeId: nil, featureId: "task.references", editOnly: true, inlineWhenStarted: false, leadsAt: []),
+    RegistryTaskPageBlock(id: "taskPage.conversation", kind: .conversation, depths: [.inline, .page, .review], label: RegistryL10n.t("Conversation"), attributeId: nil, featureId: "ai.discuss", editOnly: true, inlineWhenStarted: true, leadsAt: [.review]),
+    RegistryTaskPageBlock(id: "taskPage.provenance", kind: .provenance, depths: [.page, .review], label: RegistryL10n.t("Added by"), attributeId: nil, featureId: "task.provenance", editOnly: true, inlineWhenStarted: false, leadsAt: []),
+    RegistryTaskPageBlock(id: "taskPage.history", kind: .history, depths: [.page], label: RegistryL10n.t("History"), attributeId: .history, featureId: "task.history", editOnly: true, inlineWhenStarted: false, leadsAt: []),
   ]
   /// The blocks a host renders at `depth` on `platform`, in order. A create
   /// (no saved task yet) passes `isEditing: false` to drop `editOnly` blocks. At the
   /// inline depth an `inlineWhenStarted` block shows only once the task's
   /// conversation has started (`conversationStarted`).
   static func taskPageBlocks(_ depth: RegistryTaskPageDepth, on platform: String, isEditing: Bool = true, conversationStarted: Bool = false) -> [RegistryTaskPageBlock] {
-    taskPageBlocks.filter {
+    let shown = taskPageBlocks.filter {
       $0.depths.contains(depth) && $0.applies(to: platform) && (isEditing || !$0.editOnly)
         && (depth != .inline || !$0.inlineWhenStarted || conversationStarted)
     }
+    // A block that `leadsAt` this depth moves up, right after the header
+    // (docs/AGENT_QUESTIONS_SPEC.md §2: the question comes first).
+    let leading = shown.filter { $0.leadsAt.contains(depth) }
+    guard !leading.isEmpty else { return shown }
+    let rest = shown.filter { !$0.leadsAt.contains(depth) }
+    let headerCount = rest.prefix { $0.kind == .header }.count
+    return Array(rest.prefix(headerCount)) + leading + Array(rest.dropFirst(headerCount))
   }
   /// The rows under the date board's day strip, in order (`surfaces.json` `taskDateBoard`).
   static let dateBoardRows: [RegistryDateBoardRow] = [
@@ -2296,6 +2310,10 @@ enum RegistrySurfaces {
   static let agentPromptReviewKicker: String = RegistryL10n.t("Review requested")
   static let agentPromptReviewFallback: String = RegistryL10n.t("Ready for review")
   static let agentPromptAcceptedLabel: String = RegistryL10n.t("Accepted")
+  static let agentPromptRecommendedLabel: String = RegistryL10n.t("Recommended")
+  static let agentPromptSubmitTitle: String = RegistryL10n.t("Submit")
+  static let agentPromptAnsweredToast: String = RegistryL10n.t("Answered")
+  static let agentPromptEditTaskTitle: String = RegistryL10n.t("Edit Task")
   /// The weekly fade sweep's title (`surfaces.json` `fadeSweep`).
   static let fadeSweepTitle: String = RegistryL10n.t("Faded Tasks")
   /// The sweep's closing line after Let the rest go (#711, a permission line).
@@ -2415,6 +2433,8 @@ struct RegistryTaskPageBlock: Sendable, Hashable, Identifiable {
   let editOnly: Bool
   /// At the inline depth, the block shows only once the conversation has started.
   let inlineWhenStarted: Bool
+  /// At these depths the block comes right after the header.
+  let leadsAt: [RegistryTaskPageDepth]
   /// The block shows on `platform` when its capability ships there (ADR 0015).
   func applies(to platform: String) -> Bool { RegistryCapabilities.isAvailable(featureId, on: platform) }
 }

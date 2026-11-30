@@ -534,6 +534,12 @@
       "settings.copy.access_devices.deviceAndroid.label"
     ]
   },
+  "Answered": {
+    "text": "Answered",
+    "paths": [
+      "surfaces.taskPage.blocks.taskPage.conversation.answeredToast"
+    ]
+  },
   "Any other agent": {
     "text": "Any other agent",
     "paths": [
@@ -1672,6 +1678,12 @@
     "text": "Edit Details…",
     "paths": [
       "actions.actions.task.editDetails.title"
+    ]
+  },
+  "Edit Task": {
+    "text": "Edit Task",
+    "paths": [
+      "surfaces.taskPage.blocks.taskPage.conversation.editTaskTitle"
     ]
   },
   "Elevation": {
@@ -3722,6 +3734,12 @@
       "plans.outcomes.nothing_lost.rows.deleted.label"
     ]
   },
+  "Recommended": {
+    "text": "Recommended",
+    "paths": [
+      "surfaces.taskPage.blocks.taskPage.conversation.recommendedLabel"
+    ]
+  },
   "Reference": {
     "text": "Reference",
     "paths": [
@@ -4746,6 +4764,12 @@
     "text": "Stopped for now",
     "paths": [
       "surfaces.doing.exits.stopped.label"
+    ]
+  },
+  "Submit": {
+    "text": "Submit",
+    "paths": [
+      "surfaces.taskPage.blocks.taskPage.conversation.submitTitle"
     ]
   },
   "Subscribe": {

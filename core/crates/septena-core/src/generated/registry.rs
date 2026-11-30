@@ -14,6 +14,7 @@ pub mod rules {
     pub const SPOTLIGHT_COMPLETED_DAYS: i64 = 30;
     pub const UPCOMING_CALENDAR_DAYS: i64 = 30;
     pub const TOAST_DURATION_SECONDS: i64 = 7;
+    pub const ANSWER_UNDO_SECONDS: i64 = 5;
     pub const AGENT_RUN_BUDGET: i64 = 5;
     pub const CLAIM_TTL_DEFAULT_SECONDS: i64 = 1800;
     pub const CLAIM_TTL_MAX_SECONDS: i64 = 14400;
@@ -50,6 +51,12 @@ pub mod limits {
     pub const TURN_QUESTION_MAX: i64 = 10000;
     pub const TURN_OPTION_MAX: i64 = 500;
     pub const TURN_MAX_OPTIONS: i64 = 20;
+    pub const TURN_MAX_QUESTIONS: i64 = 4;
+    pub const TURN_QUESTION_MIN_OPTIONS: i64 = 2;
+    pub const TURN_QUESTION_MAX_OPTIONS: i64 = 4;
+    pub const TURN_HEADER_MAX: i64 = 12;
+    pub const TURN_OPTION_LABEL_MAX: i64 = 80;
+    pub const TURN_OPTION_DESCRIPTION_MAX: i64 = 300;
     pub const TURN_CHOSEN_MAX: i64 = 500;
     pub const TURN_OTHER_TEXT_MAX: i64 = 10000;
     pub const TURN_NOTE_MAX: i64 = 100000;

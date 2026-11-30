@@ -9,6 +9,7 @@
   "spotlightCompletedDays": 30,
   "upcomingCalendarDays": 30,
   "toastDurationSeconds": 7,
+  "answerUndoSeconds": 5,
   "agentRunBudget": 5,
   "claimTtlDefaultSeconds": 1800,
   "claimTtlMaxSeconds": 14400,
