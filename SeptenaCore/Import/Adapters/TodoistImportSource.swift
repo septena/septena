@@ -170,7 +170,7 @@ struct TodoistImportSource: ImportSource {
     let headingIDs = Set(headings.map(\.sourceId))
     if inboxSections > 0 {
       unsupported.append(ImportUnsupported(entity: "heading", field: "inboxSections", count: inboxSections,
-                                           note: "Sections in the Todoist Inbox are left out; their tasks go to the Inbox."))
+                                           note: "Septena leaves out sections in the Todoist Inbox. Their tasks go to the Inbox."))
     }
 
     // Comments, oldest first, per task.
@@ -249,7 +249,7 @@ struct TodoistImportSource: ImportSource {
     }
     if unreadRepeats > 0 {
       unsupported.append(ImportUnsupported(entity: "task", field: "recurrence", count: unreadRepeats,
-                                           note: "Repeats Septena cannot read import as one task."))
+                                           note: "Septena could not read these repeat rules. The tasks import once, without repeating."))
     }
 
     let user = payload["user"]?.objectValue

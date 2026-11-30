@@ -1339,7 +1339,7 @@ struct SeptaskExportPane: View {
           .foregroundStyle(.red)
       }
     } header: {
-      Text("Export")
+      Text(RegistrySettings.pageById[RegistrySettings.PageID.dataExport]?.title ?? "")
     } footer: {
       Text("JSON Backup is lossless (every task, project, area, conversation, and local attachment). Over 25 MB of attachments, it saves as a .zip. Exports are unencrypted files stored where you choose. Free on every tier, offline with no account.")
     }

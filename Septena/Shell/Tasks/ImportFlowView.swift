@@ -159,11 +159,16 @@ struct ImportFlowView: View {
     }
   }
 
+  /// Registry copy of the `import_sources` surface, `{source}` filled in.
+  private func copyFor(_ id: String) -> String {
+    RegistrySettings.copy("import_sources", id).replacingOccurrences(of: "{source}", with: displayName)
+  }
+
   /// An `account` source: the user pastes a read token from the source's
   /// settings. Todoist is the one account source today (#100).
   private var tokenSection: some View {
     Section {
-      SecureField(String(localized: "\(displayName) API token"), text: $token)
+      SecureField(copyFor("tokenField"), text: $token)
         .textContentType(.password)
         #if os(iOS)
         .textInputAutocapitalization(.never)
@@ -173,7 +178,7 @@ struct ImportFlowView: View {
       Button {
         Task { await readAccount() }
       } label: {
-        Label(String(localized: "Read from \(displayName)"), systemImage: "arrow.down.circle")
+        Label(copyFor("readAccount"), systemImage: "arrow.down.circle")
       }
       .disabled(token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
       if isReading {
@@ -183,7 +188,7 @@ struct ImportFlowView: View {
         Text(readError).foregroundStyle(.red).font(.callout)
       }
     } header: {
-      Text("Account")
+      Text(copyFor("accountHeader"))
     } footer: {
       accountHelp
     }
@@ -193,8 +198,8 @@ struct ImportFlowView: View {
   private var accountHelp: some View {
     if sourceID == TodoistImportSource.id {
       VStack(alignment: .leading, spacing: 8) {
-        Text("In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is.")
-        Link("Open Todoist integrations", destination: TodoistImportSource.tokenSettingsURL)
+        Text(RegistrySettings.copy("import_sources", "todoistTokenHelp"))
+        Link(RegistrySettings.copy("import_sources", "todoistTokenLink"), destination: TodoistImportSource.tokenSettingsURL)
       }
     }
   }
@@ -262,7 +267,7 @@ struct ImportFlowView: View {
         .disabled(!Self.hasWork(plan))
 
         if descriptor?.inputKind == .account {
-          Button("Start over") { reset() }
+          Button(RegistrySettings.copy("import_sources", "startOver")) { reset() }
         } else {
           Button("Choose a different file") {
             reset()
@@ -587,7 +592,7 @@ enum ImportCopy {
 
   static func entityName(_ entity: ImportEntity) -> String {
     switch entity {
-    case .area: String(localized: "Areas")
+    case .area: RegistrySettings.copy("device_storage", "areas")
     case .project: String(localized: "Projects")
     case .heading: String(localized: "Sections")
     case .task: String(localized: "Tasks")

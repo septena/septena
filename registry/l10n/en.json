@@ -168,6 +168,12 @@
       "settings.copy.ai_explainer.turnAI.label"
     ]
   },
+  "API token": {
+    "text": "API token",
+    "paths": [
+      "settings.copy.import_sources.accountHeader.label"
+    ]
+  },
   "About": {
     "text": "About",
     "paths": [
@@ -2324,6 +2330,12 @@
       "settings.copy.backup_import.importedCount.label"
     ]
   },
+  "In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is.": {
+    "text": "In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is.",
+    "paths": [
+      "settings.copy.import_sources.todoistTokenHelp.label"
+    ]
+  },
   "Inactive tasks start to fade": {
     "text": "Inactive tasks start to fade",
     "paths": [
@@ -3306,6 +3318,12 @@
       "surfaces.firstRun.steps.done.primary.title"
     ]
   },
+  "Open Todoist integrations": {
+    "text": "Open Todoist integrations",
+    "paths": [
+      "settings.copy.import_sources.todoistTokenLink.label"
+    ]
+  },
   "Open a task or choose Keep to bring it back, or review the list and let the rest go.": {
     "text": "Open a task or choose Keep to bring it back, or review the list and let the rest go.",
     "paths": [
@@ -3719,6 +3737,15 @@
     "text": "Quick Find…",
     "paths": [
       "actions.actions.app.quickFind.title"
+    ]
+  },
+  "Read from {source}": {
+    "text": "Read from {source}",
+    "placeholders": [
+      "source"
+    ],
+    "paths": [
+      "settings.copy.import_sources.readAccount.label"
     ]
   },
   "Read-only agenda in Today and Upcoming": {
@@ -4718,6 +4745,12 @@
     "text": "Start fresh next time",
     "paths": [
       "surfaces.missedRepeat.options.startFresh.title"
+    ]
+  },
+  "Start over": {
+    "text": "Start over",
+    "paths": [
+      "settings.copy.import_sources.startOver.label"
     ]
   },
   "Start testing": {
@@ -6371,6 +6404,15 @@
     ],
     "paths": [
       "surfaces.prompts.items.disconnectAgent.message"
+    ]
+  },
+  "{source} API token": {
+    "text": "{source} API token",
+    "placeholders": [
+      "source"
+    ],
+    "paths": [
+      "settings.copy.import_sources.tokenField.label"
     ]
   },
   "“{title}” deleted": {

@@ -1519,6 +1519,32 @@
         "id": "attachments",
         "label": "Attachments"
       }
+    ],
+    "import_sources": [
+      {
+        "id": "accountHeader",
+        "label": "API token"
+      },
+      {
+        "id": "tokenField",
+        "label": "{source} API token"
+      },
+      {
+        "id": "readAccount",
+        "label": "Read from {source}"
+      },
+      {
+        "id": "startOver",
+        "label": "Start over"
+      },
+      {
+        "id": "todoistTokenHelp",
+        "label": "In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is."
+      },
+      {
+        "id": "todoistTokenLink",
+        "label": "Open Todoist integrations"
+      }
     ]
   },
   "desktopTabs": [

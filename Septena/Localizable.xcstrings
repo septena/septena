@@ -85,6 +85,10 @@
         }
       }
     },
+    "%@ API token" : {
+      "comment" : "Generated from registry settings.copy.import_sources.tokenField.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "%@ it is. I’ll draft an agenda and show you before I change anything." : {
       "comment" : "Generated from registry signIn.stage.reply. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -7442,6 +7446,10 @@
           }
         }
       }
+    },
+    "API token" : {
+      "comment" : "Generated from registry settings.copy.import_sources.accountHeader.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Appearance" : {
       "comment" : "Generated from registry settings.desktopTabs.appearance.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -21062,6 +21070,10 @@
         }
       }
     },
+    "In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is." : {
+      "comment" : "Generated from registry settings.copy.import_sources.todoistTokenHelp.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "In two weeks" : {
       "comment" : "Generated from registry signIn.stage.options.1. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -29563,6 +29575,10 @@
         }
       }
     },
+    "Open Todoist integrations" : {
+      "comment" : "Generated from registry settings.copy.import_sources.todoistTokenLink.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Options" : {
       "localizations" : {
         "pt-BR" : {
@@ -32220,6 +32236,10 @@
     },
     "R$ 840 once" : {
       "comment" : "Generated from registry plans.currencies.3.plus.pass.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Read from %@" : {
+      "comment" : "Generated from registry settings.copy.import_sources.readAccount.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Read-only agenda in Today and Upcoming" : {
@@ -38673,6 +38693,10 @@
       "comment" : "Generated from registry signIn.manage.heading. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Sign-in token" : {
+      "comment" : "Generated from registry settings.copy.import_sources.accountHeader.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Siri & Shortcuts" : {
       "comment" : "Generated from registry settings.pages.connections.sections.connections.items.2.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -39413,6 +39437,10 @@
           }
         }
       }
+    },
+    "Start over" : {
+      "comment" : "Generated from registry settings.copy.import_sources.startOver.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Start testing" : {
       "comment" : "Generated from registry surfaces.firstRun.steps.beta.primary.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

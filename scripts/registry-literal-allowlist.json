@@ -80,18 +80,6 @@
       "issue": "#260"
     },
     {
-      "file": "Septask/SeptaskDataTransfer.swift",
-      "literal": "Attachments",
-      "reason": "Settings chrome or status word that is not a registry item yet (P2d hand-over).",
-      "issue": "#260"
-    },
-    {
-      "file": "Septask/SeptaskDataTransfer.swift",
-      "literal": "On this device",
-      "reason": "Settings chrome or status word that is not a registry item yet (P2d hand-over).",
-      "issue": "#260"
-    },
-    {
       "file": "Septask/SeptaskKitComposer.swift",
       "literal": "Move Down",
       "reason": "Checklist or tag picker copy; actions.json has no checklist or tag-picker actions yet.",
@@ -426,18 +414,6 @@
       "literal": "Day",
       "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
       "issue": "#218"
-    },
-    {
-      "file": "Septask/SeptaskDataTransfer.swift",
-      "literal": "Tasks",
-      "reason": "Heading word that the places screen and import flow now hold in surfaces.json (#238); the Swift shells do not read it yet.",
-      "issue": "#260"
-    },
-    {
-      "file": "Septask/SeptaskDataTransfer.swift",
-      "literal": "Projects",
-      "reason": "Heading word that the places screen and import flow now hold in surfaces.json (#238); the Swift shells do not read it yet.",
-      "issue": "#260"
     },
     {
       "file": "Septask/SeptaskKitDatePopover.swift",

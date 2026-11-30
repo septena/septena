@@ -499,11 +499,6 @@
     },
     {
       "file": "Septask/SeptaskDataTransfer.swift",
-      "literal": "On this device",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septask/SeptaskDataTransfer.swift",
       "literal": "Include completed tasks",
       "reasonId": "predates-rule"
     },
@@ -519,22 +514,12 @@
     },
     {
       "file": "Septask/SeptaskDataTransfer.swift",
-      "literal": "Export",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septask/SeptaskDataTransfer.swift",
       "literal": "JSON Backup is lossless (every task, project, area, conversation, and local attachment). Over 25 MB of attachments, it saves as a .zip. Exports are unencrypted files stored where you choose. Free on every tier, offline with no account.",
       "reasonId": "predates-rule"
     },
     {
       "file": "Septask/SeptaskDataTransfer.swift",
       "literal": "Choose JSON File…",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septask/SeptaskDataTransfer.swift",
-      "literal": "Restore backup",
       "reasonId": "predates-rule"
     },
     {
