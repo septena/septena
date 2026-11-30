@@ -265,6 +265,8 @@ data class CompletionMotionConfig(
     val ringOpacity: Float = 0.55f,
     val animationsEnabled: Boolean = true,
     val cleared: ClearedMotionConfig = ClearedMotionConfig(),
+    /** The leave motion (`motion.leave`), with its own Reduce Motion flag. */
+    val leave: LeaveMotionConfig = LeaveMotionConfig(),
 )
 
 /**
@@ -623,10 +625,13 @@ fun TaskCardRow(
         isSelected = selected,
         isDark = isDark,
         hasActiveTexture = hasActiveTexture,
-        modifier = dropModifier.alpha(if (task.isFadingOut) rowAlpha else 1f),
+        modifier = dropModifier.alpha(if (task.isFadingOut) rowAlpha else 1f).taskLeaveExit(task.leave),
     ) {
         Box {
-            val rowInteraction = if (canReorder && reorderDrag != null) {
+            // A leaving row is not selectable and opens nothing (docs/TASK_LEAVE_MOTION_SPEC.md §5.5).
+            val rowInteraction = if (task.leave != null) {
+                Modifier
+            } else if (canReorder && reorderDrag != null) {
                 Modifier.draggableTaskRow(
                     taskId = task.id,
                     taskTitle = task.title,
@@ -671,7 +676,7 @@ fun TaskCardRow(
                         } else {
                             SeptenaTaskCheckbox(
                                 checked = task.isCompleted,
-                                enabled = canComplete && (!task.isCompleted || task.isSettling),
+                                enabled = canComplete && task.leave == null && (!task.isCompleted || task.isSettling),
                                 accessibilityLabel = completeTitle,
                                 isDark = isDark,
                                 onToggle = { if (!task.isCompleted || task.isSettling) onComplete(task.id) },
@@ -731,7 +736,12 @@ fun TaskCardRow(
                         style = MaterialTheme.typography.bodyLarge.copy(
                             fontSize = 16.sp,
                             lineHeight = 21.sp,
-                            textDecoration = if (task.isCompleted) TextDecoration.LineThrough else TextDecoration.None,
+                            // A cancelled row strikes its title while it settles (docs/TASK_LEAVE_MOTION_SPEC.md §4).
+                            textDecoration = if (task.isCompleted || (task.isCancelled && task.isSettling)) {
+                                TextDecoration.LineThrough
+                            } else {
+                                TextDecoration.None
+                            },
                         ),
                         color = when {
                             task.isCompleted -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
@@ -745,19 +755,21 @@ fun TaskCardRow(
                     )
 
                     // Trailing cluster in registry order (`taskRow.trailing`); the row menu lives on long-press.
+                    // A leaving row shows its destination chip in its place (docs/TASK_LEAVE_MOTION_SPEC.md §4.1).
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
                         modifier = Modifier.padding(start = 8.dp),
                     ) {
-                        anatomy.trailing.forEach { part ->
-                            if (part.kind !in TaskRowPartKind.secondLine) {
-                                TaskRowTrailingItem(
-                                    part = part,
-                                    task = task,
-                                    ink = ink,
-                                    isDark = isDark,
-                                )
+                        TaskLeaveTrailing(mark = task.leave, todayTint = todayTint, mutedTint = mutedInk) {
+                            anatomy.trailing.forEach { part ->
+                                if (part.kind !in TaskRowPartKind.secondLine) {
+                                    TaskRowTrailingItem(
+                                        part = part,
+                                        task = task,
+                                        ink = ink,
+                                        isDark = isDark,
+                                    )
+                                }
                             }
                         }
                     }
@@ -2143,7 +2155,7 @@ fun ReviewTaskCardRow(
         isSelected = isSelected,
         isDark = isDark,
         hasActiveTexture = hasActiveTexture,
-        modifier = modifier.alpha(if (task.isFadingOut) 0f else 1f),
+        modifier = modifier.alpha(if (task.isFadingOut) 0f else 1f).taskLeaveExit(task.leave),
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Column(

@@ -74,6 +74,8 @@ data class TaskListItem(
     val isSettling: Boolean = false,
     /** True during the final fade-out beat of the settle window. */
     val isFadingOut: Boolean = false,
+    /** Set while the row leaves the list for another place (docs/TASK_LEAVE_MOTION_SPEC.md); the list pins it. */
+    val leave: TaskLeaveMark? = null,
     val isOnToday: Boolean = false,
     val isStarred: Boolean = false,
     val isFaded: Boolean = false,
@@ -547,13 +549,13 @@ fun TaskHomeContent(
                                     dropModifier = taskListMotion()
                                         .magicPlusRowDrop(
                                             id = "mp-task-${task.id}",
-                                            enabled = onDropTaskRow != null,
+                                            enabled = onDropTaskRow != null && task.leave == null,
                                             onDrop = { before -> onDropTaskRow?.invoke(globalIdx, before) },
                                         )
                                         .taskReorderRowDrop(
                                             id = "reorder-task-${task.id}",
                                             taskId = task.id,
-                                            enabled = canReorder && onReorderTaskRow != null,
+                                            enabled = canReorder && onReorderTaskRow != null && task.leave == null,
                                             onDrop = { ids, before -> onReorderTaskRow?.invoke(ids, globalIdx, before) },
                                         ),
                                 )
@@ -774,13 +776,13 @@ private fun LazyListScope.taskCardRows(
                     dropModifier = taskListMotion()
                         .magicPlusRowDrop(
                             id = "mp-$keyPrefix-${task.id}",
-                            enabled = onDropRow != null,
+                            enabled = onDropRow != null && task.leave == null,
                             onDrop = { before -> onDropRow?.invoke(index, before) },
                         )
                         .taskReorderRowDrop(
                             id = "reorder-$keyPrefix-${task.id}",
                             taskId = task.id,
-                            enabled = canReorder && reorderBetweenRows && onReorderRow != null,
+                            enabled = canReorder && reorderBetweenRows && onReorderRow != null && task.leave == null,
                             onDrop = { ids, before -> onReorderRow?.invoke(ids, index, before) },
                         ),
                 )

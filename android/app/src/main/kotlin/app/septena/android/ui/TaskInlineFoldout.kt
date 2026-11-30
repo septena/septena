@@ -527,7 +527,7 @@ internal fun TaskInlineFoldout(
         } else {
             haptics.play(completionPattern(isToday = isToday, clearedToday = false))
             onUserWrite()
-            save { check(graph.completeTask(taskId)) }
+            save { check(graph.completeTaskSettling(taskId)) }
             onCollapse()
         }
     }
