@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -20,6 +21,12 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -27,6 +34,7 @@ import app.septena.android.AndroidAppGraph
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistryActionIds
+import app.septena.core.generated.RegistryAgentLogos
 import app.septena.core.generated.RegistryPromptIds
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.stringValue
@@ -249,6 +257,7 @@ internal fun AccessAgentsList(
         val currentOverride = notificationOverrides[agent.name]
         val currentLabel = notificationOptions.firstOrNull { it.first == currentOverride }?.second ?: notificationsDefault
         ListItem(
+            leadingContent = { AgentMark(agent.clientName) },
             headlineContent = { Text(agent.name) },
             supportingContent = {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -516,3 +525,25 @@ private const val AGENTS_SECTION = "agents"
 private const val DEVICES_COPY = "access_devices"
 private const val AGENTS_COPY = "access_agents"
 private const val MAX_AGENT_NAME = 40
+
+/**
+ * A connected agent's mark (iOS `SeptaskAgentMark`): its client's logo when the registry
+ * knows the client (`icons.json` `agentLogos`), else the generic agent icon.
+ */
+@Composable
+private fun AgentMark(clientName: String) {
+    val tint = MaterialTheme.colorScheme.onSurfaceVariant
+    val logo = remember(clientName) { RegistryAgentLogos.logoFor(clientName) }
+    if (logo != null) {
+        val vector = remember(logo.id) {
+            ImageVector.Builder(name = logo.id, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+                .addPath(pathData = addPathNodes(logo.path), fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd)
+                .build()
+        }
+        Icon(vector, contentDescription = logo.name, tint = tint)
+    } else {
+        registryIconRes(RegistryAgentLogos.FALLBACK_ICON)?.let { res ->
+            Icon(painterResource(res), contentDescription = null, tint = tint)
+        }
+    }
+}

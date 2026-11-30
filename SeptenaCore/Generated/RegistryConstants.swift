@@ -234,6 +234,7 @@ enum RegistryIcons {
     "task.added_by_agent": "text.bubble.badge.sparkles",
     "settings.ai_agents": "cpu",
     "settings.agents": "person.2",
+    "agent.generic": "brain",
     "settings.claude": "bubble.left.and.text.bubble.right",
     "settings.connections_ai": "brain.head.profile",
     "settings.connections": "link",
@@ -298,6 +299,38 @@ enum RegistryIcons {
   /// when the icon declares one. Every on/off control reads its icon here.
   static func sfSymbol(for id: String, on: Bool) -> String {
     on ? (sfSymbolsOn[id] ?? sfSymbol(for: id)) : sfSymbol(for: id)
+  }
+}
+
+/// A connected agent's mark (`icons.json` `agentLogos`). The vector is the
+/// template image `asset` in Septask/Assets.xcassets, generated with this file.
+struct RegistryAgentLogo: Sendable, Hashable {
+  let id: String
+  let name: String
+  let match: [String]
+  var asset: String { "AgentLogos/\(id)" }
+}
+
+enum RegistryAgentLogos {
+  static let logos: [RegistryAgentLogo] = [
+    RegistryAgentLogo(id: "claude-code", name: "Claude Code", match: ["claude code", "claude-code", "claudecode"]),
+    RegistryAgentLogo(id: "claude", name: "Claude", match: ["claude"]),
+    RegistryAgentLogo(id: "codex", name: "Codex", match: ["codex"]),
+    RegistryAgentLogo(id: "openai", name: "ChatGPT", match: ["chatgpt", "openai"]),
+    RegistryAgentLogo(id: "gemini", name: "Gemini", match: ["gemini"]),
+    RegistryAgentLogo(id: "cursor", name: "Cursor", match: ["cursor"]),
+    RegistryAgentLogo(id: "github-copilot", name: "GitHub Copilot", match: ["copilot", "vs code", "vscode", "visual studio code"]),
+    RegistryAgentLogo(id: "windsurf", name: "Windsurf", match: ["windsurf", "codeium"]),
+    RegistryAgentLogo(id: "perplexity", name: "Perplexity", match: ["perplexity"]),
+    RegistryAgentLogo(id: "mistral", name: "Le Chat", match: ["mistral", "le chat"]),
+    RegistryAgentLogo(id: "grok", name: "Grok", match: ["grok"]),
+  ]
+  /// The mark for a client no logo matches (`agent.generic`).
+  static let fallbackSFSymbol = "brain"
+  /// The first logo with a match term inside the client name, or nil.
+  static func logo(forClient clientName: String) -> RegistryAgentLogo? {
+    let name = clientName.lowercased()
+    return logos.first { logo in logo.match.contains { name.contains($0) } }
   }
 }
 

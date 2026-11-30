@@ -37,6 +37,7 @@ import {
   Send,
   Shield,
   SlidersHorizontal,
+  Brain,
   Plus,
   Sun,
   Trash2,
@@ -47,10 +48,12 @@ import {
   X,
 } from "lucide-react";
 import {
+  AGENT_LOGOS,
   DESIGN_TOKENS,
   FIRST_RUN,
   HELP_URL,
   ICONS,
+  agentLogoFor,
   PLAN_UI,
   REGISTRY_LANGUAGES,
   SETTINGS_REGISTRY,
@@ -206,6 +209,23 @@ function iconFor(iconId?: string): ComponentType<{ className?: string }> {
   if (!iconId) return Info;
   const lucide = (ICONS as Record<string, { lucide?: string }>)[iconId]?.lucide;
   return (lucide && LUCIDE_BY_NAME[lucide]) || Info;
+}
+
+/**
+ * A connected agent's mark (Apple `SeptaskAgentMark`): its client's logo when the
+ * registry knows the client (`icons.json` `agentLogos`), else the generic agent icon.
+ */
+function AgentMark({ clientName }: { clientName: string }) {
+  const logo = agentLogoFor(clientName);
+  if (!logo) {
+    // ICONS[AGENT_LOGOS.fallbackIcon].lucide is "brain".
+    return <Brain aria-hidden data-icon={ICONS[AGENT_LOGOS.fallbackIcon].lucide} className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />;
+  }
+  return (
+    <svg viewBox="0 0 24 24" role="img" aria-label={logo.name} className="h-4 w-4 shrink-0 text-[var(--text-muted)]">
+      <path d={logo.path} fill="currentColor" fillRule="evenodd" />
+    </svg>
+  );
 }
 
 function appliesToWeb(platforms?: readonly string[]): boolean {
@@ -1543,6 +1563,7 @@ export function SettingsModal({
                         </form>
                       ) : (
                         <>
+                          <AgentMark clientName={conn.clientName || ""} />
                           <div className="min-w-0 flex-1">
                             <p className="font-medium text-[var(--text-primary)]">{displayName}</p>
                             <p className="text-[11px] text-[var(--text-muted)]">

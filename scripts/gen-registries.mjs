@@ -136,6 +136,21 @@ function validateIcons(icons) {
       assert(typeof map.sfSymbolOn === "string" && map.sfSymbolOn.length > 0, `icons.json: ${id}.sfSymbolOn must be non-empty string`);
     }
   }
+  // Agent logos: one even-odd path on a 24 by 24 grid per client, matched by
+  // a term inside the client name; no match draws `fallbackIcon`.
+  const al = icons.agentLogos;
+  assert(al && typeof al === "object", "icons.json: missing agentLogos");
+  assert(al.fallbackIcon in icons.icons, `icons.json: agentLogos.fallbackIcon "${al.fallbackIcon}" is not an icon`);
+  assert(Array.isArray(al.logos) && al.logos.length > 0, "icons.json: agentLogos.logos must be a non-empty array");
+  const logoIds = new Set();
+  for (const logo of al.logos) {
+    assert(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(logo.id ?? ""), `icons.json: agentLogos id "${logo.id}" must be kebab-case`);
+    assert(!logoIds.has(logo.id), `icons.json: duplicate agentLogos id "${logo.id}"`);
+    logoIds.add(logo.id);
+    assert(typeof logo.name === "string" && logo.name.length > 0, `icons.json: agentLogos ${logo.id} needs a name`);
+    assert(Array.isArray(logo.match) && logo.match.length > 0 && logo.match.every((m) => typeof m === "string" && m.length > 0 && m === m.toLowerCase()), `icons.json: agentLogos ${logo.id} match terms must be non-empty lowercase strings`);
+    assert(typeof logo.path === "string" && /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/.test(logo.path) && /^[Mm]/.test(logo.path), `icons.json: agentLogos ${logo.id} path must be SVG path data`);
+  }
 }
 
 function validateTokens(tokens) {
@@ -1387,6 +1402,30 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  /// when the icon declares one. Every on/off control reads its icon here.");
   lines.push("  static func sfSymbol(for id: String, on: Bool) -> String {");
   lines.push("    on ? (sfSymbolsOn[id] ?? sfSymbol(for: id)) : sfSymbol(for: id)");
+  lines.push("  }");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// A connected agent's mark (`icons.json` `agentLogos`). The vector is the");
+  lines.push("/// template image `asset` in Septask/Assets.xcassets, generated with this file.");
+  lines.push("struct RegistryAgentLogo: Sendable, Hashable {");
+  lines.push("  let id: String");
+  lines.push("  let name: String");
+  lines.push("  let match: [String]");
+  lines.push("  var asset: String { \"AgentLogos/\\(id)\" }");
+  lines.push("}");
+  lines.push("");
+  lines.push("enum RegistryAgentLogos {");
+  lines.push("  static let logos: [RegistryAgentLogo] = [");
+  for (const logo of icons.agentLogos.logos) {
+    lines.push(`    RegistryAgentLogo(id: ${swiftStr(logo.id)}, name: ${swiftStr(logo.name)}, match: [${logo.match.map(swiftStr).join(", ")}]),`);
+  }
+  lines.push("  ]");
+  lines.push(`  /// The mark for a client no logo matches (\`${icons.agentLogos.fallbackIcon}\`).`);
+  lines.push(`  static let fallbackSFSymbol = ${swiftStr(icons.icons[icons.agentLogos.fallbackIcon].sfSymbol)}`);
+  lines.push("  /// The first logo with a match term inside the client name, or nil.");
+  lines.push("  static func logo(forClient clientName: String) -> RegistryAgentLogo? {");
+  lines.push("    let name = clientName.lowercased()");
+  lines.push("    return logos.first { logo in logo.match.contains { name.contains($0) } }");
   lines.push("  }");
   lines.push("}");
   lines.push("");
@@ -3035,6 +3074,13 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   lines.push(`export const DESTINATIONS = ${JSON.stringify(dests.destinations)} as const;`);
   lines.push(`export const GENERIC_EMPTY_STATE = ${JSON.stringify(dests.genericEmptyState)} as const;`);
   lines.push(`export const ICONS = ${JSON.stringify(icons.icons)} as const;`);
+  lines.push("/** Connected agents' marks (`icons.json` `agentLogos`): one even-odd path on a 24 by 24 grid each. */");
+  lines.push(`export const AGENT_LOGOS = ${JSON.stringify({ fallbackIcon: icons.agentLogos.fallbackIcon, logos: icons.agentLogos.logos })} as const;`);
+  lines.push("/** The first logo with a match term inside the client name, or null (draw `AGENT_LOGOS.fallbackIcon`). */");
+  lines.push("export function agentLogoFor(clientName: string): (typeof AGENT_LOGOS.logos)[number] | null {");
+  lines.push("  const name = clientName.toLowerCase();");
+  lines.push("  return AGENT_LOGOS.logos.find((logo) => logo.match.some((term) => name.includes(term))) ?? null;");
+  lines.push("}");
   lines.push(`export const DESIGN_TOKENS = ${JSON.stringify({ accentPolicy: tokens.accentPolicy, fruitAccents: tokens.fruitAccents ?? [], textures: tokens.textures ?? [], selection: tokens.selection, colors: tokens.colors, multicolorGlyphs: tokens.multicolorGlyphs?.glyphs ?? {}, accentPalette: tokens.accentPalette, avatarColors: avatarColorList(tokens), avatarDefaultColor: tokens.avatarColors.default, tagColorLegacy: tokens.tagColors.legacy, radii: tokens.radii, spacing: tokens.spacing, desktopColumn: tokens.desktopColumn, textScale: tokens.textScale, motion: tokens.motion, haptics: tokens.haptics })} as const;`);
   // `docs` names site guides (ADR 0065): the site reads it from the registry; the clients do not.
   const capsForClients = Object.fromEntries(Object.entries(caps.capabilities).map(([id, { docs, ...rest }]) => [id, rest]));
@@ -3306,6 +3352,24 @@ function generateKotlinCore(bundle) {
   emitIdObject("RegistryActionIds", Object.keys(actions.actions));
   emitIdObject("RegistryCapabilityIds", Object.keys(caps.capabilities));
   emitIdObject("RegistryIconIds", Object.keys(icons.icons));
+  lines.push("/** A connected agent's mark (`icons.json` `agentLogos`): one even-odd path on a 24 by 24 grid. */");
+  lines.push("data class RegistryAgentLogo(val id: String, val name: String, val match: List<String>, val path: String)");
+  lines.push("");
+  lines.push("object RegistryAgentLogos {");
+  lines.push("    val LOGOS: List<RegistryAgentLogo> = listOf(");
+  for (const logo of icons.agentLogos.logos) {
+    lines.push(`        RegistryAgentLogo(${kotlinStr(logo.id)}, ${kotlinStr(logo.name)}, listOf(${logo.match.map(kotlinStr).join(", ")}), ${kotlinStr(logo.path)}),`);
+  }
+  lines.push("    )");
+  lines.push("    /** The icon id for a client no logo matches. */");
+  lines.push(`    const val FALLBACK_ICON: String = ${kotlinStr(icons.agentLogos.fallbackIcon)}`);
+  lines.push("    /** The first logo with a match term inside the client name, or null. */");
+  lines.push("    fun logoFor(clientName: String): RegistryAgentLogo? {");
+  lines.push("        val name = clientName.lowercase()");
+  lines.push("        return LOGOS.firstOrNull { logo -> logo.match.any { name.contains(it) } }");
+  lines.push("    }");
+  lines.push("}");
+  lines.push("");
   emitIdObject("RegistryPlatformIds", caps.platforms);
   emitIdObject("RegistrySignInMethodIds", bundle.signIn.methods.map((m) => m.id));
 
@@ -3643,6 +3707,22 @@ function generateFeatureMap({ caps }) {
   return lines.join("\n");
 }
 
+/** Template SVG image sets for the Apple agent marks (`icons.json` `agentLogos`). */
+function agentLogoAssets(agentLogos) {
+  const dir = "Septask/Assets.xcassets/AgentLogos";
+  const json = (o) => `${JSON.stringify(o, null, 2)}\n`;
+  const out = [[`${dir}/Contents.json`, json({ info: { author: "xcode", version: 1 }, properties: { "provides-namespace": true } })]];
+  for (const logo of agentLogos.logos) {
+    out.push([`${dir}/${logo.id}.imageset/Contents.json`, json({
+      images: [{ filename: `${logo.id}.svg`, idiom: "universal" }],
+      info: { author: "xcode", version: 1 },
+      properties: { "preserves-vector-representation": true, "template-rendering-intent": "template" },
+    })]);
+    out.push([`${dir}/${logo.id}.imageset/${logo.id}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path fill="#000" fill-rule="evenodd" d="${logo.path}"/></svg>\n`]);
+  }
+  return out;
+}
+
 const tsOutput = generateTS(bundle);
 const outputs = [
   ["SeptenaCore/Generated/RegistryConstants.swift", generateSwift(bundle)],
@@ -3652,6 +3732,7 @@ const outputs = [
   ["core/crates/septena-core/src/generated/registry.rs", generateRustCore(bundle)],
   ["docs/FEATURE_MAP.md", generateFeatureMap(bundle)],
   ["registry/l10n/en.json", L10N.englishFile(BY_KEY)],
+  ...agentLogoAssets(icons.agentLogos),
 ];
 // The catalog is shared with Xcode, which rewrites extraction state and
 // comments on build. `--check` compares only what the registry owns.

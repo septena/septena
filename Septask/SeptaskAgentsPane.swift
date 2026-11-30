@@ -357,7 +357,7 @@ struct SeptaskAgentsSections: View {
               .foregroundStyle(.secondary)
           }
         } icon: {
-          Image(systemName: RegistryIcons.sfSymbols["settings.agents"] ?? "person.2")
+          SeptaskAgentMark(clientName: agent.clientName)
         }
       }
       Picker(RegistrySettings.copy("access_agents", "notificationsLabel"), selection: overrideBinding) {
@@ -390,5 +390,23 @@ struct SeptaskAgentsSections: View {
     let used = Date(timeIntervalSince1970: agent.lastUsed / 1000).formatted(.relative(presentation: .named))
     let usedLine = String(localized: "Last used \(used)")
     return agent.displayName == agent.clientName ? usedLine : "\(agent.clientName) · \(usedLine)"
+  }
+}
+
+/// A connected agent's mark: its client's logo when the registry knows the
+/// client (`icons.json` `agentLogos`), else the generic agent symbol.
+struct SeptaskAgentMark: View {
+  let clientName: String
+
+  var body: some View {
+    if let logo = RegistryAgentLogos.logo(forClient: clientName) {
+      Image(logo.asset)
+        .resizable()
+        .scaledToFit()
+        .frame(width: 18, height: 18)
+        .accessibilityLabel(logo.name)
+    } else {
+      Image(systemName: RegistryAgentLogos.fallbackSFSymbol)
+    }
   }
 }
