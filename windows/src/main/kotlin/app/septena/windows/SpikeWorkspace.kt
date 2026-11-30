@@ -314,6 +314,12 @@ internal class SpikeWorkspace(
             RegistryEntityEnums.TaskStatus.CHECKLIST_CHECKED
         return editTask(id) { if (checked) mutator.reopen(id) else mutator.complete(id) }
     }
+    /** Reopens a row checked during its settle (a second tap on the box). */
+    suspend fun reopen(id: String): TaskRecord? = mutator.reopen(id)
+
+    /** A Checklist row moves to Checked at once, with no settle (#860). */
+    suspend fun isChecklistRow(id: String): Boolean = mutator.isChecklistRow(id)
+
     suspend fun sync() = syncEngine.sync()
     suspend fun rejected() = store.notSyncedOperations()
 

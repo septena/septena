@@ -319,6 +319,14 @@ object RegistryCatalog {
     fun iconMaterial(id: String): String? =
         document("icons").objectAt("icons")?.objectAt(id)?.stringAt("material")
 
+    /** The localized `format` of toast template [id] (surfaces.json `toasts.templates`), or null. */
+    fun toastFormat(id: String, languageTag: String = "en"): String? {
+        val template = document("surfaces").objectAt("toasts")?.objectAt("templates")?.objectAt(id) ?: return null
+        val format = template.stringAt("format") ?: return null
+        val key = template.objectAt("l10nKeys")?.stringAt("format") ?: format
+        return localizedString(key, languageTag) ?: format
+    }
+
     /** The word for the day after today, in date labels (`taskDateBoard.tomorrow`). */
     fun tomorrowLabel(languageTag: String = "en"): String =
         requireNotNull(surface(TASK_DATE_BOARD_KEY)?.objectAt("tomorrow")?.stringAt("label")) {

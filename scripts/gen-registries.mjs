@@ -16,6 +16,7 @@ import { checkReaders } from "./registry-readers.mjs";
 import { validateCast } from "./registry-cast.mjs";
 import { mcpToolNames } from "./lib/mcp-tools.mjs";
 
+const LEAVE_MOTION_INT_KEYS = ["markInMs", "holdMs", "exitMs", "slideDistance", "deleteExitMs", "dissolveMs", "batchCap"];
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, "..");
 const CHECK = process.argv.includes("--check");
@@ -185,6 +186,12 @@ function validateTokens(tokens) {
     assert(typeof cl[k] === "number" && cl[k] > 0 && cl[k] < 1, `tokens.json: motion.cleared.${k} must be a number in (0, 1)`);
   }
   assert(Number.isInteger(tokens.motion?.inboxZero?.holdMs) && tokens.motion.inboxZero.holdMs > 0, "tokens.json: motion.inboxZero.holdMs must be a positive integer");
+  const lv = tokens.motion?.leave;
+  assert(lv && typeof lv === "object", "tokens.json: missing motion.leave (docs/TASK_LEAVE_MOTION_SPEC.md)");
+  for (const k of LEAVE_MOTION_INT_KEYS) {
+    assert(Number.isInteger(lv[k]) && lv[k] > 0, `tokens.json: motion.leave.${k} must be a positive integer`);
+  }
+  assert(typeof lv.liftScale === "number" && lv.liftScale > 0 && lv.liftScale < 1, "tokens.json: motion.leave.liftScale must be a number in (0, 1)");
   const hp = tokens.haptics;
   assert(hp && typeof hp === "object", "tokens.json: missing haptics");
   for (const id of HAPTIC_EVENTS) {
@@ -1468,6 +1475,13 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  /// The Inbox zero header motion (`motion.inboxZero`, docs/INBOX_ZERO_MOTION_SPEC.md).");
   lines.push("  enum InboxZeroMotion {");
   lines.push(`    static let holdMs: Int = ${tokens.motion.inboxZero.holdMs}`);
+  lines.push("  }");
+  lines.push("  /// Task leave motion (`motion.leave`, docs/TASK_LEAVE_MOTION_SPEC.md).");
+  lines.push("  enum LeaveMotion {");
+  for (const k of LEAVE_MOTION_INT_KEYS) {
+    lines.push(`    static let ${k}: Int = ${tokens.motion.leave[k]}`);
+  }
+  lines.push(`    static let liftScale: Double = ${Number(tokens.motion.leave.liftScale)}`);
   lines.push("  }");
   lines.push("  /// The composed completion haptics (`haptics.patterns`, docs/HAPTICS_SPEC.md).");
   lines.push("  enum HapticPatterns {");
@@ -3200,6 +3214,14 @@ function generateKotlinCore(bundle) {
   for (const [k, name] of [["popFromScale", "POP_FROM_SCALE"], ["popPeakScale", "POP_PEAK_SCALE"], ["markFromScale", "MARK_FROM_SCALE"], ["markPeakScale", "MARK_PEAK_SCALE"], ["ringFromScale", "RING_FROM_SCALE"], ["ringToScale", "RING_TO_SCALE"], ["ringOpacity", "RING_OPACITY"]]) {
     lines.push(`    const val ${name}: Float = ${Number(tokens.motion.completion[k])}f`);
   }
+  lines.push("}");
+  lines.push("");
+  lines.push("/** Task leave motion (`registry/tokens.json` `motion.leave`, docs/TASK_LEAVE_MOTION_SPEC.md). */");
+  lines.push("object RegistryLeaveMotion {");
+  for (const k of LEAVE_MOTION_INT_KEYS) {
+    lines.push(`    const val ${k.replace(/([A-Z])/g, "_$1").toUpperCase()}: Int = ${tokens.motion.leave[k]}`);
+  }
+  lines.push(`    const val LIFT_SCALE: Float = ${Number(tokens.motion.leave.liftScale)}f`);
   lines.push("}");
   lines.push("");
   lines.push("/** The day-cleared comet (`registry/tokens.json` `motion.cleared`). */");

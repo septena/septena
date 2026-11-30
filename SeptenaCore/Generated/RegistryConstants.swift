@@ -403,6 +403,17 @@ enum RegistryTokens {
   enum InboxZeroMotion {
     static let holdMs: Int = 900
   }
+  /// Task leave motion (`motion.leave`, docs/TASK_LEAVE_MOTION_SPEC.md).
+  enum LeaveMotion {
+    static let markInMs: Int = 160
+    static let holdMs: Int = 700
+    static let exitMs: Int = 360
+    static let slideDistance: Int = 32
+    static let deleteExitMs: Int = 220
+    static let dissolveMs: Int = 700
+    static let batchCap: Int = 4
+    static let liftScale: Double = 0.96
+  }
   /// The composed completion haptics (`haptics.patterns`, docs/HAPTICS_SPEC.md).
   enum HapticPatterns {
     static let taskDone = RegistryHapticPattern(beats: [

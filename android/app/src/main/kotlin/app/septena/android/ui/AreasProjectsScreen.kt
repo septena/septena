@@ -606,7 +606,7 @@ fun AreasProjectsScreen(
                                     dropModifier = taskListMotion()
                                         .magicPlusRowDrop(
                                             id = "mp-area-row-${task.id}",
-                                            enabled = onMagicPlusDrop != null,
+                                            enabled = onMagicPlusDrop != null && task.item.leave == null,
                                             onDrop = { before ->
                                                 onMagicPlusDrop?.invoke(
                                                     QuickAddDraft(
@@ -620,7 +620,7 @@ fun AreasProjectsScreen(
                                             id = "reorder-area-row-${task.id}",
                                             taskId = task.id,
                                             // A sorted page does not reorder between rows; heading drops still work.
-                                            enabled = !state.isSorted,
+                                            enabled = !state.isSorted && task.item.leave == null,
                                             onDrop = { ids, before ->
                                                 bandedRowPositions(visibleAreaTasks, unbandedAreaTasks, ids, index, before)
                                                     ?.let { viewModel.reorderTasks(ids, it) }
@@ -707,7 +707,7 @@ fun AreasProjectsScreen(
                                     dropModifier = taskListMotion()
                                         .magicPlusRowDrop(
                                             id = "mp-project-row-${task.id}",
-                                            enabled = onMagicPlusDrop != null,
+                                            enabled = onMagicPlusDrop != null && task.item.leave == null,
                                             onDrop = { before ->
                                                 onMagicPlusDrop?.invoke(
                                                     QuickAddDraft(
@@ -721,7 +721,7 @@ fun AreasProjectsScreen(
                                             id = "reorder-project-row-${task.id}",
                                             taskId = task.id,
                                             // A sorted page does not reorder between rows; heading drops still work.
-                                            enabled = !state.isSorted,
+                                            enabled = !state.isSorted && task.item.leave == null,
                                             onDrop = { ids, before ->
                                                 bandedRowPositions(visibleUnsectioned, unbandedUnsectioned, ids, index, before)
                                                     ?.let { viewModel.reorderTasks(ids, it, targetHeadingId = null, updateHeading = true) }
@@ -1073,7 +1073,7 @@ private fun LazyListScope.placeSection(
                     dropModifier = taskListMotion()
                         .magicPlusRowDrop(
                             id = "mp-section-row-${task.id}",
-                            enabled = onMagicPlusDrop != null,
+                            enabled = onMagicPlusDrop != null && task.item.leave == null,
                             onDrop = { before ->
                                 onMagicPlusDrop?.invoke(
                                     QuickAddDraft(
@@ -1087,7 +1087,7 @@ private fun LazyListScope.placeSection(
                         .taskReorderRowDrop(
                             id = "reorder-section-row-${task.id}",
                             taskId = task.id,
-                            enabled = reorderBetweenRows,
+                            enabled = reorderBetweenRows && task.item.leave == null,
                             onDrop = { ids, before ->
                                 bandedRowPositions(section.tasks, unbandedTasks, ids, index, before)
                                     ?.let { onReorderToSection(ids, it) }

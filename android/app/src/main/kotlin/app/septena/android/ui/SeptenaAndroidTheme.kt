@@ -36,6 +36,7 @@ import app.septena.core.TaskRowItem
 import app.septena.core.booleanValue
 import app.septena.core.generated.RegistryClearedMotion
 import app.septena.core.generated.RegistryCompletionMotion
+import app.septena.core.generated.RegistryLeaveMotion
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.generated.RegistryIconIds
 import app.septena.core.generated.RegistryTaskRowIds
@@ -44,6 +45,7 @@ import app.septena.core.stringValue
 import app.septena.android.SeptenaAndroidApp
 import app.septena.ui.ClearedMotionConfig
 import app.septena.ui.CompletionMotionConfig
+import app.septena.ui.LeaveMotionConfig
 import app.septena.ui.LocalCompletionMotion
 import app.septena.ui.LocalTaskHaptics
 import app.septena.ui.LocalMagicPlusColor
@@ -309,7 +311,7 @@ private fun rememberCompletionMotion(): CompletionMotionConfig {
         deviceSettings?.bool(RegistrySettingKeys.LOGGING_ANIMATIONS_ENABLED) ?: true
     }
     val enabled = systemAnimations && settingOn
-    return remember(enabled) {
+    return remember(enabled, systemAnimations) {
         CompletionMotionConfig(
             fadeOutMs = RegistryCompletionMotion.FADE_OUT_MS,
             checkPopMs = RegistryCompletionMotion.CHECK_POP_MS,
@@ -332,6 +334,7 @@ private fun rememberCompletionMotion(): CompletionMotionConfig {
                 sweepTail = RegistryClearedMotion.SWEEP_TAIL,
                 sweepRadiusFraction = RegistryClearedMotion.SWEEP_RADIUS_FRACTION,
             ),
+            leave = registryLeaveMotion(reduceMotion = !systemAnimations),
         )
     }
 }
@@ -352,6 +355,18 @@ fun rememberSystemAnimationsOn(): Boolean {
         ) > 0f
     }
 }
+
+/** The leave motion from `RegistryLeaveMotion` (`tokens.json` `motion.leave`). */
+internal fun registryLeaveMotion(reduceMotion: Boolean) = LeaveMotionConfig(
+    markInMs = RegistryLeaveMotion.MARK_IN_MS,
+    holdMs = RegistryLeaveMotion.HOLD_MS,
+    exitMs = RegistryLeaveMotion.EXIT_MS,
+    slideDistance = RegistryLeaveMotion.SLIDE_DISTANCE,
+    liftScale = RegistryLeaveMotion.LIFT_SCALE,
+    deleteExitMs = RegistryLeaveMotion.DELETE_EXIT_MS,
+    dissolveMs = RegistryLeaveMotion.DISSOLVE_MS,
+    reduceMotion = reduceMotion,
+)
 
 /** The task row anatomy from the registry (`RegistryCatalog.taskRow`, ADR 0068), for the shared row. */
 internal fun registryTaskRowAnatomy(): TaskRowAnatomy {

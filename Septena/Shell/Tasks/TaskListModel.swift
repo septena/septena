@@ -54,11 +54,29 @@ final class TaskListModel {
   private(set) var sessionDoneIds: Set<String> = []
   var sessionCreatedIds: Set<String> = []
 
+  /// Rows leaving the list for any other reason than a completion: deferred,
+  /// moved, deleted, faded, filtered away (docs/TASK_LEAVE_MOTION_SPEC.md).
+  /// Owned here for the same reason as `settle`: the merge has to keep a
+  /// leaving row on screen through a re-read.
+  let leave = LeaveStore()
+
   /// Which animation a merge earned. Ghost completions prefer settle; remote
   /// arrivals prefer expand; an ordinary re-read gets neither. Returned rather
   /// than applied so the view keeps ownership of motion + the promote flash,
   /// which are presentation, not data.
   enum MergeMotion { case none, settle, expand }
+
+  /// One row that started to leave in this merge. The view plays it
+  /// (`LeaveStore.play`) after it assigns the rows.
+  struct LeaveStart {
+    let id: String
+    let leave: TaskLeave
+    /// False when more than `leave.batchCap` rows left in this change: no
+    /// chip and no hold (spec §5.1).
+    let marked: Bool
+    /// Another device or an agent made the change: post the announcement.
+    let announce: Bool
+  }
 
   struct MergeOutcome {
     let rows: [SeptenaTask]
@@ -66,6 +84,11 @@ final class TaskListModel {
     /// Rows that arrived from another device — the view flashes any that landed
     /// on Today.
     let arrived: Set<String>
+    /// Rows that started to leave (spec §3).
+    var leaving: [LeaveStart] = []
+    /// Leaving rows the fresh read has again (an undo during the hold): the
+    /// view cancels their leave (spec §5.2).
+    var returned: [String] = []
   }
 
   // MARK: - Merge
@@ -74,15 +97,16 @@ final class TaskListModel {
   ///
   /// Three passes, in order, each of which exists because a naive assignment
   /// looked wrong:
-  ///   1. **Ghost-check** — a row completed on ANOTHER device should animate
-  ///      like a local tap rather than blink out. Detected two ways because a
-  ///      completed row shows up differently per filter: drop-done lists
-  ///      (Today / Inbox / Upcoming) make it vanish, while project / area lists
-  ///      keep every status so it's present-but-flipped. Only the vanished ids
-  ///      hit the store, so an ordinary reload stays a no-op.
-  ///   2. **Settle preservation** — a row mid-fade is reinserted at the slot it
-  ///      held, anchored after its nearest surviving predecessor, so it fades in
-  ///      place instead of jumping to the bottom.
+  ///   1. **Ghost-check and leave** — every open row that vanished from the
+  ///      fresh read is classified against the store (`TaskLeaveRule`). A
+  ///      row completed or cancelled on ANOTHER device animates like a local
+  ///      tap rather than blinking out (project / area lists keep every
+  ///      status, so there a completion is present-but-flipped instead). Every
+  ///      other cause starts a leave: the row holds its slot, shows where it
+  ///      went, and exits its own way (docs/TASK_LEAVE_MOTION_SPEC.md).
+  ///   2. **Settle and leave preservation** — a row mid-fade or mid-leave is
+  ///      reinserted at the slot it held, anchored after its nearest surviving
+  ///      predecessor, so it leaves in place instead of jumping.
   ///   3. **Arrival detection** — rows that weren't on screen a moment ago and
   ///      weren't created here get the gentle expand-in beat.
   /// `openSettleWindow` is called for each row this pass ghosts, BEFORE the
@@ -90,57 +114,102 @@ final class TaskListModel {
   /// closing the window is an animated transaction, and animation belongs to
   /// the view. Without it a remotely-completed row that vanished from the fresh
   /// read is never preserved, so it blinks out instead of fading in place.
+  ///
+  /// `playsLeaves` is false when the change did not land while this list was
+  /// on screen (spec §5.3): the rows then go without a leave, as before.
+  /// `elsewhereOnScreen` are ids another part of the same screen shows after
+  /// the change (Today's Inbox band and its list): such a row did not leave
+  /// the screen, so it does not play a leave.
   func merge(prior: [SeptenaTask],
              fresh: [SeptenaTask],
              context: ModelContext,
              animateArrivals: Bool,
              ownCreations: Set<String>,
+             today: String,
+             playsLeaves: Bool = false,
+             elsewhereOnScreen: Set<String> = [],
              openSettleWindow: (String) -> Void) -> MergeOutcome {
-    let ghost = ghostCheckRemoteCompletions(prior: prior, fresh: fresh,
-                                            context: context,
-                                            openSettleWindow: openSettleWindow)
+    let ghost = classifyVanished(prior: prior, fresh: fresh, context: context, today: today,
+                                 playsLeaves: playsLeaves,
+                                 elsewhereOnScreen: elsewhereOnScreen,
+                                 openSettleWindow: openSettleWindow)
+    let leavingNow = Set(ghost.leaving.map(\.id))
     let rows = RemoteTaskSync.preservingSettling(fresh: fresh,
                                                  prior: ghost.rows,
-                                                 isSettling: settle.isSettling)
+                                                 isSettling: { id in
+      settle.isSettling(id) || leave.isLeaving(id) || leavingNow.contains(id)
+    })
     let arrived = RemoteTaskSync.arrivingIDs(prior: prior,
                                              fresh: fresh,
                                              excluding: ownCreations,
                                              animate: animateArrivals)
+    let freshIDs = Set(fresh.map(\.id))
+    let returned = leave.entries.keys.filter { leave.isLeaving($0) && freshIDs.contains($0) }
     let motion: MergeMotion = !ghost.ghosted.isEmpty ? .settle
                             : (!arrived.isEmpty ? .expand : .none)
-    return MergeOutcome(rows: rows, motion: motion, arrived: arrived)
+    return MergeOutcome(rows: rows, motion: motion, arrived: arrived,
+                        leaving: ghost.leaving, returned: returned)
   }
 
-  /// Flip rows the user completed elsewhere to `.done` and open their settle
-  /// window, so a passive sync replays the same beat a tap does. Silent on
-  /// purpose — no `TaskCelebration`, so a remote completion never buzzes.
-  private func ghostCheckRemoteCompletions(prior: [SeptenaTask],
-                                           fresh: [SeptenaTask],
-                                           context: ModelContext,
-                                           openSettleWindow: (String) -> Void)
-    -> (rows: [SeptenaTask], ghosted: Set<String>) {
+  /// Classify every open row that vanished (spec §3, §6). Done and cancelled
+  /// rows replay the settle silently — no `TaskCelebration`, so a remote
+  /// completion never buzzes. Every other cause becomes a `LeaveStart`.
+  private func classifyVanished(prior: [SeptenaTask],
+                                fresh: [SeptenaTask],
+                                context: ModelContext,
+                                today: String,
+                                playsLeaves: Bool,
+                                elsewhereOnScreen: Set<String>,
+                                openSettleWindow: (String) -> Void)
+    -> (rows: [SeptenaTask], ghosted: Set<String>, leaving: [LeaveStart]) {
     let candidates = prior.filter {
-      $0.status == .open && !settle.isSettling($0.id) && !sessionDoneIds.contains($0.id)
+      !$0.isHeading && !settle.isSettling($0.id) && !leave.isLeaving($0.id)
+        && !sessionDoneIds.contains($0.id)
     }
-    guard !candidates.isEmpty else { return (prior, []) }
+    guard !candidates.isEmpty else { return (prior, [], []) }
     let freshByID = Dictionary(fresh.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
-    var done = Set<String>()
-    var vanished = Set<String>()
+    var ghosted: [String: TaskStatus] = [:]
+    var vanished: [SeptenaTask] = []
     for c in candidates {
-      if let f = freshByID[c.id] { if f.status == .done { done.insert(c.id) } }
-      else { vanished.insert(c.id) }
+      if let f = freshByID[c.id] {
+        // Present but flipped: a list that keeps every status.
+        if c.status == .open, f.status == .done || f.status == .cancelled { ghosted[c.id] = f.status }
+      } else if !elsewhereOnScreen.contains(c.id) {
+        vanished.append(c)
+      }
     }
+    var leaving: [(id: String, leave: TaskLeave, announce: Bool)] = []
     if !vanished.isEmpty {
-      done.formUnion(LocalCache.completedIDs(among: vanished, in: context))
+      let facts = LocalCache.leaveFacts(ids: Set(vanished.map(\.id)), in: context)
+      for row in vanished {
+        let local = leave.ledger.take(row.id)
+        let classified = local.override ?? TaskLeaveRule.leaveCause(
+          before: TaskLeaveFacts(row), after: facts[row.id], today: today)
+        switch classified.cause {
+        case .done, .cancelled:
+          // Only an open row replays the settle. An archive row (Logbook)
+          // that is done and stays done just leaves.
+          if row.status == .open {
+            ghosted[row.id] = classified.cause == .done ? .done : .cancelled
+          } else if playsLeaves {
+            leaving.append((row.id, TaskLeave(.none), !local.isLocal))
+          }
+        default:
+          if playsLeaves { leaving.append((row.id, classified, !local.isLocal)) }
+        }
+      }
     }
-    guard !done.isEmpty else { return (prior, []) }
     var rows = prior
-    for id in done {
+    for (id, status) in ghosted {
       openSettleWindow(id)
       sessionDoneIds.insert(id)
-      if let i = rows.firstIndex(where: { $0.id == id }) { rows[i].status = .done }
+      if let i = rows.firstIndex(where: { $0.id == id }) { rows[i].status = status }
     }
-    return (rows, done)
+    let marked = leaving.count <= TaskLeaveTiming.batchCap
+    let starts = leaving.map {
+      LeaveStart(id: $0.id, leave: $0.leave, marked: marked, announce: $0.announce)
+    }
+    return (rows, Set(ghosted.keys), starts)
   }
 
   // MARK: - Session bookkeeping
@@ -157,6 +226,7 @@ final class TaskListModel {
     sessionDoneIds = []
     sessionCreatedIds = []
     settle.cancelAll()
+    leave.cancelAll()
   }
 
   // MARK: - Calendar agenda

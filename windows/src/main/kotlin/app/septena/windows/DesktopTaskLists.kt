@@ -2,6 +2,7 @@ package app.septena.windows
 
 import app.septena.core.BandTask
 import app.septena.core.DayClock
+import app.septena.core.LeaveRow
 import app.septena.core.ListBands
 import app.septena.core.SyncRecord
 import app.septena.core.TaskFadeRules
@@ -30,6 +31,8 @@ internal data class DesktopTaskLists(
     val agentsPaused: Boolean = false,
     /** A Checklist project's checked rows (#860), shown as one Checked group after its rows. */
     val checkedByProject: Map<String, List<TaskListItem>> = emptyMap(),
+    /** Each listed task as the leave rule reads it (docs/TASK_LEAVE_MOTION_SPEC.md §3). */
+    val leaveRows: Map<String, LeaveRow> = emptyMap(),
 ) {
     fun rows(destination: String): List<TaskListItem> = byDestination[destination].orEmpty()
 
@@ -52,10 +55,12 @@ internal fun desktopTaskLists(
     val lists = desktopDestinations.associateWith { mutableListOf<TaskListItem>() }
     val placeTasks = mutableMapOf<DesktopLocation, MutableList<TaskListItem>>()
     val headings = places.sections.values.flatten().associateBy(DesktopPlace::location)
+    val leaveRows = HashMap<String, LeaveRow>()
 
     for (record in records) {
         val task = TaskSnapshot.from(record)
         if (task.isHeading || task.deletedAt != null || task.status != RegistryEntityEnums.TaskStatus.OPEN) continue
+        LeaveRow.of(record, task)?.let { leaveRows[task.id] = it }
         val membership = TaskViewRules.membership(task, today, now)
         val row = TaskListItem(
             id = task.id,
@@ -118,7 +123,7 @@ internal fun desktopTaskLists(
     val byDestination = lists.mapValues { (destination, rows) ->
         if (destination in bandedDestinations) banded(rows) else rows
     }
-    return DesktopTaskLists(inbox, byDestination, places, byPlace, checkedByProject = checkedByProject)
+    return DesktopTaskLists(inbox, byDestination, places, byPlace, checkedByProject = checkedByProject, leaveRows = leaveRows)
 }
 
 /** The smart lists that band their rows (ADR 0069 §2); area and project pages band too. */

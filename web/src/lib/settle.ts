@@ -36,6 +36,11 @@ export interface SettleEntry {
   fadingOut: boolean;
   /** Review group held while settling in Review (so accepted rows don't jump). */
   reviewGroup?: string | null;
+  /**
+   * A completion that another device made (docs/TASK_LEAVE_MOTION_SPEC.md §6):
+   * the row mounts already done, so it replays the stamp on mount.
+   */
+  replay?: boolean;
 }
 
 export interface SettleSnapshot {
@@ -89,9 +94,9 @@ export class CompletionSettleController {
     return this.entries.get(id)?.reviewGroup;
   }
 
-  start(id: string, opts?: { reviewGroup?: string | null }): void {
+  start(id: string, opts?: { reviewGroup?: string | null; replay?: boolean }): void {
     this.clearTimers(id);
-    this.entries.set(id, { fadingOut: false, reviewGroup: opts?.reviewGroup });
+    this.entries.set(id, { fadingOut: false, reviewGroup: opts?.reviewGroup, replay: opts?.replay });
     const fadeTimer = setTimeout(() => {
       const current = this.entries.get(id);
       if (!current) return;

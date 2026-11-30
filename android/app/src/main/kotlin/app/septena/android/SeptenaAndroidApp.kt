@@ -224,7 +224,20 @@ class AndroidAppGraph(application: Application) {
     }
 
     val reminders = TaskReminderScheduler(application, taskStore)
-    val completionSettle = app.septena.android.ui.CompletionSettleStore(appScope)
+    /**
+     * The completion settle and the leave motion of every task list (docs/TASK_LEAVE_MOTION_SPEC.md).
+     * The system "Remove animations" setting (animator scale 0) is Reduce Motion here (spec §5.6).
+     */
+    val taskLeave = app.septena.core.TaskLeaveStore(
+        scope = appScope,
+        reduceMotion = {
+            android.provider.Settings.Global.getFloat(
+                application.contentResolver,
+                android.provider.Settings.Global.ANIMATOR_DURATION_SCALE,
+                1f,
+            ) == 0f
+        },
+    )
     val doing = DoController(
         context = application,
         store = taskStore,
@@ -336,6 +349,7 @@ class AndroidAppGraph(application: Application) {
      * conversation write here lets Undo put the task back in Review. False when nothing was open.
      */
     suspend fun completeTasks(taskIds: Collection<String>): Boolean {
+        taskLeave.noteLocal(taskIds)
         val edits = mutableListOf<TaskUndoHistory.Edit>()
         try {
             for (taskId in taskIds) {
@@ -366,6 +380,23 @@ class AndroidAppGraph(application: Application) {
     }
 
     suspend fun completeTask(taskId: String): Boolean = completeTasks(listOf(taskId))
+
+    /**
+     * A check from a surface over the list (the inline foldout, the task page): the row settles in
+     * its list as a check on the row does (docs/DesignSpec.md §9). A Checklist row moves at once (#860).
+     */
+    suspend fun completeTaskSettling(taskId: String): Boolean {
+        val settles = !taskMutator.isChecklistRow(taskId)
+        if (settles) taskLeave.settle(taskId)
+        val completed = try {
+            completeTask(taskId)
+        } catch (failure: Throwable) {
+            if (settles) taskLeave.cancel(taskId)
+            throw failure
+        }
+        if (!completed && settles) taskLeave.cancel(taskId)
+        return completed
+    }
 
     /** Reopens a completed or cancelled task (e.g. unchecking during the completion settle window). */
     suspend fun reopenTask(taskId: String) {
@@ -473,6 +504,8 @@ class AndroidAppGraph(application: Application) {
         touches: Boolean = true,
         mutation: suspend (String) -> Unit,
     ) {
+        // A row this gesture makes leave its list is a local leave: no announcement (spec §6).
+        taskLeave.noteLocal(taskIds)
         val edits = mutableListOf<Pair<SyncRecord?, SyncRecord?>>()
         val spawned = mutableListOf<SyncRecord>()
         try {

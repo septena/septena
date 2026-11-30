@@ -33,7 +33,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import app.septena.core.Leave
+import app.septena.core.LeaveCause
+import app.septena.core.LeaveRow
 import app.septena.core.RegistryCatalog
+import app.septena.core.TaskLeave
+import app.septena.core.TaskLeaveEntry
+import app.septena.core.TaskLeaveStore
+import app.septena.core.TaskLeaveTracker
+import app.septena.core.generated.RegistryCompletionMotion
+import app.septena.core.generated.RegistryLeaveMotion
 import app.septena.core.QuickFindSearch
 import app.septena.core.QuickFindTarget
 import app.septena.core.SystemDayClock
@@ -48,6 +57,11 @@ import app.septena.core.generated.RegistrySurfaceIds
 import app.septena.core.generated.RegistryTaskRowIds
 import app.septena.core.stringValue
 import app.septena.ui.CollapsibleTaskGroup
+import app.septena.ui.CompletionMotionConfig
+import app.septena.ui.LeaveMotionConfig
+import app.septena.ui.LocalCompletionMotion
+import app.septena.ui.TaskLeaveMark
+import app.septena.ui.TaskListItem
 import app.septena.ui.LocalTaskRowAnatomy
 import app.septena.ui.TaskRowAnatomy
 import app.septena.ui.TaskRowFace
@@ -87,8 +101,12 @@ fun main() {
                 ) {
                     // The task row anatomy (surfaces.json `taskRow`, ADR 0068), read once.
                     val taskRowAnatomy = remember { registryTaskRowAnatomy() }
+                    val completionMotion = remember { registryCompletionMotion() }
                     MaterialTheme {
-                        CompositionLocalProvider(LocalTaskRowAnatomy provides taskRowAnatomy) {
+                        CompositionLocalProvider(
+                            LocalTaskRowAnatomy provides taskRowAnatomy,
+                            LocalCompletionMotion provides completionMotion,
+                        ) {
                             Surface(Modifier.fillMaxSize()) {
                                 DesktopTasks(workspace, transport, findRequests, onBusyChange = { busy = it })
                             }
@@ -100,6 +118,63 @@ fun main() {
     } finally {
         directory.toFile().deleteRecursively()
     }
+}
+
+/**
+ * The completion settle and leave motion from the registry (`tokens.json` `motion.completion`,
+ * `motion.leave`), as Android supplies them (docs/TASK_LEAVE_MOTION_SPEC.md §9).
+ */
+private fun registryCompletionMotion() = CompletionMotionConfig(
+    fadeOutMs = RegistryCompletionMotion.FADE_OUT_MS,
+    checkPopMs = RegistryCompletionMotion.CHECK_POP_MS,
+    pulseRingMs = RegistryCompletionMotion.PULSE_RING_MS,
+    leave = LeaveMotionConfig(
+        markInMs = RegistryLeaveMotion.MARK_IN_MS,
+        holdMs = RegistryLeaveMotion.HOLD_MS,
+        exitMs = RegistryLeaveMotion.EXIT_MS,
+        slideDistance = RegistryLeaveMotion.SLIDE_DISTANCE,
+        liftScale = RegistryLeaveMotion.LIFT_SCALE,
+        deleteExitMs = RegistryLeaveMotion.DELETE_EXIT_MS,
+        dissolveMs = RegistryLeaveMotion.DISSOLVE_MS,
+    ),
+)
+
+/** [this] row while it leaves: a settle cause settles, the others show the chip and exit (spec §4). */
+private fun TaskListItem.leaving(
+    entry: TaskLeaveEntry,
+    lists: DesktopTaskLists,
+    today: java.time.LocalDate,
+    languageTag: String,
+): TaskListItem {
+    if (entry.settles) {
+        return copy(
+            isCompleted = entry.cause == LeaveCause.DONE,
+            isCancelled = entry.cause == LeaveCause.CANCELLED,
+            isSettling = true,
+            isFadingOut = entry.exiting,
+        )
+    }
+    val chip = if (entry.marked) {
+        TaskLeave.chip(
+            Leave(entry.cause, entry.destination),
+            today,
+            languageTag,
+            areaTitle = { lists.places.place(DesktopLocation.Area(it))?.title },
+            projectTitle = { lists.places.place(DesktopLocation.Project(it))?.title },
+        )
+    } else {
+        null
+    }
+    return copy(
+        leave = TaskLeaveMark.of(
+            cause = entry.cause.wire,
+            exiting = entry.exiting,
+            chipKind = chip?.kind?.wire,
+            chipLabel = chip?.label,
+            chipEmoji = chip?.emoji,
+            announcement = chip?.takeIf { entry.remote }?.let { TaskLeave.announcement(it, languageTag) },
+        ),
+    )
 }
 
 /** The task row anatomy from the registry (`RegistryCatalog.taskRow`, ADR 0068), for the shared row. */
@@ -182,6 +257,12 @@ private fun DesktopTasks(
     // A Checklist's Checked group starts expanded (#860).
     var checkedExpanded by remember { mutableStateOf(true) }
     val undo by workspace.undoState.collectAsState()
+    // The completion settle and the leave motion (docs/TASK_LEAVE_MOTION_SPEC.md): rows that left the
+    // list since the last draw stay pinned at their slot while they leave.
+    val leaveStore = remember { TaskLeaveStore(scope) }
+    val leaveState by leaveStore.state.collectAsState()
+    val leaveTracker = remember { TaskLeaveTracker<TaskListItem>(TaskListItem::id) }
+    var shown by remember { mutableStateOf<Pair<DesktopLocation, List<List<TaskListItem>>>?>(null) }
 
     fun <T> work(action: suspend () -> T, refresh: Boolean = true, onSuccess: (T) -> Unit = {}) {
         if (busy) return
@@ -237,6 +318,23 @@ private fun DesktopTasks(
     LaunchedEffect(Unit) {
         work({ workspace.sync() }) { status = "Fixture connected" }
     }
+    // Switching lists ends every leave at once (spec §5.4).
+    LaunchedEffect(destination) { leaveStore.clearAll() }
+    LaunchedEffect(lists, destination, leaveState) {
+        val location = destination
+        val natural = listOf(if (location == today) lists.inbox else emptyList(), lists.rows(location))
+        val day = workspace.today()
+        shown = location to leaveTracker.update(
+            listKey = location,
+            natural = natural,
+            naturalRows = lists.leaveRows,
+            today = day,
+            store = leaveStore,
+            pinned = { it.leave != null || it.isSettling },
+            after = { id -> withContext(Dispatchers.IO) { workspace.task(id) }?.let { LeaveRow.of(it) } },
+            mark = { item, entry -> item.leaving(entry, lists, day, languageTag) },
+        )
+    }
     LaunchedEffect(findRequests) {
         if (findRequests > 0) openQuickFind()
     }
@@ -250,8 +348,10 @@ private fun DesktopTasks(
     }
     val outline = lists.places.outline()
     val isToday = destination == today
-    val rows = lists.rows(destination)
-    val inbox = if (isToday) lists.inbox else emptyList()
+    // The pinned sections for this list; until they are built, the store's rows.
+    val sections = shown?.takeIf { it.first == destination }?.second
+    val rows = sections?.getOrNull(1) ?: lists.rows(destination)
+    val inbox = sections?.getOrNull(0) ?: if (isToday) lists.inbox else emptyList()
     val newTaskTitle = actionTitle(RegistryActionIds.APP_NEW_TASK, languageTag)
     val canAdd = loaded && (place != null || smart?.let { RegistryCatalog.destinationSupportsInlineCreate(it.id) } == true)
     val moveTitle = actionTitle(RegistryActionIds.TASK_MOVE, languageTag)
@@ -373,9 +473,17 @@ private fun DesktopTasks(
                 rowMenuAccessibilityLabel = surfaceLabel(RegistrySurfaceIds.TASK_ROW_MENU, "accessibilityLabel", languageTag),
                 listKey = destination,
                 onComplete = { id ->
-                    work({
-                        checkNotNull(workspace.complete(id)) { localized("Task is no longer available.", languageTag) }
-                    }) { status = "Task saved to the outbox" }
+                    leaveStore.noteLocal(listOf(id))
+                    if (leaveStore.isSettling(id)) {
+                        // A second tap during the settle keeps the row (DesignSpec §9).
+                        leaveStore.cancel(id)
+                        work({ workspace.reopen(id) }) { status = "Task saved to the outbox" }
+                    } else {
+                        work({
+                            if (!workspace.isChecklistRow(id)) leaveStore.settle(id)
+                            checkNotNull(workspace.complete(id)) { localized("Task is no longer available.", languageTag) }
+                        }) { status = "Task saved to the outbox" }
+                    }
                 },
                 onOpenTask = { id -> openTask(id) },
                 onTaskAction = { id, action ->
@@ -428,6 +536,7 @@ private fun DesktopTasks(
         DesktopTaskEditor(
             task, thread, workspace.today(), workspace.now(), languageTag, busy, error, onDismiss = { editingTask = null },
         ) { change, done ->
+            leaveStore.noteLocal(listOf(task.id))
             work({
                 val updated = when (change) {
                     is DesktopTaskEdit.Text -> workspace.saveText(task, change.title, change.notes)
@@ -449,6 +558,7 @@ private fun DesktopTasks(
     }
     movingTask?.let { id ->
         MoveTaskDialog(outline, busy, error, languageTag, onDismiss = { movingTask = null }) { target ->
+            leaveStore.noteLocal(listOf(id))
             work({ workspace.move(id, target) }) {
                 movingTask = null
                 status = "Task saved to the outbox"

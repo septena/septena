@@ -742,6 +742,12 @@ struct TaskRow: View {
   /// trailing cluster stays as it was, so the title never rewraps and the rows
   /// below do not move until the row leaves.
   var isSettling: Bool = false
+  /// The row is leaving the list and names where it went
+  /// (docs/TASK_LEAVE_MOTION_SPEC.md §4.1): the chip takes the place of the
+  /// trailing cluster for the hold and the exit. Nil draws the cluster.
+  var leaveChip: TaskLeaveChipContent? = nil
+  /// The leave's exit, for the side the chip comes in from.
+  var leaveExit: TaskLeaveExit? = nil
   /// True inside a shared project so rows also show "You" for your own tasks
   /// (`docs/PROJECT_SHARING_SPEC.md` §8). Outside the project, hides yours.
   var showsOwnAssignee: Bool = false
@@ -770,6 +776,7 @@ struct TaskRow: View {
 
   @Environment(PromoteFlashStore.self) private var promoteFlash
   @Environment(DayClock.self) private var clock
+  @Environment(\.layoutDirection) private var layoutDirection
 
   /// Settings ▸ Tasks ▸ Rows ▸ "Title lines". iPhone/iPad only — the macOS
   /// AppKit list is a fixed-height table whose titles truncate by design, and
@@ -865,6 +872,24 @@ struct TaskRow: View {
   // registry loop until the registry names them: the Inbox "file here"
   // capsule (`accessory`, inboard) and the created-from glyph (outboard).
   @ViewBuilder private var trailing: some View {
+    if let leaveChip {
+      TaskLeaveChip(content: leaveChip)
+        .transition(leaveChipTransition)
+    } else {
+      cluster
+    }
+  }
+
+  /// The chip fades in and travels the last few points from the side the row
+  /// will exit toward; a lift chip does not travel (spec §4.1). The removal
+  /// is the same path back, for an undo during the hold (spec §5.2).
+  private var leaveChipTransition: AnyTransition {
+    let sign = TaskLeaveChipContent.travel(for: leaveExit ?? .lift)
+      * (layoutDirection == .rightToLeft ? -1 : 1)
+    return .opacity.combined(with: .offset(x: -sign * TaskLeaveChipContent.travelDistance))
+  }
+
+  @ViewBuilder private var cluster: some View {
     let task = trailingTask
     if let accessory { accessory }
     ForEach(RegistryTaskRow.trailing) { item in
