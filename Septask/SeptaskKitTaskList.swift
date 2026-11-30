@@ -3974,8 +3974,11 @@ final class SeptaskKitTaskListController: NSViewController {
     guard case .rect(let anchorRect, let anchorView)? = anchor ?? selectedRowAnchor,
           anchorView.window != nil else { return }
 
+    // Every caller is a list command (menu, shortcut, Do Later), so the When
+    // board marks no day: the row already shows the date
+    // (docs/TASK_ROW_MENU_SPEC.md).
     let initial: Date? = switch kind {
-    case .when: KitDayFormat.date(fromWire: selection.first?.scheduled)
+    case .when: nil
     case .deadline: KitDayFormat.date(fromWire: selection.first?.deadline)
     }
 

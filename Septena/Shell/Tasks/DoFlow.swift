@@ -170,8 +170,8 @@ private struct DoFlowSheets: ViewModifier {
     return DatePickerSheet(
       title: RegistrySurfaces.taskAttribute(.when).label,
       attribute: .when,
-      initialDate: SeptenaDate.parse(task?.scheduled ?? ""),
-      initialToday: task?.today == true,
+      // Later picks a new day, so the board marks none (docs/TASK_ROW_MENU_SPEC.md).
+      initialDate: nil,
       initialStartTime: task?.startTime,
       initialDurationMinutes: task?.durationMinutes,
       onTimeSlotChange: { start, minutes in

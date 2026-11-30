@@ -95,6 +95,13 @@ iPhone, iPad, Mac, Android and web all render them. The watch stays reduced
 (decided 2026-11-25): it offers Tomorrow and no board.
 Android has no Repeat row (Repeat is the next row of its task page).
 
+A When picker opened from a list marks no day (decided 2026-11-30). This
+covers the row menu, a selection, the keyboard shortcut, the menu bar and
+Later on a Do, on every platform. The row already shows the date, and
+marking it gave different results for tasks that reached Today in
+different ways. The When field inside an open task still marks the date
+the task has. The Deadline picker still marks the current deadline.
+
 The Repeat row reads "Repeat…", or "Repeat: &lt;rule&gt;" when the task
 already repeats. It closes the When picker and opens the Repeat editor,
 which also holds Pause.
