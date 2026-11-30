@@ -275,7 +275,6 @@
   "If you subscribe during the trial, billing starts on the day you subscribe.": "Als je je tijdens de proefperiode abonneert, begint de facturering op de dag waarop je je abonneert.",
   "If your browser showed an 8-character code, enter it here. Only enter a code from a window you opened yourself.": "Als je browser een code van 8 tekens heeft getoond, vul die dan hier in. Vul alleen een code in uit een venster dat je zelf hebt geopend.",
   "Import": "Importeren",
-  "Import & Export": "Importeren en exporteren",
   "Import JSON backup…": "JSON-reservekopie importeren…",
   "Import Septena backup": "Septena-reservekopie importeren",
   "Import failed.": "Importeren mislukt.",
@@ -861,7 +860,7 @@
   "Show me": "Laat zien",
   "Add a task with +": "Voeg een taak toe met +",
   "Bring in your tasks from another app": "Haal je taken uit een andere app",
-  "Settings ▸ Import & Export moves your tasks in.": "Instellingen ▸ Importeren en exporteren haalt je taken binnen.",
+  "Settings ▸ Privacy & Data ▸ Import moves your tasks in.": "Instellingen ▸ Privacy en gegevens ▸ Importeren haalt je taken binnen.",
   "Sign in to sync every device": "Log in om elk apparaat te synchroniseren",
   "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card.": "Instellingen ▸ Account. Elk nieuw account begint met 14 dagen Plus. Je hebt geen kaart nodig.",
   "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": "Instellingen ▸ Agents koppelt de agent die je al gebruikt. Jij bepaalt waaraan hij werkt, en alleen jij vinkt het af.",
@@ -883,5 +882,8 @@
   "Any other agent": "Elke andere agent",
   "Copy the server address and add it as a custom MCP server.": "Kopieer het serveradres en voeg het toe als eigen MCP-server.",
   "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.": "Toont je browser een code, voer die dan in bij Instellingen ▸ Agents. Daar kun je ook later koppelen.",
-  "Add Agent": "Agent toevoegen"
+  "Add Agent": "Agent toevoegen",
+  "Export": "Exporteren",
+  "Restore backup": "Back-up terugzetten",
+  "Areas": "Gebieden"
 }

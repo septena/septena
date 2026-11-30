@@ -237,9 +237,9 @@ internal fun DeviceSignInPanel(
                 Text(current.message)
                 Button(onClick = { step = SignInStep.Requesting }) { Text(deviceSignInCopy("retry", languageTag)) }
             }
-            // Settings is out of reach while signed out, so the export renders here (Apple opens Import & Export).
+            // Settings is out of reach while signed out, so the export renders here (Apple opens Privacy & Data ▸ Export).
             SignInStep.Exporting -> {
-                DataTransferSection(graph, languageTag)
+                ExportSection(graph, languageTag)
                 Button(onClick = { step = SignInStep.Requesting }) { Text(startTitle) }
             }
         }

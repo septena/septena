@@ -1798,7 +1798,7 @@ final class SeptaskKitTaskListController: NSViewController {
     case .connectAI, .importTasks:
       let pageID = id == .connectAI
         ? RegistrySettings.PageID.agents
-        : RegistrySettings.PageID.importExport
+        : RegistrySettings.PageID.dataImport
       SeptaskSettingsLink.request(pageID)
       SeptaskKitSettingsWindow.show()
     }

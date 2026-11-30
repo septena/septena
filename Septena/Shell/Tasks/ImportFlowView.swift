@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 
 /// The "Move from another app" rows: every catalog source, built or planned.
 struct ImportSourcesSection: View {
-  private static let section = RegistrySettings.section("move_in", page: RegistrySettings.PageID.importExport)
+  private static let section = RegistrySettings.section("move_in", page: RegistrySettings.PageID.dataImport)
 
   var body: some View {
     Section {
@@ -86,6 +86,9 @@ struct ImportFlowView: View {
   @State private var progress: Double = 0
   @State private var showFileImporter = false
   @State private var pickedName: String?
+  /// An `account` source's token. Kept only in this view's state: never
+  /// stored, never logged, gone when the screen closes.
+  @State private var token = ""
 
   private var descriptor: ImportSourceDescriptor? {
     ImportSourceCatalog.descriptor(id: sourceID)
@@ -100,7 +103,11 @@ struct ImportFlowView: View {
       } else if let plan {
         previewSections(plan)
       } else {
-        pickSection
+        if descriptor?.inputKind == .account {
+          tokenSection
+        } else {
+          pickSection
+        }
         if let planError {
           Section { Text(planError).foregroundStyle(OverdueRed.color).font(.callout) }
         }
@@ -149,6 +156,51 @@ struct ImportFlowView: View {
       Text("File")
     } footer: {
       fileHelp
+    }
+  }
+
+  /// Registry copy of the `import_sources` surface, `{source}` filled in.
+  private func copyFor(_ id: String) -> String {
+    RegistrySettings.copy("import_sources", id).replacingOccurrences(of: "{source}", with: displayName)
+  }
+
+  /// An `account` source: the user pastes a read token from the source's
+  /// settings. Todoist is the one account source today (#100).
+  private var tokenSection: some View {
+    Section {
+      SecureField(copyFor("tokenField"), text: $token)
+        .textContentType(.password)
+        #if os(iOS)
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+        #endif
+        .onSubmit { Task { await readAccount() } }
+      Button {
+        Task { await readAccount() }
+      } label: {
+        Label(copyFor("readAccount"), systemImage: "arrow.down.circle")
+      }
+      .disabled(token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+      if isReading {
+        ProgressView(String(localized: "Reading \(displayName)"))
+      }
+      if let readError {
+        Text(readError).foregroundStyle(.red).font(.callout)
+      }
+    } header: {
+      Text(copyFor("accountHeader"))
+    } footer: {
+      accountHelp
+    }
+  }
+
+  @ViewBuilder
+  private var accountHelp: some View {
+    if sourceID == TodoistImportSource.id {
+      VStack(alignment: .leading, spacing: 8) {
+        Text(RegistrySettings.copy("import_sources", "todoistTokenHelp"))
+        Link(RegistrySettings.copy("import_sources", "todoistTokenLink"), destination: TodoistImportSource.tokenSettingsURL)
+      }
     }
   }
 
@@ -214,9 +266,13 @@ struct ImportFlowView: View {
         .buttonStyle(.borderedProminent)
         .disabled(!Self.hasWork(plan))
 
-        Button("Choose a different file") {
-          reset()
-          showFileImporter = true
+        if descriptor?.inputKind == .account {
+          Button(RegistrySettings.copy("import_sources", "startOver")) { reset() }
+        } else {
+          Button("Choose a different file") {
+            reset()
+            showFileImporter = true
+          }
         }
       }
     }
@@ -229,6 +285,24 @@ struct ImportFlowView: View {
   }
 
   // MARK: Actions
+
+  private func readAccount() async {
+    guard let adapter = ImportSourceCatalog.adapter(id: sourceID), !isReading else { return }
+    readError = nil
+    planError = nil
+    isReading = true
+    defer { isReading = false }
+    do {
+      bundle = try await adapter.read(ImportReadRequest(token: token))
+      token = ""
+      existing = ImportApplier.existing(context: modelContext)
+      replan()
+    } catch {
+      readError = error.localizedDescription
+      bundle = nil
+      plan = nil
+    }
+  }
 
   private func read(_ url: URL) async {
     guard let adapter = ImportSourceCatalog.adapter(id: sourceID) else { return }
@@ -518,7 +592,7 @@ enum ImportCopy {
 
   static func entityName(_ entity: ImportEntity) -> String {
     switch entity {
-    case .area: String(localized: "Areas")
+    case .area: RegistrySettings.copy("device_storage", "areas")
     case .project: String(localized: "Projects")
     case .heading: String(localized: "Sections")
     case .task: String(localized: "Tasks")
@@ -588,6 +662,10 @@ enum ImportCopy {
     case "reminderTime": String(localized: "Reminder times")
     case "repeating": String(localized: "Repeating tasks")
     case "trashedAreasProjects": String(localized: "Trashed areas and projects")
+    case "completedTasks": String(localized: "Completed tasks")
+    case "duration": String(localized: "Durations")
+    case "assignee": String(localized: "Assignees")
+    case "inboxSections": String(localized: "Inbox sections")
     default: field
     }
   }

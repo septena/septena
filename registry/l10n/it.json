@@ -275,7 +275,6 @@
   "If you subscribe during the trial, billing starts on the day you subscribe.": "Se sottoscrivi l’abbonamento durante la prova, l’addebito inizia il giorno della sottoscrizione.",
   "If your browser showed an 8-character code, enter it here. Only enter a code from a window you opened yourself.": "Se il browser ha mostrato un codice di 8 caratteri, inseriscilo qui. Inserisci solo un codice da una finestra che hai aperto tu.",
   "Import": "Importa",
-  "Import & Export": "Importa ed esporta",
   "Import JSON backup…": "Importa backup JSON…",
   "Import Septena backup": "Importa backup di Septena",
   "Import failed.": "Importazione non riuscita.",
@@ -857,7 +856,7 @@
   "Show me": "Fammi vedere",
   "Add a task with +": "Aggiungi un’attività con +",
   "Bring in your tasks from another app": "Porta le tue attività da un’altra app",
-  "Settings ▸ Import & Export moves your tasks in.": "Impostazioni ▸ Importa ed esporta porta dentro le tue attività.",
+  "Settings ▸ Privacy & Data ▸ Import moves your tasks in.": "Impostazioni ▸ Privacy e dati ▸ Importa porta dentro le tue attività.",
   "Sign in to sync every device": "Accedi per sincronizzare ogni dispositivo",
   "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card.": "Impostazioni ▸ Account. Ogni nuovo account parte con 14 giorni di Plus. Non serve una carta.",
   "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": "Impostazioni ▸ Agenti collega l’agente che usi già. Decidi tu su cosa lavora, e solo tu lo segni come fatto.",
@@ -879,5 +878,8 @@
   "Any other agent": "Qualsiasi altro agente",
   "Copy the server address and add it as a custom MCP server.": "Copia l’indirizzo del server e aggiungilo come server MCP personalizzato.",
   "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.": "Se il browser mostra un codice, inseriscilo in Impostazioni ▸ Agenti. Lì puoi anche collegarlo più tardi.",
-  "Add Agent": "Aggiungi agente"
+  "Add Agent": "Aggiungi agente",
+  "Export": "Esporta",
+  "Restore backup": "Ripristina backup",
+  "Areas": "Aree"
 }

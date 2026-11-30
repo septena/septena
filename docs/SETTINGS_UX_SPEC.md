@@ -15,7 +15,7 @@
 - **General:** Lists (`smart_lists`, renamed from Smart Lists, detail "Choose which lists you see and their order."), the list rows that were on the root, Notifications (timed reminders), Language, and **AI on this device** (`ai_preferences`, renamed from On-Device AI, now depth 2).
 - **Agents:** one page with no subpages: Pause all agents, the connected agents, then MCP Skills. The add button (+) in the page's toolbar opens "Connect an agent" in a sheet (connector URL, Claude prompts, the code field): section `connect` has `presentation: "sheet"`, `addLabel` and `addIcon`, and every platform draws a sheet section as an add button. The `claude_pairing` page merged into `agents`. Each connected agent's row shows its client's logo when `icons.json` `agentLogos` matches the client name, else the letters AI in a rounded square (`agentLogos.fallback`). Marks draw in the text color; the per-agent notifications picker draws in the secondary color, not the accent.
 - **Connections:** Calendar, Reminders, and **Siri & Shortcuts** (`shortcuts`, Apple platforms, `platformsReason: "system Shortcuts API"`). Agents are not a connection (ADR 0038).
-- **Privacy & Data:** your data, Import & Export. **About:** version, Help, Contact Support, Show Welcome Again, Advanced.
+- **Privacy & Data:** your data, On this device (counts), Import, Export. **About:** version, Help, Contact Support, Show Welcome Again, Advanced.
 - Calendar, Reminders, Lists and AI on this device are depth 2 now. A row that shows on some platforms only carries `platforms` and a `platformsReason`.
 - Menu paths in copy and docs: "Settings ▸ Agents", "Settings ▸ General ▸ AI on this device", "Settings ▸ General ▸ Lists".
 
@@ -30,7 +30,7 @@
 
 **Changes after this spec (2026-11-22, mz):** `registry/settings.json` wins where the tables below disagree.
 - Appearance is its own page (`appearance`); on desktop it stays inline in General.
-- Import & Export is a depth-2 page under **Privacy & Data**. The tab and group formerly "Connections & Data" are **Connections**.
+- Import and Export are two depth-2 pages under **Privacy & Data** (split 2026-11-30; the on-device counts moved onto Privacy & Data itself). The tab and group formerly "Connections & Data" are **Connections**.
 - Advanced holds only sync and storage diagnostics. MCP Skills moved to Connect Claude. Paste JSON, weekly product diagnostics (`diagnosticsEnabled`, now cleared at launch) and the AI diagnostics switches (`showModelLabels`, `pccRoutingEnabled`, `pccReasoning`, now `ui: false`) are gone.
 - AI icons never use sparkles.
 - Account > **Devices** (`devices_access`, depth 2) lists every signed-in app install (`GET /v1/access` `devices`), signs another device out, and holds the Apple Watch row (moved off the iOS root).

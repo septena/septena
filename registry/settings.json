@@ -1422,7 +1422,7 @@
         "label": "Read-only subscription feed for your scheduled tasks and deadlines. Anyone with the private URL can read titles and notes in the feed; rotate or disable it anytime."
       }
     ],
-    "import_export": [
+    "export_formats": [
       {
         "id": "exportJsonTitle",
         "label": "Export JSON backup"
@@ -1447,6 +1447,24 @@
         "id": "exportCsvDetail",
         "label": "Spreadsheet-friendly table of tasks"
       },
+      {
+        "id": "exportedJson",
+        "label": "Exported JSON backup."
+      },
+      {
+        "id": "exportedMarkdown",
+        "label": "Exported Markdown."
+      },
+      {
+        "id": "exportedCsv",
+        "label": "Exported CSV."
+      },
+      {
+        "id": "exportFailed",
+        "label": "Export failed."
+      }
+    ],
+    "backup_import": [
       {
         "id": "importJsonTitle",
         "label": "Import JSON backup…"
@@ -1476,28 +1494,56 @@
         "label": "Import"
       },
       {
-        "id": "exportedJson",
-        "label": "Exported JSON backup."
-      },
-      {
-        "id": "exportedMarkdown",
-        "label": "Exported Markdown."
-      },
-      {
-        "id": "exportedCsv",
-        "label": "Exported CSV."
-      },
-      {
         "id": "importedCount",
         "label": "Imported {count} items."
       },
       {
-        "id": "exportFailed",
-        "label": "Export failed."
-      },
-      {
         "id": "importFailed",
         "label": "Import failed."
+      }
+    ],
+    "device_storage": [
+      {
+        "id": "tasks",
+        "label": "Tasks"
+      },
+      {
+        "id": "projects",
+        "label": "Projects"
+      },
+      {
+        "id": "areas",
+        "label": "Areas"
+      },
+      {
+        "id": "attachments",
+        "label": "Attachments"
+      }
+    ],
+    "import_sources": [
+      {
+        "id": "accountHeader",
+        "label": "API token"
+      },
+      {
+        "id": "tokenField",
+        "label": "{source} API token"
+      },
+      {
+        "id": "readAccount",
+        "label": "Read from {source}"
+      },
+      {
+        "id": "startOver",
+        "label": "Start over"
+      },
+      {
+        "id": "todoistTokenHelp",
+        "label": "In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is."
+      },
+      {
+        "id": "todoistTokenLink",
+        "label": "Open Todoist integrations"
       }
     ]
   },
@@ -2322,13 +2368,31 @@
           ]
         },
         {
+          "id": "device_storage",
+          "header": "On this device",
+          "items": [
+            {
+              "kind": "customSurface",
+              "surface": "device_storage",
+              "featureId": "settings.display"
+            }
+          ]
+        },
+        {
           "id": "transfer",
           "items": [
             {
               "kind": "pageLink",
-              "page": "import_export",
-              "label": "Import & Export",
-              "icon": "settings.data",
+              "page": "data_import",
+              "label": "Import",
+              "icon": "settings.import",
+              "featureId": "sync.backend"
+            },
+            {
+              "kind": "pageLink",
+              "page": "data_export",
+              "label": "Export",
+              "icon": "settings.export",
               "featureId": "sync.backend"
             }
           ]
@@ -2336,9 +2400,9 @@
       ]
     },
     {
-      "id": "import_export",
-      "title": "Import & Export",
-      "icon": "settings.data",
+      "id": "data_import",
+      "title": "Import",
+      "icon": "settings.import",
       "depth": 2,
       "featureId": "sync.backend",
       "sections": [
@@ -2367,11 +2431,30 @@
           ]
         },
         {
-          "id": "transfer",
+          "id": "backup",
+          "header": "Restore backup",
           "items": [
             {
               "kind": "customSurface",
-              "surface": "import_export"
+              "surface": "backup_import"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "data_export",
+      "title": "Export",
+      "icon": "settings.export",
+      "depth": 2,
+      "featureId": "sync.backend",
+      "sections": [
+        {
+          "id": "export",
+          "items": [
+            {
+              "kind": "customSurface",
+              "surface": "export_formats"
             }
           ]
         }

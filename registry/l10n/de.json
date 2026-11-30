@@ -275,7 +275,6 @@
   "If you subscribe during the trial, billing starts on the day you subscribe.": "Wenn du während des Testzeitraums abonnierst, beginnt die Abrechnung am Tag des Abonnements.",
   "If your browser showed an 8-character code, enter it here. Only enter a code from a window you opened yourself.": "Wenn dein Browser einen 8-stelligen Code angezeigt hat, gib ihn hier ein. Gib nur einen Code aus einem Fenster ein, das du selbst geöffnet hast.",
   "Import": "Importieren",
-  "Import & Export": "Import und Export",
   "Import JSON backup…": "JSON-Sicherung importieren…",
   "Import Septena backup": "Septena-Sicherung importieren",
   "Import failed.": "Import fehlgeschlagen.",
@@ -861,7 +860,7 @@
   "Show me": "Zeig es mir",
   "Add a task with +": "Füge mit + eine Aufgabe hinzu",
   "Bring in your tasks from another app": "Hol deine Aufgaben aus einer anderen App",
-  "Settings ▸ Import & Export moves your tasks in.": "Einstellungen ▸ Import und Export holt deine Aufgaben herein.",
+  "Settings ▸ Privacy & Data ▸ Import moves your tasks in.": "Einstellungen ▸ Datenschutz und Daten ▸ Importieren holt deine Aufgaben herein.",
   "Sign in to sync every device": "Melde dich an, um jedes Gerät zu synchronisieren",
   "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card.": "Einstellungen ▸ Konto. Jedes neue Konto beginnt mit 14 Tagen Plus. Du brauchst keine Karte.",
   "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": "Einstellungen ▸ Agenten verbindet den Agenten, den du schon nutzt. Du entscheidest, woran er arbeitet, und nur du hakst es ab.",
@@ -883,5 +882,8 @@
   "Any other agent": "Jeder andere Agent",
   "Copy the server address and add it as a custom MCP server.": "Kopiere die Serveradresse und füge sie als eigenen MCP-Server hinzu.",
   "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.": "Zeigt dein Browser einen Code, gib ihn unter Einstellungen ▸ Agenten ein. Dort kannst du auch später verbinden.",
-  "Add Agent": "Agent hinzufügen"
+  "Add Agent": "Agent hinzufügen",
+  "Export": "Exportieren",
+  "Restore backup": "Sicherung wiederherstellen",
+  "Areas": "Bereiche"
 }

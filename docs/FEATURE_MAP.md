@@ -8,10 +8,10 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 
 | Status | iPhone | iPad | Mac | Web | Android | Windows | linux | Watch |
 |---|---|---|---|---|---|---|---|---|
-| ships | 65 | 66 | 66 | 56 | 60 | 0 | 0 | 1 |
+| ships | 66 | 67 | 67 | 56 | 60 | 0 | 0 | 1 |
 | partial | 1 | 1 | 1 | 1 | 2 | 0 | 0 | 3 |
-| planned | 2 | 2 | 2 | 6 | 4 | 67 | 67 | 2 |
-| - | 4 | 3 | 3 | 9 | 6 | 5 | 5 | 66 |
+| planned | 2 | 2 | 2 | 7 | 5 | 68 | 68 | 2 |
+| - | 4 | 3 | 3 | 9 | 6 | 5 | 5 | 67 |
 
 **Agent** lists the MCP tools at `api.septena.app/mcp` that reach the feature; **none** means an agent cannot reach it.
 
@@ -64,6 +64,7 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | `calendar.events` | Calendar events in Today and Upcoming | ships | ships | ships | planned | ships | planned | planned | - | none | `calendar` |
 | `import.reminders` | Apple Reminders into Inbox | ships | ships | ships | - | - | - | - | - | none | `import-and-export`, `fix-import` |
 | `import.things` | One-time Things import | ships | ships | ships | - | - | - | - | - | none | `import-and-export`, `fix-import` |
+| `import.todoist` | One-time Todoist import | ships | ships | ships | planned | planned | planned | planned | - | none | `import-and-export` |
 | `ai.discuss` | Discuss: conversation on one task | ships | ships | ships | ships | partial | planned | planned | - | `tasks_thread_get`, `tasks_thread_append`, `tasks_set_acceptance`, `tasks_set_artifact`, `tasks_set_handoff` | `discuss` |
 | `ai.reach-dial` | Where AI runs | ships | ships | ships | ships | ships | planned | planned | - | none | `discuss` |
 | `agents.connector` | Official MCP connector at api.septena.app/mcp | ships | ships | ships | ships | ships | planned | planned | - | `tasks_orientation` | `agent-delegation`, `what-to-expect` |

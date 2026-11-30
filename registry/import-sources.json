@@ -7,7 +7,7 @@
     { "id": "things", "name": "Things", "status": "ships", "input": "file", "issue": 99, "featureId": "import.things", "detail": "Copies your areas, projects and tasks. Things stays as it is." },
     { "id": "reminders", "name": "Apple Reminders", "status": "ships", "input": "localLibrary", "issue": 99, "featureId": "import.reminders", "detail": "Moves reminders into your Inbox. Each one you import leaves Reminders." },
     { "id": "microsoft-todo", "name": "Microsoft To Do", "status": "planned", "input": "account", "issue": 52 },
-    { "id": "todoist", "name": "Todoist", "status": "planned", "input": "account", "issue": 100 },
+    { "id": "todoist", "name": "Todoist", "status": "ships", "input": "account", "issue": 100, "featureId": "import.todoist", "detail": "Copies your projects, sections and tasks with your API token. Todoist stays as it is." },
     { "id": "ticktick", "name": "TickTick", "status": "planned", "input": "account", "issue": 100 },
     { "id": "omnifocus", "name": "OmniFocus", "status": "planned", "input": "file", "issue": 102 },
     { "id": "superlist", "name": "Superlist", "status": "planned", "input": "file", "issue": 101 },

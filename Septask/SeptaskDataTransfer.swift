@@ -1236,7 +1236,8 @@ struct TaskExportDocument: FileDocument {
 
 // MARK: - Settings pane
 
-struct SeptaskImportExportPane: View {
+/// Settings ▸ Privacy & Data ▸ Export (`export_formats` surface).
+struct SeptaskExportPane: View {
   @Environment(\.modelContext) private var modelContext
   @State private var exportFormat: TaskJSONTransfer.ExportFormat = .json
   @State private var includeCompleted = true
@@ -1248,20 +1249,12 @@ struct SeptaskImportExportPane: View {
   @State private var exportTask: Task<Void, Never>?
   @State private var exportProgress: Double = 0
 
-  @State private var showingFilePicker = false
-  @State private var importDoc: TaskJSONTransfer.Envelope?
-  @State private var importMessage: String?
-  @State private var importIsError = false
-
   var body: some View {
     Form {
-      moveInSection
-      storageSection
       exportSection
-      importSection
     }
     .formStyle(.grouped)
-    .navigationTitle(RegistrySettings.pageById[RegistrySettings.PageID.importExport]?.title ?? "")
+    .navigationTitle(RegistrySettings.pageById[RegistrySettings.PageID.dataExport]?.title ?? "")
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
     #endif
@@ -1284,36 +1277,6 @@ struct SeptaskImportExportPane: View {
     .onDisappear {
       exportTask?.cancel()
       if !showingFileExporter { discardExportFile() }
-    }
-    .fileImporter(
-      isPresented: $showingFilePicker,
-      allowedContentTypes: [.json],
-      allowsMultipleSelection: false
-    ) { handleFileImport($0) }
-  }
-
-  /// Source picker and past imports, on the import engine (MOVING_IN_SPEC §4).
-  private var moveInSection: some View {
-    ImportSourcesSection()
-  }
-
-  private var storageSection: some View {
-    let taskCount = (try? modelContext.fetchCount(FetchDescriptor<TaskEntity>(
-      predicate: #Predicate { $0.kind != "heading" }
-    ))) ?? 0
-    let projectCount = (try? modelContext.fetchCount(FetchDescriptor<ProjectEntity>())) ?? 0
-    let areaCount = (try? modelContext.fetchCount(FetchDescriptor<AreaEntity>())) ?? 0
-    let attachments = SeptenaServices.shared.taskAttachmentStore.storageSummary
-    return Section {
-      LabeledContent("Tasks", value: "\(taskCount)")
-      LabeledContent("Projects", value: "\(projectCount)")
-      LabeledContent("Areas", value: "\(areaCount)")
-      LabeledContent("Attachments",
-                     value: attachments.count == 0
-                       ? "0"
-                       : "\(attachments.count) (\(ByteCountFormatter.string(fromByteCount: attachments.bytes, countStyle: .file)))")
-    } header: {
-      Text("On this device")
     }
   }
 
@@ -1376,7 +1339,7 @@ struct SeptaskImportExportPane: View {
           .foregroundStyle(OverdueRed.color)
       }
     } header: {
-      Text("Export")
+      Text(RegistrySettings.pageById[RegistrySettings.PageID.dataExport]?.title ?? "")
     } footer: {
       Text("JSON Backup is lossless (every task, project, area, conversation, and local attachment). Over 25 MB of attachments, it saves as a .zip. Exports are unencrypted files stored where you choose. Free on every tier, offline with no account.")
     }
@@ -1422,6 +1385,38 @@ struct SeptaskImportExportPane: View {
     exportResult = nil
     exportDocument = nil
   }
+}
+
+/// Settings ▸ Privacy & Data ▸ Import: moving in from another app, then
+/// restoring a Septena JSON backup (`backup_import` surface).
+struct SeptaskImportPane: View {
+  @Environment(\.modelContext) private var modelContext
+  @State private var showingFilePicker = false
+  @State private var importDoc: TaskJSONTransfer.Envelope?
+  @State private var importMessage: String?
+  @State private var importIsError = false
+
+  var body: some View {
+    Form {
+      moveInSection
+      importSection
+    }
+    .formStyle(.grouped)
+    .navigationTitle(RegistrySettings.pageById[RegistrySettings.PageID.dataImport]?.title ?? "")
+    #if os(iOS)
+    .navigationBarTitleDisplayMode(.inline)
+    #endif
+    .fileImporter(
+      isPresented: $showingFilePicker,
+      allowedContentTypes: [.json],
+      allowsMultipleSelection: false
+    ) { handleFileImport($0) }
+  }
+
+  /// Source picker and past imports, on the import engine (MOVING_IN_SPEC §4).
+  private var moveInSection: some View {
+    ImportSourcesSection()
+  }
 
   private var importSection: some View {
     Section {
@@ -1441,7 +1436,7 @@ struct SeptaskImportExportPane: View {
           .foregroundStyle(importIsError ? OverdueRed.color : .secondary)
       }
     } header: {
-      Text("Restore backup")
+      Text(RegistrySettings.section("backup", page: RegistrySettings.PageID.dataImport)?.header ?? "")
     } footer: {
       Text("Imports a Septena JSON backup into this device. Items with the same ID are replaced by the backup’s version, new items are added, and nothing is deleted. For a .zip backup, unzip it and choose the JSON file inside; its attachments are not restored yet.")
     }
@@ -1461,7 +1456,7 @@ struct SeptaskImportExportPane: View {
           .foregroundStyle(.secondary)
       }
       HStack(spacing: 12) {
-        Button(RegistrySettings.copy("import_export", "importConfirm")) { applyImport(doc) }
+        Button(RegistrySettings.copy("backup_import", "importConfirm")) { applyImport(doc) }
           .buttonStyle(.borderedProminent)
           .disabled(doc.supportedRowCount == 0)
         Button("Cancel", role: .cancel) { importDoc = nil }
@@ -1501,6 +1496,32 @@ struct SeptaskImportExportPane: View {
     } catch {
       importIsError = true
       importMessage = error.localizedDescription
+    }
+  }
+}
+
+/// Settings ▸ Privacy & Data ▸ On this device (`device_storage` surface):
+/// what this device holds.
+struct SeptaskDeviceStorageSection: View {
+  @Environment(\.modelContext) private var modelContext
+
+  var body: some View {
+    let taskCount = (try? modelContext.fetchCount(FetchDescriptor<TaskEntity>(
+      predicate: #Predicate { $0.kind != "heading" }
+    ))) ?? 0
+    let projectCount = (try? modelContext.fetchCount(FetchDescriptor<ProjectEntity>())) ?? 0
+    let areaCount = (try? modelContext.fetchCount(FetchDescriptor<AreaEntity>())) ?? 0
+    let attachments = SeptenaServices.shared.taskAttachmentStore.storageSummary
+    return Section {
+      LabeledContent(RegistrySettings.copy("device_storage", "tasks"), value: "\(taskCount)")
+      LabeledContent(RegistrySettings.copy("device_storage", "projects"), value: "\(projectCount)")
+      LabeledContent(RegistrySettings.copy("device_storage", "areas"), value: "\(areaCount)")
+      LabeledContent(RegistrySettings.copy("device_storage", "attachments"),
+                     value: attachments.count == 0
+                       ? "0"
+                       : "\(attachments.count) (\(ByteCountFormatter.string(fromByteCount: attachments.bytes, countStyle: .file)))")
+    } header: {
+      Text(RegistrySettings.section("device_storage", page: RegistrySettings.PageID.privacy)?.header ?? "")
     }
   }
 }

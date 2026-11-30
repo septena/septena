@@ -52,7 +52,7 @@ internal val SETTINGS_SURFACES = setOf(
     "about_header", "open_source", "open_help", CONTACT_SUPPORT, BETA_FEEDBACK, "privacy_explainer", "ai_explainer",
     "mcp_skills", "sync_diagnostics", "smart_lists_editor", "plus_offer", "calendar_detail",
     "reset_first_run", DELETE_ACCOUNT,
-    "sign_in_approval", "sign_in_methods", "claude_connector", "import_export",
+    "sign_in_approval", "sign_in_methods", "claude_connector", "export_formats", "backup_import", "device_storage",
 )
 
 @Composable
@@ -86,7 +86,9 @@ internal fun SettingsCustomSurface(
         "sign_in_approval" -> SignInApprovalSection(env.graph, env.signedIn, languageTag)
         "sign_in_methods" -> SignInMethodsSettingsSection(env.graph, env.signedIn, languageTag)
         "claude_connector" -> ClaudeConnectorSection(env.graph, env.signedIn, languageTag)
-        "import_export" -> DataTransferSection(env.graph, languageTag)
+        "export_formats" -> ExportSection(env.graph, languageTag)
+        "backup_import" -> BackupImportSection(env.graph, languageTag)
+        "device_storage" -> DeviceStorageSection(env.graph, languageTag)
     }
 }
 

@@ -365,7 +365,7 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
-                    DataTransferSection(graph, languageTag)
+                    BackupImportSection(graph, languageTag)
                 }
                 return@Column
             }

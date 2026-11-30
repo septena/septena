@@ -733,7 +733,7 @@
         {
           "key": "import",
           "title": "Bring in your tasks from another app",
-          "detail": "Settings ▸ Import & Export moves your tasks in."
+          "detail": "Settings ▸ Privacy & Data ▸ Import moves your tasks in."
         },
         {
           "key": "agent",
