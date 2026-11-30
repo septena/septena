@@ -106,8 +106,8 @@ enum SeptaskKitTheme {
   static var checkboxCheck: NSColor { AppearancePreferences.shared.checkInkNSColor }
   /// Theme.todayAccent — the gold "promoted to Today" cue on the checkbox.
   static let todayAccent = NSColor(Theme.todayAccent)
-  /// Theme.overdueRed — late deadlines, platform red.
-  static let overdueRed: NSColor = .systemRed
+  /// Theme.overdueRed — late deadlines, the softened red (`OverdueRed`).
+  static let overdueRed: NSColor = OverdueRed.nsColor
   /// Theme.noticeWarning — the glyph of a warning notice (`KitNoticeCell`).
   static let noticeWarning = NSColor(Theme.noticeWarning)
   /// Light wash over the card surface for a warning notice's fill.

@@ -75,9 +75,9 @@ struct TaskDetailView: View {
     VStack(alignment: .leading, spacing: 3) {
       switch task.due(today: today) {
       case .overdue:
-        fact("flag.fill", "Due \(TaskMetaLine.short(task.deadline ?? ""))", .red)
+        fact("flag.fill", "Due \(TaskMetaLine.short(task.deadline ?? ""))", OverdueRed.color)
       case .dueToday:
-        fact("flag.fill", String(localized: "Due today"), .red)
+        fact("flag.fill", String(localized: "Due today"), OverdueRed.color)
       case .none:
         if let d = task.deadline { fact("flag", "Due \(TaskMetaLine.short(d))", .orange) }
       }

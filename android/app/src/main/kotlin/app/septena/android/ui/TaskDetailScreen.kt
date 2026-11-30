@@ -694,7 +694,7 @@ fun TaskDetailScreen(
     val accent = MaterialTheme.colorScheme.primary
     val todayGold = MaterialTheme.colorScheme.secondary
     val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant
-    val overdueRed = if (isDark) Color(0xFFFF453A) else Color(0xFFFF3B30)
+    val overdueRed = app.septena.ui.overdueRed(isDark)
 
     if (waitingSheetOpen) {
         WaitingOnDialog(

@@ -87,7 +87,7 @@ private struct SmallTasksWidgetView: View {
           ForEach(entry.list.items.prefix(3)) { item in
             HStack(alignment: .firstTextBaseline, spacing: 6) {
               Circle()
-                .strokeBorder(item.isOverdue ? Color.red : Color.secondary.opacity(0.6), lineWidth: 1.25)
+                .strokeBorder(item.isOverdue ? OverdueRed.color : Color.secondary.opacity(0.6), lineWidth: 1.25)
                 .frame(width: 9, height: 9)
               Text(item.title)
                 .font(.caption)
@@ -213,7 +213,7 @@ private struct InteractiveTaskRowView: View {
       Button(intent: CompleteTaskWidgetIntent(taskID: item.id)) {
         Image(systemName: "circle")
           .font(.system(size: 15, weight: .regular))
-          .foregroundStyle(item.isOverdue ? Color.red : Color.secondary.opacity(0.75))
+          .foregroundStyle(item.isOverdue ? OverdueRed.color : Color.secondary.opacity(0.75))
           .frame(width: 20, height: 20)
           .contentShape(Rectangle())
       }
@@ -244,7 +244,7 @@ private struct InteractiveTaskRowView: View {
           } else if let deadline = item.deadlineBadge, item.isOverdue {
             Text(deadline)
               .font(.caption2.weight(.medium))
-              .foregroundStyle(.red)
+              .foregroundStyle(OverdueRed.color)
               .lineLimit(1)
           } else if showSubtitle, let subtitle = item.subtitle, !subtitle.isEmpty {
             Text(subtitle)
