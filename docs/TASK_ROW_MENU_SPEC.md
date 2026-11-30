@@ -99,8 +99,9 @@ A When picker opened from a list marks no day (decided 2026-11-30). This
 covers the row menu, a selection, the keyboard shortcut, the menu bar and
 Later on a Do, on every platform. The row already shows the date, and
 marking it gave different results for tasks that reached Today in
-different ways. The When field inside an open task still marks the date
-the task has. The Deadline picker still marks the current deadline.
+different ways. The When field inside an open task (the Mac inspector and
+composer pill included) still marks the date the task has. The Deadline picker still marks the current deadline, for one task only:
+a selection of several tasks marks no deadline, as Move marks no list.
 
 The Repeat row reads "Repeat…", or "Repeat: &lt;rule&gt;" when the task
 already repeats. It closes the When picker and opens the Repeat editor,

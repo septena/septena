@@ -68,7 +68,8 @@ struct TaskListModalPresenter: ViewModifier {
           DatePickerSheet(
             title: bulk ? "Deadline (\(sheet.taskIds.count) tasks)" : "Deadline",
             attribute: .deadline,
-            initialDate: currentDeadline(firstId)
+            // Several tasks have no one deadline to mark (as Move).
+            initialDate: bulk ? nil : currentDeadline(firstId)
           ) { date in
             applyWhen(sheet.taskIds, .deadline, date)
           }
