@@ -1362,6 +1362,78 @@ final class KitCardRowView: NSTableRowView {
     needsDisplay = true
   }
 
+  // MARK: Leave exit (docs/TASK_LEAVE_MOTION_SPEC.md §4)
+
+  private static let leaveExitKey = "septena.leaveExit"
+
+  /// The row leaves the way its destination lies, as a Core Animation
+  /// transform and fade on the row view: forward and back slide
+  /// `leave.slideDistance` toward the trailing or leading edge, a lift scales
+  /// to `leave.liftScale` about the row's centre, a delete and a plain leave
+  /// only fade, and a dissolve fades slowly in place. Under Reduce Motion
+  /// every exit is a plain fade over `leave.exitMs` (spec §5.6). The row ends
+  /// invisible; `completion` then lets the table batch remove it, which only
+  /// closes the gap. `trailingSign` is -1 in a right-to-left layout.
+  func playLeaveExit(_ exit: TaskLeaveExit, reduce: Bool, trailingSign: CGFloat,
+                     completion: @escaping () -> Void) {
+    wantsLayer = true
+    guard let layer else { completion(); return }
+    let fadeOnly = reduce || exit == .dissolve
+    let duration: TimeInterval = reduce ? TaskLeaveTiming.exit
+      : (exit == .dissolve ? TaskLeaveTiming.dissolve : TaskLeaveTiming.exitDuration(exit))
+    let fade = CABasicAnimation(keyPath: "opacity")
+    fade.fromValue = 1
+    fade.toValue = 0
+    var animations: [CAAnimation] = [fade]
+    if !fadeOnly {
+      let size = bounds.size
+      var end = CATransform3DIdentity
+      switch exit {
+      case .forward:
+        end = CATransform3DMakeTranslation(TaskLeaveTiming.slideDistance * trailingSign, 0, 0)
+      case .back:
+        end = CATransform3DMakeTranslation(-TaskLeaveTiming.slideDistance * trailingSign, 0, 0)
+      case .lift:
+        // A layer-backed view anchors at its origin: scale about the centre.
+        let scale = TaskLeaveTiming.liftScale
+        end = CATransform3DMakeTranslation(size.width / 2, size.height / 2, 0)
+        end = CATransform3DScale(end, scale, scale, 1)
+        end = CATransform3DTranslate(end, -size.width / 2, -size.height / 2, 0)
+      default:
+        break
+      }
+      if !CATransform3DIsIdentity(end) {
+        let move = CABasicAnimation(keyPath: "transform")
+        move.fromValue = CATransform3DIdentity
+        move.toValue = end
+        animations.append(move)
+      }
+    }
+    let group = CAAnimationGroup()
+    group.animations = animations
+    group.duration = duration
+    group.timingFunction = CAMediaTimingFunction(name: reduce ? .linear : .easeIn)
+    group.fillMode = .forwards
+    group.isRemovedOnCompletion = false
+    CATransaction.begin()
+    CATransaction.setCompletionBlock(completion)
+    layer.add(group, forKey: Self.leaveExitKey)
+    CATransaction.commit()
+  }
+
+  /// Hold a row that is mid-exit invisible when the table hands out a new
+  /// row view for it (a hard reload during the exit).
+  func holdLeaveExitHidden() {
+    wantsLayer = true
+    layer?.opacity = 0
+  }
+
+  /// Rows are reused, so a recycled row must not inherit a finished exit.
+  func resetLeaveExit() {
+    layer?.removeAnimation(forKey: Self.leaveExitKey)
+    if layer?.opacity != 1 { layer?.opacity = 1 }
+  }
+
   /// No-op: selection is painted in `drawBackground`. The table's
   /// `selectionHighlightStyle` is `.none`, so AppKit does not call this;
   /// kept empty so a style regression cannot restore the full-row fill.
