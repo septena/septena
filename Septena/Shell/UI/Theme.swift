@@ -245,10 +245,10 @@ enum Theme {
 
   // MARK: - Semantic
 
-  /// Destructive / overdue. System red — matches Apple Reminders' overdue
-  /// date text. The previous orange read as "warning, but soft"; red is the
-  /// platform convention for "this is late".
-  static let overdueRed = Color.red
+  /// Destructive / overdue. A softened red (`OverdueRed`, mz 2026-11-30):
+  /// still red, the convention for "this is late", but quieter than the
+  /// system red that shouted on every overdue row.
+  static let overdueRed = OverdueRed.color
   /// Warning notices (`TaskListNotice` / `KitNoticeCell`): the glyph, and a
   /// light wash of it over the card surface. System orange, the platform's
   /// "something needs a look" color.

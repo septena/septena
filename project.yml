@@ -79,6 +79,7 @@ targetTemplates:
       - path: SeptenaCore/TasksWidgetWire.swift
       - path: SeptenaCore/TasksWidgetSnapshotStore.swift
       - path: SeptenaCore/TasksWidgetIntents.swift
+      - path: SeptenaCore/OverdueRed.swift
     info:
       properties:
         CFBundleDisplayName: Septena
@@ -433,6 +434,7 @@ targets:
       - path: SeptenaCore/TasksWidgetWire.swift
       - path: SeptenaCore/TasksWidgetSnapshotStore.swift
       - path: SeptenaCore/TasksWidgetIntents.swift
+      - path: SeptenaCore/OverdueRed.swift
       - path: SeptenaCore/DoActivityAttributes.swift
     info:
       path: SeptaskWidgets/Info-iOS.plist
@@ -566,6 +568,7 @@ targets:
       # The watch wire (docs/WATCH.md). Foundation only: the watch is a thin
       # client of the backend's /v1/tasks views and compiles no task model.
       - path: SeptenaCore/TasksWatchWire.swift
+      - path: SeptenaCore/OverdueRed.swift
       - path: Septena/Localizable.xcstrings
     dependencies:
       - target: SeptaskWatchComplication

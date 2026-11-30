@@ -93,9 +93,9 @@ struct TaskMetaLine: View {
     var out: [AnyView] = []
     switch task.due(today: today) {
     case .overdue:
-      out.append(AnyView(Text("Overdue").foregroundStyle(.red)))
+      out.append(AnyView(Text("Overdue").foregroundStyle(OverdueRed.color)))
     case .dueToday:
-      out.append(AnyView(Text("Today").foregroundStyle(.red)))
+      out.append(AnyView(Text("Today").foregroundStyle(OverdueRed.color)))
     case .none:
       if let deadline = task.deadline, deadline > today {
         out.append(AnyView(Text(Self.short(deadline)).foregroundStyle(.orange)))

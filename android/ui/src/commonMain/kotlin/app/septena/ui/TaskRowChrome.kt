@@ -602,7 +602,7 @@ fun TaskCardRow(
     val reorderDrag = LocalTaskReorderDrag.current
     val isBeingDragged = reorderDrag != null && reorderDrag.isDragging && task.id in reorderDrag.draggedIds
     val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.80f)
-    val overdueRed = if (isDark) Color(0xFFFF453A) else Color(0xFFFF3B30)
+    val overdueRed = app.septena.ui.overdueRed(isDark)
     val ink = TaskRowInk(muted = mutedInk, todayAccent = todayTint, overdueRed = overdueRed)
     val showSubtitleLine = task.subtitle != null || task.assigneeName != null || task.waitingText != null || task.tagNames.isNotEmpty() || task.filingSuggestionLabel != null
     val hasLeadingSlot = selecting || canComplete || task.isCompleted
@@ -1064,7 +1064,7 @@ fun SeptenaContextMenu(
         MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f)
     }
     val rowDivider = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.32f else 0.42f)
-    val destructiveRed = if (isDark) Color(0xFFFF453A) else Color(0xFFFF3B30)
+    val destructiveRed = overdueRed(isDark)
 
     DropdownMenu(
         expanded = expanded,
