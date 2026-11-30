@@ -15,7 +15,7 @@ itself, holds, and then settles into the empty tray. A matched haptic plays
 with it. A setting turns it off.
 
 It is local to the Inbox header. It is NOT a canvas flourish. The canvas is
-reserved for the `.arc` (last Today task done, `TaskCelebration.completed`).
+reserved for the `.burst` (last Today task done, `TaskCelebration.completed`).
 It plays at most once a day (§2a), so it stays a moment and does not become
 noise.
 
@@ -41,7 +41,7 @@ It does NOT play when:
 - a tag filter change hides the last Inbox row;
 - the Inbox is folded (`inboxCollapsed`), because the header icon is the only
   thing on screen and the user did not act on a row;
-- the same gesture also clears the last open Today task. Then only the `.arc`
+- the same gesture also clears the last open Today task. Then only the `.burst`
   plays (one celebration per gesture, the larger one wins);
 - it already played today (§2a).
 
@@ -170,5 +170,5 @@ Silence means the default stands.
 |---|---|
 | Separate toggle, or reuse "Completion animations"? | Separate toggle *(default)*. mz asked for it as its own option. |
 | On or off by default? | On *(default)*. It is quiet and local. |
-| Size: header moment, or a once-a-day canvas flourish? | Header moment *(default)*. The canvas stays reserved for `.arc`. |
+| Size: header moment, or a once-a-day canvas flourish? | Header moment *(default)*. The canvas stays reserved for `.burst`. |
 | Limit to once a day? | **Decided (mz, 2026-11-23):** yes, once per day per device (§2a). |

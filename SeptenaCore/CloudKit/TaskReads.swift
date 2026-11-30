@@ -140,6 +140,19 @@ enum TaskReads {
     }
   }
 
+  // MARK: - done today
+
+  /// Tasks completed on `day` (YYYY-MM-DD). One indexed count, no rows
+  /// built: the day-cleared floor (`motion.cleared.minDoneToday`) asks it on
+  /// every Today completion. Cancelled tasks do not count.
+  static func doneCount(onDay day: String, context: ModelContext) -> Int {
+    let done = TaskStatus.done.rawValue
+    let descriptor = FetchDescriptor<TaskEntity>(predicate: #Predicate {
+      $0.deletedAt == nil && $0.statusRaw == done && ($0.completedAt?.starts(with: day) ?? false)
+    })
+    return (try? context.fetchCount(descriptor)) ?? 0
+  }
+
   // MARK: - counts + history (single pass)
 
   /// Dashboard task tile inputs — one live-table fetch, one loop.

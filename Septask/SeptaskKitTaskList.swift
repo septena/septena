@@ -3832,7 +3832,12 @@ final class SeptaskKitTaskListController: NSViewController {
       settlingIDs.subtract(failed)
       restyle(ids: failed, to: .open)
     }
-    if !landed.isEmpty, clearedToday() { KitClearedComet.play(in: view) }
+    // The completions above are written, so the count already includes them.
+    if !landed.isEmpty, clearedToday(),
+       TaskReads.doneCount(onDay: SeptenaDate.today, context: context)
+         >= RegistryTokens.ClearedMotion.minDoneToday {
+      KitClearedBurst.play(in: view)
+    }
     beginSettle()
   }
 

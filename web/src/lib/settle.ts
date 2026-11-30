@@ -7,7 +7,7 @@ import { DESIGN_TOKENS } from "./generated/registries.ts";
 
 export const COMPLETION_MOTION = DESIGN_TOKENS.motion.completion;
 
-/** The day-cleared comet (`registry/tokens.json` `motion.cleared`), the screen-sweep form. */
+/** The day-cleared spark burst (`registry/tokens.json` `motion.cleared`). */
 export const CLEARED_MOTION = DESIGN_TOKENS.motion.cleared;
 
 /**

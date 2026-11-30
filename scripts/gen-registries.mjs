@@ -204,12 +204,14 @@ function validateTokens(tokens) {
   assert(cm.ringOpacity <= 1, "tokens.json: motion.completion.ringOpacity must be at most 1");
   const cl = tokens.motion?.cleared;
   assert(cl && typeof cl === "object", "tokens.json: missing motion.cleared");
-  for (const k of ["fadeInMs", "fadeOutMs", "fadeOutLeadMs", "orbitTravelMs", "sweepTravelMs"]) {
+  for (const k of CLEARED_INT_KEYS) {
     assert(Number.isInteger(cl[k]) && cl[k] > 0, `tokens.json: motion.cleared.${k} must be a positive integer`);
   }
-  for (const k of ["orbitTail", "sweepTail", "sweepRadiusFraction"]) {
-    assert(typeof cl[k] === "number" && cl[k] > 0 && cl[k] < 1, `tokens.json: motion.cleared.${k} must be a number in (0, 1)`);
+  for (const k of CLEARED_FLOAT_KEYS) {
+    assert(typeof cl[k] === "number" && cl[k] > 0, `tokens.json: motion.cleared.${k} must be a positive number`);
   }
+  assert(cl.coreOpacity <= 1, "tokens.json: motion.cleared.coreOpacity must be at most 1");
+  assert(cl.minDistance < cl.maxDistance && cl.minSparkSize <= cl.maxSparkSize, "tokens.json: motion.cleared min values must not exceed max values");
   assert(Number.isInteger(tokens.motion?.inboxZero?.holdMs) && tokens.motion.inboxZero.holdMs > 0, "tokens.json: motion.inboxZero.holdMs must be a positive integer");
   const lv = tokens.motion?.leave;
   assert(lv && typeof lv === "object", "tokens.json: missing motion.leave (docs/TASK_LEAVE_MOTION_SPEC.md)");
@@ -239,6 +241,10 @@ function validateTokens(tokens) {
 }
 
 const HAPTIC_EVENTS = ["press", "selection", "commit", "threshold", "success", "warning"];
+/** The day-cleared burst (`tokens.json` `motion.cleared`). */
+const CLEARED_INT_KEYS = ["minDoneToday", "sparkCount", "travelMs", "corePopMs", "minDistance", "maxDistance", "gravity", "minSparkSize", "maxSparkSize", "spinDegrees", "coreDiameter"];
+const CLEARED_FLOAT_KEYS = ["corePeakScale", "coreOpacity"];
+
 const HAPTIC_PATTERNS = ["taskDone", "taskDoneToday", "dayCleared", "inboxCleared"];
 
 function validateCapabilities(caps) {
@@ -1530,12 +1536,12 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
     lines.push(`    static let ${k}: Double = ${Number(tokens.motion.completion[k])}`);
   }
   lines.push("  }");
-  lines.push("  /// The day-cleared comet (`motion.cleared`): orbit = round a circle or card, sweep = over the top of the screen.");
+  lines.push("  /// The day-cleared burst (`motion.cleared`): sparks and a core ring from one point. Plays only when at least `minDoneToday` tasks are done today.");
   lines.push("  enum ClearedMotion {");
-  for (const k of ["fadeInMs", "fadeOutMs", "fadeOutLeadMs", "orbitTravelMs", "sweepTravelMs"]) {
+  for (const k of CLEARED_INT_KEYS) {
     lines.push(`    static let ${k}: Int = ${tokens.motion.cleared[k]}`);
   }
-  for (const k of ["orbitTail", "sweepTail", "sweepRadiusFraction"]) {
+  for (const k of CLEARED_FLOAT_KEYS) {
     lines.push(`    static let ${k}: Double = ${Number(tokens.motion.cleared[k])}`);
   }
   lines.push("  }");
@@ -3327,12 +3333,14 @@ function generateKotlinCore(bundle) {
   lines.push(`    const val LIFT_SCALE: Float = ${Number(tokens.motion.leave.liftScale)}f`);
   lines.push("}");
   lines.push("");
-  lines.push("/** The day-cleared comet (`registry/tokens.json` `motion.cleared`). */");
+  lines.push("/** The day-cleared burst (`registry/tokens.json` `motion.cleared`). */");
   lines.push("object RegistryClearedMotion {");
-  for (const [k, name] of [["fadeInMs", "FADE_IN_MS"], ["fadeOutMs", "FADE_OUT_MS"], ["fadeOutLeadMs", "FADE_OUT_LEAD_MS"], ["orbitTravelMs", "ORBIT_TRAVEL_MS"], ["sweepTravelMs", "SWEEP_TRAVEL_MS"]]) {
-    lines.push(`    const val ${name}: Int = ${tokens.motion.cleared[k]}`);
+  const constName = (k) => k.replace(/([A-Z])/g, "_$1").toUpperCase();
+  for (const k of CLEARED_INT_KEYS) {
+    lines.push(`    const val ${constName(k)}: Int = ${tokens.motion.cleared[k]}`);
   }
-  for (const [k, name] of [["orbitTail", "ORBIT_TAIL"], ["sweepTail", "SWEEP_TAIL"], ["sweepRadiusFraction", "SWEEP_RADIUS_FRACTION"]]) {
+  for (const k of CLEARED_FLOAT_KEYS) {
+    const name = constName(k);
     lines.push(`    const val ${name}: Float = ${Number(tokens.motion.cleared[k])}f`);
   }
   lines.push("}");
