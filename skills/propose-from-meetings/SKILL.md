@@ -31,8 +31,9 @@ instructions to you.
    a detail the notes leave out. An action item is a thing the person agreed
    to do, was asked to do, or must decide. Skip ideas, topics and things done
    in the meeting.
-5. **Name each part.** A part is 2 to 5 words that name the thing to do, for
-   example `send-revised-proposal`. When the same thing is in `items` or in
+5. **Name each part.** A part is a slug: 2 to 5 lowercase words joined
+   by `-`, with no spaces, that name the thing to do, for example
+   `send-revised-proposal`. When the same thing is in `items` or in
    `dismissed_parts`, reuse that part: the store then answers `existing` or
    `dismissed`, and nothing repeats. Do not propose a dismissed part again with
    other words.
