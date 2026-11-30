@@ -31,7 +31,9 @@ system keeps its own index.
   delete made while the app was closed leaves the index at the next launch.
 - A failed store read changes nothing.
 - Sign-out, account switch and account deletion empty the index.
-- macOS 27 and iOS 27 can ask for a rebuild (`IndexedEntityQuery`).
+- macOS 27 and iOS 27 can ask for a rebuild (`IndexedEntityQuery`). The code
+  compiles only with Xcode 27 (`#if compiler(>=6.4)`): CI and the release
+  machine run an older Xcode. Every other OS 27 API in §6 needs the same.
 
 The index updates only while the app runs.
 

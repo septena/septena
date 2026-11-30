@@ -34,6 +34,9 @@ extension SeptaskTaskEntity: IndexedEntity {
 extension SeptaskProjectEntity: IndexedEntity {}
 extension SeptaskAreaEntity: IndexedEntity {}
 
+// The OS 27 SDK holds `IndexedEntityQuery`. CI and the release machine build
+// with an Xcode that may not have it.
+#if compiler(>=6.4)
 /// macOS 27 asks the app to rebuild its entries after an index loss.
 @available(iOS 27.0, macOS 27.0, *)
 extension SeptaskTaskEntityQuery: IndexedEntityQuery {
@@ -46,6 +49,7 @@ extension SeptaskTaskEntityQuery: IndexedEntityQuery {
     await SeptaskSpotlightIndexer.shared.rebuild(forgetting: nil)
   }
 }
+#endif
 
 // MARK: - Indexer
 
