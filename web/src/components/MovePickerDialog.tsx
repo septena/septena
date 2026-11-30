@@ -74,7 +74,7 @@ export function MovePickerDialog({
       >
         <div className="border-b border-[var(--border-subtle)] px-5 py-3.5">
           <h2 className="text-base font-semibold text-[var(--text-primary)]">{title}</h2>
-          {subtitle && <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">{subtitle}</p>}
+          {subtitle && <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">{subtitle}</p>}
           <input
             type="text"
             autoFocus
@@ -98,7 +98,7 @@ export function MovePickerDialog({
                   idx === activeIndex ? "bg-[var(--bg-hover)]" : ""
                 }`}
               >
-                <span className="flex w-5 justify-center text-[var(--text-muted)]">
+                <span className="flex w-5 justify-center text-[var(--text-secondary)]">
                   {target.id === null ? <Inbox className="h-3.5 w-3.5" /> : (target.emoji || "•")}
                 </span>
                 <span className={`flex-1 truncate ${target.id === currentId ? "font-semibold" : ""}`}>

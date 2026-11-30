@@ -34,6 +34,7 @@ import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.TaskRowItem
 import app.septena.core.booleanValue
+import app.septena.core.generated.RegistryInk
 import app.septena.core.generated.RegistryClearedMotion
 import app.septena.core.generated.RegistryCompletionMotion
 import app.septena.core.generated.RegistryLeaveMotion
@@ -96,7 +97,7 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
         } else {
             lightColorScheme()
         }
-        systemColors.withAccent(themeColors)
+        systemColors.withAccent(themeColors).withInk(darkTheme)
     }
 
     // The status and navigation bars stay completely transparent so the Header Wash
@@ -283,6 +284,17 @@ private fun ColorScheme.withAccent(theme: RegistryThemeColors): ColorScheme {
         tertiaryContainer = wash,
         onTertiaryContainer = onSurface,
     )
+}
+
+/**
+ * Text tones from registry/tokens.json `ink`, the same values the Apple label colors have:
+ * `onSurface` is primary, `onSurfaceVariant` is secondary. The Material defaults (and the
+ * dynamic scheme) are a darker gray than the other platforms.
+ */
+private fun ColorScheme.withInk(darkTheme: Boolean): ColorScheme {
+    val primary = Color(if (darkTheme) RegistryInk.PRIMARY_DARK else RegistryInk.PRIMARY_LIGHT)
+    val secondary = Color(if (darkTheme) RegistryInk.SECONDARY_DARK else RegistryInk.SECONDARY_LIGHT)
+    return copy(onSurface = primary, onBackground = primary, onSurfaceVariant = secondary)
 }
 
 internal fun registryColor(value: JsonValue?): Color {

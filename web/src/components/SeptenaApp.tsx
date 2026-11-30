@@ -3806,7 +3806,7 @@ export function SeptenaApp() {
       <span
         title={label}
         aria-label={label}
-        className="inline-flex shrink-0 items-center text-[var(--text-muted)]"
+        className="inline-flex shrink-0 items-center text-[var(--text-secondary)]"
       >
         <RegistryIcon token="project.shared" className={sizeClass} />
       </span>
@@ -3866,7 +3866,7 @@ export function SeptenaApp() {
             >
               {title}
             </span>
-            <span className="text-[13px] font-normal leading-snug text-[var(--text-muted)]">{detail}</span>
+            <span className="text-[13px] font-normal leading-snug text-[var(--text-secondary)]">{detail}</span>
           </span>
         ) : (
           <span
@@ -3879,13 +3879,13 @@ export function SeptenaApp() {
         )}
         {badge}
         {typeof count === "number" && (
-          <span className={`font-mono-tabular ml-auto text-[13px] font-normal text-[var(--text-muted)] ${detail ? "mt-[2px]" : ""}`}>
+          <span className={`font-mono-tabular ml-auto text-[13px] font-normal text-[var(--text-secondary)] ${detail ? "mt-[2px]" : ""}`}>
             {count}
           </span>
         )}
         {collapse && (
           <Chevron
-            className={`h-4 w-4 shrink-0 text-[var(--text-muted)] ${typeof count === "number" ? "" : "ml-auto"} ${detail ? "mt-[3px]" : ""}`}
+            className={`h-4 w-4 shrink-0 text-[var(--text-secondary)] ${typeof count === "number" ? "" : "ml-auto"} ${detail ? "mt-[3px]" : ""}`}
           />
         )}
       </>
@@ -4398,7 +4398,7 @@ export function SeptenaApp() {
         />
         <span className="flex-1 truncate text-left">{registryText(dest.title, lang)}</span>
         {prefs.sidebarCounts && count > 0 && (
-          <span className="font-mono-tabular text-xs text-[var(--text-muted)]">{count}</span>
+          <span className="font-mono-tabular text-xs text-[var(--text-secondary)]">{count}</span>
         )}
       </a>
     );
@@ -4418,7 +4418,7 @@ export function SeptenaApp() {
             type="button"
             onClick={() => setQuickFindOpen(true)}
             title={`${registryText(ACTIONS_CATALOG.actions["app.quickFind"].desktopTitle, lang)} (⌘K)`}
-            className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+            className="rounded-md p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
             <Search className="h-4 w-4" />
           </button>
@@ -4426,7 +4426,7 @@ export function SeptenaApp() {
             type="button"
             onClick={() => setShortcutsOpen(true)}
             title="Keyboard Shortcuts (⌘⇧/)"
-            className="hidden rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] sm:inline-flex"
+            className="hidden rounded-md p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] sm:inline-flex"
           >
             <Keyboard className="h-4 w-4" />
           </button>
@@ -4438,14 +4438,14 @@ export function SeptenaApp() {
               setSettingsOpen(true);
             }}
             title="Settings (⌘,)"
-            className="rounded-md p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+            className="rounded-md p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
             <Settings className="h-4 w-4" />
           </a>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(false)}
-            className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] md:hidden"
+            className="rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] md:hidden"
             aria-label="Close sidebar"
           >
             <X className="h-4 w-4" />
@@ -4572,7 +4572,7 @@ export function SeptenaApp() {
                       {renderSharedMark(proj, "h-3 w-3")}
                     </span>
                     {prefs.sidebarCounts && stats.total - stats.done > 0 && (
-                      <span className="font-mono-tabular text-xs text-[var(--text-muted)]">
+                      <span className="font-mono-tabular text-xs text-[var(--text-secondary)]">
                         {stats.total - stats.done}
                       </span>
                     )}
@@ -4728,12 +4728,12 @@ export function SeptenaApp() {
                     {area.emoji ? (
                       <span className="text-[14px] leading-none">{area.emoji}</span>
                     ) : (
-                      <Folder className="h-4 w-4 text-[var(--text-muted)]" />
+                      <Folder className="h-4 w-4 text-[var(--text-secondary)]" />
                     )}
                   </span>
                   <span className="flex-1 truncate text-left">{area.title}</span>
                   {prefs.sidebarCounts && (areaOpenCount.get(area.id) ?? 0) > 0 && (
-                    <span className="font-mono-tabular text-xs font-normal text-[var(--text-muted)]">
+                    <span className="font-mono-tabular text-xs font-normal text-[var(--text-secondary)]">
                       {areaOpenCount.get(area.id)}
                     </span>
                   )}
@@ -4841,7 +4841,7 @@ export function SeptenaApp() {
                               {renderSharedMark(proj, "h-3 w-3")}
                             </span>
                             {prefs.sidebarCounts && stats.total - stats.done > 0 && (
-                              <span className="font-mono-tabular text-xs text-[var(--text-muted)]">
+                              <span className="font-mono-tabular text-xs text-[var(--text-secondary)]">
                                 {stats.total - stats.done}
                               </span>
                             )}
@@ -4946,7 +4946,7 @@ export function SeptenaApp() {
                     setCreatingInsertIndex(null);
                     setNewContainerTitle("");
                   }}
-                  className="rounded px-2 py-0.5 text-[11px] text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+                  className="rounded px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                 >
                   Cancel
                 </button>
@@ -4960,7 +4960,7 @@ export function SeptenaApp() {
               </div>
             </form>
           ) : (
-            <div className="mt-2 flex items-center gap-1 px-1.5 text-[11px] text-[var(--text-muted)]">
+            <div className="mt-2 flex items-center gap-1 px-1.5 text-[11px] text-[var(--text-secondary)]">
               <button
                 type="button"
                 draggable
@@ -5008,7 +5008,7 @@ export function SeptenaApp() {
       </nav>
 
       <div className="border-t border-[var(--border-subtle)] p-3 text-xs">
-        <div className="mb-1 flex items-center justify-between gap-2 text-[var(--text-muted)]">
+        <div className="mb-1 flex items-center justify-between gap-2 text-[var(--text-secondary)]">
           <span className="inline-flex items-center gap-1.5 truncate">
             {!syncState.online ? (
               <>
@@ -5043,7 +5043,7 @@ export function SeptenaApp() {
             Sync
           </button>
         </div>
-        <div className="font-mono-tabular flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+        <div className="font-mono-tabular flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
           <span>rev {syncState.snapshot.cursor}</span>
           <span>core {coreVersion}</span>
         </div>
@@ -5106,14 +5106,14 @@ export function SeptenaApp() {
             type="button"
             onClick={() => setSidebarOpen((v) => !v)}
             title="Show / Hide Sidebar (⌃⌘S)"
-            className="hidden rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] md:inline-flex"
+            className="hidden rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] md:inline-flex"
           >
             <PanelLeft className="h-4 w-4" />
           </button>
 
           <div className="min-w-0 flex-1">
             {pageMeta.subtitle && (
-              <p className="text-xs font-medium text-[var(--text-muted)]">{pageMeta.subtitle}</p>
+              <p className="text-xs font-medium text-[var(--text-secondary)]">{pageMeta.subtitle}</p>
             )}
             <div className="flex items-center gap-2">
               <h1 className="truncate text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
@@ -5122,7 +5122,7 @@ export function SeptenaApp() {
               {destination.kind === "project" && renderSharedMark(projectById.get(destination.id), "h-4 w-4")}
             </div>
             {currentListSort !== "manual" && (
-              <p className="mt-0.5 text-xs text-[var(--text-muted)]">{sortedByLine(currentListSort, lang)}</p>
+              <p className="mt-0.5 text-xs text-[var(--text-secondary)]">{sortedByLine(currentListSort, lang)}</p>
             )}
           </div>
 
@@ -5157,7 +5157,7 @@ export function SeptenaApp() {
                   className={`rounded-md px-2.5 py-1 font-medium ${
                     logbookTab === "completed"
                       ? "bg-[var(--bg-selected)] text-[var(--text-primary)]"
-                      : "text-[var(--text-muted)]"
+                      : "text-[var(--text-secondary)]"
                   }`}
                 >
                   Logbook
@@ -5172,7 +5172,7 @@ export function SeptenaApp() {
                   className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium ${
                     logbookTab === "deleted"
                       ? "bg-[var(--bg-selected)] text-[var(--text-primary)]"
-                      : "text-[var(--text-muted)]"
+                      : "text-[var(--text-secondary)]"
                   }`}
                 >
                   <Trash2 className="h-3 w-3" />
@@ -5380,7 +5380,7 @@ export function SeptenaApp() {
                 <div className="flex items-center gap-2.5">
                   <RegistryIcon
                     token={WEEKLY_SWEEP_NOTICE.icon}
-                    className="h-4 w-4 shrink-0 text-[var(--text-muted)]"
+                    className="h-4 w-4 shrink-0 text-[var(--text-secondary)]"
                   />
                   <span className="text-[var(--text-secondary)]">
                     <strong className="font-medium text-[var(--text-primary)]">
@@ -5400,7 +5400,7 @@ export function SeptenaApp() {
                   <button
                     type="button"
                     onClick={() => void engine.setSetting("fadeSweepDismissedOn", sweepAnchorDay(new Date()))}
-                    className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                    className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                     aria-label={registryText(SURFACES_CATALOG.notices.dismissTitle, lang)}
                   >
                     <X className="h-3.5 w-3.5" />
@@ -5473,7 +5473,7 @@ export function SeptenaApp() {
             {/* Area / Project Notes (ADR 0012: brief + ## Log) */}
             {showContainerNotes && (destination.kind === "area" || destination.kind === "project") && (
               <div className="mb-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-3.5">
-                <p className="mb-1.5 text-xs font-medium text-[var(--text-muted)]">
+                <p className="mb-1.5 text-xs font-medium text-[var(--text-secondary)]">
                   {destination.kind === "project" ? "Project notes & agent brief" : "Area notes"}
                 </p>
                 <textarea
@@ -5495,7 +5495,7 @@ export function SeptenaApp() {
                   }}
                   rows={5}
                   placeholder="Write context, decisions, or goals for this list…"
-                  className="w-full resize-y bg-transparent text-sm leading-relaxed text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+                  className="w-full resize-y bg-transparent text-sm leading-relaxed text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
                 />
               </div>
             )}
@@ -5538,7 +5538,7 @@ export function SeptenaApp() {
               ];
               return (
                 <div className="mb-3 flex flex-wrap items-center gap-1.5 px-1 text-xs">
-                  <RegistryIcon token="action.assign" className="h-3 w-3 text-[var(--text-muted)]" />
+                  <RegistryIcon token="action.assign" className="h-3 w-3 text-[var(--text-secondary)]" />
                   {assigneeFilter !== null && (
                     <button
                       type="button"
@@ -5587,7 +5587,7 @@ export function SeptenaApp() {
               filterBarShown &&
               !(destination.kind === "smart" && destination.id === "logbook") && (
                 <div className="mb-3 flex flex-wrap items-center gap-1.5 px-1 text-xs">
-                  <Tag className="h-3 w-3 text-[var(--text-muted)]" />
+                  <Tag className="h-3 w-3 text-[var(--text-secondary)]" />
                   {tagFilterId && (
                     <button
                       type="button"
@@ -5630,7 +5630,7 @@ export function SeptenaApp() {
                     : "bg-[var(--bg-card)]"
                 }`}
               >
-                <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center text-[var(--text-muted)]">
+                <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center text-[var(--text-secondary)]">
                   <Plus className="h-[17px] w-[17px]" />
                 </span>
                 <input
@@ -5639,7 +5639,7 @@ export function SeptenaApp() {
                   value={composerTitle}
                   onChange={(e) => setComposerTitle(e.target.value)}
                   placeholder={`New task in ${pageMeta.name}… (press N)`}
-                  className="min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+                  className="min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
                 />
                 {composerTitle.trim() && !checklistView && (
                   <button
@@ -5674,7 +5674,7 @@ export function SeptenaApp() {
                       className="flex w-full items-center gap-2.5 px-3 py-2.5 text-left text-[15px] text-[var(--text-primary)] enabled:hover:bg-[var(--bg-selected)] disabled:text-[var(--text-secondary)]"
                     >
                       <span className="truncate">{row.title}</span>
-                      {detail && <span className="shrink-0 text-[13px] text-[var(--text-muted)]">· {detail}</span>}
+                      {detail && <span className="shrink-0 text-[13px] text-[var(--text-secondary)]">· {detail}</span>}
                     </button>,
                   ];
                 })}
@@ -5725,9 +5725,9 @@ export function SeptenaApp() {
                           {renderSharedMark(proj, "h-3 w-3")}
                         </span>
                         {prefs.sidebarCounts && open > 0 && (
-                          <span className="font-mono-tabular text-[13px] text-[var(--text-muted)]">{open}</span>
+                          <span className="font-mono-tabular text-[13px] text-[var(--text-secondary)]">{open}</span>
                         )}
-                        <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+                        <ChevronRight aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
                       </a>
                     );
                   })}
@@ -5757,7 +5757,7 @@ export function SeptenaApp() {
               && inboxZeroPhase === "idle" ? (
               <div className="py-16 text-center">
                 <p className="text-sm font-medium text-[var(--text-secondary)]">{pageMeta.emptyTitle}</p>
-                <p className="mt-1 text-xs text-[var(--text-muted)]">{pageMeta.emptyDetail}</p>
+                <p className="mt-1 text-xs text-[var(--text-secondary)]">{pageMeta.emptyDetail}</p>
               </div>
             ) : destination.kind === "smart" && destination.id === "today" ? (
               <div className="space-y-6">
@@ -5806,7 +5806,7 @@ export function SeptenaApp() {
                             ) : grp.emoji ? (
                               <span className="text-[16px] leading-none">{grp.emoji}</span>
                             ) : (
-                              <Folder className="h-4 w-4 text-[var(--text-muted)]" />
+                              <Folder className="h-4 w-4 text-[var(--text-secondary)]" />
                             );
                           return (
                             <div key={grp.key}>
@@ -5909,7 +5909,7 @@ export function SeptenaApp() {
                               <p className="font-medium text-[var(--text-primary)]">
                                 {registryText(FADED_PILE_NOTICE.title, lang)}
                               </p>
-                              <p className="mt-0.5 text-[var(--text-muted)]">
+                              <p className="mt-0.5 text-[var(--text-secondary)]">
                                 {registryText(FADED_PILE_NOTICE.detail, lang)}
                               </p>
                             </div>
@@ -5990,7 +5990,7 @@ export function SeptenaApp() {
                               : "bg-[var(--bg-card)]"
                           }`}
                         >
-                          <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center text-[var(--text-muted)]">
+                          <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center text-[var(--text-secondary)]">
                             <Plus className="h-[17px] w-[17px]" />
                           </span>
                           <input
@@ -6005,7 +6005,7 @@ export function SeptenaApp() {
                               if (!sectionComposer.title.trim()) setSectionComposer(null);
                             }}
                             placeholder={`New task in ${h.title}…`}
-                            className="min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+                            className="min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
                           />
                         </form>
                       )}
@@ -6030,7 +6030,7 @@ export function SeptenaApp() {
                     ) : grp.emoji ? (
                       <span className="text-[16px] leading-none">{grp.emoji}</span>
                     ) : (
-                      <Folder className="h-4 w-4 text-[var(--text-muted)]" />
+                      <Folder className="h-4 w-4 text-[var(--text-secondary)]" />
                     );
                   return (
                     <section key={grp.key}>
@@ -6197,7 +6197,7 @@ export function SeptenaApp() {
             }}
             title={supportCopy("betaButtonLabel", lang)}
             aria-label={supportCopy("betaButtonLabel", lang)}
-            className="fixed right-4 bottom-4 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-muted)] shadow-lg hover:text-[var(--text-primary)]"
+            className="fixed right-4 bottom-4 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] shadow-lg hover:text-[var(--text-primary)]"
           >
             <RegistryIcon token="settings.feedback" className="h-4 w-4" />
           </button>
@@ -6235,7 +6235,7 @@ export function SeptenaApp() {
                   setInfoToast(null);
                   undoStack.dismissToast();
                 }}
-                className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 aria-label="Dismiss"
               >
                 <X className="h-3.5 w-3.5" />
@@ -6482,7 +6482,7 @@ export function SeptenaApp() {
                 <button
                   type="button"
                   onClick={() => setPendingReschedule(null)}
-                  className="w-full rounded-lg px-3 py-2 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+                  className="w-full rounded-lg px-3 py-2 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                 >
                   {cancelTitle}
                 </button>

@@ -2034,7 +2034,7 @@
           "id": "taskRow.box.faded",
           "boxOpacity": 0.4,
           "titleTone": "secondary",
-          "when": "The task faded (fadedAt) and the list shows faded tasks. An open, committed box only. The box itself fades: its outline drops to `boxOpacity` with nothing inside, and the title drops to the secondary text color: the same ink as a done title, without the strike. Never dashed: a dashed box is an agent proposal. Takes the place of the Today sun: a faded task shows no sun."
+          "when": "The task faded (fadedAt) and the list shows faded tasks. An open, committed box only. The box itself fades: its outline drops to `boxOpacity` with nothing inside, and the title drops to the secondary ink (tokens.json `ink.secondary`), the ink of a done title, without the strike. Never dashed: a dashed box is an agent proposal. Takes the place of the Today sun: a faded task shows no sun."
         }
       ]
     },

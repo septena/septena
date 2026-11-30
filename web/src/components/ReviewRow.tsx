@@ -103,7 +103,7 @@ export function ReviewRow(props: ReviewRowProps) {
                 {props.context}
               </p>
             )}
-            <p className="mt-0.5 truncate text-[12px] leading-tight text-[var(--text-muted)]">{props.meta}</p>
+            <p className="mt-0.5 truncate text-[12px] leading-tight text-[var(--text-secondary)]">{props.meta}</p>
             {actions && (
               <div className="mt-2.5 flex items-center gap-2">
                 <button

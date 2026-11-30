@@ -486,7 +486,7 @@ export function AvatarEditor({ api, controller, name, isDark, lang, onClose }: A
                     onChange={(e) => setCrop(clampCrop({ ...crop, zoom: Number(e.target.value) }))}
                     className="w-[240px] accent-[var(--accent)]"
                   />
-                  <p className="text-center text-[11px] text-[var(--text-muted)]">{t("cropHint")}</p>
+                  <p className="text-center text-[11px] text-[var(--text-secondary)]">{t("cropHint")}</p>
                   <button
                     type="button"
                     onClick={() => void confirmCrop()}
@@ -523,7 +523,7 @@ export function AvatarEditor({ api, controller, name, isDark, lang, onClose }: A
                 </div>
               )}
               {state.photoProblem === "photoPending" && !photo && (
-                <p className="text-center text-[11px] text-[var(--text-muted)]">{t("photoPending")}</p>
+                <p className="text-center text-[11px] text-[var(--text-secondary)]">{t("photoPending")}</p>
               )}
             </div>
           )}
@@ -539,7 +539,7 @@ export function AvatarEditor({ api, controller, name, isDark, lang, onClose }: A
                   onChange={(e) => setEmoji(lastEmoji(e.target.value))}
                   className={`${fieldClass} text-center text-2xl`}
                 />
-                <p className="mt-1 text-[11px] text-[var(--text-muted)]">{t("emojiHint")}</p>
+                <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{t("emojiHint")}</p>
               </div>
               {colorRow}
             </div>

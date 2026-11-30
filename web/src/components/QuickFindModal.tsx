@@ -203,7 +203,7 @@ export function QuickFindModal({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2.5 border-b border-[var(--border-subtle)] px-4 py-3">
-          <Search className="h-4 w-4 text-[var(--text-muted)]" />
+          <Search className="h-4 w-4 text-[var(--text-secondary)]" />
           <input
             ref={inputRef}
             type="text"
@@ -222,16 +222,16 @@ export function QuickFindModal({
               }
             }}
             placeholder={placeholder}
-            className="min-w-0 flex-1 bg-transparent text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+            className="min-w-0 flex-1 bg-transparent text-sm text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
           />
-          <kbd className="font-mono-tabular rounded bg-[var(--bg-hover)] px-1.5 py-0.5 text-[10px] text-[var(--text-muted)]">
+          <kbd className="font-mono-tabular rounded bg-[var(--bg-hover)] px-1.5 py-0.5 text-[10px] text-[var(--text-secondary)]">
             ESC
           </kbd>
         </div>
 
         <div ref={listRef} className="max-h-96 overflow-y-auto p-1.5">
           {results.length === 0 ? (
-            <div className="py-10 text-center text-xs text-[var(--text-muted)]">No matches</div>
+            <div className="py-10 text-center text-xs text-[var(--text-secondary)]">No matches</div>
           ) : (
             results.map((item, idx) => {
               const selected = idx === activeIndex;
@@ -239,14 +239,14 @@ export function QuickFindModal({
               let label = "";
               let meta = "";
               let shortcutKeys: string[] | undefined;
-              let icon = <Circle className="h-3.5 w-3.5 text-[var(--text-muted)]" />;
+              let icon = <Circle className="h-3.5 w-3.5 text-[var(--text-secondary)]" />;
 
               if (item.kind === "command") {
                 key = `cmd:${item.command.id}`;
                 label = item.command.title;
                 shortcutKeys = item.command.shortcutKeys;
                 meta = shortcutKeys?.length ? "" : item.command.contextual ? "Task" : "Command";
-                icon = <RegistryIcon token={item.command.icon} className="h-3.5 w-3.5 text-[var(--text-muted)]" />;
+                icon = <RegistryIcon token={item.command.icon} className="h-3.5 w-3.5 text-[var(--text-secondary)]" />;
               } else if (item.kind === "smart") {
                 key = `smart:${item.id}`;
                 label = item.title;
@@ -258,13 +258,13 @@ export function QuickFindModal({
                       ? "text-amber-500"
                       : item.id === "review"
                         ? "text-[var(--accent)]"
-                        : "text-[var(--text-muted)]";
+                        : "text-[var(--text-secondary)]";
                 icon = <RegistryIcon token={item.icon} className={`h-3.5 w-3.5 ${tint}`} />;
               } else if (item.kind === "area") {
                 key = `area:${item.area.id}`;
                 label = `${item.area.emoji ? `${item.area.emoji} ` : ""}${item.area.title}`;
                 meta = "Area";
-                icon = <Folder className="h-3.5 w-3.5 text-[var(--text-muted)]" />;
+                icon = <Folder className="h-3.5 w-3.5 text-[var(--text-secondary)]" />;
               } else if (item.kind === "project") {
                 key = `project:${item.project.id}`;
                 label = item.project.title;
@@ -273,14 +273,14 @@ export function QuickFindModal({
                 key = `tag:${item.tag.id}`;
                 label = item.tag.name;
                 meta = "Tag filter";
-                icon = <Tag className="h-3.5 w-3.5 text-[var(--text-muted)]" />;
+                icon = <Tag className="h-3.5 w-3.5 text-[var(--text-secondary)]" />;
               } else {
                 key = `task:${item.task.id}`;
                 label = item.task.title;
                 meta = item.task.status === "done" ? "Logbook" : item.task.scheduled ?? "Task";
                 icon = item.task.status === "done"
                   ? <CheckCircle2 className="h-3.5 w-3.5 text-[var(--accent)]" />
-                  : <Circle className="h-3.5 w-3.5 text-[var(--text-muted)]" />;
+                  : <Circle className="h-3.5 w-3.5 text-[var(--text-secondary)]" />;
               }
 
               return (
@@ -303,14 +303,14 @@ export function QuickFindModal({
                       {shortcutKeys.map((k, kIdx) => (
                         <kbd
                           key={`${k}-${kIdx}`}
-                          className="font-mono-tabular inline-flex min-w-[20px] items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-hover)] px-1 py-0.5 text-[10px] font-medium text-[var(--text-muted)]"
+                          className="font-mono-tabular inline-flex min-w-[20px] items-center justify-center rounded border border-[var(--border-subtle)] bg-[var(--bg-hover)] px-1 py-0.5 text-[10px] font-medium text-[var(--text-secondary)]"
                         >
                           {k}
                         </kbd>
                       ))}
                     </span>
                   ) : (
-                    <span className="font-mono-tabular shrink-0 text-[11px] text-[var(--text-muted)]">{meta}</span>
+                    <span className="font-mono-tabular shrink-0 text-[11px] text-[var(--text-secondary)]">{meta}</span>
                   )}
                 </button>
               );

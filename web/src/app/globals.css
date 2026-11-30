@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* --text-primary, --text-secondary, --text-tertiary: registry/tokens.json `ink`. */
+@import "./generated/ink.css";
 
 :root,
 :root[data-theme="light"] {
@@ -13,9 +15,6 @@
   --border-subtle: rgba(60, 60, 67, 0.12);
   --border-hairline: rgba(60, 60, 67, 0.11);
   --checkbox-stroke: rgba(60, 60, 67, 0.50);
-  --text-primary: #1c1c1e;
-  --text-secondary: #636366;
-  --text-muted: #8e8e93;
   --accent: #007aff;
   --accent-check: #ffffff;
   --today-gold: #f5c721;
@@ -39,9 +38,6 @@
     --border-subtle: rgba(255, 255, 255, 0.09);
     --border-hairline: rgba(255, 255, 255, 0.08);
     --checkbox-stroke: rgba(235, 235, 245, 0.48);
-    --text-primary: #f4f4f5;
-    --text-secondary: #a1a1aa;
-    --text-muted: #7c7c84;
     --accent: #0a84ff;
     --accent-check: #ffffff;
     --today-gold: #f5c721;
@@ -65,9 +61,6 @@
   --border-subtle: rgba(255, 255, 255, 0.09);
   --border-hairline: rgba(255, 255, 255, 0.08);
   --checkbox-stroke: rgba(235, 235, 245, 0.48);
-  --text-primary: #f4f4f5;
-  --text-secondary: #a1a1aa;
-  --text-muted: #7c7c84;
   --accent: #0a84ff;
   --accent-check: #ffffff;
   --today-gold: #f5c721;

@@ -746,10 +746,10 @@ fun TaskCardRow(
                             },
                         ),
                         color = when {
-                            task.isCompleted -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
-                            // A box mark with `titleTone: secondary` (the faded mark) drops the title.
-                            // Same ink as a done title, without the strike.
-                            boxMark?.titleTone == TITLE_TONE_SECONDARY -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+                            // A done title and a faded title (`titleTone: secondary`) draw the secondary ink
+                            // (`onSurfaceVariant`, tokens.json `ink.secondary`), as on Apple.
+                            task.isCompleted -> MaterialTheme.colorScheme.onSurfaceVariant
+                            boxMark?.titleTone == TITLE_TONE_SECONDARY -> MaterialTheme.colorScheme.onSurfaceVariant
                             else -> MaterialTheme.colorScheme.onSurface
                         },
                         maxLines = 2,

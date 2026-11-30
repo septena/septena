@@ -77,6 +77,8 @@ Unknown sections fall back to a neutral gray (`SectionTheme.color(for:)`).
 - **Never pair an accent fill with white ink.** `.background(Color.accentColor).foregroundStyle(.white)` renders white-on-white in dark mode and the control disappears. Use the wash-plus-matching-ink form (§4.5).
 - **`Color.accentColor` only means "the section color" inside a `SectionDrawer`**, which applies `.tint(resolvedAccent)`. A view pushed from a *settings* pane (e.g. the exercise catalog) is outside that scope and inherits the monochrome ink instead. Those views must read `theme.color(for: "<key>")` explicitly.
 
+**Text tones are one scale on every platform (`registry/tokens.json` `ink`).** Three tones: primary (body text, titles), secondary (meta, captions, done and faded titles), tertiary (receding glyphs). The values are the Apple system label colors. SwiftUI: `Theme.inkPrimary` / `Theme.inkSecondary` / `Theme.iconMuted`; AppKit: `SeptaskKitTheme.inkPrimary` / `inkSecondary` / `iconMuted`; Compose (Android, Windows): `colorScheme.onSurface` / `onSurfaceVariant`, set from `RegistryInk`; web: `--text-primary` / `--text-secondary` / `--text-tertiary`, generated into `web/src/app/generated/ink.css`. Never add a platform-only gray: the web `--text-muted` (darker than Apple's secondary in light mode, lighter in dark mode) and the Material default `onSurfaceVariant` made a faded title look different per platform.
+
 ## 4.5 Selection & emphasis
 
 There is exactly **one** visual treatment for "this is selected / active / current" on any surface. All three shapes are defined in [SelectionLanguage.swift](../Septena/Shell/UI/SelectionLanguage.swift); a new interaction reuses one, it never invents a second.

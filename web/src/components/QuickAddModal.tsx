@@ -126,13 +126,13 @@ export function QuickAddModal({
         className="w-full max-w-lg overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
-          <span className="text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase">
+          <span className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
             Quick Add
           </span>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+            className="rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             aria-label="Close quick add"
           >
             <X className="h-4 w-4" />
@@ -146,7 +146,7 @@ export function QuickAddModal({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             placeholder="New task title"
-            className="w-full bg-transparent text-base font-medium text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+            className="w-full bg-transparent text-base font-medium text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
           />
 
           <textarea
@@ -154,12 +154,12 @@ export function QuickAddModal({
             onChange={(e) => setNotes(e.target.value)}
             rows={3}
             placeholder="Notes"
-            className="w-full resize-none bg-transparent text-sm leading-relaxed text-[var(--text-secondary)] outline-none placeholder:text-[var(--text-muted)]"
+            className="w-full resize-none bg-transparent text-sm leading-relaxed text-[var(--text-secondary)] outline-none placeholder:text-[var(--text-secondary)]"
           />
 
           {referenceUrl !== "" && (
             <div className="flex items-center gap-2 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)]">
-              <Link2 className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+              <Link2 className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
               <input
                 type="text"
                 value={referenceUrl}
@@ -170,7 +170,7 @@ export function QuickAddModal({
               <button
                 type="button"
                 onClick={() => setReferenceUrl("")}
-                className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -264,7 +264,7 @@ export function QuickAddModal({
         </div>
 
         <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-4 py-3 text-xs">
-          <span className="text-[var(--text-muted)]">
+          <span className="text-[var(--text-secondary)]">
             {moveValue === "inbox" && !today && !scheduled
               ? "Lands in Inbox at the top of Today"
               : "Press ⌘Return to add"}
