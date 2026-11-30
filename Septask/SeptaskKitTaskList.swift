@@ -2046,7 +2046,7 @@ final class SeptaskKitTaskListController: NSViewController {
     let marked = leaving.count <= TaskLeaveTiming.batchCap
     if !leaving.isEmpty {
       let structure = StructureCache.snapshot(in: context)
-      let progress = leaving.contains { if case .place = $0.leave.destination { return true }; return false }
+      let progress = leaving.contains { $0.leave.cause == .moved }
         ? projectProgress() : [:]
       for entry in leaving {
         let chip = marked
