@@ -25,7 +25,7 @@ export const GENERATED_COMMENT_PREFIX = "Generated from registry";
 
 /** Which fields hold user-facing copy, per registry file. */
 const FIELDS = {
-  settings: new Set(["title", "header", "label", "detail", "footer"]),
+  settings: new Set(["title", "header", "label", "detail", "footer", "addLabel"]),
   destinations: new Set(["title", "detail", "pointerDetail", "touchDetail", "syncingTitle"]),
   actions: new Set(["title", "desktopTitle", "activeTitle", "pluralTitle", "addTitle", "removeTitle", "shortTitle"]),
   surfaces: new Set([

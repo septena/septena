@@ -870,5 +870,6 @@
   "Copy the command and run it, then run /mcp auth septena.": "Copie o comando e execute, depois execute /mcp auth septena.",
   "Any other agent": "Qualquer outro agente",
   "Copy the server address and add it as a custom MCP server.": "Copie o endereço do servidor e adicione como servidor MCP personalizado.",
-  "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.": "Se o navegador mostrar um código, digite em Ajustes ▸ Agentes. Lá você também pode conectar depois."
+  "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.": "Se o navegador mostrar um código, digite em Ajustes ▸ Agentes. Lá você também pode conectar depois.",
+  "Add Agent": "Adicionar agente"
 }

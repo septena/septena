@@ -37,6 +37,7 @@ import {
   Send,
   Shield,
   SlidersHorizontal,
+  Plus,
   Sun,
   Trash2,
   Upload,
@@ -140,6 +141,10 @@ interface RegistrySection {
   header?: string;
   footer?: string;
   platforms?: readonly string[];
+  /** `sheet`: the page header shows an add button (`addLabel`) that opens this section. */
+  presentation?: string;
+  addLabel?: string;
+  addIcon?: string;
   items: readonly RegistryItem[];
 }
 
@@ -299,6 +304,8 @@ export function SettingsModal({
   const [renamingAgentId, setRenamingAgentId] = useState<string | null>(null);
   const [keyNameDraft, setKeyNameDraft] = useState<string | null>(null);
   const [createdKey, setCreatedKey] = useState<string | null>(null);
+  // The sheet section the page's add button opened (`presentation: sheet`).
+  const [openSheetId, setOpenSheetId] = useState<string | null>(null);
   const [keyError, setKeyError] = useState<string | null>(null);
   const [renameDraft, setRenameDraft] = useState("");
   const [welcomeNameDraft, setWelcomeNameDraft] = useState("");
@@ -331,6 +338,7 @@ export function SettingsModal({
   const applyTab = useCallback((next: SettingsTab) => {
     setTab(next);
     setPageStack([]);
+    setOpenSheetId(null);
     setPairCode("");
     setPairPreview(null);
     setPairStatus(null);
@@ -417,8 +425,15 @@ export function SettingsModal({
 
   // Escape closes an open confirmation first, then Settings. The avatar editor
   // and the plan sheet register their own layer on top.
+  // Closing the add sheet reloads the agent list: a new agent may have connected.
+  const closeSheet = useCallback(() => {
+    setOpenSheetId(null);
+    void loadAccess();
+  }, [loadAccess]);
+
   useEscapeToClose(open, () => {
-    if (deleteDialogOpen) setDeleteDialogOpen(false);
+    if (openSheetId) closeSheet();
+    else if (deleteDialogOpen) setDeleteDialogOpen(false);
     else if (confirmRotateIcal) setConfirmRotateIcal(false);
     else onClose();
   });
@@ -2304,7 +2319,7 @@ export function SettingsModal({
     return (
       <div className="space-y-5">
         {page.sections
-          .filter((sec) => appliesToWeb(sec.platforms))
+          .filter((sec) => appliesToWeb(sec.platforms) && sec.presentation !== "sheet")
           .map((sec) => {
             const visibleItems = sec.items.filter(isItemVisible);
             if (visibleItems.length === 0) return null;
@@ -2342,6 +2357,11 @@ export function SettingsModal({
   const shownTab: SettingsTab = tab === "beta" && !betaTester ? "general" : tab;
 
   const currentTabTitle = registryText(TAB_BY_ID.get(shownTab)?.title ?? "Settings", lang);
+  // A sheet section shows as an add button in the header (`presentation: sheet`).
+  const sheetSections = (PAGE_BY_ID.get(activePageId ?? shownTab)?.sections ?? []).filter(
+    (sec) => sec.presentation === "sheet" && appliesToWeb(sec.platforms),
+  );
+  const openSheet = sheetSections.find((sec) => sec.id === openSheetId) ?? null;
   const currentHeaderTitle = activePageId
     ? activePageId === "plus" && isPro
       ? registryText(tierCard("pro")?.title ?? PLAN_UI.proName, lang)
@@ -2459,6 +2479,19 @@ export function SettingsModal({
                 {currentHeaderTitle}
               </h2>
             </div>
+            <div className="flex shrink-0 items-center gap-1">
+            {sheetSections.map((sec) => (
+              <button
+                key={sec.id}
+                type="button"
+                onClick={() => setOpenSheetId(sec.id)}
+                className="rounded-lg p-1 text-[var(--accent)] hover:bg-[var(--bg-hover)]"
+                aria-label={registryText(sec.addLabel ?? "", lang)}
+                title={registryText(sec.addLabel ?? "", lang)}
+              >
+                <Plus className="h-4 w-4" />
+              </button>
+            ))}
             <button
               type="button"
               onClick={onClose}
@@ -2467,6 +2500,7 @@ export function SettingsModal({
             >
               <X className="h-4 w-4" />
             </button>
+            </div>
           </div>
 
           {/* Compact tab strip on narrow screens */}
@@ -2502,6 +2536,41 @@ export function SettingsModal({
           lang={lang}
           onClose={() => setAvatarEditorOpen(false)}
         />
+      )}
+      {openSheet && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4" onClick={closeSheet}>
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={registryText(openSheet.header ?? "", lang)}
+            className="flex max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-[var(--border-subtle)] px-4 py-3">
+              <h3 className="truncate text-sm font-semibold text-[var(--text-primary)]">
+                {registryText(openSheet.header ?? "", lang)}
+              </h3>
+              <button
+                type="button"
+                onClick={closeSheet}
+                className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="overflow-y-auto p-4 text-sm">
+              <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] px-3.5">
+                {openSheet.items.filter(isItemVisible).map((item, idx) => (
+                  <div key={item.key ?? item.page ?? item.surface ?? idx}>{renderItem(item)}</div>
+                ))}
+              </div>
+              {openSheet.footer && (
+                <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">{registryText(openSheet.footer, lang)}</p>
+              )}
+            </div>
+          </div>
+        </div>
       )}
       <PlanSheet
         open={planSheet !== null}

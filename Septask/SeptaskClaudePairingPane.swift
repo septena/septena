@@ -7,9 +7,10 @@ import UIKit
 
 /// The "Connect an agent" section of Settings ▸ Agents, driven by
 /// `registry/settings.json` (page `agents`, section `connect`,
-/// docs/SETTINGS_UX_SPEC.md). It sits below the connected agents on the same
-/// page, on every platform.
+/// docs/SETTINGS_UX_SPEC.md). The add button on the Agents page opens it in
+/// a sheet (`SeptaskAddAgentSheet`), on every platform.
 struct SeptaskClaudePairingSections: View {
+
   private enum CopiedTarget: Equatable { case url, setupPrompt, starterPrompt }
 
   private var sync: TaskSyncEngine { .shared }
@@ -19,8 +20,6 @@ struct SeptaskClaudePairingSections: View {
   // One copy of each prompt, shared with the first run (`registry/surfaces.json`).
   private static let setupPrompt = RegistryFirstRun.setupPrompt
   private static let starterPrompt = RegistryFirstRun.firstPrompt
-  private static let connectSection = RegistrySettings.section("connect", page: RegistrySettings.PageID.agents)
-  private static let skills = RegistrySettings.itemBySurface["mcp_skills"]
 
   var body: some View {
     if !sync.signedIn {
@@ -68,8 +67,6 @@ struct SeptaskClaudePairingSections: View {
         target: .starterPrompt,
         value: Self.starterPrompt
       )
-    } header: {
-      if let header = Self.connectSection?.header { Text(header) }
     } footer: {
       Text(RegistrySettings.copy("claude_connector", "connectorUrlDetail"))
     }
@@ -80,17 +77,6 @@ struct SeptaskClaudePairingSections: View {
       Text(RegistrySettings.copy("claude_connector", "approveHeader"))
     } footer: {
       Text(RegistrySettings.copy("claude_connector", "footer"))
-    }
-
-    // MCP Skills: the last row of the connect section.
-    Section {
-      NavigationLink {
-        TasksSkillPane()
-      } label: {
-        Label(Self.skills?.label ?? "", systemImage: Self.skills?.sfSymbol ?? "book.closed")
-      }
-    } footer: {
-      if let footer = Self.skills?.detail { Text(footer) }
     }
   }
 

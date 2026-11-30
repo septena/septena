@@ -433,6 +433,16 @@ function validateSettings(settings, entities, icons, caps) {
         for (const p of sec.platforms) assert(validPlatforms.has(p), `settings.json: section ${page.id}.${sec.id} unknown platform "${p}"`);
       }
       for (const item of sec.items) validateItem(`page.${page.id}.${sec.id}`, item, allowedChildDepths);
+      // A sheet section is not drawn on the page: the page shows an add
+      // button (addLabel, addIcon) that opens the section in a sheet.
+      if (sec.presentation !== undefined) {
+        assert(sec.presentation === "sheet", `settings.json: section ${page.id}.${sec.id} presentation must be "sheet"`);
+        assert(typeof sec.addLabel === "string" && sec.addLabel.length > 0, `settings.json: sheet section ${page.id}.${sec.id} needs addLabel`);
+        assert(typeof sec.addIcon === "string" && icons.icons[sec.addIcon], `settings.json: sheet section ${page.id}.${sec.id} addIcon "${sec.addIcon}" is not in icons.json`);
+        assert(typeof sec.header === "string", `settings.json: sheet section ${page.id}.${sec.id} needs a header (the sheet title)`);
+      } else {
+        assert(sec.addLabel === undefined && sec.addIcon === undefined, `settings.json: section ${page.id}.${sec.id} has addLabel/addIcon but is not a sheet`);
+      }
     }
   }
 
@@ -1611,6 +1621,10 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  let header: String?");
   lines.push("  let footer: String?");
   lines.push("  let platforms: [String]?");
+  lines.push("  /// `sheet`: the page shows an add button (`addLabel`, `addSFSymbol`) that opens this section.");
+  lines.push("  let presentation: String?");
+  lines.push("  let addLabel: String?");
+  lines.push("  let addSFSymbol: String?");
   lines.push("  let items: [RegistrySettingsItem]");
   lines.push("  func applies(to platform: String) -> Bool { platforms?.contains(platform) ?? true }");
   lines.push("}");
@@ -1692,7 +1706,7 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   for (const page of settings.pages) {
     lines.push(`    RegistrySettingsPage(id: ${swiftStr(page.id)}, title: ${L(page.title, page, "title")}, iconId: ${swiftStr(page.icon)}, sfSymbol: ${swiftStr(icons.icons[page.icon].sfSymbol)}, depth: ${page.depth}, platforms: ${optArr(page.platforms)}, featureId: ${swiftStr(page.featureId)}, sections: [`);
     for (const sec of page.sections) {
-      lines.push(`      RegistrySettingsSection(id: ${swiftStr(sec.id)}, header: ${LOpt(sec.header, sec, "header")}, footer: ${LOpt(sec.footer, sec, "footer")}, platforms: ${optArr(sec.platforms)}, items: [`);
+      lines.push(`      RegistrySettingsSection(id: ${swiftStr(sec.id)}, header: ${LOpt(sec.header, sec, "header")}, footer: ${LOpt(sec.footer, sec, "footer")}, platforms: ${optArr(sec.platforms)}, presentation: ${sec.presentation ? swiftStr(sec.presentation) : "nil"}, addLabel: ${LOpt(sec.addLabel, sec, "addLabel")}, addSFSymbol: ${sec.addIcon ? swiftStr(icons.icons[sec.addIcon].sfSymbol) : "nil"}, items: [`);
       for (const item of sec.items) {
         lines.push(`        ${emitItem(item, page)},`);
       }

@@ -17,6 +17,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -25,6 +26,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,6 +50,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.septena.android.AndroidAppGraph
 import app.septena.ui.ChevronLeftGlyph
+import app.septena.ui.PlusGlyph
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.booleanValue
@@ -79,7 +82,14 @@ private data class RegistrySettingsSection(
     val footer: String?,
     val platforms: Set<String>,
     val items: List<RegistrySettingRow>,
-)
+    /** `sheet`: the page shows an add button ([addLabel]) in the top bar that opens this section. */
+    val presentation: String? = null,
+    val addLabel: String? = null,
+) {
+    val isSheet: Boolean get() = presentation == SHEET_PRESENTATION
+}
+
+private const val SHEET_PRESENTATION = "sheet"
 
 private data class RegistrySettingsPage(
     val id: String,
@@ -135,6 +145,9 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
 
     fun titleFor(pageId: String?): String = pageId?.let { pages[it]?.title }.orEmpty()
     val currentPageId = pageStack.lastOrNull()
+    // The sheet section the add button opened (its header), or null.
+    var openSheet by rememberSaveable { mutableStateOf<String?>(null) }
+    val sheetSections = currentPageId?.let { pages[it] }?.sections.orEmpty().filter { it.isSheet }
 
     // The root page shows the agent count (the Agents row, `agentsStatus`); the
     // Agents and Devices pages show the lists. Each reloads when it opens.
@@ -213,6 +226,18 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
                         ChevronLeftGlyph(tint = MaterialTheme.colorScheme.onSurface)
                     }
                 },
+                actions = {
+                    // A sheet section shows as an add button (`presentation: sheet`).
+                    sheetSections.forEach { section ->
+                        val label = section.addLabel.orEmpty()
+                        IconButton(
+                            onClick = { openSheet = section.header },
+                            modifier = Modifier.semantics { contentDescription = label },
+                        ) {
+                            PlusGlyph(tint = MaterialTheme.colorScheme.onSurface, size = 18.dp)
+                        }
+                    }
+                },
             )
         },
     ) { padding ->
@@ -267,6 +292,7 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
                 } else {
                     val page = pages[pageId]
                     page?.sections.orEmpty().filter { it.platforms.isEmpty() || RegistryPlatformIds.ANDROID in it.platforms }
+                        .filterNot { it.isSheet }
                         .forEach { section ->
                             val visibleItems = section.items.filter { it.isVisible(signedIn, betaTester) }
                             if (visibleItems.isNotEmpty()) {
@@ -308,6 +334,53 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
                 }
                 if (saveFailed) {
                     Text(saveError, color = MaterialTheme.colorScheme.error)
+                }
+            }
+        }
+    }
+
+    sheetSections.firstOrNull { it.header == openSheet }?.let { section ->
+        ModalBottomSheet(
+            onDismissRequest = {
+                openSheet = null
+                scope.launch { accessModel.refresh(signedIn) }
+            },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                section.header?.let {
+                    Text(it, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 16.dp, bottom = 4.dp))
+                }
+                section.items.filter { it.isVisible(signedIn, betaTester) }.forEach { item ->
+                    SettingsRegistryRow(
+                        item = item,
+                        languageTag = languageTag,
+                        pages = pages,
+                        definitions = settingDefinitions,
+                        values = values,
+                        saveTitle = saveTitle,
+                        signedIn = signedIn,
+                        signingOut = signingOut,
+                        accessModel = accessModel,
+                        surfaceEnv = surfaceEnv,
+                        onPage = { target -> if (target in pages) pageStack.add(target) },
+                        onValueChange = ::saveSetting,
+                        onSignOut = ::signOut,
+                    )
+                }
+                section.footer?.let { footer ->
+                    Text(
+                        footer,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
                 }
             }
         }
@@ -699,6 +772,8 @@ private fun registrySettingsPages(languageTag: String): List<RegistrySettingsPag
                 footer = section.string("footer")?.localized(languageTag),
                 platforms = section.array("platforms").mapNotNull(JsonValue?::stringValue).toSet(),
                 items = items,
+                presentation = section.string("presentation"),
+                addLabel = section.string("addLabel")?.localized(languageTag),
             ).takeIf { it.platforms.isEmpty() || RegistryPlatformIds.ANDROID in it.platforms }
         }
         RegistrySettingsPage(

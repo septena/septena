@@ -533,6 +533,10 @@ struct RegistrySettingsSection: Sendable, Hashable, Identifiable {
   let header: String?
   let footer: String?
   let platforms: [String]?
+  /// `sheet`: the page shows an add button (`addLabel`, `addSFSymbol`) that opens this section.
+  let presentation: String?
+  let addLabel: String?
+  let addSFSymbol: String?
   let items: [RegistrySettingsItem]
   func applies(to platform: String) -> Bool { platforms?.contains(platform) ?? true }
 }
@@ -699,43 +703,43 @@ enum RegistrySettings {
 
   static let pages: [RegistrySettingsPage] = [
     RegistrySettingsPage(id: "account", title: RegistryL10n.t("Account"), iconId: "settings.account", sfSymbol: "person.crop.circle", depth: 1, platforms: nil, featureId: "sync.backend", sections: [
-      RegistrySettingsSection(id: "profile", header: nil, footer: RegistryL10n.t("Your name stays on this device, and syncs when you sign in."), platforms: nil, items: [
+      RegistrySettingsSection(id: "profile", header: nil, footer: RegistryL10n.t("Your name stays on this device, and syncs when you sign in."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "account_profile_editor", label: RegistryL10n.t("Your name"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
       ]),
-      RegistrySettingsSection(id: "plan", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "plan", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "pageLink", key: nil, page: "plus", surface: nil, label: RegistryL10n.t("Septena Plus"), detail: nil, iconId: "settings.plus", sfSymbol: "plus.circle.fill", statusKey: "planStatus", visibility: "always", platforms: nil, featureId: "sync.backend"),
       ]),
-      RegistrySettingsSection(id: "devices_access", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "devices_access", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "pageLink", key: nil, page: "devices_access", surface: nil, label: RegistryL10n.t("Devices"), detail: nil, iconId: "settings.devices", sfSymbol: "laptopcomputer.and.iphone", statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
       ]),
-      RegistrySettingsSection(id: "sign_in_methods", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "sign_in_methods", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "sign_in_methods", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "sync.backend"),
       ]),
-      RegistrySettingsSection(id: "sync", header: RegistryL10n.t("Sync"), footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "sync", header: RegistryL10n.t("Sync"), footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "sync_account_status", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
       ]),
-      RegistrySettingsSection(id: "delete_account", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "delete_account", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "delete_account", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "account.delete"),
       ]),
     ]),
     RegistrySettingsPage(id: "plus", title: RegistryL10n.t("Septena Plus"), iconId: "settings.plus", sfSymbol: "plus.circle.fill", depth: 2, platforms: nil, featureId: "sync.backend", sections: [
-      RegistrySettingsSection(id: "offer", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "offer", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "plus_offer", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
       ]),
     ]),
     RegistrySettingsPage(id: "devices_access", title: RegistryL10n.t("Devices"), iconId: "settings.devices", sfSymbol: "laptopcomputer.and.iphone", depth: 2, platforms: nil, featureId: "sync.backend", sections: [
-      RegistrySettingsSection(id: "devices", header: RegistryL10n.t("Devices"), footer: RegistryL10n.t("Each app you signed in to. A device you sign out stops syncing within the hour."), platforms: nil, items: [
+      RegistrySettingsSection(id: "devices", header: RegistryL10n.t("Devices"), footer: RegistryL10n.t("Each app you signed in to. A device you sign out stops syncing within the hour."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "access_devices", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
       ]),
-      RegistrySettingsSection(id: "sign_in_approval", header: RegistryL10n.t("Add a device"), footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "sign_in_approval", header: RegistryL10n.t("Add a device"), footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "sign_in_approval", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "sync.backend"),
       ]),
-      RegistrySettingsSection(id: "watch", header: nil, footer: nil, platforms: ["ios"], items: [
+      RegistrySettingsSection(id: "watch", header: nil, footer: nil, platforms: ["ios"], presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "apple_watch", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["ios"], featureId: "sync.backend"),
       ]),
     ]),
     RegistrySettingsPage(id: "general", title: RegistryL10n.t("General"), iconId: "settings.general", sfSymbol: "slider.horizontal.3", depth: 1, platforms: nil, featureId: "lists.today", sections: [
-      RegistrySettingsSection(id: "lists", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "lists", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "pageLink", key: nil, page: "smart_lists", surface: nil, label: RegistryL10n.t("Lists"), detail: RegistryL10n.t("Choose which lists you see and their order."), iconId: "list.today", sfSymbol: "sun.max.fill", statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
         RegistrySettingsItem(kind: "setting", key: "todayGroupByList", page: nil, surface: nil, label: RegistryL10n.t("Group Today by list"), detail: RegistryL10n.t("When off, tasks appear in one list with their project or area underneath."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "lists.today"),
         RegistrySettingsItem(kind: "setting", key: "todayShowCompleted", page: nil, surface: nil, label: RegistryL10n.t("Show completed tasks"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "lists.today"),
@@ -745,34 +749,34 @@ enum RegistrySettings {
         RegistrySettingsItem(kind: "setting", key: "badgeShowOverdue", page: nil, surface: nil, label: RegistryL10n.t("Overdue app icon badge"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["macos"], featureId: "settings.display"),
         RegistrySettingsItem(kind: "setting", key: "sidebarCounts", page: nil, surface: nil, label: RegistryL10n.t("Show sidebar counts"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["web"], featureId: "settings.display"),
       ]),
-      RegistrySettingsSection(id: "notifications", header: RegistryL10n.t("Notifications"), footer: nil, platforms: ["web"], items: [
+      RegistrySettingsSection(id: "notifications", header: RegistryL10n.t("Notifications"), footer: nil, platforms: ["web"], presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "browser_notifications", label: RegistryL10n.t("Timed reminders"), detail: nil, iconId: "settings.notifications", sfSymbol: "bell", statusKey: nil, visibility: "always", platforms: ["web"], featureId: "task.alerts"),
       ]),
-      RegistrySettingsSection(id: "language", header: RegistryL10n.t("Language"), footer: nil, platforms: ["web"], items: [
+      RegistrySettingsSection(id: "language", header: RegistryL10n.t("Language"), footer: nil, platforms: ["web"], presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "web_language", label: RegistryL10n.t("Language"), detail: nil, iconId: "settings.language", sfSymbol: "globe", statusKey: nil, visibility: "always", platforms: ["web"], featureId: "settings.display"),
       ]),
-      RegistrySettingsSection(id: "ai", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "ai", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "pageLink", key: nil, page: "ai_preferences", surface: nil, label: RegistryL10n.t("AI on this device"), detail: nil, iconId: "settings.ai_agents", sfSymbol: "cpu", statusKey: "aiMode", visibility: "always", platforms: nil, featureId: "ai.reach-dial"),
       ]),
     ]),
     RegistrySettingsPage(id: "smart_lists", title: RegistryL10n.t("Lists"), iconId: "list.today", sfSymbol: "sun.max.fill", depth: 2, platforms: nil, featureId: "settings.display", sections: [
-      RegistrySettingsSection(id: "smart_lists", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "smart_lists", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "smart_lists_editor", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
       ]),
     ]),
     RegistrySettingsPage(id: "ai_preferences", title: RegistryL10n.t("AI on this device"), iconId: "settings.ai_agents", sfSymbol: "cpu", depth: 2, platforms: nil, featureId: "ai.reach-dial", sections: [
-      RegistrySettingsSection(id: "on_device", header: nil, footer: nil, platforms: ["ios", "ipados", "macos"], items: [
+      RegistrySettingsSection(id: "on_device", header: nil, footer: nil, platforms: ["ios", "ipados", "macos"], presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "apple_intelligence_status", label: RegistryL10n.t("Apple Intelligence"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["ios", "ipados", "macos"], featureId: "ai.reach-dial"),
       ]),
-      RegistrySettingsSection(id: "reach", header: RegistryL10n.t("Where AI runs"), footer: RegistryL10n.t("Septena never runs AI on your data and never reads it. The intelligence is your own (Apple on-device, Private Cloud Compute, or your Claude). This only sets where requests may run."), platforms: nil, items: [
+      RegistrySettingsSection(id: "reach", header: RegistryL10n.t("Where AI runs"), footer: RegistryL10n.t("Septena never runs AI on your data and never reads it. The intelligence is your own (Apple on-device, Private Cloud Compute, or your Claude). This only sets where requests may run."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "setting", key: "aiMode", page: nil, surface: nil, label: RegistryL10n.t("AI Mode"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "ai.reach-dial"),
       ]),
-      RegistrySettingsSection(id: "explainer", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "explainer", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "ai_explainer", label: RegistryL10n.t("How AI helps with your tasks"), detail: nil, iconId: "settings.about", sfSymbol: "info.circle", statusKey: nil, visibility: "always", platforms: nil, featureId: "ai.reach-dial"),
       ]),
     ]),
     RegistrySettingsPage(id: "appearance", title: RegistryL10n.t("Appearance"), iconId: "settings.appearance", sfSymbol: "paintpalette", depth: 1, platforms: nil, featureId: "settings.display", sections: [
-      RegistrySettingsSection(id: "appearance", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "appearance", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "accent_color", label: RegistryL10n.t("Accent"), detail: nil, iconId: "settings.appearance", sfSymbol: "paintpalette", statusKey: nil, visibility: "always", platforms: nil, featureId: "appearance.accents"),
         RegistrySettingsItem(kind: "setting", key: "textSizeStep", page: nil, surface: nil, label: RegistryL10n.t("Text Size"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "appearance.text-size"),
         RegistrySettingsItem(kind: "setting", key: "tasksTitleLines", page: nil, surface: nil, label: RegistryL10n.t("Title lines"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["ios", "ipados", "android"], featureId: "settings.display"),
@@ -781,84 +785,86 @@ enum RegistrySettings {
       ]),
     ]),
     RegistrySettingsPage(id: "agents", title: RegistryL10n.t("Agents"), iconId: "settings.agents", sfSymbol: "person.2", depth: 1, platforms: nil, featureId: "agents.connector", sections: [
-      RegistrySettingsSection(id: "pause", header: nil, footer: RegistryL10n.t("While paused, no agent can pick up or work on a task. Stop one task from its conversation instead. Agents never close assigned tasks on their own; finished work lands in Review for you to accept or send back."), platforms: nil, items: [
+      RegistrySettingsSection(id: "pause", header: nil, footer: RegistryL10n.t("While paused, no agent can pick up or work on a task. Stop one task from its conversation instead. Agents never close assigned tasks on their own; finished work lands in Review for you to accept or send back."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "setting", key: "agentsPaused", page: nil, surface: nil, label: RegistryL10n.t("Pause all agents"), detail: RegistryL10n.t("While paused, no agent can start or work on a task."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "agents.stop-pause"),
       ]),
-      RegistrySettingsSection(id: "notifications", header: RegistryL10n.t("Notifications"), footer: RegistryL10n.t("Choose when agent comments notify you. You can override this for any connected agent below."), platforms: nil, items: [
+      RegistrySettingsSection(id: "notifications", header: RegistryL10n.t("Notifications"), footer: RegistryL10n.t("Choose when agent comments notify you. You can override this for any connected agent below."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "setting", key: "agentCommentNotifications", page: nil, surface: nil, label: RegistryL10n.t("Agent comments"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "agents.connector"),
       ]),
-      RegistrySettingsSection(id: "agents", header: RegistryL10n.t("Connected agents"), footer: RegistryL10n.t("Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Account, Devices."), platforms: nil, items: [
+      RegistrySettingsSection(id: "agents", header: RegistryL10n.t("Connected agents"), footer: RegistryL10n.t("Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Account, Devices."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "access_agents", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "agents.connector"),
       ]),
-      RegistrySettingsSection(id: "connect", header: RegistryL10n.t("Connect an agent"), footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "connect", header: RegistryL10n.t("Connect an agent"), footer: nil, platforms: nil, presentation: "sheet", addLabel: RegistryL10n.t("Add Agent"), addSFSymbol: "plus", items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "claude_connector", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "agents.connector"),
+      ]),
+      RegistrySettingsSection(id: "skills", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "mcp_skills", label: RegistryL10n.t("MCP Skills"), detail: RegistryL10n.t("The brief that teaches a model how to use your tasks through the connection (tools, conventions, and examples)."), iconId: "settings.skills", sfSymbol: "book.closed", statusKey: nil, visibility: "always", platforms: nil, featureId: "agents.connector"),
       ]),
     ]),
     RegistrySettingsPage(id: "connections", title: RegistryL10n.t("Connections"), iconId: "settings.connections", sfSymbol: "link", depth: 1, platforms: nil, featureId: "calendar.feed", sections: [
-      RegistrySettingsSection(id: "connections", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "connections", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "pageLink", key: nil, page: "calendar", surface: nil, label: RegistryL10n.t("Calendar"), detail: nil, iconId: "settings.calendar", sfSymbol: "calendar", statusKey: "calendarStatus", visibility: "always", platforms: nil, featureId: "calendar.events"),
         RegistrySettingsItem(kind: "pageLink", key: nil, page: "reminders", surface: nil, label: RegistryL10n.t("Reminders"), detail: nil, iconId: "settings.reminders", sfSymbol: "checklist", statusKey: "remindersStatus", visibility: "always", platforms: ["ios", "ipados", "macos"], featureId: "import.reminders"),
         RegistrySettingsItem(kind: "pageLink", key: nil, page: "shortcuts", surface: nil, label: RegistryL10n.t("Siri & Shortcuts"), detail: nil, iconId: "settings.siri_shortcuts", sfSymbol: "square.2.layers.3d", statusKey: nil, visibility: "always", platforms: ["ios", "ipados", "macos"], featureId: "system.shortcuts"),
       ]),
     ]),
     RegistrySettingsPage(id: "calendar", title: RegistryL10n.t("Calendar"), iconId: "settings.calendar", sfSymbol: "calendar", depth: 2, platforms: nil, featureId: "calendar.events", sections: [
-      RegistrySettingsSection(id: "calendars", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "calendars", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "calendar_detail", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "calendar.events"),
       ]),
     ]),
     RegistrySettingsPage(id: "reminders", title: RegistryL10n.t("Reminders"), iconId: "settings.reminders", sfSymbol: "checklist", depth: 2, platforms: ["ios", "ipados", "macos"], featureId: "import.reminders", sections: [
-      RegistrySettingsSection(id: "reminders", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "reminders", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "reminders_inbox", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["ios", "ipados", "macos"], featureId: "import.reminders"),
       ]),
     ]),
     RegistrySettingsPage(id: "shortcuts", title: RegistryL10n.t("Siri & Shortcuts"), iconId: "settings.siri_shortcuts", sfSymbol: "square.2.layers.3d", depth: 2, platforms: ["ios", "ipados", "macos"], featureId: "system.shortcuts", sections: [
-      RegistrySettingsSection(id: "actions", header: nil, footer: RegistryL10n.t("The Shortcuts app lists every Septena action. Add them to your own shortcuts."), platforms: nil, items: [
+      RegistrySettingsSection(id: "actions", header: nil, footer: RegistryL10n.t("The Shortcuts app lists every Septena action. Add them to your own shortcuts."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "siri_shortcuts", label: RegistryL10n.t("Open Shortcuts"), detail: RegistryL10n.t("Septena works with Siri and the Shortcuts app. Ask Siri to add a task, or build a shortcut that adds, completes or shows your tasks."), iconId: "settings.siri_shortcuts", sfSymbol: "square.2.layers.3d", statusKey: nil, visibility: "always", platforms: ["ios", "ipados", "macos"], featureId: "system.shortcuts"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "spotlight_search", label: RegistryL10n.t("Show tasks in Spotlight"), detail: RegistryL10n.t("Find your tasks, projects and areas in system search. Task conversations stay out."), iconId: "settings.siri_shortcuts", sfSymbol: "square.2.layers.3d", statusKey: nil, visibility: "always", platforms: ["ios", "ipados", "macos"], featureId: "system.spotlight"),
       ]),
     ]),
     RegistrySettingsPage(id: "privacy", title: RegistryL10n.t("Privacy & Data"), iconId: "settings.privacy", sfSymbol: "hand.raised", depth: 1, platforms: nil, featureId: "settings.display", sections: [
-      RegistrySettingsSection(id: "data_locality", header: RegistryL10n.t("Your data"), footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "data_locality", header: RegistryL10n.t("Your data"), footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "privacy_explainer", label: nil, detail: RegistryL10n.t("Your tasks, areas, projects, and conversations are saved on this device first and sync through Septena’s private server at api.septena.app, encrypted at rest (not end-to-end, so connected agents can read them when you choose). AI on your device stays on your device. Connect an agent under Agents."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
       ]),
-      RegistrySettingsSection(id: "transfer", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "transfer", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "pageLink", key: nil, page: "import_export", surface: nil, label: RegistryL10n.t("Import & Export"), detail: nil, iconId: "settings.data", sfSymbol: "square.and.arrow.up", statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
       ]),
     ]),
     RegistrySettingsPage(id: "import_export", title: RegistryL10n.t("Import & Export"), iconId: "settings.data", sfSymbol: "square.and.arrow.up", depth: 2, platforms: nil, featureId: "sync.backend", sections: [
-      RegistrySettingsSection(id: "move_in", header: RegistryL10n.t("Move from another app"), footer: RegistryL10n.t("You can undo an import."), platforms: ["ios", "ipados", "macos"], items: [
+      RegistrySettingsSection(id: "move_in", header: RegistryL10n.t("Move from another app"), footer: RegistryL10n.t("You can undo an import."), platforms: ["ios", "ipados", "macos"], presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "import_sources", label: RegistryL10n.t("Move from another app"), detail: nil, iconId: "settings.import", sfSymbol: "square.and.arrow.down", statusKey: nil, visibility: "always", platforms: ["ios", "ipados", "macos"], featureId: "import.things"),
       ]),
-      RegistrySettingsSection(id: "transfer", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "transfer", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "import_export", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
       ]),
     ]),
     RegistrySettingsPage(id: "about", title: RegistryL10n.t("About"), iconId: "settings.about", sfSymbol: "info.circle", depth: 1, platforms: nil, featureId: "settings.display", sections: [
-      RegistrySettingsSection(id: "version", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "version", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "about_header", label: RegistryL10n.t("Tasks that think with you"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
       ]),
-      RegistrySettingsSection(id: "actions", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "actions", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "open_help", label: RegistryL10n.t("Help"), detail: nil, iconId: "settings.help", sfSymbol: "questionmark.circle", statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "contact_support", label: RegistryL10n.t("Contact Support"), detail: nil, iconId: "settings.feedback", sfSymbol: "paperplane", statusKey: nil, visibility: "always", platforms: nil, featureId: "support.contact"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "keyboard_shortcuts", label: RegistryL10n.t("Keyboard Shortcuts"), detail: nil, iconId: "settings.shortcuts", sfSymbol: "keyboard", statusKey: nil, visibility: "always", platforms: ["web"], featureId: "mac.keyboard"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "check_updates", label: RegistryL10n.t("Check for Updates…"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["macos", "windows", "linux"], featureId: "mac.updates"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "reset_first_run", label: RegistryL10n.t("Show Welcome Again"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "onboarding.first-run"),
       ]),
-      RegistrySettingsSection(id: "open_source", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "open_source", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "open_source", label: RegistryL10n.t("Open source"), detail: RegistryL10n.t("MIT License"), iconId: "settings.open_source", sfSymbol: "chevron.left.forwardslash.chevron.right", statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
       ]),
-      RegistrySettingsSection(id: "advanced_link", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "advanced_link", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "pageLink", key: nil, page: "advanced", surface: nil, label: RegistryL10n.t("Advanced"), detail: nil, iconId: "settings.advanced", sfSymbol: "wrench.and.screwdriver", statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
       ]),
     ]),
     RegistrySettingsPage(id: "advanced", title: RegistryL10n.t("Advanced"), iconId: "settings.advanced", sfSymbol: "wrench.and.screwdriver", depth: 2, platforms: nil, featureId: "settings.display", sections: [
-      RegistrySettingsSection(id: "diagnostics", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "diagnostics", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "sync_diagnostics", label: RegistryL10n.t("Sync & storage diagnostics"), detail: RegistryL10n.t("Changes the server refused appear here, newest first. The server kept its own version of each."), iconId: "settings.diagnostics", sfSymbol: "stethoscope", statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
       ]),
     ]),
     RegistrySettingsPage(id: "beta", title: RegistryL10n.t("Beta"), iconId: "settings.beta", sfSymbol: "flask", depth: 1, platforms: nil, featureId: "support.contact", sections: [
-      RegistrySettingsSection(id: "feedback", header: nil, footer: nil, platforms: nil, items: [
+      RegistrySettingsSection(id: "feedback", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "beta_feedback", label: RegistryL10n.t("Send Beta Feedback"), detail: RegistryL10n.t("Sends your note with a screenshot of the screen you were on."), iconId: "settings.feedback", sfSymbol: "paperplane", statusKey: nil, visibility: "always", platforms: nil, featureId: "support.contact"),
         RegistrySettingsItem(kind: "setting", key: "betaFeedbackButton", page: nil, surface: nil, label: RegistryL10n.t("Show the feedback button"), detail: RegistryL10n.t("A small button on every screen that opens beta feedback."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "support.contact"),
       ]),
