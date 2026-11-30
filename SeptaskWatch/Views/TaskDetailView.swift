@@ -56,7 +56,7 @@ struct TaskDetailView: View {
         }
         .buttonStyle(.bordered)
         .buttonBorderShape(.roundedRectangle(radius: 10))
-        .tint(.red)
+        .tint(OverdueRed.color)
         .padding(.top, 6)
       }
       .padding(.horizontal, 2)

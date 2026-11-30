@@ -28,7 +28,7 @@ struct SeptaskDevicesAccessPane: View {
         devicesList
         if let error {
           Section {
-            Text(error).font(.caption).foregroundStyle(.red)
+            Text(error).font(.caption).foregroundStyle(OverdueRed.color)
             Button("Try Again") { Task { await load() } }
           }
         }

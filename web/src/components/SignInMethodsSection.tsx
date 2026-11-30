@@ -175,7 +175,7 @@ export function SignInMethodsSection({ api, language }: SignInMethodsSectionProp
                     type="button"
                     disabled={busy}
                     onClick={() => void handleRemove(item.id)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-red-600 disabled:opacity-50"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--overdue-red)] disabled:opacity-50"
                   >
                     <Trash2 className="h-3 w-3" />
                     {t(SIGN_IN.manage.remove)}

@@ -97,7 +97,10 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
         } else {
             lightColorScheme()
         }
+        // Error / destructive red: the app's one soft red (tokens.json overdueRed),
+        // not Material's default or the wallpaper's dynamic error tone.
         systemColors.withAccent(themeColors).withInk(darkTheme)
+            .copy(error = app.septena.ui.overdueRed(darkTheme))
     }
 
     // The status and navigation bars stay completely transparent so the Header Wash

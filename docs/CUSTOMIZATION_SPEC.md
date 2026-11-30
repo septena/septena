@@ -27,7 +27,7 @@ Give Septena tactile, unmistakable warmth and personal ownership—the part peop
 - Preserves Septena's established **color-only-on-Today** sidebar grammar (`SidebarView.swift`, `SeptaskKitSidebar.swift`, `registry/destinations.json`):
   - **Today:** Sunlit Gold (`#F5C721`) in the **sidebar** — the only colored smart-list glyph (the bucket you act on). In the **list view's page header**, Today's sun stays quiet neutral gray (`--task-color-control` / `inkSecondary`). There is no separate Inbox row in the sidebar (loose captures live in the Inbox triage band at the top of Today).
   - **Review / Upcoming / Repeating / Anytime / Logbook:** Quiet neutral secondary gray — neutral filing locations never turn into a rainbow.
-  - **Overdue deadlines:** a softened red (`overdueRed` `#DE5B55`, dark `overdueRedDark` `#FF7A73`), not the system red.
+  - **Overdue deadlines:** a softened red (`overdueRed` `#DE5B55`, dark `overdueRedDark` `#FF7A73`), not the system red. It is the one red for every warning, error and destructive item on every surface (lint rule `one-red`).
   - **Areas:** User-chosen emoji (or muted dot when unset), semibold weight, no section text header.
   - **Projects:** House completion ring (`ProjectProgressIcon` / `KitGlyph.progress` — `14pt` diameter, `2.5pt` rounded stroke, `0.22` track opacity, clockwise from 12 o'clock; never a Things-style filled pie wedge), regular weight, flush on the same leading glyph axis as Areas.
   - **No brand logo/check row** in the sidebar header.

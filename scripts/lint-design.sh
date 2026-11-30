@@ -72,6 +72,13 @@ scan haptics-direct-generator error \
   'Call a Haptics verb (press/selection/commit/threshold/success/warning/play), or .sensoryFeedback for local view state.' \
   'SeptenaCore/Haptics\.swift'
 
+# ── One red (registry/tokens.json overdueRed, mz 2026-11-30) ─────────────────
+# Every warning, error and destructive red the app draws is the one soft red
+# (`OverdueRed.color` / `OverdueRed.nsColor`), never the system red.
+scan one-red error \
+  '\(\.red\)|Color\.red[^A-Za-z]|[?:] \.red[ )]|\.red\.opacity|systemRed' \
+  'Use OverdueRed.color (SwiftUI) or OverdueRed.nsColor (AppKit): the app has one red.'
+
 # ── Date actions (docs/TASK_DATES_SPEC.md §4, ADR 0027) ─────────────────────
 # A shell changes date fields only through one `mutator.apply(_:to:)` action,
 # whose fields the shared core decides. Chaining the raw setters is how iOS

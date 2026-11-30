@@ -269,7 +269,7 @@ struct SeptaskSignInMethodList: View {
         }
       }
       if let error {
-        Text(error).font(.caption).foregroundStyle(.red)
+        Text(error).font(.caption).foregroundStyle(OverdueRed.color)
       }
       SeptaskSignInTermsLine()
     }
@@ -403,7 +403,7 @@ struct SeptaskCollisionLinkSheet: View {
       }
       if working { ProgressView().controlSize(.small) }
       if let error {
-        Text(error).font(.callout).foregroundStyle(.red)
+        Text(error).font(.callout).foregroundStyle(OverdueRed.color)
           .fixedSize(horizontal: false, vertical: true)
       }
       HStack {
@@ -598,7 +598,7 @@ struct SeptaskEmailSignInForm: View {
       }
       if working { ProgressView().controlSize(.small) }
       if let error {
-        Text(error).font(.callout).foregroundStyle(.red)
+        Text(error).font(.callout).foregroundStyle(OverdueRed.color)
           .fixedSize(horizontal: false, vertical: true)
       }
       SeptaskSignInTermsLine()
@@ -785,7 +785,7 @@ struct SeptaskSyncAccountSection: View {
           }
         }
         if let error = sync.lastError {
-          Text(error).font(.caption).foregroundStyle(.red)
+          Text(error).font(.caption).foregroundStyle(OverdueRed.color)
         }
         Button(role: .destructive) {
           Task { await sync.signOut() }
@@ -901,7 +901,7 @@ struct SeptaskSignInMethodsSection: View {
           }
         }
         if let error {
-          Text(error).font(.caption).foregroundStyle(.red)
+          Text(error).font(.caption).foregroundStyle(OverdueRed.color)
         }
         if let status {
           Text(status).font(.caption).foregroundStyle(.secondary)
@@ -1031,7 +1031,7 @@ private struct SeptaskLinkAppleSheet: View {
         .frame(height: 36)
       }
       if let error {
-        Text(error).font(.callout).foregroundStyle(.red)
+        Text(error).font(.callout).foregroundStyle(OverdueRed.color)
       }
       HStack {
         Spacer()
@@ -1129,7 +1129,7 @@ private struct SeptaskLinkEmailSheet: View {
       }
       if working { ProgressView().controlSize(.small) }
       if let error {
-        Text(error).font(.callout).foregroundStyle(.red)
+        Text(error).font(.callout).foregroundStyle(OverdueRed.color)
       }
       HStack {
         Spacer()
@@ -1240,7 +1240,7 @@ private struct SeptaskDeleteAccountSheet: View {
       .padding(.leading, 4)
       Text(RegistrySettings.copy("delete_account", "consequence"))
       if let error {
-        Text(error).font(.callout).foregroundStyle(.red)
+        Text(error).font(.callout).foregroundStyle(OverdueRed.color)
       }
       #if os(iOS)
       Spacer(minLength: 0)

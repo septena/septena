@@ -407,7 +407,7 @@ struct StatusView: View {
         LabeledContent("Waiting", value: "\(store.queue.count)")
         if store.offline { Label("Offline", systemImage: "wifi.slash").foregroundStyle(.orange) }
         if let error = store.lastError {
-          Text(error).font(.footnote).foregroundStyle(.red)
+          Text(error).font(.footnote).foregroundStyle(OverdueRed.color)
         }
       }
       Section {

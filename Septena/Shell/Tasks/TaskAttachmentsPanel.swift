@@ -93,7 +93,7 @@ struct TaskAttachmentsPanel: View {
       .buttonStyle(.borderless)
 
       if let errorMessage {
-        Text(errorMessage).font(.caption).foregroundStyle(.red)
+        Text(errorMessage).font(.caption).foregroundStyle(OverdueRed.color)
       }
     }
     .padding(12)

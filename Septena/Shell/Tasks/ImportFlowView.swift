@@ -102,7 +102,7 @@ struct ImportFlowView: View {
       } else {
         pickSection
         if let planError {
-          Section { Text(planError).foregroundStyle(.red).font(.callout) }
+          Section { Text(planError).foregroundStyle(OverdueRed.color).font(.callout) }
         }
       }
     }
@@ -143,7 +143,7 @@ struct ImportFlowView: View {
         Text(pickedName).font(.callout).foregroundStyle(.secondary)
       }
       if let readError {
-        Text(readError).foregroundStyle(.red).font(.callout)
+        Text(readError).foregroundStyle(OverdueRed.color).font(.callout)
       }
     } header: {
       Text("File")
@@ -198,7 +198,7 @@ struct ImportFlowView: View {
   @ViewBuilder
   private func applySection(_ plan: ImportPlan) -> some View {
     if let applyError {
-      Section { Text(applyError).foregroundStyle(.red).font(.callout) }
+      Section { Text(applyError).foregroundStyle(OverdueRed.color).font(.callout) }
     }
     Section {
       if isApplying {
@@ -397,7 +397,7 @@ struct ImportResultSection: View {
         }
       }
       if let error = batch.lastError {
-        Text(error).foregroundStyle(.red).font(.callout)
+        Text(error).foregroundStyle(OverdueRed.color).font(.callout)
       }
     } header: {
       Text(batch.state == .partial
@@ -429,7 +429,7 @@ struct ImportBatchListView: View {
   var body: some View {
     Form {
       if let undoError {
-        Section { Text(undoError).foregroundStyle(.red).font(.callout) }
+        Section { Text(undoError).foregroundStyle(OverdueRed.color).font(.callout) }
       }
       if loaded, batches.isEmpty {
         Section { Text("No imports on this device yet.").foregroundStyle(.secondary) }

@@ -196,7 +196,7 @@ enum Theme {
   static var systemAccentNSColor: NSColor {
     switch UserDefaults.standard.object(forKey: "AppleAccentColor") as? Int {
     case -1: return .systemGray      // Graphite
-    case 0:  return .systemRed
+    case 0:  return .systemRed       // septena-lint:allow one-red (the user's System Settings accent, not a warning)
     case 1:  return .systemOrange
     case 2:  return .systemYellow
     case 3:  return .systemGreen

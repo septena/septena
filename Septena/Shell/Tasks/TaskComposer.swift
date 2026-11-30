@@ -1182,7 +1182,7 @@ struct TaskComposerCard: View {
           }
         }
         if let pasteError {
-          Text(pasteError).font(.caption).foregroundStyle(.red)
+          Text(pasteError).font(.caption).foregroundStyle(OverdueRed.color)
         }
       }
       .transition(.opacity)

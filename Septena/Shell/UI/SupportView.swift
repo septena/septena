@@ -170,7 +170,7 @@ struct SupportView: View {
       chooseImageButton
     } footer: {
       if imageTooLarge {
-        Text(RegistrySupport.screenshotTooLarge).foregroundStyle(.red)
+        Text(RegistrySupport.screenshotTooLarge).foregroundStyle(OverdueRed.color)
       } else {
         Text(RegistrySupport.screenshotDetail)
       }
@@ -236,7 +236,7 @@ struct SupportView: View {
       Text(RegistrySupport.sent)
     case .failed(let reason):
       VStack(alignment: .leading, spacing: 4) {
-        Text(reason).foregroundStyle(.red)
+        Text(reason).foregroundStyle(OverdueRed.color)
         Button(RegistrySupport.sendAgain) { Task { await send() } }
           .disabled(!canSend)
       }

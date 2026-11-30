@@ -8,9 +8,10 @@ import UIKit
 
 // MARK: - Overdue red (registry/tokens.json `colors.overdueRed` / `overdueRedDark`)
 
-/// The red for a late or due-today deadline, a past-due reminder and the
-/// destructive item of the app's own row menus. A softened red, not the
-/// system red (mz, 2026-11-30): the system red shouted on every overdue row.
+/// The app's one red: late or due-today deadlines, past-due reminders,
+/// destructive items, error text and warning washes. A softened red, not the
+/// system red (mz, 2026-11-30): one cohesive red on every surface, the orb
+/// and the site included. Lint rule `one-red` blocks the system red.
 /// Light `#DE5B55` keeps at least the system red's contrast on white; dark
 /// `#FF7A73` is lighter on the dark canvas. Android, web and Windows use the
 /// same two values. Lives in its own file so the widget and watch targets
