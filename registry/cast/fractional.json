@@ -244,7 +244,8 @@
         "otherBody": "Three forecasts, one page each. The low case your way: {answer}",
         "otherAnswer": "Both, at half the size",
         "handoff": "Read the forecasts",
-        "acceptance": "The brewery has a low, a middle and a high case."
+        "acceptance": "The brewery has a low, a middle and a high case.",
+        "ask": {"header": "Low case", "descriptions": ["The taproom opens in June, not March. Cash gets tight in May.", "One pub in ten stops ordering after the March price rise."], "next": {"header": "Pages", "question": "What should each forecast page show?", "options": [{"label": "Cash by month", "description": "The line the bank asks about first."}, {"label": "Taproom on its own", "description": "Its sales apart from the pubs."}, {"label": "Before and after March", "description": "Sales on each side of the price rise."}]}}
       },
       "discuss": {
         "title": "Answer Lena about the window budget",

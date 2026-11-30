@@ -43,7 +43,8 @@
       "bodies": ["The second option is the least work. It files for both countries and needs one approval a month. It costs €84 a month more than the cheapest.", "The first option is the cheapest at €126 a month. You would file the Portuguese forms yourself, about four a year."],
       "otherBody": "All three can handle seven people in two countries. Looking at it your way: {answer}",
       "otherAnswer": "Whatever our accountant already uses",
-      "handoff": "Read the comparison", "acceptance": "You know which payroll to set up."
+      "handoff": "Read the comparison", "acceptance": "You know which payroll to set up.",
+      "ask": {"header": "Priority", "descriptions": ["One approval a month. It costs €84 a month more than the cheapest.", "€126 a month. You file the Portuguese forms yourself, about four a year."], "next": {"header": "Compare", "question": "What else should the comparison show?", "options": [{"label": "Setup time", "description": "How long until the first payroll runs."}, {"label": "Notice period", "description": "How soon you can leave each provider."}, {"label": "Holiday pay", "description": "Whether it handles holiday pay in both countries."}]}}
     },
     "discuss": {
       "title": "Reply to the candidate who asked for remote", "group": "First support hire", "notes": "They want three days at home. We are five at one big table and like it that way.",

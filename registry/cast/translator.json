@@ -43,7 +43,8 @@
       "bodies": ["Seven lines from chapter 9 on are politer than before. Four say “please”, two say “would you”, and one apologises to a dog.", "Seven lines from chapter 9 on are politer than before. Each one is below with the page that leads to it. The dog scene starts it."],
       "otherBody": "Seven lines from chapter 9 on are politer than before. Your direction: {answer}",
       "otherAnswer": "The lines and my old version",
-      "handoff": "Read the lines", "acceptance": "You know which lines to change."
+      "handoff": "Read the lines", "acceptance": "You know which lines to change.",
+      "ask": {"header": "Detail", "descriptions": ["Seven lines from chapter 9 on.", "Each line with the page that leads to it."], "next": {"header": "Mark", "question": "What should I mark in each line?", "options": [{"label": "Polite words", "description": "Each “please” and “would you”."}, {"label": "Page numbers", "description": "Where each line sits in the book."}, {"label": "The Japanese", "description": "The source line beside yours."}]}}
     },
     "discuss": {
       "title": "Answer Hana about the last line", "group": "The ferry novel", "notes": "Mine has six words. Hers has fourteen and explains the bell.",

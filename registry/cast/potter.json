@@ -43,7 +43,8 @@
       "bodies": ["Hello, thank you for asking about the blue bowls. The wholesale price is €19 each, and I can have twenty ready for you by the end of March.", "Hello, thank you for asking about the blue bowls. From twenty bowls the price is €19 each, and from thirty it is €17. I can deliver by the end of March."],
       "otherBody": "Hello, thank you for asking about the blue bowls. I can have forty ready by spring. On the price: {answer}",
       "otherAnswer": "Ten percent off for the café",
-      "handoff": "Read both replies", "acceptance": "Both shops know the price and the date."
+      "handoff": "Read both replies", "acceptance": "Both shops know the price and the date.",
+      "ask": {"header": "Price", "descriptions": ["€19 a bowl for both shops.", "€19 from twenty bowls, €17 from thirty."], "next": {"header": "Mention", "question": "What should both replies mention?", "options": [{"label": "Delivery date", "description": "Twenty bowls by the end of March."}, {"label": "Glaze colours", "description": "The blue only, or the blue and the white."}, {"label": "Photos", "description": "Two photos of the bowls on a table."}]}}
     },
     "discuss": {
       "title": "Tell Anouk which corner we want", "group": "Winter market", "notes": "Last year we had the dark one by the door. The plan for this year is attached to her email.",

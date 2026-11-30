@@ -18,7 +18,12 @@ const KEYS = {
   attachments: { required: ["task", "notes", "files"] },
   day: { required: ["in", "tasks"] },
   ref: { required: ["ref", "due"] },
-  agent: { required: [...CONVERSATION, "due"] },
+  agent: { required: [...CONVERSATION, "due"], optional: ["ask"] },
+  // The agent's question as a set (septena ADR 0071): the first question's
+  // header and option descriptions, then one multi-select question.
+  ask: { required: ["header", "descriptions", "next"] },
+  next: { required: ["header", "question", "options"] },
+  askOption: { required: ["label", "description"] },
   discuss: { required: [...CONVERSATION, "group", "draftHandoff", "with"] },
   review: { required: ["title", "group", "note", "artifact"] },
 };
@@ -142,6 +147,18 @@ export function validateCast(people, { tokens, caps, inboxTitle }, assert) {
         assert(talk.options.length === 2 && talk.bodies.length === 2 && talk.bodies[0] !== talk.bodies[1], `${where}: ${name} needs two options, each with its own draft`);
         assert(talk.otherBody.includes("{answer}"), `${where}: ${name}.otherBody needs {answer}`);
         assert(!talk.options.includes(talk.otherAnswer), `${where}: ${name}.otherAnswer is a typed answer, not one of the options`);
+      }
+      if (moment.agent.ask) {
+        const { ask } = moment.agent;
+        const header = (text, path) => assert(typeof text === "string" && text.length >= 1 && text.length <= 12, `${where}: ${path} is 1 to 12 characters`);
+        keys(ask, KEYS.ask, "agent.ask"); header(ask.header, "agent.ask.header");
+        assert(Array.isArray(ask.descriptions) && ask.descriptions.length === moment.agent.options.length, `${where}: agent.ask needs one description per option`);
+        keys(ask.next, KEYS.next, "agent.ask.next"); header(ask.next.header, "agent.ask.next.header");
+        assert(ask.next.header !== ask.header && ask.next.question.endsWith("?"), `${where}: agent.ask.next needs its own header and a question`);
+        assert(Array.isArray(ask.next.options) && ask.next.options.length >= 2 && ask.next.options.length <= 4, `${where}: agent.ask.next needs 2 to 4 options`);
+        for (const option of ask.next.options) { keys(option, KEYS.askOption, "agent.ask.next option"); assert(option.label.length <= 80 && option.label !== "Other", `${where}: agent.ask.next option "${option.label}"`); }
+        assert(new Set(ask.next.options.map((option) => option.label)).size === ask.next.options.length, `${where}: agent.ask.next repeats a label`);
+        for (const text of [...ask.descriptions, ...ask.next.options.map((option) => option.description)]) assert(text.length <= 300, `${where}: description over 300 characters`);
       }
       place(moment.discuss.group, "discuss"); onToday(moment.discuss.with, "discuss.with", 3);
       list(moment.review, "review", 2);
