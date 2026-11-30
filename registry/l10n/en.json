@@ -241,6 +241,12 @@
       "surfaces.taskReferences.add.confirmTitle"
     ]
   },
+  "Add Agent": {
+    "text": "Add Agent",
+    "paths": [
+      "settings.pages.agents.sections.connect.addLabel"
+    ]
+  },
   "Add Checklist Item": {
     "text": "Add Checklist Item",
     "paths": [
@@ -2560,7 +2566,7 @@
   "MCP Skills": {
     "text": "MCP Skills",
     "paths": [
-      "settings.pages.agents.sections.connect.items.1.label"
+      "settings.pages.agents.sections.skills.items.0.label"
     ]
   },
   "MCP server URL": {
@@ -4995,7 +5001,7 @@
   "The brief that teaches a model how to use your tasks through the connection (tools, conventions, and examples).": {
     "text": "The brief that teaches a model how to use your tasks through the connection (tools, conventions, and examples).",
     "paths": [
-      "settings.pages.agents.sections.connect.items.1.detail"
+      "settings.pages.agents.sections.skills.items.0.detail"
     ]
   },
   "The code expired.": {

@@ -74,18 +74,76 @@ final class AgentRoster {
 }
 
 /// Settings ▸ Agents (`registry/settings.json` page `agents`): one page with
-/// Pause all agents, the connected agents, and "Connect an agent". It is the
-/// Agents tab on the Mac and a pushed page on iPhone and iPad.
+/// Pause all agents, the connected agents and MCP Skills. The add button in
+/// the toolbar opens "Connect an agent" (section `connect`, presentation
+/// `sheet`) in a sheet. It is the Agents tab on the Mac and a pushed page on
+/// iPhone and iPad.
 struct SeptaskAgentsPane: View {
+  private static let connectSection = RegistrySettings.section("connect", page: RegistrySettings.PageID.agents)
+  private static let skills = RegistrySettings.itemBySurface["mcp_skills"]
+  @State private var adding = false
+
   var body: some View {
     Form {
       SeptaskAgentsSections()
-      SeptaskClaudePairingSections()
+      Section {
+        NavigationLink {
+          TasksSkillPane()
+        } label: {
+          Label(Self.skills?.label ?? "", systemImage: Self.skills?.sfSymbol ?? "book.closed")
+        }
+      } footer: {
+        if let footer = Self.skills?.detail { Text(footer) }
+      }
     }
     .formStyle(.grouped)
     .navigationTitle(RegistrySettings.pageById[RegistrySettings.PageID.agents]?.title ?? "")
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
+    #endif
+    .toolbar {
+      if let section = Self.connectSection, section.presentation == "sheet" {
+        ToolbarItem(placement: .primaryAction) {
+          Button { adding = true } label: {
+            Label(section.addLabel ?? "", systemImage: section.addSFSymbol ?? "plus")
+          }
+          .help(section.addLabel ?? "")
+        }
+      }
+    }
+    .sheet(isPresented: $adding, onDismiss: {
+      Task { await AgentRoster.shared.refresh() }
+    }) {
+      SeptaskAddAgentSheet()
+    }
+  }
+}
+
+/// The add-agent sheet: every way to connect another agent
+/// (`SeptaskClaudePairingSections`). Done closes it.
+struct SeptaskAddAgentSheet: View {
+  @Environment(\.dismiss) private var dismiss
+  private static let connectSection = RegistrySettings.section("connect", page: RegistrySettings.PageID.agents)
+
+  var body: some View {
+    NavigationStack {
+      Form {
+        SeptaskClaudePairingSections()
+      }
+      .formStyle(.grouped)
+      .navigationTitle(Self.connectSection?.header ?? "")
+      #if os(iOS)
+      .navigationBarTitleDisplayMode(.inline)
+      #endif
+      .toolbar {
+        ToolbarItem(placement: .confirmationAction) {
+          Button("Done") { dismiss() }
+            .keyboardShortcut(.cancelAction)
+        }
+      }
+    }
+    #if os(macOS)
+    .frame(minWidth: 480, idealWidth: 540, minHeight: 520, idealHeight: 600)
     #endif
   }
 }

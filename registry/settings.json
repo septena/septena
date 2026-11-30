@@ -2123,12 +2123,20 @@
         {
           "id": "connect",
           "header": "Connect an agent",
+          "presentation": "sheet",
+          "addLabel": "Add Agent",
+          "addIcon": "action.add",
           "items": [
             {
               "kind": "customSurface",
               "surface": "claude_connector",
               "featureId": "agents.connector"
-            },
+            }
+          ]
+        },
+        {
+          "id": "skills",
+          "items": [
             {
               "kind": "customSurface",
               "surface": "mcp_skills",
