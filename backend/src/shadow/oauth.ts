@@ -862,10 +862,8 @@ function pairPage(
   const back = opts.redirectHost
     ? `<p class="small">After you approve, this page sends you back to <b>${escapeHtml(opts.redirectHost)}</b>. If you did not start this from ${client}, close this page.</p>`
     : `<p class="small">If you did not start this from ${client}, close this page.</p>`;
-  // The app's row is labelled "Connect Claude" (registry/settings.json
-  // claude_pairing), but it pairs every MCP client. Say so to other clients.
-  const appPath = "Septena &#9656; Settings &#9656; AI &amp; Agents &#9656; Connect Claude";
-  const appPathNote = /^claude\b/i.test(opts.clientName) ? "" : " (it connects every agent)";
+  // The Settings page that takes the code (registry/settings.json page `agents`).
+  const appPath = "Septena &#9656; Settings &#9656; Agents";
   const html = `<!doctype html>
 <html lang="en">
 <head>
@@ -878,7 +876,7 @@ function pairPage(
 <body>
   <main class="card">
     <h1>Connect ${client} to your Septena tasks</h1>
-    <p>On a device where you are signed in, open ${appPath}${appPathNote}, tap Scan Code and point the camera at this QR code:</p>
+    <p>On a device where you are signed in, open ${appPath}, tap Scan Code and point the camera at this QR code:</p>
     <div class="qr">${pairQrSvg(pairApproveUrl(c.env.API_PUBLIC_URL, opts.code), `Sign-in code ${shown}`)}</div>
     <p>Or enter this code there by hand:</p>
     <div class="code">${escapeHtml(shown)}</div>

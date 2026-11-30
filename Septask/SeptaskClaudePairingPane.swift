@@ -14,6 +14,7 @@ struct SeptaskClaudePairingSections: View {
 
   private var sync: TaskSyncEngine { .shared }
   @State private var copied: CopiedTarget?
+  @Environment(\.openURL) private var openURL
   private static let connectorURL = RegistryFirstRun.connectorUrl
   // One copy of each prompt, shared with the first run (`registry/surfaces.json`).
   private static let setupPrompt = RegistryFirstRun.setupPrompt
@@ -34,6 +35,18 @@ struct SeptaskClaudePairingSections: View {
     }
 
     Section {
+      HStack(spacing: 12) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(RegistrySettings.copy("claude_connector", "claudeDirectory"))
+          Text(RegistrySettings.copy("claude_connector", "claudeDirectoryDetail"))
+            .font(.caption)
+            .foregroundStyle(.secondary)
+        }
+        Spacer(minLength: 12)
+        Button(RegistrySettings.copy("claude_connector", "open")) {
+          if let url = URL(string: RegistryFirstRun.claudeDirectoryUrl) { openURL(url) }
+        }
+      }
       copyRow(
         title: RegistrySettings.copy("claude_connector", "connectorUrl"),
         subtitle: Self.connectorURL,

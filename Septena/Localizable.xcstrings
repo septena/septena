@@ -5364,6 +5364,48 @@
         }
       }
     },
+    "Add Septena from the Claude directory." : {
+      "comment" : "Generated from registry settings.copy.claude_connector.claudeDirectoryDetail.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Füge Septena aus dem Claude-Verzeichnis hinzu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade Septena desde el directorio de Claude."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez Septena depuis l’annuaire de Claude."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi Septena dalla directory di Claude."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg Septena toe vanuit de Claude-directory."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione o Septena pelo diretório do Claude."
+          }
+        }
+      }
+    },
     "Add Task" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -7021,6 +7063,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Datos de uso anónimos"
+          }
+        }
+      }
+    },
+    "Any other agent" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.choices.other.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jeder andere Agent"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cualquier otro agente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout autre agent"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualsiasi altro agente"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elke andere agent"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Qualquer outro agente"
           }
         }
       }
@@ -9801,25 +9885,7 @@
     },
     "Claude" : {
       "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude"
-          }
-        },
         "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude"
-          }
-        },
-        "fr" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude"
@@ -9831,7 +9897,25 @@
             "value" : "Claude"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude"
+          }
+        },
         "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude"
+          }
+        },
+        "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Claude"
@@ -11965,6 +12049,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copiar skill"
+          }
+        }
+      }
+    },
+    "Copy the command and run it, then run /mcp auth septena." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.choices.geminiCli.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiere den Befehl und führe ihn aus, danach /mcp auth septena."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia el comando y ejecútalo; después ejecuta /mcp auth septena."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiez la commande et exécutez-la, puis exécutez /mcp auth septena."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia il comando ed eseguilo, poi esegui /mcp auth septena."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieer de opdracht en voer hem uit, en voer daarna /mcp auth septena uit."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie o comando e execute, depois execute /mcp auth septena."
+          }
+        }
+      }
+    },
+    "Copy the server address and add it as a custom MCP server." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.choices.other.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopiere die Serveradresse und füge sie als eigenen MCP-Server hinzu."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia la dirección del servidor y añádela como servidor MCP personalizado."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copiez l’adresse du serveur et ajoutez-la comme serveur MCP personnalisé."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copia l’indirizzo del server e aggiungilo come server MCP personalizzato."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kopieer het serveradres en voeg het toe als eigen MCP-server."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copie o endereço do servidor e adicione como servidor MCP personalizado."
           }
         }
       }
@@ -18007,6 +18175,10 @@
         }
       }
     },
+    "Gemini CLI" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.choices.geminiCli.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "General" : {
       "comment" : "Generated from registry settings.desktopTabs.general.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -20023,6 +20195,48 @@
         }
       }
     },
+    "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.footnote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt dein Browser einen Code, gib ihn unter Einstellungen ▸ Agenten ein. Dort kannst du auch später verbinden."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si tu navegador muestra un código, introdúcelo en Ajustes ▸ Agentes. Allí también puedes conectar más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si votre navigateur affiche un code, saisissez-le dans Réglages ▸ Agents. Vous pourrez aussi connecter l’agent plus tard à cet endroit."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se il browser mostra un codice, inseriscilo in Impostazioni ▸ Agenti. Lì puoi anche collegarlo più tardi."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toont je browser een code, voer die dan in bij Instellingen ▸ Agents. Daar kun je ook later koppelen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se o navegador mostrar um código, digite em Ajustes ▸ Agentes. Lá você também pode conectar depois."
+          }
+        }
+      }
+    },
     "Immediately" : {
       "localizations" : {
         "nl" : {
@@ -21311,6 +21525,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Isso pode esperar. O resto está no seu Registro."
+          }
+        }
+      }
+    },
+    "It lands in your Inbox until you file it in an area or project" : {
+      "comment" : "Generated from registry surfaces.notices.items.getStarted.steps.addTask.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie bleibt im Eingang, bis du sie in einem Bereich oder Projekt ablegst"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se queda en la Bandeja de entrada hasta que la archives en un área o proyecto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elle reste dans votre boîte de réception jusqu’à ce que vous la classiez dans un domaine ou un projet"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resta in Posta in arrivo finché non la archivi in un’area o in un progetto"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hij blijft in je Inbox tot je hem in een gebied of project zet"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ela fica na caixa de entrada até você arquivar em uma área ou projeto"
           }
         }
       }
@@ -25476,6 +25732,48 @@
         }
       }
     },
+    "New tasks wait at the top of Today until you file them." : {
+      "comment" : "Generated from registry destinations.destinations.inbox.emptyState.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neue Aufgaben warten oben in Heute, bis du sie ablegst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las tareas nuevas esperan al principio de Hoy hasta que las archives."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les nouvelles tâches restent en haut d’Aujourd’hui jusqu’à ce que vous les classiez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le nuove attività restano in cima a Oggi finché non le archivi."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nieuwe taken blijven bovenaan Vandaag staan totdat je ze indeelt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Novas tarefas esperam no topo de Hoje até você arquivar."
+          }
+        }
+      }
+    },
     "New tasks wait at the top of Today until you schedule or file them." : {
       "comment" : "Generated from registry destinations.destinations.inbox.emptyState.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -28838,7 +29136,7 @@
       }
     },
     "Open Today" : {
-      "comment" : "Generated from registry surfaces.firstRun.steps.done.primary.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.primary.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -35559,6 +35857,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "O Septena funciona com a Siri e o app Atalhos. Peça à Siri para adicionar uma tarefa, ou crie um atalho que adiciona, conclui ou mostra suas tarefas."
+          }
+        }
+      }
+    },
+    "Septena works with the agent you already use. You decide what it works on, and only you mark it done." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Septena arbeitet mit dem Agenten, den du schon nutzt. Du entscheidest, woran er arbeitet, und nur du hakst es ab."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Septena funciona con el agente que ya usas. Tú decides en qué trabaja y solo tú lo das por hecho."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Septena fonctionne avec l’agent que vous utilisez déjà. Vous décidez sur quoi il travaille, et vous seul le marquez comme fait."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Septena funziona con l’agente che usi già. Decidi tu su cosa lavora, e solo tu lo segni come fatto."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Septena werkt met de agent die je al gebruikt. Jij bepaalt waaraan hij werkt, en alleen jij vinkt het af."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Septena funciona com o agente que você já usa. Você decide no que ele trabalha, e só você marca como feito."
           }
         }
       }
@@ -43315,6 +43655,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Digite acima para adicionar sua primeira tarefa."
+          }
+        }
+      }
+    },
+    "Type it and press Return. New tasks wait in the Inbox on Today until you file them." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tippe sie ein und drücke den Zeilenschalter. Neue Aufgaben warten im Eingang in Heute, bis du sie ablegst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escríbela y pulsa Retorno. Las tareas nuevas esperan en la Bandeja de entrada de Hoy hasta que las archives."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saisissez-la et appuyez sur Retour. Les nouvelles tâches attendent dans la boîte de réception d’Aujourd’hui jusqu’à ce que vous les classiez."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scrivila e premi Invio. Le nuove attività aspettano in Posta in arrivo in Oggi finché non le archivi."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Typ hem en druk op Return. Nieuwe taken wachten in de Inbox op Vandaag tot je ze indeelt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digite e pressione Return. Novas tarefas esperam na caixa de entrada em Hoje até você arquivar."
           }
         }
       }

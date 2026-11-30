@@ -38,6 +38,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +49,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.septena.android.AndroidAppGraph
 import app.septena.android.StarterProject
+import app.septena.core.generated.RegistryFirstRunStepIds
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistryPlatformIds
@@ -89,9 +91,19 @@ private data class FirstRunStep(
     /** Lines for this platform only. */
     val hints: List<String>,
     val points: List<FirstRunPoint>,
+    /** The agent rows of the `connectAgent` step. */
+    val choices: List<FirstRunChoice>,
 ) {
     val isAccount: Boolean get() = kind == "account" || kind == "createAccount"
 }
+
+private data class FirstRunChoice(
+    val id: String,
+    val title: String,
+    val detail: String,
+    val action: String,
+    val value: String?,
+)
 
 /**
  * The first-run button actions Android runs. The account steps' sign-in action needs no entry: those steps
@@ -101,7 +113,7 @@ private data class FirstRunStep(
 private val SUPPORTED_ACTIONS = setOf("next", "finish", "createAccount", "showSignIn", "importTasks") // septena-lint:allow registry-id-literal
 
 /** The step kinds this file draws. */
-private val RENDERED_KINDS = setOf("intro", "createAccount", "account", "beta", "finish")
+private val RENDERED_KINDS = setOf("intro", "createAccount", "account", "connectAgent", "beta", "finish") // septena-lint:allow registry-id-literal
 
 private val firstRun: JsonValue.ObjectValue?
     get() = RegistryCatalog.document("surfaces").fields["firstRun"] as? JsonValue.ObjectValue
@@ -138,6 +150,16 @@ private fun firstRunSteps(languageTag: String): List<FirstRunStep> {
                 val h = (hint as? JsonValue.ObjectValue)?.fields ?: return@mapNotNull null
                 val on = strings(h["platforms"])
                 if (on.isNotEmpty() && RegistryPlatformIds.ANDROID !in on) null else text(h["detail"])
+            },
+            choices = (f["choices"] as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull { choice ->
+                val c = (choice as? JsonValue.ObjectValue)?.fields ?: return@mapNotNull null
+                FirstRunChoice(
+                    id = c["id"].stringValue() ?: return@mapNotNull null,
+                    title = text(c["title"]),
+                    detail = text(c["detail"]),
+                    action = c["action"].stringValue() ?: return@mapNotNull null,
+                    value = c["value"].stringValue(),
+                )
             },
             points = (f["points"] as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull { point ->
                 val p = (point as? JsonValue.ObjectValue)?.fields ?: return@mapNotNull null
@@ -261,9 +283,11 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
         checkingAccount = false
         returning = established
         val betaStep = steps.firstOrNull { it.kind == "beta" }?.takeIf { it.applies(true, member) }
+        val agentStep = steps.firstOrNull { it.id == RegistryFirstRunStepIds.CONNECT_AGENT }?.takeIf { it.applies(true, member) }
         when {
             betaStep != null -> show(betaStep.id)
             established -> show(steps.last().id)
+            agentStep != null -> show(agentStep.id)
             else -> finish()
         }
     }
@@ -296,7 +320,7 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
     fun previousIndex(): Int =
         history.indexOfLast { id -> steps.firstOrNull { it.id == id }?.applies(signedIn, beta != null) == true }
     val canGoBack = importing ||
-        (step.kind != "finish" && step.kind != "beta" && !checkingAccount && previousIndex() >= 0)
+        (step.kind !in setOf("finish", "beta") && step.id != RegistryFirstRunStepIds.CONNECT_AGENT && !checkingAccount && previousIndex() >= 0)
     fun goBack() {
         if (importing) {
             importing = false
@@ -329,7 +353,7 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
                 Spacer(Modifier.weight(1f))
                 // Septena needs an account (mz, 2026-11-29), so the welcome has no close while signed out.
                 // Signed in (Settings ▸ About ▸ Show Welcome Again) it closes, and closing counts as finished.
-                if (signedIn && step.kind != "finish" && step.kind != "beta") {
+                if (signedIn && step.kind !in setOf("finish", "beta") && step.id != RegistryFirstRunStepIds.CONNECT_AGENT) {
                     TextButton(onClick = ::finish) { Text(firstRunChrome("close", languageTag)) }
                 }
             }
@@ -382,6 +406,7 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
                 when {
                     step.isAccount -> AccountStepContent(graph, languageTag, checkingAccount, step.kind == "createAccount")
                     step.kind == "beta" -> BetaPoints(step.points, brand)
+                    step.id == RegistryFirstRunStepIds.CONNECT_AGENT -> AgentChoices(step.choices, languageTag)
                 }
             }
             StepButtons(step, checkingAccount, ::perform)
@@ -402,6 +427,50 @@ private fun AccountStepContent(graph: AndroidAppGraph, languageTag: String, chec
                 forNewAccount = newAccount,
                 showSubheading = false,
             )
+        }
+    }
+}
+
+/** One row per way to connect an agent: Claude opens its directory, the others copy their text. */
+@Composable
+private fun AgentChoices(choices: List<FirstRunChoice>, languageTag: String) {
+    val context = LocalContext.current
+    var copied by remember { mutableStateOf<String?>(null) }
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        tonalElevation = 1.dp,
+        modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
+    ) {
+        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            for (choice in choices) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(choice.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                        Text(
+                            choice.detail,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    val opens = choice.action == "openClaudeDirectory"
+                    OutlinedButton(
+                        onClick = {
+                            if (opens) {
+                                openClaudeDirectory(context)
+                            } else {
+                                copyToClipboard(context, choice.title, choice.value ?: connectorUrl())
+                                copied = choice.id
+                            }
+                        },
+                    ) {
+                        val id = if (opens) "open" else if (copied == choice.id) "copied" else "copy"
+                        Text(settingsCopy(CLAUDE_CONNECTOR, id, languageTag))
+                    }
+                }
+            }
         }
     }
 }

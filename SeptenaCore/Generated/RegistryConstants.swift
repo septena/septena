@@ -959,6 +959,9 @@ enum RegistrySettings {
     "claude_connector.setupPromptDetail": RegistryL10n.t("Paste into your agent to connect your account"),
     "claude_connector.firstPrompt": RegistryL10n.t("Starter prompt"),
     "claude_connector.firstPromptDetail": RegistryL10n.t("Set up your areas, projects, and tasks"),
+    "claude_connector.claudeDirectory": RegistryL10n.t("Claude"),
+    "claude_connector.claudeDirectoryDetail": RegistryL10n.t("Add Septena from the Claude directory."),
+    "claude_connector.open": RegistryL10n.t("Open"),
     "claude_connector.connectorUrl": RegistryL10n.t("MCP server URL"),
     "claude_connector.connectorUrlDetail": RegistryL10n.t("Add as a custom MCP server in any MCP client"),
     "claude_connector.approveHeader": RegistryL10n.t("Approve connection code"),
@@ -1077,7 +1080,7 @@ enum RegistryDestinations {
   ]
 
   static let all: [RegistryDestination] = [
-    RegistryDestination(id: .inbox, navigationKey: "triage", serverView: "triage", title: RegistryL10n.t("Inbox"), iconId: "list.inbox", sfSymbol: "tray.full", sidebarSection: "top", visibility: "todayBand", canHide: false, canMoveSection: false, supportsManualOrder: false, supportsSort: false, newTaskTarget: "here", emptyTitle: RegistryL10n.t("Inbox is empty"), emptyDetail: RegistryL10n.t("New tasks wait at the top of Today until you schedule or file them."), featureId: "lists.inbox"),
+    RegistryDestination(id: .inbox, navigationKey: "triage", serverView: "triage", title: RegistryL10n.t("Inbox"), iconId: "list.inbox", sfSymbol: "tray.full", sidebarSection: "top", visibility: "todayBand", canHide: false, canMoveSection: false, supportsManualOrder: false, supportsSort: false, newTaskTarget: "here", emptyTitle: RegistryL10n.t("Inbox is empty"), emptyDetail: RegistryL10n.t("New tasks wait at the top of Today until you file them."), featureId: "lists.inbox"),
     RegistryDestination(id: .today, navigationKey: "today", serverView: "today", title: RegistryL10n.t("Today"), iconId: "list.today", sfSymbol: "sun.max.fill", sidebarSection: "top", visibility: "always", canHide: false, canMoveSection: false, supportsManualOrder: true, supportsSort: false, newTaskTarget: "here", emptyTitle: RegistryL10n.t("Nothing on Today"), emptyDetail: RegistryL10n.t("Today can stay empty. Add a task when you want one."), featureId: "lists.today"),
     RegistryDestination(id: .review, navigationKey: "review", serverView: "all", title: RegistryL10n.t("Review"), iconId: "list.review", sfSymbol: "eye", sidebarSection: "top", visibility: "whenNonEmpty", canHide: true, canMoveSection: false, supportsManualOrder: false, supportsSort: false, newTaskTarget: "today", emptyTitle: RegistryL10n.t("Nothing to review"), emptyDetail: RegistryL10n.t("Your agent's questions, finished work and tasks in progress show up here. So do tasks you are waiting on, tasks tracked elsewhere and faded tasks."), featureId: "lists.review"),
     RegistryDestination(id: .agent, navigationKey: "agent", serverView: "all", title: RegistryL10n.t("Agent"), iconId: "list.agent", sfSymbol: "person.2.badge.gearshape", sidebarSection: "top", visibility: "reviewGroup", canHide: false, canMoveSection: false, supportsManualOrder: false, supportsSort: false, newTaskTarget: "today", emptyTitle: RegistryL10n.t("No agent work"), emptyDetail: RegistryL10n.t("Tasks you assign to Claude show up in Review, grouped by where the work stands."), featureId: "lists.agent"),
@@ -1980,7 +1983,7 @@ enum RegistryNotices {
   static let all: [RegistryNotice] = [
     RegistryNotice(id: .signIn, kind: "actionNeeded", priority: 0, iconId: "notice.sign_in", sfSymbol: "person.crop.circle.badge.exclamationmark", dismissScope: "device", dismissible: true, explainerSlot: false, featureId: "sync.backend", title: RegistryL10n.t("Not signed in"), detail: RegistryL10n.t("Your changes stay on this device until you sign in."), platformDetails: ["macos": RegistryL10n.t("Your changes stay on this Mac until you sign in."), "ipados": RegistryL10n.t("Your changes stay on this iPad until you sign in."), "ios": RegistryL10n.t("Your changes stay on this iPhone until you sign in.")], primaryTitle: RegistryL10n.t("Sign in…"), upsellId: nil, steps: []),
     RegistryNotice(id: .rolledIn, kind: "info", priority: 1, iconId: "notice.rolled_in", sfSymbol: "arrow.down.circle", dismissScope: "accountDay", dismissible: true, explainerSlot: false, featureId: "lists.today", title: nil, detail: nil, platformDetails: [:], primaryTitle: nil, upsellId: nil, steps: []),
-    RegistryNotice(id: .getStarted, kind: "info", priority: 2, iconId: "notice.get_started", sfSymbol: "sparkles", dismissScope: "account", dismissible: true, explainerSlot: true, featureId: "lists.today", title: RegistryL10n.t("Get started with Septena"), detail: nil, platformDetails: [:], primaryTitle: nil, upsellId: nil, steps: [RegistryNoticeStep(id: "connectAI", title: RegistryL10n.t("Connect your agent"), detail: RegistryL10n.t("Let your agent work from your list"), platformDetails: [:]), RegistryNoticeStep(id: "importTasks", title: RegistryL10n.t("Bring in your tasks"), detail: RegistryL10n.t("Import from another app"), platformDetails: [:]), RegistryNoticeStep(id: "addTask", title: RegistryL10n.t("Add your first task"), detail: RegistryL10n.t("It lands in your Inbox until you schedule or file it"), platformDetails: ["macos": RegistryL10n.t("Or press ⌃⌥Space anywhere on your Mac")])]),
+    RegistryNotice(id: .getStarted, kind: "info", priority: 2, iconId: "notice.get_started", sfSymbol: "sparkles", dismissScope: "account", dismissible: true, explainerSlot: true, featureId: "lists.today", title: RegistryL10n.t("Get started with Septena"), detail: nil, platformDetails: [:], primaryTitle: nil, upsellId: nil, steps: [RegistryNoticeStep(id: "connectAI", title: RegistryL10n.t("Connect your agent"), detail: RegistryL10n.t("Let your agent work from your list"), platformDetails: [:]), RegistryNoticeStep(id: "importTasks", title: RegistryL10n.t("Bring in your tasks"), detail: RegistryL10n.t("Import from another app"), platformDetails: [:]), RegistryNoticeStep(id: "addTask", title: RegistryL10n.t("Add your first task"), detail: RegistryL10n.t("It lands in your Inbox until you file it in an area or project"), platformDetails: ["macos": RegistryL10n.t("Or press ⌃⌥Space anywhere on your Mac")])]),
     RegistryNotice(id: .trialEnd, kind: "info", priority: 1, iconId: "notice.trial_end", sfSymbol: "hourglass", dismissScope: "account", dismissible: true, explainerSlot: false, featureId: "sync.backend", title: nil, detail: nil, platformDetails: [:], primaryTitle: RegistryL10n.t("See Plus"), upsellId: "trial_end", steps: []),
     RegistryNotice(id: .secondDevice, kind: "info", priority: 1, iconId: "notice.second_device", sfSymbol: "laptopcomputer.and.iphone", dismissScope: "account", dismissible: true, explainerSlot: false, featureId: "sync.backend", title: nil, detail: nil, platformDetails: [:], primaryTitle: RegistryL10n.t("See Plus"), upsellId: "second_device", steps: []),
     RegistryNotice(id: .weeklySweep, kind: "info", priority: 3, iconId: "notice.weekly_sweep", sfSymbol: "circle.dashed", dismissScope: "accountWeek", dismissible: true, explainerSlot: false, featureId: "fade.sweep", title: nil, detail: RegistryL10n.t("Still want any of them?"), platformDetails: [:], primaryTitle: RegistryL10n.t("Review"), upsellId: nil, steps: []),
@@ -2700,6 +2703,7 @@ enum RegistryFirstRunStepID: String, CaseIterable, Hashable, Sendable {
   case welcome = "welcome"
   case create = "create"
   case account = "account"
+  case connectAgent = "connectAgent"
   case beta = "beta"
   case done = "done"
 }
@@ -2715,6 +2719,9 @@ enum RegistryFirstRunActionID: String, CaseIterable, Hashable, Sendable {
   case importThings = "importThings"
   case importReminders = "importReminders"
   case copySetupPrompt = "copySetupPrompt"
+  case openClaudeDirectory = "openClaudeDirectory"
+  case copyConnectorUrl = "copyConnectorUrl"
+  case copy = "copy"
 }
 
 /// One button in the first run. `action` is one of a closed set the client implements.
@@ -2741,6 +2748,8 @@ struct RegistryFirstRunChoice: Sendable, Hashable, Identifiable {
   let title: String
   let detail: String
   let action: RegistryFirstRunActionID
+  /// The text the `copy` action puts on the pasteboard.
+  let value: String?
   let platforms: [String]
 }
 
@@ -2788,6 +2797,7 @@ enum RegistryFirstRun {
   /// The synced setting that records a finished first run, so a second device skips it.
   static let completionSetting: String = "onboardedAt"
   static let connectorUrl: String = "https://api.septena.app/mcp"
+  static let claudeDirectoryUrl: String = "https://claude.ai/directory/connectors/septena"
   static let backTitle: String = RegistryL10n.t("Back")
   static let setupPrompt: String = RegistryL10n.t("Set up Septena for me using https://septena.app/agents.md")
   static let firstPrompt: String = RegistryL10n.t("Set up my Septena areas, projects, and tasks by following https://api.septena.app/onboard.md")
@@ -2798,7 +2808,7 @@ enum RegistryFirstRun {
   static let starterProjectNotes: String = RegistryL10n.t("These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done.")
   static let starterTasks: [RegistryStarterTask] = [
     RegistryStarterTask(key: "discuss", title: RegistryL10n.t("Tap Discuss on this task"), notes: RegistryL10n.t("Open this task to answer the question Septena asks you."), today: true, question: RegistryL10n.t("Want to see how Septena asks before it acts?"), options: [RegistryL10n.t("Show me"), RegistryL10n.t("Not now")]),
-    RegistryStarterTask(key: "capture", title: RegistryL10n.t("Add a task with +"), notes: RegistryL10n.t("Type it and press Return. New tasks wait in the Inbox on Today until you plan them."), today: false, question: nil, options: []),
+    RegistryStarterTask(key: "capture", title: RegistryL10n.t("Add a task with +"), notes: RegistryL10n.t("Type it and press Return. New tasks wait in the Inbox on Today until you file them."), today: false, question: nil, options: []),
     RegistryStarterTask(key: "import", title: RegistryL10n.t("Bring in your tasks from another app"), notes: RegistryL10n.t("Settings ▸ Import & Export moves your tasks in."), today: false, question: nil, options: []),
     RegistryStarterTask(key: "agent", title: RegistryL10n.t("Connect your agent"), notes: RegistryL10n.t("Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done."), today: false, question: nil, options: []),
   ]
@@ -2806,6 +2816,7 @@ enum RegistryFirstRun {
     RegistryFirstRunStep(id: .welcome, kind: "intro", icon: "onboarding.welcome", title: RegistryL10n.t("Welcome to Septena"), body: RegistryL10n.t("Tasks that think with you."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Create account"), action: .createAccount), secondary: RegistryFirstRunButton(title: RegistryL10n.t("Sign in"), action: .showSignIn), afterDone: nil, links: [], hints: []),
     RegistryFirstRunStep(id: .create, kind: "createAccount", icon: "onboarding.account", title: RegistryL10n.t("Create your account"), body: RegistryL10n.t("Your account is free on this device."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("Already have an account? Sign in"), action: .showSignIn)], hints: []),
     RegistryFirstRunStep(id: .account, kind: "account", icon: "onboarding.account", title: RegistryL10n.t("Sign in to Septena"), body: RegistryL10n.t("Use the same method as before."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("New to Septena? Create an account"), action: .createAccount)], hints: []),
+    RegistryFirstRunStep(id: .connectAgent, kind: "connectAgent", icon: "onboarding.agent", title: RegistryL10n.t("Connect your agent"), body: RegistryL10n.t("Septena works with the agent you already use. You decide what it works on, and only you mark it done."), footnote: RegistryL10n.t("If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later."), returningTitle: nil, returningBody: nil, skipWhen: nil, requires: "signedIn", completesGetStartedStep: nil, platforms: [], featureId: "agents.connector", points: [], choices: [RegistryFirstRunChoice(id: "claude", icon: "onboarding.agent", title: RegistryL10n.t("Claude"), detail: RegistryL10n.t("Add Septena from the Claude directory."), action: .openClaudeDirectory, value: nil, platforms: []), RegistryFirstRunChoice(id: "geminiCli", icon: "onboarding.agent", title: RegistryL10n.t("Gemini CLI"), detail: RegistryL10n.t("Copy the command and run it, then run /mcp auth septena."), action: .copy, value: "gemini mcp add --transport http septena https://api.septena.app/mcp", platforms: []), RegistryFirstRunChoice(id: "other", icon: "onboarding.agent", title: RegistryL10n.t("Any other agent"), detail: RegistryL10n.t("Copy the server address and add it as a custom MCP server."), action: .copyConnectorUrl, value: nil, platforms: [])], primary: RegistryFirstRunButton(title: RegistryL10n.t("Open Today"), action: .finish), secondary: nil, afterDone: nil, links: [], hints: []),
     RegistryFirstRunStep(id: .beta, kind: "beta", icon: "onboarding.beta", title: RegistryL10n.t("You’re in the beta"), body: RegistryL10n.t("Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: "betaMember", completesGetStartedStep: nil, platforms: [], featureId: nil, points: [RegistryFirstRunPoint(icon: "action.checklist", title: RegistryL10n.t("Your checklist"), detail: RegistryL10n.t("The Septena beta project in your list has one task for each part to try.")), RegistryFirstRunPoint(icon: "settings.feedback", title: RegistryL10n.t("Send feedback"), detail: RegistryL10n.t("The feedback button on every screen sends me a note with a screenshot.")), RegistryFirstRunPoint(icon: "onboarding.gift", title: RegistryL10n.t("A year of Pro"), detail: RegistryL10n.t("Everyone in the beta gets a year of Pro from the day Septena launches."))], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Start testing"), action: .finish), secondary: nil, afterDone: nil, links: [], hints: []),
     RegistryFirstRunStep(id: .done, kind: "finish", icon: "onboarding.done", title: RegistryL10n.t("Welcome back"), body: RegistryL10n.t("This account is already set up. Your tasks are syncing to this device."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Open Today"), action: .finish), secondary: nil, afterDone: nil, links: [], hints: []),
   ]

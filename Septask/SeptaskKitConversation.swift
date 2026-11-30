@@ -294,7 +294,7 @@ final class KitConversationView: NSView {
       let who = switch assignee {
       case .me: RegistrySurfaces.provenanceSelfLabel
       case .local: String(localized: "On-device AI", comment: "SeptaskKit: conversation assignee")
-      case .claude: String(localized: "Claude", comment: "SeptaskKit: conversation assignee")
+      case .claude: String(localized: "Claude", comment: "SeptaskKit: conversation assignee") // septena-lint:allow registry-owned-literal
       }
       lines.append(String(localized: "Assigned to \(who)",
                           comment: "SeptaskKit: conversation assignee line"))
