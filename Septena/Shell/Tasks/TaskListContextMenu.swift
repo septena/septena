@@ -47,11 +47,12 @@ struct TaskListModalPresenter: ViewModifier {
           // slot shows for one task; a bulk When sets the date only.
           let first = currentTask(firstId)
           let slot = (!bulk && applyTimeSlot != nil) ? applyTimeSlot : nil
+          // Opened from a list (menu, selection, shortcut), the board marks
+          // no day: the row already shows the date (docs/TASK_ROW_MENU_SPEC.md).
           DatePickerSheet(
             title: bulk ? "When (\(sheet.taskIds.count) tasks)" : "When",
             attribute: .when,
-            initialDate: currentScheduled(firstId),
-            initialToday: !bulk && first?.today == true,
+            initialDate: nil,
             initialStartTime: bulk ? nil : first?.startTime,
             initialDurationMinutes: bulk ? nil : first?.durationMinutes,
             onTimeSlotChange: slot.map { apply in { start, minutes in apply(sheet.taskIds, start, minutes) } },
@@ -67,7 +68,8 @@ struct TaskListModalPresenter: ViewModifier {
           DatePickerSheet(
             title: bulk ? "Deadline (\(sheet.taskIds.count) tasks)" : "Deadline",
             attribute: .deadline,
-            initialDate: currentDeadline(firstId)
+            // Several tasks have no one deadline to mark (as Move).
+            initialDate: bulk ? nil : currentDeadline(firstId)
           ) { date in
             applyWhen(sheet.taskIds, .deadline, date)
           }

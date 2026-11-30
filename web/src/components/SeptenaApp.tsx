@@ -176,7 +176,6 @@ import {
   TaskRowItem,
   openRepeatSelect,
   repeatTitle,
-  whenDay,
   type TaskRowItemProps,
 } from "./TaskRowItem";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
@@ -6330,7 +6329,10 @@ export function SeptenaApp() {
           attribute={datePicker.attribute}
           anchor={datePicker.anchor}
           value={
-            datePicker.attribute === "when" ? whenDay(pickerTask, todayYMD) : (pickerTask.deadline ?? null)
+            // A list command (menu, selection, shortcut) opens When with no day
+            // marked: the row already shows the date (docs/TASK_ROW_MENU_SPEC.md).
+            // Several tasks have no one deadline to mark (as Move).
+            datePicker.attribute === "when" || datePicker.taskIds.length > 1 ? null : (pickerTask.deadline ?? null)
           }
           today={todayYMD}
           lang={lang}
