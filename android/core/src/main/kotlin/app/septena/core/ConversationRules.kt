@@ -23,6 +23,8 @@ data class ConversationSnapshotState(
     val agentStage: String?,
     /** The Review group an open task is in because of its conversation ([ReviewGroupIds]), or null. */
     val reviewGroup: String?,
+    /** The last turn is a provider turn that asks and has no answer yet (ADR 0071: the Answer page). */
+    val hasOpenProviderQuestion: Boolean = false,
 )
 
 data class TaskConversation(
@@ -57,6 +59,7 @@ data class TaskConversation(
             isClaimed = s.isClaimed,
             agentStage = s.agentStage,
             reviewGroup = s.reviewGroup,
+            hasOpenProviderQuestion = s.hasOpenProviderQuestion,
         )
     }
 

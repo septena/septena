@@ -39,6 +39,8 @@ internal data class TaskRowMetadataCatalog(
     val shares: Map<String, ProjectShare> = emptyMap(),
     /** Tasks an agent handed over for the user to check. */
     val reviewTaskIds: Set<String> = emptySet(),
+    /** Tasks whose agent asks and waits for the answer; the caller fills it from the core's conversation state. */
+    val questionTaskIds: Set<String> = emptySet(),
     /** The conversation `endState` of each task, by task id ([TaskConversation.endStates]). */
     val endStates: Map<String, String> = emptyMap(),
 ) {
@@ -230,6 +232,7 @@ internal fun buildTaskListItem(
         isStarred = snapshot.starred,
         isFaded = isFaded,
         isInReview = isOpen && record.id in catalog.reviewTaskIds,
+        hasOpenQuestion = isOpen && record.id in catalog.questionTaskIds,
         deadlineText = deadlineText,
         deadlineIsRed = deadlineIsRed,
         deadlineIsToday = deadlineIsToday,

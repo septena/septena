@@ -1,6 +1,6 @@
 {
   "name": "septena",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Connects Claude Code to your Septena tasks and teaches it the agent loop.",
   "author": {
     "name": "Michell Zappa",

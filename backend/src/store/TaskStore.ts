@@ -21,6 +21,7 @@ import {
 } from "./columns.js";
 import { CoreInputError, checklistOccurrenceId, doEndWins, findIssueRefs, occurrenceId, parseRef, resolveDoSessions, taskRefId, type CoreDoSession, type CoreRef } from "../core/index.js";
 import type { Op, OpResult, PullResult, PushResult, Turn } from "./ops.js";
+import { answersIssue, askedQuestions, legacyAnswer, legacyAsk, turnQuestionIssues, zodMessage, zTurnAnswers, zTurnQuestions } from "./turnQuestions.js";
 import type { EntitlementRow } from "../entitlement/entitlement.js";
 import type { IcalTask } from "../ical.js";
 import { DOMAIN_RULES, ENTITY_ENUMS, ENTITY_LIMITS, SETTINGS_REGISTRY, TURN_FIELDS } from "../generated/registries.js";
@@ -352,6 +353,8 @@ const PAIR_FAIL_WINDOW_MS = 10 * 60 * 1000;
 
 /// The turns table's columns, in the registry's order (`registry/entities.json` `turnFields`).
 const TURN_COLUMNS = TURN_FIELDS;
+/// The turns columns that hold JSON text.
+const TURN_JSON_COLUMNS = ["options", "questions", "answers"] as const;
 
 /// A decoded row as it crosses the RPC boundary: JSON values only.
 export type Json = string | number | boolean | null | Json[] | { [key: string]: Json };
@@ -362,7 +365,7 @@ export type Row = { [key: string]: Json };
 function decodeTurnRow(raw: Record<string, unknown>): Record<string, unknown> {
   const row: Record<string, unknown> = { ...raw };
   for (const [k, v] of Object.entries(row)) if (v === null) delete row[k];
-  if (typeof row.options === "string") row.options = JSON.parse(row.options);
+  for (const k of TURN_JSON_COLUMNS) if (typeof row[k] === "string") row[k] = JSON.parse(row[k] as string);
   return row;
 }
 
@@ -471,6 +474,12 @@ export class TaskStore extends DurableObject<Env> {
       this.sql.exec<{ name: string }>("PRAGMA table_info(convos)").toArray().map((r) => r.name),
     );
     if (!convoCols.has("agentWorkAt")) this.sql.exec("ALTER TABLE convos ADD COLUMN agentWorkAt TEXT");
+    // Structured agent questions and their answers (ADR 0071), JSON text.
+    const turnCols = new Set(
+      this.sql.exec<{ name: string }>("PRAGMA table_info(turns)").toArray().map((r) => r.name),
+    );
+    if (!turnCols.has("questions")) this.sql.exec("ALTER TABLE turns ADD COLUMN questions TEXT");
+    if (!turnCols.has("answers")) this.sql.exec("ALTER TABLE turns ADD COLUMN answers TEXT");
     if (this.meta("reviewUnfadeV1") === 0) {
       this.ctx.storage.transactionSync(() => {
         this.unfadeWaiting();
@@ -724,6 +733,7 @@ export class TaskStore extends DurableObject<Env> {
         taskId TEXT NOT NULL, seq INTEGER NOT NULL,
         role TEXT NOT NULL, step TEXT NOT NULL, provider TEXT, confidence REAL,
         question TEXT, options TEXT, chosen TEXT, otherText TEXT,
+        questions TEXT, answers TEXT,
         inReplyTo INTEGER, note TEXT, ts TEXT NOT NULL,
         rev INTEGER NOT NULL, updatedAt TEXT NOT NULL,
         PRIMARY KEY (taskId, seq)
@@ -2214,12 +2224,15 @@ export class TaskStore extends DurableObject<Env> {
       this.log(rev, "turn", taskId, "dropped", null, clientOpId, actor, now);
       return { clientOpId, status: "dropped", rev, reason: "deleted" };
     }
+    const shaped = this.shapeQuestionTurn(taskId, turn);
+    if (typeof shaped === "string") return { clientOpId, status: "rejected", reason: "invalid_arguments", rule: shaped };
+    turn = shaped;
     const seq = (this.sql.exec<{ m: number | null }>("SELECT MAX(seq) AS m FROM turns WHERE taskId = ?", taskId).one().m ?? 0) + 1;
     const rev = this.nextRev();
     const values = TURN_COLUMNS.map((c) => {
       const v = turn[c];
       if (v === undefined) return null;
-      return c === "options" && v !== null ? JSON.stringify(v) : (v as string | number | null);
+      return (TURN_JSON_COLUMNS as readonly string[]).includes(c) && v !== null ? JSON.stringify(v) : (v as string | number | null);
     });
     this.sql.exec(
       `INSERT INTO turns (taskId, seq, ${TURN_COLUMNS.join(", ")}, rev, updatedAt) VALUES (?, ?, ${TURN_COLUMNS.map(() => "?").join(", ")}, ?, ?)`,
@@ -2277,6 +2290,30 @@ export class TaskStore extends DurableObject<Env> {
       }
     }
     return { clientOpId, status: "applied", rev, seq };
+  }
+
+  /// Checks a turn's `questions` or `answers` (ADR 0071,
+  /// docs/AGENT_QUESTIONS_SPEC.md §1) and writes the legacy fields from them.
+  /// Returns the turn to store, or a refusal message that names the field.
+  private shapeQuestionTurn(taskId: string, turn: Turn): Turn | string {
+    const own = turnQuestionIssues(turn);
+    if (own.length) return own.map(([path, message]) => `${path}: ${message}`).join("; ");
+    if (turn.questions != null) {
+      const parsed = zTurnQuestions.safeParse(turn.questions);
+      if (!parsed.success) return zodMessage("questions", parsed.error);
+      return { ...turn, questions: parsed.data, ...legacyAsk(parsed.data) };
+    }
+    if (turn.answers != null) {
+      const parsed = zTurnAnswers.safeParse(turn.answers);
+      if (!parsed.success) return zodMessage("answers", parsed.error);
+      const raw = this.sql.exec("SELECT role, question, options, questions FROM turns WHERE taskId = ? AND seq = ?", taskId, turn.inReplyTo ?? 0)
+        .toArray()[0] as Record<string, unknown> | undefined;
+      const asked = raw ? decodeTurnRow(raw) : null;
+      const issue = answersIssue(parsed.data, asked ? askedQuestions(asked) : null);
+      if (issue) return issue;
+      return { ...turn, answers: parsed.data, ...legacyAnswer(parsed.data) };
+    }
+    return turn;
   }
 
   // ---- agent claims (docs/TASK_FACTORY_SPEC.md §5) ----

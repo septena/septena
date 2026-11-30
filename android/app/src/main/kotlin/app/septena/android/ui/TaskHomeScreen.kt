@@ -717,6 +717,8 @@ fun TaskHomeScreen(
         graph.supportWhere.openTaskId = openedTaskId ?: expandedTaskId
     }
 
+    // The task page and the inline foldout show their own toast in this host ("Answered", Undo).
+    CompositionLocalProvider(LocalToastHost provides undoSnackbarHostState) {
     Box(modifier = Modifier.fillMaxSize().then(hardwareShortcutModifier)) {
         val fullDo = doing.current?.takeIf { doing.isFullHere }
         if (fullDo != null) {
@@ -969,6 +971,7 @@ fun TaskHomeScreen(
                 .navigationBarsPadding()
                 .padding(start = 16.dp, bottom = 20.dp),
         )
+    }
     }
 }
 
@@ -2260,7 +2263,7 @@ private fun ListSortMenuButton(
 
 /** The `action.more` glyph of registry/icons.json (Material `more_horiz`): three dots in a row. */
 @Composable
-private fun MoreGlyph(tint: Color) {
+internal fun MoreGlyph(tint: Color) {
     Canvas(modifier = Modifier.size(21.dp)) {
         val radius = 1.8.dp.toPx()
         val y = size.height / 2f
@@ -2355,6 +2358,7 @@ private fun taskRowMenuGroups(
                 needsReview = id == RegistryActionIds.TASK_ACCEPT_REVIEW,
                 needsFaded = id == RegistryActionIds.TASK_KEEP_FADED || id == RegistryActionIds.TASK_LET_GO_FADED,
                 needsWaiting = id == RegistryActionIds.TASK_GOT_IT_BACK,
+                hiddenWhileAgentWaits = id == RegistryActionIds.TASK_DO,
                 icon = actionMenuIcon(id),
             )
         }.withAssign(menuId, languageTag).takeIf { it.isNotEmpty() }

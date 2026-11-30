@@ -116,6 +116,12 @@ final class SeptaskKitInspectorController: NSViewController, NSTextViewDelegate,
   /// bar of its own, so without this the only ways out are Escape and ⌥⌘I,
   /// neither of which you can find by looking at the pane.
   private let closeButton = NSButton()
+  /// The Answer page's ••• menu (docs/AGENT_QUESTIONS_SPEC.md §2): Edit Task
+  /// shows the full page for the task. Shown only at the review depth.
+  private let moreButton = NSButton()
+  /// The task whose Answer page the user left with Edit Task: it shows the
+  /// `page` depth, though it waits on the person.
+  private var editDepthTaskID: String?
 
   /// Escape asks the shell to collapse the pane. The inspector is a plain
   /// split-view item with no chrome of its own, so it reports the intent and
@@ -129,6 +135,10 @@ final class SeptaskKitInspectorController: NSViewController, NSTextViewDelegate,
   /// anchor to. The shell routes it to the task list, which opens the same
   /// picker the row menu opens for that attribute's action.
   var onOpenPicker: ((RegistryTaskAttributeID, KitSurfaceAnchor) -> Void)?
+  /// Shows the window's snackbar: "Answered" with Undo after an answer.
+  var onShowToast: ((String, (() -> Void)?) -> Void)? {
+    didSet { conversationView.onShowToast = onShowToast }
+  }
 
   /// The attribute rows the inspector shows, by registry attribute id. The
   /// form places them in `RegistrySurfaces.taskAttributes` order.
@@ -323,6 +333,21 @@ final class SeptaskKitInspectorController: NSViewController, NSTextViewDelegate,
     // (Distinct from task rows, which carry no tooltips by design.)
     closeButton.toolTip = closeLabel
 
+    let moreLabel = RegistrySurfaces.agentPromptEditTaskTitle
+    moreButton.translatesAutoresizingMaskIntoConstraints = false
+    moreButton.isBordered = false
+    moreButton.bezelStyle = .inline
+    moreButton.imagePosition = .imageOnly
+    moreButton.image = NSImage(systemSymbolName: "ellipsis.circle", accessibilityDescription: nil)?
+      .withSymbolConfiguration(.init(pointSize: 12, weight: .regular))
+    moreButton.contentTintColor = SeptaskKitTheme.iconMuted
+    moreButton.target = self
+    moreButton.action = #selector(openMoreMenu(_:))
+    moreButton.refusesFirstResponder = true
+    moreButton.setAccessibilityLabel(moreLabel)
+    moreButton.toolTip = moreLabel
+    moreButton.isHidden = true
+
     // The form scrolls: a long conversation (or a short window) used to push
     // the lower controls off the bottom with no way to reach them. The
     // document view is flipped so the form hangs from the top, and it is at
@@ -343,6 +368,7 @@ final class SeptaskKitInspectorController: NSViewController, NSTextViewDelegate,
     root.addSubview(placeholder)
     // Last, so it layers above the form's title field.
     root.addSubview(closeButton)
+    root.addSubview(moreButton)
     let clip = formScroll.contentView
     NSLayoutConstraint.activate([
       formScroll.topAnchor.constraint(equalTo: root.topAnchor),
@@ -368,6 +394,10 @@ final class SeptaskKitInspectorController: NSViewController, NSTextViewDelegate,
       closeButton.trailingAnchor.constraint(equalTo: root.trailingAnchor, constant: -12),
       closeButton.widthAnchor.constraint(equalToConstant: 20),
       closeButton.heightAnchor.constraint(equalToConstant: 20),
+      moreButton.centerYAnchor.constraint(equalTo: closeButton.centerYAnchor),
+      moreButton.trailingAnchor.constraint(equalTo: closeButton.leadingAnchor, constant: -6),
+      moreButton.widthAnchor.constraint(equalToConstant: 20),
+      moreButton.heightAnchor.constraint(equalToConstant: 20),
       placeholder.centerXAnchor.constraint(equalTo: root.centerXAnchor),
       placeholder.centerYAnchor.constraint(equalTo: root.centerYAnchor),
     ] + blockConstraints)
@@ -418,9 +448,9 @@ final class SeptaskKitInspectorController: NSViewController, NSTextViewDelegate,
 
   private func addHeaderBlock() -> NSView {
     form.addArrangedSubview(titleField)
-    // -52, not the -28 the notes field uses: the title shares its band with
-    // the close button and must not run under it.
-    fillWidth(titleField, inset: placement == .doScreen ? -28 : -52)
+    // -78, not the -28 the notes field uses: the title shares its band with
+    // the close button and the Answer page's ••• and must not run under them.
+    fillWidth(titleField, inset: placement == .doScreen ? -28 : -78)
     reviewListLabel.font = SeptaskKitTheme.meta
     reviewListLabel.textColor = SeptaskKitTheme.inkSecondary
     reviewListLabel.lineBreakMode = .byTruncatingTail
@@ -733,9 +763,7 @@ final class SeptaskKitInspectorController: NSViewController, NSTextViewDelegate,
   /// Do shows for an open task that is not the current Do.
   func refreshDoButton() {
     guard isViewLoaded else { return }
-    let canStart = task.map {
-      $0.status == .open && $0.deletedAt == nil && !$0.isHeading && !DoStore.shared.isDoing($0.id)
-    } ?? false
+    let canStart = task.map { DoFlow.canDo($0) && !DoStore.shared.isDoing($0.id) } ?? false
     doButton.isHidden = !canStart || showsReviewDepth
   }
 
@@ -830,6 +858,10 @@ final class SeptaskKitInspectorController: NSViewController, NSTextViewDelegate,
     // A fold belongs to the task it opened on. Switching rows cancels it
     // (no draft is written to the row being left).
     fold?.cancel()
+    // Opening another task writes a held answer at once, and Edit Task
+    // belongs to the task it was chosen on (docs/AGENT_QUESTIONS_SPEC.md).
+    if let id = next?.id { AgentAnswerHold.shared.flush(except: id) } else { AgentAnswerHold.shared.flush() }
+    if editDepthTaskID != next?.id { editDepthTaskID = nil }
     task = next
 
     guard let next, !next.isHeading else {
@@ -864,14 +896,18 @@ final class SeptaskKitInspectorController: NSViewController, NSTextViewDelegate,
     formScroll?.contentView.scroll(to: .zero)
   }
 
-  /// A task waiting for the user to accept it shows the review depth: title,
-  /// notes, the conversation (with Accept and Send back) and who added it.
-  /// Same rule as the SwiftUI task page.
+  /// A task waiting for the user to accept it, or with an agent's open
+  /// question (the Answer page, ADR 0071), shows the review depth: title,
+  /// the list line, the conversation (with Accept and Send back, or the
+  /// question card), notes and who added it. Edit Task in the ••• menu shows
+  /// the full page. Same rule as the SwiftUI task page.
   private func applyDepth(for task: SeptenaTask) {
     defer { refreshDoButton() }
     // The Do screen is the user's own work, at one depth.
     guard placement == .pane else { return }
-    let review = task.conversation.needsHumanReview
+    let review = task.conversation.opensAtReviewDepth && task.id != editDepthTaskID
+    moreButton.isHidden = !review
+    placeConversation(leading: review)
     let listPath = review ? KitListPath.text(for: task, in: context) : nil
     reviewListLabel.stringValue = listPath ?? ""
     reviewListLabel.isHidden = listPath == nil
@@ -886,6 +922,48 @@ final class SeptaskKitInspectorController: NSViewController, NSTextViewDelegate,
       historyButton.isHidden = !historyView.configure(taskID: task.id)
     }
     showsReviewDepth = review
+  }
+
+  /// The registry puts the conversation right after the header at the
+  /// review depth (`leadsAt`, docs/AGENT_QUESTIONS_SPEC.md §2): the question
+  /// comes first. At the page depth it sits under the attribute rows.
+  private func placeConversation(leading: Bool) {
+    guard conversationUnderRows, conversationLabel.superview === form else { return }
+    let leads = RegistrySurfaces.taskPageBlocks(.review, on: RegistryPlatform.current)
+      .first { $0.kind == .conversation }?.leadsAt.contains(.review) ?? false
+    let anchor: NSView? = leading && leads
+      ? reviewListLabel
+      : orderedAttributeButtons.last ?? (doButton.superview === form ? doButton : nil)
+    guard let anchor, let index = form.arrangedSubviews.firstIndex(of: anchor) else { return }
+    let views = form.arrangedSubviews
+    if index + 1 < views.count, views[index + 1] === conversationLabel { return }
+    // `removeArrangedSubview` keeps the views (and their width constraints)
+    // in the form; the insert puts them back in the stack's order.
+    form.removeArrangedSubview(conversationLabel)
+    form.removeArrangedSubview(conversationView)
+    guard let at = form.arrangedSubviews.firstIndex(of: anchor) else { return }
+    form.insertArrangedSubview(conversationLabel, at: at + 1)
+    form.insertArrangedSubview(conversationView, at: at + 2)
+    form.setCustomSpacing(14, after: conversationView)
+  }
+
+  /// The Answer page's ••• menu: Edit Task.
+  @objc private func openMoreMenu(_ sender: NSButton) {
+    let menu = NSMenu()
+    let item = NSMenuItem(title: RegistrySurfaces.agentPromptEditTaskTitle,
+                          action: #selector(editTaskFromAnswerPage), keyEquivalent: "")
+    item.target = self
+    item.image = NSImage(systemSymbolName: "pencil", accessibilityDescription: nil)
+    menu.addItem(item)
+    let below = sender.isFlipped ? sender.bounds.maxY + 4 : sender.bounds.minY - 4
+    menu.popUp(positioning: nil, at: NSPoint(x: 0, y: below), in: sender)
+  }
+
+  /// Edit Task: the full page for the shown task, in this pane.
+  @objc private func editTaskFromAnswerPage() {
+    guard let task else { return }
+    editDepthTaskID = task.id
+    applyDepth(for: task)
   }
 
   /// Send back on a Review row: open the conversation's Send back field for
@@ -1159,6 +1237,7 @@ final class SeptaskKitInspectorController: NSViewController, NSTextViewDelegate,
     // Commit first: the pane can be closed mid-edit, and the field's own
     // end-editing notification does not fire when the view goes away.
     flushPendingEdits()
+    AgentAnswerHold.shared.flush()
     onRequestClose?()
   }
 

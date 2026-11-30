@@ -128,6 +128,8 @@ export interface ClientTask {
   /// The open question (the questions view). `turnSeq` names it in an answer.
   question?: string;
   options?: string[];
+  /// The structured questions of that turn, when the agent sent them (ADR 0071).
+  questions?: unknown[];
   turnSeq?: number;
 }
 
@@ -337,6 +339,7 @@ tasksRest.get("/", async (c) => {
       const text = turn.question ?? turn.note;
       if (typeof text === "string" && text) out.question = text;
       out.options = (turn.options as string[]) ?? [];
+      if (Array.isArray(turn.questions)) out.questions = turn.questions;
       out.turnSeq = turn.seq as number;
       return out;
     });

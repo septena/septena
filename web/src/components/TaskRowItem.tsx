@@ -20,6 +20,7 @@ import {
   ListChecks,
   Maximize2,
   MessageSquare,
+  MoreHorizontal,
   Paperclip,
   Pause,
   Play,
@@ -71,7 +72,11 @@ import type {
   TaskRefRow,
   TaskRow,
   TurnRow,
+  AgentAnswer,
 } from "@/lib/types";
+import { openQuestionTurn as findOpenQuestionTurn, turnAnswers, turnQuestions, answerText } from "@/lib/agentQuestions";
+import { relativeAgo } from "@/lib/reviewRow";
+import { QuestionCard } from "./QuestionCard";
 import { DateBoardButton } from "./DateBoard";
 import { RegistryIcon } from "./RegistryIcon";
 import { LeaveChip, leaveRowAttrs, type RowLeave } from "./LeaveChip";
@@ -176,7 +181,13 @@ export interface TaskRowItemProps {
   onDownloadAttachment: (att: AttachmentRow) => void;
   onDeleteAttachment: (att: AttachmentRow) => void;
   onAssignToAgent: (assignee: "claude" | "me") => void;
-  onAnswerQuestion: (inReplyTo: number, chosen: string) => void;
+  /**
+   * Answers the open question (docs/AGENT_QUESTIONS_SPEC.md §4). `hold`: a
+   * one-tap answer that waits `answerUndoSeconds` for Undo before it is written.
+   */
+  onAnswerQuestion: (questionTurn: TurnRow, answers: AgentAnswer[], hold: boolean) => void;
+  /** The answer held for the undo window on this task's open question, or null. */
+  heldAnswer?: { inReplyTo: number; answers: AgentAnswer[] } | null;
   onSendReply: (note: string) => void;
   onAcceptReview: () => void;
   onSendBackReview: (note: string) => void;
@@ -449,6 +460,9 @@ export function TaskDetailEditor({
   const [showHistory, setShowHistory] = useState(isPageMode);
   const [historyRows, setHistoryRows] = useState<ChangeEntry[] | null>(null);
   const [justChecked, setJustChecked] = useState(false);
+  // Edit Task in the Answer page's ••• menu: the page goes on to the page depth.
+  const [editRequested, setEditRequested] = useState(false);
+  const [answerMenuOpen, setAnswerMenuOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const repeatSelectRef = useRef<HTMLSelectElement | null>(null);
 
@@ -458,6 +472,11 @@ export function TaskDetailEditor({
     setHistoryRows(null);
     setUploadError(null);
   }, [task.id, task.title, task.notes]);
+
+  useEffect(() => {
+    setEditRequested(false);
+    setAnswerMenuOpen(false);
+  }, [task.id]);
 
   useEffect(() => {
     if (isPageMode && showHistory && historyRows === null) {
@@ -488,9 +507,9 @@ export function TaskDetailEditor({
       ? `area:${task.area}`
       : "inbox";
 
-  const openQuestionTurn = convoState?.hasOpenProviderQuestion
-    ? [...turns].reverse().find((t) => t.role === "provider" && Array.isArray(t.options) && t.options.length > 0)
-    : null;
+  const openQuestionTurn = findOpenQuestionTurn(turns, Boolean(convoState?.hasOpenProviderQuestion));
+  const heldForTurn =
+    openQuestionTurn && props.heldAnswer?.inReplyTo === openQuestionTurn.seq ? props.heldAnswer.answers : null;
 
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -514,7 +533,13 @@ export function TaskDetailEditor({
 
   // The registry decides the blocks, their order and the attribute row (#952).
   const lang = props.lang;
-  const depth = taskPageDepth(isPageMode, Boolean(convoState?.needsHumanReview));
+  const depth = taskPageDepth(isPageMode, Boolean(convoState?.needsHumanReview), Boolean(openQuestionTurn), editRequested);
+  // The Answer page (ADR 0071): the review depth for an open question. No edit
+  // chrome; answering is the only commit; Edit Task is in the ••• menu.
+  const isAnswerPage = depth === "review" && openQuestionTurn !== null;
+  const turnBySeq = new Map(turns.map((t) => [t.seq, t]));
+  // The open question shows as the card, above the thread.
+  const threadTurns = openQuestionTurn ? turns.filter((t) => t.seq !== openQuestionTurn.seq) : turns;
   // The quick view shows the conversation once it has started (registry
   // `inlineWhenStarted`), so an agent's question or hand-off reads in place.
   const blocks = taskPageBlocks(depth, lang, undefined, undefined, Boolean(convoState?.hasStarted));
@@ -755,6 +780,48 @@ export function TaskDetailEditor({
   const renderBlock = (block: TaskPageBlock) => {
     switch (block.kind) {
       case "header":
+        if (isAnswerPage) {
+          return (
+            <div className="space-y-0.5">
+              <div className="flex items-start gap-1.5">
+                <h2 className="min-w-0 flex-1 text-[15px] font-medium text-[var(--text-primary)] select-text">{task.title}</h2>
+                <div className="relative">
+                  <button
+                    type="button"
+                    onClick={() => setAnswerMenuOpen((v) => !v)}
+                    aria-haspopup="menu"
+                    aria-expanded={answerMenuOpen}
+                    aria-label="More"
+                    className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                  >
+                    <MoreHorizontal className="h-4 w-4" />
+                  </button>
+                  {answerMenuOpen && (
+                    <div
+                      role="menu"
+                      className="absolute top-full right-0 z-10 mt-1 min-w-[10rem] rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-1 text-xs shadow-lg"
+                    >
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAnswerMenuOpen(false);
+                          setEditRequested(true);
+                        }}
+                        className="block w-full rounded-md px-2.5 py-1.5 text-left text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                      >
+                        {taskPageBlockText("conversation", "editTaskTitle", lang)}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+              {props.containerLabel && (
+                <p className="text-xs text-[var(--text-muted)]">{props.containerLabel}</p>
+              )}
+            </div>
+          );
+        }
         return (
           <div className="flex items-center gap-1.5">
             <input
@@ -801,6 +868,11 @@ export function TaskDetailEditor({
           </div>
         );
       case "notes":
+        if (isAnswerPage) {
+          return task.notes ? (
+            <p className="text-sm leading-relaxed whitespace-pre-wrap text-[var(--text-secondary)] select-text">{task.notes}</p>
+          ) : null;
+        }
         return (
           <textarea
             value={notesDraft}
@@ -1046,6 +1118,17 @@ export function TaskDetailEditor({
               </div>
             </div>
 
+            {openQuestionTurn && (
+              <QuestionCard
+                turn={openQuestionTurn}
+                lang={lang}
+                age={relativeAgo(openQuestionTurn.ts, Date.now(), lang)}
+                held={heldForTurn}
+                autoFocus={isAnswerPage}
+                onAnswer={(answers, hold) => props.onAnswerQuestion(openQuestionTurn, answers, hold)}
+              />
+            )}
+
             {convoState?.needsHumanReview && (
               <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2.5">
                 <p className="text-[10px] font-semibold tracking-wide text-amber-700 uppercase dark:text-amber-300">
@@ -1127,12 +1210,15 @@ export function TaskDetailEditor({
               </div>
             )}
 
-            {turns.length > 0 && (
+            {threadTurns.length > 0 && (
               <div className="max-h-56 space-y-2 overflow-y-auto pr-1">
-                {turns.map((turn) => {
+                {threadTurns.map((turn) => {
                   const isUser = turn.role === "user";
-                  const showOptions =
-                    openQuestionTurn?.seq === turn.seq && Array.isArray(turn.options) && turn.options.length > 0;
+                  const asked = isUser ? [] : turnQuestions(turn);
+                  const answers = isUser ? turnAnswers(turn) : [];
+                  const answeredQuestions =
+                    isUser && turn.inReplyTo != null ? turnQuestions(turnBySeq.get(turn.inReplyTo) ?? {}) : [];
+                  const structuredAnswer = isUser && Array.isArray(turn.answers) && answers.length > 0;
                   return (
                     <div
                       key={turn.id}
@@ -1146,24 +1232,36 @@ export function TaskDetailEditor({
                         <span className="font-medium">{isUser ? selfLabel : (turn.provider || agentFallbackName)}</span>
                         <span className="font-mono-tabular">#{turn.seq}</span>
                       </div>
-                      {turn.question && <p className="font-medium text-[var(--text-primary)] select-text">{turn.question}</p>}
-                      {turn.chosen && <p className="font-medium select-text">{turn.chosen}</p>}
-                      {turn.otherText && <p className="whitespace-pre-wrap select-text">{turn.otherText}</p>}
-                      {turn.note && <p className="mt-0.5 whitespace-pre-wrap select-text">{turn.note}</p>}
-                      {showOptions && (
-                        <div className="mt-2 flex flex-wrap gap-1.5">
-                          {turn.options!.map((opt) => (
-                            <button
-                              key={opt}
-                              type="button"
-                              onClick={() => props.onAnswerQuestion(turn.seq, opt)}
-                              className="rounded-full border border-[var(--accent)]/40 bg-[var(--bg-selected)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--accent)] hover:text-white"
-                            >
-                              {opt}
-                            </button>
+                      {asked.length > 1 || (asked.length === 1 && asked[0].header) ? (
+                        <div className="space-y-1">
+                          {asked.map((q, i) => (
+                            <p key={i} className="text-[var(--text-primary)] select-text">
+                              {q.header && <span className="mr-1.5 text-[10px] font-semibold text-[var(--accent)]">{q.header}</span>}
+                              <span className="font-medium">{q.question}</span>
+                            </p>
                           ))}
                         </div>
+                      ) : (
+                        turn.question && <p className="font-medium text-[var(--text-primary)] select-text">{turn.question}</p>
                       )}
+                      {structuredAnswer ? (
+                        <div className="space-y-0.5">
+                          {answers.map((a, i) => (
+                            <p key={i} className="whitespace-pre-wrap select-text">
+                              {answeredQuestions[i]?.header && answers.length > 1 && (
+                                <span className="mr-1.5 text-[10px] text-[var(--text-muted)]">{answeredQuestions[i].header}</span>
+                              )}
+                              <span className="font-medium">{answerText(a)}</span>
+                            </p>
+                          ))}
+                        </div>
+                      ) : (
+                        <>
+                          {turn.chosen && <p className="font-medium select-text">{turn.chosen}</p>}
+                          {turn.otherText && <p className="whitespace-pre-wrap select-text">{turn.otherText}</p>}
+                        </>
+                      )}
+                      {turn.note && <p className="mt-0.5 whitespace-pre-wrap select-text">{turn.note}</p>}
                     </div>
                   );
                 })}
@@ -1263,7 +1361,7 @@ export function TaskDetailEditor({
       }}
     >
       <div className="flex items-start gap-2.5">
-        <div className="mt-[1px]">
+        <div className={isAnswerPage ? "hidden" : "mt-[1px]"}>
           <TaskCheckboxControl
             isDone={isDone}
             isCancelled={isCancelled}
@@ -1285,8 +1383,8 @@ export function TaskDetailEditor({
             <Fragment key={block.id}>{renderBlock(block)}</Fragment>
           ))}
 
-          {/* Footer actions */}
-          <div className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
+          {/* Footer actions: none on the Answer page (ADR 0071 §2). */}
+          <div hidden={isAnswerPage} className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
             {hasHistoryBlock && (
               <button
                 type="button"

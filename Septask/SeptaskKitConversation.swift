@@ -43,6 +43,12 @@ final class KitConversationView: NSView {
   /// Called when a reply is sent or cancelled, so the host can hand the
   /// keyboard back (the inspector gives it to the list).
   var onEndReply: (() -> Void)?
+  /// Shows the window's snackbar: "Answered" with Undo. Without it the card
+  /// carries its own Undo.
+  var onShowToast: ((String, (() -> Void)?) -> Void)?
+  /// The answering steps of the open question (docs/AGENT_QUESTIONS_SPEC.md
+  /// §4). Starts over for a new question or another task.
+  private var flow: AgentQuestionFlow?
 
   private var mutator: TaskMutator { SeptenaServices.shared.taskMutator }
 
@@ -87,6 +93,11 @@ final class KitConversationView: NSView {
     self.taskID = taskID
     self.convo = convo
     self.isTaskOpen = isTaskOpen
+    if let open = openQuestion {
+      if !sameTask || flow?.turnSeq != open.seq { flow = AgentQuestionFlow(turn: open) }
+    } else {
+      flow = nil
+    }
     guard convo.hasStarted else {
       isHidden = true
       return false
@@ -168,6 +179,23 @@ final class KitConversationView: NSView {
   /// dimmed); user turns show what was chosen or typed, with a green check —
   /// the same three shapes `ConversationCard.transcriptRow` draws.
   private func transcriptRow(_ turn: ConvoTurn) -> NSView? {
+    if turn.role == .provider, turn.hasStructuredQuestions {
+      // Answered structured questions: each question, header first.
+      return column(turn.askedQuestions.map { question in
+        row(symbol: "bubble.left", tint: SeptaskKitTheme.inkSecondary,
+            text: ConversationCard.questionLine(question), font: SeptaskKitTheme.taskTitle,
+            ink: SeptaskKitTheme.inkPrimary)
+      })
+    }
+    if turn.role == .user, let answers = turn.answers, !answers.isEmpty {
+      // One line per answer, with its question's header when known.
+      let asked = turn.inReplyTo.flatMap { seq in convo.thread.first { $0.seq == seq } }?.askedQuestions ?? []
+      return column(answers.enumerated().map { index, answer in
+        row(symbol: "checkmark.circle.fill", tint: .systemGreen,
+            text: ConversationCard.answerLine(answer, header: index < asked.count ? asked[index].header : nil),
+            font: SeptaskKitTheme.taskTitle, ink: SeptaskKitTheme.inkPrimary)
+      })
+    }
     if turn.role == .provider {
       if let question = turn.question {
         return row(symbol: "bubble.left", tint: SeptaskKitTheme.inkSecondary,
@@ -185,6 +213,14 @@ final class KitConversationView: NSView {
     return row(symbol: "checkmark.circle.fill", tint: .systemGreen,
                text: answer, font: SeptaskKitTheme.taskTitle,
                ink: SeptaskKitTheme.inkPrimary)
+  }
+
+  private func column(_ views: [NSView], spacing: CGFloat = 6) -> NSView {
+    let stack = NSStackView(views: views)
+    stack.orientation = .vertical
+    stack.alignment = .leading
+    stack.spacing = spacing
+    return stack
   }
 
   private func row(symbol: String, tint: NSColor, text: String,
@@ -214,19 +250,176 @@ final class KitConversationView: NSView {
     return line
   }
 
-  /// The open question as an agent prompt: kicker, the question, each
-  /// option as a full-width choice, then Other… (docs/AGENT_PROMPT_SPEC.md).
-  private func questionBlock(_ question: ConvoTurn) -> NSView {
-    let choices = (question.options ?? []).map { option in
-      KitPromptChoiceButton(title: option) { [weak self] in
-        self?.choose(option, replyTo: question.seq, step: question.step)
-      }
+  /// The question card (docs/AGENT_QUESTIONS_SPEC.md §3): kicker, progress
+  /// chips when there are several questions, the question, its options as
+  /// numbered full-width rows and Other… last. The SwiftUI twin is
+  /// `AgentQuestionCard`.
+  ///
+  /// The rows are numbered as the spec asks, but digit keys and Return do not
+  /// pick them: the inspector never holds key focus while the list has it,
+  /// and an unmodified key equivalent would steal digits from every text
+  /// field in the window (AGENTS.md focus notes). Mouse and Full Keyboard
+  /// Access pick a row.
+  private func questionBlock(_ turn: ConvoTurn) -> NSView {
+    let flow = self.flow ?? AgentQuestionFlow(turn: turn)
+    let block = NSStackView()
+    block.orientation = .vertical
+    block.alignment = .leading
+    block.spacing = 6
+
+    let kickerLabel = NSTextField(wrappingLabelWithString: turn.askKicker(now: DayClock.appNow))
+    kickerLabel.font = SeptaskKitTheme.meta
+    kickerLabel.textColor = SeptaskKitTheme.inkSecondary
+    block.addArrangedSubview(kickerLabel)
+    block.setCustomSpacing(4, after: kickerLabel)
+
+    if flow.questions.count > 1 {
+      let chips = progressRow(flow)
+      block.addArrangedSubview(chips)
+      block.setCustomSpacing(8, after: chips)
     }
-    return promptBlock(
-      kicker: RegistrySurfaces.agentPromptAskKicker,
-      question: question.question ?? "",
-      choices: choices,
-      freeText: .other)
+
+    if flow.isSubmitStep {
+      addSubmitStep(flow, to: block)
+    } else if let question = flow.current {
+      addQuestion(question, turn: turn, flow: flow, to: block)
+    }
+
+    for view in block.arrangedSubviews where !(view is NSStackView && view.identifier == Self.chipsID) {
+      view.widthAnchor.constraint(equalTo: block.widthAnchor).isActive = true
+    }
+    return block
+  }
+
+  private static let chipsID = NSUserInterfaceItemIdentifier("questionChips")
+
+  /// One chip per question (its header) and a Submit chip; the current one
+  /// is the accent bezel, an answered one shows a check mark.
+  private func progressRow(_ flow: AgentQuestionFlow) -> NSView {
+    var chips: [NSView] = flow.questions.enumerated().map { index, question -> NSView in
+      let answered = flow.answers[index].isAnswered
+      let chip = KitPromptChoiceButton(title: question.header ?? "\(index + 1)",
+                                       primary: flow.step == index) { [weak self] in
+        self?.goToStep(index)
+      }
+      chip.setContentHuggingPriority(.required, for: .horizontal)
+      if answered {
+        chip.image = NSImage(systemSymbolName: "checkmark", accessibilityDescription: nil)
+        chip.imagePosition = .imageLeading
+      }
+      return chip
+    }
+    let submit = KitPromptChoiceButton(title: RegistrySurfaces.agentPromptSubmitTitle,
+                                       primary: flow.isSubmitStep) { [weak self] in
+      self?.goToStep(flow.questions.count)
+    }
+    submit.setContentHuggingPriority(.required, for: .horizontal)
+    chips.append(submit)
+    let row = NSStackView(views: chips)
+    row.orientation = .horizontal
+    row.spacing = 4
+    row.identifier = Self.chipsID
+    return row
+  }
+
+  private func addQuestion(_ question: ConvoQuestion, turn: ConvoTurn,
+                           flow: AgentQuestionFlow, to block: NSStackView) {
+    if flow.questions.count == 1, let header = question.header, !header.isEmpty {
+      let chip = NSTextField(labelWithString: header)
+      chip.font = SeptaskKitTheme.chip
+      chip.textColor = .controlAccentColor
+      block.addArrangedSubview(chip)
+      block.setCustomSpacing(2, after: chip)
+    }
+
+    let questionLabel = NSTextField(wrappingLabelWithString: question.question)
+    questionLabel.font = SeptaskKitTheme.taskTitle
+    questionLabel.textColor = SeptaskKitTheme.inkPrimary
+    questionLabel.isSelectable = true
+    block.addArrangedSubview(questionLabel)
+    block.setCustomSpacing(10, after: questionLabel)
+
+    let held = taskID.flatMap { AgentAnswerHold.shared.heldAnswer(taskID: $0, replyTo: turn.seq) }
+    for (index, option) in question.options.enumerated() {
+      let chosen: Bool = if let held {
+        held.answers?.first?.chosen.contains(option.label) ?? (held.chosen == option.label)
+      } else {
+        flow.currentAnswer.chosen.contains(option.label)
+      }
+      let optionRow = KitQuestionOptionRow(number: index + 1, option: option,
+                                           multiSelect: question.multiSelect, chosen: chosen) { [weak self] in
+        self?.tapOption(option.label, question: question, turn: turn)
+      }
+      optionRow.isEnabled = held == nil
+      block.addArrangedSubview(optionRow)
+    }
+
+    if question.multiSelect, flow.currentAnswer.isAnswered, held == nil {
+      let next = flow.nextStep
+      let title = next < flow.questions.count
+        ? (flow.questions[next].header ?? "\(next + 1)")
+        : RegistrySurfaces.agentPromptSubmitTitle
+      let button = KitPromptChoiceButton(title: title, primary: true) { [weak self] in
+        self?.advanceFlow()
+      }
+      button.image = NSImage(systemSymbolName: "chevron.right", accessibilityDescription: nil)
+      button.imagePosition = .imageTrailing
+      block.addArrangedSubview(button)
+    }
+
+    if let held {
+      if onShowToast == nil {
+        // No snackbar host: Undo sits in the card itself.
+        let undo = KitPromptChoiceButton(title: RegistryActions.title(.appUndo)) { [weak self] in
+          self?.undoHeld(held)
+        }
+        block.addArrangedSubview(column([label(RegistrySurfaces.agentPromptAnsweredToast), undo], spacing: 4))
+      }
+      return
+    }
+
+    let prompt = Self.textPrompt(for: .other)
+    if replyMode == .other {
+      replyBox.configure(prompt)
+      block.addArrangedSubview(replyBox)
+    } else {
+      let typed = flow.currentAnswer.otherText
+      block.addArrangedSubview(KitPromptChoiceButton(title: typed ?? prompt.title, primary: typed != nil) { [weak self] in
+        self?.openReply(.other)
+      })
+    }
+  }
+
+  /// The Submit step: each header with its answer, then Cancel and Submit.
+  private func addSubmitStep(_ flow: AgentQuestionFlow, to block: NSStackView) {
+    for (index, question) in flow.questions.enumerated() {
+      let header = label(question.header ?? question.question)
+      let answer = NSTextField(wrappingLabelWithString:
+        flow.answers[index].isAnswered ? flow.answers[index].displayText : "—")
+      answer.font = SeptaskKitTheme.taskTitle
+      answer.textColor = SeptaskKitTheme.inkPrimary
+      answer.isSelectable = true
+      block.addArrangedSubview(column([header, answer], spacing: 2))
+    }
+    let cancel = KitPromptChoiceButton(title: RegistryPrompts.cancelTitle) { [weak self] in
+      self?.cancelSubmitStep()
+    }
+    let submit = KitPromptChoiceButton(title: RegistrySurfaces.agentPromptSubmitTitle, primary: true) { [weak self] in
+      self?.submitAnswers()
+    }
+    submit.isEnabled = flow.canSubmit
+    let actions = NSStackView(views: [cancel, submit])
+    actions.orientation = .horizontal
+    actions.distribution = .fillEqually
+    actions.spacing = 6
+    block.addArrangedSubview(actions)
+  }
+
+  private func label(_ text: String) -> NSTextField {
+    let field = NSTextField(wrappingLabelWithString: text)
+    field.font = SeptaskKitTheme.meta
+    field.textColor = SeptaskKitTheme.inkSecondary
+    return field
   }
 
   /// One agent prompt, top to bottom: kicker (small, secondary ink, no
@@ -570,16 +763,83 @@ final class KitConversationView: NSView {
     }
   }
 
-  private func choose(_ label: String, replyTo: Int, step: ConvoTurn.Step) {
-    append(ConvoTurn(seq: 0, role: .user, step: step,
-                     chosen: label, inReplyTo: replyTo, ts: Date()))
+  // MARK: Answering (docs/AGENT_QUESTIONS_SPEC.md §4)
+
+  private func tapOption(_ label: String, question: ConvoQuestion, turn: ConvoTurn) {
+    guard var flow else { return }
+    if question.multiSelect {
+      flow.toggle(label)
+    } else if flow.tapSends {
+      hold([ConvoAnswer(chosen: [label])], turn: turn)
+      return
+    } else {
+      flow.pick(label)
+    }
+    self.flow = flow
+    rebuild()
   }
 
   private func submitOther(_ text: String) {
-    guard let open = openQuestion else { return }
+    guard let open = openQuestion, var flow else { return }
     closeReply()
-    append(ConvoTurn(seq: 0, role: .user, step: open.step,
-                     otherText: text, inReplyTo: open.seq, ts: Date()))
+    if flow.tapSends {
+      hold([ConvoAnswer(chosen: [], otherText: text)], turn: open)
+      return
+    }
+    flow.answerOther(text)
+    self.flow = flow
+    rebuild()
+  }
+
+  private func goToStep(_ index: Int) {
+    guard var flow else { return }
+    if replyMode == .other { closeReply() }
+    flow.go(to: index)
+    self.flow = flow
+    rebuild()
+  }
+
+  private func advanceFlow() {
+    guard var flow else { return }
+    flow.advance()
+    self.flow = flow
+    rebuild()
+  }
+
+  private func cancelSubmitStep() {
+    guard var flow else { return }
+    flow.cancelSubmit()
+    self.flow = flow
+    rebuild()
+  }
+
+  /// One single-select question: the tap is the answer, held for the undo
+  /// window with "Answered" and Undo in the snackbar.
+  private func hold(_ answers: [ConvoAnswer], turn: ConvoTurn) {
+    guard let taskID else { return }
+    let answer = turn.answerTurn(answers)
+    AgentAnswerHold.shared.hold(answer, taskID: taskID)
+    onShowToast?(RegistrySurfaces.agentPromptAnsweredToast) { [weak self] in
+      self?.undoHeld(answer)
+    }
+    rebuild()
+  }
+
+  private func undoHeld(_ answer: ConvoTurn) {
+    guard let taskID else { return }
+    AgentAnswerHold.shared.undo(answer, taskID: taskID)
+    rebuild()
+  }
+
+  /// The Submit step is the review: Submit writes at once, no undo window.
+  private func submitAnswers() {
+    guard let taskID, let open = openQuestion, let flow, flow.canSubmit else { return }
+    AgentAnswerHold.shared.flush()
+    AgentAnswerHold.write(open.answerTurn(flow.answers), taskID: taskID)
+    self.flow = nil
+    convo = mutator.conversation(id: taskID) ?? convo
+    rebuild()
+    onAppend?()
   }
 
   @objc private func toggleStopped() {
@@ -626,6 +886,119 @@ final class KitConversationView: NSView {
     convo = mutator.conversation(id: taskID) ?? convo
     rebuild()
     onAppend?()
+  }
+}
+
+/// One option row of the question card: its number, the label with the
+/// Recommended mark, and the description under it in secondary ink. A
+/// checkbox leads it on a multi-select question. The whole row is the click
+/// target; it refuses first responder like every choice here.
+@MainActor
+final class KitQuestionOptionRow: NSView {
+  private let onPress: () -> Void
+  private let chosen: Bool
+  var isEnabled = true {
+    didSet { alphaValue = isEnabled || chosen ? 1 : 0.55 }
+  }
+
+  init(number: Int, option: ConvoQuestionOption, multiSelect: Bool, chosen: Bool,
+       onPress: @escaping () -> Void) {
+    self.onPress = onPress
+    self.chosen = chosen
+    super.init(frame: .zero)
+    translatesAutoresizingMaskIntoConstraints = false
+    wantsLayer = true
+    layer?.cornerRadius = 8
+    layer?.cornerCurve = .continuous
+    layer?.backgroundColor = (chosen
+      ? SeptaskKitTheme.listSelectionFill(emphasized: true)
+      : SeptaskKitTheme.chipFill).cgColor
+
+    let lead: NSView
+    if multiSelect {
+      let box = NSImageView()
+      box.image = NSImage(systemSymbolName: chosen ? "checkmark.square.fill" : "square",
+                          accessibilityDescription: nil)
+      box.contentTintColor = chosen ? .controlAccentColor : SeptaskKitTheme.inkSecondary
+      box.kitA11yIgnore()
+      lead = box
+    } else {
+      let digit = NSTextField(labelWithString: "\(number)")
+      digit.font = SeptaskKitTheme.meta
+      digit.textColor = SeptaskKitTheme.inkSecondary
+      lead = digit
+    }
+    lead.setContentHuggingPriority(.required, for: .horizontal)
+    lead.setContentCompressionResistancePriority(.required, for: .horizontal)
+
+    let title = NSTextField(wrappingLabelWithString: option.label)
+    title.font = SeptaskKitTheme.taskTitle
+    title.textColor = SeptaskKitTheme.inkPrimary
+    var titleViews: [NSView] = [title]
+    if option.recommended == true {
+      let mark = NSTextField(labelWithString: RegistrySurfaces.agentPromptRecommendedLabel)
+      mark.font = SeptaskKitTheme.chip
+      mark.textColor = SeptaskKitTheme.inkSecondary
+      mark.setContentHuggingPriority(.required, for: .horizontal)
+      titleViews.append(mark)
+    }
+    let titleLine = NSStackView(views: titleViews)
+    titleLine.orientation = .horizontal
+    titleLine.alignment = .firstBaseline
+    titleLine.spacing = 6
+
+    let text = NSStackView(views: [titleLine])
+    text.orientation = .vertical
+    text.alignment = .leading
+    text.spacing = 2
+    if let detail = option.description, !detail.isEmpty {
+      let detailLabel = NSTextField(wrappingLabelWithString: detail)
+      detailLabel.font = SeptaskKitTheme.meta
+      detailLabel.textColor = SeptaskKitTheme.inkSecondary
+      text.addArrangedSubview(detailLabel)
+    }
+
+    let line = NSStackView(views: [lead, text])
+    line.orientation = .horizontal
+    line.alignment = .firstBaseline
+    line.spacing = 8
+    line.translatesAutoresizingMaskIntoConstraints = false
+    addSubview(line)
+    NSLayoutConstraint.activate([
+      line.topAnchor.constraint(equalTo: topAnchor, constant: 7),
+      line.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -7),
+      line.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 10),
+      line.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -10),
+    ])
+
+    setAccessibilityElement(true)
+    setAccessibilityRole(.button)
+    var spoken = option.label
+    if option.recommended == true { spoken += ", \(RegistrySurfaces.agentPromptRecommendedLabel)" }
+    if let detail = option.description, !detail.isEmpty { spoken += ", \(detail)" }
+    setAccessibilityLabel(spoken)
+    setAccessibilitySelected(chosen)
+  }
+
+  required init?(coder: NSCoder) { fatalError("KitQuestionOptionRow is code-only") }
+
+  // Labels inside must not take the click: the row is the target.
+  override func hitTest(_ point: NSPoint) -> NSView? {
+    frame.contains(point) ? self : nil
+  }
+
+  // Take the click so the release comes back here.
+  override func mouseDown(with event: NSEvent) {}
+
+  override func mouseUp(with event: NSEvent) {
+    guard isEnabled, bounds.contains(convert(event.locationInWindow, from: nil)) else { return }
+    onPress()
+  }
+
+  override func accessibilityPerformPress() -> Bool {
+    guard isEnabled else { return false }
+    onPress()
+    return true
   }
 }
 

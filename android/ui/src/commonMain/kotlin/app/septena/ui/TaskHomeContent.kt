@@ -81,6 +81,8 @@ data class TaskListItem(
     val isFaded: Boolean = false,
     /** An agent handed the task over for the user to check, so its row menu offers Accept. */
     val isInReview: Boolean = false,
+    /** An agent asks and waits for the answer (ADR 0071). Its row menu offers no Do. */
+    val hasOpenQuestion: Boolean = false,
     /** Row opacity from the fade fill (1 = full strength), as on iOS. */
     val opacity: Float = 1f,
     /** Structured group header (area/project/agent stage); separates icon/emoji from title for alignment. */
@@ -220,11 +222,14 @@ data class TaskRowMenuAction(
     val needsFaded: Boolean = false,
     /** Shows only on a task that waits on a person ([TaskListItem.isWaiting]). */
     val needsWaiting: Boolean = false,
+    /** Hidden on a task an agent waits on: an open question or Review (Do, docs/AGENT_QUESTIONS_SPEC.md §2). */
+    val hiddenWhileAgentWaits: Boolean = false,
     val icon: TaskMenuActionIcon = TaskMenuActionIcon.None,
 ) {
     fun appliesTo(task: TaskListItem): Boolean =
         (task.canAssign || !needsAssignees) && (task.isInReview || !needsReview) && (task.isFaded || !needsFaded) &&
-            (task.isWaiting || !needsWaiting)
+            (task.isWaiting || !needsWaiting) &&
+            !(hiddenWhileAgentWaits && (task.isInReview || task.hasOpenQuestion))
 }
 
 /** A group at the end of a list, which the user folds (Review's Tracked and Faded). Its rows carry no group header. */

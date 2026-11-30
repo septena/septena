@@ -104,15 +104,17 @@ pills.
    question with an answer shows a check mark on its chip. A tap on a chip
    goes to that question.
 3. **Header chip:** the question's `header`, small, in a tinted capsule.
-   Hidden when there is one question (the progress row holds the headers
-   when there are several) *(default)*.
+   Shown only when there is one question and it has a header. With several
+   questions the progress row holds the headers *(default)*.
 4. **Question:** the full text, at task-title size, never cut.
 5. **Options:** a vertical list. Each option is a full-width row:
    - Single-select: the label (body weight), the description under it in
      secondary ink, and a "Recommended" mark after the label when set.
    - Multi-select: the same, with a checkbox at the start of the row.
-   - Mac and web number the rows (1, 2, 3, 4). The digit key picks that
-     option. Return confirms *(default)*.
+   - Mac and web number the rows (1, 2, 3, 4). On web the digit key picks
+     that option and Return confirms while the card has focus. The Mac does
+     not bind the digits: the list holds key focus, and a key without a
+     modifier would take digits from every text field *(default)*.
 6. **Other:** the last row, "Other…". A tap turns it in place into the
    multi-line field (`AgentReplyField`, prompt `conversationOther`). Its
    button confirms the typed text as the answer for this question.
@@ -124,8 +126,10 @@ pills.
   holds the answer for `rules.json` `answerUndoSeconds` (5) and then writes
   the user turn. Undo in that window drops the held answer, and the card
   opens again.
-- **Several questions, or a multi-select question:** a tap picks (or toggles)
-  and moves on to the next question that has no answer. After the last
+- **Several questions, or a multi-select question:** on a single-select
+  question a tap picks and moves on to the next question that has no
+  answer. On a multi-select question a tap toggles and stays; a primary
+  button moves on, titled with the next question's header or Submit. After the last
   question the card shows the Submit step: each header with its answer, and
   the buttons Submit (primary) and Cancel. Submit writes the user turn at
   once: this step is the review, so there is no undo window. Cancel keeps

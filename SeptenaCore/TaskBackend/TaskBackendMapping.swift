@@ -397,6 +397,15 @@ enum TaskBackendMapping {
       }
       if let v = turn.chosen { t["chosen"] = c.text("turn.chosen", v, max: RegistryEntityLimits.turnChosenMax) }
       if let v = turn.otherText { t["otherText"] = c.text("turn.otherText", v, max: RegistryEntityLimits.turnOtherTextMax) }
+      // Structured questions and answers (ADR 0071) travel as JSON values,
+      // the same way `options` does. The server checks their rules.
+      if let v = turn.questions, !v.isEmpty {
+        if v.count > RegistryEntityLimits.turnMaxQuestions {
+          c.problems.append("turn \(turn.seq) has more than \(RegistryEntityLimits.turnMaxQuestions) questions")
+        }
+        if let json = BackendJSON.encoding(v) { t["questions"] = json }
+      }
+      if let v = turn.answers, !v.isEmpty, let json = BackendJSON.encoding(v) { t["answers"] = json }
       if let v = turn.inReplyTo, let p = position[v] { t["inReplyTo"] = .int(Int64(p)) }
       if let v = turn.note { t["note"] = c.text("turn.note", v, max: RegistryEntityLimits.turnNoteMax) }
       turns.append(t)

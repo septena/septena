@@ -3,6 +3,8 @@ package app.septena.windows
 import app.cash.sqldelight.driver.jdbc.sqlite.JdbcSqliteDriver
 import app.septena.core.DayClock
 import app.septena.core.ConversationMutator
+import app.septena.core.AgentAnswer
+import app.septena.core.AgentQuestions
 import app.septena.core.JsonValue
 import app.septena.core.NotesBase
 import app.septena.core.QuickFindSearch
@@ -101,17 +103,11 @@ internal class SpikeWorkspace(
                 }
             }
             is ConversationEdit.Answer -> {
-                val question = checkNotNull(current.question()) { "This question has already been answered." }
-                require(question.sequence == edit.sequence) { "The agent has asked a different question." }
                 val value = edit.text.trim()
-                require(value.isNotEmpty() && (edit.other || value in question.choices()))
-                appendUserTurn(id, question.fields["step"].stringValue() ?: RegistryEntityEnums.ConvoTurnStep.WORK,
-                    mapOf(
-                        (if (edit.other) "otherText" else "chosen") to JsonValue.StringValue(value),
-                        "inReplyTo" to JsonValue.IntegerValue(question.sequence),
-                    ),
-                )
+                val single = if (edit.other) AgentAnswer(emptyList(), value) else AgentAnswer(listOf(value))
+                answer(id, current, edit.sequence, listOf(single))
             }
+            is ConversationEdit.Answers -> answer(id, current, edit.sequence, edit.answers)
             is ConversationEdit.Reply -> {
                 require(current.question() == null)
                 val reply = edit.text.trim()
@@ -119,6 +115,27 @@ internal class SpikeWorkspace(
                 appendUserTurn(id, RegistryEntityEnums.ConvoTurnStep.WORK, mapOf("note" to JsonValue.StringValue(reply)))
             }
         }
+    }
+
+    /**
+     * Answers the open question: one answer for each of its questions (ADR 0071). The turn
+     * carries `answers` when the question has `questions`, and the legacy `chosen` and `otherText`.
+     */
+    private suspend fun answer(id: String, current: DesktopConversation, sequence: Long, answers: List<AgentAnswer>) {
+        val question = checkNotNull(current.question()) { "This question has already been answered." }
+        require(question.sequence == sequence) { "The agent has asked a different question." }
+        val asked = AgentQuestions.questions(question.fields)
+        require(answers.size == asked.size && answers.none(AgentAnswer::isEmpty)) { "Every question needs an answer." }
+        answers.forEachIndexed { index, answer ->
+            val labels = asked[index].options.map { it.label }
+            require(answer.chosen.all { it in labels }) { "An answer is not one of the options." }
+            require(asked[index].multiSelect || answer.chosen.size <= 1) { "This question takes one answer." }
+        }
+        conversationMutator.appendUserTurn(
+            id,
+            AgentQuestions.answerTurn(question.fields, question.sequence, answers, WireTimestamp.format(clock.now())),
+        )
+        mutator.touch(id)
     }
 
     private suspend fun appendUserTurn(id: String, step: String, answer: Map<String, JsonValue>) {

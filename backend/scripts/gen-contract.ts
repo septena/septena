@@ -162,7 +162,9 @@ function recordsSection(): string {
     if (inner.enum) t = (inner.enum as string[]).map((v) => `\`${v}\``).join(", ");
     else if (inner.format === "date-time") t = "stamp with zone";
     else if (inner.type === "string" && inner.maxLength) t = `text, ≤ ${inner.maxLength}`;
-    else if (inner.type === "array") t = `list of text, ≤ ${inner.maxItems} items`;
+    else if (inner.type === "array" && (inner.items as Record<string, unknown> | undefined)?.type === "object") {
+      t = `list of objects, ${inner.minItems ?? 0} to ${inner.maxItems} items (see "Questions and answers")`;
+    } else if (inner.type === "array") t = `list of text, ≤ ${inner.maxItems} items`;
     else if (inner.type === "number" && inner.maximum !== undefined) t = `number, ${inner.minimum} to ${inner.maximum}`;
     out.push(`| \`${field}\` | ${cell(t)}${turn.required.includes(field) ? ", required" : ""} |`);
   }
@@ -210,6 +212,12 @@ function buildSpec(): string {
     claimDefault: duration(rules.claimTtlDefaultSeconds),
     claimMax: duration(rules.claimTtlMaxSeconds),
     runBudget: String(rules.agentRunBudget),
+    maxQuestions: String(entities.limits.turnMaxQuestions),
+    headerMax: String(entities.limits.turnHeaderMax),
+    minOptions: String(entities.limits.turnQuestionMinOptions),
+    maxOptions: String(entities.limits.turnQuestionMaxOptions),
+    labelMax: String(entities.limits.turnOptionLabelMax),
+    descriptionMax: String(entities.limits.turnOptionDescriptionMax),
   };
   const filled = source.replace(/\{\{(\w+)\}\}/g, (_, key: string) => {
     if (!(key in fills)) throw new Error(`spec.src.md: unknown placeholder {{${key}}}`);

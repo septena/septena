@@ -8,6 +8,12 @@ use crate::error::CoreError;
 use crate::fade::instant;
 use crate::registry::enums::{convo_assignee, convo_end_state, convo_turn_role};
 
+/// The fields of a turn that the conversation rules read. Decoding ignores
+/// the other turn fields. A turn with structured `questions` or `answers`
+/// (ADR 0071) decodes as well: the server writes the legacy `options` from
+/// the first question, so the open-question rule needs no new field. The
+/// apps build this record field by field across the FFI, so a new field here
+/// is a breaking change for them: add one only when a rule reads it.
 #[derive(Clone, Debug, PartialEq, Deserialize)]
 #[cfg_attr(feature = "ffi", derive(uniffi::Record))]
 pub struct ConversationTurn {

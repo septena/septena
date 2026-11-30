@@ -259,6 +259,11 @@ final class SeptaskKitWindowController: NSWindowController, NSWindowDelegate {
     // ⌘↩ / Esc / Return in the pane's title or notes commits and returns the
     // keyboard to the list — the pane stays open, following the selection.
     inspector.onRequestFocusList = { [weak list] in list?.focusList() }
+    // An answer to an agent's question shows "Answered" with Undo in the
+    // window's snackbar (docs/AGENT_QUESTIONS_SPEC.md §4).
+    inspector.onShowToast = { [weak list] message, undo in
+      list?.showToast(message, undo: undo, duration: Double(RegistryRules.answerUndoSeconds))
+    }
     // ⌘↩ is caught at the WINDOW, ahead of every view's key equivalents, so
     // the task table can never swallow it while the inspector holds focus.
     window.onCommandReturn = { [weak self, weak inspector] in

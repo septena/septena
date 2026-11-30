@@ -77,7 +77,7 @@ export function taskPageBlocks(
   platform = PLATFORM,
   conversationStarted = false,
 ): TaskPageBlock[] {
-  return SURFACES_CATALOG.taskPage.blocks
+  const shown = SURFACES_CATALOG.taskPage.blocks
     .filter((b) => (b.depths as readonly string[]).includes(depth))
     .filter((b) => depth !== "inline" || !("inlineWhenStarted" in b && b.inlineWhenStarted === true) || conversationStarted)
     .filter((b) => capabilityStatus(b.featureId, platform) !== "not_applicable")
@@ -90,8 +90,22 @@ export function taskPageBlocks(
         featureId: b.featureId,
         editOnly: "editOnly" in b && b.editOnly === true,
         label,
+        leads: "leadsAt" in b && Array.isArray(b.leadsAt) && (b.leadsAt as readonly string[]).includes(depth),
       };
     });
+  // A block that `leadsAt` this depth moves up, right after the header
+  // (docs/AGENT_QUESTIONS_SPEC.md §2: the question comes first). Same rule as
+  // the generated Apple and Android lists.
+  const leading = shown.filter((b) => b.leads);
+  if (leading.length === 0) return shown.map(stripLeads);
+  const rest = shown.filter((b) => !b.leads);
+  let headerCount = 0;
+  while (headerCount < rest.length && rest[headerCount].kind === "header") headerCount++;
+  return [...rest.slice(0, headerCount), ...leading, ...rest.slice(headerCount)].map(stripLeads);
+}
+
+function stripLeads({ leads: _leads, ...block }: TaskPageBlock & { leads: boolean }): TaskPageBlock {
+  return block;
 }
 
 /** The attribute row, in registry order, that this platform renders. Labels localized. */
@@ -106,11 +120,23 @@ export function taskPageAttributes(
     .map((a) => ({ id: a.id, label: registryText(a.label, lang), icon: a.icon, featureId: a.featureId }));
 }
 
-/** The depth the full page shows: a task waiting for the user's review shows the review depth (ADR 0029). */
-export function taskPageDepth(isPage: boolean, needsHumanReview: boolean): TaskPageDepth {
+/**
+ * The depth the full page shows (ADR 0029, ADR 0071). A task waiting for the
+ * user's review, or with an open agent question (the Answer page), shows the
+ * review depth. Edit Task in the page's ••• menu (`editRequested`) goes on to
+ * the page depth.
+ */
+export function taskPageDepth(
+  isPage: boolean,
+  needsHumanReview: boolean,
+  hasOpenQuestion = false,
+  editRequested = false,
+): TaskPageDepth {
   if (!isPage) return "inline";
-  return needsHumanReview ? "review" : "page";
+  if (editRequested) return "page";
+  return needsHumanReview || hasOpenQuestion ? "review" : "page";
 }
+
 
 function blockEntry(kind: TaskPageBlockKind): Record<string, unknown> {
   return (SURFACES_CATALOG.taskPage.blocks.find((b) => b.kind === kind) ?? {}) as Record<string, unknown>;

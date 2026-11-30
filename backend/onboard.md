@@ -39,6 +39,10 @@ Interview them to find real work to put in Septena. Keep it conversational — o
 2. **Active projects and ongoing work:** For each area, ask what is actually going on right now — active projects, who is involved, what they are trying to get done, and what is stuck or next.
 3. **Concrete next tasks:** Pull out **at least a few** real, actionable tasks per area or project from what they tell you. Never pad the list with generic productivity filler (like "Try Septena" or "Review goals").
 
+When your host has a multiple-choice question tool, use it for choices like these the way Septena asks in a task: a short header, 2 to 4 options with a one-line description each, your recommended option first. Leave free text to the person's own answer.
+
+After setup, ask about one task in that task's conversation, never only in chat: a provider turn with `questions` (1 to 4 related decisions in one turn, each with a header of at most 12 characters, a question that ends with "?", and 2 to 4 options with a label and a description; the recommended one first with `recommended: true`; never an "Other" option, the app adds it). The person answers in the app, and a `user_turn` event brings you the `answers`. Guide: https://septena.app/skills/ask-the-person/SKILL.md.
+
 ## 2. Confirm before writing (per area)
 
 Show your proposed **Areas** (title, emoji, context), **Projects** (title, context brief), and **Tasks** grouped by area before calling any write tool. Let the user edit, cut, or add.
@@ -71,4 +75,4 @@ Finish with a single concise summary:
 - Areas created (with emoji)
 - Projects created (and any whose brief is still empty)
 - Tasks added (and where they landed)
-- One line explaining how they can assign a task or start a conversation with you in Septena whenever they want help moving something forward.
+- One line explaining how they can assign a task or start a conversation with you in Septena whenever they want help moving something forward, and that you ask your questions in the task, where they answer with a tap.

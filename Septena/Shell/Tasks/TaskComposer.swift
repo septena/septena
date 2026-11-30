@@ -195,6 +195,13 @@ struct TaskComposerCard: View {
   /// Explicit Cancel → Discard. Terminal for this editing session, unlike the
   /// save bookkeeping above: it must survive any number of teardowns.
   @State private var discarded = false
+  /// Edit Task on the Answer page (docs/AGENT_QUESTIONS_SPEC.md §2): this
+  /// task shows at the `page` depth in this presentation, though it waits
+  /// on the person.
+  @State private var editDepthTaskID: String?
+  /// The pushed page's own snackbar: the list's sits under the pushed page,
+  /// so an answer's "Answered · Undo" would not show.
+  @State private var pageToast = SeptenaToastStore()
   /// A `# Heading` new-task draft inside a project has been converted into a
   /// heading and its placeholder purged (#209). Terminal for this session so
   /// teardown never creates a duplicate heading.
@@ -279,7 +286,7 @@ struct TaskComposerCard: View {
     return nil
   }
 
-  private var headerTitle: String { isEditing ? "Edit Task" : RegistryActions.title(.appNewTask) }
+  private var headerTitle: String { isEditing ? RegistrySurfaces.agentPromptEditTaskTitle : RegistryActions.title(.appNewTask) }
   private var saveTitle: String { isEditing ? "Save" : "Add" }
 
   /// Close: fold the inline editor (`onClose`) when hosted inline, else go
@@ -435,11 +442,15 @@ struct TaskComposerCard: View {
         formBody
       }
       .scrollDismissesKeyboard(.interactively)
+      .septenaToastStore(pageToast)
+      .septenaToastOverlay(store: pageToast)
       .navigationTitle(headerTitle)
       .septenaInlineTitle()
       .toolbar {
         if canDo {
           ToolbarItem(placement: .primaryAction) { doButton }
+        } else if pageDepth == .review {
+          ToolbarItem(placement: .primaryAction) { reviewMoreMenu }
         }
       }
     case .doing:
@@ -447,7 +458,24 @@ struct TaskComposerCard: View {
     }
   }
 
-  /// `task.do` on the task page: one open, saved task.
+  /// The Answer page's ••• menu: Edit Task goes on to the editor, the
+  /// `page` depth, in this presentation (docs/AGENT_QUESTIONS_SPEC.md §2).
+  private var reviewMoreMenu: some View {
+    Menu {
+      Button {
+        guard let task = editingTask else { return }
+        a11yAnimate { editDepthTaskID = task.id }
+      } label: {
+        Label(RegistrySurfaces.agentPromptEditTaskTitle, systemImage: "pencil")
+      }
+    } label: {
+      Label(RegistrySurfaces.agentPromptEditTaskTitle, systemImage: "ellipsis.circle")
+        .labelStyle(.iconOnly)
+    }
+  }
+
+  /// `task.do` on the task page: one open, saved task. Never on a task that
+  /// waits on the person (`DoFlow.canDo`).
   private var canDo: Bool {
     pageDepth == .page && !deferredCreate && editingTask.map(DoFlow.canDo) == true
   }
@@ -465,13 +493,16 @@ struct TaskComposerCard: View {
 
   /// The task page depth this host shows (ADR 0029): the row editor is the
   /// quick edit, the drawer and the pushed page are the full page.
-  /// A task waiting for the user to accept it opens at the review depth: the
-  /// title, notes, the conversation (with Accept and Send back) and who added
-  /// it, without the edit rows.
+  /// A task waiting for the user to accept it, or with an agent's open
+  /// question, opens at the review depth: the title, the conversation (with
+  /// Accept and Send back, or the question card), the notes and who added it,
+  /// without the edit rows. Edit Task in its ••• menu shows the `page`
+  /// depth (ADR 0071).
   private var pageDepth: RegistryTaskPageDepth {
     if presentation == .inline { return .inline }
     if presentation == .doing { return .page }
-    if editingTask?.conversation.needsHumanReview == true { return .review }
+    if let task = editingTask, task.id != editDepthTaskID,
+       task.conversation.opensAtReviewDepth { return .review }
     return .page
   }
 
@@ -572,14 +603,16 @@ struct TaskComposerCard: View {
       // form is dirty, and the scaffold blocks swipe-to-dismiss while dirty, so
       // the ONLY way to lose a task is an explicit Close → Discard.
       saveTitle: saveTitle,
-      showsSave: true,
+      // The Answer page has no Save: answering is the only commit, and a
+      // title or notes edit there saves on close, as on the pushed page.
+      showsSave: pageDepth != .review,
       accent: accent,
       canSave: canSave,
       isDirty: isDirty,
       discardTitle: isEditing ? "Discard changes?" : "Discard new task?",
       onSave: { persistOnce() },
-      onDiscard: { discard() },
-      trailing: canDo ? AnyView(doButton) : nil
+      onDiscard: pageDepth == .review ? nil : discard,
+      trailing: canDo ? AnyView(doButton) : (pageDepth == .review ? AnyView(reviewMoreMenu) : nil)
     ) {
       ScrollView {
         formBody
