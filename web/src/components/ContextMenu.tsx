@@ -81,7 +81,7 @@ export function ContextMenu({
             }`}
           >
             <span>{entry.label}</span>
-            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+            <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
           </button>
           {isOpen && (
             <div
@@ -116,7 +116,7 @@ export function ContextMenu({
         {entry.checked ? (
           <Check className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
         ) : entry.shortcut ? (
-          <span className="font-mono-tabular text-[10px] text-[var(--text-muted)]">
+          <span className="font-mono-tabular text-[10px] text-[var(--text-secondary)]">
             {entry.shortcut}
           </span>
         ) : null}

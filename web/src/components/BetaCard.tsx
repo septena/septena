@@ -61,7 +61,7 @@ export function BetaCard({ beta, onOpenProject, onDismiss }: BetaCardProps) {
   return (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/90 px-4 py-2.5 text-xs">
       <div className="flex min-w-0 items-center gap-2.5">
-        <FlaskConical className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+        <FlaskConical className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
         <span className="text-[var(--text-secondary)]">
           <strong className="font-medium text-[var(--text-primary)]">{copy.cardTitle}</strong> {copy.cardBody}
         </span>
@@ -80,7 +80,7 @@ export function BetaCard({ beta, onOpenProject, onDismiss }: BetaCardProps) {
         <button
           type="button"
           onClick={onDismiss}
-          className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+          className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
         >
           {copy.cardDismiss}
         </button>

@@ -255,7 +255,7 @@ export function DateBoardPopover(props: DateBoardPopoverProps) {
               >
                 <span
                   className={`max-w-full truncate text-[11px] ${
-                    isCurrent ? "text-[var(--accent)]" : "text-[var(--text-muted)]"
+                    isCurrent ? "text-[var(--accent)]" : "text-[var(--text-secondary)]"
                   }`}
                 >
                   {i === 0 ? todayLabel(lang) : formatWeekday(day, lang)}
@@ -399,7 +399,7 @@ function MonthCalendar({
       </div>
       <div className="grid grid-cols-7 gap-0.5 text-center">
         {grid.slice(0, 7).map((d) => (
-          <span key={d} className="truncate py-1 text-[10px] text-[var(--text-muted)]">
+          <span key={d} className="truncate py-1 text-[10px] text-[var(--text-secondary)]">
             {formatWeekday(d, lang)}
           </span>
         ))}
@@ -410,7 +410,7 @@ function MonthCalendar({
               ? "text-[var(--accent)]"
               : d.startsWith(month)
                 ? "text-[var(--text-primary)]"
-                : "text-[var(--text-muted)]";
+                : "text-[var(--text-secondary)]";
           return (
             <button
               key={d}
@@ -463,7 +463,7 @@ function TimeControls({
         <button
           type="button"
           onClick={onClear}
-          className="rounded-md px-1.5 py-1 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+          className="rounded-md px-1.5 py-1 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
         >
           {registryText("Clear", lang)}
         </button>

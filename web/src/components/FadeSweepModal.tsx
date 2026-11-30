@@ -98,7 +98,7 @@ export function FadeSweepModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-2 py-1 text-xs font-medium text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+            className="rounded-lg px-2 py-1 text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
             {text("Not now")}
           </button>
@@ -107,14 +107,14 @@ export function FadeSweepModal({
         <div className="flex-1 overflow-y-auto">
           {remaining.length === 0 ? (
             <div className="flex flex-col items-center justify-center gap-2 px-6 py-14 text-center">
-              <CheckCircle2 className="h-8 w-8 text-[var(--text-muted)]" />
+              <CheckCircle2 className="h-8 w-8 text-[var(--text-secondary)]" />
               <p className="text-sm font-medium text-[var(--text-primary)]">
                 {letGoCount > 0
                   ? text(SURFACES_CATALOG.fadeSweep.letGoTitle)
                   : text(keptCount > 0 ? "You kept everything." : "No faded tasks to check.")}
               </p>
               {keptCount > 0 && letGoCount === 0 && (
-                <p className="text-xs text-[var(--text-muted)]">
+                <p className="text-xs text-[var(--text-secondary)]">
                   {text("Kept tasks are back in their lists.")}
                 </p>
               )}
@@ -131,7 +131,7 @@ export function FadeSweepModal({
                       <p className="truncate text-sm font-medium text-[var(--text-primary)]">
                         {task.title}
                       </p>
-                      <p className="truncate text-xs text-[var(--text-muted)]">
+                      <p className="truncate text-xs text-[var(--text-secondary)]">
                         {reasonFor(task)}
                       </p>
                     </div>
@@ -150,7 +150,7 @@ export function FadeSweepModal({
         </div>
 
         <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-5 py-3 text-xs">
-          <span className="text-[var(--text-muted)]">
+          <span className="text-[var(--text-secondary)]">
             {remaining.length > 0
               ? remaining.length === 1
                 ? text("1 task remaining")

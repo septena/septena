@@ -145,16 +145,16 @@ export function SignInMethodsSection({ api, language }: SignInMethodsSectionProp
 
   return (
     <section className="rounded-xl border border-[var(--border-subtle)] p-4">
-      <h3 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase">
+      <h3 className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
         <Shield className="h-3.5 w-3.5" />
         {t(SIGN_IN.manage.heading)}
       </h3>
-      <p className="mb-3 text-[11px] text-[var(--text-muted)]">
+      <p className="mb-3 text-[11px] text-[var(--text-secondary)]">
         {t(SIGN_IN.manage.footer)}
       </p>
 
       {loading ? (
-        <div className="flex items-center gap-2 py-2 text-xs text-[var(--text-muted)]">
+        <div className="flex items-center gap-2 py-2 text-xs text-[var(--text-secondary)]">
           <RefreshCw className="h-3.5 w-3.5 animate-spin" />
         </div>
       ) : (
@@ -175,7 +175,7 @@ export function SignInMethodsSection({ api, language }: SignInMethodsSectionProp
                     type="button"
                     disabled={busy}
                     onClick={() => void handleRemove(item.id)}
-                    className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-red-600 disabled:opacity-50"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-red-600 disabled:opacity-50"
                   >
                     <Trash2 className="h-3 w-3" />
                     {t(SIGN_IN.manage.remove)}
@@ -210,7 +210,7 @@ export function SignInMethodsSection({ api, language }: SignInMethodsSectionProp
                     <button
                       type="button"
                       onClick={() => { setAddingEmail(false); setError(null); }}
-                      className="rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+                      className="rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                     >
                       {t(SIGN_IN.manage.cancel)}
                     </button>
@@ -241,7 +241,7 @@ export function SignInMethodsSection({ api, language }: SignInMethodsSectionProp
                     <button
                       type="button"
                       onClick={() => { setEmailSentTo(null); setCodeInput(""); setError(null); }}
-                      className="rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+                      className="rounded-lg px-2.5 py-1.5 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                     >
                       {t(SIGN_IN.manage.cancel)}
                     </button>

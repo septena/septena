@@ -219,10 +219,10 @@ function AgentMark({ clientName }: { clientName: string }) {
   const logo = agentLogoFor(clientName);
   if (!logo) {
     // ICONS[AGENT_LOGOS.fallbackIcon].lucide is "brain".
-    return <Brain aria-hidden data-icon={ICONS[AGENT_LOGOS.fallbackIcon].lucide} className="h-4 w-4 shrink-0 text-[var(--text-muted)]" />;
+    return <Brain aria-hidden data-icon={ICONS[AGENT_LOGOS.fallbackIcon].lucide} className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />;
   }
   return (
-    <svg viewBox="0 0 24 24" role="img" aria-label={logo.name} className="h-4 w-4 shrink-0 text-[var(--text-muted)]">
+    <svg viewBox="0 0 24 24" role="img" aria-label={logo.name} className="h-4 w-4 shrink-0 text-[var(--text-secondary)]">
       <path d={logo.path} fill="currentColor" fillRule="evenodd" />
     </svg>
   );
@@ -264,7 +264,7 @@ function ToggleRow({
     <label className="flex cursor-pointer items-center justify-between gap-3 py-2.5">
       <div className="min-w-0">
         <p className="text-xs font-medium text-[var(--text-primary)]">{label}</p>
-        {detail && <p className="text-[11px] text-[var(--text-muted)]">{detail}</p>}
+        {detail && <p className="text-[11px] text-[var(--text-secondary)]">{detail}</p>}
       </div>
       <button
         type="button"
@@ -737,7 +737,7 @@ export function SettingsModal({
             <button
               type="button"
               onClick={() => setPairPreview(null)}
-              className="rounded-md px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--bg-elevated)]"
+              className="rounded-md px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
             >
               {settingsCopy("sign_in_approval", "dontApprove", lang)}
             </button>
@@ -753,7 +753,7 @@ export function SettingsModal({
         </div>
       )}
       {pairStatus && <p className="text-xs text-[var(--text-secondary)]">{pairStatus}</p>}
-      <p className="text-[11px] text-[var(--text-muted)]">{footer}</p>
+      <p className="text-[11px] text-[var(--text-secondary)]">{footer}</p>
     </div>
   );
 
@@ -854,7 +854,7 @@ export function SettingsModal({
           <div className="flex items-center justify-between gap-3 py-2.5">
             <div className="min-w-0">
               <p className="text-xs font-medium text-[var(--text-primary)]">{label}</p>
-              {detail && <p className="text-[11px] text-[var(--text-muted)]">{detail}</p>}
+              {detail && <p className="text-[11px] text-[var(--text-secondary)]">{detail}</p>}
             </div>
             <select
               value={current}
@@ -918,7 +918,7 @@ export function SettingsModal({
                 </button>
               ))}
             </div>
-            <p className="text-[11px] text-[var(--text-muted)]">{desc}</p>
+            <p className="text-[11px] text-[var(--text-secondary)]">{desc}</p>
           </div>
         );
       }
@@ -954,7 +954,7 @@ export function SettingsModal({
                     {avatarCopy("edit", lang)}
                   </button>
                   {accountAvatar.state.photoProblem && (
-                    <p className="mt-0.5 text-[11px] text-[var(--text-muted)]">
+                    <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
                       {avatarCopy(accountAvatar.state.photoProblem, lang)}
                     </p>
                   )}
@@ -1012,7 +1012,7 @@ export function SettingsModal({
                     )}
                   </button>
                 </div>
-                <p className="mt-1 text-[11px] text-[var(--text-muted)]">
+                <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
                   {settingsCopy("sync_account_status", "accountIdFooter", lang)}
                 </p>
               </div>
@@ -1044,7 +1044,7 @@ export function SettingsModal({
               <Trash2 className="h-3.5 w-3.5" />
               {settingsCopy("delete_account", "button", lang)}
             </button>
-            <p className="text-[11px] text-[var(--text-muted)]">
+            <p className="text-[11px] text-[var(--text-secondary)]">
               {settingsCopy("delete_account", "footer", lang)}
             </p>
             {deleteDialogOpen && (
@@ -1116,7 +1116,7 @@ export function SettingsModal({
                     )}
                   </p>
                   {(dev.lastSeen ?? dev.lastUsedAt) && (
-                    <p className="text-[11px] text-[var(--text-muted)]">
+                    <p className="text-[11px] text-[var(--text-secondary)]">
                       {settingsCopy(
                         "access_devices",
                         dev.syncing === false ? "activeNotSyncing" : "active",
@@ -1172,13 +1172,13 @@ export function SettingsModal({
                 <p className="text-base font-bold text-[var(--text-primary)]">{registryText(PLAN_UI.headline, lang)}</p>
                 <p className="mt-1 text-[13px] text-[var(--text-secondary)]">{registryText(PLAN_UI.subhead, lang)}</p>
                 {planStatusText ? (
-                  <p className="mt-2 text-xs text-[var(--text-muted)]">{planStatusText}</p>
+                  <p className="mt-2 text-xs text-[var(--text-secondary)]">{planStatusText}</p>
                 ) : null}
               </div>
             )}
             {planCurrent ? (
               <div className="space-y-3">
-                <p className="text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase">
+                <p className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
                   {registryText(PLAN_UI.paywall.yourPlanIncludes, lang)}
                 </p>
                 {(planCurrent === "pro" ? PLAN_UI.benefits.pro : PLAN_UI.benefits.plus).map((b) => (
@@ -1204,7 +1204,7 @@ export function SettingsModal({
               </div>
             ))}
             {planAbove.length > 0 ? (
-              <p className="text-[11px] text-[var(--text-muted)]">
+              <p className="text-[11px] text-[var(--text-secondary)]">
                 {registryText(PLAN_UI.checkout.open ? PLAN_UI.priceFootnote : PLAN_UI.checkout.notice, lang)}
               </p>
             ) : null}
@@ -1226,11 +1226,11 @@ export function SettingsModal({
               const ids = orderedSmartListIds.filter((id) => sectionFor(id) === sec);
               return (
                 <div key={sec}>
-                  <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-[var(--text-muted)] uppercase">
+                  <p className="mb-1.5 text-[11px] font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
                     {settingsCopy("smart_lists_editor", sec === "top" ? "topHeader" : "bottomHeader", lang)}
                   </p>
                   {ids.length === 0 ? (
-                    <p className="py-1 text-[var(--text-muted)]">
+                    <p className="py-1 text-[var(--text-secondary)]">
                       {settingsCopy("smart_lists_editor", "empty", lang)}
                     </p>
                   ) : (
@@ -1246,12 +1246,12 @@ export function SettingsModal({
                           >
                             <span
                               className={`min-w-0 flex-1 truncate font-medium ${
-                                isHidden ? "text-[var(--text-muted)] line-through" : "text-[var(--text-primary)]"
+                                isHidden ? "text-[var(--text-secondary)] line-through" : "text-[var(--text-primary)]"
                               }`}
                             >
                               {registryText(reg?.title ?? id, lang)}
                             </span>
-                            <span className="text-[10px] text-[var(--text-muted)]">
+                            <span className="text-[10px] text-[var(--text-secondary)]">
                               {settingsCopy(
                                 "smart_lists_editor",
                                 reg?.visibility === "whenNonEmpty" ? "whenNonEmpty" : "alwaysShown",
@@ -1262,7 +1262,7 @@ export function SettingsModal({
                               type="button"
                               disabled={idx === 0}
                               onClick={() => void moveSmartListOrder(id, -1)}
-                              className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] disabled:opacity-30"
+                              className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-30"
                               title={settingsCopy("smart_lists_editor", "moveUp", lang)}
                             >
                               <ArrowUp className="h-3.5 w-3.5" />
@@ -1271,7 +1271,7 @@ export function SettingsModal({
                               type="button"
                               disabled={idx === ids.length - 1}
                               onClick={() => void moveSmartListOrder(id, 1)}
-                              className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] disabled:opacity-30"
+                              className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-30"
                               title={settingsCopy("smart_lists_editor", "moveDown", lang)}
                             >
                               <ArrowDown className="h-3.5 w-3.5" />
@@ -1295,7 +1295,7 @@ export function SettingsModal({
                                 <button
                                   type="button"
                                   onClick={() => void toggleSmartListHidden(id)}
-                                  className="rounded p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+                                  className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                                   title={isHidden ? "Show in sidebar" : "Hide from sidebar"}
                                 >
                                   {isHidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -1311,7 +1311,7 @@ export function SettingsModal({
               );
             })}
             <div className="flex items-center justify-between pt-1">
-              <span className="text-[11px] text-[var(--text-muted)]">
+              <span className="text-[11px] text-[var(--text-secondary)]">
                 {settingsCopy("smart_lists_editor", "bottomFooterButtons", lang)}
               </span>
               <button
@@ -1335,7 +1335,7 @@ export function SettingsModal({
                 <p className="font-medium text-[var(--text-primary)]">
                   {registryText(item.label ?? "Timed reminders", lang)}
                 </p>
-                <p className="text-[11px] text-[var(--text-muted)]">
+                <p className="text-[11px] text-[var(--text-secondary)]">
                   {notifPerm === "granted"
                     ? "Browser notifications are enabled for due task reminders."
                     : notifPerm === "denied"
@@ -1463,7 +1463,7 @@ export function SettingsModal({
                         />
                       </div>
                       <span className="text-xs font-medium text-[var(--text-primary)]">{tex.name}</span>
-                      <span className="text-[10px] text-[var(--text-muted)]">{tex.tag}</span>
+                      <span className="text-[10px] text-[var(--text-secondary)]">{tex.tag}</span>
                     </button>
                   );
                 })}
@@ -1481,7 +1481,7 @@ export function SettingsModal({
                       onChange={(e) => void engine.setSetting("textureIntensity", Number(e.target.value))}
                       className="w-40 accent-[var(--accent)]"
                     />
-                    <span className="font-mono-tabular w-9 text-right text-[var(--text-muted)]">
+                    <span className="font-mono-tabular w-9 text-right text-[var(--text-secondary)]">
                       {textureIntensity}%
                     </span>
                   </div>
@@ -1517,7 +1517,7 @@ export function SettingsModal({
               </div>
             ) : null}
             {!access || access.connections.length === 0 ? (
-              <p className="text-[var(--text-muted)]">No agents connected.</p>
+              <p className="text-[var(--text-secondary)]">No agents connected.</p>
             ) : (
               <div className="space-y-1.5">
                 {access.connections.map((conn) => {
@@ -1556,7 +1556,7 @@ export function SettingsModal({
                           <button
                             type="button"
                             onClick={() => setRenamingAgentId(null)}
-                            className="rounded px-1.5 py-0.5 text-[var(--text-muted)]"
+                            className="rounded px-1.5 py-0.5 text-[var(--text-secondary)]"
                           >
                             {registryText(SURFACES_CATALOG.prompts.cancelTitle, lang)}
                           </button>
@@ -1566,7 +1566,7 @@ export function SettingsModal({
                           <AgentMark clientName={conn.clientName || ""} />
                           <div className="min-w-0 flex-1">
                             <p className="font-medium text-[var(--text-primary)]">{displayName}</p>
-                            <p className="text-[11px] text-[var(--text-muted)]">
+                            <p className="text-[11px] text-[var(--text-secondary)]">
                               {(conn.lastUsed ?? conn.lastUsedAt)
                                 ? settingsCopy("access_agents", "lastUsed", lang, {
                                     time: new Date((conn.lastUsed ?? conn.lastUsedAt)!).toLocaleDateString(),
@@ -1655,7 +1655,7 @@ export function SettingsModal({
                   <p className="font-medium text-[var(--text-primary)]">
                     {registryText(KEY_CREATED_PROMPT?.title ?? "", lang)}
                   </p>
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-[11px] text-[var(--text-secondary)]">
                     {registryText(KEY_CREATED_PROMPT?.message ?? "", lang)}
                   </p>
                   <code className="block break-all rounded bg-[var(--bg-hover)] px-2 py-1 font-mono text-[11px] select-all">
@@ -1711,7 +1711,7 @@ export function SettingsModal({
                   <button
                     type="button"
                     onClick={() => setKeyNameDraft(null)}
-                    className="rounded px-1.5 py-0.5 text-[var(--text-muted)]"
+                    className="rounded px-1.5 py-0.5 text-[var(--text-secondary)]"
                   >
                     {registryText(SURFACES_CATALOG.prompts.cancelTitle, lang)}
                   </button>
@@ -1739,7 +1739,7 @@ export function SettingsModal({
                   <p className="font-medium text-[var(--text-primary)]">
                     {settingsCopy("claude_connector", "claudeDirectory", lang)}
                   </p>
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-[11px] text-[var(--text-secondary)]">
                     {settingsCopy("claude_connector", "claudeDirectoryDetail", lang)}
                   </p>
                 </div>
@@ -1758,7 +1758,7 @@ export function SettingsModal({
                   <p className="font-medium text-[var(--text-primary)]">
                     {settingsCopy("claude_connector", "connectorUrl", lang)}
                   </p>
-                  <p className="font-mono-tabular truncate text-[11px] text-[var(--text-muted)]">
+                  <p className="font-mono-tabular truncate text-[11px] text-[var(--text-secondary)]">
                     {CONNECTOR_URL}
                   </p>
                 </div>
@@ -1777,7 +1777,7 @@ export function SettingsModal({
                   <p className="font-medium text-[var(--text-primary)]">
                     {settingsCopy("claude_connector", "setupPrompt", lang)}
                   </p>
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-[11px] text-[var(--text-secondary)]">
                     {settingsCopy("claude_connector", "setupPromptDetail", lang)}
                   </p>
                 </div>
@@ -1796,7 +1796,7 @@ export function SettingsModal({
                   <p className="font-medium text-[var(--text-primary)]">
                     {settingsCopy("claude_connector", "firstPrompt", lang)}
                   </p>
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-[11px] text-[var(--text-secondary)]">
                     {settingsCopy("claude_connector", "firstPromptDetail", lang)}
                   </p>
                 </div>
@@ -1835,10 +1835,10 @@ export function SettingsModal({
               className="flex w-full items-center justify-between text-left font-medium text-[var(--text-primary)]"
             >
               <span className="inline-flex items-center gap-2">
-                <BookOpen className="h-4 w-4 text-[var(--text-muted)]" />
+                <BookOpen className="h-4 w-4 text-[var(--text-secondary)]" />
                 {registryText(item.label ?? "MCP Skills", lang)}
               </span>
-              <span className="text-[var(--text-muted)]">{showSkill ? "Hide" : "Show"}</span>
+              <span className="text-[var(--text-secondary)]">{showSkill ? "Hide" : "Show"}</span>
             </button>
             {showSkill && (
               <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-3">
@@ -1898,7 +1898,7 @@ export function SettingsModal({
                   <p className="font-semibold text-[var(--text-primary)]">
                     {settingsCopy("calendar_detail", "feedHeader", lang)}
                   </p>
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-[11px] text-[var(--text-secondary)]">
                     {settingsCopy("calendar_detail", "feedToggle", lang)}
                   </p>
                 </div>
@@ -1926,7 +1926,7 @@ export function SettingsModal({
             {ical?.enabled && ical.url && (
               <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
                 <div className="flex items-center gap-2">
-                  <span className="text-[var(--text-muted)]">
+                  <span className="text-[var(--text-secondary)]">
                     {settingsCopy("calendar_detail", "include", lang)}:
                   </span>
                   {(["all", "timed"] as const).map((scope) => (
@@ -2011,7 +2011,7 @@ export function SettingsModal({
               </div>
             )}
 
-            <p className="text-[11px] text-[var(--text-muted)]">
+            <p className="text-[11px] text-[var(--text-secondary)]">
               {settingsCopy("calendar_detail", "feedFooter", lang)}
             </p>
           </div>
@@ -2063,7 +2063,7 @@ export function SettingsModal({
                   <p className="font-medium text-[var(--text-primary)]">
                     {settingsCopy("import_export", "importJsonTitle", lang)}
                   </p>
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-[11px] text-[var(--text-secondary)]">
                     {settingsCopy("import_export", "importJsonDetail", lang)}
                   </p>
                 </div>
@@ -2100,13 +2100,13 @@ export function SettingsModal({
                     })}
                   </p>
                   {importPreview.skippedNonTaskCount > 0 && (
-                    <p className="text-[var(--text-muted)]">
+                    <p className="text-[var(--text-secondary)]">
                       {settingsCopy("import_export", "importSkipped", lang, {
                         count: String(importPreview.skippedNonTaskCount),
                       })}
                     </p>
                   )}
-                  <p className="text-[11px] text-[var(--text-muted)]">
+                  <p className="text-[11px] text-[var(--text-secondary)]">
                     {settingsCopy("import_export", "importNote", lang)}
                   </p>
                   <div className="flex items-center gap-2 pt-1">
@@ -2142,7 +2142,7 @@ export function SettingsModal({
               <p className="text-xs text-[var(--text-secondary)]">
                 {registryText(item.label ?? "Tasks that think with you", lang)}
               </p>
-              <p className="font-mono-tabular mt-0.5 text-[11px] text-[var(--text-muted)]">
+              <p className="font-mono-tabular mt-0.5 text-[11px] text-[var(--text-secondary)]">
                 {registryText(item.detail ?? "Version {version}", lang).replace("{version}", coreVersion)}
               </p>
             </div>
@@ -2157,12 +2157,12 @@ export function SettingsModal({
             rel="noreferrer"
             className="flex w-full items-center gap-2.5 py-2.5 text-left text-xs text-[var(--text-primary)] hover:opacity-80"
           >
-            <Code className="h-4 w-4 text-[var(--text-muted)]" />
+            <Code className="h-4 w-4 text-[var(--text-secondary)]" />
             <span>{registryText(item.label ?? "Open source", lang)}</span>
             {item.detail && (
-              <span className="ml-auto text-[11px] text-[var(--text-muted)]">{registryText(item.detail, lang)}</span>
+              <span className="ml-auto text-[11px] text-[var(--text-secondary)]">{registryText(item.detail, lang)}</span>
             )}
-            <ExternalLink className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+            <ExternalLink className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
           </a>
         );
 
@@ -2174,9 +2174,9 @@ export function SettingsModal({
             rel="noreferrer"
             className="flex w-full items-center gap-2.5 py-2.5 text-left text-xs text-[var(--text-primary)] hover:opacity-80"
           >
-            <CircleHelp className="h-4 w-4 text-[var(--text-muted)]" />
+            <CircleHelp className="h-4 w-4 text-[var(--text-secondary)]" />
             <span>{registryText(item.label ?? "Help", lang)}</span>
-            <ExternalLink className="ml-auto h-3.5 w-3.5 text-[var(--text-muted)]" />
+            <ExternalLink className="ml-auto h-3.5 w-3.5 text-[var(--text-secondary)]" />
           </a>
         );
 
@@ -2190,9 +2190,9 @@ export function SettingsModal({
             }}
             className="flex w-full items-center gap-2.5 py-2.5 text-left text-xs text-[var(--text-primary)] hover:opacity-80"
           >
-            <Keyboard className="h-4 w-4 text-[var(--text-muted)]" />
+            <Keyboard className="h-4 w-4 text-[var(--text-secondary)]" />
             <span>{registryText(item.label ?? "Keyboard Shortcuts", lang)}</span>
-            <span className="font-mono-tabular ml-auto text-[11px] text-[var(--text-muted)]">⌘⇧/</span>
+            <span className="font-mono-tabular ml-auto text-[11px] text-[var(--text-secondary)]">⌘⇧/</span>
           </button>
         );
 
@@ -2206,7 +2206,7 @@ export function SettingsModal({
             }}
             className="flex w-full items-center gap-2.5 py-2.5 text-left text-xs text-[var(--text-primary)] hover:opacity-80"
           >
-            <Info className="h-4 w-4 text-[var(--text-muted)]" />
+            <Info className="h-4 w-4 text-[var(--text-secondary)]" />
             <span>{registryText(item.label ?? "Show Welcome Again", lang)}</span>
           </button>
         );
@@ -2221,11 +2221,11 @@ export function SettingsModal({
             }}
             className="flex w-full items-start gap-2.5 py-2.5 text-left text-xs text-[var(--text-primary)] hover:opacity-80"
           >
-            <Send className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-muted)]" />
+            <Send className="mt-0.5 h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
             <span className="min-w-0">
               <span className="block">{registryText(item.label ?? BETA_TITLE_LABEL, lang)}</span>
               {item.detail && (
-                <span className="block text-[11px] text-[var(--text-muted)]">{registryText(item.detail, lang)}</span>
+                <span className="block text-[11px] text-[var(--text-secondary)]">{registryText(item.detail, lang)}</span>
               )}
             </span>
           </button>
@@ -2241,7 +2241,7 @@ export function SettingsModal({
             }}
             className="flex w-full items-center gap-2.5 py-2.5 text-left text-xs text-[var(--text-primary)] hover:opacity-80"
           >
-            <Send className="h-4 w-4 text-[var(--text-muted)]" />
+            <Send className="h-4 w-4 text-[var(--text-secondary)]" />
             <span>{registryText(item.label ?? SURFACES_CATALOG.support.title, lang)}</span>
             {supportUnread > 0 && (
               <span
@@ -2258,7 +2258,7 @@ export function SettingsModal({
           <div className="space-y-2 py-2 text-xs">
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 font-medium text-[var(--text-primary)]">
-                <Activity className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+                <Activity className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
                 {registryText(item.label ?? "Sync & storage diagnostics", lang)}
               </span>
               {notSynced.length > 0 && (
@@ -2271,16 +2271,16 @@ export function SettingsModal({
                 </button>
               )}
             </div>
-            <p className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
+            <p className="font-mono-tabular text-[11px] text-[var(--text-secondary)]">
               Core WASM v{coreVersion} · Revision {snapshot.cursor}
             </p>
-            <p className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
+            <p className="font-mono-tabular text-[11px] text-[var(--text-secondary)]">
               Tasks: {snapshot.tasks.length} · Areas: {snapshot.areas.length} · Projects: {snapshot.projects.length} ·
               Tags: {snapshot.tags.length} · Checklists: {snapshot.checklistItems.length} · Outbox:{" "}
               {snapshot.outbox.length}
             </p>
             {notSynced.length === 0 ? (
-              <p className="text-[11px] text-[var(--text-muted)]">No sync issues.</p>
+              <p className="text-[11px] text-[var(--text-secondary)]">No sync issues.</p>
             ) : (
               <div className="max-h-36 space-y-1 overflow-y-auto pt-1">
                 {notSynced.map((entry) => (
@@ -2293,7 +2293,7 @@ export function SettingsModal({
                 ))}
               </div>
             )}
-            {item.detail && <p className="text-[11px] text-[var(--text-muted)]">{registryText(item.detail, lang)}</p>}
+            {item.detail && <p className="text-[11px] text-[var(--text-secondary)]">{registryText(item.detail, lang)}</p>}
           </div>
         );
 
@@ -2321,11 +2321,11 @@ export function SettingsModal({
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium">{label}</span>
             {item.detail && (
-              <span className="block text-[11px] text-[var(--text-muted)]">{registryText(item.detail, lang)}</span>
+              <span className="block text-[11px] text-[var(--text-secondary)]">{registryText(item.detail, lang)}</span>
             )}
           </span>
-          {badge && <span className="shrink-0 text-[11px] text-[var(--text-muted)]">{badge}</span>}
-          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-muted)]" />
+          {badge && <span className="shrink-0 text-[11px] text-[var(--text-secondary)]">{badge}</span>}
+          <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
         </button>
       );
     }
@@ -2351,7 +2351,7 @@ export function SettingsModal({
             return (
               <section key={sec.id}>
                   {sec.header && (
-                    <h3 className="mb-1.5 text-[11px] font-semibold tracking-wide text-[var(--text-muted)] uppercase">
+                    <h3 className="mb-1.5 text-[11px] font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
                       {registryText(sec.header, lang)}
                     </h3>
                   )}
@@ -2361,7 +2361,7 @@ export function SettingsModal({
                     ))}
                   </div>
                   {sec.footer && (
-                    <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">{registryText(sec.footer, lang)}</p>
+                    <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">{registryText(sec.footer, lang)}</p>
                   )}
               </section>
             );
@@ -2422,7 +2422,7 @@ export function SettingsModal({
                   <p className="truncate text-xs font-semibold text-[var(--text-primary)]">
                     {welcomeName || settingsCopy("account_profile_card", "yourProfile", lang)}
                   </p>
-                  <div className="mt-0.5 flex items-center gap-1 text-[10px] text-[var(--text-muted)]">
+                  <div className="mt-0.5 flex items-center gap-1 text-[10px] text-[var(--text-secondary)]">
                     {planBadge && (
                       <span className="rounded-full bg-[var(--bg-elevated)] px-1.5 py-0.25 font-medium text-[var(--text-secondary)]">
                         {planBadge}
@@ -2516,7 +2516,7 @@ export function SettingsModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+              className="rounded-lg p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
               aria-label="Close settings"
             >
               <X className="h-4 w-4" />
@@ -2574,7 +2574,7 @@ export function SettingsModal({
               <button
                 type="button"
                 onClick={closeSheet}
-                className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+                className="rounded-lg p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                 aria-label="Close"
               >
                 <X className="h-4 w-4" />
@@ -2587,7 +2587,7 @@ export function SettingsModal({
                 ))}
               </div>
               {openSheet.footer && (
-                <p className="mt-1.5 text-[11px] text-[var(--text-muted)]">{registryText(openSheet.footer, lang)}</p>
+                <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">{registryText(openSheet.footer, lang)}</p>
               )}
             </div>
           </div>

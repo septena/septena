@@ -59,7 +59,7 @@ export function WaitingOnDialog({ task, todayYMD, language, onClose, onSave }: W
       >
         <div className="border-b border-[var(--border-subtle)] px-5 py-3.5">
           <h2 className="text-base font-semibold text-[var(--text-primary)]">{text(sheet.title)}</h2>
-          <p className="mt-0.5 truncate text-xs text-[var(--text-muted)]">{task.title}</p>
+          <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">{task.title}</p>
         </div>
 
         <div className="space-y-3 px-5 py-4 text-sm">
@@ -95,7 +95,7 @@ export function WaitingOnDialog({ task, todayYMD, language, onClose, onSave }: W
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg px-3 py-1.5 font-medium text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+            className="rounded-lg px-3 py-1.5 font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
             {text("Cancel")}
           </button>

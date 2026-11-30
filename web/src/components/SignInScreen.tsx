@@ -354,7 +354,7 @@ export function SignInScreen({ api, language, isDark, dayISO, onSignedIn }: Sign
 
             <div className="mt-5">
               {(methods === null || oidcBusy) && (
-                <div className="flex h-40 items-center justify-center rounded-xl bg-[var(--bg-sidebar)] text-[var(--text-muted)]">
+                <div className="flex h-40 items-center justify-center rounded-xl bg-[var(--bg-sidebar)] text-[var(--text-secondary)]">
                   <RefreshCw className="h-5 w-5 animate-spin" />
                 </div>
               )}
@@ -446,7 +446,7 @@ export function SignInScreen({ api, language, isDark, dayISO, onSignedIn }: Sign
                       </p>
                     );
                   })}
-                <p className="mt-5 text-center text-xs leading-relaxed text-[var(--text-muted)]">
+                <p className="mt-5 text-center text-xs leading-relaxed text-[var(--text-secondary)]">
                   {withLinks(registryText(SIGN_IN.copy.terms, language), links)}
                 </p>
               </>
@@ -587,7 +587,7 @@ function CollisionLinkForm({
           </button>
         </>
       ) : (
-        <p className="text-sm text-[var(--text-muted)]">
+        <p className="text-sm text-[var(--text-secondary)]">
           {t(SIGN_IN.existingAccount.manualDetail, { email: collision.email, provider: name })}
         </p>
       )}
@@ -923,7 +923,7 @@ function DeviceApproval({
       </p>
 
       {status === "starting" && (
-        <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-xl bg-[var(--bg-sidebar)] text-sm text-[var(--text-muted)]">
+        <div className="flex h-64 flex-col items-center justify-center gap-2 rounded-xl bg-[var(--bg-sidebar)] text-sm text-[var(--text-secondary)]">
           <RefreshCw className="h-5 w-5 animate-spin" />
           <span>{deviceSignInCopy("generating", language)}</span>
         </div>
@@ -939,7 +939,7 @@ function DeviceApproval({
             {formatCode(pairing.code)}
           </div>
 
-          <div className="flex items-center justify-between text-xs text-[var(--text-muted)]">
+          <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
             <span className="inline-flex items-center gap-1.5">
               <Smartphone className="h-3.5 w-3.5" />
               {deviceSignInCopy("awaiting", language)}

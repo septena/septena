@@ -177,7 +177,7 @@ export function PlanSheet({
             type="button"
             onClick={onClose}
             aria-label={registryText("Not Now", lang)}
-            className="rounded-lg p-1.5 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+            className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
           >
             <X className="h-4 w-4" />
           </button>
@@ -230,7 +230,7 @@ export function PlanSheet({
             <p className="mt-3 text-[13px] text-[var(--text-secondary)]">{registryText(notice, lang)}</p>
           </div>
 
-          <div className="space-y-0.5 text-center text-xs text-[var(--text-muted)]">
+          <div className="space-y-0.5 text-center text-xs text-[var(--text-secondary)]">
             {cancel ? <p>{registryText(cancel.title, lang)}</p> : null}
             {hostage ? <p>{registryText(hostage.title, lang)}</p> : null}
             <a href={PLAN_UI.compareURL} target="_blank" rel="noreferrer" className="inline-block pt-1 text-[var(--accent)] hover:underline">

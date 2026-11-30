@@ -209,7 +209,7 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange, mod
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+            className="rounded-lg p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             aria-label={copy("closeTitle", language)}
           >
             <X className="h-4 w-4" />
@@ -219,14 +219,14 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange, mod
         <div className="flex-1 space-y-4 overflow-y-auto p-5 text-sm">
           <section className="space-y-3 rounded-xl border border-[var(--border-subtle)] p-4">
             {messages.length === 0 ? (
-              <p className="text-[var(--text-muted)]">{copy("noMessages", language)}</p>
+              <p className="text-[var(--text-secondary)]">{copy("noMessages", language)}</p>
             ) : (
               messages.map((m) => (
                 <div key={m.id} className="space-y-1">
                   <div className="flex items-baseline justify-between gap-3 text-xs">
                     <span
                       className={
-                        m.direction === "out" ? "font-medium text-[var(--text-primary)]" : "font-medium text-[var(--text-muted)]"
+                        m.direction === "out" ? "font-medium text-[var(--text-primary)]" : "font-medium text-[var(--text-secondary)]"
                       }
                     >
                       {m.direction === "out"
@@ -235,7 +235,7 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange, mod
                           : copy("fromSeptena", language)
                         : copy("fromYou", language)}
                     </span>
-                    <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
+                    <span className="font-mono-tabular text-[11px] text-[var(--text-secondary)]">
                       {new Date(m.createdAt).toLocaleString(language, {
                         month: "short",
                         day: "numeric",
@@ -260,12 +260,12 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange, mod
               <span>{copy("helpLink", language)}</span>
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
-            <p className="px-1 text-xs text-[var(--text-muted)]">{copy("helpHint", language)}</p>
+            <p className="px-1 text-xs text-[var(--text-secondary)]">{copy("helpHint", language)}</p>
           </section>
 
           <section className="space-y-2">
             <label className="block space-y-1">
-              <span className="text-xs font-medium text-[var(--text-muted)]">{copy("messageLabel", language)}</span>
+              <span className="text-xs font-medium text-[var(--text-secondary)]">{copy("messageLabel", language)}</span>
               <textarea
                 value={text}
                 maxLength={SUPPORT_MESSAGE_MAX_CHARS}
@@ -286,7 +286,7 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange, mod
             </label>
             {needsEmail && (
               <label className="block space-y-1">
-                <span className="text-xs font-medium text-[var(--text-muted)]">{copy("emailFieldLabel", language)}</span>
+                <span className="text-xs font-medium text-[var(--text-secondary)]">{copy("emailFieldLabel", language)}</span>
                 <input
                   type="email"
                   autoComplete="email"
@@ -294,13 +294,13 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange, mod
                   onChange={(e) => setEmail(e.target.value)}
                   className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-base)] px-3 py-2 text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
                 />
-                <span className="block text-xs text-[var(--text-muted)]">{copy("emailDetail", language)}</span>
+                <span className="block text-xs text-[var(--text-secondary)]">{copy("emailDetail", language)}</span>
               </label>
             )}
           </section>
 
           <section className="space-y-2">
-            <span className="block text-xs font-medium text-[var(--text-muted)]">{copy("screenshotAdd", language)}</span>
+            <span className="block text-xs font-medium text-[var(--text-secondary)]">{copy("screenshotAdd", language)}</span>
             {screenshot ? (
               <div className="flex items-start gap-3">
                 <img
@@ -316,7 +316,7 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange, mod
                   >
                     {copy("screenshotRemove", language)}
                   </button>
-                  <p className="text-xs text-[var(--text-muted)]">{copy("screenshotDetail", language)}</p>
+                  <p className="text-xs text-[var(--text-secondary)]">{copy("screenshotDetail", language)}</p>
                 </div>
               </div>
             ) : (
@@ -344,7 +344,7 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange, mod
 
           <section className="space-y-1">
             {beta ? (
-              <p className="text-xs text-[var(--text-muted)]">{copy("betaDiagnosticsDetail", language)}</p>
+              <p className="text-xs text-[var(--text-secondary)]">{copy("betaDiagnosticsDetail", language)}</p>
             ) : (
               <>
                 <label className="flex items-center gap-2 text-[var(--text-primary)]">
@@ -355,7 +355,7 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange, mod
                   />
                   <span>{copy("diagnosticsLabel", language)}</span>
                 </label>
-                <p className="text-xs text-[var(--text-muted)]">{copy("diagnosticsDetail", language)}</p>
+                <p className="text-xs text-[var(--text-secondary)]">{copy("diagnosticsDetail", language)}</p>
               </>
             )}
           </section>
@@ -369,7 +369,7 @@ export function SupportModal({ open, language, api, onClose, onUnreadChange, mod
             >
               {state.kind === "sending" ? copy("sending", language) : copy("send", language)}
             </button>
-            {state.kind === "sent" && <p className="text-xs text-[var(--text-muted)]">{copy("sent", language)}</p>}
+            {state.kind === "sent" && <p className="text-xs text-[var(--text-secondary)]">{copy("sent", language)}</p>}
             {state.kind === "failed" && (
               <div className="space-y-1">
                 <p className="text-xs text-[var(--overdue-red)]">{state.reason}</p>

@@ -63,7 +63,7 @@ export function KeyboardShortcutsModal({
     rows: Array<{ label: string; keys: string[] }>,
   ) => (
     <section key={title}>
-      <h3 className="mb-2 text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase">
+      <h3 className="mb-2 text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
         {title}
       </h3>
       <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)]">
@@ -142,7 +142,7 @@ export function KeyboardShortcutsModal({
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+            className="rounded-lg p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             aria-label="Close keyboard shortcuts"
           >
             <X className="h-4 w-4" />

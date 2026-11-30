@@ -27,7 +27,7 @@ export function TaskPageDrawer({ open, itemProps, onClose }: TaskPageDrawerProps
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
-          <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[var(--text-muted)] uppercase">
+          <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
             <span>Task</span>
             {itemProps.containerLabel && (
               <>
@@ -41,7 +41,7 @@ export function TaskPageDrawer({ open, itemProps, onClose }: TaskPageDrawerProps
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+            className="rounded-lg p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             aria-label="Close task page"
           >
             <X className="h-4 w-4" />

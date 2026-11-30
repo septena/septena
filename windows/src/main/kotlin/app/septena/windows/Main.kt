@@ -15,6 +15,8 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -42,6 +44,7 @@ import app.septena.core.TaskLeaveEntry
 import app.septena.core.TaskLeaveStore
 import app.septena.core.TaskLeaveTracker
 import app.septena.core.generated.RegistryCompletionMotion
+import app.septena.core.generated.RegistryInk
 import app.septena.core.generated.RegistryLeaveMotion
 import app.septena.core.QuickFindSearch
 import app.septena.core.QuickFindTarget
@@ -102,7 +105,15 @@ fun main() {
                     // The task row anatomy (surfaces.json `taskRow`, ADR 0068), read once.
                     val taskRowAnatomy = remember { registryTaskRowAnatomy() }
                     val completionMotion = remember { registryCompletionMotion() }
-                    MaterialTheme {
+                    // Text tones from registry/tokens.json `ink` (the Apple label values), not the Material grays.
+                    val inkColors = remember {
+                        lightColorScheme(
+                            onSurface = Color(RegistryInk.PRIMARY_LIGHT),
+                            onBackground = Color(RegistryInk.PRIMARY_LIGHT),
+                            onSurfaceVariant = Color(RegistryInk.SECONDARY_LIGHT),
+                        )
+                    }
+                    MaterialTheme(colorScheme = inkColors) {
                         CompositionLocalProvider(
                             LocalTaskRowAnatomy provides taskRowAnatomy,
                             LocalCompletionMotion provides completionMotion,

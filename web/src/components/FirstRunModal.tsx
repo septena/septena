@@ -103,7 +103,7 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
               ))}
             </ul>
           )}
-          {step.footnote && <p className="mt-3 text-xs text-[var(--text-muted)]">{registryText(step.footnote, language)}</p>}
+          {step.footnote && <p className="mt-3 text-xs text-[var(--text-secondary)]">{registryText(step.footnote, language)}</p>}
           {kind === "beta" && (step.points ?? []).length > 0 && (
             <ul className="mt-6 space-y-4 rounded-xl bg-[var(--bg-sidebar)] p-5">
               {(step.points ?? []).map((pt) => (

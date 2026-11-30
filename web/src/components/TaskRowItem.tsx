@@ -327,7 +327,7 @@ export function TaskCheckboxControl({
           isDone
             ? "border-[var(--accent)] bg-[var(--accent)]"
             : isCancelled
-              ? "border-[var(--text-muted)]/40 bg-[var(--text-muted)]/20 text-[var(--text-muted)]"
+              ? "border-[var(--text-secondary)]/40 bg-[var(--text-secondary)]/20 text-[var(--text-secondary)]"
               : isProposal
                 ? "border-dashed border-[var(--checkbox-stroke)] hover:border-[var(--accent)]"
                 : "border-[var(--checkbox-stroke)] hover:border-[var(--accent)]"
@@ -359,7 +359,7 @@ export function TaskCheckboxControl({
           <RegistryIcon
             token={FADED_MARK.icon}
             aria-hidden="true"
-            className="h-[10px] w-[10px] stroke-[2.5] text-[var(--text-muted)]"
+            className="h-[10px] w-[10px] stroke-[2.5] text-[var(--text-secondary)]"
           />
         )}
         {showsFadedBox && <span className="sr-only">Faded</span>}
@@ -590,7 +590,7 @@ export function TaskDetailEditor({
                   e.preventDefault();
                   props.onSetReminder(null);
                 }}
-                className="text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 title="Clear reminder"
               >
                 <X className="h-3 w-3" />
@@ -710,7 +710,7 @@ export function TaskDetailEditor({
       case "tags":
         return (
           <div title={attribute.label} className="flex w-full flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
-            <Tag className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+            <Tag className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
             {allTags.map((t) => {
               const active = taskTagIds.includes(t.id);
               return (
@@ -721,7 +721,7 @@ export function TaskDetailEditor({
                   className={`rounded-full px-2 py-0.5 transition-colors ${
                     active
                       ? "bg-[var(--bg-selected)] font-medium text-[var(--text-primary)]"
-                      : "bg-[var(--bg-hover)] text-[var(--text-muted)] hover:text-[var(--text-primary)]"
+                      : "bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   }`}
                 >
                   {t.name}
@@ -742,7 +742,7 @@ export function TaskDetailEditor({
                 value={newTagName}
                 onChange={(e) => setNewTagName(e.target.value)}
                 placeholder="+ tag"
-                className="w-20 bg-transparent px-1 text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+                className="w-20 bg-transparent px-1 text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
               />
             </form>
           </div>
@@ -781,7 +781,7 @@ export function TaskDetailEditor({
               type="button"
               onClick={props.onToggleStar}
               title={task.starred ? "Unstar (⌘⌥S)" : "Star (⌘⌥S)"}
-              className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)]"
+              className="rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             >
               <Star
                 className="h-4 w-4"
@@ -793,7 +793,7 @@ export function TaskDetailEditor({
                 type="button"
                 onClick={props.onOpenTaskPage}
                 title="Open Task Page (⌘⌥I)"
-                className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                className="rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
               </button>
@@ -819,7 +819,7 @@ export function TaskDetailEditor({
             }}
             rows={isPageMode ? 4 : 3}
             placeholder={taskAttributeLabel("notes", lang)}
-            className="w-full resize-y bg-transparent text-sm leading-relaxed text-[var(--text-secondary)] outline-none placeholder:text-[var(--text-muted)]"
+            className="w-full resize-y bg-transparent text-sm leading-relaxed text-[var(--text-secondary)] outline-none placeholder:text-[var(--text-secondary)]"
           />
         );
       case "attributes":
@@ -838,7 +838,7 @@ export function TaskDetailEditor({
                 <button
                   type="button"
                   onClick={() => props.onToggleChecklistItem(item)}
-                  className="text-[var(--text-muted)] hover:text-[var(--accent)]"
+                  className="text-[var(--text-secondary)] hover:text-[var(--accent)]"
                 >
                   {item.checked ? (
                     <CheckSquare className="h-4 w-4 text-[var(--accent)]" />
@@ -848,7 +848,7 @@ export function TaskDetailEditor({
                 </button>
                 <span
                   className={`min-w-0 flex-1 ${
-                    item.checked ? "text-[var(--text-muted)] line-through" : "text-[var(--text-primary)]"
+                    item.checked ? "text-[var(--text-secondary)] line-through" : "text-[var(--text-primary)]"
                   }`}
                 >
                   {item.title}
@@ -856,7 +856,7 @@ export function TaskDetailEditor({
                 <button
                   type="button"
                   onClick={() => props.onDeleteChecklistItem(item)}
-                  className="opacity-0 text-[var(--text-muted)] hover:text-[var(--overdue-red)] group-hover:opacity-100"
+                  className="opacity-0 text-[var(--text-secondary)] hover:text-[var(--overdue-red)] group-hover:opacity-100"
                   aria-label="Remove checklist item"
                 >
                   <X className="h-3.5 w-3.5" />
@@ -872,13 +872,13 @@ export function TaskDetailEditor({
               }}
               className="flex items-center gap-2"
             >
-              <Plus className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+              <Plus className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
               <input
                 type="text"
                 value={newCheckItem}
                 onChange={(e) => setNewCheckItem(e.target.value)}
                 placeholder="Add checklist item…"
-                className="min-w-0 flex-1 bg-transparent text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+                className="min-w-0 flex-1 bg-transparent text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
               />
             </form>
           </div>
@@ -887,7 +887,7 @@ export function TaskDetailEditor({
         return (
           <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
-              <Paperclip className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+              <Paperclip className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
               {attachments.map((att) => (
                 <span
                   key={att.id}
@@ -899,14 +899,14 @@ export function TaskDetailEditor({
                     className="inline-flex items-center gap-1.5 hover:text-[var(--accent)]"
                   >
                     <span className="max-w-[180px] truncate">{att.filename}</span>
-                    <span className="font-mono-tabular text-[10px] text-[var(--text-muted)]">
+                    <span className="font-mono-tabular text-[10px] text-[var(--text-secondary)]">
                       {formatBytes(att.byteCount)}
                     </span>
                   </button>
                   <button
                     type="button"
                     onClick={() => props.onDeleteAttachment(att)}
-                    className="ml-0.5 text-[var(--text-muted)] hover:text-[var(--overdue-red)]"
+                    className="ml-0.5 text-[var(--text-secondary)] hover:text-[var(--overdue-red)]"
                     aria-label={`Delete ${att.filename}`}
                   >
                     <X className="h-3 w-3" />
@@ -940,7 +940,7 @@ export function TaskDetailEditor({
         return (
           <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
-              <Link2 className="h-3.5 w-3.5 text-[var(--text-muted)]" />
+              <Link2 className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
               {orderedRefs.map((ref) => {
                 const href = ref.snapshot?.url ?? (ref.key.startsWith("url:") ? ref.key.slice(4) : null);
                 const label = ref.snapshot?.title || ref.key;
@@ -965,7 +965,7 @@ export function TaskDetailEditor({
                     <button
                       type="button"
                       onClick={() => props.onRemoveReference(ref)}
-                      className="ml-0.5 text-[var(--text-muted)] hover:text-[var(--overdue-red)]"
+                      className="ml-0.5 text-[var(--text-secondary)] hover:text-[var(--overdue-red)]"
                       aria-label="Remove reference"
                     >
                       <X className="h-3 w-3" />
@@ -992,7 +992,7 @@ export function TaskDetailEditor({
                   value={newRefInput}
                   onChange={(e) => setNewRefInput(e.target.value)}
                   placeholder={referencePlaceholder(lang)}
-                  className="min-w-[180px] flex-1 bg-transparent px-1 text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-muted)]"
+                  className="min-w-[180px] flex-1 bg-transparent px-1 text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
                 />
               </form>
             </div>
@@ -1142,7 +1142,7 @@ export function TaskDetailEditor({
                           : "mr-4 border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)]"
                       }`}
                     >
-                      <div className="mb-0.5 flex items-center justify-between text-[10px] text-[var(--text-muted)]">
+                      <div className="mb-0.5 flex items-center justify-between text-[10px] text-[var(--text-secondary)]">
                         <span className="font-medium">{isUser ? selfLabel : (turn.provider || agentFallbackName)}</span>
                         <span className="font-mono-tabular">#{turn.seq}</span>
                       </div>
@@ -1199,11 +1199,11 @@ export function TaskDetailEditor({
         );
       case "provenance":
         return (
-          <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+          <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
             {task.source === "mcp" && (
               <RegistryIcon
                 token="task.added_by_agent"
-                className="h-3.5 w-3.5 text-[var(--text-muted)]"
+                className="h-3.5 w-3.5 text-[var(--text-secondary)]"
               />
             )}
             <span>
@@ -1218,7 +1218,7 @@ export function TaskDetailEditor({
       case "history":
         if (!showHistory) return null;
         return (
-          <div className="rounded-lg border border-[var(--border-subtle)] p-2.5 text-[11px] text-[var(--text-muted)]">
+          <div className="rounded-lg border border-[var(--border-subtle)] p-2.5 text-[11px] text-[var(--text-secondary)]">
             {historyRows === null ? (
               <span>Loading history…</span>
             ) : historyRows.length === 0 ? (
@@ -1297,7 +1297,7 @@ export function TaskDetailEditor({
                     setHistoryRows(await props.onLoadHistory());
                   }
                 }}
-                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <History className="h-3.5 w-3.5" />
                 {taskAttributeLabel("history", lang)}
@@ -1306,7 +1306,7 @@ export function TaskDetailEditor({
             <button
               type="button"
               onClick={props.onDuplicate}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             >
               <CopyPlus className="h-3.5 w-3.5" />
               Duplicate
@@ -1314,7 +1314,7 @@ export function TaskDetailEditor({
             <button
               type="button"
               onClick={props.onShare}
-              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             >
               <Share2 className="h-3.5 w-3.5" />
               Share
@@ -1324,7 +1324,7 @@ export function TaskDetailEditor({
                 type="button"
                 onClick={props.onWaitingOn}
                 title={editorWaitingLabel ?? undefined}
-                className="inline-flex max-w-[16rem] items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                className="inline-flex max-w-[16rem] items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <RegistryIcon token="action.waiting" className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">
@@ -1336,13 +1336,13 @@ export function TaskDetailEditor({
               <button
                 type="button"
                 onClick={props.onGotItBack}
-                className="rounded-lg px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                className="rounded-lg px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 {registryText(ACTIONS_CATALOG.actions["task.gotItBack"].title, props.lang)}
               </button>
             )}
             {!isDone && !isCancelled && props.projectShare && props.onAssignMember && (
-              <label className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]">
+              <label className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]">
                 <RegistryIcon token="action.assign" className="h-3.5 w-3.5 shrink-0" />
                 <select
                   aria-label="Assign To"
@@ -1365,7 +1365,7 @@ export function TaskDetailEditor({
                 <button
                   type="button"
                   onClick={props.onCancelTask}
-                  className="rounded-lg px-2 py-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
+                  className="rounded-lg px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                 >
                   Cancel task
                 </button>
@@ -1599,7 +1599,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
     "taskRow.completed": (
       <>
         {isDone && completedShort && (
-          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-muted)]">
+          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-secondary)]">
             <Check className="h-3 w-3" />
             {completedShort}
           </span>
@@ -1609,7 +1609,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
     "taskRow.cancelled": (
       <>
         {isCancelled && (
-          <span className="font-mono-tabular text-[11px] text-[var(--text-muted)]">
+          <span className="font-mono-tabular text-[11px] text-[var(--text-secondary)]">
             {task.dropReason === "faded" ? "Let go" : "Cancelled"}
             {completedShort ? ` · ${completedShort}` : ""}
           </span>
@@ -1623,7 +1623,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
             className={`font-mono-tabular inline-flex items-center gap-0.5 text-[11px] ${
               deadlineIsToday || membership.deadlineRed
                 ? "font-semibold text-[var(--overdue-red)]"
-                : "text-[var(--text-muted)]"
+                : "text-[var(--text-secondary)]"
             }`}
           >
             <Flag className="h-[11px] w-[11px]" />
@@ -1639,7 +1639,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
     "taskRow.scheduled": (
       <>
         {showScheduledDate && (
-          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-muted)]">
+          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-secondary)]">
             <Calendar className="h-[11px] w-[11px]" />
             {formatShortDate(scheduledYMD, todayYMD)}
           </span>
@@ -1649,7 +1649,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
     "taskRow.time": (
       <>
         {!isInactive && task.startTime && (
-          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-muted)]">
+          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-secondary)]">
             <Clock className="h-[11px] w-[11px]" />
             {task.startTime}
           </span>
@@ -1659,7 +1659,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
     "taskRow.checklist": (
       <>
         {checklistItems.length > 0 && (
-          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-muted)]">
+          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-secondary)]">
             <ListChecks className="h-[11px] w-[11px]" />
             {checkedCount}/{checklistItems.length}
           </span>
@@ -1671,13 +1671,13 @@ export function TaskRowItem(props: TaskRowItemProps) {
         {resolvedTags.slice(0, 2).map((t) => (
           <span
             key={t.id}
-            className="max-w-[96px] truncate rounded-full border border-[var(--text-muted)]/30 px-1.5 py-[1px] text-[10.5px] leading-tight text-[var(--text-secondary)]"
+            className="max-w-[96px] truncate rounded-full border border-[var(--text-secondary)]/30 px-1.5 py-[1px] text-[10.5px] leading-tight text-[var(--text-secondary)]"
           >
             {t.name}
           </span>
         ))}
         {resolvedTags.length > 2 && (
-          <span className="font-mono-tabular text-[10.5px] text-[var(--text-muted)]">
+          <span className="font-mono-tabular text-[10.5px] text-[var(--text-secondary)]">
             +{resolvedTags.length - 2}
           </span>
         )}
@@ -1686,7 +1686,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
     "taskRow.attachments": (
       <>
         {attachments.length > 0 && (
-          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-muted)]">
+          <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-secondary)]">
             <Paperclip className="h-[11px] w-[11px]" />
             {attachments.length}
           </span>
@@ -1698,7 +1698,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
         {hasActiveReminder && (
           <Bell
             className={`h-[12px] w-[12px] shrink-0 ${
-              reminderPastDue ? "text-[var(--overdue-red)]" : "text-[var(--text-muted)]"
+              reminderPastDue ? "text-[var(--overdue-red)]" : "text-[var(--text-secondary)]"
             }`}
             aria-label="Reminder set"
           />
@@ -1710,7 +1710,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
         {task.recurrenceUnit && (
           <Repeat
             className={`h-[12px] w-[12px] shrink-0 ${
-              task.recurrencePaused ? "opacity-40" : "text-[var(--text-muted)]"
+              task.recurrencePaused ? "opacity-40" : "text-[var(--text-secondary)]"
             }`}
             aria-label="Repeating task"
           />
@@ -1792,10 +1792,9 @@ export function TaskRowItem(props: TaskRowItemProps) {
           <span
             className={`line-clamp-2 text-[15px] leading-[1.3] ${
               isInactive
-                ? "text-[var(--text-muted)] line-through"
+                ? "text-[var(--text-secondary)] line-through"
                 : showFadedMark && FADED_MARK.titleTone === "secondary"
-                  ? // Same ink as a done title (no strike): the web --text-secondary is darker than the Apple secondary label.
-                    "text-[var(--text-muted)]"
+                  ? "text-[var(--text-secondary)]"
                   : "text-[var(--text-primary)]"
             }`}
           >
@@ -1803,14 +1802,14 @@ export function TaskRowItem(props: TaskRowItemProps) {
             {/* Title-end glyphs (surfaces.json taskRow.titleEnd): inline after the text, not at the right edge. */}
           {hasNotes && !isAgentAuthored && (
             <AlignLeft
-              className="ml-1.5 inline-block h-[12px] w-[12px] align-[-1px] text-[var(--text-muted)]"
+              className="ml-1.5 inline-block h-[12px] w-[12px] align-[-1px] text-[var(--text-secondary)]"
               aria-label="Has notes"
             />
           )}
           {isAgentAuthored && (
             <RegistryIcon
               token="task.added_by_agent"
-              className="ml-1.5 inline-block h-[12px] w-[12px] align-[-1px] text-[var(--text-muted)]"
+              className="ml-1.5 inline-block h-[12px] w-[12px] align-[-1px] text-[var(--text-secondary)]"
               aria-label={`Added by ${task.sourceClient || "agent"}`}
             />
           )}
@@ -1824,7 +1823,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
         </div>
 
         {containerLabel && (
-          <div className="mt-0.5 truncate text-[12px] leading-tight text-[var(--text-muted)]">
+          <div className="mt-0.5 truncate text-[12px] leading-tight text-[var(--text-secondary)]">
             {props.onOpenContainer ? (
               // Its own target: a click opens the list, the rest of the row opens the task.
               <button
@@ -1854,7 +1853,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
         // The destination chip takes the trailing cluster's place for the hold and the exit (§4.1).
         <LeaveChip chip={props.leave.chip} phase={props.leave.phase} />
       ) : (
-      <div className="flex shrink-0 items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
+      <div className="flex shrink-0 items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
         {TASK_ROW.trailing.map((item) => (
           <Fragment key={item.id}>{trailingItems[item.id]}</Fragment>
         ))}
