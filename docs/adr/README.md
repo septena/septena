@@ -30,7 +30,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0022](0022-marketing-scenes-come-from-the-native-app.md) | Marketing scenes come from the native app | rejected |
 | [0023](0023-sync-across-devices-is-plus.md) | Make sync across devices the paid line (amends 0010) | accepted, amended by 0036 (agents) |
 | [0024](0024-no-iphone-tab-bar.md) | No tab bar on iPhone: the list is the root of one navigation stack | accepted |
-| [0025](0025-shared-rust-core.md) | Put task rules and sync decisions in one shared Rust core | accepted (amends 0013 W0, 0015) |
+| [0025](0025-shared-rust-core.md) | Put task rules and sync decisions in one shared Rust core | accepted (amends 0013 W0, 0015), native budget amended by 0072 |
 | [0026](0026-plus-on-any-store-stripe-for-web.md) | Sell Plus on any store, one account entitlement, Stripe for web | accepted, amended by 0060 |
 | [0027](0027-task-date-rules-are-core-actions.md) | Task date rules are actions in the shared core | accepted |
 | [0028](0028-registry-owns-vocabulary-platforms-own-interaction.md) | The registry owns vocabulary; each platform owns layout and interaction | accepted |
@@ -75,6 +75,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0068](0068-task-row-anatomy-is-a-registry.md) | Task row anatomy is a registry | accepted |
 | [0069](0069-today-first-faded-last.md) | Lists put Today first and Faded last | accepted, amended by 0070 |
 | [0070](0070-the-week-is-a-chapter.md) | The week is a chapter: a review day, a Someday horizon and a weekly journal (amends 0006, 0069) | accepted |
+| [0072](0072-native-core-budget-1-125-mib.md) | The native core budget is 1.125 MiB (amends 0025) | accepted |
 
 ## Template
 

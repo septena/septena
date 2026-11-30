@@ -120,7 +120,7 @@ parsing, the watch.
 | Gate | Budget |
 |---|---|
 | Conformance | Every vector passes in each packaged artifact |
-| Native slice | ≤ 1 MiB stripped |
+| Native slice | ≤ 1.125 MiB stripped (ADR 0072) |
 | WASM | ≤ 300 KiB Brotli |
 | Time per call | p95 ≤ 5 ms |
 
