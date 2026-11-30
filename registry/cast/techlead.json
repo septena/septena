@@ -43,7 +43,8 @@
       "bodies": ["14:02 certificate ends. 14:06 first alert. 14:19 Maren sees it. 14:31 new certificate requested. 14:42 logins work again.", "Between 14:02 and 14:42 you could not sign in. A certificate had ended. We replaced it, and nobody’s data was affected."],
       "otherBody": "Logins failed between 14:02 and 14:42 because a certificate had ended. Your direction: {answer}",
       "otherAnswer": "Support, so they can answer customers",
-      "handoff": "Read the timeline", "acceptance": "The timeline is ready to share."
+      "handoff": "Read the timeline", "acceptance": "The timeline is ready to share.",
+      "ask": {"header": "Readers", "descriptions": ["Minute by minute, with the log lines.", "Plain words: when sign-in failed and why."], "next": {"header": "Include", "question": "What should the timeline include?", "options": [{"label": "Deploys", "description": "Every deploy between 14:00 and 15:00."}, {"label": "Chat messages", "description": "When each person saw the alert."}, {"label": "Next steps", "description": "What keeps it from happening again."}]}}
     },
     "discuss": {
       "title": "Ask for a later stand-up", "group": "Team", "notes": "Nursery drop-off is at 8:45. Stand-up is at nine, across town.",

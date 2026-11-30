@@ -43,7 +43,8 @@
       "bodies": ["Dear Paloma and Yusuf, here they are. The gallery stays up for a year and the password is on your card. I hope you find the aunt.", "Dear Paloma and Yusuf, here is your gallery. 1. Open the link and type the password from your card. 2. Tap the heart on your favourites. 3. Order prints from the same page."],
       "otherBody": "Dear Paloma and Yusuf, your gallery is ready and stays up for a year. {answer}",
       "otherAnswer": "Warm, with the download steps at the end",
-      "handoff": "Read the email", "acceptance": "The email is ready to send with the link."
+      "handoff": "Read the email", "acceptance": "The email is ready to send with the link.",
+      "ask": {"header": "Tone", "descriptions": ["Three sentences. The password is on their card.", "Numbered steps for the link, the favourites and the prints."], "next": {"header": "Extras", "question": "What else should the email mention?", "options": [{"label": "Print sizes", "description": "The three sizes couples order most."}, {"label": "Album choice", "description": "How to pick the photos for the album."}, {"label": "A review", "description": "One line at the end that asks for a review."}]}}
     },
     "discuss": {
       "title": "Answer the couple with the smaller budget", "group": "Money", "notes": "They want all day. Their number covers about five hours.",

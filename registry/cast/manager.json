@@ -248,7 +248,8 @@
         "otherBody": "Every service has an owner in this draft. Split your way: {answer}",
         "otherAnswer": "Keep anything risky with the older team",
         "handoff": "Read the ownership list",
-        "acceptance": "Every service has one owning team."
+        "acceptance": "Every service has one owning team.",
+        "ask": {"header": "Split", "descriptions": ["Eleven services stay where they are. Two have no owner yet.", "Nine services move. Jonas hands over the billing jobs."], "next": {"header": "Per team", "question": "What should the summary show for each team?", "options": [{"label": "Services", "description": "What each team owns after the split."}, {"label": "Incidents", "description": "Who was paged in the last two months."}, {"label": "Open edges", "description": "The services nobody owns yet."}]}}
       },
       "discuss": {
         "title": "Answer Priya about the lead role",

@@ -43,7 +43,8 @@
       "bodies": ["Only the first firm can install before the opening. Its total is €7,150 with the wall work. The other two start in January.", "The third firm is the cheapest at €6,320 with the wall work, but it installs in the second week of January."],
       "otherBody": "The totals with wall work are €7,150, €6,840 and €6,320. Looking at it your way: {answer}",
       "otherAnswer": "Fewest days of wall work",
-      "handoff": "Read the totals", "acceptance": "You can call one firm and say yes."
+      "handoff": "Read the totals", "acceptance": "You can call one firm and say yes.",
+      "ask": {"header": "Weight", "descriptions": ["Only the first firm can do it, at €7,150 with the wall work.", "The third firm, at €6,320. It installs in January."], "next": {"header": "Columns", "question": "What should the table compare?", "options": [{"label": "Installation", "description": "The cost each quote hides in the small print."}, {"label": "Wall work", "description": "Days of building work in the kitchen."}, {"label": "Warranty", "description": "How long each firm covers the hood."}]}}
     },
     "discuss": {
       "title": "Answer the neighbour upstairs", "group": "Canal Street", "notes": "Worried about smell and late noise. Friendly letter, three pages.",

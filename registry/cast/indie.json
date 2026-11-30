@@ -248,7 +248,8 @@
         "otherBody": "Ninety-two messages, grouped into six themes. Sorted your way: {answer}",
         "otherAnswer": "Only what Rosa’s choir reported",
         "handoff": "Read the themes",
-        "acceptance": "You know what to fix before the release."
+        "acceptance": "You know what to fix before the release.",
+        "ask": {"header": "Order", "descriptions": ["Two bugs: the slow page turn and the lost repeat signs.", "The three things most of the eleven choirs asked for."], "next": {"header": "Sources", "question": "Which messages should I count?", "options": [{"label": "Support mail", "description": "The 61 messages to the support address."}, {"label": "Survey answers", "description": "The 24 forms from the beta survey."}, {"label": "Public reviews", "description": "Seven reviews, some from people outside the beta."}]}}
       },
       "discuss": {
         "title": "Tell Mateus about the third day",

@@ -254,7 +254,8 @@
         "otherBody": "Three routes, built from the growers’ own words. Your direction: {answer}",
         "otherAnswer": "Whatever the oldest grower liked",
         "handoff": "Read the routes",
-        "acceptance": "You can pick the routes for the proposal."
+        "acceptance": "You can pick the routes for the proposal.",
+        "ask": {"header": "Range", "descriptions": ["All three keep the bee and the hand lettering.", "One route keeps the bee. One drops it for the orchard map."], "next": {"header": "Each route", "question": "What should each route show?", "options": [{"label": "Grower quotes", "description": "Their words from the workshop, beside the route."}, {"label": "Label mock-up", "description": "A rough label on the jar."}, {"label": "Colours", "description": "Three colours for each route."}]}}
       },
       "discuss": {
         "title": "Answer the co-op about the budget",
