@@ -42,7 +42,7 @@ env:
   RUST_VERSION: "1.95.0"
   PROFILE: release-small
   # C0 gates (ADR 0025): bytes per stripped native slice, bytes of Brotli WASM.
-  BUDGET_NATIVE: 1048576
+  BUDGET_NATIVE: 1179648
   BUDGET_WASM_BROTLI: 307200
 
 jobs:

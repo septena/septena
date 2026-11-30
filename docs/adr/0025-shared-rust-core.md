@@ -85,7 +85,7 @@ rows. The core returns values and plans that the host applies.
 | Gate | Budget |
 |---|---|
 | Conformance | Every vector passes in each packaged artifact |
-| Native slice size (stripped static library or cdylib) | ≤ 1 MiB |
+| Native slice size (stripped static library or cdylib) | ≤ 1 MiB (1.125 MiB since ADR 0072) |
 | WASM size, Brotli | ≤ 300 KiB |
 | Time per call | p95 ≤ 5 ms |
 

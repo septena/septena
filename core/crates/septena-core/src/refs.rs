@@ -22,6 +22,7 @@ const TASK: &str = "task";
 const DOOR: &str = "door";
 const URL: &str = "url";
 const FILE: &str = "file";
+const ITEM: &str = "item";
 
 const KIND_MAX: usize = 32;
 const ROW_ID_MAX: usize = 128;
@@ -117,6 +118,10 @@ impl EmailRefKeys {
 #[cfg_attr(feature = "ffi", uniffi::export)]
 pub fn parse_ref(input: String) -> Result<ParsedRef, CoreError> {
     let input = input.trim();
+    item_ref(input).unwrap_or_else(|| plain_ref(input))
+}
+
+fn plain_ref(input: &str) -> Result<ParsedRef, CoreError> {
     match scheme(input).as_deref() {
         Some("http" | "https") => web_ref(input),
         Some("message") => message_link_ref(input),
@@ -131,7 +136,7 @@ pub fn normalize_ref_key(key: String) -> Result<String, CoreError> {
     if matches!(scheme(key).as_deref(), Some("http" | "https" | "message")) {
         return Err(CoreError::invalid("A URL is not a reference key"));
     }
-    Ok(key_ref(key)?.key)
+    item_ref(key).unwrap_or_else(|| key_ref(key)).map(|r| r.key)
 }
 
 /// Every GitHub issue or pull request URL in a text, in order, one per key.
@@ -501,6 +506,34 @@ fn file_key_ref(id: &str) -> Result<ParsedRef, CoreError> {
     }
 }
 
+// MARK: Items
+
+/// One part of a source item: `item:<key or URL>#<part>` (§3.1), or None
+/// for any other input. An agent proposes several tasks from one meeting or
+/// one mail. Each part is its own item for the duplicate check and the memory
+/// of turned-down proposals. The source is normalised like any key, so every
+/// spelling of it gives one key. The part is trimmed and lowercased in ASCII
+/// only: Unicode case tables do not fit the native size budget. Not a kind in
+/// `key_ref`: a recursive parse does not fit the budget either.
+fn item_ref(input: &str) -> Option<Result<ParsedRef, CoreError>> {
+    let id = input
+        .get(..5)
+        .filter(|head| head.eq_ignore_ascii_case("item:"))
+        .map(|_| &input[5..])?;
+    Some(match id.rsplit_once('#') {
+        Some((source, part)) if !part.trim().is_empty() => match plain_ref(source.trim()) {
+            Ok(source) => build(
+                ITEM,
+                format!("{}#{}", source.key, part.trim().to_ascii_lowercase()),
+                id,
+                source.url,
+            ),
+            Err(e) => Err(e),
+        },
+        _ => Err(CoreError::invalid("An item key is item:<key or URL>#<part>")),
+    })
+}
+
 // MARK: Web URLs
 
 struct WebUrl {
@@ -647,4 +680,38 @@ fn hex_pair(bytes: &[u8]) -> Option<u8> {
     let high = char::from(*bytes.first()?).to_digit(16)?;
     let low = char::from(*bytes.get(1)?).to_digit(16)?;
     u8::try_from(high * 16 + low).ok()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn key(input: &str) -> Result<String, CoreError> {
+        parse_ref(input.to_string()).map(|r| r.key)
+    }
+
+    #[test]
+    fn item_keys() {
+        assert_eq!(
+            key("item:https://Notes.Granola.ai/d/abc?utm_source=x#Send-The-Deck").unwrap(),
+            "item:url:https://notes.granola.ai/d/abc#send-the-deck"
+        );
+        assert_eq!(key("item:email:<A@B.COM>#ask-2").unwrap(), "item:email:A@b.com#ask-2");
+        assert_eq!(key("item:issue:Acme/App#7#fix").unwrap(), "item:issue:acme/app#7#fix");
+        let parsed = parse_ref("item:https://notes.granola.ai/d/abc#a".to_string()).unwrap();
+        assert_eq!(parsed.kind, "item");
+        assert_eq!(parsed.url.as_deref(), Some("https://notes.granola.ai/d/abc"));
+    }
+
+    #[test]
+    fn bad_item_keys() {
+        for input in [
+            "item:url:https://x.com/",
+            "item:url:https://x.com/# ",
+            "item:issue:acme/app#7",
+            "item:nope#a",
+        ] {
+            assert!(key(input).is_err(), "{input}");
+        }
+    }
 }
