@@ -122,7 +122,7 @@ Collected in #819 (`needs-mz`, silence = default stands after 7 days per `docs/a
 |---|---|
 | Milestone & priority | `M5 Breadth`, `track:fade`, held off `ready-for-agent` until mz promotes |
 | Metric list in v1 | `done`, `done_agent`, `let_go`, `sweep`, `wrap_up`, `created`, `created_agent`, `faded`, `deferred` (+ `worked_on` with Do) |
-| Weekly grouping in Logbook Rhythm | Monday to Sunday, using the user's `homeTimezone` / `DayClock` |
+| Weekly grouping in Logbook Rhythm | The chapter that ends on `reviewDay` (`chapter_bounds`, ADR 0070); Monday to Sunday with the default Sunday |
 | Undo decrement on same-day delete of an untouched task | Yes, decrements `created` by 1 |
 | `deferred` visibility | Quiet secondary line only in expanded Logbook details; never a headline number |
 | Default for `showReflectionStats` | `true` (opt-out in Settings) |

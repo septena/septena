@@ -96,7 +96,8 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 | [USER_STATS_SPEC.md](USER_STATS_SPEC.md) | proposal (ADR 0063; #817, #820, #56, #818): content-free daily counts, never streaks |
 | [BETA_ONBOARDING_SPEC.md](BETA_ONBOARDING_SPEC.md) | accepted (ADR 0064): invite codes, TestFlight by API, Pro that follows the email, the beta mails |
 | [DECISIONS_SPEC.md](DECISIONS_SPEC.md) | proposal (#620, ADR 0048): decisions and open questions as typed log entries |
-| [TASK_FADE_SPEC.md](TASK_FADE_SPEC.md) | accepted (§6 amended by ADR 0014, proposals by ADR 0039) |
+| [TASK_FADE_SPEC.md](TASK_FADE_SPEC.md) | accepted (§6 amended by ADR 0014, proposals by ADR 0039, sweep day and Someday by ADR 0070) |
+| [WEEK_CHAPTER_SPEC.md](WEEK_CHAPTER_SPEC.md) | accepted (ADR 0070; WC0 to WC4): review day, Someday, weekly journal, Logbook by chapter |
 | [INBOX_ZERO_MOTION_SPEC.md](INBOX_ZERO_MOTION_SPEC.md) | shipped — historical (#298) |
 | [PROJECT_NOTES_SPEC.md](PROJECT_NOTES_SPEC.md) | accepted (ADR 0012) |
 | [TASK_PAGE_SPEC.md](TASK_PAGE_SPEC.md) | accepted (ADR 0029, #300) |

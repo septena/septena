@@ -83,6 +83,8 @@ A task fades when all of these are true:
 - it has no `deadline`;
 - its `scheduled` date is nil or in the past;
 - it has no recurrence rule;
+- its `horizon` is not `someday`, and its project is not Someday (ADR 0070,
+  `docs/WEEK_CHAPTER_SPEC.md` §5);
 - its conversation is not on the agent's turn, and `assignee` is not `claude`.
 - its conversation's `endState` is not `decomposed`: a tracked task is in no
   list (ADR 0066).
@@ -155,7 +157,8 @@ A project fades because its tasks did. It has no clock of its own.
 
 ## 5. The weekly sweep
 
-Once a week (Sunday *(default)*), the Inbox band shows one row: "N tasks
+Once a week, on the review day (`reviewDay`, Sunday by default, ADR 0070,
+`docs/WEEK_CHAPTER_SPEC.md` §3), the Inbox band shows one row: "N tasks
 faded this week. Still want any of them?" with a **Review** button. Tapping
 it opens the sweep sheet. The row shows on the sweep day only: if the user
 ignores it, it is gone on Monday and comes back next Sunday. The Faded pile
@@ -305,7 +308,7 @@ authored on-device, with the ball on the user's side:
 | **Unclear** | Starts the existing loop at *confirm*: AI proposes the first physical step, or does the step (ADR 0005 rules apply). |
 | **Boring** | AI proposes a 10-minute version as a new title or a first subtask. The user taps to accept. |
 | **Not mine** | AI drafts a handoff message (`handoff` field). Nothing is sent: sending is a user action. |
-| **Not now** | Date picker for a later `scheduled` date. If the user picks none, the task fades now. |
+| **Not now** | Date picker for a later `scheduled` date, with a **Someday** choice (ADR 0070). If the user picks none, the task fades now. |
 | **Let it go** | Drops the task (`dropReason = "user"`). |
 
 Answering resets `deferCount` to 0. The question asks once per stuck
@@ -404,7 +407,7 @@ server (the in-app server was removed on 2026-11-21).
 | Do tasks with a `deadline` ever fade? | Never (decided 2026-11-25, §4.1) |
 | Do projects fade? | They dim, and the review asks (decided 2026-11-25, §4.2) |
 | Do tasks inside an active project fade? | Yes, same rule |
-| Sweep day | Sunday |
+| Sweep day | The `reviewDay` setting, Sunday by default (ADR 0070) |
 | What a dropped task becomes | status `cancelled` + `dropReason`, shown in the logbook |
 | Defers before the stuck question | 3 |
 | Carry-over on Saturday and Sunday too | Yes |
