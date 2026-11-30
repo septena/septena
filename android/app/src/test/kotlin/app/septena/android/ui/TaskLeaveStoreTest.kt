@@ -106,7 +106,7 @@ class TaskLeaveStoreTest {
         val today = LocalDate.of(2026, 12, 1)
         val open = LeaveRow(status = RegistryEntityEnums.TaskStatus.OPEN, today = true)
         val rows = mapOf("a" to open, "b" to open, "c" to open)
-        fun update(ids: List<String>, store: TaskLeaveStore, after: (String) -> LeaveRow?) = tracker.update(
+        suspend fun update(ids: List<String>, store: TaskLeaveStore, after: (String) -> LeaveRow?) = tracker.update(
             listKey = "today",
             natural = listOf(ids.map { it to false }),
             naturalRows = rows.filterKeys { it in ids },
