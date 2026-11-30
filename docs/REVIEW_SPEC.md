@@ -66,11 +66,11 @@ link, above) until it moves onto this one (#924). The copy is
 
 | Part | What it shows |
 |---|---|
-| Leading column | The group's icon (`destinations.json` `review.groups[].icon`) in the checkbox column, in secondary ink. No completion checkbox. |
+| Leading column | The standard task checkbox. Checking it is a plain completion (§4): on Finished work it is an Accept. No group icon on the row. |
 | Title | The task title, at most 2 lines. |
 | Context line | Questions: the open question (the last provider turn's `question`). Finished work: the hand-off note (`endStateNote`), or "Ready for review". Waiting: "Waiting on {name}" (`waiting.label`). Working, Queued, Stopped: the newest agent turn's text. At most `contextMaxLines` (2) lines, then truncated. Hidden when there is no text. The full text is on the task page. |
 | Meta line | The list as "Area › Project" (the area or the project alone, else Inbox), then " · " and the age: `reviewRow.age.<group>`. One line. |
-| Actions | Finished work only: Accept, then Send back, on their own line under the meta line. Questions open the task to answer, with no inline options. |
+| Actions | Finished work only: Accept, then Send back, on their own line under the meta line. Questions open the task to answer, with no inline options. Both buttons are the platform's regular size: Accept prominent, Send back plain (Apple: `.glassProminent` and `.glass` on 26+). The touch target stays 44pt on touch screens. |
 
 - **Age.** Questions: "asked {ago}" from the question turn. Finished work:
   "handed over {ago}" from `endStateAt`. Waiting: "started waiting {ago}"
@@ -81,9 +81,13 @@ link, above) until it moves onto this one (#924). The copy is
 - **No chips.** A Review row has no trailing chips: no date, Today,
   conversation, tag or provenance glyph. Every Review row has a
   conversation, so a conversation icon says nothing here.
-- **Group headers.** Each group has its own icon, none the same as the
-  screen title's (`list.review`). Finished work is `agent.handed_over`. All
-  headers draw their icon at one size and weight.
+- **Group headers.** A header is the group's title and, under it, the
+  group's subtitle (`destinations.json` `review.groups[].detail`) in
+  secondary ink. No icon: not on the header, not on the rows. Faded has no
+  header, so its toggle row carries the subtitle. Tracked shows its header
+  and subtitle above its toggle.
+- **No filters.** Review draws no Starred toggle, no tag chips and no
+  assignee chips (`showsFilterBar: false`). The groups are the filter.
 - Every row has the same padding and the groups the same card spacing.
 - A tap, click or Return opens the task page. The row menu is the task's
   usual menu (Accept and Send back on Finished work).

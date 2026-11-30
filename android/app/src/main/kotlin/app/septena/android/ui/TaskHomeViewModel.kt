@@ -269,7 +269,9 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         errorMessage,
         combine(graph.fadeSweepStore.fadedGroupExpanded, trackedGroupExpanded) { faded, tracked -> faded to tracked },
     ) { home, starFilter, selected, error, (fadedGroupExpanded, trackedExpanded) ->
-        val applyStar = starFilter && (home.location as? TaskHomeLocation.SmartList)?.destinationId != RegistryDestinationIds.STARRED
+        val smartListId = (home.location as? TaskHomeLocation.SmartList)?.destinationId
+        val applyStar = starFilter && smartListId != RegistryDestinationIds.STARRED &&
+            smartListId?.let(RegistryCatalog::destinationShowsFilterBar) != false
         val fadedTasks = if (applyStar) home.fadedTasks.filter(TaskListItem::isStarred) else home.fadedTasks
         val trackedTasks = if (applyStar) home.trackedTasks.filter(TaskListItem::isStarred) else home.trackedTasks
         TaskHomeUiState(
@@ -2102,7 +2104,6 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         )
     }
 
-    /** The group headers of a destination by group id, in the order registry/destinations.json lists them. */
     /**
      * The context and meta lines of a Review row (docs/REVIEW_SPEC.md §2). Questions: the open
      * question, "asked {ago}". Finished work: the hand-off note, "handed over {ago}". Waiting:
@@ -2142,7 +2143,6 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         }
         val age = agoText?.let { ReviewRowCopy.age(groupId, it, languageTag) }
         return ReviewRowContent(
-            iconKind = ReviewRowCopy.iconKind(groupId),
             context = context,
             meta = listOfNotNull(listLabel.takeIf(String::isNotBlank), age).joinToString(" · "),
             contextMaxLines = ReviewRowCopy.contextMaxLines(),
@@ -2150,6 +2150,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         )
     }
 
+    /** The group headers of a destination by group id, in the order registry/destinations.json lists them. */
     private fun groupHeaders(destinationId: String): LinkedHashMap<String?, TaskGroupHeader> {
         val groups = (RegistryCatalog.destination(destinationId)?.fields?.get("groups") as? JsonValue.ArrayValue)
             ?.values.orEmpty()
@@ -2158,11 +2159,11 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         for (group in groups) {
             val g = (group as? JsonValue.ObjectValue)?.fields ?: continue
             val id = g["id"].stringValue() ?: continue
+            // Title, then the group's subtitle in secondary ink; no icon (docs/REVIEW_SPEC.md §2).
             out[id] = TaskGroupHeader(
                 key = "$destinationId:$id",
                 title = registryText(g["title"].stringValue() ?: id, languageTag),
-                // Each Review group draws its own icon (#854), none the same as the screen title's.
-                iconKind = if (destinationId == RegistryDestinationIds.REVIEW) ReviewRowCopy.iconKind(id) else SeptenaIconKind.None,
+                detail = g["detail"].stringValue()?.let { registryText(it, languageTag) },
             )
         }
         return out

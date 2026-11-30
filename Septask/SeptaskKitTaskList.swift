@@ -81,6 +81,8 @@ final class SeptaskKitTaskListController: NSViewController {
     case project(Double)
     case checklist
     case symbol(String)
+    /// No glyph: the title alone (Review's group headers, docs/REVIEW_SPEC.md §2).
+    case titleOnly
   }
 
   /// A calendar event flattened to a value — the row diff compares rows, and
@@ -101,14 +103,18 @@ final class SeptaskKitTaskListController: NSViewController {
   /// the project/area page's own big title, or the "N logged items" footer.
   /// `key` is the stable identity the animated diff runs on.
   private enum Row: Equatable {
-    case header(id: String, title: String, icon: GroupIcon, count: Int)
+    /// `detail` is a subtitle under the title, in secondary ink (Review's
+    /// group subtitles, docs/REVIEW_SPEC.md §2). Nil draws the title alone.
+    case header(id: String, title: String, icon: GroupIcon, count: Int, detail: String? = nil)
     case screenTitle(title: String, icon: GroupIcon, share: ProjectShare? = nil)
     case logbookBar(tab: LogbookTab, deletedCount: Int, showsSegmented: Bool, canEmptyTrash: Bool)
     case tagFilterBar(tags: [TaskTag], active: [String], share: ProjectShare? = nil, activeAssignee: TaskAssigneeFilter? = nil)
     case projectTarget(id: String, title: String, progress: Double, count: Int)
     case task(SeptenaTask, chip: Chip?, suggestion: SuggestionEngine.Suggestion?)
     case event(Event)
-    case fadedFooter(count: Int, expanded: Bool)
+    /// `detail`: Review's Faded subtitle. Faded has no header there, so its
+    /// toggle carries it (docs/REVIEW_SPEC.md §2). Nil elsewhere.
+    case fadedFooter(count: Int, expanded: Bool, detail: String? = nil)
     /// Review ▸ Tracked's fold link (ADR 0066). It starts closed, like Faded.
     case trackedFooter(count: Int, expanded: Bool)
     case loggedFooter(count: Int, expanded: Bool)
@@ -150,7 +156,7 @@ final class SeptaskKitTaskListController: NSViewController {
 
     var key: String {
       switch self {
-      case .header(let id, _, _, _): return "h:" + id
+      case .header(let id, _, _, _, _): return "h:" + id
       case .screenTitle: return "screen-title"
       case .logbookBar: return "logbook-bar"
       case .tagFilterBar: return "tag-filter-bar"
@@ -1218,7 +1224,10 @@ final class SeptaskKitTaskListController: NSViewController {
     // Progressive disclosure: discover ONLY tags actually present in this list;
     // when none exist, no tag filter bar appears (docs/TAGS_SPEC.md §3).
     let listTags: [TaskTag] = {
-      guard !showingRecentlyDeleted else { return [] }
+      // No tag chips where the registry gives the list no filter bar
+      // (`showsFilterBar`; Review, where the groups are the filter). The
+      // intersection below then clears a tag picked on another list.
+      guard !showingRecentlyDeleted, filter.registryDestination?.showsFilterBar ?? true else { return [] }
       var ids = Set<String>()
       for t in rawPool { for tid in t.tags { ids.insert(tid) } }
       for t in rawTriage { for tid in t.tags { ids.insert(tid) } }
@@ -1437,7 +1446,7 @@ final class SeptaskKitTaskListController: NSViewController {
     let inboxDraftId = pendingNewTaskId.flatMap { currentInboxIDs.remove($0) }
     if filter == .today,
        let headerIndex = nextRows.firstIndex(where: {
-         if case .header(let id, _, _, _) = $0 { return id == "inbox" }
+         if case .header(let id, _, _, _, _) = $0 { return id == "inbox" }
          return false
        }) {
       let restingSymbol = currentInboxIDs.isEmpty
@@ -1465,7 +1474,7 @@ final class SeptaskKitTaskListController: NSViewController {
     // it on screen until the motion ends; the hold's end reloads to drop it.
     if filter == .today, currentInboxIDs.isEmpty, inboxDraftId == nil, !preserveInboxHeader {
       nextRows.removeAll {
-        if case .header(let id, _, _, _) = $0 { return id == "inbox" }
+        if case .header(let id, _, _, _, _) = $0 { return id == "inbox" }
         return false
       }
     }
@@ -2293,7 +2302,7 @@ final class SeptaskKitTaskListController: NSViewController {
   private func visibleInboxIDs(in candidateRows: [Row]) -> Set<String> {
     guard filter == .today,
           let headerIndex = candidateRows.firstIndex(where: {
-            if case .header(let id, _, _, _) = $0 { return id == "inbox" }
+            if case .header(let id, _, _, _, _) = $0 { return id == "inbox" }
             return false
           })
     else { return [] }
@@ -2326,7 +2335,7 @@ final class SeptaskKitTaskListController: NSViewController {
 
   private func inboxHeaderCell() -> KitGroupHeaderCell? {
     guard let index = rows.firstIndex(where: {
-      if case .header(let id, _, _, _) = $0 { return id == "inbox" }
+      if case .header(let id, _, _, _, _) = $0 { return id == "inbox" }
       return false
     }) else { return nil }
     return tableView.view(atColumn: 0, row: index, makeIfNecessary: false) as? KitGroupHeaderCell
@@ -2499,7 +2508,9 @@ final class SeptaskKitTaskListController: NSViewController {
   /// Review (docs/REVIEW_SPEC.md §1): one header per non-empty `ReviewGroup`,
   /// in registry order: what waits on the user, then agent work in progress
   /// (ADR 0046). Tracked and Faded are last, each behind its toggle; both
-  /// start closed. The AppKit twin of `TaskListView.reviewGroupRows`.
+  /// start closed. A header is the group's title and its subtitle, no icon;
+  /// Faded has no header, so its toggle carries the subtitle (§2, "Group
+  /// headers"). The AppKit twin of `TaskListView.reviewGroupRows`.
   private func reviewGroupRows(_ pool: [SeptenaTask]) -> [Row] {
     let byGroup = ReviewGroup.grouped(pool)
     var result: [Row] = []
@@ -2507,8 +2518,9 @@ final class SeptaskKitTaskListController: NSViewController {
       guard let tasks = byGroup[group], !tasks.isEmpty else { continue }
       result.append(.header(id: "review-\(group.rawValue)",
                             title: group.group?.title ?? group.rawValue,
-                            icon: .symbol(group.group?.sfSymbol ?? "circle"),
-                            count: tasks.count))
+                            icon: .titleOnly,
+                            count: tasks.count,
+                            detail: group.group?.detail))
       if group == .tracked {
         let expanded = UserDefaults.standard.bool(forKey: ReviewGroup.trackedExpandedKey)
         result.append(.trackedFooter(count: tasks.count, expanded: expanded))
@@ -2519,7 +2531,8 @@ final class SeptaskKitTaskListController: NSViewController {
     }
     guard let faded = byGroup[.faded], !faded.isEmpty else { return result }
     let expanded = UserDefaults.standard.bool(forKey: ReviewGroup.fadedExpandedKey)
-    result.append(.fadedFooter(count: faded.count, expanded: expanded))
+    result.append(.fadedFooter(count: faded.count, expanded: expanded,
+                               detail: ReviewGroup.faded.group?.detail))
     if expanded { result += [.notice(TaskNotices.fadedPile)] + faded.map(chipped) }
     return result
   }
@@ -3008,7 +3021,7 @@ final class SeptaskKitTaskListController: NSViewController {
     let removeAnimation: NSTableView.AnimationOptions = moving ? KitMotion.removeRows : []
     let insertAnimation: NSTableView.AnimationOptions = moving ? KitMotion.insertRows : []
     func isPreserved(_ index: Int) -> Bool {
-      if preserveInboxHeader, case .header(let id, _, _, _) = new[index], id == "inbox" {
+      if preserveInboxHeader, case .header(let id, _, _, _, _) = new[index], id == "inbox" {
         return true
       }
       guard let id = new[index].task?.id else { return false }
@@ -5907,9 +5920,9 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     // sidebar's per-top-level-area treatment) — area/project headers and
     // Upcoming's day headers; "Inbox"/"Agenda" are sub-groups within Today's
     // own flow and don't need the same visual break.
-    case .header(let id, _, _, _):
+    case .header(let id, _, _, _, let detail):
       // Kept in sync with `KitGroupHeaderCell.font` (17pt).
-      let base = 17 * FontScale.shared.factor + 26
+      let base = 17 * FontScale.shared.factor + 26 + KitGroupHeaderCell.detailHeight(detail)
       return headerStartsSection(id) ? base + 10 : base
     // The page's own title — noticeably taller than an in-list header, the
     // same visual weight a big navigation title would carry.
@@ -5939,7 +5952,10 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     case .event: return SeptaskKitTheme.rowHeight
     // Blank band above it as tall as a group title, so the footer reads as
     // its own section, not glued to the last task (mz, 2026-11-20).
-    case .fadedFooter, .trackedFooter, .loggedFooter:
+    case .fadedFooter(_, _, let detail):
+      return KitLoggedFooterCell.topGap + SeptenaTypeScale.size(.footnote) + 24
+        + KitLoggedFooterCell.detailHeight(detail)
+    case .trackedFooter, .loggedFooter:
       return KitLoggedFooterCell.topGap + SeptenaTypeScale.size(.footnote) + 24
     case .newTask, .newProject: return SeptaskKitTheme.rowHeight
     case .notesProposal(_, _, let currentNotes, let proposal):
@@ -6391,7 +6407,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     var targetProject: String?
     var targetArea: String?
     for index in stride(from: min(gap, rows.count) - 1, through: 0, by: -1) {
-      if case .header(let id, _, _, _) = rows[index] {
+      if case .header(let id, _, _, _, _) = rows[index] {
         if id.hasPrefix("p-") { targetProject = String(id.dropFirst(2)) }
         if id.hasPrefix("a-") { targetArea = String(id.dropFirst(2)) }
         break
@@ -6433,7 +6449,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     guard filter == .upcoming else { return false }
     var dayKey: String?
     for index in stride(from: min(gap, rows.count) - 1, through: 0, by: -1) {
-      if case .header(let id, _, _, _) = rows[index] {
+      if case .header(let id, _, _, _, _) = rows[index] {
         if id.hasPrefix("day-") { dayKey = String(id.dropFirst(4)) }
         break
       }
@@ -6641,7 +6657,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     var targetProject: String?
     var targetArea: String?
     for index in stride(from: row - 1, through: 0, by: -1) {
-      if case .header(let id, _, _, _) = rows[index] {
+      if case .header(let id, _, _, _, _) = rows[index] {
         if id.hasPrefix("p-") { targetProject = String(id.dropFirst(2)) }
         if id.hasPrefix("a-") { targetArea = String(id.dropFirst(2)) }
         break
@@ -6675,7 +6691,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
   func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?,
                  row: Int) -> NSView? {
     switch rows[row] {
-    case .header(let id, let title, let icon, let count):
+    case .header(let id, let title, let icon, let count, let detail):
       let identifier = NSUserInterfaceItemIdentifier("headerCell")
       let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? KitGroupHeaderCell
         ?? KitGroupHeaderCell(identifier: identifier)
@@ -6684,6 +6700,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       let target = navigationTarget(forHeaderId: id)
       let keepCheckmark = (id == "inbox" && inboxZeroTracker.phase == .checkmark)
       cell.configure(title: title, icon: icon, count: count,
+                     detail: detail,
                      isNavigable: target != nil,
                      keepAnimatedCheckmark: keepCheckmark)
       cell.onTap = target.map { filter in
@@ -6753,11 +6770,11 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       }
       return cell
 
-    case .fadedFooter(let count, let expanded):
+    case .fadedFooter(let count, let expanded, let detail):
       let identifier = NSUserInterfaceItemIdentifier("loggedFooterCell")
       let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? KitLoggedFooterCell
         ?? KitLoggedFooterCell(identifier: identifier)
-      cell.configure(count: count, expanded: expanded, kind: .faded)
+      cell.configure(count: count, expanded: expanded, kind: .faded, detail: detail)
       cell.onTap = { [weak self] in self?.toggleFadedExpanded() }
       return cell
 
@@ -6898,6 +6915,12 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
           ?? KitReviewTaskCell(identifier: identifier)
         cell.configure(with: task, group: group,
                        contextText: KitListPath.text(for: task, in: context) ?? TaskFilter.triage.title)
+        // The box is the row menu's Complete; on Finished work, Accept.
+        if group == .finished {
+          cell.onToggle = { [weak self] id in self?.acceptReviewTask(id: id) }
+        } else {
+          cell.onToggle = { [weak self] id in self?.toggle(id: id) }
+        }
         cell.onAccept = { [weak self] id in self?.acceptReviewTask(id: id) }
         cell.onSendBack = { [weak self] id in self?.openSendBack(taskID: id) }
         return cell
@@ -8515,6 +8538,9 @@ final class KitScreenTitleCell: NSTableCellView {
       icon.image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
         .withSymbolConfiguration(.init(pointSize: 14, weight: .medium))
       icon.contentTintColor = SeptaskKitTheme.inkSecondary
+    case .titleOnly:
+      icon.image = nil
+      icon.isHidden = true
     }
     // The visible control (`button` when the dropdown is active, `titleLabel`
     // otherwise) is the accessibility element directly.
@@ -8607,6 +8633,10 @@ final class KitLoggedFooterCell: NSTableCellView {
   /// Keeps the overlay inside the content column — see `KitContentColumnPin`.
   private var hitPin: KitContentColumnPin!
   private let label = NSTextField(labelWithString: "")
+  /// Review's Faded subtitle under the link (Faded has no header there).
+  /// Hidden when nil; a hidden stack view leaves no gap.
+  private let detailLabel = NSTextField(labelWithString: "")
+  private let textStack = NSStackView()
   private var leadingConstraint: NSLayoutConstraint!
   private var trailingConstraint: NSLayoutConstraint!
   /// A real `NSButton`, not a `hitTest`/`mouseUp` override on the cell —
@@ -8624,10 +8654,20 @@ final class KitLoggedFooterCell: NSTableCellView {
     super.init(frame: .zero)
     self.identifier = identifier
 
-    label.translatesAutoresizingMaskIntoConstraints = false
     label.font = SeptaskKitTheme.meta
     label.textColor = SeptaskKitTheme.inkSecondary
     label.kitA11yIgnore()
+    detailLabel.font = SeptaskKitTheme.meta
+    detailLabel.textColor = SeptaskKitTheme.inkSecondary
+    detailLabel.lineBreakMode = .byTruncatingTail
+    detailLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    detailLabel.isHidden = true
+    detailLabel.kitA11yIgnore()
+    textStack.setViews([label, detailLabel], in: .top)
+    textStack.orientation = .vertical
+    textStack.alignment = .leading
+    textStack.spacing = Self.detailGap
+    textStack.translatesAutoresizingMaskIntoConstraints = false
     hover = KitHoverTracker(installedOn: hit) { [weak self] hovered in
       self?.label.textColor = hovered ? SeptaskKitTheme.inkPrimary : SeptaskKitTheme.inkSecondary
     }
@@ -8642,20 +8682,20 @@ final class KitLoggedFooterCell: NSTableCellView {
     hit.action = #selector(fire)
     hit.kitA11yIgnore()
 
-    addSubview(label)
+    addSubview(textStack)
     // Last, so it layers above the label and takes every click in the row.
     addSubview(hit)
     textField = label
     setAccessibilityElement(true)
-    leadingConstraint = label.leadingAnchor.constraint(
+    leadingConstraint = textStack.leadingAnchor.constraint(
       equalTo: leadingAnchor, constant: KitCardRowView.horizontalInset + 6)
-    trailingConstraint = label.trailingAnchor.constraint(
+    trailingConstraint = textStack.trailingAnchor.constraint(
       lessThanOrEqualTo: trailingAnchor, constant: -(KitCardRowView.horizontalInset + 8))
     hitPin = KitContentColumnPin(hit, in: self)
     NSLayoutConstraint.activate([
       leadingConstraint,
       // Centered in the band below the title-height gap.
-      label.centerYAnchor.constraint(equalTo: centerYAnchor, constant: Self.topGap / 2),
+      textStack.centerYAnchor.constraint(equalTo: centerYAnchor, constant: Self.topGap / 2),
       trailingConstraint,
       hit.topAnchor.constraint(equalTo: topAnchor, constant: Self.topGap),
       hit.bottomAnchor.constraint(equalTo: bottomAnchor),
@@ -8675,7 +8715,16 @@ final class KitLoggedFooterCell: NSTableCellView {
 
   enum Kind { case logged, faded, tracked }
 
-  func configure(count: Int, expanded: Bool, kind: Kind = .logged) {
+  private static let detailGap: CGFloat = 2
+
+  /// The extra row height a subtitle adds under the link; 0 without one.
+  static func detailHeight(_ detail: String?) -> CGFloat {
+    guard let detail, !detail.isEmpty else { return 0 }
+    let font = SeptaskKitTheme.meta
+    return detailGap + ceil(font.ascender - font.descender + font.leading)
+  }
+
+  func configure(count: Int, expanded: Bool, kind: Kind = .logged, detail: String? = nil) {
     let text: String
     switch kind {
     case .logged:
@@ -8714,7 +8763,10 @@ final class KitLoggedFooterCell: NSTableCellView {
       }
     }
     label.stringValue = text
-    kitA11yButton(label: text)
+    let hasDetail = !(detail ?? "").isEmpty
+    detailLabel.stringValue = detail ?? ""
+    detailLabel.isHidden = !hasDetail
+    kitA11yButton(label: hasDetail ? "\(text). \(detail ?? "")" : text)
   }
 
   @objc private func fire() { onTap?() }
@@ -9176,6 +9228,14 @@ final class KitGroupHeaderCell: NSTableCellView {
   private let emoji = NSTextField(labelWithString: "")
   private let title = NSTextField(labelWithString: "")
   private let count = NSTextField(labelWithString: "")
+  /// The subtitle under the title (Review's group subtitles). Hidden when nil.
+  private let detail = NSTextField(labelWithString: "")
+  /// Title bottom on the cell bottom (no subtitle) or on the subtitle's top.
+  private var titleBottomConstraint: NSLayoutConstraint!
+  private var titleOverDetailConstraint: NSLayoutConstraint!
+  /// True for a `.titleOnly` header: the title moves onto the checkbox
+  /// column, where the glyph would sit.
+  private var titleOnly = false
   /// Glyph CENTER on the checkbox axis (`SeptaskKitLayout.leadingGlyphCenterX`).
   private var leadingConstraint: NSLayoutConstraint!
   /// Title leading, pinned to the content inset — independent of the glyph.
@@ -9232,9 +9292,14 @@ final class KitGroupHeaderCell: NSTableCellView {
     super.init(frame: .zero)
     self.identifier = identifier
 
-    for field in [emoji, title, count] {
+    for field in [emoji, title, count, detail] {
       field.translatesAutoresizingMaskIntoConstraints = false
     }
+    detail.font = SeptaskKitTheme.meta
+    detail.textColor = SeptaskKitTheme.inkSecondary
+    detail.lineBreakMode = .byTruncatingTail
+    detail.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    detail.isHidden = true
     icon.translatesAutoresizingMaskIntoConstraints = false
     title.font = SeptaskKitTheme.groupTitle
     title.textColor = .labelColor
@@ -9262,6 +9327,7 @@ final class KitGroupHeaderCell: NSTableCellView {
     addSubview(emoji)
     addSubview(title)
     addSubview(count)
+    addSubview(detail)
     // Last, so it layers above the title it covers.
     addSubview(hit)
     textField = title
@@ -9269,6 +9335,7 @@ final class KitGroupHeaderCell: NSTableCellView {
     emoji.kitA11yIgnore()
     title.kitA11yIgnore()
     count.kitA11yIgnore()
+    detail.kitA11yIgnore()
     setAccessibilityElement(true)
     leadingConstraint = icon.centerXAnchor.constraint(
       equalTo: leadingAnchor,
@@ -9278,6 +9345,12 @@ final class KitGroupHeaderCell: NSTableCellView {
       constant: KitCardRowView.horizontalInset + SeptaskKitLayout.headerTitleLeading)
     trailingConstraint = count.trailingAnchor.constraint(
       lessThanOrEqualTo: trailingAnchor, constant: -(KitCardRowView.horizontalInset + 8))
+    // Bottom-aligned: the header's air belongs above it, separating cards.
+    // -5 (was -4) — 1pt more breathing room below the title before the
+    // list underneath starts. With a subtitle, the subtitle takes that spot.
+    titleBottomConstraint = title.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -5)
+    titleOverDetailConstraint = title.bottomAnchor.constraint(equalTo: detail.topAnchor,
+                                                               constant: -Self.detailGap)
     NSLayoutConstraint.activate([
       leadingConstraint,
       icon.centerYAnchor.constraint(equalTo: title.centerYAnchor),
@@ -9285,10 +9358,11 @@ final class KitGroupHeaderCell: NSTableCellView {
       emoji.centerXAnchor.constraint(equalTo: icon.centerXAnchor),
       emoji.centerYAnchor.constraint(equalTo: icon.centerYAnchor),
       titleLeadingConstraint,
-      // Bottom-aligned: the header's air belongs above it, separating cards.
-      // -5 (was -4) — 1pt more breathing room below the title before the
-      // list underneath starts.
-      title.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -5),
+      titleBottomConstraint,
+      detail.leadingAnchor.constraint(equalTo: title.leadingAnchor),
+      detail.trailingAnchor.constraint(lessThanOrEqualTo: trailingAnchor,
+                                       constant: -(KitCardRowView.horizontalInset + 8)),
+      detail.bottomAnchor.constraint(equalTo: bottomAnchor, constant: -5),
       count.leadingAnchor.constraint(equalTo: title.trailingAnchor, constant: 8),
       count.firstBaselineAnchor.constraint(equalTo: title.firstBaselineAnchor),
       trailingConstraint,
@@ -9308,9 +9382,20 @@ final class KitGroupHeaderCell: NSTableCellView {
   override func layout() {
     let inset = SeptaskKitLayout.inset(for: bounds.width)
     leadingConstraint.constant = inset + SeptaskKitLayout.leadingGlyphCenterX
-    titleLeadingConstraint.constant = inset + SeptaskKitLayout.headerTitleLeading
+    titleLeadingConstraint.constant = inset
+      + (titleOnly ? SeptaskKitLayout.rowLeadingPad : SeptaskKitLayout.headerTitleLeading)
     trailingConstraint.constant = -(inset + 8)
     super.layout()
+  }
+
+  private static let detailGap: CGFloat = 2
+
+  /// The extra row height a subtitle adds under the title; 0 without one.
+  /// `heightOfRow` adds it to the header's base height.
+  static func detailHeight(_ detail: String?) -> CGFloat {
+    guard let detail, !detail.isEmpty else { return 0 }
+    let font = SeptaskKitTheme.meta
+    return detailGap + ceil(font.ascender - font.descender + font.leading)
   }
 
   private static func symbolImage(named name: String) -> NSImage? {
@@ -9357,6 +9442,7 @@ final class KitGroupHeaderCell: NSTableCellView {
   func configure(title titleText: String,
                  icon iconKind: SeptaskKitTaskListController.GroupIcon,
                  count countValue: Int,
+                 detail detailText: String? = nil,
                  isNavigable: Bool,
                  keepAnimatedCheckmark: Bool = false) {
     // Attributed, not `stringValue` + `.font`: a bare font assignment on an
@@ -9370,6 +9456,23 @@ final class KitGroupHeaderCell: NSTableCellView {
     // view for layout stability but is never populated.
     count.stringValue = ""
     _ = countValue
+
+    let hasDetail = !(detailText ?? "").isEmpty
+    detail.stringValue = detailText ?? ""
+    detail.isHidden = !hasDetail
+    // Deactivate first, so the two title-bottom rules are never on together.
+    if hasDetail {
+      titleBottomConstraint.isActive = false
+      titleOverDetailConstraint.isActive = true
+    } else {
+      titleOverDetailConstraint.isActive = false
+      titleBottomConstraint.isActive = true
+    }
+    let isTitleOnly = iconKind == .titleOnly
+    if titleOnly != isTitleOnly {
+      titleOnly = isTitleOnly
+      needsLayout = true
+    }
 
     emoji.isHidden = true
     icon.isHidden = false
@@ -9397,12 +9500,16 @@ final class KitGroupHeaderCell: NSTableCellView {
       case .symbol(let name):
         icon.image = Self.symbolImage(named: name)
         icon.contentTintColor = SeptaskKitTheme.inkSecondary
+      case .titleOnly:
+        icon.image = nil
+        icon.isHidden = true
       }
     }
+    let a11yLabel = hasDetail ? "\(titleText). \(detailText ?? "")" : titleText
     if isNavigable {
-      kitA11yButton(label: titleText)
+      kitA11yButton(label: a11yLabel)
     } else {
-      kitA11yHeader(label: titleText)
+      kitA11yHeader(label: a11yLabel)
     }
     // A recycled cell keeps the previous row's overlay state otherwise, which
     // would make a plain "Inbox" header swallow clicks the table should get.

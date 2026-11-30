@@ -130,12 +130,11 @@ data class TaskListItem(
 )
 
 /**
- * The one Review row (docs/REVIEW_SPEC.md §2, #854): the group's icon in the checkbox column, the
- * title, a context line and a meta line ("Area › Project · asked 4 hours ago"). [showsActions] is
- * true on Finished work only: Accept and Send back.
+ * The one Review row (docs/REVIEW_SPEC.md §2, #854): the task checkbox, the title, a context line
+ * and a meta line ("Area › Project · asked 4 hours ago"). [showsActions] is true on Finished work
+ * only: Accept and Send back, and the checkbox accepts.
  */
 data class ReviewRowContent(
-    val iconKind: SeptenaIconKind,
     val context: String?,
     val meta: String,
     val contextMaxLines: Int = 2,
@@ -735,6 +734,8 @@ private fun LazyListScope.taskCardRows(
                 ReviewTaskCardRow(
                     task = task,
                     position = positions[index],
+                    completeTitle = completeTitle,
+                    canComplete = canComplete,
                     acceptTitle = reviewAcceptTitle,
                     sendBackTitle = reviewSendBackTitle,
                     isDark = isDark,
@@ -743,6 +744,7 @@ private fun LazyListScope.taskCardRows(
                     rowMenuAccessibilityLabel = rowMenuAccessibilityLabel,
                     selection = selection,
                     onOpenTask = onOpenTask,
+                    onComplete = onComplete,
                     onAccept = onAcceptReview,
                     onSendBack = onSendBackReview,
                     onTaskAction = onTaskAction,

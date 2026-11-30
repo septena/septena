@@ -514,6 +514,7 @@ function validateDestinations(dests, icons, caps) {
     assert(typeof d.emptyState?.title === "string" && typeof d.emptyState?.detail === "string", `destinations.json: ${d.id} needs emptyState.title and .detail`);
     assert(d.icon in icons.icons, `destinations.json: ${d.id} unknown icon "${d.icon}"`);
     assert(d.featureId in caps.capabilities, `destinations.json: ${d.id} unknown featureId "${d.featureId}"`);
+    assert(d.showsFilterBar === undefined || typeof d.showsFilterBar === "boolean", `destinations.json: ${d.id}.showsFilterBar must be a boolean`);
     // Optional ordered sections a list groups its rows into (Agent stages).
     if (d.groups !== undefined) {
       assert(Array.isArray(d.groups) && d.groups.length > 0, `destinations.json: ${d.id}.groups must be a non-empty array`);
@@ -522,7 +523,8 @@ function validateDestinations(dests, icons, caps) {
         assert(typeof g.id === "string" && !seenGroups.has(g.id), `destinations.json: ${d.id} duplicate or missing group id "${g.id}"`);
         seenGroups.add(g.id);
         assert(typeof g.title === "string" && g.title.length > 0, `destinations.json: ${d.id}.groups.${g.id} needs a title`);
-        assert(g.icon in icons.icons, `destinations.json: ${d.id}.groups.${g.id} unknown icon "${g.icon}"`);
+        assert(g.icon === undefined, `destinations.json: ${d.id}.groups.${g.id}: a group has no icon (REVIEW_SPEC §2)`);
+        assert(typeof g.detail === "string" && g.detail.length > 0, `destinations.json: ${d.id}.groups.${g.id} needs a detail (the subtitle under its header)`);
       }
     }
   }
@@ -1816,6 +1818,8 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  let supportsManualOrder: Bool");
   lines.push("  /// The list takes a Sort By (docs/LIST_SORT_SPEC.md §1).");
   lines.push("  let supportsSort: Bool");
+  lines.push("  /// False: the list draws no Starred toggle and no tag chips.");
+  lines.push("  let showsFilterBar: Bool");
   lines.push("  /// Where a Magic Plus tap creates the draft on this list: `here`, `tomorrow`");
   lines.push("  /// (here, on tomorrow) or `today` (opens Today first).");
   lines.push("  let newTaskTarget: String");
@@ -1830,8 +1834,8 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("struct RegistryDestinationGroup: Sendable, Hashable, Identifiable {");
   lines.push("  let id: String");
   lines.push("  let title: String");
-  lines.push("  let iconId: String");
-  lines.push("  let sfSymbol: String");
+  lines.push("  /// The subtitle under the group's header.");
+  lines.push("  let detail: String");
   lines.push("}");
   lines.push("");
   lines.push("enum RegistryDestinations {");
@@ -1844,7 +1848,7 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  static let all: [RegistryDestination] = [");
   for (const d of dests.destinations) {
     lines.push(
-      `    RegistryDestination(id: ${swiftCaseRef(d.id)}, navigationKey: ${swiftStr(d.navigationKey)}, serverView: ${swiftStr(d.serverView)}, title: ${L(d.title, d, "title")}, iconId: ${swiftStr(d.icon)}, sfSymbol: ${swiftStr(icons.icons[d.icon].sfSymbol)}, sidebarSection: ${swiftStr(d.sidebarSection ?? "top")}, visibility: ${swiftStr(d.visibility)}, canHide: ${d.canHide ? "true" : "false"}, canMoveSection: ${d.canMoveSection ? "true" : "false"}, supportsManualOrder: ${d.supportsManualOrder ? "true" : "false"}, supportsSort: ${d.supportsSort ? "true" : "false"}, newTaskTarget: ${swiftStr(d.newTaskTarget)}, emptyTitle: ${L(d.emptyState.title, d.emptyState, "title")}, emptyDetail: ${L(d.emptyState.detail, d.emptyState, "detail")}, featureId: ${swiftStr(d.featureId)}),`
+      `    RegistryDestination(id: ${swiftCaseRef(d.id)}, navigationKey: ${swiftStr(d.navigationKey)}, serverView: ${swiftStr(d.serverView)}, title: ${L(d.title, d, "title")}, iconId: ${swiftStr(d.icon)}, sfSymbol: ${swiftStr(icons.icons[d.icon].sfSymbol)}, sidebarSection: ${swiftStr(d.sidebarSection ?? "top")}, visibility: ${swiftStr(d.visibility)}, canHide: ${d.canHide ? "true" : "false"}, canMoveSection: ${d.canMoveSection ? "true" : "false"}, supportsManualOrder: ${d.supportsManualOrder ? "true" : "false"}, supportsSort: ${d.supportsSort ? "true" : "false"}, showsFilterBar: ${d.showsFilterBar === false ? "false" : "true"}, newTaskTarget: ${swiftStr(d.newTaskTarget)}, emptyTitle: ${L(d.emptyState.title, d.emptyState, "title")}, emptyDetail: ${L(d.emptyState.detail, d.emptyState, "detail")}, featureId: ${swiftStr(d.featureId)}),`
     );
   }
   lines.push("  ]");
@@ -1869,7 +1873,7 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
     if (!d.groups) continue;
     lines.push(`    ${swiftCaseRef(d.id)}: [`);
     for (const g of d.groups) {
-      lines.push(`      RegistryDestinationGroup(id: ${swiftStr(g.id)}, title: ${L(g.title, g, "title")}, iconId: ${swiftStr(g.icon)}, sfSymbol: ${swiftStr(icons.icons[g.icon].sfSymbol)}),`);
+      lines.push(`      RegistryDestinationGroup(id: ${swiftStr(g.id)}, title: ${L(g.title, g, "title")}, detail: ${L(g.detail, g, "detail")}),`);
     }
     lines.push("    ],");
   }

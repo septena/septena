@@ -1,23 +1,27 @@
-import { RegistryIcon } from "./RegistryIcon";
-import { SelectionMarkControl } from "./TaskRowItem";
+import { SelectionMarkControl, TaskCheckboxControl, useCompletionPulse } from "./TaskRowItem";
 import { REVIEW_ROW } from "@/lib/reviewRow";
 import { LeaveChip, leaveRowAttrs, type RowLeave } from "./LeaveChip";
 
 // The one Review row (docs/REVIEW_SPEC.md §2, #854), for every Review group
-// but Faded: the group's icon in the checkbox column, the title, a context
+// but Tracked and Faded: the standard task checkbox, the title, a context
 // line of at most `reviewRow.contextMaxLines` lines, a meta line, and on
-// Finished work Accept and Send back. No chips. A click opens the task page.
+// Finished work Accept and Send back. No group icon, no chips. A click opens
+// the task page.
 
 export interface ReviewRowProps {
   title: string;
-  /** The group's registry icon token (`destinations.json` review groups). */
-  icon: string;
+  /** The task is done: the box draws checked while the row settles out. */
+  isDone: boolean;
+  hasCornerDot: boolean;
+  animateCompletion: boolean;
+  /** The checkbox: a plain completion, an Accept on Finished work (REVIEW_SPEC §4). */
+  onToggleDone: () => void;
   context: string | null;
   meta: string;
   opacity: number;
   selected: boolean;
   multiSelected: boolean;
-  /** Select mode (#841): the selection mark stands in the icon column. */
+  /** Select mode (#841): the selection mark stands in the checkbox column. */
   selectionMarks: boolean;
   selectLabel: string;
   onToggleSelect: () => void;
@@ -40,6 +44,7 @@ const CONTEXT_CLAMP = REVIEW_ROW.contextMaxLines;
 
 export function ReviewRow(props: ReviewRowProps) {
   const { actions } = props;
+  const justChecked = useCompletionPulse(props.isDone, props.animateCompletion);
   return (
     <div
       className="septena-settle-row"
@@ -71,9 +76,17 @@ export function ReviewRow(props: ReviewRowProps) {
               }}
             />
           ) : (
-            <span className="flex h-[22px] w-[22px] shrink-0 items-center justify-center text-[var(--text-secondary)]">
-              <RegistryIcon token={props.icon} className="h-4 w-4" aria-hidden />
-            </span>
+            <TaskCheckboxControl
+              isDone={props.isDone}
+              isCancelled={false}
+              isProposal={false}
+              hasCornerDot={props.hasCornerDot}
+              justChecked={justChecked}
+              onToggle={(e) => {
+                e.stopPropagation();
+                props.onToggleDone();
+              }}
+            />
           )}
           <div className="min-w-0 flex-1">
             <p className="line-clamp-2 text-[15px] leading-[1.3] text-[var(--text-primary)]">{props.title}</p>
@@ -92,7 +105,7 @@ export function ReviewRow(props: ReviewRowProps) {
             )}
             <p className="mt-0.5 truncate text-[12px] leading-tight text-[var(--text-muted)]">{props.meta}</p>
             {actions && (
-              <div className="mt-2 flex items-center gap-2">
+              <div className="mt-2.5 flex items-center gap-2">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -100,7 +113,7 @@ export function ReviewRow(props: ReviewRowProps) {
                     actions.onAccept();
                   }}
                   onKeyDown={(e) => e.stopPropagation()}
-                  className="rounded-md bg-[var(--accent)] px-2.5 py-1 text-[12px] font-medium hover:opacity-90"
+                  className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium hover:opacity-90"
                   style={{ color: "var(--accent-check)" }}
                 >
                   {actions.acceptLabel}
@@ -112,7 +125,7 @@ export function ReviewRow(props: ReviewRowProps) {
                     actions.onSendBack();
                   }}
                   onKeyDown={(e) => e.stopPropagation()}
-                  className="rounded-md bg-[var(--bg-hover)] px-2.5 py-1 text-[12px] font-medium text-[var(--text-primary)]"
+                  className="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
                 >
                   {actions.sendBackLabel}
                 </button>

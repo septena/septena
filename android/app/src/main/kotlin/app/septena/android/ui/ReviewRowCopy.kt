@@ -5,12 +5,10 @@ import android.icu.text.RelativeDateTimeFormatter
 import android.icu.util.ULocale
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
-import app.septena.core.ReviewGroupIds
 import app.septena.core.SyncTurn
 import app.septena.core.generated.RegistrySurfaceIds
 import app.septena.core.longValue
 import app.septena.core.stringValue
-import app.septena.ui.SeptenaIconKind
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -34,18 +32,6 @@ internal object ReviewRowCopy {
         val raw = node?.fields?.get("format").stringValue() ?: return null
         val format = RegistryCatalog.localizedString(raw, languageTag) ?: raw
         return format.replace("{ago}", ago)
-    }
-
-    /** The group's icon, drawn in the row's checkbox column and on the group header. */
-    fun iconKind(group: String): SeptenaIconKind = when (group) {
-        ReviewGroupIds.QUESTIONS -> SeptenaIconKind.Questions
-        ReviewGroupIds.FINISHED -> SeptenaIconKind.HandedOver
-        ReviewGroupIds.WAITING -> SeptenaIconKind.Waiting
-        ReviewGroupIds.WORKING -> SeptenaIconKind.Working
-        ReviewGroupIds.QUEUED -> SeptenaIconKind.Queued
-        ReviewGroupIds.STOPPED -> SeptenaIconKind.Stopped
-        ReviewGroupIds.FADED -> SeptenaIconKind.Faded
-        else -> SeptenaIconKind.None
     }
 
     /** The newest provider turn of [turns], or null. */

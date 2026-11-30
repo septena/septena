@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { BADGE_GROUP_IDS, destinationGroups, reviewGroupOf, SIDEBAR_DESTINATIONS } from "../src/lib/destinations.ts";
+import { BADGE_GROUP_IDS, destinationGroups, reviewGroupOf, showsFilterBar, SIDEBAR_DESTINATIONS } from "../src/lib/destinations.ts";
 import { fadeInput, fadeSettings, isProposal, isSweepDue, sweepAnchorDay } from "../src/lib/fade.ts";
 import type { TaskRow } from "../src/lib/types.ts";
 
@@ -15,6 +15,16 @@ test("Faded and Agent are groups of Review, not sidebar lists", () => {
   const ids = SIDEBAR_DESTINATIONS.map((d) => d.id as string);
   assert.ok(ids.includes("review"));
   for (const nested of ["faded", "agent", "inbox", "recentlyDeleted"]) assert.ok(!ids.includes(nested), nested);
+});
+
+test("a Review group header is a title and a subtitle, no icon; Review has no filter bar", () => {
+  for (const g of destinationGroups("review")) {
+    assert.ok(g.detail.trim().length > 0, g.id);
+    assert.ok(!("icon" in g), g.id);
+  }
+  assert.equal(showsFilterBar({ kind: "smart", id: "review" }), false);
+  assert.equal(showsFilterBar({ kind: "smart", id: "today" }), true);
+  assert.equal(showsFilterBar({ kind: "project", id: "p" }), true);
 });
 
 test("a task is in one Review group", () => {

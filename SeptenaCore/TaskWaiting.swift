@@ -70,7 +70,7 @@ extension ReviewGroup {
 
 /// What one Review row shows (docs/REVIEW_SPEC.md §2, "The Review row"): the
 /// context line and the meta line's age, from `registry/surfaces.json`
-/// `reviewRow`. Every group but Faded draws this row; the iOS row
+/// `reviewRow`. Every group but Tracked and Faded draws this row; the iOS row
 /// (`ReviewTaskRow`) and the AppKit cell (`KitReviewTaskCell`) both read it.
 struct ReviewRowContent: Equatable {
   let group: ReviewGroup
@@ -79,9 +79,6 @@ struct ReviewRowContent: Equatable {
   let context: String?
   /// "asked 4 hours ago"; nil when the group has no stamp to count from.
   let age: String?
-
-  /// The registry symbol of the group's icon, drawn in the checkbox column.
-  var symbol: String { group.group?.sfSymbol ?? "circle" }
 
   @MainActor
   init(task: SeptenaTask, group: ReviewGroup) {

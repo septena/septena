@@ -69,15 +69,16 @@
       "newTaskTarget": "today",
       "dropBehavior": "none",
       "featureId": "lists.review",
+      "showsFilterBar": false,
       "groups": [
-        { "id": "questions", "title": "Questions", "icon": "agent.your_turn" },
-        { "id": "finished", "title": "Finished work", "icon": "agent.handed_over" },
-        { "id": "waiting", "title": "Waiting", "icon": "list.waiting" },
-        { "id": "working", "title": "Working", "icon": "agent.working" },
-        { "id": "queued", "title": "Queued", "icon": "agent.queued" },
-        { "id": "stopped", "title": "Stopped", "icon": "agent.stopped" },
-        { "id": "tracked", "title": "Tracked", "icon": "list.tracked" },
-        { "id": "faded", "title": "Faded", "icon": "list.faded" }
+        { "id": "questions", "title": "Questions", "detail": "An agent asked you something. Answer it on the task." },
+        { "id": "finished", "title": "Finished work", "detail": "An agent says this is done. Accept it or send it back." },
+        { "id": "waiting", "title": "Waiting", "detail": "Someone else has the next step." },
+        { "id": "working", "title": "Working", "detail": "An agent is on these right now." },
+        { "id": "queued", "title": "Queued", "detail": "Next in line for an agent." },
+        { "id": "stopped", "title": "Stopped", "detail": "You stopped the agent. Resume it or take the task back." },
+        { "id": "tracked", "title": "Tracked", "detail": "The work goes on elsewhere, in an issue or smaller tasks." },
+        { "id": "faded", "title": "Faded", "detail": "Nobody touched these in a while. Keep them or let them go." }
       ],
       "emptyState": { "title": "Nothing to review", "detail": "Your agent's questions, finished work and tasks in progress show up here. So do tasks you are waiting on, tasks tracked elsewhere and faded tasks." }
     },

@@ -118,7 +118,7 @@ extension TaskConvo {
 
 /// The groups of the Review list (docs/REVIEW_SPEC.md §1), in order. Raw
 /// values are the group ids of the `review` destination in
-/// `registry/destinations.json`, which owns titles and icons. Review holds
+/// `registry/destinations.json`, which owns titles and subtitles. Review holds
 /// everything about your agent and what waits on you (ADR 0046).
 enum ReviewGroup: String, CaseIterable, Sendable {
   /// `waiting`: the open task waits on a person (`waitingOn`, docs/REVIEW_SPEC.md §6).
@@ -133,7 +133,7 @@ enum ReviewGroup: String, CaseIterable, Sendable {
   /// The groups that start collapsed behind a footer: Tracked and Faded.
   var collapses: Bool { self == .tracked || self == .faded }
 
-  /// Registry title + symbol for this group's section header.
+  /// Registry title + subtitle (`detail`) for this group's section header.
   var group: RegistryDestinationGroup? {
     RegistryDestinations.groups[.review]?.first { $0.id == rawValue }
   }

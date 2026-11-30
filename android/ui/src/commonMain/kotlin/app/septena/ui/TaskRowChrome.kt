@@ -149,18 +149,8 @@ enum class SeptenaIconKind {
     Project,
     People,
     Settings,
-    /** Review ▸ Questions (`agent.your_turn`): a speech bubble with a question mark. */
-    Questions,
-    /** Review ▸ Finished work (`agent.handed_over`): a seal with a check. */
-    HandedOver,
-    /** Review ▸ Waiting (`list.waiting`): an hourglass. */
+    /** Waiting (`list.waiting`): an hourglass. */
     Waiting,
-    /** Review ▸ Working (`agent.working`): a circle with three dots. */
-    Working,
-    /** Review ▸ Queued (`agent.queued`): a clock. */
-    Queued,
-    /** Review ▸ Stopped (`agent.stopped`): a circle with a square. */
-    Stopped,
 }
 
 /** Group header shown above a card of related tasks (area, project, Inbox band, agent stage, or Review group). */
@@ -172,6 +162,8 @@ data class TaskGroupHeader(
     val targetLocationKey: String? = null,
     /** Row count after the title, for a group that can fold. */
     val count: Int? = null,
+    /** A second line under the title in secondary ink (Review: `destinations.json` `groups[].detail`). */
+    val detail: String? = null,
 )
 
 /**
@@ -483,7 +475,8 @@ fun TaskGroupHeaderRow(
         Modifier
     }
     Row(
-        verticalAlignment = Alignment.CenterVertically,
+        // A header with a subtitle keeps its glyph on the title line.
+        verticalAlignment = if (header.detail.isNullOrBlank()) Alignment.CenterVertically else Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(TaskCardMetrics.IconTextGap),
         modifier = modifier
             .fillMaxWidth()
@@ -518,35 +511,44 @@ fun TaskGroupHeaderRow(
                 }
             }
         }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(5.dp),
-            modifier = Modifier.weight(1f),
-        ) {
-            Text(
-                text = header.title,
-                fontSize = 18.sp,
-                lineHeight = 22.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            header.count?.let { count ->
+        Column(modifier = Modifier.weight(1f)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp),
+            ) {
                 Text(
-                    text = count.toString(),
-                    fontSize = 15.sp,
+                    text = header.title,
+                    fontSize = 18.sp,
                     lineHeight = 22.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                header.count?.let { count ->
+                    Text(
+                        text = count.toString(),
+                        fontSize = 15.sp,
+                        lineHeight = 22.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (onClick != null) {
+                    val chevronTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                    if (isExpanded == true) {
+                        ChevronDownGlyph(tint = chevronTint, size = 13.dp)
+                    } else {
+                        ChevronRightGlyph(tint = chevronTint, size = 13.dp)
+                    }
+                }
+            }
+            header.detail?.takeIf(String::isNotBlank)?.let { detail ->
+                Text(
+                    text = detail,
+                    fontSize = 14.sp,
+                    lineHeight = 19.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            }
-            if (onClick != null) {
-                val chevronTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
-                if (isExpanded == true) {
-                    ChevronDownGlyph(tint = chevronTint, size = 13.dp)
-                } else {
-                    ChevronRightGlyph(tint = chevronTint, size = 13.dp)
-                }
             }
         }
     }
@@ -1989,61 +1991,6 @@ fun SeptenaGlyph(
                 style = Stroke(width = stroke),
             )
         }
-        SeptenaIconKind.Questions -> Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = (w * 0.09f).coerceAtLeast(1.4.dp.toPx())
-            val bubble = Path().apply {
-                moveTo(w * 0.30f, h * 0.16f)
-                lineTo(w * 0.70f, h * 0.16f)
-                quadraticTo(w * 0.88f, h * 0.16f, w * 0.88f, h * 0.34f)
-                lineTo(w * 0.88f, h * 0.54f)
-                quadraticTo(w * 0.88f, h * 0.72f, w * 0.70f, h * 0.72f)
-                lineTo(w * 0.42f, h * 0.72f)
-                lineTo(w * 0.24f, h * 0.88f)
-                lineTo(w * 0.26f, h * 0.72f)
-                quadraticTo(w * 0.12f, h * 0.70f, w * 0.12f, h * 0.54f)
-                lineTo(w * 0.12f, h * 0.34f)
-                quadraticTo(w * 0.12f, h * 0.16f, w * 0.30f, h * 0.16f)
-                close()
-            }
-            drawPath(bubble, tint, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            val mark = Path().apply {
-                moveTo(w * 0.41f, h * 0.36f)
-                quadraticTo(w * 0.42f, h * 0.27f, w * 0.50f, h * 0.27f)
-                quadraticTo(w * 0.59f, h * 0.27f, w * 0.59f, h * 0.35f)
-                quadraticTo(w * 0.59f, h * 0.41f, w * 0.50f, h * 0.45f)
-                lineTo(w * 0.50f, h * 0.50f)
-            }
-            drawPath(mark, tint, style = Stroke(width = stroke * 0.85f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-            drawCircle(tint, radius = stroke * 0.55f, center = Offset(w * 0.50f, h * 0.60f))
-        }
-        SeptenaIconKind.HandedOver -> Canvas(modifier = modifier.size(size)) {
-            val w = this.size.width
-            val h = this.size.height
-            val stroke = (w * 0.09f).coerceAtLeast(1.4.dp.toPx())
-            val cx = w / 2f
-            val cy = h / 2f
-            val outer = this.size.minDimension * 0.42f
-            val inner = this.size.minDimension * 0.34f
-            val seal = Path().apply {
-                for (i in 0 until 16) {
-                    val a = i * (PI / 8.0) - PI / 2.0
-                    val r = if (i % 2 == 0) outer else inner
-                    val x = cx + (cos(a) * r).toFloat()
-                    val y = cy + (sin(a) * r).toFloat()
-                    if (i == 0) moveTo(x, y) else lineTo(x, y)
-                }
-                close()
-            }
-            drawPath(seal, tint, style = Stroke(width = stroke, join = StrokeJoin.Round))
-            val check = Path().apply {
-                moveTo(w * 0.36f, h * 0.51f)
-                lineTo(w * 0.46f, h * 0.61f)
-                lineTo(w * 0.64f, h * 0.41f)
-            }
-            drawPath(check, tint, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
         SeptenaIconKind.Waiting -> Canvas(modifier = modifier.size(size)) {
             val w = this.size.width
             val h = this.size.height
@@ -2063,38 +2010,6 @@ fun SeptenaGlyph(
                 lineTo(w * 0.68f, h * 0.86f)
             }
             drawPath(glass, tint, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
-        SeptenaIconKind.Working -> Canvas(modifier = modifier.size(size)) {
-            val stroke = (this.size.minDimension * 0.09f).coerceAtLeast(1.4.dp.toPx())
-            val cx = this.size.width / 2f
-            val cy = this.size.height / 2f
-            val r = this.size.minDimension * 0.40f
-            drawCircle(tint, radius = r, center = Offset(cx, cy), style = Stroke(width = stroke))
-            val dot = this.size.minDimension * 0.055f
-            for (i in -1..1) drawCircle(tint, radius = dot, center = Offset(cx + i * r * 0.45f, cy))
-        }
-        SeptenaIconKind.Queued -> Canvas(modifier = modifier.size(size)) {
-            val stroke = (this.size.minDimension * 0.09f).coerceAtLeast(1.4.dp.toPx())
-            val cx = this.size.width / 2f
-            val cy = this.size.height / 2f
-            val r = this.size.minDimension * 0.40f
-            drawCircle(tint, radius = r, center = Offset(cx, cy), style = Stroke(width = stroke))
-            drawLine(tint, Offset(cx, cy), Offset(cx, cy - r * 0.58f), strokeWidth = stroke, cap = StrokeCap.Round)
-            drawLine(tint, Offset(cx, cy), Offset(cx + r * 0.42f, cy), strokeWidth = stroke, cap = StrokeCap.Round)
-        }
-        SeptenaIconKind.Stopped -> Canvas(modifier = modifier.size(size)) {
-            val stroke = (this.size.minDimension * 0.09f).coerceAtLeast(1.4.dp.toPx())
-            val cx = this.size.width / 2f
-            val cy = this.size.height / 2f
-            val r = this.size.minDimension * 0.40f
-            drawCircle(tint, radius = r, center = Offset(cx, cy), style = Stroke(width = stroke))
-            val side = r * 0.78f
-            drawRoundRect(
-                color = tint,
-                topLeft = Offset(cx - side / 2f, cy - side / 2f),
-                size = Size(side, side),
-                cornerRadius = CornerRadius(side * 0.18f, side * 0.18f),
-            )
         }
         SeptenaIconKind.Settings -> Canvas(modifier = modifier.size(size)) {
             val stroke = (this.size.minDimension * 0.085f).coerceAtLeast(1.4.dp.toPx())
@@ -2122,16 +2037,19 @@ fun SeptenaGlyph(
 }
 
 /**
- * The one Review row (docs/REVIEW_SPEC.md §2, #854), for every Review group but Faded: the group's
- * icon in the checkbox column (no completion checkbox), the title (2 lines), the context line
- * ([ReviewRowContent.contextMaxLines] lines), and the meta line "Area › Project · {age}". Finished
- * work adds Accept (prominent) and Send back (bordered) on their own line; Send back opens the task
- * page with its field focused, the row never embeds a text field. No trailing chips.
+ * The one Review row (docs/REVIEW_SPEC.md §2, #854), for every Review group but Faded: the standard
+ * task checkbox, the title (2 lines), the context line ([ReviewRowContent.contextMaxLines] lines),
+ * and the meta line "Area › Project · {age}". Checking the box is a plain completion; on Finished
+ * work it is Accept. Finished work adds Accept (filled) and Send back (outlined) at the regular
+ * Material size on their own line; Send back opens the task page with its field focused, the row
+ * never embeds a text field. No trailing chips.
  */
 @Composable
 fun ReviewTaskCardRow(
     task: TaskListItem,
     position: TaskCardPosition,
+    completeTitle: String,
+    canComplete: Boolean,
     acceptTitle: String,
     sendBackTitle: String,
     isDark: Boolean,
@@ -2140,6 +2058,7 @@ fun ReviewTaskCardRow(
     rowMenuAccessibilityLabel: String,
     selection: TaskSelection,
     onOpenTask: (String) -> Unit,
+    onComplete: (String) -> Unit,
     onAccept: ((String) -> Unit)?,
     onSendBack: ((String) -> Unit)?,
     onTaskAction: (String, String) -> Unit,
@@ -2175,7 +2094,7 @@ fun ReviewTaskCardRow(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.Top,
                 ) {
-                    // The checkbox column: the selection mark while selecting, else the group's icon.
+                    // The checkbox column: the selection mark while selecting, else the task checkbox.
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier.width(TaskCardMetrics.LeadingColumnWidth).heightIn(min = 21.dp),
@@ -2190,7 +2109,22 @@ fun ReviewTaskCardRow(
                                 onToggle = { selection.onToggle(task.id) },
                             )
                         } else {
-                            SeptenaGlyph(kind = review.iconKind, tint = secondaryInk, size = 18.dp)
+                            SeptenaTaskCheckbox(
+                                checked = task.isCompleted,
+                                enabled = canComplete && task.leave == null && (!task.isCompleted || task.isSettling),
+                                accessibilityLabel = completeTitle,
+                                isDark = isDark,
+                                onToggle = {
+                                    if (!task.isCompleted || task.isSettling) {
+                                        // On Finished work the check is Accept (docs/REVIEW_SPEC.md §4).
+                                        if (review.showsActions && onAccept != null && !task.isCompleted) {
+                                            onAccept(task.id)
+                                        } else {
+                                            onComplete(task.id)
+                                        }
+                                    }
+                                },
+                            )
                         }
                     }
                     Spacer(modifier = Modifier.width(TaskCardMetrics.IconTextGap))
@@ -2235,16 +2169,11 @@ fun ReviewTaskCardRow(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(start = TaskCardMetrics.LeadingColumnWidth + TaskCardMetrics.IconTextGap),
                     ) {
-                        Button(
-                            onClick = { onAccept(task.id) },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        ) {
+                        // Regular Material 3 size; the buttons keep the 48dp minimum touch target.
+                        Button(onClick = { onAccept(task.id) }) {
                             Text(acceptTitle)
                         }
-                        OutlinedButton(
-                            onClick = { onSendBack(task.id) },
-                            modifier = Modifier.heightIn(min = 48.dp),
-                        ) {
+                        OutlinedButton(onClick = { onSendBack(task.id) }) {
                             Text(sendBackTitle)
                         }
                     }

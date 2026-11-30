@@ -1322,7 +1322,9 @@ private fun TaskHomeScaffold(
     LaunchedEffect(destinationId == RegistryDestinationIds.TODAY, betaSignedIn) {
         if (destinationId == RegistryDestinationIds.TODAY) graph.beta.refresh(betaSignedIn)
     }
+    // A list with `showsFilterBar: false` (Review) draws no Starred toggle (docs/REVIEW_SPEC.md §2).
     val showStarFilterButton = destinationId != RegistryDestinationIds.STARRED &&
+        destinationId?.let(RegistryCatalog::destinationShowsFilterBar) != false &&
         destinationId != RegistryDestinationIds.RECENTLY_DELETED &&
         !(destinationId == RegistryDestinationIds.LOGBOOK && logbookShowingDeleted)
     val imeVisible = WindowInsets.isImeVisible

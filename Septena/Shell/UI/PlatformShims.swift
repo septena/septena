@@ -623,6 +623,17 @@ extension View {
     }
   }
 
+  /// `.buttonStyle(.glass)` on 26+, `.bordered` below it: the plain partner
+  /// of `glassProminentButtonStyleCompat` (Review's Send back next to Accept).
+  @ViewBuilder
+  func glassButtonStyleCompat() -> some View {
+    if #available(macOS 26.0, iOS 26.0, *) {
+      self.buttonStyle(.glass)
+    } else {
+      self.buttonStyle(.bordered)
+    }
+  }
+
   /// Soft top scroll-edge effect on 26+; a no-op below it (pre-26 scroll views
   /// simply have no edge effect to configure).
   @ViewBuilder

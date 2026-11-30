@@ -9,7 +9,8 @@ import { isWaitingTask } from "./waiting.ts";
 export interface DestinationGroup {
   id: string;
   title: string;
-  icon: string;
+  /** The subtitle under the group's header (REVIEW_SPEC §2). */
+  detail: string;
 }
 
 export interface DestinationInfo {
@@ -33,6 +34,8 @@ export interface DestinationInfo {
   /** True: the list takes a Sort By (docs/LIST_SORT_SPEC.md §1). */
   supportsSort?: boolean;
   dropBehavior: string;
+  /** False: the list draws no Starred toggle, tag chips or assignee chips. Default true. */
+  showsFilterBar?: boolean;
   groups?: readonly DestinationGroup[];
   emptyState?: { title: string; detail: string };
 }
@@ -62,6 +65,12 @@ export function destinationInfo(id: string): DestinationInfo | undefined {
 export function newTaskTargetOf(destination: ActiveDestination): NewTaskTarget {
   if (destination.kind !== "smart") return "here";
   return destinationInfo(destination.id)?.newTaskTarget ?? "here";
+}
+
+/** The open list draws its filter bar (tag and assignee chips). Areas and projects always do. */
+export function showsFilterBar(destination: ActiveDestination): boolean {
+  if (destination.kind !== "smart") return true;
+  return destinationInfo(destination.id)?.showsFilterBar ?? true;
 }
 
 export function destinationGroups(id: "review"): readonly DestinationGroup[] {

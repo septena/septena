@@ -2404,6 +2404,7 @@ struct TaskListView: View {
   /// 2026-11-19). `AnyView` at this one seam caps the depth; the rows inside
   /// keep their concrete types.
   private var showsStarFilterPill: Bool {
+    guard listShowsFilterBar else { return false }
     switch filter {
     case .starred, .logbook, .recentlyDeleted, .faded:
       return false
@@ -2412,6 +2413,14 @@ struct TaskListView: View {
     default:
       return items.contains { $0.starred && $0.status == .open }
     }
+  }
+
+  /// False where the registry gives the list no Starred toggle and no tag or
+  /// assignee chips (`RegistryDestination.showsFilterBar`; Review, where the
+  /// groups are the filter). A project or an area has no destination row and
+  /// keeps the bar.
+  private var listShowsFilterBar: Bool {
+    filter.registryDestination?.showsFilterBar ?? true
   }
 
   /// Tags actually present on tasks in the current list — progressive
@@ -2465,7 +2474,7 @@ struct TaskListView: View {
     let share = activeProjectShare
     let starChip = showsStarFilterPill && !starFilterInToolbar
     let hasActiveFilter = (starredOnlyFilter && starChip) || !selectedTagIDs.isEmpty || selectedAssigneeFilter != nil
-    if starChip || !listTags.isEmpty || share != nil {
+    if listShowsFilterBar && (starChip || !listTags.isEmpty || share != nil) {
       ScrollView(.horizontal, showsIndicators: false) {
         HStack(spacing: 6) {
           if let share {
@@ -3000,14 +3009,16 @@ struct TaskListView: View {
   /// Review (docs/REVIEW_SPEC.md §1): one section per `ReviewGroup`, in
   /// registry order, headers only above non-empty groups. Agent work in
   /// progress (Working, Queued, Stopped) follows Finished work. Tracked and
-  /// Faded are last, each behind its toggle; both start closed.
+  /// Faded are last, each behind its toggle; both start closed. Faded has no
+  /// header: its toggle row carries the group's subtitle (§2, "Group headers").
   @ViewBuilder
   private var reviewGroupRows: some View {
     let byGroup = ReviewGroup.grouped(visibleItems)
     ForEach(ReviewGroup.allCases, id: \.self) { group in
       if let tasks = byGroup[group], !tasks.isEmpty {
         if group == .faded {
-          fadedToggleRow(count: tasks.count, isExpanded: reviewFadedExpanded) {
+          fadedToggleRow(count: tasks.count, isExpanded: reviewFadedExpanded,
+                         detail: group.group?.detail) {
             reviewFadedExpanded.toggle()
           }
           if reviewFadedExpanded {
@@ -3015,8 +3026,7 @@ struct TaskListView: View {
             cardedRows(tasks)
           }
         } else if group == .tracked {
-          groupHeader(icon: group.group?.sfSymbol ?? "circle",
-                      title: group.group?.title ?? group.rawValue)
+          reviewGroupHeader(group)
           trackedToggleRow(count: tasks.count, isExpanded: reviewTrackedExpanded) {
             reviewTrackedExpanded.toggle()
           }
@@ -3024,15 +3034,47 @@ struct TaskListView: View {
             trackedRows(tasks)
           }
         } else {
-          groupHeader(icon: group.group?.sfSymbol ?? "circle",
-                      title: group.group?.title ?? group.rawValue)
+          reviewGroupHeader(group)
           reviewRows(tasks, group: group)
         }
       }
     }
   }
 
-  /// The rows of every Review group but Faded: one row design
+  /// A Review group header (docs/REVIEW_SPEC.md §2, "Group headers"): the
+  /// group's title and, under it, its subtitle (`detail`) in secondary ink.
+  /// No icon. The title sits on the checkbox column, like the group toggles.
+  private func reviewGroupHeader(_ group: ReviewGroup) -> some View {
+    #if os(macOS)
+    let headerTopPadding: CGFloat = 24
+    #else
+    let headerTopPadding: CGFloat = 18
+    #endif
+    let title = group.group?.title ?? group.rawValue
+    let detail = group.group?.detail ?? ""
+    return VStack(alignment: .leading, spacing: 2) {
+      Text(title).sectionGroupHeaderTitleStyle()
+        .accessibilityAddTraits(.isHeader)
+      if !detail.isEmpty {
+        Text(detail)
+          .font(.septenaMeta)
+          .foregroundStyle(Theme.inkSecondary)
+          .fixedSize(horizontal: false, vertical: true)
+      }
+    }
+    .frame(maxWidth: .infinity, alignment: .leading)
+    .padding(.leading, TaskCardMetrics.headerLeading)
+    .padding(.trailing, TaskCardMetrics.margin)
+    .padding(.top, headerTopPadding)
+    .padding(.bottom, 8)
+    .geometryGroup()
+    .textCase(nil)
+    .selectionDisabled()
+    .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
+    .transition(TaskListRowExit(fades: true))
+  }
+
+  /// The rows of every Review group but Tracked and Faded: one row design
   /// (docs/REVIEW_SPEC.md §2, "The Review row", #854). Finished work rows
   /// carry Accept and Send back. A tap opens the task page (pushed on iPhone,
   /// the inspector on wide screens). It never expands inline: the Review row
@@ -3047,6 +3089,9 @@ struct TaskListView: View {
         group: group,
         isSelected: selection.contains(task.id),
         listLabel: reviewListLabel(task),
+        accent: theme.color(for: "tasks"),
+        // The box is the row menu's Complete; on Finished work, Accept.
+        onToggle: { if finished { acceptReview(task) } else { toggle(task) } },
         onOpen: { openPage(task) },
         onAccept: finished ? { acceptReview(task) } : nil,
         onSendBack: finished ? {
@@ -3620,25 +3665,37 @@ struct TaskListView: View {
   }
 
   /// The footer link that folds faded rows, in a project, an area and Review.
-  private func fadedToggleRow(count: Int, isExpanded: Bool, toggle: @escaping () -> Void) -> some View {
-    toggleRow(label: fadedToggleLabel(count: count, isExpanded: isExpanded), toggle: toggle)
+  /// On Review, `detail` is the Faded group's subtitle: Faded has no header,
+  /// so its toggle carries it (docs/REVIEW_SPEC.md §2, "Group headers").
+  private func fadedToggleRow(count: Int, isExpanded: Bool, detail: String? = nil,
+                              toggle: @escaping () -> Void) -> some View {
+    toggleRow(label: fadedToggleLabel(count: count, isExpanded: isExpanded),
+              detail: detail, toggle: toggle)
   }
 
-  /// One quiet link that folds a group of rows (Faded, Tracked).
-  private func toggleRow(label: String, toggle: @escaping () -> Void) -> some View {
+  /// One quiet link that folds a group of rows (Faded, Tracked), with an
+  /// optional subtitle under it.
+  private func toggleRow(label: String, detail: String? = nil,
+                         toggle: @escaping () -> Void) -> some View {
     Button {
       if closeActiveEditIfNeeded() { return }
       toggle()
     } label: {
-      Text(label)
-        .font(.septenaMeta)
-        .monospacedDigit()
-        .foregroundStyle(Theme.inkSecondary)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.leading, TaskCardMetrics.headerLeading)
-        .padding(.trailing, TaskCardMetrics.margin)
-        .padding(.vertical, 12)
-        .contentShape(Rectangle())
+      VStack(alignment: .leading, spacing: 2) {
+        Text(label)
+          .monospacedDigit()
+        if let detail, !detail.isEmpty {
+          Text(detail)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+      .font(.septenaMeta)
+      .foregroundStyle(Theme.inkSecondary)
+      .frame(maxWidth: .infinity, alignment: .leading)
+      .padding(.leading, TaskCardMetrics.headerLeading)
+      .padding(.trailing, TaskCardMetrics.margin)
+      .padding(.vertical, 12)
+      .contentShape(Rectangle())
     }
     .buttonStyle(PlainHoverRowButtonStyle())
     .padding(.top, loggedFooterGap)
@@ -5689,6 +5746,9 @@ struct TaskListView: View {
     if starredOnlyFilter && showsStarFilterPill {
       result = result.filter(\.starred)
     }
+    // A list without the bar has no chips to clear, so a tag picked on
+    // another list must not filter it.
+    guard listShowsFilterBar else { return result }
     if !selectedTagIDs.isEmpty {
       result = result.filter { selectedTagIDs.isSubset(of: Set($0.tags)) }
     }

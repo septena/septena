@@ -238,6 +238,13 @@ object RegistryCatalog {
         (destination(id)?.fields?.get(DESTINATION_INLINE_CREATE_FIELD) as? JsonValue.BooleanValue)?.value == true
 
     /**
+     * False when smart list [id] draws no filter bar: no Starred toggle, no tag or assignee chips
+     * (`showsFilterBar` in destinations.json, Review). True when the field is absent.
+     */
+    fun destinationShowsFilterBar(id: String): Boolean =
+        (destination(id)?.fields?.get(DESTINATION_SHOWS_FILTER_BAR_FIELD) as? JsonValue.BooleanValue)?.value != false
+
+    /**
      * Where Magic Plus / app.newTask makes a task from smart list [id]
      * (`newTaskTarget` in destinations.json): [NEW_TASK_HERE], [NEW_TASK_TOMORROW]
      * or [NEW_TASK_TODAY]. An unknown list reads as Today.
@@ -484,6 +491,7 @@ object RegistryCatalog {
     private const val TASK_DATE_BOARD_KEY = "taskDateBoard"
     private const val CAPABILITY_NOT_APPLICABLE = "not_applicable"
     private const val DESTINATION_INLINE_CREATE_FIELD = "supportsInlineCreate"
+    private const val DESTINATION_SHOWS_FILTER_BAR_FIELD = "showsFilterBar"
     private const val DESTINATION_NEW_TASK_TARGET_FIELD = "newTaskTarget"
     private const val ACTION_ADD_TITLE_FIELD = "addTitle"
 }
