@@ -598,6 +598,68 @@
       }
     },
     {
+      "name": "restored from Deleted",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": "p1",
+        "deleted": true,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": "p1",
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "moved",
+        "destination": {
+          "kind": "place",
+          "areaId": null,
+          "projectId": "p1"
+        }
+      }
+    },
+    {
+      "name": "reopened from the Logbook",
+      "before": {
+        "status": "done",
+        "today": false,
+        "scheduled": null,
+        "areaId": "a1",
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": "a1",
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "moved",
+        "destination": {
+          "kind": "place",
+          "areaId": "a1",
+          "projectId": null
+        }
+      }
+    },
+    {
       "name": "a filter-only change",
       "before": {
         "status": "open",

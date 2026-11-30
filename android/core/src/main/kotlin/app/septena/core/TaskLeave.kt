@@ -91,7 +91,9 @@ object TaskLeave {
             if (dayAfter == today) return Leave(LeaveCause.TODAY, LeaveDestination.Today)
             return Leave(LeaveCause.LATER, LeaveDestination.Day(dayAfter))
         }
-        if (before.areaId != after.areaId || before.projectId != after.projectId || (before.hasFadedAt && !after.hasFadedAt)) {
+        // Rule 9 with spec §5.8: Keep from Faded, and Restore from Deleted or the Logbook, are moves to the task's list.
+        val restored = before.deleted || (before.status != RegistryEntityEnums.TaskStatus.OPEN && after.status == RegistryEntityEnums.TaskStatus.OPEN)
+        if (before.areaId != after.areaId || before.projectId != after.projectId || (before.hasFadedAt && !after.hasFadedAt) || restored) {
             return Leave(LeaveCause.MOVED, LeaveDestination.Place(after.areaId, after.projectId))
         }
         return Leave(LeaveCause.NONE)
