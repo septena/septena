@@ -8,10 +8,10 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 
 | Status | iPhone | iPad | Mac | Web | Android | Windows | linux | Watch |
 |---|---|---|---|---|---|---|---|---|
-| ships | 64 | 65 | 65 | 56 | 60 | 0 | 0 | 1 |
+| ships | 65 | 66 | 66 | 56 | 60 | 0 | 0 | 1 |
 | partial | 1 | 1 | 1 | 1 | 2 | 0 | 0 | 3 |
-| planned | 2 | 2 | 2 | 6 | 3 | 66 | 66 | 2 |
-| - | 4 | 3 | 3 | 8 | 6 | 5 | 5 | 65 |
+| planned | 2 | 2 | 2 | 6 | 4 | 67 | 67 | 2 |
+| - | 4 | 3 | 3 | 9 | 6 | 5 | 5 | 66 |
 
 **Agent** lists the MCP tools at `api.septena.app/mcp` that reach the feature; **none** means an agent cannot reach it.
 
@@ -81,6 +81,7 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | `calendar.feed` | Private read-only calendar feed (.ics) | ships | ships | ships | ships | ships | planned | planned | - | none | `calendar` |
 | `widgets.tasks` | Today and Upcoming widgets | ships | ships | ships | - | ships | planned | planned | - | none | `widgets-and-watch` |
 | `system.shortcuts` | Siri and Shortcuts actions | ships | ships | ships | - | - | - | - | - | none | `siri-and-shortcuts` |
+| `system.spotlight` | Find tasks, projects and areas in system search | ships | ships | ships | - | planned | planned | planned | - | none | `siri-and-shortcuts` |
 | `watch.app` | Apple Watch app | - | - | - | - | - | - | - | ships | none | `widgets-and-watch` |
 | `data.import-export` | Export as JSON, Markdown or CSV; import JSON with a preview | ships | ships | ships | ships | ships | planned | planned | - | none | `import-and-export`, `fix-import` |
 | `agents.list` | Connected agents: list, name, disconnect | ships | ships | ships | ships | ships | planned | planned | - | none | `agent-controls` |

@@ -1059,6 +1059,21 @@
       "linux": "not_applicable",
       "watchos": "not_applicable"
     },
+    "system.spotlight": {
+      "title": "Find tasks, projects and areas in system search",
+      "agent": "none",
+      "docs": [
+        "siri-and-shortcuts"
+      ],
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
+      "web": "not_applicable",
+      "android": "planned",
+      "windows": "planned",
+      "linux": "planned",
+      "watchos": "not_applicable"
+    },
     "watch.app": {
       "title": "Apple Watch app",
       "agent": "none",

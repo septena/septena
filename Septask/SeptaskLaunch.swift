@@ -44,6 +44,7 @@ enum SeptaskLaunch {
       TasksWidgetSnapshotPublisher.shared.drainPendingCompletions(using: services.taskMutator)
       TasksWidgetSnapshotPublisher.shared.start()
       SeptaskAppShortcuts.updateAppShortcutParameters()
+      SeptaskSpotlightIndexer.shared.start()
       #if os(iOS)
       // The next cold launch draws Today from this file (#82). macOS draws
       // its AppKit list without `TaskListView`, so it has no reader.
@@ -391,6 +392,9 @@ enum SeptaskDeepLinkRouter {
   enum PendingIntentAction: Equatable {
     case showToday
     case openTaskConversation(taskID: String)
+    case openTask(taskID: String)
+    case openProject(id: String)
+    case openArea(id: String)
   }
 
   /// Stashed on iOS when an App Intent triggers cold launch before
@@ -411,6 +415,12 @@ enum SeptaskDeepLinkRouter {
     case .openTaskConversation(let taskID):
       let dest = destinationRoute(forTaskID: taskID, context: context)
       navigation.revealTask(id: taskID, in: dest, opensPage: true)
+    case .openTask(let taskID):
+      openTask(taskID, opensPage: true, navigation: navigation, context: context)
+    case .openProject(let id):
+      navigation.go(to: .project(id: id))
+    case .openArea(let id):
+      navigation.go(to: .area(id: id))
     }
   }
 
@@ -432,6 +442,12 @@ enum SeptaskDeepLinkRouter {
       let context = LocalStore.shared.container.mainContext
       let dest = destinationFilter(forTaskID: taskID, context: context)
       shell.openTaskConversation(id: taskID, in: dest)
+    case .openTask(let taskID):
+      openTaskMac(taskID, opensPage: true)
+    case .openProject(let id):
+      shell.go(to: .project(id))
+    case .openArea(let id):
+      shell.go(to: .area(id))
     }
     #endif
   }

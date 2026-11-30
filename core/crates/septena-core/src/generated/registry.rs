@@ -11,6 +11,7 @@ pub mod rules {
     pub const FADE_MIN_OPACITY: f64 = 0.55;
     pub const FADE_SWEEP_WEEKDAY: i64 = 1;
     pub const RECENTLY_DELETED_DAYS: i64 = 30;
+    pub const SPOTLIGHT_COMPLETED_DAYS: i64 = 30;
     pub const UPCOMING_CALENDAR_DAYS: i64 = 30;
     pub const TOAST_DURATION_SECONDS: i64 = 7;
     pub const AGENT_RUN_BUDGET: i64 = 5;

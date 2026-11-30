@@ -101,6 +101,7 @@ function validateRules(rules) {
     "fadeMinOpacity",
     "fadeSweepWeekday",
     "recentlyDeletedDays",
+    "spotlightCompletedDays",
     "upcomingCalendarDays",
     "toastDurationSeconds",
     "agentRunBudget",

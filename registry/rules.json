@@ -6,6 +6,7 @@
   "fadeMinOpacity": 0.55,
   "fadeSweepWeekday": 1,
   "recentlyDeletedDays": 30,
+  "spotlightCompletedDays": 30,
   "upcomingCalendarDays": 30,
   "toastDurationSeconds": 7,
   "agentRunBudget": 5,

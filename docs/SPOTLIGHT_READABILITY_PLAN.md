@@ -1,5 +1,7 @@
 # Spotlight Readability Plan — making Septena legible to Apple Intelligence
 
+> Superseded by [SPOTLIGHT_SPEC.md](SPOTLIGHT_SPEC.md) (2026-11-30). This plan was for Septena Life.
+
 Status: **Phases 0–2 + opt-out built, iOS + macOS green, pending on-device
 verification** (2026-06-14). Phase 3 (read-intents) not started. Companion to
 `docs/CORE_AI_iOS27_PREP.md` (Track C0) and `docs/APP_INTENTS_BACKLOG.md`. This
