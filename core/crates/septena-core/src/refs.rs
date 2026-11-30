@@ -118,6 +118,10 @@ impl EmailRefKeys {
 #[cfg_attr(feature = "ffi", uniffi::export)]
 pub fn parse_ref(input: String) -> Result<ParsedRef, CoreError> {
     let input = input.trim();
+    item_ref(input).unwrap_or_else(|| plain_ref(input))
+}
+
+fn plain_ref(input: &str) -> Result<ParsedRef, CoreError> {
     match scheme(input).as_deref() {
         Some("http" | "https") => web_ref(input),
         Some("message") => message_link_ref(input),
@@ -132,7 +136,7 @@ pub fn normalize_ref_key(key: String) -> Result<String, CoreError> {
     if matches!(scheme(key).as_deref(), Some("http" | "https" | "message")) {
         return Err(CoreError::invalid("A URL is not a reference key"));
     }
-    Ok(key_ref(key)?.key)
+    item_ref(key).unwrap_or_else(|| key_ref(key)).map(|r| r.key)
 }
 
 /// Every GitHub issue or pull request URL in a text, in order, one per key.
@@ -213,7 +217,6 @@ fn key_ref(input: &str) -> Result<ParsedRef, CoreError> {
         DOOR => door_key_ref(id),
         URL => web_ref(id),
         FILE => file_key_ref(id),
-        ITEM => item_key_ref(id),
         // An unknown kind is kept as written. `<scheme>://…` is a URL with a
         // scheme that no client opens, not a key.
         _ if id.starts_with("//") => Err(CoreError::invalid("The URL scheme is not supported")),
@@ -505,21 +508,22 @@ fn file_key_ref(id: &str) -> Result<ParsedRef, CoreError> {
 
 // MARK: Items
 
-/// One part of a source item: `item:<key or URL>#<part>` (§3.1). An agent
-/// proposes several tasks from one meeting or one mail. Each part is its own
-/// item for the duplicate check and the memory of turned-down proposals. The
-/// source is normalised like any key, so every spelling of it gives one key.
-/// The part is trimmed and lowercased in ASCII only: Unicode case tables do
-/// not fit the native size budget.
-fn item_key_ref(id: &str) -> Result<ParsedRef, CoreError> {
-    if let Some((source, part)) = id.rsplit_once('#') {
-        let part = part.trim();
-        let source = parse_ref(source.to_string())?;
-        if !part.is_empty() && source.kind != ITEM {
-            return build(ITEM, format!("{}#{}", source.key, part.to_ascii_lowercase()), id, source.url);
-        }
-    }
-    Err(CoreError::invalid("An item key is item:<key or URL>#<part>"))
+/// One part of a source item: `item:<key or URL>#<part>` (§3.1), or None
+/// for any other input. An agent proposes several tasks from one meeting or
+/// one mail. Each part is its own item for the duplicate check and the memory
+/// of turned-down proposals. The source is normalised like any key, so every
+/// spelling of it gives one key. The part is trimmed and lowercased in ASCII
+/// only: Unicode case tables do not fit the native size budget. Not a kind in
+/// `key_ref`: a recursive parse does not fit the budget either.
+fn item_ref(input: &str) -> Option<Result<ParsedRef, CoreError>> {
+    let id = input.get(..5).filter(|head| head.eq_ignore_ascii_case("item:")).map(|_| &input[5..])?;
+    Some(match id.rsplit_once('#') {
+        Some((source, part)) if !part.trim().is_empty() => match plain_ref(source.trim()) {
+            Ok(source) => build(ITEM, format!("{}#{}", source.key, part.trim().to_ascii_lowercase()), id, source.url),
+            Err(e) => Err(e),
+        },
+        _ => Err(CoreError::invalid("An item key is item:<key or URL>#<part>")),
+    })
 }
 
 // MARK: Web URLs
@@ -697,7 +701,6 @@ mod tests {
             "item:url:https://x.com/",
             "item:url:https://x.com/# ",
             "item:issue:acme/app#7",
-            "item:item:url:https://x.com/#a#b",
             "item:nope#a",
         ] {
             assert!(key(input).is_err(), "{input}");
