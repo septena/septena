@@ -16,6 +16,13 @@ Each skill is one procedure from this brief, as a file an agent can load:
 - [work-a-task](https://septena.app/skills/work-a-task/SKILL.md): claim, read the notes, write each step as a turn, hand over to Review.
 - [ask-the-person](https://septena.app/skills/ask-the-person/SKILL.md): when to ask, a provider turn with structured `questions`, then wait for the `user_turn` event and read its `answers`. Two worked examples.
 
+Source skills: the person's agent reads a source and proposes tasks in the Inbox (ADR 0038). Each is also an MCP prompt on the connector. The list is `registry/source-prompts.json`.
+
+- [propose-from-email](https://septena.app/skills/propose-from-email/SKILL.md): asks in recent mail, keyed by Message-ID.
+- [propose-from-meetings](https://septena.app/skills/propose-from-meetings/SKILL.md): the person's own action items from meeting notes, one `item:` key per action item.
+- [propose-from-chat](https://septena.app/skills/propose-from-chat/SKILL.md): open asks in chat messages for the person, keyed by permalink.
+- [propose-from-issues](https://septena.app/skills/propose-from-issues/SKILL.md): issues and pull requests that wait for the person.
+
 This brief stays the full set of rules. When a skill and this brief disagree, this brief wins.
 
 ## Connecting or creating an account
@@ -83,6 +90,7 @@ A task can point at up to 20 items: an email, a mail thread, a calendar event, a
 - `role`: `about` (default), `from` (the task was made from it), `blocked_by`, `follow_up`. The last two are labels.
 - **One item, one task.** When an active task has the same `from` key, `tasks_create` creates nothing and returns that task with `placement: "existing"` and `matched_keys`. Tell the user it exists; do not create it again. Pass `allow_duplicate: true` only when the user wants a second task. When only a closed task (done, cancelled or faded) has the key, the new task gets a `follow_up` reference to it, returned as `follow_up`. Other roles never block.
 - **Turned down stays turned down.** When the user deletes or drops your proposal before accepting it, a new suggestion with the same `from` key creates nothing and returns `placement: "dismissed"`. Do not propose it again, and do not reword it. `tasks_find_by_ref` says `dismissed: true` for such a key. A `user_request` is never blocked, and `allow_duplicate: true` overrides when the user asks.
+- **Several tasks from one item.** A meeting or a mail can hold several things to do. Give each its own key: `item:<source key or URL>#<part>`, where the part is a few words that name the thing (`item:https://notes.granola.ai/d/abc#send-the-deck`). The duplicate check and the turned-down memory then hold per part. `tasks_find_by_ref` with the source key also returns `items` (the tasks made from its parts, each with `part`) and `dismissed_parts`. Reuse a part for the same thing, and never propose a dismissed part again with other words.
 - Set `snapshot.title` when you know it. Septena never fetches a title. Never put message text in a snapshot.
 - `tasks_update`: `refs` adds, or updates by key; `refs_remove: [key]` removes. The other references stay.
 - **`tasks_find_by_ref(key)`** answers "which tasks point at this?", open tasks first. Call it before you create a task from an email, an issue or a page.
@@ -177,13 +185,17 @@ or as a *proposal*:
   — awaiting their tap. The gateway defaults to this (secure by default), so if
   you don't set `origin`, you are proposing.
 
-`tasks_create` returns `placement`: `"committed"`, `"inbox_proposal"`, `"existing"`
-or `"dismissed"` (the last two created nothing: see References above).
+`tasks_create` returns `placement`: `"committed"`, `"inbox_proposal"`, `"filed"`, `"existing"`
+or `"dismissed"` (the last two created nothing: see References above). `"filed"`
+is a suggestion with an `area` or `project`: it goes into that list at once and
+skips the Inbox, and a `today: true` on it is dropped (`today_dropped: true`). To
+propose into the Inbox, leave `area`, `project` and `today` empty and name the
+project in the notes.
 
-For a **proposal**, the `today` / `scheduled` / `deadline` / `project` you set are
+For a **proposal**, the `today` / `scheduled` / `deadline` you set are
 the *proposed disposition* the user accepts with one tap — they do **not** move
-the task into `today` / `upcoming` / `anytime` until it's ratified (or until it
-ages in after ~7 days unacknowledged). A **committed** task routes immediately:
+the task into `today` / `upcoming` / `anytime` until it's ratified. A proposal
+nobody touches for 7 days fades (ADR 0039): silence is never acceptance. A **committed** task routes immediately:
 
 | Fields you set       | View (committed now / proposal after ratify) |
 |----------------------|----------------------------------------------|

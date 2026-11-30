@@ -2,7 +2,7 @@ import { z } from "zod";
 import { CoreInputError, parseRef, type CoreRef } from "../core/index.js";
 import { ENTITY_ENUMS, ENTITY_LIMITS } from "../generated/registries.js";
 import { MAX_REFS_PER_TASK, snapshotFits, zRefSnapshotFields, type RefSnapshot } from "../store/columns.js";
-import type { Row } from "../store/TaskStore.js";
+import type { RefHit, Row } from "../store/TaskStore.js";
 import type { StoreRpc } from "./writes.js";
 
 // Task references at the MCP and REST boundary (docs/TASK_REFERENCES_SPEC.md
@@ -78,18 +78,26 @@ export function refsOut(rows: Row[]) {
 /// whether the user turned down a proposal made from it.
 export async function findByRef(store: StoreRpc, input: string, limit = 50) {
   const ref = parseRefArg(input, "key");
-  const [{ tasks, total }, dismissed] = await Promise.all([store.findByRef(ref.key, limit), store.isDismissed(ref.key)]);
+  const [{ tasks, total }, dismissed, items] = await Promise.all([
+    store.findByRef(ref.key, limit),
+    store.isDismissed(ref.key),
+    // An item key has no parts of its own (§3.1).
+    ref.kind === "item" ? null : store.findItemsOf(ref.key, limit),
+  ]);
+  const hitOut = (t: RefHit) => ({
+    id: t.id, title: t.title, status: t.status,
+    ...(t.area ? { area: t.area } : {}),
+    ...(t.project ? { project: t.project } : {}),
+    ...(t.faded ? { faded: true } : {}),
+    role: t.role,
+  });
   return {
     key: ref.key,
     kind: ref.kind,
-    tasks: tasks.map((t) => ({
-      id: t.id, title: t.title, status: t.status,
-      ...(t.area ? { area: t.area } : {}),
-      ...(t.project ? { project: t.project } : {}),
-      ...(t.faded ? { faded: true } : {}),
-      role: t.role,
-    })),
+    tasks: tasks.map(hitOut),
     total,
     ...(dismissed ? { dismissed: true } : {}),
+    ...(items && items.tasks.length > 0 ? { items: items.tasks.map((t) => ({ ...hitOut(t), part: t.part })) } : {}),
+    ...(items && items.dismissedParts.length > 0 ? { dismissed_parts: items.dismissedParts } : {}),
   };
 }
