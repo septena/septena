@@ -516,10 +516,18 @@ fn file_key_ref(id: &str) -> Result<ParsedRef, CoreError> {
 /// only: Unicode case tables do not fit the native size budget. Not a kind in
 /// `key_ref`: a recursive parse does not fit the budget either.
 fn item_ref(input: &str) -> Option<Result<ParsedRef, CoreError>> {
-    let id = input.get(..5).filter(|head| head.eq_ignore_ascii_case("item:")).map(|_| &input[5..])?;
+    let id = input
+        .get(..5)
+        .filter(|head| head.eq_ignore_ascii_case("item:"))
+        .map(|_| &input[5..])?;
     Some(match id.rsplit_once('#') {
         Some((source, part)) if !part.trim().is_empty() => match plain_ref(source.trim()) {
-            Ok(source) => build(ITEM, format!("{}#{}", source.key, part.trim().to_ascii_lowercase()), id, source.url),
+            Ok(source) => build(
+                ITEM,
+                format!("{}#{}", source.key, part.trim().to_ascii_lowercase()),
+                id,
+                source.url,
+            ),
             Err(e) => Err(e),
         },
         _ => Err(CoreError::invalid("An item key is item:<key or URL>#<part>")),
