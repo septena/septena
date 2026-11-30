@@ -247,7 +247,7 @@ describe("CD5 Companion Snapshot API (/v1/companion/snapshot)", () => {
     const res1 = await app.request("/snapshot");
     assert.equal(res1.status, 200);
     const etag1 = res1.headers.get("ETag");
-    assert.ok(etag1?.startsWith('W/"c1-'), etag1 ?? "");
+    assert.ok(etag1?.startsWith('W/"c2-'), etag1 ?? "");
     const body1 = (await res1.json()) as { revision: number; events: Array<{ seq: number }> };
     assert.ok(body1.revision > 0);
 
@@ -265,5 +265,56 @@ describe("CD5 Companion Snapshot API (/v1/companion/snapshot)", () => {
     assert.notEqual(res3.headers.get("ETag"), etag1);
     const body3 = (await res3.json()) as { events: Array<{ taskId: string }> };
     assert.deepEqual(body3.events.map((e) => e.taskId), ["task-2"]);
+  });
+
+  it("groups open todayItems in sidebar Area/Project order like the app Today view", async () => {
+    const { store, rpc } = await harness();
+    const { buildCompanionSnapshot } = await import("../src/api/companionRest.ts");
+    const now = new Date();
+    const nowIso = now.toISOString();
+
+    store.push([
+      { clientOpId: "a1", op: "upsert", entity: "area", id: "area-first", fields: { title: "Admin", emoji: "🏆", position: 1 } },
+      { clientOpId: "a2", op: "upsert", entity: "area", id: "area-second", fields: { title: "Septena", emoji: "☑️", position: 2 } },
+      { clientOpId: "p1", op: "upsert", entity: "project", id: "proj-in-first", fields: { title: "Taxes", status: "active", area: "area-first", position: 1 } },
+      { clientOpId: "p2", op: "upsert", entity: "project", id: "proj-standalone", fields: { title: "Side", status: "active", position: 2 } },
+      // Deliberately insert out of area order
+      { clientOpId: "t1", op: "upsert", entity: "task", id: "t-sec", fields: { title: "Septena task", status: "open", today: true, area: "area-second" } },
+      { clientOpId: "t2", op: "upsert", entity: "task", id: "t-stand", fields: { title: "Standalone proj task", status: "open", today: true, project: "proj-standalone" } },
+      { clientOpId: "t3", op: "upsert", entity: "task", id: "t-proj", fields: { title: "Taxes task", status: "open", today: true, project: "proj-in-first" } },
+      { clientOpId: "t4", op: "upsert", entity: "task", id: "t-inbox", fields: { title: "Unfiled inbox", status: "open", today: true } },
+      { clientOpId: "t5", op: "upsert", entity: "task", id: "t-first", fields: { title: "Admin direct", status: "open", today: true, area: "area-first" } },
+    ], "app:test");
+
+    const [meta, open, done, reviewData, questionData, areas, projects] = await Promise.all([
+      rpc.readCompanionMeta(nowIso),
+      rpc.readTasks("open", 500),
+      rpc.readTasks("done", 200),
+      rpc.readReviewTasks(100),
+      rpc.readOpenQuestions(100),
+      rpc.readAreas(500),
+      rpc.readProjects("active", 500),
+    ]);
+
+    const snap = buildCompanionSnapshot({
+      now,
+      timeZone: "UTC",
+      includeWeek: false,
+      meta,
+      openRows: open.rows,
+      doneRows: done.rows,
+      reviewData,
+      questionData,
+      areas,
+      projects,
+    });
+
+    assert.deepEqual(
+      snap.todayItems.map((i) => i.id),
+      ["t-inbox", "t-first", "t-proj", "t-sec", "t-stand"],
+    );
+    assert.equal(snap.todayItems[1].areaEmoji, "🏆");
+    assert.equal(snap.todayItems[2].areaEmoji, "🏆");
+    assert.equal(snap.todayItems[3].areaEmoji, "☑️");
   });
 });

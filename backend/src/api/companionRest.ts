@@ -191,6 +191,76 @@ function areaEmojiFor(t: TaskOut, emojis: Map<string, string>, projArea: Map<str
   return areaId ? emojis.get(areaId) : undefined;
 }
 
+/// Orders Today's open tasks identically to the Septena app's Today view
+/// (`groupByAreaAndProject` / `web/src/lib/listOrder.ts`):
+/// 1. Inbox / triage band + unfiled tasks first.
+/// 2. Each Area in sidebar order: direct Area tasks, then each child Project in sidebar order.
+/// 3. Standalone Projects in sidebar order.
+function orderTodayLikeApp(
+  tasks: TaskOut[],
+  areas: Row[],
+  projects: Row[],
+  today: string,
+  nowMs: number,
+): TaskOut[] {
+  const ordered = inboxFirst(tasks, today, nowMs);
+  const areaIds = new Set(areas.map((a) => a.id as string));
+  const projectIds = new Set(projects.map((p) => p.id as string));
+
+  const ungrouped: TaskOut[] = [];
+  const byArea = new Map<string, TaskOut[]>();
+  const byProject = new Map<string, TaskOut[]>();
+
+  for (const t of ordered) {
+    if (t.inbox) {
+      ungrouped.push(t);
+    } else if (t.project && projectIds.has(t.project)) {
+      const list = byProject.get(t.project) ?? [];
+      list.push(t);
+      byProject.set(t.project, list);
+    } else if (t.area && areaIds.has(t.area)) {
+      const list = byArea.get(t.area) ?? [];
+      list.push(t);
+      byArea.set(t.area, list);
+    } else {
+      ungrouped.push(t);
+    }
+  }
+
+  const projectsByArea = new Map<string, string[]>();
+  const standaloneProjects: string[] = [];
+  for (const p of projects) {
+    const pid = p.id as string;
+    const aid = typeof p.area === "string" && areaIds.has(p.area) ? p.area : null;
+    if (aid) {
+      const list = projectsByArea.get(aid) ?? [];
+      list.push(pid);
+      projectsByArea.set(aid, list);
+    } else {
+      standaloneProjects.push(pid);
+    }
+  }
+
+  const out: TaskOut[] = [...ungrouped];
+  for (const a of areas) {
+    const aid = a.id as string;
+    const direct = byArea.get(aid);
+    if (direct) out.push(...direct);
+    const childProjs = projectsByArea.get(aid);
+    if (childProjs) {
+      for (const pid of childProjs) {
+        const list = byProject.get(pid);
+        if (list) out.push(...list);
+      }
+    }
+  }
+  for (const pid of standaloneProjects) {
+    const list = byProject.get(pid);
+    if (list) out.push(...list);
+  }
+  return out;
+}
+
 function etagMatches(ifNoneMatch: string | undefined, etag: string): boolean {
   if (!ifNoneMatch) return false;
   const stripWeak = (v: string) => v.trim().replace(/^W\//i, "");
@@ -212,7 +282,7 @@ export async function companionEtag(parts: {
   workingIds: string[];
 }): Promise<string> {
   const raw = JSON.stringify([
-    1,
+    2,
     parts.rev,
     parts.today,
     parts.timeZone,
@@ -222,7 +292,7 @@ export async function companionEtag(parts: {
     [...parts.workingIds].sort(),
   ]);
   const digest = await sha256Base64Url(raw);
-  return `W/"c1-${parts.rev}-${digest.slice(0, 12)}"`;
+  return `W/"c2-${parts.rev}-${digest.slice(0, 12)}"`;
 }
 
 export interface CompanionSnapshotInput {
@@ -267,9 +337,11 @@ export function buildCompanionSnapshot(input: CompanionSnapshotInput): Companion
     openTasks.push(taskOut(r));
   }
 
-  // Open Today tasks in exact app order (Inbox band first, then filed rows).
-  const openToday = inboxFirst(
+  // Open Today tasks in exact app Today order (Inbox/unfiled, then Areas + child Projects in sidebar order).
+  const openToday = orderTodayLikeApp(
     openTasks.filter((t) => matchesView(t, "today", today, nowMs)).map((t) => annotate(t, today, nowMs)),
+    areas,
+    projects,
     today,
     nowMs,
   );
