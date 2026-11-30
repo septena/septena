@@ -226,6 +226,9 @@ GitHub milestone: `"M5 Breadth"`.
 - F4 `factory-day` routes questions to Septena; daily digest
 - #28, #53–#56 Task fade (T1–T4: touch/defer, weekly sweep, carry-over, stuck
   question, done-first week)
+- Week chapters (`docs/WEEK_CHAPTER_SPEC.md`, ADR 0070): #1003 WC0 review day →
+  #1004 WC1 Someday · #1005 WC2 weekly journal → #1006 WC3 Logbook by chapter →
+  #1007 WC4 look ahead and agent journal access
 - User stats & foundations (`docs/USER_STATS_SPEC.md`, ADR 0063, held off
   `ready-for-agent`): #817 ST0 core + `registry/stats.json` → #820 ST1
   `stat_days` store, sync & export → #56 ST2 Weekly Reflection → #818 ST3

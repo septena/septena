@@ -22,7 +22,8 @@ rollover.
 - Today and the Inbox band. A pin is `today == true` with `todaySetOn`.
 - The rollover read rule and the `todayRollover` setting are specified
   (`TASK_FADE_SPEC.md` §6) and not built (R0 #185, R1 #54, R2 #186).
-- The weekly sweep: a notice on Today on Sunday (`weeklySweep` in
+- The weekly sweep: a notice on Today on the review day (`reviewDay`, Sunday
+  by default, ADR 0070) (`weeklySweep` in
   `registry/surfaces.json`), the sheet `TaskFadeSweepSheet.swift`, and
   `TaskFadeSweep.kt` on Android.
 - Local notifications for timed reminders (`TaskReminderScheduler.swift`,

@@ -11,7 +11,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0003](0003-external-links-run-server-side.md) | External links run on the server; the remote owns mapped fields | accepted; GitHub dropped by 0033, capture feeds by 0038 |
 | [0004](0004-shared-projects-own-store.md) | A shared project lives in its own store | accepted |
 | [0005](0005-tasks-as-factory-intake.md) | Tasks are factory intake; agents ask in the app | accepted |
-| [0006](0006-tasks-fade-by-default.md) | Tasks fade by default; the list asks why a task is stuck | accepted |
+| [0006](0006-tasks-fade-by-default.md) | Tasks fade by default; the list asks why a task is stuck | accepted, amended by 0070 (Someday) |
 | [0007](0007-septena-is-the-task-app.md) | Septena is the task app; the life OS becomes Septena Life | accepted |
 | [0008](0008-agent-loop-rules-live-in-the-store.md) | Agent loop rules live in the store; the human holds the stop | accepted |
 | [0009](0009-trustable-private-ai.md) | Run AI on tasks with checkable privacy guarantees | accepted; provider, default and pricing per feature |
@@ -72,6 +72,9 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0065](0065-every-capability-names-its-help.md) | Every capability names its help, and the site build checks it (extends 0015, 0020, 0028) | accepted |
 | [0066](0066-tracked-work-is-a-review-group.md) | Work that goes on elsewhere is a Review group: Tracked (amends 0044, 0046) | accepted |
 | [0067](0067-one-translation-source-for-app-and-site.md) | One translation source for the app and septena.app | accepted |
+| [0068](0068-task-row-anatomy-is-a-registry.md) | Task row anatomy is a registry | accepted |
+| [0069](0069-today-first-faded-last.md) | Lists put Today first and Faded last | accepted, amended by 0070 |
+| [0070](0070-the-week-is-a-chapter.md) | The week is a chapter: a review day, a Someday horizon and a weekly journal (amends 0006, 0069) | accepted |
 
 ## Template
 
