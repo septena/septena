@@ -1742,6 +1742,8 @@ final class TaskSyncEngine {
     // The launch snapshot shows this account's Today (#82).
     TodaySnapshotStore.invalidate()
     TasksWidgetSnapshotStore.invalidate()
+    // The system search index holds the old account's titles and notes.
+    SeptaskSpotlightIndexer.shared.removeAll()
     SharedTaskCaptureImporter.clearLinkIndex()
     #if os(iOS)
     WatchBridge.shared.accountChanged()

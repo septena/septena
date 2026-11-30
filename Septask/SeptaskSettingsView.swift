@@ -1095,6 +1095,9 @@ private struct SeptaskShortcutsPane: View {
   private static let page = RegistrySettings.pageById[RegistrySettings.PageID.shortcuts]
   private static let item = RegistrySettings.itemBySurface["siri_shortcuts"]
   private static let section = RegistrySettings.section("actions", page: RegistrySettings.PageID.shortcuts)
+  private static let spotlight = RegistrySettings.itemBySurface["spotlight_search"]
+
+  @AppStorage(SeptaskSpotlightIndexer.enabledKey) private var spotlightEnabled = true
 
   var body: some View {
     Form {
@@ -1109,6 +1112,14 @@ private struct SeptaskShortcutsPane: View {
       } footer: {
         if let footer = Self.section?.footer { Text(footer) }
       }
+      Section {
+        Toggle(Self.spotlight?.label ?? "", isOn: $spotlightEnabled)
+      } footer: {
+        if let detail = Self.spotlight?.detail { Text(detail) }
+      }
+    }
+    .onChange(of: spotlightEnabled) { _, on in
+      SeptaskSpotlightIndexer.shared.enabledChanged(on)
     }
     .formStyle(.grouped)
     .navigationTitle(Self.page?.title ?? "")

@@ -17,6 +17,7 @@ import SwiftData
 enum SeptaskIntentError: Error, CustomLocalizedStringResourceConvertible {
   case emptyTitle
   case taskNotFound
+  case notSaved
 
   var localizedStringResource: LocalizedStringResource {
     switch self {
@@ -24,6 +25,8 @@ enum SeptaskIntentError: Error, CustomLocalizedStringResourceConvertible {
       return "Please provide a task title."
     case .taskNotFound:
       return "That task could not be found in Septena."
+    case .notSaved:
+      return "Septena could not save that."
     }
   }
 }
@@ -68,6 +71,12 @@ public struct SeptaskTaskEntity: AppEntity, Identifiable, Hashable, Sendable {
 
   private let subtitleText: String?
   private let symbolName: String
+
+  // What Spotlight searches besides the title. The indexer fills these
+  // (`SeptaskSpotlight.swift`); picker entities leave them empty.
+  var searchSteps: [String] = []
+  var searchKeywords: [String] = []
+  var searchDueDate: Date? = nil
 
   public var displayRepresentation: DisplayRepresentation {
     if let subtitleText, !subtitleText.isEmpty {
@@ -141,7 +150,7 @@ public struct SeptaskTaskEntity: AppEntity, Identifiable, Hashable, Sendable {
     if completed {
       symbol = "checkmark.circle.fill"
     } else if assignedToClaude {
-      symbol = "sparkles"
+      symbol = RegistryIcons.sfSymbol(for: "list.agent")
     } else if onToday {
       symbol = RegistryIcons.sfSymbol(for: "list.today")
     } else {
@@ -736,6 +745,33 @@ public struct SeptaskAppShortcuts: AppShortcutsProvider {
       systemImageName: "star.fill"
     )
     AppShortcut(
+      intent: MoveTaskToTodayIntent(),
+      phrases: [
+        "Move a task to Today in \(.applicationName)",
+        "Put a task on Today in \(.applicationName)",
+      ],
+      shortTitle: "Move to Today",
+      systemImageName: "sun.max"
+    )
+    AppShortcut(
+      intent: ScheduleTaskIntent(),
+      phrases: [
+        "Schedule a task in \(.applicationName)",
+        "Defer a task in \(.applicationName)",
+      ],
+      shortTitle: "Schedule Task",
+      systemImageName: "calendar"
+    )
+    AppShortcut(
+      intent: StartDoIntent(),
+      phrases: [
+        "Start a task in \(.applicationName)",
+        "Do a task in \(.applicationName)",
+      ],
+      shortTitle: "Do Task",
+      systemImageName: "play.circle"
+    )
+    AppShortcut(
       intent: OpenTaskConversationIntent(),
       phrases: [
         "Open a task conversation in \(.applicationName)",
@@ -752,7 +788,7 @@ public struct SeptaskAppShortcuts: AppShortcutsProvider {
         "Send a task to Claude in \(.applicationName)",
       ],
       shortTitle: "Assign to Claude",
-      systemImageName: "sparkles"
+      systemImageName: "person.2.badge.gearshape"
     )
   }
 }

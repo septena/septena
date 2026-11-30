@@ -69,6 +69,14 @@
     }
   },
   "kotlin": {
+    "RegistryRules.SPOTLIGHT_COMPLETED_DAYS": {
+      "reason": "Android has no system search index yet.",
+      "issue": "#1014"
+    },
+    "RegistrySettingKeys.SPOTLIGHT_ENABLED": {
+      "reason": "Android has no system search index yet.",
+      "issue": "#1014"
+    },
     "RegistryTaskPageBlockIds.*": {
       "reason": "Android renders taskPage.blocks dynamically by kind (ADR 0029, #305) and reads no block by its ID.",
       "issue": "#305"

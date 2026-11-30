@@ -1922,6 +1922,12 @@
       "surfaces.quickFind.emptyState.detail"
     ]
   },
+  "Find your tasks, projects and areas in system search. Task conversations stay out.": {
+    "text": "Find your tasks, projects and areas in system search. Task conversations stay out.",
+    "paths": [
+      "settings.pages.shortcuts.sections.actions.items.1.detail"
+    ]
+  },
   "Finished work": {
     "text": "Finished work",
     "paths": [
@@ -4410,6 +4416,12 @@
     "text": "Show sidebar counts",
     "paths": [
       "settings.pages.general.sections.lists.items.7.label"
+    ]
+  },
+  "Show tasks in Spotlight": {
+    "text": "Show tasks in Spotlight",
+    "paths": [
+      "settings.pages.shortcuts.sections.actions.items.1.label"
     ]
   },
   "Show the feedback button": {

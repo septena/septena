@@ -158,7 +158,8 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 | [agent-provenance-spec.md](agent-provenance-spec.md) | superseded in part (permanent provenance shipped 2026-11-24) |
 | [agent-provenance-gateway-handoff.md](agent-provenance-gateway-handoff.md) | landed — historical |
 | [CORE_AI_iOS27_PREP.md](CORE_AI_iOS27_PREP.md) | research, pre-implementation |
-| [SPOTLIGHT_READABILITY_PLAN.md](SPOTLIGHT_READABILITY_PLAN.md) | phases 0–2 built |
+| [SPOTLIGHT_SPEC.md](SPOTLIGHT_SPEC.md) | building — system search and actions (#1015 holds the rest) |
+| [SPOTLIGHT_READABILITY_PLAN.md](SPOTLIGHT_READABILITY_PLAN.md) | superseded by SPOTLIGHT_SPEC.md (Septena Life) |
 | [APP_INTENTS_BACKLOG.md](APP_INTENTS_BACKLOG.md) | historical — open items moved to GitHub issues (2026-11-20) |
 
 ### Design system and UI
