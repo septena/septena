@@ -295,6 +295,25 @@ final class SeptaskKitTaskListController: NSViewController {
   /// The rows lingering in the settle window — restyled done/cancelled, held
   /// on screen by `reload` until the settle ends.
   private var settlingIDs: Set<String> = []
+  /// Rows leaving the list for any other reason than a completion
+  /// (docs/TASK_LEAVE_MOTION_SPEC.md): pinned at their slot like the settle,
+  /// drawing their destination chip, then exiting on the row view. `exiting`
+  /// marks a row whose Core Animation exit runs.
+  private struct LeavingRow {
+    let leave: TaskLeave
+    let chip: TaskLeaveChipContent?
+    var work: DispatchWorkItem?
+    var exiting = false
+  }
+  private var leavingRows: [String: LeavingRow] = [:]
+  /// Leaves the last reload found, played once `apply` has laid the rows out.
+  private var pendingLeaveStarts: [(id: String, announce: Bool)] = []
+  /// Rows whose exit finished: the next batch removes them without a fade
+  /// (they are already invisible) and only closes the gap.
+  private var exitedLeaveIDs: Set<String> = []
+  /// Gestures that name a cause the store cannot show (Restore), and the ids
+  /// this window changed (`TaskLeaveLedger`).
+  private var leaveLedger = TaskLeaveLedger()
   /// A drag is over (or was started from) this table. Reloads wait for the
   /// drop, so the row indexes `validateDrop` showed are still the ones
   /// `acceptDrop` resolves — a sync batch landing mid-drag would otherwise
@@ -959,6 +978,7 @@ final class SeptaskKitTaskListController: NSViewController {
     // composer can never ride along (pinned) into a different list.
     commitOpenEdits()
     cancelSettle()
+    cancelAllLeaves()
     resetInboxZeroMotionForFilterChange()
     activeTagFilterIDs.removeAll()
     activeAssigneeFilter = nil
@@ -1389,12 +1409,15 @@ final class SeptaskKitTaskListController: NSViewController {
     // gets the promote cue on top of the diff's slide-in. Only on an animated
     // diff against a populated list — a filter swap (`show`) and the first
     // paint rebuild cold, where "arrived" would mean the whole page.
+    var ghosted: Set<String> = []
+    let freshIDs = Set(newRows.compactMap { $0.task?.id })
+    // An undo during the hold brings a leaving row back (spec §5.2).
+    cancelReturnedLeaves(freshIDs: freshIDs)
     if animated, !priorTasks.isEmpty {
-      let freshIDs = Set(newRows.compactMap { $0.task?.id })
-      if ghostCheckRemoteCompletions(prior: priorTasks, freshIDs: freshIDs,
-                                     excluding: locallyChanged) {
-        return
-      }
+      // Each vanished row leaves on its own beat; a ghost-check no longer
+      // holds back the rest of the fresh read (spec §6).
+      ghosted = classifyVanished(prior: priorTasks, freshIDs: freshIDs,
+                                 locallyChanged: locallyChanged)
       let priorIDs = Set(priorTasks.map(\.id))
       queueTodayArrivalFlashes(newRows.compactMap { row in
         guard let task = row.task, !priorIDs.contains(task.id),
@@ -1447,6 +1470,16 @@ final class SeptaskKitTaskListController: NSViewController {
       }
     }
     apply(nextRows, animated: animated, preserving: live, preserveInboxHeader: preserveInboxHeader)
+    finishGhostChecks(ghosted)
+    startPendingLeaves()
+    // A row whose exit ran but came back (an undo raced the exit) shows again.
+    for id in exitedLeaveIDs {
+      if let index = rows.firstIndex(where: { $0.task?.id == id }),
+         let rowView = tableView.rowView(atRow: index, makeIfNecessary: false) as? KitCardRowView {
+        rowView.resetLeaveExit()
+      }
+    }
+    exitedLeaveIDs.removeAll()
     applyInboxZeroOutcome(inboxZeroOutcome, inboxCount: currentInboxIDs.count)
     let hasContent = rows.contains { row in
       switch row {
@@ -1540,7 +1573,7 @@ final class SeptaskKitTaskListController: NSViewController {
   /// off when their state ends — settle end, composer collapse and edit
   /// commit all reload, and then the rows go wherever the data says.
   private func pinned(_ fresh: [Row], liveEditors: Set<String>) -> [Row] {
-    let pins = liveEditors.union(settlingIDs)
+    let pins = liveEditors.union(settlingIDs).union(leavingRows.keys)
     guard !pins.isEmpty else { return fresh }
     var result = fresh
     let oldByKey = Dictionary(rows.map { ($0.key, $0) }, uniquingKeysWith: { a, _ in a })
@@ -1949,48 +1982,178 @@ final class SeptaskKitTaskListController: NSViewController {
   /// without a relaunch.
   // MARK: - Passive-sync cues
 
-  /// Ghost-check: rows that were open on screen, are gone from the fresh
-  /// read, and are `.done` in the store were completed on ANOTHER device.
-  /// Replay the local beat for them — checkbox pulse, restyled checked in
-  /// place, then the settle window's own reload fades them out — instead of
-  /// letting the diff yank them. Silent: no sound, no celebration, the same
-  /// contract as SwiftUI's `ghostCheckRemoteCompletions`.
+  /// Classify every row that vanished from the fresh read
+  /// (docs/TASK_LEAVE_MOTION_SPEC.md §3, §6), the AppKit half of
+  /// `TaskListModel.merge`.
   ///
-  /// Returns true when it took the reload over: the fresh rows are NOT
-  /// applied, the settle-end reload picks them up (any arrivals in the same
-  /// batch get their cue then). Lists that keep completed rows (Logbook,
-  /// Recently Deleted) never ghost — there a remote completion is
-  /// present-but-flipped, which the ordinary content diff repaints.
+  /// Ghost-check: a row that was open on screen and is done or cancelled in
+  /// the store was closed on ANOTHER device. It replays the local beat —
+  /// checkbox pulse, restyled in place, then the settle window's own reload
+  /// fades it out — silently: no sound, no celebration. It is pinned like a
+  /// local completion (`settlingIDs`); the rest of the fresh read applies at
+  /// once. Lists that keep finished rows (Logbook, Recently Deleted) never
+  /// ghost: there a remote completion is present-but-flipped.
   ///
-  /// `excluding` are this process's own ids: a local completion has already
-  /// restyled and opened the window before its notification lands
-  /// (`apply(completing:)`), and an undo/redo's `complete` is a deliberate
-  /// gesture that takes the immediate path, not a phantom one.
-  private func ghostCheckRemoteCompletions(prior: [SeptenaTask],
-                                           freshIDs: Set<String>,
-                                           excluding: Set<String>) -> Bool {
-    switch filter {
-    case .logbook, .faded, .recentlyDeleted: return false
-    default: break
+  /// Every other cause starts a leave: the row holds its slot (`leavingRows`
+  /// pins it), shows where it went, then exits its own way. `locallyChanged`
+  /// are this process's own ids: a local completion has already settled, and
+  /// a local leave is silent because its toast speaks; a leave from another
+  /// device is announced (spec §4.1).
+  ///
+  /// Returns the ghosted ids; `finishGhostChecks` restyles them once `apply`
+  /// has laid the pinned rows out.
+  private func classifyVanished(prior: [SeptenaTask], freshIDs: Set<String>,
+                                locallyChanged: Set<String>) -> Set<String> {
+    let vanished = prior.filter { task in
+      !freshIDs.contains(task.id) && !task.isHeading
+        && !settlingIDs.contains(task.id) && leavingRows[task.id] == nil
     }
-    let vanished = Set(prior.compactMap { task in
-      task.status == .open && !freshIDs.contains(task.id) && !excluding.contains(task.id)
-        ? task.id : nil
-    })
-    guard !vanished.isEmpty else { return false }
+    guard !vanished.isEmpty else { return [] }
+    let keepsFinished: Bool = switch filter {
+    case .logbook, .faded, .recentlyDeleted: true
+    default: false
+    }
     // Store read, not a fresh-list read: a completed row is absent from every
     // drop-done filter, so the list alone can't tell "done" from "deleted"
-    // or "moved away" — only the first earns the beat.
-    let ghosted = LocalCache.completedIDs(among: vanished, in: context)
-    guard !ghosted.isEmpty else { return false }
+    // or "moved away".
+    let facts = LocalCache.leaveFacts(ids: Set(vanished.map(\.id)), in: context)
+    let today = DayClock.appToday
+    var ghosted: Set<String> = []
+    var leaving: [(id: String, leave: TaskLeave, announce: Bool)] = []
+    for task in vanished {
+      let tag = leaveLedger.take(task.id)
+      let isLocal = tag.isLocal || locallyChanged.contains(task.id)
+      let leave = tag.override ?? TaskLeaveRule.leaveCause(
+        before: TaskLeaveFacts(task), after: facts[task.id], today: today)
+      switch leave.cause {
+      case .done, .cancelled:
+        if task.status == .open, !keepsFinished, !isLocal {
+          ghosted.insert(task.id)
+        } else {
+          // An undo or redo of a completion, or an archive row: it just goes.
+          leaving.append((task.id, TaskLeave(.none), !isLocal))
+        }
+      default:
+        leaving.append((task.id, leave, !isLocal))
+      }
+    }
+    if !ghosted.isEmpty {
+      settlingIDs.formUnion(ghosted)
+      beginSettle()
+    }
+    // One beat per change (spec §5.1): past the cap no row is marked and
+    // none holds.
+    let marked = leaving.count <= TaskLeaveTiming.batchCap
+    if !leaving.isEmpty {
+      let structure = StructureCache.snapshot(in: context)
+      let progress = leaving.contains { if case .place = $0.leave.destination { return true }; return false }
+        ? projectProgress() : [:]
+      for entry in leaving {
+        let chip = marked
+          ? entry.leave.destination.map {
+              TaskLeaveChipContent.make($0, areas: structure.areas, projects: structure.projects,
+                                        progress: progress)
+            }
+          : nil
+        leavingRows[entry.id] = LeavingRow(leave: entry.leave, chip: chip)
+        pendingLeaveStarts.append((entry.id, entry.announce))
+      }
+    }
+    return ghosted
+  }
+
+  /// The ghost-checked rows, now laid out at their pinned slots: the
+  /// check-landing pulse and the done or cancelled restyle.
+  private func finishGhostChecks(_ ghosted: Set<String>) {
+    guard !ghosted.isEmpty else { return }
+    var byStatus: [TaskStatus: [String]] = [:]
+    let facts = LocalCache.leaveFacts(ids: ghosted, in: context)
+    for id in ghosted {
+      byStatus[facts[id]?.status == .cancelled ? .cancelled : .done, default: []].append(id)
+    }
     for (index, row) in rows.enumerated() where ghosted.contains(row.task?.id ?? "") {
       (tableView.view(atColumn: 0, row: index, makeIfNecessary: false)
         as? SeptaskKitTaskCell)?.playGhostCheckPulse()
     }
-    settlingIDs.formUnion(ghosted)
-    restyle(ids: Array(ghosted), to: .done)
-    beginSettle()
-    return true
+    for (status, ids) in byStatus { restyle(ids: ids, to: status) }
+  }
+
+  // MARK: - Leave motion (docs/TASK_LEAVE_MOTION_SPEC.md)
+
+  /// Play the leaves the last reload found: the chip comes in, the row
+  /// holds, then exits. A leave from another device or an agent is announced
+  /// once with the chip's words.
+  private func startPendingLeaves() {
+    let starts = pendingLeaveStarts
+    pendingLeaveStarts = []
+    for start in starts {
+      guard var entry = leavingRows[start.id] else { continue }
+      if let chip = entry.chip {
+        if start.announce { A11y.announce(chip.announcement) }
+        leaveCell(start.id)?.showLeaveChip(chip,
+                                           travel: TaskLeaveChipContent.travel(for: entry.leave.exit),
+                                           animated: true)
+      }
+      let id = start.id
+      let work = DispatchWorkItem { [weak self] in self?.runLeaveExit(id) }
+      entry.work = work
+      leavingRows[id] = entry
+      let hold = TaskLeaveTiming.holdBeforeExit(entry.leave, marked: entry.chip != nil)
+      DispatchQueue.main.asyncAfter(deadline: .now() + hold, execute: work)
+    }
+  }
+
+  /// The exit: a Core Animation transform and fade on the row view
+  /// (`KitCardRowView.playLeaveExit`), then a reload whose batch removes the
+  /// now-invisible row and closes the gap.
+  private func runLeaveExit(_ id: String) {
+    guard var entry = leavingRows[id], !entry.exiting else { return }
+    entry.exiting = true
+    entry.work = nil
+    leavingRows[id] = entry
+    let finish: () -> Void = { [weak self] in
+      MainActor.assumeIsolated {
+        guard let self, self.leavingRows[id]?.exiting == true else { return }
+        self.leavingRows[id] = nil
+        self.exitedLeaveIDs.insert(id)
+        self.reload()
+      }
+    }
+    guard let index = rows.firstIndex(where: { $0.task?.id == id }),
+          let rowView = tableView.rowView(atRow: index, makeIfNecessary: false) as? KitCardRowView
+    else {
+      // Scrolled away: nothing to watch, the batch removes it.
+      finish()
+      return
+    }
+    let sign: CGFloat = view.userInterfaceLayoutDirection == .rightToLeft ? -1 : 1
+    rowView.playLeaveExit(entry.leave.exit, reduce: KitMotion.reduce, trailingSign: sign,
+                          completion: finish)
+  }
+
+  /// An undo during the hold (spec §5.2): the store has the row here again,
+  /// so its leave stops, the chip goes back out and the cluster returns. A
+  /// row already in its exit finishes it and the reload keeps it.
+  private func cancelReturnedLeaves(freshIDs: Set<String>) {
+    for (id, entry) in leavingRows where !entry.exiting && freshIDs.contains(id) {
+      entry.work?.cancel()
+      leavingRows[id] = nil
+      leaveCell(id)?.hideLeaveChip(animated: !KitMotion.reduce)
+    }
+  }
+
+  /// A list switch ends every leave at once (spec §5.4).
+  private func cancelAllLeaves() {
+    for entry in leavingRows.values { entry.work?.cancel() }
+    leavingRows.removeAll()
+    pendingLeaveStarts.removeAll()
+    exitedLeaveIDs.removeAll()
+    leaveLedger.removeAll()
+  }
+
+  private func leaveCell(_ id: String) -> SeptaskKitTaskCell? {
+    guard let index = rows.firstIndex(where: { $0.task?.id == id }) else { return nil }
+    return tableView.view(atColumn: 0, row: index, makeIfNecessary: false) as? SeptaskKitTaskCell
   }
 
   /// Rows that just arrived from another device and landed on Today get the
@@ -2883,11 +3046,18 @@ final class SeptaskKitTaskListController: NSViewController {
     // remove+insert is what NSTableView's incremental batch is defined for
     // (and reads better here anyway — a row changing groups should leave and
     // arrive, not glide).
+    // A row whose leave exit already ran is invisible: its removal only
+    // closes the gap (docs/TASK_LEAVE_MOTION_SPEC.md §9), with no fade of
+    // its own, and with no animation at all under Reduce Motion.
+    let exitedRemoveAnimation: NSTableView.AnimationOptions = moving ? [.slideUp] : []
     tableView.beginUpdates()
     for change in newKeys.difference(from: oldKeys) {
       switch change {
       case .remove(let offset, _, _):
-        tableView.removeRows(at: [offset], withAnimation: removeAnimation)
+        let exited = old.indices.contains(offset)
+          && old[offset].task.map { exitedLeaveIDs.contains($0.id) } == true
+        tableView.removeRows(at: [offset],
+                             withAnimation: exited ? exitedRemoveAnimation : removeAnimation)
       case .insert(let offset, _, _):
         tableView.insertRows(at: [offset], withAnimation: insertAnimation)
       }
@@ -3076,6 +3246,8 @@ final class SeptaskKitTaskListController: NSViewController {
       }
     }
 
+    // The moved rows lift off the list toward their new place (spec §4).
+    leaveLedger.tag(previous.map(\.id))
     isApplyingMove = true
     for entry in previous {
       apply(destination, id: entry.id)
@@ -3525,7 +3697,16 @@ final class SeptaskKitTaskListController: NSViewController {
     recordUndo(name: String(localized: "Restore Task", comment: "SeptaskKit: undo action"),
               undo: { for id in ids { mutator.delete(id: id) } },
               redo: { for id in ids { mutator.restore(id: id) } })
-    for id in ids { mutator.restore(id: id) }
+    // Restore is `moved` to the task's list (docs/TASK_LEAVE_MOTION_SPEC.md
+    // §5.8): the store alone reads as a filter-only change, so the gesture
+    // names it.
+    let onScreen = Dictionary(rows.compactMap(\.task).map { ($0.id, $0) },
+                              uniquingKeysWith: { a, _ in a })
+    for id in ids {
+      let task = onScreen[id]
+      leaveLedger.tag([id], as: TaskLeave(.moved, .place(areaId: task?.area, projectId: task?.project)))
+      mutator.restore(id: id)
+    }
     reload()
   }
 
@@ -3818,6 +3999,8 @@ final class SeptaskKitTaskListController: NSViewController {
       // popover can have moved them on since it opened.
       let liveSel = selection.map { LocalCache.task(id: $0.id, in: self.context) ?? $0 }
       self.noteInboxGesture(ids: liveSel.map(\.id))
+      // A row the new date takes off this list leaves toward it (spec §4).
+      self.leaveLedger.tag(liveSel.map(\.id))
       let before = liveSel.map(self.scheduleSnapshot)
       var deferredTo: Date?
       var saved = false
@@ -3914,6 +4097,7 @@ final class SeptaskKitTaskListController: NSViewController {
   func clearScheduleSelection() {
     let before = actionableSelection.map(scheduleSnapshot)
     noteInboxGesture(ids: actionableSelection.map(\.id))
+    leaveLedger.tag(actionableSelection.map(\.id))
     for task in actionableSelection {
       mutator.apply(.clearWhen, to: task.id)
     }
@@ -3931,6 +4115,7 @@ final class SeptaskKitTaskListController: NSViewController {
     noteInboxGesture(ids: actionableSelection.map(\.id))
     // Spec §4 A4: decided on `isOnToday` (pin OR arrived date), the same
     // test the menu label uses, never the raw pin.
+    leaveLedger.tag(actionableSelection.map(\.id))
     let joined = mutator.toggleToday(ids: actionableSelection.map(\.id))
     pendingPromoteFlash.formUnion(joined)
     for task in actionableSelection { refreshComposerRow(taskId: task.id) }
@@ -3997,6 +4182,8 @@ final class SeptaskKitTaskListController: NSViewController {
     }
     TaskUndo.recordDelete(ids: ids, mutator: mutator)
     noteInboxGesture(ids: ids)
+    // A short fade and collapse, no mark (spec §4).
+    leaveLedger.tag(ids, as: TaskLeave(.deleted))
     let ticket = TaskUndoTicket()
     for id in ids { mutator.delete(id: id) }
     let message = victims.count == 1
@@ -5288,6 +5475,8 @@ final class SeptaskKitTaskListController: NSViewController {
     let selected = actionableSelection.filter(\.isFaded)
     guard !selected.isEmpty else { return }
     let snapshots = selected.map(TaskUndo.FadedSnapshot.init)
+    // Keep leaves the Faded pile as `moved` (spec §5.8).
+    leaveLedger.tag(selected.map(\.id))
     mutator.keepFaded(ids: selected.map(\.id))
     TaskUndo.recordKeepFaded(before: snapshots, mutator: mutator)
     reload()
@@ -5297,6 +5486,8 @@ final class SeptaskKitTaskListController: NSViewController {
     let selected = actionableSelection.filter(\.isFaded)
     guard !selected.isEmpty else { return }
     let snapshots = selected.map(TaskUndo.FadedSnapshot.init)
+    // Let go dissolves where it sits (spec §5.8).
+    leaveLedger.tag(selected.map(\.id))
     mutator.dropFaded(ids: selected.map(\.id))
     TaskUndo.recordSweepDrop(before: snapshots, mutator: mutator)
     reload()
@@ -5677,6 +5868,8 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     // taskless row (headers, screen title, logged footer) stays unselectable.
     if case .newTask = rows[row] { return true }
     if case .newProject = rows[row] { return true }
+    // A leaving row is not selectable while it holds (docs/TASK_LEAVE_MOTION_SPEC.md §5.5).
+    if let id = rows[row].task?.id, leavingRows[id] != nil { return false }
     // A project in an area page's project card is a row too (#850): ↑/↓ reach
     // it in screen order and Return opens it. It carries no task, so
     // `actionableSelection` keeps every task command off it.
@@ -5786,6 +5979,12 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     // be would otherwise ride along onto an unrelated task.
     rowView.cancelPromoteWash()
     rowView.resetHover()
+    // A recycled row must not inherit a finished leave exit; a row still in
+    // its exit stays invisible.
+    rowView.resetLeaveExit()
+    if let id = rows[row].task?.id, leavingRows[id]?.exiting == true {
+      rowView.holdLeaveExitHidden()
+    }
     applyCardGeometry(rowView, atRow: row)
     return rowView
   }
@@ -6719,6 +6918,10 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       cell.onToggle = { [weak self] id in self?.toggle(id: id) }
       cell.onSelectionToggle = { [weak self] id in self?.toggleSelectionMembership(id: id) }
       cell.setSelectionMark(selectionMark(forRow: row))
+      // A leaving row keeps its destination chip through a re-render.
+      if let chip = leavingRows[task.id]?.chip {
+        cell.showLeaveChip(chip, travel: 0, animated: false)
+      }
       // The list name after the title opens that list, as its group header does (#842).
       cell.onOpenContext = listContext.map { list in
         { [weak self] in self?.onNavigate?(.filter(list.target, title: list.title)) }
@@ -6858,6 +7061,12 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   private let tagStack = NSStackView()
   private let repeatGlyph = NSImageView()
   private let starGlyph = NSImageView()
+  /// The trailing cluster, and the destination chip that takes its place
+  /// while the row leaves the list (docs/TASK_LEAVE_MOTION_SPEC.md §4.1).
+  private var trailingCluster: NSStackView!
+  private let leaveChipGlyph = NSImageView()
+  private let leaveChipLabel = NSTextField(labelWithString: "")
+  private let leaveChip = NSStackView()
   private var taskId = ""
   private var plainTitle = ""
   private var editing = false
@@ -7061,7 +7270,33 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
         registryViews.append(view)
       }
     }
-    let trailing = NSStackView(views: [trailingShove, suggestionChip, chip] + registryViews + [fromGlyph])
+    let cluster = NSStackView(views: [trailingShove, suggestionChip, chip] + registryViews + [fromGlyph])
+    trailingCluster = cluster
+    cluster.orientation = .horizontal
+    cluster.alignment = .centerY
+    cluster.distribution = .fill
+    cluster.spacing = 6
+    cluster.setContentHuggingPriority(.required, for: .horizontal)
+    cluster.setContentCompressionResistancePriority(.required, for: .horizontal)
+    cluster.setHuggingPriority(.required, for: .horizontal)
+
+    leaveChipGlyph.setContentHuggingPriority(.required, for: .horizontal)
+    leaveChipGlyph.setContentCompressionResistancePriority(.required, for: .horizontal)
+    leaveChipLabel.font = SeptaskKitTheme.taskRowFont(RegistryTaskRow.item(.taskRowScheduled).face)
+    leaveChipLabel.textColor = SeptaskKitTheme.inkSecondary
+    leaveChipLabel.lineBreakMode = .byTruncatingTail
+    leaveChipLabel.maximumNumberOfLines = 1
+    leaveChipLabel.isEditable = false
+    leaveChipLabel.isSelectable = false
+    leaveChip.setViews([leaveChipGlyph, leaveChipLabel], in: .leading)
+    leaveChip.orientation = .horizontal
+    leaveChip.alignment = .centerY
+    leaveChip.spacing = 4
+    leaveChip.wantsLayer = true
+    leaveChip.isHidden = true
+    leaveChip.kitA11yIgnore()
+
+    let trailing = NSStackView(views: [cluster, leaveChip])
     trailing.orientation = .horizontal
     trailing.alignment = .centerY
     trailing.distribution = .fill
@@ -7238,6 +7473,77 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   /// so the controller talks to one row object, not to its internals.
   func playTodayPromotePulse() { checkbox.playTodayPromotePulse() }
 
+  // MARK: Leave chip (docs/TASK_LEAVE_MOTION_SPEC.md §4.1)
+
+  /// Put the destination chip in place of the trailing cluster. It fades in
+  /// over `leave.markInMs` and travels the last few points from the side the
+  /// row will exit toward (`travel`: +1 trailing, -1 leading, 0 none). The
+  /// title and the checkbox do not move. Under Reduce Motion it appears
+  /// without travel; the fade stays (the chip is information).
+  func showLeaveChip(_ content: TaskLeaveChipContent, travel: CGFloat, animated: Bool) {
+    leaveChipLabel.stringValue = content.label
+    leaveChipGlyph.image = Self.leaveChipImage(content.glyph)
+    trailingCluster.isHidden = true
+    leaveChip.isHidden = false
+    guard animated, let layer = leaveChip.layer else { return }
+    let fade = CABasicAnimation(keyPath: "opacity")
+    fade.fromValue = 0
+    fade.toValue = 1
+    var animations: [CAAnimation] = [fade]
+    if !KitMotion.reduce, travel != 0 {
+      let rtl = userInterfaceLayoutDirection == .rightToLeft
+      let move = CABasicAnimation(keyPath: "transform")
+      move.fromValue = CATransform3DMakeTranslation(
+        -travel * (rtl ? -1 : 1) * TaskLeaveChipContent.travelDistance, 0, 0)
+      move.toValue = CATransform3DIdentity
+      animations.append(move)
+    }
+    let group = CAAnimationGroup()
+    group.animations = animations
+    group.duration = TaskLeaveTiming.markIn
+    group.timingFunction = CAMediaTimingFunction(name: .easeOut)
+    layer.add(group, forKey: "septena.leaveChip")
+  }
+
+  /// Undo during the hold (spec §5.2): the chip goes back out and the
+  /// cluster returns.
+  func hideLeaveChip(animated: Bool) {
+    guard !leaveChip.isHidden else { return }
+    guard animated else { clearLeaveChip(); return }
+    NSAnimationContext.runAnimationGroup({ context in
+      context.duration = TaskLeaveTiming.markIn
+      leaveChip.animator().alphaValue = 0
+    }, completionHandler: { [weak self] in
+      MainActor.assumeIsolated { self?.clearLeaveChip() }
+    })
+  }
+
+  private func clearLeaveChip() {
+    leaveChip.layer?.removeAllAnimations()
+    leaveChip.alphaValue = 1
+    leaveChip.isHidden = true
+    trailingCluster.isHidden = false
+  }
+
+  /// The destination's glyph as the sidebar draws it: a list's registry
+  /// symbol (only Today wears colour), a project's ring, an area's emoji or
+  /// dot.
+  private static func leaveChipImage(_ glyph: TaskLeaveChipContent.Glyph) -> NSImage? {
+    switch glyph {
+    case .list(let iconId, let symbol):
+      let isToday = iconId == (TaskFilter.today.registryDestination?.iconId ?? "list.today")
+      let tint: NSColor = isToday
+        ? AppearancePreferences.shared.glyphNSColor(iconId)
+        : SeptaskKitTheme.inkSecondary
+      let tag = isToday ? "accent:\(AppearancePreferences.shared.accentColorID)" : "secondary"
+      return KitGlyph.symbol(symbol, color: tint, cacheTag: tag)
+    case .project(let progress):
+      return KitGlyph.progress(progress, diameter: 12)
+    case .area(let emoji):
+      return KitGlyph.area(emoji: emoji, diameter: 12)
+    }
+  }
+
   /// Select mode (#841): nil shows the checkbox, true / false the selection
   /// mark of a selected / unselected row. Headings keep no mark.
   func setSelectionMark(_ mark: Bool?) {
@@ -7277,6 +7583,9 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     taskId = task.id
     plainTitle = task.title
     editing = false
+    // A reused cell starts with its cluster; the controller puts a leaving
+    // row's chip back (`showLeaveChip`).
+    clearLeaveChip()
     title.isEditable = false
     contextPrefix = nil
     contextSuffix = nil

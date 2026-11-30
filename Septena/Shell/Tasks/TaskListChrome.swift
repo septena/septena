@@ -315,13 +315,38 @@ extension View {
 ///
 /// A row that is alone in its card, and a header, also fade: nothing slides
 /// over them from the same card. Arrivals fade in.
+///
+/// A row that leaves for a reason (docs/TASK_LEAVE_MOTION_SPEC.md §4) carries
+/// its `exit`: forward and back slide `leave.slideDistance` toward the trailing
+/// or leading edge, lift scales to `leave.liftScale`, and each of them, the
+/// delete exit and a plain leave also fade. A dissolve has already faded in
+/// place (`LeaveStore`), so only its collapse runs here. `trailingSign` is +1
+/// left-to-right and -1 right-to-left, so the edges mirror with the layout.
 struct TaskListRowExit: Transition {
   var fades = false
+  var exit: TaskLeaveExit? = nil
+  var trailingSign: CGFloat = 1
 
   func body(content: Content, phase: TransitionPhase) -> some View {
-    content
-      .clipShape(TaskListRowExitClip(remaining: phase == .didDisappear ? 0 : 1))
-      .opacity(phase == .willAppear || (fades && phase == .didDisappear) ? 0 : 1)
+    let gone = phase == .didDisappear
+    return content
+      .clipShape(TaskListRowExitClip(remaining: gone ? 0 : 1))
+      .scaleEffect(gone && exit == .lift ? TaskLeaveTiming.liftScale : 1)
+      .offset(x: gone ? slide : 0)
+      .opacity(phase == .willAppear || (gone && fadesOut) ? 0 : 1)
+  }
+
+  private var fadesOut: Bool {
+    guard let exit else { return fades }
+    return exit != .settle || fades
+  }
+
+  private var slide: CGFloat {
+    switch exit {
+    case .forward: return TaskLeaveTiming.slideDistance * trailingSign
+    case .back: return -TaskLeaveTiming.slideDistance * trailingSign
+    default: return 0
+    }
   }
 }
 

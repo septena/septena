@@ -30,6 +30,7 @@ struct TaskListView: View {
   @Environment(LogCommitCenter.self) private var logCommit: LogCommitCenter?
 
   @Environment(DayClock.self) private var clock
+  @Environment(\.layoutDirection) private var layoutDirection
   let filter: TaskFilter
   /// True when this view is laid out *inside* another detail screen
   /// (Project / Area detail). Suppresses the screen title and top-bar chrome
@@ -1097,8 +1098,13 @@ struct TaskListView: View {
     // pull's post (scene phase, and every sync run writes the observed
     // `TaskSyncEngine.signedIn`), so the pulled change never reached the
     // list until a restart.
-    .onReceive(NotificationCenter.default.publisher(for: .septenaTasksChanged)
-      .filter { taskChangeMayAffectCurrentList($0) }) { _ in
+    .onReceive(NotificationCenter.default.publisher(for: .septenaTasksChanged)) { note in
+      // A local mutation names its ids; a sync batch does not. The ids tell a
+      // leave this device made (silent: its toast speaks) from one another
+      // device made (announced) — docs/TASK_LEAVE_MOTION_SPEC.md §6. A
+      // sidebar drop and the Do flow reach the list this way too.
+      if let ids = note.changedTaskIDs { model.leave.ledger.noteLocal(ids) }
+      guard taskChangeMayAffectCurrentList(note) else { return }
       reloadOrDeferWhileEditing(coalescing: true)
     }
     .onReceive(NotificationCenter.default.publisher(for: .septenaStructureChanged)) { _ in
@@ -1423,7 +1429,9 @@ struct TaskListView: View {
     hydrateFilterStorageIfNeeded()
     hydrateRowDecorationsIfNeeded()
     refreshTodayNotices()
-    flushDeferredReloadIfNeeded()
+    // Changes that landed while the list was off screen (the task page, a
+    // hidden tab) do not replay their leave on return (spec §5.3).
+    flushDeferredReloadIfNeeded(playsLeaves: false)
     syncMultiSelectChrome()
     syncTaskEditorChrome()
     consumeStartCreatingRequest()
@@ -4061,12 +4069,9 @@ struct TaskListView: View {
     TaskUndo.recordScheduleChange(
       name: RegistryActions.title(.taskToggleToday, .remove),
       before: undoBefore, context: modelContext, mutator: mutator)
-    if filter == .today {
-      func drop(_ list: inout [SeptenaTask]) {
-        list.removeAll { ids.contains($0.id) }
-      }
-      drop(&items)
-    }
+    // The rows leave Today through the reload's leave (Anytime or their
+    // date), not by being dropped here (docs/TASK_LEAVE_MOTION_SPEC.md).
+    model.leave.ledger.tag(ids)
     Task { await load() }
   }
 
@@ -4223,6 +4228,7 @@ struct TaskListView: View {
     guard !ids.isEmpty else { return }
     Haptics.commit()
     noteInboxGesture(ids: ids)
+    model.leave.ledger.tag(ids)
     recordingSchedule(RegistryActions.title(.taskClearSchedule), ids) {
       for id in ids { mutator.apply(.clearWhen, to: id) }
     }
@@ -4288,12 +4294,13 @@ struct TaskListView: View {
     Haptics.warning()
     noteInboxGesture(ids: [id])
     let title = currentTask(id: id)?.title ?? ""
-    // Remove from the visible buckets immediately — the row is filtered
-    // from LocalCache via `pendingDeletion`, but the in-memory @State
-    // arrays power the current screen and have to be poked separately.
-    removeLocally(id: id)
-    evaluateInboxZero()
+    // The row leaves through the reload's delete exit (a short fade and
+    // collapse, docs/TASK_LEAVE_MOTION_SPEC.md §4): `LocalCache` hides it via
+    // `pendingDeletion`, and the merge pins it for one frame and lets it go.
+    model.leave.ledger.tag([id], as: TaskLeave(.deleted))
     mutator.delete(id: id)
+    evaluateInboxZero()
+    Task { await load() }
     TaskUndo.recordDelete(ids: [id], mutator: mutator)
     // Show undo snackbar (not in the Recently Deleted view — there the
     // gesture is always intentional and Restore is a first-class action).
@@ -4370,6 +4377,7 @@ struct TaskListView: View {
     }
     guard !ids.isEmpty else { return }
     Haptics.commit()
+    model.leave.ledger.tag(ids)
     let before = filingSnapshots(ids)
     // Apply in reverse so `TaskOrder.topPosition` lands `ids[0]` at the very
     // top followed by `ids[1]`, `ids[2]`, ... preserving visible selection order.
@@ -4712,9 +4720,13 @@ struct TaskListView: View {
       undo: { for id in ids { mutator.delete(id: id) } },
       redo: { for id in ids { mutator.restore(id: id) } }
     )
+    // Restore is `moved` to the task's list (spec §5.8): the store alone
+    // reads as a filter-only change, so the gesture names it.
     for id in ids {
+      let task = currentTask(id: id)
+      model.leave.ledger.tag([id], as: TaskLeave(.moved, .place(areaId: task?.area,
+                                                                 projectId: task?.project)))
       mutator.restore(id: id)
-      removeLocally(id: id)
     }
     Task { await load() }
   }
@@ -4740,10 +4752,9 @@ struct TaskListView: View {
     guard !ids.isEmpty else { return }
     Haptics.warning()
     clearSelection()
-    for id in ids {
-      removeLocally(id: id)
-      mutator.purge(id: id)
-    }
+    // The rows leave through the reload's delete exit (spec §5.8).
+    model.leave.ledger.tag(ids, as: TaskLeave(.deleted))
+    for id in ids { mutator.purge(id: id) }
     Task { await load() }
   }
 
@@ -4780,9 +4791,13 @@ struct TaskListView: View {
     let snapshots = ids.compactMap { currentTask(id: $0) }.map(TaskUndo.FadedSnapshot.init)
     guard !snapshots.isEmpty else { return }
     Haptics.commit()
+    // Keep is `moved` back to the task's list (spec §5.8), which the rule reads
+    // from the store. The list's own rows leave through the reload; the faded
+    // footer of a project or area page is not merged, so it drops here.
+    model.leave.ledger.tag(snapshots.map(\.id))
     mutator.keepFaded(ids: snapshots.map(\.id))
     TaskUndo.recordKeepFaded(before: snapshots, mutator: mutator)
-    for id in snapshots.map(\.id) { removeLocally(id: id) }
+    dropFromFadedFooter(snapshots.map(\.id))
     Task { await load() }
   }
 
@@ -4790,10 +4805,17 @@ struct TaskListView: View {
     let snapshots = ids.compactMap { currentTask(id: $0) }.map(TaskUndo.FadedSnapshot.init)
     guard !snapshots.isEmpty else { return }
     Haptics.warning()
+    // Let go is `faded`: the row dissolves where it sits (spec §5.8).
+    model.leave.ledger.tag(snapshots.map(\.id))
     mutator.dropFaded(ids: snapshots.map(\.id))
     TaskUndo.recordSweepDrop(before: snapshots, mutator: mutator)
-    for id in snapshots.map(\.id) { removeLocally(id: id) }
+    dropFromFadedFooter(snapshots.map(\.id))
     Task { await load() }
+  }
+
+  private func dropFromFadedFooter(_ ids: [String]) {
+    let gone = Set(ids)
+    fadedScopeStorage.removeAll { gone.contains($0.id) }
   }
 
   /// The canonical closed row — checkbox + title + subtitle/date — plus the
@@ -4818,6 +4840,7 @@ struct TaskListView: View {
       default:                           return false
       }
     }()
+    let leaveEntry = model.leave.entry(for: task.id)
     return TaskRow(
       task: task,
       accent: theme.color(for: "tasks"),
@@ -4830,6 +4853,8 @@ struct TaskListView: View {
       isListSelected: selection.contains(task.id),
       selectionMark: showsSelectionMarks ? selection.contains(task.id) : nil,
       isSettling: model.settle.isSettling(task.id),
+      leaveChip: leaveEntry?.chip,
+      leaveExit: leaveEntry?.leave.exit,
       showsOwnAssignee: {
         if case .project = filter { return true }
         return false
@@ -4867,6 +4892,11 @@ struct TaskListView: View {
     // editor does not fade: a fade there cross-fades with the editor (the
     // "flash"); see `foldingEditId`.
     .transition(foldingEditId == task.id ? .identity : .opacity)
+    // A leaving row fades in place for the faded dissolve and under Reduce
+    // Motion (`LeaveStore`), and takes no taps or drops while it holds
+    // (docs/TASK_LEAVE_MOTION_SPEC.md §5.5).
+    .opacity(leaveEntry?.fading == true ? 0 : 1)
+    .allowsHitTesting(leaveEntry == nil)
     // Open + selection gestures live on `selectableScrollRow` (applied via
     // `asTaskRow`): tap → open (touch), single-click → select / double-click →
     // open (Mac). `activateRow` routes "open" to `beginEdit` (the Things-style
@@ -5623,10 +5653,12 @@ struct TaskListView: View {
 
   /// The whole card slice leaves with `TaskListRowExit`. A row coming back from
   /// its folding editor has no transition (see `foldingEditId`).
+  /// A leaving row takes its cause's exit (docs/TASK_LEAVE_MOTION_SPEC.md §4).
   private func rowTransition(_ task: SeptenaTask, _ position: TaskCardPosition) -> AnyTransition {
-    foldingEditId == task.id
-      ? .identity
-      : AnyTransition(TaskListRowExit(fades: position == .solo))
+    guard foldingEditId != task.id else { return .identity }
+    return AnyTransition(TaskListRowExit(fades: position == .solo,
+                                         exit: model.leave.entry(for: task.id)?.leave.exit,
+                                         trailingSign: layoutDirection == .rightToLeft ? -1 : 1))
   }
 
   /// Filters applied client-side before rendering:
@@ -6008,6 +6040,7 @@ struct TaskListView: View {
                                   date: Date?,
                                   mode: RecurrenceRescheduleMode) {
     noteInboxGesture(ids: [id])
+    model.leave.ledger.tag([id])
     let undoBefore = scheduleSnapshots([id])
     defer {
       TaskUndo.recordScheduleChange(
@@ -6190,6 +6223,36 @@ struct TaskListView: View {
     case .none:
       assign(outcome.rows)
     }
+    playLeaves(outcome)
+  }
+
+  /// Start the leaves a merge found and cancel the ones an undo brought back
+  /// (docs/TASK_LEAVE_MOTION_SPEC.md). The row holds its slot (the merge
+  /// pinned it), shows where it went, then exits; `removeLocally` runs inside
+  /// the exit's transaction so the rows below slide up with it.
+  private func playLeaves(_ outcome: TaskListModel.MergeOutcome) {
+    for id in outcome.returned { model.leave.cancel(id) }
+    guard !outcome.leaving.isEmpty else { return }
+    // A leaving row takes no selection and no drops (spec §5.5).
+    let leavingIDs = Set(outcome.leaving.map(\.id))
+    if !selection.isDisjoint(with: leavingIDs) {
+      selection.subtract(leavingIDs)
+      if selection.isEmpty { clearSelection() }
+    }
+    for start in outcome.leaving {
+      let chip = start.marked
+        ? start.leave.destination.map {
+            TaskLeaveChipContent.make($0, areas: areas, projects: projects,
+                                      progress: model.progressByProject)
+          }
+        : nil
+      // Remote leaves are silent and announced once; a local gesture's toast
+      // already speaks (spec §4.1).
+      if start.announce, let chip { A11y.announce(chip.announcement) }
+      model.leave.play(start.id, leave: start.leave, chip: chip) {
+        removeLocally(id: start.id)
+      }
+    }
   }
 
   /// Open the linger-then-fade window for a row a merge just ghosted, finishing
@@ -6234,13 +6297,13 @@ struct TaskListView: View {
   /// Run a reload that was held back while an editor was open. Fired on the
   /// `listInputActive` falling edge so the list catches up to any background
   /// changes the moment the field lets go of the keyboard.
-  private func flushDeferredReloadIfNeeded() {
+  private func flushDeferredReloadIfNeeded(playsLeaves: Bool = true) {
     guard pendingReloadWhileEditing, !listInputActive else { return }
     pendingReloadWhileEditing = false
-    Task { await load() }
+    Task { await load(playsLeaves: playsLeaves) }
   }
 
-  private func load(delay: UInt64 = loadCoalesce) async {
+  private func load(delay: UInt64 = loadCoalesce, playsLeaves: Bool = true) async {
     loadGeneration &+= 1
     let generation = loadGeneration
     // Completion, filing, drag, and a CK batch frequently land together. The
@@ -6249,10 +6312,13 @@ struct TaskListView: View {
     // times on the main actor.
     try? await Task.sleep(nanoseconds: delay)
     guard !Task.isCancelled, generation == loadGeneration else { return }
-    performLoad()
+    performLoad(playsLeaves: playsLeaves)
   }
 
-  private func performLoad() {
+  /// `playsLeaves`: the change landed while this list was on screen, so rows
+  /// that left it play their leave (docs/TASK_LEAVE_MOTION_SPEC.md §5.3).
+  /// False for a reload held back while the list was off screen.
+  private func performLoad(playsLeaves: Bool = true) {
     // Cache was already painted in init(); only show the loading state when
     // we have literally nothing to render (first ever launch, cache miss).
     if items.isEmpty { isLoading = true }
@@ -6282,13 +6348,24 @@ struct TaskListView: View {
     // fires, so a plain re-read is correct.
     // Today and its triage band share one fetch of the open rows.
     let todayLists = filter == .today ? LocalCache.todayAndTriage(in: modelContext) : nil
+    let freshTriage = filter == .today
+      ? (todayLists?.triage ?? LocalCache.tasks(in: modelContext, filter: .triage))
+      : []
+    // A leave plays only for a change that lands while the list is on screen
+    // and the app is in front (spec §5.3), and never on a list's first read.
+    let leavesPlay = playsLeaves && isOnScreen && scenePhase == .active
+      && loadedFilters.contains(filter)
     // Sort By (docs/LIST_SORT_SPEC.md) orders the read once, here, before
     // the merge, so every group the body forms from `items` comes out sorted.
+    let freshItems = sortedForList(todayLists?.today ?? localTasks())
     let outcome = model.merge(prior: items,
-                             fresh: sortedForList(todayLists?.today ?? localTasks()),
+                             fresh: freshItems,
                              context: modelContext,
                              animateArrivals: loadedFilters.contains(filter),
                              ownCreations: ownCreateExclusions(),
+                             today: clock.today,
+                             playsLeaves: leavesPlay,
+                             elsewhereOnScreen: Set(freshTriage.map(\.id)),
                              openSettleWindow: openSettleWindow)
     // `items` marks the storage as this filter's, so headings go first.
     headingsStorage = storedProjectHeadings()
@@ -6310,10 +6387,13 @@ struct TaskListView: View {
       // completed row — same preservation `items` gets above.
       let triageOutcome = model.merge(
         prior: triageStorage,
-        fresh: todayLists?.triage ?? LocalCache.tasks(in: modelContext, filter: .triage),
+        fresh: freshTriage,
         context: modelContext,
         animateArrivals: loadedFilters.contains(filter),
         ownCreations: ownCreateExclusions(),
+        today: clock.today,
+        playsLeaves: leavesPlay,
+        elsewhereOnScreen: Set(freshItems.map(\.id)),
         openSettleWindow: openSettleWindow)
       applyMerge(triageOutcome) { triageStorage = $0 }
     } else {

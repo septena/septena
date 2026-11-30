@@ -1,0 +1,129 @@
+import Foundation
+
+// Why a task left a visible list, and where it went
+// (docs/TASK_LEAVE_MOTION_SPEC.md §3). Presentation state, not a task rule, so
+// it lives in the shells and not in the shared core. Pure and Foundation-only:
+// `SeptenaCoreTests/TaskLeaveTests.swift` runs the golden vectors in
+// `registry/shell-conformance/leave-cause.json` against it, the same file
+// Android and web run.
+
+/// The cause of one leave. The raw values are the vector file's names.
+enum TaskLeaveCause: String, Hashable, Sendable {
+  case deleted, done, cancelled, faded, today, later, anytime, moved, none
+}
+
+/// Where a leaving task went. Absent for done, cancelled, faded, deleted and
+/// none.
+enum TaskLeaveDestination: Hashable, Sendable {
+  /// Today (the pin, or a date on or before today).
+  case today
+  /// A day after today, `YYYY-MM-DD`.
+  case day(String)
+  /// No day: Anytime.
+  case anytime
+  /// A place: the project, else the area, else the Inbox (both nil).
+  case place(areaId: String?, projectId: String?)
+}
+
+/// The exit a cause takes (spec §4).
+enum TaskLeaveExit: Hashable, Sendable {
+  /// The completion settle: stamp, hold, fade in place (unchanged).
+  case settle
+  /// Slide toward the trailing edge (Later, Anytime).
+  case forward
+  /// Slide toward the leading edge (Today).
+  case back
+  /// Scale down while fading (a move between places).
+  case lift
+  /// A short fade and collapse (delete).
+  case delete
+  /// A slow fade in place, then the collapse (faded).
+  case dissolve
+  /// Fade and collapse (a filter-only change).
+  case plain
+}
+
+struct TaskLeave: Hashable, Sendable {
+  var cause: TaskLeaveCause
+  var destination: TaskLeaveDestination?
+
+  init(_ cause: TaskLeaveCause, _ destination: TaskLeaveDestination? = nil) {
+    self.cause = cause
+    self.destination = destination
+  }
+
+  /// A leave with a destination shows the destination chip and holds.
+  var showsChip: Bool { destination != nil }
+
+  var exit: TaskLeaveExit {
+    switch cause {
+    case .done, .cancelled: return .settle
+    case .later, .anytime: return .forward
+    case .today: return .back
+    case .moved: return .lift
+    case .deleted: return .delete
+    case .faded: return .dissolve
+    case .none: return .plain
+    }
+  }
+}
+
+/// The fields of a task the rule reads. Built from a `SeptenaTask` in the app
+/// (`TaskLeaveFacts.init(_:)`) and from the vector JSON in the tests.
+struct TaskLeaveFacts: Hashable, Sendable {
+  enum Status: String, Hashable, Sendable { case open, done, cancelled }
+
+  var status: Status
+  /// The Today pin.
+  var today: Bool
+  /// `YYYY-MM-DD` (a longer timestamp is cut to its day).
+  var scheduled: String?
+  var areaId: String?
+  var projectId: String?
+  var deleted: Bool
+  /// `fadedAt` is set. The rule reads presence only.
+  var faded: Bool
+  var dropReason: String?
+}
+
+enum TaskLeaveRule {
+  /// The first matching row of spec §3 wins. `today` is the device's day,
+  /// `YYYY-MM-DD` (`DayClock.today`).
+  static func leaveCause(before: TaskLeaveFacts, after: TaskLeaveFacts?, today: String) -> TaskLeave {
+    guard let after, !after.deleted else { return TaskLeave(.deleted) }
+    if after.status == .done { return TaskLeave(.done) }
+    if after.status == .cancelled {
+      return TaskLeave(after.dropReason == "faded" ? .faded : .cancelled)
+    }
+    if after.faded && !before.faded { return TaskLeave(.faded) }
+
+    let dayBefore = day(of: before, today: today)
+    let dayAfter = day(of: after, today: today)
+    if dayBefore != dayAfter {
+      switch dayAfter {
+      case .today: return TaskLeave(.today, .today)
+      case .date(let date): return TaskLeave(.later, .day(date))
+      case .none: return TaskLeave(.anytime, .anytime)
+      }
+    }
+
+    let placeChanged = before.areaId != after.areaId || before.projectId != after.projectId
+    let keptFromFaded = before.faded && !after.faded
+    if placeChanged || keptFromFaded {
+      return TaskLeave(.moved, .place(areaId: after.areaId, projectId: after.projectId))
+    }
+    return TaskLeave(.none)
+  }
+
+  enum Day: Hashable { case today, date(String), none }
+
+  /// "The day" of a task: today when the Today pin is set or `scheduled <=
+  /// today`, else the `scheduled` date, else nothing. `YYYY-MM-DD` strings
+  /// compare as calendar days.
+  static func day(of facts: TaskLeaveFacts, today: String) -> Day {
+    if facts.today { return .today }
+    guard let raw = facts.scheduled, !raw.isEmpty else { return .none }
+    let scheduled = String(raw.prefix(10))
+    return scheduled <= String(today.prefix(10)) ? .today : .date(scheduled)
+  }
+}

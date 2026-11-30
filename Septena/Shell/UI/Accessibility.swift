@@ -230,6 +230,110 @@ final class SettleStore {
   }
 }
 
+// MARK: - Leave
+//
+// The settle's sibling for every other way a task leaves a list
+// (docs/TASK_LEAVE_MOTION_SPEC.md): mark, hold, exit. A leaving row stays in
+// the list's rows (pinned at its slot by `RemoteTaskSync.preservingSettling`)
+// while it has an entry here; the row draws the destination chip from the
+// entry, and its removal transition (`TaskListRowExit`) reads the entry's
+// exit. The store owns the timing and the Reduce Motion rule (spec §5.6),
+// which is why it animates directly instead of through `a11yAnimate`: under
+// Reduce Motion the chip still shows and holds, and the row still FADES over
+// `leave.exitMs` before it is removed without an animated collapse. A fade is
+// the reduced form of motion; dropping it would make the row vanish, which is
+// the thing this exists to stop.
+
+@MainActor
+@Observable
+final class LeaveStore {
+  struct Entry: Equatable {
+    let leave: TaskLeave
+    let chip: TaskLeaveChipContent?
+    /// The row fades in place: the faded dissolve, and every exit under
+    /// Reduce Motion.
+    var fading = false
+    /// The exit ran and the row is gone from the rows; the entry stays until
+    /// the removal transition ends so the transition keeps its shape.
+    var exited = false
+  }
+
+  private(set) var entries: [String: Entry] = [:]
+  @ObservationIgnored private var pending: [String: Task<Void, Never>] = [:]
+  /// Which ids this process changed itself (`TaskLeaveLedger`).
+  @ObservationIgnored var ledger = TaskLeaveLedger()
+
+  func entry(for id: String) -> Entry? { entries[id] }
+
+  /// A row holding its slot while it leaves.
+  func isLeaving(_ id: String) -> Bool {
+    guard let entry = entries[id] else { return false }
+    return !entry.exited
+  }
+
+  /// Play one leave: show the chip (if `chip`), hold, exit. `remove` drops
+  /// the row from the view's rows; it runs inside the exit's transaction so
+  /// the rows below slide up on the same curve.
+  func play(_ id: String, leave: TaskLeave, chip: TaskLeaveChipContent?,
+            remove: @escaping () -> Void) {
+    pending[id]?.cancel()
+    let reduce = A11yMotion.reduceMotionEnabled
+    let markIn: Animation? = reduce ? nil : .easeOut(duration: TaskLeaveTiming.markIn)
+    withAnimation(markIn) {
+      entries[id] = Entry(leave: leave, chip: chip)
+    }
+    let holdFor = TaskLeaveTiming.holdBeforeExit(leave, marked: chip != nil)
+    pending[id] = Task { [weak self] in
+      if holdFor > 0 {
+        try? await Task.sleep(for: .seconds(holdFor))
+      } else {
+        // One frame with the entry drawn, so the row's removal transition is
+        // the cause's exit and not the generic one.
+        await LaunchPhase.nextFrame()
+      }
+      guard !Task.isCancelled, let self else { return }
+      let exit = leave.exit
+      if reduce || exit == .dissolve {
+        let fade = reduce ? TaskLeaveTiming.exit : TaskLeaveTiming.dissolve
+        withAnimation(reduce ? .linear(duration: fade) : .easeIn(duration: fade)) {
+          self.entries[id]?.fading = true
+        }
+        try? await Task.sleep(for: .seconds(fade))
+        guard !Task.isCancelled else { return }
+      }
+      let duration = TaskLeaveTiming.exitDuration(exit)
+      // Reduce Motion: the row already faded; it goes without an animated
+      // collapse (spec §5.6).
+      withAnimation(reduce ? nil : .easeIn(duration: duration)) {
+        self.entries[id]?.exited = true
+        remove()
+      }
+      try? await Task.sleep(for: .seconds(duration))
+      guard !Task.isCancelled else { return }
+      self.pending[id] = nil
+      self.entries[id] = nil
+    }
+  }
+
+  /// Undo during the hold (spec §5.2): the chip goes back out the way it
+  /// came and the row stays.
+  func cancel(_ id: String) {
+    guard let entry = entries[id], !entry.exited else { return }
+    pending[id]?.cancel()
+    pending[id] = nil
+    let markIn: Animation? = A11yMotion.reduceMotionEnabled ? nil : .easeOut(duration: TaskLeaveTiming.markIn)
+    withAnimation(markIn) { entries[id] = nil }
+  }
+
+  /// A list switch ends every leave at once (spec §5.4).
+  func cancelAll() {
+    for task in pending.values { task.cancel() }
+    pending.removeAll()
+    entries.removeAll()
+    ledger.removeAll()
+  }
+}
+
 // MARK: - Today-promote flash
 //
 // A one-shot rising-edge signal when a task is pinned to Today. Rows read
