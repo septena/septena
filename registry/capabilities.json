@@ -871,9 +871,9 @@
         "tasks_find_by_ref",
         "tasks_create"
       ],
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/175"
-      },
+      "docs": [
+        "agent-sources"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
