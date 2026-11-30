@@ -884,6 +884,14 @@ public func FfiConverterTypeConversationState_lower(_ value: ConversationState) 
 }
 
 
+/**
+ * The fields of a turn that the conversation rules read. Decoding ignores
+ * the other turn fields. A turn with structured `questions` or `answers`
+ * (ADR 0071) decodes as well: the server writes the legacy `options` from
+ * the first question, so the open-question rule needs no new field. The
+ * apps build this record field by field across the FFI, so a new field here
+ * is a breaking change for them: add one only when a rule reads it.
+ */
 public struct ConversationTurn {
     public var sequence: Int64
     public var role: String

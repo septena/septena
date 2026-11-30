@@ -2837,6 +2837,28 @@ export class TaskStore extends DurableObject<Env> {
     return { tasks, total };
   }
 
+  /// The tasks made from parts of a source item (`item:<key>#<part>`,
+  /// TASK_REFERENCES_SPEC §3.1), with the part of each, and the parts of
+  /// proposals the user turned down. `key` is in normal form.
+  findItemsOf(key: string, limit: number): { tasks: (RefHit & { part: string })[]; dismissedParts: string[] } {
+    const prefix = `item:${key}#`;
+    const tasks = this.sql.exec<Record<string, string | null>>(
+      `SELECT t.id, t.title, t.status, t.area, t.project, t.fadedAt, r.role, r.key
+       FROM task_refs r JOIN tasks t ON t.id = r.taskId
+       WHERE substr(r.key, 1, length(?)) = ? AND r.deletedAt IS NULL AND t.deletedAt IS NULL
+         AND (t.kind IS NULL OR t.kind != 'heading')
+       ORDER BY (t.status = 'open' AND t.fadedAt IS NULL) DESC, t.rev DESC LIMIT ?`,
+      prefix, prefix, Math.min(Math.max(limit, 1), 200),
+    ).toArray().map((r) => ({
+      id: r.id as string, title: r.title ?? "", status: r.status ?? "open", area: r.area, project: r.project,
+      faded: r.fadedAt !== null, role: r.role ?? "about", part: (r.key as string).slice(prefix.length),
+    }));
+    const dismissedParts = this.sql.exec<{ key: string }>(
+      "SELECT key FROM dismissed_refs WHERE substr(key, 1, length(?)) = ? ORDER BY at DESC LIMIT 200", prefix, prefix,
+    ).toArray().map((r) => r.key.slice(prefix.length));
+    return { tasks, dismissedParts };
+  }
+
   // ---- capture (§6.2) ----
 
   /// Creates a task made from items outside Septena, unless an active task is

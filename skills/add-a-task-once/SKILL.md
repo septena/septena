@@ -35,6 +35,7 @@ the person turned down, and it replays a retried write.
    | --- | --- | --- |
    | `committed` | The task is in its list. | You added it. |
    | `inbox_proposal` | The task waits in the Inbox for the person's tap. | You proposed it. Never say "added to Today". |
+   | `filed` | A suggestion with an area or project: it is in that list, not in the Inbox. `today_dropped: true` means Septena removed your `today`. | You filed it. To propose instead, leave area and project empty. |
    | `existing` | An active task has this `from` key. Nothing was created. `matched_keys` names the key. | It exists already. |
    | `dismissed` | The person turned down a proposal from this item. Nothing was created. | Nothing. Do not propose it again. |
 
@@ -59,5 +60,9 @@ the person turned down, and it replays a retried write.
 `issue:<owner>/<repo>#<n>`, `task:<task id>`, `url:<web URL>`, a web URL or a
 `message://` link. Septena stores one normal form, so every spelling of one
 item is one key. A task holds up to 20 references.
+
+Several tasks from one item (a meeting, a mail with several asks): give each
+its own key, `item:<source key or URL>#<part>`. `tasks_find_by_ref` with the
+source key returns `items` (with each `part`) and `dismissed_parts`.
 
 Full brief: https://api.septena.app/skill.md.

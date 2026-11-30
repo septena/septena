@@ -111,7 +111,13 @@
     {"name": "iCloud path NFC: two marks on one letter", "input": "file:icloud/e\u0302\u0301", "expected": {"key": "file:icloud/\u1ebf", "kind": "file", "id": "icloud/\u1ebf", "rawId": "icloud/e\u0302\u0301", "url": null}},
     {"name": "iCloud path NFC: astral", "input": "file:icloud/\ud834\udd5e\ud804\udc99\ud804\udcba", "expected": {"key": "file:icloud/\ud834\udd57\ud834\udd65\ud804\udc9a", "kind": "file", "id": "icloud/\ud834\udd57\ud834\udd65\ud804\udc9a", "rawId": "icloud/\ud834\udd5e\ud804\udc99\ud804\udcba", "url": null}},
     {"name": "iCloud path NFC: mark first", "input": "file:icloud/\u0301a\u0301", "expected": {"key": "file:icloud/\u0301\u00e1", "kind": "file", "id": "icloud/\u0301\u00e1", "rawId": "icloud/\u0301a\u0301", "url": null}},
-    {"name": "iCloud path NFC: compatibility characters stay", "input": "file:icloud/\ufb01\u00b2", "expected": {"key": "file:icloud/\ufb01\u00b2", "kind": "file", "id": "icloud/\ufb01\u00b2", "rawId": "icloud/\ufb01\u00b2", "url": null}}
+    {"name": "iCloud path NFC: compatibility characters stay", "input": "file:icloud/\ufb01\u00b2", "expected": {"key": "file:icloud/\ufb01\u00b2", "kind": "file", "id": "icloud/\ufb01\u00b2", "rawId": "icloud/\ufb01\u00b2", "url": null}},
+    {"name": "item of a web URL: the source is normalised, the part lowercased", "input": "item:https://Notes.Granola.ai/d/abc?utm_source=x#Send-The-Deck", "expected": {"key": "item:url:https://notes.granola.ai/d/abc#send-the-deck", "kind": "item", "id": "url:https://notes.granola.ai/d/abc#send-the-deck", "rawId": "https://Notes.Granola.ai/d/abc?utm_source=x#Send-The-Deck", "url": "https://notes.granola.ai/d/abc"}},
+    {"name": "item of an email key", "input": "item:email:<A@B.COM>#Ask-2", "expected": {"key": "item:email:A@b.com#ask-2", "kind": "item", "id": "email:A@b.com#ask-2", "rawId": "email:<A@B.COM>#Ask-2", "url": null}},
+    {"name": "item of an issue: the last # starts the part", "input": "item:issue:Acme/App#7#fix", "expected": {"key": "item:issue:acme/app#7#fix", "kind": "item", "id": "issue:acme/app#7#fix", "rawId": "issue:Acme/App#7#fix", "url": null}},
+    {"name": "item part outside ASCII is kept as written", "input": "item:url:https://x.com/#Reuni\u00e3o-\u00c0s-9h", "expected": {"key": "item:url:https://x.com/#reuni\u00e3o-\u00c0s-9h", "kind": "item", "id": "url:https://x.com/#reuni\u00e3o-\u00c0s-9h", "rawId": "url:https://x.com/#Reuni\u00e3o-\u00c0s-9h", "url": "https://x.com/"}},
+    {"name": "item with no part", "input": "item:url:https://x.com/", "expected": {"error": "An item key is item:<key or URL>#<part>"}},
+    {"name": "item with an empty part", "input": "item:url:https://x.com/# ", "expected": {"error": "An item key is item:<key or URL>#<part>"}}
   ],
   "normalizeRefKey": [
     {"name": "issue", "input": " issue:A/B#7 ", "expected": "issue:a/b#7"},
@@ -176,7 +182,8 @@
     {"name": "NFC: two marks on one letter", "input": "file:icloud/\u1ebf", "expected": "file:icloud/\u1ebf"},
     {"name": "NFC: astral", "input": "file:icloud/\ud834\udd57\ud834\udd65\ud804\udc9a", "expected": "file:icloud/\ud834\udd57\ud834\udd65\ud804\udc9a"},
     {"name": "NFC: mark first", "input": "file:icloud/\u0301\u00e1", "expected": "file:icloud/\u0301\u00e1"},
-    {"name": "NFC: compatibility characters stay", "input": "file:icloud/\ufb01\u00b2", "expected": "file:icloud/\ufb01\u00b2"}
+    {"name": "NFC: compatibility characters stay", "input": "file:icloud/\ufb01\u00b2", "expected": "file:icloud/\ufb01\u00b2"},
+    {"name": "item", "input": "item:url:https://x.com/#A-B", "expected": "item:url:https://x.com/#a-b"}
   ],
   "findIssueRefs": [
     {"name": "no link", "input": "Nothing here.", "expected": []},

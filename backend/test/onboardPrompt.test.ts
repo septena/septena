@@ -12,7 +12,6 @@ describe("onboard prompt & MCP prompts plumbing", () => {
     const { ONBOARD_MARKDOWN, ONBOARD_PROMPT_NAME, PROMPTS, getPrompt } =
       await import("../src/shadow/prompts.ts");
 
-    assert.equal(PROMPTS.length, 1);
     assert.equal(PROMPTS[0].name, ONBOARD_PROMPT_NAME);
     assert.ok(ONBOARD_MARKDOWN.startsWith("---\n"), "onboard.md should carry skill frontmatter");
 
@@ -32,6 +31,27 @@ describe("onboard prompt & MCP prompts plumbing", () => {
     assert.match(focused.messages[0].content.text, /Focus on Q4 launch and home errands\./);
 
     assert.equal(getPrompt("nope"), null);
+  });
+
+  it("serves one prompt per source skill, the skill file without frontmatter", async () => {
+    const { PROMPTS, getPrompt } = await import("../src/shadow/prompts.ts");
+    const fs = await import("node:fs");
+    const registry = JSON.parse(fs.readFileSync(new URL("../../registry/source-prompts.json", import.meta.url), "utf8")) as {
+      skills: Array<{ id: string; prompt: string; title: string }>;
+    };
+    assert.equal(PROMPTS.length, 1 + registry.skills.length);
+    for (const skill of registry.skills) {
+      const listed = PROMPTS.find((p) => p.name === skill.prompt);
+      assert.ok(listed, skill.prompt);
+      assert.equal(listed.title, skill.title);
+      const got = getPrompt(skill.prompt, { focus: "Only the Monday meetings." });
+      assert.ok(got);
+      const text = got.messages[0].content.text;
+      assert.ok(!text.startsWith("---"), "prompt message should strip YAML frontmatter");
+      assert.match(text, /tasks_find_by_ref/);
+      assert.match(text, /agent_suggestion/);
+      assert.match(text, /## Look at this first\n\nOnly the Monday meetings\./);
+    }
   });
 
   it("advertises prompts capability in initialize and server/discover when enabled", async () => {
