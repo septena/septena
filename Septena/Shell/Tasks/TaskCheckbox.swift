@@ -301,14 +301,15 @@ struct TaskCheckbox: View {
 // Tasks celebrate at the checkbox (the stamp above), with ONE exception that
 // earns the canvas. The celebration-budget rule: if a moment can fire twice
 // in an hour, it never gets the screen. Clearing the last open Today task
-// fires at most once a day, so it plays `.arc`, a comet that completes the
-// day's arc. Everything else scales the haptic only. The haptics are the
+// fires at most once a day, and only on a day with at least
+// `motion.cleared.minDoneToday` tasks done, so it plays `.burst`. Everything else scales the haptic only. The haptics are the
 // registry's completion patterns (`registry/tokens.json` `haptics.patterns`),
 // so Android plays the same rhythm:
 //
 //   • ordinary task          → `taskDone`: the plain stamp, crisp and quiet
 //   • Today task             → `taskDoneToday`: the stamp + a soft "filed" beat
-//   • the LAST Today task    → `dayCleared` + the `.arc` flourish
+//   • the LAST Today task    → `dayCleared` + the `.burst` flourish
+//     (only when the day's done count reaches `minDoneToday`)
 //
 // Owned by the toggle call sites: only they know their list context, so
 // they pass `clearedToday`. `logCommit` is nil-safe: hosts outside the root
@@ -322,7 +323,7 @@ enum TaskCelebration {
                         logCommit: LogCommitCenter?) {
     if clearedToday {
       Haptics.play(RegistryTokens.HapticPatterns.dayCleared)
-      logCommit?.fire(.flourish(motion: .arc, accent: accent, intensity: 1))
+      logCommit?.fire(.flourish(motion: .burst, accent: accent, intensity: 1))
     } else if isToday {
       Haptics.play(RegistryTokens.HapticPatterns.taskDoneToday)
     } else {

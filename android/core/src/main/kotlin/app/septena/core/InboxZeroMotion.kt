@@ -45,7 +45,7 @@ class InboxZeroMotionTracker(private val budget: InboxZeroBudget) {
      * Records a user gesture on rows (complete, cancel, move or file, move to Today,
      * schedule, delete). Only ids in the Inbox are kept, so a gesture on another Today
      * row never triggers Inbox zero. [clearedToday] is true when the same gesture also
-     * clears Today: then only the day-cleared comet plays (§2).
+     * clears Today: then only the day-cleared burst plays (§2).
      */
     fun recordGesture(ids: Collection<String>, currentInboxIds: Set<String>? = null, clearedToday: Boolean = false) {
         if (lastObservedCount == null && currentInboxIds != null && currentInboxIds.isNotEmpty()) {

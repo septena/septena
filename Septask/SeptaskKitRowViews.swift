@@ -1683,36 +1683,54 @@ private final class KitCardGlassOverlayView: NSView {
   }
 }
 
-// MARK: - Day-cleared comet
+// MARK: - Day-cleared burst
 
-/// The AppKit twin of `CommitMotion.arc` in its screen-sweep form: a comet
-/// over the top of the task list when the last open Today task is checked.
-/// Every number is the canonical day-cleared comet (`tokens.json`
-/// `motion.cleared`), shared with iPhone, iPad, Android, web, septena.app/beta
-/// and the orb. Off under Reduce Motion and when Completion animations is off.
+/// The AppKit twin of `CommitMotion.burst`: sparks and a ring that explode
+/// from the center of the task list when the last open Today task is checked
+/// on a day with at least `minDoneToday` tasks done. Every number is the
+/// canonical day-cleared burst (`tokens.json` `motion.cleared`), shared with
+/// iPhone, iPad, Android, web, septena.app/beta and the orb. Off under Reduce
+/// Motion and when Completion animations is off.
 @MainActor
-final class KitClearedComet: NSView {
+final class KitClearedBurst: NSView {
   private typealias M = RegistryTokens.ClearedMotion
+
+  private struct Spark {
+    let size: CGFloat
+    let end: CGPoint
+    let endRotation: CGFloat
+    let isRect: Bool
+  }
+
   private let color: NSColor
+  private let sparks: [Spark]
   private var start: CFTimeInterval = 0
   private var timer: Timer?
-  private var t: CGFloat = 0
-  private var opacity: CGFloat = 0
+  private var elapsedMs: Double = 0
 
   static func play(in host: NSView) {
     guard !KitMotion.reduce else { return }
     let enabled = UserDefaults.standard.object(forKey: SettingsKey.loggingAnimationsEnabled) as? Bool
       ?? RegistrySettings.Defaults.loggingAnimationsEnabled
     guard enabled else { return }
-    host.subviews.compactMap { $0 as? KitClearedComet }.forEach { $0.finish() }
-    let comet = KitClearedComet(frame: host.bounds, color: SeptaskKitTheme.checkboxFill)
-    comet.autoresizingMask = [.width, .height]
-    host.addSubview(comet, positioned: .above, relativeTo: nil)
-    comet.run()
+    host.subviews.compactMap { $0 as? KitClearedBurst }.forEach { $0.finish() }
+    let burst = KitClearedBurst(frame: host.bounds, color: SeptaskKitTheme.checkboxFill)
+    burst.autoresizingMask = [.width, .height]
+    host.addSubview(burst, positioned: .above, relativeTo: nil)
+    burst.run()
   }
 
   private init(frame: NSRect, color: NSColor) {
     self.color = color
+    self.sparks = (0..<M.sparkCount).map { _ in
+      let angle = CGFloat.random(in: 0 ..< 2 * .pi)
+      let distance = CGFloat.random(in: CGFloat(M.minDistance)...CGFloat(M.maxDistance))
+      return Spark(size: .random(in: CGFloat(M.minSparkSize)...CGFloat(M.maxSparkSize)),
+                   end: CGPoint(x: cos(angle) * distance,
+                                y: sin(angle) * distance + CGFloat(M.gravity)),
+                   endRotation: .random(in: -CGFloat(M.spinDegrees)...CGFloat(M.spinDegrees)) * .pi / 180,
+                   isRect: Bool.random())
+    }
     super.init(frame: frame)
   }
 
@@ -1736,49 +1754,45 @@ final class KitClearedComet: NSView {
     removeFromSuperview()
   }
 
-  private static func easeInOut(_ x: CGFloat) -> CGFloat {
-    x < 0.5 ? 2 * x * x : 1 - pow(-2 * x + 2, 2) / 2
-  }
+  /// SwiftUI's `.easeOut` curve (cubic-bezier 0, 0, 0.58, 1), close enough
+  /// at 60 fps as a quadratic ease-out.
+  private static func easeOut(_ x: CGFloat) -> CGFloat { 1 - (1 - x) * (1 - x) }
 
   private func tick() {
-    let ms = (CACurrentMediaTime() - start) * 1000
-    let travel = Double(M.sweepTravelMs)
-    let outFrom = travel - Double(M.fadeOutLeadMs)
-    guard ms < outFrom + Double(M.fadeOutMs) else { finish(); return }
-    t = Self.easeInOut(CGFloat(min(1, ms / travel)))
-    var op = CGFloat(min(1, ms / Double(M.fadeInMs)))
-    if ms > outFrom { op *= CGFloat(max(0, 1 - (ms - outFrom) / Double(M.fadeOutMs))) }
-    opacity = op
+    elapsedMs = (CACurrentMediaTime() - start) * 1000
+    guard elapsedMs < Double(max(M.travelMs, M.corePopMs)) else { finish(); return }
     needsDisplay = true
   }
 
-  /// Point on the top arc (left, over the top, right) at progress `s`.
-  private func point(_ s: CGFloat, center: CGPoint, radius: CGFloat) -> CGPoint {
-    let theta = CGFloat.pi * (1 - s)
-    return CGPoint(x: center.x + cos(theta) * radius, y: center.y - sin(theta) * radius)
-  }
-
   override func draw(_ dirtyRect: NSRect) {
-    guard opacity > 0 else { return }
     let center = CGPoint(x: bounds.midX, y: bounds.midY)
-    let radius = min(bounds.width, bounds.height) * CGFloat(M.sweepRadiusFraction)
-    let trail = NSBezierPath()
-    let from = max(0, t - CGFloat(M.sweepTail))
-    for k in 0...24 {
-      let p = point(from + (t - from) * CGFloat(k) / 24, center: center, radius: radius)
-      if k == 0 { trail.move(to: p) } else { trail.line(to: p) }
-    }
-    trail.lineCapStyle = .round
     effectiveAppearance.performAsCurrentDrawingAppearance {
-      color.withAlphaComponent(opacity * 0.25).setStroke()
-      trail.lineWidth = 7
-      trail.stroke()
-      color.withAlphaComponent(opacity * 0.9).setStroke()
-      trail.lineWidth = 3
-      trail.stroke()
-      let head = point(t, center: center, radius: radius)
-      color.withAlphaComponent(opacity).setFill()
-      NSBezierPath(ovalIn: NSRect(x: head.x - 11, y: head.y - 11, width: 22, height: 22)).fill()
+      // Core ring punching out.
+      let pop = CGFloat(min(1, elapsedMs / Double(M.corePopMs)))
+      if pop < 1 {
+        let e = Self.easeOut(pop)
+        let scale = 0.2 + (CGFloat(M.corePeakScale) - 0.2) * e
+        let r = CGFloat(M.coreDiameter) / 2 * scale
+        let ring = NSBezierPath(ovalIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
+        ring.lineWidth = 4
+        color.withAlphaComponent(CGFloat(M.coreOpacity) * (1 - e)).setStroke()
+        ring.stroke()
+      }
+      // Sparks flying out, spinning, fading.
+      let p = Self.easeOut(CGFloat(min(1, elapsedMs / Double(M.travelMs))))
+      guard p < 1 else { return }
+      color.withAlphaComponent(1 - p).setFill()
+      for s in sparks {
+        let c = CGPoint(x: center.x + s.end.x * p, y: center.y + s.end.y * p)
+        let rect = CGRect(x: -s.size / 2, y: -s.size / 2, width: s.size, height: s.size)
+        let path = s.isRect
+          ? NSBezierPath(roundedRect: rect, xRadius: 1.5, yRadius: 1.5)
+          : NSBezierPath(ovalIn: rect)
+        var t = AffineTransform(translationByX: c.x, byY: c.y)
+        t.rotate(byRadians: s.endRotation * p)
+        path.transform(using: t)
+        path.fill()
+      }
     }
   }
 }

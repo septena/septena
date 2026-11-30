@@ -24,7 +24,7 @@ struct TaskListView: View {
   @Environment(\.a11yMotion) private var motion
   @Environment(\.usesPushNavigation) private var usesPushNavigation
   @Environment(\.scenePhase) private var scenePhase
-  /// App-root celebration layer — only used by the day-cleared `.arc`
+  /// App-root celebration layer — only used by the day-cleared `.burst`
   /// (see `TaskCelebration`). Optional: hosts outside the root env keep
   /// the haptic and skip the visual.
   @Environment(LogCommitCenter.self) private var logCommit: LogCommitCenter?
@@ -6181,8 +6181,13 @@ struct TaskListView: View {
     // Only the Today screen can see the whole Today set; elsewhere a
     // today-flagged task settles without claiming to have cleared the day.
     if newStatus == .done {
+      // The burst needs a full day behind it: at least
+      // `motion.cleared.minDoneToday` tasks done today, this one included
+      // (it is not written yet, hence the + 1).
       let clearedToday = filter == .today
         && !items.contains { $0.status == .open }
+        && TaskReads.doneCount(onDay: SeptenaDate.today, context: modelContext) + 1
+          >= RegistryTokens.ClearedMotion.minDoneToday
       noteInboxGesture(ids: [task.id], clearedTodayArc: clearedToday)
       TaskCelebration.completed(isToday: task.isOnToday || filter == .today,
                                 clearedToday: clearedToday,

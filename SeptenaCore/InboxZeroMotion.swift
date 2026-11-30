@@ -84,7 +84,7 @@ struct InboxZeroMotionTracker {
   /// classified Today rows can never trigger Inbox zero.
   ///
   /// Pass `clearedTodayArc: true` when the same gesture also triggers Today's
-  /// `.arc` flourish (`TaskCelebration.completed`), so the larger celebration
+  /// `.burst` flourish (`TaskCelebration.completed`), so the larger celebration
   /// wins (spec §2).
   mutating func recordGesture(itemIDs: [String],
                               currentInboxIDs: Set<String>? = nil,
