@@ -60,7 +60,8 @@ describe("CD5 Companion Snapshot API (/v1/companion/snapshot)", () => {
     store.push([
       { clientOpId: "s1", op: "upsert", entity: "setting", id: "homeTimezone", fields: { value: tz } },
       { clientOpId: "s2", op: "upsert", entity: "setting", id: "accentColor", fields: { value: "persimmon" } },
-      { clientOpId: "a1", op: "upsert", entity: "area", id: "area-work", fields: { title: "Work" } },
+      { clientOpId: "a1", op: "upsert", entity: "area", id: "area-work", fields: { title: "Work", emoji: "🧬" } },
+      { clientOpId: "p1", op: "upsert", entity: "project", id: "proj-radar", fields: { title: "Radar", status: "active", area: "area-work" } },
       // 1. Open task due today + waitingOn + workedOnToday
       {
         clientOpId: "t1", op: "upsert", entity: "task", id: "task-wait",
@@ -80,7 +81,7 @@ describe("CD5 Companion Snapshot API (/v1/companion/snapshot)", () => {
         clientOpId: "t2", op: "upsert", entity: "task", id: "task-work",
         fields: {
           title: "Ship API docs", notes: "ANOTHER SECRET NOTE", status: "open",
-          area: "area-work", today: true, todaySetOn: today, deadline: yesterday,
+          project: "proj-radar", today: true, todaySetOn: today, deadline: yesterday,
           deferCount: 3, source: "mcp", sourceClient: "Claude", createdAt: nowIso,
         },
       },
@@ -190,11 +191,14 @@ describe("CD5 Companion Snapshot API (/v1/companion/snapshot)", () => {
     assert.equal(waitItem.waitingOn, "Anna");
     assert.equal(waitItem.workedOnToday, true);
     assert.equal(waitItem.area, "Work");
+    assert.equal(waitItem.areaEmoji, "🧬");
 
     const workItem = byId.get("task-work")!;
     assert.equal(workItem.dueState, "past");
     assert.equal(workItem.stuck, true);
     assert.equal(workItem.working, true);
+    assert.equal(workItem.area, "Work");
+    assert.equal(workItem.areaEmoji, "🧬");
 
     const revItem = byId.get("task-rev")!;
     assert.equal(revItem.review, true);

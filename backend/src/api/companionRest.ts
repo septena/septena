@@ -33,6 +33,7 @@ export interface CompanionTodayItem {
   id: string;
   title: string;
   area?: string;
+  areaEmoji?: string;
   status: "open" | "done";
   inbox?: true;
   starred?: true;
@@ -169,9 +170,25 @@ function projectAreas(projects: Row[]): Map<string, string> {
   return m;
 }
 
+function areaEmojis(areas: Row[]): Map<string, string> {
+  const m = new Map<string, string>();
+  for (const a of areas) {
+    if (typeof a.id === "string" && typeof a.emoji === "string") {
+      const trimmed = a.emoji.trim();
+      if (trimmed) m.set(a.id, trimmed);
+    }
+  }
+  return m;
+}
+
 function areaTitleFor(t: TaskOut, names: Map<string, string>, projArea: Map<string, string>): string | undefined {
   const areaId = t.area ?? (t.project ? projArea.get(t.project) : undefined);
   return (areaId ? names.get(areaId) : undefined) ?? (t.project ? names.get(t.project) : undefined);
+}
+
+function areaEmojiFor(t: TaskOut, emojis: Map<string, string>, projArea: Map<string, string>): string | undefined {
+  const areaId = t.area ?? (t.project ? projArea.get(t.project) : undefined);
+  return areaId ? emojis.get(areaId) : undefined;
 }
 
 function etagMatches(ifNoneMatch: string | undefined, etag: string): boolean {
@@ -228,6 +245,7 @@ export function buildCompanionSnapshot(input: CompanionSnapshotInput): Companion
   const nowMs = now.getTime();
   const today = todayYMD(timeZone);
   const names = containerNames(areas, projects);
+  const emojis = areaEmojis(areas);
   const projArea = projectAreas(projects);
 
   const workingSet = new Set(meta.workingIds);
@@ -278,6 +296,8 @@ export function buildCompanionSnapshot(input: CompanionSnapshotInput): Companion
     };
     const area = areaTitleFor(t, names, projArea);
     if (area) item.area = area;
+    const areaEmoji = areaEmojiFor(t, emojis, projArea);
+    if (areaEmoji) item.areaEmoji = areaEmoji;
     if (t.inbox) item.inbox = true;
     if (t.starred) item.starred = true;
     if (t.deadline) item.deadline = t.deadline;
@@ -305,6 +325,8 @@ export function buildCompanionSnapshot(input: CompanionSnapshotInput): Companion
     };
     const area = areaTitleFor(t, names, projArea);
     if (area) item.area = area;
+    const areaEmoji = areaEmojiFor(t, emojis, projArea);
+    if (areaEmoji) item.areaEmoji = areaEmoji;
     if (t.starred) item.starred = true;
     if (t.deadline) item.deadline = t.deadline;
     todayItems.push(item);
