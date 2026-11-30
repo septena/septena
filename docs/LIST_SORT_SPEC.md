@@ -3,7 +3,8 @@
 > **Status:** building (#779). Decided by mz on 2026-11-27: sort is a view
 > setting per list, not a one-time rewrite of the manual order.
 
-A list with a manual order gets a **Sort By** choice. Sorting changes only
+A list with a manual order can take a **Sort By** choice. Today has none
+(mz, 2026-11-30): it always shows the manual order. Sorting changes only
 how the list shows its tasks. It never writes a task position, so Manual
 shows the user's own order again.
 
@@ -11,15 +12,14 @@ shows the user's own order again.
 
 | List | Sort By |
 |---|---|
-| Today (`today`) | yes |
+| Today (`today`), its Inbox band included | no: manual order only |
 | Anytime (`anytime`) | yes |
 | Every project page | yes |
 | Every area page | yes |
 | Upcoming, Repeating, Logbook, Review, Starred, Faded, Recently Deleted | no: they have a fixed order |
-| The Inbox band on Today | no: it keeps its own order |
 
 The smart lists that take a sort are the destinations with
-`supportsManualOrder: true` in `registry/destinations.json`. Read that flag;
+`supportsSort: true` in `registry/destinations.json`. Read that flag;
 never list them by hand.
 
 ## 2. Choices
@@ -53,8 +53,7 @@ the native slices over their size budget. Vectors:
 
 A list that shows groups sorts inside each group. Groups keep their order.
 
-- Today with "Group Today by list" on: inside each area or project group.
-  Off: the one list.
+- Anytime: inside each area or project group.
 - A project page: inside each heading, and inside the tasks above the first
   heading. Headings keep their manual order.
 - An area page: inside each group the page shows.
@@ -64,8 +63,8 @@ A list that shows groups sorts inside each group. Groups keep their order.
 
 One synced record setting, `listSort` in `registry/settings.json`:
 
-- Key: the list key. A smart list uses its destination id (`today`,
-  `anytime`). A project uses `project:<id>`, an area `area:<id>`.
+- Key: the list key. A smart list uses its destination id
+  (`anytime`). A stored `today` key from an older client is ignored. A project uses `project:<id>`, an area `area:<id>`.
 - Value: a `listSort` value other than `manual`. Manual is the absence of a
   key: picking Manual removes it.
 - At most 256 entries. On write, a client drops keys for projects and areas

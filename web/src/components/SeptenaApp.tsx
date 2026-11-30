@@ -1262,7 +1262,8 @@ export function SeptenaApp() {
   const currentListSortKey = listSortKey(destination);
   const currentListSort: ListSort = listSortFor(listSortMap, currentListSortKey);
   // Lists that keep a manual order: the registry's supportsManualOrder smart lists, projects and areas.
-  const canManualOrder = currentListSortKey !== null;
+  const canManualOrder =
+    destination.kind !== "smart" || destinationInfo(destination.id)?.supportsManualOrder === true;
   // A sorted list shows the sort, so drag-to-reorder between rows is off. Drags to other targets stay.
   const canReorderRows = canManualOrder && currentListSort === "manual";
 
@@ -1329,9 +1330,8 @@ export function SeptenaApp() {
     });
     if (currentListSort === "manual") return manual;
 
-    // Sort inside each group the list shows; groups, headings and the Inbox band keep their order.
-    const isToday = destination.kind === "smart" && destination.id === "today";
-    const byList = (destination.kind === "smart" && destination.id === "anytime") || (isToday && prefs.todayGroupByList);
+    // Sort inside each group the list shows; groups and headings keep their order.
+    const byList = destination.kind === "smart" && destination.id === "anytime";
     const groupOf = (i: EvaluatedTask): string =>
       destination.kind === "project"
         ? (i.task.heading ?? "")
@@ -1347,7 +1347,6 @@ export function SeptenaApp() {
       currentListSort,
       (i) => (editFrozenTask && editFrozenTask.id === i.task.id ? editFrozenTask : i.task),
       groupOf,
-      (i) => isToday && i.membership.inInbox,
     );
   }, [
     assigneeFilter,

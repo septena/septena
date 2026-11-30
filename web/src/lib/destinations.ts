@@ -28,8 +28,10 @@ export interface DestinationInfo {
    * list, "tomorrow" makes it here scheduled tomorrow, "today" opens Today and makes it there.
    */
   newTaskTarget: NewTaskTarget;
-  /** True: the list keeps a manual order, so it takes a Sort By (docs/LIST_SORT_SPEC.md §1). */
+  /** True: the list keeps a manual order. */
   supportsManualOrder?: boolean;
+  /** True: the list takes a Sort By (docs/LIST_SORT_SPEC.md §1). */
+  supportsSort?: boolean;
   dropBehavior: string;
   groups?: readonly DestinationGroup[];
   emptyState?: { title: string; detail: string };
