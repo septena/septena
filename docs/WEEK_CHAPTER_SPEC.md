@@ -66,6 +66,27 @@ review day the user picks.
 - `USER_STATS_SPEC.md` week grouping uses `chapter_bounds`, not a fixed
   Monday to Sunday week.
 
+### 4.1 The week mark
+
+One quiet design touch shows where today sits in the chapter. It is
+decoration, not a control.
+
+- **Shape.** Seven small dots in a row. The last dot is the review day, so
+  the row reads as the chapter, whatever weekday the user picked.
+- **Today's dot is slightly different.** All seven dots are one neutral ink
+  at low strength. Today's dot is the same size and a little stronger ink.
+  Nothing else changes: no fill for past days, no accent color (the accent
+  means "selected", `AGENTS.md`), no labels, no count.
+- **Time only.** The mark never reads tasks. Completions, faded tasks or a
+  quiet day never change it. It is a calendar, not progress (ADR 0063).
+- **Where.** The Today page header only, after the title, on the title's
+  baseline *(default)*. Not on rows, not in the sidebar, not in widgets.
+- **No interaction.** It does not tap, hover or animate. Accessibility label:
+  the weekday and "day N of 7" from the registry; it is not announced as a
+  button.
+- **Sizes and tokens** come from `registry/tokens.json` (one entry), so every
+  platform draws the same mark.
+
 ## 5. Someday
 
 ### 5.1 Data
@@ -186,7 +207,7 @@ web, Windows, Linux) in the same task. Core rules first.
 
 | Phase | Issue | What |
 |---|---|---|
-| WC0 | #1003 | `reviewDay` setting, `chapter_bounds` in the core, replace `fadeSweepWeekday` in every reader, Settings picker. |
+| WC0 | #1003 | `reviewDay` setting, `chapter_bounds` in the core, replace `fadeSweepWeekday` in every reader, Settings picker. The week mark (§4.1). |
 | WC1 | #1004 | Someday: `horizon` field, core and store rules, Someday list, bands, sweep and stuck-question actions, MCP. |
 | WC2 | #1005 | Journal: `chapterNote` entity, store, sync, export, the review field, `weeklyJournal` setting. |
 | WC3 | #1006 | Logbook by chapter, with Reflection (#56) and the journal. |
@@ -211,3 +232,5 @@ WC1 and WC2 need WC0. WC3 needs WC0, WC2 and #56. WC4 needs WC1 and WC2.
 | Agents read the journal | Off by default, a setting turns it on |
 | Agents write the journal | Never |
 | Notice on review day with no faded tasks | Shows when the journal is on |
+| Week mark placement | Today page header only |
+| Week mark difference | Today's dot in slightly stronger ink; no fill for past days |
