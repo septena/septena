@@ -1774,7 +1774,8 @@ export function TaskRowItem(props: TaskRowItemProps) {
               isInactive
                 ? "text-[var(--text-muted)] line-through"
                 : showFadedMark && FADED_MARK.titleTone === "secondary"
-                  ? "text-[var(--text-secondary)]"
+                  ? // Same ink as a done title (no strike): the web --text-secondary is darker than the Apple secondary label.
+                    "text-[var(--text-muted)]"
                   : "text-[var(--text-primary)]"
             }`}
           >
