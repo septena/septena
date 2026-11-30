@@ -396,6 +396,11 @@ enum RegistryTokens {
     static let chipSelectedFillOpacity: Double = 0.22
     static let pointerHoverOpacity: Double = 0.05
   }
+  /// The dashed outline of a proposal box (`tokens.json` `checkbox`).
+  enum Checkbox {
+    static let proposalDash: Double = 2
+    static let proposalGap: Double = 1
+  }
   enum Radii {
     static let card: Double = 22
     static let small: Double = 6

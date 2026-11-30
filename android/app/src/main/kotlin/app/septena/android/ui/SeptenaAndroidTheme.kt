@@ -36,6 +36,7 @@ import app.septena.core.TaskRowItem
 import app.septena.core.booleanValue
 import app.septena.core.generated.RegistryInk
 import app.septena.core.generated.RegistryClearedMotion
+import app.septena.core.generated.RegistryCheckbox
 import app.septena.core.generated.RegistryCompletionMotion
 import app.septena.core.generated.RegistryLeaveMotion
 import app.septena.core.generated.RegistrySettingKeys
@@ -405,6 +406,8 @@ internal fun registryTaskRowAnatomy(): TaskRowAnatomy {
         boxMarks = spec.boxMarks.map { it.part() },
         titleEnd = spec.titleEnd.map { it.part() },
         trailing = spec.trailing.map { it.part() },
+        proposalDash = RegistryCheckbox.PROPOSAL_DASH,
+        proposalGap = RegistryCheckbox.PROPOSAL_GAP,
     )
 }
 

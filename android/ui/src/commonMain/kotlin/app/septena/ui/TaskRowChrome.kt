@@ -303,8 +303,11 @@ fun SeptenaTaskCheckbox(
     innerMark: (@Composable () -> Unit)? = null,
     /** Alpha of the empty box outline (the faded box, registry `boxOpacity`); the checked box stays full. */
     boxOpacity: Float = 1f,
+    /** An agent proposal: the empty box outline is dashed (tokens.json `checkbox`). */
+    dashed: Boolean = false,
 ) {
     val motion = LocalCompletionMotion.current
+    val anatomy = LocalTaskRowAnatomy.current
     val fillColor = MaterialTheme.colorScheme.primary
     val checkColor = MaterialTheme.colorScheme.onPrimary
     val strokeColor = MaterialTheme.colorScheme.onSurface.copy(
@@ -418,12 +421,17 @@ fun SeptenaTaskCheckbox(
                 }
             } else {
                 if (fillAlpha < 0.99f) {
+                    val dash = if (dashed && anatomy.proposalDash > 0f && anatomy.proposalGap > 0f) {
+                        PathEffect.dashPathEffect(floatArrayOf(anatomy.proposalDash.dp.toPx(), anatomy.proposalGap.dp.toPx()))
+                    } else {
+                        null
+                    }
                     drawRoundRect(
                         color = strokeColor.copy(alpha = strokeColor.alpha * boxOpacity * (1f - fillAlpha)),
                         topLeft = Offset(inset, inset),
                         size = boxSize,
                         cornerRadius = corner,
-                        style = Stroke(width = strokePx),
+                        style = Stroke(width = strokePx, pathEffect = dash),
                     )
                 }
                 if (fillAlpha > 0.01f) {
@@ -688,6 +696,7 @@ fun TaskCardRow(
                                 isDark = isDark,
                                 onToggle = { if (!task.isCompleted || task.isSettling) onComplete(task.id) },
                                 boxOpacity = boxMark?.boxOpacity ?: 1f,
+                                dashed = task.isProposal && !task.isCompleted && !task.isCancelled,
                                 innerMark = if (boxMark?.material != null) {
                                     {
                                         RegistryIconGlyph(

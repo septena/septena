@@ -43,6 +43,7 @@ import app.septena.core.TaskLeave
 import app.septena.core.TaskLeaveEntry
 import app.septena.core.TaskLeaveStore
 import app.septena.core.TaskLeaveTracker
+import app.septena.core.generated.RegistryCheckbox
 import app.septena.core.generated.RegistryCompletionMotion
 import app.septena.core.generated.RegistryInk
 import app.septena.core.generated.RegistryLeaveMotion
@@ -207,6 +208,8 @@ private fun registryTaskRowAnatomy(): TaskRowAnatomy {
         boxMarks = spec.boxMarks.map { it.part() },
         titleEnd = spec.titleEnd.map { it.part() },
         trailing = spec.trailing.map { it.part() },
+        proposalDash = RegistryCheckbox.PROPOSAL_DASH,
+        proposalGap = RegistryCheckbox.PROPOSAL_GAP,
     )
 }
 

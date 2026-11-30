@@ -58,6 +58,9 @@ data class TaskRowAnatomy(
     val boxMarks: List<TaskRowPart> = emptyList(),
     val titleEnd: List<TaskRowPart> = emptyList(),
     val trailing: List<TaskRowPart> = emptyList(),
+    /** Dash and gap, in dp, of a proposal box outline (tokens.json `checkbox`); 0 draws it solid. */
+    val proposalDash: Float = 0f,
+    val proposalGap: Float = 0f,
 ) {
     fun boxMark(kind: TaskRowPartKind): TaskRowPart? = boxMarks.firstOrNull { it.kind == kind }
 }
