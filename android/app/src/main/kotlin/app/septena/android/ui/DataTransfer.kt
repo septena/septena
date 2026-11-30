@@ -599,7 +599,7 @@ internal fun DeviceStorageSection(graph: AndroidAppGraph, languageTag: String) {
     var counts by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
     LaunchedEffect(graph) {
         counts = withContext(Dispatchers.IO) {
-            fun live(entity: String) = graph.taskStore.records(entity).filter { it.deletedAt == null }
+            suspend fun live(entity: String) = graph.taskStore.records(entity).filter { it.deletedAt == null }
             val tasks = live(RegistryEntityNames.TASK).count {
                 it.fields[RegistryEntityFields.Task.KIND].stringValue() != RegistryEntityEnums.TaskKind.HEADING
             }
