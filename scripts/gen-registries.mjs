@@ -212,6 +212,7 @@ function validateTokens(tokens) {
   }
   assert(cl.coreOpacity <= 1, "tokens.json: motion.cleared.coreOpacity must be at most 1");
   assert(cl.minDistance < cl.maxDistance && cl.minSparkSize <= cl.maxSparkSize, "tokens.json: motion.cleared min values must not exceed max values");
+  for (const k of ["proposalDash", "proposalGap"]) assert(typeof tokens.checkbox?.[k] === "number" && tokens.checkbox[k] > 0, `tokens.json: checkbox.${k} must be a positive number`);
   assert(Number.isInteger(tokens.motion?.inboxZero?.holdMs) && tokens.motion.inboxZero.holdMs > 0, "tokens.json: motion.inboxZero.holdMs must be a positive integer");
   const lv = tokens.motion?.leave;
   assert(lv && typeof lv === "object", "tokens.json: missing motion.leave (docs/TASK_LEAVE_MOTION_SPEC.md)");
@@ -1506,6 +1507,11 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push(`    static let unemphasizedAlphaDark: Double = ${tokens.selection.unemphasizedAlphaDark}`);
   lines.push(`    static let chipSelectedFillOpacity: Double = ${tokens.selection.chipSelectedFillOpacity}`);
   lines.push(`    static let pointerHoverOpacity: Double = ${tokens.selection.pointerHoverOpacity}`);
+  lines.push("  }");
+  lines.push("  /// The dashed outline of a proposal box (`tokens.json` `checkbox`).");
+  lines.push("  enum Checkbox {");
+  lines.push(`    static let proposalDash: Double = ${tokens.checkbox.proposalDash}`);
+  lines.push(`    static let proposalGap: Double = ${tokens.checkbox.proposalGap}`);
   lines.push("  }");
   lines.push("  enum Radii {");
   lines.push(`    static let card: Double = ${tokens.radii.card}`);
@@ -3113,7 +3119,7 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   lines.push("  const name = clientName.toLowerCase();");
   lines.push("  return AGENT_LOGOS.logos.find((logo) => logo.match.some((term) => name.includes(term))) ?? AGENT_LOGOS.fallback;");
   lines.push("}");
-  lines.push(`export const DESIGN_TOKENS = ${JSON.stringify({ accentPolicy: tokens.accentPolicy, fruitAccents: tokens.fruitAccents ?? [], textures: tokens.textures ?? [], selection: tokens.selection, colors: tokens.colors, multicolorGlyphs: tokens.multicolorGlyphs?.glyphs ?? {}, accentPalette: tokens.accentPalette, avatarColors: avatarColorList(tokens), avatarDefaultColor: tokens.avatarColors.default, tagColorLegacy: tokens.tagColors.legacy, radii: tokens.radii, spacing: tokens.spacing, desktopColumn: tokens.desktopColumn, textScale: tokens.textScale, motion: tokens.motion, haptics: tokens.haptics })} as const;`);
+  lines.push(`export const DESIGN_TOKENS = ${JSON.stringify({ accentPolicy: tokens.accentPolicy, fruitAccents: tokens.fruitAccents ?? [], textures: tokens.textures ?? [], selection: tokens.selection, colors: tokens.colors, multicolorGlyphs: tokens.multicolorGlyphs?.glyphs ?? {}, accentPalette: tokens.accentPalette, avatarColors: avatarColorList(tokens), avatarDefaultColor: tokens.avatarColors.default, tagColorLegacy: tokens.tagColors.legacy, checkbox: { proposalDash: tokens.checkbox.proposalDash, proposalGap: tokens.checkbox.proposalGap }, radii: tokens.radii, spacing: tokens.spacing, desktopColumn: tokens.desktopColumn, textScale: tokens.textScale, motion: tokens.motion, haptics: tokens.haptics })} as const;`);
   // `docs` names site guides (ADR 0065): the site reads it from the registry; the clients do not.
   const capsForClients = Object.fromEntries(Object.entries(caps.capabilities).map(([id, { docs, ...rest }]) => [id, rest]));
   lines.push(`export const CAPABILITIES = ${JSON.stringify(capsForClients)} as const;`);
@@ -3307,6 +3313,12 @@ function generateKotlinCore(bundle) {
       lines.push(`    const val ${tone.toUpperCase()}_${mode.toUpperCase()}: Long = ${argb(tokens.ink[tone][mode])}L`);
     }
   }
+  lines.push("}");
+  lines.push("");
+  lines.push("/** The dashed outline of a proposal box, in dp (`registry/tokens.json` `checkbox`). */");
+  lines.push("object RegistryCheckbox {");
+  lines.push(`    const val PROPOSAL_DASH: Float = ${Number(tokens.checkbox.proposalDash)}f`);
+  lines.push(`    const val PROPOSAL_GAP: Float = ${Number(tokens.checkbox.proposalGap)}f`);
   lines.push("}");
   lines.push("");
   lines.push("/** Pointer hover wash: primary ink at this opacity (`registry/tokens.json` `selection.pointerHoverOpacity`, #851). */");

@@ -73,6 +73,9 @@ struct TaskCheckbox: View {
   private static let boxStroke: CGFloat = 1.4
   private static let checkSize: CGFloat = 12
   #endif
+  /// Dash pattern of a proposal box outline (`tokens.json` `checkbox`).
+  private static let proposalDash: [CGFloat] = [CGFloat(RegistryTokens.Checkbox.proposalDash),
+                                                CGFloat(RegistryTokens.Checkbox.proposalGap)]
   /// Checkbox chrome stays neutral gray. Today is the sun inside the box
   /// (`todayMark`), never a yellow box stroke.
   private var boxStrokeColor: Color {
@@ -192,7 +195,7 @@ struct TaskCheckbox: View {
         RoundedRectangle(cornerRadius: Self.boxCorner, style: .continuous)
           .strokeBorder(boxStrokeColor,
                         style: StrokeStyle(lineWidth: Self.boxStroke,
-                                           dash: (dashed && TaskRowFlags.languageV2) ? [2.5, 2] : []))
+                                           dash: (dashed && TaskRowFlags.languageV2) ? Self.proposalDash : []))
           .frame(width: Self.boxSize, height: Self.boxSize)
           .opacity(isDone ? 0 : boxOutlineOpacity)
           .a11yAnimation(Theme.Motion.quick, value: isDone)

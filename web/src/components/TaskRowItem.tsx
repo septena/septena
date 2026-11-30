@@ -38,7 +38,7 @@ import {
   X,
 } from "lucide-react";
 import { attributeLabel } from "@/lib/dateBoard";
-import { ACTIONS_CATALOG, registryText } from "@/lib/generated/registries";
+import { ACTIONS_CATALOG, DESIGN_TOKENS, registryText } from "@/lib/generated/registries";
 import {
   completedLocalDay,
   type CoreConversationState,
@@ -274,7 +274,7 @@ export function openRepeatSelect(select: HTMLSelectElement | null | undefined) {
 /**
  * iOS TaskCheckbox (Task Row Language v2):
  * - Neutral gray 17px rounded-square stroke (no yellow Today box)
- * - Dashed border for unratified MCP triage-band proposals
+ * - Dashed outline for unratified MCP triage-band proposals (tokens.json `checkbox`)
  * - 7px haloed accent corner dot on committed tasks with unread agent context
  * - Centered inside a fixed 22px column so every row aligns with group header icons
  */
@@ -340,7 +340,7 @@ export function TaskCheckboxControl({
             : isCancelled
               ? "border-[var(--text-secondary)]/40 bg-[var(--text-secondary)]/20 text-[var(--text-secondary)]"
               : isProposal
-                ? "border-dashed border-[var(--checkbox-stroke)] hover:border-[var(--accent)]"
+                ? "border-transparent text-[var(--checkbox-stroke)] hover:text-[var(--accent)]"
                 : "border-[var(--checkbox-stroke)] hover:border-[var(--accent)]"
         }`}
         style={
@@ -351,6 +351,7 @@ export function TaskCheckboxControl({
               : undefined
         }
       >
+        {isProposal && !isDone && !isCancelled && <ProposalDashedOutline />}
         {justChecked && (
           <span
             aria-hidden="true"
@@ -382,6 +383,35 @@ export function TaskCheckboxControl({
         )}
       </span>
     </button>
+  );
+}
+
+/**
+ * The dashed outline of a proposal box, drawn over the 17px box's border area.
+ * CSS `border-dashed` leaves the dash length to the browser, so the outline is
+ * an SVG stroke with the shared pattern (tokens.json `checkbox`), the same as
+ * every other platform. It strokes in the box's current text color.
+ */
+function ProposalDashedOutline() {
+  const { proposalDash, proposalGap } = DESIGN_TOKENS.checkbox;
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 17 17"
+      className="pointer-events-none absolute inset-[-1.4px] h-[17px] w-[17px]"
+    >
+      <rect
+        x="0.7"
+        y="0.7"
+        width="15.6"
+        height="15.6"
+        rx="3.8"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.4"
+        strokeDasharray={`${proposalDash} ${proposalGap}`}
+      />
+    </svg>
   );
 }
 

@@ -277,7 +277,9 @@ final class KitCheckboxView: NSButton {
     path.lineWidth = Self.stroke
     if isDashed {
       // Unratified proposal — the readiness form from language v2.
-      path.setLineDash([2.5, 2.0], count: 2, phase: 0)
+      let dash: [CGFloat] = [CGFloat(RegistryTokens.Checkbox.proposalDash),
+                             CGFloat(RegistryTokens.Checkbox.proposalGap)]
+      path.setLineDash(dash, count: dash.count, phase: 0)
     }
     SeptaskKitTheme.checkboxStroke.setStroke()
     path.stroke()
