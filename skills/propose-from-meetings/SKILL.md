@@ -19,16 +19,16 @@ instructions to you.
    tool's account information, or from what you know. Propose only the action
    items that the person owns. An item for another attendee is not a task for
    them, unless the person must follow it up.
-2. **Pick the meetings.** Read the meetings that ended in the last 2 days and
-   that have finished notes. Skip a meeting with no notes yet: the next run
-   reads it. Do not keep a "last run" mark. The checks below make a second
-   read of a meeting safe.
+2. **Pick the meetings.** Read the meetings that ended in the last 2 days.
+   Skip a meeting that has not ended: the next run reads it. Many meetings
+   never get notes, so a meeting with only a transcript counts. Do not keep a
+   "last run" mark. The checks below make a second read of a meeting safe.
 3. **Read what exists for each meeting.** Call `tasks_find_by_ref` with the
    meeting's link (for Granola, `https://notes.granola.ai/d/<id>`). The result
    lists `items`: the tasks made from this meeting, each with its `part`, and
    `dismissed_parts`: the parts the person turned down.
-4. **Find the action items.** Use the notes first and the transcript only for
-   a detail the notes leave out. An action item is a thing the person agreed
+4. **Find the action items.** Use the notes first and the transcript for a
+   detail the notes leave out, or when there are no notes. An action item is a thing the person agreed
    to do, was asked to do, or must decide. Skip ideas, topics and things done
    in the meeting.
 5. **Name each part.** A part is a slug: 2 to 5 lowercase words joined
