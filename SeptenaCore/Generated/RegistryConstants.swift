@@ -234,7 +234,6 @@ enum RegistryIcons {
     "task.added_by_agent": "text.bubble.badge.sparkles",
     "settings.ai_agents": "cpu",
     "settings.agents": "person.2",
-    "agent.generic": "brain",
     "settings.claude": "bubble.left.and.text.bubble.right",
     "settings.connections_ai": "brain.head.profile",
     "settings.connections": "link",
@@ -325,12 +324,12 @@ enum RegistryAgentLogos {
     RegistryAgentLogo(id: "mistral", name: "Le Chat", match: ["mistral", "le chat"]),
     RegistryAgentLogo(id: "grok", name: "Grok", match: ["grok"]),
   ]
-  /// The mark for a client no logo matches (`agent.generic`).
-  static let fallbackSFSymbol = "brain"
-  /// The first logo with a match term inside the client name, or nil.
-  static func logo(forClient clientName: String) -> RegistryAgentLogo? {
+  /// The mark for a client no logo matches: the letters AI in a rounded square.
+  static let fallback = RegistryAgentLogo(id: "agent", name: "Agent", match: [])
+  /// The first logo with a match term inside the client name, else `fallback`.
+  static func mark(forClient clientName: String) -> RegistryAgentLogo {
     let name = clientName.lowercased()
-    return logos.first { logo in logo.match.contains { name.contains($0) } }
+    return logos.first { logo in logo.match.contains { name.contains($0) } } ?? fallback
   }
 }
 

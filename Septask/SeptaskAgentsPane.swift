@@ -368,6 +368,8 @@ struct SeptaskAgentsSections: View {
       }
       .font(.caption)
       .foregroundStyle(.secondary)
+      // The per-agent override is a quiet detail of the row: no accent color.
+      .tint(.secondary)
     }
     .contextMenu {
       Button(Self.renamePrompt?.confirmTitle ?? "") { startRename(agent) }
@@ -394,19 +396,18 @@ struct SeptaskAgentsSections: View {
 }
 
 /// A connected agent's mark: its client's logo when the registry knows the
-/// client (`icons.json` `agentLogos`), else the generic agent symbol.
+/// client (`icons.json` `agentLogos`), else the letters AI in a rounded
+/// square. Drawn in the text color, not the accent.
 struct SeptaskAgentMark: View {
   let clientName: String
 
   var body: some View {
-    if let logo = RegistryAgentLogos.logo(forClient: clientName) {
-      Image(logo.asset)
-        .resizable()
-        .scaledToFit()
-        .frame(width: 18, height: 18)
-        .accessibilityLabel(logo.name)
-    } else {
-      Image(systemName: RegistryAgentLogos.fallbackSFSymbol)
-    }
+    let mark = RegistryAgentLogos.mark(forClient: clientName)
+    Image(mark.asset)
+      .resizable()
+      .scaledToFit()
+      .frame(width: 18, height: 18)
+      .foregroundStyle(.primary)
+      .accessibilityLabel(mark.name)
   }
 }

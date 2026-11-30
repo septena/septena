@@ -72,7 +72,6 @@ internal fun registryIconRes(iconId: String): Int? {
     val material = (icons?.fields?.get(iconId) as? JsonValue.ObjectValue)?.fields?.get("material").stringValue()
     return when (material) {
         "send" -> R.drawable.ic_feedback_send
-        "psychology" -> R.drawable.ic_agent_generic
         else -> null
     }
 }
