@@ -851,7 +851,7 @@
       "watchos": "not_applicable"
     },
     "onboarding.first-run": {
-      "title": "First run: a welcome with Create account and Sign in, the beta screen for invited testers, then Today",
+      "title": "First run: a welcome with Create account and Sign in, the beta screen for invited testers, the connect-an-agent step for a new account, then Today",
       "agent": "none",
       "docs": [
         "getting-started"

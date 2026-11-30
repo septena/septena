@@ -87,6 +87,9 @@ struct SeptaskFirstRunView: View {
   @State private var returning = false
   @State private var checkingAccount = false
   @State private var copiedAction: RegistryFirstRunActionID?
+  /// The agent row whose text is on the pasteboard.
+  @State private var copiedChoice: String?
+  @Environment(\.openURL) private var openURL
   @State private var showingImport = false
   @State private var showingThings = false
   @State private var showingReminders = false
@@ -231,7 +234,7 @@ struct SeptaskFirstRunView: View {
 
   private var topBar: some View {
     HStack {
-      if !history.isEmpty, let step, step.kind != "finish", step.kind != "beta" {
+      if !history.isEmpty, let step, !["finish", "beta"].contains(step.kind), step.id != .connectAgent {
         Button {
           a11yAnimate(.easeInOut(duration: 0.2)) { currentID = history.removeLast() }
         } label: {
@@ -244,7 +247,7 @@ struct SeptaskFirstRunView: View {
       // Septena needs an account (mz, 2026-11-29), so the welcome has no
       // close while signed out. Signed in (Settings ▸ About ▸ Show Welcome
       // Again) it closes, and closing counts as finished.
-      if sync.signedIn, let step, step.kind != "finish", step.kind != "beta" {
+      if sync.signedIn, let step, !["finish", "beta"].contains(step.kind), step.id != .connectAgent {
         Button(action: finish) {
           Label("Close", systemImage: "xmark")
             .labelStyle(.iconOnly)
@@ -336,6 +339,26 @@ struct SeptaskFirstRunView: View {
         }
       }
       .frame(maxWidth: 400, alignment: frameAlignment)
+    case "connectAgent": // septena-lint:allow registry-id-literal
+      VStack(alignment: .leading, spacing: 18) {
+        ForEach(step.choices) { choice in
+          HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 3) {
+              Text(choice.title).font(.headline)
+              Text(choice.detail)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 12)
+            Button(agentButtonTitle(choice)) { run(choice) }
+              .buttonStyle(.bordered)
+          }
+        }
+      }
+      .frame(maxWidth: 440, alignment: .leading)
+      .padding(20)
+      .background(Theme.cardSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     case "beta":
       VStack(alignment: .leading, spacing: 18) {
         ForEach(step.points, id: \.self) { point in
@@ -360,6 +383,23 @@ struct SeptaskFirstRunView: View {
       .background(Theme.cardSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
     default:
       EmptyView()
+    }
+  }
+
+  // MARK: Agent rows
+
+  private func agentButtonTitle(_ choice: RegistryFirstRunChoice) -> String {
+    if choice.action == .openClaudeDirectory { return RegistrySettings.copy("claude_connector", "open") }
+    return RegistrySettings.copy("claude_connector", copiedChoice == choice.id ? "copied" : "copy")
+  }
+
+  private func run(_ choice: RegistryFirstRunChoice) {
+    switch choice.action {
+    case .copy, .copyConnectorUrl:
+      SeptaskClipboard.copy(choice.value ?? RegistryFirstRun.connectorUrl)
+      copiedChoice = choice.id
+    default:
+      perform(choice.action)
     }
   }
 
@@ -446,6 +486,14 @@ struct SeptaskFirstRunView: View {
     case .copySetupPrompt:
       SeptaskClipboard.copy(RegistryFirstRun.setupPrompt)
       copiedAction = action
+    case .openClaudeDirectory:
+      if let url = URL(string: RegistryFirstRun.claudeDirectoryUrl) { openURL(url) }
+    case .copyConnectorUrl:
+      SeptaskClipboard.copy(RegistryFirstRun.connectorUrl)
+      copiedAction = action
+    case .copy:
+      // Only a choice row carries the text to copy (`run(_:)`).
+      break
     }
   }
 
@@ -514,6 +562,8 @@ struct SeptaskFirstRunView: View {
       show(beta.id)
     } else if established, let last = RegistryFirstRun.steps.last {
       show(last.id)
+    } else if let agents = RegistryFirstRun.steps.first(where: { $0.id == .connectAgent }), applies(agents) {
+      show(agents.id)
     } else {
       finish()
     }

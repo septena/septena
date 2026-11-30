@@ -271,6 +271,13 @@
       "surfaces.support.copy.screenshotAdd.label"
     ]
   },
+  "Add Septena from the Claude directory.": {
+    "text": "Add Septena from the Claude directory.",
+    "paths": [
+      "settings.copy.claude_connector.claudeDirectoryDetail.label",
+      "surfaces.firstRun.steps.connectAgent.choices.claude.detail"
+    ]
+  },
   "Add a device": {
     "text": "Add a device",
     "paths": [
@@ -501,6 +508,12 @@
     "text": "Android",
     "paths": [
       "settings.copy.access_devices.deviceAndroid.label"
+    ]
+  },
+  "Any other agent": {
+    "text": "Any other agent",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.other.title"
     ]
   },
   "Anyone can join a shared project for free. Plus lets you create one and invite people.": {
@@ -907,6 +920,13 @@
       "actions.actions.app.classicWindow.title"
     ]
   },
+  "Claude": {
+    "text": "Claude",
+    "paths": [
+      "settings.copy.claude_connector.claudeDirectory.label",
+      "surfaces.firstRun.steps.connectAgent.choices.claude.title"
+    ]
+  },
   "Clear": {
     "text": "Clear",
     "paths": [
@@ -1044,6 +1064,7 @@
     "text": "Connect your agent",
     "paths": [
       "surfaces.notices.items.getStarted.steps.connectAI.title",
+      "surfaces.firstRun.steps.connectAgent.title",
       "surfaces.firstRun.starterProject.tasks.3.title"
     ]
   },
@@ -1162,6 +1183,18 @@
     "text": "Copy URL",
     "paths": [
       "settings.copy.calendar_detail.copyUrl.label"
+    ]
+  },
+  "Copy the command and run it, then run /mcp auth septena.": {
+    "text": "Copy the command and run it, then run /mcp auth septena.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.geminiCli.detail"
+    ]
+  },
+  "Copy the server address and add it as a custom MCP server.": {
+    "text": "Copy the server address and add it as a custom MCP server.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.other.detail"
     ]
   },
   "Could not add sign-in method.": {
@@ -1962,6 +1995,12 @@
       "settings.copy.import_export.exportJsonDetail.label"
     ]
   },
+  "Gemini CLI": {
+    "text": "Gemini CLI",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.geminiCli.title"
+    ]
+  },
   "General": {
     "text": "General",
     "paths": [
@@ -2170,6 +2209,12 @@
       "settings.copy.claude_connector.codeHint.label"
     ]
   },
+  "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.": {
+    "text": "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.footnote"
+    ]
+  },
   "Import": {
     "text": "Import",
     "paths": [
@@ -2306,8 +2351,8 @@
       "surfaces.fadeSweep.letGoTitle"
     ]
   },
-  "It lands in your Inbox until you schedule or file it": {
-    "text": "It lands in your Inbox until you schedule or file it",
+  "It lands in your Inbox until you file it in an area or project": {
+    "text": "It lands in your Inbox until you file it in an area or project",
     "paths": [
       "surfaces.notices.items.getStarted.steps.addTask.detail"
     ]
@@ -2829,8 +2874,8 @@
       "surfaces.support.copy.unreadReply.label"
     ]
   },
-  "New tasks wait at the top of Today until you schedule or file them.": {
-    "text": "New tasks wait at the top of Today until you schedule or file them.",
+  "New tasks wait at the top of Today until you file them.": {
+    "text": "New tasks wait at the top of Today until you file them.",
     "paths": [
       "destinations.destinations.inbox.emptyState.detail"
     ]
@@ -3166,6 +3211,7 @@
   "Open": {
     "text": "Open",
     "paths": [
+      "settings.copy.claude_connector.open.label",
       "actions.actions.task.open.title",
       "actions.actions.task.reference.open.title",
       "actions.actions.notice.openStep.title"
@@ -3186,6 +3232,7 @@
   "Open Today": {
     "text": "Open Today",
     "paths": [
+      "surfaces.firstRun.steps.connectAgent.primary.title",
       "surfaces.firstRun.steps.done.primary.title"
     ]
   },
@@ -4188,6 +4235,12 @@
     "text": "Septena works with Siri and the Shortcuts app. Ask Siri to add a task, or build a shortcut that adds, completes or shows your tasks.",
     "paths": [
       "settings.pages.shortcuts.sections.actions.items.0.detail"
+    ]
+  },
+  "Septena works with the agent you already use. You decide what it works on, and only you mark it done.": {
+    "text": "Septena works with the agent you already use. You decide what it works on, and only you mark it done.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.body"
     ]
   },
   "Set up Septena for me using https://septena.app/agents.md": {
@@ -5308,8 +5361,8 @@
       "destinations.genericEmptyState.detail"
     ]
   },
-  "Type it and press Return. New tasks wait in the Inbox on Today until you plan them.": {
-    "text": "Type it and press Return. New tasks wait in the Inbox on Today until you plan them.",
+  "Type it and press Return. New tasks wait in the Inbox on Today until you file them.": {
+    "text": "Type it and press Return. New tasks wait in the Inbox on Today until you file them.",
     "paths": [
       "surfaces.firstRun.starterProject.tasks.1.detail"
     ]

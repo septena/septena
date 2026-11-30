@@ -1,17 +1,23 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import { CircleCheck, FlaskConical } from "lucide-react";
-import { DESIGN_TOKENS, FIRST_RUN, registryText } from "@/lib/generated/registries";
+import { useState, type CSSProperties } from "react";
+import { CircleCheck, FlaskConical, MessagesSquare } from "lucide-react";
+import { DESIGN_TOKENS, FIRST_RUN, SETTINGS_REGISTRY, registryText } from "@/lib/generated/registries";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 
 // What follows sign-in on the web (registry `firstRun`, as on every device): the beta screen for an
 // invited tester, or "Welcome back" for an account that already exists. The welcome itself, with
-// Create account and Sign in, is the sign-in screen (`SignInScreen`). A new account goes straight to
-// Today. The screen wears Persimmon whatever accent the user picked, and every word comes from the
+// Create account and Sign in, is the sign-in screen (`SignInScreen`). A new account sees the agent
+// step before Today. The screen wears Persimmon whatever accent the user picked, and every word comes from the
 // registry.
 
-export type FirstRunStepKind = "beta" | "finish";
+export type FirstRunStepKind = "connectAgent" | "beta" | "finish";
+
+/** A word of the Settings ▸ Agents connect section (`settings.json` `claude_connector`). */
+function connectorCopy(id: string, lang: string): string {
+  const list = SETTINGS_REGISTRY.copy.claude_connector as ReadonlyArray<{ id: string; label: string }>;
+  return registryText(list.find((e) => e.id === id)?.label ?? id, lang);
+}
 
 interface FirstRunModalProps {
   /** The step to show, or null when closed. */
@@ -28,12 +34,15 @@ interface Step {
   returningTitle?: string;
   returningBody?: string;
   points?: readonly { icon: string; title: string; detail: string }[];
+  footnote?: string;
+  choices?: readonly { id: string; title: string; detail: string; action: string; value?: string }[];
   primary?: { title: string; action: string };
 }
 const STEPS: readonly Step[] = FIRST_RUN.steps;
 
 export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstRunModalProps) {
   useEscapeToClose(kind !== null, () => void onFinish());
+  const [copied, setCopied] = useState<string | null>(null);
   const step = kind ? STEPS.find((s) => s.kind === kind) : undefined;
   if (!kind || !step) return null;
 
@@ -44,7 +53,9 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
   // "Welcome back" is the finish step's returning copy.
   const title = kind === "finish" ? step.returningTitle ?? step.title : step.title;
   const body = kind === "finish" ? step.returningBody ?? step.body : step.body;
-  const Icon = kind === "beta" ? FlaskConical : CircleCheck;
+  const Icon = kind === "beta" ? FlaskConical : kind === "connectAgent" ? MessagesSquare : CircleCheck;
+  const rowButton =
+    "inline-flex shrink-0 items-center rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4" style={style}>
@@ -65,6 +76,34 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
             {registryText(title, language)}
           </h2>
           {body && <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">{registryText(body, language)}</p>}
+          {kind === "connectAgent" && (
+            <ul className="mt-6 space-y-4 rounded-xl bg-[var(--bg-sidebar)] p-5">
+              {(step.choices ?? []).map((choice) => (
+                <li key={choice.id} className="flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-semibold text-[var(--text-primary)]">{registryText(choice.title, language)}</p>
+                    <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{registryText(choice.detail, language)}</p>
+                  </div>
+                  {choice.action === "openClaudeDirectory" ? (
+                    <a href={FIRST_RUN.claudeDirectoryUrl} target="_blank" rel="noreferrer" className={rowButton}>
+                      {connectorCopy("open", language)}
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      className={rowButton}
+                      onClick={() =>
+                        void navigator.clipboard.writeText(choice.value ?? FIRST_RUN.connectorUrl).then(() => setCopied(choice.id))
+                      }
+                    >
+                      {connectorCopy(copied === choice.id ? "copied" : "copy", language)}
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+          {step.footnote && <p className="mt-3 text-xs text-[var(--text-muted)]">{registryText(step.footnote, language)}</p>}
           {kind === "beta" && (step.points ?? []).length > 0 && (
             <ul className="mt-6 space-y-4 rounded-xl bg-[var(--bg-sidebar)] p-5">
               {(step.points ?? []).map((pt) => (

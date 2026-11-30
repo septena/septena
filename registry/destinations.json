@@ -23,7 +23,7 @@
       "newTaskTarget": "here",
       "dropBehavior": "clearPlace",
       "featureId": "lists.inbox",
-      "emptyState": { "title": "Inbox is empty", "detail": "New tasks wait at the top of Today until you schedule or file them." }
+      "emptyState": { "title": "Inbox is empty", "detail": "New tasks wait at the top of Today until you file them." }
     },
     {
       "id": "today",

@@ -1,5 +1,7 @@
 package app.septena.android.ui
 
+import android.net.Uri
+import android.content.Intent
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.compose.foundation.clickable
@@ -89,6 +91,16 @@ internal fun ClaudeConnectorSection(graph: AndroidAppGraph, signedIn: Boolean, l
         SectionHeader(connectorCopy("signInHeader", languageTag))
         SectionFooter(connectorCopy("signInBody", languageTag))
     }
+    ListItem(
+        headlineContent = { Text(connectorCopy("claudeDirectory", languageTag)) },
+        supportingContent = {
+            Text(connectorCopy("claudeDirectoryDetail", languageTag), style = MaterialTheme.typography.bodySmall)
+        },
+        trailingContent = {
+            TextButton(onClick = { openClaudeDirectory(context) }) { Text(connectorCopy("open", languageTag)) }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
     val prompts = (RegistryCatalog.document("surfaces").fields["firstRun"] as? JsonValue.ObjectValue)
         ?.fields?.get("prompts") as? JsonValue.ObjectValue
     val setupPrompt = registryText(prompts?.fields?.get("setup").stringValue(), languageTag)
@@ -97,9 +109,9 @@ internal fun ClaudeConnectorSection(graph: AndroidAppGraph, signedIn: Boolean, l
         connectorCopy("connectorUrl", languageTag),
         copied == "connectorUrl",
         languageTag,
-        supporting = CONNECTOR_URL,
+        supporting = connectorUrl(),
         monospacedSupporting = true,
-    ) { copy("connectorUrl", CONNECTOR_URL) }
+    ) { copy("connectorUrl", connectorUrl()) }
     CopyRow(
         connectorCopy("setupPrompt", languageTag),
         copied == "setupPrompt",
@@ -116,6 +128,18 @@ internal fun ClaudeConnectorSection(graph: AndroidAppGraph, signedIn: Boolean, l
     SectionHeader(connectorCopy("approveHeader", languageTag))
     PairingCodeField(graph, signedIn, languageTag)
     SectionFooter(connectorCopy("footer", languageTag))
+}
+
+private fun firstRunString(key: String): String =
+    (RegistryCatalog.document("surfaces").fields["firstRun"] as? JsonValue.ObjectValue)
+        ?.fields?.get(key).stringValue().orEmpty()
+
+internal fun connectorUrl(): String = firstRunString("connectorUrl")
+
+internal fun openClaudeDirectory(context: Context) {
+    runCatching {
+        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(firstRunString("claudeDirectoryUrl"))))
+    }
 }
 
 @Composable
@@ -522,6 +546,5 @@ private fun connectorCopy(id: String, languageTag: String): String = settingsCop
 
 private const val SIGN_IN_APPROVAL = "sign_in_approval"
 internal const val CLAUDE_CONNECTOR = "claude_connector"
-private const val CONNECTOR_URL = "https://api.septena.app/mcp"
 private const val MAX_CODE_INPUT = 32
 private const val MAX_AGENT_NAME = 40

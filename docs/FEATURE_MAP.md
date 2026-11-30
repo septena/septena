@@ -67,7 +67,7 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | `ai.discuss` | Discuss: conversation on one task | ships | ships | ships | ships | partial | planned | planned | - | `tasks_thread_get`, `tasks_thread_append`, `tasks_set_acceptance`, `tasks_set_artifact`, `tasks_set_handoff` | `discuss` |
 | `ai.reach-dial` | Where AI runs | ships | ships | ships | ships | ships | planned | planned | - | none | `discuss` |
 | `agents.connector` | Official MCP connector at api.septena.app/mcp | ships | ships | ships | ships | ships | planned | planned | - | `tasks_orientation` | `agent-delegation`, `what-to-expect` |
-| `onboarding.first-run` | First run: a welcome with Create account and Sign in, the beta screen for invited testers, then Today | ships | ships | ships | ships | ships | planned | planned | - | none | `getting-started` |
+| `onboarding.first-run` | First run: a welcome with Create account and Sign in, the beta screen for invited testers, the connect-an-agent step for a new account, then Today | ships | ships | ships | ships | ships | planned | planned | - | none | `getting-started` |
 | `agents.stop-pause` | Stop one task, pause all agents | ships | ships | ships | ships | ships | planned | planned | - | `tasks_agent_events` | `agent-delegation` |
 | `sync.backend` | Sync through api.septena.app | ships | ships | ships | ships | ships | planned | planned | planned | none | `what-to-expect` |
 | `account.delete` | Delete account | ships | ships | ships | ships | ships | planned | planned | - | none | `sync` |

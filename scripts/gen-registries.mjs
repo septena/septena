@@ -590,7 +590,7 @@ function validateActions(actions, icons, caps, destIds) {
 const FIRST_RUN_KINDS = new Set(["intro", "createAccount", "account", "beta", "choices", "connectAgent", "finish"]);
 // `createAccount` and `showSignIn` open the two account steps from the
 // welcome; `importTasks` opens the client's import picker (#814).
-const FIRST_RUN_ACTIONS = new Set(["next", "finish", "signIn", "createAccount", "showSignIn", "importTasks", "importThings", "importReminders", "copySetupPrompt"]);
+const FIRST_RUN_ACTIONS = new Set(["next", "finish", "signIn", "createAccount", "showSignIn", "importTasks", "importThings", "importReminders", "copySetupPrompt", "openClaudeDirectory", "copyConnectorUrl", "copy"]);
 // `betaMember`: the account holds a beta tester's grant (`GET /v1/beta`).
 const FIRST_RUN_CONDITIONS = new Set(["signedIn", "betaMember"]);
 
@@ -601,6 +601,7 @@ function validateFirstRun(surfaces, icons, caps, settings) {
   const done = settings.keys[fr.completionSetting];
   assert(done && done.scope === "synced", `surfaces.json: firstRun.completionSetting "${fr.completionSetting}" must be a synced settings key`);
   assert(typeof fr.connectorUrl === "string" && fr.connectorUrl.startsWith("https://"), "surfaces.json: firstRun.connectorUrl must be an https URL");
+  assert(typeof fr.claudeDirectoryUrl === "string" && fr.claudeDirectoryUrl.startsWith("https://"), "surfaces.json: firstRun.claudeDirectoryUrl must be an https URL");
   assert(typeof fr.prompts?.setup === "string" && typeof fr.prompts?.first === "string", "surfaces.json: firstRun.prompts needs setup and first");
   assert(typeof fr.firstSaveCue === "string" && fr.firstSaveCue.length > 0, "surfaces.json: firstRun.firstSaveCue missing");
   // The starter project a new account gets (#812): real, deletable rows.
@@ -657,7 +658,8 @@ function validateFirstRun(surfaces, icons, caps, settings) {
       assert(typeof h.detail === "string" && h.detail.length > 0, `surfaces.json: firstRun ${st.id} hint missing detail`);
       for (const p of h.platforms ?? []) assert(platforms.has(p), `surfaces.json: firstRun ${st.id} hint unknown platform "${p}"`);
     }
-    if (st.kind === "choices") assert((st.choices ?? []).length > 0, `surfaces.json: firstRun ${st.id} needs choices`);
+    if (st.kind === "choices" || st.kind === "connectAgent") assert((st.choices ?? []).length > 0, `surfaces.json: firstRun ${st.id} needs choices`);
+    for (const ch of st.choices ?? []) assert((ch.action === "copy") === (typeof ch.value === "string" && ch.value.length > 0), `surfaces.json: firstRun ${st.id}.${ch.id}: "value" goes with the copy action, and only with it`);
   }
   assert(fr.steps[fr.steps.length - 1].kind === "finish", "surfaces.json: firstRun last step must be kind finish");
 }
@@ -2618,6 +2620,8 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  let title: String");
   lines.push("  let detail: String");
   lines.push("  let action: RegistryFirstRunActionID");
+  lines.push("  /// The text the `copy` action puts on the pasteboard.");
+  lines.push("  let value: String?");
   lines.push("  let platforms: [String]");
   lines.push("}");
   lines.push("");
@@ -2665,6 +2669,7 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push(`  /// The synced setting that records a finished first run, so a second device skips it.`);
   lines.push(`  static let completionSetting: String = ${swiftStr(fr.completionSetting)}`);
   lines.push(`  static let connectorUrl: String = ${swiftStr(fr.connectorUrl)}`);
+  lines.push(`  static let claudeDirectoryUrl: String = ${swiftStr(fr.claudeDirectoryUrl)}`);
   const frBack = fr.chrome.find((c) => c.id === "back");
   lines.push(`  static let backTitle: String = ${L(frBack.label, frBack, "label")}`);
   lines.push(`  static let setupPrompt: String = ${L(fr.prompts.setup, fr.prompts, "setup")}`);
@@ -2686,7 +2691,7 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  static let steps: [RegistryFirstRunStep] = [");
   for (const st of fr.steps) {
     const points = (st.points ?? []).map((pt) => `RegistryFirstRunPoint(icon: ${swiftStr(pt.icon)}, title: ${L(pt.title, pt, "title")}, detail: ${L(pt.detail, pt, "detail")})`).join(", ");
-    const choices = (st.choices ?? []).map((ch) => `RegistryFirstRunChoice(id: ${swiftStr(ch.id)}, icon: ${swiftStr(ch.icon)}, title: ${L(ch.title, ch, "title")}, detail: ${L(ch.detail, ch, "detail")}, action: ${swiftCaseRef(ch.action)}, platforms: [${(ch.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ");
+    const choices = (st.choices ?? []).map((ch) => `RegistryFirstRunChoice(id: ${swiftStr(ch.id)}, icon: ${swiftStr(ch.icon)}, title: ${L(ch.title, ch, "title")}, detail: ${L(ch.detail, ch, "detail")}, action: ${swiftCaseRef(ch.action)}, value: ${swiftOptStr(ch.value)}, platforms: [${(ch.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ");
     lines.push(`    RegistryFirstRunStep(id: ${swiftCaseRef(st.id)}, kind: ${swiftStr(st.kind)}, icon: ${swiftStr(st.icon)}, title: ${L(st.title, st, "title")}, body: ${st.body === undefined ? '""' : L(st.body, st, "body")}, footnote: ${LOpt(st.footnote, st, "footnote")}, returningTitle: ${LOpt(st.returningTitle, st, "returningTitle")}, returningBody: ${LOpt(st.returningBody, st, "returningBody")}, skipWhen: ${swiftOptStr(st.skipWhen)}, requires: ${swiftOptStr(st.requires)}, completesGetStartedStep: ${swiftOptStr(st.completesGetStartedStep)}, platforms: [${(st.platforms ?? []).map(swiftStr).join(", ")}], featureId: ${swiftOptStr(st.featureId)}, points: [${points}], choices: [${choices}], primary: ${frButton(st.primary)}, secondary: ${frButton(st.secondary)}, afterDone: ${frButton(st.afterDone)}, links: [${(st.links ?? []).map(frButton).join(", ")}], hints: [${(st.hints ?? []).map((h) => `RegistryFirstRunHint(text: ${L(h.detail, h, "detail")}, platforms: [${(h.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ")}]),`);
   }
   lines.push("  ]");

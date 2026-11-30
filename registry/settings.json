@@ -1218,6 +1218,18 @@
         "label": "Set up your areas, projects, and tasks"
       },
       {
+        "id": "claudeDirectory",
+        "label": "Claude"
+      },
+      {
+        "id": "claudeDirectoryDetail",
+        "label": "Add Septena from the Claude directory."
+      },
+      {
+        "id": "open",
+        "label": "Open"
+      },
+      {
         "id": "connectorUrl",
         "label": "MCP server URL"
       },

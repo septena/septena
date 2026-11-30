@@ -1103,8 +1103,8 @@ export function SeptenaApp() {
   }, [bootPhase, syncState.snapshot.tasks]);
 
   // What follows sign-in, once the first pull has landed (as on every device): the beta screen for an
-  // invited tester, "Welcome back" for an account that already exists, and for a new account the starter
-  // project and Today. The beta read is bounded, so a slow answer never holds the account back.
+  // invited tester, "Welcome back" for an account that already exists, and for a new account the agent
+  // step, then the starter project and Today. The beta read is bounded, so a slow answer never holds the account back.
   const autoOnboardCheckedRef = useRef(false);
   const finishFirstRunRef = useRef<(step: FirstRunStepKind | null, tester: boolean) => Promise<void>>(async () => {});
   useEffect(() => {
@@ -1135,7 +1135,7 @@ export function SeptenaApp() {
       }
       if (member && (signedInHere || !onboarded)) setFirstRunStep("beta");
       else if (established) setFirstRunStep("finish");
-      else await finishFirstRunRef.current(null, false);
+      else setFirstRunStep("connectAgent");
     })();
   }, [api, bootPhase, syncState.snapshot.lastSyncedAt, syncState.snapshot.settings.onboardedAt, syncState.snapshot.tasks, syncState.syncing]);
   // Closing what follows sign-in stamps the first run as done. A new account gets the starter project

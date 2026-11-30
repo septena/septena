@@ -1701,6 +1701,25 @@ export function SettingsModal({
               <div className="flex items-center justify-between gap-3 py-2 first:pt-0">
                 <div className="min-w-0">
                   <p className="font-medium text-[var(--text-primary)]">
+                    {settingsCopy("claude_connector", "claudeDirectory", lang)}
+                  </p>
+                  <p className="text-[11px] text-[var(--text-muted)]">
+                    {settingsCopy("claude_connector", "claudeDirectoryDetail", lang)}
+                  </p>
+                </div>
+                <a
+                  href={FIRST_RUN.claudeDirectoryUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2.5 py-1 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                >
+                  {settingsCopy("claude_connector", "open", lang)}
+                </a>
+              </div>
+
+              <div className="flex items-center justify-between gap-3 py-2">
+                <div className="min-w-0">
+                  <p className="font-medium text-[var(--text-primary)]">
                     {settingsCopy("claude_connector", "connectorUrl", lang)}
                   </p>
                   <p className="font-mono-tabular truncate text-[11px] text-[var(--text-muted)]">

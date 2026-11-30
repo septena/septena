@@ -74,7 +74,7 @@
           {
             "id": "addTask",
             "title": "Add your first task",
-            "detail": "It lands in your Inbox until you schedule or file it",
+            "detail": "It lands in your Inbox until you file it in an area or project",
             "platformDetails": [
               {
                 "platforms": [
@@ -565,6 +565,7 @@
     "featureId": "onboarding.first-run",
     "completionSetting": "onboardedAt",
     "connectorUrl": "https://api.septena.app/mcp",
+    "claudeDirectoryUrl": "https://claude.ai/directory/connectors/septena",
     "chrome": [
       {
         "id": "close",
@@ -622,6 +623,44 @@
             "action": "createAccount"
           }
         ]
+      },
+      {
+        "id": "connectAgent",
+        "kind": "connectAgent",
+        "icon": "onboarding.agent",
+        "featureId": "agents.connector",
+        "requires": "signedIn",
+        "title": "Connect your agent",
+        "body": "Septena works with the agent you already use. You decide what it works on, and only you mark it done.",
+        "choices": [
+          {
+            "id": "claude",
+            "icon": "onboarding.agent",
+            "title": "Claude",
+            "detail": "Add Septena from the Claude directory.",
+            "action": "openClaudeDirectory"
+          },
+          {
+            "id": "geminiCli",
+            "icon": "onboarding.agent",
+            "title": "Gemini CLI",
+            "detail": "Copy the command and run it, then run /mcp auth septena.",
+            "action": "copy",
+            "value": "gemini mcp add --transport http septena https://api.septena.app/mcp"
+          },
+          {
+            "id": "other",
+            "icon": "onboarding.agent",
+            "title": "Any other agent",
+            "detail": "Copy the server address and add it as a custom MCP server.",
+            "action": "copyConnectorUrl"
+          }
+        ],
+        "footnote": "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.",
+        "primary": {
+          "title": "Open Today",
+          "action": "finish"
+        }
       },
       {
         "id": "beta",
@@ -689,7 +728,7 @@
         {
           "key": "capture",
           "title": "Add a task with +",
-          "detail": "Type it and press Return. New tasks wait in the Inbox on Today until you plan them."
+          "detail": "Type it and press Return. New tasks wait in the Inbox on Today until you file them."
         },
         {
           "key": "import",
