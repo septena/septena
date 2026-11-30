@@ -518,11 +518,11 @@ fn item_key_ref(id: &str) -> Result<ParsedRef, CoreError> {
     let bad = || CoreError::invalid("An item key is item:<key or URL>#<slug>");
     let (source, part) = id.rsplit_once('#').ok_or_else(bad)?;
     let source = parse_ref(source.to_string())?;
-    let part = part.trim().to_ascii_lowercase();
+    let part = part.to_ascii_lowercase();
     if source.kind == ITEM
         || part.len() > ITEM_PART_MAX
         || part.trim_matches('-').is_empty()
-        || part.contains(|c: char| c.is_ascii() && !c.is_ascii_alphanumeric() && c != '-')
+        || part.bytes().any(|b| b < 0x80 && !b.is_ascii_alphanumeric() && b != b'-')
     {
         return Err(bad());
     }
