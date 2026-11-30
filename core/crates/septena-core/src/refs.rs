@@ -693,7 +693,10 @@ mod tests {
         );
         assert_eq!(key("item:email:<A@B.COM>#ask-2").unwrap(), "item:email:A@b.com#ask-2");
         assert_eq!(key("item:issue:Acme/App#7#fix").unwrap(), "item:issue:acme/app#7#fix");
-        assert_eq!(key("item:url:https://x.com/#reunião-às-9h").unwrap(), "item:url:https://x.com/#reunião-às-9h");
+        assert_eq!(
+            key("item:url:https://x.com/#reunião-às-9h").unwrap(),
+            "item:url:https://x.com/#reunião-às-9h"
+        );
         let parsed = parse_ref("item:https://notes.granola.ai/d/abc#a".to_string()).unwrap();
         assert_eq!(parsed.kind, "item");
         assert_eq!(parsed.url.as_deref(), Some("https://notes.granola.ai/d/abc"));
