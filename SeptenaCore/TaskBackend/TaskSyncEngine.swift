@@ -154,7 +154,7 @@ final class TaskSyncEngine {
     case replace
     /// Keep this device's tasks and sign out of the new account.
     case cancel
-    /// As `cancel`, then open Import & Export so the user can save a backup
+    /// As `cancel`, then open Export so the user can save a backup
     /// and sign in again.
     case exportFirst
   }

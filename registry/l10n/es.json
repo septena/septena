@@ -275,7 +275,6 @@
   "If you subscribe during the trial, billing starts on the day you subscribe.": "Si te suscribes durante la prueba, el cobro empezará el día de la suscripción.",
   "If your browser showed an 8-character code, enter it here. Only enter a code from a window you opened yourself.": "Si tu navegador mostró un código de 8 caracteres, introdúcelo aquí. Introduce solo un código de una ventana que hayas abierto tú.",
   "Import": "Importar",
-  "Import & Export": "Importar y exportar",
   "Import JSON backup…": "Importar copia de seguridad JSON…",
   "Import Septena backup": "Importar copia de seguridad de Septena",
   "Import failed.": "Error al importar.",
@@ -861,7 +860,7 @@
   "Show me": "Muéstramelo",
   "Add a task with +": "Añade una tarea con +",
   "Bring in your tasks from another app": "Trae tus tareas de otra app",
-  "Settings ▸ Import & Export moves your tasks in.": "Ajustes ▸ Importar y exportar trae tus tareas.",
+  "Settings ▸ Privacy & Data ▸ Import moves your tasks in.": "Ajustes ▸ Privacidad y datos ▸ Importar trae tus tareas.",
   "Sign in to sync every device": "Inicia sesión para sincronizar cada dispositivo",
   "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card.": "Ajustes ▸ Cuenta. Cada cuenta nueva empieza con 14 días de Plus. No necesitas tarjeta.",
   "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": "Ajustes ▸ Agentes conecta el agente que ya usas. Tú decides en qué trabaja y solo tú lo das por hecho.",
@@ -883,5 +882,8 @@
   "Any other agent": "Cualquier otro agente",
   "Copy the server address and add it as a custom MCP server.": "Copia la dirección del servidor y añádela como servidor MCP personalizado.",
   "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.": "Si tu navegador muestra un código, introdúcelo en Ajustes ▸ Agentes. Allí también puedes conectar más tarde.",
-  "Add Agent": "Añadir agente"
+  "Add Agent": "Añadir agente",
+  "Export": "Exportar",
+  "Restore backup": "Restaurar copia",
+  "Areas": "Áreas"
 }

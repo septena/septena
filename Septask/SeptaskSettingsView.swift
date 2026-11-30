@@ -637,8 +637,10 @@ struct SeptaskSettingsView: View {
         #if os(iOS)
         .navigationBarTitleDisplayMode(.inline)
         #endif
-    case RegistrySettings.PageID.importExport:
-      SeptaskImportExportPane()
+    case RegistrySettings.PageID.dataImport:
+      SeptaskImportPane()
+    case RegistrySettings.PageID.dataExport:
+      SeptaskExportPane()
     case RegistrySettings.PageID.privacy:
       SeptaskPrivacyPane()
     case RegistrySettings.PageID.about:
@@ -787,7 +789,8 @@ private struct SeptaskAccountPane: View {
 
 // MARK: - Privacy (Depth 1)
 
-/// Concise privacy overview and the way to Import & Export. The app sends no
+/// Concise privacy overview, what this device holds, and the ways to Import
+/// and Export. The app sends no
 /// usage data, so there is nothing to set (#436).
 private struct SeptaskPrivacyPane: View {
   private var dataSection: RegistrySettingsSection? {
@@ -801,6 +804,8 @@ private struct SeptaskPrivacyPane: View {
       } header: {
         Text(dataSection?.header ?? "")
       }
+
+      SeptaskDeviceStorageSection()
 
       if let transfer = RegistrySettings.section("transfer", page: RegistrySettings.PageID.privacy) {
         Section {

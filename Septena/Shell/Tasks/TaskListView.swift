@@ -2927,7 +2927,7 @@ struct TaskListView: View {
     case .connectAI, .importTasks:
       let pageID = id == .connectAI
         ? RegistrySettings.PageID.agents
-        : RegistrySettings.PageID.importExport
+        : RegistrySettings.PageID.dataImport
       SeptaskSettingsLink.request(pageID)
       nav.showSettings = true
     }

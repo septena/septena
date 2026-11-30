@@ -634,6 +634,12 @@
       "surfaces.prompts.text.renameArea.placeholder"
     ]
   },
+  "Areas": {
+    "text": "Areas",
+    "paths": [
+      "settings.copy.device_storage.areas.label"
+    ]
+  },
   "Areas, projects, sections, notes and attachments": {
     "text": "Areas, projects, sections, notes and attachments",
     "paths": [
@@ -655,6 +661,7 @@
   "Attachments": {
     "text": "Attachments",
     "paths": [
+      "settings.copy.device_storage.attachments.label",
       "surfaces.taskAttributes.attachments.label"
     ]
   },
@@ -1181,6 +1188,12 @@
     "text": "Copies your areas, projects and tasks. Things stays as it is.",
     "paths": [
       "importSources.sources.things.detail"
+    ]
+  },
+  "Copies your projects, sections and tasks with your API token. Todoist stays as it is.": {
+    "text": "Copies your projects, sections and tasks with your API token. Todoist stays as it is.",
+    "paths": [
+      "importSources.sources.todoist.detail"
     ]
   },
   "Copy": {
@@ -1824,7 +1837,7 @@
   "Existing items with matching IDs are kept; new items are added and synced.": {
     "text": "Existing items with matching IDs are kept; new items are added and synced.",
     "paths": [
-      "settings.copy.import_export.importNote.label"
+      "settings.copy.backup_import.importNote.label"
     ]
   },
   "Expires": {
@@ -1842,22 +1855,29 @@
       "surfaces.deviceSignIn.copy.countdown.label"
     ]
   },
+  "Export": {
+    "text": "Export",
+    "paths": [
+      "settings.pages.privacy.sections.transfer.items.1.label",
+      "settings.pages.data_export.title"
+    ]
+  },
   "Export CSV": {
     "text": "Export CSV",
     "paths": [
-      "settings.copy.import_export.exportCsvTitle.label"
+      "settings.copy.export_formats.exportCsvTitle.label"
     ]
   },
   "Export JSON backup": {
     "text": "Export JSON backup",
     "paths": [
-      "settings.copy.import_export.exportJsonTitle.label"
+      "settings.copy.export_formats.exportJsonTitle.label"
     ]
   },
   "Export Markdown": {
     "text": "Export Markdown",
     "paths": [
-      "settings.copy.import_export.exportMarkdownTitle.label"
+      "settings.copy.export_formats.exportMarkdownTitle.label"
     ]
   },
   "Export a Backup First": {
@@ -1881,7 +1901,7 @@
   "Export failed.": {
     "text": "Export failed.",
     "paths": [
-      "settings.copy.import_export.exportFailed.label"
+      "settings.copy.export_formats.exportFailed.label"
     ]
   },
   "Export works on every plan. A limit hides older items. It never deletes them, and Plus shows them again.": {
@@ -1893,19 +1913,19 @@
   "Exported CSV.": {
     "text": "Exported CSV.",
     "paths": [
-      "settings.copy.import_export.exportedCsv.label"
+      "settings.copy.export_formats.exportedCsv.label"
     ]
   },
   "Exported JSON backup.": {
     "text": "Exported JSON backup.",
     "paths": [
-      "settings.copy.import_export.exportedJson.label"
+      "settings.copy.export_formats.exportedJson.label"
     ]
   },
   "Exported Markdown.": {
     "text": "Exported Markdown.",
     "paths": [
-      "settings.copy.import_export.exportedMarkdown.label"
+      "settings.copy.export_formats.exportedMarkdown.label"
     ]
   },
   "Fade inactive tasks": {
@@ -1996,7 +2016,7 @@
       "tasks"
     ],
     "paths": [
-      "settings.copy.import_export.importSummary.label"
+      "settings.copy.backup_import.importSummary.label"
     ]
   },
   "Free": {
@@ -2034,7 +2054,7 @@
   "Full Septena tasks, areas, projects, and checklists (importable)": {
     "text": "Full Septena tasks, areas, projects, and checklists (importable)",
     "paths": [
-      "settings.copy.import_export.exportJsonDetail.label"
+      "settings.copy.export_formats.exportJsonDetail.label"
     ]
   },
   "Gemini CLI": {
@@ -2260,32 +2280,27 @@
   "Import": {
     "text": "Import",
     "paths": [
-      "settings.copy.import_export.importConfirm.label"
-    ]
-  },
-  "Import & Export": {
-    "text": "Import & Export",
-    "paths": [
+      "settings.copy.backup_import.importConfirm.label",
       "settings.pages.privacy.sections.transfer.items.0.label",
-      "settings.pages.import_export.title"
+      "settings.pages.data_import.title"
     ]
   },
   "Import JSON backup…": {
     "text": "Import JSON backup…",
     "paths": [
-      "settings.copy.import_export.importJsonTitle.label"
+      "settings.copy.backup_import.importJsonTitle.label"
     ]
   },
   "Import Septena backup": {
     "text": "Import Septena backup",
     "paths": [
-      "settings.copy.import_export.importDialogTitle.label"
+      "settings.copy.backup_import.importDialogTitle.label"
     ]
   },
   "Import failed.": {
     "text": "Import failed.",
     "paths": [
-      "settings.copy.import_export.importFailed.label"
+      "settings.copy.backup_import.importFailed.label"
     ]
   },
   "Import from another app": {
@@ -2306,7 +2321,7 @@
       "count"
     ],
     "paths": [
-      "settings.copy.import_export.importedCount.label"
+      "settings.copy.backup_import.importedCount.label"
     ]
   },
   "Inactive tasks start to fade": {
@@ -2751,8 +2766,8 @@
   "Move from another app": {
     "text": "Move from another app",
     "paths": [
-      "settings.pages.import_export.sections.move_in.header",
-      "settings.pages.import_export.sections.move_in.items.0.label"
+      "settings.pages.data_import.sections.move_in.header",
+      "settings.pages.data_import.sections.move_in.items.0.label"
     ]
   },
   "Move only this task, or update the repeating schedule to the new date?": {
@@ -3205,6 +3220,7 @@
   "On this device": {
     "text": "On this device",
     "paths": [
+      "settings.pages.privacy.sections.device_storage.header",
       "plans.status.device"
     ]
   },
@@ -3555,7 +3571,7 @@
   "Preview and import a Septena JSON export": {
     "text": "Preview and import a Septena JSON export",
     "paths": [
-      "settings.copy.import_export.importJsonDetail.label"
+      "settings.copy.backup_import.importJsonDetail.label"
     ]
   },
   "Prices include VAT where it applies. In the US, prices are the same numbers in USD plus applicable local sales tax. Elsewhere, the App Store and Google Play charge their matching local price.": {
@@ -3653,6 +3669,7 @@
   "Projects": {
     "text": "Projects",
     "paths": [
+      "settings.copy.device_storage.projects.label",
       "surfaces.prompts.placesScreen.labels.areaProjectsHeading.label"
     ]
   },
@@ -3719,7 +3736,7 @@
   "Readable checklist grouped by area and project": {
     "text": "Readable checklist grouped by area and project",
     "paths": [
-      "settings.copy.import_export.exportMarkdownDetail.label"
+      "settings.copy.export_formats.exportMarkdownDetail.label"
     ]
   },
   "Ready for review": {
@@ -3923,6 +3940,12 @@
     "text": "Restore Purchases",
     "paths": [
       "plans.actions.restore"
+    ]
+  },
+  "Restore backup": {
+    "text": "Restore backup",
+    "paths": [
+      "settings.pages.data_import.sections.backup.header"
     ]
   },
   "Resume": {
@@ -4327,8 +4350,8 @@
       "surfaces.firstRun.starterProject.tasks.3.detail"
     ]
   },
-  "Settings ▸ Import & Export moves your tasks in.": {
-    "text": "Settings ▸ Import & Export moves your tasks in.",
+  "Settings ▸ Privacy & Data ▸ Import moves your tasks in.": {
+    "text": "Settings ▸ Privacy & Data ▸ Import moves your tasks in.",
     "paths": [
       "surfaces.firstRun.starterProject.tasks.2.detail"
     ]
@@ -4662,7 +4685,7 @@
   "Spreadsheet-friendly table of tasks": {
     "text": "Spreadsheet-friendly table of tasks",
     "paths": [
-      "settings.copy.import_export.exportCsvDetail.label"
+      "settings.copy.export_formats.exportCsvDetail.label"
     ]
   },
   "Star": {
@@ -4921,6 +4944,7 @@
   "Tasks": {
     "text": "Tasks",
     "paths": [
+      "settings.copy.device_storage.tasks.label",
       "surfaces.prompts.placesScreen.labels.tasksHeading.label"
     ]
   },
@@ -5812,7 +5836,7 @@
   "You can undo an import.": {
     "text": "You can undo an import.",
     "paths": [
-      "settings.pages.import_export.sections.move_in.footer"
+      "settings.pages.data_import.sections.move_in.footer"
     ]
   },
   "You can undo this.": {
@@ -6223,7 +6247,7 @@
       "count"
     ],
     "paths": [
-      "settings.copy.import_export.importSkipped.label"
+      "settings.copy.backup_import.importSkipped.label"
     ]
   },
   "{count} projects": {

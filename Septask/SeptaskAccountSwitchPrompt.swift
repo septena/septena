@@ -37,9 +37,9 @@ enum SeptaskAccountSwitchPrompt {
     return lines.joined(separator: "\n\n")
   }
 
-  /// Settings ▸ Import & Export, where the backup is saved.
+  /// Settings ▸ Privacy & Data ▸ Export, where the backup is saved.
   private static func openExport() {
-    SeptaskSettingsLink.request(RegistrySettings.PageID.importExport)
+    SeptaskSettingsLink.request(RegistrySettings.PageID.dataExport)
     #if os(macOS)
     SeptaskKitSettingsWindow.show()
     #endif

@@ -275,7 +275,6 @@
   "If you subscribe during the trial, billing starts on the day you subscribe.": "Si vous vous abonnez pendant l’essai, la facturation commence le jour de votre abonnement.",
   "If your browser showed an 8-character code, enter it here. Only enter a code from a window you opened yourself.": "Si votre navigateur a affiché un code de 8 caractères, saisissez-le ici. Ne saisissez un code que depuis une fenêtre que vous avez ouverte vous-même.",
   "Import": "Importer",
-  "Import & Export": "Importer et exporter",
   "Import JSON backup…": "Importer une sauvegarde JSON…",
   "Import Septena backup": "Importer une sauvegarde Septena",
   "Import failed.": "Échec de l’importation.",
@@ -861,7 +860,7 @@
   "Show me": "Montrez-moi",
   "Add a task with +": "Ajoutez une tâche avec +",
   "Bring in your tasks from another app": "Importez vos tâches d’une autre app",
-  "Settings ▸ Import & Export moves your tasks in.": "Réglages ▸ Importer et exporter fait venir vos tâches.",
+  "Settings ▸ Privacy & Data ▸ Import moves your tasks in.": "Réglages ▸ Confidentialité et données ▸ Importer fait venir vos tâches.",
   "Sign in to sync every device": "Connectez-vous pour synchroniser chaque appareil",
   "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card.": "Réglages ▸ Compte. Chaque nouveau compte commence avec 14 jours de Plus. Aucune carte n’est nécessaire.",
   "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": "Réglages ▸ Agents connecte l’agent que vous utilisez déjà. Vous décidez sur quoi il travaille, et vous seul le marquez comme fait.",
@@ -883,5 +882,8 @@
   "Any other agent": "Tout autre agent",
   "Copy the server address and add it as a custom MCP server.": "Copiez l’adresse du serveur et ajoutez-la comme serveur MCP personnalisé.",
   "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.": "Si votre navigateur affiche un code, saisissez-le dans Réglages ▸ Agents. Vous pourrez aussi connecter l’agent plus tard à cet endroit.",
-  "Add Agent": "Ajouter un agent"
+  "Add Agent": "Ajouter un agent",
+  "Export": "Exporter",
+  "Restore backup": "Restaurer une sauvegarde",
+  "Areas": "Domaines"
 }

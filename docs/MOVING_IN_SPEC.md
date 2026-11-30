@@ -1,6 +1,6 @@
 # Moving in: one import engine with source adapters
 
-Status: **building** (I0 landed 2026-11-21, I1 2026-11-22)
+Status: **building** (I0 landed 2026-11-21, I1 2026-11-22, Todoist half of I4 2026-11-30)
 
 Rests on [ADR 0021](adr/0021-one-import-engine-with-source-adapters.md).
 Issues: #98 (coverage tracker), #99 (engine), #52 (Microsoft To Do), #100
@@ -30,10 +30,13 @@ Code: `SeptenaCore/Import/`.
 | `ImportLedger.swift` | One JSON file per batch: lineage, originals, outcome. |
 | `ImportLegacyThingsLineage.swift` | Reads the pre-engine Things id table once into a `legacy` ledger batch (lineage only, never undone). |
 | `Adapters/ThingsImportSource.swift` | Things database → bundle. |
+| `Adapters/TodoistImportSource.swift` | Todoist API v1 full sync → bundle. |
+| `Adapters/TodoistRepeatParser.swift` | Todoist's typed repeat text (`due.string`) → a Septena repeat. Foundation only, tested in `SeptenaCoreTests`. |
 
 UI: `Septena/Shell/Tasks/ImportFlowView.swift` (source picker, preview,
-apply, past imports with Undo), reached from Settings > Import & Export and
-from the first-run "From Things" choice.
+apply, past imports with Undo), reached from Settings ▸ Privacy & Data ▸
+Import and from the first-run "From Things" choice. An `account` source shows
+a token field instead of a file picker.
 
 ## 2. The bundle (v1)
 
@@ -92,6 +95,13 @@ Rules:
   engine's job.
 - Cloud sources sign in with the provider's OAuth (PKCE, read-only scope) in
   the app. The token stays on the device and is dropped after the read.
+- Exception, Todoist (2026-11-30): the user pastes their personal API token
+  (Todoist ▸ Settings ▸ Integrations ▸ Developer). It needs no app
+  registration and no Septena server. The token lives only in the import
+  screen's state and is cleared after the read. A personal token is not
+  scoped, so it can write; the adapter only calls the read-only full sync.
+  OAuth sign-in (Todoist supports PKCE public clients through a Client ID
+  Metadata Document, `data:read`) replaces the paste later.
 
 ## 4. The engine
 
@@ -171,7 +181,7 @@ task the batch did not create. The ledger state becomes `undone`.
 | I1 | Moving-in UI on the engine: source picker, preview with dispositions, apply with progress, batch list with undo. The Things screen moves onto it; the old Things mapper, apply loop and `ThingsImportMapping` go (their id table is read once into a ledger so earlier imports keep their lineage). | #99 |
 | I2 | Reminders adapter (EventKit): lists, sections, notes, dates, alarms, flags, subtasks, recurrence. Source stays untouched. | #99 |
 | I3 | Microsoft To Do adapter (Graph v1.0, `Tasks.Read`, personal accounts): lists, tasks, steps, notes, due and reminder times, importance, recurrence, linked resources, attachments up to 25 MB. My Day, list groups, manual order and collaborators are `unsupported` and declared. Then the step-by-step section on `septena.app/moving-in/microsoft-to-do`. | #52 |
-| I4 | Todoist (API v1, `data:read`) and TickTick (Open API v1) adapters. | #100 |
+| I4 | Todoist (API v1 full sync, personal token: **landed 2026-11-30**, §7) and TickTick (Open API v1) adapters. | #100 |
 | I5 | Re-run a batch to fill fields that became `mapped` (checklists, tags, star). | #99 |
 | I6 | Registry fixtures: bundle JSON Schema and planner golden cases in `registry/conformance/import-*.json`, for the TypeScript port the web client needs. | #99, #21 |
 | later | Superlist (CSV), OmniFocus (CSV/TaskPaper), Any.do (assisted paste). | #101, #102 |
@@ -186,3 +196,31 @@ task the batch did not create. The ledger state becomes `undone`.
 | Checklists before #76 ships | Preserved, not written into notes, unless the user turns that on. |
 | Undo across devices | No. The ledger is per device. |
 | Import into a paid-only feature (attachments sync) | Attachments import as local attachments; sync follows the plan rules. |
+
+## 7. Todoist mapping (I4)
+
+One `POST https://api.todoist.com/api/v1/sync` with `sync_token=*` and
+`resource_types=["user","projects","sections","items","notes","reminders"]`.
+Deleted and archived rows are left out.
+
+| Todoist | Septena |
+|---|---|
+| Inbox project | Not created. Its tasks go to the Inbox. Its sections are left out (declared). |
+| Top-level project with sub-projects | An area. When it also holds tasks or sections, a project with the same name in that area takes them. |
+| Other project | A project. A sub-project deeper than one level keeps its path in the title (`Clients / Acme`). |
+| Section | A section (heading). |
+| Sub-task | A task right after its parent, in the same project and section. |
+| `content`, `description` | Title, notes. |
+| Comments (`notes`) and their file links | Appended to the notes, oldest first. |
+| `due.date` | Scheduled day. A due time becomes a reminder: floating, or fixed when the date ends in `Z`. |
+| Absolute reminder | The reminder when the due date has no time. Relative and location reminders are declared. |
+| `deadline.date` | Deadline. |
+| `due.is_recurring` + `due.string` | A repeat, through `TodoistRepeatParser` (English forms; `every!` counts from completion). Other rules import once and are declared. |
+| `labels` | Tags (preserved until #96). |
+| `priority` 4 (shown as P1) | Starred (preserved until #127). The value stays in the original. |
+| `child_order`, `section_order` | Order. |
+| Completed tasks | Not read (the full sync returns open tasks only). |
+| `duration`, assignees | Not imported. |
+
+The web and Android clients have no import engine yet; the TypeScript and
+Kotlin ports follow I6.

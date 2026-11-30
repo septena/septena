@@ -170,6 +170,12 @@ class TaskAttachmentStore(
         return landed
     }
 
+    /** Attachment files this device holds and their total bytes (Settings ▸ Privacy & Data ▸ On this device). */
+    fun storageSummary(): Pair<Int, Long> {
+        val files = root.listFiles().orEmpty().flatMap { dir -> dir.listFiles().orEmpty().filter(File::isFile) }
+        return files.size to files.sumOf(File::length)
+    }
+
     /** Deletes every attachment file on this device (account deletion); false when a file stays. */
     fun wipeLocalFiles(): Boolean {
         uploaded.clear()

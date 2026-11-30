@@ -12,7 +12,7 @@ import UniformTypeIdentifiers
 
 /// The "Move from another app" rows: every catalog source, built or planned.
 struct ImportSourcesSection: View {
-  private static let section = RegistrySettings.section("move_in", page: RegistrySettings.PageID.importExport)
+  private static let section = RegistrySettings.section("move_in", page: RegistrySettings.PageID.dataImport)
 
   var body: some View {
     Section {
@@ -86,6 +86,9 @@ struct ImportFlowView: View {
   @State private var progress: Double = 0
   @State private var showFileImporter = false
   @State private var pickedName: String?
+  /// An `account` source's token. Kept only in this view's state: never
+  /// stored, never logged, gone when the screen closes.
+  @State private var token = ""
 
   private var descriptor: ImportSourceDescriptor? {
     ImportSourceCatalog.descriptor(id: sourceID)
@@ -100,7 +103,11 @@ struct ImportFlowView: View {
       } else if let plan {
         previewSections(plan)
       } else {
-        pickSection
+        if descriptor?.inputKind == .account {
+          tokenSection
+        } else {
+          pickSection
+        }
         if let planError {
           Section { Text(planError).foregroundStyle(.red).font(.callout) }
         }
@@ -149,6 +156,46 @@ struct ImportFlowView: View {
       Text("File")
     } footer: {
       fileHelp
+    }
+  }
+
+  /// An `account` source: the user pastes a read token from the source's
+  /// settings. Todoist is the one account source today (#100).
+  private var tokenSection: some View {
+    Section {
+      SecureField(String(localized: "\(displayName) API token"), text: $token)
+        .textContentType(.password)
+        #if os(iOS)
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+        #endif
+        .onSubmit { Task { await readAccount() } }
+      Button {
+        Task { await readAccount() }
+      } label: {
+        Label(String(localized: "Read from \(displayName)"), systemImage: "arrow.down.circle")
+      }
+      .disabled(token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+      if isReading {
+        ProgressView(String(localized: "Reading \(displayName)"))
+      }
+      if let readError {
+        Text(readError).foregroundStyle(.red).font(.callout)
+      }
+    } header: {
+      Text("Account")
+    } footer: {
+      accountHelp
+    }
+  }
+
+  @ViewBuilder
+  private var accountHelp: some View {
+    if sourceID == TodoistImportSource.id {
+      VStack(alignment: .leading, spacing: 8) {
+        Text("In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is.")
+        Link("Open Todoist integrations", destination: TodoistImportSource.tokenSettingsURL)
+      }
     }
   }
 
@@ -214,9 +261,13 @@ struct ImportFlowView: View {
         .buttonStyle(.borderedProminent)
         .disabled(!Self.hasWork(plan))
 
-        Button("Choose a different file") {
-          reset()
-          showFileImporter = true
+        if descriptor?.inputKind == .account {
+          Button("Start over") { reset() }
+        } else {
+          Button("Choose a different file") {
+            reset()
+            showFileImporter = true
+          }
         }
       }
     }
@@ -229,6 +280,24 @@ struct ImportFlowView: View {
   }
 
   // MARK: Actions
+
+  private func readAccount() async {
+    guard let adapter = ImportSourceCatalog.adapter(id: sourceID), !isReading else { return }
+    readError = nil
+    planError = nil
+    isReading = true
+    defer { isReading = false }
+    do {
+      bundle = try await adapter.read(ImportReadRequest(token: token))
+      token = ""
+      existing = ImportApplier.existing(context: modelContext)
+      replan()
+    } catch {
+      readError = error.localizedDescription
+      bundle = nil
+      plan = nil
+    }
+  }
 
   private func read(_ url: URL) async {
     guard let adapter = ImportSourceCatalog.adapter(id: sourceID) else { return }
@@ -588,6 +657,10 @@ enum ImportCopy {
     case "reminderTime": String(localized: "Reminder times")
     case "repeating": String(localized: "Repeating tasks")
     case "trashedAreasProjects": String(localized: "Trashed areas and projects")
+    case "completedTasks": String(localized: "Completed tasks")
+    case "duration": String(localized: "Durations")
+    case "assignee": String(localized: "Assignees")
+    case "inboxSections": String(localized: "Inbox sections")
     default: field
     }
   }

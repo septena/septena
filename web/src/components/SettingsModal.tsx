@@ -227,6 +227,18 @@ function appliesToWeb(platforms?: readonly string[]): boolean {
   return !platforms || platforms.length === 0 || platforms.includes("web");
 }
 
+/** Byte size in the reader's language, as Apple's ByteCountFormatter (`device_storage`). */
+function formatStorageBytes(bytes: number, lang: string): string {
+  const units = ["byte", "kilobyte", "megabyte", "gigabyte"] as const;
+  let value = bytes;
+  let unit = 0;
+  while (value >= 1000 && unit < units.length - 1) {
+    value /= 1000;
+    unit += 1;
+  }
+  return new Intl.NumberFormat(lang, { style: "unit", unit: units[unit], unitDisplay: "short", maximumFractionDigits: unit === 0 ? 0 : 1 }).format(value);
+}
+
 function settingsCopy(
   owner: keyof typeof SETTINGS_REGISTRY.copy,
   id: string,
@@ -611,7 +623,7 @@ export function SettingsModal({
       const text = await file.text();
       setImportPreview(parseImportJson(text));
     } catch (err) {
-      setImportError(err instanceof Error ? err.message : settingsCopy("import_export", "importFailed", lang));
+      setImportError(err instanceof Error ? err.message : settingsCopy("backup_import", "importFailed", lang));
     }
   };
 
@@ -621,10 +633,10 @@ export function SettingsModal({
     setImportError(null);
     try {
       const imported = await engine.importBackup(importPreview);
-      setImportStatus(settingsCopy("import_export", "importedCount", lang, { count: String(imported) }));
+      setImportStatus(settingsCopy("backup_import", "importedCount", lang, { count: String(imported) }));
       setImportPreview(null);
     } catch (err) {
-      setImportError(err instanceof Error ? err.message : settingsCopy("import_export", "importFailed", lang));
+      setImportError(err instanceof Error ? err.message : settingsCopy("backup_import", "importFailed", lang));
     } finally {
       setImporting(false);
     }
@@ -2019,11 +2031,10 @@ export function SettingsModal({
           </p>
         );
 
-      case "import_export":
+      case "export_formats":
         return (
           <div className="space-y-4 py-2 text-xs">
             <div>
-              <p className="mb-2 font-medium text-[var(--text-primary)]">Export</p>
               <div className="flex flex-wrap gap-2">
                 <button
                   type="button"
@@ -2031,7 +2042,7 @@ export function SettingsModal({
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-2 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  {settingsCopy("import_export", "exportJsonTitle", lang)}
+                  {settingsCopy("export_formats", "exportJsonTitle", lang)}
                 </button>
                 <button
                   type="button"
@@ -2039,7 +2050,7 @@ export function SettingsModal({
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-2 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  {settingsCopy("import_export", "exportMarkdownTitle", lang)}
+                  {settingsCopy("export_formats", "exportMarkdownTitle", lang)}
                 </button>
                 <button
                   type="button"
@@ -2047,19 +2058,25 @@ export function SettingsModal({
                   className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-2 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  {settingsCopy("import_export", "exportCsvTitle", lang)}
+                  {settingsCopy("export_formats", "exportCsvTitle", lang)}
                 </button>
               </div>
             </div>
 
-            <div className="space-y-3 border-t border-[var(--border-subtle)] pt-3">
+          </div>
+        );
+
+      case "backup_import":
+        return (
+          <div className="space-y-4 py-2 text-xs">
+            <div className="space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <div>
                   <p className="font-medium text-[var(--text-primary)]">
-                    {settingsCopy("import_export", "importJsonTitle", lang)}
+                    {settingsCopy("backup_import", "importJsonTitle", lang)}
                   </p>
                   <p className="text-[11px] text-[var(--text-secondary)]">
-                    {settingsCopy("import_export", "importJsonDetail", lang)}
+                    {settingsCopy("backup_import", "importJsonDetail", lang)}
                   </p>
                 </div>
                 <input
@@ -2085,10 +2102,10 @@ export function SettingsModal({
               {importPreview && (
                 <div className="space-y-2 rounded-lg bg-[var(--bg-sidebar)] p-3">
                   <p className="font-semibold text-[var(--text-primary)]">
-                    {settingsCopy("import_export", "importDialogTitle", lang)}
+                    {settingsCopy("backup_import", "importDialogTitle", lang)}
                   </p>
                   <p className="text-[var(--text-secondary)]">
-                    {settingsCopy("import_export", "importSummary", lang, {
+                    {settingsCopy("backup_import", "importSummary", lang, {
                       areas: String(importPreview.areas.length),
                       projects: String(importPreview.projects.length),
                       tasks: String(importPreview.tasks.length),
@@ -2096,13 +2113,13 @@ export function SettingsModal({
                   </p>
                   {importPreview.skippedNonTaskCount > 0 && (
                     <p className="text-[var(--text-secondary)]">
-                      {settingsCopy("import_export", "importSkipped", lang, {
+                      {settingsCopy("backup_import", "importSkipped", lang, {
                         count: String(importPreview.skippedNonTaskCount),
                       })}
                     </p>
                   )}
                   <p className="text-[11px] text-[var(--text-secondary)]">
-                    {settingsCopy("import_export", "importNote", lang)}
+                    {settingsCopy("backup_import", "importNote", lang)}
                   </p>
                   <div className="flex items-center gap-2 pt-1">
                     <button
@@ -2119,7 +2136,7 @@ export function SettingsModal({
                       className="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 font-medium disabled:opacity-40"
                       style={{ color: "var(--accent-check)" }}
                     >
-                      {importing ? "Importing…" : settingsCopy("import_export", "importConfirm", lang)}
+                      {importing ? "Importing…" : settingsCopy("backup_import", "importConfirm", lang)}
                     </button>
                   </div>
                 </div>
@@ -2127,6 +2144,30 @@ export function SettingsModal({
             </div>
           </div>
         );
+
+      case "device_storage": {
+        const liveTasks = snapshot.tasks.filter((t) => !t.deletedAt && t.kind !== "heading").length;
+        const liveProjects = snapshot.projects.filter((p) => !p.deletedAt).length;
+        const liveAreas = snapshot.areas.filter((a) => !a.deletedAt).length;
+        const files = snapshot.attachments.filter((a) => !a.deletedAt);
+        const bytes = files.reduce((sum, a) => sum + (a.byteCount || 0), 0);
+        const rows: [string, string][] = [
+          ["tasks", String(liveTasks)],
+          ["projects", String(liveProjects)],
+          ["areas", String(liveAreas)],
+          ["attachments", files.length === 0 ? "0" : `${files.length} (${formatStorageBytes(bytes, lang)})`],
+        ];
+        return (
+          <dl className="divide-y divide-[var(--border-subtle)] py-1 text-xs">
+            {rows.map(([id, value]) => (
+              <div key={id} className="flex items-center justify-between py-1.5">
+                <dt className="text-[var(--text-primary)]">{settingsCopy("device_storage", id, lang)}</dt>
+                <dd className="tabular-nums text-[var(--text-secondary)]">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        );
+      }
 
       case "about_header":
         return (

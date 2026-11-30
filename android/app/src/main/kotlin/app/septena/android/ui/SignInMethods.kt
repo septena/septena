@@ -525,7 +525,7 @@ private fun EmailSignInPanel(graph: AndroidAppGraph, languageTag: String) {
             }
             // Settings is out of reach while signed out, so the export renders here, as in device approval.
             EmailStep.Exporting -> {
-                DataTransferSection(graph, languageTag)
+                ExportSection(graph, languageTag)
                 Button(onClick = { send(email) }, enabled = !busy) {
                     Text(signInText(languageTag, "email", "sendCode"))
                 }

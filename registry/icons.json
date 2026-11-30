@@ -121,6 +121,7 @@
     "settings.connections_ai": { "sfSymbol": "brain.head.profile", "material": "psychology", "lucide": "brain" },
     "settings.connections": { "sfSymbol": "link", "material": "link", "lucide": "link" },
     "settings.data": { "sfSymbol": "square.and.arrow.up", "material": "import_export", "lucide": "arrow-up-down" },
+    "settings.export": { "sfSymbol": "square.and.arrow.up", "material": "upload", "lucide": "upload" },
     "settings.privacy": { "sfSymbol": "hand.raised", "material": "privacy_tip", "lucide": "shield" },
     "settings.about": { "sfSymbol": "info.circle", "material": "info", "lucide": "info" },
     "settings.advanced": { "sfSymbol": "wrench.and.screwdriver", "material": "build", "lucide": "wrench" },

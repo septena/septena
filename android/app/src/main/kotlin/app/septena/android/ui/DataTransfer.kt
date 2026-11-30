@@ -1,5 +1,6 @@
 package app.septena.android.ui
 
+import android.text.format.Formatter
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -14,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -366,17 +368,16 @@ object TaskDataTransferCodec {
     }
 }
 
-/** Settings custom surface `import_export` (`data.import-export`, #370). */
+/** Settings custom surface `export_formats` (`data.import-export`, #370): Privacy & Data ▸ Export. */
 @Composable
-internal fun DataTransferSection(graph: AndroidAppGraph, languageTag: String) {
+internal fun ExportSection(graph: AndroidAppGraph, languageTag: String) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var pendingImport by remember { mutableStateOf<ParsedTransferEnvelope?>(null) }
     var statusMessage by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
 
     val stamp = remember { LocalDate.now(ZoneOffset.UTC).toString() }
-    fun copy(id: String, vararg args: Pair<String, String>) = settingsCopy(IMPORT_EXPORT, id, languageTag, *args)
+    fun copy(id: String, vararg args: Pair<String, String>) = settingsCopy(EXPORT_FORMATS, id, languageTag, *args)
 
     val exportJsonLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/json"),
@@ -442,6 +443,50 @@ internal fun DataTransferSection(graph: AndroidAppGraph, languageTag: String) {
             busy = false
         }
     }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        ListItem(
+            headlineContent = { Text(copy("exportJsonTitle"), color = MaterialTheme.colorScheme.primary) },
+            supportingContent = { Text(copy("exportJsonDetail")) },
+            modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) {
+                exportJsonLauncher.launch("septena-tasks-$stamp.json")
+            },
+        )
+        ListItem(
+            headlineContent = { Text(copy("exportMarkdownTitle"), color = MaterialTheme.colorScheme.primary) },
+            supportingContent = { Text(copy("exportMarkdownDetail")) },
+            modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) {
+                exportMdLauncher.launch("septena-tasks-$stamp.md")
+            },
+        )
+        ListItem(
+            headlineContent = { Text(copy("exportCsvTitle"), color = MaterialTheme.colorScheme.primary) },
+            supportingContent = { Text(copy("exportCsvDetail")) },
+            modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) {
+                exportCsvLauncher.launch("septena-tasks-$stamp.csv")
+            },
+        )
+        statusMessage?.let { msg ->
+            Text(
+                text = msg,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+            )
+        }
+    }
+}
+
+/** Settings custom surface `backup_import` (`data.import-export`, #370): Privacy & Data ▸ Import ▸ Restore backup. */
+@Composable
+internal fun BackupImportSection(graph: AndroidAppGraph, languageTag: String) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var pendingImport by remember { mutableStateOf<ParsedTransferEnvelope?>(null) }
+    var statusMessage by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    fun copy(id: String, vararg args: Pair<String, String>) = settingsCopy(BACKUP_IMPORT, id, languageTag, *args)
 
     val importJsonLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.OpenDocument(),
@@ -530,27 +575,6 @@ internal fun DataTransferSection(graph: AndroidAppGraph, languageTag: String) {
 
     Column(modifier = Modifier.fillMaxWidth()) {
         ListItem(
-            headlineContent = { Text(copy("exportJsonTitle"), color = MaterialTheme.colorScheme.primary) },
-            supportingContent = { Text(copy("exportJsonDetail")) },
-            modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) {
-                exportJsonLauncher.launch("septena-tasks-$stamp.json")
-            },
-        )
-        ListItem(
-            headlineContent = { Text(copy("exportMarkdownTitle"), color = MaterialTheme.colorScheme.primary) },
-            supportingContent = { Text(copy("exportMarkdownDetail")) },
-            modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) {
-                exportMdLauncher.launch("septena-tasks-$stamp.md")
-            },
-        )
-        ListItem(
-            headlineContent = { Text(copy("exportCsvTitle"), color = MaterialTheme.colorScheme.primary) },
-            supportingContent = { Text(copy("exportCsvDetail")) },
-            modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) {
-                exportCsvLauncher.launch("septena-tasks-$stamp.csv")
-            },
-        )
-        ListItem(
             headlineContent = { Text(copy("importJsonTitle"), color = MaterialTheme.colorScheme.primary) },
             supportingContent = { Text(copy("importJsonDetail")) },
             modifier = Modifier.fillMaxWidth().clickable(enabled = !busy) {
@@ -568,4 +592,36 @@ internal fun DataTransferSection(graph: AndroidAppGraph, languageTag: String) {
     }
 }
 
-private const val IMPORT_EXPORT = "import_export"
+/** Settings custom surface `device_storage`: Privacy & Data ▸ On this device. Counts as Apple's. */
+@Composable
+internal fun DeviceStorageSection(graph: AndroidAppGraph, languageTag: String) {
+    val context = LocalContext.current
+    var counts by remember { mutableStateOf<List<Pair<String, String>>?>(null) }
+    LaunchedEffect(graph) {
+        counts = withContext(Dispatchers.IO) {
+            fun live(entity: String) = graph.taskStore.records(entity).filter { it.deletedAt == null }
+            val tasks = live(RegistryEntityNames.TASK).count {
+                it.fields[RegistryEntityFields.Task.KIND].stringValue() != RegistryEntityEnums.TaskKind.HEADING
+            }
+            val (files, bytes) = graph.attachments.storageSummary()
+            listOf(
+                "tasks" to tasks.toString(),
+                "projects" to live(RegistryEntityNames.PROJECT).size.toString(),
+                "areas" to live(RegistryEntityNames.AREA).size.toString(),
+                "attachments" to if (files == 0) "0" else "$files (${Formatter.formatShortFileSize(context, bytes)})",
+            )
+        }
+    }
+    Column(modifier = Modifier.fillMaxWidth()) {
+        counts?.forEach { (id, value) ->
+            ListItem(
+                headlineContent = { Text(settingsCopy(DEVICE_STORAGE, id, languageTag)) },
+                trailingContent = { Text(value, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+            )
+        }
+    }
+}
+
+private const val EXPORT_FORMATS = "export_formats"
+private const val BACKUP_IMPORT = "backup_import"
+private const val DEVICE_STORAGE = "device_storage"

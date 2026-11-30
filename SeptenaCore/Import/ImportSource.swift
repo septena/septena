@@ -79,10 +79,12 @@ struct ImportSourceDescriptor: Sendable, Hashable, Identifiable {
   var taskSource: String { "import:\(id)" }
 }
 
-/// What a file adapter needs from the UI. `localLibrary` and `account`
-/// adapters ignore it.
+/// What an adapter needs from the UI: a file for `file` adapters, a token for
+/// `account` adapters. `localLibrary` adapters ignore it. The token is never
+/// stored; it lives only for the read.
 struct ImportReadRequest: Sendable {
   var fileURL: URL?
+  var token: String?
 }
 
 protocol ImportSource: Sendable {
@@ -100,6 +102,7 @@ protocol ImportSource: Sendable {
 enum ImportSourceCatalog {
   static let adapters: [any ImportSource] = [
     ThingsImportSource(),
+    TodoistImportSource(),
   ]
 
   static var all: [ImportSourceDescriptor] {

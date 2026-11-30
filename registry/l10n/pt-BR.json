@@ -275,7 +275,6 @@
   "If you subscribe during the trial, billing starts on the day you subscribe.": "Se você assinar durante o período de teste, a cobrança começa no dia da assinatura.",
   "If your browser showed an 8-character code, enter it here. Only enter a code from a window you opened yourself.": "Se o navegador mostrou um código de 8 caracteres, digite-o aqui. Só digite um código de uma janela que você mesmo abriu.",
   "Import": "Importar",
-  "Import & Export": "Importar e exportar",
   "Import JSON backup…": "Importar backup JSON…",
   "Import Septena backup": "Importar backup do Septena",
   "Import failed.": "Não foi possível importar.",
@@ -861,7 +860,7 @@
   "Show me": "Mostrar",
   "Add a task with +": "Adicione uma tarefa com +",
   "Bring in your tasks from another app": "Traga suas tarefas de outro app",
-  "Settings ▸ Import & Export moves your tasks in.": "Ajustes ▸ Importar e exportar traz suas tarefas.",
+  "Settings ▸ Privacy & Data ▸ Import moves your tasks in.": "Ajustes ▸ Privacidade e dados ▸ Importar traz suas tarefas.",
   "Sign in to sync every device": "Entre para sincronizar cada dispositivo",
   "Settings ▸ Account. Every new account starts with 14 days of Plus. You do not need a card.": "Ajustes ▸ Conta. Toda conta nova começa com 14 dias de Plus. Você não precisa de cartão.",
   "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": "Ajustes ▸ Agentes conecta o agente que você já usa. Você decide no que ele trabalha, e só você marca como feito.",
@@ -883,5 +882,8 @@
   "Any other agent": "Qualquer outro agente",
   "Copy the server address and add it as a custom MCP server.": "Copie o endereço do servidor e adicione como servidor MCP personalizado.",
   "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.": "Se o navegador mostrar um código, digite em Ajustes ▸ Agentes. Lá você também pode conectar depois.",
-  "Add Agent": "Adicionar agente"
+  "Add Agent": "Adicionar agente",
+  "Export": "Exportar",
+  "Restore backup": "Restaurar backup",
+  "Areas": "Áreas"
 }
