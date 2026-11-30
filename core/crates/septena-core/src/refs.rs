@@ -522,19 +522,21 @@ fn item_key_ref(id: &str) -> Result<ParsedRef, CoreError> {
     build(ITEM, format!("{}#{part}", source.key), id, source.url)
 }
 
-/// Lowercase letters and digits. Any other run of characters becomes one `-`,
-/// with none at the ends. None when nothing is left or the part is too long.
+/// ASCII letters lowercased, ASCII digits, and every other character outside
+/// ASCII that is not white space, in NFC. Any other run of characters becomes
+/// one `-`, with none at the ends. None when nothing is left or the part is
+/// too long. Case folding stops at ASCII: Unicode case tables do not fit the
+/// size budget of the native core.
 fn item_part(text: &str) -> Option<String> {
-    let lower: String = text.chars().flat_map(char::to_lowercase).collect();
     let mut out = String::new();
     let mut gap = false;
-    for c in nfc(&lower).chars() {
-        if c.is_alphanumeric() {
+    for c in nfc(text).chars() {
+        if c.is_ascii_alphanumeric() || (!c.is_ascii() && !c.is_whitespace()) {
             if gap && !out.is_empty() {
                 out.push('-');
             }
             gap = false;
-            out.push(c);
+            out.push(c.to_ascii_lowercase());
         } else {
             gap = true;
         }
@@ -710,11 +712,17 @@ mod tests {
         );
         assert_eq!(key("item:email:<A@B.COM>#Ask 2").unwrap(), "item:email:A@b.com#ask-2");
         assert_eq!(key("item:issue:Acme/App#7#fix").unwrap(), "item:issue:acme/app#7#fix");
-        assert_eq!(key("item:url:https://x.com/#Reunião às 9h").unwrap(), "item:url:https://x.com/#reunião-às-9h");
+        assert_eq!(
+            key("item:url:https://x.com/#Reunião às 9h").unwrap(),
+            "item:url:https://x.com/#reunião-às-9h"
+        );
         let parsed = parse_ref("item:https://notes.granola.ai/d/abc#a".to_string()).unwrap();
         assert_eq!(parsed.kind, "item");
         assert_eq!(parsed.url.as_deref(), Some("https://notes.granola.ai/d/abc"));
-        assert_eq!(normalize_ref_key("item:url:https://x.com/#A B".to_string()).unwrap(), "item:url:https://x.com/#a-b");
+        assert_eq!(
+            normalize_ref_key("item:url:https://x.com/#A B".to_string()).unwrap(),
+            "item:url:https://x.com/#a-b"
+        );
     }
 
     #[test]

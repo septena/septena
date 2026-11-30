@@ -62,7 +62,7 @@ rejected, never cut.
 | `door` | `<workspace host>\|<door>` | Any other Starlings record. Host lowercased. A door that names a GitHub issue becomes `issue:`. A door that names a Starlings task becomes `task:`. |
 | `url` | Web URL, `http` or `https` only | Scheme and host lowercased. Default port, fragment and tracking parameters (`utm_*`, `fbclid`, `gclid`) removed. Order of the other parameters kept. |
 | `file` | `attachment/<attachment id>` or `icloud/<path>` | iCloud path relative to the user's iCloud Drive, NFC. |
-| `item` | `<source key>#<part>`: one part of another item | The source is any key or URL in normal form, except an `item:` key. The part is lowercased and NFC; letters and digits are kept, any other run of characters becomes one `-`, with none at the ends; 1 to 64 characters. The last `#` starts the part. §3.1. |
+| `item` | `<source key>#<part>`: one part of another item | The source is any key or URL in normal form, except an `item:` key. The part is NFC. ASCII letters are lowercased; ASCII letters and digits and any character outside ASCII that is not white space are kept; any other run of characters becomes one `-`, with none at the ends; 1 to 64 characters. The last `#` starts the part. §3.1. |
 
 Rules:
 
