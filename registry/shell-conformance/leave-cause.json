@@ -1,0 +1,627 @@
+{
+  "version": 1,
+  "description": "Why a task left a visible list (docs/TASK_LEAVE_MOTION_SPEC.md \u00a73). Shell presentation state, not a core rule, so it lives outside registry/conformance. Run by SeptenaCoreTests (Swift TaskLeave), android/core (Kotlin TaskLeave) and web (leave.ts). `before` is the row as the list drew it; `after` is the task in the store after the change, null when the store no longer has it. Dates are calendar days; `today` is the device's day. `fadedAt` is compared only for presence. A destination is absent for done, cancelled, faded, deleted and none.",
+  "today": "2026-12-01",
+  "cases": [
+    {
+      "name": "store no longer has the task",
+      "before": {
+        "status": "open",
+        "today": true,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": null,
+      "expected": {
+        "cause": "deleted"
+      }
+    },
+    {
+      "name": "deleted flag",
+      "before": {
+        "status": "open",
+        "today": true,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": true,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": true,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "deleted"
+      }
+    },
+    {
+      "name": "completed",
+      "before": {
+        "status": "open",
+        "today": true,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "done",
+        "today": true,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "done"
+      }
+    },
+    {
+      "name": "completed beats a day change",
+      "before": {
+        "status": "open",
+        "today": true,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "done",
+        "today": false,
+        "scheduled": "2026-12-02",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "done"
+      }
+    },
+    {
+      "name": "let go from Faded",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": "2026-11-28",
+        "dropReason": null
+      },
+      "after": {
+        "status": "cancelled",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": "2026-11-28",
+        "dropReason": "faded"
+      },
+      "expected": {
+        "cause": "faded"
+      }
+    },
+    {
+      "name": "cancelled",
+      "before": {
+        "status": "open",
+        "today": true,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "cancelled",
+        "today": true,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": "user"
+      },
+      "expected": {
+        "cause": "cancelled"
+      }
+    },
+    {
+      "name": "faded by the sweep",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": "p1",
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": "p1",
+        "deleted": false,
+        "fadedAt": "2026-12-01",
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "faded"
+      }
+    },
+    {
+      "name": "Today to tomorrow",
+      "before": {
+        "status": "open",
+        "today": true,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-12-02",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "later",
+        "destination": {
+          "kind": "day",
+          "date": "2026-12-02"
+        }
+      }
+    },
+    {
+      "name": "scheduled today to next week",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-12-01",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-12-08",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "later",
+        "destination": {
+          "kind": "day",
+          "date": "2026-12-08"
+        }
+      }
+    },
+    {
+      "name": "overdue to tomorrow",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-11-25",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-12-02",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "later",
+        "destination": {
+          "kind": "day",
+          "date": "2026-12-02"
+        }
+      }
+    },
+    {
+      "name": "overdue moved to today is not a day change",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-11-25",
+        "areaId": null,
+        "projectId": "p1",
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-12-01",
+        "areaId": null,
+        "projectId": "p2",
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "moved",
+        "destination": {
+          "kind": "place",
+          "areaId": null,
+          "projectId": "p2"
+        }
+      }
+    },
+    {
+      "name": "Upcoming to Today by the pin",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-12-05",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": true,
+        "scheduled": "2026-12-05",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "today",
+        "destination": {
+          "kind": "today"
+        }
+      }
+    },
+    {
+      "name": "Upcoming to Today by the date",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-12-05",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-12-01",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "today",
+        "destination": {
+          "kind": "today"
+        }
+      }
+    },
+    {
+      "name": "remove from Today",
+      "before": {
+        "status": "open",
+        "today": true,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "anytime",
+        "destination": {
+          "kind": "anytime"
+        }
+      }
+    },
+    {
+      "name": "clear the schedule",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-12-05",
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "anytime",
+        "destination": {
+          "kind": "anytime"
+        }
+      }
+    },
+    {
+      "name": "Anytime to a date",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": "a1",
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-12-03",
+        "areaId": "a1",
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "later",
+        "destination": {
+          "kind": "day",
+          "date": "2026-12-03"
+        }
+      }
+    },
+    {
+      "name": "day change beats a place change",
+      "before": {
+        "status": "open",
+        "today": true,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": "p1",
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": "2026-12-02",
+        "areaId": null,
+        "projectId": "p2",
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "later",
+        "destination": {
+          "kind": "day",
+          "date": "2026-12-02"
+        }
+      }
+    },
+    {
+      "name": "filed from the Inbox into a project",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": "a1",
+        "projectId": "p1",
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "moved",
+        "destination": {
+          "kind": "place",
+          "areaId": "a1",
+          "projectId": "p1"
+        }
+      }
+    },
+    {
+      "name": "moved to an area",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": "p1",
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": "a2",
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "moved",
+        "destination": {
+          "kind": "place",
+          "areaId": "a2",
+          "projectId": null
+        }
+      }
+    },
+    {
+      "name": "moved back to the Inbox",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": "p1",
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "moved",
+        "destination": {
+          "kind": "place",
+          "areaId": null,
+          "projectId": null
+        }
+      }
+    },
+    {
+      "name": "kept from Faded",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": "a1",
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": "2026-11-28",
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": "a1",
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "moved",
+        "destination": {
+          "kind": "place",
+          "areaId": "a1",
+          "projectId": null
+        }
+      }
+    },
+    {
+      "name": "a filter-only change",
+      "before": {
+        "status": "open",
+        "today": true,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "after": {
+        "status": "open",
+        "today": true,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "none"
+      }
+    }
+  ]
+}
