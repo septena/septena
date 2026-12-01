@@ -53,7 +53,7 @@ api.septena.app  ◀────────────────────
   `SeptaskWidgets/TodayProgressRing.swift` (same views as the iPhone Lock
   Screen widget). A small north glyph (`SeptenaNorthGlyph`) sits above the
   count. Only the arc and the glyph are accentable; the count stays
-  secondary. Rectangular: "Today", "3 of 7 done", a bar; inline: one
+  white (primary) at the ring's center. Rectangular: "Today", "3 of 7 done", a bar; inline: one
   line. The done count is `doneToday` on the server's Today response (tasks
   completed on the user's day), plus completes still in the queue or the
   undo window. The phone's snapshot carries no done count, so the watch

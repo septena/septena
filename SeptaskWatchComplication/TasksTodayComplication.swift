@@ -74,8 +74,7 @@ private struct TasksTodayProgressView: View {
     switch family {
     case .accessoryCorner:
       cornerCenter
-        .font(.title3.weight(.semibold))
-        .foregroundStyle(.secondary)
+        .font(.body.weight(.semibold))
         .widgetLabel {
           Gauge(value: TodayProgressText.fraction(done: done, left: data.remaining)) { EmptyView() }
             .gaugeStyle(.accessoryLinearCapacity)
