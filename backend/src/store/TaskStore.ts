@@ -143,7 +143,7 @@ export function appearanceFromSettings(read: (key: string) => unknown): Appearan
 
 /// `GET /v1/access`: every place the account is signed in.
 export interface AccessSummary {
-  devices: { sid: string; client: string | null; firstSeen: number; lastSeen: number; current: boolean; syncing: boolean }[];
+  devices: { sid: string; client: string | null; firstSeen: number; lastSeen: number; current: boolean; syncing: boolean; companion?: boolean }[];
   /// The agents: one row per connected app (an MCP token family). `name` is
   /// the name the user gave it, else the name the client registered with.
   connections: { id: string; name: string; clientName: string; scope: string; createdAt: number; lastUsed: number }[];
@@ -848,6 +848,7 @@ export class TaskStore extends DurableObject<Env> {
     // The app version a device last sent (`X-Septena-Version`).
     const deviceCols = this.sql.exec<{ name: string }>("PRAGMA table_info(devices)").toArray().map((r) => r.name);
     if (!deviceCols.includes("version")) this.sql.exec("ALTER TABLE devices ADD COLUMN version TEXT");
+    if (!deviceCols.includes("companion")) this.sql.exec("ALTER TABLE devices ADD COLUMN companion INTEGER NOT NULL DEFAULT 0");
     if (!connectionCols.includes("label")) this.sql.exec("ALTER TABLE connections ADD COLUMN label TEXT");
   }
 
@@ -3520,7 +3521,7 @@ export class TaskStore extends DurableObject<Env> {
     return {
       devices: devices.map((d) => ({
         sid: d.sid, client: d.client, firstSeen: firstSeen.get(d.sid) ?? d.lastSeen, lastSeen: d.lastSeen,
-        current: d.sid === currentSid, syncing: d.syncing,
+        current: d.sid === currentSid, syncing: d.syncing, companion: d.companion,
       })),
       connections: connections.map((r) => ({ id: r.familyId, name: r.name, clientName: r.clientName, scope: r.scope, createdAt: r.createdAt, lastUsed: r.lastUsed })),
       agents: { count: connections.length, limit: agentLimit },
@@ -3586,18 +3587,42 @@ export class TaskStore extends DurableObject<Env> {
     });
   }
 
-  /// The devices that synced, newest first, and which of them hold a slot.
-  deviceSummary(cap: number | null, now = Date.now()): { client: string | null; sid: string; lastSeen: number; syncing: boolean }[] {
+  /// The devices that synced (plus companion devices such as Orb/Watch), newest first, and which of them hold a slot.
+  deviceSummary(cap: number | null, now = Date.now()): { client: string | null; sid: string; lastSeen: number; syncing: boolean; companion: boolean }[] {
     const holders = cap === null ? null : new Set(this.slotHolders(cap, now));
-    return this.sql.exec<{ sid: string; client: string | null; lastSeen: number }>(
-      "SELECT d.sid, d.client, d.lastSeen FROM devices d WHERE EXISTS (SELECT 1 FROM sessions s WHERE s.sid = d.sid) ORDER BY d.lastSeen DESC",
-    ).toArray().map((r) => ({ ...r, syncing: holders === null || holders.has(r.sid) }));
+    return this.sql.exec<{ sid: string; client: string | null; lastSeen: number; companion: number }>(
+      "SELECT d.sid, d.client, d.lastSeen, d.companion FROM devices d WHERE EXISTS (SELECT 1 FROM sessions s WHERE s.sid = d.sid) ORDER BY d.lastSeen DESC",
+    ).toArray().map((r) => ({
+      sid: r.sid,
+      client: r.client,
+      lastSeen: r.lastSeen,
+      companion: Boolean(r.companion),
+      syncing: Boolean(r.companion) || holders === null || holders.has(r.sid),
+    }));
+  }
+
+  /// Records a companion device (Orb, Watch) without allocating a sync slot (`slotAt` stays NULL).
+  /// On conflict, preserves `devices.companion` so a full app calling companion routes remains non-companion.
+  touchCompanionDevice(sid: string, client: string | null, now = Date.now(), version: string | null = null): void {
+    this.upsertDevice(sid, client, now, version, 1, false);
   }
 
   private touchDevice(sid: string, client: string | null, now: number, version: string | null = null): void {
+    this.upsertDevice(sid, client, now, version, 0, true);
+  }
+
+  private upsertDevice(
+    sid: string,
+    client: string | null,
+    now: number,
+    version: string | null,
+    companion: 0 | 1,
+    overwriteCompanion: boolean,
+  ): void {
+    const companionUpdate = overwriteCompanion ? ", companion = excluded.companion" : "";
     this.sql.exec(
-      "INSERT INTO devices (sid, client, firstSeen, lastSeen, version) VALUES (?, ?, ?, ?, ?) ON CONFLICT(sid) DO UPDATE SET lastSeen = excluded.lastSeen, client = COALESCE(excluded.client, devices.client), version = COALESCE(excluded.version, devices.version)",
-      sid, client, now, now, version,
+      `INSERT INTO devices (sid, client, firstSeen, lastSeen, version, companion) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(sid) DO UPDATE SET lastSeen = excluded.lastSeen, client = COALESCE(excluded.client, devices.client), version = COALESCE(excluded.version, devices.version)${companionUpdate}`,
+      sid, client, now, now, version, companion,
     );
     // Every version a device ran, for release adoption on the admin page.
     if (version !== null) {

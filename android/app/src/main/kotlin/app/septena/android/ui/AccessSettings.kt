@@ -38,6 +38,7 @@ import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryAgentLogos
+import app.septena.core.generated.RegistryDeviceLogos
 import app.septena.core.generated.RegistryPromptIds
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.stringValue
@@ -158,6 +159,7 @@ internal fun AccessDevicesList(model: AccessSettingsModel, signedIn: Boolean, la
     } else {
         devices.forEach { device ->
             ListItem(
+                leadingContent = { DeviceMark(device.client) },
                 headlineContent = { Text(deviceName(device.client, languageTag)) },
                 supportingContent = { Text(activeLine(device, languageTag)) },
                 trailingContent = {
@@ -458,12 +460,16 @@ private fun AccessError(model: AccessSettingsModel) {
 
 /** A device's `X-Septena-Client` name, in words (same mapping as iOS `deviceName`). */
 private fun deviceName(client: String?, languageTag: String): String {
+    val lower = client?.lowercase().orEmpty()
     val id = when {
-        client == "septask-ios" -> "deviceApplePhone"
-        client == "septask-mac" -> "deviceMac"
-        client == "septask-watch" -> "deviceWatch"
-        client != null && client.contains("android") -> "deviceAndroid"
-        client != null && client.contains("web") -> "deviceBrowser"
+        client == "septask-ios" || lower.contains("ios") || lower.contains("iphone") || lower.contains("ipad") -> "deviceApplePhone"
+        client == "septask-mac" || lower.contains("mac") -> "deviceMac"
+        client == "septask-watch" || lower.contains("watch") -> "deviceWatch"
+        lower.contains("android") -> "deviceAndroid"
+        lower.contains("web") || lower.contains("browser") -> "deviceBrowser"
+        lower.contains("windows") || lower == "win" || lower.startsWith("win32") -> return "Windows"
+        lower.contains("linux") -> return "Linux"
+        lower.contains("orb") || lower.contains("tinyseptena") -> return "Septena Orb"
         !client.isNullOrEmpty() -> return client
         else -> "deviceUnknown"
     }
@@ -557,10 +563,26 @@ private const val MAX_AGENT_NAME = 40
 @Composable
 private fun AgentMark(clientName: String) {
     val mark = remember(clientName) { RegistryAgentLogos.markFor(clientName) }
-    val vector = remember(mark.id) {
-        ImageVector.Builder(name = mark.id, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
-            .addPath(pathData = addPathNodes(mark.path), fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd)
+    RegistrySvgMark(id = mark.id, name = mark.name, path = mark.path)
+}
+
+/**
+ * A signed-in device's mark (iOS `SeptaskDeviceMark`): its platform logo when the registry
+ * knows the client (`icons.json` `deviceLogos`), else a generic display outline.
+ * Drawn in the text color, not the accent.
+ */
+@Composable
+private fun DeviceMark(client: String?) {
+    val mark = remember(client) { RegistryDeviceLogos.markFor(client) }
+    RegistrySvgMark(id = mark.id, name = mark.name, path = mark.path)
+}
+
+@Composable
+private fun RegistrySvgMark(id: String, name: String, path: String) {
+    val vector = remember(id, path) {
+        ImageVector.Builder(name = id, defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+            .addPath(pathData = addPathNodes(path), fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd)
             .build()
     }
-    Icon(vector, contentDescription = mark.name, tint = MaterialTheme.colorScheme.onSurface)
+    Icon(vector, contentDescription = name, tint = MaterialTheme.colorScheme.onSurface)
 }

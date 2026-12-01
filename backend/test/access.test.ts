@@ -27,6 +27,25 @@ describe("access summary", () => {
     assert.equal(s.devices.find((d) => d.sid === "sid-phone")?.client, "ios");
   });
 
+  it("shows companion devices as syncing without claiming a sync slot or turning full apps into companions", async () => {
+    const store = await freshStore();
+    const now = Date.now();
+    store.createSession("h-phone", now + DAY, "sid-phone");
+    store.createSession("h-orb", now + DAY, "sid-orb");
+    store.deviceAccess("sid-phone", "septask-ios", 1, now);
+    store.touchCompanionDevice("sid-orb", "Septena Orb", now + 100);
+    // A full app hitting a companion route preserves companion = false.
+    store.touchCompanionDevice("sid-phone", "septask-ios", now + 200);
+
+    const s = store.accessSummary("sid-phone", 1, now + 300);
+    const phone = s.devices.find((d) => d.sid === "sid-phone");
+    const orb = s.devices.find((d) => d.sid === "sid-orb");
+    assert.equal(phone?.companion, false);
+    assert.equal(phone?.syncing, true);
+    assert.equal(orb?.companion, true);
+    assert.equal(orb?.syncing, true);
+  });
+
   it("lists connections newest first and drops expired ones", async () => {
     const store = await freshStore();
     const now = Date.now();

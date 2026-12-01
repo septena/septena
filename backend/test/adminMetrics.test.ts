@@ -117,6 +117,7 @@ describe("admin growth", () => {
     assert.equal(deviceLabel({ client: "septask-mac", version: null }), "Mac, older build");
     assert.equal(deviceLabel({ client: "android 0.9.0", version: null }), "Android 0.9.0");
     assert.equal(deviceLabel({ client: "septena-android", version: "0.9.1 (40)" }), "Android 0.9.1 (40)");
+    assert.equal(deviceLabel({ client: "Septena Orb", version: "0.1.0" }), "Septena Orb 0.1.0");
   });
 
   it("groups versions by marketing version and counts releases per device", () => {

@@ -343,6 +343,35 @@ enum RegistryAgentLogos {
   }
 }
 
+/// A signed-in device's mark (`icons.json` `deviceLogos`). The vector is the
+/// template image `asset` in Septask/Assets.xcassets, generated with this file.
+struct RegistryDeviceLogo: Sendable, Hashable {
+  let id: String
+  let name: String
+  let match: [String]
+  var asset: String { "DeviceLogos/\(id)" }
+}
+
+enum RegistryDeviceLogos {
+  static let logos: [RegistryDeviceLogo] = [
+    RegistryDeviceLogo(id: "orb", name: "Septena Orb", match: ["orb", "tinyseptena"]),
+    RegistryDeviceLogo(id: "watch", name: "Apple Watch", match: ["septask-watch", "watch"]),
+    RegistryDeviceLogo(id: "ios", name: "iPhone or iPad", match: ["septask-ios", "iphone", "ipad", "ios"]),
+    RegistryDeviceLogo(id: "mac", name: "Mac", match: ["septask-mac", "macos", "mac"]),
+    RegistryDeviceLogo(id: "android", name: "Android", match: ["android"]),
+    RegistryDeviceLogo(id: "windows", name: "Windows", match: ["windows", "win32", "win"]),
+    RegistryDeviceLogo(id: "linux", name: "Linux", match: ["linux"]),
+    RegistryDeviceLogo(id: "web", name: "Browser", match: ["web", "browser"]),
+  ]
+  /// The mark for a device client no logo matches: a generic display outline.
+  static let fallback = RegistryDeviceLogo(id: "device", name: "Device", match: [])
+  /// The first logo with a match term inside the device's client name, else `fallback`.
+  static func mark(forClient clientName: String?) -> RegistryDeviceLogo {
+    let name = (clientName ?? "").lowercased()
+    return logos.first { logo in logo.match.contains { name.contains($0) } } ?? fallback
+  }
+}
+
 /// Exotic-fruit app accent descriptor (`registry/tokens.json`, ADR 0019).
 struct RegistryFruitAccent: Sendable, Hashable, Identifiable {
   let id: String

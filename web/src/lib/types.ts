@@ -111,6 +111,7 @@ export const zAccessSummary = z.object({
       lastUsedAt: z.number().optional(),
       current: z.boolean().optional(),
       syncing: z.boolean().optional(),
+      companion: z.boolean().optional(),
     }),
   ),
   connections: z.array(

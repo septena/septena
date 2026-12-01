@@ -99,7 +99,7 @@ struct SeptaskDevicesAccessPane: View {
             .foregroundStyle(.secondary)
         }
       } icon: {
-        Image(systemName: Self.deviceSymbol(device.client))
+        SeptaskDeviceMark(client: device.client)
       }
     }
     .contextMenu {
@@ -149,24 +149,39 @@ struct SeptaskDevicesAccessPane: View {
 
   /// A device's `X-Septena-Client` name, in words.
   static func deviceName(_ client: String?) -> String {
-    switch client {
-    case "septask-ios": return RegistrySettings.copy("access_devices", "deviceApplePhone")
-    case "septask-mac": return RegistrySettings.copy("access_devices", "deviceMac")
-    case "septask-watch": return RegistrySettings.copy("access_devices", "deviceWatch")
-    case let name? where name.contains("android"): return RegistrySettings.copy("access_devices", "deviceAndroid")
-    case let name? where name.contains("web"): return RegistrySettings.copy("access_devices", "deviceBrowser")
-    case let name? where !name.isEmpty: return name
-    default: return RegistrySettings.copy("access_devices", "deviceUnknown")
+    let lower = client?.lowercased() ?? ""
+    if client == "septask-ios" || lower.contains("ios") || lower.contains("iphone") || lower.contains("ipad") {
+      return RegistrySettings.copy("access_devices", "deviceApplePhone")
     }
+    if client == "septask-mac" || lower.contains("mac") {
+      return RegistrySettings.copy("access_devices", "deviceMac")
+    }
+    if client == "septask-watch" || lower.contains("watch") {
+      return RegistrySettings.copy("access_devices", "deviceWatch")
+    }
+    if lower.contains("android") { return RegistrySettings.copy("access_devices", "deviceAndroid") }
+    if lower.contains("web") || lower.contains("browser") { return RegistrySettings.copy("access_devices", "deviceBrowser") }
+    if lower.contains("windows") || lower == "win" || lower.hasPrefix("win32") { return "Windows" }
+    if lower.contains("linux") { return "Linux" }
+    if lower.contains("orb") || lower.contains("tinyseptena") { return "Septena Orb" }
+    if let client, !client.isEmpty { return client }
+    return RegistrySettings.copy("access_devices", "deviceUnknown")
   }
+}
 
-  static func deviceSymbol(_ client: String?) -> String {
-    switch client {
-    case "septask-ios": return "iphone"
-    case "septask-mac": return "laptopcomputer"
-    case "septask-watch": return "applewatch"
-    case let name? where name.contains("web"): return "globe"
-    default: return "desktopcomputer"
-    }
+/// A signed-in device's mark: its platform logo when the registry knows the
+/// client (`icons.json` `deviceLogos`), else a generic display outline. Drawn in
+/// the text color, not the accent.
+struct SeptaskDeviceMark: View {
+  let client: String?
+
+  var body: some View {
+    let mark = RegistryDeviceLogos.mark(forClient: client)
+    Image(mark.asset)
+      .resizable()
+      .scaledToFit()
+      .frame(width: 18, height: 18)
+      .foregroundStyle(.primary)
+      .accessibilityLabel(mark.name)
   }
 }

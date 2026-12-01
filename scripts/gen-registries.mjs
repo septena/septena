@@ -142,21 +142,24 @@ function validateIcons(icons) {
       assert(typeof map.sfSymbolOn === "string" && map.sfSymbolOn.length > 0, `icons.json: ${id}.sfSymbolOn must be non-empty string`);
     }
   }
-  // Agent logos: one even-odd path on a 24 by 24 grid per client, matched by
-  // a term inside the client name; no match draws `fallback` (AI in a square).
-  const al = icons.agentLogos;
-  assert(al && typeof al === "object", "icons.json: missing agentLogos");
-  assert(Array.isArray(al.logos) && al.logos.length > 0, "icons.json: agentLogos.logos must be a non-empty array");
-  assert(al.fallback && al.fallback.match === undefined, "icons.json: agentLogos.fallback is a logo with no match terms");
-  const logoIds = new Set();
-  for (const logo of [...al.logos, { ...al.fallback, match: ["fallback"] }]) {
-    assert(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(logo.id ?? ""), `icons.json: agentLogos id "${logo.id}" must be kebab-case`);
-    assert(!logoIds.has(logo.id), `icons.json: duplicate agentLogos id "${logo.id}"`);
-    logoIds.add(logo.id);
-    assert(typeof logo.name === "string" && logo.name.length > 0, `icons.json: agentLogos ${logo.id} needs a name`);
-    assert(Array.isArray(logo.match) && logo.match.length > 0 && logo.match.every((m) => typeof m === "string" && m.length > 0 && m === m.toLowerCase()), `icons.json: agentLogos ${logo.id} match terms must be non-empty lowercase strings`);
-    assert(typeof logo.path === "string" && /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/.test(logo.path) && /^[Mm]/.test(logo.path), `icons.json: agentLogos ${logo.id} path must be SVG path data`);
-  }
+  // Agent & device logos: one even-odd path on a 24 by 24 grid per client,
+  // matched by a term inside the client name; no match draws `fallback`.
+  const validateLogoSet = (set, label) => {
+    assert(set && typeof set === "object", `icons.json: missing ${label}`);
+    assert(Array.isArray(set.logos) && set.logos.length > 0, `icons.json: ${label}.logos must be a non-empty array`);
+    assert(set.fallback && set.fallback.match === undefined, `icons.json: ${label}.fallback is a logo with no match terms`);
+    const logoIds = new Set();
+    for (const logo of [...set.logos, { ...set.fallback, match: ["fallback"] }]) {
+      assert(/^[a-z0-9]+(-[a-z0-9]+)*$/.test(logo.id ?? ""), `icons.json: ${label} id "${logo.id}" must be kebab-case`);
+      assert(!logoIds.has(logo.id), `icons.json: duplicate ${label} id "${logo.id}"`);
+      logoIds.add(logo.id);
+      assert(typeof logo.name === "string" && logo.name.length > 0, `icons.json: ${label} ${logo.id} needs a name`);
+      assert(Array.isArray(logo.match) && logo.match.length > 0 && logo.match.every((m) => typeof m === "string" && m.length > 0 && m === m.toLowerCase()), `icons.json: ${label} ${logo.id} match terms must be non-empty lowercase strings`);
+      assert(typeof logo.path === "string" && /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s-]+$/.test(logo.path) && /^[Mm]/.test(logo.path), `icons.json: ${label} ${logo.id} path must be SVG path data`);
+    }
+  };
+  validateLogoSet(icons.agentLogos, "agentLogos");
+  validateLogoSet(icons.deviceLogos, "deviceLogos");
 }
 
 function validateTokens(tokens) {
@@ -1508,6 +1511,31 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  /// The first logo with a match term inside the client name, else `fallback`.");
   lines.push("  static func mark(forClient clientName: String) -> RegistryAgentLogo {");
   lines.push("    let name = clientName.lowercased()");
+  lines.push("    return logos.first { logo in logo.match.contains { name.contains($0) } } ?? fallback");
+  lines.push("  }");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// A signed-in device's mark (`icons.json` `deviceLogos`). The vector is the");
+  lines.push("/// template image `asset` in Septask/Assets.xcassets, generated with this file.");
+  lines.push("struct RegistryDeviceLogo: Sendable, Hashable {");
+  lines.push("  let id: String");
+  lines.push("  let name: String");
+  lines.push("  let match: [String]");
+  lines.push("  var asset: String { \"DeviceLogos/\\(id)\" }");
+  lines.push("}");
+  lines.push("");
+  lines.push("enum RegistryDeviceLogos {");
+  lines.push("  static let logos: [RegistryDeviceLogo] = [");
+  for (const logo of icons.deviceLogos.logos) {
+    lines.push(`    RegistryDeviceLogo(id: ${swiftStr(logo.id)}, name: ${swiftStr(logo.name)}, match: [${logo.match.map(swiftStr).join(", ")}]),`);
+  }
+  lines.push("  ]");
+  const dfb = icons.deviceLogos.fallback;
+  lines.push("  /// The mark for a device client no logo matches: a generic display outline.");
+  lines.push(`  static let fallback = RegistryDeviceLogo(id: ${swiftStr(dfb.id)}, name: ${swiftStr(dfb.name)}, match: [])`);
+  lines.push("  /// The first logo with a match term inside the device's client name, else `fallback`.");
+  lines.push("  static func mark(forClient clientName: String?) -> RegistryDeviceLogo {");
+  lines.push("    let name = (clientName ?? \"\").lowercased()");
   lines.push("    return logos.first { logo in logo.match.contains { name.contains($0) } } ?? fallback");
   lines.push("  }");
   lines.push("}");
@@ -3210,6 +3238,13 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   lines.push("  const name = clientName.toLowerCase();");
   lines.push("  return AGENT_LOGOS.logos.find((logo) => logo.match.some((term) => name.includes(term))) ?? AGENT_LOGOS.fallback;");
   lines.push("}");
+  lines.push("/** Signed-in devices' marks (`icons.json` `deviceLogos`): one even-odd path on a 24 by 24 grid each. */");
+  lines.push(`export const DEVICE_LOGOS = ${JSON.stringify({ fallback: icons.deviceLogos.fallback, logos: icons.deviceLogos.logos })} as const;`);
+  lines.push("/** The first logo with a match term inside the device's client name, else the fallback device outline. */");
+  lines.push("export function deviceMarkFor(clientName: string | null | undefined): { readonly id: string; readonly name: string; readonly path: string } {");
+  lines.push("  const name = (clientName ?? \"\").toLowerCase();");
+  lines.push("  return DEVICE_LOGOS.logos.find((logo) => logo.match.some((term) => name.includes(term))) ?? DEVICE_LOGOS.fallback;");
+  lines.push("}");
   lines.push(`export const DESIGN_TOKENS = ${JSON.stringify({ accentPolicy: tokens.accentPolicy, fruitAccents: tokens.fruitAccents ?? [], textures: tokens.textures ?? [], selection: tokens.selection, colors: tokens.colors, multicolorGlyphs: tokens.multicolorGlyphs?.glyphs ?? {}, accentPalette: tokens.accentPalette, avatarColors: avatarColorList(tokens), avatarDefaultColor: tokens.avatarColors.default, tagColorLegacy: tokens.tagColors.legacy, checkbox: { proposalDash: tokens.checkbox.proposalDash, proposalGap: tokens.checkbox.proposalGap }, radii: tokens.radii, spacing: tokens.spacing, desktopColumn: tokens.desktopColumn, textScale: tokens.textScale, motion: tokens.motion, haptics: tokens.haptics })} as const;`);
   // `docs` names site guides (ADR 0065): the site reads it from the registry; the clients do not.
   const capsForClients = Object.fromEntries(Object.entries(caps.capabilities).map(([id, { docs, ...rest }]) => [id, rest]));
@@ -3552,6 +3587,25 @@ function generateKotlinCore(bundle) {
   lines.push("    }");
   lines.push("}");
   lines.push("");
+  lines.push("/** A signed-in device's mark (`icons.json` `deviceLogos`): one even-odd path on a 24 by 24 grid. */");
+  lines.push("data class RegistryDeviceLogo(val id: String, val name: String, val match: List<String>, val path: String)");
+  lines.push("");
+  lines.push("object RegistryDeviceLogos {");
+  lines.push("    val LOGOS: List<RegistryDeviceLogo> = listOf(");
+  for (const logo of icons.deviceLogos.logos) {
+    lines.push(`        RegistryDeviceLogo(${kotlinStr(logo.id)}, ${kotlinStr(logo.name)}, listOf(${logo.match.map(kotlinStr).join(", ")}), ${kotlinStr(logo.path)}),`);
+  }
+  lines.push("    )");
+  const kdfb = icons.deviceLogos.fallback;
+  lines.push("    /** The mark for a device client no logo matches: a generic display outline. */");
+  lines.push(`    val FALLBACK: RegistryDeviceLogo = RegistryDeviceLogo(${kotlinStr(kdfb.id)}, ${kotlinStr(kdfb.name)}, emptyList(), ${kotlinStr(kdfb.path)})`);
+  lines.push("    /** The first logo with a match term inside the device's client name, else [FALLBACK]. */");
+  lines.push("    fun markFor(clientName: String?): RegistryDeviceLogo {");
+  lines.push("        val name = clientName.orEmpty().lowercase()");
+  lines.push("        return LOGOS.firstOrNull { logo -> logo.match.any { name.contains(it) } } ?: FALLBACK");
+  lines.push("    }");
+  lines.push("}");
+  lines.push("");
   emitIdObject("RegistryPlatformIds", caps.platforms);
   emitIdObject("RegistrySignInMethodIds", bundle.signIn.methods.map((m) => m.id));
 
@@ -3890,12 +3944,12 @@ function generateFeatureMap({ caps }) {
   return lines.join("\n");
 }
 
-/** Template SVG image sets for the Apple agent marks (`icons.json` `agentLogos`). */
-function agentLogoAssets(agentLogos) {
-  const dir = "Septask/Assets.xcassets/AgentLogos";
+/** Template SVG image sets for Apple marks (`icons.json` `agentLogos` / `deviceLogos`). */
+function logoAssets(logoSet, folder) {
+  const dir = `Septask/Assets.xcassets/${folder}`;
   const json = (o) => `${JSON.stringify(o, null, 2)}\n`;
   const out = [[`${dir}/Contents.json`, json({ info: { author: "xcode", version: 1 }, properties: { "provides-namespace": true } })]];
-  for (const logo of [...agentLogos.logos, agentLogos.fallback]) {
+  for (const logo of [...logoSet.logos, logoSet.fallback]) {
     out.push([`${dir}/${logo.id}.imageset/Contents.json`, json({
       images: [{ filename: `${logo.id}.svg`, idiom: "universal" }],
       info: { author: "xcode", version: 1 },
@@ -3940,7 +3994,8 @@ const outputs = [
   ["core/crates/septena-core/src/generated/registry.rs", generateRustCore(bundle)],
   ["docs/FEATURE_MAP.md", generateFeatureMap(bundle)],
   ["registry/l10n/en.json", L10N.englishFile(BY_KEY)],
-  ...agentLogoAssets(icons.agentLogos),
+  ...logoAssets(icons.agentLogos, "AgentLogos"),
+  ...logoAssets(icons.deviceLogos, "DeviceLogos"),
 ];
 // The catalog is shared with Xcode, which rewrites extraction state and
 // comments on build. `--check` compares only what the registry owns.
