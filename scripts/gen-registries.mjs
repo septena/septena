@@ -2731,6 +2731,27 @@ function generateSwift(bundle) {
   lines.push(`  static let fadeSweepTitle: String = ${L(surfaces.fadeSweep.title, surfaces.fadeSweep, "title")}`);
   lines.push("  /// The sweep's closing line after Let the rest go (#711, a permission line).");
   lines.push(`  static let fadeSweepLetGoTitle: String = ${L(surfaces.fadeSweep.letGoTitle, surfaces.fadeSweep, "letGoTitle")}`);
+  const wr = surfaces.weeklyReflection;
+  lines.push("  /// Weekly Reflection copy (`surfaces.json` `weeklyReflection`, #56): the two equal labels.");
+  lines.push(`  static let weeklyReflectionDoneLabel: String = ${L(wr.doneLabel, wr, "doneLabel")}`);
+  lines.push(`  static let weeklyReflectionLetGoLabel: String = ${L(wr.letGoLabel, wr, "letGoLabel")}`);
+  lines.push("  /// The line for a `summarizeStats` note (`note.id`, `note.params`), nil for an unknown id.");
+  lines.push("  static func weeklyReflectionNote(_ id: String, params: [String: Int]) -> String? {");
+  lines.push("    func number(_ key: String) -> String { (params[key] ?? 0).formatted() }");
+  lines.push("    switch id {");
+  for (const n of wr.notes) {
+    const names = L10N.placeholdersOf(n.text);
+    if (names.length === 0) {
+      lines.push(`    case ${swiftStr(n.id)}: return ${L(n.text, n, "text")}`);
+    } else {
+      const t = L10N.swiftTemplate(BY_KEY, tmplKey(n.text, n, "text"));
+      const locals = [...new Set(names)].map((x) => `let ${x} = number(${swiftStr(x)})`).join("; ");
+      lines.push(`    case ${swiftStr(n.id)}: ${locals}; return ${t.body}`);
+    }
+  }
+  lines.push("    default: return nil");
+  lines.push("    }");
+  lines.push("  }");
   const qf = surfaces.quickFind;
   lines.push("  /// Quick Find copy (`surfaces.json` `quickFind`).");
   lines.push(`  static let quickFindPlaceholder: String = ${L(qf.placeholder, qf, "placeholder")}`);

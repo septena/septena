@@ -220,7 +220,11 @@ extension TaskFade {
   @MainActor
   static func markSweepCompleted(at date: Date) {
     UserDefaults.standard.set(date.timeIntervalSince1970, forKey: lastSweepAtKey)
+    let before = SeptaskSyncedSettings.current().fadeSweptAt
     SettingsMirror.updateSynced { $0.fadeSweptAt = date }
+    // Without an account the sweep counts here; signed in, the server counts
+    // the synced `fadeSweptAt` (docs/USER_STATS_SPEC.md §5.1).
+    StatDays.shared.countSweep(before: before, after: date)
   }
 
   /// Dismisses this week's sweep banner on every device without dropping any tasks.

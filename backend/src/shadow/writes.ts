@@ -904,13 +904,69 @@ function resolveNotesEdit(input: UpdateTaskInput, stored: string | undefined): U
 /// Undoes a completion (the widget's tap on a done row, WV1 #1108): the task
 /// is open again with no `completedAt`. `today` and the dates stay as the
 /// completion left them. A repeat occurrence that the completion spawned stays.
+/// The repeat rule of a stored task row, in the shape the core reads.
+function recurrenceRuleOf(src: Row) {
+  const weekdays = Array.isArray(src.recurrenceWeekdays) && src.recurrenceWeekdays.length > 0
+    ? (src.recurrenceWeekdays as number[])
+    : undefined;
+  const monthDay = typeof src.recurrenceMonthDay === "number" ? src.recurrenceMonthDay : undefined;
+  const ordinalWeekday = src.recurrenceOrdinalWeekday && typeof src.recurrenceOrdinalWeekday === "object"
+    ? (src.recurrenceOrdinalWeekday as { ordinal: number; weekday: number })
+    : undefined;
+  return {
+    unit: str(src.recurrenceUnit) ?? "",
+    interval: Number(src.recurrenceInterval ?? 1) || 1,
+    afterCompletion: src.recurrenceAfterCompletion === true,
+    weekdays,
+    monthDay,
+    ordinalWeekday,
+  };
+}
+
+/// The date of the occurrence that completing `src` on `completedOn` spawns.
+function nextOccurrenceDate(src: Row, completedOn: string): string | null {
+  return nextScheduledDate({
+    completedOn,
+    scheduled: str(src.scheduled) ?? null,
+    logicalScheduled: str(src.recurrenceAnchorDate) ?? null,
+    rule: recurrenceRuleOf(src),
+  });
+}
+
+/// The occurrence a completion of `src` spawned, when it is still untouched:
+/// open, with a revision no newer than the completed row's (nothing wrote to
+/// it since the completion), and no checked checklist item. An edit, a move, a
+/// completion or a checked item on it makes it touched (WV1 #1129).
+async function untouchedOccurrence(store: StoreRpc, src: Row): Promise<string | null> {
+  const unit = str(src.recurrenceUnit);
+  const completedAt = str(src.completedAt);
+  if (!unit || !completedAt || src.recurrencePaused === true) return null;
+  const next = nextOccurrenceDate(src, completedAt.slice(0, 10));
+  if (!next) return null;
+  const occId = occurrenceID(src.id as string, next);
+  const occ = await store.readTask(occId);
+  if (!occ || occ.task.status !== "open") return null;
+  if (typeof occ.task.rev !== "number" || typeof src.rev !== "number" || occ.task.rev > src.rev) return null;
+  if ((await store.readChecklistItems(occId)).some((i) => i.checked === true)) return null;
+  return occId;
+}
+
 export async function reopenTask(ctx: WriteContext, id: string) {
   const current = await ctx.store.readTask(id);
   if (!current) throw new Error(`Task not found: ${id}`);
   if (current.task.status !== "done") throw new Error(`${id} is not done: only a done task reopens.`);
-  const [result] = await pushAs(ctx.store, ctx.actor, [{ op: "upsert", entity: "task", id, fields: { status: "open", completedAt: null } }]);
+  // The completion spawned the next occurrence. An untouched one goes away
+  // with the undo, so one open copy remains. A touched one stays.
+  const spawned = await untouchedOccurrence(ctx.store, current.task);
+  const ops: NewOp[] = [{ op: "upsert", entity: "task", id, fields: { status: "open", completedAt: null } }];
+  if (spawned) {
+    for (const item of await ctx.store.readChecklistItems(spawned)) ops.push({ op: "delete", entity: "checklistItem", id: item.id as string });
+    for (const ref of await ctx.store.readTaskRefs(spawned)) ops.push({ op: "delete", entity: "taskRef", id: ref.id as string });
+    ops.push({ op: "delete", entity: "task", id: spawned });
+  }
+  const [result] = await pushAs(ctx.store, ctx.actor, ops);
   requireApplied(result, id);
-  return { id, status: "open", completedAt: null };
+  return { id, status: "open", completedAt: null, ...(spawned ? { removedOccurrence: spawned } : {}) };
 }
 
 async function completeTask(ctx: WriteContext, id: string) {
@@ -955,24 +1011,12 @@ async function completeTask(ctx: WriteContext, id: string) {
   const refusable = isAgentActor(ctx.actor ?? MCP_ACTOR);
   const canSpawnOccurrence = !refusable || (!current.convo?.stoppedAt && current.convo?.assignee !== "claude");
   if (unit && src.recurrencePaused !== true && canSpawnOccurrence && !advancesBySchedule(src)) {
-    const interval = Number(src.recurrenceInterval ?? 1) || 1;
-    const afterCompletion = src.recurrenceAfterCompletion === true;
-    const weekdays = Array.isArray(src.recurrenceWeekdays) && src.recurrenceWeekdays.length > 0
-      ? (src.recurrenceWeekdays as number[])
-      : undefined;
-    const monthDay = typeof src.recurrenceMonthDay === "number" ? src.recurrenceMonthDay : undefined;
-    const ordinalWeekday = src.recurrenceOrdinalWeekday && typeof src.recurrenceOrdinalWeekday === "object"
-      ? (src.recurrenceOrdinalWeekday as { ordinal: number; weekday: number })
-      : undefined;
+    const rule = recurrenceRuleOf(src);
+    const { interval, afterCompletion, weekdays, monthDay, ordinalWeekday } = rule;
     // Same date and id rule as the app (Recurrence.nextDate with the logical
     // slot, Recurrence.occurrenceID), so a completion here and one in the app
     // converge on ONE occurrence row.
-    const next = nextScheduledDate({
-      completedOn: completedAt.slice(0, 10),
-      scheduled: str(src.scheduled) ?? null,
-      logicalScheduled: str(src.recurrenceAnchorDate) ?? null,
-      rule: { unit, interval, afterCompletion, weekdays, monthDay, ordinalWeekday },
-    });
+    const next = nextOccurrenceDate(src, completedAt.slice(0, 10));
     if (!next) {
       recurrence = { recurrenceWarning: recurrenceWarning.noNextDate(id, unit) };
     } else {
@@ -1059,8 +1103,8 @@ async function completeTask(ctx: WriteContext, id: string) {
   }
   requireApplied(results[0], id);
   if (occurrenceOp >= 0 && !applied(results[occurrenceOp]) && recurrence.nextOccurrence) {
-    // Dropped: that occurrence was deleted before (for example by an undo in
-    // the app), and a deleted row stays deleted.
+    // Dropped: the store refused the create. A completion after an undo does
+    // not reach here, because the store lets a respawn replace the tombstone.
     recurrence = { recurrenceWarning: recurrenceWarning.createFailed(id, recurrence.nextOccurrence.scheduled) };
   }
   return { id, status: "done", completedAt, ...recurrence };

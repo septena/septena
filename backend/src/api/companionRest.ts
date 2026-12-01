@@ -3,7 +3,8 @@ import { z } from "zod";
 import type { Env } from "../env.js";
 import type { Doing, Row } from "../store/TaskStore.js";
 import { rpcStoreFor, type StoreRpc } from "../shadow/writes.js";
-import { taskOut } from "../shadow/mcp.js";
+import { shareMap, taskOut } from "../shadow/mcp.js";
+import type { ShareInfo } from "../store/shares.js";
 import { annotate, inboxFirst, inTriageBand, matchesView, type TaskOut } from "../tools/taskShared.js";
 import { addDaysYMD, isValidTz, posixTzFor, stampYMD, todayYMD, utcOffsetMinutes } from "../tz.js";
 
@@ -323,10 +324,12 @@ export interface CompanionSnapshotInput {
   questionData: ReturnType<import("../store/TaskStore.js").TaskStore["readOpenQuestions"]>;
   areas: Row[];
   projects: Row[];
+  /// Shared projects by id. A task assigned to another member is left out.
+  shares?: Map<string, ShareInfo>;
 }
 
 export function buildCompanionSnapshot(input: CompanionSnapshotInput): CompanionSnapshot {
-  const { now, timeZone, includeWeek, sinceRev, meta, openRows, doneRows, reviewData, questionData, areas, projects } = input;
+  const { now, timeZone, includeWeek, sinceRev, meta, openRows, doneRows, reviewData, questionData, areas, projects, shares } = input;
   const nowIso = now.toISOString();
   const nowMs = now.getTime();
   const today = todayYMD(timeZone);
@@ -353,7 +356,10 @@ export function buildCompanionSnapshot(input: CompanionSnapshotInput): Companion
     const id = r.id as string;
     if (typeof r.rev === "number") openRevById.set(id, r.rev);
     if (typeof r.deferCount === "number") deferCountById.set(id, r.deferCount);
-    openTasks.push(taskOut(r));
+    const out = taskOut(r, undefined, shares);
+    // Today in the apps leaves out a task assigned to another member.
+    if (out.assignedToOther) continue;
+    openTasks.push(out);
   }
 
   // Open Today tasks in exact app Today order (Inbox/unfiled, then Areas + child Projects in sidebar order).
@@ -631,13 +637,14 @@ export async function handleCompanionSnapshot(c: Ctx, store: StoreRpc): Promise<
     });
   }
 
-  const [open, done, reviewData, questionData, areas, projects] = await Promise.all([
+  const [open, done, reviewData, questionData, areas, projects, shares] = await Promise.all([
     store.readTasks("open", 500),
     store.readTasks("done", 200),
     store.readReviewTasks(100),
     store.readOpenQuestions(100),
     store.readAreas(500),
     store.readProjects("active", 500),
+    shareMap(store),
   ]);
 
   const snapshot = buildCompanionSnapshot({
@@ -652,6 +659,7 @@ export async function handleCompanionSnapshot(c: Ctx, store: StoreRpc): Promise<
     questionData,
     areas,
     projects,
+    shares,
   });
 
   return c.json(snapshot, 200, {

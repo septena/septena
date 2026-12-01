@@ -793,7 +793,7 @@ export async function searchTasks(store: StoreRpc, timeZone: string, a: SearchAr
   };
 }
 
-async function shareMap(store: StoreRpc): Promise<Map<string, ShareInfo>> {
+export async function shareMap(store: StoreRpc): Promise<Map<string, ShareInfo>> {
   const list = typeof store.listShares === "function" ? await store.listShares() : [];
   return new Map(list.map((s) => [s.projectId, s.info]));
 }
