@@ -530,7 +530,11 @@ fun TaskDetailScreen(
         day: String?,
         mode: app.septena.sharedcore.RescheduleMode = app.septena.sharedcore.RescheduleMode.MAKE_EXCEPTION,
     ) {
-        write { check(graph.taskMutator.setWhen(taskId, day, mode) != null) }
+        write {
+            check(graph.taskMutator.setWhen(taskId, day, mode) != null)
+            // Scheduling is engagement: an agent proposal is accepted (as iOS).
+            graph.taskMutator.acknowledge(taskId)
+        }
     }
 
     pendingRescheduleDay?.let { day ->

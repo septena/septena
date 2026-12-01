@@ -908,6 +908,8 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 RegistryActionIds.TASK_CANCEL -> graph.taskMutator.cancel(id)
                 RegistryActionIds.TASK_DELETE -> graph.taskMutator.delete(id)
                 RegistryActionIds.TASK_TOGGLE_TODAY -> graph.taskMutator.setToday(id, todayEnabled, mode)
+                    // Today is engagement: an agent proposal is accepted (as iOS).
+                    .also { graph.taskMutator.acknowledge(id) }
                 else -> error("Unsupported batch action: $actionId")
             }
         }
@@ -931,14 +933,16 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     ) {
         cue(RegistryHaptics.COMMIT)
         noteInboxGesture(selectedIds.value)
-        batch { id -> graph.taskMutator.setWhen(id, day, mode) }
+        // Scheduling is engagement: an agent proposal is accepted (as iOS).
+        batch { id -> graph.taskMutator.setWhen(id, day, mode).also { graph.taskMutator.acknowledge(id) } }
     }
 
     /** Move the whole selection to an area, a project, or (both null) the Inbox. */
     fun moveSelection(areaId: String?, projectId: String?) {
         cue(RegistryHaptics.COMMIT)
         noteInboxGesture(selectedIds.value)
-        batch { id -> graph.taskMutator.moveToList(id, areaId, projectId) }
+        // Filing is engagement: an agent proposal is accepted (as iOS).
+        batch { id -> graph.taskMutator.moveToList(id, areaId, projectId).also { graph.taskMutator.acknowledge(id) } }
     }
 
     /**
@@ -1284,7 +1288,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
-                    graph.captureTaskEdits(ids.toSet()) { id -> graph.taskMutator.setWhen(id, dayIso, mode) }
+                    graph.captureTaskEdits(ids.toSet()) { id -> graph.taskMutator.setWhen(id, dayIso, mode).also { graph.taskMutator.acknowledge(id) } }
                 }
             }.onSuccess {
                 clearSelection()
