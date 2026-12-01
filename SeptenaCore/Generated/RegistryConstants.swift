@@ -123,6 +123,13 @@ enum RegistryRules {
   static let navigationHistoryLimit: Int = 50
 }
 
+/// User stats metric IDs and their surface roles (`registry/stats.json`). The core counts; shells show.
+enum RegistryStats {
+  static let metricIDs: [String] = ["done", "done_agent", "let_go", "sweep", "wrap_up", "created", "created_agent", "faded", "deferred", "worked_on"]
+  static let metricRoles: [String: String] = ["done": "primary", "done_agent": "supporting", "let_go": "primary", "sweep": "foundation", "wrap_up": "foundation", "created": "secondary", "created_agent": "secondary", "faded": "quiet", "deferred": "quiet", "worked_on": "supporting"]
+  static let noteIDs: [String] = ["welcome_back", "quiet_week", "lighter_list", "with_agent"]
+}
+
 /// Semantic icon ID → SF Symbol lookup (`registry/icons.json`).
 enum RegistryIcons {
   static let sfSymbols: [String: String] = [

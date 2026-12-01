@@ -28,6 +28,7 @@ mod recurrence;
 mod refs;
 mod reminders;
 mod sort;
+mod stats;
 mod sync;
 mod task_dates;
 mod views;

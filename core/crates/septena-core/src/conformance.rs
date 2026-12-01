@@ -27,6 +27,7 @@ pub const CONFORMANCE_FIXTURES: &[&str] = &[
     "recurrence",
     "refs",
     "reminders",
+    "stats",
     "sync-engine",
     "task-dates",
     "task-fade",
@@ -149,6 +150,19 @@ pub fn run_conformance(fixture: String, json: String) -> Result<ConformanceRepor
             }
             for case in cases(&doc, "endWins") {
                 run.check("endWins", case, "doEndWins", case["input"].clone(), false);
+            }
+        }
+        "stats" => {
+            for section in [
+                "classifyTaskTransition",
+                "classifySettingsTransition",
+                "applyStatDeltas",
+                "backfillStats",
+                "summarizeStats",
+            ] {
+                for case in cases(&doc, section) {
+                    run.check(section, case, section, case["input"].clone(), false);
+                }
             }
         }
         "reminders" => {

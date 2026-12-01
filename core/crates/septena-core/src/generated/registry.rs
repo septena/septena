@@ -1,5 +1,5 @@
 // GENERATED FILE — DO NOT EDIT BY HAND.
-// Sources: registry/entities.json, registry/rules.json, registry/destinations.json, registry/surfaces.json
+// Sources: registry/entities.json, registry/rules.json, registry/destinations.json, registry/surfaces.json, registry/stats.json
 // Regenerate: node scripts/gen-registries.mjs
 #![allow(dead_code)]
 
@@ -292,6 +292,73 @@ pub mod destination_ids {
     pub const STARRED: &str = "starred";
     pub const FADED: &str = "faded";
     pub const RECENTLY_DELETED: &str = "recentlyDeleted";
+}
+
+/// User stats metrics, notes and summary rules (`registry/stats.json`).
+pub mod stats {
+    pub mod metrics {
+        pub const DONE: &str = "done";
+        pub const DONE_AGENT: &str = "done_agent";
+        pub const LET_GO: &str = "let_go";
+        pub const SWEEP: &str = "sweep";
+        pub const WRAP_UP: &str = "wrap_up";
+        pub const CREATED: &str = "created";
+        pub const CREATED_AGENT: &str = "created_agent";
+        pub const FADED: &str = "faded";
+        pub const DEFERRED: &str = "deferred";
+        pub const WORKED_ON: &str = "worked_on";
+        pub const ALL: &[&str] = &[
+            "done",
+            "done_agent",
+            "let_go",
+            "sweep",
+            "wrap_up",
+            "created",
+            "created_agent",
+            "faded",
+            "deferred",
+            "worked_on",
+        ];
+        /// Totalled per week and per month.
+        pub const PERIOD: &[&str] = &[
+            "done",
+            "done_agent",
+            "let_go",
+            "created",
+            "created_agent",
+            "faded",
+            "deferred",
+            "worked_on",
+        ];
+        /// All-time totals that never reset.
+        pub const FOUNDATION: &[&str] = &["done", "let_go", "sweep", "wrap_up"];
+        /// The user's own activity, for the return note.
+        pub const ACTIVITY: &[&str] = &[
+            "done",
+            "done_agent",
+            "let_go",
+            "sweep",
+            "wrap_up",
+            "created",
+            "deferred",
+            "worked_on",
+        ];
+        /// At most one per day.
+        pub const ONCE_A_DAY: &[&str] = &["sweep", "wrap_up"];
+    }
+    /// Quiet note IDs, in priority order.
+    pub mod notes {
+        pub const WELCOME_BACK: &str = "welcome_back";
+        pub const QUIET_WEEK: &str = "quiet_week";
+        pub const LIGHTER_LIST: &str = "lighter_list";
+        pub const WITH_AGENT: &str = "with_agent";
+    }
+    pub const DEFAULT_WEEKS: i64 = 12;
+    pub const DEFAULT_MONTHS: i64 = 12;
+    pub const DEFAULT_WEEK_ENDS_ON: i64 = 7;
+    pub const RECENT_SWEEP_WEEKS: i64 = 4;
+    pub const RETURN_AFTER_QUIET_DAYS: i64 = 7;
+    pub const QUIET_WEEK_MAX: i64 = 1;
 }
 
 /// Checklist group keys (`registry/surfaces.json` `checklistProjects.groups`).

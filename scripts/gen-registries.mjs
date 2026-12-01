@@ -1153,6 +1153,31 @@ function validateImportSources(file, caps) {
   for (const id of Object.keys(caps.capabilities)) assert(!id.startsWith("import.") || listed.has(id), `import-sources.json: capability "${id}" has no source`);
 }
 
+// ---- stats.json (docs/USER_STATS_SPEC.md §3, ADR 0063) ----
+function validateStats(stats) {
+  assert(stats.version === 1, "stats.json: version must be 1");
+  assert(Array.isArray(stats.roles) && stats.roles.length > 0, "stats.json: roles missing");
+  const ids = new Set();
+  for (const m of stats.metrics) {
+    assert(/^[a-z]+(_[a-z]+)*$/.test(m.id) && !ids.has(m.id), `stats.json: bad or duplicate metric "${m.id}"`);
+    ids.add(m.id);
+    assert(stats.roles.includes(m.role), `stats.json: ${m.id} has unknown role "${m.role}"`);
+    for (const f of ["period", "foundation", "activity"]) assert(typeof m[f] === "boolean", `stats.json: ${m.id} needs a boolean ${f}`);
+    assert(m.maxPerDay === undefined || (Number.isInteger(m.maxPerDay) && m.maxPerDay > 0), `stats.json: ${m.id} maxPerDay must be a positive integer`);
+  }
+  for (const id of ["done", "done_agent", "let_go", "sweep", "wrap_up", "created", "created_agent", "faded", "deferred", "worked_on"]) {
+    assert(ids.has(id), `stats.json: the core counts "${id}", so the catalog needs it`);
+  }
+  const noteIds = new Set();
+  for (const n of stats.notes) {
+    assert(/^[a-z]+(_[a-z]+)*$/.test(n.id) && !noteIds.has(n.id), `stats.json: bad or duplicate note "${n.id}"`);
+    noteIds.add(n.id);
+    assert(Array.isArray(n.params) && typeof n.when === "string" && n.when.length > 0, `stats.json: note ${n.id} needs params and when`);
+  }
+  for (const [k, v] of Object.entries(stats.rules)) assert(Number.isInteger(v) && v > 0, `stats.json: rules.${k} must be a positive integer`);
+  assert(stats.rules.defaultWeekEndsOn <= 7, "stats.json: rules.defaultWeekEndsOn must be 1..7");
+}
+
 // ---- beta.json (ADR 0064) ----
 function validateBeta(beta, caps) {
   assert(beta.version === 1, "beta.json: version must be 1");
@@ -1437,7 +1462,8 @@ function appleKeycaps(sc) {
   return caps;
 }
 
-function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans }) {
+function generateSwift(bundle) {
+  const { entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans } = bundle;
   const lines = [];
   lines.push("// GENERATED FILE — DO NOT EDIT BY HAND.");
   lines.push("// Sources: registry/{entities,rules,icons,tokens,capabilities,settings,destinations,actions,surfaces,plans,import-sources}.json");
@@ -1490,6 +1516,13 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
     const type = Number.isInteger(v) ? "Int" : "Double";
     lines.push(`  static let ${k}: ${type} = ${v}`);
   }
+  lines.push("}");
+  lines.push("");
+  lines.push("/// User stats metric IDs and their surface roles (`registry/stats.json`). The core counts; shells show.");
+  lines.push("enum RegistryStats {");
+  lines.push(`  static let metricIDs: [String] = [${bundle.stats.metrics.map((m) => swiftStr(m.id)).join(", ")}]`);
+  lines.push(`  static let metricRoles: [String: String] = [${bundle.stats.metrics.map((m) => `${swiftStr(m.id)}: ${swiftStr(m.role)}`).join(", ")}]`);
+  lines.push(`  static let noteIDs: [String] = [${bundle.stats.notes.map((n) => swiftStr(n.id)).join(", ")}]`);
   lines.push("}");
   lines.push("");
 
@@ -3306,6 +3339,8 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   lines.push(`export const SIGN_IN = ${JSON.stringify({ platforms: bundle.signIn.platforms, methods: bundle.signIn.methods.map(({ notes, ...m }) => m), order: bundle.signIn.order, copy: bundle.signIn.copy, email: bundle.signIn.email, errors: bundle.signIn.errors, existingAccount: bundle.signIn.existingAccount, manage: bundle.signIn.manage, stage: bundle.signIn.stage, legal: plans.legal })} as const;`);
   lines.push("/** The beta checklist (registry/beta.json, ADR 0064). English. The backend serves it to testers; apps render what GET /v1/beta answers. */");
   lines.push(`export const BETA_CHECKLIST = ${JSON.stringify({ copy: bundle.beta.copy, project: bundle.beta.project, items: bundle.beta.items })} as const;`);
+  lines.push("/** User stats metrics, notes and summary rules (registry/stats.json, docs/USER_STATS_SPEC.md). The core counts; this names what it counts. */");
+  lines.push(`export const STATS_CATALOG = ${JSON.stringify({ metrics: bundle.stats.metrics, roles: bundle.stats.roles, notes: bundle.stats.notes.map(({ when, ...n }) => n), rules: bundle.stats.rules })} as const;`);
   lines.push("");
   lines.push("// Localized registry copy (ADR 0020). Keys are the English text.");
   lines.push(L10N.tsTables(BY_KEY, TRANSLATIONS));
@@ -3466,6 +3501,13 @@ function generateKotlinCore(bundle) {
     const literal = Number.isInteger(value) ? `${value}L` : `${value}`;
     lines.push(`    const val ${kotlinConstName(key)}: ${type} = ${literal}`);
   }
+  lines.push("}");
+  lines.push("");
+  lines.push("/** User stats metric IDs and their surface roles (`registry/stats.json`). The core counts; shells show. */");
+  lines.push("object RegistryStats {");
+  lines.push(`    val METRIC_IDS: List<String> = listOf(${bundle.stats.metrics.map((m) => kotlinStr(m.id)).join(", ")})`);
+  lines.push(`    val METRIC_ROLES: Map<String, String> = mapOf(${bundle.stats.metrics.map((m) => `${kotlinStr(m.id)} to ${kotlinStr(m.role)}`).join(", ")})`);
+  lines.push(`    val NOTE_IDS: List<String> = listOf(${bundle.stats.notes.map((n) => kotlinStr(n.id)).join(", ")})`);
   lines.push("}");
   lines.push("");
   const argb = (hex) => `0x${hex.slice(7, 9)}${hex.slice(1, 7)}`;
@@ -3771,7 +3813,7 @@ function generateRustCore(bundle) {
   const { entities, rules, dests, surfaces } = bundle;
   const lines = [
     "// GENERATED FILE — DO NOT EDIT BY HAND.",
-    "// Sources: registry/entities.json, registry/rules.json, registry/destinations.json, registry/surfaces.json",
+    "// Sources: registry/entities.json, registry/rules.json, registry/destinations.json, registry/surfaces.json, registry/stats.json",
     "// Regenerate: node scripts/gen-registries.mjs",
     "#![allow(dead_code)]",
     "",
@@ -3840,6 +3882,34 @@ function generateRustCore(bundle) {
   // heading title by key. A core test checks that both lists match.
   const groupKeys = Object.keys(surfaces.checklistProjects.groups);
   const groupArray = `[${groupKeys.map(rustStr).join(", ")}]`;
+  const rustList = (indent, name, values) => {
+    const array = `[${values.map(rustStr).join(", ")}]`;
+    const line = `${indent}pub const ${name}: &[&str] = &${array};`;
+    if (line.length <= 120 && array.length <= 72) return [line];
+    return [`${indent}pub const ${name}: &[&str] = &[`, ...values.map((v) => `${indent}    ${rustStr(v)},`), `${indent}];`];
+  };
+  const { stats } = bundle;
+  lines.push("/// User stats metrics, notes and summary rules (`registry/stats.json`).");
+  lines.push("pub mod stats {");
+  lines.push("    pub mod metrics {");
+  for (const m of stats.metrics) lines.push(`        pub const ${rustConstName(m.id)}: &str = ${rustStr(m.id)};`);
+  lines.push(...rustList("        ", "ALL", stats.metrics.map((m) => m.id)));
+  lines.push("        /// Totalled per week and per month.");
+  lines.push(...rustList("        ", "PERIOD", stats.metrics.filter((m) => m.period).map((m) => m.id)));
+  lines.push("        /// All-time totals that never reset.");
+  lines.push(...rustList("        ", "FOUNDATION", stats.metrics.filter((m) => m.foundation).map((m) => m.id)));
+  lines.push("        /// The user's own activity, for the return note.");
+  lines.push(...rustList("        ", "ACTIVITY", stats.metrics.filter((m) => m.activity).map((m) => m.id)));
+  lines.push("        /// At most one per day.");
+  lines.push(...rustList("        ", "ONCE_A_DAY", stats.metrics.filter((m) => m.maxPerDay === 1).map((m) => m.id)));
+  lines.push("    }");
+  lines.push("    /// Quiet note IDs, in priority order.");
+  lines.push("    pub mod notes {");
+  for (const n of stats.notes) lines.push(`        pub const ${rustConstName(n.id)}: &str = ${rustStr(n.id)};`);
+  lines.push("    }");
+  for (const [key, value] of Object.entries(stats.rules)) lines.push(`    pub const ${rustConstName(key)}: i64 = ${value};`);
+  lines.push("}");
+  lines.push("");
   lines.push("/// Checklist group keys (`registry/surfaces.json` `checklistProjects.groups`).");
   lines.push("pub mod checklist_groups {");
   if (groupArray.length <= 72) lines.push(`    pub const KEYS: &[&str] = &${groupArray};`);
@@ -3882,6 +3952,7 @@ const plans = readJSON("registry/plans.json");
 const importSources = readJSON("registry/import-sources.json");
 const signIn = readJSON("registry/sign-in.json");
 const beta = readJSON("registry/beta.json");
+const stats = readJSON("registry/stats.json");
 
 validateEntities(entities);
 validateRules(rules);
@@ -3909,6 +3980,7 @@ validateClients(readJSON("registry/clients.json"), caps);
 validatePlans(plans, icons, caps, importSources);
 validateSignIn(signIn, icons, caps, plans);
 validateBeta(beta, caps);
+validateStats(stats);
 validateConformance();
 validateCodeMap(readJSON("registry/code-map.json"), caps);
 validateSkills();
@@ -3943,7 +4015,7 @@ const conformance = Object.fromEntries(
     .map((name) => [name.replace(/\.json$/, ""), readJSON(`registry/conformance/${name}`)]),
 );
 const bundle = {
-  entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans, importSources, signIn, conformance, beta,
+  entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans, importSources, signIn, conformance, beta, stats,
   translations: { en: JSON.parse(L10N.englishFile(BY_KEY)), ...TRANSLATIONS },
 };
 /**
@@ -4070,7 +4142,7 @@ if (CHECK) {
   if (problems.length) {
     throw new Error(`generated registry code without a reader:\n  ${problems.join("\n  ")}`);
   }
-  console.log("registries: ok (all 11 registries valid and generated files up to date)");
+  console.log("registries: ok (all 12 registries valid and generated files up to date)");
 } else if (changed === 0) {
   console.log("registries: already up to date");
 }

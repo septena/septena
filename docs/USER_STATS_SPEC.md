@@ -66,6 +66,35 @@ All transition and rollup math lives once in `core/crates/septena-core/src/stats
    - **Cumulative foundations** (all-time totals that never reset: `done`, `let_go`, `sweep`, `wrap_up`, plus rolling `"N of the last 4 weeks"` for sweeps).
    - **At most one quiet factual note** (deterministic, local, zero AI): e.g., freshness share from recent Logbook rows (*"Most tasks you finish get done within 3 days"*), lighter-list week (*"Finished N and let go of M"*), or shame-free return after ≥7 quiet days (*"Welcome back — your list waited"*). Never computes streaks, scores, or negative percentages.
 
+### 4.1 Core API (ST0, #817)
+
+Hosts call these through `invoke_json` (UniFFI `invokeJson`, WASM `invoke`) with the JSON shapes of `registry/conformance/stats.json`. Metric IDs, note IDs and summary numbers come from `registry/stats.json`.
+
+| Function | Input | Output |
+|---|---|---|
+| `classifyTaskTransition` | `{before, after, actor, localDay, utcOffsetSeconds?}`: `before`/`after` are task rows or `null` | `[{day, metric, delta}]`, sorted by day then metric, zero deltas dropped |
+| `classifySettingsTransition` | same shape, with settings objects (`fadeSweptAt`) | `[{day, metric, delta}]` |
+| `applyStatDeltas` | `{rows: [{day, metric, count}], deltas: [{day, metric, delta}]}` | the new `[{day, metric, count}]`, sorted, rows at 0 dropped |
+| `backfillStats` | `{tasks: [row], utcOffsetSeconds?}` | `[{day, metric, count}]` |
+| `summarizeStats` | `{rows, today, weekEndsOn?, weeks?, months?}` | `{weeks: [{start, end, totals}], months: [{month, totals}], foundations, recentSweeps: {weeks, count}, note: {id, params} \| null}` |
+
+A task row uses the stored field names: `id`, `kind`, `status`, `dropReason`, `completedAt`, `created`, `createdAt`, `fadedAt`, `deferCount`, `source`, `deletedAt`, plus `endState` from the task's conversation (the host merges it in). `utcOffsetSeconds` is the account's current offset from `homeTimezone` (0 when unset).
+
+Defaults chosen in ST0 (mz can overrule each in #819):
+
+- **A count lands on the day of its stamp.** Default chosen: `done`, `done_agent` and `let_go` land on the local day of `completedAt`, `faded` on the day of `fadedAt`, `created` on the task's `created` day (else `createdAt`); `localDay` is the fallback. Because: a reopen takes the count back on that same day, an offline device that syncs late credits the right day, and the backfill finds the same days as the live count.
+- **Stamp days.** Default chosen: a stamp with `Z` or an offset moves by `utcOffsetSeconds`; a naive local stamp (no zone, seen in live data) keeps its own date. Because: the core has no time-zone database. A DST change between the write and the stamp can move a count by one hour.
+- **Whose writes count.** Default chosen: an actor that starts with `member:` (other members of a shared project) or `system:` (migrations, share deliveries) counts nothing; every other actor counts. A purge (`after == null`) counts nothing.
+- **Recurrence spawns.** Default chosen: an insert whose id starts with `recur-` (the core's `occurrence_id`) is not a capture. Because: §4 rule 3.
+- **Deletes.** Default chosen: a delete (`deletedAt` set) takes back `created`/`created_agent` only when the task is still open and was made on `localDay`. A delete never takes back `done` or `let_go` (foundations never reset), and a restore from the trash counts nothing.
+- **`deferred` undo.** Default chosen: a rise of `deferCount` counts the rise; a fall of exactly 1 that leaves it above 0 is an undo (-1); any fall to 0 is a reset and counts nothing. Because: `deferCount` resets to 0 on any non-defer edit (`TASK_FADE_SPEC.md`), so a 1 to 0 undo cannot be told from a reset.
+- **`let_go` needs a drop reason.** A `cancelled` row without `dropReason` `user` or `faded` counts nothing, live and in the backfill.
+- **`done_agent` order.** Default chosen: `done_agent` counts when a done task's `endState` becomes `agent_assisted_done`, whichever write lands first. Hosts also classify a conversation `endState` write, with the task row merged in.
+- **Clamp.** `applyStatDeltas` applies each delta in order with `max(0, count + delta)` and holds `sweep` and `wrap_up` at 1 a day (`maxPerDay` in the registry).
+- **Weeks.** Default chosen: `weekEndsOn` (ISO weekday, default 7 = Sunday) is an input, so the `reviewDay` chapters of ADR 0070 (#1003) plug in without a new signature. The newest week and month come first; defaults are 12 weeks and 12 months. Rows after `today` and unknown metrics are left out.
+- **Quiet note.** Default chosen: in this order, the first that holds: `welcome_back` (no activity on the 7 days before today, and activity before that), `quiet_week` (`done + let_go` in the week is at most 1), `lighter_list` (`done` and `let_go` both above 0; params `done`, `letGo`), `with_agent` (`done_agent` above 0; params `done`, `doneAgent`). No note before any activity. "Activity" is every metric with `activity: true` (all but `created_agent` and `faded`). The freshness note (*"done within 3 days"*) needs task rows, not `stat_days`, so ST0 leaves it out.
+- **Not yet counted.** `wrap_up` (needs the Daily Review field, #618) and `worked_on` (needs the Do end, ST3) are in the catalog; their classifiers come with those features.
+
 ## 5. Storage, sync, and privacy
 
 - **Signed-in accounts:** `TaskStore.apply` calls `classify_task_transition` inside the same SQLite transaction as the entity write and updates `stat_days`. Clients pull `stat_days` read-only via sync (no multi-device double counting).

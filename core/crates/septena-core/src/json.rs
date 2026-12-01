@@ -9,6 +9,9 @@ use crate::do_session::{do_end_wins, resolve_do_sessions};
 use crate::error::CoreError;
 use crate::project_checklist::{checklist_check_patch, checklist_heading, project_checklist};
 use crate::recurrence::recurrence_window;
+use crate::stats::{
+    apply_stat_deltas, backfill_stats, classify_settings_transition, classify_task_transition, summarize_stats,
+};
 use crate::task_dates::patch_json;
 use crate::{
     BandTask, ConversationProjection, DateAction, EmailRefInput, FadeInput, OrdinalWeekday, ParsedRef, PullPageHeader,
@@ -54,6 +57,11 @@ pub const JSON_FUNCTIONS: &[&str] = &[
     "findIssueRefs",
     "emailRefKeys",
     "taskRefId",
+    "classifyTaskTransition",
+    "classifySettingsTransition",
+    "applyStatDeltas",
+    "backfillStats",
+    "summarizeStats",
 ];
 
 /// Calls one core function by name with a JSON object and returns its result
@@ -227,6 +235,11 @@ pub(crate) fn invoke_value(function: &str, input: Value) -> Result<Value, CoreEr
                 deleted.ok_or_else(|| parse("deletedCount"))?,
             )))
         }
+        "classifyTaskTransition" => classify_task_transition(&input),
+        "classifySettingsTransition" => classify_settings_transition(&input),
+        "applyStatDeltas" => apply_stat_deltas(&input),
+        "backfillStats" => backfill_stats(&input),
+        "summarizeStats" => summarize_stats(&input),
         other => Err(CoreError::invalid(format!("Unknown core function: {other}"))),
     }
 }
