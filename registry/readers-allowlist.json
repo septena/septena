@@ -462,10 +462,6 @@
     "web:task.provenance": {
       "reason": "Web ships task provenance chips without referencing taskPage.provenance surface ID yet.",
       "issue": "#285"
-    },
-    "web:task.share": {
-      "reason": "Web ships task sharing without referencing the task.share action ID yet.",
-      "issue": "#285"
     }
   }
 }
