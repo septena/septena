@@ -873,7 +873,7 @@ fun TaskCardRow(
                                 modifier = Modifier.align(Alignment.CenterVertically).then(openSubtitle),
                             )
                         }
-                        // Waiting, assignee and tags: registry order, on this meta line.
+                        // Waiting, assignee, tags and the filing pill: registry order, on this meta line.
                         anatomy.trailing.forEach { part ->
                             when (part.kind) {
                                 TaskRowPartKind.Waiting, TaskRowPartKind.Assignee -> {
@@ -900,17 +900,20 @@ fun TaskCardRow(
                                         )
                                     }
                                 }
+                                TaskRowPartKind.FilingSuggestion -> {
+                                    val filing = task.filingSuggestion
+                                    if (filing != null && onApplyFilingSuggestion != null && !selecting) {
+                                        FilingSuggestionPillView(
+                                            pill = filing,
+                                            arrowMaterial = part.material ?: filing.arrowMaterial,
+                                            isDark = isDark,
+                                            onClick = { onApplyFilingSuggestion(task.id) },
+                                        )
+                                    }
+                                }
                                 // Every other part draws in the trailing cluster, not on this line.
                                 else -> Unit
                             }
-                        }
-                        val filing = task.filingSuggestion
-                        if (filing != null && onApplyFilingSuggestion != null && !selecting) {
-                            FilingSuggestionPillView(
-                                pill = filing,
-                                isDark = isDark,
-                                onClick = { onApplyFilingSuggestion(task.id) },
-                            )
                         }
                     }
                 }
@@ -1076,7 +1079,12 @@ private fun Modifier.draggableTaskRow(
  * the same pill: muted fill, secondary ink, no accent and no glass.
  */
 @Composable
-private fun FilingSuggestionPillView(pill: FilingSuggestionPill, isDark: Boolean, onClick: () -> Unit) {
+private fun FilingSuggestionPillView(
+    pill: FilingSuggestionPill,
+    arrowMaterial: String?,
+    isDark: Boolean,
+    onClick: () -> Unit,
+) {
     val fill = if (isDark) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
     val label = filingSuggestionLabel(pill.title)
@@ -1090,7 +1098,7 @@ private fun FilingSuggestionPillView(pill: FilingSuggestionPill, isDark: Boolean
             .semantics(mergeDescendants = true) { contentDescription = label }
             .padding(horizontal = 8.dp, vertical = 2.dp),
     ) {
-        RegistryIconGlyph(material = pill.arrowMaterial, tint = ink, size = 10.dp)
+        RegistryIconGlyph(material = arrowMaterial, tint = ink, size = 10.dp)
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(12.dp)) {
             PlaceGlyphView(glyph = pill.glyph, tint = ink, size = 12.dp)
         }

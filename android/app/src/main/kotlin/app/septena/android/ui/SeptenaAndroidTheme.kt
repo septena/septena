@@ -460,6 +460,7 @@ internal fun taskRowPartKind(id: String): TaskRowPartKind = when (id) {
     RegistryTaskRowIds.TASK_ROW_RESTORE -> TaskRowPartKind.Restore
     RegistryTaskRowIds.TASK_ROW_FADED_ACTIONS -> TaskRowPartKind.FadedActions
     RegistryTaskRowIds.TASK_ROW_ACCEPT -> TaskRowPartKind.Accept
+    RegistryTaskRowIds.TASK_ROW_FILING_SUGGESTION -> TaskRowPartKind.FilingSuggestion
     RegistryTaskRowIds.TASK_ROW_TRACKED -> TaskRowPartKind.Tracked
     RegistryTaskRowIds.TASK_ROW_TRACKED_LINK -> TaskRowPartKind.TrackedLink
     RegistryTaskRowIds.TASK_ROW_WAITING -> TaskRowPartKind.Waiting

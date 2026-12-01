@@ -86,6 +86,8 @@ enum class TaskRowPartKind {
     Restore,
     FadedActions,
     Accept,
+    /** The Inbox "Move to" pill (`taskRow.filingSuggestion`), on the meta line. */
+    FilingSuggestion,
     Tracked,
     TrackedLink,
     Waiting,
@@ -110,7 +112,7 @@ enum class TaskRowPartKind {
          * area or project name, in registry order. Placement is geometry, which
          * the registry leaves to the shell (ADR 0068).
          */
-        val secondLine: Set<TaskRowPartKind> = setOf(Waiting, Assignee, Tags)
+        val secondLine: Set<TaskRowPartKind> = setOf(Waiting, Assignee, Tags, FilingSuggestion)
     }
 }
 
