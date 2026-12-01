@@ -1,5 +1,6 @@
 import type { Env } from "../env.js";
 import { logEvent } from "../util.js";
+import { REGISTRY_WIDGETS } from "../generated/registries.js";
 import {
   sendWidgetPushes,
   type PushPlatform,
@@ -22,8 +23,8 @@ export const WIDGET_PLATFORMS = [
 ] as const satisfies readonly WidgetPlatform[];
 
 /// Seconds between two widget pushes of one account.
-/// TODO(WV0): read REGISTRY_WIDGETS.push.coalesceSeconds once #1105 (registry/widgets.json) is on main.
-export const WIDGET_PUSH_COALESCE_SECONDS = 30;
+/// From registry/widgets.json `push.coalesceSeconds`.
+export const WIDGET_PUSH_COALESCE_SECONDS: number = REGISTRY_WIDGETS.push.coalesceSeconds;
 
 const APPLE_TOKEN_RE = /^[0-9a-fA-F]{32,256}$/;
 const FCM_TOKEN_RE = /^[A-Za-z0-9_:\-]{20,4096}$/;

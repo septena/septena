@@ -72,6 +72,46 @@
     "RegistryStats.noteIDs": {
       "reason": "User stats ST0 (#817) ships the catalog and the core rules first; the Weekly Reflection (ST2) is the first shell that reads it.",
       "issue": "#56"
+    },
+    "RegistryWidgets.listDestinations": {
+      "reason": "Widgets v2 WV4: the widget configuration picker reads the list choices.",
+      "issue": "#1109"
+    },
+    "RegistryWidgets.listPlaces": {
+      "reason": "Widgets v2 WV4: the widget configuration picker reads the list choices.",
+      "issue": "#1109"
+    },
+    "RegistryWidgets.defaultListDestination": {
+      "reason": "Widgets v2 WV4: the widget configuration reads the default list.",
+      "issue": "#1109"
+    },
+    "RegistryWidgets.relevance": {
+      "reason": "Widgets v2 WV4: the Tasks widget provider reads the relevance rules (WV7 #1113 reads them for the watch).",
+      "issue": "#1109"
+    },
+    "RegistryWidgets.allDone": {
+      "reason": "Widgets v2 WV4: the widget views read the empty-state copy.",
+      "issue": "#1109"
+    },
+    "RegistryWidgets.unlockToSee": {
+      "reason": "Widgets v2 WV4: the widget views read the redacted-state copy.",
+      "issue": "#1109"
+    },
+    "RegistryWidgets.redactedToday": {
+      "reason": "Widgets v2 WV4: the widget views read the redacted-state copy.",
+      "issue": "#1109"
+    },
+    "RegistryWidgets.pushFallbackRefreshMinutes": {
+      "reason": "Widgets v2 WV5: the widget timeline reads the fallback refresh time.",
+      "issue": "#1111"
+    },
+    "RegistryWidgets.pushStaleAfterMinutes": {
+      "reason": "Widgets v2 WV5: the widget timeline reads the stale limit.",
+      "issue": "#1111"
+    },
+    "RegistryWidgets.nothingInDo": {
+      "reason": "Widgets v2 WV6: the Do widget reads the empty-state copy.",
+      "issue": "#1112"
     }
   },
   "ts": {
@@ -492,6 +532,70 @@
     "RegistryPromptIds.CLEAR_REFLECTION_STATS": {
       "reason": "User stats ST1 (#820) adds the clear confirm copy and the server route; the Settings row comes with the Logbook Rhythm (ST3).",
       "issue": "#818"
+    },
+    "RegistryWidgets.MAX_ITEMS_PER_LIST": {
+      "reason": "Widgets v2 WV8: the Android Tasks widget reads the row limit.",
+      "issue": "#1110"
+    },
+    "RegistryWidgets.PUSH_FALLBACK_REFRESH_MINUTES": {
+      "reason": "Widgets v2 WV8: the Android widget info reads the fallback refresh time.",
+      "issue": "#1110"
+    },
+    "RegistryWidgets.LIST_DESTINATIONS": {
+      "reason": "Widgets v2 WV8: the Android configure screen reads the list choices.",
+      "issue": "#1110"
+    },
+    "RegistryWidgets.LIST_PLACES": {
+      "reason": "Widgets v2 WV8: the Android configure screen reads the list choices.",
+      "issue": "#1110"
+    },
+    "RegistryWidgets.DEFAULT_LIST_DESTINATION": {
+      "reason": "Widgets v2 WV8: the Android configure screen reads the default list.",
+      "issue": "#1110"
+    },
+    "RegistryWidgets.OPTIONS": {
+      "reason": "Widgets v2 WV8: the Android configure screen reads the options.",
+      "issue": "#1110"
+    },
+    "RegistryWidgets.DENSITIES": {
+      "reason": "Widgets v2 WV8: the Android Tasks widget reads the density rows.",
+      "issue": "#1110"
+    },
+    "RegistryWidgets.COPY_ALL_DONE": {
+      "reason": "Widgets v2 WV8: the Android Tasks widget reads the empty-state copy.",
+      "issue": "#1110"
+    },
+    "RegistryWidgets.COPY_UNLOCK_TO_SEE": {
+      "reason": "Widgets v2 WV8: the Android Tasks widget reads the redacted-state copy.",
+      "issue": "#1110"
+    },
+    "RegistryWidgets.COPY_SIGNED_OUT": {
+      "reason": "Widgets v2 WV8: the Android Tasks widget reads the signed-out copy.",
+      "issue": "#1110"
+    },
+    "RegistryWidgets.COPY_MORE": {
+      "reason": "Widgets v2 WV8: the Android Tasks widget reads the overflow copy.",
+      "issue": "#1110"
+    },
+    "RegistryWidgets.COPY_REDACTED_TODAY": {
+      "reason": "Widgets v2 WV8: the Android Tasks widget reads the redacted-state copy.",
+      "issue": "#1110"
+    },
+    "RegistryWidgets.KINDS": {
+      "reason": "Widgets v2 WV9: the Android Quick Add and Do widgets read their titles.",
+      "issue": "#1114"
+    },
+    "RegistryWidgets.CONTROLS": {
+      "reason": "Widgets v2 WV9: the Android Quick Settings tiles read their titles.",
+      "issue": "#1114"
+    },
+    "RegistryWidgets.COPY_NOTHING_IN_DO": {
+      "reason": "Widgets v2 WV9: the Android Do widget reads the empty-state copy.",
+      "issue": "#1114"
+    },
+    "RegistryWidgets.PUSH_STALE_AFTER_MINUTES": {
+      "reason": "Widgets v2 WV10: the refresh on a widget push reads the stale limit.",
+      "issue": "#1115"
     }
   },
   "ships": {

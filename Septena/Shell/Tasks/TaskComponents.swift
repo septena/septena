@@ -576,7 +576,7 @@ struct TaskCheckboxModel {
     // yet" form. Human captures stay solid; only MCP triage-band rows read so.
     let isProposal = task.isProposalBox
     tint = accent
-    isDone = task.status == .done || task.status == .checklistChecked
+    isDone = TaskRowMarks.boxIsDone(task)
     // A row in Recently Deleted is out of every list, Today included, so it
     // never shows Today status or fading.
     let isDeleted = task.deletedAt != nil
@@ -646,6 +646,13 @@ enum TaskNotesGlyph {
 /// `taskRow`, ADR 0068) that more than one Apple row reads: the SwiftUI
 /// `TaskRow`, the inline editor, the AppKit cell and the AppKit composer.
 enum TaskRowMarks {
+  /// `taskRow.box.done`: the filled box with a check. Done and a checked
+  /// checklist item only. A cancelled task keeps the open box (its title
+  /// carries the strike), and tapping that box completes it.
+  static func boxIsDone(_ task: SeptenaTask) -> Bool {
+    task.status == .done || task.status == .checklistChecked
+  }
+
   /// `taskRow.box.today`: the sun inside the empty box. The task is on Today
   /// and the list is not Today. Only an open, committed box: no sun on a done,
   /// cancelled, deleted, faded or proposal (dashed) box. A deadline of today
@@ -659,8 +666,8 @@ enum TaskRowMarks {
     return task.deadlineState(today: today) != .dueToday
   }
 
-  /// `taskRow.box.faded`: the dashed circle inside the empty box, where the
-  /// list shows faded tasks (`listShowsFaded`, the old Faded pill's
+  /// `taskRow.box.faded`: the box outline drops to `boxOpacity` with nothing
+  /// inside. It shows where the list shows faded tasks (`listShowsFaded`, the old Faded pill's
   /// condition). Only an open, committed box: no mark on a done, cancelled,
   /// deleted or proposal (dashed) box. A faded task never shows the sun
   /// (`showsTodaySun` checks `isFaded`), so faded wins.
@@ -1043,9 +1050,9 @@ struct TaskRow: View {
   @ViewBuilder private var agentSignal: some View {
     if TaskRowFlags.languageV2 {
       // Language v2: the agent signal rides the LEFT box — dashed = proposal,
-      // corner dot = unread context. "Arrived in Today on its own" is now an
-      // amber checkbox (Things-style "new on Today"), not a right-edge dot, so
-      // the trailing edge carries nothing for these states.
+      // corner dot = unread context. The fresh agent cue and "arrived in Today
+      // on its own" have no mark at all: a row draws only what
+      // `registry/surfaces.json` `taskRow` lists, on every platform.
       EmptyView()
     } else if task.conversation.hasStarted, deriveConvo(task.conversation).badge != nil {
       ConvoBadgeView(convo: task.conversation)

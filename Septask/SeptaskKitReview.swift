@@ -152,7 +152,7 @@ final class KitReviewTaskCell: NSTableCellView {
     // The same box as a task row. Review draws no Today sun, no fade and no
     // conversation dot: every Review row has a conversation (§2, "No chips").
     let done = task.status != .open
-    checkbox.isDone = done
+    checkbox.isDone = TaskRowMarks.boxIsDone(task)
     checkbox.isDashed = !done && task.isProposalBox
     titleLabel.stringValue = task.title
     contextLabel.stringValue = content.context ?? ""

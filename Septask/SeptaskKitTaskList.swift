@@ -3854,10 +3854,12 @@ final class SeptaskKitTaskListController: NSViewController {
       return
     }
     guard let task = rows.compactMap(\.task).first(where: { $0.id == id }) else { return }
-    if task.status == .open {
-      apply(completing: [task], reopening: [])
-    } else {
+    // The box form decides, as on every platform: a filled box (done) reopens,
+    // an open box (open or cancelled) completes (TaskListView.toggle).
+    if TaskRowMarks.boxIsDone(task) {
       apply(completing: [], reopening: [task])
+    } else {
+      apply(completing: [task], reopening: [])
     }
   }
 
@@ -7884,7 +7886,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     checkbox.setAccessibilityElement(true)
     title.font = SeptaskKitTheme.taskTitle
     let done = task.status != .open
-    checkbox.isDone = done
+    checkbox.isDone = TaskRowMarks.boxIsDone(task)
     // The box carries readiness and Today the same way TaskCheckbox does:
     // dashed = unratified proposal, a sun inside = on Today.
     let isProposal = task.isProposalBox
@@ -7920,7 +7922,6 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       view.alphaValue = fade
     }
     checkbox.cornerDot = !done && !isProposal && task.conversation.hasStarted && deriveConvo(task.conversation).badge != nil
-    checkbox.agentCue = !done && task.showsAgentCue()
 
     var titleAttributes: [NSAttributedString.Key: Any] = [
       .font: SeptaskKitTheme.taskTitle,

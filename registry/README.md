@@ -23,6 +23,7 @@ iOS, iPadOS, macOS, Backend/MCP, Web, Android, and Windows. See
 | `registry/clients.json` | Septena clients that run inside another tool (the terminal, an agent, a launcher, a desk display), with their status (ADR 0051). The site's download page lists the ones that ship; no copy names clients by hand. No bindings | ADR 0051 |
 | `registry/code-map.json` | The code map: each public claim and the file that keeps it. The site's `llms.txt` and open-source section render it; `gen-registries --check` and the site build fail on a missing path. No bindings | AS9 (ADR 0050) |
 | `registry/sign-in.json` | Sign-in methods (Apple, Google, Microsoft, email code, device approval), their flow and order per platform, and the sign-in screen's copy (ADR 0047). The backend's `GET /v1/auth/methods` says which are on | SI0 (`#635`) |
+| `registry/widgets.json` | Widgets, controls and their options: kinds, option list, list choices, density, relevance rules, push timing and widget copy (docs/WIDGETS_V2_SPEC.md, ADR 0073). Swift, TypeScript and Kotlin read the generated constants; the Rust core does not | WV0 (`#1105`) |
 | `registry/capabilities.json` | Capability parity ledger keyed by Feature ID (ADR 0013) | R4 (`#145`) |
 | `registry/device-frames.json` | Canonical device shapes for marketing visuals (website scenes, App Store panels), and the OS each screen must look like (docs/PLATFORM_CHROME.md) | — |
 | `registry/cast/*.json` | The people whose lists marketing screens show (ADR 0030): content only, checked by `scripts/registry-cast.mjs`, no generated bindings | — |

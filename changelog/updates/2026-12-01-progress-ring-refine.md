@@ -6,4 +6,4 @@ platforms: [watch, ios, ipad, mac, android]
 refs: []
 ---
 
-**The Today Progress ring is a little thicker, and the number in the middle is now gray.** A small Septena north pointer sits above the number. Only the ring and the pointer take your watch face or Lock Screen color. On the watch, Today Progress replaces the old Today complication and now also fits the rectangular and inline slots.
+**The Today Progress ring is a little thicker, and the number in the middle stays white and centered.** A small Septena north pointer sits above the number. Only the ring and the pointer take your watch face or Lock Screen color. On the watch, Today Progress replaces the old Today complication and now also fits the rectangular and inline slots.

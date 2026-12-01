@@ -10,8 +10,8 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 |---|---|---|---|---|---|---|---|---|
 | ships | 67 | 68 | 68 | 57 | 61 | 0 | 0 | 1 |
 | partial | 1 | 1 | 1 | 1 | 2 | 0 | 0 | 3 |
-| planned | 2 | 2 | 2 | 7 | 5 | 69 | 69 | 2 |
-| - | 4 | 3 | 3 | 9 | 6 | 5 | 5 | 68 |
+| planned | 5 | 5 | 5 | 7 | 8 | 72 | 72 | 4 |
+| - | 4 | 3 | 3 | 12 | 6 | 5 | 5 | 69 |
 
 **Agent** lists the MCP tools at `api.septena.app/mcp` that reach the feature; **none** means an agent cannot reach it.
 
@@ -81,7 +81,10 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | `account.sign-in-device` | Sign in by approval from another signed-in device | ships | ships | ships | ships | ships | planned | planned | - | none | `sync` |
 | `task.times` | Start time and duration on a task | ships | ships | ships | ships | ships | planned | planned | - | `tasks_create`, `tasks_update` | `dates` |
 | `calendar.feed` | Private read-only calendar feed (.ics) | ships | ships | ships | ships | ships | planned | planned | - | none | `calendar` |
-| `widgets.tasks` | Today and Upcoming widgets | ships | ships | ships | - | ships | planned | planned | - | none | `widgets-and-watch` |
+| `widgets.tasks` | Widgets for any list | ships | ships | ships | - | ships | planned | planned | - | none | `widgets-and-watch` |
+| `widgets.controls` | Controls for Quick Add, Today and Do | planned | planned | planned | - | planned | planned | planned | planned | none | [pending](https://github.com/septena/site/issues/218) |
+| `widgets.quickAdd` | Quick Add widget | planned | planned | planned | - | planned | planned | planned | planned | none | [pending](https://github.com/septena/site/issues/218) |
+| `widgets.do` | Do widget | planned | planned | planned | - | planned | planned | planned | - | none | [pending](https://github.com/septena/site/issues/218) |
 | `system.shortcuts` | Siri and Shortcuts actions | ships | ships | ships | - | - | - | - | - | none | `siri-and-shortcuts` |
 | `system.spotlight` | Find tasks, projects and areas in system search | ships | ships | ships | - | planned | planned | planned | - | none | `siri-and-shortcuts` |
 | `watch.app` | Apple Watch app | - | - | - | - | - | - | - | ships | none | `widgets-and-watch` |

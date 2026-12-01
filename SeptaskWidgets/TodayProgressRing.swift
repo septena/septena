@@ -50,8 +50,8 @@ enum TodayProgressText {
   }
 }
 
-/// One ring of done / (done + left). Only the arc is accentable: the track
-/// and the number in the middle stay in the secondary color on tinted faces.
+/// One ring of done / (done + left). Only the arc and the north glyph are
+/// accentable: the number stays white (primary) on tinted faces.
 struct TodayProgressRing: View {
   let done: Int
   let left: Int
@@ -59,8 +59,10 @@ struct TodayProgressRing: View {
   var lineWidth: CGFloat = TodayProgressMetrics.accessoryLineWidth
   /// Arc color. Nil uses the tint (the watch face or Lock Screen color).
   var color: Color? = nil
-  var centerFont: Font = .title3.weight(.semibold)
+  var centerFont: Font = .body.weight(.semibold)
   var glyphHeight: CGFloat = TodayProgressMetrics.accessoryGlyphHeight
+
+  private var glyphSpacing: CGFloat { glyphHeight * 0.3 }
 
   var body: some View {
     ZStack {
@@ -71,16 +73,22 @@ struct TodayProgressRing: View {
         .stroke(arcStyle, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
         .rotationEffect(.degrees(-90))
         .widgetAccentable()
-      VStack(spacing: glyphHeight * 0.3) {
-        // The north glyph sits between the ring's top and the number.
+      // The north glyph sits above the number. A clear block of the same
+      // height below keeps the number at the true center of the ring.
+      VStack(spacing: glyphSpacing) {
         SeptenaNorthGlyph()
           .fill(arcStyle)
           .frame(width: glyphHeight * SeptenaNorthGlyph.aspect, height: glyphHeight)
           .widgetAccentable()
+        // Default (primary) style: white on the watch face and Lock Screen,
+        // and never accent-tinted, because only the arc and glyph are
+        // widgetAccentable (mz, 2026-12-01).
         center
           .font(centerFont.monospacedDigit())
-          .minimumScaleFactor(0.6)
-          .foregroundStyle(.secondary)
+          .minimumScaleFactor(0.85)
+          .lineLimit(1)
+        Color.clear
+          .frame(width: 1, height: glyphHeight)
       }
     }
     .padding(lineWidth / 2)

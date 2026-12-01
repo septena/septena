@@ -1,0 +1,33 @@
+{
+  "description": "Config for scripts/lint-row-anatomy.mjs. `renderers` lists, per platform, the files that draw the task checkbox. Each draw site carries a `row-mark: <id>` comment naming the registry part it draws (registry/surfaces.json taskRow.box). `gaps` lists a part a platform does not draw yet, each with its issue; a gap whose tag appears fails, so remove it when you fix it. `retired` lists marks that were removed on purpose; they fail in every renderer file. `rawColor` bans hard-coded colors in renderer files: a row color is a token. `rawColorAllow` holds known leftovers, each with its issue.",
+  "renderers": {
+    "ios": ["Septena/Shell/Tasks/TaskCheckbox.swift"],
+    "mac": ["Septask/SeptaskKitRowViews.swift"],
+    "android": ["android/ui/src/commonMain/kotlin/app/septena/ui/TaskRowChrome.kt"],
+    "windows": ["windows/src/main/kotlin/app/septena/windows/DesktopTaskLists.kt"],
+    "web": ["web/src/components/TaskRowItem.tsx", "web/src/components/ReviewRow.tsx"],
+    "watch": ["SeptaskWatch/Views/TaskRowView.swift"],
+    "widgets": ["SeptaskWidgets/SeptaskTasksWidgetViews.swift"]
+  },
+  "gaps": [
+    { "platform": "windows", "ids": ["taskRow.box.open", "taskRow.box.proposal", "taskRow.box.done", "taskRow.box.unread", "taskRow.box.today", "taskRow.box.faded"], "issue": "https://github.com/septena/septena/issues/1089", "note": "Windows reuses the Android renderer but does not fill its inputs or theme colors." },
+    { "platform": "watch", "ids": ["taskRow.box.open", "taskRow.box.proposal", "taskRow.box.done", "taskRow.box.unread", "taskRow.box.today", "taskRow.box.faded"], "issue": "https://github.com/septena/septena/issues/1090" },
+    { "platform": "widgets", "ids": ["taskRow.box.open", "taskRow.box.proposal", "taskRow.box.done", "taskRow.box.unread", "taskRow.box.today", "taskRow.box.faded"], "issue": "https://github.com/septena/septena/issues/1090" }
+  ],
+  "retired": [
+    { "pattern": "\\bagentCue\\b", "reason": "The fresh-agent cue ring around the Mac checkbox (removed 2026-12-01). A proposal is the dashed box; nothing else marks an agent task in the box." },
+    { "pattern": "\\bhasPendingOp\\b", "reason": "The amber unsynced dot after the web title (removed 2026-12-01). No platform marks unsynced rows." },
+    { "pattern": "isCancelled && <X\\b", "reason": "The web cancelled box with an X (removed 2026-12-01). A cancelled task keeps the open box." }
+  ],
+  "rawColor": {
+    ".swift": "Color\\(red:|NSColor\\(red|NSColor\\(srgbRed|NSColor\\.system(Orange|Yellow|Red|Green|Blue|Purple|Pink|Teal|Mint)\\b|(?<![A-Za-z])\\.(orange|yellow|red|green|blue|purple|pink|teal|mint)\\b",
+    ".kt": "Color\\(0x[0-9A-Fa-f]{8}\\)",
+    ".tsx": "#[0-9a-fA-F]{6}\\b|\\b(bg|text|border|ring|fill|stroke|from|to)-(slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-[0-9]{2,3}"
+  },
+  "rawColorAllow": [
+    { "file": "web/src/components/TaskRowItem.tsx", "contains": "emerald-", "issue": "https://github.com/septena/septena/issues/1092", "note": "The detail editor's review controls, not the row." },
+    { "file": "web/src/components/TaskRowItem.tsx", "contains": "amber-", "issue": "https://github.com/septena/septena/issues/1092", "note": "The detail editor's review controls, not the row." },
+    { "file": "android/ui/src/commonMain/kotlin/app/septena/ui/TaskRowChrome.kt", "contains": "Color(0xF7FFFFFF)", "issue": "https://github.com/septena/septena/issues/1092", "note": "A white surface, not a mark color." },
+    { "file": "SeptaskWidgets/SeptaskTasksWidgetViews.swift", "contains": "Color(red:", "issue": "https://github.com/septena/septena/issues/1090" }
+  ]
+}
