@@ -18,7 +18,7 @@ import {
   zWsTicketResponse,
   type AccessSummary,
   type AuthMethodEntry,
-  type ChangeEntry,
+  type ChangesPage,
   type DeviceStartResponse,
   type EmailStartResponse,
   type IcalFeedSettings,
@@ -592,6 +592,21 @@ export class SeptenaApiClient {
     return zEntitlement.parse(await res.json());
   }
 
+  /** Moves the free account's sync slot to this browser (`POST /v1/entitlement/device`). */
+  async claimSyncDevice(): Promise<{ syncing: boolean }> {
+    const res = await this.authedFetch("/v1/entitlement/device", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    if (!res.ok) {
+      const raw = await res.text().catch(() => "");
+      const err = parseErr(raw);
+      throw new ApiError(res.status, err.error ?? "claim_sync_device_failed", err.message, raw);
+    }
+    return (await res.json()) as { syncing: boolean };
+  }
+
   /** The tester state behind the Today card (GET /v1/beta, docs/BETA_ONBOARDING_SPEC.md §7). */
   async getBeta(): Promise<BetaState> {
     const res = await this.authedFetch("/v1/beta?platform=web", { method: "GET" });
@@ -677,10 +692,16 @@ export class SeptenaApiClient {
     return (await res.json()) as { kind: "connector" | "device"; client: string; expiresIn: number };
   }
 
-  async approvePairingCode(code: string, kind: "connector" | "device", name?: string): Promise<void> {
+  async approvePairingCode(
+    code: string,
+    kind: "connector" | "device",
+    name?: string,
+    replaces?: string,
+  ): Promise<void> {
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const body: Record<string, unknown> = { code, kind, timeZone };
     if (kind === "connector" && name?.trim()) body.name = name.trim();
+    if (kind === "connector" && replaces) body.replaces = replaces;
     const res = await this.authedFetch("/v1/pair/approve", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -693,12 +714,12 @@ export class SeptenaApiClient {
     }
   }
 
-  async getChanges(entity: string, id: string, limit = 50): Promise<ChangeEntry[]> {
+  async getChanges(entity: string, id: string, limit = 50): Promise<ChangesPage> {
     const qs = new URLSearchParams({ entity, id, limit: String(limit) });
     const res = await this.authedFetch(`/v1/changes?${qs.toString()}`, { method: "GET" });
-    if (!res.ok) return [];
+    if (!res.ok) return { changes: [] };
     const parsed = zChangesResponse.safeParse(await res.json());
-    return parsed.success ? parsed.data.changes : [];
+    return parsed.success ? parsed.data : { changes: [] };
   }
 
   async downloadAttachment(id: string, filename: string): Promise<void> {

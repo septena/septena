@@ -1,28 +1,54 @@
 package app.septena.android.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.septena.android.AndroidAppGraph
 import app.septena.android.sync.SyncState
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.booleanValue
+import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.stringValue
+import app.septena.transport.AccessHttpException
 import app.septena.transport.AccountEntitlement
+import app.septena.ui.TaskCardMetrics
+import app.septena.ui.TaskCardPosition
+import app.septena.ui.TaskCardSlice
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.DateFormat
 import java.util.Date
 
@@ -49,23 +75,76 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
     /** Null until the first answer. Views show nothing for an unknown plan rather than guess. */
     var plan by mutableStateOf<AccountPlan?>(null)
         private set
+    var deviceLimit by mutableStateOf<Int?>(null)
+        private set
+    var deviceNotSyncing by mutableStateOf(false)
+        private set
+    var enforced by mutableStateOf(false)
+        private set
+    var trialEnded by mutableStateOf(false)
+        private set
+    var attachmentsGb by mutableStateOf<Double?>(null)
+        private set
+    var claimError by mutableStateOf<String?>(null)
+        private set
+    var claimingDevice by mutableStateOf(false)
+        private set
 
     suspend fun refresh(signedIn: Boolean) {
         if (!signedIn) {
             plan = AccountPlan.Device
+            deviceLimit = null
+            deviceNotSyncing = false
+            enforced = false
+            trialEnded = false
+            attachmentsGb = null
+            claimError = null
             return
         }
         try {
-            plan = accountPlan(graph.access.entitlement())
+            val answer = graph.access.entitlement()
+            plan = accountPlan(answer)
+            deviceLimit = answer.deviceLimit
+            deviceNotSyncing = answer.enforced && answer.deviceSyncing == false && plan is AccountPlan.Free
+            enforced = answer.enforced
+            trialEnded = computeTrialEnded(answer)
+            attachmentsGb = answer.attachmentsGb
         } catch (failure: Exception) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
             // A failed read keeps the last known plan (iOS `PlanStatus.refresh`).
         }
     }
 
+    suspend fun claimSyncDevice(languageTag: String): Boolean {
+        if (claimingDevice) return false
+        claimingDevice = true
+        claimError = null
+        return try {
+            graph.access.claimSyncDevice()
+            refresh(signedIn = true)
+            graph.sync.requestSync()
+            true
+        } catch (failure: Exception) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            val msg = (failure as? AccessHttpException)?.serverMessage
+            claimError = msg ?: plansText(languageTag, "paywall", "syncThisDeviceFailed")
+            false
+        } finally {
+            claimingDevice = false
+        }
+    }
+
     val isPro: Boolean get() = (plan as? AccountPlan.Plus)?.isPro == true
 
     val isPlus: Boolean get() = plan is AccountPlan.Plus || plan is AccountPlan.Trial
+
+    /** The account's plan includes file sync (`PlanStatus.fileSyncInPlan` on Apple); null while loading. */
+    val fileSyncInPlan: Boolean?
+        get() = if (plan == null) null else if (isPlus) true else attachmentsGb?.let { it > 0.0 } ?: false
+
+    val showsFileSyncUpsell: Boolean get() = fileSyncInPlan == false
+
+    val attachmentsAllowed: Boolean get() = !(enforced && attachmentsGb == 0.0)
 
     /**
      * The name of the plan page and its Settings row (iOS `PlanStatus.title`): Plus is the
@@ -106,6 +185,16 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
             return AccountPlan.Plus(latest.expiresAtMs, latest.source, isPro)
         }
 
+        fun computeTrialEnded(answer: AccountEntitlement, nowMs: Long = System.currentTimeMillis()): Boolean {
+            if (answer.active) return false
+            val hadExpiredTrial = answer.rows.any { row ->
+                val expiresAt = row.expiresAtMs
+                row.source == TRIAL && !row.active && (expiresAt == null || expiresAt <= nowMs)
+            }
+            val hadNonTrial = answer.rows.any { it.source != TRIAL }
+            return hadExpiredTrial && !hadNonTrial
+        }
+
         private const val TRIAL = "trial"
         private const val PRO = "pro"
 
@@ -116,8 +205,8 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
 /** The sync status word for `statusKey: syncStatus` (iOS `liveSyncSummary`). */
 internal fun syncStatusLine(signedIn: Boolean, state: SyncState, languageTag: String): String {
     if (!signedIn) return plansText(languageTag, "status", "device")
-    // The server does not sync this device: say where the tasks are (iOS `liveSyncSummary`).
-    if (state == SyncState.NotSyncing) return plansText(languageTag, "status", "device")
+    // The server does not sync this device: match Settings -> Account status badge ("Not syncing").
+    if (state == SyncState.NotSyncing) return settingsCopy(SYNC_ACCOUNT_STATUS_KEY, "notSyncing", languageTag)
     val id = when (state) {
         SyncState.Syncing -> "syncing"
         is SyncState.Failed -> "offline"
@@ -129,6 +218,7 @@ internal fun syncStatusLine(signedIn: Boolean, state: SyncState, languageTag: St
 }
 
 internal const val SYNC_STATUS_KEY = "syncStatus"
+private const val SYNC_ACCOUNT_STATUS_KEY = "sync_account_status"
 
 /**
  * Surface `account_profile_card`: the root row that opens Account. The name the user
@@ -152,10 +242,12 @@ internal fun AccountProfileCard(
             plans.isPlus -> plansText(languageTag, "shortName")
             else -> plansText(languageTag, "status", "free")
         }
-        val alert = when (syncState) {
-            SyncState.NotSyncing, is SyncState.Failed, SyncState.NeedsSignIn ->
+        val alert = when {
+            plans.deviceNotSyncing || syncState == SyncState.NotSyncing ->
+                settingsCopy(SYNC_ACCOUNT_STATUS_KEY, "notSyncing", languageTag)
+            syncState is SyncState.Failed || syncState == SyncState.NeedsSignIn ->
                 syncStatusLine(signedIn = true, state = syncState, languageTag = languageTag)
-            SyncState.Idle, is SyncState.Synced, SyncState.Syncing -> null
+            else -> null
         }
         if (alert != null) "$plan · $alert" else plan
     } else {
@@ -207,11 +299,29 @@ internal fun PlusOffer(plans: PlanSettingsModel, languageTag: String, syncState:
         }
     }
     // The second-device moment (iOS `SeptaskPlusPane`): the server answered HTTP 402 to sync.
-    if (syncState == SyncState.NotSyncing) {
+    val scope = rememberCoroutineScope()
+    if (syncState == SyncState.NotSyncing || plans.deviceNotSyncing) {
         planUpsell("second_device", languageTag)?.let { (title, detail) ->
             ListItem(
                 headlineContent = { Text(title) },
-                supportingContent = { Text(detail) },
+                supportingContent = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(detail)
+                        OutlinedButton(
+                            enabled = !plans.claimingDevice,
+                            onClick = { scope.launch { plans.claimSyncDevice(languageTag) } },
+                        ) {
+                            Text(plansText(languageTag, "actions", "syncThisDevice"))
+                        }
+                        plans.claimError?.let { msg ->
+                            Text(
+                                msg,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                },
             )
         }
     }
@@ -335,3 +445,206 @@ internal fun SectionFooter(text: String) {
         modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
     )
 }
+
+/** Shared sheet presenting [PlusOffer] with an optional live [syncState] for blocked devices. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PlusOfferSheet(
+    graph: AndroidAppGraph,
+    languageTag: String,
+    syncState: SyncState? = null,
+    onDismiss: () -> Unit,
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val signedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
+    val plans = remember(graph) { PlanSettingsModel(graph) }
+    LaunchedEffect(graph, signedIn) { plans.refresh(signedIn = signedIn) }
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 24.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Spacer(modifier = Modifier.weight(1f))
+                TextButton(onClick = onDismiss) {
+                    Text(plansText(languageTag, "paywall", "done"))
+                }
+            }
+            PlusOffer(plans = plans, languageTag = languageTag, syncState = syncState)
+        }
+    }
+}
+
+internal suspend fun upsellsSeen(graph: AndroidAppGraph): Set<String> =
+    (graph.syncedSettings.value(RegistrySettingKeys.UPSELLS_SEEN) as? JsonValue.ArrayValue)
+        ?.values
+        ?.mapNotNull { it.stringValue() }
+        ?.toSet()
+        .orEmpty()
+
+internal suspend fun markUpsellSeen(graph: AndroidAppGraph, id: String) {
+    val current = upsellsSeen(graph)
+    if (id in current) return
+    val updated = (current + id).sorted().map { JsonValue.StringValue(it) }
+    graph.syncedSettingsMutator.set(RegistrySettingKeys.UPSELLS_SEEN, JsonValue.ArrayValue(updated))
+    graph.sync.noteLocalChange()
+    graph.sync.requestSync()
+}
+
+/**
+ * Quiet plan banners on Today (iOS `TaskNotices` & Web `SeptenaApp`): shows `second_device` when
+ * this install lost its Free sync slot, or the one-time dismissible `trial_end` notice after the
+ * 14-day reverse trial ends.
+ */
+@Composable
+internal fun TodayPlanNoticeCard(
+    graph: AndroidAppGraph,
+    languageTag: String,
+    isDark: Boolean,
+    hasActiveTexture: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val signedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
+    val syncState by graph.sync.state.collectAsStateWithLifecycle()
+    val dataVersion by graph.sync.dataVersion.collectAsStateWithLifecycle()
+    val plans = remember(graph) { PlanSettingsModel(graph) }
+    var seen by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var loadedSeen by remember { mutableStateOf(false) }
+    var showingPlus by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(graph, signedIn, syncState == SyncState.NotSyncing) {
+        plans.refresh(signedIn)
+    }
+    LaunchedEffect(graph, signedIn, dataVersion) {
+        if (!signedIn) {
+            seen = emptySet()
+            loadedSeen = false
+            return@LaunchedEffect
+        }
+        seen = withContext(Dispatchers.IO) { upsellsSeen(graph) }
+        loadedSeen = true
+    }
+
+    val blocked = signedIn && (plans.deviceNotSyncing || syncState == SyncState.NotSyncing)
+    val showTrialEnd = signedIn && !blocked && loadedSeen && plans.trialEnded && TRIAL_END_UPSELL_ID !in seen
+
+    fun dismissTrialEnd() {
+        seen = seen + TRIAL_END_UPSELL_ID
+        scope.launch {
+            runCatching { withContext(Dispatchers.IO) { markUpsellSeen(graph, TRIAL_END_UPSELL_ID) } }
+        }
+    }
+
+    val momentId = when {
+        blocked -> SECOND_DEVICE_UPSELL_ID
+        showTrialEnd -> TRIAL_END_UPSELL_ID
+        else -> null
+    }
+    if (momentId != null) {
+        planUpsell(momentId, languageTag)?.let { (title, detail) ->
+            TaskCardSlice(
+                position = TaskCardPosition.Solo,
+                isSelected = false,
+                isDark = isDark,
+                hasActiveTexture = hasActiveTexture,
+                modifier = modifier,
+            ) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = TaskCardMetrics.ContentInset, vertical = 12.dp),
+                ) {
+                    PlanMark(PlanTier.PLUS, 28.dp)
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = title,
+                                fontSize = 14.5.sp,
+                                lineHeight = 20.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                text = detail,
+                                fontSize = 13.5.sp,
+                                lineHeight = 18.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        if (blocked) {
+                            plans.claimError?.let { msg ->
+                                Text(
+                                    text = msg,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (blocked) {
+                                OutlinedButton(
+                                    enabled = !plans.claimingDevice,
+                                    onClick = { scope.launch { plans.claimSyncDevice(languageTag) } },
+                                    modifier = Modifier.heightIn(min = 42.dp),
+                                ) {
+                                    Text(plansText(languageTag, "actions", "syncThisDevice"))
+                                }
+                                TextButton(
+                                    onClick = { showingPlus = true },
+                                    modifier = Modifier.heightIn(min = 42.dp),
+                                ) {
+                                    Text(plansText(languageTag, "paywall", "seePlus"))
+                                }
+                            } else {
+                                Button(
+                                    onClick = {
+                                        dismissTrialEnd()
+                                        showingPlus = true
+                                    },
+                                    modifier = Modifier.heightIn(min = 42.dp),
+                                ) {
+                                    Text(plansText(languageTag, "paywall", "seePlus"))
+                                }
+                                TextButton(
+                                    onClick = ::dismissTrialEnd,
+                                    modifier = Modifier.heightIn(min = 42.dp),
+                                ) {
+                                    Text(noticeDismissTitle(languageTag))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showingPlus) {
+        PlusOfferSheet(
+            graph = graph,
+            languageTag = languageTag,
+            syncState = syncState,
+            onDismiss = { showingPlus = false },
+        )
+    }
+}
+
+private const val SECOND_DEVICE_UPSELL_ID = "second_device"
+private const val TRIAL_END_UPSELL_ID = "trial_end"

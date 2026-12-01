@@ -36,6 +36,8 @@ struct TasksTodayProvider: TimelineProvider {
 
 /// One ring that fills as the day's tasks get done: done / (done + left).
 /// The count of tasks left sits in the middle; a check when Today is clear.
+/// The only task complication: the count-and-titles "Today" one was
+/// removed (mz, 2026-12-01).
 struct TasksTodayProgressComplication: Widget {
   let kind = TasksTodayComplicationData.progressWidgetKind
 
@@ -45,7 +47,7 @@ struct TasksTodayProgressComplication: Widget {
     }
     .configurationDisplayName("Today Progress")
     .description("A ring that fills as you finish today's tasks.")
-    .supportedFamilies([.accessoryCircular, .accessoryCorner])
+    .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryRectangular, .accessoryInline])
   }
 }
 
@@ -54,68 +56,7 @@ private struct TasksTodayProgressView: View {
 
   @Environment(\.widgetFamily) private var family
 
-  var body: some View {
-    Group {
-      if family == .accessoryCorner {
-        center
-          .font(.title3.weight(.semibold))
-          .widgetLabel {
-            Gauge(value: data.progress) { EmptyView() }
-              .gaugeStyle(.accessoryLinearCapacity)
-          }
-      } else {
-        Gauge(value: data.progress) {
-          EmptyView()
-        } currentValueLabel: {
-          center
-        }
-        .gaugeStyle(.accessoryCircularCapacity)
-      }
-    }
-    .widgetAccentable()
-    .containerBackground(for: .widget) {
-      if family == .accessoryCircular {
-        AccessoryWidgetBackground()
-      } else {
-        Color.clear
-      }
-    }
-  }
-
-  @ViewBuilder
-  private var center: some View {
-    if !data.connected {
-      Image(systemName: "checklist")
-    } else if data.remaining > 0 {
-      Text("\(data.remaining)")
-    } else {
-      Image(systemName: "checkmark")
-    }
-  }
-}
-
-struct TasksTodayComplication: Widget {
-  let kind = TasksTodayComplicationData.widgetKind
-
-  var body: some WidgetConfiguration {
-    StaticConfiguration(kind: kind, provider: TasksTodayProvider()) { entry in
-      TasksTodayComplicationView(entry: entry)
-    }
-    .configurationDisplayName("Today")
-    .description("What’s left for today, and what’s next.")
-    .supportedFamilies([
-      .accessoryCircular,
-      .accessoryRectangular,
-      .accessoryInline,
-      .accessoryCorner,
-    ])
-  }
-}
-
-struct TasksTodayComplicationView: View {
-  let entry: TasksTodayEntry
-
-  @Environment(\.widgetFamily) private var family
+  private var done: Int { data.done ?? 0 }
 
   var body: some View {
     content
@@ -131,92 +72,31 @@ struct TasksTodayComplicationView: View {
   @ViewBuilder
   private var content: some View {
     switch family {
-    case .accessoryCircular: CircularView(data: entry.data)
-    case .accessoryRectangular: RectangularView(data: entry.data)
-    case .accessoryInline: InlineView(data: entry.data)
-    case .accessoryCorner: CornerView(data: entry.data)
-    default: CircularView(data: entry.data)
-    }
-  }
-}
-
-private struct CornerView: View {
-  let data: TasksTodayComplicationData
-
-  var body: some View {
-    Image(systemName: data.remaining == 0 ? "checkmark.circle" : "checklist")
-      .font(.title3.weight(.semibold))
-      .widgetLabel {
-        Text(data.remaining == 0 ? String(localized: "All clear") : String(localized: "\(data.remaining) left"))
-      }
-  }
-}
-
-private struct CircularView: View {
-  let data: TasksTodayComplicationData
-
-  var body: some View {
-    ZStack {
-      AccessoryWidgetBackground()
-      if data.remaining > 0 {
-        Text("\(data.remaining)")
-          .font(.caption2.weight(.bold))
-      } else {
-        Image(systemName: "checkmark")
-          .font(.caption2.weight(.bold))
-      }
-    }
-  }
-}
-
-private struct RectangularView: View {
-  let data: TasksTodayComplicationData
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 2) {
-      HStack {
-        Text("Today")
-          .font(.caption2.weight(.semibold))
-          .foregroundStyle(.secondary)
-        Spacer()
-        Text("\(data.remaining) left")
-          .font(.caption2)
-          .foregroundStyle(.secondary)
-      }
-      if let title = data.firstTitle {
-        Text(title)
-          .font(.caption.weight(.medium))
-          .lineLimit(data.secondTitle == nil ? 2 : 1)
-        if let second = data.secondTitle {
-          Text(second)
-            .font(.caption)
-            .foregroundStyle(.secondary)
-            .lineLimit(1)
+    case .accessoryCorner:
+      cornerCenter
+        .font(.title3.weight(.semibold))
+        .foregroundStyle(.secondary)
+        .widgetLabel {
+          Gauge(value: TodayProgressText.fraction(done: done, left: data.remaining)) { EmptyView() }
+            .gaugeStyle(.accessoryLinearCapacity)
         }
-      } else if !data.connected {
-        Text("Open Septena")
-          .font(.caption)
-          .foregroundStyle(.secondary)
-      } else {
-        Text("All clear")
-          .font(.caption)
-          .foregroundStyle(.secondary)
-      }
+    case .accessoryRectangular:
+      TodayProgressRectangular(done: done, left: data.remaining, hasData: data.connected)
+    case .accessoryInline:
+      TodayProgressInline(done: done, left: data.remaining, hasData: data.connected)
+    default:
+      TodayProgressRing(done: done, left: data.remaining, hasData: data.connected)
     }
-    .padding(.horizontal, 2)
   }
-}
 
-private struct InlineView: View {
-  let data: TasksTodayComplicationData
-
-  var body: some View {
-    if data.remaining == 0 {
-      Label("All clear", systemImage: "checkmark.circle.fill")
-    } else if let first = data.firstTitle {
-      Text("\(data.remaining) · \(first)")
+  @ViewBuilder
+  private var cornerCenter: some View {
+    if !data.connected {
+      Image(systemName: "checklist")
+    } else if data.remaining > 0 {
+      Text("\(data.remaining)")
     } else {
-      Text("\(data.remaining) · Today")
+      Image(systemName: "checkmark")
     }
   }
 }

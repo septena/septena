@@ -62,6 +62,8 @@ internal fun SettingsCustomSurface(
     detail: String?,
     env: SettingsSurfaceEnv,
     languageTag: String,
+    accessModel: AccessSettingsModel? = null,
+    onOpenPlans: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     when (surface) {
@@ -84,9 +86,22 @@ internal fun SettingsCustomSurface(
             PlusOffer(env.plans, languageTag, env.syncState)
         }
         "calendar_detail" -> CalendarFeedSection(env.graph, env.signedIn, env.values, env.onValueChange, languageTag)
-        "sign_in_approval" -> SignInApprovalSection(env.graph, env.signedIn, languageTag)
+        "sign_in_approval" -> SignInApprovalSection(
+            env.graph,
+            env.signedIn,
+            languageTag,
+            isFreeAccount = !env.plans.isPlus,
+            onOpenPlans = onOpenPlans,
+        )
         "sign_in_methods" -> SignInMethodsSettingsSection(env.graph, env.signedIn, languageTag)
-        "claude_connector" -> ClaudeConnectorSection(env.graph, env.signedIn, languageTag)
+        "claude_connector" -> ClaudeConnectorSection(
+            env.graph,
+            env.signedIn,
+            languageTag,
+            access = accessModel?.access,
+            plans = env.plans,
+            onOpenPlans = onOpenPlans,
+        )
         "export_formats" -> ExportSection(env.graph, languageTag)
         "backup_import" -> BackupImportSection(env.graph, languageTag)
         "device_storage" -> DeviceStorageSection(env.graph, languageTag)

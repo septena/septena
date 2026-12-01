@@ -275,7 +275,7 @@ import Testing
   @Test func generatedRegistriesCoverCoreContracts() {
     #expect(RegistrySettings.syncedKeys.contains("welcomeName"))
     #expect(RegistrySettings.syncedKeys.contains("agentsPaused"))
-    #expect(RegistrySettings.desktopTabs.count == 8)
+    #expect(RegistrySettings.desktopTabs.count == 9)
     #expect(RegistrySettings.pageById[RegistrySettings.PageID.agents]?.depth == 1)
     #expect(RegistrySettings.rootGroups.flatMap(\.items).compactMap(\.page) == RegistrySettings.desktopTabs.map(\.id))
     #expect(RegistrySettings.pageById[RegistrySettings.PageID.advanced]?.depth == 2)

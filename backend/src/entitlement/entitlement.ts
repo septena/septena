@@ -341,3 +341,11 @@ export function grantRow(
     plan, environment: null, note, signedAt: now,
   };
 }
+
+/// Checks whether adding another agent connection/key would breach the plan's
+/// `connectedAgents` limit (`null` means unlimited).
+export function agentLimitBreach(state: PlanState, currentCount: number): LimitBreach | null {
+  const limit = state.limits.connectedAgents;
+  if (limit === null || currentCount < limit) return null;
+  return { limit: "connectedAgents", upsell: state.plan === "plus" ? "agents_full_plus" : "agents_full" };
+}

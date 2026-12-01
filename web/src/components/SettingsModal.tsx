@@ -72,8 +72,8 @@ import { SIDEBAR_DESTINATIONS, destinationInfo } from "@/lib/destinations";
 import { fadeSettings } from "@/lib/fade";
 import type { HeaderTextureStyle } from "@/lib/headerWash";
 import type { WebDisplayPrefs } from "@/lib/prefs";
-import type { SeptenaApiClient } from "@/lib/api/client";
-import { accountPlan, currentTier, statusLine, tierCard, tiersAbove, type PlanTier } from "@/lib/plans";
+import { ApiError, type SeptenaApiClient } from "@/lib/api/client";
+import { accountPlan, currentTier, isDeviceNotSyncing, statusLine, tierCard, tiersAbove, upsellMoment, type PlanTier } from "@/lib/plans";
 import type { WebSyncEngine } from "@/lib/sync/engine";
 import type {
   AccessSummary,
@@ -175,6 +175,7 @@ const RENAME_PROMPT = SURFACES_CATALOG.prompts.text.find((p) => p.id === "rename
 const DISCONNECT_PROMPT = SURFACES_CATALOG.prompts.items.find((p) => p.id === "disconnectAgent");
 const CLEAR_STATS_PROMPT = SURFACES_CATALOG.prompts.items.find((p) => p.id === "clearReflectionStats");
 const AGENTS_COUNT_PHRASE = SURFACES_CATALOG.prompts.countPhrases.find((p) => p.id === "agents");
+const DEVICES_COUNT_PHRASE = SURFACES_CATALOG.prompts.countPhrases.find((p) => p.id === "devices");
 const KEY_CREATED_PROMPT = SURFACES_CATALOG.prompts.items.find((p) => p.id === "agentKeyCreated");
 const BETA_TITLE_LABEL =
   SURFACES_CATALOG.support.copy.find((c) => c.id === "betaTitle")?.label ?? SURFACES_CATALOG.support.title;
@@ -370,7 +371,10 @@ export function SettingsModal({
   const [planSheet, setPlanSheet] = useState<{ upsellId: string | null; tier: PlanTier | null } | null>(null);
   const [pairCode, setPairCode] = useState("");
   const [pairPreview, setPairPreview] = useState<{ kind: "connector" | "device"; client: string } | null>(null);
+  const [pairReplaces, setPairReplaces] = useState("");
   const [pairStatus, setPairStatus] = useState<string | null>(null);
+  const [syncDeviceBusy, setSyncDeviceBusy] = useState(false);
+  const [syncDeviceError, setSyncDeviceError] = useState<string | null>(null);
   const [renamingAgentId, setRenamingAgentId] = useState<string | null>(null);
   const [openAgentId, setOpenAgentId] = useState<string | null>(null);
   const [confirmingDisconnectId, setConfirmingDisconnectId] = useState<string | null>(null);
@@ -417,6 +421,7 @@ export function SettingsModal({
     setOpenSheetId(null);
     setPairCode("");
     setPairPreview(null);
+    setPairReplaces("");
     setPairStatus(null);
   }, []);
 
@@ -433,6 +438,7 @@ export function SettingsModal({
     setPageStack((prev) => [...prev, pageId]);
     setPairCode("");
     setPairPreview(null);
+    setPairReplaces("");
     setPairStatus(null);
   }, []);
 
@@ -490,7 +496,7 @@ export function SettingsModal({
   useEffect(() => {
     if (!open) return;
     void loadEntitlement();
-    if (tab === "account" || tab === "agents" || activePageId === "devices_access" || activePageId === "agents") {
+    if (tab === "account" || tab === "agents" || tab === "devices_access" || activePageId === "devices_access" || activePageId === "agents") {
       void loadAccess();
     }
     if (tab === "account") void accountAvatar.store.refresh();
@@ -534,6 +540,20 @@ export function SettingsModal({
           ? registryText(PLAN_UI.status.free, lang)
           : null;
   const isPro = planCurrent === "pro";
+  const isPlus = planCurrent !== null;
+  const deviceLimit = access?.deviceLimit ?? entitlement?.limits?.devices ?? null;
+  const devicesSyncingCount = (access?.devices ?? []).filter((d) => d.syncing !== false).length;
+  const currentDeviceBlocked =
+    (access?.devices ?? []).some((d) => d.current && d.syncing === false) && !isPlus;
+  const deviceBlocked = isDeviceNotSyncing(entitlement) || currentDeviceBlocked;
+  const secondDeviceMoment = upsellMoment("second_device");
+  const devicesFullMoment = upsellMoment("devices_full");
+  const devicesMoment =
+    signedIn && deviceBlocked
+      ? secondDeviceMoment
+      : signedIn && !isPlus && deviceLimit != null && devicesSyncingCount >= deviceLimit
+        ? devicesFullMoment
+        : null;
   const agentLimit = access?.agents?.limit ?? null;
   const agentsFull =
     access && agentLimit != null && (access.agents?.count ?? access.connections.length) >= agentLimit && planCurrent !== "pro"
@@ -619,12 +639,50 @@ export function SettingsModal({
     }
   };
 
+  const upsellFromApiError = (err: unknown): string | null => {
+    if (!(err instanceof ApiError) || err.status !== 402) return null;
+    try {
+      const parsed = JSON.parse(err.rawBody) as { upsell?: unknown };
+      if (typeof parsed.upsell === "string" && parsed.upsell) return parsed.upsell;
+    } catch {
+      // Ignore malformed error body.
+    }
+    return null;
+  };
+
+  const handleSyncThisDevice = async () => {
+    if (syncDeviceBusy) return;
+    setSyncDeviceBusy(true);
+    setSyncDeviceError(null);
+    try {
+      await api.claimSyncDevice();
+      await Promise.all([loadEntitlement(), loadAccess()]);
+      void engine.syncNow();
+    } catch (err) {
+      let msg: string | null = null;
+      if (err instanceof ApiError && err.status === 402) {
+        try {
+          const parsed = JSON.parse(err.rawBody) as { message?: unknown };
+          if (typeof parsed.message === "string" && parsed.message) msg = parsed.message;
+        } catch {
+          // Ignore malformed error body.
+        }
+      }
+      const resolved = msg ?? registryText(PLAN_UI.paywall.syncThisDeviceFailed, lang);
+      setSyncDeviceError(resolved);
+      throw new Error(resolved);
+    } finally {
+      setSyncDeviceBusy(false);
+    }
+  };
+
   const handleInspectCode = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleaned = pairCode.trim();
     if (!cleaned) return;
     setPairStatus(null);
     setPairPreview(null);
+    setPairReplaces("");
     try {
       const res = await api.inspectPairingCode(cleaned);
       setPairPreview({ kind: res.kind, client: res.client });
@@ -636,17 +694,24 @@ export function SettingsModal({
   const handleApproveCode = async () => {
     if (!pairPreview) return;
     try {
-      await api.approvePairingCode(pairCode.trim(), pairPreview.kind);
+      await api.approvePairingCode(pairCode.trim(), pairPreview.kind, undefined, pairReplaces || undefined);
       setPairStatus(
         pairPreview.kind === "connector"
           ? settingsCopy("sign_in_approval", "doneConnector", lang)
           : settingsCopy("sign_in_approval", "doneDevice", lang, { client: pairPreview.client }),
       );
       setPairPreview(null);
+      setPairReplaces("");
       setPairCode("");
       void loadAccess();
     } catch (err) {
-      setPairStatus(err instanceof Error ? err.message : "Approval failed");
+      const upsell = upsellFromApiError(err);
+      if (upsell || (err instanceof ApiError && err.status === 402)) {
+        setPairStatus(null);
+        setPlanSheet({ upsellId: upsell ?? (planCurrent === "plus" ? "agents_full_plus" : "agents_full"), tier: null });
+      } else {
+        setPairStatus(err instanceof Error ? err.message : "Approval failed");
+      }
     }
   };
 
@@ -759,6 +824,15 @@ export function SettingsModal({
         if (agentsPaused) return count ? `${count} · ${paused}` : paused;
         return count;
       }
+      case "devicesStatus": {
+        if (!access) return null;
+        const n = access.devices.length;
+        return DEVICES_COUNT_PHRASE
+          ? n === 1
+            ? registryText(DEVICES_COUNT_PHRASE.label.one, lang)
+            : registryText(DEVICES_COUNT_PHRASE.label.other, lang, { count: n })
+          : String(n);
+      }
       case "aiMode": {
         const opts = SETTINGS_REGISTRY.keys.aiMode.options;
         const match = opts.find((o) => o.value === prefs.aiMode);
@@ -775,9 +849,11 @@ export function SettingsModal({
   // Profile card alert: only show sync state if this device is not syncing.
   const currentDevice = access?.devices.find((d) => d.current);
   const profileSyncAlert =
-    signedIn && currentDevice && currentDevice.syncing === false
-      ? registryText(PLAN_UI.status.device, lang)
+    signedIn && (deviceBlocked || (currentDevice && currentDevice.syncing === false && !isPlus))
+      ? settingsCopy("sync_account_status", "notSyncing", lang)
       : null;
+
+  const replacesPrompt = SURFACES_CATALOG.prompts.items.find((i) => i.id === "agentReplaces");
 
   const renderApproveCodeBox = (placeholder: string, footer: string) => (
     <div className="space-y-2.5">
@@ -799,29 +875,56 @@ export function SettingsModal({
         </button>
       </form>
       {pairPreview && (
-        <div className="flex items-center justify-between gap-2 rounded-lg bg-[var(--bg-hover)] p-2.5 text-xs">
-          <span>
-            {pairPreview.kind === "connector"
-              ? settingsCopy("sign_in_approval", "confirmConnector", lang, { client: pairPreview.client })
-              : settingsCopy("sign_in_approval", "confirmDevice", lang, { client: pairPreview.client })}
-          </span>
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setPairPreview(null)}
-              className="rounded-md px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
-            >
-              {settingsCopy("sign_in_approval", "dontApprove", lang)}
-            </button>
-            <button
-              type="button"
-              onClick={() => void handleApproveCode()}
-              className="rounded-md bg-[var(--accent)] px-2.5 py-1 font-medium"
-              style={{ color: "var(--accent-check)" }}
-            >
-              {settingsCopy("sign_in_approval", "approve", lang)}
-            </button>
+        <div className="space-y-2 rounded-lg bg-[var(--bg-hover)] p-2.5 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <span>
+              {pairPreview.kind === "connector"
+                ? settingsCopy("sign_in_approval", "confirmConnector", lang, { client: pairPreview.client })
+                : settingsCopy("sign_in_approval", "confirmDevice", lang, { client: pairPreview.client })}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setPairPreview(null);
+                  setPairReplaces("");
+                }}
+                className="rounded-md px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-elevated)]"
+              >
+                {settingsCopy("sign_in_approval", "dontApprove", lang)}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleApproveCode()}
+                className="rounded-md bg-[var(--accent)] px-2.5 py-1 font-medium"
+                style={{ color: "var(--accent-check)" }}
+              >
+                {settingsCopy("sign_in_approval", "approve", lang)}
+              </button>
+            </div>
           </div>
+          {pairPreview.kind === "connector" && access && access.connections.length > 0 && replacesPrompt && (
+            <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2">
+              <label htmlFor="pair-replaces-select" className="text-[11px] text-[var(--text-secondary)]">
+                {registryText(replacesPrompt.title ?? "", lang)}
+              </label>
+              <select
+                id="pair-replaces-select"
+                value={pairReplaces}
+                onChange={(e) => setPairReplaces(e.target.value)}
+                className="max-w-[60%] rounded border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] text-[var(--text-primary)]"
+              >
+                <option value="">
+                  {registryText(replacesPrompt.options?.[0]?.title ?? "Nothing, a new agent", lang)}
+                </option>
+                {access.connections.map((conn) => (
+                  <option key={conn.id} value={conn.id}>
+                    {conn.name || conn.clientName || conn.clientId || conn.id}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
       )}
       {pairStatus && <p className="text-xs text-[var(--text-secondary)]">{pairStatus}</p>}
@@ -1079,42 +1182,93 @@ export function SettingsModal({
           </div>
         );
 
-      case "sync_account_status":
+      case "sync_account_status": {
+        const syncHeader =
+          SETTINGS_REGISTRY.pages.find((p) => p.id === "account")?.sections.find((s) => s.id === "sync")?.header ??
+          "Sync";
         return (
           <div className="space-y-3 py-2">
             {snapshot.userId && (
-              <div>
-                <div className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-xs font-medium text-[var(--text-primary)]">
-                      {settingsCopy("sync_account_status", "accountIdLabel", lang)}
-                    </p>
-                    <p className="font-mono-tabular mt-0.5 truncate text-xs text-[var(--text-secondary)]">
-                      {snapshot.userId}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => void copyText("account-id", snapshot.userId!)}
-                    className="flex shrink-0 items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-                  >
-                    {copiedId === "account-id" ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-[var(--accent)]" />
-                        <span>{settingsCopy("sync_account_status", "copied", lang)}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" />
-                        <span>{settingsCopy("sync_account_status", "copy", lang)}</span>
-                      </>
-                    )}
-                  </button>
+              <>
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-medium text-[var(--text-primary)]">{registryText(syncHeader, lang)}</span>
+                  <span className="text-[var(--text-secondary)]">
+                    {settingsCopy("sync_account_status", deviceBlocked ? "notSyncing" : "syncing", lang)}
+                  </span>
                 </div>
-                <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
-                  {settingsCopy("sync_account_status", "accountIdFooter", lang)}
-                </p>
-              </div>
+                {deviceBlocked && secondDeviceMoment && (
+                  <div className="rounded-xl border border-[var(--border-subtle)] p-3 text-xs">
+                    <div className="flex items-start gap-3">
+                      <PlanMark tier="plus" size={28} />
+                      <div className="min-w-0 flex-1">
+                        <p className="font-semibold text-[var(--text-primary)]">
+                          {registryText(secondDeviceMoment.title, lang)}
+                        </p>
+                        <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
+                          {registryText(secondDeviceMoment.detail, lang)}
+                        </p>
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={syncDeviceBusy}
+                            onClick={() => void handleSyncThisDevice().catch(() => {})}
+                            className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
+                          >
+                            {registryText(PLAN_UI.actions.syncThisDevice, lang)}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setPlanSheet({ upsellId: "second_device", tier: null })}
+                            className="text-xs font-semibold text-[var(--accent)] hover:underline"
+                          >
+                            {registryText(PLAN_UI.paywall.seePlus, lang)}
+                          </button>
+                        </div>
+                        {syncDeviceError && (
+                          <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{syncDeviceError}</p>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                )}
+                <div>
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-[var(--text-primary)]">
+                        {settingsCopy("sync_account_status", "accountIdLabel", lang)}
+                      </p>
+                      <p className="font-mono-tabular mt-0.5 truncate text-xs text-[var(--text-secondary)]">
+                        {snapshot.userId}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void copyText("account-id", snapshot.userId!)}
+                      className="flex shrink-0 items-center gap-1 rounded-lg border border-[var(--border-subtle)] px-2.5 py-1 text-xs text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                    >
+                      {copiedId === "account-id" ? (
+                        <>
+                          <Check className="h-3.5 w-3.5 text-[var(--accent)]" />
+                          <span>{settingsCopy("sync_account_status", "copied", lang)}</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="h-3.5 w-3.5" />
+                          <span>{settingsCopy("sync_account_status", "copy", lang)}</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                    {settingsCopy("sync_account_status", "accountIdFooter", lang)}
+                  </p>
+                </div>
+                {!isPlus && (
+                  <p className="text-[11px] text-[var(--text-secondary)]">
+                    {settingsCopy("sync_account_status", "freeSyncFooter", lang)}
+                  </p>
+                )}
+              </>
             )}
             <div className="border-t border-[var(--border-subtle)] pt-2.5">
               <button
@@ -1131,6 +1285,7 @@ export function SettingsModal({
             </div>
           </div>
         );
+      }
 
       case "delete_account":
         return (
@@ -1196,9 +1351,27 @@ export function SettingsModal({
           </div>
         );
 
-      case "access_devices":
+      case "access_devices": {
+        const devicesHeader =
+          SETTINGS_REGISTRY.pages.find((p) => p.id === "devices_access")?.sections.find((s) => s.id === "devices")
+            ?.header ?? "Devices";
+        const slotSummary =
+          deviceLimit != null
+            ? settingsCopy("access_devices", "slotsUsed", lang, {
+                used: String(devicesSyncingCount),
+                limit: String(deviceLimit),
+              })
+            : isPlus
+              ? settingsCopy("access_devices", "slotsUnlimited", lang)
+              : null;
         return (
-          <div className="space-y-1.5 py-2">
+          <div className="space-y-2 py-2">
+            {access && (
+              <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
+                <span className="font-medium text-[var(--text-primary)]">{registryText(devicesHeader, lang)}</span>
+                {slotSummary ? <span>{slotSummary}</span> : null}
+              </div>
+            )}
             {accessError && <p className="text-xs text-[var(--overdue-red)]">{accessError}</p>}
             {(access?.devices ?? []).map((dev) => (
               <div
@@ -1242,10 +1415,49 @@ export function SettingsModal({
                 )}
               </div>
             ))}
+            {devicesMoment && (
+              <div className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] p-3 text-xs">
+                <PlanMark tier="plus" size={30} />
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-semibold text-[var(--text-primary)]">
+                    {registryText(devicesMoment.title, lang)}
+                  </p>
+                  <p className="text-[12px] text-[var(--text-secondary)]">
+                    {registryText(devicesMoment.detail, lang)}
+                  </p>
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPlanSheet({ upsellId: devicesMoment.id, tier: null })}
+                      className="text-xs font-semibold text-[var(--accent)] hover:underline"
+                    >
+                      {registryText(PLAN_UI.paywall.seePlus, lang)}
+                    </button>
+                    {devicesMoment.id === "second_device" && deviceBlocked && (
+                      <button
+                        type="button"
+                        disabled={syncDeviceBusy}
+                        onClick={() => void handleSyncThisDevice().catch(() => {})}
+                        className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
+                      >
+                        {registryText(PLAN_UI.actions.syncThisDevice, lang)}
+                      </button>
+                    )}
+                  </div>
+                  {devicesMoment.id === "second_device" && syncDeviceError && (
+                    <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{syncDeviceError}</p>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         );
+      }
 
-      case "sign_in_approval":
+      case "sign_in_approval": {
+        const approvalFooter = !isPlus
+          ? `${settingsCopy("sign_in_approval", "footer", lang)} ${settingsCopy("access_devices", "addDeviceFreeFooter", lang)}`
+          : settingsCopy("sign_in_approval", "footer", lang);
         return (
           <div className="py-2">
             <p className="mb-2 text-xs font-medium text-[var(--text-primary)]">
@@ -1253,10 +1465,11 @@ export function SettingsModal({
             </p>
             {renderApproveCodeBox(
               settingsCopy("sign_in_approval", "codePlaceholder", lang),
-              settingsCopy("sign_in_approval", "footer", lang),
+              approvalFooter,
             )}
           </div>
         );
+      }
 
       case "plus_offer":
         return (
@@ -1278,6 +1491,25 @@ export function SettingsModal({
                 ) : null}
               </div>
             )}
+            {deviceBlocked && secondDeviceMoment ? (
+              <div className="rounded-xl border border-[var(--border-subtle)] p-3">
+                <p className="font-semibold text-[var(--text-primary)]">{registryText(secondDeviceMoment.title, lang)}</p>
+                <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">{registryText(secondDeviceMoment.detail, lang)}</p>
+                <div className="mt-2">
+                  <button
+                    type="button"
+                    disabled={syncDeviceBusy}
+                    onClick={() => void handleSyncThisDevice().catch(() => {})}
+                    className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
+                  >
+                    {registryText(PLAN_UI.actions.syncThisDevice, lang)}
+                  </button>
+                  {syncDeviceError && (
+                    <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{syncDeviceError}</p>
+                  )}
+                </div>
+              </div>
+            ) : null}
             {planCurrent ? (
               <div className="space-y-3">
                 <p className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
@@ -1310,6 +1542,14 @@ export function SettingsModal({
                 {registryText(PLAN_UI.checkout.open ? PLAN_UI.priceFootnote : PLAN_UI.checkout.notice, lang)}
               </p>
             ) : null}
+            <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
+              {PLAN_UI.promises.map((p) => (
+                <div key={p.id}>
+                  <p className="font-medium text-[var(--text-primary)]">{registryText(p.title, lang)}</p>
+                  <p className="text-[11px] text-[var(--text-secondary)]">{registryText(p.detail, lang)}</p>
+                </div>
+              ))}
+            </div>
             <a
               href={PLAN_UI.compareURL}
               target="_blank"
@@ -1599,9 +1839,26 @@ export function SettingsModal({
           </div>
         );
 
-      case "access_agents":
+      case "access_agents": {
+        const agentsCount = access?.agents?.count ?? access?.connections.length ?? 0;
+        const agentsHeader = settingsCopy("access_agents", "title", lang);
+        const agentsPhraseDef = SURFACES_CATALOG.prompts.countPhrases.find((p) => p.id === "agents");
+        const countLabel =
+          agentLimit != null
+            ? settingsCopy("access_agents", "slotsUsed", lang, { used: String(agentsCount), limit: String(agentLimit) })
+            : agentsPhraseDef
+              ? agentsCount === 1
+                ? registryText(agentsPhraseDef.label.one, lang)
+                : registryText(agentsPhraseDef.label.other, lang, { count: agentsCount })
+              : String(agentsCount);
         return (
           <div className="space-y-2 py-2 text-xs">
+            {access && (
+              <div className="flex items-center justify-between px-1 text-[12px]">
+                <span className="font-medium text-[var(--text-primary)]">{agentsHeader}</span>
+                <span className="text-[var(--text-secondary)]">{countLabel}</span>
+              </div>
+            )}
             {agentsFull ? (
               <div className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] p-3">
                 <PlanMark tier={agentsFull.plan === "pro" ? "pro" : "plus"} size={30} />
@@ -1618,19 +1875,6 @@ export function SettingsModal({
                 </div>
               </div>
             ) : null}
-            {/* The count row: the section's title and how many agents count (iOS `summaryRow`). */}
-            <div className="flex items-center justify-between px-1 text-[12px]">
-              <span className="font-medium text-[var(--text-primary)]">
-                {settingsCopy("access_agents", "title", lang)}
-              </span>
-              {access ? (
-                <span className="text-[var(--text-secondary)]">
-                  {registryText(AGENTS_COUNT_PHRASE?.label.other ?? "", lang, {
-                    count: access.agents?.count ?? access.connections.length,
-                  })}
-                </span>
-              ) : null}
-            </div>
             {!access || access.connections.length === 0 ? null : (
               <div className="space-y-1.5">
                 {access.connections.map((conn) => {
@@ -1843,7 +2087,17 @@ export function SettingsModal({
                       setKeyNameDraft(null);
                       setCreatedKey(created.key);
                     } catch (err) {
-                      setKeyError(err instanceof Error ? err.message : String(err));
+                      const upsell = upsellFromApiError(err);
+                      if (upsell || (err instanceof ApiError && err.status === 402)) {
+                        setKeyError(null);
+                        setKeyNameDraft(null);
+                        setPlanSheet({
+                          upsellId: upsell ?? (planCurrent === "plus" ? "agents_full_plus" : "agents_full"),
+                          tier: null,
+                        });
+                      } else {
+                        setKeyError(err instanceof Error ? err.message : String(err));
+                      }
                     }
                     void loadAccess();
                   }}
@@ -1887,6 +2141,7 @@ export function SettingsModal({
             </div>
           </div>
         );
+      }
 
       case "claude_connector":
         return (
@@ -2566,7 +2821,11 @@ export function SettingsModal({
           onClick={() => pushPage(item.page!)}
           className="flex w-full items-center gap-2.5 py-2.5 text-left text-xs text-[var(--text-primary)] hover:opacity-80"
         >
-          <Icon className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+          {item.statusKey === "planStatus" ? (
+            <PlanMark tier={isPro ? "pro" : "plus"} size={20} />
+          ) : (
+            <Icon className="h-4 w-4 shrink-0 text-[var(--accent)]" />
+          )}
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium">{label}</span>
             {item.detail && (
@@ -2830,6 +3089,29 @@ export function SettingsModal({
               </button>
             </div>
             <div className="overflow-y-auto p-4 text-sm">
+              {openSheet.id === "connect" && agentsFull && (
+                <div className="mb-3 flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] p-3 text-xs">
+                  <PlanMark tier={agentsFull.plan === "pro" ? "pro" : "plus"} size={30} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-semibold text-[var(--text-primary)]">
+                      {registryText(agentsFull.title, lang)}
+                    </p>
+                    <p className="text-[12px] text-[var(--text-secondary)]">
+                      {registryText(agentsFull.detail, lang)}
+                    </p>
+                    <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
+                      {settingsCopy("access_agents", "replaceHint", lang)}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setPlanSheet({ upsellId: agentsFull.id, tier: null })}
+                      className="mt-1.5 text-xs font-semibold text-[var(--accent)] hover:underline"
+                    >
+                      {registryText(agentsFull.plan === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
+                    </button>
+                  </div>
+                </div>
+              )}
               <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] px-3.5">
                 {openSheet.items.filter(isItemVisible).map((item, idx) => (
                   <div key={item.key ?? item.page ?? item.surface ?? idx}>{renderItem(item)}</div>
@@ -2849,6 +3131,8 @@ export function SettingsModal({
         upsellId={planSheet?.upsellId ?? null}
         initialTier={planSheet?.tier ?? null}
         lang={lang}
+        deviceNotSyncing={deviceBlocked}
+        onSyncThisDevice={handleSyncThisDevice}
       />
     </div>
   );

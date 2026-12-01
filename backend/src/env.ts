@@ -57,6 +57,9 @@ export interface Env {
   APNS_BUNDLE_ID?: string;
   /// Optional global APNs host override ("true" = sandbox, "false" = prod; unset = per-token).
   APNS_SANDBOX?: string;
+  /// Optional Firebase service account JSON for Android widget pushes (FCM
+  /// HTTP v1, src/api/fcm.ts). Unset: Android widget pushes are skipped.
+  FCM_SERVICE_ACCOUNT?: string;
 
   /// Email sign-in (ADR 0016, #169). "true" turns it on; it stays off until
   /// Terms of Use and the privacy copy ship (#564). Needs the EMAIL binding.

@@ -4,7 +4,7 @@ import { createTestTaskStore, installWorkerTestHooks } from "./taskStoreHarness.
 
 installWorkerTestHooks();
 
-// Settings > Account > Devices & Access: every place the account is signed
+// Settings > Devices: every place the account is signed
 // in (GET /v1/access) and signing one out.
 
 const DAY = 86_400_000;

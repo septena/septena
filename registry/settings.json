@@ -958,6 +958,18 @@
       {
         "id": "copied",
         "label": "Copied"
+      },
+      {
+        "id": "notSyncing",
+        "label": "Not syncing"
+      },
+      {
+        "id": "syncing",
+        "label": "Live"
+      },
+      {
+        "id": "freeSyncFooter",
+        "label": "Your free account backs up one device. Plus syncs all of your devices."
       }
     ],
     "syncStatus": [
@@ -1022,6 +1034,18 @@
       {
         "id": "deviceUnknown",
         "label": "Unknown device"
+      },
+      {
+        "id": "slotsUsed",
+        "label": "{used} of {limit} syncing"
+      },
+      {
+        "id": "slotsUnlimited",
+        "label": "All devices syncing"
+      },
+      {
+        "id": "addDeviceFreeFooter",
+        "label": "You can sign in on another device at any time. A free account syncs one device at a time."
       }
     ],
     "access_agents": [
@@ -1048,6 +1072,14 @@
       {
         "id": "notificationsFooter",
         "label": "Choose when comments from this agent notify you. Use default follows Notifications on the Agents page."
+      },
+      {
+        "id": "slotsUsed",
+        "label": "{used} of {limit}"
+      },
+      {
+        "id": "replaceHint",
+        "label": "When you approve a new agent, you can replace an existing one, or upgrade your plan."
       }
     ],
     "ai_explainer": [
@@ -1669,6 +1701,14 @@
       "featureId": "agents.connector"
     },
     {
+      "id": "devices_access",
+      "title": "Devices",
+      "icon": "settings.devices",
+      "group": "main",
+      "paletteSlot": 3,
+      "featureId": "sync.backend"
+    },
+    {
       "id": "connections",
       "title": "Connections",
       "icon": "settings.connections",
@@ -1750,6 +1790,14 @@
         },
         {
           "kind": "pageLink",
+          "page": "devices_access",
+          "label": "Devices",
+          "icon": "settings.devices",
+          "statusKey": "devicesStatus",
+          "featureId": "sync.backend"
+        },
+        {
+          "kind": "pageLink",
           "page": "connections",
           "label": "Connections",
           "icon": "settings.connections",
@@ -1814,18 +1862,6 @@
           ]
         },
         {
-          "id": "devices_access",
-          "items": [
-            {
-              "kind": "pageLink",
-              "page": "devices_access",
-              "label": "Devices",
-              "icon": "settings.devices",
-              "featureId": "sync.backend"
-            }
-          ]
-        },
-        {
           "id": "sign_in_methods",
           "items": [
             {
@@ -1881,7 +1917,7 @@
       "id": "devices_access",
       "title": "Devices",
       "icon": "settings.devices",
-      "depth": 2,
+      "depth": 1,
       "featureId": "sync.backend",
       "sections": [
         {
@@ -2268,7 +2304,7 @@
         },
         {
           "id": "agents",
-          "footer": "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Account, Devices.",
+          "footer": "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Devices.",
           "items": [
             {
               "kind": "customSurface",

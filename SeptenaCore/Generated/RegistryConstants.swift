@@ -795,6 +795,7 @@ enum RegistrySettings {
     static let general = "general"
     static let appearance = "appearance"
     static let agents = "agents"
+    static let devicesAccess = "devices_access"
     static let connections = "connections"
     static let privacy = "privacy"
     static let about = "about"
@@ -836,6 +837,7 @@ enum RegistrySettings {
     RegistrySettingsTab(id: "general", title: RegistryL10n.t("General"), iconId: "settings.general", sfSymbol: "slider.horizontal.3", group: "main", paletteSlot: 0, featureId: "lists.today"),
     RegistrySettingsTab(id: "appearance", title: RegistryL10n.t("Appearance"), iconId: "settings.appearance", sfSymbol: "paintpalette", group: "main", paletteSlot: 2, featureId: "settings.display"),
     RegistrySettingsTab(id: "agents", title: RegistryL10n.t("Agents"), iconId: "settings.agents", sfSymbol: "person.2", group: "main", paletteSlot: 4, featureId: "agents.connector"),
+    RegistrySettingsTab(id: "devices_access", title: RegistryL10n.t("Devices"), iconId: "settings.devices", sfSymbol: "laptopcomputer.and.iphone", group: "main", paletteSlot: 3, featureId: "sync.backend"),
     RegistrySettingsTab(id: "connections", title: RegistryL10n.t("Connections"), iconId: "settings.connections", sfSymbol: "link", group: "main", paletteSlot: 5, featureId: "calendar.feed"),
     RegistrySettingsTab(id: "privacy", title: RegistryL10n.t("Privacy & Data"), iconId: "settings.privacy", sfSymbol: "hand.raised", group: "main", paletteSlot: 6, featureId: "settings.display"),
     RegistrySettingsTab(id: "about", title: RegistryL10n.t("About"), iconId: "settings.about", sfSymbol: "info.circle", group: "about", paletteSlot: nil, featureId: "settings.display"),
@@ -852,6 +854,7 @@ enum RegistrySettings {
       RegistrySettingsItem(kind: "pageLink", key: nil, page: "general", surface: nil, label: RegistryL10n.t("General"), detail: nil, iconId: "settings.general", sfSymbol: "slider.horizontal.3", statusKey: nil, visibility: "always", platforms: nil, featureId: "lists.today"),
       RegistrySettingsItem(kind: "pageLink", key: nil, page: "appearance", surface: nil, label: RegistryL10n.t("Appearance"), detail: nil, iconId: "settings.appearance", sfSymbol: "paintpalette", statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
       RegistrySettingsItem(kind: "pageLink", key: nil, page: "agents", surface: nil, label: RegistryL10n.t("Agents"), detail: nil, iconId: "settings.agents", sfSymbol: "person.2", statusKey: "agentsStatus", visibility: "always", platforms: nil, featureId: "agents.connector"),
+      RegistrySettingsItem(kind: "pageLink", key: nil, page: "devices_access", surface: nil, label: RegistryL10n.t("Devices"), detail: nil, iconId: "settings.devices", sfSymbol: "laptopcomputer.and.iphone", statusKey: "devicesStatus", visibility: "always", platforms: nil, featureId: "sync.backend"),
       RegistrySettingsItem(kind: "pageLink", key: nil, page: "connections", surface: nil, label: RegistryL10n.t("Connections"), detail: nil, iconId: "settings.connections", sfSymbol: "link", statusKey: nil, visibility: "always", platforms: nil, featureId: "calendar.feed"),
       RegistrySettingsItem(kind: "pageLink", key: nil, page: "privacy", surface: nil, label: RegistryL10n.t("Privacy & Data"), detail: nil, iconId: "settings.privacy", sfSymbol: "hand.raised", statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
     ]),
@@ -868,9 +871,6 @@ enum RegistrySettings {
       RegistrySettingsSection(id: "plan", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "pageLink", key: nil, page: "plus", surface: nil, label: RegistryL10n.t("Septena Plus"), detail: nil, iconId: "settings.plus", sfSymbol: "plus.circle.fill", statusKey: "planStatus", visibility: "always", platforms: nil, featureId: "sync.backend"),
       ]),
-      RegistrySettingsSection(id: "devices_access", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
-        RegistrySettingsItem(kind: "pageLink", key: nil, page: "devices_access", surface: nil, label: RegistryL10n.t("Devices"), detail: nil, iconId: "settings.devices", sfSymbol: "laptopcomputer.and.iphone", statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
-      ]),
       RegistrySettingsSection(id: "sign_in_methods", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "sign_in_methods", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "sync.backend"),
       ]),
@@ -886,7 +886,7 @@ enum RegistrySettings {
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "plus_offer", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
       ]),
     ]),
-    RegistrySettingsPage(id: "devices_access", title: RegistryL10n.t("Devices"), iconId: "settings.devices", sfSymbol: "laptopcomputer.and.iphone", depth: 2, platforms: nil, featureId: "sync.backend", sections: [
+    RegistrySettingsPage(id: "devices_access", title: RegistryL10n.t("Devices"), iconId: "settings.devices", sfSymbol: "laptopcomputer.and.iphone", depth: 1, platforms: nil, featureId: "sync.backend", sections: [
       RegistrySettingsSection(id: "devices", header: RegistryL10n.t("Devices"), footer: RegistryL10n.t("Each app you signed in to. A device you sign out stops syncing within the hour."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "access_devices", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
       ]),
@@ -955,7 +955,7 @@ enum RegistrySettings {
       RegistrySettingsSection(id: "notifications", header: RegistryL10n.t("Notifications"), footer: RegistryL10n.t("Choose when agent comments notify you. You can override this for any connected agent below."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "setting", key: "agentCommentNotifications", page: nil, surface: nil, label: RegistryL10n.t("Agent comments"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "agents.connector"),
       ]),
-      RegistrySettingsSection(id: "agents", header: nil, footer: RegistryL10n.t("Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Account, Devices."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
+      RegistrySettingsSection(id: "agents", header: nil, footer: RegistryL10n.t("Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Devices."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "access_agents", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "agents.connector"),
       ]),
       RegistrySettingsSection(id: "connect", header: RegistryL10n.t("Connect an agent"), footer: nil, platforms: nil, presentation: "sheet", addLabel: RegistryL10n.t("Add Agent"), addSFSymbol: "plus", items: [
@@ -1081,6 +1081,9 @@ enum RegistrySettings {
     "sync_account_status.accountIdFooter": RegistryL10n.t("Share this ID with support if you need help with your account."),
     "sync_account_status.copy": RegistryL10n.t("Copy"),
     "sync_account_status.copied": RegistryL10n.t("Copied"),
+    "sync_account_status.notSyncing": RegistryL10n.t("Not syncing"),
+    "sync_account_status.syncing": RegistryL10n.t("Live"),
+    "sync_account_status.freeSyncFooter": RegistryL10n.t("Your free account backs up one device. Plus syncs all of your devices."),
     "syncStatus.syncing": RegistryL10n.t("Syncing"),
     "syncStatus.synced": RegistryL10n.t("Synced"),
     "syncStatus.offline": RegistryL10n.t("Offline"),
@@ -1093,11 +1096,14 @@ enum RegistrySettings {
     "access_devices.deviceAndroid": RegistryL10n.t("Android"),
     "access_devices.deviceBrowser": RegistryL10n.t("Browser"),
     "access_devices.deviceUnknown": RegistryL10n.t("Unknown device"),
+    "access_devices.slotsUnlimited": RegistryL10n.t("All devices syncing"),
+    "access_devices.addDeviceFreeFooter": RegistryL10n.t("You can sign in on another device at any time. A free account syncs one device at a time."),
     "access_agents.paused": RegistryL10n.t("Paused"),
     "access_agents.notificationsLabel": RegistryL10n.t("Notifications"),
     "access_agents.notificationsDefault": RegistryL10n.t("Use default"),
     "access_agents.title": RegistryL10n.t("Connected agents"),
     "access_agents.notificationsFooter": RegistryL10n.t("Choose when comments from this agent notify you. Use default follows Notifications on the Agents page."),
+    "access_agents.replaceHint": RegistryL10n.t("When you approve a new agent, you can replace an existing one, or upgrade your plan."),
     "ai_explainer.title": RegistryL10n.t("How AI helps"),
     "ai_explainer.intro": RegistryL10n.t("Some tasks need thinking before you can act. Tap Discuss and talk them through, right on the task."),
     "ai_explainer.flowHeader": RegistryL10n.t("How a task conversation moves"),
@@ -2291,6 +2297,7 @@ enum RegistryPrompts {
   static func tasksPhrase(count: Int) -> String { RegistryL10n.plural("%lld tasks", count: count, one: "1 task", other: "%lld tasks", args: [count]) }
   static func projectsPhrase(count: Int) -> String { RegistryL10n.plural("%lld projects", count: count, one: "1 project", other: "%lld projects", args: [count]) }
   static func agentsPhrase(count: Int) -> String { RegistryL10n.plural("%lld agents", count: count, one: "1 agent", other: "%lld agents", args: [count]) }
+  static func devicesPhrase(count: Int) -> String { RegistryL10n.plural("%lld devices", count: count, one: "1 device", other: "%lld devices", args: [count]) }
   static func waitingDaysPhrase(count: Int) -> String { RegistryL10n.plural("%lld days", count: count, one: "1 day", other: "%lld days", args: [count]) }
   static func deletePermanently(count: Int) -> RegistryPromptCopy {
     RegistryPromptCopy(id: .deletePermanently, title: RegistryL10n.plural("Delete %lld tasks permanently?", count: count, one: "Delete this task permanently?", other: "Delete %lld tasks permanently?", args: [count]), message: RegistryL10n.t("You can’t undo this."), confirmTitle: RegistryL10n.t("Delete Permanently"), options: [])
@@ -3025,16 +3032,17 @@ enum RegistryFirstRun {
   static let starterProjectTitle: String = RegistryL10n.t("Welcome to Septena")
   static let starterProjectNotes: String = RegistryL10n.t("These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done.")
   static let starterTasks: [RegistryStarterTask] = [
-    RegistryStarterTask(key: "discuss", title: RegistryL10n.t("Tap Discuss on this task"), notes: RegistryL10n.t("Open this task to answer the question Septena asks you."), today: true, question: RegistryL10n.t("Want to see how Septena asks before it acts?"), options: [RegistryL10n.t("Show me"), RegistryL10n.t("Not now")]),
+    RegistryStarterTask(key: "discuss", title: RegistryL10n.t("Open Discuss on this task"), notes: RegistryL10n.t("Open this task to answer the question Septena asks you."), today: true, question: RegistryL10n.t("Want to see how Septena asks before it acts?"), options: [RegistryL10n.t("Show me"), RegistryL10n.t("Not now")]),
     RegistryStarterTask(key: "capture", title: RegistryL10n.t("Add a task with +"), notes: RegistryL10n.t("Type it and press Return. New tasks wait in the Inbox on Today until you file them."), today: false, question: nil, options: []),
+    RegistryStarterTask(key: "devices", title: RegistryL10n.t("Try Septena on a second device"), notes: RegistryL10n.t("Sign in on another device during your 14-day Plus trial to see your list stay in sync everywhere."), today: false, question: nil, options: []),
     RegistryStarterTask(key: "import", title: RegistryL10n.t("Bring in your tasks from another app"), notes: RegistryL10n.t("Settings ▸ Privacy & Data ▸ Import moves your tasks in."), today: false, question: nil, options: []),
     RegistryStarterTask(key: "agent", title: RegistryL10n.t("Connect your agent"), notes: RegistryL10n.t("Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done."), today: false, question: nil, options: []),
   ]
   static let steps: [RegistryFirstRunStep] = [
     RegistryFirstRunStep(id: .welcome, kind: "intro", icon: "onboarding.welcome", title: RegistryL10n.t("Welcome to Septena"), body: RegistryL10n.t("Tasks that think with you."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Create account"), action: .createAccount), secondary: RegistryFirstRunButton(title: RegistryL10n.t("Sign in"), action: .showSignIn), afterDone: nil, links: [], hints: []),
-    RegistryFirstRunStep(id: .create, kind: "createAccount", icon: "onboarding.account", title: RegistryL10n.t("Create your account"), body: RegistryL10n.t("Your account is free on this device."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("Already have an account? Sign in"), action: .showSignIn)], hints: []),
+    RegistryFirstRunStep(id: .create, kind: "createAccount", icon: "onboarding.account", title: RegistryL10n.t("Create your account"), body: RegistryL10n.t("Free on one device. Starts with 14 days of Plus across all your devices, no card needed."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("Already have an account? Sign in"), action: .showSignIn)], hints: []),
     RegistryFirstRunStep(id: .account, kind: "account", icon: "onboarding.account", title: RegistryL10n.t("Sign in to Septena"), body: RegistryL10n.t("Use the same method as before."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: "signedIn", requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: nil, secondary: nil, afterDone: nil, links: [RegistryFirstRunButton(title: RegistryL10n.t("New to Septena? Create an account"), action: .createAccount)], hints: []),
-    RegistryFirstRunStep(id: .connectAgent, kind: "connectAgent", icon: "onboarding.agent", title: RegistryL10n.t("Connect your agent"), body: RegistryL10n.t("Septena works with the agent you already use. You decide what it works on, and only you mark it done."), footnote: RegistryL10n.t("If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later."), returningTitle: nil, returningBody: nil, skipWhen: nil, requires: "signedIn", completesGetStartedStep: nil, platforms: [], featureId: "agents.connector", points: [], choices: [RegistryFirstRunChoice(id: "claude", icon: "onboarding.agent", title: RegistryL10n.t("Claude"), detail: RegistryL10n.t("Add Septena from the Claude directory."), action: .openClaudeDirectory, value: nil, platforms: []), RegistryFirstRunChoice(id: "geminiCli", icon: "onboarding.agent", title: RegistryL10n.t("Gemini CLI"), detail: RegistryL10n.t("Copy the command and run it, then run /mcp auth septena."), action: .copy, value: "gemini mcp add --transport http septena https://api.septena.app/mcp", platforms: []), RegistryFirstRunChoice(id: "other", icon: "onboarding.agent", title: RegistryL10n.t("Any other agent"), detail: RegistryL10n.t("Copy the server address and add it as a custom MCP server."), action: .copyConnectorUrl, value: nil, platforms: [])], primary: RegistryFirstRunButton(title: RegistryL10n.t("Open Today"), action: .finish), secondary: nil, afterDone: nil, links: [], hints: []),
+    RegistryFirstRunStep(id: .connectAgent, kind: "connectAgent", icon: "onboarding.agent", title: RegistryL10n.t("Connect your agent"), body: RegistryL10n.t("Septena works with the agent you already use. You decide what it works on, and only you mark it done."), footnote: RegistryL10n.t("You can connect now, or skip and pick it up later in your Welcome to Septena project."), returningTitle: nil, returningBody: nil, skipWhen: nil, requires: "signedIn", completesGetStartedStep: nil, platforms: [], featureId: "agents.connector", points: [], choices: [RegistryFirstRunChoice(id: "claude", icon: "onboarding.agent", title: RegistryL10n.t("Claude"), detail: RegistryL10n.t("Add Septena from the Claude directory."), action: .openClaudeDirectory, value: nil, platforms: []), RegistryFirstRunChoice(id: "geminiCli", icon: "onboarding.agent", title: RegistryL10n.t("Gemini CLI"), detail: RegistryL10n.t("Copy the command and run it, then run /mcp auth septena."), action: .copy, value: "gemini mcp add --transport http septena https://api.septena.app/mcp", platforms: []), RegistryFirstRunChoice(id: "other", icon: "onboarding.agent", title: RegistryL10n.t("Any other agent"), detail: RegistryL10n.t("Copy the server address and add it as a custom MCP server."), action: .copyConnectorUrl, value: nil, platforms: [])], primary: RegistryFirstRunButton(title: RegistryL10n.t("Skip for now"), action: .finish), secondary: nil, afterDone: RegistryFirstRunButton(title: RegistryL10n.t("Open Today"), action: .finish), links: [], hints: []),
     RegistryFirstRunStep(id: .beta, kind: "beta", icon: "onboarding.beta", title: RegistryL10n.t("You’re in the beta"), body: RegistryL10n.t("Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: "betaMember", completesGetStartedStep: nil, platforms: [], featureId: nil, points: [RegistryFirstRunPoint(icon: "action.checklist", title: RegistryL10n.t("Your checklist"), detail: RegistryL10n.t("The Septena beta project in your list has one task for each part to try.")), RegistryFirstRunPoint(icon: "settings.feedback", title: RegistryL10n.t("Send feedback"), detail: RegistryL10n.t("The feedback button on every screen sends me a note with a screenshot.")), RegistryFirstRunPoint(icon: "onboarding.gift", title: RegistryL10n.t("A year of Pro"), detail: RegistryL10n.t("Everyone in the beta gets a year of Pro from the day Septena launches."))], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Start testing"), action: .finish), secondary: nil, afterDone: nil, links: [], hints: []),
     RegistryFirstRunStep(id: .done, kind: "finish", icon: "onboarding.done", title: RegistryL10n.t("Welcome back"), body: RegistryL10n.t("This account is already set up. Your tasks are syncing to this device."), footnote: nil, returningTitle: nil, returningBody: nil, skipWhen: nil, requires: nil, completesGetStartedStep: nil, platforms: [], featureId: nil, points: [], choices: [], primary: RegistryFirstRunButton(title: RegistryL10n.t("Open Today"), action: .finish), secondary: nil, afterDone: nil, links: [], hints: []),
   ]
@@ -3121,7 +3129,7 @@ enum RegistryPlans {
   static var shortName: String { RegistryL10n.t("Plus") }
   static var proName: String { RegistryL10n.t("Pro") }
   static var headline: String { RegistryL10n.t("Free on one device. Plus on all of them.") }
-  static var subhead: String { RegistryL10n.t("Every task feature is free on the device you use. A free account adds a backup and lets you connect one agent. Plus covers all your devices, three agents, synced files and a longer history.") }
+  static var subhead: String { RegistryL10n.t("Every task feature is free with an account on one device, with backup and one agent. Plus covers all your devices, three agents, synced files and a longer history.") }
   static let checkoutOpen = false
   static var checkoutNotice: String { RegistryL10n.t("Subscriptions open at App Store launch.") }
   static let trialDays = 14
@@ -3155,7 +3163,7 @@ enum RegistryPlans {
   /// The rows every plan card lists (`cardRows`), in order.
   static let cardRowIDs: [String] = ["devices", "connected", "files", "history"]
   static var cards: [RegistryPlanCard] { [
-    RegistryPlanCard(id: "free", title: RegistryL10n.t("Free"), icon: "plans.free", detail: RegistryL10n.t("The full task app on one device. You do not need an account."), footnote: nil, highlighted: false),
+    RegistryPlanCard(id: "free", title: RegistryL10n.t("Free"), icon: "plans.free", detail: RegistryL10n.t("The full task app on one device, with backup and one agent."), footnote: nil, highlighted: false),
     RegistryPlanCard(id: "plus", title: RegistryL10n.t("Septena Plus"), icon: "settings.plus", detail: RegistryL10n.t("Your list on every device, updated live."), footnote: RegistryL10n.t("Everything in Free is included."), highlighted: true),
     RegistryPlanCard(id: "pro", title: RegistryL10n.t("Septena Pro"), icon: "plans.pro", detail: RegistryL10n.t("For people who hand a lot of work to agents."), footnote: RegistryL10n.t("Everything in Plus is included."), highlighted: false),
   ] }
@@ -3187,6 +3195,7 @@ enum RegistryPlans {
   ] }
   static var upsells: [RegistryPlanNote] { [
     RegistryPlanNote(id: "second_device", title: RegistryL10n.t("This device is not syncing"), detail: RegistryL10n.t("A free account syncs one device. Plus syncs all of them. You can also move your free account to this device."), plan: "plus"),
+    RegistryPlanNote(id: "devices_full", title: RegistryL10n.t("Your free sync slot is in use"), detail: RegistryL10n.t("A free account syncs one device. Plus syncs all of them, with 10 GB of files and a year of history."), plan: "plus"),
     RegistryPlanNote(id: "history_edge", title: RegistryL10n.t("Older changes are hidden"), detail: RegistryL10n.t("A free account shows 30 days of history. Plus shows a full year."), plan: "plus"),
     RegistryPlanNote(id: "file_elsewhere", title: RegistryL10n.t("This file is on another device"), detail: RegistryL10n.t("Plus syncs files and images to all your devices."), plan: "plus"),
     RegistryPlanNote(id: "connector_cap", title: RegistryL10n.t("Daily change limit reached"), detail: RegistryL10n.t("Agents on this account made 500 changes today. They can make changes again tomorrow."), plan: "plus"),

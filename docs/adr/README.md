@@ -76,6 +76,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0069](0069-today-first-faded-last.md) | Lists put Today first and Faded last | accepted, amended by 0070 |
 | [0070](0070-the-week-is-a-chapter.md) | The week is a chapter: a review day, a Someday horizon and a weekly journal (amends 0006, 0069) | accepted |
 | [0072](0072-native-core-budget-1-125-mib.md) | The native core budget is 1.125 MiB (amends 0025) | accepted |
+| [0073](0073-widgets-write-and-refresh-on-their-own.md) | Widgets write and refresh on their own, through their own session and a widget push | accepted |
 
 ## Template
 

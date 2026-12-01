@@ -95,13 +95,14 @@ iPhone, iPad, Mac, Android and web all render them. The watch stays reduced
 (decided 2026-11-25): it offers Tomorrow and no board.
 Android has no Repeat row (Repeat is the next row of its task page).
 
-A When picker opened from a list marks no day (decided 2026-11-30). This
-covers the row menu, a selection, the keyboard shortcut, the menu bar and
-Later on a Do, on every platform. The row already shows the date, and
-marking it gave different results for tasks that reached Today in
-different ways. The When field inside an open task (the Mac inspector and
-composer pill included) still marks the date the task has. The Deadline picker still marks the current deadline, for one task only:
-a selection of several tasks marks no deadline, as Move marks no list.
+A When or Deadline picker opened from a list marks no day (When decided
+2026-11-30, Deadline 2026-12-01). This covers the row menu, a selection,
+the keyboard shortcut, the menu bar and Later on a Do, on every platform.
+The row already shows the date, and marking it gave different results for
+tasks that reached Today in different ways. The When and Deadline fields
+inside an open task (the Mac inspector and composer pill included) still
+mark the date the task has. On Android, When and Deadline in the row menu open the
+board on the list, as on the other platforms, not the task page.
 
 The Repeat row reads "Repeat…", or "Repeat: &lt;rule&gt;" when the task
 already repeats. It closes the When picker and opens the Repeat editor,
@@ -121,8 +122,6 @@ bar item is how a Mac user finds a shortcut.
 
 ## Not in scope
 
-- Android has no row context menu. It gets one when Android task lists
-  reach parity; it renders the same registry menu.
 - Swipe actions: dropped on 2026-11-23 (`IOS_SWIPE_ACTIONS_SPEC.md`).
 
 ## Open questions

@@ -106,6 +106,12 @@
       "plans.upsells.history_edge.detail"
     ]
   },
+  "A free account syncs one device. Plus syncs all of them, with 10 GB of files and a year of history.": {
+    "text": "A free account syncs one device. Plus syncs all of them, with 10 GB of files and a year of history.",
+    "paths": [
+      "plans.upsells.devices_full.detail"
+    ]
+  },
   "A free account syncs one device. Plus syncs all of them. You can also move your free account to this device.": {
     "text": "A free account syncs one device. Plus syncs all of them. You can also move your free account to this device.",
     "paths": [
@@ -458,6 +464,12 @@
       "settings.copy.calendar_detail.scopeAll.label"
     ]
   },
+  "All devices syncing": {
+    "text": "All devices syncing",
+    "paths": [
+      "settings.copy.access_devices.slotsUnlimited.label"
+    ]
+  },
   "All three agent slots are in use": {
     "text": "All three agent slots are in use",
     "paths": [
@@ -782,7 +794,7 @@
   "Bring in your tasks from another app": {
     "text": "Bring in your tasks from another app",
     "paths": [
-      "surfaces.firstRun.starterProject.tasks.2.title"
+      "surfaces.firstRun.starterProject.tasks.3.title"
     ]
   },
   "Brings reminders from one list into your Inbox.": {
@@ -1145,7 +1157,7 @@
     "paths": [
       "surfaces.notices.items.getStarted.steps.connectAI.title",
       "surfaces.firstRun.steps.connectAgent.title",
-      "surfaces.firstRun.starterProject.tasks.3.title"
+      "surfaces.firstRun.starterProject.tasks.4.title"
     ]
   },
   "Connect {client} to your tasks?": {
@@ -1167,7 +1179,7 @@
     "text": "Connections",
     "paths": [
       "settings.desktopTabs.connections.title",
-      "settings.rootGroups.places_root.items.3.label",
+      "settings.rootGroups.places_root.items.4.label",
       "settings.pages.connections.title"
     ]
   },
@@ -1598,7 +1610,8 @@
   "Devices": {
     "text": "Devices",
     "paths": [
-      "settings.pages.account.sections.devices_access.items.0.label",
+      "settings.desktopTabs.devices_access.title",
+      "settings.rootGroups.places_root.items.3.label",
       "settings.pages.devices_access.title",
       "settings.pages.devices_access.sections.devices.header",
       "plans.outcomes.everywhere.rows.devices.label"
@@ -1712,8 +1725,8 @@
       "actions.actions.task.duplicate.pluralTitle"
     ]
   },
-  "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Account, Devices.": {
-    "text": "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Account, Devices.",
+  "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Devices.": {
+    "text": "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Devices.",
     "paths": [
       "settings.pages.agents.sections.agents.footer"
     ]
@@ -1859,8 +1872,8 @@
       "plans.fullApp.title"
     ]
   },
-  "Every task feature is free on the device you use. A free account adds a backup and lets you connect one agent. Plus covers all your devices, three agents, synced files and a longer history.": {
-    "text": "Every task feature is free on the device you use. A free account adds a backup and lets you connect one agent. Plus covers all your devices, three agents, synced files and a longer history.",
+  "Every task feature is free with an account on one device, with backup and one agent. Plus covers all your devices, three agents, synced files and a longer history.": {
+    "text": "Every task feature is free with an account on one device, with backup and one agent. Plus covers all your devices, three agents, synced files and a longer history.",
     "paths": [
       "plans.subhead"
     ]
@@ -2099,6 +2112,12 @@
       "plans.headline"
     ]
   },
+  "Free on one device. Starts with 14 days of Plus across all your devices, no card needed.": {
+    "text": "Free on one device. Starts with 14 days of Plus across all your devices, no card needed.",
+    "paths": [
+      "surfaces.firstRun.steps.create.body"
+    ]
+  },
   "Friday": {
     "text": "Friday",
     "paths": [
@@ -2330,12 +2349,6 @@
     "text": "If your browser showed an 8-character code, enter it here. Only enter a code from a window you opened yourself.",
     "paths": [
       "settings.copy.claude_connector.codeHint.label"
-    ]
-  },
-  "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.": {
-    "text": "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.",
-    "paths": [
-      "surfaces.firstRun.steps.connectAgent.footnote"
     ]
   },
   "Import": {
@@ -2673,6 +2686,12 @@
     "paths": [
       "settings.pages.general.sections.lists.items.0.label",
       "settings.pages.smart_lists.title"
+    ]
+  },
+  "Live": {
+    "text": "Live",
+    "paths": [
+      "settings.copy.sync_account_status.syncing.label"
     ]
   },
   "Loading Septena": {
@@ -3191,6 +3210,12 @@
       "surfaces.notices.items.signIn.title"
     ]
   },
+  "Not syncing": {
+    "text": "Not syncing",
+    "paths": [
+      "settings.copy.sync_account_status.notSyncing.label"
+    ]
+  },
   "Notes": {
     "text": "Notes",
     "paths": [
@@ -3372,6 +3397,12 @@
       "actions.actions.notice.openStep.title"
     ]
   },
+  "Open Discuss on this task": {
+    "text": "Open Discuss on this task",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.0.title"
+    ]
+  },
   "Open Help": {
     "text": "Open Help",
     "paths": [
@@ -3387,7 +3418,7 @@
   "Open Today": {
     "text": "Open Today",
     "paths": [
-      "surfaces.firstRun.steps.connectAgent.primary.title",
+      "surfaces.firstRun.steps.connectAgent.afterDone.title",
       "surfaces.firstRun.steps.done.primary.title"
     ]
   },
@@ -3681,7 +3712,7 @@
     "text": "Privacy & Data",
     "paths": [
       "settings.desktopTabs.privacy.title",
-      "settings.rootGroups.places_root.items.4.label",
+      "settings.rootGroups.places_root.items.5.label",
       "settings.pages.privacy.title"
     ]
   },
@@ -4459,13 +4490,13 @@
   "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": {
     "text": "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.",
     "paths": [
-      "surfaces.firstRun.starterProject.tasks.3.detail"
+      "surfaces.firstRun.starterProject.tasks.4.detail"
     ]
   },
   "Settings ▸ Privacy & Data ▸ Import moves your tasks in.": {
     "text": "Settings ▸ Privacy & Data ▸ Import moves your tasks in.",
     "paths": [
-      "surfaces.firstRun.starterProject.tasks.2.detail"
+      "surfaces.firstRun.starterProject.tasks.3.detail"
     ]
   },
   "Settings…": {
@@ -4663,6 +4694,12 @@
       "signIn.email.signIn"
     ]
   },
+  "Sign in on another device during your 14-day Plus trial to see your list stay in sync everywhere.": {
+    "text": "Sign in on another device during your 14-day Plus trial to see your list stay in sync everywhere.",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.2.detail"
+    ]
+  },
   "Sign in on {client}?": {
     "text": "Sign in on {client}?",
     "placeholders": [
@@ -4764,6 +4801,12 @@
     "text": "Skip",
     "paths": [
       "surfaces.doing.stopNote.dismissTitle"
+    ]
+  },
+  "Skip for now": {
+    "text": "Skip for now",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.primary.title"
     ]
   },
   "Slow drift": {
@@ -5046,12 +5089,6 @@
       "destinations.genericEmptyState.touchDetail"
     ]
   },
-  "Tap Discuss on this task": {
-    "text": "Tap Discuss on this task",
-    "paths": [
-      "surfaces.firstRun.starterProject.tasks.0.title"
-    ]
-  },
   "Task": {
     "text": "Task",
     "paths": [
@@ -5248,8 +5285,8 @@
       "surfaces.firstRun.steps.beta.points.1.detail"
     ]
   },
-  "The full task app on one device. You do not need an account.": {
-    "text": "The full task app on one device. You do not need an account.",
+  "The full task app on one device, with backup and one agent.": {
+    "text": "The full task app on one device, with backup and one agent.",
     "paths": [
       "plans.cards.free.detail"
     ]
@@ -5578,6 +5615,12 @@
     "text": "Try Plus free for 14 days",
     "paths": [
       "plans.paywall.startTrial"
+    ]
+  },
+  "Try Septena on a second device": {
+    "text": "Try Septena on a second device",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.2.title"
     ]
   },
   "Try another code": {
@@ -5910,6 +5953,12 @@
       "settings.copy.reminders_inbox.autoImportFooter.label"
     ]
   },
+  "When you approve a new agent, you can replace an existing one, or upgrade your plan.": {
+    "text": "When you approve a new agent, you can replace an existing one, or upgrade your plan.",
+    "paths": [
+      "settings.copy.access_agents.replaceHint.label"
+    ]
+  },
   "When…": {
     "text": "When…",
     "paths": [
@@ -5999,6 +6048,18 @@
       "plans.paywall.cancelNote"
     ]
   },
+  "You can connect now, or skip and pick it up later in your Welcome to Septena project.": {
+    "text": "You can connect now, or skip and pick it up later in your Welcome to Septena project.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.footnote"
+    ]
+  },
+  "You can sign in on another device at any time. A free account syncs one device at a time.": {
+    "text": "You can sign in on another device at any time. A free account syncs one device at a time.",
+    "paths": [
+      "settings.copy.access_devices.addDeviceFreeFooter.label"
+    ]
+  },
   "You can undo an import.": {
     "text": "You can undo an import.",
     "paths": [
@@ -6086,12 +6147,6 @@
       "plans.promises.cancel.detail"
     ]
   },
-  "Your account is free on this device.": {
-    "text": "Your account is free on this device.",
-    "paths": [
-      "surfaces.firstRun.steps.create.body"
-    ]
-  },
   "Your account is now a free account. One device keeps syncing. Your tasks on every device stay where they are.": {
     "text": "Your account is now a free account. One device keeps syncing. Your tasks on every device stay where they are.",
     "paths": [
@@ -6162,6 +6217,18 @@
     "text": "Your data",
     "paths": [
       "settings.pages.privacy.sections.data_locality.header"
+    ]
+  },
+  "Your free account backs up one device. Plus syncs all of your devices.": {
+    "text": "Your free account backs up one device. Plus syncs all of your devices.",
+    "paths": [
+      "settings.copy.sync_account_status.freeSyncFooter.label"
+    ]
+  },
+  "Your free sync slot is in use": {
+    "text": "Your free sync slot is in use",
+    "paths": [
+      "plans.upsells.devices_full.title"
     ]
   },
   "Your list everywhere": {
@@ -6374,6 +6441,18 @@
       "surfaces.prompts.countPhrases.waitingDays.label"
     ]
   },
+  "{count} devices": {
+    "forms": {
+      "one": "1 device",
+      "other": "{count} devices"
+    },
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.prompts.countPhrases.devices.label"
+    ]
+  },
   "{count} files": {
     "forms": {
       "one": "{count} file",
@@ -6546,6 +6625,26 @@
     ],
     "paths": [
       "settings.copy.import_sources.tokenField.label"
+    ]
+  },
+  "{used} of {limit}": {
+    "text": "{used} of {limit}",
+    "placeholders": [
+      "used",
+      "limit"
+    ],
+    "paths": [
+      "settings.copy.access_agents.slotsUsed.label"
+    ]
+  },
+  "{used} of {limit} syncing": {
+    "text": "{used} of {limit} syncing",
+    "placeholders": [
+      "used",
+      "limit"
+    ],
+    "paths": [
+      "settings.copy.access_devices.slotsUsed.label"
     ]
   },
   "“{title}” deleted": {

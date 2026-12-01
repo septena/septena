@@ -26,7 +26,6 @@ struct TaskListModalPresenter: ViewModifier {
   let projects: [Project]
   let currentTask: (String?) -> SeptenaTask?
   let currentScheduled: (String?) -> Date?
-  let currentDeadline: (String?) -> Date?
   let currentRecurrence: (String?) -> Recurrence?
   let applyWhen: ([String], TaskListView.WhenKind, Date?) -> Void
   let applyMove: ([String], String?, String?) -> Void
@@ -68,8 +67,8 @@ struct TaskListModalPresenter: ViewModifier {
           DatePickerSheet(
             title: bulk ? "Deadline (\(sheet.taskIds.count) tasks)" : "Deadline",
             attribute: .deadline,
-            // Several tasks have no one deadline to mark (as Move).
-            initialDate: bulk ? nil : currentDeadline(firstId)
+            // From a list, Deadline marks no day, as When (docs/TASK_ROW_MENU_SPEC.md).
+            initialDate: nil
           ) { date in
             applyWhen(sheet.taskIds, .deadline, date)
           }
