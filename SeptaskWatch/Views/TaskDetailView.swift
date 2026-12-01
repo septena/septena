@@ -46,7 +46,7 @@ struct TaskDetailView: View {
           action("Tomorrow", "sunrise") { store.tomorrow(task) }
           action("Remove from Today", "calendar.badge.minus") { store.removeFromToday(task) }
         } else {
-          action("Today", "star") { store.moveToToday(task) }
+          action("Today", "sun.max.fill") { store.moveToToday(task) }
           action("Tomorrow", "sunrise") { store.tomorrow(task) }
         }
 
@@ -79,7 +79,7 @@ struct TaskDetailView: View {
       case .dueToday:
         fact("flag.fill", String(localized: "Due today"), OverdueRed.color)
       case .none:
-        if let d = task.deadline { fact("flag", "Due \(TaskMetaLine.short(d))", .orange) }
+        if let d = task.deadline { fact("flag", "Due \(TaskMetaLine.short(d))", .secondary) }
       }
       if let s = task.scheduled, s > today {
         fact("calendar", TaskMetaLine.short(s), .secondary)
