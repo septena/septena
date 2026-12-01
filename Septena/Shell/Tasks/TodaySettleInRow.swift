@@ -29,3 +29,19 @@ struct TodaySettleInRow: ViewModifier {
                  value: phase)
   }
 }
+
+/// The list's scene-phase handler and the settle-in row count observer in one
+/// modifier, so a list's long modifier chain does not grow (the type checker
+/// has a time limit).
+struct TodaySettleInObservers: ViewModifier {
+  let scenePhase: ScenePhase
+  let rowCount: Int
+  let onScenePhase: (ScenePhase) -> Void
+  let onRowCount: () -> Void
+
+  func body(content: Content) -> some View {
+    content
+      .onChange(of: scenePhase) { _, phase in onScenePhase(phase) }
+      .onChange(of: rowCount) { _, _ in onRowCount() }
+  }
+}

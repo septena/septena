@@ -1161,9 +1161,6 @@ struct TaskListView: View {
     .onChange(of: renderedTodayInboxRows.map(\.id)) { _, _ in
       evaluateInboxZero()
     }
-    .onChange(of: itemsStorage.count + triageStorage.count) { _, _ in
-      playTodaySettleInIfDue()
-    }
   }
 
   private var taskList: some View {
@@ -1278,7 +1275,11 @@ struct TaskListView: View {
       syncMultiSelectChrome()
     }
     #endif
-    .onChange(of: scenePhase) { _, phase in handleScenePhase(phase) }
+    // One modifier for both, so this long chain does not grow (the type
+    // checker has a time limit).
+    .modifier(TodaySettleInObservers(scenePhase: scenePhase, rowCount: settleInRowCount,
+                                     onScenePhase: handleScenePhase,
+                                     onRowCount: playTodaySettleInIfDue))
     // The composer — used for BOTH create (tab + / ⌘N / sidebar) and edit (row
     // tap / (i) button). The app's standard adaptive edit drawer (sheet on
     // iPhone, inspector on iPad/macOS). Commits through `TaskDraft` so the
@@ -2368,11 +2369,14 @@ struct TaskListView: View {
     playTodaySettleInIfDue()
   }
 
+  /// Task rows Today draws: the settle-in waits for the first one.
+  private var settleInRowCount: Int { itemsStorage.count + triageStorage.count }
+
   /// Play the settle-in when the gate allows it: armed, Today, rows ready,
   /// Reduce Motion off, and not yet played today on this device.
   private func playTodaySettleInIfDue() {
     guard settleInGate.armedAt != nil else { return }
-    let rowCount = itemsStorage.count + triageStorage.count
+    let rowCount = settleInRowCount
     guard settleInGate.consume(now: Date(),
                                isToday: filter == .today && !embedded && isOnScreen,
                                rowCount: rowCount,
