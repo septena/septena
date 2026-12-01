@@ -787,7 +787,7 @@ private const val ACCOUNT_PAGE = "account"
 private const val SYNC_SECTION = "sync"
 private const val AI_MODE_STATUS_KEY = "aiMode"
 
-private fun settingsSectionHeader(pageId: String, sectionId: String, languageTag: String): String {
+internal fun settingsSectionHeader(pageId: String, sectionId: String, languageTag: String): String {
     val pages = (RegistryCatalog.document("settings").fields["pages"] as? JsonValue.ArrayValue)?.values.orEmpty()
     val page = pages.firstOrNull { (it as? JsonValue.ObjectValue)?.fields?.get("id").stringValue() == pageId }
         as? JsonValue.ObjectValue

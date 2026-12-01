@@ -187,8 +187,9 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
 
         fun computeTrialEnded(answer: AccountEntitlement, nowMs: Long = System.currentTimeMillis()): Boolean {
             if (answer.active) return false
-            val hadExpiredTrial = answer.rows.any {
-                it.source == TRIAL && !it.active && (it.expiresAtMs == null || it.expiresAtMs <= nowMs)
+            val hadExpiredTrial = answer.rows.any { row ->
+                val expiresAt = row.expiresAtMs
+                row.source == TRIAL && !row.active && (expiresAt == null || expiresAt <= nowMs)
             }
             val hadNonTrial = answer.rows.any { it.source != TRIAL }
             return hadExpiredTrial && !hadNonTrial
