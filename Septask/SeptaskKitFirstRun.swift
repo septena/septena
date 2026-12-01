@@ -27,7 +27,7 @@ enum SeptaskKitFirstRunWindow {
           let parent = SeptaskKitWindowController.existing?.window else { return }
     let root = SeptaskKitFirstRunRoot { dismiss() }
     let host = NSHostingController(rootView: root)
-    let window = NSWindow(contentViewController: host)
+    let window = KitHostingWindow(hosting: host, chrome: .plain)
     window.title = String(localized: "Septena", comment: "First-run window title")
     window.styleMask = [.titled, .fullSizeContentView]
     window.titlebarAppearsTransparent = true

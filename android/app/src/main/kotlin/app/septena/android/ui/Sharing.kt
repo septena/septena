@@ -8,6 +8,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -170,6 +171,8 @@ internal fun ShareProjectDialog(
     var name by remember { mutableStateOf("") }
     var working by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var limitUpsellId by remember { mutableStateOf<String?>(null) }
+    var showingPlus by remember { mutableStateOf(false) }
     var confirm by remember { mutableStateOf<ShareConfirm?>(null) }
     fun copy(id: SharingCopy) = sharingCopy(id, languageTag)
 
@@ -193,12 +196,18 @@ internal fun ShareProjectDialog(
         if (working) return
         working = true
         error = null
+        limitUpsellId = null
         scope.launch {
             try {
                 block()
             } catch (failure: Exception) {
                 if (failure is CancellationException) throw failure
-                error = sharingError(failure, languageTag)
+                val http = failure as? AccessHttpException
+                if (http?.statusCode == 402) {
+                    limitUpsellId = http.upsell ?: SHARE_CREATE_UPSELL_ID
+                } else {
+                    error = sharingError(failure, languageTag)
+                }
             } finally {
                 working = false
             }
@@ -306,11 +315,47 @@ internal fun ShareProjectDialog(
                         }
                     }
                 }
+                limitUpsellId?.let { id ->
+                    planUpsell(id, languageTag)?.let { (upsellTitle, upsellDetail) ->
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            PlanMark(PlanTier.PLUS, 30.dp)
+                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(
+                                    text = upsellTitle,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    text = upsellDetail,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                                TextButton(
+                                    onClick = { showingPlus = true },
+                                    contentPadding = PaddingValues(0.dp),
+                                ) {
+                                    Text(plansText(languageTag, "paywall", "seePlus"))
+                                }
+                            }
+                        }
+                    }
+                }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(promptConfirmTitle(languageTag)) } },
     )
+
+    if (showingPlus) {
+        PlusOfferSheet(
+            graph = graph,
+            languageTag = languageTag,
+            onDismiss = { showingPlus = false },
+        )
+    }
 
     confirm?.let { ending ->
         val shared = share ?: return@let
@@ -587,3 +632,4 @@ private val MEMBER_AVATAR_SIZE = 28.dp
 
 /** The server's limit on a member's name. */
 private const val MAX_MEMBER_NAME = 80
+private const val SHARE_CREATE_UPSELL_ID = "share_create"

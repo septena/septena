@@ -39,7 +39,9 @@ import {
 } from "lucide-react";
 import { attributeLabel } from "@/lib/dateBoard";
 import { PROPOSAL_ACCEPT, isProposalBox, observeProposalBox } from "@/lib/proposalAccept";
-import { ACTIONS_CATALOG, DESIGN_TOKENS, registryText } from "@/lib/generated/registries";
+import { ACTIONS_CATALOG, DESIGN_TOKENS, PLAN_UI, registryText } from "@/lib/generated/registries";
+import { ApiError } from "@/lib/api/client";
+import { parseApiUpsell, upsellMoment } from "@/lib/plans";
 import {
   completedLocalDay,
   type CoreConversationState,
@@ -64,7 +66,7 @@ import { assigneeLabel, sharedWaitingTarget, sharingCopy, waitingLabel, waitingN
 import type {
   AreaRow,
   AttachmentRow,
-  ChangeEntry,
+  ChangesPage,
   ChecklistItemRow,
   ConvoRow,
   ProjectRow,
@@ -77,6 +79,7 @@ import type {
 } from "@/lib/types";
 import { openQuestionTurn as findOpenQuestionTurn, turnAnswers, turnQuestions, answerText } from "@/lib/agentQuestions";
 import { relativeAgo } from "@/lib/reviewRow";
+import { PlanMark } from "./PlanLanguage";
 import { QuestionCard } from "./QuestionCard";
 import { DateBoardButton } from "./DateBoard";
 import { RegistryIcon } from "./RegistryIcon";
@@ -182,8 +185,13 @@ export interface TaskRowItemProps {
   onAddReference: (input: string) => Promise<void>;
   onRemoveReference: (ref: TaskRefRow) => void;
   onUploadAttachment: (file: File) => Promise<void>;
-  onDownloadAttachment: (att: AttachmentRow) => void;
+  onDownloadAttachment: (att: AttachmentRow) => Promise<void>;
   onDeleteAttachment: (att: AttachmentRow) => void;
+  upsellsSeen?: readonly string[];
+  onMarkUpsellSeen?: (id: string) => void;
+  onOpenPlanSheet?: (upsellId: string) => void;
+  fileSyncInPlan?: boolean | null;
+  attachmentsAllowed?: boolean;
   onAssignToAgent: (assignee: "claude" | "me") => void;
   /**
    * Answers the open question (docs/AGENT_QUESTIONS_SPEC.md §4). `hold`: a
@@ -199,7 +207,7 @@ export interface TaskRowItemProps {
   sendBackOpenInitially?: boolean;
   onStopAgent: () => void;
   onResumeAgent: () => void;
-  onLoadHistory: () => Promise<ChangeEntry[]>;
+  onLoadHistory: () => Promise<ChangesPage>;
   onKeepFaded?: () => void;
   /** Waiting On… (REVIEW_SPEC §6): opens the sheet. */
   onWaitingOn?: () => void;
@@ -532,12 +540,14 @@ export function TaskDetailEditor({
   const [newRefInput, setNewRefInput] = useState("");
   const [refError, setRefError] = useState<string | null>(null);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [fileUpsellId, setFileUpsellId] = useState<string | null>(null);
+  const [fileStillSyncing, setFileStillSyncing] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [replyDraft, setReplyDraft] = useState("");
   const [sendBackOpen, setSendBackOpen] = useState(Boolean(props.sendBackOpenInitially));
   const [sendBackNote, setSendBackNote] = useState("");
   const [showHistory, setShowHistory] = useState(isPageMode);
-  const [historyRows, setHistoryRows] = useState<ChangeEntry[] | null>(null);
+  const [historyPage, setHistoryPage] = useState<ChangesPage | null>(null);
   const [justChecked, setJustChecked] = useState(false);
   // Edit Task in the Answer page's ••• menu: the page goes on to the page depth.
   const [editRequested, setEditRequested] = useState(false);
@@ -548,8 +558,10 @@ export function TaskDetailEditor({
   useEffect(() => {
     setTitleDraft(task.title);
     setNotesDraft(task.notes ?? "");
-    setHistoryRows(null);
+    setHistoryPage(null);
     setUploadError(null);
+    setFileUpsellId(null);
+    setFileStillSyncing(false);
   }, [task.id, task.title, task.notes]);
 
   useEffect(() => {
@@ -558,10 +570,10 @@ export function TaskDetailEditor({
   }, [task.id]);
 
   useEffect(() => {
-    if (isPageMode && showHistory && historyRows === null) {
-      void props.onLoadHistory().then(setHistoryRows);
+    if (isPageMode && showHistory && historyPage === null) {
+      void props.onLoadHistory().then(setHistoryPage);
     }
-  }, [historyRows, isPageMode, props, showHistory]);
+  }, [historyPage, isPageMode, props, showHistory]);
 
   const isDone = task.status === "done" || task.status === "checklistChecked";
   const isCancelled = task.status === "cancelled";
@@ -593,15 +605,47 @@ export function TaskDetailEditor({
   const handleFiles = async (files: FileList | null) => {
     if (!files || files.length === 0) return;
     setUploadError(null);
+    setFileUpsellId(null);
+    setFileStillSyncing(false);
     setUploading(true);
     try {
       for (const file of Array.from(files)) {
         await props.onUploadAttachment(file);
       }
     } catch (err) {
-      setUploadError(err instanceof Error ? err.message : "Upload failed");
+      if (err instanceof ApiError && err.status === 402) {
+        setFileUpsellId(parseApiUpsell(err.rawBody) ?? "file_elsewhere");
+      } else {
+        setUploadError(err instanceof Error ? err.message : "Upload failed");
+      }
     } finally {
       setUploading(false);
+    }
+  };
+
+  const handleDownloadAttachment = async (att: AttachmentRow) => {
+    setUploadError(null);
+    setFileStillSyncing(false);
+    if (!att.uploadedAt && props.fileSyncInPlan === false) {
+      setFileUpsellId("file_elsewhere");
+      return;
+    }
+    try {
+      await props.onDownloadAttachment(att);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 402) {
+        setFileUpsellId(parseApiUpsell(err.rawBody) ?? "file_elsewhere");
+      } else if (err instanceof ApiError && err.status === 404) {
+        if (props.fileSyncInPlan === true && !att.uploadedAt) {
+          setFileStillSyncing(true);
+        } else if (props.fileSyncInPlan === false || props.attachmentsAllowed === false || !att.uploadedAt) {
+          setFileUpsellId("file_elsewhere");
+        } else {
+          setUploadError(err.message);
+        }
+      } else {
+        setUploadError(err instanceof Error ? err.message : "Download failed");
+      }
     }
   };
 
@@ -1038,7 +1082,13 @@ export function TaskDetailEditor({
             </form>
           </div>
         );
-      case "attachments":
+      case "attachments": {
+        const hasElsewhereRows = attachments.some((a) => !a.uploadedAt);
+        const activeFileUpsell =
+          upsellMoment(fileUpsellId) ??
+          (props.fileSyncInPlan === false && hasElsewhereRows ? upsellMoment("file_elsewhere") : null);
+        const showFilesSyncing =
+          !activeFileUpsell && (fileStillSyncing || (props.fileSyncInPlan === true && hasElsewhereRows));
         return (
           <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -1050,7 +1100,7 @@ export function TaskDetailEditor({
                 >
                   <button
                     type="button"
-                    onClick={() => props.onDownloadAttachment(att)}
+                    onClick={() => void handleDownloadAttachment(att)}
                     className="inline-flex items-center gap-1.5 hover:text-[var(--accent)]"
                   >
                     <span className="max-w-[180px] truncate">{att.filename}</span>
@@ -1088,9 +1138,26 @@ export function TaskDetailEditor({
                 {uploading ? "Uploading…" : "Attach file"}
               </button>
             </div>
+            {activeFileUpsell && (
+              <InlinePlanUpsell
+                moment={activeFileUpsell}
+                seen={Boolean(props.upsellsSeen?.includes(activeFileUpsell.id))}
+                lang={lang}
+                onSeePlus={() => {
+                  props.onMarkUpsellSeen?.(activeFileUpsell.id);
+                  props.onOpenPlanSheet?.(activeFileUpsell.id);
+                }}
+              />
+            )}
+            {showFilesSyncing && (
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                {registryText(PLAN_UI.status.filesSyncing, lang)}
+              </p>
+            )}
             {uploadError && <p className="text-[11px] text-[var(--overdue-red)]">{uploadError}</p>}
           </div>
         );
+      }
       case "references":
         return (
           <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
@@ -1396,26 +1463,44 @@ export function TaskDetailEditor({
             </span>
           </div>
         );
-      case "history":
+      case "history": {
         if (!showHistory) return null;
+        const historyRows = historyPage?.changes ?? null;
+        const historyEdge = historyPage?.upsell ? upsellMoment(historyPage.upsell) : null;
         return (
-          <div className="rounded-lg border border-[var(--border-subtle)] p-2.5 text-[11px] text-[var(--text-secondary)]">
+          <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] p-2.5 text-[11px] text-[var(--text-secondary)]">
             {historyRows === null ? (
               <span>Loading history…</span>
-            ) : historyRows.length === 0 ? (
+            ) : historyRows.length === 0 && !historyEdge ? (
               <span>No recorded history.</span>
             ) : (
-              <div className="max-h-36 space-y-1 overflow-y-auto">
-                {historyRows.map((h) => (
-                  <div key={h.rev} className="font-mono-tabular flex justify-between gap-2">
-                    <span className="truncate">{h.actor} · {h.op ?? "edit"}</span>
-                    <span className="shrink-0">{new Date(h.at).toLocaleString()}</span>
+              <>
+                {historyRows.length > 0 && (
+                  <div className="max-h-36 space-y-1 overflow-y-auto">
+                    {historyRows.map((h) => (
+                      <div key={h.rev} className="font-mono-tabular flex justify-between gap-2">
+                        <span className="truncate">{h.actor} · {h.op ?? "edit"}</span>
+                        <span className="shrink-0">{new Date(h.at).toLocaleString()}</span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
+                )}
+                {historyEdge && (
+                  <InlinePlanUpsell
+                    moment={historyEdge}
+                    seen={Boolean(props.upsellsSeen?.includes(historyEdge.id))}
+                    lang={lang}
+                    onSeePlus={() => {
+                      props.onMarkUpsellSeen?.(historyEdge.id);
+                      props.onOpenPlanSheet?.(historyEdge.id);
+                    }}
+                  />
+                )}
+              </>
             )}
           </div>
         );
+      }
       default:
         return null;
     }
@@ -1476,8 +1561,8 @@ export function TaskDetailEditor({
                 onClick={async () => {
                   const next = !showHistory;
                   setShowHistory(next);
-                  if (next && historyRows === null) {
-                    setHistoryRows(await props.onLoadHistory());
+                  if (next && historyPage === null) {
+                    setHistoryPage(await props.onLoadHistory());
                   }
                 }}
                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
@@ -2045,6 +2130,35 @@ export function TaskRowItem(props: TaskRowItemProps) {
           </div>
       )}
         </div>
+      </div>
+    </div>
+  );
+}
+
+function InlinePlanUpsell({
+  moment,
+  seen,
+  lang,
+  onSeePlus,
+}: {
+  moment: NonNullable<ReturnType<typeof upsellMoment>>;
+  seen: boolean;
+  lang: string;
+  onSeePlus: () => void;
+}) {
+  return (
+    <div className="flex items-start gap-2 rounded-lg border border-[var(--border-subtle)] px-2.5 py-2 text-[11px]">
+      <PlanMark tier={moment.plan === "pro" ? "pro" : "plus"} size={22} />
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <p className="font-medium text-[var(--text-primary)]">{registryText(moment.title, lang)}</p>
+        {!seen && <p className="text-[var(--text-secondary)]">{registryText(moment.detail, lang)}</p>}
+        <button
+          type="button"
+          onClick={onSeePlus}
+          className="font-semibold text-[var(--accent)] hover:underline"
+        >
+          {registryText(moment.plan === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
+        </button>
       </div>
     </div>
   );

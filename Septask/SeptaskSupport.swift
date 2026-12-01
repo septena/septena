@@ -43,7 +43,7 @@ enum SeptaskSupportWindow {
       return
     }
     let host = NSHostingController(rootView: root)
-    let window = NSWindow(contentViewController: host)
+    let window = KitHostingWindow(hosting: host, chrome: .plain)
     window.identifier = NSUserInterfaceItemIdentifier(SupportView.windowID)
     window.title = title
     window.styleMask = [.titled, .closable, .miniaturizable, .resizable]

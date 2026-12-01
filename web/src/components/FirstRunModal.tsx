@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { CircleCheck, FlaskConical, MessagesSquare } from "lucide-react";
 import { DESIGN_TOKENS, FIRST_RUN, SETTINGS_REGISTRY, registryText } from "@/lib/generated/registries";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
@@ -37,12 +37,18 @@ interface Step {
   footnote?: string;
   choices?: readonly { id: string; title: string; detail: string; action: string; value?: string }[];
   primary?: { title: string; action: string };
+  afterDone?: { title: string; action: string };
 }
 const STEPS: readonly Step[] = FIRST_RUN.steps;
 
 export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstRunModalProps) {
   useEscapeToClose(kind !== null, () => void onFinish());
   const [copied, setCopied] = useState<string | null>(null);
+  const [interacted, setInteracted] = useState(false);
+  useEffect(() => {
+    setCopied(null);
+    setInteracted(false);
+  }, [kind]);
   const step = kind ? STEPS.find((s) => s.kind === kind) : undefined;
   if (!kind || !step) return null;
 
@@ -85,7 +91,13 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
                     <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{registryText(choice.detail, language)}</p>
                   </div>
                   {choice.action === "openClaudeDirectory" ? (
-                    <a href={FIRST_RUN.claudeDirectoryUrl} target="_blank" rel="noreferrer" className={rowButton}>
+                    <a
+                      href={FIRST_RUN.claudeDirectoryUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={() => setInteracted(true)}
+                      className={rowButton}
+                    >
                       {connectorCopy("open", language)}
                     </a>
                   ) : (
@@ -93,7 +105,12 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
                       type="button"
                       className={rowButton}
                       onClick={() =>
-                        void navigator.clipboard.writeText(choice.value ?? FIRST_RUN.connectorUrl).then(() => setCopied(choice.id))
+                        void navigator.clipboard
+                          .writeText(choice.value ?? FIRST_RUN.connectorUrl)
+                          .then(() => {
+                            setCopied(choice.id);
+                            setInteracted(true);
+                          })
                       }
                     >
                       {connectorCopy(copied === choice.id ? "copied" : "copy", language)}
@@ -126,7 +143,7 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
             className="inline-flex w-full items-center justify-center rounded-xl px-4 py-3 text-[15px] font-semibold shadow-sm hover:opacity-95"
             style={{ backgroundColor: brand, color: brandInk }}
           >
-            {registryText(step.primary?.title ?? "", language)}
+            {registryText((kind === "connectAgent" && interacted ? step.afterDone?.title : undefined) ?? step.primary?.title ?? "", language)}
           </button>
         </div>
       </div>

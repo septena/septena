@@ -83,11 +83,9 @@ struct SeptaskSettingsView: View {
         macSidebarContent
       }
       .navigationTitle("Settings")
-      // Keep the sidebar toggle. It is the one toolbar item every pane
-      // shares. Without it most panes have an empty toolbar and the window
-      // drops to a short title bar, while Agents (its + button) and pushed
-      // subpages (the back button) get the tall unified bar. The traffic
-      // lights then jump each time the pane changes.
+      // The sidebar toggle is not bridged into the AppKit window's toolbar,
+      // so it does not keep the title bar height. KitHostingWindow does.
+      .toolbar(removing: .sidebarToggle)
       .navigationSplitViewColumnWidth(min: 220, ideal: 220, max: 220)
     } detail: {
       NavigationStack(path: $path) {
@@ -537,7 +535,7 @@ struct SeptaskSettingsView: View {
   private var profileSyncAlert: String? {
     let sync = TaskSyncEngine.shared
     if sync.deviceNotSyncing || PlanStatus.shared.deviceNotSyncing {
-      return RegistryPlans.Status.device
+      return RegistrySettings.copy("sync_account_status", "notSyncing")
     }
     if sync.isSyncing || sync.wsConnected || (sync.liveSyncBlocked && sync.lastError == nil) {
       return nil
@@ -548,11 +546,11 @@ struct SeptaskSettingsView: View {
   private var liveSyncSummary: String {
     let sync = TaskSyncEngine.shared
     if sync.deviceNotSyncing || PlanStatus.shared.deviceNotSyncing {
-      return RegistryPlans.Status.device
+      return RegistrySettings.copy("sync_account_status", "notSyncing")
     }
     if sync.isSyncing { return RegistrySettings.copy("syncStatus", "syncing") }
     if sync.pendingOps > 0 { return "\(sync.pendingOps) to send" }
-    if sync.wsConnected { return "Live" }
+    if sync.wsConnected { return RegistrySettings.copy("sync_account_status", "syncing") }
     if sync.liveSyncBlocked, sync.lastError == nil {
       return RegistrySettings.copy("syncStatus", "synced")
     }
@@ -572,6 +570,8 @@ struct SeptaskSettingsView: View {
         return AgentRoster.shared.statusLine.map { "\($0) · \(paused)" } ?? paused
       }
       return AgentRoster.shared.statusLine
+    case "devicesStatus":
+      return AgentRoster.shared.devicesStatusLine
     case "aiMode":
       return (AIMode(rawValue: aiModeRaw) ?? .auto).title
     case "calendarStatus":
@@ -769,16 +769,11 @@ private struct SeptaskAccountPane: View {
           LabeledContent {
             if let line = PlanStatus.shared.statusLine { Text(line) }
           } label: {
-            Label(PlanStatus.shared.title,
-                  systemImage: RegistryIcons.sfSymbols[PlanStatus.shared.isPro ? RegistryPlans.proCard.icon : "settings.plus"] ?? "plus.circle.fill")
+            HStack(spacing: 10) {
+              PlanMark(tier: PlanStatus.shared.isPro ? .pro : .plus, size: 22)
+              Text(PlanStatus.shared.title)
+            }
           }
-        }
-      }
-    case "devices_access":
-      Section {
-        NavigationLink(value: RegistrySettings.PageID.devicesAccess) {
-          Label(RegistrySettings.pageById[RegistrySettings.PageID.devicesAccess]?.title ?? "",
-                systemImage: RegistryIcons.sfSymbols["settings.devices"] ?? "laptopcomputer.and.iphone")
         }
       }
     case "sign_in_methods":

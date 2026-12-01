@@ -496,6 +496,16 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   Guard every entry point that is called from outside the pane with
   `isViewLoaded`, hold the state, and apply it in `loadView`. Not greppable;
   this note is the guardrail.
+- **SwiftUI owns the toolbar of an AppKit window it hosts.** When an
+  `NSHostingController` is a window's content, SwiftUI swaps in its own
+  toolbar while the page has toolbar items and sets `window.toolbar` to nil
+  when it has none. The title bar height follows: Settings ▸ Agents (a +
+  button) was 52 pt tall, General 32 pt, so the traffic lights jumped between
+  panes. `.toolbar(removing: .sidebarToggle)` was not the cause: the sidebar
+  toggle is not bridged at all. Build every such window with
+  `KitHostingWindow(hosting:chrome:)` (`Septask/SeptaskKitHostingWindow.swift`),
+  which never accepts a nil toolbar. Enforced by the `appkit-hosting-window`
+  lint rule.
 - **No launch or load state without an exit.** A gate or spinner must end on
   success, failure and timeout. Android's first-run gate waited on a sync with
   no limit; the watch lists kept their spinner after a failed fetch. Bound the

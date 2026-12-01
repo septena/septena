@@ -937,6 +937,25 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         batch { id -> graph.taskMutator.setWhen(id, day, mode).also { graph.taskMutator.acknowledge(id) } }
     }
 
+    /** When for [ids] from the row menu; null clears it. */
+    fun setWhen(
+        ids: Set<String>,
+        day: String?,
+        mode: app.septena.sharedcore.RescheduleMode = app.septena.sharedcore.RescheduleMode.MAKE_EXCEPTION,
+    ) {
+        cue(RegistryHaptics.COMMIT)
+        noteInboxGesture(ids)
+        // Scheduling is engagement: an agent proposal is accepted (as iOS).
+        runGesture(ids) { graph.captureTaskEdits(it) { id -> graph.taskMutator.setWhen(id, day, mode).also { graph.taskMutator.acknowledge(id) } } }
+    }
+
+    /** Deadline for [ids] from the row menu; null clears it. */
+    fun setDeadline(ids: Set<String>, day: String?) {
+        cue(RegistryHaptics.COMMIT)
+        noteInboxGesture(ids)
+        runGesture(ids) { graph.captureTaskEdits(it) { id -> graph.taskMutator.setDeadline(id, day) } }
+    }
+
     /** Move the whole selection to an area, a project, or (both null) the Inbox. */
     fun moveSelection(areaId: String?, projectId: String?) {
         cue(RegistryHaptics.COMMIT)
@@ -1012,6 +1031,12 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         val ids = selectedIds.value
         if (ids.isEmpty()) return
         selectedIds.value = emptySet()
+        runGesture(ids, gesture)
+    }
+
+    /** Runs [gesture], which records its own undo step, on [ids]. */
+    private fun runGesture(ids: Set<String>, gesture: suspend (Set<String>) -> Unit) {
+        if (ids.isEmpty()) return
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) { gesture(ids) }

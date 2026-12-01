@@ -21,6 +21,8 @@ struct SeptaskApproveSignInFlow: View {
   /// replaces (a connection id; nil = a new agent).
   @State private var agentName = ""
   @State private var replaces: String?
+  @State private var limitUpsellID: String?
+  @State private var showingPlans = false
   private static let namePrompt = RegistryPrompts.text[.nameAgent]
   private static let replacesPrompt = RegistryPrompts.fixed[.agentReplaces]
 
@@ -54,6 +56,10 @@ struct SeptaskApproveSignInFlow: View {
       guard !initialCode.isEmpty, step == .enter else { return }
       code = initialCode
       await check()
+    }
+    .onChange(of: replaces) { _, _ in limitUpsellID = nil }
+    .sheet(isPresented: $showingPlans) {
+      SeptaskPlusSheet(upsellID: limitUpsellID)
     }
   }
 
@@ -104,6 +110,24 @@ struct SeptaskApproveSignInFlow: View {
       }
       if request.kind == .connector {
         agentSection(approving: approving)
+      }
+      if let upsellID = limitUpsellID, let moment = RegistryPlans.upsell(upsellID) {
+        Section {
+          VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 12) {
+              PlanMark(tier: moment.plan == "pro" ? .pro : .plus, size: 30)
+              VStack(alignment: .leading, spacing: 2) {
+                Text(moment.title).font(.body.weight(.semibold))
+                Text(moment.detail).font(.subheadline).foregroundStyle(.secondary)
+              }
+              .fixedSize(horizontal: false, vertical: true)
+            }
+            Button(moment.plan == "pro" ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus) {
+              showingPlans = true
+            }
+          }
+          .padding(.vertical, 2)
+        }
       }
       Section {
         if approving {
@@ -176,6 +200,7 @@ struct SeptaskApproveSignInFlow: View {
 
   private func check() async {
     guard let normalized = Self.normalized(code) else { return }
+    limitUpsellID = nil
     step = .checking
     do {
       let request = try await TaskBackendClient.shared.inspectPairing(code: normalized)
@@ -192,6 +217,7 @@ struct SeptaskApproveSignInFlow: View {
   }
 
   private func approve(_ request: BackendPairingRequest) async {
+    limitUpsellID = nil
     step = .confirm(request, approving: true)
     do {
       try await TaskBackendClient.shared.approvePairing(
@@ -206,6 +232,9 @@ struct SeptaskApproveSignInFlow: View {
       }
       step = .done(request)
       onApproved?(request.kind)
+    } catch TaskBackendError.limitReached(let limit) {
+      limitUpsellID = limit.resolvedUpsellID ?? (PlanStatus.shared.isPlus ? "agents_full_plus" : "agents_full")
+      step = .confirm(request, approving: false)
     } catch {
       step = .failed(Self.message(for: error))
     }
@@ -294,7 +323,7 @@ private struct RequestSummary: View {
   }
 }
 
-/// Settings ▸ Account ▸ Devices ▸ Add a device (`registry/settings.json`,
+/// Settings ▸ Devices ▸ Add a device (`registry/settings.json`,
 /// surface `sign_in_approval`). Shown only when this device is signed in.
 struct SeptaskSignInApprovalSection: View {
   @State private var showingFlow = false
@@ -317,7 +346,11 @@ struct SeptaskSignInApprovalSection: View {
           Text(header)
         }
       } footer: {
-        Text(RegistrySettings.copy("sign_in_approval", "footer"))
+        if PlanStatus.shared.isPlus {
+          Text(RegistrySettings.copy("sign_in_approval", "footer"))
+        } else {
+          Text("\(RegistrySettings.copy("sign_in_approval", "footer"))\n\(RegistrySettings.copy("access_devices", "addDeviceFreeFooter"))")
+        }
       }
     }
   }

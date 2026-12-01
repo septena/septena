@@ -112,53 +112,18 @@ private struct SeptaskTodayProgressView: View {
     }
   }
 
-  /// The middle of the ring: tasks left, a check when Today is clear.
-  @ViewBuilder
-  private var center: some View {
-    if !entry.hasData {
-      Image(systemName: "checklist")
-    } else if progress.left > 0 {
-      Text("\(progress.left)")
-    } else {
-      Image(systemName: "checkmark")
-    }
-  }
-
-  private var doneLine: String {
-    if !entry.hasData { return String(localized: "Open Septena") }
-    if progress.left == 0 { return progress.done > 0 ? String(localized: "All clear") : String(localized: "Nothing on Today") }
-    return String(localized: "\(progress.done) of \(progress.done + progress.left) done")
-  }
-
   // MARK: Lock Screen
 
   private var circular: some View {
-    Gauge(value: progress.fraction) {
-      EmptyView()
-    } currentValueLabel: {
-      center
-    }
-    .gaugeStyle(.accessoryCircularCapacity)
-    .widgetAccentable()
+    TodayProgressRing(done: progress.done, left: progress.left, hasData: entry.hasData)
   }
 
   private var rectangular: some View {
-    VStack(alignment: .leading, spacing: 3) {
-      Text("Today")
-        .font(.headline)
-        .widgetAccentable()
-      Text(doneLine)
-        .font(.caption)
-        .foregroundStyle(.secondary)
-      Gauge(value: progress.fraction) { EmptyView() }
-        .gaugeStyle(.accessoryLinearCapacity)
-        .widgetAccentable()
-    }
-    .frame(maxWidth: .infinity, alignment: .leading)
+    TodayProgressRectangular(done: progress.done, left: progress.left, hasData: entry.hasData)
   }
 
   private var inline: some View {
-    Label(doneLine, systemImage: progress.left == 0 && entry.hasData ? "checkmark.circle" : "circle.dashed")
+    TodayProgressInline(done: progress.done, left: progress.left, hasData: entry.hasData)
   }
 
   // MARK: Home Screen, StandBy, Desktop
@@ -167,20 +132,12 @@ private struct SeptaskTodayProgressView: View {
     VStack(alignment: .leading, spacing: 8) {
       Text("Today")
         .font(.headline)
-      ZStack {
-        Circle()
-          .stroke(accent.opacity(0.2), lineWidth: 10)
-        Circle()
-          .trim(from: 0, to: progress.fraction)
-          .stroke(accent, style: StrokeStyle(lineWidth: 10, lineCap: .round))
-          .rotationEffect(.degrees(-90))
-          .widgetAccentable()
-        center
-          .font(.title2.weight(.semibold).monospacedDigit())
-      }
-      .padding(4)
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-      Text(doneLine)
+      TodayProgressRing(
+        done: progress.done, left: progress.left, hasData: entry.hasData,
+        lineWidth: TodayProgressMetrics.systemLineWidth, color: accent,
+        centerFont: .title2.weight(.semibold), glyphHeight: TodayProgressMetrics.systemGlyphHeight)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+      Text(TodayProgressText.caption(done: progress.done, left: progress.left, hasData: entry.hasData))
         .font(.caption)
         .foregroundStyle(.secondary)
         .lineLimit(1)

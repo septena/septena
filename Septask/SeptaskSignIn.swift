@@ -751,12 +751,35 @@ struct SeptaskSyncAccountSection: View {
   private static let syncSection = RegistrySettings.section("sync", page: RegistrySettings.PageID.account)
   private var sync: TaskSyncEngine { .shared }
   @State private var copiedAccountID = false
+  @State private var showingPlans = false
+
+  private var deviceBlocked: Bool { PlanStatus.shared.deviceNotSyncing || sync.deviceNotSyncing }
 
   var body: some View {
     Section {
       if sync.signedIn {
         LabeledContent(Self.syncSection?.header ?? "") {
           Text(statusLine).foregroundStyle(.secondary)
+        }
+        .sheet(isPresented: $showingPlans) {
+          SeptaskPlusSheet(upsellID: "second_device")
+        }
+        if deviceBlocked, let moment = RegistryPlans.upsell("second_device") {
+          VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top, spacing: 12) {
+              PlanMark(tier: .plus, size: 28)
+              VStack(alignment: .leading, spacing: 2) {
+                Text(moment.title).font(.body.weight(.semibold))
+                Text(moment.detail).font(.subheadline).foregroundStyle(.secondary)
+              }
+              .fixedSize(horizontal: false, vertical: true)
+            }
+            HStack(spacing: 12) {
+              SyncThisDeviceButton()
+              Button(RegistryPlans.Paywall.seePlus) { showingPlans = true }
+            }
+          }
+          .padding(.vertical, 2)
         }
         if let accountID = sync.accountID, !accountID.isEmpty {
           LabeledContent(RegistrySettings.copy("sync_account_status", "accountIdLabel")) {
@@ -801,7 +824,9 @@ struct SeptaskSyncAccountSection: View {
         Text(header)
       }
     } footer: {
-      if offered.contains(where: { RegistrySignIn.method($0)?.createsAccount == true }) {
+      if sync.signedIn, !PlanStatus.shared.isPlus, PlanStatus.shared.plan != .device {
+        Text(RegistrySettings.copy("sync_account_status", "freeSyncFooter"))
+      } else if offered.contains(where: { RegistrySignIn.method($0)?.createsAccount == true }) {
         Text(RegistrySignIn.Manage.footer)
       }
     }
@@ -821,8 +846,11 @@ struct SeptaskSyncAccountSection: View {
   }
 
   private var statusLine: String {
+    if deviceBlocked {
+      return RegistrySettings.copy("sync_account_status", "notSyncing")
+    }
     var parts: [String] = []
-    parts.append(sync.isSyncing ? RegistrySettings.copy("syncStatus", "syncing") : (sync.wsConnected ? "Live" : "Waiting for connection"))
+    parts.append(sync.isSyncing ? RegistrySettings.copy("syncStatus", "syncing") : (sync.wsConnected ? RegistrySettings.copy("sync_account_status", "syncing") : "Waiting for connection"))
     if sync.pendingOps > 0 { parts.append("\(sync.pendingOps) to send") }
     if let last = sync.lastPull {
       parts.append("updated \(last.formatted(.relative(presentation: .named)))")
@@ -1387,7 +1415,7 @@ enum SeptaskSignInWindow {
   static func present(start: SeptaskSignInStep = .methods) {
     guard sheet == nil, let parent = SeptaskKitWindowController.existing?.window else { return }
     let host = NSHostingController(rootView: SeptaskSignInScreen(start: start) { dismiss() })
-    let window = NSWindow(contentViewController: host)
+    let window = KitHostingWindow(hosting: host, chrome: .plain)
     window.title = RegistrySignIn.Copy.heading
     window.styleMask = [.titled]
     sheet = window

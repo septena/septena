@@ -9,12 +9,17 @@ import { base64url, logEvent } from "../util.js";
 // When APNs secrets are unset, every send no-ops cleanly with a structured
 // warning so task writes and local dev never fail.
 
+/// Alert tokens (agent pushes) carry `ios` or `watchos`.
 export type PushPlatform = "ios" | "watchos";
+/// Widget tokens (WidgetKit push, FCM) carry one of these (docs/WIDGETS_V2_SPEC.md §5.3).
+export type WidgetPlatform = "ios-widgets" | "macos-widgets" | "watchos-widgets" | "android";
+export type PushKind = "alert" | "widget";
 
 export interface PushTokenRow {
   token: string;
   deviceId: string | null;
-  platform: PushPlatform;
+  platform: PushPlatform | WidgetPlatform;
+  kind: PushKind;
   sandbox: boolean;
   updatedAt: string;
 }
@@ -320,7 +325,7 @@ export function buildAgentDigestPayload(d: AgentDigestPush): AgentDigestApnsPayl
   };
 }
 
-export function topicForPlatform(bundleId: string, platform: PushPlatform): string {
+export function topicForPlatform(bundleId: string, platform: PushPlatform | WidgetPlatform): string {
   return platform === "watchos" ? `${bundleId}.watchkitapp` : bundleId;
 }
 
@@ -444,5 +449,87 @@ export async function sendAgentPushes(
     pruned: pruned.length,
   });
 
+  return { attempted: tokens.length, delivered, pruned };
+}
+
+// ---- WidgetKit push (docs/WIDGETS_V2_SPEC.md §5.3, ADR 0073 §4) ----
+
+/// Apple, "Updating widgets with WidgetKit push notifications":
+/// https://developer.apple.com/documentation/widgetkit/updating-widgets-with-widgetkit-push-notifications
+/// Header `apns-push-type: widgets`, topic `<bundle id>.push-type.widgets`,
+/// payload `{"aps":{"content-changed":true}}`. The page did not load for the
+/// agent that wrote this (JavaScript only): priority 5 (a widget reload is not
+/// time-critical, and Apple budgets widget pushes) and expiration 0 (no store
+/// and forward; the fallback refresh covers a lost push) are the choices to
+/// check by hand against that page.
+export const WIDGET_PUSH_PAYLOAD = JSON.stringify({ aps: { "content-changed": true } });
+
+/// The `apns-topic` of a widget push. The watch widget uses the watch app's bundle id.
+export function widgetTopicForPlatform(bundleId: string, platform: WidgetPlatform): string {
+  const app = platform === "watchos-widgets" ? `${bundleId}.watchkitapp` : bundleId;
+  return `${app}.push-type.widgets`;
+}
+
+/// Sends the data-free "content changed" push to every Apple widget token.
+/// Returns tokens that APNs rejected as dead. Never throws.
+export async function sendWidgetPushes(
+  env: Partial<Env>,
+  tokens: PushTokenRow[],
+  opts: ApnsSendOptions = {},
+): Promise<ApnsBatchResult> {
+  if (tokens.length === 0) return { attempted: 0, delivered: 0, pruned: [], skipped: "no_tokens" };
+  const config = readApnsConfig(env);
+  if (!config) {
+    logEvent("apns_skipped", { reason: "missing_secrets", kind: "widget", tokenCount: tokens.length });
+    return { attempted: 0, delivered: 0, pruned: [], skipped: "missing_secrets" };
+  }
+  let jwt: string;
+  try {
+    jwt = await mintApnsJwt(config, opts.nowMs);
+  } catch (err) {
+    logEvent("apns_jwt_failed", { kind: "widget", error: err instanceof Error ? err.message.slice(0, 120) : "unknown" });
+    return { attempted: 0, delivered: 0, pruned: [] };
+  }
+  const doFetch = opts.fetchFn ?? testFetchOverride ?? fetch;
+  const pruned: string[] = [];
+  let delivered = 0;
+  await Promise.all(
+    tokens.map(async (row) => {
+      const url = `${hostForToken(row, config)}/3/device/${row.token}`;
+      try {
+        const res = await doFetch(url, {
+          method: "POST",
+          headers: {
+            authorization: `bearer ${jwt}`,
+            "apns-topic": widgetTopicForPlatform(config.bundleId, row.platform as WidgetPlatform),
+            "apns-push-type": "widgets",
+            "apns-priority": "5",
+            "apns-expiration": "0",
+            "content-type": "application/json",
+          },
+          body: WIDGET_PUSH_PAYLOAD,
+        });
+        if (res.status === 200) {
+          delivered++;
+          return;
+        }
+        let reason: string | null = null;
+        try {
+          const errBody = (await res.json()) as { reason?: unknown };
+          if (typeof errBody?.reason === "string") reason = errBody.reason;
+        } catch {
+          // non-JSON error body
+        }
+        const dead = shouldPruneResponse(res.status, reason);
+        if (dead) pruned.push(row.token);
+        logEvent("apns_widget_send_failed", { status: res.status, reason, platform: row.platform, pruned: dead });
+      } catch (err) {
+        logEvent("apns_widget_send_error", {
+          platform: row.platform,
+          error: err instanceof Error ? err.message.slice(0, 120) : "network_error",
+        });
+      }
+    }),
+  );
   return { attempted: tokens.length, delivered, pruned };
 }

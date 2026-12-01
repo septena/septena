@@ -133,6 +133,8 @@ export function PlanSheet({
   upsellId,
   initialTier,
   lang,
+  deviceNotSyncing = false,
+  onSyncThisDevice,
 }: {
   open: boolean;
   onClose: () => void;
@@ -140,12 +142,19 @@ export function PlanSheet({
   upsellId: string | null;
   initialTier?: PlanTier | null;
   lang: string;
+  deviceNotSyncing?: boolean;
+  onSyncThisDevice?: () => Promise<void>;
 }) {
   const tiers = tiersAbove(plan);
   const fallback = initialTier ?? recommendedTier(upsellId, plan);
   const [picked, setPicked] = useState<PlanTier | null>(null);
+  const [syncingDevice, setSyncingDevice] = useState(false);
+  const [syncDeviceError, setSyncDeviceError] = useState<string | null>(null);
   useEffect(() => {
-    if (open) setPicked(null);
+    if (open) {
+      setPicked(null);
+      setSyncDeviceError(null);
+    }
   }, [open, upsellId, initialTier]);
   useEscapeToClose(open && tiers.length > 0, onClose);
   if (!open || tiers.length === 0) return null;
@@ -187,6 +196,32 @@ export function PlanSheet({
             <div>
               <p className="text-lg font-semibold text-[var(--text-primary)]">{registryText(moment.title, lang)}</p>
               <p className="mt-1 text-sm text-[var(--text-secondary)]">{registryText(moment.detail, lang)}</p>
+              {upsellId === "second_device" && deviceNotSyncing && onSyncThisDevice ? (
+                <div className="mt-3">
+                  <button
+                    type="button"
+                    disabled={syncingDevice}
+                    onClick={async () => {
+                      setSyncingDevice(true);
+                      setSyncDeviceError(null);
+                      try {
+                        await onSyncThisDevice();
+                        onClose();
+                      } catch (err) {
+                        setSyncDeviceError(
+                          err instanceof Error ? err.message : registryText(PLAN_UI.paywall.syncThisDeviceFailed, lang),
+                        );
+                      } finally {
+                        setSyncingDevice(false);
+                      }
+                    }}
+                    className="rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
+                  >
+                    {registryText(PLAN_UI.actions.syncThisDevice, lang)}
+                  </button>
+                  {syncDeviceError ? <p className="mt-1.5 text-xs text-[var(--text-secondary)]">{syncDeviceError}</p> : null}
+                </div>
+              ) : null}
             </div>
           ) : (
             <div>

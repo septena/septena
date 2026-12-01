@@ -8274,15 +8274,28 @@
                 "properties": {
                   "token": {
                     "type": "string",
-                    "pattern": "^[0-9a-fA-F]{32,256}$"
+                    "minLength": 20,
+                    "maxLength": 4096
                   },
                   "platform": {
                     "type": "string",
                     "enum": [
                       "ios",
-                      "watchos"
+                      "watchos",
+                      "ios-widgets",
+                      "macos-widgets",
+                      "watchos-widgets",
+                      "android"
                     ],
                     "default": "ios"
+                  },
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "alert",
+                      "widget"
+                    ],
+                    "default": "alert"
                   },
                   "sandbox": {
                     "type": "boolean",
@@ -8369,8 +8382,7 @@
                 "type": "object",
                 "properties": {
                   "token": {
-                    "type": "string",
-                    "pattern": "^[0-9a-fA-F]{32,256}$"
+                    "type": "string"
                   }
                 },
                 "required": [

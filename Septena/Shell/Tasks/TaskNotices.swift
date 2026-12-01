@@ -491,7 +491,7 @@ enum FirstSaveCue {
 /// (`starterProject.ts`) follow the same rule.
 @MainActor
 enum StarterProject {
-  static func seed() async {
+  static func seed(includeAgentTask: Bool = true) async {
     let services = SeptenaServices.shared
     let projects = services.projectsMutator
     let tasks = services.taskMutator
@@ -501,6 +501,7 @@ enum StarterProject {
     }
     try? await projects.setNotes(id: project.id, notes: RegistryFirstRun.starterProjectNotes)
     for item in RegistryFirstRun.starterTasks {
+      if item.key == "agent" && !includeAgentTask { continue }
       let task = tasks.create(title: item.title, project: project.id, today: item.today,
                               notes: item.notes, atBottom: true)
       if let question = item.question, !item.options.isEmpty {

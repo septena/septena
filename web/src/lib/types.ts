@@ -125,6 +125,7 @@ export const zAccessSummary = z.object({
       companion: z.boolean().optional(),
     }),
   ),
+  deviceLimit: z.number().nullable().optional(),
   connections: z.array(
     z.object({
       id: z.string(),
@@ -149,6 +150,23 @@ export const zEntitlement = z.object({
   active: z.boolean(),
   plan: z.enum(["free", "plus", "pro"]).nullable().optional(),
   trialEndsAt: z.number().nullable().optional(),
+  enforced: z.boolean().optional(),
+  limits: z
+    .object({
+      devices: z.number().nullable().optional(),
+      connectedAgents: z.number().nullable().optional(),
+      createShares: z.boolean().optional(),
+      attachmentsGB: z.number().nullable().optional(),
+      changeLogDays: z.number().nullable().optional(),
+    })
+    .optional(),
+  device: z
+    .object({
+      syncing: z.boolean(),
+      syncingDevices: z.number(),
+      knownDevices: z.number(),
+    })
+    .optional(),
   entitlements: z.array(
     z.object({
       source: z.string(),
@@ -182,7 +200,11 @@ export type ChangeEntry = z.infer<typeof zChangeEntry>;
 
 export const zChangesResponse = z.object({
   changes: z.array(zChangeEntry),
+  windowDays: z.number().optional(),
+  hiddenOlder: z.number().optional(),
+  upsell: z.string().nullable().optional(),
 });
+export type ChangesPage = z.infer<typeof zChangesResponse>;
 
 export const zIcalFeedSettings = z.object({
   enabled: z.boolean(),

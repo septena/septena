@@ -46,6 +46,7 @@ import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistryPromptIds
 import app.septena.core.stringValue
 import app.septena.transport.AccessHttpException
+import app.septena.transport.AccountAccess
 import app.septena.transport.AgentConnection
 import app.septena.transport.PairCode
 import app.septena.transport.PairingRequest
@@ -55,21 +56,32 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.launch
 
 /**
- * Surface `sign_in_approval` (Settings ▸ Account ▸ Devices, signed in only): a row that opens
+ * Surface `sign_in_approval` (Settings ▸ Devices, signed in only): a row that opens
  * [ApproveSignInDialog]. Same as Apple `SeptaskSignInApprovalSection`. Sign-in methods are
  * their own surface on the Account page (`sign_in_methods`).
  */
 @Composable
-internal fun SignInApprovalSection(graph: AndroidAppGraph, signedIn: Boolean, languageTag: String) {
+internal fun SignInApprovalSection(
+    graph: AndroidAppGraph,
+    signedIn: Boolean,
+    languageTag: String,
+    isFreeAccount: Boolean = false,
+    onOpenPlans: (() -> Unit)? = null,
+) {
     if (!signedIn) return
     var open by remember { mutableStateOf(false) }
     ListItem(
         headlineContent = { Text(approvalCopy("title", languageTag), color = MaterialTheme.colorScheme.primary) },
         modifier = Modifier.fillMaxWidth().clickable { open = true },
     )
-    SectionFooter(approvalCopy("footer", languageTag))
+    val footer = if (isFreeAccount) {
+        "${approvalCopy("footer", languageTag)}\n${settingsCopy("access_devices", "addDeviceFreeFooter", languageTag)}"
+    } else {
+        approvalCopy("footer", languageTag)
+    }
+    SectionFooter(footer)
     if (open) {
-        ApproveSignInDialog(graph = graph, languageTag = languageTag, onDismiss = { open = false })
+        ApproveSignInDialog(graph = graph, languageTag = languageTag, onDismiss = { open = false }, onOpenPlans = onOpenPlans)
     }
 }
 
@@ -79,12 +91,46 @@ internal fun SignInApprovalSection(graph: AndroidAppGraph, signedIn: Boolean, la
  * `SeptaskClaudePairingSections`; the agent tools row is the page's next section.
  */
 @Composable
-internal fun ClaudeConnectorSection(graph: AndroidAppGraph, signedIn: Boolean, languageTag: String) {
+internal fun ClaudeConnectorSection(
+    graph: AndroidAppGraph,
+    signedIn: Boolean,
+    languageTag: String,
+    access: AccountAccess? = null,
+    plans: PlanSettingsModel? = null,
+    onOpenPlans: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     var copied by remember { mutableStateOf<String?>(null) }
     fun copy(id: String, text: String) {
         copyToClipboard(context, connectorCopy(id, languageTag), text)
         copied = id
+    }
+
+    val limit = access?.agentLimit
+    if (signedIn && access != null && limit != null && access.agentCount >= limit && plans?.isPro != true) {
+        val upsellId = if (plans?.isPlus == true) "agents_full_plus" else "agents_full"
+        val seePlanKey = if (plans?.isPlus == true) "seePro" else "seePlus"
+        planUpsell(upsellId, languageTag)?.let { (title, detail) ->
+            ListItem(
+                leadingContent = { PlanMark(if (plans?.isPlus == true) PlanTier.PRO else PlanTier.PLUS, 30.dp) },
+                headlineContent = { Text(title) },
+                supportingContent = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(detail)
+                        Text(
+                            settingsCopy("access_agents", "replaceHint", languageTag),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        if (onOpenPlans != null) {
+                            TextButton(onClick = onOpenPlans) {
+                                Text(plansText(languageTag, "paywall", seePlanKey))
+                            }
+                        }
+                    }
+                },
+            )
+        }
     }
 
     if (!signedIn) {
@@ -126,7 +172,7 @@ internal fun ClaudeConnectorSection(graph: AndroidAppGraph, signedIn: Boolean, l
     ) { copy("firstPrompt", firstPrompt) }
     SectionFooter(connectorCopy("connectorUrlDetail", languageTag))
     SectionHeader(connectorCopy("approveHeader", languageTag))
-    PairingCodeField(graph, signedIn, languageTag)
+    PairingCodeField(graph, signedIn, languageTag, onOpenPlans = onOpenPlans)
     SectionFooter(connectorCopy("footer", languageTag))
 }
 
@@ -177,7 +223,13 @@ private fun CopyRow(
  * approves; a device code typed here reads "Sign in on <device>?", never "Connect Claude".
  */
 @Composable
-internal fun PairingCodeField(graph: AndroidAppGraph, signedIn: Boolean, languageTag: String, onApproved: () -> Unit = {}) {
+internal fun PairingCodeField(
+    graph: AndroidAppGraph,
+    signedIn: Boolean,
+    languageTag: String,
+    onApproved: () -> Unit = {},
+    onOpenPlans: (() -> Unit)? = null,
+) {
     var code by remember { mutableStateOf("") }
     var reviewing by remember { mutableStateOf<String?>(null) }
     fun review() {
@@ -217,6 +269,7 @@ internal fun PairingCodeField(graph: AndroidAppGraph, signedIn: Boolean, languag
                 code = ""
                 onApproved()
             },
+            onOpenPlans = onOpenPlans,
         )
     }
 }
@@ -244,6 +297,7 @@ internal fun ApproveSignInDialog(
     initialCode: String = "",
     onDismiss: () -> Unit,
     onApproved: (PairingRequest) -> Unit = {},
+    onOpenPlans: (() -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     var code by remember { mutableStateOf(initialCode) }
@@ -251,9 +305,11 @@ internal fun ApproveSignInDialog(
     var agentName by remember { mutableStateOf("") }
     var replaces by remember { mutableStateOf<String?>(null) }
     var agents by remember { mutableStateOf<List<AgentConnection>>(emptyList()) }
+    var limitUpsellId by remember { mutableStateOf<String?>(null) }
 
     fun check() {
         val normalized = PairCode.normalized(code) ?: return
+        limitUpsellId = null
         step = ApprovalStep.Checking
         scope.launch {
             step = try {
@@ -273,6 +329,7 @@ internal fun ApproveSignInDialog(
     }
 
     fun approve(request: PairingRequest) {
+        limitUpsellId = null
         step = ApprovalStep.Confirm(request, approving = true)
         scope.launch {
             step = try {
@@ -288,7 +345,13 @@ internal fun ApproveSignInDialog(
                 ApprovalStep.Done(request)
             } catch (failure: Exception) {
                 if (failure is kotlinx.coroutines.CancellationException) throw failure
-                ApprovalStep.Failed(approvalErrorMessage(failure, languageTag))
+                val http = failure as? AccessHttpException
+                if (http?.statusCode == 402) {
+                    limitUpsellId = http.upsell ?: "agents_full"
+                    ApprovalStep.Confirm(request, approving = false)
+                } else {
+                    ApprovalStep.Failed(approvalErrorMessage(failure, languageTag))
+                }
             }
         }
     }
@@ -350,10 +413,38 @@ internal fun ApproveSignInDialog(
                                 onNameChange = { agentName = it.take(MAX_AGENT_NAME) },
                                 agents = agents,
                                 replaces = replaces,
-                                onReplacesChange = { replaces = it },
+                                onReplacesChange = {
+                                    limitUpsellId = null
+                                    replaces = it
+                                },
                                 enabled = !current.approving,
                                 languageTag = languageTag,
                             )
+                        }
+                        limitUpsellId?.let { upsellId ->
+                            val isProOffer = upsellId == "agents_full_plus"
+                            planUpsell(upsellId, languageTag)?.let { (title, detail) ->
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                    verticalAlignment = Alignment.Top,
+                                ) {
+                                    PlanMark(if (isProOffer) PlanTier.PRO else PlanTier.PLUS, 28.dp)
+                                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                        Text(title, fontWeight = FontWeight.SemiBold)
+                                        Text(
+                                            detail,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        if (onOpenPlans != null) {
+                                            TextButton(onClick = {
+                                                onDismiss()
+                                                onOpenPlans()
+                                            }) { Text(plansText(languageTag, "paywall", if (isProOffer) "seePro" else "seePlus")) }
+                                        }
+                                    }
+                                }
+                            }
                         }
                         if (current.approving) Progress(approvalCopy("approving", languageTag))
                     }

@@ -86,6 +86,7 @@ private data class FirstRunStep(
     val featureId: String?,
     val primary: FirstRunButton?,
     val secondary: FirstRunButton?,
+    val afterDone: FirstRunButton? = null,
     /** Quiet text buttons under the primary one. */
     val links: List<FirstRunButton>,
     /** Lines for this platform only. */
@@ -145,6 +146,7 @@ private fun firstRunSteps(languageTag: String): List<FirstRunStep> {
             featureId = f["featureId"].stringValue(),
             primary = button(f["primary"]),
             secondary = button(f["secondary"]),
+            afterDone = button(f["afterDone"]),
             links = (f["links"] as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull(::button),
             hints = (f["hints"] as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull { hint ->
                 val h = (hint as? JsonValue.ObjectValue)?.fields ?: return@mapNotNull null
@@ -256,8 +258,6 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
         // A new user gets one line after the first task saved on Today.
         val newUser = !returning
         val tester = graph.beta.state.value != null
-        // The beta screen said what the Today card says.
-        if (step.kind == "beta") graph.beta.dismissCard()
         if (newUser) graph.firstRun.armFirstSaveCue()
         scope.launch {
             withContext(Dispatchers.IO) {
@@ -265,7 +265,10 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
                 // counts as prior use. Seed before the stamp too: the stamp closes this screen. A beta tester
                 // gets the server's beta checklist project instead, so one welcome project is enough.
                 if (newUser && !tester && !graph.firstRun.accountIsEstablished()) {
-                    runCatching { StarterProject.seed(graph, languageTag) }
+                    val agentCount = withTimeoutOrNull(2_000L) {
+                        runCatching { graph.access.access().agentCount }.getOrNull()
+                    } ?: 0
+                    runCatching { StarterProject.seed(graph, languageTag, includeAgentTask = agentCount == 0) }
                 }
                 graph.firstRun.markComplete(graph)
             }
@@ -369,6 +372,7 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
                 }
                 return@Column
             }
+            var interactedWithAgent by remember(step.id) { mutableStateOf(false) }
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -406,10 +410,17 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
                 when {
                     step.isAccount -> AccountStepContent(graph, languageTag, checkingAccount, step.kind == "createAccount")
                     step.kind == "beta" -> BetaPoints(step.points, brand)
-                    step.id == RegistryFirstRunStepIds.CONNECT_AGENT -> AgentChoices(step.choices, languageTag)
+                    step.id == RegistryFirstRunStepIds.CONNECT_AGENT ->
+                        AgentChoices(step.choices, languageTag) { interactedWithAgent = true }
                 }
             }
-            StepButtons(step, checkingAccount, ::perform)
+            val primaryTitleOverride =
+                if (step.id == RegistryFirstRunStepIds.CONNECT_AGENT && interactedWithAgent) {
+                    step.afterDone?.title
+                } else {
+                    null
+                }
+            StepButtons(step, checkingAccount, primaryTitleOverride, ::perform)
         }
     }
 }
@@ -433,7 +444,7 @@ private fun AccountStepContent(graph: AndroidAppGraph, languageTag: String, chec
 
 /** One row per way to connect an agent: Claude opens its directory, the others copy their text. */
 @Composable
-private fun AgentChoices(choices: List<FirstRunChoice>, languageTag: String) {
+private fun AgentChoices(choices: List<FirstRunChoice>, languageTag: String, onInteract: () -> Unit) {
     val context = LocalContext.current
     var copied by remember { mutableStateOf<String?>(null) }
     Surface(
@@ -458,6 +469,7 @@ private fun AgentChoices(choices: List<FirstRunChoice>, languageTag: String) {
                     val opens = choice.action == "openClaudeDirectory"
                     OutlinedButton(
                         onClick = {
+                            onInteract()
                             if (opens) {
                                 openClaudeDirectory(context)
                             } else {
@@ -510,6 +522,7 @@ private fun BetaPoints(points: List<FirstRunPoint>, brand: Color) {
 private fun StepButtons(
     step: FirstRunStep,
     checkingAccount: Boolean,
+    primaryTitleOverride: String?,
     perform: (String) -> Unit,
 ) {
     Column(
@@ -525,7 +538,7 @@ private fun StepButtons(
                     enabled = !checkingAccount,
                     contentPadding = ButtonDefaults.ContentPadding,
                     modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth().heightIn(min = 52.dp),
-                ) { Text(primary.title, style = MaterialTheme.typography.titleMedium) }
+                ) { Text(primaryTitleOverride ?: primary.title, style = MaterialTheme.typography.titleMedium) }
             }
         }
         step.secondary?.takeIf { it.action in SUPPORTED_ACTIONS }?.let { secondary ->
