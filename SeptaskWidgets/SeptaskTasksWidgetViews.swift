@@ -108,7 +108,8 @@ private struct HomeTasksWidgetView: View {
   private var items: RowItems {
     RowItems(density, hideSubtitle: entry.configuration.hideSubtitle, small: small)
   }
-  private var rowSpacing: CGFloat { WidgetSpacing.row(density) }
+  /// A small widget always uses the tight spacing, so four rows fit.
+  private var rowSpacing: CGFloat { small ? CGFloat(RegistryTokens.Spacing.xs) : WidgetSpacing.row(density) }
   private var roomy: Bool { density.id == .roomy }
 
   var body: some View {
@@ -175,9 +176,13 @@ private struct HomeTasksWidgetView: View {
       }
       Spacer(minLength: 0)
       if hidden > 0 {
-        Text(RegistryWidgets.more(count: hidden))
-          .widgetFont(.meta)
-          .foregroundStyle(.secondary)
+        // "+N more" sits in the bottom-right corner, under the rows.
+        HStack {
+          Spacer(minLength: 0)
+          Text(RegistryWidgets.more(count: hidden))
+            .widgetFont(.meta)
+            .foregroundStyle(.secondary)
+        }
       }
     }
   }
@@ -220,7 +225,7 @@ private struct TaskRowView: View {
           VStack(alignment: .leading, spacing: 1) {
             HStack(alignment: .firstTextBaseline, spacing: 4) {
               Text(item.title)
-                .widgetFont(.row)
+                .widgetFont(small ? .body : .row)
                 .foregroundStyle(isDone || isFadedMark ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
                 .lineLimit(1)
               if items.star && item.isStarred && !isDone {
@@ -275,8 +280,10 @@ private struct TaskRowView: View {
   }
 
   private func boxTarget(_ box: WidgetBox) -> some View {
+    // The hit area is wider than tall: the row height stays close to the
+    // text height, so more rows fit. WidgetKit taps are not fine-grained.
     box
-      .frame(width: WidgetBox.size + 8, height: WidgetBox.size + 8)
+      .frame(width: WidgetBox.size + 8, height: WidgetBox.size + 2)
       .contentShape(Rectangle())
   }
 

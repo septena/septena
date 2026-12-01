@@ -171,7 +171,7 @@ public struct SeptaskWidgetConfigurationIntent: WidgetConfigurationIntent {
   @Parameter(title: "Show completed today", default: false)
   public var showCompleted: Bool
 
-  @Parameter(title: "Hide area and project", default: false)
+  @Parameter(title: "Hide area and project", default: true)
   public var hideSubtitle: Bool
 
   public init() {}
@@ -181,7 +181,7 @@ public struct SeptaskWidgetConfigurationIntent: WidgetConfigurationIntent {
     tag: SeptaskWidgetTagEntity? = nil,
     density: SeptaskWidgetDensity = .roomy,
     showCompleted: Bool = false,
-    hideSubtitle: Bool = false
+    hideSubtitle: Bool = true
   ) {
     self.list = list
     self.tag = tag

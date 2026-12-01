@@ -4,6 +4,6 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:minHeight="28dp"
-    android:gravity="center_vertical"
-    android:paddingStart="30dp"
+    android:gravity="end|center_vertical"
+    android:paddingEnd="4dp"
     android:textSize="12.5sp" />
