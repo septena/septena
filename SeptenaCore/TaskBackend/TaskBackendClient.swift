@@ -526,6 +526,13 @@ actor TaskBackendClient {
     return status
   }
 
+  /// Reconciles the signed-in account's purchases from RevenueCat onto the
+  /// server's entitlement table (`POST /v1/entitlement/revenuecat/sync`, #726).
+  func syncRevenueCatEntitlement() async throws -> Int {
+    let (_, status) = try await authed(path: "/v1/entitlement/revenuecat/sync", method: "POST", body: Data("{}".utf8))
+    return status
+  }
+
   // MARK: - Devices and agents
 
   /// Longest agent name the server takes (backend `AGENT_NAME_MAX`).

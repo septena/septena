@@ -43,11 +43,11 @@
     {
       "id": "pro_annual",
       "productId": "com.septena.tasks.sync.pro.annual",
-      "amountMinor": 14000,
+      "amountMinor": 13999,
       "currency": "EUR",
       "interval": "year",
       "highlighted": true,
-      "label": "€140 a year",
+      "label": "€139.99 a year",
       "detail": "Two months free. You save €28 against paying monthly."
     },
     {
@@ -66,11 +66,11 @@
     "plan": "plus",
     "productId": "com.septena.tasks.sync.plus.7year",
     "years": 7,
-    "amountMinor": 21000,
+    "amountMinor": 20999,
     "currency": "EUR",
     "title": "Pay once for seven years of Plus",
     "detail": "If you prefer not to keep a subscription, one payment covers seven years of Septena Plus across your devices, for the price of three annual years. When the seven years end, your tasks stay on your devices, and you can extend, move to a free account, or export everything. Support for running the open-source sync server on your own Cloudflare account is on the roadmap.",
-    "label": "€210 once",
+    "label": "€209.99 once",
     "rateDetail": "€30 a year for 7 years. Pay for 3 years, get 7.",
     "action": "Get 7-Year Pass"
   },
@@ -78,7 +78,7 @@
   "levels": [
     { "id": "free", "title": "Free", "detail": "€0" },
     { "id": "plus", "title": "Plus", "detail": "€70 a year or €7 a month" },
-    { "id": "pro", "title": "Pro", "detail": "€140 a year or €14 a month" }
+    { "id": "pro", "title": "Pro", "detail": "€139.99 a year or €14 a month" }
   ],
   "ladderHeadline": "One device free. All devices on Plus. All your agents on Pro.",
   "cardRows": ["devices", "connected", "files", "history"],
@@ -130,7 +130,7 @@
       "id": "pro",
       "title": "Septena Pro",
       "icon": "plans.pro",
-      "priceLabel": "€140 a year",
+      "priceLabel": "€139.99 a year",
       "priceDetail": "Or €14 a month.",
       "detail": "For people who hand a lot of work to agents.",
       "footnote": "Everything in Plus is included."

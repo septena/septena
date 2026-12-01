@@ -85,6 +85,18 @@
         }
       }
     },
+    "€139.99 a year" : {
+      "comment" : "Generated from registry plans.proPrices.pro_annual.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "€139.99 a year or €14 a month" : {
+      "comment" : "Generated from registry plans.levels.pro.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "€209.99 once" : {
+      "comment" : "Generated from registry plans.pass.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "%lld tasks today" : {
       "comment" : "Generated from registry widgets.copy.redactedToday. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",

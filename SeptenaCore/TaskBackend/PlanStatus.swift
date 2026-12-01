@@ -23,6 +23,9 @@ struct BackendEntitlement: Decodable, Sendable {
     let plan: String?
   }
   let active: Bool
+  /// The Septena user id (`u_...`) bound to RevenueCat `app_user_id`. Optional
+  /// so an older server answer still decodes.
+  let userId: String?
   /// The plan the account is on: `free`, `plus` or `pro`.
   let plan: String?
   let entitlements: [Row]
@@ -85,6 +88,8 @@ final class PlanStatus {
   /// `plan` is `.plus` and `isPlus` is true too. Only the words differ.
   private(set) var isPro = false
   private(set) var lastError: String?
+  /// Signed-in Septena user id (`u_...`) used to identify the account in RevenueCat.
+  private(set) var userID: String?
   /// From the last answer. Purchases need it; nil until the first read.
   private(set) var appAccountToken: UUID?
   /// The server refuses calls past a limit (not log-only mode).
@@ -222,6 +227,7 @@ final class PlanStatus {
     guard TaskBackendClient.hasSession else {
       plan = .device
       isPro = false
+      userID = nil
       appAccountToken = nil
       lastError = nil
       enforced = false
@@ -233,12 +239,14 @@ final class PlanStatus {
       plusOwnedByAnotherAccount = false
       hasAppleSubscription = false
       hasPlusPass = false
+      await PlusStore.shared.identify(userID: nil)
       return
     }
     do {
       let answer = try await TaskBackendClient.shared.entitlement()
       plan = Self.plan(from: answer)
       isPro = answer.plan == "pro"
+      userID = answer.userId
       appAccountToken = answer.appAccountToken.flatMap(UUID.init(uuidString:))
       enforced = answer.enforced ?? false
       limits = answer.limits
@@ -248,6 +256,7 @@ final class PlanStatus {
       hasAppleSubscription = Self.hasAppleSubscription(answer)
       hasPlusPass = Self.hasPlusPass(answer)
       lastError = nil
+      await PlusStore.shared.identify(userID: answer.userId)
       TaskSyncEngine.shared.applyPlanStatus(
         deviceNotSyncing: deviceNotSyncing,
         liveSyncAllowed: liveSyncAllowed,
