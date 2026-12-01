@@ -49,6 +49,7 @@ import app.septena.ui.FilingSuggestionPill
 import app.septena.ui.ReviewRowContent
 import app.septena.ui.SeptenaIconKind
 import app.septena.ui.projectIconKind
+import app.septena.ui.PlaceGlyph
 import app.septena.ui.TaskGroupHeader
 import app.septena.ui.TaskListItem
 import kotlinx.coroutines.Dispatchers
@@ -91,6 +92,17 @@ data class TaskHomeNavigationItem(
     /** True for a checklist project: the sidebar draws the dashed checklist glyph, not a ring. */
     val isChecklist: Boolean = false,
 )
+
+/**
+ * The glyph a place draws in the Move submenu, the move picker and Quick Find: an area's emoji
+ * or dot, a project's progress ring or checklist ring ([PlaceGlyph], #1061). Null for a smart list.
+ */
+val TaskHomeNavigationItem.placeGlyph: PlaceGlyph?
+    get() = when (location) {
+        is TaskHomeLocation.Area -> PlaceGlyph.Area(emoji)
+        is TaskHomeLocation.Project -> PlaceGlyph.Project(isChecklist, progress)
+        is TaskHomeLocation.SmartList -> null
+    }
 
 data class TaskHomeUiState(
     val hasLoaded: Boolean = false,

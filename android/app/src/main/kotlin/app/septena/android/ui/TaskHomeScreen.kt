@@ -774,6 +774,18 @@ fun TaskHomeScreen(
         graph.supportWhere.openTaskId = openedTaskId ?: expandedTaskId
     }
 
+    // Quick Find draws an area or project result with its place glyph, as the sidebar does.
+    val quickFindGlyph: (QuickFindTarget) -> PlaceGlyph? = remember(state.areas, state.projects) {
+        val byArea = state.areas.associateBy { (it.location as? TaskHomeLocation.Area)?.id }
+        val byProject = state.projects.associateBy { (it.location as? TaskHomeLocation.Project)?.id };
+        { target ->
+            when (target) {
+                is QuickFindTarget.Area -> byArea[target.areaId]?.placeGlyph ?: PlaceGlyph.Area()
+                is QuickFindTarget.Project -> byProject[target.projectId]?.placeGlyph ?: PlaceGlyph.Project(isChecklist = false)
+                is QuickFindTarget.Task -> null
+            }
+        }
+    }
     // The row menu's Move submenu (docs/TASK_ROW_MENU_SPEC.md): Inbox, areas, then top-level projects.
     val taskMoveMenu = remember(state.areas, state.projects, state.inboxTasks, state.tasks, state.location, inboxTitle) {
         val areaIds = state.areas.mapNotNull { (it.location as? TaskHomeLocation.Area)?.id }.toSet()
@@ -783,10 +795,10 @@ fun TaskHomeScreen(
             inbox = TaskMoveTarget(TaskMoveTarget.Kind.Inbox, null, inboxTitle, PlaceGlyph.Inbox),
             places = state.areas.mapNotNull { item ->
                 val area = item.location as? TaskHomeLocation.Area ?: return@mapNotNull null
-                TaskMoveTarget(TaskMoveTarget.Kind.Area, area.id, area.title, PlaceGlyph.Area(item.emoji))
+                TaskMoveTarget(TaskMoveTarget.Kind.Area, area.id, area.title, item.placeGlyph ?: PlaceGlyph.Area(item.emoji))
             } + state.projects.filter { it.parentAreaId == null || it.parentAreaId !in areaIds }.mapNotNull { item ->
                 val project = item.location as? TaskHomeLocation.Project ?: return@mapNotNull null
-                TaskMoveTarget(TaskMoveTarget.Kind.Project, project.id, project.title, PlaceGlyph.Project(item.isChecklist, item.progress))
+                TaskMoveTarget(TaskMoveTarget.Kind.Project, project.id, project.title, item.placeGlyph ?: PlaceGlyph.None)
             },
             isInInbox = { it in inboxIds },
             onMove = { taskId, target ->
@@ -867,7 +879,7 @@ fun TaskHomeScreen(
                 if (settingsOpen) {
                     SettingsScreen(graph, onBack = { settingsOpen = false })
                 } else if (quickFindOpen) {
-                    QuickFindScreen(graph, onBack = { quickFindOpen = false }, onSelect = openQuickFindTarget)
+                    QuickFindScreen(graph, onBack = { quickFindOpen = false }, onSelect = openQuickFindTarget, placeGlyph = quickFindGlyph)
                 } else if (openedTaskId != null) {
                     TaskDetailScreen(
                         graph,
@@ -936,7 +948,7 @@ fun TaskHomeScreen(
             if (settingsOpen) {
                 SettingsScreen(graph, onBack = { settingsOpen = false })
             } else if (quickFindOpen) {
-                QuickFindScreen(graph, onBack = { quickFindOpen = false }, onSelect = openQuickFindTarget)
+                QuickFindScreen(graph, onBack = { quickFindOpen = false }, onSelect = openQuickFindTarget, placeGlyph = quickFindGlyph)
             } else if (openedTaskId != null) {
                 TaskDetailScreen(
                     graph,
