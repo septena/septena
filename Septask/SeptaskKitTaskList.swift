@@ -102,7 +102,7 @@ final class SeptaskKitTaskListController: NSViewController {
     case screenTitle(title: String, icon: GroupIcon, share: ProjectShare? = nil)
     case logbookBar(tab: LogbookTab, deletedCount: Int, showsSegmented: Bool, canEmptyTrash: Bool)
     case tagFilterBar(tags: [TaskTag], active: [String], share: ProjectShare? = nil, activeAssignee: TaskAssigneeFilter? = nil)
-    case projectTarget(id: String, title: String, progress: Double, count: Int)
+    case projectTarget(id: String, title: String, progress: Double, count: Int, isChecklist: Bool)
     case task(SeptenaTask, suggestion: SuggestionEngine.Suggestion?)
     case event(Event)
     /// `detail`: Review's Faded subtitle. Faded has no header there, so its
@@ -153,7 +153,7 @@ final class SeptaskKitTaskListController: NSViewController {
       case .screenTitle: return "screen-title"
       case .logbookBar: return "logbook-bar"
       case .tagFilterBar: return "tag-filter-bar"
-      case .projectTarget(let id, _, _, _): return "project-target:" + id
+      case .projectTarget(let id, _, _, _, _): return "project-target:" + id
       case .task(let task, _): return task.id
       case .event(let event): return "e:" + event.id
       case .fadedFooter: return "faded-footer"
@@ -1398,7 +1398,8 @@ final class SeptaskKitTaskListController: NSViewController {
               .projectTarget(id: $0.id,
                              title: $0.title,
                              progress: progress[$0.id] ?? 0,
-                             count: openCounts[$0.id] ?? 0)
+                             count: openCounts[$0.id] ?? 0,
+                             isChecklist: $0.checklistMode != nil)
             }
             + [.newProject(areaId: areaID)]
         }
@@ -4716,7 +4717,7 @@ final class SeptaskKitTaskListController: NSViewController {
     }
     // Return on a project in the area page's project card opens it, as a
     // click does (#850).
-    if rows.indices.contains(row), case .projectTarget(let id, let title, _, _) = rows[row] {
+    if rows.indices.contains(row), case .projectTarget(let id, let title, _, _, _) = rows[row] {
       onNavigate?(.filter(.project(id), title: title))
       return
     }
@@ -6882,12 +6883,12 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       cell.onClear = { [weak self] in _ = self?.clearTagFilterIfActive() }
       return cell
 
-    case .projectTarget(let id, let title, let progress, let count):
+    case .projectTarget(let id, let title, let progress, let count, let isChecklist):
       let identifier = NSUserInterfaceItemIdentifier("projectTargetCell")
       let cell = tableView.makeView(withIdentifier: identifier, owner: nil)
         as? KitProjectTargetCell
         ?? KitProjectTargetCell(identifier: identifier)
-      cell.configure(title: title, progress: progress, count: count)
+      cell.configure(title: title, progress: progress, count: count, isChecklist: isChecklist)
       cell.onTap = { [weak self] in
         self?.onNavigate?(.filter(.project(id), title: title))
       }
@@ -8249,8 +8250,13 @@ final class KitProjectTargetCell: NSTableCellView {
     super.layout()
   }
 
-  func configure(title titleText: String, progress progressValue: Double, count: Int) {
-    self.progress.image = KitGlyph.progress(progressValue, diameter: 13)
+  /// `isChecklist`: a checklist project wears its dashed ring, as in the
+  /// sidebar (docs/PROJECT_CHECKLIST_SPEC.md); it has no progress to show.
+  func configure(title titleText: String, progress progressValue: Double, count: Int,
+                 isChecklist: Bool = false) {
+    self.progress.image = isChecklist
+      ? KitGlyph.checklist(diameter: 13)
+      : KitGlyph.progress(progressValue, diameter: 13)
     title.attributedStringValue = NSAttributedString(
       string: titleText,
       attributes: [
