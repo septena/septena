@@ -539,6 +539,11 @@ final class KitChipView: NSView {
 @MainActor
 final class KitSuggestionChipView: NSButton {
   var onApply: (() -> Void)?
+  /// Own subviews, not the button cell's image + title: the cell draws them
+  /// with no inset and no gap, so the text ran into the glyph and the edge.
+  /// Insets and gap match the SwiftUI capsule (8pt sides, 4pt gap).
+  private let glyphView = NSImageView()
+  private let label = NSTextField(labelWithString: "")
 
   init() {
     super.init(frame: .zero)
@@ -549,8 +554,7 @@ final class KitSuggestionChipView: NSButton {
     // Keyboard focus stays on the table, same contract as the checkbox — this
     // must never become a Space-activated control on the selected row.
     refusesFirstResponder = true
-    imagePosition = .imageLeading
-    imageHugsTitle = true
+    title = ""
     target = self
     action = #selector(fire)
 
@@ -560,9 +564,25 @@ final class KitSuggestionChipView: NSButton {
     // its label constraints; a control has to say it wants to hug.
     setContentHuggingPriority(.required, for: .horizontal)
     setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
-    (cell as? NSButtonCell)?.lineBreakMode = .byTruncatingTail
+    glyphView.translatesAutoresizingMaskIntoConstraints = false
+    glyphView.imageScaling = .scaleNone
+    glyphView.setContentHuggingPriority(.required, for: .horizontal)
+    glyphView.setContentCompressionResistancePriority(.required, for: .horizontal)
+    label.translatesAutoresizingMaskIntoConstraints = false
+    label.font = SeptaskKitTheme.chip
+    label.textColor = SeptaskKitTheme.inkSecondary
+    label.lineBreakMode = .byTruncatingTail
+    label.maximumNumberOfLines = 1
+    label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    addSubview(glyphView)
+    addSubview(label)
     NSLayoutConstraint.activate([
-      heightAnchor.constraint(equalToConstant: 18),
+      glyphView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+      glyphView.centerYAnchor.constraint(equalTo: centerYAnchor),
+      label.leadingAnchor.constraint(equalTo: glyphView.trailingAnchor, constant: 4),
+      label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+      label.centerYAnchor.constraint(equalTo: centerYAnchor),
+      heightAnchor.constraint(equalToConstant: 20),
       // A long area name truncates rather than shoving the task title out of
       // the row — same contract as `KitChipView`'s truncating label.
       widthAnchor.constraint(lessThanOrEqualToConstant: 140),
@@ -576,22 +596,15 @@ final class KitSuggestionChipView: NSButton {
   /// Nil falls back to the filing arrow.
   func configure(title: String, glyph: NSImage? = nil) {
     if let glyph {
-      image = glyph
+      glyphView.image = glyph
     } else {
       var config = NSImage.SymbolConfiguration(pointSize: 9, weight: .medium)
       config = config.applying(.init(paletteColors: [SeptaskKitTheme.inkSecondary]))
-      image = NSImage(systemSymbolName: "arrow.turn.down.right",
-                      accessibilityDescription: nil)?
+      glyphView.image = NSImage(systemSymbolName: "arrow.turn.down.right",
+                                accessibilityDescription: nil)?
         .withSymbolConfiguration(config)
     }
-    // `attributedTitle`, not `title`: a borderless NSButton paints its label
-    // in the control's default color otherwise.
-    attributedTitle = NSAttributedString(
-      string: title,
-      attributes: [
-        .font: SeptaskKitTheme.chip,
-        .foregroundColor: SeptaskKitTheme.inkSecondary,
-      ])
+    label.stringValue = title
     setAccessibilityLabel(String(localized: "File under \(title)",
                                  comment: "SeptaskKit: filing suggestion capsule"))
     syncFill()
@@ -613,6 +626,11 @@ final class KitSuggestionChipView: NSButton {
 
   override func resetCursorRects() {
     addCursorRect(bounds, cursor: .pointingHand)
+  }
+
+  /// The glyph and label never take the click: the whole capsule is the button.
+  override func hitTest(_ point: NSPoint) -> NSView? {
+    !isHidden && frame.contains(point) ? self : nil
   }
 
   override func accessibilityPerformPress() -> Bool {
