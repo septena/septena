@@ -87,7 +87,7 @@ import app.septena.ui.ChevronRightGlyph
 import app.septena.ui.LocalMagicPlusDrag
 import app.septena.ui.MagicPlusDragState
 import app.septena.ui.MagicPlusInsertEdge
-import app.septena.ui.ProjectChecklistGlyph
+import app.septena.ui.ProjectGlyph
 import app.septena.ui.ProjectProgressRingGlyph
 import app.septena.ui.SELECTION_WASH_ALPHA
 import app.septena.ui.SeptenaGlyph
@@ -1550,18 +1550,12 @@ private fun CompactSidebarProjectRow(
                     contentAlignment = Alignment.Center,
                     modifier = Modifier.width(24.dp),
                 ) {
-                    if (item.isChecklist) {
-                        ProjectChecklistGlyph(
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
-                            size = 17.dp,
-                        )
-                    } else {
-                        ProjectProgressRingGlyph(
-                            progress = item.progress,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
-                            size = 17.dp,
-                        )
-                    }
+                    ProjectGlyph(
+                        isChecklist = item.isChecklist,
+                        progress = item.progress,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                        size = 17.dp,
+                    )
                 }
                 Text(
                     text = item.title.orEmpty(),

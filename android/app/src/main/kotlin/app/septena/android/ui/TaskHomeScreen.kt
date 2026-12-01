@@ -124,6 +124,13 @@ import app.septena.ui.LocalTaskReorderDrag
 import app.septena.ui.MagicPlusDragState
 import app.septena.ui.SeptenaGlyph
 import app.septena.ui.SeptenaIconKind
+import app.septena.ui.FILING_SUGGESTION_MENU_ID
+import app.septena.ui.LocalTaskMoveMenu
+import app.septena.ui.PlaceGlyph
+import app.septena.ui.TaskMoveMenu
+import app.septena.ui.TaskMoveTarget
+import app.septena.ui.isProject
+import app.septena.ui.projectIconKind
 import app.septena.ui.StarGlyph
 import app.septena.ui.TaskCardMetrics
 import app.septena.ui.TaskCardPosition
@@ -366,6 +373,7 @@ fun TaskHomeScreen(
             actionId == RegistryActionIds.TASK_TOGGLE_COMPLETE -> homeViewModel.complete(id)
             actionId == RegistryActionIds.TASK_LET_GO_FADED -> homeViewModel.letGoFaded(id)
             actionId == RegistryActionIds.TASK_SELECT -> homeViewModel.toggleSelection(id)
+            actionId == FILING_SUGGESTION_MENU_ID -> homeViewModel.applyFilingSuggestion(id)
         }
     }
     val undoTitle = RegistryCatalog.actionTitle(
@@ -766,8 +774,35 @@ fun TaskHomeScreen(
         graph.supportWhere.openTaskId = openedTaskId ?: expandedTaskId
     }
 
+    // The row menu's Move submenu (docs/TASK_ROW_MENU_SPEC.md): Inbox, areas, then top-level projects.
+    val taskMoveMenu = remember(state.areas, state.projects, state.inboxTasks, state.tasks, state.location, inboxTitle) {
+        val areaIds = state.areas.mapNotNull { (it.location as? TaskHomeLocation.Area)?.id }.toSet()
+        val onInbox = (state.location as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.INBOX
+        val inboxIds = (state.inboxTasks + if (onInbox) state.tasks else emptyList()).map(TaskListItem::id).toSet()
+        TaskMoveMenu(
+            inbox = TaskMoveTarget(TaskMoveTarget.Kind.Inbox, null, inboxTitle, PlaceGlyph.Inbox),
+            places = state.areas.mapNotNull { item ->
+                val area = item.location as? TaskHomeLocation.Area ?: return@mapNotNull null
+                TaskMoveTarget(TaskMoveTarget.Kind.Area, area.id, area.title, PlaceGlyph.Area(item.emoji))
+            } + state.projects.filter { it.parentAreaId == null || it.parentAreaId !in areaIds }.mapNotNull { item ->
+                val project = item.location as? TaskHomeLocation.Project ?: return@mapNotNull null
+                TaskMoveTarget(TaskMoveTarget.Kind.Project, project.id, project.title, PlaceGlyph.Project(item.isChecklist, item.progress))
+            },
+            isInInbox = { it in inboxIds },
+            onMove = { taskId, target ->
+                when (target.kind) {
+                    TaskMoveTarget.Kind.Inbox -> homeViewModel.moveTask(taskId, null, null)
+                    TaskMoveTarget.Kind.Area -> homeViewModel.moveTask(taskId, target.id, null)
+                    TaskMoveTarget.Kind.Project -> homeViewModel.moveTask(taskId, null, target.id)
+                    // A project page puts its own sections in the menu, with their own handler.
+                    TaskMoveTarget.Kind.Section -> Unit
+                }
+            },
+        )
+    }
+
     // The task page and the inline foldout show their own toast in this host ("Answered", Undo).
-    CompositionLocalProvider(LocalToastHost provides undoSnackbarHostState) {
+    CompositionLocalProvider(LocalToastHost provides undoSnackbarHostState, LocalTaskMoveMenu provides taskMoveMenu) {
     Box(modifier = Modifier.fillMaxSize().then(hardwareShortcutModifier)) {
         val fullDo = doing.current?.takeIf { doing.isFullHere }
         if (fullDo != null) {
@@ -1063,7 +1098,9 @@ private fun SectionTitleDropdownHeader(
             kind to tint
         }
         is TaskHomeLocation.Area -> SeptenaIconKind.Area to MaterialTheme.colorScheme.primary
-        is TaskHomeLocation.Project -> SeptenaIconKind.Project to MaterialTheme.colorScheme.primary
+        is TaskHomeLocation.Project -> projectIconKind(
+            state.projects.any { it.location == loc && it.isChecklist },
+        ) to MaterialTheme.colorScheme.primary
     }
 
     Box(
@@ -1103,7 +1140,7 @@ private fun SectionTitleDropdownHeader(
                     SeptenaGlyph(
                         kind = iconKind,
                         tint = iconTint,
-                        size = if (iconKind == SeptenaIconKind.Project) 20.dp else 23.dp,
+                        size = if (iconKind.isProject) 20.dp else 23.dp,
                         // The Today sun draws itself in when the page opens.
                         modifier = if (iconKind == SeptenaIconKind.Today) {
                             Modifier.symbolMotion(RegistrySymbolMotion.TODAY_MARK.kind, RegistrySymbolMotion.TODAY_MARK.trigger)
@@ -1183,7 +1220,7 @@ private fun SectionTitleDropdownHeader(
                     DropdownMenuItem(
                         leadingIcon = {
                             Box(modifier = Modifier.width(22.dp), contentAlignment = Alignment.Center) {
-                                SeptenaGlyph(kind = SeptenaIconKind.Project, tint = mutedIcon, size = 15.dp)
+                                SeptenaGlyph(kind = projectIconKind(projItem.isChecklist), tint = mutedIcon, size = 15.dp)
                             }
                         },
                         text = {
@@ -1239,7 +1276,7 @@ private fun SectionTitleDropdownHeader(
                                 modifier = Modifier.padding(start = 14.dp).width(22.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                SeptenaGlyph(kind = SeptenaIconKind.Project, tint = mutedIcon, size = 14.dp)
+                                SeptenaGlyph(kind = projectIconKind(projItem.isChecklist), tint = mutedIcon, size = 14.dp)
                             }
                         },
                         text = {
@@ -2402,6 +2439,7 @@ private fun taskRowMenuGroups(
             RegistryActionIds.TASK_LET_GO_FADED,
             RegistryActionIds.TASK_WAITING_ON,
             RegistryActionIds.TASK_GOT_IT_BACK,
+            FILING_SUGGESTION_MENU_ID,
             RegistryActionIds.TASK_OPEN,
             RegistryActionIds.TASK_WHEN,
             RegistryActionIds.TASK_MOVE,
@@ -2420,10 +2458,12 @@ private fun taskRowMenuGroups(
         destinationId = destinationId,
         selectedCount = 1,
     )
-    val available = RegistryActionResolver.availableActionIds(context).toSet()
-    return RegistryCatalog.menuActionGroups(menuId).mapNotNull { group ->
+    val available = RegistryActionResolver.availableActionIds(context).toSet() + FILING_SUGGESTION_MENU_ID
+    val moveSubmenuTitle = RegistryCatalog.submenuTitle(menuId, MOVE_SUBMENU, languageTag)
+    return RegistryCatalog.menuActionGroups(menuId, includeSlots = true).mapNotNull { group ->
         group.actionIds.mapNotNull { id ->
             if (id !in supportedActions || id !in available) return@mapNotNull null
+            // The filing slot's title is the row's suggestion ("Move to <list>"); the menu names it.
             val title = RegistryCatalog.actionTitle(id, languageTag = languageTag).orEmpty()
             TaskRowMenuAction(
                 id = id,
@@ -2440,6 +2480,8 @@ private fun taskRowMenuGroups(
                 needsWaiting = id == RegistryActionIds.TASK_GOT_IT_BACK,
                 hiddenWhileAgentWaits = id == RegistryActionIds.TASK_DO,
                 icon = actionMenuIcon(id),
+                needsFilingSuggestion = id == FILING_SUGGESTION_MENU_ID,
+                moveSubmenuTitle = moveSubmenuTitle.takeIf { id == RegistryActionIds.TASK_MOVE },
             )
         }.withAssign(menuId, languageTag).takeIf { it.isNotEmpty() }
     }
@@ -2466,6 +2508,9 @@ private const val TRACKED_ROW_MENU = "task.tracked"
 
 /** The `task.row` submenu that opens the member list. */
 private const val ASSIGN_SUBMENU = "assign"
+
+/** The `task.row` submenu that lists move destinations (docs/TASK_ROW_MENU_SPEC.md). */
+private const val MOVE_SUBMENU = "move"
 
 private fun actionMenuIcon(actionId: String): TaskMenuActionIcon = when (actionId) {
     RegistryActionIds.TASK_DO -> TaskMenuActionIcon.Do

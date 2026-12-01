@@ -97,6 +97,7 @@ import app.septena.ui.RepeatSmallGlyph
 import app.septena.ui.PlusGlyph
 import app.septena.ui.SeptenaGlyph
 import app.septena.ui.SeptenaIconKind
+import app.septena.ui.projectIconKind
 import app.septena.ui.SeptenaTaskCheckbox
 import app.septena.ui.StarGlyph
 import app.septena.ui.TagSmallGlyph
@@ -820,8 +821,11 @@ internal fun TaskInlineFoldout(
                                         InlineTitleTokens.Kind.Today ->
                                             SeptenaGlyph(kind = SeptenaIconKind.Today, tint = tint, size = 13.dp)
                                         InlineTitleTokens.Kind.Date -> CalendarSmallGlyph(tint = tint, size = 13.dp)
-                                        InlineTitleTokens.Kind.Project ->
-                                            SeptenaGlyph(kind = SeptenaIconKind.Project, tint = tint, size = 13.dp)
+                                        InlineTitleTokens.Kind.Project -> SeptenaGlyph(
+                                            kind = projectIconKind(data?.projects?.any { it.id == token.id && it.isChecklist } == true),
+                                            tint = tint,
+                                            size = 13.dp,
+                                        )
                                         InlineTitleTokens.Kind.Area ->
                                             SeptenaGlyph(kind = SeptenaIconKind.Area, tint = tint, size = 13.dp)
                                     }
@@ -1098,7 +1102,7 @@ internal fun TaskInlineFoldout(
                                     tint = accent,
                                     icon = { tint ->
                                         SeptenaGlyph(
-                                            kind = if (selectedProject != null) SeptenaIconKind.Project else SeptenaIconKind.Area,
+                                            kind = selectedProject?.let { projectIconKind(it.isChecklist) } ?: SeptenaIconKind.Area,
                                             tint = tint,
                                             size = 13.dp,
                                         )
