@@ -308,7 +308,7 @@ object SeptenaWidgetUpdater {
         } else {
             views.setViewVisibility(R.id.widget_header_count, View.GONE)
         }
-        views.tint(R.id.widget_add_button, palette.pair { it.accent }, night)
+        views.setImageViewBitmap(R.id.widget_add_button, WidgetBitmaps.addButton(context, palette.now))
 
         val listKey = snapshot?.destinationId ?: RegistryDestinationIds.TODAY
         val openList = activityIntent(

@@ -144,7 +144,17 @@ private struct HomeTasksWidgetView: View {
 
   /// Fit the rows to the height: fewer rows when the density's count does not
   /// fit (a larger text size, a larger row spacing).
-  private var rows: some View {
+  @ViewBuilder private var rows: some View {
+    if small {
+      // A small widget always shows its full budget. The last row gives up
+      // the tail of its title to the "+N more" count (mz, 2026-12-01).
+      rowStack(limit: budget)
+    } else {
+      fittedRows
+    }
+  }
+
+  private var fittedRows: some View {
     ViewThatFits(in: .vertical) {
       ForEach(Array(stride(from: budget, through: 1, by: -1)), id: \.self) { count in
         rowStack(limit: count)
@@ -163,7 +173,8 @@ private struct HomeTasksWidgetView: View {
           .transition(reduceMotion ? .identity : .push(from: .bottom))
       }
       ForEach(Array(open.enumerated()), id: \.element.id) { index, item in
-        TaskRowView(item: item, list: list, day: entry.snapshot.day, palette: palette, items: items, small: small, roomy: roomy)
+        TaskRowView(item: item, list: list, day: entry.snapshot.day, palette: palette, items: items, small: small, roomy: roomy,
+                    more: small && hidden > 0 && done.isEmpty && index == open.count - 1 ? RegistryWidgets.more(count: hidden) : nil)
           .transition(reduceMotion ? .identity : .push(from: .bottom))
         // Compact density draws the band as a divider under its last row.
         if shownBand > 0 && !roomy && index == shownBand - 1 && index < open.count - 1 {
@@ -175,7 +186,7 @@ private struct HomeTasksWidgetView: View {
           .transition(reduceMotion ? .identity : .push(from: .bottom))
       }
       Spacer(minLength: 0)
-      if hidden > 0 {
+      if hidden > 0 && !(small && done.isEmpty) {
         // "+N more" sits in the bottom-right corner, under the rows.
         HStack {
           Spacer(minLength: 0)
@@ -213,6 +224,8 @@ private struct TaskRowView: View {
   let items: RowItems
   let small: Bool
   let roomy: Bool
+  /// The "+N more" count, drawn at the right end of the last row of a small widget.
+  var more: String? = nil
 
   private var isDone: Bool { item.box == .done }
   private var isFadedMark: Bool { items.faded && TasksWidgetRowRules.showsFaded(item) }
@@ -239,7 +252,13 @@ private struct TaskRowView: View {
             placeLine
           }
           Spacer(minLength: 4)
-          if !small && !isDone { trailing }
+          if let more {
+            Text(more)
+              .widgetFont(.meta)
+              .foregroundStyle(.secondary)
+              .lineLimit(1)
+              .fixedSize()
+          } else if !small && !isDone { trailing }
         }
         .invalidatableContent()
         .contentShape(Rectangle())
@@ -409,14 +428,14 @@ private struct WidgetListHeader: View {
 
       let quickAdd = RegistryWidgets.control(.quickAdd)
       Link(destination: TasksWidgetDeepLink.quickAdd.url) {
+        // A round accent button with the plus in the accent's check ink.
         Image(systemName: quickAdd.sfSymbol)
-          .widgetFont(.count, weight: .semibold)
-          .foregroundStyle(.secondary)
+          .widgetFont(.count, weight: .bold)
+          .foregroundStyle(palette.checkInk)
           .frame(width: 24, height: 24)
-          .background(
-            Color.secondary.opacity(0.12),
-            in: RoundedRectangle(cornerRadius: WidgetSpacing.radius, style: .continuous))
-          .contentShape(Rectangle())
+          .background(palette.accent, in: Circle())
+          .widgetAccentable()
+          .contentShape(Circle())
       }
       .accessibilityLabel(quickAdd.title)
     }
