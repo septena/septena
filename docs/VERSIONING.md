@@ -76,5 +76,5 @@ version field: the Mac and Android releases take the updates for their
 platform since their previous tag (`tools/changelog.mjs --notes-since`), and
 a release with none stops. The Play "What's new" text is written from the
 same updates at upload time. septena.app/changelog shows every update, and
-Settings ▸ About ▸ Version history shows it (web in the app, from
-septena.app/changelog.json; the other platforms open the page).
+Settings ▸ About ▸ Version history shows it inside the app, from
+septena.app/changelog.json.

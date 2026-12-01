@@ -14,7 +14,7 @@ interface ChangelogEntry {
 }
 
 const KIND_LABEL: Record<ChangelogEntry["kind"], string> = {
-  new: "New",
+  new: "Added",
   improved: "Improved",
   fixed: "Fixed",
   removed: "Removed",
@@ -75,7 +75,7 @@ export function ChangelogModal({ open, language, onClose }: { open: boolean; lan
               </button>
             </div>
           ) : !entries ? (
-            <p className="text-xs text-[var(--text-secondary)]">{registryText("Loading…", language)}</p>
+            <p className="text-xs text-[var(--text-secondary)]">{registryText("Loading updates…", language)}</p>
           ) : (
             days.map((day) => (
               <section key={day.date}>
