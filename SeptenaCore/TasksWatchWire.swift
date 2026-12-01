@@ -56,6 +56,9 @@ struct WatchTaskList: Codable, Equatable, Sendable {
   var tasks: [WatchTask]
   /// Not sent by the server; stamped by whoever stored the list.
   var fetchedAt: Date?
+  /// Tasks completed on `today` (the server's Today view only; the phone's
+  /// snapshot leaves it out). Feeds the progress-ring complication.
+  var doneToday: Int?
 
   static let rowCap = 150
   static let notesPrefix = 280
@@ -73,7 +76,7 @@ struct WatchTaskList: Codable, Equatable, Sendable {
                   deadline: "2026-11-22", project: "Septena", checklistCount: 4, checklistDoneCount: 1),
         WatchTask(id: "s6", title: "Return AirTags", startTime: "17:30", area: "Home"),
       ],
-      fetchedAt: .now)
+      fetchedAt: .now, doneToday: 3)
   }
 }
 

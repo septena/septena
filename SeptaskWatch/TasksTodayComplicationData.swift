@@ -5,6 +5,8 @@ import Foundation
 /// group (both targets' entitlements carry it).
 struct TasksTodayComplicationData: Codable {
   var remaining: Int
+  /// Tasks completed today. Nil in data written before the progress ring.
+  var done: Int?
   var firstTitle: String?
   var secondTitle: String?
   /// The day the count is for (YYYY-MM-DD). A count from yesterday is stale.
@@ -15,9 +17,17 @@ struct TasksTodayComplicationData: Codable {
   static let userDefaultsKey = "septask.complication.today"
   static let appGroupSuite = "group.com.septena.cloud"
   static let widgetKind = "SeptaskToday"
+  static let progressWidgetKind = "SeptaskTodayProgress"
+
+  /// Share of today's tasks that are done (0...1). Nothing on Today counts as 0.
+  var progress: Double {
+    let doneCount = done ?? 0
+    let total = doneCount + remaining
+    return total > 0 ? Double(doneCount) / Double(total) : 0
+  }
 
   static let placeholder = TasksTodayComplicationData(
-    remaining: 4, firstTitle: "Book dentist", secondTitle: "Send invoice", day: nil, updatedAt: .now)
+    remaining: 4, done: 3, firstTitle: "Book dentist", secondTitle: "Send invoice", day: nil, updatedAt: .now)
 
   static func load() -> TasksTodayComplicationData {
     guard

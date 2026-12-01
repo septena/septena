@@ -5,6 +5,7 @@ import SwiftUI
 struct TasksTodayComplicationBundle: WidgetBundle {
   var body: some Widget {
     TasksTodayComplication()
+    TasksTodayProgressComplication()
     SeptenaSymbolComplication()
   }
 }
