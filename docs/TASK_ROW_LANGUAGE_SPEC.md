@@ -10,6 +10,11 @@
 > - **A red deadline stays a date:** mono, with its flag. Only the color is red.
 > - **Notes and the added-by-agent mark sit right after the title text,** not
 >   at the right edge.
+>
+> **2026-12-01, ADR 0068 §5.** The box forms (open, proposal, done) and the
+> unread dot are registry entries too, and a row draws nothing else. A
+> cancelled task keeps the open box. The fresh "agent cue" has no mark on any
+> platform. `scripts/lint-row-anatomy.mjs` enforces it.
 
 Status: **v1 built behind a flag (`taskRowLanguageV2`, on by default); local MCP
 round-trip tested.** This is the bridge from what the Tasks list renders *today*

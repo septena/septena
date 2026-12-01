@@ -17,8 +17,9 @@ import AppKit
 /// and done state so light mode, dark mode, Liquid Glass, and the user's System
 /// Settings accent work natively. Falls back to custom `NSBezierPath` drawing
 /// only for open states the system control cannot express: dashed (unratified
-/// proposal / New task placeholder) and gold (promoted to Today on off-Today
-/// lists).
+/// proposal / New task placeholder). The marks over the box (Today sun, faded
+/// box, unread dot) come from `registry/surfaces.json` `taskRow.box`, and the
+/// checkbox draws nothing else.
 ///
 /// A real `NSButton`, not a hand-tracked `NSView`. Same lesson as
 /// `KitDisclosureView` / `KitScreenTitleCell`: `NSTableView`'s mouseDown
@@ -54,8 +55,6 @@ final class KitCheckboxView: NSButton {
   var tenureFill: Double? = nil { didSet { refreshAccessibility() } }
   /// Unread agent context on a committed task — the haloed corner dot.
   var cornerDot = false { didSet { syncDisplay() } }
-  /// A fresh, unacknowledged agent-created row — the cue ring.
-  var agentCue = false { didSet { syncDisplay() } }
   /// When the accept close started (`ProposalAcceptMotion`), while it plays:
   /// the box was dashed a moment ago and the dashes now close into a solid
   /// line, drawn frame by frame on the registry curve. `nil` stops it.
@@ -160,17 +159,17 @@ final class KitCheckboxView: NSButton {
     let useStandard = usesStandardBox
     standardBox.isHidden = !useStandard
     if useStandard {
+      // row-mark: taskRow.box.open, taskRow.box.done
       standardBox.state = isDone ? .on : .off
     }
     cueOverlay.cornerDot = selectionMark == nil && !isDone && cornerDot
-    cueOverlay.agentCue = selectionMark == nil && !isDone && agentCue
     let showsBoxMark = selectionMark == nil && !isDone && !isDashed
     cueOverlay.fadedMark = showsBoxMark && isFadedMark
     // The faded box: the open outline fades, the checked box stays full.
     standardBox.alphaValue = cueOverlay.fadedMark
       ? CGFloat(RegistryTaskRow.item(.taskRowBoxFaded).boxOpacity) : 1
     cueOverlay.todaySun = showsBoxMark && !isFadedMark && isToday
-    cueOverlay.isHidden = !cueOverlay.cornerDot && !cueOverlay.agentCue
+    cueOverlay.isHidden = !cueOverlay.cornerDot
       && !cueOverlay.todaySun && !cueOverlay.fadedMark
     cueOverlay.needsDisplay = !cueOverlay.isHidden
     if !cueOverlay.cornerDot { cueOverlay.cancelDotPop() }
@@ -291,7 +290,6 @@ final class KitCheckboxView: NSButton {
                                   isDashed: isDashed,
                                   isToday: isToday,
                                   tenureFill: tenureFill,
-                                  agentCue: agentCue,
                                   cornerDot: cornerDot))
   }
 
@@ -324,6 +322,7 @@ final class KitCheckboxView: NSButton {
     let inset = box.insetBy(dx: Self.stroke / 2, dy: Self.stroke / 2)
     let path = NSBezierPath(roundedRect: inset, xRadius: Self.corner, yRadius: Self.corner)
     path.lineWidth = Self.stroke
+    // row-mark: taskRow.box.proposal
     if isDashed {
       // Unratified proposal — the readiness form from language v2.
       let dash = ProposalAcceptMotion.dash(progress: 0)
@@ -363,13 +362,11 @@ extension KitCheckboxView {
   }
 }
 
-/// Non-interactive overlay drawing the agent cue ring and unread-context corner
-/// dot above `KitCheckboxView`'s standard checkbox control, and the box marks
+/// Non-interactive overlay drawing the unread-context corner dot above `KitCheckboxView`'s standard checkbox control, and the box marks
 /// (Today sun, faded mark) inside the empty box.
 @MainActor
 private final class KitCheckboxCueOverlay: NSView {
   var cornerDot = false
-  var agentCue = false
   var todaySun = false
   var fadedMark = false
   /// The layer that plays the corner dot pop. While it lives, `draw` leaves
@@ -447,21 +444,11 @@ private final class KitCheckboxCueOverlay: NSView {
 
   override func draw(_ dirtyRect: NSRect) {
     let boxSize = KitCheckboxView.boxSize
-    let corner: CGFloat = 3.5
     let box = NSRect(x: (bounds.width - boxSize) / 2,
                      y: (bounds.height - boxSize) / 2,
                      width: boxSize, height: boxSize)
 
-    // Agent cue — a soft ring outside the box marking a fresh, unengaged
-    // agent-created row. Clears when the row is acknowledged.
-    if agentCue {
-      let ring = NSBezierPath(roundedRect: box.insetBy(dx: -2.5, dy: -2.5),
-                              xRadius: corner + 2, yRadius: corner + 2)
-      ring.lineWidth = 1.4
-      SeptaskKitTheme.todayAccent.withAlphaComponent(0.55).setStroke()
-      ring.stroke()
-    }
-
+    // row-mark: taskRow.box.today, taskRow.box.faded
     // The box mark, centered inside the empty box at about half its size
     // (`RegistryTaskRow.boxMarks`, matches iOS TaskCheckbox and Web): the
     // faded mark in muted ink, else the Today sun.
@@ -484,6 +471,7 @@ private final class KitCheckboxCueOverlay: NSView {
       }
     }
 
+    // row-mark: taskRow.box.unread
     // Conversation corner dot in the app's active accent color, haloed so it
     // reads cleanly on any row background (matches iOS TaskCheckbox and Web).
     if cornerDot && dotPopLayer == nil {
@@ -1045,7 +1033,8 @@ enum KitGlyph {
     let dark = RGBTriple.fromHex(darkHex)
     return NSColor(name: nil) { appearance in
       let c = appearance.bestMatch(from: [.darkAqua, .vibrantDark]) != nil ? dark : light
-      return NSColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: 1)
+      // Builds a palette token's color from its hex, not a literal color.
+      return NSColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: 1) // septena-lint:allow row-raw-color
     }
   }
 

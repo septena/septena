@@ -12,9 +12,8 @@ export interface ReviewRowProps {
   title: string;
   /** The task is done: the box draws checked while the row settles out. */
   isDone: boolean;
-  hasCornerDot: boolean;
+  isProposal: boolean;
   /** An agent just replied after a sync: the corner dot pops (lib/remoteMoments.ts). */
-  dotPop?: boolean;
   /** The agent just handed this row back: it slides into Finished work. */
   handBack?: boolean;
   animateCompletion: boolean;
@@ -84,9 +83,8 @@ export function ReviewRow(props: ReviewRowProps) {
             <TaskCheckboxControl
               isDone={props.isDone}
               isCancelled={false}
-              isProposal={false}
-              hasCornerDot={props.hasCornerDot}
-              dotPop={props.dotPop}
+              isProposal={props.isProposal}
+              hasCornerDot={false}
               justChecked={justChecked}
               onToggle={(e) => {
                 e.stopPropagation();

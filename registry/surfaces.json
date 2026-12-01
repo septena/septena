@@ -2063,8 +2063,26 @@
   "taskRow": {
     "id": "taskRow",
     "featureId": "lists.today",
-    "description": "The task row anatomy (ADR 0068, docs/TASK_ROW_LANGUAGE_SPEC.md). Every platform draws the row from this entry: the marks inside the checkbox, the glyphs right after the title text (`titleEnd`, inline at the end of the last title line, never at the right edge), then the trailing items in this order. The registry holds order, form, face, icon and color, never geometry. Face rule: a date, a time or a count is mono; a word that names a state is sans. A red deadline is still a date: mono with its flag, only the color turns red. `color` and `alertColor` name tokens.json colors; no `color` means the muted text color (secondary for pills and buttons). `titleTone` (secondary) lowers the title's contrast while the mark shows. `opacity` (0 to 1, default 1) is the item's alpha. A box mark may have no `icon`: it then draws nothing inside the box. `boxOpacity` (0 to 1, default 1) is the alpha of the box outline while the mark shows. `when` describes the condition; the shells evaluate it.",
+    "description": "The task row anatomy (ADR 0068, docs/TASK_ROW_LANGUAGE_SPEC.md). This entry is the whole list: a task row, its checkbox or an orb tile draws nothing that is not listed here (no extra ring, dot, word, pill, tint, fill or looping animation), and draws every listed part the same way on every platform. A new mark is an entry here first, then ships on every platform in the same change. scripts/lint-row-anatomy.mjs checks it. Every platform draws the row from this entry: the box form (`box.forms`), the unread dot (`box.dot`), the marks inside the checkbox, the glyphs right after the title text (`titleEnd`, inline at the end of the last title line, never at the right edge), then the trailing items in this order. The registry holds order, form, face, icon and color, never geometry. Face rule: a date, a time or a count is mono; a word that names a state is sans. A red deadline is still a date: mono with its flag, only the color turns red. `color` and `alertColor` name tokens.json colors; no `color` means the muted text color (secondary for pills and buttons). `titleTone` (secondary) lowers the title's contrast while the mark shows. `opacity` (0 to 1, default 1) is the item's alpha. A box mark may have no `icon`: it then draws nothing inside the box. `boxOpacity` (0 to 1, default 1) is the alpha of the box outline while the mark shows. `when` describes the condition; the shells evaluate it.",
     "box": {
+      "forms": [
+        {
+          "id": "taskRow.box.open",
+          "when": "An open, committed task, and a cancelled one: a solid outline in the checkbox stroke color, nothing inside unless a mark below applies. A cancelled task keeps this box; its title carries the strike and the trailing `taskRow.cancelled` date. Tapping the box completes the task."
+        },
+        {
+          "id": "taskRow.box.proposal",
+          "when": "An agent proposal: an open task in the Inbox band that an agent volunteered (isProposalBox). The outline is dashed with tokens.json `checkbox.proposalDash`/`proposalGap`. Nothing else is dashed, but the empty New task row in a list. On accept the dashes close into a solid line (`motion.proposalAccept`)."
+        },
+        {
+          "id": "taskRow.box.done",
+          "when": "Done, or a checked checklist item: the box filled with the app accent, with a check in the check color. Only these two states; cancelled is `taskRow.box.open`. Completing plays the one completion stamp (tokens.json `motion.completion`)."
+        }
+      ],
+      "dot": {
+        "id": "taskRow.box.unread",
+        "when": "An open, committed task (not a proposal) whose conversation has started and shows a status badge. A small dot in the app accent with a halo in the row background, on the box's top-right corner. It pops once when an agent replies (`motion.remoteMoment`) and never pulses or loops. A Review row draws no dot: every Review row has a conversation."
+      },
       "marks": [
         {
           "id": "taskRow.box.today",
