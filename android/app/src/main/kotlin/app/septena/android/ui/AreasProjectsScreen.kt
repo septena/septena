@@ -1378,6 +1378,17 @@ internal fun checklistCopy(key: String, languageTag: String): String {
 }
 
 /**
+ * The checkbox action label: Check / Uncheck for an item of a checklist project
+ * (surfaces.json `checklistProjects.check` / `uncheck`), the registry Complete title otherwise.
+ */
+internal fun toggleCompleteLabel(isChecklist: Boolean, isCompleted: Boolean, languageTag: String): String =
+    if (isChecklist) {
+        checklistCopy(if (isCompleted) "uncheck" else "check", languageTag)
+    } else {
+        RegistryCatalog.actionTitle(RegistryActionIds.TASK_TOGGLE_COMPLETE, languageTag = languageTag).orEmpty()
+    }
+
+/**
  * Positions for a row drop in one group of a banded page (ADR 0069): the drop stays in
  * the dragged task's band, and the new order comes from the unbanded order, so the
  * bands never become stored positions. Null when the drop moves nothing.

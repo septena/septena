@@ -420,7 +420,7 @@ fun TaskDetailScreen(
         ?: selectedProject?.parentAreaId
     val selectedArea = data?.areas?.firstOrNull { it.id == selectedAreaId }
     val saveAction = RegistryCatalog.actionTitle(RegistryActionIds.TASK_DETAIL_SAVE, languageTag = languageTag).orEmpty()
-    val completeAction = RegistryCatalog.actionTitle(RegistryActionIds.TASK_TOGGLE_COMPLETE, languageTag = languageTag).orEmpty()
+    val completeAction = toggleCompleteLabel(selectedProject?.isChecklist == true, isCompleted, languageTag)
     val starAction = RegistryCatalog.actionTitle(
         RegistryActionIds.TASK_TOGGLE_STAR,
         field = if (isStarred) "removeTitle" else "addTitle",
