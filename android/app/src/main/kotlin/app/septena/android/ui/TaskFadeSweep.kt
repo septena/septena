@@ -340,6 +340,8 @@ internal fun TaskFadeSweepSheet(
     onLetRestGo: (List<String>) -> Unit,
     onMarkCompleted: () -> Unit,
     onDismiss: () -> Unit,
+    /** This week's Done and Let go (docs/USER_STATS_SPEC.md §6); null hides the header. */
+    reflection: WeeklyReflection? = null,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val remaining = remember(items) { mutableStateListOf<FadeSweepItem>().apply { addAll(items) } }
@@ -371,6 +373,13 @@ internal fun TaskFadeSweepSheet(
                 TextButton(onClick = onDismiss) {
                     Text(copy("dismissTitle"))
                 }
+            }
+            reflection?.let {
+                WeeklyReflectionHeader(
+                    reflection = it,
+                    languageTag = languageTag,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
             }
 
             if (remaining.isEmpty()) {

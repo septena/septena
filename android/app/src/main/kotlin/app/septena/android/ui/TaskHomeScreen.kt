@@ -1561,6 +1561,7 @@ private fun TaskHomeScaffold(
         null -> Unit
     }
 
+    val weeklyReflection = rememberWeeklyReflection(graph, languageTag)
     activeSweepItems?.let { itemsToSweep ->
         val keepLabel = remember(languageTag) {
             RegistryCatalog.actionTitle(RegistryActionIds.TASK_KEEP_FADED, languageTag = languageTag).orEmpty()
@@ -1575,6 +1576,7 @@ private fun TaskHomeScaffold(
             onLetRestGo = homeViewModel::letGoFadedBatch,
             onMarkCompleted = homeViewModel::markSweepCompleted,
             onDismiss = { activeSweepItems = null },
+            reflection = weeklyReflection,
         )
     }
 
@@ -1715,6 +1717,20 @@ private fun TaskHomeScaffold(
                         Text(emptyTrashLabel, color = MaterialTheme.colorScheme.error, maxLines = 1)
                     }
                 }
+            }
+        }
+        // The Weekly Reflection leads the Logbook (docs/USER_STATS_SPEC.md §6), never the Deleted tab.
+        if (destinationId == RegistryDestinationIds.LOGBOOK && !logbookShowingDeleted) {
+            weeklyReflection?.let {
+                WeeklyReflectionHeader(
+                    reflection = it,
+                    languageTag = languageTag,
+                    modifier = Modifier.padding(
+                        start = TaskCardMetrics.HeaderLeading,
+                        end = TaskCardMetrics.Margin,
+                        bottom = 12.dp,
+                    ),
+                )
             }
         }
     }
