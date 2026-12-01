@@ -846,6 +846,13 @@ actor TaskBackendClient {
     return try decode(BackendStatsSeedResult.self, from: data, what: "stats seed").seeded
   }
 
+  /// `POST /v1/stats/clear`: deletes every `stat_days` row of the account,
+  /// never a task (docs/USER_STATS_SPEC.md §5.1). Answers `{cleared: n}`.
+  func clearStats() async throws {
+    let (data, status) = try await authed(path: "/v1/stats/clear", method: "POST", body: Data("{}".utf8))
+    guard status == 200 else { throw Self.httpError(status, data) }
+  }
+
   func putCompanionDayBlocks(day: String, blocks: [CompanionDayBlockPayload]) async throws {
     struct Payload: Encodable {
       let day: String

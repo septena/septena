@@ -9960,6 +9960,14 @@
         }
       }
     },
+    "Captured by agents" : {
+      "comment" : "Generated from registry surfaces.logbookRhythm.details.capturedByAgents. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Captured by you" : {
+      "comment" : "Generated from registry surfaces.logbookRhythm.details.capturedByYou. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Carambola" : {
       "comment" : "Generated from registry tokens.fruitAccents.carambola.name. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -10956,6 +10964,10 @@
           }
         }
       }
+    },
+    "Clear reflection stats" : {
+      "comment" : "Generated from registry surfaces.weeklyReflection.clearTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Clear reflection stats?" : {
       "comment" : "Generated from registry surfaces.prompts.items.clearReflectionStats.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -13002,6 +13014,10 @@
           }
         }
       }
+    },
+    "Could not reach Septena. Your stats stay as they are." : {
+      "comment" : "Generated from registry surfaces.weeklyReflection.clearFailed. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Could not remove sign-in method." : {
       "comment" : "Generated from registry signIn.manage.removeFailed. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -15792,6 +15808,10 @@
           }
         }
       }
+    },
+    "Done and let go over the last %lld weeks" : {
+      "comment" : "Generated from registry surfaces.logbookRhythm.recentWeeks.chartLabel. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Done Today" : {
       "localizations" : {
@@ -20436,6 +20456,10 @@
           }
         }
       }
+    },
+    "Hide rhythm" : {
+      "comment" : "Generated from registry surfaces.logbookRhythm.collapseTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Hide Sidebar" : {
       "comment" : "Generated from registry actions.actions.app.toggleSidebar.removeTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -25868,6 +25892,10 @@
           }
         }
       }
+    },
+    "Moved" : {
+      "comment" : "Generated from registry surfaces.logbookRhythm.details.moved. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Moved %lld tasks to %@" : {
       "comment" : "Generated from registry surfaces.toasts.templates.movedBulk.format. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -38683,6 +38711,10 @@
       "comment" : "Generated from registry widgets.options.tag.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Show rhythm" : {
+      "comment" : "Generated from registry surfaces.logbookRhythm.expandTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Show Sidebar" : {
       "comment" : "Generated from registry actions.actions.app.toggleSidebar.addTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -41100,6 +41132,14 @@
           }
         }
       }
+    },
+    "Sweeps" : {
+      "comment" : "Generated from registry surfaces.logbookRhythm.foundations.sweepsLabel. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Swept in %lld of the last %@ weeks" : {
+      "comment" : "Generated from registry surfaces.logbookRhythm.foundations.recentSweeps. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Swipe right" : {
       "comment" : "Generated from registry settings.pages.appearance.sections.appearance.items.3.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -43893,6 +43933,10 @@
         }
       }
     },
+    "This month" : {
+      "comment" : "Generated from registry surfaces.logbookRhythm.details.thisMonth. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "This photo is too big. Pick one under 5 MB." : {
       "comment" : "Generated from registry surfaces.avatar.copy.photoTooLarge.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -44020,6 +44064,10 @@
           }
         }
       }
+    },
+    "This week" : {
+      "comment" : "Generated from registry surfaces.logbookRhythm.recentWeeks.thisWeek. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Thorough" : {
       "comment" : "Generated from registry settings.keys.pccReasoning.options.2.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -44866,6 +44914,10 @@
           }
         }
       }
+    },
+    "Totals since you started." : {
+      "comment" : "Generated from registry surfaces.logbookRhythm.foundations.footer. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Tracked" : {
       "comment" : "Generated from registry destinations.destinations.review.groups.tracked.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -46978,6 +47030,10 @@
         }
       }
     },
+    "Week of %@: %@ done, %@ let go" : {
+      "comment" : "Generated from registry surfaces.logbookRhythm.recentWeeks.weekLabel. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Weekly" : {
       "localizations" : {
         "pt-BR" : {
@@ -47862,6 +47918,10 @@
           }
         }
       }
+    },
+    "Wrap-ups" : {
+      "comment" : "Generated from registry surfaces.logbookRhythm.foundations.wrapUpsLabel. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "x = %@%@" : {
       "localizations" : {

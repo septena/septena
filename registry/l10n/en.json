@@ -936,6 +936,18 @@
       "settings.copy.ai_explainer.captureTitle.label"
     ]
   },
+  "Captured by agents": {
+    "text": "Captured by agents",
+    "paths": [
+      "surfaces.logbookRhythm.details.capturedByAgents"
+    ]
+  },
+  "Captured by you": {
+    "text": "Captured by you",
+    "paths": [
+      "surfaces.logbookRhythm.details.capturedByYou"
+    ]
+  },
   "Carambola": {
     "text": "Carambola",
     "paths": [
@@ -1081,6 +1093,12 @@
     "text": "Clear When",
     "paths": [
       "actions.actions.task.clearSchedule.title"
+    ]
+  },
+  "Clear reflection stats": {
+    "text": "Clear reflection stats",
+    "paths": [
+      "surfaces.weeklyReflection.clearTitle"
     ]
   },
   "Clear reflection stats?": {
@@ -1370,6 +1388,12 @@
     "paths": [
       "surfaces.sharing.copy.failed.label",
       "surfaces.deviceSignIn.copy.unreachable.label"
+    ]
+  },
+  "Could not reach Septena. Your stats stay as they are.": {
+    "text": "Could not reach Septena. Your stats stay as they are.",
+    "paths": [
+      "surfaces.weeklyReflection.clearFailed"
     ]
   },
   "Could not remove sign-in method.": {
@@ -1772,6 +1796,15 @@
       "surfaces.doing.exits.done.label",
       "surfaces.weeklyReflection.doneLabel",
       "plans.paywall.done"
+    ]
+  },
+  "Done and let go over the last {count} weeks": {
+    "text": "Done and let go over the last {count} weeks",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.logbookRhythm.recentWeeks.chartLabel"
     ]
   },
   "Drag and zoom to fit the photo in the circle.": {
@@ -2362,6 +2395,12 @@
     "text": "Hide area and project",
     "paths": [
       "widgets.options.hideSubtitle.title"
+    ]
+  },
+  "Hide rhythm": {
+    "text": "Hide rhythm",
+    "paths": [
+      "surfaces.logbookRhythm.collapseTitle"
     ]
   },
   "History": {
@@ -2994,6 +3033,12 @@
     "text": "Move up",
     "paths": [
       "settings.copy.smart_lists_editor.moveUp.label"
+    ]
+  },
+  "Moved": {
+    "text": "Moved",
+    "paths": [
+      "surfaces.logbookRhythm.details.moved"
     ]
   },
   "Moved to later": {
@@ -4761,6 +4806,12 @@
       "widgets.options.tag.detail"
     ]
   },
+  "Show rhythm": {
+    "text": "Show rhythm",
+    "paths": [
+      "surfaces.logbookRhythm.expandTitle"
+    ]
+  },
   "Show sidebar counts": {
     "text": "Show sidebar counts",
     "paths": [
@@ -5120,6 +5171,22 @@
     "paths": [
       "surfaces.taskDetail.weekdays.6.title",
       "surfaces.taskDetail.calendarWeekdays.0.title"
+    ]
+  },
+  "Sweeps": {
+    "text": "Sweeps",
+    "paths": [
+      "surfaces.logbookRhythm.foundations.sweepsLabel"
+    ]
+  },
+  "Swept in {count} of the last {weeks} weeks": {
+    "text": "Swept in {count} of the last {weeks} weeks",
+    "placeholders": [
+      "count",
+      "weeks"
+    ],
+    "paths": [
+      "surfaces.logbookRhythm.foundations.recentSweeps"
     ]
   },
   "Switched to another task": {
@@ -5579,6 +5646,12 @@
       "surfaces.sharing.copy.invalid.label"
     ]
   },
+  "This month": {
+    "text": "This month",
+    "paths": [
+      "surfaces.logbookRhythm.details.thisMonth"
+    ]
+  },
   "This photo is too big. Pick one under 5 MB.": {
     "text": "This photo is too big. Pick one under 5 MB.",
     "paths": [
@@ -5598,6 +5671,13 @@
     ],
     "paths": [
       "surfaces.taskReferences.add.limitReached.format"
+    ]
+  },
+  "This week": {
+    "text": "This week",
+    "paths": [
+      "surfaces.logbookRhythm.recentWeeks.thisWeek",
+      "surfaces.logbookRhythm.details.thisWeek"
     ]
   },
   "Thorough": {
@@ -5740,6 +5820,12 @@
     "text": "Topography",
     "paths": [
       "tokens.textures.topography.name"
+    ]
+  },
+  "Totals since you started.": {
+    "text": "Totals since you started.",
+    "paths": [
+      "surfaces.logbookRhythm.foundations.footer"
     ]
   },
   "Tracked": {
@@ -6027,6 +6113,17 @@
       "surfaces.taskDetail.repeatUnits.1.title"
     ]
   },
+  "Week of {date}: {done} done, {letGo} let go": {
+    "text": "Week of {date}: {done} done, {letGo} let go",
+    "placeholders": [
+      "date",
+      "done",
+      "letGo"
+    ],
+    "paths": [
+      "surfaces.logbookRhythm.recentWeeks.weekLabel"
+    ]
+  },
   "Welcome back": {
     "text": "Welcome back",
     "paths": [
@@ -6175,6 +6272,12 @@
     "text": "Working lists shown at the top of the sidebar.",
     "paths": [
       "settings.copy.smart_lists_editor.topFooter.label"
+    ]
+  },
+  "Wrap-ups": {
+    "text": "Wrap-ups",
+    "paths": [
+      "surfaces.logbookRhythm.foundations.wrapUpsLabel"
     ]
   },
   "Year": {

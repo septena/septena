@@ -2596,6 +2596,32 @@ enum RegistrySurfaces {
     default: return nil
     }
   }
+  /// Settings ▸ Privacy & Data: the Clear reflection stats row and its failure line (ST3, #818).
+  static let weeklyReflectionClearTitle: String = RegistryL10n.t("Clear reflection stats")
+  static let weeklyReflectionClearFailed: String = RegistryL10n.t("Could not reach Septena. Your stats stay as they are.")
+  /// Logbook Rhythm copy (`surfaces.json` `logbookRhythm`, ST3 #818).
+  static let logbookRhythmExpandTitle: String = RegistryL10n.t("Show rhythm")
+  static let logbookRhythmCollapseTitle: String = RegistryL10n.t("Hide rhythm")
+  static let logbookRhythmFoundationsTitle: String = RegistryL10n.t("Foundations")
+  static let logbookRhythmFoundationsFooter: String = RegistryL10n.t("Totals since you started.")
+  static let logbookRhythmFoundationsSweepsLabel: String = RegistryL10n.t("Sweeps")
+  static let logbookRhythmFoundationsWrapUpsLabel: String = RegistryL10n.t("Wrap-ups")
+  static func logbookRhythmFoundationsRecentSweeps(count: Int, weeks: String) -> String { RegistryL10n.format("Swept in %lld of the last %@ weeks", english: "Swept in %lld of the last %@ weeks", args: [count, weeks]) }
+  static let logbookRhythmRecentWeeksTitle: String = RegistryL10n.t("Recent weeks")
+  static func logbookRhythmRecentWeeksChartLabel(count: Int) -> String { RegistryL10n.format("Done and let go over the last %lld weeks", english: "Done and let go over the last %lld weeks", args: [count]) }
+  static func logbookRhythmRecentWeeksWeekLabel(date: String, done: String, letGo: String) -> String { RegistryL10n.format("Week of %@: %@ done, %@ let go", english: "Week of %@: %@ done, %@ let go", args: [date, done, letGo]) }
+  static let logbookRhythmRecentWeeksThisWeek: String = RegistryL10n.t("This week")
+  static let logbookRhythmDetailsTitle: String = RegistryL10n.t("Details")
+  static let logbookRhythmDetailsThisWeek: String = RegistryL10n.t("This week")
+  static let logbookRhythmDetailsThisMonth: String = RegistryL10n.t("This month")
+  static let logbookRhythmDetailsCapturedByYou: String = RegistryL10n.t("Captured by you")
+  static let logbookRhythmDetailsCapturedByAgents: String = RegistryL10n.t("Captured by agents")
+  static let logbookRhythmDetailsMoved: String = RegistryL10n.t("Moved")
+  /// Each Recent weeks series' fruit accent (`tokens.json` `fruitAccents`) by metric,
+  /// and which side of the fruit (`light` / `dark`) it draws in each appearance.
+  static let logbookRhythmMarkFruit: [String: String] = ["done": "haskap", "let_go": "yuzu"]
+  static let logbookRhythmMarkLightVariant: [String: String] = ["done": "light", "let_go": "light"]
+  static let logbookRhythmMarkDarkVariant: [String: String] = ["done": "dark", "let_go": "light"]
   /// Quick Find copy (`surfaces.json` `quickFind`).
   static let quickFindPlaceholder: String = RegistryL10n.t("Search tasks, projects, areas…")
   static let quickFindCommandPlaceholder: String = RegistryL10n.t("Search or run a command…")

@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import Observation
 import SeptenaSharedCore
@@ -87,11 +88,25 @@ struct StatSummary: Decodable, Equatable {
     let end: String
     let totals: [String: Int]
   }
+  struct Month: Decodable, Equatable {
+    let month: String
+    let totals: [String: Int]
+  }
   struct Note: Decodable, Equatable {
     let id: String
     let params: [String: Int]
   }
+  struct RecentSweeps: Decodable, Equatable {
+    let weeks: Int
+    let count: Int
+  }
+  /// Newest first: `weeks[0]` holds `today`.
   let weeks: [Week]
+  /// Newest first: `months[0]` holds `today`.
+  let months: [Month]
+  /// All-time totals of the foundation metrics.
+  let foundations: [String: Int]
+  let recentSweeps: RecentSweeps
   let note: Note?
 
   /// The week that holds `today` (the core lists the newest first).
@@ -199,10 +214,11 @@ enum StatCore {
   }
 
   /// Weeks end on Sunday (ISO 7) until the review-day chapters (ADR 0070)
-  /// move it. One week is all the reflection header reads.
+  /// move it. The reflection header reads the newest week; the Logbook
+  /// Rhythm reads all twelve, the current month and the foundations.
   static func summarize(rows: [StatDayRow], today: String) -> StatSummary? {
     call("summarizeStats",
-         SummaryInput(rows: rows, today: today, weekEndsOn: 7, weeks: 1, months: 1),
+         SummaryInput(rows: rows, today: today, weekEndsOn: 7, weeks: LogbookRhythm.weekCount, months: 1),
          returning: StatSummary.self)
   }
 }
@@ -329,6 +345,17 @@ final class StatDays {
     changed()
   }
 
+  /// Clear reflection stats (docs/USER_STATS_SPEC.md §6 item 4). Signed in:
+  /// `POST /v1/stats/clear`, then the local mirror empties. Signed out: the
+  /// local table only. A failed request throws and changes nothing. Tasks
+  /// never change.
+  func clear() async throws {
+    if TaskBackendClient.hasSession {
+      try await TaskBackendClient.shared.clearStats()
+    }
+    replaceAll(with: [])
+  }
+
   /// Stages the deletes of every row in `context`, for the account wipe.
   /// The caller saves.
   func stageDeleteAll(in context: ModelContext) {
@@ -415,5 +442,163 @@ struct WeeklyReflection: Equatable {
       done: totals["done"] ?? 0,
       letGo: totals["let_go"] ?? 0,
       note: summary.note.flatMap { RegistrySurfaces.weeklyReflectionNote($0.id, params: $0.params) })
+  }
+}
+
+// MARK: - Logbook Rhythm
+
+/// What the Logbook Rhythm shows when the Logbook's Weekly Reflection card
+/// opens (docs/USER_STATS_SPEC.md §6.2, ST3 #818): all-time foundations,
+/// the last twelve weeks of Done and Let go, and this week's and this
+/// month's captures and moves. Every number comes from the core's
+/// `summarizeStats`; nothing here adds days into weeks. The SwiftUI card
+/// (`LogbookRhythmCard`) and the AppKit cell (`KitWeeklyReflectionCell`)
+/// both draw this value.
+struct LogbookRhythm: Equatable {
+  /// The weeks the chart draws, and the weeks `summarizeStats` returns.
+  static let weekCount = 12
+
+  struct Week: Equatable {
+    let start: String
+    let done: Int
+    let letGo: Int
+    /// "Week of Nov 24: 12 done, 3 let go": the hover line and the
+    /// accessibility label.
+    let label: String
+  }
+
+  struct Counts: Equatable {
+    let capturedByYou: Int
+    let capturedByAgents: Int
+    let moved: Int
+
+    init(_ totals: [String: Int]?) {
+      capturedByYou = totals?["created"] ?? 0
+      capturedByAgents = totals?["created_agent"] ?? 0
+      moved = totals?["deferred"] ?? 0
+    }
+  }
+
+  let done: Int
+  let letGo: Int
+  let sweeps: Int
+  /// Shown only above 0: nothing counts wrap-ups until Daily Review ships.
+  let wrapUps: Int
+  /// "Swept in 3 of the last 4 weeks".
+  let recentSweeps: String
+  /// Oldest first, so this week sits on the trailing edge.
+  let weeks: [Week]
+  /// The largest Done or Let go of `weeks`: the one scale both series
+  /// share. 0 when every week is empty.
+  let scaleMax: Int
+  /// The start of the oldest week (short month and day), under the chart.
+  let startLabel: String
+  let thisWeek: Counts
+  let thisMonth: Counts
+
+  /// Nil when the setting is off or the core refused the rows.
+  @MainActor
+  static func current(today: String) -> LogbookRhythm? {
+    guard StatDays.isShown, let summary = StatDays.shared.summary(today: today) else { return nil }
+    return LogbookRhythm(summary)
+  }
+
+  init(_ summary: StatSummary) {
+    let f = summary.foundations
+    done = f["done"] ?? 0
+    letGo = f["let_go"] ?? 0
+    sweeps = f["sweep"] ?? 0
+    wrapUps = f["wrap_up"] ?? 0
+    recentSweeps = RegistrySurfaces.logbookRhythmFoundationsRecentSweeps(
+      count: summary.recentSweeps.count, weeks: summary.recentSweeps.weeks.formatted())
+    weeks = summary.weeks.reversed().map { w in
+      let done = w.totals["done"] ?? 0
+      let letGo = w.totals["let_go"] ?? 0
+      return Week(start: w.start, done: done, letGo: letGo,
+                  label: RegistrySurfaces.logbookRhythmRecentWeeksWeekLabel(
+                    date: Self.shortDate(w.start), done: done.formatted(), letGo: letGo.formatted()))
+    }
+    scaleMax = weeks.reduce(0) { max($0, $1.done, $1.letGo) }
+    startLabel = weeks.first.map { Self.shortDate($0.start) } ?? ""
+    thisWeek = Counts(summary.weeks.first?.totals)
+    thisMonth = Counts(summary.months.first?.totals)
+  }
+
+  /// A `YYYY-MM-DD` day as a short month and day ("Nov 24").
+  static func shortDate(_ ymd: String) -> String {
+    let parts = ymd.split(separator: "-").compactMap { Int($0) }
+    guard parts.count == 3,
+          let date = Calendar.current.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
+    else { return ymd }
+    return date.formatted(.dateTime.month(.abbreviated).day())
+  }
+
+  // MARK: Chart geometry (§6.2), in plot units
+
+  static let barWidth: CGFloat = 7
+  static let pairGap: CGFloat = 2
+  /// The empty space around each week's pair, inside its slot.
+  static let slotPadding: CGFloat = 10
+  static let plotHeight: CGFloat = 56
+  static let minBarHeight: CGFloat = 2
+  static let barRadius: CGFloat = 2
+  /// The plot's height on screen; the units scale to it.
+  static let chartHeight: CGFloat = 64
+  /// The opacity of the other weeks while one is pointed at or held.
+  static let dimmedOpacity: Double = 0.45
+
+  /// A bar's height in plot units: 0 draws nothing, any count draws at
+  /// least `minBarHeight`.
+  func barHeight(_ value: Int) -> CGFloat {
+    guard value > 0, scaleMax > 0 else { return 0 }
+    return max(Self.minBarHeight, CGFloat(value) / CGFloat(scaleMax) * Self.plotHeight)
+  }
+
+  /// The two bars of week `index` (Done, then Let go) in a plot `size`
+  /// wide and tall: rectangles that stand on the bottom edge. An empty
+  /// bar has a zero height.
+  func bars(week index: Int, in size: CGSize) -> (done: CGRect, letGo: CGRect) {
+    let slot = size.width / CGFloat(max(weeks.count, 1))
+    let unit = slot / (2 * Self.barWidth + Self.pairGap + Self.slotPadding)
+    let yScale = size.height / Self.plotHeight
+    let barW = Self.barWidth * unit
+    let x = CGFloat(index) * slot + (slot - (2 * Self.barWidth + Self.pairGap) * unit) / 2
+    let week = weeks[index]
+    func bar(_ x: CGFloat, _ value: Int) -> CGRect {
+      let h = barHeight(value) * yScale
+      return CGRect(x: x, y: size.height - h, width: barW, height: h)
+    }
+    return (bar(x, week.done), bar(x + barW + Self.pairGap * unit, week.letGo))
+  }
+
+  /// The week under `x` in a plot `width` wide.
+  func week(at x: CGFloat, width: CGFloat) -> Int? {
+    guard !weeks.isEmpty, width > 0, x >= 0, x < width else { return nil }
+    return min(weeks.count - 1, Int(x / (width / CGFloat(weeks.count))))
+  }
+
+  /// A bar standing on the baseline with rounded top corners only, in a
+  /// top-left origin space (SwiftUI; AppKit flips its view).
+  static func barPath(_ rect: CGRect) -> CGPath {
+    let r = min(barRadius * rect.width / barWidth, rect.height, rect.width / 2)
+    let p = CGMutablePath()
+    p.move(to: CGPoint(x: rect.minX, y: rect.maxY))
+    p.addLine(to: CGPoint(x: rect.minX, y: rect.minY + r))
+    p.addQuadCurve(to: CGPoint(x: rect.minX + r, y: rect.minY), control: CGPoint(x: rect.minX, y: rect.minY))
+    p.addLine(to: CGPoint(x: rect.maxX - r, y: rect.minY))
+    p.addQuadCurve(to: CGPoint(x: rect.maxX, y: rect.minY + r), control: CGPoint(x: rect.maxX, y: rect.minY))
+    p.addLine(to: CGPoint(x: rect.maxX, y: rect.maxY))
+    p.closeSubpath()
+    return p
+  }
+
+  /// A series' fruit accent (`logbookRhythm.marks`) as light and dark hex.
+  /// Done is haskap; Let go is yuzu, light in both appearances.
+  static func markHex(_ metric: String) -> (light: String, dark: String)? {
+    guard let id = RegistrySurfaces.logbookRhythmMarkFruit[metric],
+          let fruit = RegistryTokens.fruitAccents.first(where: { $0.id == id }) else { return nil }
+    func side(_ variant: String?) -> String { variant == "dark" ? fruit.darkHex : fruit.lightHex }
+    return (side(RegistrySurfaces.logbookRhythmMarkLightVariant[metric]),
+            side(RegistrySurfaces.logbookRhythmMarkDarkVariant[metric]))
   }
 }
