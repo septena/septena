@@ -54,7 +54,7 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | `sharing.projects` | Share a project with other people (invite link, members, assign) | ships | ships | ships | planned | ships | planned | planned | - | none | `questions`, `shared-projects` |
 | `capture.share-target` | Share into Inbox | ships | ships | - | ships | ships | planned | planned | - | none | `capture` |
 | `capture.quick-entry` | Quick Entry global panel | - | - | ships | - | - | planned | planned | - | none | `capture` |
-| `edit.filing-suggestion` | On-device filing suggestion | ships | ships | ships | - | ships | planned | planned | - | none | `discuss` |
+| `edit.filing-suggestion` | On-device filing suggestion | ships | ships | ships | - | ships | planned | planned | - | none | `capture` |
 | `edit.undo` | Shared undo history | ships | ships | ships | ships | ships | planned | planned | - | none | `undo-and-history` |
 | `edit.multi-select` | Select multiple tasks | ships | ships | ships | ships | ships | planned | planned | - | none | `undo-and-history` |
 | `find.quick-find` | Quick Find | ships | ships | ships | ships | ships | planned | planned | - | `tasks_search` | `find` |
