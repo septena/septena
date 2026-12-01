@@ -2169,6 +2169,13 @@
         "when": "An agent handed the task over for review."
       },
       {
+        "id": "taskRow.filingSuggestion",
+        "form": "pill",
+        "face": "sans",
+        "icon": "action.move_to",
+        "when": "An Inbox row on Today with a filing suggestion: the arrow, the list's glyph and its name. One tap moves the task to that list."
+      },
+      {
         "id": "taskRow.tracked",
         "form": "pill",
         "face": "sans",

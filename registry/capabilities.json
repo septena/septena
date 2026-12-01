@@ -647,7 +647,7 @@
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
-      "web": "not_applicable",
+      "web": "ships",
       "android": "ships",
       "windows": "planned",
       "linux": "planned",

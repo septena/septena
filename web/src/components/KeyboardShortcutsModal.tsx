@@ -109,7 +109,6 @@ export function KeyboardShortcutsModal({
       if (!def?.shortcut) continue;
       if (def.shortcut.excludePlatforms?.includes("web")) continue;
       if (def.availability?.platforms && !def.availability.platforms.includes("web")) continue;
-      if (id === "task.moveSuggested") continue;
       const label = registryText(def.desktopTitle ?? def.title, language);
       rows.push({
         label,

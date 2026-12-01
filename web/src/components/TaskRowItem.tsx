@@ -176,6 +176,11 @@ export interface TaskRowItemProps {
     paused?: boolean;
   }) => void;
   onMoveTask: (target: { area: string | null; project: string | null }) => void;
+  /**
+   * The Inbox filing pill (surfaces.json `taskRow.filingSuggestion`): the pick's
+   * label ("Move to <list>"), its list glyph and name. One click files the task there.
+   */
+  filingSuggestion?: { title: string; label: string; glyph: React.ReactNode; onApply: () => void } | null;
   onAddChecklistItem: (title: string) => void;
   onToggleChecklistItem: (item: ChecklistItemRow) => void;
   onDeleteChecklistItem: (item: ChecklistItemRow) => void;
@@ -1813,6 +1818,27 @@ export function TaskRowItem(props: TaskRowItemProps) {
             className="rounded-full bg-[var(--bg-hover)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             Accept
+          </button>
+        )}
+      </>
+    ),
+    "taskRow.filingSuggestion": (
+      <>
+        {props.filingSuggestion && !isInactive && (
+          // A flat capsule in the neutral chip fill: arrow, list glyph, list name (truncated).
+          <button
+            type="button"
+            aria-label={props.filingSuggestion.label}
+            title={props.filingSuggestion.label}
+            onClick={(e) => {
+              e.stopPropagation();
+              props.filingSuggestion!.onApply();
+            }}
+            className="inline-flex h-5 min-w-0 max-w-[140px] items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-selected)]"
+          >
+            <RegistryIcon token="action.move_to" aria-hidden className="h-[9px] w-[9px] shrink-0" strokeWidth={2.75} />
+            <span aria-hidden className="flex shrink-0 items-center">{props.filingSuggestion.glyph}</span>
+            <span aria-hidden className="min-w-0 truncate">{props.filingSuggestion.title}</span>
           </button>
         )}
       </>

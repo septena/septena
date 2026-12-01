@@ -668,6 +668,7 @@
         "ios",
         "ipados",
         "macos",
+        "web",
         "android",
         "windows",
         "linux"

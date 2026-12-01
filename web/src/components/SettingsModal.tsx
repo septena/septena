@@ -1020,6 +1020,15 @@ export function SettingsModal({
             onChange={(v) => onChangePref("inboxZeroMotionEnabled", v)}
           />
         );
+      case "tasksFilingSuggestions":
+        return (
+          <ToggleRow
+            label={label}
+            detail={detail}
+            checked={prefs.tasksFilingSuggestions}
+            onChange={(v) => onChangePref("tasksFilingSuggestions", v)}
+          />
+        );
       case "agentsPaused":
         return (
           <ToggleRow
