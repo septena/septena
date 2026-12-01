@@ -40,6 +40,7 @@ import app.septena.core.generated.RegistryCheckbox
 import app.septena.core.generated.RegistryCompletionMotion
 import app.septena.core.generated.RegistryLeaveMotion
 import app.septena.core.generated.RegistryRemoteMomentMotion
+import app.septena.core.generated.RegistrySymbolMotion
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.generated.RegistryIconIds
 import app.septena.core.generated.RegistryTaskRowIds
@@ -51,6 +52,8 @@ import app.septena.ui.CompletionMotionConfig
 import app.septena.ui.LeaveMotionConfig
 import app.septena.ui.RemoteMomentMotionConfig
 import app.septena.ui.LocalCompletionMotion
+import app.septena.ui.LocalSymbolMotion
+import app.septena.ui.SymbolMotionConfig
 import app.septena.ui.LocalTaskHaptics
 import app.septena.ui.LocalMagicPlusColor
 import app.septena.ui.LocalSelectionWashAlpha
@@ -133,6 +136,8 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
     // The task row anatomy (surfaces.json `taskRow`, ADR 0068), read once.
     val taskRowAnatomy = remember { registryTaskRowAnatomy() }
     val completionMotion = rememberCompletionMotion()
+    val systemAnimations = rememberSystemAnimationsOn()
+    val symbolMotion = remember(systemAnimations) { registrySymbolMotion(reduceMotion = !systemAnimations) }
     val haptics = rememberSeptenaHaptics()
 
     CompositionLocalProvider(
@@ -145,6 +150,7 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
         LocalSelectionWashAlpha provides themeColors.selectionAlpha,
         LocalTaskRowAnatomy provides taskRowAnatomy,
         LocalCompletionMotion provides completionMotion,
+        LocalSymbolMotion provides symbolMotion,
         LocalTaskHaptics provides haptics,
     ) {
         MaterialTheme(colorScheme = colors) {
@@ -378,6 +384,20 @@ fun rememberSystemAnimationsOn(): Boolean {
         ) > 0f
     }
 }
+
+/** Symbol motion from `RegistrySymbolMotion` (`tokens.json` `motion.symbols`, docs/DesignSpec.md §9). */
+internal fun registrySymbolMotion(reduceMotion: Boolean) = SymbolMotionConfig(
+    popMs = RegistrySymbolMotion.POP_DURATION_MS,
+    popPeakScale = RegistrySymbolMotion.POP_PEAK_SCALE,
+    shakeMs = RegistrySymbolMotion.SHAKE_DURATION_MS,
+    shakeDegrees = RegistrySymbolMotion.SHAKE_DEGREES,
+    drawMs = RegistrySymbolMotion.DRAW_DURATION_MS,
+    drawFromScale = RegistrySymbolMotion.DRAW_FROM_SCALE,
+    breatheMs = RegistrySymbolMotion.BREATHE_DURATION_MS,
+    breatheMinScale = RegistrySymbolMotion.BREATHE_MIN_SCALE,
+    breatheMinOpacity = RegistrySymbolMotion.BREATHE_MIN_OPACITY,
+    reduceMotion = reduceMotion,
+)
 
 /** The leave motion from `RegistryLeaveMotion` (`tokens.json` `motion.leave`). */
 internal fun registryLeaveMotion(reduceMotion: Boolean) = LeaveMotionConfig(

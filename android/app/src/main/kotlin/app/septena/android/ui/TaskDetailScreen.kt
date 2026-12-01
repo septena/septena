@@ -129,6 +129,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import app.septena.core.generated.RegistrySymbolMotion
+import app.septena.ui.symbolMotion
 
 internal data class DetailListItem(
     val id: String,
@@ -791,6 +793,11 @@ fun TaskDetailScreen(
                                     filled = isStarred,
                                     tint = if (isStarred) todayGold else MaterialTheme.colorScheme.onSurface,
                                     size = 21.dp,
+                                    modifier = Modifier.symbolMotion(
+                                        RegistrySymbolMotion.STAR.kind,
+                                        RegistrySymbolMotion.STAR.trigger,
+                                        value = isStarred,
+                                    ),
                                 )
                             }
                         }
@@ -1212,7 +1219,16 @@ fun TaskDetailScreen(
                                                     expanded = openPicker == RegistryTaskAttributeIds.REMINDER,
                                                     enabled = canEdit,
                                                     icon = {
-                                                        BellSmallGlyph(tint = if (reminderAt != null) accent else mutedInk, size = 15.dp)
+                                                        BellSmallGlyph(
+                                                            tint = if (reminderAt != null) accent else mutedInk,
+                                                            size = 15.dp,
+                                                            modifier = Modifier.symbolMotion(
+                                                                RegistrySymbolMotion.REMINDER_SET.kind,
+                                                                RegistrySymbolMotion.REMINDER_SET.trigger,
+                                                                value = reminderAt != null,
+                                                                whenTrue = true,
+                                                            ),
+                                                        )
                                                     },
                                                     onToggle = { openAttribute(RegistryTaskAttributeIds.REMINDER) },
                                                 ) {

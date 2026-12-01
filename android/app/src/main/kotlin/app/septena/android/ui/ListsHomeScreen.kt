@@ -98,6 +98,8 @@ import app.septena.ui.TaskCardSlice
 import app.septena.ui.cardPosition
 import app.septena.ui.rememberMagicPlusListInsert
 import kotlinx.coroutines.launch
+import app.septena.core.generated.RegistrySymbolMotion
+import app.septena.ui.symbolMotion
 
 private val SIDEBAR_ROW_HEIGHT = 42.dp
 private val TILE_GUTTER = 10.dp
@@ -1302,7 +1304,17 @@ private fun SmartListPillTile(
                 contentAlignment = Alignment.CenterStart,
                 modifier = Modifier.size(26.dp),
             ) {
-                SeptenaGlyph(kind = iconKind, tint = iconTint, size = 21.dp)
+                SeptenaGlyph(
+                    kind = iconKind,
+                    tint = iconTint,
+                    size = 21.dp,
+                    modifier = Modifier.symbolMotion(
+                        RegistrySymbolMotion.LIST_SELECT.kind,
+                        RegistrySymbolMotion.LIST_SELECT.trigger,
+                        value = isSelected,
+                        whenTrue = true,
+                    ),
+                )
             }
             Spacer(modifier = Modifier.weight(1f))
             if (count != null) {
@@ -1666,7 +1678,17 @@ private fun CompactSidebarSmartRow(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier.width(24.dp),
             ) {
-                SeptenaGlyph(kind = iconKind, tint = iconTint, size = 18.dp)
+                SeptenaGlyph(
+                    kind = iconKind,
+                    tint = iconTint,
+                    size = 18.dp,
+                    modifier = Modifier.symbolMotion(
+                        RegistrySymbolMotion.LIST_SELECT.kind,
+                        RegistrySymbolMotion.LIST_SELECT.trigger,
+                        value = isSelected,
+                        whenTrue = true,
+                    ),
+                )
             }
             Text(
                 text = title,

@@ -80,6 +80,7 @@ import { QuestionCard } from "./QuestionCard";
 import { DateBoardButton } from "./DateBoard";
 import { RegistryIcon } from "./RegistryIcon";
 import { LeaveChip, leaveRowAttrs, type RowLeave } from "./LeaveChip";
+import { SymbolMotion } from "@/components/SymbolMotion";
 
 /** The task row anatomy (surfaces.json `taskRow`, ADR 0068). */
 const TASK_ROW = SURFACES_CATALOG.taskRow;
@@ -634,7 +635,9 @@ export function TaskDetailEditor({
       case "reminder":
         return (
           <label className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 text-[var(--text-secondary)]">
-            <Bell className="h-3.5 w-3.5" />
+            <SymbolMotion moment="reminderSet" value={Boolean(task.reminderAt)} whenTrue>
+              <Bell className="h-3.5 w-3.5" />
+            </SymbolMotion>
             <span>{attribute.label}</span>
             <input
               type="datetime-local"
@@ -887,10 +890,12 @@ export function TaskDetailEditor({
               title={task.starred ? "Unstar (⌘⌥S)" : "Star (⌘⌥S)"}
               className="rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             >
-              <Star
-                className="h-4 w-4"
-                style={task.starred ? { color: "#f59e0b", fill: "#f59e0b" } : undefined}
-              />
+              <SymbolMotion moment="star" value={Boolean(task.starred)}>
+                <Star
+                  className="h-4 w-4"
+                  style={task.starred ? { color: "#f59e0b", fill: "#f59e0b" } : undefined}
+                />
+              </SymbolMotion>
             </button>
             {!isPageMode && props.onOpenTaskPage && (
               <button

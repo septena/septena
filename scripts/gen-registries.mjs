@@ -235,6 +235,22 @@ function validateTokens(tokens) {
   for (const k of TODAY_SETTLE_IN_INT_KEYS) {
     assert(Number.isInteger(si[k]) && si[k] > 0, `tokens.json: motion.todaySettleIn.${k} must be a positive integer`);
   }
+  const sy = tokens.motion?.symbols;
+  assert(sy && typeof sy === "object", "tokens.json: missing motion.symbols");
+  assert(JSON.stringify(Object.keys(sy.kinds ?? {}).sort()) === JSON.stringify(Object.keys(SYMBOL_KINDS).sort()), `tokens.json: motion.symbols.kinds must be exactly ${Object.keys(SYMBOL_KINDS).join(", ")}`);
+  for (const [kind, keys] of Object.entries(SYMBOL_KINDS)) {
+    for (const k of keys) assert(typeof sy.kinds[kind][k] === "number" && sy.kinds[kind][k] > 0, `tokens.json: motion.symbols.kinds.${kind}.${k} must be a positive number`);
+  }
+  assert(Number.isInteger(sy.kinds.pop.durationMs) && Number.isInteger(sy.kinds.shake.durationMs) && Number.isInteger(sy.kinds.draw.durationMs) && Number.isInteger(sy.kinds.breathe.durationMs), "tokens.json: motion.symbols.kinds durationMs must be integers");
+  assert(sy.kinds.breathe.minScale < 1 && sy.kinds.breathe.minOpacity < 1 && sy.kinds.draw.fromScale < 1, "tokens.json: motion.symbols breathe and draw minimums must be below 1");
+  assert(JSON.stringify(Object.keys(sy.moments ?? {})) === JSON.stringify(SYMBOL_MOMENTS), `tokens.json: motion.symbols.moments must be exactly ${SYMBOL_MOMENTS.join(", ")} in that order`);
+  for (const id of SYMBOL_MOMENTS) {
+    const m = sy.moments[id];
+    assert(SYMBOL_APPLE_EFFECTS.includes(m.apple), `tokens.json: motion.symbols.moments.${id}.apple must be one of ${SYMBOL_APPLE_EFFECTS.join(", ")}`);
+    assert(typeof m.replace === "boolean", `tokens.json: motion.symbols.moments.${id}.replace must be a boolean`);
+    assert(m.kind in SYMBOL_KINDS, `tokens.json: motion.symbols.moments.${id}.kind must be one of ${Object.keys(SYMBOL_KINDS).join(", ")}`);
+    assert(SYMBOL_TRIGGERS.includes(m.trigger), `tokens.json: motion.symbols.moments.${id}.trigger must be one of ${SYMBOL_TRIGGERS.join(", ")}`);
+  }
   const hp = tokens.haptics;
   assert(hp && typeof hp === "object", "tokens.json: missing haptics");
   for (const id of HAPTIC_EVENTS) {
@@ -262,6 +278,11 @@ const CLEARED_INT_KEYS = ["minDoneToday", "sparkCount", "travelMs", "corePopMs",
 const CLEARED_FLOAT_KEYS = ["corePeakScale", "coreOpacity"];
 
 const HAPTIC_PATTERNS = ["taskDone", "taskDoneToday", "dayCleared", "inboxCleared", "proposalArrived", "ghostCheck", "agentReplied", "handedBack"];
+/** Symbol motion (`tokens.json` `motion.symbols`): the moments, their SF Symbol effects and the equivalents elsewhere. */
+const SYMBOL_MOMENTS = ["star", "todayMark", "listSelect", "reminderSet", "magicPlus", "syncActive", "emptyState"];
+const SYMBOL_APPLE_EFFECTS = ["bounce", "wiggle", "breathe", "drawOn"];
+const SYMBOL_KINDS = { pop: ["durationMs", "peakScale"], shake: ["durationMs", "degrees"], draw: ["durationMs", "fromScale"], breathe: ["durationMs", "minScale", "minOpacity"] };
+const SYMBOL_TRIGGERS = ["change", "appear", "active"];
 
 function validateCapabilities(caps) {
   assert(caps.version === 1, "capabilities.json: version must be 1");
@@ -1531,6 +1552,15 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  let fallback: String");
   lines.push("}");
   lines.push("");
+  lines.push("/// One symbol-motion moment (`registry/tokens.json` `motion.symbols`): the SF Symbol effect, whether a symbol change uses the replace transition, the equivalent kind other shells play, and when it plays.");
+  lines.push("struct RegistrySymbolMoment: Sendable, Hashable {");
+  lines.push("  let id: String");
+  lines.push("  let apple: String");
+  lines.push("  let replace: Bool");
+  lines.push("  let kind: String");
+  lines.push("  let trigger: String");
+  lines.push("}");
+  lines.push("");
   lines.push("/// Procedural header-wash texture descriptor (`registry/tokens.json`, ADR 0019).");
   lines.push("struct RegistryTextureOption: Sendable, Hashable, Identifiable {");
   lines.push("  let id: String");
@@ -1611,6 +1641,13 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  enum TodaySettleInMotion {");
   for (const k of TODAY_SETTLE_IN_INT_KEYS) {
     lines.push(`    static let ${k}: Int = ${tokens.motion.todaySettleIn[k]}`);
+  }
+  lines.push("  }");
+  lines.push("  /// Symbol motion (`motion.symbols`, docs/DesignSpec.md section 9): one effect per meaning.");
+  lines.push("  enum SymbolMotion {");
+  for (const id of SYMBOL_MOMENTS) {
+    const m = tokens.motion.symbols.moments[id];
+    lines.push(`    static let ${id} = RegistrySymbolMoment(id: ${swiftStr(id)}, apple: ${swiftStr(m.apple)}, replace: ${m.replace}, kind: ${swiftStr(m.kind)}, trigger: ${swiftStr(m.trigger)})`);
   }
   lines.push("  }");
   lines.push("  /// The composed completion haptics (`haptics.patterns`, docs/HAPTICS_SPEC.md).");
@@ -3427,6 +3464,24 @@ function generateKotlinCore(bundle) {
   lines.push("/** The Inbox zero header motion (`registry/tokens.json` `motion.inboxZero`). */");
   lines.push("object RegistryInboxZeroMotion {");
   lines.push(`    const val HOLD_MS: Long = ${tokens.motion.inboxZero.holdMs}L`);
+  lines.push("}");
+  lines.push("");
+  lines.push("/** One symbol-motion moment (`registry/tokens.json` `motion.symbols`): the equivalent kind Compose plays and when it plays. */");
+  lines.push("data class RegistrySymbolMoment(val id: String, val kind: String, val trigger: String)");
+  lines.push("");
+  lines.push("/** Symbol motion (`registry/tokens.json` `motion.symbols`, docs/DesignSpec.md section 9): one effect per meaning. */");
+  lines.push("object RegistrySymbolMotion {");
+  for (const id of SYMBOL_MOMENTS) {
+    const m = tokens.motion.symbols.moments[id];
+    lines.push(`    val ${constName(id)}: RegistrySymbolMoment = RegistrySymbolMoment(${JSON.stringify(id)}, ${JSON.stringify(m.kind)}, ${JSON.stringify(m.trigger)})`);
+  }
+  for (const [kind, keys] of Object.entries(SYMBOL_KINDS)) {
+    for (const k of keys) {
+      const v = tokens.motion.symbols.kinds[kind][k];
+      const name = `${constName(kind)}_${constName(k)}`;
+      lines.push(k === "durationMs" ? `    const val ${name}: Int = ${v}` : `    const val ${name}: Float = ${Number(v)}f`);
+    }
+  }
   lines.push("}");
   lines.push("");
   lines.push("/** One haptic beat (`registry/tokens.json` `haptics.patterns`): a continuous beat lasts durationMs. */");

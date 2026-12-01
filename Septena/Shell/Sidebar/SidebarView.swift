@@ -606,7 +606,8 @@ struct SidebarRootView: View {
                    iconColor: spec.color,
                    title: spec.title,
                    titleInk: titleInk,
-                   count: spec.count)
+                   count: spec.count,
+                   isSelected: isSelected(spec.route))
     }
     .contextMenu { smartListContextMenu(for: spec) }
     .modifier(SmartListTaskDrop(route: spec.route, mutator: taskMutator))
@@ -616,7 +617,8 @@ struct SidebarRootView: View {
                    iconColor: spec.color,
                    title: spec.title,
                    titleInk: titleInk,
-                   count: spec.count)
+                   count: spec.count,
+                   isSelected: isSelected(spec.route))
     } menu: {
       smartListContextMenu(for: spec)
     }
@@ -1693,6 +1695,8 @@ struct SmartListRow: View {
   var titleInk: Color = .primary
   /// Muted gray count — neutral signal for total rows on this list.
   var count: Int? = nil
+  /// The row is the open list: its symbol bounces once when it becomes so.
+  var isSelected: Bool = false
 
   var body: some View {
     HStack(spacing: Theme.sidebarRowSpacing) {
@@ -1702,6 +1706,7 @@ struct SmartListRow: View {
       Image(systemName: icon)
         .scaledFont(size: Theme.sidebarIconSize, weight: .semibold)
         .foregroundStyle(iconColor)
+        .symbolMotion(.listSelect, whenTrue: isSelected)
         .frame(width: Theme.sidebarIconSize + 4, height: Theme.sidebarIconSize + 4)
       Text(title)
         .scaledFont(size: Theme.sidebarAreaTitleSize)
@@ -1843,6 +1848,7 @@ struct SmartListTile: View {
         Image(systemName: icon)
           .scaledFont(size: 20, weight: .semibold)
           .foregroundStyle(iconColor)
+          .symbolMotion(.listSelect, whenTrue: isSelected)
           .frame(width: 26, height: 26, alignment: .leading)
         Spacer()
         countCluster

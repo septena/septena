@@ -123,6 +123,8 @@ import {
   waitingName,
 } from "@/lib/waiting";
 import { CLEARED_MOTION, COMPLETION_MOTION, CompletionSettleController, completionMotionCssVars, type SettleSnapshot } from "@/lib/settle";
+import { symbolMotionCssVars } from "@/lib/symbolMotion";
+import { SymbolMotion } from "@/components/SymbolMotion";
 import {
   LeaveController,
   leaveCause,
@@ -344,7 +346,7 @@ export function SeptenaApp() {
   // The completion stamp and settle numbers, once, as CSS custom properties
   // that globals.css reads (registry/tokens.json motion.completion).
   useEffect(() => {
-    for (const [name, value] of Object.entries({ ...completionMotionCssVars(), ...leaveMotionCssVars(), ...remoteMomentCssVars() })) {
+    for (const [name, value] of Object.entries({ ...completionMotionCssVars(), ...leaveMotionCssVars(), ...remoteMomentCssVars(), ...symbolMotionCssVars() })) {
       document.documentElement.style.setProperty(name, value);
     }
   }, []);
@@ -4557,6 +4559,7 @@ export function SeptenaApp() {
               : unselectedInk
         }`}
       >
+        <SymbolMotion moment="listSelect" value={selected} whenTrue className="shrink-0">
         <RegistryIcon
           token={dest.icon}
           className="h-4 w-4 shrink-0"
@@ -4568,6 +4571,7 @@ export function SeptenaApp() {
                 : undefined
           }
         />
+        </SymbolMotion>
         <span className="flex-1 truncate text-left">{registryText(dest.title, lang)}</span>
         {prefs.sidebarCounts && count > 0 && (
           <span className="font-mono-tabular text-xs text-[var(--text-secondary)]">{count}</span>
@@ -5191,7 +5195,9 @@ export function SeptenaApp() {
               </>
             ) : syncState.syncing ? (
               <>
-                <RefreshCw className="h-3.5 w-3.5 animate-spin" />
+                <SymbolMotion moment="syncActive" active>
+                  <RefreshCw className="h-3.5 w-3.5" />
+                </SymbolMotion>
                 <span>Syncing…</span>
               </>
             ) : outboxCount > 0 ? (
@@ -5313,7 +5319,9 @@ export function SeptenaApp() {
               className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1.5 font-medium hover:opacity-90"
               style={{ color: "var(--accent-check)" }}
             >
-              <Plus className="h-3.5 w-3.5" />
+              <SymbolMotion moment="magicPlus" value={quickAddOpen} whenTrue>
+                <Plus className="h-3.5 w-3.5" />
+              </SymbolMotion>
               <span className="hidden sm:inline">Quick Add</span>
             </button>
 
@@ -5956,7 +5964,11 @@ export function SeptenaApp() {
                   <section aria-label="Today" className="space-y-5">
                     {todayInboxTasks.length > 0 && !todayListGroups && (
                       renderSectionHeader({
-                        leading: <Sun className="h-4 w-4" style={{ color: todayIconColor }} />,
+                        leading: (
+                          <SymbolMotion moment="todayMark">
+                            <Sun className="h-4 w-4" style={{ color: todayIconColor }} />
+                          </SymbolMotion>
+                        ),
                         title: "Today",
                       })
                     )}

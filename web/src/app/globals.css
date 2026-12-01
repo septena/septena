@@ -366,6 +366,55 @@ code,
   50% { opacity: 0.55; transform: scale(0.96); }
 }
 
+/* Symbol motion (registry/tokens.json motion.symbols, docs/DesignSpec.md §9):
+   the web's equivalents of the SF Symbol effects. components/SymbolMotion.tsx
+   picks the class per moment; the timing comes from symbolMotionCssVars(). */
+.septena-sym {
+  display: inline-flex;
+  transform-origin: center;
+}
+
+@keyframes septena-sym-pop {
+  0% { transform: scale(1); }
+  40% { transform: scale(var(--septena-sym-pop-peak)); }
+  100% { transform: scale(1); }
+}
+
+@keyframes septena-sym-shake {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(calc(var(--septena-sym-shake-deg) * -1)); }
+  40% { transform: rotate(var(--septena-sym-shake-deg)); }
+  60% { transform: rotate(calc(var(--septena-sym-shake-deg) * -0.5)); }
+  80% { transform: rotate(calc(var(--septena-sym-shake-deg) * 0.5)); }
+}
+
+@keyframes septena-sym-draw {
+  from { opacity: 0; transform: scale(var(--septena-sym-draw-from)); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes septena-sym-breathe {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: var(--septena-sym-breathe-opacity); transform: scale(var(--septena-sym-breathe-scale)); }
+}
+
+.septena-sym-pop {
+  animation: septena-sym-pop var(--septena-sym-pop-ms) cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+.septena-sym-shake {
+  animation: septena-sym-shake var(--septena-sym-shake-ms) ease-in-out;
+  transform-origin: top center;
+}
+.septena-sym-draw {
+  animation: septena-sym-draw var(--septena-sym-draw-ms) cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+.septena-sym-breathe {
+  animation: septena-sym-breathe var(--septena-sym-breathe-ms) ease-in-out;
+}
+.septena-sym-breathe-loop {
+  animation: septena-sym-breathe var(--septena-sym-breathe-ms) ease-in-out infinite;
+}
+
 /* Inbox zero motion (docs/INBOX_ZERO_MOTION_SPEC.md §3): a replace swap, then
    the check mark path draws on. lucide's check is one path, so a dash offset
    draws it. The hold length comes from motion.inboxZero.holdMs in the app. */
@@ -404,6 +453,13 @@ code,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .septena-sym-pop,
+  .septena-sym-shake,
+  .septena-sym-draw,
+  .septena-sym-breathe,
+  .septena-sym-breathe-loop {
+    animation: none;
+  }
   .septena-inbox-zero-replace,
   .septena-inbox-zero-check,
   .septena-inbox-zero-check path {

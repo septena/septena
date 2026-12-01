@@ -140,6 +140,8 @@ struct ScreenTitleMenuLabel: View {
   let icon: String
   let iconTint: Color
   let title: String
+  /// The symbol motion the icon plays when it appears (the Today sun draws in).
+  var iconMoment: SymbolMoment? = nil
 
   var body: some View {
     // Intrinsic width (no `maxWidth: .infinity`) so the menu it triggers
@@ -155,6 +157,7 @@ struct ScreenTitleMenuLabel: View {
       Image(systemName: icon)
         .font(.title2)
         .foregroundStyle(iconTint)
+        .symbolMotionOnAppear(iconMoment)
         .frame(width: Theme.checkboxTap, alignment: .center)
         .offset(x: -Theme.checkboxLeadingNudge)
       HStack(spacing: 6) {

@@ -69,6 +69,14 @@
     }
   },
   "kotlin": {
+    "RegistrySymbolMotion.SYNC_ACTIVE": {
+      "reason": "Android and Windows show sync state as text, with no sync symbol to breathe yet.",
+      "issue": "#1057"
+    },
+    "RegistrySymbolMotion.EMPTY_STATE": {
+      "reason": "Android and Windows empty lists are text only, with no symbol to breathe yet.",
+      "issue": "#1057"
+    },
     "RegistryRules.SPOTLIGHT_COMPLETED_DAYS": {
       "reason": "Android has no system search index yet.",
       "issue": "#1014"

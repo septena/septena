@@ -105,6 +105,14 @@ struct TaskAttributeBar: View {
     /// The symbol in the pill's state: the filled variant while set or on
     /// (`icons.json` `sfSymbolOn`; DesignSpec "a toggle that is on is filled").
     func icon(on: Bool) -> String { registry.sfSymbol(on: on) }
+    /// The symbol motion its icon plays when the value changes (docs/DesignSpec.md §9).
+    var symbolMoment: SymbolMoment? {
+      switch self {
+      case .star: return .star
+      case .reminder: return .reminderSet
+      default: return nil
+      }
+    }
     var label: String { registry.label }
     /// Needs a saved task (tags, checklist, attachments, discuss).
     var editOnly: Bool { registry.editOnly }
@@ -288,7 +296,7 @@ struct TaskAttributeBar: View {
   /// inside the card (no sheet); Discuss holds the conversation once it starts.
   private func rowCard(_ attr: Attribute, edit: EditOnlyState?) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      AttributeRow(icon: attr.icon(on: isSet(attr, edit: edit)), label: attr.label,
+      AttributeRow(icon: attr.icon(on: isSet(attr, edit: edit)), symbolMoment: attr.symbolMoment, label: attr.label,
                    value: value(for: attr, edit: edit),
                    valueIcon: attr == .list ? listRowValueIcon : nil,
                    isSet: isSet(attr, edit: edit),
@@ -388,6 +396,7 @@ struct TaskAttributeBar: View {
           ForEach(Attribute.rail) { attr in
             if shows(attr) {
               AttributePill(icon: attr.icon(on: isSet(attr, edit: edit)),
+                            symbolMoment: attr.symbolMoment,
                             leadingIcon: attr == .list ? listPillIcon : nil,
                             label: attr.label,
                             value: value(for: attr, edit: edit), isSet: isSet(attr, edit: edit),
@@ -695,6 +704,7 @@ struct TaskAttributeBar: View {
 /// open in the card under the row.
 private struct AttributeRow: View {
   let icon: String
+  var symbolMoment: SymbolMoment? = nil
   let label: String
   let value: String?
   var valueIcon: AnyView? = nil
@@ -712,6 +722,7 @@ private struct AttributeRow: View {
         Image(systemName: icon)
           .font(.septenaSidebarRow)
           .foregroundStyle(isSet ? accent : Theme.inkSecondary)
+          .symbolMotion(symbolMoment, toggle: isSet)
           .frame(width: 22)
         Text(label)
           .font(.septenaSidebarRow)
@@ -747,6 +758,7 @@ private struct AttributeRow: View {
 
 private struct AttributePill: View {
   let icon: String
+  var symbolMoment: SymbolMoment? = nil
   var leadingIcon: AnyView? = nil
   let label: String
   let value: String?
@@ -802,6 +814,7 @@ private struct AttributePill: View {
         } else {
           Image(systemName: icon)
             .font(.system(size: 13, weight: .semibold))
+            .symbolMotion(symbolMoment, toggle: isSet)
         }
         Text(shownText)
           .font(.subheadline.weight(.medium))
