@@ -54,7 +54,7 @@ const list = (v: string | undefined) => (v ?? "").split(",").map((s) => s.trim()
 /// Maps RevenueCat store names onto the three paid sources (`src/admin/accounts.ts`).
 /// Grants (`PROMOTIONAL`) and unsupported stores stay out of RevenueCat rows.
 export function revenueCatSource(store?: string): RevenueCatSource | null {
-  switch (store) {
+  switch (store?.toUpperCase()) {
     case "APP_STORE":
     case "MAC_APP_STORE":
       return "apple";
@@ -323,6 +323,7 @@ export async function syncRevenueCatSubscriber(
   userId: string,
   fetchFn: typeof fetch = fetch,
   now = Date.now(),
+  opts: { revokeMissing?: boolean } = {},
 ): Promise<{ synced: number }> {
   const secret = env.REVENUECAT_SECRET_KEY;
   if (!secret) throw new RevenueCatApiError(503, "revenuecat_not_configured");
@@ -342,6 +343,7 @@ export async function syncRevenueCatSubscriber(
   const store = storeFor(env, userId);
   const existing = await store.entitlements();
   let synced = 0;
+  const seenRowIds = new Set<string>();
 
   for (const [productId, s] of Object.entries(sub.subscriptions ?? {})) {
     const source = revenueCatSource(s.store);
@@ -354,8 +356,15 @@ export async function syncRevenueCatSubscriber(
     });
     if (!plan) continue;
 
-    const txId = s.store_transaction_id ?? null;
-    const rowId = `${source}:${txId || productId}`;
+    const txId = s.store_transaction_id ? String(s.store_transaction_id) : null;
+    // Reuse a canonical webhook row for this source+product if one already exists,
+    // otherwise use a stable synthetic key (`rcsub:<source>:<productId>`) so renewals
+    // never create duplicate rows when REST v1's `store_transaction_id` rotates.
+    const canonical = existing.find(
+      (r) => r.source === source && r.productId === productId && !r.id.startsWith("rcsub:"),
+    );
+    const rowId = canonical?.id ?? `rcsub:${source}:${productId}`;
+    seenRowIds.add(rowId);
     const expiresMs = parseIsoMs(s.expires_date);
     const graceMs = parseIsoMs(s.grace_period_expires_date);
     const refundedMs = parseIsoMs(s.refunded_at);
@@ -382,7 +391,7 @@ export async function syncRevenueCatSubscriber(
       productId,
       plan: plan === "pro" ? "pro" : null,
       expiresAt,
-      originalTransactionId: txId,
+      originalTransactionId: canonical?.originalTransactionId ?? txId,
       status,
       environment,
       note: "rc:sync",
@@ -410,8 +419,9 @@ export async function syncRevenueCatSubscriber(
       });
       if (!plan) continue;
       const pass = revenueCatPass({ product_id: productId, type: "NON_RENEWING_PURCHASE", expiration_at_ms: null }, plan);
-      const txId = p.store_transaction_id || p.id || productId;
+      const txId = p.store_transaction_id ? String(p.store_transaction_id) : p.id || productId;
       const rowId = `${source}:${txId}`;
+      seenRowIds.add(rowId);
       const purchaseMs = parseIsoMs(p.purchase_date) ?? now;
       const passOpts = passOptionsFromRows(existing, rowId, false, pass !== null, now);
       const event: RevenueCatEvent = {
@@ -436,6 +446,29 @@ export async function syncRevenueCatSubscriber(
         else existing.push(updated);
         synced += 1;
       }
+    }
+  }
+
+  if (opts.revokeMissing) {
+    for (const r of existing) {
+      if (r.source !== "apple" && r.source !== "google" && r.source !== "stripe") continue;
+      if (seenRowIds.has(r.id) || !isRowActive(r, now)) continue;
+      const wrote = await store.putEntitlement(
+        {
+          id: r.id,
+          source: r.source,
+          productId: r.productId,
+          plan: r.plan ?? null,
+          expiresAt: Math.min(r.expiresAt ?? now, now),
+          originalTransactionId: r.originalTransactionId,
+          status: "expired",
+          environment: r.environment,
+          note: "rc:transfer_out",
+          signedAt: now,
+        },
+        "webhook",
+      );
+      if (wrote) synced += 1;
     }
   }
 

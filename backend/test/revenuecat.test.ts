@@ -133,12 +133,16 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
     assert.deepEqual(await ok.json(), { ok: true });
   });
 
-  it("maps RevenueCat stores and environments onto server sources and filters", () => {
+  it("maps RevenueCat stores and environments case-insensitively onto server sources and filters", () => {
     assert.equal(revenueCatSource("APP_STORE"), "apple");
+    assert.equal(revenueCatSource("app_store"), "apple");
     assert.equal(revenueCatSource("MAC_APP_STORE"), "apple");
+    assert.equal(revenueCatSource("mac_app_store"), "apple");
     assert.equal(revenueCatSource("PLAY_STORE"), "google");
+    assert.equal(revenueCatSource("play_store"), "google");
     assert.equal(revenueCatSource("STRIPE"), "stripe");
     assert.equal(revenueCatSource("RC_BILLING"), "stripe");
+    assert.equal(revenueCatSource("rc_billing"), "stripe");
     assert.equal(revenueCatSource("PROMOTIONAL"), null);
 
     assert.equal(revenueCatEnvironment("PRODUCTION"), "Production");
@@ -488,10 +492,11 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
     assert.equal(metrics.trialsConverted, 1);
   });
 
-  it("reconciles RevenueCat subscriber state via REST API helper and endpoint", async () => {
+  it("reconciles RevenueCat subscriber state via REST API helper, deduplicates against webhooks, handles TRANSFER revocations, and guards unconfigured endpoint", async () => {
     const h = await makeHarness();
     const futureIso = new Date(NOW + 30 * 86_400_000).toISOString();
     const purchaseIso = new Date(NOW).toISOString();
+    // REST API v1 returns lowercase store values ("app_store", "rc_billing")
     const syncRes = await syncRevenueCatSubscriber(
       h.env,
       USER_ID,
@@ -501,18 +506,18 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
             subscriber: {
               subscriptions: {
                 "com.septena.tasks.sync.pro.annual": {
-                  store: "APP_STORE",
+                  store: "app_store",
                   is_sandbox: false,
                   expires_date: futureIso,
                   purchase_date: purchaseIso,
-                  store_transaction_id: "rc-sync-otx-1",
+                  store_transaction_id: "rc-sync-tx-1",
                 },
               },
               non_subscriptions: {
                 rcb_plus_7year_usd: [
                   {
                     id: "rc-non-sub-1",
-                    store: "RC_BILLING",
+                    store: "rc_billing",
                     is_sandbox: false,
                     purchase_date: purchaseIso,
                     store_transaction_id: "pi_rc_sync_pass",
@@ -530,10 +535,96 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       NOW,
     );
     assert.equal(syncRes.synced, 2);
-    const ent = await h.getEntitlement();
+    let ent = await h.getEntitlement();
     assert.equal(ent.plan, "pro");
-    assert.equal(ent.entitlements.some((r) => r.id === "apple:rc-sync-otx-1" && r.plan === "pro"), true);
+    assert.equal(ent.entitlements.some((r) => r.id === "rcsub:apple:com.septena.tasks.sync.pro.annual" && r.plan === "pro"), true);
     assert.equal(ent.entitlements.some((r) => r.id === "stripe:pi_rc_sync_pass" && r.source === "stripe"), true);
+
+    // Canonical webhook for the same Apple subscription replaces the provisional rcsub row cleanly (no duplicates)
+    await h.postWebhook({
+      id: "evt-canon-1",
+      type: "INITIAL_PURCHASE",
+      app_user_id: USER_ID,
+      product_id: "com.septena.tasks.sync.pro.annual",
+      entitlement_ids: ["pro"],
+      store: "APP_STORE",
+      environment: "PRODUCTION",
+      purchased_at_ms: NOW,
+      expiration_at_ms: NOW + 60 * 86_400_000,
+      event_timestamp_ms: NOW + 1000,
+      transaction_id: "rc-sync-tx-2",
+      original_transaction_id: "rc-orig-1",
+    });
+    ent = await h.getEntitlement();
+    assert.equal(ent.entitlements.filter((r) => r.source === "apple").length, 1);
+    assert.equal(ent.entitlements.find((r) => r.source === "apple")?.id, "apple:rc-orig-1");
+
+    // Subsequent REST sync with rotated store_transaction_id updates the canonical row in place
+    await syncRevenueCatSubscriber(
+      h.env,
+      USER_ID,
+      async () =>
+        new Response(
+          JSON.stringify({
+            subscriber: {
+              subscriptions: {
+                "com.septena.tasks.sync.pro.annual": {
+                  store: "app_store",
+                  is_sandbox: false,
+                  expires_date: new Date(NOW + 90 * 86_400_000).toISOString(),
+                  purchase_date: new Date(NOW + 2000).toISOString(),
+                  store_transaction_id: "rc-sync-tx-3-rotated",
+                },
+              },
+              entitlements: {
+                pro: { product_identifier: "com.septena.tasks.sync.pro.annual" },
+              },
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+      NOW + 2000,
+    );
+    ent = await h.getEntitlement();
+    assert.equal(ent.entitlements.filter((r) => r.source === "apple").length, 1);
+    assert.equal(ent.entitlements.find((r) => r.source === "apple")?.id, "apple:rc-orig-1");
+
+    // TRANSFER reconciliation with revokeMissing expires entitlements transferred away from old user
+    const targetUser = `u_${"d".repeat(43)}`;
+    await syncRevenueCatSubscriber(
+      h.env,
+      USER_ID,
+      async () => new Response(JSON.stringify({ subscriber: { subscriptions: {}, non_subscriptions: {}, entitlements: {} } }), { status: 200 }),
+      NOW + 3000,
+      { revokeMissing: true },
+    );
+    ent = await h.getEntitlement();
+    assert.equal(ent.active, false);
+    assert.equal(ent.plan, "free");
+
+    await syncRevenueCatSubscriber(
+      h.env,
+      targetUser,
+      async () =>
+        new Response(
+          JSON.stringify({
+            subscriber: {
+              subscriptions: {
+                "com.septena.tasks.sync.pro.annual": {
+                  store: "app_store",
+                  is_sandbox: false,
+                  expires_date: new Date(NOW + 90 * 86_400_000).toISOString(),
+                  purchase_date: new Date(NOW + 2000).toISOString(),
+                  store_transaction_id: "rc-sync-tx-3-rotated",
+                },
+              },
+            },
+          }),
+          { status: 200 },
+        ),
+      NOW + 3000,
+    );
+    assert.equal((await h.getEntitlement(targetUser)).plan, "pro");
 
     // Endpoint returns 503 cleanly when REVENUECAT_SECRET_KEY is not configured
     const unconfigured = await makeHarness({ REVENUECAT_SECRET_KEY: undefined });

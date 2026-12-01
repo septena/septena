@@ -1258,10 +1258,17 @@ api.post("/webhooks/revenuecat", async (c) => {
   }
 
   if (event.type === "TRANSFER") {
-    const affected = [...new Set([...(event.transferred_from ?? []), ...(event.transferred_to ?? [])])]
-      .filter((id) => USER_ID_RE.test(id));
+    const fromIds = new Set((event.transferred_from ?? []).filter((id) => USER_ID_RE.test(id)));
+    const toIds = new Set((event.transferred_to ?? []).filter((id) => USER_ID_RE.test(id)));
+    const affected = [...new Set([...fromIds, ...toIds])];
     if (c.env.REVENUECAT_SECRET_KEY && affected.length > 0) {
-      await Promise.allSettled(affected.map((uid) => syncRevenueCatSubscriber(c.env, uid)));
+      await Promise.allSettled(
+        affected.map((uid) =>
+          syncRevenueCatSubscriber(c.env, uid, fetch, Date.now(), {
+            revokeMissing: fromIds.has(uid) && !toIds.has(uid),
+          }),
+        ),
+      );
     }
     logEvent("revenuecat_webhook", { ok: true, ...evt, affected: affected.length });
     return c.json({ ok: true });
@@ -1290,15 +1297,23 @@ api.post("/webhooks/revenuecat", async (c) => {
 
   const now = Date.now();
   const store = storeFor(c.env, userId);
+  const existing = await store.entitlements();
   const pass = revenueCatPass(event, plan);
   const rowId = revenueCatRowId(source, event);
-  const passOpts = pass ? passOptionsFromRows(await store.entitlements(), rowId, event.expiration_at_ms != null, true, now) : {};
+  const passOpts = pass
+    ? passOptionsFromRows(existing, rowId, event.expiration_at_ms != null, true, now)
+    : event.expiration_at_ms == null
+      ? { existingExpiresAt: existing.find((r) => r.id === rowId)?.expiresAt ?? null }
+      : {};
   const row = revenueCatRow(event, { source, environment, plan, pass, now, ...passOpts });
   if (!row) {
     logEvent("revenuecat_webhook", { ok: true, ...evt, userId, ignored: "unhandled_event_type" });
     return c.json({ ok: true });
   }
   const written = await store.putEntitlement(row, "webhook");
+  if (event.product_id && row.id !== `rcsub:${source}:${event.product_id}`) {
+    await store.deleteEntitlement(`rcsub:${source}:${event.product_id}`);
+  }
   logEvent("revenuecat_webhook", { ok: true, ...evt, userId, source, status: row.status, written });
   return c.json({ ok: true });
 });
