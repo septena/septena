@@ -5,7 +5,7 @@ milestone has a matching GitHub milestone on `septena/septena`; each phase
 is one issue there. Update this file when the order changes. Rules:
 `docs/README.md`.
 
-**Last updated:** 2026-11-26 (added the Agent surface track, ADR 0050).
+**Last updated:** 2026-12-01 (added the `Later` milestone).
 
 **Public roadmap.** An issue labelled `roadmap` appears on
 `septena.app/roadmap`. Its public copy and feature ID live in the site repo,
@@ -244,6 +244,17 @@ GitHub milestone: `"M5 Breadth"`.
 - #65 Apple Watch · #51 Capture AI · #72–#74 Polish (drag to create, logbook by
   date, accessibility) · Public web links for projects (S4)
 
+### Later — not planned yet
+
+GitHub milestone: `"Later"`.
+
+Work that no milestone's exit depends on. The factory does not pick it
+([factory standard](https://github.com/michellzappa/factory/blob/main/standards/factory.md)
+§4), except a `priority:p1` + `security` issue. Triage gives an issue with no
+milestone either a numbered milestone or `Later`. The milestone review moves
+issues in and out of `Later`. The `Later` horizon on M3, M4 and M5 is the
+public roadmap horizon, not this milestone.
+
 ## Factory intake order (`ready-for-agent`)
 
 Keep `ready-for-agent` focused on Launch and M2 so automated runs do not pull
@@ -273,7 +284,7 @@ M5 breadth items ahead of Launch and switcher readiness:
 ## Decisions waiting for mz
 
 Each spec ends in an "Open questions" table with defaults. Silence means the
-default stands. One GitHub issue per spec, labeled `needs-mz`, collects them.
+default stands. One GitHub issue per spec, labeled `needs-decision`, collects them.
 Current strategic calls open in Starlings `/strategy/product-roadmap`:
 free-tier agent call limits (for `#85` / `#103`), `Important/priority` and
 `My Day` semantics (for `#99` / `#52`), and `#108` rate-lock cohort mechanics.

@@ -31,8 +31,10 @@ Rules:
 6. Engineering docs only. This repo is public. Strategy, pricing and
    positioning live in the private site repo (`CLAUDE.md`).
 
-GitHub labels: `spec`, `adr`, `ready-for-agent`, `needs-mz`, and one
-`track:<name>` label per roadmap track.
+GitHub labels: `spec`, `adr`, `ready-for-agent`, `needs-decision` (a question
+waits on mz), `ready-for-human` (a step only a person can do), and one
+`track:<name>` label per roadmap track. The factory labels follow the
+[factory standard](https://github.com/michellzappa/factory/blob/main/standards/factory.md) §3.
 
 ## Current platform direction
 
@@ -55,7 +57,7 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 - [ROADMAP.md](ROADMAP.md) — tracks, milestones, order.
 - [ENGINEERING_PLAN.md](ENGINEERING_PLAN.md) — engineering order of work, the code audit, who owns what.
 - [adr/](adr/README.md) — architecture decision records.
-- [agents/factory.md](agents/factory.md) — the unattended factory playbook (`factory-day` skill, target `septena`).
+- [agents/factory.md](agents/factory.md) — pointer to the factory playbook, [`targets/septena.md`](https://github.com/michellzappa/factory/blob/main/targets/septena.md) in `michellzappa/factory`.
 
 ### Platform and data
 

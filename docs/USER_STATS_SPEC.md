@@ -116,7 +116,7 @@ Tested read-only against mz's real Septena account (785 inspected tasks across T
 
 ## 9. Open questions for mz
 
-Collected in #819 (`needs-mz`, silence = default stands after 7 days per `docs/agents/factory.md` §2.2):
+Collected in #819 (`needs-decision`, silence = default stands after 7 days per [`targets/septena.md` "Milestones"](https://github.com/michellzappa/factory/blob/main/targets/septena.md#milestones)):
 
 | Question | Default |
 |---|---|
