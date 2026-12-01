@@ -79,6 +79,19 @@ class UpcomingWidgetProvider : AppWidgetProvider() {
     }
 }
 
+class TodayProgressWidgetProvider : AppWidgetProvider() {
+    override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
+        val pending = goAsync()
+        widgetScope.launch {
+            try {
+                SeptenaWidgetUpdater.updateTodayProgress(context, appWidgetManager, appWidgetIds)
+            } finally {
+                pending.finish()
+            }
+        }
+    }
+}
+
 class SeptenaWidgetActionReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != SeptenaWidgetIntents.ACTION_COMPLETE_TASK) return
@@ -109,6 +122,42 @@ object SeptenaWidgetUpdater {
         if (upcomingIds.isNotEmpty()) {
             updateUpcoming(context, manager, upcomingIds)
         }
+        val progressIds = manager.getAppWidgetIds(ComponentName(context, TodayProgressWidgetProvider::class.java))
+        if (progressIds.isNotEmpty()) {
+            updateTodayProgress(context, manager, progressIds)
+        }
+    }
+
+    /** One ring of done / (done + left); the count left in the middle, a check when clear. */
+    internal suspend fun updateTodayProgress(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        if (ids.isEmpty()) return
+        val app = context.applicationContext as? SeptenaAndroidApp ?: return
+        val progress = SeptenaWidgetLoader.loadTodayProgress(app.graph.taskStore, app.graph.clock)
+        val views = RemoteViews(context.packageName, R.layout.widget_today_progress)
+        views.setProgressBar(R.id.widget_progress_ring, 1000, (progress.fraction * 1000).toInt(), false)
+        if (progress.left > 0) {
+            views.setViewVisibility(R.id.widget_progress_check, View.GONE)
+            views.setViewVisibility(R.id.widget_progress_left, View.VISIBLE)
+            views.setTextViewText(R.id.widget_progress_left, progress.left.toString())
+        } else {
+            views.setViewVisibility(R.id.widget_progress_left, View.GONE)
+            views.setViewVisibility(R.id.widget_progress_check, View.VISIBLE)
+        }
+        val caption = when {
+            progress.left > 0 -> context.getString(R.string.widget_progress_done_of, progress.done, progress.done + progress.left)
+            progress.done > 0 -> context.getString(R.string.widget_progress_all_clear)
+            else -> context.getString(R.string.widget_progress_empty)
+        }
+        views.setTextViewText(R.id.widget_progress_caption, caption)
+        val openToday = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(SeptenaWidgetIntents.EXTRA_DESTINATION_ID, RegistryDestinationIds.TODAY)
+        }
+        views.setOnClickPendingIntent(
+            R.id.widget_progress_root,
+            PendingIntent.getActivity(context, 3001, openToday, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE),
+        )
+        ids.forEach { manager.updateAppWidget(it, views) }
     }
 
     internal suspend fun updateToday(context: Context, manager: AppWidgetManager, ids: IntArray) {

@@ -145,7 +145,8 @@ enum TasksWidgetBuilder {
       updatedAt: Date(),
       isRedacted: redacted,
       accentHex: accentHex,
-      lists: lists
+      lists: lists,
+      doneToday: LocalCache.doneTodayCount(in: context, today: today)
     )
   }
 

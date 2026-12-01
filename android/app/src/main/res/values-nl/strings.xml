@@ -8,4 +8,9 @@
     <string name="widget_complete_task">Taak voltooien</string>
     <!-- TalkBack, when a gesture empties the Inbox on Today (docs/INBOX_ZERO_MOTION_SPEC.md §6). -->
     <string name="inbox_zero_announcement">Inbox leeg</string>
+    <string name="widget_progress_name">Voortgang vandaag</string>
+    <string name="widget_progress_description">Een ring die volloopt terwijl je de taken van vandaag afrondt.</string>
+    <string name="widget_progress_done_of">%1$d van %2$d klaar</string>
+    <string name="widget_progress_all_clear">Alles klaar</string>
+    <string name="widget_progress_empty">Niets voor vandaag</string>
 </resources>

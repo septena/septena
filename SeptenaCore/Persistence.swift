@@ -1194,6 +1194,19 @@ enum LocalCache {
         && !DeletedContainerLedger.hides(area: $0.area, project: $0.project, in: dead) }
   }
 
+  /// Tasks completed on `today` (`completedAt` is local wall-clock time, so
+  /// its prefix is the day). Cancelled tasks do not count. Feeds the Today
+  /// Progress widget. One indexed fetch, no row objects.
+  @MainActor
+  static func doneTodayCount(in context: ModelContext, today: String) -> Int {
+    let done = TaskStatus.done.rawValue
+    var descriptor = FetchDescriptor<TaskEntity>(predicate: #Predicate { e in
+      e.deletedAt == nil && e.statusRaw == done && e.completedAt?.starts(with: today) == true
+    })
+    descriptor.propertiesToFetch = [\.id]
+    return StoreHealth.fetch(context, descriptor).count
+  }
+
   /// Row count of the Recently Deleted list (`tasks(filter: .recentlyDeleted)`)
   /// for the sidebar badge, without building a row object per deleted task.
   /// Goes through `StoreHealth.fetch` so a failed read still counts as one.

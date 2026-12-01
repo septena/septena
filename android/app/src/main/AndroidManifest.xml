@@ -112,6 +112,17 @@
                 android:resource="@xml/widget_upcoming_info" />
         </receiver>
         <receiver
+            android:name=".widgets.TodayProgressWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_progress_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_today_progress_info" />
+        </receiver>
+        <receiver
             android:name=".widgets.SeptenaWidgetActionReceiver"
             android:exported="false" />
         <!-- Asks Google Play services to fetch the code scanner UI at install,

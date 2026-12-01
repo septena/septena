@@ -86,6 +86,7 @@ public enum TasksWidgetSnapshotStore {
   public static func reloadWidgetTimelines() {
     #if canImport(WidgetKit)
     WidgetCenter.shared.reloadTimelines(ofKind: TasksWidgetKind.tasks)
+    WidgetCenter.shared.reloadTimelines(ofKind: TasksWidgetKind.todayProgress)
     #endif
   }
 

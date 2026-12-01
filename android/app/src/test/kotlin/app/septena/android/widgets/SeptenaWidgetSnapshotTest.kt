@@ -165,4 +165,29 @@ class SeptenaWidgetSnapshotTest {
         assertTrue(snap.rows[0].trailingMeta.orEmpty().contains("14:00"))
         assertEquals("u2", snap.rows[1].id)
     }
+
+    @Test
+    fun todayProgressCountsDoneTodayAndLeftOnToday() = runBlocking {
+        fun done(id: String, at: String) = SyncRecord(
+            entity = RegistryEntityNames.TASK,
+            id = id,
+            fields = mapOf(
+                RegistryEntityFields.Task.TITLE to JsonValue.StringValue(id),
+                RegistryEntityFields.Task.STATUS to JsonValue.StringValue(RegistryEntityEnums.TaskStatus.DONE),
+                RegistryEntityFields.Task.COMPLETED_AT to JsonValue.StringValue(at),
+            ),
+        )
+        val store = storeWith(
+            listOf(
+                openTask("o1", "Left one", mapOf(RegistryEntityFields.Task.TODAY to JsonValue.BooleanValue(true))),
+                done("d1", "2026-11-25T08:00:00"),
+                done("d2", "2026-11-25T09:30:00"),
+                done("d-old", "2026-11-24T22:00:00"),
+            ),
+        )
+        val progress = SeptenaWidgetLoader.loadTodayProgress(store, fixedClock, membershipFor = ::fakeMembership)
+        assertEquals(2, progress.done)
+        assertEquals(1, progress.left)
+        assertEquals(2.0 / 3.0, progress.fraction, 1e-9)
+    }
 }
