@@ -43,6 +43,16 @@ struct SeptaskTodayProgressProvider: TimelineProvider {
     return SeptaskTodayProgressEntry(
       date: Date(), snapshot: TasksWidgetSnapshot(day: "", lists: []), hasData: false)
   }
+
+  /// Smart Stack: the evening window of `RegistryWidgets.relevance`.
+  func relevance() async -> WidgetRelevance<Void> {
+    let windows = TasksWidgetRelevanceRules.windows(
+      kind: .todayProgress, listID: nil, snapshot: TasksWidgetSnapshotStore.load() ?? TasksWidgetSnapshot(day: "", lists: []),
+      now: Date())
+    return WidgetRelevance(windows.map {
+      WidgetRelevanceAttribute(context: .date(interval: DateInterval(start: $0.start, end: $0.end), kind: .default))
+    })
+  }
 }
 
 struct SeptaskTodayProgressWidget: Widget {
@@ -60,8 +70,8 @@ struct SeptaskTodayProgressWidget: Widget {
     StaticConfiguration(kind: kind, provider: SeptaskTodayProgressProvider()) { entry in
       SeptaskTodayProgressView(entry: entry)
     }
-    .configurationDisplayName("Today Progress")
-    .description("A ring that fills as you finish today's tasks.")
+    .configurationDisplayName(RegistryWidgets.kind(.todayProgress).title)
+    .description(RegistryWidgets.kind(.todayProgress).detail)
     .supportedFamilies(families)
   }
 }
@@ -71,15 +81,14 @@ private struct SeptaskTodayProgressView: View {
 
   @Environment(\.widgetFamily) private var family
   @Environment(\.widgetRenderingMode) private var renderingMode
+  @Environment(\.colorScheme) private var scheme
 
   private var progress: (done: Int, left: Int, fraction: Double) { entry.snapshot.todayProgress }
 
-  /// The user's fruit accent when they picked one, else Today gold (the
-  /// Tasks widget's Today color).
+  /// The ring wears the Today glyph's color: gold under Colorful, the
+  /// user's fruit accent under a fruit (`tokens.json` `multicolorGlyphs`).
   private var accent: Color {
-    if renderingMode == .accented { return .accentColor }
-    if let hex = entry.snapshot.accentHex { return WidgetColorHelper.color(fromHex: hex) }
-    return Color(red: 0.96, green: 0.78, blue: 0.13)
+    WidgetPalette(accentId: entry.snapshot.accentId, scheme: scheme, mode: renderingMode).glyph("list.today")
   }
 
   var body: some View {
@@ -130,7 +139,7 @@ private struct SeptaskTodayProgressView: View {
 
   private var small: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text("Today")
+      Text(RegistryDestinations.byId[.today]?.title ?? "")
         .font(.headline)
       TodayProgressRing(
         done: progress.done, left: progress.left, hasData: entry.hasData,

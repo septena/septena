@@ -1,12 +1,17 @@
 import AppIntents
 import SwiftUI
 import WidgetKit
+#if os(iOS)
+import UIKit
+#endif
 
 struct SeptaskTasksEntry: TimelineEntry {
   let date: Date
   let configuration: SeptaskWidgetConfigurationIntent
   let snapshot: TasksWidgetSnapshot
   let list: TasksWidgetListSummary
+  /// False when the app has never written a snapshot (not signed in yet).
+  var hasData = true
 }
 
 struct SeptaskTasksTimelineProvider: AppIntentTimelineProvider {
@@ -40,38 +45,56 @@ struct SeptaskTasksTimelineProvider: AppIntentTimelineProvider {
     return Timeline(entries: [entry], policy: .after(nextMidnight))
   }
 
+  /// Smart Stack: the windows of `RegistryWidgets.relevance` for every placed
+  /// Tasks widget (a timed task soon, the morning on Today), from the snapshot.
+  func relevance() async -> WidgetRelevance<SeptaskWidgetConfigurationIntent> {
+    guard let snapshot = TasksWidgetSnapshotStore.load(),
+          let infos = try? await WidgetCenter.shared.currentConfigurations() else {
+      return WidgetRelevance([])
+    }
+    let now = Date()
+    var attributes: [WidgetRelevanceAttribute<SeptaskWidgetConfigurationIntent>] = []
+    for info in infos where info.kind == TasksWidgetKind.tasks {
+      guard let intent = info.widgetConfigurationIntent(of: SeptaskWidgetConfigurationIntent.self) else { continue }
+      let windows = TasksWidgetRelevanceRules.windows(
+        kind: .tasks, listID: intent.resolvedListID, snapshot: snapshot, now: now)
+      for window in windows {
+        let kind: RelevantContext.DateKind = window.ruleID == RegistryWidgetRelevanceID.timedTaskSoon.rawValue ? .scheduled : .default
+        attributes.append(WidgetRelevanceAttribute(
+          configuration: intent,
+          context: .date(interval: DateInterval(start: window.start, end: window.end), kind: kind)))
+      }
+    }
+    return WidgetRelevance(attributes)
+  }
+
   private func makeEntry(for configuration: SeptaskWidgetConfigurationIntent, isPreview: Bool) -> SeptaskTasksEntry {
     if let live = TasksWidgetSnapshotStore.load() {
-      let chosen = live.list(for: configuration.resolvedListID) ?? live.todayList
-      return SeptaskTasksEntry(
-        date: Date(),
-        configuration: configuration,
-        snapshot: live,
-        list: chosen
-      )
+      return entry(configuration, live, hasData: true)
     }
     if isPreview {
-      let sample = TasksWidgetSnapshot.sample
-      let chosen = sample.list(for: configuration.resolvedListID) ?? sample.todayList
-      return SeptaskTasksEntry(
-        date: Date(),
-        configuration: configuration,
-        snapshot: sample,
-        list: chosen
-      )
+      return entry(configuration, .sample, hasData: true)
     }
-    let empty = TasksWidgetSnapshot(
-      day: "",
-      updatedAt: Date(),
-      isRedacted: false,
-      accentHex: nil,
-      lists: []
-    )
+    let empty = TasksWidgetSnapshot(day: "", updatedAt: Date(), isRedacted: false, lists: [])
+    return entry(configuration, empty, hasData: false)
+  }
+
+  /// The list the widget shows: its list, filtered by its tag. A list that
+  /// is gone (a deleted project) falls back to Today.
+  private func entry(
+    _ configuration: SeptaskWidgetConfigurationIntent,
+    _ snapshot: TasksWidgetSnapshot,
+    hasData: Bool
+  ) -> SeptaskTasksEntry {
+    let chosen = snapshot.resolveList(id: configuration.resolvedListID, tagID: configuration.resolvedTagID)
+      ?? snapshot.resolveList(id: TasksWidgetListSummary.todayID, tagID: configuration.resolvedTagID)
+      ?? snapshot.todayList
     return SeptaskTasksEntry(
       date: Date(),
       configuration: configuration,
-      snapshot: empty,
-      list: empty.todayList
+      snapshot: snapshot,
+      list: chosen,
+      hasData: hasData
     )
   }
 }
@@ -81,7 +104,7 @@ struct SeptaskTasksWidget: Widget {
 
   private var families: [WidgetFamily] {
     #if os(iOS)
-    [
+    var families: [WidgetFamily] = [
       .systemSmall,
       .systemMedium,
       .systemLarge,
@@ -89,11 +112,15 @@ struct SeptaskTasksWidget: Widget {
       .accessoryCircular,
       .accessoryInline,
     ]
+    // Extra large exists on iPad only (spec §8.4); iPhone has no such family.
+    if UIDevice.current.userInterfaceIdiom == .pad { families.append(.systemExtraLarge) }
+    return families
     #else
     [
       .systemSmall,
       .systemMedium,
       .systemLarge,
+      .systemExtraLarge,
     ]
     #endif
   }
@@ -106,8 +133,8 @@ struct SeptaskTasksWidget: Widget {
     ) { entry in
       SeptaskTasksWidgetEntryView(entry: entry)
     }
-    .configurationDisplayName("Tasks")
-    .description("View and check off your Septena tasks. Defaults to Today; edit the widget to choose another list.")
+    .configurationDisplayName(RegistryWidgets.kind(.tasks).title)
+    .description(RegistryWidgets.kind(.tasks).detail)
     .supportedFamilies(families)
   }
 }

@@ -92,6 +92,16 @@ describe("widget view: the golden file", () => {
     assert.deepEqual([withDo.isStarred, withDo.startTime, withDo.tagIds], [true, "09:00", ["tag-deep"]]);
     assert.ok(body.lists[1].symbol && body.lists[1].kind === "anytime");
   });
+
+  it("an Upcoming row carries its When day raw, for the clients' taskRow.scheduled rule (#1137)", async () => {
+    const { call, task } = await device();
+    task("t-trip", { scheduled: day(3) });
+    const { status, body } = await call("GET", "/tasks/widget?lists=smart:upcoming");
+    assert.equal(status, 200);
+    const parsed = zWidgetSnapshot.safeParse(body);
+    assert.ok(parsed.success, JSON.stringify(parsed.success ? null : parsed.error.issues));
+    assert.equal(body.lists[0].items.find((i: any) => i.id === "t-trip")?.scheduled, day(3));
+  });
 });
 
 describe("widget view: query", () => {

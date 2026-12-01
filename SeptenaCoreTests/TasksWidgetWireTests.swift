@@ -129,4 +129,148 @@ final class TasksWidgetWireTests: XCTestCase {
     XCTAssertEqual(list.items.first?.box, .open)
     XCTAssertEqual(list.items.first?.tagIds, [])
   }
+
+  // MARK: - Design language (#1109, #1137)
+
+  func testSampleHasNoInboxListAndNoLegacyAccent() throws {
+    let snap = TasksWidgetSnapshot.sample
+    XCTAssertEqual(
+      snap.lists.map(\.id),
+      [TasksWidgetListSummary.todayID, TasksWidgetListSummary.upcomingID, TasksWidgetListSummary.anytimeID, TasksWidgetListSummary.starredID])
+    XCTAssertFalse(snap.lists.contains { $0.id == TasksWidgetListSummary.inboxID })
+    // The list titles and symbols are the registry's, never literals.
+    XCTAssertEqual(snap.todayList.title, RegistryDestinations.byId[.today]?.title)
+    XCTAssertEqual(snap.todayList.symbol, RegistryIcons.sfSymbol(for: "list.today"))
+    // A written snapshot carries no `accentHex` any more.
+    let encoder = JSONEncoder()
+    encoder.dateEncodingStrategy = .iso8601
+    let json = try XCTUnwrap(String(data: encoder.encode(snap), encoding: .utf8))
+    XCTAssertFalse(json.contains("accentHex"))
+  }
+
+  func testWidgetListChoicesAreTheRegistryOnesAndNeverInbox() {
+    XCTAssertEqual(RegistryWidgets.listDestinations, ["today", "upcoming", "anytime", "starred"])
+    XCTAssertEqual(RegistryWidgets.defaultListDestination, "today")
+    XCTAssertFalse(RegistryWidgets.listDestinations.contains(RegistryDestinationID.inbox.rawValue))
+    // Every choice has a registry title and symbol for the picker's fallback entities.
+    for id in RegistryWidgets.listDestinations {
+      let destination = RegistryDestinationID(rawValue: id)
+      XCTAssertNotNil(destination, id)
+      XCTAssertFalse(TasksWidgetListSummary.registryTitle(destination!).isEmpty, id)
+      XCTAssertFalse(TasksWidgetListSummary.registrySymbol(destination!).isEmpty, id)
+    }
+  }
+
+  func testDensityRowItemsCarryTheWhenDay() {
+    for density in RegistryWidgets.densities {
+      XCTAssertTrue(density.rowItems.contains(RegistryTaskRowItemID.taskRowScheduled.rawValue), "\(density.id)")
+    }
+  }
+
+  func testGoldenUpcomingRowHasAFutureDay() throws {
+    let snap = try goldenSnapshot()
+    let upcoming = try XCTUnwrap(snap.list(for: TasksWidgetListSummary.upcomingID))
+    let hotel = try XCTUnwrap(upcoming.items.first)
+    XCTAssertEqual(hotel.scheduled, "2026-12-04")
+    XCTAssertEqual(
+      TasksWidgetRowRules.scheduledDay(hotel, listKind: .upcoming, day: snap.day), "2026-12-04")
+  }
+
+  func testScheduledDayFollowsTheAppRule() {
+    let day = "2026-12-01"
+    func item(scheduled: String?, deadline: String? = nil, onToday: Bool = false, faded: Bool = false) -> TasksWidgetTaskItem {
+      TasksWidgetTaskItem(id: "t", title: "T", onToday: onToday, faded: faded, deadline: deadline, scheduled: scheduled)
+    }
+    // A future day shows on any list.
+    XCTAssertEqual(TasksWidgetRowRules.scheduledDay(item(scheduled: "2026-12-05"), listKind: .upcoming, day: day), "2026-12-05")
+    XCTAssertEqual(TasksWidgetRowRules.scheduledDay(item(scheduled: "2026-12-05"), listKind: .today, day: day), "2026-12-05")
+    // A deadline replaces it.
+    XCTAssertNil(TasksWidgetRowRules.scheduledDay(item(scheduled: "2026-12-05", deadline: "2026-12-09"), listKind: .upcoming, day: day))
+    // On Today only a day after today is news.
+    XCTAssertNil(TasksWidgetRowRules.scheduledDay(item(scheduled: "2026-12-01"), listKind: .today, day: day))
+    // The Today sun already says "today" on another list; a faded row has no sun, so the day shows.
+    XCTAssertNil(TasksWidgetRowRules.scheduledDay(item(scheduled: "2026-12-01", onToday: true), listKind: .anytime, day: day))
+    XCTAssertEqual(
+      TasksWidgetRowRules.scheduledDay(item(scheduled: "2026-12-01", onToday: true, faded: true), listKind: .anytime, day: day),
+      "2026-12-01")
+    XCTAssertNil(TasksWidgetRowRules.scheduledDay(item(scheduled: nil), listKind: .upcoming, day: day))
+  }
+
+  func testBoxMarksFollowTheAppRules() {
+    let day = "2026-12-01"
+    let open = TasksWidgetTaskItem(id: "a", title: "A", onToday: true)
+    XCTAssertTrue(TasksWidgetRowRules.showsTodaySun(open, listKind: .project, day: day))
+    // No sun on Today itself, on a faded, proposal or done box, or when the deadline is today.
+    XCTAssertFalse(TasksWidgetRowRules.showsTodaySun(open, listKind: .today, day: day))
+    XCTAssertFalse(TasksWidgetRowRules.showsTodaySun(TasksWidgetTaskItem(id: "b", title: "B", onToday: true, faded: true), listKind: .area, day: day))
+    XCTAssertFalse(TasksWidgetRowRules.showsTodaySun(TasksWidgetTaskItem(id: "c", title: "C", box: .proposal, onToday: true), listKind: .area, day: day))
+    XCTAssertFalse(TasksWidgetRowRules.showsTodaySun(TasksWidgetTaskItem(id: "d", title: "D", onToday: true, deadline: day), listKind: .area, day: day))
+    XCTAssertTrue(TasksWidgetRowRules.showsFaded(TasksWidgetTaskItem(id: "e", title: "E", faded: true)))
+    XCTAssertFalse(TasksWidgetRowRules.showsFaded(TasksWidgetTaskItem(id: "f", title: "F", box: .proposal, faded: true)))
+  }
+
+  func testDeadlineStates() {
+    XCTAssertEqual(TasksWidgetRowRules.deadline("2026-11-30", day: "2026-12-01"), .overdue)
+    XCTAssertEqual(TasksWidgetRowRules.deadline("2026-12-01", day: "2026-12-01"), .today)
+    XCTAssertEqual(TasksWidgetRowRules.deadline("2026-12-02", day: "2026-12-01"), .later("2026-12-02"))
+    XCTAssertNil(TasksWidgetRowRules.deadline(nil, day: "2026-12-01"))
+    XCTAssertTrue(TasksWidgetRowRules.Deadline.overdue.isAlert)
+    XCTAssertTrue(TasksWidgetRowRules.Deadline.today.isAlert)
+    XCTAssertFalse(TasksWidgetRowRules.Deadline.later("2026-12-02").isAlert)
+  }
+
+  func testResolveListFiltersByTagWhenTheBuilderMadeNoListForIt() throws {
+    let snap = try goldenSnapshot()
+    // The golden file carries `smart:today#tag:tag-deep`: it wins.
+    let made = try XCTUnwrap(snap.resolveList(id: TasksWidgetListSummary.todayID, tagID: "tag-deep"))
+    XCTAssertEqual(made.items.map(\.id), ["t-do"])
+    // A tag with no made list: the base list is filtered by `tagIds`.
+    let filtered = try XCTUnwrap(snap.resolveList(id: TasksWidgetListSummary.todayID, tagID: "tag-calls"))
+    XCTAssertEqual(filtered.items.map(\.id), ["t-late"])
+    XCTAssertEqual(filtered.count, 1)
+    XCTAssertEqual(filtered.key, "smart:today#tag:tag-calls")
+    // No tag: the base list, never a tag list that shares its id.
+    XCTAssertEqual(snap.resolveList(id: TasksWidgetListSummary.todayID, tagID: nil)?.items.count, 4)
+    XCTAssertEqual(snap.list(for: TasksWidgetListSummary.todayID)?.key, "smart:today")
+  }
+
+  func testReopeningMovesTheDoneRowBackIntoItsList() throws {
+    let snap = try goldenSnapshot()
+    let after = snap.reopeningTask(id: "t-done")
+    let today = try XCTUnwrap(after.list(for: TasksWidgetListSummary.todayID))
+    XCTAssertTrue(today.doneItems.isEmpty)
+    XCTAssertEqual(today.items.last?.id, "t-done")
+    XCTAssertEqual(today.items.last?.box, .open)
+    XCTAssertEqual(today.count, 5)
+    XCTAssertEqual(after.doneToday, 0)
+    // An id that is not a done row changes nothing but the stamp.
+    XCTAssertEqual(snap.reopeningTask(id: "nope").lists, snap.lists)
+  }
+
+  func testRelevanceWindowsComeFromTheRegistry() throws {
+    var calendar = Calendar(identifier: .gregorian)
+    calendar.timeZone = TimeZone(identifier: "UTC")!
+    let snap = try goldenSnapshot()
+    let at = { (h: Int, m: Int) in calendar.date(from: DateComponents(year: 2026, month: 12, day: 1, hour: h, minute: m))! }
+
+    // 07:00: the morning window is open for Today; the 09:00 task opens its window 30 minutes early.
+    let morning = TasksWidgetRelevanceRules.windows(
+      kind: .tasks, listID: TasksWidgetListSummary.todayID, snapshot: snap, now: at(7, 0), calendar: calendar)
+    XCTAssertEqual(morning.map(\.ruleID), ["morning", "timedTaskSoon"])
+    XCTAssertEqual(morning[0].start, at(6, 0))
+    XCTAssertEqual(morning[0].end, at(10, 0))
+    XCTAssertEqual(morning[1].start, at(8, 30))
+    XCTAssertEqual(morning[1].score, 0.8)
+
+    // Another list has no morning window.
+    let upcoming = TasksWidgetRelevanceRules.windows(
+      kind: .tasks, listID: TasksWidgetListSummary.upcomingID, snapshot: snap, now: at(7, 0), calendar: calendar)
+    XCTAssertTrue(upcoming.isEmpty)
+
+    // After 22:00 the evening window of Today Progress moves to tomorrow.
+    let late = TasksWidgetRelevanceRules.windows(
+      kind: .todayProgress, listID: nil, snapshot: snap, now: at(23, 0), calendar: calendar)
+    XCTAssertEqual(late.map(\.ruleID), ["evening"])
+    XCTAssertEqual(late[0].start, calendar.date(from: DateComponents(year: 2026, month: 12, day: 2, hour: 17))!)
+  }
 }

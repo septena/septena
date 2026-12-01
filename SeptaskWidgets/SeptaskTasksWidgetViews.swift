@@ -2,8 +2,10 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
-// Calm, minimal Home Screen, Lock Screen, and macOS Desktop task widget views
-// matching docs/TASK_WIDGETS_SPEC.md §3 and docs/DesignSpec.md.
+// The Tasks widget in the design language of the app (docs/WIDGETS_V2_SPEC.md
+// §6, #1109): the task row of `registry/surfaces.json` `taskRow`, filtered by
+// the density of `registry/widgets.json`; colors from tokens
+// (`WidgetStyle.swift`); copy from `RegistryWidgets`.
 // Adapts automatically to Light, Dark, Tinted/Clear Glass, and Dynamic Type.
 
 struct SeptaskTasksWidgetEntryView: View {
@@ -11,20 +13,10 @@ struct SeptaskTasksWidgetEntryView: View {
 
   @Environment(\.widgetFamily) private var family
   @Environment(\.widgetRenderingMode) private var renderingMode
+  @Environment(\.colorScheme) private var scheme
 
-  private var accentColor: Color {
-    if renderingMode == .accented { return .accentColor }
-    if let hex = entry.snapshot.accentHex {
-      return WidgetColorHelper.color(fromHex: hex)
-    }
-    switch entry.list.kind {
-    case .today:    return Color(red: 0.96, green: 0.78, blue: 0.13) // Today gold
-    case .upcoming: return Color(red: 0.85, green: 0.28, blue: 0.35)
-    case .inbox:    return Color(red: 0.16, green: 0.52, blue: 0.96)
-    case .starred:  return Color(red: 0.95, green: 0.65, blue: 0.12)
-    case .anytime, .project, .area:
-      return .accentColor
-    }
+  private var palette: WidgetPalette {
+    WidgetPalette(accentId: entry.snapshot.accentId, scheme: scheme, mode: renderingMode)
   }
 
   var body: some View {
@@ -48,12 +40,9 @@ struct SeptaskTasksWidgetEntryView: View {
   @ViewBuilder
   private var content: some View {
     switch family {
-    case .systemSmall:
-      SmallTasksWidgetView(entry: entry, accent: accentColor)
-    case .systemMedium:
-      MediumTasksWidgetView(entry: entry, accent: accentColor)
-    case .systemLarge:
-      LargeTasksWidgetView(entry: entry, accent: accentColor)
+    case .systemSmall, .systemMedium, .systemLarge, .systemExtraLarge:
+      HomeTasksWidgetView(entry: entry, palette: palette, size: family.registrySize)
+        .widgetTextSize(step: entry.snapshot.textSizeStep)
     #if os(iOS)
     case .accessoryRectangular:
       AccessoryRectangularTasksView(entry: entry)
@@ -63,198 +52,366 @@ struct SeptaskTasksWidgetEntryView: View {
       AccessoryInlineTasksView(entry: entry)
     #endif
     default:
-      MediumTasksWidgetView(entry: entry, accent: accentColor)
+      HomeTasksWidgetView(entry: entry, palette: palette, size: "medium")
+        .widgetTextSize(step: entry.snapshot.textSizeStep)
+    }
+  }
+}
+
+extension WidgetFamily {
+  /// The key of `registry/widgets.json` `density.<id>.rows`.
+  var registrySize: String {
+    switch self {
+    case .systemSmall: return "small"
+    case .systemLarge: return "large"
+    case .systemExtraLarge: return "extraLarge"
+    default: return "medium"
     }
   }
 }
 
 // MARK: - Home Screen / Desktop
 
-private struct SmallTasksWidgetView: View {
+/// What the density draws of a row: `density.<id>.rowItems`, and the options.
+private struct RowItems {
+  let sun: Bool
+  let faded: Bool
+  let deadline: Bool
+  let scheduled: Bool
+  let time: Bool
+  let star: Bool
+  let place: Bool
+
+  init(_ density: RegistryWidgetDensity, hideSubtitle: Bool, small: Bool) {
+    let ids = Set(density.rowItems)
+    sun = ids.contains(RegistryTaskRowItemID.taskRowBoxToday.rawValue)
+    faded = ids.contains(RegistryTaskRowItemID.taskRowBoxFaded.rawValue)
+    deadline = ids.contains(RegistryTaskRowItemID.taskRowDeadline.rawValue)
+    scheduled = ids.contains(RegistryTaskRowItemID.taskRowScheduled.rawValue)
+    time = ids.contains(RegistryTaskRowItemID.taskRowTime.rawValue)
+    star = ids.contains(RegistryTaskRowItemID.taskRowStarred.rawValue)
+    // The small widget has no room for the trailing items or the place line.
+    place = ids.contains("place") && !hideSubtitle && !small
+  }
+}
+
+private struct HomeTasksWidgetView: View {
   let entry: SeptaskTasksEntry
-  let accent: Color
+  let palette: WidgetPalette
+  let size: String
+
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  private var small: Bool { size == "small" }
+  private var list: TasksWidgetListSummary { entry.list }
+  private var density: RegistryWidgetDensity { RegistryWidgets.density(entry.configuration.density.registryID) }
+  private var items: RowItems {
+    RowItems(density, hideSubtitle: entry.configuration.hideSubtitle, small: small)
+  }
+  private var rowSpacing: CGFloat { WidgetSpacing.row(density) }
+  private var roomy: Bool { density.id == .roomy }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      WidgetListHeader(list: entry.list, accent: accent, compact: true)
+    VStack(alignment: .leading, spacing: rowSpacing) {
+      WidgetListHeader(list: list, palette: palette, compact: small)
 
-      if entry.snapshot.isRedacted {
-        RedactedCountView(list: entry.list, compact: true)
-      } else if entry.list.items.isEmpty {
-        AllDoneView(compact: true)
+      if !entry.hasData {
+        SignedOutView(compact: small)
+      } else if entry.snapshot.isRedacted {
+        RedactedCountView(list: list, compact: small)
+      } else if list.items.isEmpty && !showsDone {
+        AllDoneView(compact: small)
       } else {
-        VStack(alignment: .leading, spacing: 5) {
-          ForEach(entry.list.items.prefix(3)) { item in
-            HStack(alignment: .firstTextBaseline, spacing: 6) {
-              Circle()
-                .strokeBorder(item.isOverdue ? OverdueRed.color : Color.secondary.opacity(0.6), lineWidth: 1.25)
-                .frame(width: 9, height: 9)
+        rows
+      }
+    }
+    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+  }
+
+  private var showsDone: Bool { entry.configuration.showCompleted && !list.doneItems.isEmpty }
+
+  /// Inbox items sit first on Today, as a band (spec §6.1).
+  private var band: [TasksWidgetTaskItem] { list.kind == .today ? list.items.filter(\.inInbox) : [] }
+  private var rest: [TasksWidgetTaskItem] { list.kind == .today ? list.items.filter { !$0.inInbox } : list.items }
+
+  /// The rows the density allows for this family; the band header takes one
+  /// slot in roomy density.
+  private var budget: Int {
+    let rows = density.rows[size] ?? 4
+    return max(1, rows - (roomy && !small && !band.isEmpty ? 1 : 0))
+  }
+
+  /// Fit the rows to the height: fewer rows when the density's count does not
+  /// fit (a larger text size, a larger row spacing).
+  private var rows: some View {
+    ViewThatFits(in: .vertical) {
+      ForEach(Array(stride(from: budget, through: 1, by: -1)), id: \.self) { count in
+        rowStack(limit: count)
+      }
+    }
+  }
+
+  private func rowStack(limit: Int) -> some View {
+    let open = Array((band + rest).prefix(limit))
+    let shownBand = open.filter(\.inInbox).count
+    let done = showsDone ? Array(list.doneItems.prefix(max(0, limit - open.count))) : []
+    let hidden = max(0, list.count - open.count)
+    return VStack(alignment: .leading, spacing: rowSpacing) {
+      if shownBand > 0 && roomy && !small {
+        BandHeader(count: list.inboxCount)
+          .transition(reduceMotion ? .identity : .push(from: .bottom))
+      }
+      ForEach(Array(open.enumerated()), id: \.element.id) { index, item in
+        TaskRowView(item: item, list: list, day: entry.snapshot.day, palette: palette, items: items, small: small, roomy: roomy)
+          .transition(reduceMotion ? .identity : .push(from: .bottom))
+        // Compact density draws the band as a divider under its last row.
+        if shownBand > 0 && !roomy && index == shownBand - 1 && index < open.count - 1 {
+          Divider()
+        }
+      }
+      ForEach(done) { item in
+        TaskRowView(item: item, list: list, day: entry.snapshot.day, palette: palette, items: items, small: small, roomy: roomy)
+          .transition(reduceMotion ? .identity : .push(from: .bottom))
+      }
+      Spacer(minLength: 0)
+      if hidden > 0 {
+        Text(RegistryWidgets.more(count: hidden))
+          .widgetFont(.meta)
+          .foregroundStyle(.secondary)
+      }
+    }
+  }
+}
+
+// MARK: - Rows
+
+/// The band over the Inbox rows on Today (`destinations.json` `inbox.title`).
+private struct BandHeader: View {
+  let count: Int
+
+  var body: some View {
+    HStack(spacing: 4) {
+      Text(RegistryDestinations.byId[.inbox]?.title ?? "")
+        .widgetFont(.band, weight: .semibold)
+      Text("\(count)")
+        .widgetFont(.band)
+    }
+    .foregroundStyle(.secondary)
+  }
+}
+
+private struct TaskRowView: View {
+  let item: TasksWidgetTaskItem
+  let list: TasksWidgetListSummary
+  let day: String
+  let palette: WidgetPalette
+  let items: RowItems
+  let small: Bool
+  let roomy: Bool
+
+  private var isDone: Bool { item.box == .done }
+  private var isFadedMark: Bool { items.faded && TasksWidgetRowRules.showsFaded(item) }
+
+  var body: some View {
+    HStack(alignment: .center, spacing: 6) {
+      boxControl
+      Link(destination: TasksWidgetDeepLink.task(id: item.id).url) {
+        HStack(alignment: .center, spacing: 6) {
+          VStack(alignment: .leading, spacing: 1) {
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
               Text(item.title)
-                .font(.caption)
-                .foregroundStyle(.primary)
+                .widgetFont(.row)
+                .foregroundStyle(isDone || isFadedMark ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
                 .lineLimit(1)
+              if items.star && item.isStarred && !isDone {
+                // taskRow.starred: the star of `action.star`, in todayAccent.
+                Image(systemName: RegistryIcons.sfSymbol(for: "action.star", on: true))
+                  .widgetFont(.meta)
+                  .foregroundStyle(palette.todayAccent)
+                  .widgetAccentable()
+              }
             }
+            placeLine
           }
+          Spacer(minLength: 4)
+          if !small && !isDone { trailing }
         }
-        Spacer(minLength: 0)
-        if entry.list.count > 3 {
-          Text(String(localized: "+\(entry.list.count - 3) more"))
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-        }
+        .invalidatableContent()
+        .contentShape(Rectangle())
       }
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
   }
-}
 
-private struct MediumTasksWidgetView: View {
-  let entry: SeptaskTasksEntry
-  let accent: Color
+  // MARK: Box
 
-  var body: some View {
-    VStack(alignment: .leading, spacing: 6) {
-      WidgetListHeader(list: entry.list, accent: accent, compact: false)
+  /// The box. A proposal has no box action in a widget: it is a `Link` that
+  /// opens the task (spec §4.4). A done row's box reopens it.
+  @ViewBuilder private var boxControl: some View {
+    let box = WidgetBox(
+      kind: kind,
+      faded: isFadedMark,
+      sun: items.sun && TasksWidgetRowRules.showsTodaySun(item, listKind: list.kind, day: day),
+      palette: palette)
+    switch item.box {
+    case .proposal:
+      Link(destination: TasksWidgetDeepLink.task(id: item.id).url) { boxTarget(box) }
+    case .done:
+      Button(intent: ReopenTaskWidgetIntent(taskID: item.id)) { boxTarget(box) }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Reopen \(item.title)"))
+    case .open:
+      Button(intent: CompleteTaskWidgetIntent(taskID: item.id)) { boxTarget(box) }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(localized: "Complete \(item.title)"))
+    }
+  }
 
-      if entry.snapshot.isRedacted {
-        RedactedCountView(list: entry.list, compact: false)
-      } else if entry.list.items.isEmpty {
-        AllDoneView(compact: false)
+  private var kind: WidgetBox.Kind {
+    switch item.box {
+    case .open: return .open
+    case .proposal: return .proposal
+    case .done: return .done
+    }
+  }
+
+  private func boxTarget(_ box: WidgetBox) -> some View {
+    box
+      .frame(width: WidgetBox.size + 8, height: WidgetBox.size + 8)
+      .contentShape(Rectangle())
+  }
+
+  // MARK: Place
+
+  /// `<area emoji> <area>`, `<filler dot> <area>`, or `<project glyph>
+  /// <project>`. An area list shows only projects, a project list nothing.
+  @ViewBuilder private var placeLine: some View {
+    if items.place, let title = item.subtitle, !title.isEmpty, let placeKind = item.placeKind,
+       list.kind != .project, !(list.kind == .area && placeKind == .area) {
+      HStack(spacing: 3) {
+        switch placeKind {
+        case .project:
+          Image(systemName: RegistryIcons.sfSymbol(for: "place.project"))
+            .widgetFont(.meta)
+        case .area:
+          if let emoji = item.placeEmoji, !emoji.isEmpty {
+            Text(emoji).widgetFont(.meta)
+          } else {
+            // The area's filler dot, as the app draws it (`AreaIcon`).
+            Circle().fill(.tertiary).frame(width: 4, height: 4)
+          }
+        }
+        Text(title)
+          .widgetFont(.meta)
+          .lineLimit(1)
+      }
+      .foregroundStyle(.secondary)
+    }
+  }
+
+  // MARK: Trailing items
+
+  private var deadline: TasksWidgetRowRules.Deadline? {
+    items.deadline ? TasksWidgetRowRules.deadline(item.deadline, day: day) : nil
+  }
+
+  /// The When day: the rule is in `TasksWidgetRowRules` (a deadline replaces it).
+  private var scheduledDay: String? {
+    items.scheduled ? TasksWidgetRowRules.scheduledDay(item, listKind: list.kind, day: day) : nil
+  }
+
+  private var timeText: String? {
+    items.time ? (item.timeBadge ?? item.startTime) : nil
+  }
+
+  @ViewBuilder private var trailing: some View {
+    if deadline != nil || scheduledDay != nil || timeText != nil {
+      if roomy {
+        VStack(alignment: .trailing, spacing: 1) { trailingItems }
       } else {
-        VStack(alignment: .leading, spacing: 5) {
-          ForEach(entry.list.items.prefix(4)) { item in
-            InteractiveTaskRowView(item: item, accent: accent, showSubtitle: false)
-          }
-        }
-        Spacer(minLength: 0)
+        HStack(spacing: 6) { trailingItems }
       }
     }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+  }
+
+  @ViewBuilder private var trailingItems: some View {
+    if let deadline {
+      // Late and due today are both red (`taskRow.deadline` `alertColor`).
+      meta(.taskRowDeadline, WidgetLabels.deadline(deadline, today: day), red: deadline.isAlert)
+    }
+    if let scheduledDay {
+      meta(.taskRowScheduled, WidgetLabels.day(scheduledDay, today: day), red: false)
+    }
+    if let timeText {
+      meta(.taskRowTime, timeText, red: false)
+    }
+  }
+
+  /// A mono item with its registry glyph. A red deadline is still a date: the
+  /// flag and the mono face stay, only the color turns red.
+  private func meta(_ id: RegistryTaskRowItemID, _ text: String, red: Bool) -> some View {
+    return HStack(spacing: 3) {
+      if let symbol = RegistryTaskRow.item(id).sfSymbol {
+        Image(systemName: symbol).widgetFont(.meta)
+      }
+      Text(text)
+        .widgetFont(.meta, mono: true)
+        .lineLimit(1)
+    }
+    .foregroundStyle(red ? AnyShapeStyle(palette.overdueRed) : AnyShapeStyle(.secondary))
   }
 }
 
-private struct LargeTasksWidgetView: View {
-  let entry: SeptaskTasksEntry
-  let accent: Color
-
-  var body: some View {
-    VStack(alignment: .leading, spacing: 8) {
-      WidgetListHeader(list: entry.list, accent: accent, compact: false)
-
-      if entry.snapshot.isRedacted {
-        RedactedCountView(list: entry.list, compact: false)
-      } else if entry.list.items.isEmpty {
-        AllDoneView(compact: false)
-      } else {
-        VStack(alignment: .leading, spacing: 6) {
-          ForEach(entry.list.items.prefix(9)) { item in
-            InteractiveTaskRowView(item: item, accent: accent, showSubtitle: true)
-          }
-        }
-        Spacer(minLength: 0)
-        if entry.list.count > 9 {
-          Text(String(localized: "+\(entry.list.count - 9) more"))
-            .font(.caption2)
-            .foregroundStyle(.secondary)
-        }
-      }
-    }
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-  }
-}
-
-// MARK: - Shared Rows & Chrome
+// MARK: - Chrome
 
 private struct WidgetListHeader: View {
   let list: TasksWidgetListSummary
-  let accent: Color
+  let palette: WidgetPalette
   let compact: Bool
+
+  /// The icon id of the list (`icons.json`), for the `multicolorGlyphs` rule.
+  private var iconID: String {
+    switch list.kind {
+    case .today: return "list.today"
+    case .upcoming: return "list.upcoming"
+    case .anytime: return "list.anytime"
+    case .starred: return "list.starred"
+    case .project: return "place.project"
+    case .area: return "place.area"
+    }
+  }
 
   var body: some View {
     HStack(spacing: 6) {
       Image(systemName: list.symbol)
-        .font(compact ? .caption.weight(.semibold) : .subheadline.weight(.semibold))
-        .foregroundStyle(accent)
+        .widgetFont(compact ? .body : .header, weight: .semibold)
+        .foregroundStyle(palette.glyph(iconID))
         .widgetAccentable()
 
       Text(list.title)
-        .font(compact ? .subheadline.weight(.semibold) : .headline.weight(.semibold))
+        .widgetFont(compact ? .body : .header, weight: .semibold)
         .foregroundStyle(.primary)
         .lineLimit(1)
 
       if list.count > 0 {
         Text("\(list.count)")
-          .font(.caption.weight(.medium))
+          .widgetFont(.count, weight: .medium)
           .foregroundStyle(.secondary)
       }
 
       Spacer(minLength: 4)
 
+      let quickAdd = RegistryWidgets.control(.quickAdd)
       Link(destination: TasksWidgetDeepLink.quickAdd.url) {
-        Image(systemName: "plus")
-          .font(.caption.weight(.semibold))
+        Image(systemName: quickAdd.sfSymbol)
+          .widgetFont(.count, weight: .semibold)
           .foregroundStyle(.secondary)
           .frame(width: 24, height: 24)
-          .background(Color.secondary.opacity(0.12), in: Circle())
+          .background(
+            Color.secondary.opacity(0.12),
+            in: RoundedRectangle(cornerRadius: WidgetSpacing.radius, style: .continuous))
           .contentShape(Rectangle())
       }
-      .accessibilityLabel("Quick Add Task")
-    }
-  }
-}
-
-private struct InteractiveTaskRowView: View {
-  let item: TasksWidgetTaskItem
-  let accent: Color
-  let showSubtitle: Bool
-
-  var body: some View {
-    HStack(alignment: .center, spacing: 8) {
-      Button(intent: CompleteTaskWidgetIntent(taskID: item.id)) {
-        Image(systemName: "circle")
-          .font(.system(size: 15, weight: .regular))
-          .foregroundStyle(item.isOverdue ? OverdueRed.color : Color.secondary.opacity(0.75))
-          .frame(width: 20, height: 20)
-          .contentShape(Rectangle())
-      }
-      .buttonStyle(.plain)
-      .accessibilityLabel("Complete \(item.title)")
-
-      Link(destination: TasksWidgetDeepLink.task(id: item.id).url) {
-        HStack(alignment: .firstTextBaseline, spacing: 6) {
-          Text(item.title)
-            .font(.callout)
-            .foregroundStyle(.primary)
-            .lineLimit(1)
-
-          if item.isStarred {
-            Image(systemName: "star.fill")
-              .font(.caption2)
-              .foregroundStyle(Color(red: 0.95, green: 0.65, blue: 0.12))
-              .widgetAccentable()
-          }
-
-          Spacer(minLength: 4)
-
-          if let time = item.timeBadge {
-            Text(time)
-              .font(.caption2)
-              .foregroundStyle(.secondary)
-              .lineLimit(1)
-          } else if let deadline = item.deadlineBadge, item.isOverdue {
-            Text(deadline)
-              .font(.caption2.weight(.medium))
-              .foregroundStyle(OverdueRed.color)
-              .lineLimit(1)
-          } else if showSubtitle, let subtitle = item.subtitle, !subtitle.isEmpty {
-            Text(subtitle)
-              .font(.caption2)
-              .foregroundStyle(.secondary)
-              .lineLimit(1)
-          }
-        }
-        .contentShape(Rectangle())
-      }
+      .accessibilityLabel(quickAdd.title)
     }
   }
 }
@@ -267,12 +424,27 @@ private struct AllDoneView: View {
       Spacer(minLength: 0)
       HStack(spacing: 6) {
         Image(systemName: "checkmark.circle")
-          .font(compact ? .subheadline : .body)
+          .widgetFont(compact ? .body : .row)
           .foregroundStyle(.secondary)
-        Text("All done")
-          .font(compact ? .caption : .subheadline)
+        Text(RegistryWidgets.allDone)
+          .widgetFont(compact ? .meta : .body)
           .foregroundStyle(.secondary)
       }
+      Spacer(minLength: 0)
+    }
+  }
+}
+
+/// No snapshot yet: the app has not signed in or has not run.
+private struct SignedOutView: View {
+  let compact: Bool
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 4) {
+      Spacer(minLength: 0)
+      Text(RegistryWidgets.signedOut)
+        .widgetFont(compact ? .meta : .body)
+        .foregroundStyle(.secondary)
       Spacer(minLength: 0)
     }
   }
@@ -283,9 +455,8 @@ private struct RedactedCountView: View {
   let compact: Bool
 
   private var countPhrase: String {
-    if list.count == 0 { return "All done" }
-    if list.kind == .today { return String(localized: "\(list.count) tasks today") }
-    return String(localized: "\(list.count) tasks")
+    if list.count == 0 { return RegistryWidgets.allDone }
+    return list.kind == .today ? RegistryWidgets.redactedToday(count: list.count) : RegistryWidgets.unlockToSee
   }
 
   var body: some View {
@@ -293,15 +464,15 @@ private struct RedactedCountView: View {
       Spacer(minLength: 0)
       HStack(spacing: 6) {
         Image(systemName: "lock.fill")
-          .font(.caption)
+          .widgetFont(.meta)
           .foregroundStyle(.secondary)
         Text(countPhrase)
-          .font(compact ? .caption.weight(.medium) : .subheadline.weight(.medium))
+          .widgetFont(compact ? .meta : .body, weight: .medium)
           .foregroundStyle(.primary)
       }
-      if !compact {
-        Text("Unlock Septena to view task titles")
-          .font(.caption2)
+      if !compact && list.kind == .today && list.count > 0 {
+        Text(RegistryWidgets.unlockToSee)
+          .widgetFont(.meta)
           .foregroundStyle(.secondary)
       }
       Spacer(minLength: 0)
@@ -330,12 +501,16 @@ private struct AccessoryRectangularTasksView: View {
         }
       }
 
-      if entry.snapshot.isRedacted {
-        Text(entry.list.count == 0 ? "All done" : String(localized: "\(entry.list.count) tasks"))
+      if !entry.hasData {
+        Text(RegistryWidgets.signedOut)
+          .font(.caption)
+          .foregroundStyle(.secondary)
+      } else if entry.snapshot.isRedacted {
+        Text(entry.list.count == 0 ? RegistryWidgets.allDone : RegistryWidgets.redactedToday(count: entry.list.count))
           .font(.caption)
           .foregroundStyle(.secondary)
       } else if entry.list.items.isEmpty {
-        Text("All done")
+        Text(RegistryWidgets.allDone)
           .font(.caption)
           .foregroundStyle(.secondary)
       } else {
@@ -376,25 +551,12 @@ private struct AccessoryInlineTasksView: View {
 
   var body: some View {
     if entry.list.count == 0 {
-      Label("All done", systemImage: "checkmark.circle.fill")
+      Label(RegistryWidgets.allDone, systemImage: "checkmark.circle.fill")
     } else if entry.list.kind == .today {
-      Text(String(localized: "\(entry.list.count) tasks today"))
+      Text(RegistryWidgets.redactedToday(count: entry.list.count))
     } else {
       Text("\(entry.list.count) · \(entry.list.title)")
     }
   }
 }
 #endif
-
-// MARK: - Helpers
-
-enum WidgetColorHelper {
-  static func color(fromHex hex: String) -> Color {
-    let cleaned = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
-    guard cleaned.count == 6, let n = UInt32(cleaned, radix: 16) else { return .accentColor }
-    let r = Double((n >> 16) & 0xFF) / 255.0
-    let g = Double((n >> 8) & 0xFF) / 255.0
-    let b = Double(n & 0xFF) / 255.0
-    return Color(red: r, green: g, blue: b)
-  }
-}

@@ -149,8 +149,12 @@ internal class TasksWidgetFactory(
         }
 
         val showDeadline = RegistryTaskRowIds.TASK_ROW_DEADLINE in items && row.deadlineText != null
+        val showScheduled = RegistryTaskRowIds.TASK_ROW_SCHEDULED in items && row.scheduledText != null && !showDeadline
         val showTime = RegistryTaskRowIds.TASK_ROW_TIME in items && row.timeText != null
-        views.setViewVisibility(R.id.widget_row_trailing, if (showDeadline || showTime) View.VISIBLE else View.GONE)
+        views.setViewVisibility(
+            R.id.widget_row_trailing,
+            if (showDeadline || showScheduled || showTime) View.VISIBLE else View.GONE,
+        )
         if (showDeadline) {
             // A red deadline is still a date: mono with its flag, only the color turns red.
             val tone = if (row.deadlineRed) palette.pair { it.overdueRed } else palette.pair { it.inkSecondary }
@@ -161,6 +165,15 @@ internal class TasksWidgetFactory(
             views.tint(R.id.widget_row_deadline_glyph, tone, night)
         } else {
             views.setViewVisibility(R.id.widget_row_deadline_line, View.GONE)
+        }
+        if (showScheduled) {
+            views.setViewVisibility(R.id.widget_row_scheduled_line, View.VISIBLE)
+            views.setTextViewText(R.id.widget_row_scheduled, row.scheduledText)
+            views.textColor(R.id.widget_row_scheduled, palette.pair { it.inkSecondary }, night)
+            views.setTextViewTextSize(R.id.widget_row_scheduled, TypedValue.COMPLEX_UNIT_SP, 11.5f * factor)
+            views.tint(R.id.widget_row_scheduled_glyph, palette.pair { it.inkSecondary }, night)
+        } else {
+            views.setViewVisibility(R.id.widget_row_scheduled_line, View.GONE)
         }
         if (showTime) {
             views.setViewVisibility(R.id.widget_row_time_line, View.VISIBLE)

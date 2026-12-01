@@ -73,34 +73,6 @@
       "reason": "User stats ST0 (#817) ships the catalog and the core rules first; the Weekly Reflection (ST2) is the first shell that reads it.",
       "issue": "#56"
     },
-    "RegistryWidgets.listDestinations": {
-      "reason": "Widgets v2 WV4: the widget configuration picker reads the list choices.",
-      "issue": "#1109"
-    },
-    "RegistryWidgets.listPlaces": {
-      "reason": "Widgets v2 WV4: the widget configuration picker reads the list choices.",
-      "issue": "#1109"
-    },
-    "RegistryWidgets.defaultListDestination": {
-      "reason": "Widgets v2 WV4: the widget configuration reads the default list.",
-      "issue": "#1109"
-    },
-    "RegistryWidgets.relevance": {
-      "reason": "Widgets v2 WV4: the Tasks widget provider reads the relevance rules (WV7 #1113 reads them for the watch).",
-      "issue": "#1109"
-    },
-    "RegistryWidgets.allDone": {
-      "reason": "Widgets v2 WV4: the widget views read the empty-state copy.",
-      "issue": "#1109"
-    },
-    "RegistryWidgets.unlockToSee": {
-      "reason": "Widgets v2 WV4: the widget views read the redacted-state copy.",
-      "issue": "#1109"
-    },
-    "RegistryWidgets.redactedToday": {
-      "reason": "Widgets v2 WV4: the widget views read the redacted-state copy.",
-      "issue": "#1109"
-    },
     "RegistryWidgets.pushFallbackRefreshMinutes": {
       "reason": "Widgets v2 WV5: the widget timeline reads the fallback refresh time.",
       "issue": "#1111"
