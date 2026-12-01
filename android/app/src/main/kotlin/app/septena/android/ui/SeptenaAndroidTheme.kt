@@ -39,6 +39,7 @@ import app.septena.core.generated.RegistryClearedMotion
 import app.septena.core.generated.RegistryCheckbox
 import app.septena.core.generated.RegistryCompletionMotion
 import app.septena.core.generated.RegistryLeaveMotion
+import app.septena.core.generated.RegistryRemoteMomentMotion
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.generated.RegistryIconIds
 import app.septena.core.generated.RegistryTaskRowIds
@@ -48,6 +49,7 @@ import app.septena.android.SeptenaAndroidApp
 import app.septena.ui.ClearedMotionConfig
 import app.septena.ui.CompletionMotionConfig
 import app.septena.ui.LeaveMotionConfig
+import app.septena.ui.RemoteMomentMotionConfig
 import app.septena.ui.LocalCompletionMotion
 import app.septena.ui.LocalTaskHaptics
 import app.septena.ui.LocalMagicPlusColor
@@ -355,6 +357,7 @@ private fun rememberCompletionMotion(): CompletionMotionConfig {
                 coreOpacity = RegistryClearedMotion.CORE_OPACITY,
             ),
             leave = registryLeaveMotion(reduceMotion = !systemAnimations),
+            remoteMoment = registryRemoteMomentMotion(reduceMotion = !systemAnimations),
         )
     }
 }
@@ -385,6 +388,16 @@ internal fun registryLeaveMotion(reduceMotion: Boolean) = LeaveMotionConfig(
     liftScale = RegistryLeaveMotion.LIFT_SCALE,
     deleteExitMs = RegistryLeaveMotion.DELETE_EXIT_MS,
     dissolveMs = RegistryLeaveMotion.DISSOLVE_MS,
+    reduceMotion = reduceMotion,
+)
+
+/** The agent-reply dot pop and the hand-back slide from `RegistryRemoteMomentMotion` (`tokens.json` `motion.remoteMoment`). */
+internal fun registryRemoteMomentMotion(reduceMotion: Boolean) = RemoteMomentMotionConfig(
+    dotPopMs = RegistryRemoteMomentMotion.DOT_POP_MS,
+    dotFromScale = RegistryRemoteMomentMotion.DOT_FROM_SCALE,
+    dotPeakScale = RegistryRemoteMomentMotion.DOT_PEAK_SCALE,
+    handBackMs = RegistryRemoteMomentMotion.HAND_BACK_MS,
+    handBackDistance = RegistryRemoteMomentMotion.HAND_BACK_DISTANCE,
     reduceMotion = reduceMotion,
 )
 

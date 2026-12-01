@@ -133,6 +133,14 @@ import {
   type LeaveSnapshot,
   type LeaveStart,
 } from "@/lib/leave";
+import {
+  agentRepliedIds,
+  handedBackIds,
+  latestProviderSeq,
+  remoteMomentCssVars,
+  remoteMomentHoldMs,
+  type MomentRow,
+} from "@/lib/remoteMoments";
 import type { RowLeave, RowLeaveChip } from "./LeaveChip";
 import { formatUpcomingDayLabel } from "@/lib/upcomingGroups";
 import { TOAST_DURATION_MS, UndoStack, type UndoSnapshot } from "@/lib/sync/undo";
@@ -335,7 +343,7 @@ export function SeptenaApp() {
   // The completion stamp and settle numbers, once, as CSS custom properties
   // that globals.css reads (registry/tokens.json motion.completion).
   useEffect(() => {
-    for (const [name, value] of Object.entries({ ...completionMotionCssVars(), ...leaveMotionCssVars() })) {
+    for (const [name, value] of Object.entries({ ...completionMotionCssVars(), ...leaveMotionCssVars(), ...remoteMomentCssVars() })) {
       document.documentElement.style.setProperty(name, value);
     }
   }, []);
@@ -3000,6 +3008,44 @@ export function SeptenaApp() {
     }
     if (words.length > 0) setLeaveAnnouncement(words.join(". "));
   }, [bootPhase, leave, leaveListKey, leaveSnap, onScreenTasks, settle, settleSnap, taskByIdForLeave, todayYMD]);
+
+  // Remote moments (docs/HAPTICS_SPEC.md §3.1, lib/remoteMoments.ts): after a
+  // sync, an agent reply pops the row's corner dot and a hand-back slides the
+  // row into Finished work on Review. Same baseline rules as the leave diff:
+  // never on a list's first read, never for a local write, never while the
+  // page is hidden. The web has no haptics; only the motion plays.
+  const momentBaselineRef = useRef<{ key: string; rows: Map<string, MomentRow> } | null>(null);
+  const [remoteMoments, setRemoteMoments] = useState<{ dots: ReadonlySet<string>; handBacks: ReadonlySet<string> }>(
+    () => ({ dots: new Set(), handBacks: new Set() }),
+  );
+  const onReviewList = destination.kind === "smart" && destination.id === "review";
+  useLayoutEffect(() => {
+    const rows = new Map<string, MomentRow>();
+    for (const item of onScreenTasks) {
+      const { task } = item;
+      const isProposal = item.membership.inTriageBand && task.source === "mcp";
+      rows.set(task.id, {
+        id: task.id,
+        providerSeq: latestProviderSeq(turnsByTask.get(task.id) ?? []),
+        dot: task.status === "open" && !isProposal && item.convoProjection?.badge != null,
+        finished: onReviewList && reviewGroupOf(task, item.convoState, shareForTask(task)) === "finished",
+      });
+    }
+    const prev = momentBaselineRef.current;
+    momentBaselineRef.current = { key: leaveListKey, rows };
+    if (!prev || prev.key !== leaveListKey || bootPhase !== "signed_in") return;
+    if (syncState.snapshotOrigin !== "sync") return;
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+    const dots = agentRepliedIds(prev.rows, rows.values());
+    const handBacks = onReviewList ? handedBackIds(prev.rows, rows.values()) : [];
+    if (dots.length === 0 && handBacks.length === 0) return;
+    setRemoteMoments({ dots: new Set(dots), handBacks: new Set(handBacks) });
+  }, [bootPhase, leaveListKey, onReviewList, onScreenTasks, shareForTask, syncState.snapshotOrigin, turnsByTask]);
+  useEffect(() => {
+    if (remoteMoments.dots.size === 0 && remoteMoments.handBacks.size === 0) return;
+    const timer = setTimeout(() => setRemoteMoments({ dots: new Set(), handBacks: new Set() }), remoteMomentHoldMs());
+    return () => clearTimeout(timer);
+  }, [remoteMoments]);
   const movingProject = movingProjectId ? (projectById.get(movingProjectId) ?? null) : null;
   const waitingTask = waitingTaskId
     ? (syncState.snapshot.tasks.find((t) => t.id === waitingTaskId && t.status === "open" && !t.deletedAt) ?? null)
@@ -3393,6 +3439,7 @@ export function SeptenaApp() {
       isFadingOut: settleSnap.entries.get(task.id)?.fadingOut === true,
       replayStamp: settleSnap.entries.get(task.id)?.replay === true,
       leave: rowLeaveOf(task.id),
+      dotPop: remoteMoments.dots.has(task.id),
       draggable: canManualOrder && !isDeletedView && !leaveSnap.entries.has(task.id),
       isDropTarget: dropTargetTaskId === task.id && draggedTaskId !== task.id,
       checklistItems: checklistsByTask.get(task.id) ?? [],
@@ -3814,6 +3861,8 @@ export function SeptenaApp() {
         title={task.title}
         isDone={task.status === "done"}
         hasCornerDot={task.status === "open" && base.convoProjection?.badge != null}
+        dotPop={base.dotPop}
+        handBack={remoteMoments.handBacks.has(task.id)}
         animateCompletion={base.animateCompletion ?? true}
         // Checking the box is a plain completion; on Finished work it is the Accept (REVIEW_SPEC §4).
         onToggleDone={() => void (group.id === "finished" ? acceptReview(task) : toggleDone(task))}

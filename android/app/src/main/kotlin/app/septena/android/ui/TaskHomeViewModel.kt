@@ -233,13 +233,15 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
     /**
-     * The two live moments that buzz though the user did not make them (docs/HAPTICS_SPEC.md §3.1):
-     * a proposal dropped into the Inbox band, a ghost check. The screen plays them only while it
+     * The live moments that buzz though the user did not make them (docs/HAPTICS_SPEC.md §3.1):
+     * a proposal dropped into the Inbox band, a ghost check, an agent reply, a hand-back. The screen plays them only while it
      * is resumed ([LiveHapticsEffect]).
      */
     val liveHapticCues: SharedFlow<HapticCue> = _liveHapticCues
     /** The list key and the Inbox band rows the last rebuild drew, to find proposals that dropped in. */
     @Volatile private var lastInboxIds: Pair<String, Set<String>>? = null
+    /** Agent replies and hand-backs between rebuilds of the same list (docs/HAPTICS_SPEC.md §3.1). */
+    private val remoteMoments = RemoteMomentTracker()
     /** Inbox zero motion on Today (docs/INBOX_ZERO_MOTION_SPEC.md). */
     private val inboxZero = InboxZeroMotionTracker(graph.inboxZeroBudget)
     /** The row in inline edit: it keeps its place in a sorted list until the edit ends (spec §6). */
@@ -268,6 +270,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         // Back from the background: changes made meanwhile do not replay (spec §5.3).
         leaveTracker.reset()
         lastInboxIds = null
+        remoteMoments.reset()
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
@@ -2050,7 +2053,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         }
         val areaEmojis = areaRecords.mapNotNull { item -> (item.location as? TaskHomeLocation.Area)?.id?.let { it to item.emoji } }.toMap()
         val leavesBefore = graph.taskLeave.state.value
-        val (shownInbox, shownTasks, shownTracked, shownFaded, shownDeleted) = leaveTracker.update(
+        val (leaveInbox, leaveTasks, leaveTracked, leaveFaded, leaveDeleted) = leaveTracker.update(
             listKey = historyKey(resolvedLocation),
             natural = natural,
             naturalRows = naturalRows,
@@ -2063,11 +2066,22 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             },
             mark = { item, entry -> item.leaving(entry, today, areaTitles::get, areaEmojis::get, projectTitles::get) },
         )
+        // The agent-reply dot pop and the hand-back slide (docs/HAPTICS_SPEC.md §3.1).
+        val moments = remoteMoments.update(
+            listKey = historyKey(resolvedLocation),
+            sections = listOf(leaveInbox, leaveTasks, leaveTracked, leaveFaded, leaveDeleted),
+            conversations = conversations,
+            finishedGroupKey = reviewGroups[ReviewGroupIds.FINISHED]?.key
+                .takeIf { (resolvedLocation as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.REVIEW },
+            now = now,
+        )
+        val (shownInbox, shownTasks, shownTracked, shownFaded, shownDeleted) = moments.sections
         emitLiveHaptics(
             listKey = historyKey(resolvedLocation),
             inbox = shownInbox,
             ghostChecks = graph.taskLeave.state.value.ghostChecksSince(leavesBefore),
         )
+        moments.haptic?.let(_liveHapticCues::tryEmit)
         return LoadedTaskHome(
             hasLoaded = true,
             location = resolvedLocation,

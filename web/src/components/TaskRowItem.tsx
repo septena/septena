@@ -130,6 +130,8 @@ export interface TaskRowItemProps {
   replayStamp?: boolean;
   /** The row is leaving its list (TASK_LEAVE_MOTION_SPEC §4): its exit, beat and destination chip. */
   leave?: RowLeave | null;
+  /** An agent just replied on this row after a sync: the corner dot pops (lib/remoteMoments.ts). */
+  dotPop?: boolean;
   draggable?: boolean;
   isDropTarget?: boolean;
   checklistItems: ChecklistItemRow[];
@@ -306,6 +308,7 @@ export function TaskCheckboxControl({
   isCancelled,
   isProposal,
   hasCornerDot,
+  dotPop,
   justChecked,
   todayMarkColor,
   fadedMark,
@@ -315,6 +318,8 @@ export function TaskCheckboxControl({
   isCancelled: boolean;
   isProposal: boolean;
   hasCornerDot: boolean;
+  /** An agent just replied (lib/remoteMoments.ts): the corner dot pops in. */
+  dotPop?: boolean;
   justChecked: boolean;
   /** The Today sun inside an open, committed box (surfaces.json taskRow.box.today, ADR 0068). */
   todayMarkColor?: string;
@@ -378,7 +383,9 @@ export function TaskCheckboxControl({
         {hasCornerDot && (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute -top-[3px] -right-[3px] h-[7px] w-[7px] rounded-full bg-[var(--accent)] ring-[1.5px] ring-[var(--bg-card)]"
+            className={`pointer-events-none absolute -top-[3px] -right-[3px] h-[7px] w-[7px] rounded-full bg-[var(--accent)] ring-[1.5px] ring-[var(--bg-card)] ${
+              dotPop ? "septena-dot-pop" : ""
+            }`}
           />
         )}
       </span>
@@ -1397,6 +1404,7 @@ export function TaskDetailEditor({
             isCancelled={isCancelled}
             isProposal={isProposal}
             hasCornerDot={hasCornerDot}
+            dotPop={props.dotPop}
             justChecked={justChecked}
             onToggle={() => {
               if (animateCompletion && !isDone) {
@@ -1905,6 +1913,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
               isCancelled={isCancelled}
               isProposal={isProposal}
               hasCornerDot={hasCornerDot}
+              dotPop={props.dotPop}
               justChecked={justChecked}
               todayMarkColor={showTodayMark ? todayColor : undefined}
               fadedMark={showFadedMark}

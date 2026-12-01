@@ -140,6 +140,11 @@ Two servers, edited in lockstep (`CLAUDE.md`): in-app `LocalMCPServer`
 - **Dropped:** the *dimmed / "awaiting Claude"* form. Not in v1.
 - The **dot's presence** = phase ("there's unread context"); the **dot's hue**
   = identity (section/app accent), reusing today's `AgentCueMarker(tint: accent)`.
+- **The dot pops when an agent replies** while the row is on screen (mz,
+  2026-12-01): it grows from small, overshoots and settles
+  (`tokens.json` `motion.remoteMoment`), with one `agentReplied` haptic on
+  phones. It never pops on a list's first read or for the user's own turn.
+  Rules: `docs/HAPTICS_SPEC.md` §3.1.
   There is **no dedicated agent color.**
 - **Human captures in the inbox stay solid.** Dashed is reserved for
   agent-*volunteered* proposals; a thing you typed is already committed, it just

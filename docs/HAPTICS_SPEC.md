@@ -73,16 +73,18 @@ Rules:
   undo (`AGENTS.md`, "Undo is ONE shared stack").
 - **Everything else** calls a `Haptics` verb at the gesture.
 
-### 3.1 The exception: two live moments
+### 3.1 The exception: live moments
 
 mz, 2026-12-01: the app feels alive when it answers what happens
-elsewhere. Two moments that the user did not make play a haptic on phones
+elsewhere. Four moments that the user did not make play a haptic on phones
 and tablets. Every other write the user did not make stays silent.
 
 | Moment | When | Pattern |
 |---|---|---|
 | A proposal drops in | An agent proposal lands in the Inbox band on Today | `proposalArrived`: a soft double tap, lighter than `taskDone` |
 | A ghost check | A row on screen was checked off on another device and checks itself | `ghostCheck`: a faint echo of `taskDone` |
+| An agent replies | A new provider turn lands in the conversation of a row on screen that draws the unread corner dot. The dot pops in: it grows from `dotFromScale` through `dotPeakScale` to rest in `dotPopMs` (`tokens.json` `motion.remoteMoment`) | `agentReplied`: one soft tick |
+| An agent hands work back | A row enters Review's Finished work group (`endState = needs_verify`) while the Review list is on screen. The row slides in from the leading edge by `handBackDistance` over `handBackMs` | `handedBack`: one gentle beat |
 
 Rules that keep them light:
 
@@ -92,6 +94,8 @@ Rules that keep them light:
    (`TASK_LEAVE_MOTION_SPEC.md` §5.3).
 2. **One haptic per sync batch per kind.** Five proposals in one sync play
    one `proposalArrived`. Five ghost checks play one `ghostCheck`.
+   The two agent moments share one haptic per batch: a hand-back usually
+   carries a reply, so `handedBack` wins over `agentReplied`.
 3. **Never on a list's first read** (cold launch, a list switch, a return
    from the background).
 4. **A cancel is not a ghost check.** A row cancelled elsewhere settles
@@ -100,6 +104,9 @@ Rules that keep them light:
    setting applies: iOS System Haptics, Android touch feedback. Reduce
    Motion does not silence them; a haptic is not motion, the same as
    `inboxCleared`.
+6. **Reduce Motion stills the motion, not the haptic.** Under Reduce Motion
+   the corner dot and the handed-back row appear at rest, with no pop and
+   no slide. The Mac and the web play the same motion with no haptic.
 
 Both moments are still not `.sensoryFeedback`: the list plays them through
 `Haptics.play` (iOS, `TaskListView.playLiveMomentHaptics`) and

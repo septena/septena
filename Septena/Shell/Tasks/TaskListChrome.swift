@@ -350,6 +350,23 @@ struct TaskListRowExit: Transition {
   }
 }
 
+/// How a Review row an agent handed back arrives in Finished work
+/// (`motion.remoteMoment`, docs/HAPTICS_SPEC.md §3.1): it slides in from the
+/// leading edge by `handBackDistance` and fades in. Other rows, and every row
+/// under Reduce Motion, only fade. `leadingSign` is -1 left-to-right and +1
+/// right-to-left.
+struct HandBackArrival: Transition {
+  var slides: Bool
+  var leadingSign: CGFloat = -1
+
+  func body(content: Content, phase: TransitionPhase) -> some View {
+    content
+      .offset(x: phase == .willAppear && slides
+                ? CGFloat(RegistryTokens.RemoteMomentMotion.handBackDistance) * leadingSign : 0)
+      .opacity(phase == .identity ? 1 : 0)
+  }
+}
+
 /// Clips the bottom edge only. The other edges sit far outside the row, so the
 /// insertion mark and the open editor's shadow are never cut.
 private struct TaskListRowExitClip: Shape {

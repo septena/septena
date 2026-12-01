@@ -268,6 +268,12 @@ final class SeptaskKitTaskListController: NSViewController {
   /// cue a local one does.
   /// The AppKit counterpart of SwiftUI's `PromoteFlashStore`.
   private var pendingPromoteFlash: Set<String> = []
+  /// Remote moments (docs/HAPTICS_SPEC.md §3.1) found by the last reload and
+  /// played one turn later, like the promote cue: rows an agent replied on
+  /// (the corner dot pops) and rows an agent handed back for review (the row
+  /// slides into Finished work). The Mac plays no haptic for either.
+  private var pendingDotPops: Set<String> = []
+  private var pendingHandBacks: Set<String> = []
   /// How many remote arrivals per reload get the promote cue — a batch sync
   /// after a day away must not pulse the whole list. Same cap as
   /// `RemoteTaskSync.flashTodayPromotes`.
@@ -1433,6 +1439,8 @@ final class SeptaskKitTaskListController: NSViewController {
               !locallyChanged.contains(task.id) else { return nil }
         return task
       })
+      queueRemoteMoments(prior: priorTasks,
+                         fresh: newRows.compactMap(\.task).filter { !locallyChanged.contains($0.id) })
     }
 
     let priorRows = rows
@@ -1942,6 +1950,49 @@ final class SeptaskKitTaskListController: NSViewController {
   // Import semantics are the SwiftUI ones, unchanged: create a task carrying
   // the reminder's title, due date (as a DEADLINE) and notes, then delete the
   // original so dedupe is automatic and re-import is impossible.
+
+  /// Find the two remote moments of a live reload (docs/HAPTICS_SPEC.md
+  /// §3.1): a row on screen before and after whose newest agent turn is new,
+  /// and, on Review, a row that is newly in Finished work (it came from
+  /// another group or was not on screen). Only while the list's window is on
+  /// screen and the app is in front; the caller already skips a first read.
+  private func queueRemoteMoments(prior: [SeptenaTask], fresh: [SeptenaTask]) {
+    guard NSApp.isActive, let window = view.window,
+          window.occlusionState.contains(.visible) else { return }
+    // The rules are shared with SwiftUI (`RemoteTaskSync`): a reply needs a
+    // new provider turn and a drawn corner dot.
+    let tasks = fresh.filter { !$0.isHeading }
+    pendingDotPops.formUnion(RemoteTaskSync.agentRepliedIDs(prior: prior, fresh: tasks))
+    if filter == .review {
+      pendingHandBacks.formUnion(RemoteTaskSync.handedBackIDs(prior: prior, fresh: tasks))
+    }
+    guard !pendingDotPops.isEmpty || !pendingHandBacks.isEmpty else { return }
+    DispatchQueue.main.async { [weak self] in
+      self?.playPendingRemoteMoments()
+    }
+  }
+
+  /// Play the queued remote moments against the rows' current views. The
+  /// checkbox pops its dot only when it shows one; Reduce Motion drops both.
+  private func playPendingRemoteMoments() {
+    defer {
+      pendingDotPops.removeAll()
+      pendingHandBacks.removeAll()
+    }
+    guard !KitMotion.reduce else { return }
+    let sign: CGFloat = view.userInterfaceLayoutDirection == .rightToLeft ? -1 : 1
+    for (index, row) in rows.enumerated() {
+      guard let id = row.task?.id else { continue }
+      if pendingHandBacks.contains(id) {
+        (tableView.rowView(atRow: index, makeIfNecessary: false) as? KitCardRowView)?
+          .playHandBackEntry(reduce: KitMotion.reduce, trailingSign: sign)
+      }
+      if pendingDotPops.contains(id) {
+        (tableView.view(atColumn: 0, row: index, makeIfNecessary: false)
+          as? SeptaskKitTaskCell)?.popCornerDot()
+      }
+    }
+  }
 
   /// Play the amber promote cue on every row that was just pinned to Today —
   /// the gold ring at the checkbox plus the row wash, the two halves SwiftUI
@@ -7524,6 +7575,9 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   /// Forwarded to the checkbox — the promote cue's ring half. Kept on the cell
   /// so the controller talks to one row object, not to its internals.
   func playTodayPromotePulse() { checkbox.playTodayPromotePulse() }
+
+  /// Forwarded to the checkbox: an agent replied, the corner dot pops.
+  func popCornerDot() { checkbox.popCornerDot() }
 
   // MARK: Leave chip (docs/TASK_LEAVE_MOTION_SPEC.md §4.1)
 
