@@ -501,6 +501,18 @@ struct TaskListView: View {
   /// list used to eat them.
   @State private var isOnScreen = false
 
+  /// The once-a-day Today settle-in (docs/TODAY_SETTLE_IN_SPEC.md). The gate
+  /// arms when the app opens (first appearance, return from the background)
+  /// and plays once the Today rows are ready.
+  @State private var settleInGate = TodaySettleInGate()
+  @State private var settleInPhase: TodaySettleInPhase = .idle
+  /// Display order of the rows when the run started; a row not in it (it
+  /// arrived during the run) starts with the last staggered row.
+  @State private var settleInOrder: [String: Int] = [:]
+  /// Set when the scene went to the background, so the next `.active` counts
+  /// as an app open and a Control Center pull does not.
+  @State private var settleInFromBackground = false
+
   /// Whether the Inbox section (on the Today view) is folded. Expanded by
   /// default; the header shows the count either way.
   @State private var inboxCollapsed = false
@@ -1167,6 +1179,7 @@ struct TaskListView: View {
       model.resetSession()
       selectedAssigneeFilter = nil
       resetInboxZeroMotionForFilterChange()
+      cancelTodaySettleIn()
       clearSelection()
       expandedEditId = nil
       // Drop the inline-create placeholders this filter owned BEFORE forgetting
@@ -1262,7 +1275,11 @@ struct TaskListView: View {
       syncMultiSelectChrome()
     }
     #endif
-    .onChange(of: scenePhase) { _, phase in handleScenePhase(phase) }
+    // One modifier for both, so this long chain does not grow (the type
+    // checker has a time limit).
+    .modifier(TodaySettleInObservers(scenePhase: scenePhase, rowCount: settleInRowCount,
+                                     onScenePhase: handleScenePhase,
+                                     onRowCount: playTodaySettleInIfDue))
     // The composer — used for BOTH create (tab + / ⌘N / sidebar) and edit (row
     // tap / (i) button). The app's standard adaptive edit drawer (sheet on
     // iPhone, inspector on iPad/macOS). Commits through `TaskDraft` so the
@@ -1427,6 +1444,12 @@ struct TaskListView: View {
   /// visible list (see `isOnScreen`).
   private func didAppearOnScreen() {
     isOnScreen = true
+    // Only the first list the app shows after launch arms the settle-in: a
+    // later appearance is a list switch.
+    if TodaySettleInLaunch.pending {
+      TodaySettleInLaunch.pending = false
+      armTodaySettleIn()
+    }
     // View ▸ Sort By acts on the list in front (docs/LIST_SORT_SPEC.md §6).
     ListSortFocus.filter = filter
     hydrateFilterStorageIfNeeded()
@@ -1498,7 +1521,12 @@ struct TaskListView: View {
   /// own teardown saves typed text or drops the blank row, and drop any other
   /// blank draft. `sweepAbandonedDraftsOnce` catches what a kill still leaves.
   private func handleScenePhase(_ phase: ScenePhase) {
+    if phase == .active, settleInFromBackground {
+      settleInFromBackground = false
+      armTodaySettleIn()
+    }
     guard phase == .background else { return }
+    settleInFromBackground = true
     // The open draft is left to its editor's teardown: its typed title is in
     // the editor, not the store yet, so purging it here would lose it.
     let open = expandedEditId
@@ -2330,6 +2358,56 @@ struct TaskListView: View {
       currentInboxIDs: Set(renderedTodayInboxRows.map(\.id)),
       clearedTodayArc: clearedTodayArc
     )
+  }
+
+  // MARK: - Today settle-in (docs/TODAY_SETTLE_IN_SPEC.md)
+
+  /// The app opened: arm the settle-in when this is the Today list in front.
+  private func armTodaySettleIn() {
+    guard filter == .today, !embedded, isOnScreen else { return }
+    settleInGate.arm(at: Date())
+    playTodaySettleInIfDue()
+  }
+
+  /// Task rows Today draws: the settle-in waits for the first one.
+  private var settleInRowCount: Int { itemsStorage.count + triageStorage.count }
+
+  /// Play the settle-in when the gate allows it: armed, Today, rows ready,
+  /// Reduce Motion off, and not yet played today on this device.
+  private func playTodaySettleInIfDue() {
+    guard settleInGate.armedAt != nil else { return }
+    let rowCount = settleInRowCount
+    guard settleInGate.consume(now: Date(),
+                               isToday: filter == .today && !embedded && isOnScreen,
+                               rowCount: rowCount,
+                               reduceMotion: motion.reduceMotion,
+                               today: SeptenaDate.today) else { return }
+    var order: [String: Int] = [:]
+    for (index, id) in keyboardOrderedTaskIds.enumerated() where order[id] == nil {
+      order[id] = index
+    }
+    settleInOrder = order
+    var hide = Transaction()
+    hide.disablesAnimations = true
+    withTransaction(hide) { settleInPhase = .hidden }
+    // One frame on the hidden state, then every row animates to its place.
+    DispatchQueue.main.async {
+      guard settleInPhase == .hidden else { return }
+      settleInPhase = .settling
+      DispatchQueue.main.asyncAfter(deadline: .now() + TodaySettleIn.totalDuration) {
+        guard settleInPhase == .settling else { return }
+        settleInPhase = .idle
+      }
+    }
+  }
+
+  /// A list switch stops a run and drops the arm: rows show in place at once.
+  private func cancelTodaySettleIn() {
+    settleInGate.disarm()
+    guard settleInPhase != .idle else { return }
+    var instant = Transaction()
+    instant.disablesAnimations = true
+    withTransaction(instant) { settleInPhase = .idle }
   }
 
   private func evaluateInboxZero() {
@@ -5700,7 +5778,9 @@ struct TaskListView: View {
           onDropIDs: canMagicRowDrop ? nil : onDropIDs
         ))
         .zIndex(isExpanded ? 1 : 0)
-        .inlineEditDimmed(isInlineEditing && !isExpanded, onDismiss: collapseEdit))
+        .inlineEditDimmed(isInlineEditing && !isExpanded, onDismiss: collapseEdit)
+        .modifier(TodaySettleInRow(index: settleInOrder[task.id] ?? TodaySettleIn.maxRows,
+                                   phase: settleInPhase)))
         .transition(rowTransition(task, position))
     }
     if rendersQuickAdd {
@@ -6737,4 +6817,11 @@ private final class PreHydrationReads {
     faded = nil
     headings = nil
   }
+}
+
+/// True until the first task list appears after launch: that appearance is
+/// the app opening, every later one a list switch (docs/TODAY_SETTLE_IN_SPEC.md).
+@MainActor
+enum TodaySettleInLaunch {
+  static var pending = true
 }

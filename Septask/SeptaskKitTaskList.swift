@@ -341,6 +341,9 @@ final class SeptaskKitTaskListController: NSViewController {
   /// header motion (`docs/INBOX_ZERO_MOTION_SPEC.md`, #298).
   private var inboxZeroTracker = InboxZeroMotionTracker()
   private var inboxZeroHoldWorkItem: DispatchWorkItem?
+  /// The once-a-day Today settle-in (docs/TODAY_SETTLE_IN_SPEC.md): armed
+  /// when the app opens (first show, app activation), played by `reload`.
+  private var settleInGate = TodaySettleInGate()
   /// Notifications are synchronous, but a single user gesture can emit several
   /// of them (move-to-area, date changes, batch completion). Keep the payload
   /// and repaint once on the next run-loop turn instead of rebuilding the table
@@ -772,6 +775,16 @@ final class SeptaskKitTaskListController: NSViewController {
         }
       })
     }
+    // The app coming to the front is an app open: arm the Today settle-in.
+    observers.append(NotificationCenter.default.addObserver(
+      forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+    ) { [weak self] _ in
+      MainActor.assumeIsolated {
+        guard let self, self.hasShownOnce else { return }
+        self.settleInGate.arm(at: Date())
+        self.playTodaySettleInIfDue()
+      }
+    })
     observers.append(NotificationCenter.default.addObserver(
       forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main
     ) { [weak self] note in
@@ -987,6 +1000,12 @@ final class SeptaskKitTaskListController: NSViewController {
   /// before anything has actually loaded.
   func show(_ filter: TaskFilter) {
     if hasShownOnce, filter == self.filter { return }
+    // The first show is the app opening; every later one is a list switch.
+    if hasShownOnce {
+      cancelTodaySettleIn()
+    } else {
+      settleInGate.arm(at: Date())
+    }
     hasShownOnce = true
     // The window commits before it navigates; this is the backstop, so a
     // composer can never ride along (pinned) into a different list.
@@ -1535,6 +1554,38 @@ final class SeptaskKitTaskListController: NSViewController {
       } else {
         tableView.deselectAll(nil)
       }
+    }
+    playTodaySettleInIfDue()
+  }
+
+  // MARK: - Today settle-in (docs/TODAY_SETTLE_IN_SPEC.md)
+
+  /// Play the settle-in on the task rows on screen when the gate allows it:
+  /// armed, Today, task rows ready, Reduce Motion off, and not yet played
+  /// today on this device. Headers and the page title stay in place.
+  private func playTodaySettleInIfDue() {
+    guard settleInGate.armedAt != nil, view.window != nil else { return }
+    let taskRows = rows.indices.filter { rows[$0].task != nil }
+    guard settleInGate.consume(now: Date(),
+                               isToday: filter == .today,
+                               rowCount: taskRows.count,
+                               reduceMotion: KitMotion.reduce,
+                               today: SeptenaDate.today) else { return }
+    tableView.layoutSubtreeIfNeeded()
+    let visible = tableView.rows(in: tableView.visibleRect)
+    var order = 0
+    for row in taskRows where row >= visible.location && row < visible.location + visible.length {
+      guard let rowView = tableView.rowView(atRow: row, makeIfNecessary: false) as? KitCardRowView else { continue }
+      rowView.playTodaySettleIn(delay: TodaySettleIn.delay(forIndex: order))
+      order += 1
+    }
+  }
+
+  /// A list switch drops the arm and puts any settling row in place at once.
+  private func cancelTodaySettleIn() {
+    settleInGate.disarm()
+    tableView.enumerateAvailableRowViews { rowView, _ in
+      (rowView as? KitCardRowView)?.resetTodaySettleIn()
     }
   }
 
@@ -6120,6 +6171,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     // A recycled row must not inherit a finished leave exit; a row still in
     // its exit stays invisible.
     rowView.resetLeaveExit()
+    rowView.resetTodaySettleIn()
     if let id = rows[row].task?.id, leavingRows[id]?.exiting == true {
       rowView.holdLeaveExitHidden()
     } else if leaveHeaderKeys.values.contains(where: { $0.contains(rows[row].key) }) {

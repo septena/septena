@@ -1568,6 +1568,38 @@ final class KitCardRowView: NSTableRowView {
     if layer?.opacity != 1 { layer?.opacity = 1 }
   }
 
+  // MARK: Today settle-in (docs/TODAY_SETTLE_IN_SPEC.md)
+
+  private static let settleInKey = "septena.todaySettleIn"
+
+  /// Wait `delay`, then rise `TodaySettleIn.riseDistance` into place and fade
+  /// in. The layer's own values stay at rest, so removing the animation
+  /// (a recycled row, a list switch) leaves the row in place at once.
+  func playTodaySettleIn(delay: TimeInterval) {
+    wantsLayer = true
+    guard let layer else { return }
+    let fade = CABasicAnimation(keyPath: "opacity")
+    fade.fromValue = 0
+    fade.toValue = 1
+    // The table is flipped, so its layers lay out top-down: +y is below.
+    let below = (superview?.isFlipped ?? true) ? TodaySettleIn.riseDistance : -TodaySettleIn.riseDistance
+    let rise = CABasicAnimation(keyPath: "transform.translation.y")
+    rise.fromValue = below
+    rise.toValue = 0
+    let group = CAAnimationGroup()
+    group.animations = [fade, rise]
+    group.duration = TodaySettleIn.duration
+    group.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.8, 0.2, 1)
+    group.beginTime = layer.convertTime(CACurrentMediaTime(), from: nil) + delay
+    // Hidden below its place from now until its own start.
+    group.fillMode = .backwards
+    layer.add(group, forKey: Self.settleInKey)
+  }
+
+  func resetTodaySettleIn() {
+    layer?.removeAnimation(forKey: Self.settleInKey)
+  }
+
   /// No-op: selection is painted in `drawBackground`. The table's
   /// `selectionHighlightStyle` is `.none`, so AppKit does not call this;
   /// kept empty so a style regression cannot restore the full-row fill.

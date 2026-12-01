@@ -376,6 +376,12 @@ private fun DesktopTasks(
     val sections = shown?.takeIf { it.first == destination }?.second
     val rows = sections?.getOrNull(1) ?: lists.rows(destination)
     val inbox = sections?.getOrNull(0) ?: if (isToday) lists.inbox else emptyList()
+    val todaySettleIn = rememberDesktopTodaySettleIn(
+        isToday = isToday,
+        loaded = loaded,
+        rowCount = if (isToday) inbox.size + rows.size else 0,
+        today = { workspace.today().toString() },
+    )
     val newTaskTitle = actionTitle(RegistryActionIds.APP_NEW_TASK, languageTag)
     val canAdd = loaded && (place != null || smart?.let { RegistryCatalog.destinationSupportsInlineCreate(it.id) } == true)
     val moveTitle = actionTitle(RegistryActionIds.TASK_MOVE, languageTag)
@@ -496,6 +502,7 @@ private fun DesktopTasks(
                 rowMenuGroups = listOf(listOf(moveAction)),
                 rowMenuAccessibilityLabel = surfaceLabel(RegistrySurfaceIds.TASK_ROW_MENU, "accessibilityLabel", languageTag),
                 listKey = destination,
+                settleIn = todaySettleIn,
                 onComplete = { id ->
                     leaveStore.noteLocal(listOf(id))
                     if (leaveStore.isSettling(id)) {

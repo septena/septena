@@ -20,6 +20,8 @@ const LEAVE_MOTION_INT_KEYS = ["markInMs", "holdMs", "exitMs", "slideDistance", 
 /** Remote moments (`tokens.json` `motion.remoteMoment`, docs/HAPTICS_SPEC.md §3.1). */
 const REMOTE_MOMENT_INT_KEYS = ["dotPopMs", "handBackMs", "handBackDistance"];
 const REMOTE_MOMENT_FLOAT_KEYS = ["dotFromScale", "dotPeakScale"];
+/** The once-a-day Today settle-in (`motion.todaySettleIn`, docs/TODAY_SETTLE_IN_SPEC.md). */
+const TODAY_SETTLE_IN_INT_KEYS = ["staggerMs", "durationMs", "maxRows", "riseDistance", "armMs"];
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, "..");
 const CHECK = process.argv.includes("--check");
@@ -228,6 +230,11 @@ function validateTokens(tokens) {
   for (const k of REMOTE_MOMENT_INT_KEYS) assert(Number.isInteger(rm[k]) && rm[k] > 0, `tokens.json: motion.remoteMoment.${k} must be a positive integer`);
   for (const k of REMOTE_MOMENT_FLOAT_KEYS) assert(typeof rm[k] === "number" && rm[k] > 0, `tokens.json: motion.remoteMoment.${k} must be a positive number`);
   assert(rm.dotFromScale < 1 && rm.dotPeakScale > 1, "tokens.json: motion.remoteMoment pops from below 1 through a peak above 1");
+  const si = tokens.motion?.todaySettleIn;
+  assert(si && typeof si === "object", "tokens.json: missing motion.todaySettleIn (docs/TODAY_SETTLE_IN_SPEC.md)");
+  for (const k of TODAY_SETTLE_IN_INT_KEYS) {
+    assert(Number.isInteger(si[k]) && si[k] > 0, `tokens.json: motion.todaySettleIn.${k} must be a positive integer`);
+  }
   const hp = tokens.haptics;
   assert(hp && typeof hp === "object", "tokens.json: missing haptics");
   for (const id of HAPTIC_EVENTS) {
@@ -1599,6 +1606,12 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  enum RemoteMomentMotion {");
   for (const k of REMOTE_MOMENT_INT_KEYS) lines.push(`    static let ${k}: Int = ${tokens.motion.remoteMoment[k]}`);
   for (const k of REMOTE_MOMENT_FLOAT_KEYS) lines.push(`    static let ${k}: Double = ${Number(tokens.motion.remoteMoment[k])}`);
+  lines.push("  }");
+  lines.push("  /// The once-a-day Today settle-in (`motion.todaySettleIn`, docs/TODAY_SETTLE_IN_SPEC.md).");
+  lines.push("  enum TodaySettleInMotion {");
+  for (const k of TODAY_SETTLE_IN_INT_KEYS) {
+    lines.push(`    static let ${k}: Int = ${tokens.motion.todaySettleIn[k]}`);
+  }
   lines.push("  }");
   lines.push("  /// The composed completion haptics (`haptics.patterns`, docs/HAPTICS_SPEC.md).");
   lines.push("  enum HapticPatterns {");
@@ -3390,6 +3403,13 @@ function generateKotlinCore(bundle) {
   lines.push("object RegistryRemoteMomentMotion {");
   for (const k of REMOTE_MOMENT_INT_KEYS) lines.push(`    const val ${k.replace(/([A-Z])/g, "_$1").toUpperCase()}: Int = ${tokens.motion.remoteMoment[k]}`);
   for (const k of REMOTE_MOMENT_FLOAT_KEYS) lines.push(`    const val ${k.replace(/([A-Z])/g, "_$1").toUpperCase()}: Float = ${Number(tokens.motion.remoteMoment[k])}f`);
+  lines.push("}");
+  lines.push("");
+  lines.push("/** The once-a-day Today settle-in (`registry/tokens.json` `motion.todaySettleIn`, docs/TODAY_SETTLE_IN_SPEC.md). */");
+  lines.push("object RegistryTodaySettleIn {");
+  for (const k of TODAY_SETTLE_IN_INT_KEYS) {
+    lines.push(`    const val ${k.replace(/([A-Z])/g, "_$1").toUpperCase()}: Int = ${tokens.motion.todaySettleIn[k]}`);
+  }
   lines.push("}");
   lines.push("");
   lines.push("/** The day-cleared burst (`registry/tokens.json` `motion.cleared`). */");

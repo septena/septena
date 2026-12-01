@@ -312,6 +312,8 @@ fun TaskHomeContent(
     expandedTaskContent: (@Composable (task: TaskListItem, position: TaskCardPosition, modifier: Modifier) -> Unit)? = null,
     /** The Inbox header icon motion; not Rest keeps the header on screen with no rows (spec §3). */
     inboxHeaderMotion: InboxHeaderMotion = InboxHeaderMotion.Rest,
+    /** The once-a-day Today settle-in (docs/TODAY_SETTLE_IN_SPEC.md); null plays none. */
+    settleIn: TodaySettleInRun? = null,
 ) {
     val orderedSelectionIds = if (selection.isActive) {
         (inboxTasks + tasks).map(TaskListItem::id).filter { it in selection.selectedIds }
@@ -332,6 +334,7 @@ fun TaskHomeContent(
 
         // A new list starts with fresh row positions: rows never slide from one list into another.
         val listState = key(listKey) { rememberLazyListState() }
+        TodaySettleInClock(settleIn)
         LazyColumn(
             state = listState,
             modifier = Modifier.weight(1f).fillMaxWidth(),
@@ -402,6 +405,8 @@ fun TaskHomeContent(
                 taskCardRows(
                     tasks = inboxTasks,
                     keyPrefix = "inbox",
+                    settleIn = settleIn,
+                    settleOffset = 0,
                     completeTitle = completeTitle,
                     canComplete = canComplete,
                     todayTitle = todayTitle,
@@ -577,6 +582,8 @@ fun TaskHomeContent(
                 taskCardRows(
                     tasks = tasks,
                     keyPrefix = "task",
+                    settleIn = settleIn,
+                    settleOffset = if (isToday) inboxTasks.size else -1,
                     completeTitle = completeTitle,
                     canComplete = canComplete,
                     todayTitle = todayTitle,
@@ -657,6 +664,9 @@ private fun TaskListItem.resolvedGroup(): TaskGroupHeader? =
 private fun LazyListScope.taskCardRows(
     tasks: List<TaskListItem>,
     keyPrefix: String,
+    /** The Today settle-in run, and the display index of these rows' first row in it; -1 keeps them out. */
+    settleIn: TodaySettleInRun? = null,
+    settleOffset: Int = -1,
     completeTitle: String,
     canComplete: Boolean,
     todayTitle: String,
@@ -741,6 +751,7 @@ private fun LazyListScope.taskCardRows(
         }
         itemsIndexed(tasks.subList(start, end), key = { _, task -> "$keyPrefix:${task.id}" }) { offset, task ->
             val index = start + offset
+            val settleIndex = if (settleOffset >= 0) settleOffset + index else -1
             if (task.reviewRow != null) {
                 ReviewTaskCardRow(
                     task = task,
@@ -759,10 +770,10 @@ private fun LazyListScope.taskCardRows(
                     onAccept = onAcceptReview,
                     onSendBack = onSendBackReview,
                     onTaskAction = onTaskAction,
-                    modifier = taskListMotion().handBackSlideIn(task.handedBackAt),
+                    modifier = taskListMotion().handBackSlideIn(task.handedBackAt).todaySettleIn(settleIn, settleIndex),
                 )
             } else if (expandedTaskId == task.id && expandedTaskContent != null) {
-                expandedTaskContent(task, positions[index], taskListMotion(dimsForInlineEdit = false))
+                expandedTaskContent(task, positions[index], taskListMotion(dimsForInlineEdit = false).todaySettleIn(settleIn, settleIndex))
             } else {
                 TaskCardRow(
                     task = task,
@@ -787,6 +798,7 @@ private fun LazyListScope.taskCardRows(
                     orderedDragIds = orderedDragIds,
                     onApplyFilingSuggestion = onApplyFilingSuggestion,
                     dropModifier = taskListMotion()
+                        .todaySettleIn(settleIn, settleIndex)
                         .magicPlusRowDrop(
                             id = "mp-$keyPrefix-${task.id}",
                             enabled = onDropRow != null && task.leave == null,
