@@ -16,15 +16,7 @@ struct TasksTodayComplicationData: Codable {
 
   static let userDefaultsKey = "septask.complication.today"
   static let appGroupSuite = "group.com.septena.cloud"
-  static let widgetKind = "SeptaskToday"
   static let progressWidgetKind = "SeptaskTodayProgress"
-
-  /// Share of today's tasks that are done (0...1). Nothing on Today counts as 0.
-  var progress: Double {
-    let doneCount = done ?? 0
-    let total = doneCount + remaining
-    return total > 0 ? Double(doneCount) / Double(total) : 0
-  }
 
   static let placeholder = TasksTodayComplicationData(
     remaining: 4, done: 3, firstTitle: "Book dentist", secondTitle: "Send invoice", day: nil, updatedAt: .now)

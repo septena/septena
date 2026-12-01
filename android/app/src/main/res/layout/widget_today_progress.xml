@@ -40,7 +40,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:textColor="@color/widget_text_primary"
+            android:textColor="@color/widget_text_secondary"
             android:textSize="24sp"
             android:textStyle="bold" />
 
