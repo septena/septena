@@ -228,6 +228,18 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
      * The screen plays them. Sync and undo never emit: they do not run through these calls.
      */
     val hapticCues: SharedFlow<HapticCue> = _hapticCues
+    private val _liveHapticCues = MutableSharedFlow<HapticCue>(
+        extraBufferCapacity = 2,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    /**
+     * The two live moments that buzz though the user did not make them (docs/HAPTICS_SPEC.md §3.1):
+     * a proposal dropped into the Inbox band, a ghost check. The screen plays them only while it
+     * is resumed ([LiveHapticsEffect]).
+     */
+    val liveHapticCues: SharedFlow<HapticCue> = _liveHapticCues
+    /** The list key and the Inbox band rows the last rebuild drew, to find proposals that dropped in. */
+    @Volatile private var lastInboxIds: Pair<String, Set<String>>? = null
     /** Inbox zero motion on Today (docs/INBOX_ZERO_MOTION_SPEC.md). */
     private val inboxZero = InboxZeroMotionTracker(graph.inboxZeroBudget)
     /** The row in inline edit: it keeps its place in a sorted list until the edit ends (spec §6). */
@@ -255,6 +267,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }.onStart {
         // Back from the background: changes made meanwhile do not replay (spec §5.3).
         leaveTracker.reset()
+        lastInboxIds = null
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
@@ -2036,6 +2049,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             recordsById[item.id]?.let { (record, snapshot) -> LeaveRow.of(record, snapshot) }?.let { naturalRows[item.id] = it }
         }
         val areaEmojis = areaRecords.mapNotNull { item -> (item.location as? TaskHomeLocation.Area)?.id?.let { it to item.emoji } }.toMap()
+        val leavesBefore = graph.taskLeave.state.value
         val (shownInbox, shownTasks, shownTracked, shownFaded, shownDeleted) = leaveTracker.update(
             listKey = historyKey(resolvedLocation),
             natural = natural,
@@ -2048,6 +2062,11 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     ?: graph.taskStore.record(EntityNames.TASK, id)?.let { LeaveRow.of(it) }
             },
             mark = { item, entry -> item.leaving(entry, today, areaTitles::get, areaEmojis::get, projectTitles::get) },
+        )
+        emitLiveHaptics(
+            listKey = historyKey(resolvedLocation),
+            inbox = shownInbox,
+            ghostChecks = graph.taskLeave.state.value.ghostChecksSince(leavesBefore),
         )
         return LoadedTaskHome(
             hasLoaded = true,
@@ -2075,6 +2094,22 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             listSort = listSort,
             sortSnapshots = sortSnapshots,
         )
+    }
+
+    /**
+     * The live moments of one rebuild (docs/HAPTICS_SPEC.md §3.1, mz 2026-12-01). [inbox] is the
+     * Inbox band this rebuild draws for [listKey]; [ghostChecks] the rows that started a ghost
+     * check in it. At most one cue of each kind per rebuild, however many rows the sync carried,
+     * and none on a list's first read (a list switch, a return from the background).
+     */
+    private fun emitLiveHaptics(listKey: String, inbox: List<TaskListItem>, ghostChecks: Set<String>) {
+        if (ghostChecks.isNotEmpty()) _liveHapticCues.tryEmit(HapticCue.Pattern(RegistryHaptics.GHOST_CHECK))
+        val previous = lastInboxIds
+        lastInboxIds = listKey to inbox.mapTo(HashSet(), TaskListItem::id)
+        if (previous == null || previous.first != listKey) return
+        if (inbox.any { it.isProposal && it.id !in previous.second }) {
+            _liveHapticCues.tryEmit(HapticCue.Pattern(RegistryHaptics.PROPOSAL_ARRIVED))
+        }
     }
 
     private fun positionField(destinationId: String): String =

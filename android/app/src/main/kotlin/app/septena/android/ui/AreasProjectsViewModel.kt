@@ -25,13 +25,17 @@ import app.septena.core.TaskViewRules
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
+import app.septena.core.generated.RegistryHaptics
 import app.septena.core.generated.RegistryPlacesScreenIds
 import app.septena.core.stringValue
 import app.septena.ui.TaskListItem
 import app.septena.ui.headingReorderPositions
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -144,6 +148,15 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     @Volatile private var lastShownOrder: Map<String, List<String>> = emptyMap()
     /** The rows the page drew last, to find the rows that left it (docs/TASK_LEAVE_MOTION_SPEC.md §6). */
     private val leaveTracker = TaskLeaveTracker<PlaceTaskRow>(PlaceTaskRow::id)
+    private val _liveHapticCues = MutableSharedFlow<HapticCue>(
+        extraBufferCapacity = 1,
+        onBufferOverflow = BufferOverflow.DROP_OLDEST,
+    )
+    /**
+     * The ghost check of a row on this page (docs/HAPTICS_SPEC.md §3.1): one cue per rebuild.
+     * The screen plays it only while it is resumed ([LiveHapticsEffect]).
+     */
+    val liveHapticCues: SharedFlow<HapticCue> = _liveHapticCues
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val loaded: StateFlow<AreasProjectsUiState> = combine(
@@ -739,6 +752,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         suspend fun live(entity: String) = graph.taskStore.records(entity).filter { it.deletedAt == null }.associateBy(SyncRecord::id)
         val areas = live(RegistryEntityNames.AREA)
         val projects = live(RegistryEntityNames.PROJECT)
+        val leavesBefore = graph.taskLeave.state.value
         val shown = leaveTracker.update(
             listKey = selected.key,
             natural = natural,
@@ -762,6 +776,9 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 )
             },
         )
+        if (graph.taskLeave.state.value.ghostChecksSince(leavesBefore).isNotEmpty()) {
+            _liveHapticCues.tryEmit(HapticCue.Pattern(RegistryHaptics.GHOST_CHECK))
+        }
         return built.copy(
             areaTasks = shown[0],
             unsectionedTasks = shown[1],

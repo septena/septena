@@ -340,11 +340,13 @@ enum TaskCelebration {
 extension Haptics {
   /// Play a registry pattern (`registry/tokens.json` `haptics.patterns`).
   /// The pattern's `fallback` names a vocabulary event; the CoreHaptics
-  /// fallback supports press, commit and success, and maps the rest to commit.
+  /// fallback supports press, selection, commit and success, and maps the rest
+  /// to commit.
   static func play(_ pattern: RegistryHapticPattern) {
     let fallback: HapticPatternSpec.Fallback
     switch pattern.fallback {
     case "press": fallback = .press
+    case "selection": fallback = .selection
     case "success": fallback = .success
     default: fallback = .commit
     }

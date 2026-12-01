@@ -21,7 +21,7 @@ struct HapticBeat {
 /// A composed commit haptic plus the simple generator to fall back to when
 /// CoreHaptics is unavailable (older hardware) or fails.
 struct HapticPatternSpec {
-  enum Fallback { case press, commit, success }
+  enum Fallback { case press, selection, commit, success }
   var beats: [HapticBeat]
   var fallback: Fallback
 }
@@ -98,9 +98,10 @@ enum Haptics {
 
   private static func runFallback(_ fallback: HapticPatternSpec.Fallback) {
     switch fallback {
-    case .press:   press()
-    case .commit:  commit()
-    case .success: success()
+    case .press:     press()
+    case .selection: selection()
+    case .commit:    commit()
+    case .success:   success()
     }
   }
 

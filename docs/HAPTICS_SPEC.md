@@ -43,7 +43,7 @@ Pick the verb by what the gesture **means**. The feel is decided once, in
 | `threshold()` | A gesture crossed its commit point | Pull-to-add armed, spring-load fired | medium impact |
 | `success()` | Something finished | Project done, review accepted, task completed from a menu, the planned length of a Do | success notification |
 | `warning()` | A destructive or cancelling write | Delete, delete permanently, cancel, let faded tasks go, clear the logbook | warning notification |
-| `play(_:)` | A composed pattern | Task completion (`taskDone`, `taskDoneToday`), clearing Today (`dayCleared`), emptying the Inbox (`inboxCleared`) | CoreHaptics |
+| `play(_:)` | A composed pattern | Task completion (`taskDone`, `taskDoneToday`), clearing Today (`dayCleared`), emptying the Inbox (`inboxCleared`), the two live moments (`proposalArrived`, `ghostCheck`, §3.1) | CoreHaptics |
 
 `Haptics.projectStatusChanged(to:)` maps a project status to `success`,
 `warning` or `commit`, so the sidebar and the project page cannot disagree.
@@ -73,13 +73,48 @@ Rules:
   undo (`AGENTS.md`, "Undo is ONE shared stack").
 - **Everything else** calls a `Haptics` verb at the gesture.
 
+### 3.1 The exception: two live moments
+
+mz, 2026-12-01: the app feels alive when it answers what happens
+elsewhere. Two moments that the user did not make play a haptic on phones
+and tablets. Every other write the user did not make stays silent.
+
+| Moment | When | Pattern |
+|---|---|---|
+| A proposal drops in | An agent proposal lands in the Inbox band on Today | `proposalArrived`: a soft double tap, lighter than `taskDone` |
+| A ghost check | A row on screen was checked off on another device and checks itself | `ghostCheck`: a faint echo of `taskDone` |
+
+Rules that keep them light:
+
+1. **Only where the visual plays.** The app is in the foreground, the list
+   is on screen, and the row is on screen (a folded Inbox band shows no
+   proposal). It is the condition that plays the leave motion
+   (`TASK_LEAVE_MOTION_SPEC.md` §5.3).
+2. **One haptic per sync batch per kind.** Five proposals in one sync play
+   one `proposalArrived`. Five ghost checks play one `ghostCheck`.
+3. **Never on a list's first read** (cold launch, a list switch, a return
+   from the background).
+4. **A cancel is not a ghost check.** A row cancelled elsewhere settles
+   silently.
+5. **Settings.** Septena has no in-app haptics setting (§7). The system
+   setting applies: iOS System Haptics, Android touch feedback. Reduce
+   Motion does not silence them; a haptic is not motion, the same as
+   `inboxCleared`.
+
+Both moments are still not `.sensoryFeedback`: the list plays them through
+`Haptics.play` (iOS, `TaskListView.playLiveMomentHaptics`) and
+`SeptenaHaptics.play` (Android, the view model's live cues, played only
+while the screen is resumed). The Mac, Windows and the web have no phone
+haptics, so nothing plays there.
+
 ## 4. Platforms
 
 **One registry for every phone and tablet (2026-11-29).** `registry/tokens.json`
 `haptics` holds the vocabulary and the composed patterns. `haptics.events`
 names the six verbs and the feel each plays on iOS and Android.
-`haptics.patterns` holds the beats of the four completion moments and the
-verb a device without composed haptics plays instead. The generator emits
+`haptics.patterns` holds the beats of the four completion moments and the two
+live moments (§3.1), and the verb a device without composed haptics plays
+instead. The generator emits
 `RegistryTokens.HapticPatterns` (Swift, played through
 `Haptics.play(RegistryHapticPattern)`) and `RegistryHaptics` (Kotlin). A
 platform never types a beat itself. Change a pattern there and both apps
@@ -105,7 +140,8 @@ follow.
   names (a nearer constant on older API levels) and the patterns as
   `VibrationEffect.Composition` primitives, with the pattern's fallback verb
   when the device lacks them. It respects the system touch-feedback setting.
-  The view model emits a haptic at the user gesture, never from sync or undo.
+  The view model emits a haptic at the user gesture, never from sync or undo,
+  with the two live moments of §3.1 as the one exception.
   Not wired yet: area and project page writes, checklist edits, the Undo tap,
   dialog opens, navigation.
 - **watchOS.** `SeptaskWatch/WatchStore.swift` calls

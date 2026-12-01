@@ -122,6 +122,7 @@ fun AreasProjectsScreen(
     val factory = remember(graph) { AreasProjectsViewModel.Factory(graph) }
     val viewModel: AreasProjectsViewModel = viewModel(key = destination.key, factory = factory)
     val state by viewModel.state.collectAsStateWithLifecycle()
+    LiveHapticsEffect(viewModel.liveHapticCues, rememberSeptenaHaptics())
     val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
     val isDark = LocalSeptenaDarkTheme.current
     val hasActiveTexture = LocalAppearance.current.hasActiveTexture

@@ -22,8 +22,10 @@ enum RemoteTaskSync {
     })
   }
 
-  /// One-shot amber wash when a row lands on Today from another device. Silent
-  /// — no haptics (same contract as ghost-check). Capped so a batch sync
+  /// One-shot amber wash when a row lands on Today from another device. The
+  /// wash itself is silent. The one exception is an agent proposal that drops
+  /// into the Inbox band: `TaskListView.playLiveMomentHaptics` plays one
+  /// `proposalArrived` per load (docs/HAPTICS_SPEC.md §3). Capped so a batch sync
   /// doesn't pulse the whole list — the first `cap` Today rows in LIST order,
   /// so the ones that flash are the ones nearest the top, not whichever ids a
   /// `Set` happened to yield first. `SeptaskKitTaskList.queueTodayArrivalFlashes`

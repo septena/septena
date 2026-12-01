@@ -191,6 +191,7 @@ fun TaskHomeScreen(
     LaunchedEffect(homeViewModel, gestureHaptics) {
         homeViewModel.hapticCues.collect(gestureHaptics::play)
     }
+    LiveHapticsEffect(homeViewModel.liveHapticCues, gestureHaptics)
     val selectHomeLocation: (TaskHomeLocation) -> Unit = { location ->
         expandedTaskId = null
         logbookShowingDeleted = false

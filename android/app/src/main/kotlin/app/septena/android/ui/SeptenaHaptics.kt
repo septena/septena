@@ -11,13 +11,18 @@ import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import app.septena.core.generated.RegistryHapticBeat
 import app.septena.core.generated.RegistryHapticPattern
 import app.septena.core.generated.RegistryHaptics
 import app.septena.ui.LocalTaskHaptics
 import app.septena.ui.TaskHaptics
+import kotlinx.coroutines.flow.Flow
 
 /**
  * One haptic, by meaning (docs/HAPTICS_SPEC.md §2): an event verb or a composed pattern.
@@ -218,4 +223,17 @@ fun rememberSeptenaHaptics(): SeptenaHaptics {
     val provided = LocalTaskHaptics.current as? SeptenaHaptics
     val view = LocalView.current
     return provided ?: remember(view) { SeptenaHaptics(view) }
+}
+
+/**
+ * Plays the live-moment cues of [cues] (docs/HAPTICS_SPEC.md §3.1) while this screen is resumed,
+ * so the app buzzes only in the foreground with the list on screen. A cue emitted while the
+ * screen is not resumed has no collector and drops.
+ */
+@Composable
+fun LiveHapticsEffect(cues: Flow<HapticCue>, haptics: SeptenaHaptics) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(cues, haptics, lifecycle) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) { cues.collect(haptics::play) }
+    }
 }
