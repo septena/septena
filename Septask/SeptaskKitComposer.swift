@@ -789,10 +789,10 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     let ctx = LocalStore.shared.container.mainContext
     let snapshot = StructureCache.snapshot(in: ctx)
     if let projectID = task.project,
-       snapshot.projects.contains(where: { $0.id == projectID }) {
-      let progress = LocalCache.projectCompletionRatios(in: ctx)[projectID] ?? 0
+       let project = snapshot.projects.first(where: { $0.id == projectID }) {
+      let glyph = ProjectGlyph(project, ratios: LocalCache.projectCompletionRatios(in: ctx))
       listPill.iconProvider = { ink in
-        KitGlyph.progress(progress, tint: ink, diameter: 12)
+        KitGlyph.project(glyph, tint: ink, diameter: 12)
       }
     } else if let areaID = task.area,
               let area = snapshot.areas.first(where: { $0.id == areaID }) {

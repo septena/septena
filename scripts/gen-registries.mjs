@@ -2799,7 +2799,9 @@ function generateSwift(bundle) {
   const checklist = surfaces.checklistProjects;
   // A Checklist is the standard project list (#860): Apple reads only the
   // copy of its three differences (check, Checked, add-field suggestions).
-  for (const field of ["addItem", "onList", "checked"]) {
+  // `check` / `uncheck` name the toggle and its undo step for a Checklist
+  // item, where other rows say Complete (#1061).
+  for (const field of ["addItem", "onList", "checked", "check", "uncheck"]) {
     const swiftName = "checklist" + field[0].toUpperCase() + field.slice(1);
     lines.push(`  static let ${swiftName}: String = ${L(checklist[field], checklist, field)}`);
   }

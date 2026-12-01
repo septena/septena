@@ -105,7 +105,8 @@ private struct SeptaskTaskMenu: View {
     #if os(macOS)
     if usesKit {
       guard let command = Self.kitCommand(for: id) else { return nil }
-      return .init(perform: SeptaskKitCommands.canRun(command) ? { SeptaskKitCommands.row(command) } : nil)
+      return .init(title: id == .taskToggleComplete ? SeptaskKitCommands.completeToggleTitle : nil,
+                   perform: SeptaskKitCommands.canRun(command) ? { SeptaskKitCommands.row(command) } : nil)
     }
     #endif
     guard TaskActions.supports(id) else { return nil }

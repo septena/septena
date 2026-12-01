@@ -71,11 +71,20 @@ final class SeptaskKitTaskListController: NSViewController {
   enum GroupIcon: Equatable {
     case emoji(String)
     case areaDot
-    case project(Double)
-    case checklist
+    /// A project's glyph by the one rule (`ProjectGlyph`).
+    case project(ProjectGlyph)
     case symbol(String)
     /// No glyph: the title alone (Review's group headers, docs/REVIEW_SPEC.md §2).
     case titleOnly
+  }
+
+  /// A foldable group header's state. `key` names the fold in
+  /// `collapsedHeaderFolds`, so any group can fold: a group that wants it
+  /// passes a key (scoped per project or list) and leaves out its rows while
+  /// `collapsed`. Expanded by default, kept for the session, as on iOS.
+  struct HeaderFold: Equatable {
+    let key: String
+    let collapsed: Bool
   }
 
   /// A calendar event flattened to a value — the row diff compares rows, and
@@ -98,11 +107,14 @@ final class SeptaskKitTaskListController: NSViewController {
   private enum Row: Equatable {
     /// `detail` is a subtitle under the title, in secondary ink (Review's
     /// group subtitles, docs/REVIEW_SPEC.md §2). Nil draws the title alone.
-    case header(id: String, title: String, icon: GroupIcon, count: Int, detail: String? = nil)
+    /// `fold`: a header that folds its group (the Checklist's Checked group,
+    /// #1061); nil for a fixed header.
+    case header(id: String, title: String, icon: GroupIcon, count: Int, detail: String? = nil,
+                fold: HeaderFold? = nil)
     case screenTitle(title: String, icon: GroupIcon, share: ProjectShare? = nil)
     case logbookBar(tab: LogbookTab, deletedCount: Int, showsSegmented: Bool, canEmptyTrash: Bool)
     case tagFilterBar(tags: [TaskTag], active: [String], share: ProjectShare? = nil, activeAssignee: TaskAssigneeFilter? = nil)
-    case projectTarget(id: String, title: String, progress: Double, count: Int, isChecklist: Bool)
+    case projectTarget(id: String, title: String, glyph: ProjectGlyph, count: Int)
     case task(SeptenaTask, suggestion: SuggestionEngine.Suggestion?)
     case event(Event)
     /// `detail`: Review's Faded subtitle. Faded has no header there, so its
@@ -152,11 +164,11 @@ final class SeptaskKitTaskListController: NSViewController {
 
     var key: String {
       switch self {
-      case .header(let id, _, _, _, _): return "h:" + id
+      case .header(let id, _, _, _, _, _): return "h:" + id
       case .screenTitle: return "screen-title"
       case .logbookBar: return "logbook-bar"
       case .tagFilterBar: return "tag-filter-bar"
-      case .projectTarget(let id, _, _, _, _): return "project-target:" + id
+      case .projectTarget(let id, _, _, _): return "project-target:" + id
       case .task(let task, _): return task.id
       case .event(let event): return "e:" + event.id
       case .fadedFooter: return "faded-footer"
@@ -1428,9 +1440,8 @@ final class SeptaskKitTaskListController: NSViewController {
             + areaProjects.map {
               .projectTarget(id: $0.id,
                              title: $0.title,
-                             progress: progress[$0.id] ?? 0,
-                             count: openCounts[$0.id] ?? 0,
-                             isChecklist: $0.checklistMode != nil)
+                             glyph: ProjectGlyph($0, ratios: progress),
+                             count: openCounts[$0.id] ?? 0)
             }
             + [.newProject(areaId: areaID)]
         }
@@ -1488,7 +1499,7 @@ final class SeptaskKitTaskListController: NSViewController {
     let inboxDraftId = pendingNewTaskId.flatMap { currentInboxIDs.remove($0) }
     if filter == .today,
        let headerIndex = nextRows.firstIndex(where: {
-         if case .header(let id, _, _, _, _) = $0 { return id == "inbox" }
+         if case .header(let id, _, _, _, _, _) = $0 { return id == "inbox" }
          return false
        }) {
       let restingSymbol = currentInboxIDs.isEmpty
@@ -1516,7 +1527,7 @@ final class SeptaskKitTaskListController: NSViewController {
     // it on screen until the motion ends; the hold's end reloads to drop it.
     if filter == .today, currentInboxIDs.isEmpty, inboxDraftId == nil, !preserveInboxHeader {
       nextRows.removeAll {
-        if case .header(let id, _, _, _, _) = $0 { return id == "inbox" }
+        if case .header(let id, _, _, _, _, _) = $0 { return id == "inbox" }
         return false
       }
     }
@@ -2473,7 +2484,7 @@ final class SeptaskKitTaskListController: NSViewController {
   private func visibleInboxIDs(in candidateRows: [Row]) -> Set<String> {
     guard filter == .today,
           let headerIndex = candidateRows.firstIndex(where: {
-            if case .header(let id, _, _, _, _) = $0 { return id == "inbox" }
+            if case .header(let id, _, _, _, _, _) = $0 { return id == "inbox" }
             return false
           })
     else { return [] }
@@ -2506,7 +2517,7 @@ final class SeptaskKitTaskListController: NSViewController {
 
   private func inboxHeaderCell() -> KitGroupHeaderCell? {
     guard let index = rows.firstIndex(where: {
-      if case .header(let id, _, _, _, _) = $0 { return id == "inbox" }
+      if case .header(let id, _, _, _, _, _) = $0 { return id == "inbox" }
       return false
     }) else { return nil }
     return tableView.view(atColumn: 0, row: index, makeIfNecessary: false) as? KitGroupHeaderCell
@@ -2602,12 +2613,9 @@ final class SeptaskKitTaskListController: NSViewController {
     for suggestion in fresh.values where glyphs[suggestion.id] == nil {
       switch suggestion.kind {
       case .project:
-        // A checklist project wears its dashed ring, never a progress ring
-        // (docs/PROJECT_CHECKLIST_SPEC.md): it has no "done" to measure.
-        let isChecklist = structure.projects.first { $0.id == suggestion.id }?.checklistMode != nil
-        glyphs[suggestion.id] = isChecklist
-          ? KitGlyph.checklist(diameter: 10)
-          : KitGlyph.progress(progress[suggestion.id] ?? 0, diameter: 10)
+        glyphs[suggestion.id] = KitGlyph.project(
+          ProjectGlyph(projectId: suggestion.id, projects: structure.projects, ratios: progress),
+          diameter: 10)
       case .area:
         let emoji = structure.areas.first { $0.id == suggestion.id }?.emoji
         glyphs[suggestion.id] = KitGlyph.area(emoji: emoji, diameter: 13)
@@ -2779,10 +2787,9 @@ final class SeptaskKitTaskListController: NSViewController {
                           icon: .symbol("trash"))
     case .project(let id):
       guard let project = snapshot.projects.first(where: { $0.id == id }) else { return nil }
-      let icon: GroupIcon = project.checklistMode == nil
-        ? .project(projectProgress()[id] ?? 0)
-        : .checklist
-      return .screenTitle(title: project.title, icon: icon, share: project.share)
+      return .screenTitle(title: project.title,
+                          icon: .project(ProjectGlyph(project, ratios: projectProgress())),
+                          share: project.share)
     case .area(let id):
       guard let area = snapshot.areas.first(where: { $0.id == id }) else { return nil }
       return .screenTitle(title: area.title, icon: area.emoji.map(GroupIcon.emoji) ?? .areaDot)
@@ -2996,17 +3003,34 @@ final class SeptaskKitTaskListController: NSViewController {
   }
 
   /// A Checklist's one Checked group after the active rows, built from status
-  /// (#860): the list's standard header and task rows. The AppKit list has no
-  /// foldable group header (Inbox and every Today group use this same fixed
-  /// header), so Checked stays expanded here; the SwiftUI list folds it with
-  /// its Inbox header.
+  /// (#860): the list's standard header and task rows. The header folds, per
+  /// project, like the SwiftUI list's (#1061).
   private func checklistCheckedRows(pool: [SeptenaTask], projectId: String) -> [Row] {
     guard checklistMode(projectId) != nil else { return [] }
     let checked = pool.filter { $0.status == .checklistChecked }
     guard !checked.isEmpty else { return [] }
+    let fold = headerFold("checklist-checked:\(projectId)")
     return [.header(id: "checklist-checked", title: RegistrySurfaces.checklistChecked,
-                    icon: .symbol("checkmark.circle"), count: checked.count)]
-      + checked.map(taskRow)
+                    icon: .symbol("checkmark.circle"), count: checked.count, fold: fold)]
+      + (fold.collapsed ? [] : checked.map(taskRow))
+  }
+
+  /// Folded group headers, by `HeaderFold.key`. Session state, like the
+  /// SwiftUI list's `checklistCheckedCollapsed`.
+  private var collapsedHeaderFolds: Set<String> = []
+
+  private func headerFold(_ key: String) -> HeaderFold {
+    HeaderFold(key: key, collapsed: collapsedHeaderFolds.contains(key))
+  }
+
+  private func toggleHeaderFold(_ key: String) {
+    commitOpenEdits()
+    if collapsedHeaderFolds.contains(key) {
+      collapsedHeaderFolds.remove(key)
+    } else {
+      collapsedHeaderFolds.insert(key)
+    }
+    reload()
   }
 
   /// Things-style footer: "Show N logged items" / collapsed by default,
@@ -3137,7 +3161,7 @@ final class SeptaskKitTaskListController: NSViewController {
     func appendProject(_ project: Project) {
       guard let tasks = byProject[project.id], !tasks.isEmpty else { return }
       result.append(.header(id: "p-\(project.id)", title: project.title,
-                            icon: .project(progress[project.id] ?? 0),
+                            icon: .project(ProjectGlyph(project, ratios: progress)),
                             count: tasks.count))
       result.append(contentsOf: tasks.map(taskRow))
     }
@@ -3189,7 +3213,7 @@ final class SeptaskKitTaskListController: NSViewController {
     let removeAnimation: NSTableView.AnimationOptions = moving ? KitMotion.removeRows : []
     let insertAnimation: NSTableView.AnimationOptions = moving ? KitMotion.insertRows : []
     func isPreserved(_ index: Int) -> Bool {
-      if preserveInboxHeader, case .header(let id, _, _, _, _) = new[index], id == "inbox" {
+      if preserveInboxHeader, case .header(let id, _, _, _, _, _) = new[index], id == "inbox" {
         return true
       }
       guard let id = new[index].task?.id else { return false }
@@ -3301,6 +3325,12 @@ final class SeptaskKitTaskListController: NSViewController {
   /// dismissible notice.
   var hasCompletableSelection: Bool {
     hasActionableSelection || !selectedNoticeSteps.isEmpty || !selectedDismissibleNotices.isEmpty
+  }
+
+  /// Task ▸ Complete's title for the selection: Check / Uncheck when every
+  /// selected row is a Checklist item (#1061), else nil (the registry's).
+  var completeToggleTitle: String? {
+    ProjectChecklist.toggleTitle(for: actionableSelection, mutator: mutator)
   }
 
   /// Copy the selection's titles — one per line. Reached through Edit ▸ Copy
@@ -4794,7 +4824,7 @@ final class SeptaskKitTaskListController: NSViewController {
     }
     // Return on a project in the area page's project card opens it, as a
     // click does (#850).
-    if rows.indices.contains(row), case .projectTarget(let id, let title, _, _, _) = rows[row] {
+    if rows.indices.contains(row), case .projectTarget(let id, let title, _, _) = rows[row] {
       onNavigate?(.filter(.project(id), title: title))
       return
     }
@@ -5446,7 +5476,9 @@ final class SeptaskKitTaskListController: NSViewController {
         // Several tasks only: one task completes from its checkbox
         // (docs/TASK_ROW_MENU_SPEC.md). ⌘K and the menu bar still do one.
         guard selection.count > 1 else { return nil }
-        return .init { self.toggleCompleteSelection() }
+        return .init(title: ProjectChecklist.toggleTitle(for: selection, mutator: self.mutator)) {
+          self.toggleCompleteSelection()
+        }
       case .taskCancel: return .init(variant: plural) { self.cancelSelection() }
       case .taskDelete: return .init(variant: plural) { self.deleteSelection() }
       case .taskToggleToday:
@@ -6118,7 +6150,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     // sidebar's per-top-level-area treatment) — area/project headers and
     // Upcoming's day headers; "Inbox"/"Agenda" are sub-groups within Today's
     // own flow and don't need the same visual break.
-    case .header(let id, _, _, _, let detail):
+    case .header(let id, _, _, _, let detail, _):
       // Kept in sync with `KitGroupHeaderCell.font` (17pt).
       let base = 17 * FontScale.shared.factor + 26 + KitGroupHeaderCell.detailHeight(detail)
       return headerStartsSection(id) ? base + 10 : base
@@ -6634,7 +6666,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     var targetProject: String?
     var targetArea: String?
     for index in stride(from: min(gap, rows.count) - 1, through: 0, by: -1) {
-      if case .header(let id, _, _, _, _) = rows[index] {
+      if case .header(let id, _, _, _, _, _) = rows[index] {
         if id.hasPrefix("p-") { targetProject = String(id.dropFirst(2)) }
         if id.hasPrefix("a-") { targetArea = String(id.dropFirst(2)) }
         break
@@ -6676,7 +6708,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     guard filter == .upcoming else { return false }
     var dayKey: String?
     for index in stride(from: min(gap, rows.count) - 1, through: 0, by: -1) {
-      if case .header(let id, _, _, _, _) = rows[index] {
+      if case .header(let id, _, _, _, _, _) = rows[index] {
         if id.hasPrefix("day-") { dayKey = String(id.dropFirst(4)) }
         break
       }
@@ -6884,7 +6916,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     var targetProject: String?
     var targetArea: String?
     for index in stride(from: row - 1, through: 0, by: -1) {
-      if case .header(let id, _, _, _, _) = rows[index] {
+      if case .header(let id, _, _, _, _, _) = rows[index] {
         if id.hasPrefix("p-") { targetProject = String(id.dropFirst(2)) }
         if id.hasPrefix("a-") { targetArea = String(id.dropFirst(2)) }
         break
@@ -6918,7 +6950,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
   func tableView(_ tableView: NSTableView, viewFor tableColumn: NSTableColumn?,
                  row: Int) -> NSView? {
     switch rows[row] {
-    case .header(let id, let title, let icon, let count, let detail):
+    case .header(let id, let title, let icon, let count, let detail, let fold):
       let identifier = NSUserInterfaceItemIdentifier("headerCell")
       let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? KitGroupHeaderCell
         ?? KitGroupHeaderCell(identifier: identifier)
@@ -6929,9 +6961,14 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       cell.configure(title: title, icon: icon, count: count,
                      detail: detail,
                      isNavigable: target != nil,
+                     collapsed: fold?.collapsed,
                      keepAnimatedCheckmark: keepCheckmark)
-      cell.onTap = target.map { filter in
-        { [weak self] in self?.onNavigate?(.filter(filter, title: filter.title)) }
+      if let fold {
+        cell.onTap = { [weak self] in self?.toggleHeaderFold(fold.key) }
+      } else {
+        cell.onTap = target.map { filter in
+          { [weak self] in self?.onNavigate?(.filter(filter, title: filter.title)) }
+        }
       }
       return cell
 
@@ -6986,12 +7023,12 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       cell.onClear = { [weak self] in _ = self?.clearTagFilterIfActive() }
       return cell
 
-    case .projectTarget(let id, let title, let progress, let count, let isChecklist):
+    case .projectTarget(let id, let title, let glyph, let count):
       let identifier = NSUserInterfaceItemIdentifier("projectTargetCell")
       let cell = tableView.makeView(withIdentifier: identifier, owner: nil)
         as? KitProjectTargetCell
         ?? KitProjectTargetCell(identifier: identifier)
-      cell.configure(title: title, progress: progress, count: count, isChecklist: isChecklist)
+      cell.configure(title: title, glyph: glyph, count: count)
       cell.onTap = { [weak self] in
         self?.onNavigate?(.filter(.project(id), title: title))
       }
@@ -7813,8 +7850,8 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
         : SeptaskKitTheme.inkSecondary
       let tag = isToday ? "accent:\(AppearancePreferences.shared.accentColorID)" : "secondary"
       return KitGlyph.symbol(symbol, color: tint, cacheTag: tag)
-    case .project(let progress):
-      return KitGlyph.progress(progress, diameter: 12)
+    case .project(let glyph):
+      return KitGlyph.project(glyph, diameter: 12)
     case .area(let emoji):
       return KitGlyph.area(emoji: emoji, diameter: 12)
     }
@@ -8364,13 +8401,9 @@ final class KitProjectTargetCell: NSTableCellView {
     super.layout()
   }
 
-  /// `isChecklist`: a checklist project wears its dashed ring, as in the
-  /// sidebar (docs/PROJECT_CHECKLIST_SPEC.md); it has no progress to show.
-  func configure(title titleText: String, progress progressValue: Double, count: Int,
-                 isChecklist: Bool = false) {
-    self.progress.image = isChecklist
-      ? KitGlyph.checklist(diameter: 13)
-      : KitGlyph.progress(progressValue, diameter: 13)
+  /// `glyph`: the project's ring or Checklist ring, as in the sidebar.
+  func configure(title titleText: String, glyph: ProjectGlyph, count: Int) {
+    self.progress.image = KitGlyph.project(glyph, diameter: 13)
     title.attributedStringValue = NSAttributedString(
       string: titleText,
       attributes: [
@@ -8764,10 +8797,8 @@ final class KitScreenTitleCell: NSTableCellView {
       icon.isHidden = true
     case .areaDot:
       icon.image = KitGlyph.areaDot()
-    case .project(let progress):
-      icon.image = KitGlyph.progress(progress)
-    case .checklist:
-      icon.image = KitGlyph.checklist()
+    case .project(let glyph):
+      icon.image = KitGlyph.project(glyph)
     case .symbol(let name):
       icon.image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
         .withSymbolConfiguration(.init(pointSize: 14, weight: .medium))
@@ -9483,6 +9514,8 @@ final class KitGroupHeaderCell: NSTableCellView {
   /// Title leading, pinned to the content inset — independent of the glyph.
   private var titleLeadingConstraint: NSLayoutConstraint!
   private var trailingConstraint: NSLayoutConstraint!
+  private lazy var chevronTrailingConstraint = chevron.trailingAnchor.constraint(
+    equalTo: trailingAnchor, constant: -(KitCardRowView.horizontalInset + 8))
   /// Set only for area/project headers (see `configure`) — clicking drills
   /// into that list, the same destination its sidebar row goes to. Whether a
   /// header is clickable is entirely a matter of this being non-nil
@@ -9504,6 +9537,10 @@ final class KitGroupHeaderCell: NSTableCellView {
   /// row… so clicks in empty horizontal space don't navigate."
   /// Hidden for a non-navigable header so its clicks reach the table.
   private let hit = NSButton()
+  /// A foldable header's chevron (`collapsed` non-nil in `configure`): down
+  /// while open, right while folded, as SwiftUI's `foldableSectionHeader`.
+  /// A click on it, or on the title, folds the group.
+  private let chevron = NSButton()
 
   /// Matches SwiftUI's ACTUAL group header exactly —
   /// `sectionGroupHeaderTitleStyle()` (`Theme.groupHeaderFontSize` = 15 on
@@ -9565,11 +9602,24 @@ final class KitGroupHeaderCell: NSTableCellView {
     hit.action = #selector(fire)
     hit.kitA11yIgnore()
 
+    chevron.translatesAutoresizingMaskIntoConstraints = false
+    chevron.isBordered = false
+    chevron.title = ""
+    chevron.imagePosition = .imageOnly
+    chevron.setButtonType(.momentaryChange)
+    chevron.refusesFirstResponder = true
+    chevron.contentTintColor = SeptaskKitTheme.iconMuted
+    chevron.isHidden = true
+    chevron.target = self
+    chevron.action = #selector(fire)
+    chevron.kitA11yIgnore()
+
     addSubview(icon)
     addSubview(emoji)
     addSubview(title)
     addSubview(count)
     addSubview(detail)
+    addSubview(chevron)
     // Last, so it layers above the title it covers.
     addSubview(hit)
     textField = title
@@ -9614,6 +9664,9 @@ final class KitGroupHeaderCell: NSTableCellView {
       hit.trailingAnchor.constraint(equalTo: title.trailingAnchor),
       hit.topAnchor.constraint(equalTo: title.topAnchor, constant: -2),
       hit.bottomAnchor.constraint(equalTo: title.bottomAnchor, constant: 2),
+      chevron.centerYAnchor.constraint(equalTo: title.centerYAnchor),
+      chevron.leadingAnchor.constraint(greaterThanOrEqualTo: title.trailingAnchor, constant: 8),
+      chevronTrailingConstraint,
     ])
   }
 
@@ -9627,6 +9680,7 @@ final class KitGroupHeaderCell: NSTableCellView {
     titleLeadingConstraint.constant = inset
       + (titleOnly ? SeptaskKitLayout.rowLeadingPad : SeptaskKitLayout.headerTitleLeading)
     trailingConstraint.constant = -(inset + 8)
+    chevronTrailingConstraint.constant = -(inset + 8)
     super.layout()
   }
 
@@ -9686,6 +9740,7 @@ final class KitGroupHeaderCell: NSTableCellView {
                  count countValue: Int,
                  detail detailText: String? = nil,
                  isNavigable: Bool,
+                 collapsed: Bool? = nil,
                  keepAnimatedCheckmark: Bool = false) {
     // Attributed, not `stringValue` + `.font`: a bare font assignment on an
     // NSTableCellView's textField is what AppKit overrides for any
@@ -9733,12 +9788,10 @@ final class KitGroupHeaderCell: NSTableCellView {
       case .areaDot:
         // 21 — matches `AreaIcon(diameter: 21)` in `TaskListView.groupHeaderBody`.
         icon.image = KitGlyph.areaDot(diameter: 21)
-      case .project(let progress):
+      case .project(let glyph):
         // 13 — SwiftUI's own `ProjectProgressIcon(diameter: 14)`, dialed down
         // 1pt after visual review to sit better against the 17pt title.
-        icon.image = KitGlyph.progress(progress, diameter: 13)
-      case .checklist:
-        icon.image = KitGlyph.checklist(diameter: 13)
+        icon.image = KitGlyph.project(glyph, diameter: 13)
       case .symbol(let name):
         icon.image = Self.symbolImage(named: name)
         icon.contentTintColor = SeptaskKitTheme.inkSecondary
@@ -9748,14 +9801,21 @@ final class KitGroupHeaderCell: NSTableCellView {
       }
     }
     let a11yLabel = hasDetail ? "\(titleText). \(detailText ?? "")" : titleText
-    if isNavigable {
+    let isFoldable = collapsed != nil
+    if isNavigable || isFoldable {
       kitA11yButton(label: a11yLabel)
     } else {
       kitA11yHeader(label: a11yLabel)
     }
+    chevron.isHidden = !isFoldable
+    if let collapsed {
+      chevron.image = NSImage(systemSymbolName: collapsed ? "chevron.right" : "chevron.down",
+                              accessibilityDescription: nil)?
+        .withSymbolConfiguration(.init(pointSize: 11, weight: .semibold))
+    }
     // A recycled cell keeps the previous row's overlay state otherwise, which
     // would make a plain "Inbox" header swallow clicks the table should get.
-    hit.isHidden = !isNavigable
+    hit.isHidden = !(isNavigable || isFoldable)
     // Reused cells carry a stale cursor rect otherwise — a scrolled-in
     // non-navigable header could keep the pointing-hand from whatever row
     // used to occupy this recycled view.

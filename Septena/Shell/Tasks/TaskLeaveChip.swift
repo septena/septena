@@ -33,8 +33,8 @@ struct TaskLeaveChip: View {
         .foregroundStyle(iconId == "list.today"
                          ? AppearancePreferences.shared.glyphSwiftUIColor(iconId)
                          : Color.secondary)
-    case .project(let progress):
-      ProjectProgressIcon(progress: progress, tint: Theme.inkSecondary, diameter: 12)
+    case .project(let glyph):
+      ProjectGlyphIcon(glyph: glyph, tint: Theme.inkSecondary, diameter: 12)
     case .area(let emoji):
       AreaIcon(diameter: 12, emoji: emoji)
     }

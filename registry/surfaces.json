@@ -1938,6 +1938,8 @@
     "addItemToGroup": "Add item to {group}",
     "onList": "On list",
     "checked": "Checked",
+    "check": "Check",
+    "uncheck": "Uncheck",
     "chooseGroup": "Choose group",
     "moveToGroup": "Move to group",
     "ungrouped": "Ungrouped",

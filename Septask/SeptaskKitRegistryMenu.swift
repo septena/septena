@@ -53,8 +53,8 @@ final class KitClosureMenuItem: NSMenuItem {
     switch entry.listIcon {
     case .area(let emoji):
       image = KitGlyph.area(emoji: emoji, diameter: 14)
-    case .project(let progress):
-      image = KitGlyph.progress(progress, tint: SeptaskKitTheme.inkSecondary, diameter: 12)
+    case .project(let glyph):
+      image = KitGlyph.project(glyph, tint: SeptaskKitTheme.inkSecondary, diameter: 12)
     case nil:
       image = entry.sfSymbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
     }
