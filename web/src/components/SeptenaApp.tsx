@@ -1053,15 +1053,6 @@ export function SeptenaApp() {
     };
   }, [syncState.snapshot]);
 
-  const pendingTaskIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const op of syncState.snapshot.outbox) {
-      if (op.op === "appendTurn") ids.add(op.taskId);
-      else if (op.entity === "task") ids.add(op.id);
-    }
-    return ids;
-  }, [syncState.snapshot.outbox]);
-
   // Synced fade settings: the "Fade inactive tasks" switch and the weekly sweep state.
   const fade = useMemo(() => fadeSettings(syncState.snapshot.settings), [syncState.snapshot.settings]);
 
@@ -3568,7 +3559,6 @@ export function SeptenaApp() {
       opacity: isDeletedView ? 0.75 : opacity,
       containerLabel,
       onOpenContainer: openContainer,
-      hasPendingOp: pendingTaskIds.has(task.id),
       selected: selectedTaskId === task.id,
       multiSelected: selectedIds.has(task.id),
       // Select mode (#841): two or more rows selected. Every row then shows
@@ -4047,9 +4037,10 @@ export function SeptenaApp() {
         key={task.id}
         taskId={task.id}
         title={task.title}
-        isDone={task.status === "done"}
-        hasCornerDot={task.status === "open" && base.convoProjection?.badge != null}
-        dotPop={base.dotPop}
+        isDone={task.status === "done" || task.status === "checklistChecked"}
+        // The same box as every task row: dashed for a proposal. Review draws no
+        // conversation dot: every Review row has a conversation (REVIEW_SPEC §2).
+        isProposal={task.status === "open" && isProposalBox(task, item.membership)}
         handBack={remoteMoments.handBacks.has(task.id)}
         animateCompletion={base.animateCompletion ?? true}
         // Checking the box is a plain completion; on Finished work it is the Accept (REVIEW_SPEC §4).

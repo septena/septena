@@ -138,6 +138,7 @@ struct TaskCheckbox: View {
 
   /// The box mark inside the empty box: the faded mark, else the Today sun.
   /// Never on a done or dashed box.
+  // row-mark: taskRow.box.today, taskRow.box.faded
   @ViewBuilder private var todayMark: some View {
     if showsFadedMark {
       let mark = RegistryTaskRow.item(.taskRowBoxFaded)
@@ -160,6 +161,7 @@ struct TaskCheckbox: View {
     }
   }
 
+  // row-mark: taskRow.box.unread
   @ViewBuilder private var cornerDotOverlay: some View {
     // Unread-context corner dot (language v2): a haloed accent dot pinned to
     // the box's top-right, reading as an "unread" marker on a committed task.
@@ -224,6 +226,7 @@ struct TaskCheckbox: View {
         // No tenure tint on the box: the row fades instead (`TaskFade`,
         // applied by `CheckableRow`), so the checkbox stays a plain target.
         pulseRings
+        // row-mark: taskRow.box.open, taskRow.box.proposal
         // Open chrome — fades out under the arriving fill. Language v2 draws it
         // dashed for an unratified proposal (a provisional, not-yet task).
         openOutline
@@ -232,6 +235,7 @@ struct TaskCheckbox: View {
           .a11yAnimation(Theme.Motion.quick, value: isDone)
           .a11yAnimation(Theme.Motion.quick, value: isToday)
 
+        // row-mark: taskRow.box.done
         // Fill + check. The fill pops with a touch of overshoot;
         // the check stamps in from smaller, reading as follow-through.
         // Uncheck shrinks away quietly (undo is a correction, not a moment).

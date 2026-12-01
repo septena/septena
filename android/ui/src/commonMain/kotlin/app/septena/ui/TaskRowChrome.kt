@@ -453,6 +453,7 @@ fun SeptenaTaskCheckbox(
                 }
             } else {
                 if (fillAlpha < 0.99f) {
+                    // row-mark: taskRow.box.open, taskRow.box.proposal, taskRow.box.faded
                     // Dashed for a proposal; after an accept the gap shrinks to 0 (the dash grows by as much).
                     val progress = when {
                         dashed -> 0f
@@ -473,6 +474,7 @@ fun SeptenaTaskCheckbox(
                         style = Stroke(width = strokePx, pathEffect = dash),
                     )
                 }
+                // row-mark: taskRow.box.done
                 if (fillAlpha > 0.01f) {
                     scale(scale = fillScale) {
                         drawRoundRect(color = fillColor.copy(alpha = fillAlpha), cornerRadius = corner)
@@ -494,6 +496,7 @@ fun SeptenaTaskCheckbox(
                 }
             }
         }
+        // row-mark: taskRow.box.today (innerMark), taskRow.box.unread
         if (innerMark != null && !checked) innerMark()
         if (cornerDot && !checked && !isSelectionCircle) UnreadCornerDot(poppedAt = cornerDotPoppedAt)
     }

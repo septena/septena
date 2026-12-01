@@ -352,6 +352,19 @@ if command -v node >/dev/null 2>&1; then
   fi
 fi
 
+# ── Row anatomy (ADR 0068, mz 2026-12-01) ────────────────────────────────────
+# Every platform draws the task checkbox from registry/surfaces.json
+# taskRow.box and nothing else. The Mac once drew an amber ring no other
+# platform had. scripts/row-anatomy.json lists the renderers and the gaps.
+if command -v node >/dev/null 2>&1; then
+  if ! ra_out=$(node scripts/lint-row-anatomy.mjs 2>&1); then
+    printf '%s✗ %s%s\n' "$RED" "row-anatomy" "$OFF"
+    errors=$((errors + 1))
+    printf '%s' "$DIM"; printf '%s\n' "$ra_out" | sed 's/^/    /'
+    printf '%s\n' "$OFF"
+  fi
+fi
+
 # ── Shared cross-platform registries (ADR 0015) ──────────────────────────────
 # Generated Swift and TypeScript bindings must stay in lockstep with
 # `registry/*.json`. Run `node scripts/gen-registries.mjs` after editing any
