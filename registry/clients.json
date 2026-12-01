@@ -1,0 +1,60 @@
+{
+  "version": 1,
+  "description": "Septena clients that run inside another tool: the terminal, an agent, a launcher, a desk display (ADR 0051). A client shows the person's Septena data and takes what they type; it reads nothing from the tool it runs in. The site's download page lists every client with status `ships`, so no page names clients by hand. `featureId` ties a client to the capability ledger when one exists. `command` is the line a person types to start, if any. `href` is the site page that explains the client. `mark` draws it: `lucide:<name>` (a Lucide icon), `agentLogo:<id>` (registry/icons.json agentLogos) or `image:<site path>`.",
+  "statuses": [
+    "ships",
+    "planned"
+  ],
+  "clients": [
+    {
+      "id": "connector",
+      "name": "Agent connector",
+      "status": "ships",
+      "featureId": "agents.connector",
+      "detail": "Connect the agent you already use. It reads your list, takes on a task and leaves its work in Review.",
+      "action": "Connect an agent",
+      "href": "/agents",
+      "mark": "agentLogo:claude"
+    },
+    {
+      "id": "cli",
+      "name": "Septena command",
+      "status": "ships",
+      "issue": 653,
+      "detail": "Add, list and complete tasks from the terminal, with an agent key you make in Settings, Agents.",
+      "command": "npx septena login",
+      "action": "Use it in the terminal",
+      "href": "/help/terminal",
+      "mark": "lucide:square-terminal"
+    },
+    {
+      "id": "skills",
+      "name": "Agent skills",
+      "status": "ships",
+      "detail": "Short procedures your agent follows, such as proposing tasks from the apps you use or working through a task.",
+      "action": "See every skill",
+      "href": "/skills",
+      "mark": "lucide:book-open"
+    },
+    {
+      "id": "orb",
+      "name": "Septena Orb",
+      "status": "ships",
+      "issue": 358,
+      "detail": "Free firmware for a round display beside your keyboard. It shows your Today and what waits for you in Review.",
+      "action": "Free firmware for a round display",
+      "href": "/orb",
+      "mark": "image:/orb/screens/today.png"
+    },
+    {
+      "id": "raycast",
+      "name": "Raycast extension",
+      "status": "planned",
+      "issue": 667,
+      "detail": "Your Today and quick add from the launcher.",
+      "action": "Open in Raycast",
+      "href": null,
+      "mark": "lucide:command"
+    }
+  ]
+}
