@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_tasks_name">Aufgaben</string>
+    <string name="widget_tasks_description">Aufgaben aus jeder Liste abhaken.</string>
     <string name="widget_today_name">Heute</string>
     <string name="widget_today_description">Heutige Aufgaben mit einem Tipp erledigen.</string>
     <string name="widget_upcoming_name">Anstehend</string>

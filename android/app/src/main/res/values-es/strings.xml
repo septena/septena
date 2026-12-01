@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_tasks_name">Tareas</string>
+    <string name="widget_tasks_description">Marca tareas de cualquier lista.</string>
     <string name="widget_today_name">Hoy</string>
     <string name="widget_today_description">Tareas de hoy, se completan con un toque.</string>
     <string name="widget_upcoming_name">Próximas</string>

@@ -90,6 +90,31 @@
         </receiver>
         <!-- Today & Upcoming home-screen widgets (feature `widgets.tasks`). -->
         <receiver
+            android:name=".widgets.TasksWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_tasks_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tasks_info" />
+        </receiver>
+        <!-- The options screen of the Tasks widget (reconfigurable, optional). -->
+        <activity
+            android:name=".widgets.TasksWidgetConfigureActivity"
+            android:exported="true"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <!-- The scrolling rows of the Tasks widgets (#535). -->
+        <service
+            android:name=".widgets.TasksWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+        <receiver
             android:name=".widgets.TodayWidgetProvider"
             android:exported="true"
             android:label="@string/widget_today_name">

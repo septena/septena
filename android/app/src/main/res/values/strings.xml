@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_tasks_name">Tasks</string>
+    <string name="widget_tasks_description">Check off tasks from any list.</string>
     <string name="widget_today_name">Today</string>
     <string name="widget_today_description">Today tasks with one-tap check-off.</string>
     <string name="widget_upcoming_name">Upcoming</string>

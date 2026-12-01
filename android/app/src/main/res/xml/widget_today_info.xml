@@ -4,6 +4,8 @@
     android:initialLayout="@layout/widget_task_list"
     android:minWidth="180dp"
     android:minHeight="110dp"
+    android:maxResizeHeight="320dp"
+    android:maxResizeWidth="320dp"
     android:minResizeWidth="140dp"
     android:minResizeHeight="90dp"
     android:resizeMode="horizontal|vertical"

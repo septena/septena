@@ -223,7 +223,7 @@ fun TaskHomeScreen(
                 openedTaskAttribute = null
                 expandedTaskId = null
                 graph.doing.showList()
-                selectHomeLocation(TaskHomeLocation.SmartList(launchAction.destinationId))
+                homeViewModel.launchLocation(launchAction.destinationId)?.let(selectHomeLocation)
                 onConsumeLaunchAction()
             }
             is WidgetLaunchAction.OpenTask -> {
@@ -231,7 +231,7 @@ fun TaskHomeScreen(
                 quickFindOpen = false
                 expandedTaskId = null
                 graph.doing.showList()
-                launchAction.destinationId?.let { selectHomeLocation(TaskHomeLocation.SmartList(it)) }
+                launchAction.destinationId?.let(homeViewModel::launchLocation)?.let(selectHomeLocation)
                 openedTaskId = launchAction.taskId
                 openedTaskAttribute = null
                 onConsumeLaunchAction()

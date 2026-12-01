@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_tasks_name">Taken</string>
+    <string name="widget_tasks_description">Vink taken af uit elke lijst.</string>
     <string name="widget_today_name">Vandaag</string>
     <string name="widget_today_description">Taken voor vandaag, met één tik af te vinken.</string>
     <string name="widget_upcoming_name">Binnenkort</string>
