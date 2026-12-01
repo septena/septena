@@ -177,7 +177,11 @@ pub(crate) fn classify_task_transition(input: &Value) -> Result<Value, CoreError
                 out.add(after.stamp_day("completedAt", offset).unwrap_or(local), metric, 1);
             }
             if after.agent_done() {
-                out.add(after.stamp_day("completedAt", offset).unwrap_or(local), metrics::DONE_AGENT, 1);
+                out.add(
+                    after.stamp_day("completedAt", offset).unwrap_or(local),
+                    metrics::DONE_AGENT,
+                    1,
+                );
             }
         }
         Some(before) => changes(&before, &after, local, offset, &mut out),
@@ -375,7 +379,10 @@ pub(crate) fn summarize_stats(input: &Value) -> Result<Value, CoreError> {
         if let Some(bucket) = usize::try_from(week).ok().and_then(|w| week_counts.get_mut(w)) {
             *bucket.entry(metric).or_insert(0) += count;
         }
-        if let Some(bucket) = usize::try_from(month_index(*d)).ok().and_then(|m| month_counts.get_mut(m)) {
+        if let Some(bucket) = usize::try_from(month_index(*d))
+            .ok()
+            .and_then(|m| month_counts.get_mut(m))
+        {
             *bucket.entry(metric).or_insert(0) += count;
         }
     }
