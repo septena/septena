@@ -845,7 +845,7 @@ enum RegistrySettings {
       RegistrySettingsSection(id: "notifications", header: RegistryL10n.t("Notifications"), footer: RegistryL10n.t("Choose when agent comments notify you. You can override this for any connected agent below."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "setting", key: "agentCommentNotifications", page: nil, surface: nil, label: RegistryL10n.t("Agent comments"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "agents.connector"),
       ]),
-      RegistrySettingsSection(id: "agents", header: RegistryL10n.t("Connected agents"), footer: RegistryL10n.t("Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Account, Devices."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
+      RegistrySettingsSection(id: "agents", header: nil, footer: RegistryL10n.t("Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Account, Devices."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "access_agents", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "agents.connector"),
       ]),
       RegistrySettingsSection(id: "connect", header: RegistryL10n.t("Connect an agent"), footer: nil, platforms: nil, presentation: "sheet", addLabel: RegistryL10n.t("Add Agent"), addSFSymbol: "plus", items: [
@@ -983,6 +983,8 @@ enum RegistrySettings {
     "access_agents.paused": RegistryL10n.t("Paused"),
     "access_agents.notificationsLabel": RegistryL10n.t("Notifications"),
     "access_agents.notificationsDefault": RegistryL10n.t("Use default"),
+    "access_agents.title": RegistryL10n.t("Connected agents"),
+    "access_agents.notificationsFooter": RegistryL10n.t("Choose when comments from this agent notify you. Use default follows Notifications on the Agents page."),
     "ai_explainer.title": RegistryL10n.t("How AI helps"),
     "ai_explainer.intro": RegistryL10n.t("Some tasks need thinking before you can act. Tap Discuss and talk them through, right on the task."),
     "ai_explainer.flowHeader": RegistryL10n.t("How a task conversation moves"),

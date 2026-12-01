@@ -886,5 +886,8 @@
   "Export": "Exportar",
   "Restore backup": "Restaurar backup",
   "Areas": "Áreas",
-  "Version history": "Histórico de versões"
+  "Version history": "Histórico de versões",
+  "Choose when comments from this agent notify you. Use default follows Notifications on the Agents page.": "Escolha quando os comentários deste agente notificam você. Usar padrão segue Notificações na página Agentes.",
+  "Use default": "Usar padrão",
+  "Notifications": "Notificações"
 }

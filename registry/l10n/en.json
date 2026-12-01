@@ -951,6 +951,12 @@
       "settings.pages.agents.sections.notifications.footer"
     ]
   },
+  "Choose when comments from this agent notify you. Use default follows Notifications on the Agents page.": {
+    "text": "Choose when comments from this agent notify you. Use default follows Notifications on the Agents page.",
+    "paths": [
+      "settings.copy.access_agents.notificationsFooter.label"
+    ]
+  },
   "Choose which lists you see and their order.": {
     "text": "Choose which lists you see and their order.",
     "paths": [
@@ -1123,7 +1129,7 @@
   "Connected agents": {
     "text": "Connected agents",
     "paths": [
-      "settings.pages.agents.sections.agents.header"
+      "settings.copy.access_agents.title.label"
     ]
   },
   "Connections": {

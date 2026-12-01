@@ -993,6 +993,14 @@
       {
         "id": "notificationsDefault",
         "label": "Use default"
+      },
+      {
+        "id": "title",
+        "label": "Connected agents"
+      },
+      {
+        "id": "notificationsFooter",
+        "label": "Choose when comments from this agent notify you. Use default follows Notifications on the Agents page."
       }
     ],
     "ai_explainer": [
@@ -2157,7 +2165,6 @@
         },
         {
           "id": "agents",
-          "header": "Connected agents",
           "footer": "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Account, Devices.",
           "items": [
             {

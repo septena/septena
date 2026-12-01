@@ -227,8 +227,6 @@ struct SeptaskAgentsSections: View {
       if let error = roster.lastError {
         Text(error).font(.caption).foregroundStyle(OverdueRed.color)
       }
-    } header: {
-      if let header = Self.section?.header { Text(header) }
     } footer: {
       if let footer = Self.section?.footer { Text(footer) }
     }
@@ -276,7 +274,7 @@ struct SeptaskAgentsSections: View {
         ProgressView().controlSize(.small)
       }
     } label: {
-      Text(Self.section?.header ?? "")
+      Text(RegistrySettings.copy("access_agents", "title"))
     }
     .task(id: TaskSyncEngine.shared.signedIn) { await roster.refresh() }
     .alert(
@@ -338,46 +336,28 @@ struct SeptaskAgentsSections: View {
     }
   }
 
+  /// One agent: its mark, name and last use, plus its notification
+  /// override when it has one. A tap opens the agent's page, which holds
+  /// Notifications, Rename and Disconnect. Disconnect never sits on the row.
   private func agentRow(_ agent: BackendAccess.Connection) -> some View {
     let disconnectTitle = RegistryPrompts.disconnectAgent(name: agent.displayName).confirmTitle ?? ""
-    let overrideBinding = Binding<String>(
-      get: { store.agentNotificationOverride(for: agent.displayName) ?? "" },
-      set: { store.setAgentNotificationOverride($0.isEmpty ? nil : $0, for: agent.displayName, context: modelContext, engine: ckEngine) }
-    )
-    return VStack(alignment: .leading, spacing: 6) {
-      LabeledContent {
-        Button(disconnectTitle, role: .destructive) { pendingDisconnect = agent }
-          .buttonStyle(.borderless)
-      } label: {
-        Label {
-          VStack(alignment: .leading, spacing: 2) {
-            Text(agent.displayName)
-            Text(Self.detailLine(agent))
-              .font(.caption)
-              .foregroundStyle(.secondary)
-          }
-        } icon: {
-          SeptaskAgentMark(clientName: agent.clientName)
+    return NavigationLink {
+      SeptaskAgentDetailPane(agentID: agent.id)
+    } label: {
+      Label {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(agent.displayName)
+          Text(Self.rowDetail(agent, override: store.agentNotificationOverride(for: agent.displayName)))
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
+      } icon: {
+        SeptaskAgentMark(clientName: agent.clientName)
       }
-      Picker(RegistrySettings.copy("access_agents", "notificationsLabel"), selection: overrideBinding) {
-        Text(RegistrySettings.copy("access_agents", "notificationsDefault")).tag("")
-        ForEach(RegistrySettings.optionsByKey["agentCommentNotifications"] ?? []) { opt in
-          Text(opt.title).tag(opt.value)
-        }
-      }
-      .font(.caption)
-      .foregroundStyle(.secondary)
-      // The per-agent override is a quiet detail of the row: no accent color.
-      .tint(.secondary)
     }
     .contextMenu {
       Button(Self.renamePrompt?.confirmTitle ?? "") { startRename(agent) }
       Button(disconnectTitle, role: .destructive) { pendingDisconnect = agent }
-    }
-    .swipeActions(edge: .trailing) {
-      Button(disconnectTitle, role: .destructive) { pendingDisconnect = agent }
-      Button(Self.renamePrompt?.confirmTitle ?? "") { startRename(agent) }
     }
   }
 
@@ -386,12 +366,124 @@ struct SeptaskAgentsSections: View {
     renaming = agent
   }
 
+  /// The row's second line: the detail line, then the notification
+  /// override when the agent does not use the default.
+  private static func rowDetail(_ agent: BackendAccess.Connection, override: String?) -> String {
+    let line = detailLine(agent)
+    guard let override,
+          let title = RegistrySettings.optionsByKey["agentCommentNotifications"]?.first(where: { $0.value == override })?.title
+    else { return line }
+    return "\(line) · \(title)"
+  }
+
   /// "Claude Code · Last used 2 hours ago": the client's own name when the
   /// user renamed the agent, then when it was last used.
-  private static func detailLine(_ agent: BackendAccess.Connection) -> String {
+  static func detailLine(_ agent: BackendAccess.Connection) -> String {
     let used = Date(timeIntervalSince1970: agent.lastUsed / 1000).formatted(.relative(presentation: .named))
     let usedLine = String(localized: "Last used \(used)")
     return agent.displayName == agent.clientName ? usedLine : "\(agent.clientName) · \(usedLine)"
+  }
+}
+
+/// One agent's page, pushed from its row in Settings ▸ Agents: who it is,
+/// when comments from it notify you, Rename, and Disconnect alone at the
+/// bottom. It reads the agent from `AgentRoster`, so a rename shows at once
+/// and a disconnect closes the page.
+struct SeptaskAgentDetailPane: View {
+  let agentID: String
+
+  @Environment(\.modelContext) private var modelContext
+  @Environment(CKEngine.self) private var ckEngine
+  @Environment(SettingsStore.self) private var store
+  @Environment(\.dismiss) private var dismiss
+
+  private static let renamePrompt = RegistryPrompts.text[.renameAgent]
+  @State private var renaming = false
+  @State private var draftName = ""
+  @State private var confirmingDisconnect = false
+
+  private var roster: AgentRoster { .shared }
+  private var agent: BackendAccess.Connection? { roster.agents.first { $0.id == agentID } }
+
+  var body: some View {
+    Form {
+      if let agent {
+        content(agent)
+      }
+    }
+    .formStyle(.grouped)
+    .navigationTitle(agent?.displayName ?? "")
+    #if os(iOS)
+    .navigationBarTitleDisplayMode(.inline)
+    #endif
+    .onChange(of: agent == nil) { _, gone in
+      if gone, roster.access != nil { dismiss() }
+    }
+  }
+
+  @ViewBuilder
+  private func content(_ agent: BackendAccess.Connection) -> some View {
+    let disconnect = RegistryPrompts.disconnectAgent(name: agent.displayName)
+    let overrideBinding = Binding<String>(
+      get: { store.agentNotificationOverride(for: agent.displayName) ?? "" },
+      set: { store.setAgentNotificationOverride($0.isEmpty ? nil : $0, for: agent.displayName, context: modelContext, engine: ckEngine) }
+    )
+
+    Section {
+      Label {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(agent.displayName).font(.headline)
+          Text(SeptaskAgentsSections.detailLine(agent))
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+        }
+      } icon: {
+        SeptaskAgentMark(clientName: agent.clientName)
+      }
+      .padding(.vertical, 4)
+    }
+
+    Section {
+      Picker(RegistrySettings.copy("access_agents", "notificationsLabel"), selection: overrideBinding) {
+        Text(RegistrySettings.copy("access_agents", "notificationsDefault")).tag("")
+        ForEach(RegistrySettings.optionsByKey["agentCommentNotifications"] ?? []) { opt in
+          Text(opt.title).tag(opt.value)
+        }
+      }
+    } footer: {
+      Text(RegistrySettings.copy("access_agents", "notificationsFooter"))
+    }
+
+    Section {
+      Button(Self.renamePrompt?.title ?? "") {
+        draftName = agent.displayName
+        renaming = true
+      }
+      .alert(Self.renamePrompt?.title ?? "", isPresented: $renaming) {
+        TextField(Self.renamePrompt?.placeholder ?? "", text: $draftName)
+        Button(Self.renamePrompt?.confirmTitle ?? "") {
+          let name = draftName
+          Task { await roster.rename(agent, to: name) }
+        }
+        Button(RegistryPrompts.cancelTitle, role: .cancel) {}
+      }
+    }
+
+    Section {
+      Button(disconnect.confirmTitle ?? disconnect.title, role: .destructive) {
+        confirmingDisconnect = true
+      }
+      .confirmationDialog(disconnect.title, isPresented: $confirmingDisconnect, titleVisibility: .visible) {
+        Button(disconnect.confirmTitle ?? disconnect.title, role: .destructive) {
+          Task { await roster.disconnect(agent) }
+        }
+        Button(RegistryPrompts.cancelTitle, role: .cancel) {}
+      } message: {
+        Text(disconnect.message)
+      }
+    } footer: {
+      Text(disconnect.message)
+    }
   }
 }
 

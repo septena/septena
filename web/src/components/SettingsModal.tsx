@@ -169,6 +169,9 @@ const PAGE_BY_ID = new Map<string, RegistryPage>(PAGES.map((p) => [p.id, p]));
 const TAB_BY_ID = new Map<string, (typeof DESKTOP_TABS)[number]>(DESKTOP_TABS.map((t) => [t.id, t]));
 
 const NEW_KEY_PROMPT = SURFACES_CATALOG.prompts.text.find((p) => p.id === "newAgentKey");
+const RENAME_PROMPT = SURFACES_CATALOG.prompts.text.find((p) => p.id === "renameAgent");
+const DISCONNECT_PROMPT = SURFACES_CATALOG.prompts.items.find((p) => p.id === "disconnectAgent");
+const AGENTS_COUNT_PHRASE = SURFACES_CATALOG.prompts.countPhrases.find((p) => p.id === "agents");
 const KEY_CREATED_PROMPT = SURFACES_CATALOG.prompts.items.find((p) => p.id === "agentKeyCreated");
 const BETA_TITLE_LABEL =
   SURFACES_CATALOG.support.copy.find((c) => c.id === "betaTitle")?.label ?? SURFACES_CATALOG.support.title;
@@ -334,6 +337,8 @@ export function SettingsModal({
   const [pairPreview, setPairPreview] = useState<{ kind: "connector" | "device"; client: string } | null>(null);
   const [pairStatus, setPairStatus] = useState<string | null>(null);
   const [renamingAgentId, setRenamingAgentId] = useState<string | null>(null);
+  const [openAgentId, setOpenAgentId] = useState<string | null>(null);
+  const [confirmingDisconnectId, setConfirmingDisconnectId] = useState<string | null>(null);
   const [keyNameDraft, setKeyNameDraft] = useState<string | null>(null);
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   // The sheet section the page's add button opened (`presentation: sheet`).
@@ -1528,133 +1533,189 @@ export function SettingsModal({
                 </div>
               </div>
             ) : null}
-            {!access || access.connections.length === 0 ? (
-              <p className="text-[var(--text-secondary)]">No agents connected.</p>
-            ) : (
+            {/* The count row: the section's title and how many agents count (iOS `summaryRow`). */}
+            <div className="flex items-center justify-between px-1 text-[12px]">
+              <span className="font-medium text-[var(--text-primary)]">
+                {settingsCopy("access_agents", "title", lang)}
+              </span>
+              {access ? (
+                <span className="text-[var(--text-secondary)]">
+                  {registryText(AGENTS_COUNT_PHRASE?.label.other ?? "", lang, {
+                    count: access.agents?.count ?? access.connections.length,
+                  })}
+                </span>
+              ) : null}
+            </div>
+            {!access || access.connections.length === 0 ? null : (
               <div className="space-y-1.5">
                 {access.connections.map((conn) => {
                   const displayName = conn.name || conn.clientName || conn.clientId || "Agent";
                   const isRenaming = renamingAgentId === conn.id;
+                  const isOpen = openAgentId === conn.id;
+                  const overrides =
+                    snapshot.settings.agentCommentNotificationsByAgent &&
+                    typeof snapshot.settings.agentCommentNotificationsByAgent === "object" &&
+                    !Array.isArray(snapshot.settings.agentCommentNotificationsByAgent)
+                      ? (snapshot.settings.agentCommentNotificationsByAgent as Record<string, string>)
+                      : {};
+                  const override = typeof overrides[displayName] === "string" ? overrides[displayName] : "";
+                  const overrideTitle = SETTINGS_REGISTRY.keys.agentCommentNotifications.options.find(
+                    (opt) => opt.value === override,
+                  )?.title;
+                  const lastUsed = conn.lastUsed ?? conn.lastUsedAt;
+                  const usedLine = lastUsed
+                    ? settingsCopy("access_agents", "lastUsed", lang, {
+                        time: new Date(lastUsed).toLocaleDateString(),
+                      })
+                    : "";
+                  const disconnect = DISCONNECT_PROMPT;
                   return (
-                    <div
-                      key={conn.id}
-                      className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] px-3 py-2"
-                    >
-                      {isRenaming ? (
-                        <form
-                          onSubmit={async (e) => {
-                            e.preventDefault();
-                            await api.renameAgent(conn.id, renameDraft.trim() || null);
-                            setRenamingAgentId(null);
-                            void loadAccess();
-                          }}
-                          className="flex flex-1 items-center gap-2"
-                        >
-                          <input
-                            type="text"
-                            autoFocus
-                            value={renameDraft}
-                            onChange={(e) => setRenameDraft(e.target.value)}
-                            placeholder="Agent name"
-                            className="min-w-0 flex-1 rounded border border-[var(--accent)] bg-transparent px-2 py-0.5 text-xs outline-none"
-                          />
-                          <button
-                            type="submit"
-                            className="rounded bg-[var(--accent)] px-2 py-0.5 font-medium"
-                            style={{ color: "var(--accent-check)" }}
-                          >
-                            Save
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setRenamingAgentId(null)}
-                            className="rounded px-1.5 py-0.5 text-[var(--text-secondary)]"
-                          >
-                            {registryText(SURFACES_CATALOG.prompts.cancelTitle, lang)}
-                          </button>
-                        </form>
-                      ) : (
-                        <>
-                          <AgentMark clientName={conn.clientName || ""} />
-                          <div className="min-w-0 flex-1">
-                            <p className="font-medium text-[var(--text-primary)]">{displayName}</p>
+                    <div key={conn.id} className="rounded-lg border border-[var(--border-subtle)]">
+                      {/* The row: mark, name, last use and the notification override.
+                          A click opens the agent's panel; Disconnect never sits on the row. */}
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        onClick={() => {
+                          setOpenAgentId(isOpen ? null : conn.id);
+                          setConfirmingDisconnectId(null);
+                          setRenamingAgentId(null);
+                        }}
+                        className="flex w-full items-center gap-2 px-3 py-2 text-left hover:bg-[var(--bg-hover)]"
+                      >
+                        <AgentMark clientName={conn.clientName || ""} />
+                        <div className="min-w-0 flex-1">
+                          <p className="font-medium text-[var(--text-primary)]">{displayName}</p>
+                          <p className="text-[11px] text-[var(--text-secondary)]">
+                            {[usedLine, overrideTitle ? registryText(overrideTitle, lang) : ""]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </p>
+                        </div>
+                        <ChevronRight
+                          className={`h-3.5 w-3.5 text-[var(--text-secondary)] transition-transform ${isOpen ? "rotate-90" : ""}`}
+                        />
+                      </button>
+                      {isOpen ? (
+                        <div className="space-y-3 border-t border-[var(--border-subtle)] px-3 py-3">
+                          <div className="space-y-1">
+                            <label className="flex items-center justify-between gap-2">
+                              <span className="text-[var(--text-primary)]">
+                                {settingsCopy("access_agents", "notificationsLabel", lang)}
+                              </span>
+                              <select
+                                value={override}
+                                onChange={(e) => {
+                                  const next = { ...overrides };
+                                  if (!e.target.value) delete next[displayName];
+                                  else next[displayName] = e.target.value;
+                                  void engine.setSetting("agentCommentNotificationsByAgent", next);
+                                }}
+                                className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[11px] text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+                              >
+                                <option value="">{settingsCopy("access_agents", "notificationsDefault", lang)}</option>
+                                {SETTINGS_REGISTRY.keys.agentCommentNotifications.options.map((opt) => (
+                                  <option key={opt.value} value={opt.value}>
+                                    {registryText(opt.title, lang)}
+                                  </option>
+                                ))}
+                              </select>
+                            </label>
                             <p className="text-[11px] text-[var(--text-secondary)]">
-                              {(conn.lastUsed ?? conn.lastUsedAt)
-                                ? settingsCopy("access_agents", "lastUsed", lang, {
-                                    time: new Date((conn.lastUsed ?? conn.lastUsedAt)!).toLocaleDateString(),
-                                  })
-                                : "Connected"}
+                              {settingsCopy("access_agents", "notificationsFooter", lang)}
                             </p>
                           </div>
-                          <div className="flex items-center gap-1">
-                            <select
-                              aria-label={`${displayName} ${settingsCopy("access_agents", "notificationsLabel", lang)}`}
-                              value={
-                                typeof (
-                                  snapshot.settings.agentCommentNotificationsByAgent as
-                                    | Record<string, string>
-                                    | undefined
-                                )?.[displayName] === "string"
-                                  ? (
-                                      snapshot.settings.agentCommentNotificationsByAgent as Record<
-                                        string,
-                                        string
-                                      >
-                                    )[displayName]
-                                  : ""
-                              }
-                              onChange={(e) => {
-                                const prev =
-                                  snapshot.settings.agentCommentNotificationsByAgent &&
-                                  typeof snapshot.settings.agentCommentNotificationsByAgent === "object" &&
-                                  !Array.isArray(snapshot.settings.agentCommentNotificationsByAgent)
-                                    ? {
-                                        ...(snapshot.settings.agentCommentNotificationsByAgent as Record<
-                                          string,
-                                          string
-                                        >),
-                                      }
-                                    : {};
-                                if (!e.target.value) delete prev[displayName];
-                                else prev[displayName] = e.target.value;
-                                void engine.setSetting("agentCommentNotificationsByAgent", prev);
+                          {isRenaming ? (
+                            <form
+                              onSubmit={async (e) => {
+                                e.preventDefault();
+                                await api.renameAgent(conn.id, renameDraft.trim() || null);
+                                setRenamingAgentId(null);
+                                void loadAccess();
                               }}
-                              className="rounded border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-1.5 py-0.5 text-[11px] text-[var(--text-secondary)] outline-none focus:border-[var(--accent)]"
+                              className="flex items-center gap-2"
                             >
-                              <option value="">
-                                {settingsCopy("access_agents", "notificationsDefault", lang)}
-                              </option>
-                              {SETTINGS_REGISTRY.keys.agentCommentNotifications.options.map((opt) => (
-                                <option key={opt.value} value={opt.value}>
-                                  {registryText(opt.title, lang)}
-                                </option>
-                              ))}
-                            </select>
+                              <input
+                                type="text"
+                                autoFocus
+                                value={renameDraft}
+                                onChange={(e) => setRenameDraft(e.target.value)}
+                                placeholder={registryText(RENAME_PROMPT?.placeholder ?? "", lang)}
+                                className="min-w-0 flex-1 rounded border border-[var(--accent)] bg-transparent px-2 py-0.5 text-xs outline-none"
+                              />
+                              <button
+                                type="submit"
+                                className="rounded bg-[var(--accent)] px-2 py-0.5 font-medium"
+                                style={{ color: "var(--accent-check)" }}
+                              >
+                                {registryText(RENAME_PROMPT?.confirmTitle ?? "", lang)}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setRenamingAgentId(null)}
+                                className="rounded px-1.5 py-0.5 text-[var(--text-secondary)]"
+                              >
+                                {registryText(SURFACES_CATALOG.prompts.cancelTitle, lang)}
+                              </button>
+                            </form>
+                          ) : (
                             <button
                               type="button"
                               onClick={() => {
                                 setRenamingAgentId(conn.id);
-                                setRenameDraft(conn.name ?? "");
+                                setRenameDraft(displayName);
                               }}
-                              className="inline-flex items-center gap-1 rounded px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                              className="inline-flex items-center gap-1 rounded px-2 py-1 text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
                             >
                               <Pencil className="h-3 w-3" />
-                              Rename
+                              {registryText(RENAME_PROMPT?.title ?? "", lang)}
                             </button>
-                            <button
-                              type="button"
-                              onClick={async () => {
-                                await api.disconnectAgent(conn.id);
-                                void loadAccess();
-                              }}
-                              className="inline-flex items-center gap-1 rounded px-2 py-1 text-[var(--overdue-red)] hover:bg-[var(--overdue-red)]/10"
-                            >
-                              <Trash2 className="h-3 w-3" />
-                              Disconnect
-                            </button>
+                          )}
+                          {/* Disconnect sits alone at the bottom, behind a confirm. */}
+                          <div className="space-y-1.5 border-t border-[var(--border-subtle)] pt-3">
+                            {confirmingDisconnectId === conn.id ? (
+                              <>
+                                <p className="font-medium text-[var(--text-primary)]">
+                                  {registryText(disconnect?.title ?? "", lang, { name: displayName })}
+                                </p>
+                                <p className="text-[11px] text-[var(--text-secondary)]">
+                                  {registryText(disconnect?.message ?? "", lang, { name: displayName })}
+                                </p>
+                                <div className="flex gap-2">
+                                  <button
+                                    type="button"
+                                    onClick={async () => {
+                                      setConfirmingDisconnectId(null);
+                                      setOpenAgentId(null);
+                                      await api.disconnectAgent(conn.id);
+                                      void loadAccess();
+                                    }}
+                                    className="rounded px-2 py-1 font-medium text-[var(--overdue-red)] hover:bg-[var(--overdue-red)]/10"
+                                  >
+                                    {registryText(disconnect?.confirmTitle ?? "", lang)}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setConfirmingDisconnectId(null)}
+                                    className="rounded px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                                  >
+                                    {registryText(SURFACES_CATALOG.prompts.cancelTitle, lang)}
+                                  </button>
+                                </div>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmingDisconnectId(conn.id)}
+                                className="inline-flex items-center gap-1 rounded px-2 py-1 text-[var(--overdue-red)] hover:bg-[var(--overdue-red)]/10"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                                {registryText(disconnect?.confirmTitle ?? "", lang)}
+                              </button>
+                            )}
                           </div>
-                        </>
-                      )}
+                        </div>
+                      ) : null}
                     </div>
                   );
                 })}
