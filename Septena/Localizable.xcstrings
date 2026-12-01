@@ -13103,6 +13103,10 @@
         }
       }
     },
+    "Couldn't load the version history." : {
+      "comment" : "Generated from registry settings.copy.open_changelog.failed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Couldn't send your message." : {
       "comment" : "Generated from registry surfaces.support.copy.sendFailed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -18491,6 +18495,10 @@
         }
       }
     },
+    "Fixed" : {
+      "comment" : "Generated from registry settings.copy.open_changelog.fixed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Focused" : {
       "localizations" : {
         "pt-BR" : {
@@ -21673,6 +21681,10 @@
         }
       }
     },
+    "Improved" : {
+      "comment" : "Generated from registry settings.copy.open_changelog.improved.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "In %@" : {
       "comment" : "SeptaskKit localization pass 2026-08-09",
       "localizations" : {
@@ -23785,28 +23797,10 @@
     },
     "Loading…" : {
       "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Carregando…"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Laden…"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Wird geladen…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Chargement…"
           }
         },
         "es" : {
@@ -23815,10 +23809,28 @@
             "value" : "Cargando…"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chargement…"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Caricamento…"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Laden…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carregando…"
           }
         }
       }
@@ -26278,6 +26290,10 @@
           }
         }
       }
+    },
+    "New" : {
+      "comment" : "Generated from registry settings.copy.open_changelog.new.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "New Agent Key" : {
       "comment" : "Generated from registry surfaces.prompts.text.newAgentKey.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -33770,6 +33786,10 @@
     },
     "Remove Screenshot" : {
       "comment" : "Generated from registry surfaces.support.copy.screenshotRemove.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Removed" : {
+      "comment" : "Generated from registry settings.copy.open_changelog.removed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Rename" : {
@@ -44916,6 +44936,10 @@
           }
         }
       }
+    },
+    "Try again" : {
+      "comment" : "Generated from registry settings.copy.open_changelog.retry.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Try Again" : {
       "comment" : "Generated from registry surfaces.support.copy.tryAgain.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

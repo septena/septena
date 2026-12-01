@@ -2,9 +2,21 @@ package app.septena.transport
 
 import app.septena.core.JsonValue
 import app.septena.core.booleanValue
+import app.septena.core.generated.RegistryLinks
 import app.septena.core.stringValue
 import java.io.IOException
 import java.net.HttpURLConnection
+
+/** One update of the version history (`septena.app/changelog.json`, the same list as `septena.app/changelog`). */
+data class ChangelogUpdate(
+    val id: String,
+    /** `YYYY-MM-DD`. */
+    val date: String,
+    /** `new`, `improved`, `fixed` or `removed`. */
+    val kind: String,
+    val headline: String,
+    val detail: String?,
+)
 
 /** One app install signed in to the account (`GET /v1/access`, `devices`). */
 data class AccessDevice(
@@ -362,6 +374,23 @@ class SeptenaAccessClient(
             identities = list,
             canRemove = json.fields["canRemove"].booleanValue() ?: (list.size > 1),
         )
+    }
+
+    /** The version history, newest first (public file on the site, no sign-in). */
+    suspend fun changelog(): List<ChangelogUpdate> {
+        val response = JsonHttp.send(RegistryLinks.CHANGELOG, ".json", "GET", body = null, clientVersion = clientVersion)
+        if (response.statusCode !in 200..299) throw AccessHttpException(response.statusCode, response.body)
+        val list = JsonValue.parse(response.body) as? JsonValue.ArrayValue ?: error("Expected a JSON array")
+        return list.values.mapNotNull { item ->
+            val fields = (item as? JsonValue.ObjectValue)?.fields ?: return@mapNotNull null
+            ChangelogUpdate(
+                id = fields["id"].stringValue() ?: return@mapNotNull null,
+                date = fields["date"].stringValue() ?: return@mapNotNull null,
+                kind = fields["kind"].stringValue() ?: return@mapNotNull null,
+                headline = fields["headline"].stringValue() ?: return@mapNotNull null,
+                detail = fields["detail"].stringValue(),
+            )
+        }
     }
 
     /** The agent brief for the task tools (`GET /skill.md`, public, markdown). */

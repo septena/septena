@@ -632,6 +632,8 @@ struct SeptaskSettingsView: View {
       SupportView()
     case SupportView.betaSurfaceID:
       SupportView(mode: .beta)
+    case SeptaskChangelogView.surfaceID:
+      SeptaskChangelogView()
     case RegistrySettings.PageID.account:
       SeptaskAccountPane()
     case RegistrySettings.PageID.aiPreferences:
@@ -972,7 +974,7 @@ private struct SeptaskAboutPane: View {
         label(item)
       }
     case "open_changelog":
-      Link(destination: RegistrySettings.changelogURL) {
+      NavigationLink(value: SeptaskChangelogView.surfaceID) {
         label(item)
       }
     case SupportView.surfaceID:

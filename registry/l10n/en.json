@@ -1378,6 +1378,12 @@
       "signIn.manage.removeFailed"
     ]
   },
+  "Couldn't load the version history.": {
+    "text": "Couldn't load the version history.",
+    "paths": [
+      "settings.copy.open_changelog.failed.label"
+    ]
+  },
   "Couldn't send your message.": {
     "text": "Couldn't send your message.",
     "paths": [
@@ -2125,6 +2131,12 @@
       "destinations.destinations.review.groups.finished.title"
     ]
   },
+  "Fixed": {
+    "text": "Fixed",
+    "paths": [
+      "settings.copy.open_changelog.fixed.label"
+    ]
+  },
   "Follow-up to": {
     "text": "Follow-up to",
     "paths": [
@@ -2489,6 +2501,12 @@
       "settings.copy.backup_import.importedCount.label"
     ]
   },
+  "Improved": {
+    "text": "Improved",
+    "paths": [
+      "settings.copy.open_changelog.improved.label"
+    ]
+  },
   "In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is.": {
     "text": "In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is.",
     "paths": [
@@ -2780,6 +2798,12 @@
       "signIn.copy.loading"
     ]
   },
+  "Loading…": {
+    "text": "Loading…",
+    "paths": [
+      "settings.copy.open_changelog.loading.label"
+    ]
+  },
   "Logbook": {
     "text": "Logbook",
     "paths": [
@@ -3056,6 +3080,12 @@
     "text": "Needs my answer or approval",
     "paths": [
       "settings.keys.agentCommentNotifications.options.1.title"
+    ]
+  },
+  "New": {
+    "text": "New",
+    "paths": [
+      "settings.copy.open_changelog.new.label"
     ]
   },
   "New Agent Key": {
@@ -4066,6 +4096,12 @@
     "text": "Remove from Today",
     "paths": [
       "actions.actions.task.toggleToday.removeTitle"
+    ]
+  },
+  "Removed": {
+    "text": "Removed",
+    "paths": [
+      "settings.copy.open_changelog.removed.label"
     ]
   },
   "Rename": {
@@ -5758,6 +5794,12 @@
     "text": "Try Septena on a second device",
     "paths": [
       "surfaces.firstRun.starterProject.tasks.2.title"
+    ]
+  },
+  "Try again": {
+    "text": "Try again",
+    "paths": [
+      "settings.copy.open_changelog.retry.label"
     ]
   },
   "Try another code": {
