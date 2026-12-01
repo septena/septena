@@ -4,7 +4,7 @@ import type { Env } from "../env.js";
 import { logEvent } from "../util.js";
 import { zId } from "../store/columns.js";
 import type { Doing, Row } from "../store/TaskStore.js";
-import { addDaysYMD, isValidTz, todayYMD } from "../tz.js";
+import { addDaysYMD, isValidTz, stampYMD, todayYMD } from "../tz.js";
 import type { TaskOut } from "../tools/taskShared.js";
 import { matchesView, membership } from "../tools/taskShared.js";
 import { listTasks, taskOut } from "../shadow/mcp.js";
@@ -311,6 +311,12 @@ tasksRest.get("/lists", async (c) => {
   });
 });
 
+/// How many tasks were completed on `today` in `timeZone` (the watch's
+/// progress ring). Same rule as the companion snapshot's done list.
+export function doneTodayCount(doneRows: Row[], timeZone: string, today: string): number {
+  return doneRows.filter((r) => stampYMD(r.completedAt, timeZone) === today).length;
+}
+
 export const zTasksQuery = z.object({
   view: zView.default("today"),
   area: zId.optional(),
@@ -372,11 +378,14 @@ tasksRest.get("/", async (c) => {
     });
   }
   const needsAll = !!q.data.area || !!q.data.project || q.data.view === "repeating" || q.data.view === "starred";
-  const [list, areas, projects, accentSetting] = await Promise.all([
+  // Plain Today also carries the day's done count (the watch's progress ring).
+  const wantsDone = q.data.view === "today" && !q.data.area && !q.data.project;
+  const [list, areas, projects, accentSetting, done] = await Promise.all([
     listTasks(store, timeZone, needsAll ? "all" : q.data.view, needsAll ? 500 : q.data.limit),
     store.readAreas(500),
     store.readProjects("active", 500),
     store.readSetting("accentColor"),
+    wantsDone ? store.readTasks("done", 200) : Promise.resolve(null),
   ]);
   const today = todayYMD(timeZone);
   const names = containerNames(areas, projects);
@@ -417,6 +426,7 @@ tasksRest.get("/", async (c) => {
     doing,
     total,
     truncated,
+    ...(done ? { doneToday: doneTodayCount(done.rows, timeZone, today) } : {}),
     tasks: tasks.map((t) => clientTask(t, names)),
   });
 });

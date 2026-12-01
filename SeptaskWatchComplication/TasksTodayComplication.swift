@@ -26,8 +26,71 @@ struct TasksTodayProvider: TimelineProvider {
     tomorrow.firstTitle = nil
     tomorrow.secondTitle = nil
     tomorrow.day = nil
+    tomorrow.done = 0
     let timeline = Timeline(entries: [entry, TasksTodayEntry(date: midnight, data: tomorrow)], policy: .never)
     completion(timeline)
+  }
+}
+
+// MARK: - Today Progress (one ring)
+
+/// One ring that fills as the day's tasks get done: done / (done + left).
+/// The count of tasks left sits in the middle; a check when Today is clear.
+struct TasksTodayProgressComplication: Widget {
+  let kind = TasksTodayComplicationData.progressWidgetKind
+
+  var body: some WidgetConfiguration {
+    StaticConfiguration(kind: kind, provider: TasksTodayProvider()) { entry in
+      TasksTodayProgressView(data: entry.data)
+    }
+    .configurationDisplayName("Today Progress")
+    .description("A ring that fills as you finish today's tasks.")
+    .supportedFamilies([.accessoryCircular, .accessoryCorner])
+  }
+}
+
+private struct TasksTodayProgressView: View {
+  let data: TasksTodayComplicationData
+
+  @Environment(\.widgetFamily) private var family
+
+  var body: some View {
+    Group {
+      if family == .accessoryCorner {
+        center
+          .font(.title3.weight(.semibold))
+          .widgetLabel {
+            Gauge(value: data.progress) { EmptyView() }
+              .gaugeStyle(.accessoryLinearCapacity)
+          }
+      } else {
+        Gauge(value: data.progress) {
+          EmptyView()
+        } currentValueLabel: {
+          center
+        }
+        .gaugeStyle(.accessoryCircularCapacity)
+      }
+    }
+    .widgetAccentable()
+    .containerBackground(for: .widget) {
+      if family == .accessoryCircular {
+        AccessoryWidgetBackground()
+      } else {
+        Color.clear
+      }
+    }
+  }
+
+  @ViewBuilder
+  private var center: some View {
+    if !data.connected {
+      Image(systemName: "checklist")
+    } else if data.remaining > 0 {
+      Text("\(data.remaining)")
+    } else {
+      Image(systemName: "checkmark")
+    }
   }
 }
 

@@ -51,6 +51,12 @@ api.septena.app  ◀────────────────────
 - **Complications.** Circular (count), rectangular (count + next two),
   corner (glyph + "n left"), inline (count + next). They show "All clear" or
   "Open Septena" when there's nothing to show.
+  **Today Progress** (separate gallery entry, circular and corner): one
+  ring of done / (done + left), the count left in the middle, a check when
+  Today is clear. The done count is `doneToday` on the server's Today
+  response (tasks completed on the user's day), plus completes still in the
+  queue or the undo window. The phone's snapshot carries no done count, so
+  the watch keeps the day's last server value.
 
 Not on the watch, on purpose: areas / projects drill-down, editing titles,
 reordering, notes editing, checklists.

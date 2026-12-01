@@ -5,7 +5,9 @@ import type { Doing, Row } from "../store/TaskStore.js";
 import { rpcStoreFor, type StoreRpc } from "../shadow/writes.js";
 import { taskOut } from "../shadow/mcp.js";
 import { annotate, inboxFirst, inTriageBand, matchesView, type TaskOut } from "../tools/taskShared.js";
-import { addDaysYMD, epochMsToYMD, isValidTz, posixTzFor, todayYMD, utcOffsetMinutes } from "../tz.js";
+import { addDaysYMD, isValidTz, posixTzFor, stampYMD, todayYMD, utcOffsetMinutes } from "../tz.js";
+
+export { stampYMD };
 import { accentFor, addedTasks, doingOut } from "./tasksRest.js";
 import { sha256Base64Url } from "../util.js";
 
@@ -122,20 +124,6 @@ const MAX_TODAY_ITEMS = 64;
 const MAX_ATTENTION_ITEMS = 16;
 
 const HHMM_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const TZ_SUFFIX_RE = /(Z|[+-]\d\d:?\d\d)$/i;
-const YMD_PREFIX_RE = /^\d{4}-\d{2}-\d{2}/;
-
-/// Extracts the local calendar day ("YYYY-MM-DD") from either a UTC/zoned ISO
-/// timestamp or a naive local timestamp ("YYYY-MM-DDTHH:mm:ss").
-export function stampYMD(stamp: unknown, timeZone: string): string | null {
-  if (typeof stamp !== "string" || !stamp) return null;
-  if (TZ_SUFFIX_RE.test(stamp)) {
-    const ms = Date.parse(stamp);
-    return Number.isFinite(ms) ? epochMsToYMD(ms, timeZone) : null;
-  }
-  const m = YMD_PREFIX_RE.exec(stamp);
-  return m ? m[0] : null;
-}
 
 export function dueStateFor(deadline: string | undefined, today: string): DueState {
   if (!deadline || deadline.length < 10) return "none";

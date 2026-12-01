@@ -139,6 +139,21 @@ export function epochMsToYMD(ms: number, tz: string): string {
   return `${p.year}-${p.month}-${p.day}`;
 }
 
+const TZ_SUFFIX_RE = /(Z|[+-]\d\d:?\d\d)$/i;
+const YMD_PREFIX_RE = /^\d{4}-\d{2}-\d{2}/;
+
+/// Extracts the local calendar day ("YYYY-MM-DD") from either a UTC/zoned ISO
+/// timestamp or a naive local timestamp ("YYYY-MM-DDTHH:mm:ss").
+export function stampYMD(stamp: unknown, timeZone: string): string | null {
+  if (typeof stamp !== "string" || !stamp) return null;
+  if (TZ_SUFFIX_RE.test(stamp)) {
+    const ms = Date.parse(stamp);
+    return Number.isFinite(ms) ? epochMsToYMD(ms, timeZone) : null;
+  }
+  const m = YMD_PREFIX_RE.exec(stamp);
+  return m ? m[0] : null;
+}
+
 /**
  * UTC offset in whole minutes at instant `d` in `tz`, positive east of UTC
  * (e.g. +60 for CET, +120 for CEST, -300 for EST).

@@ -262,6 +262,11 @@ final class WatchStore {
   private func apply(_ list: WatchTaskList) {
     switch list.view {
     case .today:
+      var list = list
+      // The phone's snapshot carries no done count: keep the day's last one.
+      if list.doneToday == nil, let previous = today, previous.today == list.today {
+        list.doneToday = previous.doneToday
+      }
       today = list
       lastSyncedAt = list.fetchedAt
       // A placeholder whose create already landed is now a real row.
@@ -410,6 +415,9 @@ final class WatchStore {
       today?.tasks.insert(row, at: 0)
     }
     guard let id = op.action.taskID else { return }
+    if case .complete = op.action, today?.tasks.contains(where: { $0.id == id }) == true {
+      today?.doneToday = (today?.doneToday ?? 0) + 1
+    }
     if op.action.removesFromToday { today?.tasks.removeAll { $0.id == id } }
     upcoming?.tasks.removeAll { $0.id == id }
     anytime?.tasks.removeAll { $0.id == id }
@@ -509,8 +517,17 @@ final class WatchStore {
 
   private func updateComplication() {
     let rows = todayRows
+    // Server count plus completes still waiting to send (queue or undo window).
+    let todayIDs = Set(today?.tasks.map(\.id) ?? [])
+    var pending = queue.map(\.action)
+    if let u = undoable { pending.append(u.op.action) }
+    let pendingDone = pending.filter { action in
+      if case .complete(let id) = action { return todayIDs.contains(id) }
+      return false
+    }.count
     TasksTodayComplicationData(
       remaining: rows.count,
+      done: (today?.doneToday ?? 0) + pendingDone,
       firstTitle: rows.first?.title,
       secondTitle: rows.dropFirst().first?.title,
       day: todayDay,
@@ -518,6 +535,7 @@ final class WatchStore {
       updatedAt: .now
     ).save()
     WidgetCenter.shared.reloadTimelines(ofKind: TasksTodayComplicationData.widgetKind)
+    WidgetCenter.shared.reloadTimelines(ofKind: TasksTodayComplicationData.progressWidgetKind)
   }
 
   // MARK: - Disk

@@ -162,3 +162,18 @@ describe("tasks REST surface (desk orb)", () => {
     assert.equal(open[0].id, done.nextOccurrence!.id);
   });
 });
+
+describe("doneTodayCount (watch progress ring)", () => {
+  it("counts rows completed on the user's day, naive and zoned stamps", async () => {
+    const { doneTodayCount } = await import("../src/api/tasksRest.ts");
+    const rows = [
+      { id: "a", completedAt: "2026-12-01T09:10:00" },
+      { id: "b", completedAt: "2026-12-01T22:30:00Z" }, // 2026-12-01 23:30 in Amsterdam
+      { id: "c", completedAt: "2026-11-30T23:30:00Z" }, // 2026-12-01 00:30 in Amsterdam
+      { id: "d", completedAt: "2026-11-30T18:00:00" },
+      { id: "e" },
+    ];
+    assert.equal(doneTodayCount(rows as never, "Europe/Amsterdam", "2026-12-01"), 3);
+    assert.equal(doneTodayCount([] as never, "UTC", "2026-12-01"), 0);
+  });
+});
