@@ -45,6 +45,14 @@ set without `--env` (`wrangler secret put SESSION_SIGNING_KEY`).
 To change `SESSION_SIGNING_KEY` without signing anyone out, put the old value
 in `SESSION_SIGNING_KEY_PREVIOUS` first, then set the new key. Remove the old
 one after 180 days. After a leak, set the new key only: every session ends.
+Widget pushes (docs/WIDGETS_V2_SPEC.md §5.3): after a committed change the
+store sends a data-free "content changed" push to every `kind = widget` token,
+at most once per 30 seconds. Apple goes through the APNs key above. Android
+goes through FCM and needs the secret `FCM_SERVICE_ACCOUNT` (the Firebase
+service account JSON): `wrangler secret put FCM_SERVICE_ACCOUNT`. Without it
+the Worker sends no Android push and logs one `fcm_skipped` event; Apple
+widget pushes and everything else keep working.
+
 Columns added to `src/store/columns.ts` migrate themselves on the next object
 start (`addMissingColumnsSQL`); a new Durable Object class needs a
 `[[migrations]]` entry.

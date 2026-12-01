@@ -120,6 +120,7 @@ import { tasksRest } from "./tasksRest.js";
 import { companionRest } from "./companionRest.js";
 import { betaJoin, betaJoinPreflight, betaProgress, betaState, publicTestimonials, zBetaProgressBody, zBetaQuery } from "./beta.js";
 import { ERROR_FORMAT_HEADER, envelopeResponse } from "../errors.js";
+import { WIDGET_PLATFORMS, isValidPushTokenFor, isWidgetPlatform, normalizePushToken } from "./widgetPush.js";
 
 // Task backend API, mounted at /v1 (docs/SEPTASK_BACKEND.md in the app repo).
 // Phase 0: no app or MCP tool calls this yet. The live connector is unchanged.
@@ -939,34 +940,46 @@ api.post("/auth/link/oidc/start", async (c) => {
 
 // ---- APNs device push tokens (F1b #213, docs/TASK_FACTORY_SPEC.md §8) ----
 
-const zPushToken = z.string().regex(/^[0-9a-fA-F]{32,256}$/);
+// Alert tokens (agent pushes) take `ios | watchos`; widget tokens take the
+// widget platforms (docs/WIDGETS_V2_SPEC.md §5.3). Apple tokens are hex,
+// an `android` token is an FCM token.
+const zPushToken = z.string().min(20).max(4096);
 export const zPushTokenRegisterBody = z.object({
   token: zPushToken,
-  platform: z.enum(["ios", "watchos"]).default("ios"),
+  platform: z.enum(["ios", "watchos", ...WIDGET_PLATFORMS]).default("ios"),
+  kind: z.enum(["alert", "widget"]).default("alert"),
   sandbox: z.boolean().default(false),
   deviceId: z.string().trim().min(1).max(128).optional(),
-}).strict();
+}).strict().superRefine((b, ctx) => {
+  if (!isValidPushTokenFor(b.platform, b.token)) {
+    ctx.addIssue({ code: "custom", path: ["token"], message: "invalid token for this platform" });
+  }
+  if ((b.kind === "widget") !== isWidgetPlatform(b.platform)) {
+    ctx.addIssue({ code: "custom", path: ["kind"], message: "kind and platform do not match" });
+  }
+});
 export const zPushTokenDeleteBody = z.object({
-  token: zPushToken,
+  token: z.string().refine((t) => isValidPushTokenFor("android", t) || isValidPushTokenFor("ios", t), "invalid token"),
 }).strict();
 
 api.post("/devices/push-token", async (c) => {
   const body = await parse(c, zPushTokenRegisterBody);
   if (body instanceof Response) return body;
   const saved = await storeFor(c.env, c.get("userId")).upsertPushToken({
-    token: body.token.toLowerCase(),
+    token: normalizePushToken(body.platform, body.token),
     deviceId: body.deviceId ?? c.get("sid") ?? null,
     platform: body.platform,
+    kind: body.kind,
     sandbox: body.sandbox,
   });
-  logEvent("push_token_registered", { platform: saved.platform, sandbox: saved.sandbox });
-  return c.json({ ok: true, platform: saved.platform, sandbox: saved.sandbox }, 200, { "Cache-Control": "no-store" });
+  logEvent("push_token_registered", { platform: saved.platform, kind: saved.kind, sandbox: saved.sandbox });
+  return c.json({ ok: true, platform: saved.platform, kind: saved.kind, sandbox: saved.sandbox }, 200, { "Cache-Control": "no-store" });
 });
 
 api.delete("/devices/push-token", async (c) => {
   const body = await parse(c, zPushTokenDeleteBody);
   if (body instanceof Response) return body;
-  const removed = await storeFor(c.env, c.get("userId")).deletePushToken(body.token.toLowerCase());
+  const removed = await storeFor(c.env, c.get("userId")).deletePushToken(body.token);
   logEvent("push_token_deleted", { removed });
   return c.body(null, 204);
 });
