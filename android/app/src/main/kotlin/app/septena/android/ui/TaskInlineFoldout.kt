@@ -458,7 +458,7 @@ internal fun TaskInlineFoldout(
     LaunchedEffect(taskId, draftCanFocus) {
         if (draftCanFocus) runCatching { titleFocus.requestFocus() }
     }
-    val completeAction = RegistryCatalog.actionTitle(RegistryActionIds.TASK_TOGGLE_COMPLETE, languageTag = languageTag).orEmpty()
+    val completeAction = toggleCompleteLabel(selectedProject?.isChecklist == true, isCompleted, languageTag)
     val openAction = RegistryCatalog.actionTitle(RegistryActionIds.TASK_OPEN, languageTag = languageTag).orEmpty()
     val collapseAction = RegistryCatalog.actionTitle(RegistryActionIds.DO_DONE, languageTag = languageTag).orEmpty()
     val addChecklistAction = RegistryCatalog.actionTitle(RegistryActionIds.TASK_ADD_CHECKLIST_ITEM, languageTag = languageTag).orEmpty()
