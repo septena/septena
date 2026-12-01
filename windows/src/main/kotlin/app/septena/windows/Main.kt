@@ -48,6 +48,7 @@ import app.septena.core.generated.RegistryCompletionMotion
 import app.septena.core.generated.RegistryInk
 import app.septena.core.generated.RegistryLeaveMotion
 import app.septena.core.generated.RegistryRemoteMomentMotion
+import app.septena.core.generated.RegistrySymbolMotion
 import app.septena.core.QuickFindSearch
 import app.septena.core.QuickFindTarget
 import app.septena.core.SystemDayClock
@@ -66,6 +67,8 @@ import app.septena.ui.CompletionMotionConfig
 import app.septena.ui.LeaveMotionConfig
 import app.septena.ui.RemoteMomentMotionConfig
 import app.septena.ui.LocalCompletionMotion
+import app.septena.ui.LocalSymbolMotion
+import app.septena.ui.SymbolMotionConfig
 import app.septena.ui.TaskLeaveMark
 import app.septena.ui.TaskListItem
 import app.septena.ui.LocalTaskRowAnatomy
@@ -108,6 +111,7 @@ fun main() {
                     // The task row anatomy (surfaces.json `taskRow`, ADR 0068), read once.
                     val taskRowAnatomy = remember { registryTaskRowAnatomy() }
                     val completionMotion = remember { registryCompletionMotion() }
+                    val symbolMotion = remember { registrySymbolMotion(reduceMotion = false) }
                     // Text tones from registry/tokens.json `ink` (the Apple label values), not the Material grays.
                     val inkColors = remember {
                         lightColorScheme(
@@ -121,6 +125,7 @@ fun main() {
                         CompositionLocalProvider(
                             LocalTaskRowAnatomy provides taskRowAnatomy,
                             LocalCompletionMotion provides completionMotion,
+                            LocalSymbolMotion provides symbolMotion,
                         ) {
                             Surface(Modifier.fillMaxSize()) {
                                 DesktopTasks(workspace, transport, findRequests, onBusyChange = { busy = it })
@@ -134,6 +139,20 @@ fun main() {
         directory.toFile().deleteRecursively()
     }
 }
+
+/** Symbol motion from `RegistrySymbolMotion` (`tokens.json` `motion.symbols`, docs/DesignSpec.md §9). */
+internal fun registrySymbolMotion(reduceMotion: Boolean) = SymbolMotionConfig(
+    popMs = RegistrySymbolMotion.POP_DURATION_MS,
+    popPeakScale = RegistrySymbolMotion.POP_PEAK_SCALE,
+    shakeMs = RegistrySymbolMotion.SHAKE_DURATION_MS,
+    shakeDegrees = RegistrySymbolMotion.SHAKE_DEGREES,
+    drawMs = RegistrySymbolMotion.DRAW_DURATION_MS,
+    drawFromScale = RegistrySymbolMotion.DRAW_FROM_SCALE,
+    breatheMs = RegistrySymbolMotion.BREATHE_DURATION_MS,
+    breatheMinScale = RegistrySymbolMotion.BREATHE_MIN_SCALE,
+    breatheMinOpacity = RegistrySymbolMotion.BREATHE_MIN_OPACITY,
+    reduceMotion = reduceMotion,
+)
 
 /**
  * The completion settle and leave motion from the registry (`tokens.json` `motion.completion`,

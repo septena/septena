@@ -1170,6 +1170,8 @@ struct ScreenTitle: View {
   let icon: String
   let iconTint: Color
   let title: String
+  /// The symbol motion the icon plays when it appears (the Today sun draws in).
+  var iconMoment: SymbolMoment? = nil
 
   var body: some View {
     // Shares the list's leading grid with `ScreenTitleMenuLabel`: the icon
@@ -1181,6 +1183,7 @@ struct ScreenTitle: View {
       Image(systemName: icon)
         .font(.title2)
         .foregroundStyle(iconTint)
+        .symbolMotionOnAppear(iconMoment)
         .frame(width: Theme.checkboxTap, alignment: .center)
         .offset(x: -Theme.checkboxLeadingNudge)
       Text(title)

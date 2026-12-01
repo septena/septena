@@ -2743,14 +2743,14 @@ struct TaskListView: View {
         // title stays left-aligned without widening the dropdown to full width.
         HStack(spacing: 0) {
           TaskNavMenu {
-            ScreenTitleMenuLabel(icon: titleIcon, iconTint: titleTint, title: filter.title)
+            ScreenTitleMenuLabel(icon: titleIcon, iconTint: titleTint, title: filter.title, iconMoment: titleIconMoment)
           }
           Spacer(minLength: 0)
         }
         .plainListChrome()
         .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
       } else {
-        ScreenTitle(icon: titleIcon, iconTint: titleTint, title: filter.title)
+        ScreenTitle(icon: titleIcon, iconTint: titleTint, title: filter.title, iconMoment: titleIconMoment)
           .plainListChrome()
           .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
       }
@@ -3065,15 +3065,21 @@ struct TaskListView: View {
     // `emptyDetail`, `genericEmptyState` for a project or an area), the same
     // words the AppKit list shows.
     if showsEmptyTaskList && !allowsInlineCreate {
-      ContentUnavailableView(
-        activeFilter.emptyTitle,
-        systemImage: showingRecentlyDeleted ? "trash" : titleIcon,
-        description: Text(
+      // The empty-state symbol breathes once when it appears (`motion.symbols` `emptyState`).
+      ContentUnavailableView {
+        Label {
+          Text(activeFilter.emptyTitle)
+        } icon: {
+          Image(systemName: showingRecentlyDeleted ? "trash" : titleIcon)
+            .symbolMotionOnAppear(.emptyState)
+        }
+      } description: {
+        Text(
           activeFilter.registryDestination == nil && showsQuickAddAtTop
             ? RegistryDestinations.GenericEmpty.detail
             : activeFilter.emptyDetail
         )
-      )
+      }
       .frame(maxWidth: .infinity)
       .padding(.top, showsQuickAddAtTop ? 24 : 40)
       .plainListChrome()
@@ -6770,6 +6776,8 @@ struct TaskListView: View {
   // Canonical destination icon (single source: `Route`), shared with the
   // sidebar smart-list rows and the title dropdown.
   private var titleIcon: String { Route.filter(filter).icon }
+  /// The Today sun draws itself in when the page appears (`motion.symbols` `todayMark`).
+  private var titleIconMoment: SymbolMoment? { filter == .today ? .todayMark : nil }
 
   private var titleTint: Color {
     .secondary

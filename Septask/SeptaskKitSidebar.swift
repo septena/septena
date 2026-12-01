@@ -1132,6 +1132,7 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
     // muted dot, projects their completion ring.
     cell.emoji.isHidden = true
     cell.sharedMark.isHidden = true
+    cell.liveSymbol = nil
     switch node.content {
     case .filter(let filter, let title, let symbol):
       cell.textField?.font = SeptaskKitTheme.sidebarTitle
@@ -1147,6 +1148,7 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
         : SeptaskKitTheme.inkSecondary
       let tag = isToday ? "accent:\(AppearancePreferences.shared.accentColorID)" : "secondary"
       cell.imageView?.image = KitGlyph.symbol(symbol, color: tint, cacheTag: tag)
+      cell.liveSymbol = (symbol, tint)
     case .area(let area):
       // Areas share the same semibold navigation weight as smart lists and
       // projects; structure is carried by indentation and the disclosure
@@ -1244,6 +1246,21 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
     let emoji = NSTextField(labelWithString: "")
     /// After the title of a shared project.
     let sharedMark = NSImageView()
+    /// A smart list's symbol and tint. The row draws a flattened glyph
+    /// (`KitGlyph.symbol`), which carries no symbol effects; the motion swaps
+    /// in the live symbol, drawn the same way, and plays on it.
+    var liveSymbol: (name: String, tint: NSColor)?
+
+    func playSymbolMotion(_ moment: SymbolMoment) {
+      guard let liveSymbol, let imageView,
+            !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+      let config = NSImage.SymbolConfiguration(pointSize: 18 * 0.68, weight: .semibold)
+        .applying(NSImage.SymbolConfiguration(paletteColors: [liveSymbol.tint]))
+      guard let symbol = NSImage(systemSymbolName: liveSymbol.name, accessibilityDescription: nil)?
+        .withSymbolConfiguration(config) else { return }
+      imageView.image = symbol
+      imageView.playSymbolMotion(moment)
+    }
     /// Custom expand/collapse affordance — see the controller's
     /// `shouldShowOutlineCellForItem`.
     let disclosure = KitDisclosureView()
@@ -1404,6 +1421,9 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
           let node = outlineView.item(atRow: outlineView.selectedRow) as? Node else { return }
     switch node.content {
     case .filter(let filter, let title, _):
+      // The list's symbol bounces once as it opens (`motion.symbols` `listSelect`).
+      (outlineView.view(atColumn: 0, row: outlineView.selectedRow, makeIfNecessary: false) as? SidebarCell)?
+        .playSymbolMotion(.listSelect)
       onSelect?(.filter(filter, title: title))
     case .area(let area):
       onSelect?(.filter(.area(area.id), title: area.title))
@@ -2193,6 +2213,7 @@ private final class KitSidebarMagicPlusBar: NSView, NSDraggingSource {
     guard !didStartDrag else { return }
     let pt = convert(event.locationInWindow, from: nil)
     if bounds.contains(pt) {
+      plusIcon.playSymbolMotion(.magicPlus)
       onClick?(orb)
     }
   }

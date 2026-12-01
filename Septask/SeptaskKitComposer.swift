@@ -112,6 +112,10 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   private let listPill = KitPillButton()
   private let repeatPill = KitPillButton()
   private let starPill = KitPillButton()
+  /// The task the pills last showed. A pill's symbol motion plays only when
+  /// the same task changes (starred, reminder set), never when the composer
+  /// switches to another task.
+  private var pillMotionTaskID: String?
   private let tagPill = KitPillButton()
   private let checklistPill = KitPillButton()
   private let attachPill = KitPillButton()
@@ -803,10 +807,12 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     repeatPill.show(value: task.recurrence?.shortLabel)
     repeatPill.isOn = task.recurrence != nil
     let reminderBadge = task.reminder?.badgeText()?.text
+    let sameTask = pillMotionTaskID == task.id
+    pillMotionTaskID = task.id
     reminderPill.show(value: reminderBadge)
-    reminderPill.isOn = reminderBadge != nil
+    reminderPill.setOn(reminderBadge != nil, playing: sameTask ? .reminderSet : nil)
     starPill.show(value: nil)
-    starPill.isOn = task.starred
+    starPill.setOn(task.starred, playing: sameTask ? .star : nil)
     let resolvedTags = LocalCache.resolvedTags(
       for: task,
       tagsByID: LocalCache.tagsByID(in: ctx)
@@ -1383,7 +1389,12 @@ final class KitPillButton: NSButton {
   /// The pill's leading symbol (nil: a text-only pill).
   fileprivate var icon: NSImage? {
     didSet {
-      iconView.image = icon
+      if let moment = pendingMoment, let icon {
+        pendingMoment = nil
+        iconView.setSymbolImage(icon, playing: moment)
+      } else {
+        iconView.image = icon
+      }
       iconView.isHidden = icon == nil
       needsLayout = true
     }
@@ -1403,6 +1414,20 @@ final class KitPillButton: NSButton {
       state = newValue ? .on : .off
       restyle()
     }
+  }
+
+  /// The moment the next symbol change plays (`setOn(_:playing:)`).
+  private var pendingMoment: SymbolMoment?
+
+  /// Sets the pill on or off and plays `moment` on its symbol when the value
+  /// changes (docs/DesignSpec.md §9): a moment that replaces its symbol (star)
+  /// plays both ways, another (reminder) only when the pill turns on.
+  func setOn(_ on: Bool, playing moment: SymbolMoment?) {
+    if let moment, on != isOn, window != nil, moment.replace || on {
+      pendingMoment = moment
+    }
+    isOn = on
+    pendingMoment = nil
   }
 
   /// `attributedTitle` writes back through `title`; without this the restyle

@@ -47,6 +47,8 @@ import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistryActionIds
 import app.septena.ui.MagicPlusDragState
 import kotlin.math.hypot
+import app.septena.core.generated.RegistrySymbolMotion
+import app.septena.ui.symbolMotion
 
 /**
  * Floating circular Magic Plus orb at the bottom-right corner, matching iPhone's
@@ -213,7 +215,14 @@ internal fun MagicPlusOrb(
                 .border(0.75.dp, ink.copy(alpha = 0.22f), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            MagicPlusGlyph(ink = ink)
+            MagicPlusGlyph(
+                ink = ink,
+                modifier = Modifier.symbolMotion(
+                    RegistrySymbolMotion.MAGIC_PLUS.kind,
+                    RegistrySymbolMotion.MAGIC_PLUS.trigger,
+                    value = popTick,
+                ),
+            )
         }
 
         // Cancel drop socket — appears in the resting corner while dragging.
@@ -271,8 +280,8 @@ internal fun MagicPlusOrb(
 
 /** Bold `+` above 3×2 tactile grip dots (matches iPhone `MagicPlusOrb`). */
 @Composable
-private fun MagicPlusGlyph(ink: Color) {
-    Canvas(modifier = Modifier.size(34.dp)) {
+private fun MagicPlusGlyph(ink: Color, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.size(34.dp)) {
         val centerX = size.width / 2f
         val plusCenterY = size.height * 0.40f
         val arm = 8.5.dp.toPx()

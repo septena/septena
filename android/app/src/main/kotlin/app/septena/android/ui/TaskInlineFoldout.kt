@@ -108,6 +108,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import java.time.ZoneId
+import app.septena.core.generated.RegistrySymbolMotion
+import app.septena.ui.symbolMotion
 
 /**
  * Things-style expand-in-place task foldout (`TaskPageDepths.INLINE`, ADR 0029):
@@ -1032,7 +1034,18 @@ internal fun TaskInlineFoldout(
                                     isDark = isDark,
                                     enabled = canEdit,
                                     tint = accent,
-                                    icon = { tint -> BellSmallGlyph(tint = tint, size = 12.dp) },
+                                    icon = { tint ->
+                                        BellSmallGlyph(
+                                            tint = tint,
+                                            size = 12.dp,
+                                            modifier = Modifier.symbolMotion(
+                                                RegistrySymbolMotion.REMINDER_SET.kind,
+                                                RegistrySymbolMotion.REMINDER_SET.trigger,
+                                                value = reminderAt != null,
+                                                whenTrue = true,
+                                            ),
+                                        )
+                                    },
                                     onClick = { openSheet = RegistryTaskAttributeIds.REMINDER },
                                 )
 
@@ -1057,7 +1070,18 @@ internal fun TaskInlineFoldout(
                                     isDark = isDark,
                                     enabled = canEdit,
                                     tint = todayGold,
-                                    icon = { tint -> StarGlyph(filled = isStarred, tint = tint, size = 13.dp) },
+                                    icon = { tint ->
+                                        StarGlyph(
+                                            filled = isStarred,
+                                            tint = tint,
+                                            size = 13.dp,
+                                            modifier = Modifier.symbolMotion(
+                                                RegistrySymbolMotion.STAR.kind,
+                                                RegistrySymbolMotion.STAR.trigger,
+                                                value = isStarred,
+                                            ),
+                                        )
+                                    },
                                     onClick = ::toggleStarred,
                                 )
 

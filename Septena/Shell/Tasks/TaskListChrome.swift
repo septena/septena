@@ -1000,6 +1000,7 @@ struct MagicPlusOrb: View {
           Image(systemName: "plus")
             .scaledFont(size: 21, weight: .bold)
             .foregroundStyle(ink)
+            .symbolMotion(.magicPlus, value: popTick)
           gripDots(ink: ink)
         }
         .offset(y: 2)

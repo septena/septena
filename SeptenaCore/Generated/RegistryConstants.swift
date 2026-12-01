@@ -256,6 +256,7 @@ enum RegistryIcons {
     "settings.reminders": "checklist",
     "settings.import": "square.and.arrow.down",
     "settings.backend": "arrow.up.doc",
+    "status.syncing": "arrow.triangle.2.circlepath",
     "settings.animations": "party.popper",
     "settings.help": "questionmark.circle",
     "settings.changelog": "clock.arrow.circlepath",
@@ -380,6 +381,15 @@ struct RegistryHapticPattern: Sendable, Hashable {
   let fallback: String
 }
 
+/// One symbol-motion moment (`registry/tokens.json` `motion.symbols`): the SF Symbol effect, whether a symbol change uses the replace transition, the equivalent kind other shells play, and when it plays.
+struct RegistrySymbolMoment: Sendable, Hashable {
+  let id: String
+  let apple: String
+  let replace: Bool
+  let kind: String
+  let trigger: String
+}
+
 /// Procedural header-wash texture descriptor (`registry/tokens.json`, ADR 0019).
 struct RegistryTextureOption: Sendable, Hashable, Identifiable {
   let id: String
@@ -481,6 +491,16 @@ enum RegistryTokens {
     static let maxRows: Int = 8
     static let riseDistance: Int = 10
     static let armMs: Int = 3000
+  }
+  /// Symbol motion (`motion.symbols`, docs/DesignSpec.md section 9): one effect per meaning.
+  enum SymbolMotion {
+    static let star = RegistrySymbolMoment(id: "star", apple: "bounce", replace: true, kind: "pop", trigger: "change")
+    static let todayMark = RegistrySymbolMoment(id: "todayMark", apple: "drawOn", replace: false, kind: "draw", trigger: "appear")
+    static let listSelect = RegistrySymbolMoment(id: "listSelect", apple: "bounce", replace: false, kind: "pop", trigger: "change")
+    static let reminderSet = RegistrySymbolMoment(id: "reminderSet", apple: "wiggle", replace: false, kind: "shake", trigger: "change")
+    static let magicPlus = RegistrySymbolMoment(id: "magicPlus", apple: "bounce", replace: false, kind: "pop", trigger: "change")
+    static let syncActive = RegistrySymbolMoment(id: "syncActive", apple: "breathe", replace: false, kind: "breathe", trigger: "active")
+    static let emptyState = RegistrySymbolMoment(id: "emptyState", apple: "breathe", replace: false, kind: "breathe", trigger: "appear")
   }
   /// The composed completion haptics (`haptics.patterns`, docs/HAPTICS_SPEC.md).
   enum HapticPatterns {

@@ -151,6 +151,8 @@ import kotlinx.coroutines.delay
 import app.septena.android.R
 import app.septena.core.generated.RegistryHaptics
 import app.septena.core.generated.RegistryInboxZeroMotion
+import app.septena.core.generated.RegistrySymbolMotion
+import app.septena.ui.symbolMotion
 
 @Composable
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -1056,6 +1058,12 @@ private fun SectionTitleDropdownHeader(
                         kind = iconKind,
                         tint = iconTint,
                         size = if (iconKind == SeptenaIconKind.Project) 20.dp else 23.dp,
+                        // The Today sun draws itself in when the page opens.
+                        modifier = if (iconKind == SeptenaIconKind.Today) {
+                            Modifier.symbolMotion(RegistrySymbolMotion.TODAY_MARK.kind, RegistrySymbolMotion.TODAY_MARK.trigger)
+                        } else {
+                            Modifier
+                        },
                     )
                 }
             }

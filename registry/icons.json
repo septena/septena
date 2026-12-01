@@ -132,6 +132,7 @@
     "settings.reminders": { "sfSymbol": "checklist", "material": "checklist", "lucide": "list-checks" },
     "settings.import": { "sfSymbol": "square.and.arrow.down", "material": "download", "lucide": "download" },
     "settings.backend": { "sfSymbol": "arrow.up.doc", "material": "cloud_sync", "lucide": "cloud" },
+    "status.syncing": { "sfSymbol": "arrow.triangle.2.circlepath", "material": "sync", "lucide": "refresh-cw" },
     "settings.animations": { "sfSymbol": "party.popper", "material": "celebration", "lucide": "party-popper" },
     "settings.help": { "sfSymbol": "questionmark.circle", "material": "help", "lucide": "circle-help" },
     "settings.changelog": { "sfSymbol": "clock.arrow.circlepath", "material": "history", "lucide": "history" },

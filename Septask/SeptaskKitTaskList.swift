@@ -8422,6 +8422,8 @@ final class KitEventCell: NSTableCellView {
 /// static heading without the chevron or menu popup.
 @MainActor
 final class KitScreenTitleCell: NSTableCellView {
+  /// The symbol the title showed last, so only opening Today plays its motion.
+  private static var lastTitleSymbol: String?
   private let icon = NSImageView()
   private let emoji = NSTextField(labelWithString: "")
   /// The title + chevron ARE the control when the sidebar is collapsed — a real
@@ -8691,6 +8693,8 @@ final class KitScreenTitleCell: NSTableCellView {
     titleLabel.isHidden = showsNavMenu
     emoji.isHidden = true
     icon.isHidden = false
+    let previousTitleSymbol = Self.lastTitleSymbol
+    Self.lastTitleSymbol = nil
     switch iconKind {
     case .emoji(let glyph):
       emoji.isHidden = false
@@ -8706,6 +8710,12 @@ final class KitScreenTitleCell: NSTableCellView {
       icon.image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
         .withSymbolConfiguration(.init(pointSize: 14, weight: .medium))
       icon.contentTintColor = SeptaskKitTheme.inkSecondary
+      // The Today sun draws itself in when the page opens (`motion.symbols`
+      // `todayMark`). A reload of the same page does not replay it.
+      if name != previousTitleSymbol, name == RegistryIcons.sfSymbol(for: "list.today") {
+        icon.playSymbolMotion(.todayMark)
+      }
+      Self.lastTitleSymbol = name
     case .titleOnly:
       icon.image = nil
       icon.isHidden = true
