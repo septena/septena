@@ -6834,27 +6834,27 @@
       "plans.cards.free.priceLabel"
     ]
   },
+  "€139.99 a year": {
+    "text": "€139.99 a year",
+    "paths": [
+      "plans.proPrices.pro_annual.label",
+      "plans.cards.pro.priceLabel"
+    ]
+  },
+  "€139.99 a year or €14 a month": {
+    "text": "€139.99 a year or €14 a month",
+    "paths": [
+      "plans.levels.pro.detail"
+    ]
+  },
   "€14 a month": {
     "text": "€14 a month",
     "paths": [
       "plans.proPrices.pro_monthly.label"
     ]
   },
-  "€140 a year": {
-    "text": "€140 a year",
-    "paths": [
-      "plans.proPrices.pro_annual.label",
-      "plans.cards.pro.priceLabel"
-    ]
-  },
-  "€140 a year or €14 a month": {
-    "text": "€140 a year or €14 a month",
-    "paths": [
-      "plans.levels.pro.detail"
-    ]
-  },
-  "€210 once": {
-    "text": "€210 once",
+  "€209.99 once": {
+    "text": "€209.99 once",
     "paths": [
       "plans.pass.label"
     ]

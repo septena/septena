@@ -11,6 +11,10 @@ SEPTENA_DEVELOPMENT_TEAM =
 // belongs only in the release keychain / GitHub secret.
 SPARKLE_PUBLIC_ED_KEY =
 
+// Public RevenueCat Apple SDK API key (project Septena, app8a3e5e7cf7).
+// Safe to commit per RevenueCat docs; override in Secrets.xcconfig if needed.
+REVENUECAT_APPLE_API_KEY = appl_OdwUHMYYOcwrFOeNMsTEovJaqiP
+
 // Build number (CFBundleVersion). Lives here, not in project.yml, so it can be
 // stamped from the git commit count by scripts/stamp-version.sh at archive
 // time — monotonic and conflict-free across parallel sessions. The committed
