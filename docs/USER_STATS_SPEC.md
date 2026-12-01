@@ -105,7 +105,7 @@ Tested read-only against mz's real Septena account (785 inspected tasks across T
 
 ## 8. Roadmap & factory plan (phases and build tickets)
 
-**Milestone:** `M5 Breadth` · **Track:** `track:fade` · **Intake rule:** Not labelled `ready-for-agent` until mz promotes it (per `docs/ROADMAP.md` factory intake order). Each phase becomes one GitHub issue in `septena/septena` (ST2 updates or replaces `#56`).
+**Milestone:** `Launch Septena (iPhone, iPad, Mac)` · **Track:** `track:fade` · **Intake rule:** mz promoted it on 2026-12-01; all four issues are `ready-for-agent` and the factory takes them in dependency order. Each phase becomes one GitHub issue in `septena/septena` (ST2 updates or replaces `#56`).
 
 | Phase | Issue | Issue scope (What → Where → Done when) | Depends on |
 |---|---|---|---|
@@ -120,7 +120,7 @@ Collected in #819 (`needs-mz`, silence = default stands after 7 days per `docs/a
 
 | Question | Default |
 |---|---|
-| Milestone & priority | `M5 Breadth`, `track:fade`, held off `ready-for-agent` until mz promotes |
+| Milestone & priority | Decided (mz, 2026-12-01): Launch milestone, `ready-for-agent`, ahead of the queue |
 | Metric list in v1 | `done`, `done_agent`, `let_go`, `sweep`, `wrap_up`, `created`, `created_agent`, `faded`, `deferred` (+ `worked_on` with Do) |
 | Weekly grouping in Logbook Rhythm | The chapter that ends on `reviewDay` (`chapter_bounds`, ADR 0070); Monday to Sunday with the default Sunday |
 | Undo decrement on same-day delete of an untouched task | Yes, decrements `created` by 1 |

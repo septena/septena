@@ -87,6 +87,10 @@ The task app ships as **Septena** (ADR 0007). Needs M1. Runs before M2
 - #49 (mz) trademark search for "Septena" (classes 9 and 42)
 - #3 privacy copy for the iCloud exit
 - #43 P3 Stripe for the web client waits for the web client (M3)
+- User stats & foundations (`docs/USER_STATS_SPEC.md`, ADR 0063): mz moved it
+  ahead of the queue on 2026-12-01, all four `ready-for-agent`: #817 ST0 core +
+  `registry/stats.json` → #820 ST1 `stat_days` store, sync & export → #56 ST2
+  Weekly Reflection → #818 ST3 Logbook Rhythm (open defaults: #819)
 - #118 move septena.app and every Septena worker to a dedicated Cloudflare
   account (infrastructure, no milestone; must not start during a launch week)
 
@@ -229,10 +233,7 @@ GitHub milestone: `"M5 Breadth"`.
 - Week chapters (`docs/WEEK_CHAPTER_SPEC.md`, ADR 0070): #1003 WC0 review day →
   #1004 WC1 Someday · #1005 WC2 weekly journal → #1006 WC3 Logbook by chapter →
   #1007 WC4 look ahead and agent journal access
-- User stats & foundations (`docs/USER_STATS_SPEC.md`, ADR 0063, held off
-  `ready-for-agent`): #817 ST0 core + `registry/stats.json` → #820 ST1
-  `stat_days` store, sync & export → #56 ST2 Weekly Reflection → #818 ST3
-  Logbook Rhythm (open defaults: #819)
+- User stats moved to Launch on 2026-12-01 (see that milestone).
 - #88 Packaged agent installs (Claude Code, Gemini CLI, OpenClaw)
 - #89 Siri, Shortcuts and App Intents · #90 Public API with keys
 - Companion devices: #430 CD0 added feed · #424 CD1 needs-you feed → #358 CD2 limited session →
@@ -248,7 +249,8 @@ GitHub milestone: `"M5 Breadth"`.
 Keep `ready-for-agent` focused on Launch and M2 so automated runs do not pull
 M5 breadth items ahead of Launch and switcher readiness:
 
-1. **Build now (already specced):** `#46`, `#47` (paywall + free mode), `#87`
+1. **Build now (already specced):** user stats `#817` → `#820` → `#56` →
+   `#818` first (mz, 2026-12-01), then `#46`, `#47` (paywall + free mode), `#87`
    (agents propose done), `#85` (directories, once free-tier agent policy is set).
 2. **Switcher features, in Lane A rank order:** `#97` (timed reminders) →
    `#126` (richer repeats) → `#76` (checklists) → `#130` (export) → `#132`
@@ -259,7 +261,7 @@ M5 breadth items ahead of Launch and switcher readiness:
 3. **Spec first, then add `ready-for-agent`:** `#108` (annual rate lock) →
    `#99` + `#52` (migration engine + Microsoft To Do) → `#103` (agent-first
    onboarding).
-4. **Hold off `ready-for-agent` until M3–M5:** `#28`, `#53`–`#56` (Task Fade),
+4. **Hold off `ready-for-agent` until M3–M5:** `#28`, `#53`–`#55` (Task Fade),
    `#65` (Watch), `#20`, `#21` (until specs are written for M3/M4).
 5. **Shared core (ADR 0025):** an issue gets `ready-for-agent` when its
    blocker closes, never before: `#247` after `#173`, `#248` after WB1 of
