@@ -362,6 +362,10 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     fun historyForward(): TaskHomeLocation? =
         history.goForward { historyLocation(it) != null }?.let(::historyLocation)
 
+    /** The list a widget opens: a destination id, or an `area:<id>` / `project:<id>` key. Null while that list is not loaded. */
+    fun launchLocation(key: String): TaskHomeLocation? =
+        if (':' in key) historyLocation(key) else TaskHomeLocation.SmartList(key)
+
     /** The live location for a history key, with its current title; null when it was deleted. */
     private fun historyLocation(key: String): TaskHomeLocation? {
         val (kind, id) = key.split(":", limit = 2).takeIf { it.size == 2 } ?: return null

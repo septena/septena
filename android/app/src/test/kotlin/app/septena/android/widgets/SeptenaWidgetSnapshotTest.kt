@@ -130,7 +130,7 @@ class SeptenaWidgetSnapshotTest {
         assertEquals(2, snap.rows.size)
         assertEquals(1, snap.overflowCount)
         assertEquals("t1", snap.rows[0].id)
-        assertEquals("09:30–10:00", snap.rows[0].trailingMeta)
+        assertEquals("09:30–10:00", snap.rows[0].timeText)
         assertEquals("t2", snap.rows[1].id)
     }
 
@@ -162,7 +162,7 @@ class SeptenaWidgetSnapshotTest {
         assertEquals(RegistryDestinationIds.UPCOMING, snap.destinationId)
         assertEquals(2, snap.totalCount)
         assertEquals("u1", snap.rows[0].id)
-        assertTrue(snap.rows[0].trailingMeta.orEmpty().contains("14:00"))
+        assertTrue(snap.rows[0].timeText.orEmpty().contains("14:00"))
         assertEquals("u2", snap.rows[1].id)
     }
 

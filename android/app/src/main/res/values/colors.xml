@@ -1,13 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_surface">#F2FFFFFF</color>
-    <color name="widget_border">#1A000000</color>
-    <color name="widget_text_primary">#1C1B1F</color>
-    <color name="widget_text_secondary">#737178</color>
-    <color name="widget_checkbox_stroke">#4A1C1B1F</color>
-    <color name="widget_accent">#D9643A</color>
-    <color name="widget_today_gold">#E2A400</color>
-    <color name="widget_overdue_red">#DE5B55</color>
-    <color name="widget_divider">#14000000</color>
-    <color name="widget_progress_track">#26E2A400</color>
+    <!-- The widget card. Framework colors only: every ink, accent and red is drawn at run time from registry/tokens.json. -->
+    <color name="widget_surface">@android:color/white</color>
 </resources>
