@@ -2021,9 +2021,14 @@ final class SeptaskKitTaskListController: NSViewController {
   /// has laid the pinned rows out.
   private func classifyVanished(prior: [SeptenaTask], freshIDs: Set<String>,
                                 locallyChanged: Set<String>) -> Set<String> {
+    // A row whose leave exit just ran is still in `prior` (the exit's own
+    // reload is what removes it). Classifying it again would start a second
+    // leave, pin it back and reset its exit: the row came back and left
+    // again in a loop.
     let vanished = prior.filter { task in
       !freshIDs.contains(task.id) && !task.isHeading
         && !settlingIDs.contains(task.id) && leavingRows[task.id] == nil
+        && !exitedLeaveIDs.contains(task.id)
     }
     guard !vanished.isEmpty else { return [] }
     let keepsFinished: Bool = switch filter {
