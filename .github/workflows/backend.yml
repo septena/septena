@@ -122,9 +122,17 @@ jobs:
         if: steps.token.outputs.ok == 'true'
         run: pnpm install --frozen-lockfile
 
+      # The Cloudflare API fails now and then (code 10002 on 2026-11-30 made
+      # main red). A deploy uploads the same Worker version again, so a retry
+      # is safe; three tries, then the step fails.
       - name: Deploy
         if: steps.token.outputs.ok == 'true'
-        run: pnpm exec wrangler deploy
+        run: |
+          for attempt in 1 2 3; do
+            if pnpm exec wrangler deploy; then exit 0; fi
+            [ "$attempt" = 3 ] || { echo "::warning::wrangler deploy failed (try $attempt of 3); retrying."; sleep $((attempt * 20)); }
+          done
+          exit 1
 
       - name: Health check
         if: steps.token.outputs.ok == 'true'
