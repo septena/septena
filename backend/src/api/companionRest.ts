@@ -4,7 +4,7 @@ import type { Env } from "../env.js";
 import type { Doing, Row } from "../store/TaskStore.js";
 import { rpcStoreFor, type StoreRpc } from "../shadow/writes.js";
 import { taskOut } from "../shadow/mcp.js";
-import { annotate, inboxFirst, matchesView, type TaskOut } from "../tools/taskShared.js";
+import { annotate, inboxFirst, inTriageBand, matchesView, type TaskOut } from "../tools/taskShared.js";
 import { addDaysYMD, epochMsToYMD, isValidTz, posixTzFor, todayYMD, utcOffsetMinutes } from "../tz.js";
 import { accentFor, addedTasks, doingOut } from "./tasksRest.js";
 import { sha256Base64Url } from "../util.js";
@@ -36,6 +36,8 @@ export interface CompanionTodayItem {
   areaEmoji?: string;
   status: "open" | "done";
   inbox?: true;
+  /** An agent proposal the user has not accepted: the app draws its box dashed. */
+  proposal?: true;
   starred?: true;
   deadline?: string;
   dueState: DueState;
@@ -371,6 +373,8 @@ export function buildCompanionSnapshot(input: CompanionSnapshotInput): Companion
     const areaEmoji = areaEmojiFor(t, emojis, projArea);
     if (areaEmoji) item.areaEmoji = areaEmoji;
     if (t.inbox) item.inbox = true;
+    // Same rule as the app rows: an agent task still in the triage band.
+    if (t.source === "mcp" && inTriageBand(t, today, nowMs)) item.proposal = true;
     if (t.starred) item.starred = true;
     if (t.deadline) item.deadline = t.deadline;
     if (t.daysOnToday && t.daysOnToday > 0) item.daysOnToday = t.daysOnToday;

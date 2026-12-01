@@ -317,4 +317,36 @@ describe("CD5 Companion Snapshot API (/v1/companion/snapshot)", () => {
     assert.equal(snap.todayItems[2].areaEmoji, "🏆");
     assert.equal(snap.todayItems[3].areaEmoji, "☑️");
   });
+
+  it("flags an agent task in the Inbox triage band as a proposal, like the app rows", async () => {
+    const { store, rpc } = await harness();
+    const { buildCompanionSnapshot } = await import("../src/api/companionRest.ts");
+    const now = new Date();
+    const nowIso = now.toISOString();
+
+    store.push([
+      { clientOpId: "a1", op: "upsert", entity: "area", id: "area-a", fields: { title: "Work", position: 1 } },
+      { clientOpId: "t1", op: "upsert", entity: "task", id: "t-proposal", fields: { title: "Agent idea", status: "open", today: true, source: "mcp", createdAt: nowIso } },
+      { clientOpId: "t2", op: "upsert", entity: "task", id: "t-accepted", fields: { title: "Accepted idea", status: "open", today: true, source: "mcp", acknowledgedAt: nowIso, createdAt: nowIso } },
+      { clientOpId: "t3", op: "upsert", entity: "task", id: "t-filed", fields: { title: "Filed agent task", status: "open", today: true, area: "area-a", source: "mcp", createdAt: nowIso } },
+      { clientOpId: "t4", op: "upsert", entity: "task", id: "t-mine", fields: { title: "My task", status: "open", today: true, source: "app", createdAt: nowIso } },
+    ], "app:test");
+
+    const [meta, open, done, reviewData, questionData, areas, projects] = await Promise.all([
+      rpc.readCompanionMeta(nowIso),
+      rpc.readTasks("open", 500),
+      rpc.readTasks("done", 200),
+      rpc.readReviewTasks(100),
+      rpc.readOpenQuestions(100),
+      rpc.readAreas(500),
+      rpc.readProjects("active", 500),
+    ]);
+    const snap = buildCompanionSnapshot({
+      now, timeZone: "UTC", includeWeek: false, meta,
+      openRows: open.rows, doneRows: done.rows, reviewData, questionData, areas, projects,
+    });
+
+    const proposals = snap.todayItems.filter((i) => i.proposal).map((i) => i.id);
+    assert.deepEqual(proposals, ["t-proposal"]);
+  });
 });
