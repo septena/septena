@@ -1493,6 +1493,7 @@
     "text": "Delete",
     "paths": [
       "actions.actions.task.delete.title",
+      "surfaces.prompts.items.deleteReminder.confirmTitle",
       "surfaces.prompts.items.deleteArea.confirmTitle",
       "surfaces.prompts.items.deleteProject.confirmTitle"
     ]
@@ -1551,6 +1552,18 @@
     ],
     "paths": [
       "surfaces.prompts.items.emptyTrash.title"
+    ]
+  },
+  "Delete from Reminders": {
+    "text": "Delete from Reminders",
+    "paths": [
+      "settings.copy.reminders_inbox.menuDelete.label"
+    ]
+  },
+  "Delete this reminder?": {
+    "text": "Delete this reminder?",
+    "paths": [
+      "surfaces.prompts.items.deleteReminder.title"
     ]
   },
   "Delete this section?": {
@@ -2395,10 +2408,17 @@
       "settings.copy.claude_connector.codeHint.label"
     ]
   },
+  "Ignore": {
+    "text": "Ignore",
+    "paths": [
+      "settings.copy.reminders_inbox.menuIgnore.label"
+    ]
+  },
   "Import": {
     "text": "Import",
     "paths": [
       "settings.copy.backup_import.importConfirm.label",
+      "settings.copy.reminders_inbox.menuImport.label",
       "settings.pages.privacy.sections.transfer.items.0.label",
       "settings.pages.data_import.title"
     ]
@@ -3982,6 +4002,12 @@
       "surfaces.taskAttributes.reminder.label"
     ]
   },
+  "Reminder ignored": {
+    "text": "Reminder ignored",
+    "paths": [
+      "surfaces.toasts.templates.ignoredReminder.format"
+    ]
+  },
   "Reminders": {
     "text": "Reminders",
     "paths": [
@@ -5548,6 +5574,12 @@
     "text": "This project has no room for another member or invite.",
     "paths": [
       "surfaces.sharing.copy.full.label"
+    ]
+  },
+  "This removes it from Apple Reminders. You can’t undo this.": {
+    "text": "This removes it from Apple Reminders. You can’t undo this.",
+    "paths": [
+      "surfaces.prompts.items.deleteReminder.message"
     ]
   },
   "This task already has {count} references.": {

@@ -537,6 +537,10 @@
       "reason": "User stats ST1 (#820) adds the Weekly Reflection copy; the ST2 header is the first shell that reads it.",
       "issue": "#56"
     },
+    "RegistryPromptIds.DELETE_REMINDER": {
+      "reason": "Apple-only: Apple Reminders delete confirmation (import.reminders is not_applicable on Android).",
+      "issue": "#180"
+    },
     "RegistryPromptIds.CLEAR_REFLECTION_STATS": {
       "reason": "User stats ST1 (#820) adds the clear confirm copy and the server route; the Settings row comes with the Logbook Rhythm (ST3).",
       "issue": "#818"

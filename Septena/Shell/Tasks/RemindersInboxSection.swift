@@ -35,6 +35,8 @@ struct RemindersInboxSection: View {
   @State private var pairs: [(reminder: EKReminder, view: ImportedReminder)] = []
   @State private var importingID: String?
   @State private var bulkImporting = false
+  /// The reminder waiting for the delete confirmation.
+  @State private var deleteCandidate: EKReminder?
   /// The task list's snackbar: a done line after an import, with Undo.
   @Environment(\.septenaToast) private var toast
 
@@ -67,8 +69,10 @@ struct RemindersInboxSection: View {
           VStack(alignment: .leading, spacing: 0) {
             header
             ForEach(Array(pairs.enumerated()), id: \.element.view.id) { idx, pair in
+              let position = TaskCardPosition(index: idx, count: pairs.count)
               reminderRow(pair)
-                .taskCardChrome(TaskCardPosition(index: idx, count: pairs.count))
+                .taskCardChrome(position)
+                .taskCardContextMenu(position) { reminderMenu(pair) }
             }
           }
         }
@@ -87,6 +91,65 @@ struct RemindersInboxSection: View {
     .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
       Task { await reload() }
     }
+    .confirmationDialog(
+      RegistryPrompts.prompt(.deleteReminder).title,
+      isPresented: Binding(
+        get: { deleteCandidate != nil },
+        set: { if !$0 { deleteCandidate = nil } }
+      ),
+      titleVisibility: .visible,
+      presenting: deleteCandidate
+    ) { reminder in
+      Button(RegistryPrompts.prompt(.deleteReminder).confirmTitle ?? "", role: .destructive) {
+        delete(reminder)
+      }
+      Button(RegistryPrompts.cancelTitle, role: .cancel) {}
+    } message: { _ in
+      Text(RegistryPrompts.prompt(.deleteReminder).message)
+    }
+  }
+
+  // MARK: - Row menu
+
+  @ViewBuilder
+  private func reminderMenu(_ pair: (reminder: EKReminder, view: ImportedReminder)) -> some View {
+    let busy = bulkImporting || importingID != nil
+    Button {
+      Task { await importOne(pair) }
+    } label: {
+      Label(RegistrySettings.copy("reminders_inbox", "menuImport"), systemImage: "arrow.down")
+    }
+    .disabled(busy)
+    Button {
+      ignore(pair.view.id)
+    } label: {
+      Label(RegistrySettings.copy("reminders_inbox", "menuIgnore"), systemImage: "eye.slash")
+    }
+    .disabled(busy)
+    Divider()
+    Button(role: .destructive) {
+      deleteCandidate = pair.reminder
+    } label: {
+      Label(RegistrySettings.copy("reminders_inbox", "menuDelete"), systemImage: "trash")
+    }
+    .disabled(busy)
+  }
+
+  private func ignore(_ id: String) {
+    bridge.setIgnored(true, id: id)
+    pairs.removeAll { $0.view.id == id }
+    toast?.show(RegistryToasts.ignoredReminder()) { [bridge] in
+      bridge.setIgnored(false, id: id)
+    }
+  }
+
+  private func delete(_ reminder: EKReminder) {
+    do {
+      try bridge.delete([reminder])
+    } catch {
+      SeptenaLog.error("Reminders delete", error)
+    }
+    Task { await reload() }
   }
 
   // MARK: - CTAs surfaced when the section can't show anything yet

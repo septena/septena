@@ -1658,6 +1658,18 @@
       {
         "id": "importAllRemoving",
         "label": "Import all {count}. Each one leaves Reminders."
+      },
+      {
+        "id": "menuImport",
+        "label": "Import"
+      },
+      {
+        "id": "menuIgnore",
+        "label": "Ignore"
+      },
+      {
+        "id": "menuDelete",
+        "label": "Delete from Reminders"
       }
     ]
   },

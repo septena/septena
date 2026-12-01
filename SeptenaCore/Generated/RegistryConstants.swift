@@ -1328,6 +1328,9 @@ enum RegistrySettings {
     "reminders_inbox.autoImportFooter": RegistryL10n.t("When on, open reminders in the list import on their own. This runs when the app opens and whenever Reminders changes."),
     "reminders_inbox.removeToggle": RegistryL10n.t("Remove from Reminders after import"),
     "reminders_inbox.removeFooter": RegistryL10n.t("When off, imported reminders stay in Reminders and Septena skips them next time."),
+    "reminders_inbox.menuImport": RegistryL10n.t("Import"),
+    "reminders_inbox.menuIgnore": RegistryL10n.t("Ignore"),
+    "reminders_inbox.menuDelete": RegistryL10n.t("Delete from Reminders"),
   ]
 }
 
@@ -2308,6 +2311,7 @@ enum RegistryNotices {
 /// Canonical prompt IDs (`registry/surfaces.json` `prompts`).
 enum RegistryPromptID: String, CaseIterable, Hashable, Sendable {
   case deletePermanently = "deletePermanently"
+  case deleteReminder = "deleteReminder"
   case emptyTrash = "emptyTrash"
   case clearReflectionStats = "clearReflectionStats"
   case deleteSection = "deleteSection"
@@ -2372,6 +2376,7 @@ enum RegistryPrompts {
   static let errorConfirmTitle: String = RegistryL10n.t("OK")
   /// Prompts with fixed copy. Prompts with counts or names are functions below.
   static let fixed: [RegistryPromptID: RegistryPromptCopy] = [
+    .deleteReminder: RegistryPromptCopy(id: .deleteReminder, title: RegistryL10n.t("Delete this reminder?"), message: RegistryL10n.t("This removes it from Apple Reminders. You can’t undo this."), confirmTitle: RegistryL10n.t("Delete"), options: []),
     .clearReflectionStats: RegistryPromptCopy(id: .clearReflectionStats, title: RegistryL10n.t("Clear reflection stats?"), message: RegistryL10n.t("This deletes your weekly counts. Your tasks stay as they are."), confirmTitle: RegistryL10n.t("Clear"), options: []),
     .deleteSection: RegistryPromptCopy(id: .deleteSection, title: RegistryL10n.t("Delete this section?"), message: RegistryL10n.t("Its tasks stay in the project."), confirmTitle: RegistryL10n.t("Delete Section"), options: []),
     .rescheduleFixedRepeat: RegistryPromptCopy(id: .rescheduleFixedRepeat, title: RegistryL10n.t("Reschedule repeating task?"), message: RegistryL10n.t("Move only this task, or update the repeating schedule to the new date?"), confirmTitle: nil, options: [RegistryPromptOption(id: .exception, title: RegistryL10n.t("Only This Task")), RegistryPromptOption(id: .updateRule, title: RegistryL10n.t("Update Schedule"))]),
@@ -2438,6 +2443,7 @@ enum RegistryToasts {
   static func deletedSingle(title: String) -> String { title.isEmpty ? RegistryL10n.t("Task deleted") : RegistryL10n.format("“%@” deleted", english: "“%@” deleted", args: [title]) }
   static func deletedBulk(count: Int) -> String { RegistryL10n.plural("%lld tasks deleted", count: count, one: "Task deleted", other: "%lld tasks deleted", args: [count]) }
   static func movedBulk(count: Int, destination: String) -> String { RegistryL10n.plural("Moved %lld tasks to %@", count: count, one: "Moved to %2$@", other: "Moved %lld tasks to %@", args: [count, destination]) }
+  static func ignoredReminder() -> String { RegistryL10n.format("Reminder ignored", english: "Reminder ignored", args: []) }
   static func importedReminders(count: Int) -> String { RegistryL10n.plural("%lld reminders moved to the Inbox", count: count, one: "Reminder moved to the Inbox", other: "%lld reminders moved to the Inbox", args: [count]) }
 }
 

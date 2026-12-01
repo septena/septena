@@ -168,6 +168,14 @@
         "featureId": "lists.recently-deleted"
       },
       {
+        "id": "deleteReminder",
+        "kind": "destructive",
+        "title": "Delete this reminder?",
+        "message": "This removes it from Apple Reminders. You can’t undo this.",
+        "confirmTitle": "Delete",
+        "featureId": "import.reminders"
+      },
+      {
         "id": "emptyTrash",
         "kind": "destructive",
         "title": {
@@ -565,6 +573,10 @@
           "one": "Moved to {destination}",
           "other": "Moved {count} tasks to {destination}"
         },
+        "undoable": true
+      },
+      "ignoredReminder": {
+        "format": "Reminder ignored",
         "undoable": true
       },
       "importedReminders": {
