@@ -1900,11 +1900,11 @@ object RegistryWidgets {
         RegistryWidgetOption("tag", "tag", "Tag", "Show only tasks with this tag.", null, listOf()),
         RegistryWidgetOption("density", "enum", "Density", null, "roomy", listOf(RegistryWidgetOptionValue("compact", "Compact"), RegistryWidgetOptionValue("roomy", "Roomy"))),
         RegistryWidgetOption("showCompleted", "bool", "Show completed today", null, "false", listOf()),
-        RegistryWidgetOption("hideSubtitle", "bool", "Hide area and project", null, "false", listOf()),
+        RegistryWidgetOption("hideSubtitle", "bool", "Hide area and project", null, "true", listOf()),
     )
     val DENSITIES: List<RegistryWidgetDensity> = listOf(
-        RegistryWidgetDensity("compact", "xs", mapOf("small" to 3, "medium" to 5, "large" to 11, "extraLarge" to 16), listOf("taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.scheduled", "taskRow.time", "taskRow.starred")),
-        RegistryWidgetDensity("roomy", "sm", mapOf("small" to 3, "medium" to 4, "large" to 8, "extraLarge" to 13), listOf("taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.scheduled", "taskRow.time", "taskRow.starred", "place")),
+        RegistryWidgetDensity("compact", "xs", mapOf("small" to 5, "medium" to 6, "large" to 12, "extraLarge" to 16), listOf("taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.scheduled", "taskRow.time", "taskRow.starred")),
+        RegistryWidgetDensity("roomy", "sm", mapOf("small" to 4, "medium" to 5, "large" to 9, "extraLarge" to 13), listOf("taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.scheduled", "taskRow.time", "taskRow.starred", "place")),
     )
     val CONTROLS: List<RegistryWidgetControl> = listOf(
         RegistryWidgetControl("quickAdd", "widgets.controls", "Quick Add", "action.add", "quickAdd"),
