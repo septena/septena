@@ -2,7 +2,7 @@
 id: 2026-12-01-mac-settings-title-bar
 date: 2026-12-01
 kind: fixed
-platforms: [macos]
+platforms: [mac]
 ---
 
 **The Settings window on the Mac keeps its title bar still.** The window buttons no longer move up and down when you switch between pages.
