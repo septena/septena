@@ -427,6 +427,7 @@ The conformance vectors are the cases every Septena implementation passes: the a
 | [`recurrence.json`](https://septena.app/spec/conformance/recurrence.json) | `missedWindows` (7), `nextScheduledDate` (36), `occurrenceID` (3), `checklistOccurrenceID` (3) |
 | [`refs.json`](https://septena.app/spec/conformance/refs.json) | `parseRef` (116), `normalizeRefKey` (64), `findIssueRefs` (10), `emailRefKeys` (12), `taskRefId` (3) |
 | [`reminders.json`](https://septena.app/spec/conformance/reminders.json) | `shiftReminderForRecurrence` (6), `shiftReminderOnReschedule` (5), `shouldArmReminder` (8) |
+| [`stats.json`](https://septena.app/spec/conformance/stats.json) | `classifyTaskTransition` (43), `classifySettingsTransition` (6), `applyStatDeltas` (5), `backfillStats` (2), `summarizeStats` (9) |
 | [`sync-engine.json`](https://septena.app/spec/conformance/sync-engine.json) | `pullPage` (7), `pullRow` (13), `pushResponse` (7), `rejectionReason` (7) |
 | [`task-dates.json`](https://septena.app/spec/conformance/task-dates.json) | `actions` (53), `normalize` (13), `nextOccurrence` (2) |
 | [`task-fade.json`](https://septena.app/spec/conformance/task-fade.json) | `rowOpacity` (6), `shouldFade` (17) |
