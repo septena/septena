@@ -174,6 +174,7 @@ const NEW_KEY_PROMPT = SURFACES_CATALOG.prompts.text.find((p) => p.id === "newAg
 const RENAME_PROMPT = SURFACES_CATALOG.prompts.text.find((p) => p.id === "renameAgent");
 const DISCONNECT_PROMPT = SURFACES_CATALOG.prompts.items.find((p) => p.id === "disconnectAgent");
 const AGENTS_COUNT_PHRASE = SURFACES_CATALOG.prompts.countPhrases.find((p) => p.id === "agents");
+const DEVICES_COUNT_PHRASE = SURFACES_CATALOG.prompts.countPhrases.find((p) => p.id === "devices");
 const KEY_CREATED_PROMPT = SURFACES_CATALOG.prompts.items.find((p) => p.id === "agentKeyCreated");
 const BETA_TITLE_LABEL =
   SURFACES_CATALOG.support.copy.find((c) => c.id === "betaTitle")?.label ?? SURFACES_CATALOG.support.title;
@@ -490,7 +491,7 @@ export function SettingsModal({
   useEffect(() => {
     if (!open) return;
     void loadEntitlement();
-    if (tab === "account" || tab === "agents" || activePageId === "devices_access" || activePageId === "agents") {
+    if (tab === "account" || tab === "agents" || tab === "devices_access" || activePageId === "devices_access" || activePageId === "agents") {
       void loadAccess();
     }
     if (tab === "account") void accountAvatar.store.refresh();
@@ -803,6 +804,15 @@ export function SettingsModal({
         const count = access ? `${access.connections.length}` : null;
         if (agentsPaused) return count ? `${count} · ${paused}` : paused;
         return count;
+      }
+      case "devicesStatus": {
+        if (!access) return null;
+        const n = access.devices.length;
+        return DEVICES_COUNT_PHRASE
+          ? n === 1
+            ? registryText(DEVICES_COUNT_PHRASE.label.one, lang)
+            : registryText(DEVICES_COUNT_PHRASE.label.other, lang, { count: n })
+          : String(n);
       }
       case "aiMode": {
         const opts = SETTINGS_REGISTRY.keys.aiMode.options;

@@ -795,6 +795,7 @@ enum RegistrySettings {
     static let general = "general"
     static let appearance = "appearance"
     static let agents = "agents"
+    static let devicesAccess = "devices_access"
     static let connections = "connections"
     static let privacy = "privacy"
     static let about = "about"
@@ -836,6 +837,7 @@ enum RegistrySettings {
     RegistrySettingsTab(id: "general", title: RegistryL10n.t("General"), iconId: "settings.general", sfSymbol: "slider.horizontal.3", group: "main", paletteSlot: 0, featureId: "lists.today"),
     RegistrySettingsTab(id: "appearance", title: RegistryL10n.t("Appearance"), iconId: "settings.appearance", sfSymbol: "paintpalette", group: "main", paletteSlot: 2, featureId: "settings.display"),
     RegistrySettingsTab(id: "agents", title: RegistryL10n.t("Agents"), iconId: "settings.agents", sfSymbol: "person.2", group: "main", paletteSlot: 4, featureId: "agents.connector"),
+    RegistrySettingsTab(id: "devices_access", title: RegistryL10n.t("Devices"), iconId: "settings.devices", sfSymbol: "laptopcomputer.and.iphone", group: "main", paletteSlot: 3, featureId: "sync.backend"),
     RegistrySettingsTab(id: "connections", title: RegistryL10n.t("Connections"), iconId: "settings.connections", sfSymbol: "link", group: "main", paletteSlot: 5, featureId: "calendar.feed"),
     RegistrySettingsTab(id: "privacy", title: RegistryL10n.t("Privacy & Data"), iconId: "settings.privacy", sfSymbol: "hand.raised", group: "main", paletteSlot: 6, featureId: "settings.display"),
     RegistrySettingsTab(id: "about", title: RegistryL10n.t("About"), iconId: "settings.about", sfSymbol: "info.circle", group: "about", paletteSlot: nil, featureId: "settings.display"),
@@ -852,6 +854,7 @@ enum RegistrySettings {
       RegistrySettingsItem(kind: "pageLink", key: nil, page: "general", surface: nil, label: RegistryL10n.t("General"), detail: nil, iconId: "settings.general", sfSymbol: "slider.horizontal.3", statusKey: nil, visibility: "always", platforms: nil, featureId: "lists.today"),
       RegistrySettingsItem(kind: "pageLink", key: nil, page: "appearance", surface: nil, label: RegistryL10n.t("Appearance"), detail: nil, iconId: "settings.appearance", sfSymbol: "paintpalette", statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
       RegistrySettingsItem(kind: "pageLink", key: nil, page: "agents", surface: nil, label: RegistryL10n.t("Agents"), detail: nil, iconId: "settings.agents", sfSymbol: "person.2", statusKey: "agentsStatus", visibility: "always", platforms: nil, featureId: "agents.connector"),
+      RegistrySettingsItem(kind: "pageLink", key: nil, page: "devices_access", surface: nil, label: RegistryL10n.t("Devices"), detail: nil, iconId: "settings.devices", sfSymbol: "laptopcomputer.and.iphone", statusKey: "devicesStatus", visibility: "always", platforms: nil, featureId: "sync.backend"),
       RegistrySettingsItem(kind: "pageLink", key: nil, page: "connections", surface: nil, label: RegistryL10n.t("Connections"), detail: nil, iconId: "settings.connections", sfSymbol: "link", statusKey: nil, visibility: "always", platforms: nil, featureId: "calendar.feed"),
       RegistrySettingsItem(kind: "pageLink", key: nil, page: "privacy", surface: nil, label: RegistryL10n.t("Privacy & Data"), detail: nil, iconId: "settings.privacy", sfSymbol: "hand.raised", statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
     ]),
@@ -868,9 +871,6 @@ enum RegistrySettings {
       RegistrySettingsSection(id: "plan", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "pageLink", key: nil, page: "plus", surface: nil, label: RegistryL10n.t("Septena Plus"), detail: nil, iconId: "settings.plus", sfSymbol: "plus.circle.fill", statusKey: "planStatus", visibility: "always", platforms: nil, featureId: "sync.backend"),
       ]),
-      RegistrySettingsSection(id: "devices_access", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
-        RegistrySettingsItem(kind: "pageLink", key: nil, page: "devices_access", surface: nil, label: RegistryL10n.t("Devices"), detail: nil, iconId: "settings.devices", sfSymbol: "laptopcomputer.and.iphone", statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
-      ]),
       RegistrySettingsSection(id: "sign_in_methods", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "sign_in_methods", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "sync.backend"),
       ]),
@@ -886,7 +886,7 @@ enum RegistrySettings {
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "plus_offer", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
       ]),
     ]),
-    RegistrySettingsPage(id: "devices_access", title: RegistryL10n.t("Devices"), iconId: "settings.devices", sfSymbol: "laptopcomputer.and.iphone", depth: 2, platforms: nil, featureId: "sync.backend", sections: [
+    RegistrySettingsPage(id: "devices_access", title: RegistryL10n.t("Devices"), iconId: "settings.devices", sfSymbol: "laptopcomputer.and.iphone", depth: 1, platforms: nil, featureId: "sync.backend", sections: [
       RegistrySettingsSection(id: "devices", header: RegistryL10n.t("Devices"), footer: RegistryL10n.t("Each app you signed in to. A device you sign out stops syncing within the hour."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "access_devices", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
       ]),
@@ -955,7 +955,7 @@ enum RegistrySettings {
       RegistrySettingsSection(id: "notifications", header: RegistryL10n.t("Notifications"), footer: RegistryL10n.t("Choose when agent comments notify you. You can override this for any connected agent below."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "setting", key: "agentCommentNotifications", page: nil, surface: nil, label: RegistryL10n.t("Agent comments"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "agents.connector"),
       ]),
-      RegistrySettingsSection(id: "agents", header: nil, footer: RegistryL10n.t("Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Account, Devices."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
+      RegistrySettingsSection(id: "agents", header: nil, footer: RegistryL10n.t("Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Devices."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "access_agents", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "agents.connector"),
       ]),
       RegistrySettingsSection(id: "connect", header: RegistryL10n.t("Connect an agent"), footer: nil, platforms: nil, presentation: "sheet", addLabel: RegistryL10n.t("Add Agent"), addSFSymbol: "plus", items: [
@@ -2294,6 +2294,7 @@ enum RegistryPrompts {
   static func tasksPhrase(count: Int) -> String { RegistryL10n.plural("%lld tasks", count: count, one: "1 task", other: "%lld tasks", args: [count]) }
   static func projectsPhrase(count: Int) -> String { RegistryL10n.plural("%lld projects", count: count, one: "1 project", other: "%lld projects", args: [count]) }
   static func agentsPhrase(count: Int) -> String { RegistryL10n.plural("%lld agents", count: count, one: "1 agent", other: "%lld agents", args: [count]) }
+  static func devicesPhrase(count: Int) -> String { RegistryL10n.plural("%lld devices", count: count, one: "1 device", other: "%lld devices", args: [count]) }
   static func waitingDaysPhrase(count: Int) -> String { RegistryL10n.plural("%lld days", count: count, one: "1 day", other: "%lld days", args: [count]) }
   static func deletePermanently(count: Int) -> RegistryPromptCopy {
     RegistryPromptCopy(id: .deletePermanently, title: RegistryL10n.plural("Delete %lld tasks permanently?", count: count, one: "Delete this task permanently?", other: "Delete %lld tasks permanently?", args: [count]), message: RegistryL10n.t("You can’t undo this."), confirmTitle: RegistryL10n.t("Delete Permanently"), options: [])

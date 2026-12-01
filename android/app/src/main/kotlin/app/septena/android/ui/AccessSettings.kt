@@ -55,7 +55,7 @@ import kotlinx.coroutines.launch
 
 /**
  * The account's devices and agents, as the server reports them (`GET /v1/access`).
- * Settings ▸ Account ▸ Devices reads `devices`; Settings ▸ Agents reads
+ * Settings ▸ Devices reads `devices`; Settings ▸ Agents reads
  * `connections` and `agents.count`. Same model as iOS `AgentRoster` and
  * `SeptaskDevicesAccessPane`.
  */
@@ -169,8 +169,13 @@ internal class AccessSettingsModel(
     fun agentsStatus(languageTag: String): String? =
         access?.let { countPhrase(app.septena.core.generated.RegistryCountPhraseIds.AGENTS, it.agentCount, languageTag) }
 
+    /** The Devices row status (`statusKey: devicesStatus`): "2 devices", or null until loaded. */
+    fun devicesStatus(languageTag: String): String? =
+        access?.let { countPhrase(app.septena.core.generated.RegistryCountPhraseIds.DEVICES, it.devices.size, languageTag) }
+
     companion object {
         const val AGENTS_STATUS_KEY = "agentsStatus"
+        const val DEVICES_STATUS_KEY = "devicesStatus"
         const val AGENTS_PAGE = "agents"
         const val DEVICES_PAGE = "devices_access"
     }

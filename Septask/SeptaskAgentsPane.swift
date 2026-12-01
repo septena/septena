@@ -3,8 +3,8 @@ import SwiftUI
 /// The account's agents, as the server reports them (`GET /v1/access`,
 /// `connections` + `agents`). One agent is one MCP connection: Claude, or
 /// Claude Code on one machine. Devices (app installs) are a separate list in
-/// Settings ▸ Account ▸ Devices. Settings reads the count for the Agents
-/// row; the Agents page reads the list.
+/// Settings ▸ Devices. Settings reads both counts for the Agents and Devices
+/// rows; the Agents page reads the list.
 @MainActor
 @Observable
 final class AgentRoster {
@@ -26,6 +26,13 @@ final class AgentRoster {
   var statusLine: String? {
     guard let access else { return nil }
     return RegistryPrompts.agentsPhrase(count: access.agentCount)
+  }
+
+  /// "2 devices" for the Settings Devices row (`devicesStatus`); nil until the
+  /// server answered.
+  var devicesStatusLine: String? {
+    guard let access else { return nil }
+    return RegistryPrompts.devicesPhrase(count: access.devices.count)
   }
 
   func refresh() async {

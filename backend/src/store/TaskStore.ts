@@ -3392,7 +3392,7 @@ export class TaskStore extends DurableObject<Env> {
     return sid && this.renewSession(oldHash, newHash, expiresAt, sid).ok ? sid : null;
   }
 
-  // ---- Devices & Access (Settings ▸ Account ▸ Devices & Access) ----
+  // ---- Devices & Access (Settings ▸ Devices) ----
 
   /// Signs one device out. Returns its refresh hashes; empty when the session
   /// is not in this store.

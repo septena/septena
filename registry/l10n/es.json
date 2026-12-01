@@ -196,7 +196,7 @@
   "Done": "Listo",
   "Duplicate": "Duplicar",
   "Duplicate Tasks": "Duplicar tareas",
-  "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Account, Devices.": "Cada agente que has conectado a tus tareas, con el nombre que le diste. Cuenta si lo has usado en los últimos 30 días. Tus teléfonos, tabletas y ordenadores aparecen en Cuenta, Dispositivos.",
+  "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Devices.": "Cada agente que has conectado a tus tareas, con el nombre que le diste. Cuenta si lo has usado en los últimos 30 días. Tus teléfonos, tabletas y ordenadores aparecen en Dispositivos.",
   "Each app you signed in to. A device you sign out stops syncing within the hour.": "Cada app en la que has iniciado sesión. Un dispositivo del que cierres sesión dejará de sincronizarse en una hora.",
   "Each link works for one person and lasts 7 days.": "Cada enlace sirve para una persona y dura 7 días.",
   "Early builds on TestFlight": "Versiones preliminares en TestFlight",
@@ -788,6 +788,10 @@
   "{count} agents": {
     "one": "1 agente",
     "other": "{count} agentes"
+  },
+  "{count} devices": {
+    "one": "1 dispositivo",
+    "other": "{count} dispositivos"
   },
   "{count} changes were not sent yet and will be lost.": "{count} cambios aún no se enviaron y se perderán.",
   "{count} days": {

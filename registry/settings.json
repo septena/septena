@@ -1701,6 +1701,14 @@
       "featureId": "agents.connector"
     },
     {
+      "id": "devices_access",
+      "title": "Devices",
+      "icon": "settings.devices",
+      "group": "main",
+      "paletteSlot": 3,
+      "featureId": "sync.backend"
+    },
+    {
       "id": "connections",
       "title": "Connections",
       "icon": "settings.connections",
@@ -1782,6 +1790,14 @@
         },
         {
           "kind": "pageLink",
+          "page": "devices_access",
+          "label": "Devices",
+          "icon": "settings.devices",
+          "statusKey": "devicesStatus",
+          "featureId": "sync.backend"
+        },
+        {
+          "kind": "pageLink",
           "page": "connections",
           "label": "Connections",
           "icon": "settings.connections",
@@ -1846,18 +1862,6 @@
           ]
         },
         {
-          "id": "devices_access",
-          "items": [
-            {
-              "kind": "pageLink",
-              "page": "devices_access",
-              "label": "Devices",
-              "icon": "settings.devices",
-              "featureId": "sync.backend"
-            }
-          ]
-        },
-        {
           "id": "sign_in_methods",
           "items": [
             {
@@ -1913,7 +1917,7 @@
       "id": "devices_access",
       "title": "Devices",
       "icon": "settings.devices",
-      "depth": 2,
+      "depth": 1,
       "featureId": "sync.backend",
       "sections": [
         {
@@ -2300,7 +2304,7 @@
         },
         {
           "id": "agents",
-          "footer": "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Account, Devices.",
+          "footer": "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Devices.",
           "items": [
             {
               "kind": "customSurface",

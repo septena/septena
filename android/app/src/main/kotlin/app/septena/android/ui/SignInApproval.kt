@@ -56,7 +56,7 @@ import com.google.mlkit.vision.codescanner.GmsBarcodeScanning
 import kotlinx.coroutines.launch
 
 /**
- * Surface `sign_in_approval` (Settings ▸ Account ▸ Devices, signed in only): a row that opens
+ * Surface `sign_in_approval` (Settings ▸ Devices, signed in only): a row that opens
  * [ApproveSignInDialog]. Same as Apple `SeptaskSignInApprovalSection`. Sign-in methods are
  * their own surface on the Account page (`sign_in_methods`).
  */

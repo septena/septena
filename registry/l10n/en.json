@@ -1179,7 +1179,7 @@
     "text": "Connections",
     "paths": [
       "settings.desktopTabs.connections.title",
-      "settings.rootGroups.places_root.items.3.label",
+      "settings.rootGroups.places_root.items.4.label",
       "settings.pages.connections.title"
     ]
   },
@@ -1604,7 +1604,8 @@
   "Devices": {
     "text": "Devices",
     "paths": [
-      "settings.pages.account.sections.devices_access.items.0.label",
+      "settings.desktopTabs.devices_access.title",
+      "settings.rootGroups.places_root.items.3.label",
       "settings.pages.devices_access.title",
       "settings.pages.devices_access.sections.devices.header",
       "plans.outcomes.everywhere.rows.devices.label"
@@ -1718,8 +1719,8 @@
       "actions.actions.task.duplicate.pluralTitle"
     ]
   },
-  "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Account, Devices.": {
-    "text": "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Account, Devices.",
+  "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Devices.": {
+    "text": "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Devices.",
     "paths": [
       "settings.pages.agents.sections.agents.footer"
     ]
@@ -3699,7 +3700,7 @@
     "text": "Privacy & Data",
     "paths": [
       "settings.desktopTabs.privacy.title",
-      "settings.rootGroups.places_root.items.4.label",
+      "settings.rootGroups.places_root.items.5.label",
       "settings.pages.privacy.title"
     ]
   },
@@ -6420,6 +6421,18 @@
     ],
     "paths": [
       "surfaces.prompts.countPhrases.waitingDays.label"
+    ]
+  },
+  "{count} devices": {
+    "forms": {
+      "one": "1 device",
+      "other": "{count} devices"
+    },
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.prompts.countPhrases.devices.label"
     ]
   },
   "{count} files": {

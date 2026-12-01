@@ -323,7 +323,7 @@ private struct RequestSummary: View {
   }
 }
 
-/// Settings ▸ Account ▸ Devices ▸ Add a device (`registry/settings.json`,
+/// Settings ▸ Devices ▸ Add a device (`registry/settings.json`,
 /// surface `sign_in_approval`). Shown only when this device is signed in.
 struct SeptaskSignInApprovalSection: View {
   @State private var showingFlow = false
