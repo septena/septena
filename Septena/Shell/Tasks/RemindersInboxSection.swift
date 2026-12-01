@@ -295,7 +295,7 @@ struct RemindersInboxSection: View {
       notes: pair.view.notes,
       addedVia: .import
     )
-    try? bridge.delete([pair.reminder])
+    try? bridge.finishImport([pair.reminder])
     pairs.removeAll { $0.view.id == pair.view.id }
     TaskNotices.completeStep(.importTasks)
     TaskUndo.recordCreate(
@@ -341,7 +341,7 @@ struct RemindersInboxSection: View {
       succeededIDs.insert(pair.view.id)
     }
     if !succeeded.isEmpty {
-      try? bridge.delete(succeeded)
+      try? bridge.finishImport(succeeded)
       pairs.removeAll { succeededIDs.contains($0.view.id) }
       TaskNotices.completeStep(.importTasks)
       TaskUndo.recordCreate(

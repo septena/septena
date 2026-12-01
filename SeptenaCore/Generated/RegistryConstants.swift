@@ -1196,6 +1196,10 @@ enum RegistrySettings {
     "import_sources.startOver": RegistryL10n.t("Start over"),
     "import_sources.todoistTokenHelp": RegistryL10n.t("In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is."),
     "import_sources.todoistTokenLink": RegistryL10n.t("Open Todoist integrations"),
+    "reminders_inbox.intro": RegistryL10n.t("Choose a Reminders list. Its open reminders appear in your Inbox, ready to import."),
+    "reminders_inbox.autoImportFooter": RegistryL10n.t("When on, open reminders in the list import on their own. This runs when the app opens and whenever Reminders changes."),
+    "reminders_inbox.removeToggle": RegistryL10n.t("Remove from Reminders after import"),
+    "reminders_inbox.removeFooter": RegistryL10n.t("When off, imported reminders stay in Reminders and Septena skips them next time."),
   ]
 }
 
@@ -3360,7 +3364,7 @@ struct RegistryImportSource: Sendable, Hashable {
 enum RegistryImportSources {
   static var all: [RegistryImportSource] { [
     RegistryImportSource(id: "things", name: "Things", status: "ships", input: "file", issue: 99, detail: RegistryL10n.t("Copies your areas, projects and tasks. Things stays as it is.")),
-    RegistryImportSource(id: "reminders", name: "Apple Reminders", status: "ships", input: "localLibrary", issue: 99, detail: RegistryL10n.t("Moves reminders into your Inbox. Each one you import leaves Reminders.")),
+    RegistryImportSource(id: "reminders", name: "Apple Reminders", status: "ships", input: "localLibrary", issue: 99, detail: RegistryL10n.t("Brings reminders from one list into your Inbox.")),
     RegistryImportSource(id: "microsoft-todo", name: "Microsoft To Do", status: "planned", input: "account", issue: 52, detail: nil),
     RegistryImportSource(id: "todoist", name: "Todoist", status: "ships", input: "account", issue: 100, detail: RegistryL10n.t("Copies your projects, sections and tasks with your API token. Todoist stays as it is.")),
     RegistryImportSource(id: "ticktick", name: "TickTick", status: "planned", input: "account", issue: 100, detail: nil),

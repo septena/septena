@@ -356,7 +356,6 @@
     "one": "Nach {destination} verschoben",
     "other": "{count} Aufgaben nach {destination} verschoben"
   },
-  "Moves reminders into your Inbox. Each one you import leaves Reminders.": "Verschiebt Erinnerungen in deinen Eingang. Jede importierte Erinnerung wird aus Erinnerungen entfernt.",
   "Move…": "Verschieben…",
   "Name": "Name",
   "Name this agent": "Diesen Agenten benennen",
@@ -889,5 +888,12 @@
   "Version history": "Versionsverlauf",
   "Choose when comments from this agent notify you. Use default follows Notifications on the Agents page.": "Wähle, wann Kommentare dieses Agenten dich benachrichtigen. Standard verwenden folgt Mitteilungen auf der Seite Agenten.",
   "Use default": "Standard verwenden",
-  "Notifications": "Mitteilungen"
+  "Notifications": "Mitteilungen",
+  "Brings reminders from one list into your Inbox.": "Holt Erinnerungen aus einer Liste in deinen Eingang.",
+  "Choose a Reminders list. Its open reminders appear in your Inbox, ready to import.": "Wähle eine Erinnerungsliste. Ihre offenen Erinnerungen erscheinen in deinem Eingang, bereit zum Import.",
+  "When on, open reminders in the list import on their own. This runs when the app opens and whenever Reminders changes.": "Wenn aktiv, werden offene Erinnerungen der Liste von selbst importiert. Das passiert beim Öffnen der App und bei jeder Änderung in Erinnerungen.",
+  "Remove from Reminders after import": "Nach dem Import aus Erinnerungen entfernen",
+  "When off, imported reminders stay in Reminders and Septena skips them next time.": "Wenn aus, bleiben importierte Erinnerungen in Erinnerungen und Septena überspringt sie beim nächsten Mal.",
+  "Import all {count}": "Alle {count} importieren",
+  "Import all {count}. Each one leaves Reminders.": "Alle {count} importieren. Jede wird aus Erinnerungen entfernt."
 }

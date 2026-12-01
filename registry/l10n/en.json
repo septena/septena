@@ -779,6 +779,12 @@
       "surfaces.firstRun.starterProject.tasks.2.title"
     ]
   },
+  "Brings reminders from one list into your Inbox.": {
+    "text": "Brings reminders from one list into your Inbox.",
+    "paths": [
+      "importSources.sources.reminders.detail"
+    ]
+  },
   "Browser": {
     "text": "Browser",
     "paths": [
@@ -931,6 +937,12 @@
     "text": "Choose a Photo",
     "paths": [
       "surfaces.avatar.copy.choosePhoto.label"
+    ]
+  },
+  "Choose a Reminders list. Its open reminders appear in your Inbox, ready to import.": {
+    "text": "Choose a Reminders list. Its open reminders appear in your Inbox, ready to import.",
+    "paths": [
+      "settings.copy.reminders_inbox.intro.label"
     ]
   },
   "Choose a plan": {
@@ -2309,6 +2321,24 @@
       "settings.copy.backup_import.importDialogTitle.label"
     ]
   },
+  "Import all {count}": {
+    "text": "Import all {count}",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "settings.copy.reminders_inbox.importAll.label"
+    ]
+  },
+  "Import all {count}. Each one leaves Reminders.": {
+    "text": "Import all {count}. Each one leaves Reminders.",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "settings.copy.reminders_inbox.importAllRemoving.label"
+    ]
+  },
   "Import failed.": {
     "text": "Import failed.",
     "paths": [
@@ -2859,12 +2889,6 @@
     ],
     "paths": [
       "surfaces.toasts.templates.movedBulk.format"
-    ]
-  },
-  "Moves reminders into your Inbox. Each one you import leaves Reminders.": {
-    "text": "Moves reminders into your Inbox. Each one you import leaves Reminders.",
-    "paths": [
-      "importSources.sources.reminders.detail"
     ]
   },
   "Move…": {
@@ -3851,6 +3875,12 @@
     "text": "Remove Screenshot",
     "paths": [
       "surfaces.support.copy.screenshotRemove.label"
+    ]
+  },
+  "Remove from Reminders after import": {
+    "text": "Remove from Reminders after import",
+    "paths": [
+      "settings.copy.reminders_inbox.removeToggle.label"
     ]
   },
   "Remove from Today": {
@@ -5783,10 +5813,22 @@
       "plans.fullApp.points.dates.title"
     ]
   },
+  "When off, imported reminders stay in Reminders and Septena skips them next time.": {
+    "text": "When off, imported reminders stay in Reminders and Septena skips them next time.",
+    "paths": [
+      "settings.copy.reminders_inbox.removeFooter.label"
+    ]
+  },
   "When off, tasks appear in one list with their project or area underneath.": {
     "text": "When off, tasks appear in one list with their project or area underneath.",
     "paths": [
       "settings.pages.general.sections.lists.items.1.detail"
+    ]
+  },
+  "When on, open reminders in the list import on their own. This runs when the app opens and whenever Reminders changes.": {
+    "text": "When on, open reminders in the list import on their own. This runs when the app opens and whenever Reminders changes.",
+    "paths": [
+      "settings.copy.reminders_inbox.autoImportFooter.label"
     ]
   },
   "When…": {

@@ -356,7 +356,6 @@
     "one": "Spostata in {destination}",
     "other": "Spostate {count} attività in {destination}"
   },
-  "Moves reminders into your Inbox. Each one you import leaves Reminders.": "Sposta i promemoria in Posta in arrivo. Ogni promemoria importato viene rimosso da Promemoria.",
   "Move…": "Sposta…",
   "Name": "Nome",
   "Name this agent": "Dai un nome a questo agente",
@@ -885,5 +884,12 @@
   "Version history": "Cronologia delle versioni",
   "Choose when comments from this agent notify you. Use default follows Notifications on the Agents page.": "Scegli quando i commenti di questo agente ti avvisano. Usa predefinito segue Notifiche nella pagina Agenti.",
   "Use default": "Usa predefinito",
-  "Notifications": "Notifiche"
+  "Notifications": "Notifiche",
+  "Brings reminders from one list into your Inbox.": "Porta i promemoria di un elenco in Posta in arrivo.",
+  "Choose a Reminders list. Its open reminders appear in your Inbox, ready to import.": "Scegli un elenco di Promemoria. I suoi promemoria aperti compaiono in Posta in arrivo, pronti da importare.",
+  "When on, open reminders in the list import on their own. This runs when the app opens and whenever Reminders changes.": "Se attivo, i promemoria aperti dell’elenco si importano da soli. Succede all’apertura dell’app e a ogni modifica in Promemoria.",
+  "Remove from Reminders after import": "Rimuovi da Promemoria dopo l’importazione",
+  "When off, imported reminders stay in Reminders and Septena skips them next time.": "Se disattivo, i promemoria importati restano in Promemoria e Septena li salta la volta successiva.",
+  "Import all {count}": "Importa tutti e {count}",
+  "Import all {count}. Each one leaves Reminders.": "Importa tutti e {count}. Ognuno viene rimosso da Promemoria."
 }

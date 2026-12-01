@@ -2371,14 +2371,14 @@ final class SeptaskKitTaskListController: NSViewController {
     let created = mutator.create(title: pair.view.title,
                                  deadline: pair.view.dueDate,
                                  notes: pair.view.notes, addedVia: .import)
-    try? RemindersBridge.shared.delete([pair.reminder])
+    try? RemindersBridge.shared.finishImport([pair.reminder])
     reminderPairs.removeAll { $0.view.id == id }
     importingReminderID = nil
     TaskNotices.completeStep(.importTasks)
     // Undoable like any other create. Redo re-creates (purge is a real
-    // delete), and it deliberately does NOT put the reminder back in Apple
-    // Reminders — that row is gone from EventKit and re-creating it there
-    // would be a write to another app's data on the user's behalf.
+    // delete), and it deliberately does NOT put a removed reminder back in
+    // Apple Reminders: re-creating it there would be a write to another
+    // app's data on the user's behalf.
     TaskUndo.recordCreate(
       name: String(localized: "Import Reminder", comment: "SeptaskKit: undo action"),
       ids: [created.id], mutator: mutator,
@@ -2403,7 +2403,7 @@ final class SeptaskKitTaskListController: NSViewController {
                                        deadline: pair.view.dueDate,
                                        notes: pair.view.notes, addedVia: .import).id)
     }
-    try? RemindersBridge.shared.delete(pairs.map(\.reminder))
+    try? RemindersBridge.shared.finishImport(pairs.map(\.reminder))
     reminderPairs = []
     bulkImportingReminders = false
     TaskNotices.completeStep(.importTasks)
@@ -9186,10 +9186,11 @@ struct KitContentColumnPin {
 /// the `+`, and this action is consequential enough to want a full row and a
 /// sentence rather than a glyph.
 ///
-/// The subtitle says what it costs, because importing DELETES the originals
-/// from Apple Reminders and undo cannot reach them. That is the only place in
-/// the app where one click removes another app's data, so it says so up front
-/// rather than confirming after the fact.
+/// When "Remove from Reminders after import" is on, the line says what it
+/// costs: importing then DELETES the originals from Apple Reminders and undo
+/// cannot reach them. That is the only place in the app where one click
+/// removes another app's data, so it says so up front rather than
+/// confirming after the fact.
 @MainActor
 final class KitImportAllRemindersCell: NSTableCellView {
   /// Keeps the overlay inside the content column — see `KitContentColumnPin`.
@@ -9277,8 +9278,9 @@ final class KitImportAllRemindersCell: NSTableCellView {
   func configure(count: Int, importing: Bool) {
     let title = importing
       ? String(localized: "Importing…", comment: "SeptaskKit: reminders import in flight")
-      : String(localized: "Import all \(count). Each one leaves Reminders.",
-               comment: "SeptaskKit: bulk import action line")
+      : RegistrySettings.copy("reminders_inbox",
+                              RemindersBridge.shared.removeAfterImport ? "importAllRemoving" : "importAll")
+          .replacingOccurrences(of: "{count}", with: "\(count)")
     label.stringValue = title
     hit.isEnabled = !importing
     alphaValue = importing ? 0.6 : 1
