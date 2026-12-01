@@ -164,7 +164,9 @@ Full guide: `docs/VERSIONING.md`. The rules that bite:
   the change. CI fails a PR that changes app code without one, unless the PR
   description says `Changelog: none`. Never edit `vendor/factory/`. The Mac
   and Android releases read their notes from it and stop when there is none.
-  Settings ▸ About ▸ Version history opens septena.app/changelog.
+  Settings ▸ About ▸ Version history shows the same list inside the app (web today: it reads
+  septena.app/changelog.json, which the site builds from the same updates). The other platforms
+  open septena.app/changelog until they get the in-app list.
 
 ## Branch & integration discipline
 

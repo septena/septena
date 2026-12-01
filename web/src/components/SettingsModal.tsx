@@ -49,7 +49,6 @@ import {
 } from "lucide-react";
 import {
   DESIGN_TOKENS,
-  CHANGELOG_URL,
   FIRST_RUN,
   HELP_URL,
   ICONS,
@@ -68,6 +67,7 @@ import {
   parseImportJson,
   type ParsedBackupPreview,
 } from "@/lib/export";
+import { ChangelogModal } from "./ChangelogModal";
 import { SIDEBAR_DESTINATIONS, destinationInfo } from "@/lib/destinations";
 import { fadeSettings } from "@/lib/fade";
 import type { HeaderTextureStyle } from "@/lib/headerWash";
@@ -523,6 +523,7 @@ export function SettingsModal({
   if (!open) return null;
 
   const lang = prefs.language;
+  const [changelogOpen, setChangelogOpen] = useState(false);
   const signedIn = Boolean(snapshot.userId);
   const welcomeName =
     typeof snapshot.settings.welcomeName === "string" ? snapshot.settings.welcomeName.trim() : "";
@@ -2672,16 +2673,14 @@ export function SettingsModal({
 
       case "open_changelog":
         return (
-          <a
-            href={CHANGELOG_URL}
-            target="_blank"
-            rel="noreferrer"
+          <button
+            type="button"
+            onClick={() => setChangelogOpen(true)}
             className="flex w-full items-center gap-2.5 py-2.5 text-left text-xs text-[var(--text-primary)] hover:opacity-80"
           >
             <History className="h-4 w-4 text-[var(--text-secondary)]" />
             <span>{registryText(item.label ?? "Version history", lang)}</span>
-            <ExternalLink className="ml-auto h-3.5 w-3.5 text-[var(--text-secondary)]" />
-          </a>
+          </button>
         );
 
       case "keyboard_shortcuts":
@@ -2902,6 +2901,8 @@ export function SettingsModal({
       : currentTabTitle;
 
   return (
+    <>
+    <ChangelogModal open={changelogOpen} language={lang} onClose={() => setChangelogOpen(false)} />
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
       onClick={onClose}
@@ -3135,5 +3136,6 @@ export function SettingsModal({
         onSyncThisDevice={handleSyncThisDevice}
       />
     </div>
+    </>
   );
 }
