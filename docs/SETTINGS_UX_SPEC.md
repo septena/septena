@@ -19,12 +19,15 @@
 - Calendar, Reminders, Lists and AI on this device are depth 2 now. A row that shows on some platforms only carries `platforms` and a `platformsReason`.
 - Menu paths in copy and docs: "Settings ▸ Agents", "Settings ▸ General ▸ AI on this device", "Settings ▸ General ▸ Lists".
 
+**Changes after this spec (2026-12-01, mz):**
+- **Devices** is a top-level place, right after Agents: a root row (with the count, `devicesStatus`) on mobile and a sidebar tab on desktop. It left the Account page. Devices and Agents are the two plan limits (ADR 0023, ADR 0036), so both sit at the top level, side by side.
+
 **Changes after this spec (2026-11-27, mz):**
 - `desktopInline` is removed: every surface (iOS, macOS, Web, Android) shares the exact same pushed subpage tree from `registry/settings.json`.
 - **Appearance** is always its own destination: a pushed subpage on mobile, and its own sidebar tab on desktop (7 desktop tabs: Account, General, Appearance, AI & Agents, Connections, Privacy & Data, About).
 - **Profile card** drops `· Live` / `· Synced` when healthy (shows Name + Plan badge only; sync text surfaces only when Offline or Not syncing).
 - **Devices & AI/Agents IA untangled:**
-  - `Account ▸ Devices` holds signed-in devices, `Add a device` (`sign_in_approval`), and Apple Watch (iOS).
+  - `Devices` (top level since 2026-12-01) holds signed-in devices, `Add a device` (`sign_in_approval`), and Apple Watch (iOS).
   - `AI & Agents` has 3 subpages on every platform: **Connected Agents** (includes `Pause all agents` + connected agents list + New Agent Key), **Connect an Agent** (MCP connector URL, Claude prompts, inline approval code, and MCP Skills), and **On-Device AI** (Apple Intelligence, Where AI runs, How AI helps).
 - **Web** (`web/src/components/SettingsModal.tsx`) renders directly from `SETTINGS_REGISTRY` with a real subpage stack, `Septena Plus` page, Web-gated `Notifications` and `Language` sections in `General`, `Import & Export` subpage under `Privacy & Data`, and diagnostics under `About ▸ Advanced`.
 
@@ -33,7 +36,7 @@
 - Import and Export are two depth-2 pages under **Privacy & Data** (split 2026-11-30; the on-device counts moved onto Privacy & Data itself). The tab and group formerly "Connections & Data" are **Connections**.
 - Advanced holds only sync and storage diagnostics. MCP Skills moved to Connect Claude. Paste JSON, weekly product diagnostics (`diagnosticsEnabled`, now cleared at launch) and the AI diagnostics switches (`showModelLabels`, `pccRoutingEnabled`, `pccReasoning`, now `ui: false`) are gone.
 - AI icons never use sparkles.
-- Account > **Devices** (`devices_access`, depth 2) lists every signed-in app install (`GET /v1/access` `devices`), signs another device out, and holds the Apple Watch row (moved off the iOS root).
+- **Devices** (`devices_access`, depth 1 and a desktop tab since 2026-12-01) lists every signed-in app install (`GET /v1/access` `devices`), signs another device out, and holds the Apple Watch row (moved off the iOS root).
 - AI & Agents > **Agents** (`agents`, depth 1, inline on the Mac tab) lists every connected agent (`GET /v1/access` `connections`), with the count (`agentsStatus` on the root row), rename and disconnect. Devices and agents are always separate lists, even though both pair with the same code flow (decided 2026-11-24).
 
 ---

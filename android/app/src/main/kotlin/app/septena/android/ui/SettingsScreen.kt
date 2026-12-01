@@ -151,8 +151,9 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
     var openSheet by rememberSaveable { mutableStateOf<String?>(null) }
     val sheetSections = currentPageId?.let { pages[it] }?.sections.orEmpty().filter { it.isSheet }
 
-    // The root page shows the agent count (the Agents row, `agentsStatus`); the
-    // Agents and Devices pages show the lists. Each reloads when it opens.
+    // The root page shows the agent and device counts (`agentsStatus`,
+    // `devicesStatus`); the Agents and Devices pages show the lists. Each
+    // reloads when it opens.
     LaunchedEffect(signedIn, currentPageId) {
         if (currentPageId == null ||
             currentPageId == AccessSettingsModel.AGENTS_PAGE ||
@@ -451,6 +452,7 @@ private fun SettingsRegistryRow(
                         base
                     }
                 }
+                AccessSettingsModel.DEVICES_STATUS_KEY -> accessModel.devicesStatus(languageTag)
                 PlanSettingsModel.PLAN_STATUS_KEY -> surfaceEnv.plans.statusLine(languageTag)
                 SYNC_STATUS_KEY -> syncStatusLine(signedIn, surfaceEnv.syncState, languageTag)
                 AI_MODE_STATUS_KEY -> optionTitle(definitions[RegistrySettingKeys.AI_MODE], values[RegistrySettingKeys.AI_MODE], languageTag)

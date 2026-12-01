@@ -15,6 +15,7 @@ export type SettingsTabId =
   | "general"
   | "appearance"
   | "agents"
+  | "devices_access"
   | "connections"
   | "privacy"
   | "beta"
@@ -60,6 +61,7 @@ const SETTINGS_TAB_TO_SLUG: Record<SettingsTabId, string> = {
   general: "general",
   appearance: "appearance",
   agents: "agents",
+  devices_access: "devices",
   connections: "connections",
   privacy: "privacy",
   beta: "beta",
@@ -75,6 +77,8 @@ const SETTINGS_SLUG_TO_TAB: Record<string, SettingsTabId> = {
   "ai-agents": "agents",
   ai_agents: "agents",
   ai: "agents",
+  devices: "devices_access",
+  devices_access: "devices_access",
   connections: "connections",
   connections_data: "connections",
   data: "connections",

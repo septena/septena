@@ -377,6 +377,13 @@
         }
       },
       {
+        "id": "devices",
+        "label": {
+          "one": "1 device",
+          "other": "{count} devices"
+        }
+      },
+      {
         "id": "waitingDays",
         "label": {
           "one": "1 day",

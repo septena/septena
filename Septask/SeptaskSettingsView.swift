@@ -570,6 +570,8 @@ struct SeptaskSettingsView: View {
         return AgentRoster.shared.statusLine.map { "\($0) · \(paused)" } ?? paused
       }
       return AgentRoster.shared.statusLine
+    case "devicesStatus":
+      return AgentRoster.shared.devicesStatusLine
     case "aiMode":
       return (AIMode(rawValue: aiModeRaw) ?? .auto).title
     case "calendarStatus":
@@ -772,13 +774,6 @@ private struct SeptaskAccountPane: View {
               Text(PlanStatus.shared.title)
             }
           }
-        }
-      }
-    case "devices_access":
-      Section {
-        NavigationLink(value: RegistrySettings.PageID.devicesAccess) {
-          Label(RegistrySettings.pageById[RegistrySettings.PageID.devicesAccess]?.title ?? "",
-                systemImage: RegistryIcons.sfSymbols["settings.devices"] ?? "laptopcomputer.and.iphone")
         }
       }
     case "sign_in_methods":

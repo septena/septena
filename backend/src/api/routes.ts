@@ -1017,7 +1017,7 @@ api.post("/pair/deny", async (c) => {
     : c.json({ error: res.error }, res.status, { "Cache-Control": "no-store" });
 });
 
-// ---- Devices & Access (Settings > Account > Devices & Access) ----
+// ---- Devices & Access (Settings > Devices) ----
 // Every place the account is signed in: app sessions (one per install) and
 // MCP connections (Claude, ChatGPT and other connector clients).
 

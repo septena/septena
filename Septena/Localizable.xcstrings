@@ -85,6 +85,138 @@
         }
       }
     },
+    "%lld devices" : {
+      "comment" : "Generated from registry surfaces.prompts.countPhrases.devices.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 Gerät"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Geräte"
+                }
+              }
+            }
+          }
+        },
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 device"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld devices"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 dispositivo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dispositivos"
+                }
+              }
+            }
+          }
+        },
+        "fr" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 appareil"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld appareils"
+                }
+              }
+            }
+          }
+        },
+        "it" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 dispositivo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dispositivi"
+                }
+              }
+            }
+          }
+        },
+        "nl" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 apparaat"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld apparaten"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "1 dispositivo"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld dispositivos"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "%@ of %@ syncing" : {
       "comment" : "Generated from registry settings.copy.access_devices.slotsUsed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -15048,7 +15180,7 @@
       }
     },
     "Devices" : {
-      "comment" : "Generated from registry settings.pages.account.sections.devices_access.items.0.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry settings.desktopTabs.devices_access.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -15839,6 +15971,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Cada agente que você conectou às suas tarefas, com o nome que escolheu. Um agente conta se foi usado nos últimos 30 dias. Seus celulares, tablets e computadores aparecem em Conta, Dispositivos."
+          }
+        }
+      }
+    },
+    "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Devices." : {
+      "comment" : "Generated from registry settings.pages.agents.sections.agents.footer. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Agenten, die du mit deinen Aufgaben verbunden hast, mit den von dir vergebenen Namen. Ein Agent zählt, wenn er in den letzten 30 Tagen genutzt wurde. Deine Smartphones, Tablets und Computer findest du unter Geräte."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada agente que has conectado a tus tareas, con el nombre que le diste. Cuenta si lo has usado en los últimos 30 días. Tus teléfonos, tabletas y ordenadores aparecen en Dispositivos."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque agent que vous avez connecté à vos tâches, avec le nom que vous lui avez donné. Un agent est comptabilisé s’il a été utilisé au cours des 30 derniers jours. Vos téléphones, tablettes et ordinateurs figurent dans Appareils."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni agente che hai connesso alle tue attività, con il nome che gli hai assegnato. Un agente viene conteggiato se è stato usato negli ultimi 30 giorni. Telefoni, tablet e computer sono in Dispositivi."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elke agent die je aan je taken hebt gekoppeld, met de naam die je eraan hebt gegeven. Een agent telt mee als je die in de afgelopen 30 dagen hebt gebruikt. Je telefoons, tablets en computers staan onder Apparaten."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada agente que você conectou às suas tarefas, com o nome que escolheu. Um agente conta se foi usado nos últimos 30 dias. Seus celulares, tablets e computadores aparecem em Dispositivos."
           }
         }
       }
