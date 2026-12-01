@@ -255,3 +255,67 @@ describe("reopen verb", () => {
     assert.deepEqual([back.body.lists[0].count, back.body.lists[0].doneItems.length, back.body.doneToday], [1, 0, 0]);
   });
 });
+
+describe("reopen of a repeating task (#1129)", () => {
+  const daily = { today: true, todaySetOn: day(0), scheduled: day(0), recurrenceUnit: "day", recurrenceInterval: 1 };
+  const openRows = (store: Awaited<ReturnType<typeof device>>["store"]) =>
+    store.readTasks("open", 500).rows.filter((r: any) => r.title === "Task r");
+
+  it("removes the untouched spawned copy: one open copy remains", async () => {
+    const { store, call, task } = await device();
+    task("r", daily);
+    const done = await call("POST", "/tasks/r/complete");
+    assert.equal(done.status, 200);
+    assert.equal(openRows(store).length, 1);
+    const res = await call("POST", "/tasks/r/reopen");
+    assert.equal(res.status, 200);
+    const open = openRows(store);
+    assert.deepEqual(open.map((r: any) => r.id), ["r"]);
+    assert.equal(store.readTask("r")!.task.status, "open");
+  });
+
+  it("keeps both when the spawned copy was edited", async () => {
+    const { store, call, push, task } = await device();
+    task("r", daily);
+    await call("POST", "/tasks/r/complete");
+    const spawned = openRows(store).find((r: any) => r.id !== "r")!;
+    await push({ op: "upsert", entity: "task", id: spawned.id, fields: { title: "Task r", notes: "edited" } });
+    assert.equal((await call("POST", "/tasks/r/reopen")).status, 200);
+    assert.equal(openRows(store).length, 2);
+    assert.equal(store.readTask("r")!.task.status, "open");
+  });
+
+  it("keeps both when the spawned copy was completed", async () => {
+    const { store, call, task } = await device();
+    task("r", daily);
+    await call("POST", "/tasks/r/complete");
+    const spawned = openRows(store).find((r: any) => r.id !== "r")!;
+    await call("POST", `/tasks/${spawned.id}/complete`);
+    assert.equal((await call("POST", "/tasks/r/reopen")).status, 200);
+    assert.equal(store.readTask(spawned.id as string)!.task.status, "done");
+    assert.equal(store.readTask("r")!.task.status, "open");
+  });
+});
+
+describe("assignment on the widget route (#1129)", () => {
+  it("leaves out a task assigned to another member of a shared project", async () => {
+    const { store, call, push, task } = await device();
+    push({ op: "upsert", entity: "project", id: "proj-s", fields: { title: "Shared", status: "active" } });
+    task("mine", { today: true, todaySetOn: day(0), project: "proj-s", assignedTo: "me-id" });
+    task("theirs", { today: true, todaySetOn: day(0), project: "proj-s", assignedTo: "ben-id" });
+    task("plain", { today: true, todaySetOn: day(0) });
+    for (const [id, who] of [["mine", "me-id"], ["theirs", "ben-id"]]) {
+      (store as any).sql.exec("UPDATE tasks SET assignedTo = ?, assignedBy = ? WHERE id = ?", who, "me-id", id);
+    }
+    (store as any).listShares = () => [{
+      id: "s1", projectId: "proj-s", role: "owner", memberId: "me-id",
+      info: { id: "s1", role: "owner", me: "me-id", members: [{ id: "me-id", name: "Me" }, { id: "ben-id", name: "Ben" }] },
+    }];
+    const { status, body } = await call("GET", "/tasks/widget?lists=smart:today,smart:starred,project:proj-s");
+    assert.equal(status, 200);
+    const ids = (i: number) => body.lists[i].items.map((x: any) => x.id).sort();
+    assert.deepEqual(ids(0), ["mine", "plain"]);
+    assert.deepEqual(ids(2), ["mine"]);
+  });
+});
+

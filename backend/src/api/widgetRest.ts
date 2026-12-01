@@ -4,7 +4,7 @@ import type { Env } from "../env.js";
 import type { Row } from "../store/TaskStore.js";
 import { zId } from "../store/columns.js";
 import { rpcStoreFor } from "../shadow/writes.js";
-import { taskOut } from "../shadow/mcp.js";
+import { shareMap, taskOut } from "../shadow/mcp.js";
 import { inboxFirst, matchesView, membership, type TaskOut } from "../tools/taskShared.js";
 import { stampYMD, todayYMD } from "../tz.js";
 import { DESTINATIONS, ICONS, REGISTRY_WIDGETS } from "../generated/registries.js";
@@ -137,7 +137,7 @@ export async function widgetHandler(c: Ctx): Promise<Response> {
 
   const store = rpcStoreFor(c.env, c.get("userId"));
   const timeZone = await timeZoneFor(c, store);
-  const [open, doneRows, areas, projects, tagRows, accentSetting, doing] = await Promise.all([
+  const [open, doneRows, areas, projects, tagRows, accentSetting, doing, shares] = await Promise.all([
     store.readTasks("open", PLACE_ROW_LIMIT),
     store.readTasks("done", DONE_ROW_LIMIT),
     store.readAreas(500),
@@ -145,6 +145,7 @@ export async function widgetHandler(c: Ctx): Promise<Response> {
     store.readTags(),
     store.readSetting("accentColor"),
     store.readDoing(),
+    shareMap(store),
   ]);
   const today = todayYMD(timeZone);
   const nowMs = Date.now();
@@ -164,7 +165,9 @@ export async function widgetHandler(c: Ctx): Promise<Response> {
 
   const entries: Entry[] = open.rows
     .filter((row) => row.kind !== "heading")
-    .map((row) => ({ row, out: taskOut(row) }));
+    .map((row) => ({ row, out: taskOut(row, undefined, shares) }))
+    // Like Today in the apps: a task assigned to another member is not here.
+    .filter((e) => !e.out.assignedToOther);
   const rowOf = new Map<TaskOut, Row>(entries.map((e) => [e.out, e.row]));
   const withTag = (row: Row) => !tag || rowTagIds(row).includes(tag);
 
