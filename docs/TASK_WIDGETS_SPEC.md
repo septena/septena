@@ -34,6 +34,16 @@ Bring calm, interactive Home Screen, Lock Screen, and macOS Desktop/Notification
 | `accessoryRectangular` | iOS Lock Screen | Top 2–3 Today tasks |
 | `accessoryCircular` / `accessoryInline` | iOS Lock Screen | Today remaining count gauge / `"4 tasks today"` |
 
+**Today Progress** (`TasksWidgetKind.todayProgress`, its own gallery entry):
+one ring of done / (done + left) for Today. Lock Screen circular (ring, count
+left in the middle, a check when clear), rectangular ("Today", "3 of 7 done",
+a bar), inline ("3 of 7 done"); `systemSmall` on Home Screen, StandBy and the
+Mac desktop. `TasksWidgetSnapshot.doneToday` carries the count
+(`LocalCache.doneTodayCount`: status done, `completedAt` on today; cancelled
+does not count). A check-off inside a widget adds one at once. Android ships
+the same ring as a 2×2 home-screen widget (`TodayProgressWidgetProvider`),
+and the watch as a complication (docs/WATCH.md).
+
 ## 4. Target & build notes (`project.yml`)
 
 - Add `SeptaskWidgets` (iOS) and `SeptaskMacWidgets` (macOS) extension targets in `project.yml`, embedded into `Septask` and `SeptaskMac` respectively, sharing `CURRENT_PROJECT_VERSION` / `MARKETING_VERSION` from `Config/Base.xcconfig` (`CLAUDE.md` version consistency invariant).

@@ -11,4 +11,9 @@
     <string name="tile_quick_add_label">Aggiungi attività</string>
     <!-- TalkBack, when a gesture empties the Inbox on Today (docs/INBOX_ZERO_MOTION_SPEC.md §6). -->
     <string name="inbox_zero_announcement">Posta in arrivo vuota</string>
+    <string name="widget_progress_name">Avanzamento di oggi</string>
+    <string name="widget_progress_description">Un anello che si riempie man mano che completi le attività di oggi.</string>
+    <string name="widget_progress_done_of">%1$d di %2$d fatte</string>
+    <string name="widget_progress_all_clear">Tutto fatto</string>
+    <string name="widget_progress_empty">Niente per oggi</string>
 </resources>

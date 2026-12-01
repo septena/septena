@@ -36,6 +36,12 @@ internal data class WidgetSnapshot(
     val emptyLabel: String,
 )
 
+/** Today Progress: tasks done today and tasks still on Today. */
+internal data class TodayProgress(val done: Int, val left: Int) {
+    /** done / (done + left), 0 when Today is empty. */
+    val fraction: Double get() = if (done + left > 0) done.toDouble() / (done + left) else 0.0
+}
+
 internal object SeptenaWidgetLoader {
     const val DEFAULT_MAX_ROWS = 6
 
@@ -164,6 +170,27 @@ internal object SeptenaWidgetLoader {
             overflowCount = (sorted.size - shown.size).coerceAtLeast(0),
             emptyLabel = emptyLabel,
         )
+    }
+
+    /**
+     * Today Progress (same ring as the Apple widget and watch complication):
+     * left is the Today widget's count; done is every task whose
+     * `completedAt` (local wall-clock time) falls on today. Cancelled tasks
+     * do not count.
+     */
+    suspend fun loadTodayProgress(
+        store: TaskStore,
+        clock: DayClock,
+        membershipFor: (TaskSnapshot, LocalDate, Instant) -> TaskViewMembership = TaskViewRules::membership,
+    ): TodayProgress {
+        val left = loadToday(store, clock, maxRows = 0, membershipFor = membershipFor).totalCount
+        val today = clock.today(clock.now()).toString()
+        val done = store.records(RegistryEntityNames.TASK).count { record ->
+            record.deletedAt == null &&
+                (record.fields[RegistryEntityFields.Task.STATUS] as? JsonValue.StringValue)?.value == RegistryEntityEnums.TaskStatus.DONE &&
+                (record.fields[RegistryEntityFields.Task.COMPLETED_AT] as? JsonValue.StringValue)?.value?.startsWith(today) == true
+        }
+        return TodayProgress(done = done, left = left)
     }
 
     private fun JsonValue?.asDouble(): Double? = when (this) {

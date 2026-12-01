@@ -388,7 +388,7 @@ private struct AccessoryInlineTasksView: View {
 
 // MARK: - Helpers
 
-private enum WidgetColorHelper {
+enum WidgetColorHelper {
   static func color(fromHex hex: String) -> Color {
     let cleaned = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
     guard cleaned.count == 6, let n = UInt32(cleaned, radix: 16) else { return .accentColor }

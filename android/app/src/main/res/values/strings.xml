@@ -11,4 +11,9 @@
     <string name="tile_quick_add_label">Add Task</string>
     <!-- TalkBack, when a gesture empties the Inbox on Today (docs/INBOX_ZERO_MOTION_SPEC.md §6). -->
     <string name="inbox_zero_announcement">Inbox clear</string>
+    <string name="widget_progress_name">Today Progress</string>
+    <string name="widget_progress_description">A ring that fills as you finish today\'s tasks.</string>
+    <string name="widget_progress_done_of">%1$d of %2$d done</string>
+    <string name="widget_progress_all_clear">All clear</string>
+    <string name="widget_progress_empty">Nothing on Today</string>
 </resources>

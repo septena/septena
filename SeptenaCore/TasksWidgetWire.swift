@@ -8,6 +8,7 @@ import Foundation
 
 public enum TasksWidgetKind {
   public static let tasks = "SeptaskTasksWidget"
+  public static let todayProgress = "SeptaskTodayProgressWidget"
   public static let pendingCompletionDarwinNotification = "com.septena.widget.pendingCompletion"
 }
 
@@ -91,6 +92,9 @@ public struct TasksWidgetSnapshot: Codable, Equatable, Sendable {
   public var isRedacted: Bool
   public var accentHex: String?
   public var lists: [TasksWidgetListSummary]
+  /// Tasks completed on `day`. Nil in a snapshot written before the Today
+  /// Progress widget.
+  public var doneToday: Int?
 
   public init(
     version: Int = currentVersion,
@@ -98,7 +102,8 @@ public struct TasksWidgetSnapshot: Codable, Equatable, Sendable {
     updatedAt: Date = Date(),
     isRedacted: Bool = false,
     accentHex: String? = nil,
-    lists: [TasksWidgetListSummary]
+    lists: [TasksWidgetListSummary],
+    doneToday: Int? = nil
   ) {
     self.version = version
     self.day = day
@@ -106,6 +111,15 @@ public struct TasksWidgetSnapshot: Codable, Equatable, Sendable {
     self.isRedacted = isRedacted
     self.accentHex = accentHex
     self.lists = lists
+    self.doneToday = doneToday
+  }
+
+  /// Today's progress: done / (done + left), 0 when Today is empty.
+  public var todayProgress: (done: Int, left: Int, fraction: Double) {
+    let done = doneToday ?? 0
+    let left = todayList.count
+    let total = done + left
+    return (done, left, total > 0 ? Double(done) / Double(total) : 0)
   }
 
   public var todayList: TasksWidgetListSummary {
@@ -130,6 +144,9 @@ public struct TasksWidgetSnapshot: Codable, Equatable, Sendable {
   public func removingTask(id taskID: String) -> TasksWidgetSnapshot {
     var copy = self
     copy.updatedAt = Date()
+    if todayList.items.contains(where: { $0.id == taskID }) {
+      copy.doneToday = (doneToday ?? 0) + 1
+    }
     copy.lists = lists.map { summary in
       var next = summary
       let before = next.items.count
@@ -193,7 +210,8 @@ public struct TasksWidgetSnapshot: Codable, Equatable, Sendable {
             TasksWidgetTaskItem(id: "sample-4", title: "Send project update", isStarred: true, subtitle: "Work"),
           ]
         ),
-      ]
+      ],
+      doneToday: 3
     )
   }
 }

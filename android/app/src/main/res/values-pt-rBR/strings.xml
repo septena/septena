@@ -11,4 +11,9 @@
     <string name="tile_quick_add_label">Nova tarefa</string>
     <!-- TalkBack, when a gesture empties the Inbox on Today (docs/INBOX_ZERO_MOTION_SPEC.md §6). -->
     <string name="inbox_zero_announcement">Caixa de entrada vazia</string>
+    <string name="widget_progress_name">Progresso de hoje</string>
+    <string name="widget_progress_description">Um anel que enche conforme você conclui as tarefas de hoje.</string>
+    <string name="widget_progress_done_of">%1$d de %2$d feitas</string>
+    <string name="widget_progress_all_clear">Tudo feito</string>
+    <string name="widget_progress_empty">Nada para hoje</string>
 </resources>

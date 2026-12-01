@@ -9,4 +9,5 @@
     <color name="widget_today_gold">#E2A400</color>
     <color name="widget_overdue_red">#DE5B55</color>
     <color name="widget_divider">#14000000</color>
+    <color name="widget_progress_track">#26E2A400</color>
 </resources>
