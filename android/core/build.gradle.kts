@@ -24,7 +24,19 @@ val fetchCoreJvmNatives = tasks.register("fetchCoreJvmNatives") {
         @Suppress("UNCHECKED_CAST")
         val asset = (release["assets"] as List<Map<String, Any?>>)
             .first { (it["name"] as String).startsWith("septena-core-jvm-natives-") }
-        val bytes = URI(asset["url"] as String).toURL().readBytes()
+        // GitHub's release CDN fails now and then (HTTP 5xx, 618 on 2026-11-30
+        // and 2026-12-01 turned Android CI and Windows spike red on main).
+        // Four tries with a growing wait; the checksum below still decides.
+        val url = URI(asset["url"] as String).toURL()
+        fun fetch(attempt: Int): ByteArray = try {
+            url.readBytes()
+        } catch (e: java.io.IOException) {
+            if (attempt == 4) throw e
+            logger.warn("core JVM natives download failed (try $attempt of 4): ${e.message}")
+            Thread.sleep(5_000L * attempt * attempt)
+            fetch(attempt + 1)
+        }
+        val bytes = fetch(1)
         val sum = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         check(sum == asset["sha256"]) { "core JVM natives checksum mismatch: $sum" }
         val out = coreJvmNatives.get().asFile
