@@ -15183,6 +15183,10 @@
         }
       }
     },
+    "Details" : {
+      "comment" : "Generated from registry surfaces.logbookRhythm.details.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Developer" : {
       "localizations" : {
         "nl" : {
@@ -18758,6 +18762,10 @@
           }
         }
       }
+    },
+    "Foundations" : {
+      "comment" : "Generated from registry surfaces.logbookRhythm.foundations.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Free" : {
       "localizations" : {
@@ -33165,6 +33173,10 @@
           }
         }
       }
+    },
+    "Recent weeks" : {
+      "comment" : "Generated from registry surfaces.logbookRhythm.recentWeeks.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Recently Deleted" : {
       "comment" : "SeptaskKit localization pass 2026-08-09",

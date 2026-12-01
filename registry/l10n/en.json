@@ -1659,6 +1659,12 @@
       "actions.actions.task.selectAll.activeTitle"
     ]
   },
+  "Details": {
+    "text": "Details",
+    "paths": [
+      "surfaces.logbookRhythm.details.title"
+    ]
+  },
   "Device calendars": {
     "text": "Device calendars",
     "paths": [
@@ -2146,6 +2152,12 @@
     ],
     "paths": [
       "settings.copy.backup_import.importSummary.label"
+    ]
+  },
+  "Foundations": {
+    "text": "Foundations",
+    "paths": [
+      "surfaces.logbookRhythm.foundations.title"
     ]
   },
   "Free": {
@@ -3961,6 +3973,12 @@
     "text": "Ready for review",
     "paths": [
       "surfaces.taskPage.blocks.taskPage.conversation.reviewFallback"
+    ]
+  },
+  "Recent weeks": {
+    "text": "Recent weeks",
+    "paths": [
+      "surfaces.logbookRhythm.recentWeeks.title"
     ]
   },
   "Recently Deleted": {
