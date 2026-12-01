@@ -2,8 +2,8 @@
 // `PlanStatus` / `PlanTier` (docs/PREMIUM_LANGUAGE.md, spec §7.1). The server
 // decides access; this only reads its answer.
 
-import { DESIGN_TOKENS, PLAN_UI } from "@/lib/generated/registries";
-import type { Entitlement } from "@/lib/types";
+import { DESIGN_TOKENS, PLAN_UI } from "./generated/registries.ts";
+import type { Entitlement } from "./types.ts";
 
 export type PlanTier = "plus" | "pro";
 export const PLAN_TIERS: readonly PlanTier[] = ["plus", "pro"];
@@ -94,6 +94,29 @@ export function trialEnded(answer: Entitlement | null): boolean {
 /** True when the backend is actively blocking sync on this browser under a Free slot limit. */
 export function isDeviceNotSyncing(answer: Entitlement | null): boolean {
   return Boolean(answer?.enforced && answer.device?.syncing === false && answer.plan === "free");
+}
+
+/** Whether the account's plan includes file sync (`PlanStatus.fileSyncInPlan`); null while loading or signed out. */
+export function fileSyncInPlan(answer: Entitlement | null, signedIn: boolean): boolean | null {
+  if (!signedIn || !answer) return null;
+  if (answer.active) return true;
+  if (typeof answer.limits?.attachmentsGB === "number") return answer.limits.attachmentsGB > 0;
+  return false;
+}
+
+/** Whether the server currently allows uploading attachment bytes (`PlanStatus.attachmentsAllowed`). */
+export function attachmentsAllowed(answer: Entitlement | null): boolean {
+  return !(answer?.enforced && answer.limits?.attachmentsGB === 0);
+}
+
+/** Extracts the server's `upsell` id from an HTTP error body, when present. */
+export function parseApiUpsell(rawBody: string): string | null {
+  try {
+    const parsed = JSON.parse(rawBody) as { upsell?: unknown };
+    return typeof parsed.upsell === "string" && parsed.upsell ? parsed.upsell : null;
+  } catch {
+    return null;
+  }
 }
 
 type Fruit = (typeof DESIGN_TOKENS.fruitAccents)[number];

@@ -66,6 +66,8 @@ data class AccountEntitlement(
     val deviceSyncing: Boolean?,
     /** Plan's syncing device cap (`limits.devices`); null when unlimited or absent. */
     val deviceLimit: Int? = null,
+    /** Plan's synced file storage quota in GB (`limits.attachmentsGB`); null when unlimited or absent. */
+    val attachmentsGb: Double? = null,
 )
 
 /** The private calendar feed (`GET /v1/ical/settings`). [scope] is `all` or `timed`. */
@@ -287,6 +289,7 @@ class SeptenaAccessClient(
             enforced = json.fields["enforced"].booleanValue() ?: false,
             deviceSyncing = device?.fields?.get("syncing").booleanValue(),
             deviceLimit = limits?.fields?.get("devices").longValue()?.toInt(),
+            attachmentsGb = limits?.fields?.get("attachmentsGB").numberDouble(),
         )
     }
 
@@ -400,6 +403,12 @@ class SeptenaAccessClient(
     private fun JsonValue?.longValue(): Long? = when (this) {
         is JsonValue.IntegerValue -> value
         is JsonValue.DecimalValue -> value.toLong()
+        else -> null
+    }
+
+    private fun JsonValue?.numberDouble(): Double? = when (this) {
+        is JsonValue.IntegerValue -> value.toDouble()
+        is JsonValue.DecimalValue -> value
         else -> null
     }
 

@@ -1571,6 +1571,13 @@ private fun TaskHomeScaffold(
                 },
                 modifier = Modifier.padding(bottom = 10.dp),
             )
+            TodayPlanNoticeCard(
+                graph = graph,
+                languageTag = languageTag,
+                isDark = isDark,
+                hasActiveTexture = appearance.hasActiveTexture,
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
         }
         val noticedDo = doing.current?.takeIf { doing.showsNotice }
         val needsYou = doing.endedSince?.let { since -> state.agentRequestTimes.count { !it.isBefore(since) } } ?: 0

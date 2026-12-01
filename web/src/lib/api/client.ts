@@ -18,7 +18,7 @@ import {
   zWsTicketResponse,
   type AccessSummary,
   type AuthMethodEntry,
-  type ChangeEntry,
+  type ChangesPage,
   type DeviceStartResponse,
   type EmailStartResponse,
   type IcalFeedSettings,
@@ -713,12 +713,12 @@ export class SeptenaApiClient {
     }
   }
 
-  async getChanges(entity: string, id: string, limit = 50): Promise<ChangeEntry[]> {
+  async getChanges(entity: string, id: string, limit = 50): Promise<ChangesPage> {
     const qs = new URLSearchParams({ entity, id, limit: String(limit) });
     const res = await this.authedFetch(`/v1/changes?${qs.toString()}`, { method: "GET" });
-    if (!res.ok) return [];
+    if (!res.ok) return { changes: [] };
     const parsed = zChangesResponse.safeParse(await res.json());
-    return parsed.success ? parsed.data.changes : [];
+    return parsed.success ? parsed.data : { changes: [] };
   }
 
   async downloadAttachment(id: string, filename: string): Promise<void> {

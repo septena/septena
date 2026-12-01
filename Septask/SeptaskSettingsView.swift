@@ -537,7 +537,7 @@ struct SeptaskSettingsView: View {
   private var profileSyncAlert: String? {
     let sync = TaskSyncEngine.shared
     if sync.deviceNotSyncing || PlanStatus.shared.deviceNotSyncing {
-      return RegistryPlans.Status.device
+      return RegistrySettings.copy("sync_account_status", "notSyncing")
     }
     if sync.isSyncing || sync.wsConnected || (sync.liveSyncBlocked && sync.lastError == nil) {
       return nil
@@ -548,7 +548,7 @@ struct SeptaskSettingsView: View {
   private var liveSyncSummary: String {
     let sync = TaskSyncEngine.shared
     if sync.deviceNotSyncing || PlanStatus.shared.deviceNotSyncing {
-      return RegistryPlans.Status.device
+      return RegistrySettings.copy("sync_account_status", "notSyncing")
     }
     if sync.isSyncing { return RegistrySettings.copy("syncStatus", "syncing") }
     if sync.pendingOps > 0 { return "\(sync.pendingOps) to send" }

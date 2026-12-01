@@ -189,7 +189,11 @@ export type ChangeEntry = z.infer<typeof zChangeEntry>;
 
 export const zChangesResponse = z.object({
   changes: z.array(zChangeEntry),
+  windowDays: z.number().optional(),
+  hiddenOlder: z.number().optional(),
+  upsell: z.string().nullable().optional(),
 });
+export type ChangesPage = z.infer<typeof zChangesResponse>;
 
 export const zIcalFeedSettings = z.object({
   enabled: z.boolean(),

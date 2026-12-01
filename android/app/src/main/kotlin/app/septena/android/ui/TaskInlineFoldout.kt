@@ -1173,6 +1173,7 @@ internal fun TaskInlineFoldout(
                         taskId = taskId,
                         heading = null,
                         canEdit = canEdit,
+                        languageTag = languageTag,
                         control = labels::control,
                         embedded = true,
                     )

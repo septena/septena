@@ -1592,6 +1592,7 @@ fun TaskDetailScreen(
                                         taskId = taskId,
                                         heading = heading,
                                         canEdit = canEdit,
+                                        languageTag = languageTag,
                                         control = labels::control,
                                     )
                                 }

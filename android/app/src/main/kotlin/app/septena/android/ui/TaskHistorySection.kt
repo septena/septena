@@ -4,19 +4,12 @@ import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -24,7 +17,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -38,7 +30,6 @@ import app.septena.core.TaskProvenance
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames
-import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.generated.RegistryTaskDetail
 import app.septena.core.stringValue
 import app.septena.transport.TaskChange
@@ -178,7 +169,7 @@ internal fun TaskHistoryList(
     }
 
     if (showingPlus) {
-        HistoryPlusSheet(
+        PlusOfferSheet(
             graph = graph,
             languageTag = languageTag,
             onDismiss = { showingPlus = false },
@@ -240,56 +231,6 @@ private fun HistoryEdgeLine(
             )
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun HistoryPlusSheet(
-    graph: AndroidAppGraph,
-    languageTag: String,
-    onDismiss: () -> Unit,
-) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val plans = remember(graph) { PlanSettingsModel(graph) }
-    LaunchedEffect(graph) { plans.refresh(signedIn = true) }
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Spacer(modifier = Modifier.weight(1f))
-                TextButton(onClick = onDismiss) {
-                    Text(plansText(languageTag, "paywall", "done"))
-                }
-            }
-            PlusOffer(plans = plans, languageTag = languageTag)
-        }
-    }
-}
-
-private suspend fun upsellsSeen(graph: AndroidAppGraph): Set<String> =
-    (graph.syncedSettings.value(RegistrySettingKeys.UPSELLS_SEEN) as? JsonValue.ArrayValue)
-        ?.values
-        ?.mapNotNull { it.stringValue() }
-        ?.toSet()
-        .orEmpty()
-
-private suspend fun markUpsellSeen(graph: AndroidAppGraph, id: String) {
-    val current = upsellsSeen(graph)
-    if (id in current) return
-    val updated = (current + id).sorted().map { JsonValue.StringValue(it) }
-    graph.syncedSettingsMutator.set(RegistrySettingKeys.UPSELLS_SEEN, JsonValue.ArrayValue(updated))
-    graph.sync.noteLocalChange()
-    graph.sync.requestSync()
 }
 
 @Composable

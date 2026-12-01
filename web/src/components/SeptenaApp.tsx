@@ -176,7 +176,7 @@ import { QuickFindModal, type CommandBarItem } from "./QuickFindModal";
 import { RegistryIcon } from "./RegistryIcon";
 import { SettingsModal, type SettingsTab } from "./SettingsModal";
 import { PlanMark, PlanSheet } from "./PlanLanguage";
-import { accountPlan, isDeviceNotSyncing, planColors, trialEnded, upsellMoment } from "@/lib/plans";
+import { accountPlan, attachmentsAllowed, fileSyncInPlan, isDeviceNotSyncing, planColors, trialEnded, upsellMoment } from "@/lib/plans";
 import { BootSplash } from "./BootSplash";
 import { SignInScreen } from "./SignInScreen";
 import { TaskPageDrawer } from "./TaskPageDrawer";
@@ -3938,8 +3938,13 @@ export function SeptenaApp() {
       onUploadAttachment: async (file) => {
         await engine.uploadAttachment(task.id, file);
       },
-      onDownloadAttachment: (att) => void api.downloadAttachment(att.id, att.filename),
+      onDownloadAttachment: (att) => api.downloadAttachment(att.id, att.filename),
       onDeleteAttachment: (att) => void engine.deleteAttachment(att),
+      upsellsSeen,
+      onMarkUpsellSeen: markUpsellSeen,
+      onOpenPlanSheet: (id) => setUpsellSheet(id),
+      fileSyncInPlan: fileSyncInPlan(entitlement, bootPhase === "signed_in"),
+      attachmentsAllowed: attachmentsAllowed(entitlement),
       onAssignToAgent: (assignee) => void engine.assignTaskToAgent(task.id, assignee),
       onAnswerQuestion: (questionTurn, answers, hold) => {
         const input = answerTurnInput(questionTurn, answers);
