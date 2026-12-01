@@ -6,6 +6,7 @@ import { logEvent, randomId, sha256Base64Url } from "../util.js";
 import { buildIcalFeed, icalEtag, type IcalScope } from "../ical.js";
 import { isValidTz, todayYMD } from "../tz.js";
 import { MAX_ATTACHMENT_BYTES, zId } from "../store/columns.js";
+import { MAX_SEED_ROWS, STAT_METRICS } from "../store/stats.js";
 import { zPushBody, type Op } from "../store/ops.js";
 import type { ChangeEntry } from "../store/TaskStore.js";
 import { USER_ID_RE, accountStoreFor } from "../store/AccountStore.js";
@@ -589,6 +590,8 @@ async function requireSyncUser(c: Ctx, next: Next) {
 }
 
 api.use("/sync/*", requireSyncUser, loadPlan("open", "sync"), requireSyncDevice);
+api.use("/stats/seed", requireUser, loadPlan("open", "sync"), requireSyncDevice);
+api.use("/stats/clear", requireUser);
 api.use("/attachments/*", requireUser, loadPlan("closed", "attachments"), requireSyncDevice);
 api.use("/account", async (c, next) => {
   const header = c.req.header("Authorization") ?? "";
@@ -654,6 +657,9 @@ export const zSyncPullQuery = z.object({
     // `doSessions=1`: the client syncs the `doSession` entity (TaskStore.pull).
     doSessions: z.enum(["0", "1"]).default("0"),
     repeatWindows: z.enum(["0", "1"]).default("0"),
+    // `statDays=1`: the page carries `statDays`, every user stats row, when
+    // they changed after `since` (docs/USER_STATS_SPEC.md §5). Read-only.
+    statDays: z.enum(["0", "1"]).default("0"),
   });
 
 api.get("/sync/pull", async (c) => {
@@ -668,7 +674,35 @@ api.get("/sync/pull", async (c) => {
     q.data.refs === "1",
     q.data.doSessions === "1",
     q.data.repeatWindows === "1",
+    q.data.statDays === "1",
   ));
+});
+
+// ---- user stats (docs/USER_STATS_SPEC.md §5, ADR 0063) ----
+
+/// A device's own `stat_days` rows from before it had an account.
+export const zStatSeedBody = z.object({
+  rows: z.array(z.object({
+    day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "expected YYYY-MM-DD"),
+    metric: z.string().refine((m) => STAT_METRICS.includes(m), "unknown metric"),
+    count: z.number().int().min(1).max(1_000_000),
+  }).strict()).max(MAX_SEED_ROWS),
+}).strict();
+
+/// First sign-in of a device that counted without an account: its local
+/// rows replace the account's, once, while the account may take them
+/// (`StatBook.seedAllowed`). Otherwise the seed is ignored: `seeded: false`.
+api.post("/stats/seed", async (c) => {
+  const body = await parse(c, zStatSeedBody);
+  if (body instanceof Response) return body;
+  const seeded = await storeFor(c.env, c.get("userId")).seedStatDays(body.rows);
+  return c.json({ seeded });
+});
+
+/// "Clear reflection stats": removes every `stat_days` row, never a task.
+api.post("/stats/clear", async (c) => {
+  const cleared = await storeFor(c.env, c.get("userId")).clearStatDays();
+  return c.json({ cleared });
 });
 
 async function liveSocket(c: Ctx) {

@@ -1178,6 +1178,26 @@ function validateStats(stats) {
   assert(stats.rules.defaultWeekEndsOn <= 7, "stats.json: rules.defaultWeekEndsOn must be 1..7");
 }
 
+// The Weekly Reflection copy (surfaces.json `weeklyReflection`, #56): one
+// line per stats note, with exactly the note's params as placeholders.
+function validateWeeklyReflection(surfaces, stats, caps) {
+  const wr = surfaces.weeklyReflection;
+  assert(wr && wr.featureId in caps.capabilities, "surfaces.json: weeklyReflection missing or unknown featureId");
+  for (const f of ["doneLabel", "letGoLabel", "clearTitle"]) {
+    assert(typeof wr[f] === "string" && wr[f].length > 0, `surfaces.json: weeklyReflection.${f} missing`);
+  }
+  const noteIds = stats.notes.map((n) => n.id);
+  assert(Array.isArray(wr.notes) && wr.notes.map((n) => n.id).join() === noteIds.join(),
+    `surfaces.json: weeklyReflection.notes must list the stats.json notes in order (${noteIds.join(", ")})`);
+  for (const n of wr.notes) {
+    const want = stats.notes.find((x) => x.id === n.id).params;
+    const got = [...n.text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]);
+    assert(got.length === want.length && want.every((p) => got.includes(p)),
+      `surfaces.json: weeklyReflection note ${n.id} must use exactly {${want.join("}, {")}}`);
+  }
+  assert(surfaces.prompts.items.some((p) => p.id === "clearReflectionStats"), "surfaces.json: prompt clearReflectionStats missing");
+}
+
 // ---- beta.json (ADR 0064) ----
 function validateBeta(beta, caps) {
   assert(beta.version === 1, "beta.json: version must be 1");
@@ -3321,7 +3341,7 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   const capsForClients = Object.fromEntries(Object.entries(caps.capabilities).map(([id, { docs, ...rest }]) => [id, rest]));
   lines.push(`export const CAPABILITIES = ${JSON.stringify(capsForClients)} as const;`);
   lines.push(`export const ACTIONS_CATALOG = ${JSON.stringify({ actions: actions.actions, contextMenus: actions.contextMenus, menuBar: actions.menuBar, shortcutsSheet: actions.shortcutsSheet })} as const;`);
-  lines.push(`export const SURFACES_CATALOG = ${JSON.stringify({ notices: surfaces.notices, prompts: surfaces.prompts, toasts: surfaces.toasts, taskAttributes: surfaces.taskAttributes, taskDateBoard: surfaces.taskDateBoard, taskPage: surfaces.taskPage, taskReferences: surfaces.taskReferences, waiting: surfaces.waiting, reviewRow: surfaces.reviewRow, taskRow: surfaces.taskRow, sharing: surfaces.sharing, avatar: surfaces.avatar, accountSwitch: surfaces.accountSwitch, deviceSignIn: surfaces.deviceSignIn, quickFind: surfaces.quickFind, checklistProjects: surfaces.checklistProjects, missedRepeat: surfaces.missedRepeat, listSort: surfaces.listSort, topBar: surfaces.topBar, support: surfaces.support, fadeSweep: surfaces.fadeSweep })} as const;`);
+  lines.push(`export const SURFACES_CATALOG = ${JSON.stringify({ notices: surfaces.notices, prompts: surfaces.prompts, toasts: surfaces.toasts, taskAttributes: surfaces.taskAttributes, taskDateBoard: surfaces.taskDateBoard, taskPage: surfaces.taskPage, taskReferences: surfaces.taskReferences, waiting: surfaces.waiting, reviewRow: surfaces.reviewRow, taskRow: surfaces.taskRow, sharing: surfaces.sharing, avatar: surfaces.avatar, accountSwitch: surfaces.accountSwitch, deviceSignIn: surfaces.deviceSignIn, quickFind: surfaces.quickFind, checklistProjects: surfaces.checklistProjects, missedRepeat: surfaces.missedRepeat, listSort: surfaces.listSort, topBar: surfaces.topBar, support: surfaces.support, fadeSweep: surfaces.fadeSweep, weeklyReflection: surfaces.weeklyReflection })} as const;`);
   lines.push(`export const FIRST_RUN = ${JSON.stringify(surfaces.firstRun)} as const;`);
   lines.push("/** Plan limits (registry/plans.json). The server's plan table: every gate reads these, never a plan name. */");
   lines.push(`export const PLAN_LIMITS = ${JSON.stringify(plans.limits)} as const;`);
@@ -3981,6 +4001,7 @@ validatePlans(plans, icons, caps, importSources);
 validateSignIn(signIn, icons, caps, plans);
 validateBeta(beta, caps);
 validateStats(stats);
+validateWeeklyReflection(surfaces, stats, caps);
 validateConformance();
 validateCodeMap(readJSON("registry/code-map.json"), caps);
 validateSkills();

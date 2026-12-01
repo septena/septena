@@ -712,7 +712,7 @@ enum RegistrySettings {
   static let helpURL = URL(string: "https://septena.app/help")!
   /// The public version history (changelog/updates/, rendered by septena.app).
   static let changelogURL = URL(string: "https://septena.app/changelog")!
-  static let syncedKeys: [String] = ["welcomeName", "telemetryLevel", "calendarHiddenTitles", "rolledInDismissedOn", "homeTimezone", "agentsPaused", "agentCommentNotifications", "agentCommentNotificationsByAgent", "getStartedDismissed", "getStartedSteps", "upsellsSeen", "onboardedAt", "accentColor", "canvasTexture", "textureIntensity", "textureMotion", "smartListOrder", "smartListHidden", "smartListPlacement", "listSort", "companionShowInbox", "companionDayRing", "tasksShowAging", "fadeSweptAt", "fadeSweepDismissedOn"]
+  static let syncedKeys: [String] = ["welcomeName", "telemetryLevel", "calendarHiddenTitles", "rolledInDismissedOn", "homeTimezone", "agentsPaused", "agentCommentNotifications", "agentCommentNotificationsByAgent", "getStartedDismissed", "getStartedSteps", "upsellsSeen", "onboardedAt", "accentColor", "canvasTexture", "textureIntensity", "textureMotion", "smartListOrder", "smartListHidden", "smartListPlacement", "listSort", "companionShowInbox", "companionDayRing", "showReflectionStats", "tasksShowAging", "fadeSweptAt", "fadeSweepDismissedOn"]
 
   enum StorageKey {
     static let welcomeName = "septena.homepage.welcomeName"
@@ -764,6 +764,7 @@ enum RegistrySettings {
     static let textureMotion: String = "still"
     static let companionShowInbox: Bool = true
     static let companionDayRing: Bool = false
+    static let showReflectionStats: Bool = true
     static let spotlightEnabled: Bool = true
     static let appearanceMode: String = "system"
     static let syncTheme: Bool = true
@@ -907,6 +908,7 @@ enum RegistrySettings {
         RegistrySettingsItem(kind: "setting", key: "todayShowCompleted", page: nil, surface: nil, label: RegistryL10n.t("Show completed tasks"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "lists.today"),
         RegistrySettingsItem(kind: "setting", key: "tasksShowAging", page: nil, surface: nil, label: RegistryL10n.t("Fade inactive tasks"), detail: RegistryL10n.t("Tasks without activity for 14 days fade out and move to Review. This applies on all your devices."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "task.aging"),
         RegistrySettingsItem(kind: "setting", key: "tasksShowFaded", page: nil, surface: nil, label: RegistryL10n.t("Show faded tasks"), detail: RegistryL10n.t("Show faded tasks in projects and areas."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "task.aging"),
+        RegistrySettingsItem(kind: "setting", key: "showReflectionStats", page: nil, surface: nil, label: RegistryL10n.t("Show weekly reflection"), detail: RegistryL10n.t("Shows what you finished and let go of each week, at the top of the weekly sweep and in the Logbook. When it is off, Septena keeps the counts but hides them."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "fade.sweep"),
         RegistrySettingsItem(kind: "setting", key: "tasksFilingSuggestions", page: nil, surface: nil, label: RegistryL10n.t("Suggest where to file"), detail: RegistryL10n.t("Learn where you usually file similar tasks."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "edit.filing-suggestion"),
         RegistrySettingsItem(kind: "setting", key: "badgeShowOverdue", page: nil, surface: nil, label: RegistryL10n.t("Overdue app icon badge"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["macos"], featureId: "settings.display"),
         RegistrySettingsItem(kind: "setting", key: "sidebarCounts", page: nil, surface: nil, label: RegistryL10n.t("Show sidebar counts"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["web"], featureId: "settings.display"),
@@ -2197,6 +2199,7 @@ enum RegistryNotices {
 enum RegistryPromptID: String, CaseIterable, Hashable, Sendable {
   case deletePermanently = "deletePermanently"
   case emptyTrash = "emptyTrash"
+  case clearReflectionStats = "clearReflectionStats"
   case deleteSection = "deleteSection"
   case deleteArea = "deleteArea"
   case deleteProject = "deleteProject"
@@ -2259,6 +2262,7 @@ enum RegistryPrompts {
   static let errorConfirmTitle: String = RegistryL10n.t("OK")
   /// Prompts with fixed copy. Prompts with counts or names are functions below.
   static let fixed: [RegistryPromptID: RegistryPromptCopy] = [
+    .clearReflectionStats: RegistryPromptCopy(id: .clearReflectionStats, title: RegistryL10n.t("Clear reflection stats?"), message: RegistryL10n.t("This deletes your weekly counts. Your tasks stay as they are."), confirmTitle: RegistryL10n.t("Clear"), options: []),
     .deleteSection: RegistryPromptCopy(id: .deleteSection, title: RegistryL10n.t("Delete this section?"), message: RegistryL10n.t("Its tasks stay in the project."), confirmTitle: RegistryL10n.t("Delete Section"), options: []),
     .rescheduleFixedRepeat: RegistryPromptCopy(id: .rescheduleFixedRepeat, title: RegistryL10n.t("Reschedule repeating task?"), message: RegistryL10n.t("Move only this task, or update the repeating schedule to the new date?"), confirmTitle: nil, options: [RegistryPromptOption(id: .exception, title: RegistryL10n.t("Only This Task")), RegistryPromptOption(id: .updateRule, title: RegistryL10n.t("Update Schedule"))]),
     .changeNotSaved: RegistryPromptCopy(id: .changeNotSaved, title: RegistryL10n.t("A change couldn’t be saved"), message: RegistryL10n.t("One edit was rolled back and is not stored. Anything you typed just now may need retyping. Later changes still save normally."), confirmTitle: RegistryL10n.t("OK"), options: []),

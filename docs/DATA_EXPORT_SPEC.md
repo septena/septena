@@ -31,6 +31,7 @@ Turn Septena's existing local JSON export (`Septask/SeptaskDataTransfer.swift`) 
 - Keep `septena_export_version: 1` backward-compatible by adding optional keys and new tables (`checklist_item`, `tag`, `task_tag`, `task_convo`, `change_log` when exported from server) — older readers ignore unknown keys/tables.
 - Every task column defined in `registry/entities.json` MUST be serialized in `TaskJSONTransfer.taskDict` and restored in `upsertTask` (enforced by a unit test comparing exported keys against `registry/entities.json`).
 - Table `task_ref` (`TASK_REFERENCES_SPEC.md` §9): `id`, `taskID`, `key`, `kind`, `role`, `snapshot` (object), `position`, `createdBy`, `lastSeenAt`, `createdAt`. An absent value is an absent key, as in `checklist_item`. The app's exporter reads the local store, so it writes this table from R1 on (#387), when that store has references. `GET /v1/export` (EX2) writes the same rows.
+- Table `stat_days` (`USER_STATS_SPEC.md` §2, §5): `day` (`YYYY-MM-DD`), `metric` (a `registry/stats.json` id), `count` (integer above 0). Content-free: no task id, title or container. A signed-in device writes the rows it pulled (`/v1/sync/pull?statDays=1`); a device without an account writes its local table. An import into a device without an account restores the rows as they are; a signed-in device never pushes them (the server counts its own). The account copy (`TaskStore.copyExport`) carries the table too, and account deletion removes it.
 - Round-trip invariant: exporting a local store to JSON and importing into a fresh store via `TaskJSONTransfer.apply` (and later `#99`) produces an identical task dataset with zero lost fields.
 
 ### 3.2 Markdown (`septena-tasks-YYYY-MM-DD.md`)
@@ -53,7 +54,7 @@ Turn Septena's existing local JSON export (`Septask/SeptaskDataTransfer.swift`) 
 ## 5. Backend export endpoint (signed-in & future Web/Android)
 
 - `GET /v1/export?format=json|markdown|csv` on `api.septena.app` (authenticated with user's session token; free on every plan per ADR 0010).
-- Streams the user's `TaskStore` snapshot (areas, projects, tasks, checklists, tags, convos, turns, change history). Attachment binaries are listed by pointer/download URL in JSON or bundled client-side to stay within Worker memory limits.
+- Streams the user's `TaskStore` snapshot (areas, projects, tasks, checklists, tags, convos, turns, change history, `stat_days`). Attachment binaries are listed by pointer/download URL in JSON or bundled client-side to stay within Worker memory limits.
 
 ## 6. Phases
 

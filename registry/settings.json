@@ -443,6 +443,21 @@
       ],
       "featureId": "sync.backend"
     },
+    "showReflectionStats": {
+      "scope": "synced",
+      "type": "bool",
+      "default": true,
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
+      "featureId": "fade.sweep"
+    },
     "spotlightEnabled": {
       "scope": "device",
       "storageKey": "septena.spotlight.enabled",
@@ -1975,6 +1990,12 @@
               "key": "tasksShowFaded",
               "label": "Show faded tasks",
               "detail": "Show faded tasks in projects and areas."
+            },
+            {
+              "kind": "setting",
+              "key": "showReflectionStats",
+              "label": "Show weekly reflection",
+              "detail": "Shows what you finished and let go of each week, at the top of the weekly sweep and in the Logbook. When it is off, Septena keeps the counts but hides them."
             },
             {
               "kind": "setting",

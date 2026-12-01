@@ -40,6 +40,7 @@ import {
   zRefreshBody,
   zRenameConnectionBody,
   zSid,
+  zStatSeedBody,
   zSyncPullQuery,
 } from "./routes.js";
 import {
@@ -168,6 +169,8 @@ export const ROUTES: RouteDoc[] = [
   { method: "POST", path: "/sync/ws-ticket", tag: "sync", auth: "app", summary: "A one-use ticket for a browser WebSocket.", ok: { 200: "The ticket." } },
   { method: "GET", path: "/sync/ws", tag: "sync", auth: "app", summary: "The live sync WebSocket. A browser sends `?ticket=` from /sync/ws-ticket.", stream: "websocket", ok: { 101: "Switching to WebSocket." } },
   { method: "GET", path: "/changes", tag: "sync", auth: "app", summary: "The change history: who changed what, with the values before and after.", query: zChangesQuery, ok: { 200: "The changes." } },
+  { method: "POST", path: "/stats/seed", tag: "sync", auth: "app", summary: "Seed the account's user stats with this device's own counts from before it had an account. Taken once, only while the account has no stats of its own (or, on a new account, within a day of its first count); otherwise ignored with `seeded: false`.", body: zStatSeedBody, ok: { 200: "Whether the seed was taken." } },
+  { method: "POST", path: "/stats/clear", tag: "sync", auth: "app", summary: "Clear the account's user stats (`stat_days`). Tasks stay as they are.", ok: { 200: "The number of rows removed." } },
   { method: "GET", path: "/notes/history", tag: "sync", auth: "app", summary: "The revisions of a project's or an area's notes.", query: zHistoryQuery, ok: { 200: "The revisions." } },
   { method: "PUT", path: "/attachments/:id", tag: "sync", auth: "app", summary: "Upload the bytes of an attachment whose metadata was pushed.", params: { id: zId }, binaryBody: true, ok: { 200: "Stored." } },
   { method: "GET", path: "/attachments/:id", tag: "sync", auth: "app", summary: "Download the bytes of an attachment.", params: { id: zId }, stream: "bytes", ok: { 200: "The file." } },

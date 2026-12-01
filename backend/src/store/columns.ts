@@ -113,6 +113,10 @@ export const SETTING_VALUES = {
   companionShowInbox: z.boolean(),
   /// Show solar 24-hour day ring with calendar blocks on companion displays (default: false).
   companionDayRing: z.boolean(),
+  /// Settings ▸ General ▸ Lists: show the Weekly Reflection and Logbook stat
+  /// headers (docs/USER_STATS_SPEC.md §6, default true). Off hides them; it
+  /// never deletes `stat_days`.
+  showReflectionStats: z.boolean(),
   /// When the last weekly sweep finished, on any device (§5).
   fadeSweptAt: z.string().regex(new RegExp(ENTITY_PATTERNS.stamp), "expected ISO time").max(ENTITY_LIMITS.stampMax),
   /// The sweep day whose prompt the user dismissed, on any device.

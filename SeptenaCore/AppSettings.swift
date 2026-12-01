@@ -102,6 +102,10 @@ struct AppSettings: Codable {
   var companionShowInbox: Bool? = nil
   var companionDayRing: Bool? = nil
 
+  /// Settings ▸ General ▸ Lists "Show weekly reflection" (docs/USER_STATS_SPEC.md §6).
+  /// Nil = on (the registry default).
+  var showReflectionStats: Bool? = nil
+
   /// When the first-run welcome (section picker + chained onboarding) was
   /// completed. The durable, cross-device "this account has been welcomed"
   /// marker: synced so a returning user's *new* device never re-shows the
@@ -153,5 +157,6 @@ struct AppSettings: Codable {
     case listSort = "list_sort"
     case companionShowInbox = "companion_show_inbox"
     case companionDayRing = "companion_day_ring"
+    case showReflectionStats = "show_reflection_stats"
   }
 }

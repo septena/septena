@@ -31,6 +31,7 @@ import Testing
     "listSort": .object(["today": .string("when")]),
     "companionShowInbox": .bool(false),
     "companionDayRing": .bool(true),
+    "showReflectionStats": .bool(false),
   ]
 
   @Test(arguments: RegistrySettings.syncedKeys)

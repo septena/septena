@@ -68,6 +68,8 @@ import {
 } from "./shares.js";
 import { advancesBySchedule, repeatOccurrence, repeatWindow, scheduledSlot } from "./repeatWindows.js";
 import { mergeNotes } from "./mergeText.js";
+import { StatBook } from "./stats.js";
+import type { StatClock, StatRow, StatTask } from "../core/index.js";
 import type { BetaUsage } from "./betaInvites.js";
 import { AGENT_KEY_CLIENT, AGENT_KEY_CLIENT_NAME, AGENT_KEY_EXPIRES_AT, SESSION_HEADER, SessionBook, type RenewResult, type SessionGrant } from "./sessions.js";
 
@@ -436,6 +438,13 @@ export class TaskStore extends DurableObject<Env> {
   private sql: SqlStorage;
   private sessions: SessionBook;
   private shares: ShareBook;
+  /// User stats (docs/USER_STATS_SPEC.md): `stat_days`, counted in the
+  /// transaction of each write.
+  private stats: StatBook;
+  /// The account's day and UTC offset, read at most once a minute and again
+  /// after each push (a push may change `homeTimezone`).
+  private statClockCache: StatClock | null = null;
+  private statClockAt = 0;
   private drainingShares = false;
   /// Shared projects this push asks to delete (`shareRefusal`).
   private doomedShares = new Set<string>();
@@ -452,6 +461,7 @@ export class TaskStore extends DurableObject<Env> {
     this.sql = ctx.storage.sql;
     this.sessions = new SessionBook(this.sql);
     this.shares = new ShareBook(this.sql);
+    this.stats = new StatBook(this.sql, { get: (k) => this.meta(k), set: (k, v) => this.setMeta(k, v) });
     ctx.blockConcurrencyWhile(async () => {
       this.migrate();
       if ((await ctx.storage.getAlarm()) === null) {
@@ -504,6 +514,75 @@ export class TaskStore extends DurableObject<Env> {
         logEvent("issue_refs_backfill_failed", { error: e instanceof CoreInputError ? e.message : "unexpected" });
       }
     }
+    // User stats: the history the task rows still show, once (§5). It runs
+    // on wake, before any write can count, so nothing counts twice.
+    if (this.meta("statsBackfillV1") === 0) {
+      try {
+        this.ctx.storage.transactionSync(() => this.stats.backfill(this.statClock(), this.meta("rev")));
+      } catch (e) {
+        logEvent("stats_backfill_failed", { error: e instanceof CoreInputError ? e.message : "unexpected" });
+        this.stats.skipBackfill();
+      }
+      this.statClockCache = null;
+    }
+  }
+
+  // ---- user stats (docs/USER_STATS_SPEC.md, src/store/stats.ts) ----
+
+  private statClock(): StatClock {
+    const now = Date.now();
+    if (!this.statClockCache || now - this.statClockAt > 60_000) {
+      this.statClockCache = StatBook.clock(this.readSetting("homeTimezone"));
+      this.statClockAt = now;
+    }
+    return this.statClockCache;
+  }
+
+  /// The stats row of a task before a write, when the write can count.
+  private statBefore(entity: string, id: string, fields: Record<string, unknown> | null): StatTask | null | undefined {
+    if (entity === "task") return this.stats.task(id);
+    if (entity === "convo" && fields && "endState" in fields) return this.stats.task(id);
+    return undefined;
+  }
+
+  /// Counts a task (or its conversation's `endState`) write. A failure in
+  /// the stats never fails the write: it is logged and skipped.
+  private countTask(id: string, before: StatTask | null | undefined, actor: string): void {
+    if (before === undefined) return;
+    try {
+      this.stats.countTask(before, this.stats.task(id), actor, this.statClock());
+    } catch (e) {
+      logEvent("stats_count_failed", { error: e instanceof CoreInputError ? e.message : "unexpected" });
+    }
+  }
+
+  private countSweep(before: unknown, after: unknown, actor: string): void {
+    try {
+      this.stats.countSweep(before, after, actor, this.statClock());
+    } catch (e) {
+      logEvent("stats_count_failed", { error: e instanceof CoreInputError ? e.message : "unexpected" });
+    }
+  }
+
+  /// Every `stat_days` row (export, tests).
+  readStatDays(): StatRow[] {
+    return this.stats.rows();
+  }
+
+  /// A device's local counts from before it had an account, once (§5).
+  /// Ignored (false) unless the account may still take a seed.
+  seedStatDays(rows: StatRow[]): boolean {
+    const taken = this.ctx.storage.transactionSync(() => this.stats.seed(rows, () => this.nextRev()));
+    if (taken) this.broadcast(this.meta("rev"));
+    return taken;
+  }
+
+  /// "Clear reflection stats": wipes `stat_days`, never a task. Answers the
+  /// rows removed.
+  clearStatDays(): number {
+    const n = this.ctx.storage.transactionSync(() => this.stats.clear(() => this.nextRev()));
+    this.broadcast(this.meta("rev"));
+    return n;
   }
 
   /// Waiting (docs/REVIEW_SPEC.md §6): a write that starts a wait without a
@@ -845,6 +924,7 @@ export class TaskStore extends DurableObject<Env> {
     `);
     this.sessions.migrate();
     this.shares.migrate();
+    this.stats.migrate();
     // The name the user gave an agent (pairing or Settings rename). Null =
     // the client's registered name.
     const connectionCols = this.sql.exec<{ name: string }>("PRAGMA table_info(connections)").toArray().map((r) => r.name);
@@ -965,6 +1045,7 @@ export class TaskStore extends DurableObject<Env> {
     } finally {
       this.reason = null;
       this.doomedShares.clear();
+      this.statClockCache = null;
     }
     if (sharing) this.kickShares();
     const appliedThrough = this.meta("rev");
@@ -1040,8 +1121,10 @@ export class TaskStore extends DurableObject<Env> {
 
     if (op.op === "delete") {
       if (!row || row.deletedAt) return { clientOpId: op.clientOpId, status: "noop" };
+      const statBefore = this.statBefore(op.entity, op.id, null);
       const rev = this.nextRev();
       this.sql.exec(`UPDATE ${spec.table} SET deletedAt = ?, rev = ?, updatedAt = ? WHERE id = ?`, now, rev, now, op.id);
+      this.countTask(op.id, statBefore, actor);
       // The deleted row's last values, so the log can show (and a later
       // tool can restore) what was removed.
       const gone = decodeRow(spec, row as Record<string, unknown>);
@@ -1202,6 +1285,8 @@ export class TaskStore extends DurableObject<Env> {
       op.fields.fadedAt = null;
     }
 
+    const statBefore = this.statBefore(op.entity, op.id, op.fields);
+    const sweptBefore = op.entity === "setting" && op.id === "fadeSweptAt" ? this.readSetting("fadeSweptAt") : undefined;
     const rev = this.nextRev();
     const cols = Object.entries(spec.columns);
     if (!row) {
@@ -1216,6 +1301,8 @@ export class TaskStore extends DurableObject<Env> {
       const values = names.map((n) => encodeValue(spec.columns[n], op.fields[n]));
       this.sql.exec(`UPDATE ${spec.table} SET ${sets} WHERE id = ?`, ...values, rev, now, op.id);
     }
+    this.countTask(op.id, statBefore, actor);
+    if (sweptBefore !== undefined) this.countSweep(sweptBefore, this.readSetting("fadeSweptAt"), actor);
     if (op.entity === "task" && row && "status" in op.fields && op.fields.status !== row.status && !isAgentActor(actor)) {
       if (op.fields.status === "cancelled" && this.isTurnDown(row, actor)) this.rememberTurnDown(op.id, now);
       if (op.fields.status === "open") this.forgetTurnDown(op.id);
@@ -1845,8 +1932,10 @@ export class TaskStore extends DurableObject<Env> {
       "SELECT fadedAt FROM tasks WHERE id = ? AND deletedAt IS NULL AND status = 'open'", taskId,
     ).toArray()[0];
     if (!row?.fadedAt) return;
+    const statBefore = this.stats.task(taskId);
     const rev = this.nextRev();
     this.sql.exec("UPDATE tasks SET fadedAt = NULL, rev = ?, updatedAt = ? WHERE id = ?", rev, now, taskId);
+    this.countTask(taskId, statBefore, actor);
     this.log(rev, "task", taskId, "upsert", ["fadedAt"], null, actor, now, { fadedAt: [row.fadedAt, null] });
   }
 
@@ -1871,7 +1960,10 @@ export class TaskStore extends DurableObject<Env> {
       "SELECT endState FROM convos WHERE id = ? AND deletedAt IS NULL", taskId,
     ).toArray()[0];
     if (row?.endState !== "needs_verify") return;
+    const statBefore = this.stats.task(taskId);
     this.writeConvoServerFields(taskId, { endState: "agent_assisted_done", endStateAt: now }, "upsert", actor, now);
+    // Accepting from Review: the done counts as done with an agent.
+    this.countTask(taskId, statBefore, actor);
   }
 
   private liveTask(id: string): boolean {
@@ -2629,9 +2721,12 @@ export class TaskStore extends DurableObject<Env> {
   /// before it existed decode pulled entities strictly and would fail on it,
   /// so they get no setting rows (their cursor still moves past them).
   /// The other flags do the same for entities that came later.
+  /// `includeStatDays`: the page carries `statDays`, every `stat_days` row,
+  /// when they changed after `since` (or `since` is 0). The client replaces
+  /// its own copy with it. Clients never push these rows.
   pull(
     since: number, limit: number, includeSettings = false, includeChecklists = false, includeTags = false,
-    includeRefs = false, includeDoSessions = false, supportsRepeatWindows = true,
+    includeRefs = false, includeDoSessions = false, supportsRepeatWindows = true, includeStatDays = false,
   ): PullResult {
     this.reconcileRepeats();
     const n = Math.min(Math.max(limit, 1), MAX_PULL);
@@ -2669,6 +2764,7 @@ export class TaskStore extends DurableObject<Env> {
       })),
       nextSince,
       hasMore: merged.length > n,
+      ...(includeStatDays && (since === 0 || this.stats.rev() > since) ? { statDays: this.stats.rows() } : {}),
     };
   }
 
