@@ -31,9 +31,17 @@ import { REFUSALS, type RefusalCode } from "../errors.js";
 import {
   sendAgentPushes,
   type AgentPush,
+  type PushKind,
   type PushPlatform,
   type PushTokenRow,
+  type WidgetPlatform,
 } from "../api/apns.js";
+import {
+  dispatchWidgetPush,
+  isWidgetPlatform,
+  normalizePushToken,
+  WIDGET_PUSH_COALESCE_SECONDS,
+} from "../api/widgetPush.js";
 import {
   MAX_AGENT_WEBHOOKS,
   SSE_HEARTBEAT_MS,
@@ -492,6 +500,11 @@ export class TaskStore extends DurableObject<Env> {
     );
     if (!turnCols.has("questions")) this.sql.exec("ALTER TABLE turns ADD COLUMN questions TEXT");
     if (!turnCols.has("answers")) this.sql.exec("ALTER TABLE turns ADD COLUMN answers TEXT");
+    // Widget push tokens share the table with alert tokens (docs/WIDGETS_V2_SPEC.md §5.3).
+    const pushCols = new Set(
+      this.sql.exec<{ name: string }>("PRAGMA table_info(push_tokens)").toArray().map((r) => r.name),
+    );
+    if (!pushCols.has("kind")) this.sql.exec("ALTER TABLE push_tokens ADD COLUMN kind TEXT NOT NULL DEFAULT 'alert'");
     if (this.meta("reviewUnfadeV1") === 0) {
       this.ctx.storage.transactionSync(() => {
         this.unfadeWaiting();
@@ -3405,55 +3418,64 @@ export class TaskStore extends DurableObject<Env> {
   upsertPushToken(entry: {
     token: string;
     deviceId?: string | null;
-    platform: PushPlatform;
+    platform: PushPlatform | WidgetPlatform;
+    kind?: PushKind;
     sandbox: boolean;
   }): PushTokenRow {
-    const token = entry.token.trim().toLowerCase();
+    const kind: PushKind = entry.kind === "widget" ? "widget" : "alert";
+    const platform: PushPlatform | WidgetPlatform = kind === "widget"
+      ? (isWidgetPlatform(entry.platform) ? entry.platform : "ios-widgets")
+      : entry.platform === "watchos" ? "watchos" : "ios";
+    const token = normalizePushToken(platform, entry.token);
     const deviceId = entry.deviceId?.trim() || null;
-    const platform: PushPlatform = entry.platform === "watchos" ? "watchos" : "ios";
     const sandbox = !!entry.sandbox;
     const now = new Date().toISOString();
     this.ctx.storage.transactionSync(() => {
-      // If this device rotated its APNs token on the same platform, drop its
-      // superseded token so one device does not receive duplicate alerts.
+      // If this device rotated its push token on the same platform, drop its
+      // superseded token so one device does not receive duplicate pushes.
       if (deviceId) {
         this.sql.exec(
-          "DELETE FROM push_tokens WHERE deviceId = ? AND platform = ? AND token != ?",
-          deviceId, platform, token,
+          "DELETE FROM push_tokens WHERE deviceId = ? AND platform = ? AND kind = ? AND token != ?",
+          deviceId, platform, kind, token,
         );
       }
       this.sql.exec(
-        `INSERT INTO push_tokens (token, deviceId, platform, sandbox, updatedAt)
-         VALUES (?, ?, ?, ?, ?)
+        `INSERT INTO push_tokens (token, deviceId, platform, kind, sandbox, updatedAt)
+         VALUES (?, ?, ?, ?, ?, ?)
          ON CONFLICT(token) DO UPDATE SET
            deviceId = COALESCE(excluded.deviceId, push_tokens.deviceId),
            platform = excluded.platform,
+           kind = excluded.kind,
            sandbox = excluded.sandbox,
            updatedAt = excluded.updatedAt`,
-        token, deviceId, platform, sandbox ? 1 : 0, now,
+        token, deviceId, platform, kind, sandbox ? 1 : 0, now,
       );
     });
-    return { token, deviceId, platform, sandbox, updatedAt: now };
+    return { token, deviceId, platform, kind, sandbox, updatedAt: now };
   }
 
+  /// Apple tokens are stored lower case; an FCM token keeps its case.
   deletePushToken(token: string): boolean {
-    const clean = token.trim().toLowerCase();
-    return this.sql.exec("DELETE FROM push_tokens WHERE token = ?", clean).rowsWritten > 0;
+    const raw = token.trim();
+    return this.sql.exec("DELETE FROM push_tokens WHERE token IN (?, ?)", raw, raw.toLowerCase()).rowsWritten > 0;
   }
 
-  listPushTokens(): PushTokenRow[] {
+  /// Agent pushes read `alert` tokens; the widget push reads `widget` tokens.
+  listPushTokens(kind: PushKind = "alert"): PushTokenRow[] {
     return this.sql.exec<{
       token: string;
       deviceId: string | null;
       platform: string;
+      kind: string;
       sandbox: number;
       updatedAt: string;
-    }>("SELECT token, deviceId, platform, sandbox, updatedAt FROM push_tokens ORDER BY updatedAt DESC")
+    }>("SELECT token, deviceId, platform, kind, sandbox, updatedAt FROM push_tokens WHERE kind = ? ORDER BY updatedAt DESC", kind)
       .toArray()
       .map((r) => ({
         token: r.token,
         deviceId: r.deviceId,
-        platform: r.platform === "watchos" ? "watchos" : "ios",
+        platform: isWidgetPlatform(r.platform) ? r.platform : r.platform === "watchos" ? "watchos" : "ios",
+        kind,
         sandbox: r.sandbox !== 0,
         updatedAt: r.updatedAt,
       }));
@@ -3464,7 +3486,8 @@ export class TaskStore extends DurableObject<Env> {
     return this.ctx.storage.transactionSync(() => {
       let removed = 0;
       for (const t of tokens) {
-        removed += this.sql.exec("DELETE FROM push_tokens WHERE token = ?", t.trim().toLowerCase()).rowsWritten;
+        const raw = t.trim();
+        removed += this.sql.exec("DELETE FROM push_tokens WHERE token IN (?, ?)", raw, raw.toLowerCase()).rowsWritten;
       }
       return removed;
     });
@@ -4768,6 +4791,30 @@ export class TaskStore extends DurableObject<Env> {
       if (agentSockets.has(ws)) continue;
       try { ws.send(msg); } catch { /* dead socket; the runtime reaps it */ }
     }
+    this.markWidgetPushDue();
+  }
+
+  /// Every committed change calls `broadcast`: it marks one widget push due and
+  /// pulls the alarm to `now + coalesce`, so a burst of changes sends one push.
+  /// An account with no widget token has nothing to send and sets no alarm.
+  private markWidgetPushDue(): void {
+    if (this.sql.exec("SELECT 1 FROM push_tokens WHERE kind = 'widget' LIMIT 1").toArray().length === 0) return;
+    this.setMeta("widgetPushDue", 1);
+    const arm = this.scheduleEarlierAlarm(Date.now() + WIDGET_PUSH_COALESCE_SECONDS * 1000);
+    if (typeof this.ctx.waitUntil === "function") this.ctx.waitUntil(arm);
+    else void arm;
+  }
+
+  /// Sends the coalesced widget push and prunes dead tokens. Never throws.
+  private async flushWidgetPush(): Promise<void> {
+    if (this.meta("widgetPushDue") === 0) return;
+    this.setMeta("widgetPushDue", 0);
+    try {
+      const res = await dispatchWidgetPush(this.env, this.listPushTokens("widget"), this.meta("rev"));
+      if (res.pruned.length > 0) this.prunePushTokens(res.pruned);
+    } catch (err) {
+      logEvent("widget_push_error", { error: err instanceof Error ? err.message.slice(0, 120) : "unexpected" });
+    }
   }
 
   // ---- daily housekeeping ----
@@ -4775,6 +4822,7 @@ export class TaskStore extends DurableObject<Env> {
   override async alarm(): Promise<void> {
     const now = Date.now();
     this.reconcileRepeats(now);
+    await this.flushWidgetPush();
     const tombstoneCutoff = new Date(now - TOMBSTONE_TTL_MS).toISOString();
     const revBefore = this.meta("rev");
     // Only a share or webhook retry, and the daily run is not due.
