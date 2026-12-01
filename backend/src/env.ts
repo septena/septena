@@ -15,6 +15,9 @@ export interface Env {
   ENTITLEMENT_ENFORCE: string;
   APPLE_IAP_BUNDLE_IDS: string;    // comma-separated bundle ids whose purchases count
   APPLE_IAP_ENVIRONMENTS: string;  // comma-separated: Production, Sandbox
+  /// Comma-separated RevenueCat environments whose purchases count
+  /// ("PRODUCTION,SANDBOX" during testing; drop SANDBOX at launch).
+  REVENUECAT_ENVIRONMENTS?: string;
   /// Comma-separated browser origins allowed to call /v1/* with credentials
   /// (docs/WEB_CLIENT_SPEC.md §4–§5), e.g. "https://web.septena.app".
   WEB_ALLOWED_ORIGINS?: string;
@@ -30,6 +33,12 @@ export interface Env {
   SESSION_SIGNING_KEY_PREVIOUS?: string;
   /// Optional. Unset = the /v1/admin routes answer 404. Grants entitlements.
   ADMIN_TOKEN?: string;
+  /// RevenueCat webhook shared Authorization header value (ADR 0060). Unset =
+  /// POST /v1/webhooks/revenuecat answers 404.
+  REVENUECAT_WEBHOOK_AUTH?: string;
+  /// RevenueCat REST API secret key (`sk_...`) for subscriber sync
+  /// (POST /v1/entitlement/revenuecat/sync and TRANSFER events).
+  REVENUECAT_SECRET_KEY?: string;
   /// The admin page at /admin (src/admin/). It answers 404 until all three are
   /// set: the Cloudflare Access team domain, the Access application's audience
   /// tag, and the comma-separated emails that may open it.

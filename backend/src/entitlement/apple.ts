@@ -1,6 +1,6 @@
 import type { Env } from "../env.js";
 import type { JwsRenewalInfo, JwsTransaction, NotificationV2 } from "./appleJws.js";
-import type { EntitlementRow, EntitlementStatus, PaidPlanId } from "./entitlement.js";
+import { addCalendarYears, type EntitlementRow, type EntitlementStatus, type PaidPlanId } from "./entitlement.js";
 import { PLAN_PASS_PRODUCTS, PLAN_PRODUCT_PLANS } from "../generated/registries.js";
 
 // App Store transaction / notification → entitlement row.
@@ -22,14 +22,6 @@ export function planForProduct(productId: string): PaidPlanId | null {
 /// auto-renewing subscriptions (ADR 0061).
 export function passForProduct(productId: string): { plan: PaidPlanId; years: number } | null {
   return (PLAN_PASS_PRODUCTS as Record<string, { plan: PaidPlanId; years: number }>)[productId] ?? null;
-}
-
-/// Adds whole calendar years in UTC so a 7-year pass ends on the same date
-/// seven years later.
-function addCalendarYears(ms: number, years: number): number {
-  const d = new Date(ms);
-  d.setUTCFullYear(d.getUTCFullYear() + years);
-  return d.getTime();
 }
 
 const list = (v: string | undefined) => (v ?? "").split(",").map((s) => s.trim()).filter(Boolean);

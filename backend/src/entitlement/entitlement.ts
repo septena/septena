@@ -21,7 +21,7 @@ import { PLAN_LIMITS, PLAN_TRIAL_DAYS, PLAN_UPSELLS } from "../generated/registr
 // (402 / tool error); anything else only logs `entitlement_would_block` and
 // lets the call through.
 
-export type EntitlementSource = "apple" | "grant" | "stripe" | "trial";
+export type EntitlementSource = "apple" | "google" | "grant" | "stripe" | "trial";
 export type EntitlementStatus = "active" | "grace" | "billing_retry" | "expired" | "revoked";
 
 export interface EntitlementRow {
@@ -237,6 +237,14 @@ export function historyEdgeUpsell(state: PlanState | null, hidden: number | null
 
 export function attachmentQuotaBytes(limits: PlanLimits): number | null {
   return limits.attachmentsGB === null ? null : limits.attachmentsGB * 1024 ** 3;
+}
+
+/// Adds whole calendar years in UTC so a 7-year pass ends on the same date
+/// seven years later (ADR 0061).
+export function addCalendarYears(ms: number, years: number): number {
+  const d = new Date(ms);
+  d.setUTCFullYear(d.getUTCFullYear() + years);
+  return d.getTime();
 }
 
 // ---- appAccountToken ----

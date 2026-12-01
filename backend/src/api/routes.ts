@@ -95,6 +95,20 @@ import {
   type NotificationV2,
 } from "../entitlement/appleJws.js";
 import { appleRow, passForProduct, rejectReason } from "../entitlement/apple.js";
+import {
+  RevenueCatApiError,
+  isRevenueCatEnvironmentAllowed,
+  passOptionsFromRows,
+  revenueCatEnvironment,
+  revenueCatPass,
+  revenueCatPlan,
+  revenueCatRow,
+  revenueCatRowId,
+  revenueCatSource,
+  revenueCatUserId,
+  syncRevenueCatSubscriber,
+  zRevenueCatWebhook,
+} from "../entitlement/revenuecat.js";
 import { attachmentKey, attachmentRefusal } from "./attachments.js";
 import { agentUpload } from "../shadow/attachments.js";
 import { notesHistoryRest } from "./notesHistoryRest.js";
@@ -1098,15 +1112,13 @@ async function passOptionsFor(
   tx: JwsTransaction,
   now = Date.now(),
 ): Promise<{ existingExpiresAt?: number | null; stackFrom?: number }> {
-  if (tx.expiresDate !== undefined || !passForProduct(tx.productId)) return {};
-  const existing = await store.entitlements();
-  const rowId = `apple:${tx.originalTransactionId}`;
-  const same = existing.find((r) => r.id === rowId);
-  if (same && same.expiresAt !== null) return { existingExpiresAt: same.expiresAt };
-  const activePlusEnd = existing
-    .filter((r) => r.id !== rowId && r.plan !== "pro" && r.source !== "trial" && r.expiresAt !== null && isRowActive(r, now))
-    .reduce((max, r) => Math.max(max, r.expiresAt ?? 0), 0);
-  return activePlusEnd > 0 ? { stackFrom: activePlusEnd } : {};
+  return passOptionsFromRows(
+    await store.entitlements(),
+    `apple:${tx.originalTransactionId}`,
+    tx.expiresDate !== undefined,
+    passForProduct(tx.productId) !== null,
+    now,
+  );
 }
 
 /// A StoreKit 2 transaction the app holds (after purchase, and for every item
@@ -1202,13 +1214,100 @@ api.post("/webhooks/apple", async (c) => {
   return c.json({ ok: true });
 });
 
+/// Syncs a signed-in account's purchases from RevenueCat onto the server
+/// immediately after purchase/restore in an app or on the web (ADR 0060).
+api.post("/entitlement/revenuecat/sync", async (c) => {
+  if (!c.env.REVENUECAT_SECRET_KEY) return c.json({ error: "revenuecat_not_configured" }, 503);
+  const userId = c.get("userId");
+  try {
+    const res = await syncRevenueCatSubscriber(c.env, userId);
+    const state = await planFor(c.env, userId);
+    const now = Date.now();
+    logEvent("entitlement_revenuecat_sync", { ok: true, userId, synced: res.synced, plan: state.plan });
+    return c.json({
+      active: state.rows.some((r) => isRowActive(r, now)),
+      plan: state.plan,
+      entitlements: state.rows.map((r) => ({ ...r, active: isRowActive(r, now) })),
+    });
+  } catch (e) {
+    if (e instanceof RevenueCatApiError) {
+      logEvent("entitlement_revenuecat_sync", { ok: false, userId, reason: e.message });
+      return c.json({ error: e.message }, e.status === 503 ? 503 : 502);
+    }
+    throw e;
+  }
+});
+
+/// RevenueCat webhooks (ADR 0060, #726). Configure in RevenueCat Project
+/// settings -> Integrations -> Webhooks as https://api.septena.app/v1/webhooks/revenuecat
+/// with Authorization matching REVENUECAT_WEBHOOK_AUTH.
+api.post("/webhooks/revenuecat", async (c) => {
+  if (!c.env.REVENUECAT_WEBHOOK_AUTH) return c.notFound();
+  if (!(await secretMatches(c.env.REVENUECAT_WEBHOOK_AUTH, c.req.header("Authorization")))) {
+    logEvent("revenuecat_webhook", { ok: false, reason: "unauthorized" });
+    return c.json({ error: "unauthorized" }, 401);
+  }
+  const body = await parse(c, zRevenueCatWebhook);
+  if (body instanceof Response) return body;
+  const event = body.event;
+  const evt = { type: event.type, id: event.id, store: event.store, env: event.environment };
+
+  if (event.type === "TEST") {
+    logEvent("revenuecat_webhook", { ok: true, ...evt });
+    return c.json({ ok: true });
+  }
+
+  if (event.type === "TRANSFER") {
+    const affected = [...new Set([...(event.transferred_from ?? []), ...(event.transferred_to ?? [])])]
+      .filter((id) => USER_ID_RE.test(id));
+    if (c.env.REVENUECAT_SECRET_KEY && affected.length > 0) {
+      await Promise.allSettled(affected.map((uid) => syncRevenueCatSubscriber(c.env, uid)));
+    }
+    logEvent("revenuecat_webhook", { ok: true, ...evt, affected: affected.length });
+    return c.json({ ok: true });
+  }
+
+  const source = revenueCatSource(event.store);
+  if (!source) {
+    logEvent("revenuecat_webhook", { ok: true, ...evt, ignored: "unsupported_store" });
+    return c.json({ ok: true });
+  }
+  const environment = revenueCatEnvironment(event.environment);
+  if (!environment || !isRevenueCatEnvironmentAllowed(c.env, event.environment)) {
+    logEvent("revenuecat_webhook", { ok: true, ...evt, ignored: "environment_not_allowed" });
+    return c.json({ ok: true });
+  }
+  const plan = revenueCatPlan(event);
+  if (!plan) {
+    logEvent("revenuecat_webhook", { ok: true, ...evt, ignored: "product_not_sync" });
+    return c.json({ ok: true });
+  }
+  const userId = revenueCatUserId(event, USER_ID_RE);
+  if (!userId) {
+    logEvent("revenuecat_webhook", { ok: true, ...evt, ignored: "unknown_user" });
+    return c.json({ ok: true });
+  }
+
+  const now = Date.now();
+  const store = storeFor(c.env, userId);
+  const pass = revenueCatPass(event, plan);
+  const rowId = revenueCatRowId(source, event);
+  const passOpts = pass ? passOptionsFromRows(await store.entitlements(), rowId, event.expiration_at_ms != null, true, now) : {};
+  const row = revenueCatRow(event, { source, environment, plan, pass, now, ...passOpts });
+  if (!row) {
+    logEvent("revenuecat_webhook", { ok: true, ...evt, userId, ignored: "unhandled_event_type" });
+    return c.json({ ok: true });
+  }
+  const written = await store.putEntitlement(row, "webhook");
+  logEvent("revenuecat_webhook", { ok: true, ...evt, userId, source, status: row.status, written });
+  return c.json({ ok: true });
+});
+
 // ---- admin: grant rows (mz, testers, press) ----
 // Disabled (404) unless the ADMIN_TOKEN secret is set. The caller sends it as
 // `X-Admin-Token`. Exact commands: docs/SYNC_SUBSCRIPTION_SPEC.md §6.
 
-async function adminAllowed(c: Ctx): Promise<boolean> {
-  const secret = c.env.ADMIN_TOKEN;
-  const given = c.req.header("X-Admin-Token");
+async function secretMatches(secret: string | undefined, given: string | undefined): Promise<boolean> {
   if (!secret || !given) return false;
   const enc = new TextEncoder();
   const [a, b] = await Promise.all([
@@ -1221,6 +1320,10 @@ async function adminAllowed(c: Ctx): Promise<boolean> {
   let diff = 0;
   for (let i = 0; i < x.length; i++) diff |= x[i] ^ y[i];
   return diff === 0;
+}
+
+async function adminAllowed(c: Ctx): Promise<boolean> {
+  return secretMatches(c.env.ADMIN_TOKEN, c.req.header("X-Admin-Token"));
 }
 
 const zUserId = z.string().regex(USER_ID_RE);
