@@ -780,7 +780,6 @@ struct TaskListView: View {
         projects: projects,
         currentTask: currentTask,
         currentScheduled: currentScheduled,
-        currentDeadline: currentDeadline,
         currentRecurrence: currentRecurrence,
         applyWhen: applyWhenToSelection,
         applyMove: applyMoveToSelection,
@@ -3900,14 +3899,6 @@ struct TaskListView: View {
   /// Active project ids belonging to `areaId` — filing scope on area pages.
   private func childProjectIds(in areaId: String) -> Set<String> {
     Set(projects.filter { $0.area == areaId && $0.status == .active }.map(\.id))
-  }
-
-  /// Existing deadline for a target task, so the picker sheet can
-  /// pre-fill its date and show "Update Deadline" / "Remove Deadline".
-  private func currentDeadline(for id: String?) -> Date? {
-    guard let id else { return nil }
-    let pool = items
-    return pool.first(where: { $0.id == id })?.deadline.flatMap(SeptenaDate.parse)
   }
 
   /// Existing scheduled date for a target task, so the picker sheet can
