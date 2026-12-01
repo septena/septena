@@ -100,7 +100,6 @@ export interface TaskRowItemProps {
   containerLabel?: string | null;
   /** Opens the list that `containerLabel` names (the row's area or project). */
   onOpenContainer?: () => void;
-  hasPendingOp: boolean;
   selected: boolean;
   multiSelected?: boolean;
   /** Select mode (#841, two or more rows selected): the row shows the selection mark in its checkbox column. */
@@ -380,11 +379,9 @@ export function TaskCheckboxControl({
         } ${
           isDone
             ? "border-[var(--accent)] bg-[var(--accent)]"
-            : isCancelled
-              ? "border-[var(--text-secondary)]/40 bg-[var(--text-secondary)]/20 text-[var(--text-secondary)]"
-              : drawsDashed
-                ? "border-transparent text-[var(--checkbox-stroke)] hover:text-[var(--accent)]"
-                : "border-[var(--checkbox-stroke)] hover:border-[var(--accent)]"
+            : drawsDashed
+              ? "border-transparent text-[var(--checkbox-stroke)]"
+              : "border-[var(--checkbox-stroke)]"
         }`}
         style={
           isDone
@@ -394,6 +391,7 @@ export function TaskCheckboxControl({
               : undefined
         }
       >
+        {/* row-mark: taskRow.box.open, taskRow.box.proposal, taskRow.box.faded (outline above) */}
         {drawsDashed && <ProposalDashedOutline closeElapsedMs={closeElapsedMs} />}
         {justChecked && (
           <span
@@ -401,8 +399,9 @@ export function TaskCheckboxControl({
             className="animate-check-ring pointer-events-none absolute inset-[-1.4px] rounded-[4.5px] border-[1.5px] border-[var(--accent)]"
           />
         )}
+        {/* row-mark: taskRow.box.done */}
         {isDone && <Check className={`h-[11px] w-[11px] stroke-[3] ${justChecked ? "animate-check-mark" : ""}`} />}
-        {isCancelled && <X className="h-[11px] w-[11px] stroke-[2.5]" />}
+        {/* row-mark: taskRow.box.today */}
         {todayMarkColor && !isDone && !isCancelled && !drawsDashed && (
           <Sun
             aria-label="On Today"
@@ -418,6 +417,7 @@ export function TaskCheckboxControl({
           />
         )}
         {showsFadedBox && <span className="sr-only">Faded</span>}
+        {/* row-mark: taskRow.box.unread */}
         {hasCornerDot && (
           <span
             aria-hidden="true"
@@ -978,7 +978,7 @@ export function TaskDetailEditor({
               <SymbolMotion moment="star" value={Boolean(task.starred)}>
                 <Star
                   className="h-4 w-4"
-                  style={task.starred ? { color: "#f59e0b", fill: "#f59e0b" } : undefined}
+                  style={task.starred ? { color: "var(--today-gold)", fill: "var(--today-gold)" } : undefined}
                 />
               </SymbolMotion>
             </button>
@@ -1669,7 +1669,6 @@ export function TaskRowItem(props: TaskRowItemProps) {
     membership,
     opacity,
     containerLabel,
-    hasPendingOp,
     selected,
     multiSelected = false,
     selectionMarks = false,
@@ -1811,7 +1810,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
               e.stopPropagation();
               props.onAcceptReview();
             }}
-            className="rounded-full bg-emerald-600 px-2.5 py-0.5 text-[11px] font-medium text-white hover:opacity-90"
+            className="rounded-full bg-[var(--bg-hover)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
             Accept
           </button>
@@ -2084,12 +2083,6 @@ export function TaskRowItem(props: TaskRowItemProps) {
             />
           )}
           </span>
-          {hasPendingOp && (
-            <span
-              title="Queued locally — waiting to push"
-              className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-amber-500"
-            />
-          )}
         </div>
 
         {containerLabel && (

@@ -41,6 +41,19 @@
 4. **One copy per concept.** A shell may not add a trailing item that is not
    in the registry. A new item starts as a registry entry.
 
+5. **The box is a closed list too (amended 2026-12-01).** `box.forms`
+   (open, proposal, done) and `box.dot` (unread) join `box.marks`. A row,
+   its checkbox or an orb tile draws only these parts: no extra ring, dot,
+   word, pill, tint, fill or looping animation. A cancelled task keeps the
+   open box. The amendment followed a Mac-only amber ring for fresh agent
+   tasks that no other platform drew and no entry named.
+   `scripts/lint-row-anatomy.mjs` (run from `lint-design.sh`) checks that
+   each renderer tags every part it draws (`row-mark: <id>`), that no tag
+   names an unknown part, that removed marks stay removed, and that
+   renderer files use token colors. Parts a platform does not draw yet are
+   gaps in `scripts/row-anatomy.json`, each with its issue. The site and
+   the orb run the same script with their own config.
+
 ## Consequences
 
 - A new row item, a changed order or a changed face is one registry edit

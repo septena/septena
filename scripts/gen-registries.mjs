@@ -928,6 +928,15 @@ function validateTaskRow(surfaces, icons, tokens, caps) {
   assert(Array.isArray(marks) && marks.length > 0, "surfaces.json: taskRow.box.marks missing");
   assert(Array.isArray(r.trailing) && r.trailing.length > 0, "surfaces.json: taskRow.trailing missing");
   const ids = new Set();
+  // The box forms and the unread dot (lint-row-anatomy.mjs checks that every
+  // renderer draws each one and nothing else).
+  const forms = r.box?.forms;
+  assert(Array.isArray(forms) && forms.length > 0, "surfaces.json: taskRow.box.forms missing");
+  for (const f of [...forms, r.box?.dot]) {
+    assert(f && typeof f.id === "string" && f.id.startsWith("taskRow.box.") && !ids.has(f.id), `surfaces.json: taskRow box form id "${f?.id}" must be unique and start with taskRow.box.`);
+    ids.add(f.id);
+    assert(typeof f.when === "string" && f.when.length > 0, `surfaces.json: taskRow ${f.id} needs when`);
+  }
   const color = (item, k) => {
     if (item[k] === undefined) return;
     assert(typeof tokens.colors?.[item[k]] === "string", `surfaces.json: taskRow ${item.id} ${k} "${item[k]}" is not a tokens.json color`);
