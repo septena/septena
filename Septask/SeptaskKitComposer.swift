@@ -1388,6 +1388,13 @@ final class KitPillButton: NSButton {
   /// under the `NSGlassEffectView`, so the glass blurred the icon into a
   /// dark smudge in dark mode (reported again on 26.11 after 6e69c481).
   private let iconView = KitPillIconView()
+  /// The label, also our own view ABOVE the glass, for the same reason as
+  /// `iconView`. The cell drew it before, and whether that text landed above
+  /// or under the glass depended on when AppKit made its title view: each
+  /// fix that moved the glass back held until the next layout order change,
+  /// and the labels went black on black again (11-23, 11-25, 11-26, 12-01).
+  /// The cell now draws no title at all (`KitPillButtonCell.drawTitle`).
+  private let labelView = KitPillLabelView(labelWithString: "")
   /// The pill's leading symbol (nil: a text-only pill).
   fileprivate var icon: NSImage? {
     didSet {
@@ -1466,6 +1473,14 @@ final class KitPillButton: NSButton {
     iconView.imageScaling = .scaleNone
     iconView.isHidden = true
     addSubview(iconView, positioned: .above, relativeTo: glass)
+    labelView.lineBreakMode = .byTruncatingTail
+    labelView.maximumNumberOfLines = 1
+    labelView.isEditable = false
+    labelView.isSelectable = false
+    labelView.drawsBackground = false
+    labelView.isBordered = false
+    labelView.setAccessibilityElement(false)
+    addSubview(labelView, positioned: .above, relativeTo: glass)
     NSLayoutConstraint.activate([
       glass.leadingAnchor.constraint(equalTo: leadingAnchor),
       glass.trailingAnchor.constraint(equalTo: trailingAnchor),
@@ -1497,7 +1512,19 @@ final class KitPillButton: NSButton {
       iconView.frame = NSRect(x: Self.horizontalPadding, y: ((bounds.height - size.height) / 2).rounded(),
                               width: size.width, height: size.height)
     }
+    layoutLabel()
     applyCapsule()
+  }
+
+  /// The label in the title rect: after the icon, or centered in a text-only
+  /// stadium.
+  private func layoutLabel() {
+    let height = ceil(labelView.intrinsicContentSize.height)
+    let x = Self.horizontalPadding + (icon.map { $0.size.width + Self.iconGap } ?? 0)
+    let width = max(0, bounds.width - Self.horizontalPadding - x)
+    labelView.alignment = icon == nil ? .center : .natural
+    labelView.frame = NSRect(x: x, y: ((bounds.height - height) / 2).rounded(),
+                             width: width, height: height)
   }
 
   /// AppKit makes the button's title view after `init` and can put it at the
@@ -1533,6 +1560,8 @@ final class KitPillButton: NSButton {
         .font: SeptaskKitTheme.chip,
         .foregroundColor: isOn ? SeptaskKitTheme.inkPrimary : SeptaskKitTheme.inkSecondary,
       ])
+    labelView.attributedStringValue = attributedTitle
+    needsLayout = true
     contentTintColor = isOn ? SeptaskKitTheme.inkPrimary : SeptaskKitTheme.inkSecondary
     // A pill that is on draws its filled symbol (DesignSpec: on = filled),
     // unless a dynamic icon override (such as an area emoji or project ring)
@@ -1598,23 +1627,17 @@ private final class KitPillIconView: NSImageView {
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
-/// Icon, gap, label, in the padding that `intrinsicContentSize` counts. The
-/// icon view sits at the leading padding; the title starts after it.
+/// The pill's label view. Clicks pass through to the button.
+private final class KitPillLabelView: NSTextField {
+  override func hitTest(_ point: NSPoint) -> NSView? { nil }
+}
+
 private final class KitPillButtonCell: NSButtonCell {
+  /// The pill draws its label in its own view above the glass
+  /// (`KitPillButton.labelView`); the cell draws none.
   override func drawTitle(_ title: NSAttributedString, withFrame frame: NSRect,
                           in controlView: NSView) -> NSRect {
-    guard (controlView as? KitPillButton)?.icon != nil else {
-      return super.drawTitle(title, withFrame: frame, in: controlView)
-    }
-    return super.drawTitle(title, withFrame: titleRect(forBounds: controlView.bounds), in: controlView)
-  }
-
-  override func titleRect(forBounds rect: NSRect) -> NSRect {
-    guard let size = (controlView as? KitPillButton)?.icon?.size else { return super.titleRect(forBounds: rect) }
-    let x = rect.minX + KitPillButton.horizontalPadding + size.width + KitPillButton.iconGap
-    let height = ceil(attributedTitle.size().height)
-    return NSRect(x: x, y: rect.midY - height / 2,
-                  width: max(0, rect.maxX - KitPillButton.horizontalPadding - x), height: height)
+    frame
   }
 }
 

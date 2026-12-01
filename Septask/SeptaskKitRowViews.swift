@@ -578,9 +578,9 @@ final class KitChipView: NSView {
   }
 }
 
-/// The "file here" capsule — one tap files the row where the classifier
-/// thinks it belongs (`TaskFilingSuggestions`). A flat `chipFill` capsule with
-/// the list's glyph, 1:1 with the SwiftUI capsule
+/// The "move here" capsule — one tap moves the row where the classifier
+/// thinks it belongs (`TaskFilingSuggestions`). A flat `chipFill` capsule:
+/// arrow, the list's glyph, its name, 1:1 with the SwiftUI capsule
 /// (`TaskListView.suggestionCapsule`): it names a list, so it takes no glass.
 @MainActor
 final class KitSuggestionChipView: NSButton {
@@ -588,6 +588,8 @@ final class KitSuggestionChipView: NSButton {
   /// Own subviews, not the button cell's image + title: the cell draws them
   /// with no inset and no gap, so the text ran into the glyph and the edge.
   /// Insets and gap match the SwiftUI capsule (8pt sides, 4pt gap).
+  /// The leading arrow: the capsule moves the task, it is not a label.
+  private let arrowView = NSImageView()
   private let glyphView = NSImageView()
   private let label = NSTextField(labelWithString: "")
 
@@ -610,6 +612,13 @@ final class KitSuggestionChipView: NSButton {
     // its label constraints; a control has to say it wants to hug.
     setContentHuggingPriority(.required, for: .horizontal)
     setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
+    arrowView.translatesAutoresizingMaskIntoConstraints = false
+    arrowView.imageScaling = .scaleNone
+    arrowView.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "action.move_to"), accessibilityDescription: nil)?
+      .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
+        .applying(.init(paletteColors: [SeptaskKitTheme.inkSecondary])))
+    arrowView.setContentHuggingPriority(.required, for: .horizontal)
+    arrowView.setContentCompressionResistancePriority(.required, for: .horizontal)
     glyphView.translatesAutoresizingMaskIntoConstraints = false
     glyphView.imageScaling = .scaleNone
     glyphView.setContentHuggingPriority(.required, for: .horizontal)
@@ -620,10 +629,13 @@ final class KitSuggestionChipView: NSButton {
     label.lineBreakMode = .byTruncatingTail
     label.maximumNumberOfLines = 1
     label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    addSubview(arrowView)
     addSubview(glyphView)
     addSubview(label)
     NSLayoutConstraint.activate([
-      glyphView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+      arrowView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+      arrowView.centerYAnchor.constraint(equalTo: centerYAnchor),
+      glyphView.leadingAnchor.constraint(equalTo: arrowView.trailingAnchor, constant: 4),
       glyphView.centerYAnchor.constraint(equalTo: centerYAnchor),
       label.leadingAnchor.constraint(equalTo: glyphView.trailingAnchor, constant: 4),
       label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
@@ -638,21 +650,13 @@ final class KitSuggestionChipView: NSButton {
 
   required init?(coder: NSCoder) { fatalError("KitSuggestionChipView is code-only") }
 
-  /// `glyph`: the suggested list's glyph (project ring, area emoji or dot).
-  /// Nil falls back to the filing arrow.
+  /// `glyph`: the suggested list's glyph (project ring, checklist ring, area
+  /// emoji or dot), after the arrow.
   func configure(title: String, glyph: NSImage? = nil) {
-    if let glyph {
-      glyphView.image = glyph
-    } else {
-      var config = NSImage.SymbolConfiguration(pointSize: 9, weight: .medium)
-      config = config.applying(.init(paletteColors: [SeptaskKitTheme.inkSecondary]))
-      glyphView.image = NSImage(systemSymbolName: "arrow.turn.down.right",
-                                accessibilityDescription: nil)?
-        .withSymbolConfiguration(config)
-    }
+    glyphView.image = glyph
     label.stringValue = title
     invalidateIntrinsicContentSize()
-    setAccessibilityLabel(String(localized: "File under \(title)",
+    setAccessibilityLabel(String(localized: "Move to \(title)",
                                  comment: "SeptaskKit: filing suggestion capsule"))
     syncFill()
     window?.invalidateCursorRects(for: self)
@@ -679,9 +683,10 @@ final class KitSuggestionChipView: NSButton {
   /// (empty) title, and with `.required` hugging the capsule shrank to that
   /// and squeezed the label to nothing. The 140pt cap still truncates it.
   override var intrinsicContentSize: NSSize {
+    let arrow = arrowView.image?.size.width ?? 0
     let glyph = glyphView.image?.size.width ?? 0
     let text = ceil(label.intrinsicContentSize.width)
-    return NSSize(width: 8 + glyph + 4 + text + 8, height: 20)
+    return NSSize(width: 8 + arrow + 4 + glyph + 4 + text + 8, height: 20)
   }
 
   /// The glyph and label never take the click: the whole capsule is the button.

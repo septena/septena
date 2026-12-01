@@ -4817,6 +4817,9 @@ struct TaskListView: View {
         applySuggestion(task: task, suggestion: suggestion)
       } label: {
         HStack(spacing: 4) {
+          // The arrow says the capsule moves the task; it is not a label.
+          Image(systemName: RegistryIcons.sfSymbol(for: "action.move_to"))
+            .scaledFont(size: 9, weight: .semibold)
           switch suggestion.kind {
           case .project:
             // A checklist project wears its dashed ring, never a progress
@@ -4848,7 +4851,7 @@ struct TaskListView: View {
       .buttonStyle(.plain)
       .inlineHover(capsule: true)
       .fixedSize()
-      .accessibilityLabel("File in \(suggestion.title)")
+      .accessibilityLabel("Move to \(suggestion.title)")
     )
   }
 

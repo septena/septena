@@ -32,7 +32,7 @@ Conditional top group. Each row shows only where it applies:
 |---|---|
 | Accept | one task, and it waits for review (`needs_verify`) |
 | Send Back… | same as Accept |
-| File in &lt;list&gt; | one Inbox task that carries a filing suggestion (the row chip's pick) |
+| Move to &lt;list&gt; | one Inbox task that carries a filing suggestion (the row chip's pick) |
 
 Then, for every open task:
 

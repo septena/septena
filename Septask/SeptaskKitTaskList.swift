@@ -5486,15 +5486,15 @@ final class SeptaskKitTaskListController: NSViewController {
     })
   }
 
-  /// "File in <list>" — the row capsule's pick, first in the menu for an
+  /// "Move to <list>" — the row capsule's pick, first in the menu for an
   /// Inbox row. The Move submenu then leaves its Suggested entry out.
   private func filingSuggestionNodes(selection: [SeptenaTask]) -> [RegistryMenuNode] {
     guard selection.count == 1, let task = selection.first,
           let suggestion = filingSuggestions[task.id] else { return [] }
     return [RegistryMenuEntry.slot(
       id: "fileSuggested",
-      title: String(localized: "File in \(suggestion.title)",
-                    comment: "SeptaskKit: row menu, file an Inbox task in its suggested list"),
+      title: String(localized: "Move to \(suggestion.title)",
+                    comment: "SeptaskKit: row menu, move an Inbox task to its suggested list"),
       sfSymbol: suggestion.kind == .project ? "number" : "folder") { [weak self] in
         self?.applyFilingSuggestion(taskID: task.id, suggestion: suggestion)
       }]
@@ -5609,7 +5609,7 @@ final class SeptaskKitTaskListController: NSViewController {
   /// selection only: a pick is ranked for one title.
   private func suggestedMoveNode(selection: [SeptenaTask], projects: [Project]) -> RegistryMenuNode? {
     guard selection.count == 1, let task = selection.first else { return nil }
-    // An Inbox row's pick leads the whole menu ("File in …"), so the Move
+    // An Inbox row's pick leads the whole menu ("Move to …"), so the Move
     // submenu doesn't repeat it.
     guard filingSuggestions[task.id] == nil else { return nil }
     // The same GATE live (`TaskFilingSuggestions.top`), so Area pages still
@@ -7375,7 +7375,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
 
 
     fromGlyph.translatesAutoresizingMaskIntoConstraints = false
-    fromGlyph.contentTintColor = SeptaskKitTheme.iconMuted
+    fromGlyph.contentTintColor = SeptaskKitTheme.inkSecondary
     fromGlyph.setContentHuggingPriority(.required, for: .horizontal)
     fromGlyph.setContentCompressionResistancePriority(.required, for: .horizontal)
     // The row's accessibility label speaks it, as for the agent glyph.
@@ -7657,8 +7657,10 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   private static func titleEndGlyphs(_ symbols: [String]) -> NSAttributedString {
     let out = NSMutableAttributedString()
     let font = SeptaskKitTheme.taskTitle
-    let config = NSImage.SymbolConfiguration(pointSize: 9, weight: .regular)
-      .applying(NSImage.SymbolConfiguration(paletteColors: [SeptaskKitTheme.iconMuted]))
+    // Secondary ink at 10pt, as iOS, Android and web draw them. Tertiary
+    // ink at 9pt all but vanished on a selected row.
+    let config = NSImage.SymbolConfiguration(pointSize: 10, weight: .regular)
+      .applying(NSImage.SymbolConfiguration(paletteColors: [SeptaskKitTheme.inkSecondary]))
     for symbol in symbols {
       guard let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
         .withSymbolConfiguration(config) else { continue }
