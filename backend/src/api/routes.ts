@@ -543,6 +543,20 @@ async function requireSyncDevice(c: Ctx, next: Next) {
   await next();
 }
 
+/// Records a companion device (Orb, Watch) in `devices` without taking a sync slot.
+async function recordCompanionDevice(c: Ctx, next: Next) {
+  const sid = c.get("sid");
+  if (sid) {
+    await storeFor(c.env, c.get("userId")).touchCompanionDevice(
+      sid,
+      c.get("client"),
+      Date.now(),
+      clientVersion(c.req.header("X-Septena-Version"), c.req.header("X-Septena-Client")),
+    );
+  }
+  await next();
+}
+
 /// Entitlement and admin routes exist only on api.septena.app, so
 /// mcp.septena.app answers exactly as before.
 async function apiHostOnly(c: Ctx, next: Next) {
@@ -598,11 +612,11 @@ api.use("/auth/link/email/*", requireUser);
 api.use("/auth/link/apple", requireUser);
 api.use("/auth/link/google/*", requireUser);
 api.use("/auth/link/oidc/*", requireUser);
-// The watch is a companion of a signed-in phone or Mac: it loads the plan
-// but takes no sync device slot of its own.
-api.use("/tasks", requireUser, loadPlan("open", "tasks"));
-api.use("/tasks/*", requireUser, loadPlan("open", "tasks"));
-api.use("/companion/*", requireUser, loadPlan("open", "tasks"));
+// The watch and Orb are companions of a signed-in phone or Mac: they load
+// the plan and appear in Devices, but take no sync device slot of their own.
+api.use("/tasks", requireUser, loadPlan("open", "tasks"), recordCompanionDevice);
+api.use("/tasks/*", requireUser, loadPlan("open", "tasks"), recordCompanionDevice);
+api.use("/companion/*", requireUser, loadPlan("open", "tasks"), recordCompanionDevice);
 api.use("/shares", apiHostOnly, requireUser);
 api.use("/shares/*", apiHostOnly, requireUser);
 api.use("/access", apiHostOnly, requireUser);
@@ -1048,7 +1062,8 @@ api.get("/entitlement", async (c) => {
   const sid = c.get("sid");
   const now = Date.now();
   const devices = await store.deviceSummary(state.limits.devices, now);
-  const syncingDevices = devices.filter((d) => d.syncing).length;
+  const syncDevices = devices.filter((d) => !d.companion);
+  const syncingDevices = syncDevices.filter((d) => d.syncing).length;
   const hasFreeSlot = syncingDevices < (state.limits.devices ?? Infinity);
   return c.json({
     userId,
@@ -1071,7 +1086,7 @@ api.get("/entitlement", async (c) => {
       // (including after 14 days of holder inactivity), syncs on its next call.
       syncing: sid ? ((devices.find((d) => d.sid === sid)?.syncing ?? false) || hasFreeSlot) : true,
       syncingDevices,
-      knownDevices: devices.length,
+      knownDevices: syncDevices.length,
     },
   });
 });

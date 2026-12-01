@@ -54,6 +54,7 @@ import {
   HELP_URL,
   ICONS,
   agentMarkFor,
+  deviceMarkFor,
   PLAN_UI,
   REGISTRY_LANGUAGES,
   SETTINGS_REGISTRY,
@@ -217,18 +218,50 @@ function iconFor(iconId?: string): ComponentType<{ className?: string }> {
   return (lucide && LUCIDE_BY_NAME[lucide]) || Info;
 }
 
+function RegistrySvgMark({ mark }: { mark: { readonly name: string; readonly path: string } }) {
+  return (
+    <svg viewBox="0 0 24 24" role="img" aria-label={mark.name} className="h-4 w-4 shrink-0 text-[var(--text-primary)]">
+      <path d={mark.path} fill="currentColor" fillRule="evenodd" />
+    </svg>
+  );
+}
+
 /**
  * A connected agent's mark (Apple `SeptaskAgentMark`): its client's logo when the
  * registry knows the client (`icons.json` `agentLogos`), else the letters AI in a
  * rounded square. Drawn in the text color, not the accent.
  */
 function AgentMark({ clientName }: { clientName: string }) {
-  const mark = agentMarkFor(clientName);
-  return (
-    <svg viewBox="0 0 24 24" role="img" aria-label={mark.name} className="h-4 w-4 shrink-0 text-[var(--text-primary)]">
-      <path d={mark.path} fill="currentColor" fillRule="evenodd" />
-    </svg>
-  );
+  return <RegistrySvgMark mark={agentMarkFor(clientName)} />;
+}
+
+/**
+ * A signed-in device's mark (Apple `SeptaskDeviceMark`): its platform logo when the
+ * registry knows the client (`icons.json` `deviceLogos`), else a generic display
+ * outline. Drawn in the text color, not the accent.
+ */
+function DeviceMark({ client }: { client?: string | null }) {
+  return <RegistrySvgMark mark={deviceMarkFor(client)} />;
+}
+
+/** A device's `X-Septena-Client` name, in words (matches Apple/Android `deviceName`). */
+function deviceName(client: string | null | undefined, lang: string): string {
+  const lower = (client ?? "").toLowerCase();
+  if (client === "septask-ios" || lower.includes("ios") || lower.includes("iphone") || lower.includes("ipad")) {
+    return settingsCopy("access_devices", "deviceApplePhone", lang);
+  }
+  if (client === "septask-mac" || lower.includes("mac")) {
+    return settingsCopy("access_devices", "deviceMac", lang);
+  }
+  if (client === "septask-watch" || lower.includes("watch")) {
+    return settingsCopy("access_devices", "deviceWatch", lang);
+  }
+  if (lower.includes("android")) return settingsCopy("access_devices", "deviceAndroid", lang);
+  if (lower.includes("web") || lower.includes("browser")) return settingsCopy("access_devices", "deviceBrowser", lang);
+  if (lower.includes("windows") || lower === "win" || lower.startsWith("win32")) return "Windows";
+  if (lower.includes("linux")) return "Linux";
+  if (lower.includes("orb") || lower.includes("tinyseptena")) return "Septena Orb";
+  return client || settingsCopy("access_devices", "deviceUnknown", lang);
 }
 
 function appliesToWeb(platforms?: readonly string[]): boolean {
@@ -1121,27 +1154,30 @@ export function SettingsModal({
             {(access?.devices ?? []).map((dev) => (
               <div
                 key={dev.sid}
-                className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-xs"
+                className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-xs"
               >
-                <div>
-                  <p className="font-medium text-[var(--text-primary)]">
-                    {dev.client || settingsCopy("access_devices", "deviceUnknown", lang)}
-                    {dev.current && (
-                      <span className="ml-2 rounded bg-[var(--bg-selected)] px-1.5 py-0.5 text-[10px]">
-                        {settingsCopy("access_devices", "currentDevice", lang)}
-                      </span>
-                    )}
-                  </p>
-                  {(dev.lastSeen ?? dev.lastUsedAt) && (
-                    <p className="text-[11px] text-[var(--text-secondary)]">
-                      {settingsCopy(
-                        "access_devices",
-                        dev.syncing === false ? "activeNotSyncing" : "active",
-                        lang,
-                        { time: new Date((dev.lastSeen ?? dev.lastUsedAt)!).toLocaleDateString() },
+                <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <DeviceMark client={dev.client} />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-[var(--text-primary)]">
+                      {deviceName(dev.client, lang)}
+                      {dev.current && (
+                        <span className="ml-2 rounded bg-[var(--bg-selected)] px-1.5 py-0.5 text-[10px]">
+                          {settingsCopy("access_devices", "currentDevice", lang)}
+                        </span>
                       )}
                     </p>
-                  )}
+                    {(dev.lastSeen ?? dev.lastUsedAt) && (
+                      <p className="text-[11px] text-[var(--text-secondary)]">
+                        {settingsCopy(
+                          "access_devices",
+                          dev.syncing === false ? "activeNotSyncing" : "active",
+                          lang,
+                          { time: new Date((dev.lastSeen ?? dev.lastUsedAt)!).toLocaleDateString() },
+                        )}
+                      </p>
+                    )}
+                  </div>
                 </div>
                 {!dev.current && (
                   <button

@@ -164,6 +164,7 @@ export function platformName(client: string | null): string {
   if (c === "septask-ios") return "iPhone or iPad";
   if (c === "septask-mac") return "Mac";
   if (c === "septask-watch") return "Watch";
+  if (/orb/i.test(c)) return "Septena Orb";
   if (/android/i.test(c)) return "Android";
   if (/web/i.test(c)) return "Web";
   return c || "unknown";

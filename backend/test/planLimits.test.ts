@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { Hono } from "hono";
 import { createTestTaskStore, ensureSession, installWorkerTestHooks } from "./taskStoreHarness.ts";
 
 installWorkerTestHooks();
@@ -577,5 +578,64 @@ describe("free-limit hardening (spec §6.4)", () => {
     assert.equal(rpc.result?.isError, true, "agent claim stays fail-closed on plan read failure");
     assert.match(rpc.result?.content?.[0]?.text ?? "", /could not check this account's plan/i);
     assert.ok(claimEvents.some((e) => e.evt === "plan_check_failed" && e.surface === "tasks_claim" && e.action === "block"));
+  });
+
+  it("shows a signed-in Septena Orb in GET /v1/access without consuming a Free sync slot and allows revoking it", async () => {
+    const h = await makeRouteHarness({ enforce: true });
+    const app = new Hono();
+    app.route("/v1", api);
+    const userId = "u_orb_free_slot_12345";
+    const phoneSid = "55555555-5555-4555-8555-555555555555";
+    const orbSid = "66666666-6666-4666-8666-666666666666";
+    const phoneAuth = await h.authHeader(userId, phoneSid);
+    const orbAuth = await h.authHeader(userId, orbSid);
+
+    // 1. Phone syncs and claims the single Free-plan sync slot.
+    const syncRes = await app.fetch(new Request("https://api.septena.app/v1/sync/pull?since=0", {
+      headers: { Authorization: phoneAuth, "X-Septena-Client": "septask-ios" },
+    }), h.env, EXEC_CTX);
+    assert.equal(syncRes.status, 200);
+
+    // 2. Orb hits GET /v1/companion/snapshot.
+    const snapRes = await app.fetch(new Request("https://api.septena.app/v1/companion/snapshot", {
+      headers: { Authorization: orbAuth, "X-Septena-Client": "Septena Orb" },
+    }), h.env, EXEC_CTX);
+    assert.equal(snapRes.status, 200);
+
+    // 3. GET /v1/access shows both phone and Orb with syncing: true.
+    const accessRes = await app.fetch(new Request("https://api.septena.app/v1/access", {
+      headers: { Authorization: phoneAuth },
+    }), h.env, EXEC_CTX);
+    assert.equal(accessRes.status, 200);
+    const access = await accessRes.json() as {
+      devices: { sid: string; client: string | null; syncing: boolean; companion?: boolean }[];
+    };
+    assert.equal(access.devices.length, 2);
+    const orbRow = access.devices.find((d) => d.sid === orbSid);
+    assert.equal(orbRow?.client, "Septena Orb");
+    assert.equal(orbRow?.syncing, true);
+    assert.equal(orbRow?.companion, true);
+
+    // 4. GET /v1/entitlement on 1-device Free plan still reports 1 syncing / 1 known device.
+    const entRes = await app.fetch(new Request("https://api.septena.app/v1/entitlement", {
+      headers: { Authorization: phoneAuth },
+    }), h.env, EXEC_CTX);
+    assert.equal(entRes.status, 200);
+    const entitlement = await entRes.json() as { device: { syncing: boolean; syncingDevices: number; knownDevices: number } };
+    assert.equal(entitlement.device.syncing, true);
+    assert.equal(entitlement.device.syncingDevices, 1);
+    assert.equal(entitlement.device.knownDevices, 1);
+
+    // 5. Revoking the Orb via DELETE /v1/access/devices/:sid succeeds and removes it.
+    const delRes = await app.fetch(new Request(`https://api.septena.app/v1/access/devices/${orbSid}`, {
+      method: "DELETE",
+      headers: { Authorization: phoneAuth },
+    }), h.env, EXEC_CTX);
+    assert.equal(delRes.status, 204);
+
+    const afterAccess = await (await app.fetch(new Request("https://api.septena.app/v1/access", {
+      headers: { Authorization: phoneAuth },
+    }), h.env, EXEC_CTX)).json() as { devices: { sid: string }[] };
+    assert.deepEqual(afterAccess.devices.map((d) => d.sid), [phoneSid]);
   });
 });
