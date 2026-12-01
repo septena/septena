@@ -901,6 +901,18 @@ function resolveNotesEdit(input: UpdateTaskInput, stored: string | undefined): U
   return rest;
 }
 
+/// Undoes a completion (the widget's tap on a done row, WV1 #1108): the task
+/// is open again with no `completedAt`. `today` and the dates stay as the
+/// completion left them. A repeat occurrence that the completion spawned stays.
+export async function reopenTask(ctx: WriteContext, id: string) {
+  const current = await ctx.store.readTask(id);
+  if (!current) throw new Error(`Task not found: ${id}`);
+  if (current.task.status !== "done") throw new Error(`${id} is not done: only a done task reopens.`);
+  const [result] = await pushAs(ctx.store, ctx.actor, [{ op: "upsert", entity: "task", id, fields: { status: "open", completedAt: null } }]);
+  requireApplied(result, id);
+  return { id, status: "open", completedAt: null };
+}
+
 async function completeTask(ctx: WriteContext, id: string) {
   const { store } = ctx;
   const current = await store.readTask(id);
