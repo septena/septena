@@ -9,7 +9,7 @@ import SwiftUI
 // ("Let the rest go") that cancels the remaining rows with `dropReason = "faded"`
 // in ONE undo entry. Closing or ignoring drops nothing — doing nothing is safe.
 // After Let the rest go the sheet stays open on one permission line (#711)
-// until the user taps Done.
+// until the user taps Done. The Weekly Reflection header (#56) sits on top.
 
 struct TaskFadeSweepSheet: View {
   /// Tasks to review (faded since the last sweep, or the current Faded pile
@@ -41,6 +41,14 @@ struct TaskFadeSweepSheet: View {
   var body: some View {
     NavigationStack {
       VStack(spacing: 0) {
+        // This week's Done and Let go lead the sweep (#56). Hidden with the
+        // setting off; Let the rest go updates it in place.
+        if StatDays.isShown {
+          WeeklyReflectionHeader()
+            .padding(.horizontal, 16)
+            .padding(.top, 12)
+            .padding(.bottom, 4)
+        }
         if remaining.isEmpty {
           allKeptView
         } else {

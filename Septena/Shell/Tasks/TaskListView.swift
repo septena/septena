@@ -2223,6 +2223,7 @@ struct TaskListView: View {
         .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit))
     }
     AnyView(logbookSubViewBar)
+    AnyView(weeklyReflectionRow)
     AnyView(noticesRow)
     AnyView(todayCalendarRow)
     AnyView(remindersRow)
@@ -2809,6 +2810,19 @@ struct TaskListView: View {
       .padding(.bottom, 10)
       .plainListChrome()
       .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
+    }
+  }
+
+  /// The Weekly Reflection header on top of the Logbook's Completed view
+  /// (docs/USER_STATS_SPEC.md §6, #56). The Mac draws it in the same place.
+  @ViewBuilder
+  private var weeklyReflectionRow: some View {
+    if filter == .logbook, logbookTab == .completed, StatDays.isShown {
+      WeeklyReflectionHeader(today: clock.today)
+        .padding(.horizontal, TaskCardMetrics.margin)
+        .padding(.bottom, 12)
+        .plainListChrome()
+        .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
     }
   }
 

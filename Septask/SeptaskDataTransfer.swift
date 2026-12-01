@@ -27,7 +27,7 @@ enum TaskJSONTransfer {
     var attachmentCount: Int { tables["task_attachment"]?.count ?? 0 }
     var supportedRowCount: Int { areaCount + projectCount + taskCount + attachmentCount }
     var skippedRowCount: Int {
-      let supported: Set<String> = ["area", "project", "task", "task_attachment", "checklist_item", "task_ref", "tag"]
+      let supported: Set<String> = ["area", "project", "task", "task_attachment", "checklist_item", "task_ref", "tag", "stat_days"]
       return tables.reduce(0) { acc, pair in
         supported.contains(pair.key) ? acc : acc + pair.value.count
       }
@@ -110,6 +110,9 @@ enum TaskJSONTransfer {
     let refs = try context.fetch(FetchDescriptor<TaskRefEntity>(sortBy: [SortDescriptor(\.taskID), SortDescriptor(\.id)]))
     let doSessions = try context.fetch(FetchDescriptor<DoSessionEntity>(sortBy: [SortDescriptor(\.taskID), SortDescriptor(\.id)]))
     let tags = try context.fetch(FetchDescriptor<TagEntity>(sortBy: [SortDescriptor(\.id)]))
+    // Content-free daily counts (docs/DATA_EXPORT_SPEC.md §3.1): the rows this
+    // device counted, or the ones it pulled while signed in.
+    let statDays = try context.fetch(FetchDescriptor<StatDayEntity>(sortBy: [SortDescriptor(\.day), SortDescriptor(\.metric)]))
 
     var tables: [String: [[String: Any]]] = [
       "area": areas.map(areaDict),
@@ -119,6 +122,7 @@ enum TaskJSONTransfer {
       "task_ref": refs.map(taskRefDict),
       "do_session": doSessions.map(doSessionDict),
       "tag": tags.map(tagDict),
+      "stat_days": statDays.map { ["day": $0.day, "metric": $0.metric, "count": $0.amount] as [String: Any] },
     ]
     if case .inline = attachmentMode {
       tables["task_attachment"] = attachments.compactMap(attachmentDict)
@@ -386,6 +390,13 @@ enum TaskJSONTransfer {
 
     try StoreHealth.saveOrThrow(context, op: "TaskJSONTransfer.apply")
 
+    // `stat_days` (docs/DATA_EXPORT_SPEC.md §3.1): a device without an account
+    // takes the rows as they are. A signed-in device never does: the
+    // server counts, and its table comes with the next pull.
+    if let rows = doc.tables["stat_days"], !TaskBackendClient.hasSession {
+      StatDays.shared.restore(rows.compactMap(statDayRow))
+    }
+
     for id in tagIDs { engine.noteTagChange(id: id) }
     for id in areaIDs { engine.noteAreaChange(id: id) }
     for id in projectIDs { engine.noteProjectChange(id: id) }
@@ -402,6 +413,15 @@ enum TaskJSONTransfer {
       NotificationCenter.default.post(name: .septenaTasksChanged, object: nil)
     }
     return result
+  }
+
+  /// A backup `stat_days` row, or nil when a field is missing or out of range.
+  /// An unknown metric is kept: the core's summary leaves it out.
+  private static func statDayRow(_ r: [String: Any]) -> StatDayRow? {
+    guard let day = nonEmptyString(r["day"]), day.wholeMatch(of: TaskBackendMapping.dayPattern) != nil,
+          let metric = nonEmptyString(r["metric"]), metric.count <= 64,
+          let count = intValue(r["count"]), count > 0 else { return nil }
+    return StatDayRow(day: day, metric: metric, count: count)
   }
 
   private static func upsertArea(_ r: [String: Any], context: ModelContext) throws -> String {

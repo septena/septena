@@ -371,7 +371,8 @@ actor TaskBackendClient {
   func pull(since: Int, limit: Int = RegistryEntityLimits.maxPull) async throws -> BackendPullResponse {
     // `settings=1`, `checklists=1`, `tags=1`, `refs=1` & `doSessions=1`: this client syncs those entities.
     // Without them the server omits those rows so older builds decode cleanly.
-    let (data, status) = try await authed(path: "/v1/sync/pull?since=\(since)&limit=\(limit)&settings=1&checklists=1&tags=1&refs=1&doSessions=1&repeatWindows=1",
+    // `statDays=1`: the account's `stat_days` table (docs/USER_STATS_SPEC.md §5.1).
+    let (data, status) = try await authed(path: "/v1/sync/pull?since=\(since)&limit=\(limit)&settings=1&checklists=1&tags=1&refs=1&doSessions=1&repeatWindows=1&statDays=1",
                                           method: "GET", body: nil)
     guard status == 200 else { throw Self.httpError(status, data) }
     return try decode(BackendPullResponse.self, from: data, what: "pull")
@@ -833,6 +834,18 @@ actor TaskBackendClient {
   // MARK: - Companion display day blocks (#979)
 
   /// `PUT /v1/companion/day-blocks`: privacy-safe calendar spans for today.
+  /// `POST /v1/stats/seed`: this device's counts from before its first
+  /// sign-in, sent once after the first task push (docs/USER_STATS_SPEC.md
+  /// §5.1). The server takes them only for an account without its own
+  /// history; `seeded: false` is an answer, not an error.
+  func seedStats(rows: [StatDayRow]) async throws -> Bool {
+    struct Payload: Encodable { let rows: [StatDayRow] }
+    let body = try JSONEncoder().encode(Payload(rows: rows))
+    let (data, status) = try await authed(path: "/v1/stats/seed", method: "POST", body: body)
+    guard status == 200 else { throw Self.httpError(status, data) }
+    return try decode(BackendStatsSeedResult.self, from: data, what: "stats seed").seeded
+  }
+
   func putCompanionDayBlocks(day: String, blocks: [CompanionDayBlockPayload]) async throws {
     struct Payload: Encodable {
       let day: String

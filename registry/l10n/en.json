@@ -112,6 +112,12 @@
       "plans.upsells.second_device.detail"
     ]
   },
+  "A quiet week on your list.": {
+    "text": "A quiet week on your list.",
+    "paths": [
+      "surfaces.weeklyReflection.notes.quiet_week.text"
+    ]
+  },
   "A small button on every screen that opens beta feedback.": {
     "text": "A small button on every screen that opens beta feedback.",
     "paths": [
@@ -520,6 +526,16 @@
     "text": "An agent below",
     "paths": [
       "surfaces.prompts.items.agentReplaces.options.agent.title"
+    ]
+  },
+  "An agent helped with {doneAgent} of the {done} you finished.": {
+    "text": "An agent helped with {doneAgent} of the {done} you finished.",
+    "placeholders": [
+      "doneAgent",
+      "done"
+    ],
+    "paths": [
+      "surfaces.weeklyReflection.notes.with_agent.text"
     ]
   },
   "An agent is on these right now.": {
@@ -1685,6 +1701,7 @@
       "actions.actions.do.done.title",
       "surfaces.support.copy.closeTitle.label",
       "surfaces.doing.exits.done.label",
+      "surfaces.weeklyReflection.doneLabel",
       "plans.paywall.done"
     ]
   },
@@ -2623,6 +2640,12 @@
     "text": "Let Go",
     "paths": [
       "actions.actions.task.letGoFaded.title"
+    ]
+  },
+  "Let go": {
+    "text": "Let go",
+    "paths": [
+      "surfaces.weeklyReflection.letGoLabel"
     ]
   },
   "Let your agent work from your list": {
@@ -5830,6 +5853,12 @@
       "plans.paywall.welcomeBack"
     ]
   },
+  "Welcome back. Your list waited for you.": {
+    "text": "Welcome back. Your list waited for you.",
+    "paths": [
+      "surfaces.weeklyReflection.notes.welcome_back.text"
+    ]
+  },
   "Welcome to Septena": {
     "text": "Welcome to Septena",
     "paths": [
@@ -6006,6 +6035,16 @@
     "text": "You do not need a card. After 14 days the account becomes a free account, and your tasks stay where they are.",
     "paths": [
       "plans.trial.detail"
+    ]
+  },
+  "You finished {done} and let go of {letGo}.": {
+    "text": "You finished {done} and let go of {letGo}.",
+    "placeholders": [
+      "done",
+      "letGo"
+    ],
+    "paths": [
+      "surfaces.weeklyReflection.notes.lighter_list.text"
     ]
   },
   "You have Plus through Google Play. Manage it in Google Play.": {

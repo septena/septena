@@ -84,7 +84,10 @@ function collectFile(fileId, json) {
       const here = `${p}.${k}`;
       if (k === "description" || k === "l10nKeys") continue;
       const checklistCopy = (p === "surfaces.checklistProjects" || p === "surfaces.checklistProjects.groups") && k !== "id";
-      if ((fields.has(k) || checklistCopy) && !SKIP_PATHS.some((re) => re.test(here))) {
+      // The Weekly Reflection copy (#56): the two labels and the note lines.
+      const reflectionCopy = (p === "surfaces.weeklyReflection" && (k === "doneLabel" || k === "letGoLabel"))
+        || (p.startsWith("surfaces.weeklyReflection.notes.") && k === "text");
+      if ((fields.has(k) || checklistCopy || reflectionCopy) && !SKIP_PATHS.some((re) => re.test(here))) {
         const key = node.l10nKeys?.[k];
         if (typeof v === "string") {
           out.push({ key: key ?? v, english: v, path: here });

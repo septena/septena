@@ -4224,6 +4224,10 @@
         }
       }
     },
+    "A quiet week on your list." : {
+      "comment" : "Generated from registry surfaces.weeklyReflection.notes.quiet_week.text. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "A small button on every screen that opens beta feedback." : {
       "comment" : "Generated from registry settings.pages.beta.sections.feedback.items.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -7038,6 +7042,10 @@
           }
         }
       }
+    },
+    "An agent helped with %@ of the %@ you finished." : {
+      "comment" : "Generated from registry surfaces.weeklyReflection.notes.with_agent.text. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "An agent is on these right now." : {
       "comment" : "Generated from registry destinations.destinations.review.groups.working.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -23106,6 +23114,10 @@
           }
         }
       }
+    },
+    "Let go" : {
+      "comment" : "Generated from registry surfaces.weeklyReflection.letGoLabel. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Let Go" : {
       "comment" : "Generated from registry actions.actions.task.letGoFaded.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -46702,6 +46714,10 @@
         }
       }
     },
+    "Welcome back. Your list waited for you." : {
+      "comment" : "Generated from registry surfaces.weeklyReflection.notes.welcome_back.text. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Welcome to Septena" : {
       "localizations" : {
         "de" : {
@@ -47928,6 +47944,10 @@
           }
         }
       }
+    },
+    "You finished %@ and let go of %@." : {
+      "comment" : "Generated from registry surfaces.weeklyReflection.notes.lighter_list.text. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "You have " : {
       "extractionState" : "stale",

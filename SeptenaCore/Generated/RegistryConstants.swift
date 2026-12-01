@@ -2468,6 +2468,20 @@ enum RegistrySurfaces {
   static let fadeSweepTitle: String = RegistryL10n.t("Faded Tasks")
   /// The sweep's closing line after Let the rest go (#711, a permission line).
   static let fadeSweepLetGoTitle: String = RegistryL10n.t("It can wait. The rest is in your Logbook.")
+  /// Weekly Reflection copy (`surfaces.json` `weeklyReflection`, #56): the two equal labels.
+  static let weeklyReflectionDoneLabel: String = RegistryL10n.t("Done")
+  static let weeklyReflectionLetGoLabel: String = RegistryL10n.t("Let go")
+  /// The line for a `summarizeStats` note (`note.id`, `note.params`), nil for an unknown id.
+  static func weeklyReflectionNote(_ id: String, params: [String: Int]) -> String? {
+    func number(_ key: String) -> String { (params[key] ?? 0).formatted() }
+    switch id {
+    case "welcome_back": return RegistryL10n.t("Welcome back. Your list waited for you.")
+    case "quiet_week": return RegistryL10n.t("A quiet week on your list.")
+    case "lighter_list": let done = number("done"); let letGo = number("letGo"); return RegistryL10n.format("You finished %@ and let go of %@.", english: "You finished %@ and let go of %@.", args: [done, letGo])
+    case "with_agent": let doneAgent = number("doneAgent"); let done = number("done"); return RegistryL10n.format("An agent helped with %@ of the %@ you finished.", english: "An agent helped with %@ of the %@ you finished.", args: [doneAgent, done])
+    default: return nil
+    }
+  }
   /// Quick Find copy (`surfaces.json` `quickFind`).
   static let quickFindPlaceholder: String = RegistryL10n.t("Search tasks, projects, areas…")
   static let quickFindCommandPlaceholder: String = RegistryL10n.t("Search or run a command…")

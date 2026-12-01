@@ -1094,7 +1094,7 @@ struct TaskRow: View {
       return AnyView(metaItem(item, text: Self.shortDate(done), color: muted))
     case .taskRowCancelled:
       let label = task.dropReason != nil
-        ? String(localized: "Let go", comment: "Logbook label for dropped task")
+        ? RegistrySurfaces.weeklyReflectionLetGoLabel
         : String(localized: "Cancelled", comment: "Logbook label for cancelled task")
       let dateText = task.completedAt.flatMap { SeptenaDate.parse(String($0.prefix(10))) }.map(Self.shortDate)
       return AnyView(metaItem(item, text: dateText.map { "\(label) · \($0)" } ?? label, color: muted))

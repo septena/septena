@@ -146,6 +146,9 @@ final class SeptaskKitTaskListController: NSViewController {
     /// "Sorted by …" under the page title while the list has a Sort By
     /// (docs/LIST_SORT_SPEC.md §6). Not selectable: it carries no task.
     case sortIndicator(String)
+    /// This week's Done and Let go on top of the Logbook (#56,
+    /// `KitWeeklyReflectionCell`). Not selectable: it carries no task.
+    case weeklyReflection(WeeklyReflection)
 
     var key: String {
       switch self {
@@ -169,6 +172,7 @@ final class SeptaskKitTaskListController: NSViewController {
       case .notesProposal: return "notes-proposal"
       case .containerNotes: return "container-notes"
       case .sortIndicator: return "sort-indicator"
+      case .weeklyReflection: return "weekly-reflection"
       }
     }
 
@@ -201,7 +205,7 @@ final class SeptaskKitTaskListController: NSViewController {
     var isCardRow: Bool {
       switch self {
       case .header, .screenTitle, .logbookBar, .tagFilterBar, .fadedFooter, .trackedFooter, .loggedFooter, .notesProposal, .containerNotes,
-           .doNotice, .sortIndicator: return false
+           .doNotice, .sortIndicator, .weeklyReflection: return false
       // A standalone notice sits on the page with its own card fill. A notice
       // with checklist steps (`Get started`) heads its steps' card so the
       // header and rows share one seamless frosted surface (matching iOS).
@@ -1320,7 +1324,13 @@ final class SeptaskKitTaskListController: NSViewController {
       .map(Row.doNotice)
     // "Sorted by …" right under the page title (docs/LIST_SORT_SPEC.md §6).
     let sortRows: [Row] = ListSort.indicator(listSort).map { [.sortIndicator($0)] } ?? []
-    let titleRows: [Row] = (screenTitleRow().map { [$0] } ?? []) + sortRows + doRows + logbookBarRows + tagBarRows
+    // The Weekly Reflection header on the Logbook's Completed view (#56),
+    // under its bar, as on iPhone and iPad.
+    let reflectionRows: [Row] = filter == .logbook && !showingRecentlyDeleted
+      ? WeeklyReflection.current(today: DayClock.appToday).map { [.weeklyReflection($0)] } ?? []
+      : []
+    let titleRows: [Row] = (screenTitleRow().map { [$0] } ?? []) + sortRows + doRows + logbookBarRows
+      + reflectionRows + tagBarRows
     var newRows: [Row]
     loggedClearIDs = []
     switch filter {
@@ -1533,7 +1543,7 @@ final class SeptaskKitTaskListController: NSViewController {
     applyInboxZeroOutcome(inboxZeroOutcome, inboxCount: currentInboxIDs.count)
     let hasContent = rows.contains { row in
       switch row {
-      case .screenTitle, .sortIndicator, .logbookBar, .doNotice: return false
+      case .screenTitle, .sortIndicator, .logbookBar, .doNotice, .weeklyReflection: return false
       default: return true
       }
     }
@@ -2478,7 +2488,7 @@ final class SeptaskKitTaskListController: NSViewController {
         ids.insert(task.id)
       case .header, .loggedFooter, .fadedFooter, .trackedFooter,
            .screenTitle, .logbookBar, .tagFilterBar, .projectTarget, .newProject, .containerNotes,
-           .notice, .noticeStep, .doNotice, .event, .notesProposal, .sortIndicator:
+           .notice, .noticeStep, .doNotice, .event, .notesProposal, .sortIndicator, .weeklyReflection:
         return ids
       }
     }
@@ -6115,6 +6125,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     // same visual weight a big navigation title would carry.
     case .screenTitle: return SeptenaTypeScale.size(.title2) + 40
     case .sortIndicator: return KitSortIndicatorCell.height
+    case .weeklyReflection(let reflection): return KitWeeklyReflectionCell.height(for: reflection)
     case .logbookBar: return 38
     case .tagFilterBar: return 34
     case .projectTarget: return SeptaskKitTheme.rowHeight
@@ -6488,7 +6499,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     rows.firstIndex { row in
       switch row {
       case .screenTitle, .sortIndicator, .doNotice, .logbookBar, .tagFilterBar,
-           .containerNotes, .notesProposal:
+           .containerNotes, .notesProposal, .weeklyReflection:
         return false
       default:
         return true
@@ -7036,6 +7047,13 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       cell.onReject = { [weak self] in
         self?.rejectContainerNotesProposal(isArea: isArea, id: id, currentNotes: currentNotes, proposal: proposal)
       }
+      return cell
+
+    case .weeklyReflection(let reflection):
+      let identifier = NSUserInterfaceItemIdentifier("weeklyReflectionCell")
+      let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? KitWeeklyReflectionCell
+        ?? KitWeeklyReflectionCell(identifier: identifier)
+      cell.configure(reflection)
       return cell
 
     case .sortIndicator(let line):
@@ -8081,7 +8099,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
 
     if task.status == .cancelled {
       let label = task.dropReason != nil
-        ? String(localized: "Let go", comment: "Logbook label for dropped task")
+        ? RegistrySurfaces.weeklyReflectionLetGoLabel
         : String(localized: "Cancelled", comment: "Logbook label for cancelled task")
       if let completedAt = task.completedAt {
         let day = String(completedAt.prefix(10))

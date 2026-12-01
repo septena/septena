@@ -411,6 +411,13 @@ struct SeptaskSettingsView: View {
       Toggle(isOn: TaskViewOptions.announcing($showFaded)) {
         rowLabel(label, detail: item.detail)
       }
+    case "showReflectionStats":
+      Toggle(isOn: Binding(
+        get: { store.showReflectionStats },
+        set: { store.setShowReflectionStats($0, context: modelContext, engine: ckEngine) }
+      )) {
+        rowLabel(label, detail: item.detail)
+      }
     case "tasksFilingSuggestions":
       Toggle(isOn: $filingSuggestions) {
         rowLabel(label, detail: item.detail)

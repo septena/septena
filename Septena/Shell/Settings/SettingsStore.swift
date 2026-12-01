@@ -132,6 +132,23 @@ final class SettingsStore {
     SettingsMirror.upsert(settings: s, context: context, engine: engine)
   }
 
+  /// The Weekly Reflection header (`showReflectionStats`, docs/USER_STATS_SPEC.md §6).
+  /// Off hides it everywhere; the counts stay.
+  var showReflectionStats: Bool {
+    serverSettings?.showReflectionStats ?? RegistrySettings.Defaults.showReflectionStats
+  }
+
+  func setShowReflectionStats(_ show: Bool, context: ModelContext, engine: CKEngine?) {
+    guard showReflectionStats != show else { return }
+    var s = serverSettings ?? AppSettings()
+    s.showReflectionStats = show
+    serverSettings = s
+    SettingsMirror.upsert(settings: s, context: context, engine: engine)
+    // The sweep sheet and the Logbook read it when they draw.
+    StatDays.shared.changed()
+    NotificationCenter.default.post(name: .septenaTasksChanged, object: nil)
+  }
+
   /// Whether unfiled Inbox items and agent proposals appear on companion displays.
   var companionShowInbox: Bool {
     serverSettings?.companionShowInbox ?? RegistrySettings.Defaults.companionShowInbox

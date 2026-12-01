@@ -130,6 +130,11 @@ final class TaskSyncEngine {
   static let taskRefsReadyKey = "septena.taskSync.taskRefsReady"
   /// True once a pull that asked for Do sessions finished.
   static let doSessionsReadyKey = "septena.taskSync.doSessionsReady"
+  /// True once a pull that asked for `stat_days` finished.
+  static let statDaysReadyKey = "septena.taskSync.statDaysReady"
+  /// True once this device sent its pre-sign-in counts (`POST /v1/stats/seed`),
+  /// or had none to send. Set once; the server never takes a second seed.
+  static let statsSeedCheckedKey = "septena.taskSync.statsSeedChecked"
   /// Backend user id of the last sign-in, compared on the next sign-in.
   static let lastUserKey = "septena.taskSync.lastUserID"
   /// True while a session for another account is stored but not adopted:
@@ -228,7 +233,7 @@ final class TaskSyncEngine {
       return
     }
     guard let store = store() else { return }
-    if !settingsReady || !taskRefsReady || !doSessionsReady {
+    if !settingsReady || !taskRefsReady || !doSessionsReady || !statDaysReady {
       // Pulls before this build skipped setting, reference and Do rows, and
       // `since` moved past them. Read everything once, so the rows another
       // device or an agent wrote arrive.
@@ -984,6 +989,8 @@ final class TaskSyncEngine {
       syncAgain = false
       do {
         try await pushPending(store: store)
+        // After the first task push, before the pull replaces the table.
+        try await seedStatsIfNeeded()
         if needsRepairPull {
           // A rejected op: read the backend's whole state again, so rows this
           // device changed are put back to what the backend holds.
@@ -999,6 +1006,7 @@ final class TaskSyncEngine {
         if !settingsReady { settingsReady = true }
         if !taskRefsReady { taskRefsReady = true }
         if !doSessionsReady { doSessionsReady = true }
+        if !statDaysReady { statDaysReady = true }
         if reconcileSettings(store: store) { syncAgain = true }
         if reconcileFirst, Date().timeIntervalSince(lastReconcile) > 60 {
           reconcile(store: store)
@@ -1858,6 +1866,8 @@ final class TaskSyncEngine {
         for p in (try? context.fetch(FetchDescriptor<ProjectEntity>())) ?? [] { context.delete(p) }
         for a in (try? context.fetch(FetchDescriptor<AreaEntity>())) ?? [] { context.delete(a) }
         for t in (try? context.fetch(FetchDescriptor<TagEntity>())) ?? [] { context.delete(t) }
+        // The counts belong to the previous account too.
+        StatDays.shared.stageDeleteAll(in: context)
         return files
       },
       saveRows: { StoreHealth.save(context, op: "taskSync.wipe") },
@@ -1885,6 +1895,9 @@ final class TaskSyncEngine {
     #endif
     since = 0
     settingsReady = false
+    // The new account's counts come with its first pull; nothing to seed.
+    statsSeedChecked = true
+    StatDays.shared.changed()
     lastPull = nil
     lastError = nil
     deviceNotSyncing = false
@@ -1915,6 +1928,44 @@ final class TaskSyncEngine {
   var doSessionsReady: Bool {
     get { UserDefaults.standard.bool(forKey: Self.doSessionsReadyKey) }
     set { UserDefaults.standard.set(newValue, forKey: Self.doSessionsReadyKey) }
+  }
+
+  var statDaysReady: Bool {
+    get { UserDefaults.standard.bool(forKey: Self.statDaysReadyKey) }
+    set { UserDefaults.standard.set(newValue, forKey: Self.statDaysReadyKey) }
+  }
+
+  var statsSeedChecked: Bool {
+    get { UserDefaults.standard.bool(forKey: Self.statsSeedCheckedKey) }
+    set { UserDefaults.standard.set(newValue, forKey: Self.statsSeedCheckedKey) }
+  }
+
+  /// First sign-in of a device that counted without an account: sends its
+  /// `stat_days` once, after the task push (docs/USER_STATS_SPEC.md §5.1).
+  /// The pull that follows replaces the local table with the account's. A
+  /// network failure throws, so the run stops before that pull and the next
+  /// run tries again; any other answer, `seeded: false` included, is final.
+  func seedStatsIfNeeded() async throws {
+    guard !statsSeedChecked else { return }
+    let rows = Array(StatDays.shared.rows().prefix(15_000))
+    guard !rows.isEmpty else {
+      statsSeedChecked = true
+      return
+    }
+    do {
+      let seeded = try await client.seedStats(rows: rows)
+      SeptenaLog.info("[TaskSync] stats seed rows=\(rows.count) seeded=\(seeded)")
+    } catch let error as TaskBackendError {
+      switch error {
+      case .network, .notSignedIn, .keychainUnavailable:
+        throw error
+      case .http(let status, _) where status == 429 || status >= 500:
+        throw error
+      default:
+        SeptenaLog.error("[TaskSync] stats seed refused; keeping the account's counts", error)
+      }
+    }
+    statsSeedChecked = true
   }
 
   /// `SettingsMirror.upsert` changed a synced setting. Queues it when the
