@@ -534,7 +534,6 @@ final class WatchStore {
       connected: connection == .connected || sampleMode,
       updatedAt: .now
     ).save()
-    WidgetCenter.shared.reloadTimelines(ofKind: TasksTodayComplicationData.widgetKind)
     WidgetCenter.shared.reloadTimelines(ofKind: TasksTodayComplicationData.progressWidgetKind)
   }
 

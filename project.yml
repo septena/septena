@@ -626,6 +626,7 @@ targets:
           - "**/*.entitlements"
       - path: Septena/Localizable.xcstrings
       - path: SeptaskWatch/TasksTodayComplicationData.swift
+      - path: SeptaskWidgets/TodayProgressRing.swift
     info:
       path: SeptaskWatchComplication/Info.plist
       properties:
