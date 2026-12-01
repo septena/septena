@@ -1387,7 +1387,7 @@ enum SeptaskSignInWindow {
   static func present(start: SeptaskSignInStep = .methods) {
     guard sheet == nil, let parent = SeptaskKitWindowController.existing?.window else { return }
     let host = NSHostingController(rootView: SeptaskSignInScreen(start: start) { dismiss() })
-    let window = NSWindow(contentViewController: host)
+    let window = KitHostingWindow(hosting: host, chrome: .plain)
     window.title = RegistrySignIn.Copy.heading
     window.styleMask = [.titled]
     sheet = window
