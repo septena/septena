@@ -2537,7 +2537,12 @@ final class SeptaskKitTaskListController: NSViewController {
     for suggestion in fresh.values where glyphs[suggestion.id] == nil {
       switch suggestion.kind {
       case .project:
-        glyphs[suggestion.id] = KitGlyph.progress(progress[suggestion.id] ?? 0, diameter: 10)
+        // A checklist project wears its dashed ring, never a progress ring
+        // (docs/PROJECT_CHECKLIST_SPEC.md): it has no "done" to measure.
+        let isChecklist = structure.projects.first { $0.id == suggestion.id }?.checklistMode != nil
+        glyphs[suggestion.id] = isChecklist
+          ? KitGlyph.checklist(diameter: 10)
+          : KitGlyph.progress(progress[suggestion.id] ?? 0, diameter: 10)
       case .area:
         let emoji = structure.areas.first { $0.id == suggestion.id }?.emoji
         glyphs[suggestion.id] = KitGlyph.area(emoji: emoji, diameter: 13)

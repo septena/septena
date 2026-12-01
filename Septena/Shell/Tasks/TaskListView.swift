@@ -4724,12 +4724,18 @@ struct TaskListView: View {
         HStack(spacing: 4) {
           switch suggestion.kind {
           case .project:
-            ProjectProgressIcon(
-              progress: model.progressByProject[suggestion.id] ?? 0,
-              tint: Theme.inkSecondary,
-              diameter: 10,
-              lineWidth: 1.8
-            )
+            // A checklist project wears its dashed ring, never a progress
+            // ring (docs/PROJECT_CHECKLIST_SPEC.md).
+            if projects.first(where: { $0.id == suggestion.id })?.checklistMode != nil {
+              ProjectChecklistIcon(tint: Theme.inkSecondary, diameter: 10, lineWidth: 1.8)
+            } else {
+              ProjectProgressIcon(
+                progress: model.progressByProject[suggestion.id] ?? 0,
+                tint: Theme.inkSecondary,
+                diameter: 10,
+                lineWidth: 1.8
+              )
+            }
           case .area:
             let emoji = areas.first(where: { $0.id == suggestion.id })?.emoji
             AreaIcon(tint: Theme.inkSecondary, diameter: 13, emoji: emoji)
