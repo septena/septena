@@ -3198,6 +3198,9 @@ export function SeptenaApp() {
     });
   };
 
+  // The registry icon token of an action, drawn beside its menu item.
+  const actionIcon = (id: keyof typeof ACTIONS_CATALOG.actions): string => ACTIONS_CATALOG.actions[id].icon;
+
   // The section header's context menu, rendered from registry/actions.json "project.heading".
   const headingMenuItems = (h: TaskRow): ContextMenuEntry[] => {
     const handlers: Record<string, { onSelect: () => void; destructive?: boolean }> = {
@@ -3217,7 +3220,7 @@ export function SeptenaApp() {
         },
       },
     };
-    const actions = ACTIONS_CATALOG.actions as Record<string, { title: string }>;
+    const actions = ACTIONS_CATALOG.actions as Record<string, { title: string; icon: string }>;
     const items: ContextMenuEntry[] = [];
     for (const entry of ACTIONS_CATALOG.contextMenus["project.heading"]) {
       if (entry.kind === "divider") {
@@ -3229,6 +3232,7 @@ export function SeptenaApp() {
       items.push({
         kind: "item",
         label: registryText(actions[entry.id]?.title ?? entry.id, lang),
+        icon: actions[entry.id]?.icon,
         destructive: handler.destructive,
         onSelect: handler.onSelect,
       });
@@ -3365,6 +3369,7 @@ export function SeptenaApp() {
         items.push({
           kind: "item",
           label: registryText(action.title, lang),
+          icon: action.icon,
           destructive: action.role === "destructive",
           onSelect,
         });
@@ -3562,6 +3567,7 @@ export function SeptenaApp() {
               {
                 kind: "item",
                 label: "Restore",
+                icon: actionIcon("task.restore"),
                 onSelect: () => {
                   leave.noteGesture([task.id]);
                   void engine.restoreDeletedTask(task);
@@ -3571,6 +3577,7 @@ export function SeptenaApp() {
               {
                 kind: "item",
                 label: "Delete Permanently",
+                icon: actionIcon("task.deletePermanently"),
                 destructive: true,
                 onSelect: () => {
                   if (window.confirm("Delete this task permanently? You can’t undo this.")) {
@@ -3593,16 +3600,18 @@ export function SeptenaApp() {
               {
                 kind: "item",
                 label: registryText(ACTIONS_CATALOG.actions["task.bringBack"].title, lang),
+                icon: actionIcon("task.bringBack"),
                 onSelect: () => void bringBackTracked(task),
               },
               { kind: "divider" },
               {
                 kind: "item",
                 label: registryText(ACTIONS_CATALOG.actions["task.toggleComplete"].title, lang),
+                icon: actionIcon("task.toggleComplete"),
                 onSelect: () => void completeMany([task]),
               },
               { kind: "divider" },
-              { kind: "item", label: registryText(ACTIONS_CATALOG.actions["task.delete"].title, lang), destructive: true, onSelect: () => {
+              { kind: "item", label: registryText(ACTIONS_CATALOG.actions["task.delete"].title, lang), icon: actionIcon("task.delete"), destructive: true, onSelect: () => {
                 noteInboxGesture([task.id]);
                 void engine.deleteTask(task);
               } },
@@ -3619,15 +3628,17 @@ export function SeptenaApp() {
               {
                 kind: "item",
                 label: registryText(ACTIONS_CATALOG.actions["task.keepFaded"].title, lang),
+                icon: actionIcon("task.keepFaded"),
                 onSelect: () => void keepFaded(task),
               },
               {
                 kind: "item",
                 label: registryText(ACTIONS_CATALOG.actions["task.letGoFaded"].title, lang),
+                icon: actionIcon("task.letGoFaded"),
                 onSelect: () => void letGoFaded([task]),
               },
               { kind: "divider" },
-              { kind: "item", label: "Delete", destructive: true, onSelect: () => {
+              { kind: "item", label: "Delete", icon: actionIcon("task.delete"), destructive: true, onSelect: () => {
                 noteInboxGesture([task.id]);
                 void engine.deleteTask(task);
               } },
@@ -3645,6 +3656,7 @@ export function SeptenaApp() {
                   {
                     kind: "item" as const,
                     label: registryText(ACTIONS_CATALOG.actions["task.acceptReview"].title, lang),
+                    icon: actionIcon("task.acceptReview"),
                     onSelect: () => void acceptReview(task),
                   },
                   { kind: "divider" as const },
@@ -3655,6 +3667,7 @@ export function SeptenaApp() {
                   {
                     kind: "item" as const,
                     label: registryText(ACTIONS_CATALOG.actions["task.gotItBack"].title, lang),
+                    icon: actionIcon("task.gotItBack"),
                     onSelect: () => void gotItBack(findTasks(menuTaskIds)),
                   },
                   { kind: "divider" as const },
@@ -3663,24 +3676,28 @@ export function SeptenaApp() {
             {
               kind: "item",
               label: membership.isOnToday ? "Remove from Today" : "Move to Today",
+              icon: membership.isOnToday ? "action.today_remove" : actionIcon("task.toggleToday"),
               shortcut: "⌘T",
               onSelect: () => void requestToggleToday(task, membership.isOnToday),
             },
             {
               kind: "item",
               label: task.starred ? "Unstar" : "Star",
+              icon: actionIcon("task.toggleStar"),
               shortcut: "⌘⌥S",
               onSelect: () => void engine.toggleTaskStar(task),
             },
             {
               kind: "item",
               label: registryText(ACTIONS_CATALOG.actions["task.when"].title, lang),
+              icon: actionIcon("task.when"),
               shortcut: "⌘S",
               onSelect: () => openDatePicker("when", menuTaskIds, menuAnchor),
             },
             {
               kind: "item",
               label: registryText(ACTIONS_CATALOG.actions["task.deadline"].title, lang),
+              icon: actionIcon("task.deadline"),
               shortcut: "⇧⌘D",
               onSelect: () => openDatePicker("deadline", menuTaskIds, menuAnchor),
             },
@@ -3701,10 +3718,12 @@ export function SeptenaApp() {
                     {
                       kind: "submenu" as const,
                       label: assignLabel,
+                      icon: assignMenu && "icon" in assignMenu ? assignMenu.icon : undefined,
                       items: [
                         ...orderedMembers.map((member) => ({
                           kind: "item" as const,
                           label: member.id === taskShare.me ? sharingCopy("you", lang) : member.name,
+                          glyph: <MemberAvatar api={api} share={taskShare} member={member} isDark={isDark} size={14} />,
                           checked: task.assignedTo === member.id,
                           onSelect: () => {
                             for (const t of findTasks(menuTaskIds)) void assignMember(t, member.id);
@@ -3728,42 +3747,49 @@ export function SeptenaApp() {
             {
               kind: "item",
               label: "Open Task Page",
+              icon: actionIcon("task.open"),
               shortcut: "⌘⌥I",
               onSelect: () => openTask(task, "page"),
             },
             {
               kind: "item",
               label: "Rename / Edit",
+              icon: actionIcon("task.editDetails"),
               shortcut: "⌘R",
               onSelect: () => openTask(task),
             },
             {
               kind: "item",
               label: "Duplicate",
+              icon: actionIcon("task.duplicate"),
               shortcut: "⌘D",
               onSelect: () => void engine.duplicateTask(task),
             },
             {
               kind: "item",
               label: "Copy",
+              icon: actionIcon("task.copy"),
               shortcut: "⌘C",
               onSelect: () => void handleCopyTasks([task]),
             },
             {
               kind: "item",
               label: "Share…",
+              icon: actionIcon("task.share"),
               onSelect: () => void handleShareTask(task),
             },
             { kind: "divider" },
             {
               kind: "item",
               label: task.status === "done" || task.status === "checklistChecked" ? "Mark as Open" : "Mark as Complete",
+              icon: actionIcon("task.toggleComplete"),
               shortcut: "⌘K",
               onSelect: () => void toggleDone(task),
             },
             {
               kind: "item",
               label: "Cancel Task",
+              icon: actionIcon("task.cancel"),
               shortcut: "⌘⌥K",
               onSelect: () => void cancelTask(task),
             },
@@ -3771,6 +3797,7 @@ export function SeptenaApp() {
             {
               kind: "item",
               label: "Delete",
+              icon: actionIcon("task.delete"),
               shortcut: "⌘⌫",
               destructive: true,
               onSelect: () => {

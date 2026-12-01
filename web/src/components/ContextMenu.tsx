@@ -1,24 +1,43 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Check, ChevronRight } from "lucide-react";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
+import { RegistryIcon } from "./RegistryIcon";
+
+/**
+ * The leading icon of a menu row: a registry/icons.json token (an action's
+ * `icon`), or a ready glyph (a member avatar). A row with neither keeps the
+ * empty column, so every label in the menu starts at the same x.
+ */
+interface ContextMenuIcon {
+  icon?: string;
+  glyph?: ReactNode;
+}
 
 export type ContextMenuEntry =
   | { kind: "divider" }
-  | {
+  | (ContextMenuIcon & {
       kind: "item";
       label: string;
       shortcut?: string;
       checked?: boolean;
       destructive?: boolean;
       onSelect: () => void;
-    }
-  | {
+    })
+  | (ContextMenuIcon & {
       kind: "submenu";
       label: string;
       items: ContextMenuEntry[];
-    };
+    });
+
+function MenuIcon({ icon, glyph }: ContextMenuIcon) {
+  return (
+    <span aria-hidden className="flex h-3.5 w-3.5 shrink-0 items-center justify-center">
+      {glyph ?? (icon ? <RegistryIcon token={icon} className="h-3.5 w-3.5 text-[var(--text-secondary)]" /> : null)}
+    </span>
+  );
+}
 
 export interface ContextMenuState {
   x: number;
@@ -74,13 +93,14 @@ export function ContextMenu({
           <button
             type="button"
             onClick={() => setOpenSubmenuIdx((prev) => (prev === idx ? null : idx))}
-            className={`flex w-full items-center justify-between gap-4 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
+            className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
               isOpen
                 ? "bg-[var(--bg-hover)] text-[var(--text-primary)]"
                 : "text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
             }`}
           >
-            <span>{entry.label}</span>
+            <MenuIcon icon={entry.icon} glyph={entry.glyph} />
+            <span className="flex-1 truncate pr-2">{entry.label}</span>
             <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
           </button>
           {isOpen && (
@@ -106,13 +126,14 @@ export function ContextMenu({
           onClose();
           entry.onSelect();
         }}
-        className={`flex w-full items-center justify-between gap-4 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
+        className={`flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors ${
           entry.destructive
             ? "text-[var(--overdue-red)] hover:bg-[var(--overdue-red)]/10"
             : "text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
         }`}
       >
-        <span className="truncate">{entry.label}</span>
+        <MenuIcon icon={entry.icon} glyph={entry.glyph} />
+        <span className="flex-1 truncate pr-2">{entry.label}</span>
         {entry.checked ? (
           <Check className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
         ) : entry.shortcut ? (
