@@ -263,7 +263,7 @@ No session (not signed in, or Mac Developer ID gap): skip step 2.
 
 `TasksWidgetSnapshot.currentVersion = 2`. A v1 snapshot is ignored; the app
 publishes a v2 one on its next run. Golden file:
-`registry/conformance/widget-snapshot.json` (WV0), decoded by the Swift tests
+`registry/shell-conformance/widget-snapshot.json` (WV0), decoded by the Swift tests
 and validated by the backend tests.
 
 | Field | Type | Note |

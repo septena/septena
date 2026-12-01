@@ -105,6 +105,11 @@ data class SyncPullPage(
     val changes: List<SyncChange>,
     val nextSince: Long,
     val hasMore: Boolean,
+    /**
+     * `statDays=1` (docs/USER_STATS_SPEC.md §5.1): every `stat_days` row of the account, present
+     * when the rows changed after `since`. The store replaces its whole table with it. Null: no change.
+     */
+    val statDays: List<StatRow>? = null,
 )
 
 /** HTTP/WebSocket implementation belongs in the platform adapter, not in the shared core. */
@@ -192,6 +197,9 @@ interface TaskStore {
     suspend fun hasPulled(entity: String): Boolean = true
 
     suspend fun markPulled(entity: String) {}
+
+    /** Replaces the local `stat_days` table with a pulled one, outside a page (USER_STATS_SPEC §5.1). */
+    suspend fun applyPulledStatDays(rows: List<StatRow>) {}
 
     /** Puts the cursor at the start, so the next pull reads every row again. Local rows and shadows stay. */
     suspend fun rewindCursor() {}

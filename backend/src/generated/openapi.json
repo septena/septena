@@ -402,6 +402,96 @@
         }
       }
     },
+    "/v1/tasks/widget": {
+      "get": {
+        "operationId": "get_tasks_widget",
+        "tags": [
+          "tasks"
+        ],
+        "summary": "The widget view: snapshot wire v2 with `source: \"server\"`, for the lists a widget shows. No task notes. Never cached.",
+        "security": [
+          {
+            "appSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "lists",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "tag",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{1,128}$"
+            }
+          },
+          {
+            "name": "done",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "0",
+                "1"
+              ]
+            }
+          },
+          {
+            "$ref": "#/components/parameters/ErrorFormat"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The snapshot: one entry per list, the Do, the tags and the accent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The credential is missing, expired or revoked.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/tasks/by-ref": {
       "post": {
         "operationId": "post_tasks_by_ref",
@@ -1134,7 +1224,7 @@
         "tags": [
           "tasks"
         ],
-        "summary": "Complete, schedule, defer or cancel a task. Only `defer` takes a body (`until`, `session`).",
+        "summary": "Complete, reopen, schedule, defer or cancel a task. `reopen` undoes a completion and answers 409 for a task that is not done. Only `defer` takes a body (`until`, `session`).",
         "security": [
           {
             "appSession": []
@@ -1158,6 +1248,7 @@
               "type": "string",
               "enum": [
                 "complete",
+                "reopen",
                 "today",
                 "untoday",
                 "tomorrow",

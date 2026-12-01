@@ -12,6 +12,18 @@
       "plans.outcomes.agents.rows.connected.cells.plus"
     ]
   },
+  "+{count} more": {
+    "forms": {
+      "one": "+1 more",
+      "other": "+{count} more"
+    },
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "widgets.copy.more"
+    ]
+  },
   "1 change was not sent yet and will be lost.": {
     "text": "1 change was not sent yet and will be lost.",
     "paths": [
@@ -116,6 +128,18 @@
     "text": "A free account syncs one device. Plus syncs all of them. You can also move your free account to this device.",
     "paths": [
       "plans.upsells.second_device.detail"
+    ]
+  },
+  "A quiet week on your list.": {
+    "text": "A quiet week on your list.",
+    "paths": [
+      "surfaces.weeklyReflection.notes.quiet_week.text"
+    ]
+  },
+  "A ring that fills as you finish today's tasks.": {
+    "text": "A ring that fills as you finish today's tasks.",
+    "paths": [
+      "widgets.kinds.todayProgress.description"
     ]
   },
   "A small button on every screen that opens beta feedback.": {
@@ -302,6 +326,12 @@
       "settings.pages.devices_access.sections.sign_in_approval.header"
     ]
   },
+  "Add a task in one tap.": {
+    "text": "Add a task in one tap.",
+    "paths": [
+      "widgets.kinds.quickAdd.description"
+    ]
+  },
   "Add a task with +": {
     "text": "Add a task with +",
     "paths": [
@@ -470,6 +500,12 @@
       "settings.copy.access_devices.slotsUnlimited.label"
     ]
   },
+  "All done": {
+    "text": "All done",
+    "paths": [
+      "widgets.copy.allDone"
+    ]
+  },
   "All three agent slots are in use": {
     "text": "All three agent slots are in use",
     "paths": [
@@ -532,6 +568,16 @@
     "text": "An agent below",
     "paths": [
       "surfaces.prompts.items.agentReplaces.options.agent.title"
+    ]
+  },
+  "An agent helped with {doneAgent} of the {done} you finished.": {
+    "text": "An agent helped with {doneAgent} of the {done} you finished.",
+    "placeholders": [
+      "doneAgent",
+      "done"
+    ],
+    "paths": [
+      "surfaces.weeklyReflection.notes.with_agent.text"
     ]
   },
   "An agent is on these right now.": {
@@ -926,6 +972,12 @@
       "settings.pages.about.sections.actions.items.4.label"
     ]
   },
+  "Check off tasks from any list.": {
+    "text": "Check off tasks from any list.",
+    "paths": [
+      "widgets.kinds.tasks.description"
+    ]
+  },
   "Checked": {
     "text": "Checked",
     "paths": [
@@ -1096,6 +1148,12 @@
     "text": "Command Bar…",
     "paths": [
       "actions.actions.app.quickFind.desktopTitle"
+    ]
+  },
+  "Compact": {
+    "text": "Compact",
+    "paths": [
+      "widgets.options.density.values.compact.title"
     ]
   },
   "Companion displays": {
@@ -1589,6 +1647,12 @@
       "settings.copy.delete_account.footer.label"
     ]
   },
+  "Density": {
+    "text": "Density",
+    "paths": [
+      "widgets.options.density.title"
+    ]
+  },
   "Deselect All": {
     "text": "Deselect All",
     "paths": [
@@ -1659,7 +1723,9 @@
   "Do": {
     "text": "Do",
     "paths": [
-      "actions.actions.task.do.title"
+      "actions.actions.task.do.title",
+      "widgets.kinds.do.title",
+      "widgets.controls.do.title"
     ]
   },
   "Do Here": {
@@ -1704,6 +1770,7 @@
       "actions.actions.do.done.title",
       "surfaces.support.copy.closeTitle.label",
       "surfaces.doing.exits.done.label",
+      "surfaces.weeklyReflection.doneLabel",
       "plans.paywall.done"
     ]
   },
@@ -2291,6 +2358,12 @@
       "actions.actions.app.toggleSidebarCounts.activeTitle"
     ]
   },
+  "Hide area and project": {
+    "text": "Hide area and project",
+    "paths": [
+      "widgets.options.hideSubtitle.title"
+    ]
+  },
   "History": {
     "text": "History",
     "paths": [
@@ -2650,6 +2723,12 @@
       "actions.actions.task.letGoFaded.title"
     ]
   },
+  "Let go": {
+    "text": "Let go",
+    "paths": [
+      "surfaces.weeklyReflection.letGoLabel"
+    ]
+  },
   "Let your agent work from your list": {
     "text": "Let your agent work from your list",
     "paths": [
@@ -2678,7 +2757,8 @@
   "List": {
     "text": "List",
     "paths": [
-      "surfaces.taskAttributes.list.label"
+      "surfaces.taskAttributes.list.label",
+      "widgets.options.list.title"
     ]
   },
   "Lists": {
@@ -3240,6 +3320,12 @@
       "destinations.destinations.anytime.emptyState.title"
     ]
   },
+  "Nothing in Do": {
+    "text": "Nothing in Do",
+    "paths": [
+      "widgets.copy.nothingInDo"
+    ]
+  },
   "Nothing lost": {
     "text": "Nothing lost",
     "paths": [
@@ -3407,6 +3493,12 @@
     "text": "Open Help",
     "paths": [
       "surfaces.support.copy.helpLink.label"
+    ]
+  },
+  "Open Septena to sign in": {
+    "text": "Open Septena to sign in",
+    "paths": [
+      "widgets.copy.signedOut"
     ]
   },
   "Open Shortcuts": {
@@ -3825,6 +3917,13 @@
       "destinations.destinations.review.groups.queued.title"
     ]
   },
+  "Quick Add": {
+    "text": "Quick Add",
+    "paths": [
+      "widgets.kinds.quickAdd.title",
+      "widgets.controls.quickAdd.title"
+    ]
+  },
   "Quick Add…": {
     "text": "Quick Add…",
     "paths": [
@@ -4144,6 +4243,12 @@
     "text": "Room for scans, screenshots and long documents.",
     "paths": [
       "plans.benefits.pro.files.detail"
+    ]
+  },
+  "Roomy": {
+    "text": "Roomy",
+    "paths": [
+      "widgets.options.density.values.roomy.title"
     ]
   },
   "Rotate Calendar Feed Link?": {
@@ -4614,6 +4719,12 @@
       "settings.pages.general.sections.lists.items.2.label"
     ]
   },
+  "Show completed today": {
+    "text": "Show completed today",
+    "paths": [
+      "widgets.options.showCompleted.title"
+    ]
+  },
   "Show faded tasks": {
     "text": "Show faded tasks",
     "paths": [
@@ -4642,6 +4753,12 @@
     "text": "Show more",
     "paths": [
       "surfaces.placeNotes.showMore.title"
+    ]
+  },
+  "Show only tasks with this tag.": {
+    "text": "Show only tasks with this tag.",
+    "paths": [
+      "widgets.options.tag.detail"
     ]
   },
   "Show sidebar counts": {
@@ -5065,6 +5182,12 @@
       "tokens.textures.washiPaper.tag"
     ]
   },
+  "Tag": {
+    "text": "Tag",
+    "paths": [
+      "widgets.options.tag.title"
+    ]
+  },
   "Tags": {
     "text": "Tags",
     "paths": [
@@ -5124,7 +5247,8 @@
     "text": "Tasks",
     "paths": [
       "settings.copy.device_storage.tasks.label",
-      "surfaces.prompts.placesScreen.labels.tasksHeading.label"
+      "surfaces.prompts.placesScreen.labels.tasksHeading.label",
+      "widgets.kinds.tasks.title"
     ]
   },
   "Tasks fade after 14 days without activity and move to Review. A deadline or a date ahead keeps a task out. Open or edit a task to bring it back. You can turn this off in Settings.": {
@@ -5363,6 +5487,12 @@
       "plans.promises.core_free.title"
     ]
   },
+  "The task you do now.": {
+    "text": "The task you do now.",
+    "paths": [
+      "widgets.kinds.do.description"
+    ]
+  },
   "The tasks move to Recently Deleted. You can undo this.": {
     "text": "The tasks move to Recently Deleted. You can undo this.",
     "paths": [
@@ -5542,7 +5672,14 @@
     "text": "Today",
     "paths": [
       "destinations.destinations.today.title",
-      "actions.actions.task.toggleToday.shortTitle"
+      "actions.actions.task.toggleToday.shortTitle",
+      "widgets.controls.today.title"
+    ]
+  },
+  "Today Progress": {
+    "text": "Today Progress",
+    "paths": [
+      "widgets.kinds.todayProgress.title"
     ]
   },
   "Today can stay empty. Add a task when you want one.": {
@@ -5688,6 +5825,12 @@
     "text": "Unknown device",
     "paths": [
       "settings.copy.access_devices.deviceUnknown.label"
+    ]
+  },
+  "Unlock Septena to see your tasks": {
+    "text": "Unlock Septena to see your tasks",
+    "paths": [
+      "widgets.copy.unlockToSee"
     ]
   },
   "Unstar": {
@@ -5891,6 +6034,12 @@
       "plans.paywall.welcomeBack"
     ]
   },
+  "Welcome back. Your list waited for you.": {
+    "text": "Welcome back. Your list waited for you.",
+    "paths": [
+      "surfaces.weeklyReflection.notes.welcome_back.text"
+    ]
+  },
   "Welcome to Septena": {
     "text": "Welcome to Septena",
     "paths": [
@@ -6085,6 +6234,16 @@
     "text": "You do not need a card. After 14 days the account becomes a free account, and your tasks stay where they are.",
     "paths": [
       "plans.trial.detail"
+    ]
+  },
+  "You finished {done} and let go of {letGo}.": {
+    "text": "You finished {done} and let go of {letGo}.",
+    "placeholders": [
+      "done",
+      "letGo"
+    ],
+    "paths": [
+      "surfaces.weeklyReflection.notes.lighter_list.text"
     ]
   },
   "You have Plus through Google Play. Manage it in Google Play.": {
@@ -6595,6 +6754,18 @@
     ],
     "paths": [
       "surfaces.notices.items.rolledIn.title"
+    ]
+  },
+  "{count} tasks today": {
+    "forms": {
+      "one": "1 task today",
+      "other": "{count} tasks today"
+    },
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "widgets.copy.redactedToday"
     ]
   },
   "{count} things need you": {

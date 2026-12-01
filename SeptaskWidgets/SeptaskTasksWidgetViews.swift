@@ -22,7 +22,7 @@ struct SeptaskTasksWidgetEntryView: View {
     case .upcoming: return Color(red: 0.85, green: 0.28, blue: 0.35)
     case .inbox:    return Color(red: 0.16, green: 0.52, blue: 0.96)
     case .starred:  return Color(red: 0.95, green: 0.65, blue: 0.12)
-    case .project, .area:
+    case .anytime, .project, .area:
       return .accentColor
     }
   }

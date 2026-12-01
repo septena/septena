@@ -51,6 +51,14 @@ enum SeptaskKitTheme {
     }
   }
 
+  /// Theme.septenaHeroMetric — the large standalone number (SF Rounded
+  /// semibold, tabular), `title2` rung. Only for a figure that stands alone.
+  static var heroMetric: NSFont {
+    let base = NSFont.monospacedDigitSystemFont(ofSize: SeptenaTypeScale.size(.title2), weight: .semibold)
+    guard let rounded = base.fontDescriptor.withDesign(.rounded) else { return base }
+    return NSFont(descriptor: rounded, size: base.pointSize) ?? base
+  }
+
   /// Theme.septenaMetaStrong — the title line of an inline notice
   /// (`KitNoticeCell`), one weight step above `meta`.
   static var metaStrong: NSFont {

@@ -15,6 +15,7 @@ import app.septena.core.ConversationRules
 import app.septena.core.DoSessionMutator
 import app.septena.core.JsonValue
 import app.septena.core.RecurrenceRules
+import app.septena.core.StatClock
 import app.septena.core.RegistryEntityMutator
 import app.septena.core.ReviewGroupIds
 import app.septena.core.SyncRecord
@@ -70,6 +71,9 @@ class SeptenaAndroidApp : Application() {
     }
 }
 
+/** The most rows `POST /v1/stats/seed` takes (docs/USER_STATS_SPEC.md §5.1); a longer seed sends the newest. */
+private const val STAT_SEED_MAX_ROWS = 15_000
+
 class AndroidAppGraph(application: Application) {
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     /** `X-Septena-Version`: "<marketing> (<build>)", the same form as iOS and Mac. */
@@ -110,6 +114,12 @@ class AndroidAppGraph(application: Application) {
         beforeAdopt = ::finishPendingWipe,
     )
     private val transport = UrlConnectionSyncTransport(credentials, clientVersion)
+
+    init {
+        // User stats (docs/USER_STATS_SPEC.md §5): without an account this device counts its own
+        // writes; signed in, the server counts and the pull brings the table.
+        taskStore.localStatClock = { if (credentials.signedIn.value) null else StatClock.device(clock) }
+    }
     val access = SeptenaAccessClient(credentials, clientVersion)
     val shares = SeptenaShareClient(access)
     /** The account's avatar and the members' photos (#857). */
@@ -183,12 +193,33 @@ class AndroidAppGraph(application: Application) {
         avatars.requestFlush()
         val uploads = attachments.afterSync()
         if (!credentials.signedIn.value) return uploads
-        val changed = moveFadeSettingToAccount() || uploads
+        val changed = moveFadeSettingToAccount() || sendStatSeedIfDue() || uploads
         val day = clock.today(clock.now()).toString()
         if (lastFadePassDay == day || !fadesInactiveTasks()) return changed
         val faded = taskMutator.runFadePass(conversations())
         lastFadePassDay = day
         return changed || faded > 0
+    }
+
+    /**
+     * The first sign-in of a device that counted on its own: once its local tasks are up (an empty
+     * outbox), its counts go to `POST /v1/stats/seed`, once (docs/USER_STATS_SPEC.md §5.1). The server
+     * may ignore the seed (`seeded: false`); that ends it too. A network failure tries again after the
+     * next sync. True asks for one more sync, which pulls the seeded table.
+     */
+    private suspend fun sendStatSeedIfDue(): Boolean {
+        val rows = taskStore.pendingStatSeed() ?: return false
+        if (taskStore.outboxCount() > 0) return false
+        val seeded = try {
+            transport.seedStatDays(rows.takeLast(STAT_SEED_MAX_ROWS))
+        } catch (failure: app.septena.transport.SyncHttpException) {
+            if (failure.statusCode !in 400..499 || failure.statusCode == 429) return false
+            false
+        } catch (_: java.io.IOException) {
+            return false
+        }
+        taskStore.clearPendingStatSeed()
+        return seeded
     }
 
     /** Every task's conversation, by task id. */
@@ -290,6 +321,7 @@ class AndroidAppGraph(application: Application) {
     /** Drops the state that belongs to one account: on sign-out, and when another account replaces this one. */
     fun forgetAccountScopedState() {
         lastFadePassDay = null
+        taskStore.resetStatSeed()
         fadeSweepStore.forgetAccount()
     }
 

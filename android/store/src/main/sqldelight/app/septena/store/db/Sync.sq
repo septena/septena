@@ -63,6 +63,16 @@ CREATE TABLE sync_metadata (
   value TEXT NOT NULL
 );
 
+-- User stats (docs/USER_STATS_SPEC.md §5): content-free counts per local day and metric.
+-- Without an account this device counts its own writes; signed in, the table is the
+-- server's copy from the pull (statDays=1) and is never pushed.
+CREATE TABLE stat_days (
+  day TEXT NOT NULL,
+  metric TEXT NOT NULL,
+  count INTEGER NOT NULL,
+  PRIMARY KEY (day, metric)
+);
+
 selectRecord:
 SELECT entity, id, fields_json AS fieldsJson, revision, updated_at AS updatedAt,
        deleted_at AS deletedAt, remote_known AS remoteKnown
@@ -258,3 +268,22 @@ DELETE FROM sync_outbox;
 
 deleteAllRejectedRows:
 DELETE FROM sync_rejected;
+
+selectStatDays:
+SELECT day, metric, count FROM stat_days ORDER BY day, metric;
+
+selectStatDaysOn:
+SELECT day, metric, count FROM stat_days WHERE day IN ? ORDER BY day, metric;
+
+insertStatDay:
+INSERT INTO stat_days(day, metric, count) VALUES (?, ?, ?)
+ON CONFLICT(day, metric) DO UPDATE SET count = excluded.count;
+
+deleteStatDaysOn:
+DELETE FROM stat_days WHERE day IN ?;
+
+deleteAllStatDays:
+DELETE FROM stat_days;
+
+deleteMetadata:
+DELETE FROM sync_metadata WHERE key = ?;
