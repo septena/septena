@@ -152,6 +152,8 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
   private let outlineView = KitSidebarOutlineView()
   private let magicPlusBar = KitSidebarMagicPlusBar()
   private let magicDropBadge = KitSidebarMagicDropBadge()
+  /// Ticks the trackpad when a drag snaps to a new sidebar target.
+  private let dropFeel = KitDropTargetFeel()
   private var roots: [Node] = []
   /// Every TOP-LEVEL area/loose-project row (not their nested project
   /// children) — each gets a bit of extra height above it in
@@ -289,7 +291,10 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
     // sidebar, and focus stays here until Return or Tab.
     outlineView.onRowClick = { [weak self] in self?.onFocusList?() }
     outlineView.onReturn = { [weak self] in self?.handleReturn() }
-    outlineView.onDragEnded = { [weak self] in self?.hideMagicDropBadge() }
+    outlineView.onDragEnded = { [weak self] in
+      self?.hideMagicDropBadge()
+      self?.dropFeel.clear()
+    }
 
     let scroll = NSScrollView()
     scroll.translatesAutoresizingMaskIntoConstraints = false
@@ -299,7 +304,10 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
 
     magicPlusBar.translatesAutoresizingMaskIntoConstraints = false
     magicPlusBar.onClick = { [weak self] button in self?.presentMagicPlusMenu(from: button) }
-    magicPlusBar.onDragEnded = { [weak self] in self?.hideMagicDropBadge() }
+    magicPlusBar.onDragEnded = { [weak self] in
+      self?.hideMagicDropBadge()
+      self?.dropFeel.clear()
+    }
 
     magicDropBadge.isHidden = true
 
@@ -720,6 +728,21 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
   func outlineView(_ outlineView: NSOutlineView, validateDrop info: NSDraggingInfo,
                    proposedItem item: Any?, proposedChildIndex index: Int)
     -> NSDragOperation {
+    let result = validateSidebarDrop(info, proposedItem: item, proposedChildIndex: index)
+    // A refused spot shows no target; the next valid one ticks again.
+    if result.isEmpty { dropFeel.show(nil) }
+    return result
+  }
+
+  /// Every sidebar drop target goes through here: the outline highlights it
+  /// and the trackpad ticks when it is a new one (docs/HAPTICS_SPEC.md §4).
+  private func setDropTarget(_ item: Node?, dropChildIndex index: Int) {
+    outlineView.setDropItem(item, dropChildIndex: index)
+    dropFeel.show("\(item?.key ?? "root")#\(index)")
+  }
+
+  private func validateSidebarDrop(_ info: NSDraggingInfo, proposedItem item: Any?,
+                                   proposedChildIndex index: Int) -> NSDragOperation {
     if isMagicPlusDrag(info) {
       return validateMagicPlusDrop(info, proposedItem: item, proposedChildIndex: index)
     }
@@ -732,7 +755,7 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
       // which is the divider and targets nothing.
       guard let node = taskDropNode(at: info.draggingLocation),
             dropAction(for: node) != nil else { return [] }
-      outlineView.setDropItem(node, dropChildIndex: NSOutlineViewDropOnItemIndex)
+      setDropTarget(node, dropChildIndex: NSOutlineViewDropOnItemIndex)
       return .move
     }
     if let movedID = draggedSmartListID(from: info) {
@@ -758,6 +781,14 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
 
   func outlineView(_ outlineView: NSOutlineView, acceptDrop info: NSDraggingInfo,
                    item: Any?, childIndex index: Int) -> Bool {
+    dropFeel.clear()
+    let landed = acceptSidebarDrop(info, item: item, childIndex: index)
+    // The drop is a write that landed: one trackpad commit as the click lifts.
+    if landed { KitHaptics.commit() }
+    return landed
+  }
+
+  private func acceptSidebarDrop(_ info: NSDraggingInfo, item: Any?, childIndex index: Int) -> Bool {
     if isMagicPlusDrag(info) {
       hideMagicDropBadge()
       return acceptMagicPlusDrop(info, item: item, childIndex: index)
@@ -905,7 +936,7 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
           index != NSOutlineViewDropOnItemIndex,
           smartListDropTarget(movedID: movedID, index: index) != nil
     else { return [] }
-    outlineView.setDropItem(nil, dropChildIndex: index)
+    setDropTarget(nil, dropChildIndex: index)
     return .move
   }
 
@@ -956,7 +987,7 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
             let target = item as? Node, case .area(let area) = target.content,
             area.id != project.area
       else { return [] }
-      outlineView.setDropItem(target, dropChildIndex: NSOutlineViewDropOnItemIndex)
+      setDropTarget(target, dropChildIndex: NSOutlineViewDropOnItemIndex)
       return .move
     }
 
@@ -965,7 +996,7 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
       guard item == nil,
             areaNodeRange.contains(index) || index == areaNodeRange.upperBound
       else { return [] }
-      outlineView.setDropItem(nil, dropChildIndex: index)
+      setDropTarget(nil, dropChildIndex: index)
       return .move
 
     case .project:
@@ -975,11 +1006,11 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
       if item == nil {
         guard index >= organizeStartIndex, index <= areaNodeRange.lowerBound
         else { return [] }
-        outlineView.setDropItem(nil, dropChildIndex: index)
+        setDropTarget(nil, dropChildIndex: index)
         return .move
       }
       guard let parent = item as? Node, case .area = parent.content else { return [] }
-      outlineView.setDropItem(parent, dropChildIndex: index)
+      setDropTarget(parent, dropChildIndex: index)
       return .move
 
     case .filter:
@@ -1747,18 +1778,18 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
     }
     switch target {
     case .area(let areaIdx):
-      outlineView.setDropItem(nil, dropChildIndex: areaNodeRange.lowerBound + areaIdx)
+      setDropTarget(nil, dropChildIndex: areaNodeRange.lowerBound + areaIdx)
       showMagicDropBadge(isArea: true, label: RegistryActions.title(.sidebarNewArea),
                          atWindowPoint: info.draggingLocation)
     case .project(let areaId, let areaTitle, let localIdx):
       if let areaId, let areaNode = node(forKey: "area:\(areaId)") {
         if index == NSOutlineViewDropOnItemIndex || collapsedKeys.contains(areaNode.key) {
-          outlineView.setDropItem(areaNode, dropChildIndex: NSOutlineViewDropOnItemIndex)
+          setDropTarget(areaNode, dropChildIndex: NSOutlineViewDropOnItemIndex)
         } else {
-          outlineView.setDropItem(areaNode, dropChildIndex: localIdx ?? areaNode.children.count)
+          setDropTarget(areaNode, dropChildIndex: localIdx ?? areaNode.children.count)
         }
       } else {
-        outlineView.setDropItem(nil, dropChildIndex: organizeStartIndex + (localIdx ?? 0))
+        setDropTarget(nil, dropChildIndex: organizeStartIndex + (localIdx ?? 0))
       }
       let label: String = if let areaTitle {
         String(localized: "New Project in \(areaTitle)", comment: "Magic Plus: drop inside an area")

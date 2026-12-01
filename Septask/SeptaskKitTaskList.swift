@@ -295,6 +295,8 @@ final class SeptaskKitTaskListController: NSViewController {
   private var dropAboveRow: Int? {
     didSet { syncDropMark() }
   }
+  /// Ticks the trackpad when a drag snaps to a new gap or file target.
+  private let dropFeel = KitDropTargetFeel()
   /// The insertion bar of a task drag: one view in the table, above every
   /// row view, moved to the gap `dropAboveRow` names.
   private let dropMark = KitDropLineView()
@@ -6358,6 +6360,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
   /// Let held reloads through again — the drag dropped, ended, or left.
   private func endDragHold() {
     dropAboveRow = nil
+    dropFeel.clear()
     guard isDragActive else { return }
     isDragActive = false
     flushHeldReload()
@@ -6367,6 +6370,21 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
                  proposedRow row: Int,
                  proposedDropOperation operation: NSTableView.DropOperation)
     -> NSDragOperation {
+    let result = validateTaskDrop(info, proposedRow: row, operation: operation)
+    // Trackpad tick each time the drag snaps to a new slot (docs/HAPTICS_SPEC.md
+    // §4): the gap the insertion bar shows, or the row a file lands on.
+    if result.isEmpty {
+      dropFeel.show(nil)
+    } else if let gap = dropAboveRow {
+      dropFeel.show("gap:\(gap)")
+    } else {
+      dropFeel.show("row:\(row)")
+    }
+    return result
+  }
+
+  private func validateTaskDrop(_ info: NSDraggingInfo, proposedRow row: Int,
+                                operation: NSTableView.DropOperation) -> NSDragOperation {
     if KitDrag.ids(from: info).isEmpty {
       // External Finder file drop onto a task row (`docs/ATTACHMENTS_MAC_PARITY_SPEC.md` §3).
       if rows.indices.contains(row),
@@ -6467,6 +6485,14 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
 
   func tableView(_ tableView: NSTableView, acceptDrop info: NSDraggingInfo,
                  row: Int, dropOperation: NSTableView.DropOperation) -> Bool {
+    dropFeel.clear()
+    let landed = acceptTaskDrop(info, row: row)
+    // The drop is a write that landed: one trackpad commit as the click lifts.
+    if landed { KitHaptics.commit() }
+    return landed
+  }
+
+  private func acceptTaskDrop(_ info: NSDraggingInfo, row: Int) -> Bool {
     dropAboveRow = nil
     // Release the hold BEFORE writing: `rows` is still exactly what the
     // indicator showed (nothing reloads until the explicit `reload()` below —

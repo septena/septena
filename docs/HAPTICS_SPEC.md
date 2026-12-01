@@ -118,7 +118,8 @@ haptics, so nothing plays there.
 
 **One registry for every phone and tablet (2026-11-29).** `registry/tokens.json`
 `haptics` holds the vocabulary and the composed patterns. `haptics.events`
-names the six verbs and the feel each plays on iOS and Android.
+names the six verbs and the feel each plays on iOS, Android and the Mac
+trackpad.
 `haptics.patterns` holds the beats of the four completion moments and the two
 live moments (§3.1), and the verb a device without composed haptics plays
 instead. The generator emits
@@ -137,11 +138,40 @@ follow.
   work), `isAutoShutdownEnabled = true` (the engine powers down when idle).
   A reset or stop drops the cached engine; the next `play` builds a new one.
   Auto-shutdown can delay the first beat after idle; see §6.
-- **macOS.** No haptics on purpose. The Mac HIG keeps haptics for force
-  clicks and for dragging onto alignment guides. The Force Touch trackpad
-  already answers every click, and Septena has neither guides nor
-  force-click actions. The verbs compile to no-ops. `.sensoryFeedback` sites
-  are left to SwiftUI's own platform mapping.
+- **macOS (2026-12-01).** Trackpad haptics during a pointer gesture only.
+  macOS has one haptic API, `NSHapticFeedbackManager`, with three patterns
+  (`generic`, `alignment`, `levelChange`). A Force Touch trackpad plays them
+  only while a finger touches it. A Magic Mouse, a plain mouse and the
+  System Settings ▸ Trackpad switch "Force Click and haptic feedback"
+  silence every call. There is no app setting.
+  - `haptics.events.*.mac` gives each verb its trackpad feel:
+    `selection` → `alignment`, `commit` / `success` / `warning` → `generic`,
+    `threshold` → `levelChange`, `press` → none (the trackpad already clicks
+    at touch-down). The generator emits `RegistryTokens.MacHapticFeels`.
+  - `KitHaptics` (`Septask/SeptaskKitHaptics.swift`) is the player: the six
+    verbs, each played with `performanceTime: .now`. `KitDropTargetFeel`
+    plays one `selection` each time a drag snaps to a new target, never while
+    it stays on the same one.
+  - The shared `Haptics` verbs stay no-ops on the Mac. They also run from
+    menu commands, keyboard shortcuts and App Intents, where no finger is on
+    the trackpad. Call `KitHaptics` only at a pointer gesture.
+  - Gestures that play today:
+
+    | Gesture | Verb |
+    |---|---|
+    | Task drag snaps to a new gap in the list (reorder, heading reorder, file into a group or an Upcoming day) | `selection` |
+    | File drag snaps onto a task row | `selection` |
+    | Task drag highlights a sidebar row (Today, Upcoming, Anytime, an area, a project) | `selection` |
+    | Area, project or smart-list drag snaps to a new place in the sidebar | `selection` |
+    | Magic Plus drag snaps to a new place in the sidebar | `selection` |
+    | File drag enters the attachments well of an open task | `selection` |
+    | Any of the drops above lands | `commit` |
+    | Pointer click on a task's box completes it | `commit` |
+
+  - Not covered: the Mac shell has no swipe actions on rows and no
+    force-click actions. Unchecking a box plays nothing (a correction, as on
+    iOS). `.sensoryFeedback` sites are left to SwiftUI's own platform
+    mapping.
 - **Android.** `SeptenaHaptics` plays the six verbs through
   `View.performHapticFeedback` with the constant `RegistryHaptics.EVENT_FEEDBACK`
   names (a nearer constant on older API levels) and the patterns as
@@ -160,7 +190,8 @@ follow.
 
 `scripts/lint-design.sh` rule `haptics-direct-generator` fails the build on
 any `UI…FeedbackGenerator` or `CHHapticEngine(` outside
-`SeptenaCore/Haptics.swift`.
+`SeptenaCore/Haptics.swift`, and on any `NSHapticFeedbackManager` outside
+`Septask/SeptaskKitHaptics.swift`.
 
 ## 6. Plan
 
@@ -171,6 +202,7 @@ any `UI…FeedbackGenerator` or `CHHapticEngine(` outside
 | H3 | `.sensoryFeedback` for local filter state (§3) | done |
 | H4 | Lint rule, this spec, DesignSpec pointer | done |
 | H5 | mz tests on iPhone: completion stamp timing after idle (auto-shutdown), the filter on/off feel, commit vs. press vs. threshold. Tune feels in `Haptics.swift` only | open |
+| H6 | Mac trackpad haptics: `haptics.events.*.mac`, `KitHaptics`, drag snaps, drops and the box click (§4). mz tests on a Force Touch trackpad | building |
 
 ## 7. Open questions
 

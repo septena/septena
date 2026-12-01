@@ -200,10 +200,10 @@ private extension UISelectionFeedbackGenerator {
 
 #else
 
-// macOS: no haptics on purpose. The Mac HIG keeps haptics for force clicks
-// and for dragging onto alignment guides, and the Force Touch trackpad
-// already answers every click. Septena has neither guides nor force-click
-// actions, so a haptic on a click or a keyboard shortcut would be noise.
+// macOS: these shared verbs stay silent. They also run from menu commands,
+// keyboard shortcuts and App Intents, where no finger is on the trackpad.
+// The AppKit shell plays trackpad haptics only at a pointer gesture, through
+// `KitHaptics` (Septask/SeptaskKitHaptics.swift, docs/HAPTICS_SPEC.md §4).
 // The verbs stay so shared call sites compile unchanged.
 @MainActor
 enum Haptics {

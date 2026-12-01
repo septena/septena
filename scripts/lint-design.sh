@@ -66,11 +66,13 @@ scan motion-animation-modifier error \
 # ── Haptics (docs/HAPTICS_SPEC.md) ──────────────────────────────────────────
 # One vocabulary, one place that maps meaning to feel. A generator built at a
 # call site picks a feel by hand and skips the window anchoring and the
-# CoreHaptics engine setup in Haptics.swift.
+# CoreHaptics engine setup in Haptics.swift. The AppKit shell's trackpad
+# player (SeptaskKitHaptics.swift) is the one place that may touch
+# NSHapticFeedbackManager.
 scan haptics-direct-generator error \
-  'UI(Impact|Selection|Notification|Canvas)FeedbackGenerator|CHHapticEngine[[:space:]]*\(' \
-  'Call a Haptics verb (press/selection/commit/threshold/success/warning/play), or .sensoryFeedback for local view state.' \
-  'SeptenaCore/Haptics\.swift'
+  'UI(Impact|Selection|Notification|Canvas)FeedbackGenerator|CHHapticEngine[[:space:]]*\(|NSHapticFeedbackManager' \
+  'Call a Haptics verb (press/selection/commit/threshold/success/warning/play), or .sensoryFeedback for local view state. In the AppKit shell, call a KitHaptics verb at a trackpad gesture.' \
+  'SeptenaCore/Haptics\.swift|Septask/SeptaskKitHaptics\.swift'
 
 # ── One red (registry/tokens.json overdueRed, mz 2026-11-30) ─────────────────
 # Every warning, error and destructive red the app draws is the one soft red

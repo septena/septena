@@ -259,6 +259,7 @@ function validateTokens(tokens) {
   for (const id of HAPTIC_EVENTS) {
     const e = hp.events?.[id];
     assert(e && typeof e.ios === "string" && typeof e.android === "string", `tokens.json: haptics.events.${id} needs ios and android`);
+    assert(HAPTIC_MAC_FEELS.includes(e.mac), `tokens.json: haptics.events.${id}.mac must be one of ${HAPTIC_MAC_FEELS.join(", ")}`);
   }
   assert(Object.keys(hp.events).length === HAPTIC_EVENTS.length, `tokens.json: haptics.events must be exactly ${HAPTIC_EVENTS.join(", ")}`);
   for (const id of HAPTIC_PATTERNS) {
@@ -276,6 +277,8 @@ function validateTokens(tokens) {
 }
 
 const HAPTIC_EVENTS = ["press", "selection", "commit", "threshold", "success", "warning"];
+/** The trackpad feels (`haptics.events.*.mac`): NSHapticFeedbackManager.FeedbackPattern cases, or none. */
+const HAPTIC_MAC_FEELS = ["none", "generic", "alignment", "levelChange"];
 /** The day-cleared burst (`tokens.json` `motion.cleared`). */
 const CLEARED_INT_KEYS = ["minDoneToday", "sparkCount", "travelMs", "corePopMs", "minDistance", "maxDistance", "gravity", "minSparkSize", "maxSparkSize", "spinDegrees", "coreDiameter"];
 const CLEARED_FLOAT_KEYS = ["corePeakScale", "coreOpacity"];
@@ -1677,6 +1680,10 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
     const m = tokens.motion.symbols.moments[id];
     lines.push(`    static let ${id} = RegistrySymbolMoment(id: ${swiftStr(id)}, apple: ${swiftStr(m.apple)}, replace: ${m.replace}, kind: ${swiftStr(m.kind)}, trigger: ${swiftStr(m.trigger)})`);
   }
+  lines.push("  }");
+  lines.push("  /// The trackpad feel of each haptic verb (`haptics.events.*.mac`, docs/HAPTICS_SPEC.md §4): a trackpad feedback pattern name, or \"none\". Played by KitHaptics.");
+  lines.push("  enum MacHapticFeels {");
+  for (const id of HAPTIC_EVENTS) lines.push(`    static let ${id} = ${swiftStr(tokens.haptics.events[id].mac)}`);
   lines.push("  }");
   lines.push("  /// The composed completion haptics (`haptics.patterns`, docs/HAPTICS_SPEC.md).");
   lines.push("  enum HapticPatterns {");

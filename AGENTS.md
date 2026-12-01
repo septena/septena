@@ -703,8 +703,10 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   for local view state only, never task data: sync and undo change task data
   too. The one exception: a proposal dropping into the Inbox band, a
   ghost check, an agent reply (the corner dot pops) and an agent hand-back
-  to Review play one soft pattern each (§3.1, mz 2026-12-01). Table and
-  rules: `docs/HAPTICS_SPEC.md`.
+  to Review play one soft pattern each (§3.1, mz 2026-12-01). The shared
+  verbs are silent on the Mac; the AppKit shell calls `KitHaptics`
+  (trackpad) only at a pointer gesture, such as a drag snap, a drop or a box
+  click. Table and rules: `docs/HAPTICS_SPEC.md`.
 - **`scripts/lint-design.sh` enforces the above and runs from `scripts/build.sh`
   before the build lock.** A violation fails the build. Genuinely sanctioned
   exceptions get `// septena-lint:allow <rule-id>` **on the offending line**,
