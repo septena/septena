@@ -8,7 +8,8 @@
 
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { PLAN_UI, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
+import { DESIGN_TOKENS, PLAN_UI, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
+import { hexWithAlpha } from "@/lib/headerWash";
 import {
   type AccountPlan,
   type PlanTier,
@@ -20,6 +21,7 @@ import {
   tiersAbove,
   upsellMoment,
 } from "@/lib/plans";
+import { HeaderWash } from "./HeaderWash";
 import { RegistryIcon } from "./RegistryIcon";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 
@@ -122,6 +124,63 @@ export function PlanPriceLine({ tier, lang }: { tier: PlanTier; lang: string }) 
 }
 
 /**
+ * The procedural typography-free topography wash behind destination paid surfaces
+ * (`PlanSheet`, Settings ▸ Septena Plus). Keeps inline upsells untouched.
+ */
+export function PlanWash({
+  tier,
+  height = 180,
+  brandHex,
+  isDark,
+  className = "",
+}: {
+  tier: PlanTier;
+  height?: number;
+  brandHex?: string;
+  isDark?: boolean;
+  className?: string;
+}) {
+  const persimmon =
+    DESIGN_TOKENS.fruitAccents.find((f) => f.id === "persimmon") ?? DESIGN_TOKENS.fruitAccents[0];
+  const resolvedDark =
+    isDark ??
+    (typeof document !== "undefined" &&
+      (document.documentElement.getAttribute("data-theme") === "dark" ||
+        (!document.documentElement.getAttribute("data-theme") &&
+          window.matchMedia?.("(prefers-color-scheme: dark)").matches)));
+  const cssBrand =
+    typeof document !== "undefined"
+      ? getComputedStyle(document.documentElement).getPropertyValue("--brand").trim()
+      : "";
+  const resolvedBrand =
+    brandHex || cssBrand || (resolvedDark ? persimmon.dark : persimmon.light);
+  const tintGradient =
+    tier === "pro"
+      ? `linear-gradient(to bottom, rgba(${resolvedDark ? "255,255,255" : "20,20,22"}, ${resolvedDark ? 0.11 : 0.08}), ${hexWithAlpha(resolvedBrand, resolvedDark ? 0.06 : 0.04)} 55%, transparent)`
+      : `linear-gradient(to bottom, ${hexWithAlpha(resolvedBrand, resolvedDark ? 0.16 : 0.1)}, transparent)`;
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-x-0 top-0 z-0 overflow-hidden ${className}`}
+      style={{ height: `${height}px` }}
+    >
+      <div className="absolute inset-0" style={{ backgroundImage: tintGradient }} />
+      <HeaderWash
+        style="topography"
+        isDark={resolvedDark}
+        accentHex={resolvedBrand}
+        intensity={tier === "pro" ? 48 : 62}
+        motion="slowDrift"
+        seed={7}
+        fadeHeight={height}
+        fullBleed
+      />
+    </div>
+  );
+}
+
+/**
  * The plan sheet (spec §7.1): why it opened, which plan, what that plan gives,
  * then the price. The web does not sell yet (web checkout is #43), so under
  * the price it says where to buy, or that checkout opens at launch.
@@ -135,6 +194,8 @@ export function PlanSheet({
   lang,
   deviceNotSyncing = false,
   onSyncThisDevice,
+  isDark,
+  brandHex,
 }: {
   open: boolean;
   onClose: () => void;
@@ -144,6 +205,8 @@ export function PlanSheet({
   lang: string;
   deviceNotSyncing?: boolean;
   onSyncThisDevice?: () => Promise<void>;
+  isDark?: boolean;
+  brandHex?: string;
 }) {
   const tiers = tiersAbove(plan);
   const fallback = initialTier ?? recommendedTier(upsellId, plan);
@@ -178,20 +241,22 @@ export function PlanSheet({
         role="dialog"
         aria-modal="true"
         aria-label={registryText(tierCard(tier)?.title ?? PLAN_UI.name, lang)}
-        className="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl"
+        className="relative max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex justify-end px-3 pt-3">
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={registryText("Not Now", lang)}
-            className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="space-y-5 px-6 pb-6">
+        <div className="relative overflow-hidden">
+          <PlanWash tier={tier} isDark={isDark} brandHex={brandHex} height={210} />
+          <div className="relative z-10 flex justify-end px-3 pt-3">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={registryText("Not Now", lang)}
+              className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+          <div className="relative z-10 space-y-5 px-6 pb-6">
           {moment ? (
             <div>
               <p className="text-lg font-semibold text-[var(--text-primary)]">{registryText(moment.title, lang)}</p>
@@ -271,6 +336,7 @@ export function PlanSheet({
             <a href={PLAN_UI.compareURL} target="_blank" rel="noreferrer" className="inline-block pt-1 text-[var(--accent)] hover:underline">
               {registryText(PLAN_UI.paywall.compareAll, lang)}
             </a>
+          </div>
           </div>
         </div>
       </div>

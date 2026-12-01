@@ -122,6 +122,16 @@ export function parseApiUpsell(rawBody: string): string | null {
 type Fruit = (typeof DESIGN_TOKENS.fruitAccents)[number];
 
 /**
+ * The brand fruit's color hex (`#RRGGBB`): Persimmon under Colorful, else the
+ * chosen fruit. Matches Apple `AppearancePreferences.brandRGB`.
+ */
+export function planBrandHex(fruit: Fruit, isDark: boolean): string {
+  const persimmon = DESIGN_TOKENS.fruitAccents.find((f) => f.id === "persimmon");
+  const brand = fruit.multicolor && persimmon ? persimmon : fruit;
+  return isDark ? brand.dark : brand.light;
+}
+
+/**
  * The premium language's colors (docs/PREMIUM_LANGUAGE.md): the brand is the
  * Magic Plus color (Persimmon under Colorful, the fruit otherwise); a benefit
  * tile keeps its semantic color under Colorful and takes the accent otherwise.
@@ -129,17 +139,18 @@ type Fruit = (typeof DESIGN_TOKENS.fruitAccents)[number];
 export function planColors(fruit: Fruit, isDark: boolean): Record<string, string> {
   const persimmon = DESIGN_TOKENS.fruitAccents.find((f) => f.id === "persimmon");
   const brand = fruit.multicolor && persimmon ? persimmon : fruit;
+  const brandHex = planBrandHex(fruit, isDark);
   const accent = isDark ? fruit.dark : fruit.light;
   const glyphs: Record<string, string> = DESIGN_TOKENS.multicolorGlyphs;
   const colors: Record<string, string> = DESIGN_TOKENS.colors;
   const tile = (icon: string) => (fruit.multicolor && glyphs[icon] ? colors[glyphs[icon]] ?? accent : accent);
   return {
-    "--brand": isDark ? brand.dark : brand.light,
+    "--brand": brandHex,
     "--brand-ink": isDark ? brand.checkDark : brand.checkLight,
     "--plan-devices": tile("plans.devices"),
     "--plan-agents": tile("plans.agents"),
     "--plan-files": tile("plans.files"),
     "--plan-history": tile("plans.history"),
-    "--plan-plus": isDark ? brand.dark : brand.light,
+    "--plan-plus": brandHex,
   };
 }

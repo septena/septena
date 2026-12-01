@@ -217,6 +217,10 @@ private struct PlanPitch: View {
     }
     .frame(maxWidth: .infinity, alignment: .leading)
     .padding()
+    .background(alignment: .top) {
+      PlanWash(tier: selection, height: 220)
+    }
+    .clipped()
   }
 
   /// Why the sheet is open: the moment, else the plan ladder's headline.
@@ -342,6 +346,10 @@ private struct PlusOwnedView: View {
     }
     .padding()
     .frame(maxWidth: .infinity, maxHeight: .infinity)
+    .background(alignment: .top) {
+      PlanWash(tier: PlanStatus.shared.isPro ? .pro : .plus, height: 200)
+    }
+    .clipped()
   }
 
   private var line: String {

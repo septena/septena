@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { attachmentsAllowed, fileSyncInPlan, parseApiUpsell, trialEnded } from "../src/lib/plans.ts";
+import { DESIGN_TOKENS } from "../src/lib/generated/registries.ts";
+import { attachmentsAllowed, fileSyncInPlan, parseApiUpsell, planBrandHex, trialEnded } from "../src/lib/plans.ts";
 import { zChangesResponse, type Entitlement } from "../src/lib/types.ts";
 
 const baseEntitlement = (overrides: Partial<Entitlement> = {}): Entitlement => ({
@@ -75,4 +76,15 @@ test("parseApiUpsell and zChangesResponse parse backend limit metadata", () => {
   });
   assert.equal(parsed.hiddenOlder, 4);
   assert.equal(parsed.upsell, "history_edge");
+});
+
+test("planBrandHex uses Persimmon under Colorful and chosen fruit otherwise", () => {
+  const colorful = DESIGN_TOKENS.fruitAccents.find((f) => f.id === "colorful")!;
+  const persimmon = DESIGN_TOKENS.fruitAccents.find((f) => f.id === "persimmon")!;
+  const yuzu = DESIGN_TOKENS.fruitAccents.find((f) => f.id === "yuzu")!;
+
+  assert.equal(planBrandHex(colorful, false), persimmon.light);
+  assert.equal(planBrandHex(colorful, true), persimmon.dark);
+  assert.equal(planBrandHex(yuzu, false), yuzu.light);
+  assert.equal(planBrandHex(yuzu, true), yuzu.dark);
 });
