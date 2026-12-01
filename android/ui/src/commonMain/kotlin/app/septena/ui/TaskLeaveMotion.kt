@@ -109,7 +109,7 @@ data class TaskLeaveMark(
                 "today" -> TaskLeaveExit.Back
                 "moved" -> TaskLeaveExit.Lift
                 "deleted" -> TaskLeaveExit.Delete
-                "faded" -> TaskLeaveExit.Dissolve
+                "faded", "dismissed" -> TaskLeaveExit.Dissolve
                 else -> TaskLeaveExit.Fade
             }
             val kind = when (chipKind) {

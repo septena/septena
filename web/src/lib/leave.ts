@@ -12,6 +12,7 @@ import type { TaskRow } from "./types";
 export const LEAVE_MOTION = DESIGN_TOKENS.motion.leave;
 
 export type LeaveCause =
+  | "dismissed"
   | "deleted"
   | "done"
   | "cancelled"
@@ -43,9 +44,12 @@ export interface LeaveTask {
   deleted: boolean;
   fadedAt: string | null;
   dropReason: string | null;
+  /** The list drew the row as an agent proposal (a dashed box). Read from `before` only. */
+  proposal?: boolean;
 }
 
-export function leaveTaskOf(row: TaskRow): LeaveTask {
+/** `proposal`: whether the list drew the row as a dashed proposal box (`isProposalBox`). */
+export function leaveTaskOf(row: TaskRow, proposal = false): LeaveTask {
   return {
     status: String(row.status),
     today: Boolean(row.today),
@@ -55,6 +59,7 @@ export function leaveTaskOf(row: TaskRow): LeaveTask {
     deleted: Boolean(row.deletedAt),
     fadedAt: row.fadedAt ?? null,
     dropReason: row.dropReason ?? null,
+    proposal,
   };
 }
 
@@ -71,6 +76,11 @@ function dayOf(t: LeaveTask, today: string): string | null {
  * device's calendar day (YYYY-MM-DD). The first match wins.
  */
 export function leaveCause(before: LeaveTask, after: LeaveTask | null, today: string): LeaveResult {
+  // Rule 0: a proposal the user turned down (dropped or deleted) dissolves. One let go by the fade stays faded.
+  if (before.proposal) {
+    if (!after || after.deleted) return { cause: "dismissed" };
+    if (after.status === "cancelled" && after.dropReason !== "faded") return { cause: "dismissed" };
+  }
   if (!after || after.deleted) return { cause: "deleted" };
   if (after.status === "done") return { cause: "done" };
   if (after.status === "cancelled") return { cause: after.dropReason === "faded" ? "faded" : "cancelled" };
@@ -111,6 +121,7 @@ export function leaveExitOf(cause: LeaveCause): LeaveExit {
     case "deleted":
       return "delete";
     case "faded":
+    case "dismissed":
       return "dissolve";
     case "done":
     case "cancelled":
@@ -127,6 +138,7 @@ export function leaveExitMs(cause: LeaveCause, reducedMotion = false): number {
     case "deleted":
       return LEAVE_MOTION.deleteExitMs;
     case "faded":
+    case "dismissed":
       return LEAVE_MOTION.dissolveMs + LEAVE_MOTION.exitMs;
     case "done":
     case "cancelled":

@@ -221,6 +221,9 @@ function validateTokens(tokens) {
   assert(cl.coreOpacity <= 1, "tokens.json: motion.cleared.coreOpacity must be at most 1");
   assert(cl.minDistance < cl.maxDistance && cl.minSparkSize <= cl.maxSparkSize, "tokens.json: motion.cleared min values must not exceed max values");
   for (const k of ["proposalDash", "proposalGap"]) assert(typeof tokens.checkbox?.[k] === "number" && tokens.checkbox[k] > 0, `tokens.json: checkbox.${k} must be a positive number`);
+  assert(Number.isInteger(tokens.checkbox.acceptCloseMs) && tokens.checkbox.acceptCloseMs > 0, "tokens.json: checkbox.acceptCloseMs must be a positive integer");
+  const curve = tokens.checkbox.acceptCloseCurve;
+  assert(Array.isArray(curve) && curve.length === 4 && curve.every((n) => typeof n === "number") && curve[0] >= 0 && curve[0] <= 1 && curve[2] >= 0 && curve[2] <= 1, "tokens.json: checkbox.acceptCloseCurve must be a cubic Bezier [x1, y1, x2, y2] with x1 and x2 in [0, 1]");
   assert(Number.isInteger(tokens.motion?.inboxZero?.holdMs) && tokens.motion.inboxZero.holdMs > 0, "tokens.json: motion.inboxZero.holdMs must be a positive integer");
   const lv = tokens.motion?.leave;
   assert(lv && typeof lv === "object", "tokens.json: missing motion.leave (docs/TASK_LEAVE_MOTION_SPEC.md)");
@@ -1613,6 +1616,10 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
   lines.push("  enum Checkbox {");
   lines.push(`    static let proposalDash: Double = ${tokens.checkbox.proposalDash}`);
   lines.push(`    static let proposalGap: Double = ${tokens.checkbox.proposalGap}`);
+  lines.push("    /// The accept motion: the dashes close into a solid line over this many ms.");
+  lines.push(`    static let acceptCloseMs: Int = ${tokens.checkbox.acceptCloseMs}`);
+  lines.push("    /// The accept motion's cubic Bezier: x1, y1, x2, y2.");
+  lines.push(`    static let acceptCloseCurve: [Double] = [${tokens.checkbox.acceptCloseCurve.map(Number).join(", ")}]`);
   lines.push("  }");
   lines.push("  enum Radii {");
   lines.push(`    static let card: Double = ${tokens.radii.card}`);
@@ -3252,7 +3259,7 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   lines.push("  const name = (clientName ?? \"\").toLowerCase();");
   lines.push("  return DEVICE_LOGOS.logos.find((logo) => logo.match.some((term) => name.includes(term))) ?? DEVICE_LOGOS.fallback;");
   lines.push("}");
-  lines.push(`export const DESIGN_TOKENS = ${JSON.stringify({ accentPolicy: tokens.accentPolicy, fruitAccents: tokens.fruitAccents ?? [], textures: tokens.textures ?? [], selection: tokens.selection, colors: tokens.colors, multicolorGlyphs: tokens.multicolorGlyphs?.glyphs ?? {}, accentPalette: tokens.accentPalette, avatarColors: avatarColorList(tokens), avatarDefaultColor: tokens.avatarColors.default, tagColorLegacy: tokens.tagColors.legacy, checkbox: { proposalDash: tokens.checkbox.proposalDash, proposalGap: tokens.checkbox.proposalGap }, radii: tokens.radii, spacing: tokens.spacing, desktopColumn: tokens.desktopColumn, textScale: tokens.textScale, motion: tokens.motion, haptics: tokens.haptics })} as const;`);
+  lines.push(`export const DESIGN_TOKENS = ${JSON.stringify({ accentPolicy: tokens.accentPolicy, fruitAccents: tokens.fruitAccents ?? [], textures: tokens.textures ?? [], selection: tokens.selection, colors: tokens.colors, multicolorGlyphs: tokens.multicolorGlyphs?.glyphs ?? {}, accentPalette: tokens.accentPalette, avatarColors: avatarColorList(tokens), avatarDefaultColor: tokens.avatarColors.default, tagColorLegacy: tokens.tagColors.legacy, checkbox: { proposalDash: tokens.checkbox.proposalDash, proposalGap: tokens.checkbox.proposalGap, acceptCloseMs: tokens.checkbox.acceptCloseMs, acceptCloseCurve: tokens.checkbox.acceptCloseCurve }, radii: tokens.radii, spacing: tokens.spacing, desktopColumn: tokens.desktopColumn, textScale: tokens.textScale, motion: tokens.motion, haptics: tokens.haptics })} as const;`);
   // `docs` names site guides (ADR 0065): the site reads it from the registry; the clients do not.
   const capsForClients = Object.fromEntries(Object.entries(caps.capabilities).map(([id, { docs, ...rest }]) => [id, rest]));
   lines.push(`export const CAPABILITIES = ${JSON.stringify(capsForClients)} as const;`);
@@ -3452,6 +3459,10 @@ function generateKotlinCore(bundle) {
   lines.push("object RegistryCheckbox {");
   lines.push(`    const val PROPOSAL_DASH: Float = ${Number(tokens.checkbox.proposalDash)}f`);
   lines.push(`    const val PROPOSAL_GAP: Float = ${Number(tokens.checkbox.proposalGap)}f`);
+  lines.push("    /** The accept motion: the dashes close into a solid line over this many ms. */");
+  lines.push(`    const val ACCEPT_CLOSE_MS: Int = ${tokens.checkbox.acceptCloseMs}`);
+  lines.push("    /** The accept motion's cubic Bezier control points. */");
+  ["X1", "Y1", "X2", "Y2"].forEach((n, i) => lines.push(`    const val ACCEPT_CLOSE_CURVE_${n}: Float = ${Number(tokens.checkbox.acceptCloseCurve[i])}f`));
   lines.push("}");
   lines.push("");
   lines.push("/** Pointer hover wash: primary ink at this opacity (`registry/tokens.json` `selection.pointerHoverOpacity`, #851). */");

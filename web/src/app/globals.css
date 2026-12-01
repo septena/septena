@@ -262,7 +262,15 @@ code,
   animation-duration: var(--septena-settle-fade-ms);
 }
 
-/* Faded: dissolve in place with no movement, then collapse. */
+/* An accepted proposal: the box's dashes close into a solid line
+   (docs/TASK_ROW_LANGUAGE_SPEC.md §3.1.1). The row sets the from/to patterns,
+   the duration and the curve from tokens.json `checkbox`. */
+@keyframes septena-proposal-close {
+  from { stroke-dasharray: var(--septena-proposal-from); }
+  to { stroke-dasharray: var(--septena-proposal-to); }
+}
+
+/* Faded, and a dismissed proposal: dissolve in place with no movement, then collapse. */
 .septena-settle-row[data-leave-phase="exit"][data-leave-exit="dissolve"] {
   animation:
     septena-leave-fade var(--septena-leave-dissolve-ms) linear forwards,

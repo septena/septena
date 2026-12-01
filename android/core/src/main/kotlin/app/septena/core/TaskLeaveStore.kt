@@ -182,7 +182,7 @@ data class LeaveTimings(
     fun exitDuration(cause: LeaveCause, reduceMotion: Boolean): Long = when {
         reduceMotion -> exitMs
         cause == LeaveCause.DELETED -> deleteExitMs
-        cause == LeaveCause.FADED -> dissolveMs + exitMs
+        cause == LeaveCause.FADED || cause == LeaveCause.DISMISSED -> dissolveMs + exitMs
         else -> exitMs
     }
 }

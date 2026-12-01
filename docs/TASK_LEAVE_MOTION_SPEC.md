@@ -48,6 +48,7 @@ wins:
 
 | # | Condition | Cause | Destination |
 |---|---|---|---|
+| 0 | `before.proposal` (the list drew a dashed proposal box), and `after` is null, deleted, or cancelled with a `dropReason` other than `"faded"` | `dismissed` | none |
 | 1 | `after` is null, or `after.deleted` | `deleted` | none |
 | 2 | `after.status == done` | `done` | none |
 | 3 | `after.status == cancelled` and `after.dropReason == "faded"` | `faded` | none |
@@ -85,6 +86,7 @@ The rows below slide up on the same curve as the exit, as they do today
 | `moved` | chip: the project or area glyph in its colour + its name ("Inbox" with the Inbox icon) | `leave.holdMs` | **lift**: scale to `leave.liftScale`, fade, collapse, `leave.exitMs` |
 | `deleted` | none | none | fade and collapse, `leave.deleteExitMs` |
 | `faded` | none | none | **dissolve**: fade over `leave.dissolveMs` with no movement, then collapse over `leave.exitMs` |
+| `dismissed` | none | none | **dissolve**, as `faded` |
 | `none` | none | none | fade and collapse, `leave.exitMs` |
 
 Why these shapes:
@@ -97,6 +99,11 @@ Why these shapes:
   says what happened. The exit is short and quiet.
 - **Fading is the task letting go on its own.** It dissolves where it sits,
   slowly, and nothing pushes it.
+- **A turned-down proposal was never a task.** Dropping or deleting a dashed
+  proposal box dissolves it like a faded task: no struck-through settle, no
+  chip (added 2026-12-01, `docs/TASK_ROW_LANGUAGE_SPEC.md` §3.1.1). A gesture
+  that tags its rows as `deleted` reads as `dismissed` for a proposal
+  (`TaskLeaveRule.tagged`).
 - **Completion keeps its stamp and its 3 s settle.** It is the one leave that
   earns a celebration (DesignSpec §9, "One completion motion").
 

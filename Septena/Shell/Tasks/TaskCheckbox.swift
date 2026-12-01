@@ -38,6 +38,10 @@ struct TaskCheckbox: View {
   /// Readiness form (language v2): when true the open box is drawn dashed to
   /// mark an unratified *proposal* — not completable until ratified.
   var dashed: Bool = false
+  /// When the accept close started (`ProposalAcceptMotion`), while it plays:
+  /// the box was dashed a moment ago and the dashes now close into a solid
+  /// line. `nil` draws the box as `dashed` says.
+  var acceptCloseStart: Date? = nil
   /// Readiness form (language v2): a small haloed corner dot in this color marks
   /// a committed task carrying *unread context*. `nil` → no dot.
   var cornerDot: Color? = nil
@@ -76,9 +80,6 @@ struct TaskCheckbox: View {
   private static let boxStroke: CGFloat = 1.4
   private static let checkSize: CGFloat = 12
   #endif
-  /// Dash pattern of a proposal box outline (`tokens.json` `checkbox`).
-  private static let proposalDash: [CGFloat] = [CGFloat(RegistryTokens.Checkbox.proposalDash),
-                                                CGFloat(RegistryTokens.Checkbox.proposalGap)]
   /// Checkbox chrome stays neutral gray. Today is the sun inside the box
   /// (`todayMark`), never a yellow box stroke.
   private var boxStrokeColor: Color {
@@ -100,6 +101,8 @@ struct TaskCheckbox: View {
   @State private var ringScale: CGFloat = 1
   @State private var ringOpacity: Double = 0
   @State private var ringStroke: Color? = nil
+  /// The accept close: 0 is the dashed box, 1 the solid one. Rests at 1.
+  @State private var closeProgress: CGFloat = 1
 
   /// On macOS, use the native system checkbox control for standard states in
   /// `Colorful` mode. Fall back to custom drawing for dashed proposals and
@@ -108,7 +111,7 @@ struct TaskCheckbox: View {
   private var usesStandardCheckbox: Bool {
     #if os(macOS)
     if isDone && !AppearancePreferences.shared.isColorful { return false }
-    return !dashed || isDone
+    return (!dashed && closeProgress >= 1) || isDone
     #else
     return false
     #endif
@@ -223,10 +226,7 @@ struct TaskCheckbox: View {
         pulseRings
         // Open chrome — fades out under the arriving fill. Language v2 draws it
         // dashed for an unratified proposal (a provisional, not-yet task).
-        RoundedRectangle(cornerRadius: Self.boxCorner, style: .continuous)
-          .strokeBorder(boxStrokeColor,
-                        style: StrokeStyle(lineWidth: Self.boxStroke,
-                                           dash: (dashed && TaskRowFlags.languageV2) ? Self.proposalDash : []))
+        openOutline
           .frame(width: Self.boxSize, height: Self.boxSize)
           .opacity(isDone ? 0 : boxOutlineOpacity)
           .a11yAnimation(Theme.Motion.quick, value: isDone)
@@ -271,6 +271,20 @@ struct TaskCheckbox: View {
     .accessibilityAddTraits(.isToggle)
   }
 
+  /// The open box outline: solid, dashed for a proposal, or closing from
+  /// dashed to solid after an accept (`closeProgress`).
+  @ViewBuilder private var openOutline: some View {
+    let isDashed = dashed && TaskRowFlags.languageV2
+    if isDashed || closeProgress < 1 {
+      ProposalBoxOutline(progress: isDashed ? 0 : closeProgress,
+                         corner: Self.boxCorner, lineWidth: Self.boxStroke)
+        .fill(boxStrokeColor)
+    } else {
+      RoundedRectangle(cornerRadius: Self.boxCorner, style: .continuous)
+        .strokeBorder(boxStrokeColor, lineWidth: Self.boxStroke)
+    }
+  }
+
   @ViewBuilder private var checkboxControl: some View {
     #if os(macOS)
     if usesStandardCheckbox {
@@ -298,6 +312,12 @@ struct TaskCheckbox: View {
       guard !reduceMotion, animationsEnabled else { return }
       pulse()
     }
+    .onAppear { playAcceptClose() }
+    .onChange(of: acceptCloseStart) { _, _ in playAcceptClose() }
+    .onChange(of: dashed) { _, isDashed in
+      // Dashed again (an undo): the box is a proposal, not a closing one.
+      if isDashed { closeProgress = 1 }
+    }
     .onChange(of: promotePulseTrigger) { old, new in
       guard new > old, !reduceMotion, animationsEnabled else { return }
       playTodayPromotePulse()
@@ -316,6 +336,23 @@ struct TaskCheckbox: View {
     }
   }
 
+  /// The accept close: the dashes close into a solid line from where the
+  /// close is by now (a row drawn again mid-close picks it up), on the
+  /// registry curve. Reduce Motion draws the solid box at once.
+  private func playAcceptClose() {
+    guard let start = acceptCloseStart, !dashed, !isDone, !reduceMotion else { return }
+    let elapsed = ProposalAcceptMotion.elapsedFraction(since: start)
+    guard elapsed < 1 else { return }
+    var snap = Transaction()
+    snap.disablesAnimations = true
+    withTransaction(snap) { closeProgress = CGFloat(elapsed) }
+    let c = ProposalAcceptMotion.curve
+    a11yAnimate(.timingCurve(c.x1, c.y1, c.x2, c.y2,
+                             duration: ProposalAcceptMotion.duration * (1 - elapsed))) {
+      closeProgress = 1
+    }
+  }
+
   /// A quiet amber ring when a task is pinned to Today.
   private func playTodayPromotePulse() {
     pulse(color: Theme.todayAccent, reach: 1.6)
@@ -327,6 +364,33 @@ struct TaskCheckbox: View {
     ringScale = 1
     ringOpacity = 0
     ringStroke = nil
+  }
+}
+
+// MARK: - Proposal box outline
+
+/// The open box outline as a filled stroke, so the dash pattern can animate:
+/// `progress` 0 is the proposal's dashes (`tokens.json` `checkbox`), 1 a solid
+/// line. In between the gap shrinks to 0 (`ProposalAcceptMotion.dash`). Drawn
+/// inside the rect, like `strokeBorder`.
+struct ProposalBoxOutline: Shape {
+  var progress: CGFloat
+  let corner: CGFloat
+  let lineWidth: CGFloat
+
+  var animatableData: CGFloat {
+    get { progress }
+    set { progress = newValue }
+  }
+
+  func path(in rect: CGRect) -> Path {
+    let inset = rect.insetBy(dx: lineWidth / 2, dy: lineWidth / 2)
+    let box = RoundedRectangle(cornerRadius: max(corner - lineWidth / 2, 0), style: .continuous)
+      .path(in: inset)
+    let style = progress >= 1
+      ? StrokeStyle(lineWidth: lineWidth)
+      : StrokeStyle(lineWidth: lineWidth, dash: ProposalAcceptMotion.dash(progress: Double(progress)))
+    return box.strokedPath(style)
   }
 }
 

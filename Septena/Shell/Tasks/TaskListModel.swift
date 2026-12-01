@@ -190,8 +190,9 @@ final class TaskListModel {
       let facts = LocalCache.leaveFacts(ids: Set(vanished.map(\.id)), in: context)
       for row in vanished {
         let local = leave.ledger.take(row.id)
-        let classified = local.override ?? TaskLeaveRule.leaveCause(
-          before: TaskLeaveFacts(row), after: facts[row.id], today: today)
+        let before = TaskLeaveFacts(row)
+        let classified = local.override.map { TaskLeaveRule.tagged($0, before: before) }
+          ?? TaskLeaveRule.leaveCause(before: before, after: facts[row.id], today: today)
         switch classified.cause {
         case .done, .cancelled:
           // Only an open row replays the settle. An archive row (Logbook)

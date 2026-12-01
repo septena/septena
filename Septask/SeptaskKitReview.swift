@@ -153,7 +153,7 @@ final class KitReviewTaskCell: NSTableCellView {
     // conversation dot: every Review row has a conversation (§2, "No chips").
     let done = task.status != .open
     checkbox.isDone = done
-    checkbox.isDashed = !done && task.isInTriageBand && task.source == TaskSource.mcp
+    checkbox.isDashed = !done && task.isProposalBox
     titleLabel.stringValue = task.title
     contextLabel.stringValue = content.context ?? ""
     contextLabel.isHidden = content.context == nil

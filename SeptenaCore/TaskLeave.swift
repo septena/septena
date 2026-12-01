@@ -9,11 +9,11 @@ import Foundation
 
 /// The cause of one leave. The raw values are the vector file's names.
 enum TaskLeaveCause: String, Hashable, Sendable {
-  case deleted, done, cancelled, faded, today, later, anytime, moved, none
+  case dismissed, deleted, done, cancelled, faded, today, later, anytime, moved, none
 }
 
-/// Where a leaving task went. Absent for done, cancelled, faded, deleted and
-/// none.
+/// Where a leaving task went. Absent for dismissed, done, cancelled, faded,
+/// deleted and none.
 enum TaskLeaveDestination: Hashable, Sendable {
   /// Today (the pin, or a date on or before today).
   case today
@@ -37,7 +37,7 @@ enum TaskLeaveExit: Hashable, Sendable {
   case lift
   /// A short fade and collapse (delete).
   case delete
-  /// A slow fade in place, then the collapse (faded).
+  /// A slow fade in place, then the collapse (faded, and a dismissed proposal).
   case dissolve
   /// Fade and collapse (a filter-only change).
   case plain
@@ -62,7 +62,7 @@ struct TaskLeave: Hashable, Sendable {
     case .today: return .back
     case .moved: return .lift
     case .deleted: return .delete
-    case .faded: return .dissolve
+    case .faded, .dismissed: return .dissolve
     case .none: return .plain
     }
   }
@@ -84,12 +84,21 @@ struct TaskLeaveFacts: Hashable, Sendable {
   /// `fadedAt` is set. The rule reads presence only.
   var faded: Bool
   var dropReason: String?
+  /// The list drew the row as an agent proposal (a dashed box). Read from
+  /// `before` only: a proposal that is dropped or deleted is `dismissed`.
+  var proposal: Bool = false
 }
 
 enum TaskLeaveRule {
   /// The first matching row of spec §3 wins. `today` is the device's day,
   /// `YYYY-MM-DD` (`DayClock.today`).
   static func leaveCause(before: TaskLeaveFacts, after: TaskLeaveFacts?, today: String) -> TaskLeave {
+    // Rule 0: a proposal the user turned down (dropped or deleted) dissolves.
+    // A proposal let go by the fade stays `faded`.
+    if before.proposal {
+      if after == nil || after?.deleted == true { return TaskLeave(.dismissed) }
+      if let after, after.status == .cancelled, after.dropReason != "faded" { return TaskLeave(.dismissed) }
+    }
     guard let after, !after.deleted else { return TaskLeave(.deleted) }
     if after.status == .done { return TaskLeave(.done) }
     if after.status == .cancelled {
@@ -115,6 +124,13 @@ enum TaskLeaveRule {
       return TaskLeave(.moved, .place(areaId: after.areaId, projectId: after.projectId))
     }
     return TaskLeave(.none)
+  }
+
+  /// A cause a gesture named outright (`TaskLeaveLedger.tag`), read against
+  /// the row as the list drew it: deleting a proposal is a dismissal, so it
+  /// dissolves like a dropped one.
+  static func tagged(_ leave: TaskLeave, before: TaskLeaveFacts) -> TaskLeave {
+    before.proposal && leave.cause == .deleted ? TaskLeave(.dismissed) : leave
   }
 
   enum Day: Hashable { case today, date(String), none }

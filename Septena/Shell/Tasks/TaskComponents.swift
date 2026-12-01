@@ -210,6 +210,7 @@ struct TaskCheckboxSlot: View {
   let tint: Color
   let isDone: Bool
   let dashed: Bool
+  var acceptCloseStart: Date? = nil
   let cornerDot: Color?
   let isToday: Bool
   var isFadedMark: Bool = false
@@ -240,6 +241,7 @@ struct TaskCheckboxSlot: View {
       tint: tint,
       isDone: isDone,
       dashed: dashed,
+      acceptCloseStart: acceptCloseStart,
       cornerDot: cornerDot,
       isToday: isToday,
       isFadedMark: isFadedMark,
@@ -431,6 +433,7 @@ extension CheckableRow where Leading == TaskCheckboxSlot {
     isToday: Bool = false,
     isFadedMark: Bool = false,
     dashed: Bool = false,
+    acceptCloseStart: Date? = nil,
     cornerDot: Color? = nil,
     tenureFill: Double? = nil,
     isInactive: Bool,
@@ -480,6 +483,7 @@ extension CheckableRow where Leading == TaskCheckboxSlot {
           tint: tint,
           isDone: isDone,
           dashed: dashed,
+          acceptCloseStart: acceptCloseStart,
           cornerDot: cornerDot,
           isToday: isToday,
           isFadedMark: isFadedMark,
@@ -560,6 +564,9 @@ struct TaskCheckboxModel {
   /// The faded mark inside the box (`taskRow.box.faded`).
   var isFadedMark: Bool
   var dashed: Bool
+  /// When the box's accept close started, while it plays
+  /// (`ProposalAcceptMotion`): the dashes closing into a solid line.
+  var acceptCloseStart: Date?
   var cornerDot: Color?
   var tenureFill: Double?
 
@@ -567,7 +574,7 @@ struct TaskCheckboxModel {
        showsFadedIndicator: Bool = false, today: String = SeptenaDate.today) {
     // A volunteered, still-unratified agent proposal — the dashed "not a task
     // yet" form. Human captures stay solid; only MCP triage-band rows read so.
-    let isProposal = task.isInTriageBand && task.source == TaskSource.mcp
+    let isProposal = task.isProposalBox
     tint = accent
     isDone = task.status == .done || task.status == .checklistChecked
     // A row in Recently Deleted is out of every list, Today included, so it
@@ -577,6 +584,8 @@ struct TaskCheckboxModel {
     isToday = TaskRowMarks.showsTodaySun(task, listIsToday: !showsTodayIndicator, today: today)
     isFadedMark = TaskRowMarks.showsFadedMark(task, listShowsFaded: showsFadedIndicator)
     dashed = TaskRowFlags.languageV2 && isProposal
+    acceptCloseStart = ProposalAcceptMotion.observe(id: task.id, isDashed: dashed,
+                                                    isOpen: task.status == .open && !isDeleted)
     // Accent corner dot for an open, committed task with an active or finished
     // conversation (agent work or Discuss). Proposals read as dashed instead,
     // and completed/cancelled or stopped tasks hide the dot.
@@ -612,6 +621,7 @@ extension TaskCheckbox {
   init(model: TaskCheckboxModel, promotePulseTrigger: Int = 0,
        onToggle: @escaping () -> Void) {
     self.init(tint: model.tint, isDone: model.isDone, dashed: model.dashed,
+              acceptCloseStart: model.acceptCloseStart,
               cornerDot: model.cornerDot,
               isToday: model.isToday, isFadedMark: model.isFadedMark,
               tenureFill: model.tenureFill,
@@ -644,7 +654,7 @@ enum TaskRowMarks {
                             today: String = SeptenaDate.today) -> Bool {
     guard !listIsToday, task.isOnToday, task.status == .open,
           task.deletedAt == nil, !task.isFaded else { return false }
-    let isProposal = task.isInTriageBand && task.source == TaskSource.mcp
+    let isProposal = task.isProposalBox
     guard !isProposal else { return false }
     return task.deadlineState(today: today) != .dueToday
   }
@@ -656,7 +666,7 @@ enum TaskRowMarks {
   /// (`showsTodaySun` checks `isFaded`), so faded wins.
   static func showsFadedMark(_ task: SeptenaTask, listShowsFaded: Bool) -> Bool {
     guard listShowsFaded, task.isFaded, task.status == .open, task.deletedAt == nil else { return false }
-    return !(task.isInTriageBand && task.source == TaskSource.mcp)
+    return !task.isProposalBox
   }
 
   /// `RegistryTaskRow.titleEnd`, in registry order: the SF Symbols drawn right
@@ -841,6 +851,7 @@ struct TaskRow: View {
       isToday: box.isToday,
       isFadedMark: box.isFadedMark,
       dashed: box.dashed,
+      acceptCloseStart: box.acceptCloseStart,
       cornerDot: box.cornerDot,
       tenureFill: box.tenureFill,
       isInactive: isInactive,

@@ -41,6 +41,7 @@ test("each cause has its exit shape", () => {
   assert.equal(leaveExitOf("moved"), "lift");
   assert.equal(leaveExitOf("deleted"), "delete");
   assert.equal(leaveExitOf("faded"), "dissolve");
+  assert.equal(leaveExitOf("dismissed"), "dissolve");
 });
 
 test("restore from Deleted is a move to the task's list", () => {

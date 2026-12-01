@@ -61,6 +61,10 @@ data class TaskRowAnatomy(
     /** Dash and gap, in dp, of a proposal box outline (tokens.json `checkbox`); 0 draws it solid. */
     val proposalDash: Float = 0f,
     val proposalGap: Float = 0f,
+    /** The accept motion (tokens.json `checkbox.acceptCloseMs`): the dashes close over this many ms; 0 turns solid at once. */
+    val acceptCloseMs: Int = 0,
+    /** The accept motion's cubic Bezier (x1, y1, x2, y2), tokens.json `checkbox.acceptCloseCurve`. */
+    val acceptCloseCurve: List<Float> = emptyList(),
 ) {
     fun boxMark(kind: TaskRowPartKind): TaskRowPart? = boxMarks.firstOrNull { it.kind == kind }
 }

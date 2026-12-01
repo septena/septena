@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Why a task left a visible list (docs/TASK_LEAVE_MOTION_SPEC.md \u00a73). Shell presentation state, not a core rule, so it lives outside registry/conformance. Run by SeptenaCoreTests (Swift TaskLeave), android/core (Kotlin TaskLeave) and web (leave.ts). `before` is the row as the list drew it; `after` is the task in the store after the change, null when the store no longer has it. Dates are calendar days; `today` is the device's day. `fadedAt` is compared only for presence. A destination is absent for done, cancelled, faded, deleted and none.",
+  "description": "Why a task left a visible list (docs/TASK_LEAVE_MOTION_SPEC.md \u00a73). Shell presentation state, not a core rule, so it lives outside registry/conformance. Run by SeptenaCoreTests (Swift TaskLeave), android/core (Kotlin TaskLeave) and web (leave.ts). `before` is the row as the list drew it; `after` is the task in the store after the change, null when the store no longer has it. Dates are calendar days; `today` is the device's day. `fadedAt` is compared only for presence. `before.proposal` is true when the list drew the row as an agent proposal (a dashed box: in the Inbox band and added by an agent); absent means false. A destination is absent for dismissed, done, cancelled, faded, deleted and none.",
   "today": "2026-12-01",
   "cases": [
     {
@@ -683,6 +683,162 @@
       },
       "expected": {
         "cause": "none"
+      }
+    },
+    {
+      "name": "proposal dropped is dismissed",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "proposal": true
+      },
+      "after": {
+        "status": "cancelled",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "dismissed"
+      }
+    },
+    {
+      "name": "proposal deleted is dismissed",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "proposal": true
+      },
+      "after": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": true,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "dismissed"
+      }
+    },
+    {
+      "name": "proposal the store no longer has is dismissed",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "proposal": true
+      },
+      "after": null,
+      "expected": {
+        "cause": "dismissed"
+      }
+    },
+    {
+      "name": "proposal completed is done, not dismissed",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "proposal": true
+      },
+      "after": {
+        "status": "done",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "done"
+      }
+    },
+    {
+      "name": "proposal let go by fade stays faded",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "proposal": true
+      },
+      "after": {
+        "status": "cancelled",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": "faded"
+      },
+      "expected": {
+        "cause": "faded"
+      }
+    },
+    {
+      "name": "proposal accepted onto Today goes to Today",
+      "before": {
+        "status": "open",
+        "today": false,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null,
+        "proposal": true
+      },
+      "after": {
+        "status": "open",
+        "today": true,
+        "scheduled": null,
+        "areaId": null,
+        "projectId": null,
+        "deleted": false,
+        "fadedAt": null,
+        "dropReason": null
+      },
+      "expected": {
+        "cause": "today",
+        "destination": {
+          "kind": "today"
+        }
       }
     }
   ]

@@ -441,6 +441,13 @@ internal fun registryTaskRowAnatomy(): TaskRowAnatomy {
         trailing = spec.trailing.map { it.part() },
         proposalDash = RegistryCheckbox.PROPOSAL_DASH,
         proposalGap = RegistryCheckbox.PROPOSAL_GAP,
+        acceptCloseMs = RegistryCheckbox.ACCEPT_CLOSE_MS,
+        acceptCloseCurve = listOf(
+            RegistryCheckbox.ACCEPT_CLOSE_CURVE_X1,
+            RegistryCheckbox.ACCEPT_CLOSE_CURVE_Y1,
+            RegistryCheckbox.ACCEPT_CLOSE_CURVE_X2,
+            RegistryCheckbox.ACCEPT_CLOSE_CURVE_Y2,
+        ),
     )
 }
 
