@@ -263,6 +263,10 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
         }
     }
 
+    override suspend fun applyPulledStatDays(rows: List<StatRow>) {
+        database.transaction { replaceStatDaysFromPull(rows) }
+    }
+
     /** The pulled table replaces the local one; the first time after a sign-in, the local rows become the seed. */
     private fun replaceStatDaysFromPull(rows: List<StatRow>) {
         if (queries.selectMetadata(STAT_SEED_TAKEN).executeAsOneOrNull() == null) {

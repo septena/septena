@@ -198,6 +198,9 @@ interface TaskStore {
 
     suspend fun markPulled(entity: String) {}
 
+    /** Replaces the local `stat_days` table with a pulled one, outside a page (USER_STATS_SPEC §5.1). */
+    suspend fun applyPulledStatDays(rows: List<StatRow>) {}
+
     /** Puts the cursor at the start, so the next pull reads every row again. Local rows and shadows stay. */
     suspend fun rewindCursor() {}
 

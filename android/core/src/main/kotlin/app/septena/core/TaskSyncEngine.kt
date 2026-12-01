@@ -116,10 +116,17 @@ class TaskSyncEngine(
         var pages = 0
         var resets = 0u
         // The server skips Do rows for a client that did not ask for them. Read
-        // everything once, so the rows another device wrote arrive. The same
-        // once for `stat_days`: a pull from 0 carries the whole table (§5.1).
-        val readAll = !store.hasPulled(RegistryEntityNames.DO_SESSION) || !store.hasPulled(UserStats.PULL_KEY)
-        if (readAll) store.rewindCursor()
+        // everything once, so the rows another device wrote arrive.
+        val readAll = !store.hasPulled(RegistryEntityNames.DO_SESSION)
+        if (readAll) {
+            store.rewindCursor()
+        } else if (!store.hasPulled(UserStats.PULL_KEY)) {
+            // The server resends `statDays` only when the rows change after
+            // `since` (§5.1). A device that synced before reads the whole table
+            // once from a one-row page at 0; its rows and cursor stay as they are.
+            transport.pull(0, 1).statDays?.let { store.applyPulledStatDays(it) }
+            store.markPulled(UserStats.PULL_KEY)
+        }
         var cursor = store.syncCursor()
         while (true) {
             val page = transport.pull(cursor, pageLimit)
