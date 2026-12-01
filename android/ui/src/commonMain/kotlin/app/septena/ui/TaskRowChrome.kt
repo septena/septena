@@ -148,6 +148,8 @@ enum class SeptenaIconKind {
     RecentlyDeleted,
     Area,
     Project,
+    /** A checklist project (`checklistMode != null`): the dashed checklist ring ([ProjectChecklistGlyph]). */
+    ChecklistProject,
     People,
     Settings,
     /** Waiting (`list.waiting`): an hourglass. */
@@ -562,7 +564,7 @@ fun TaskGroupHeaderRow(
                     SeptenaGlyph(
                         kind = header.iconKind,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        size = if (header.iconKind == SeptenaIconKind.Project) 16.dp else 18.dp,
+                        size = if (header.iconKind.isProject) 16.dp else 18.dp,
                     )
                 }
             }
@@ -871,7 +873,7 @@ fun TaskCardRow(
                                 modifier = Modifier.align(Alignment.CenterVertically).then(openSubtitle),
                             )
                         }
-                        // Waiting, assignee and tags: registry order, on this meta line.
+                        // Waiting, assignee, tags and the filing pill: registry order, on this meta line.
                         anatomy.trailing.forEach { part ->
                             when (part.kind) {
                                 TaskRowPartKind.Waiting, TaskRowPartKind.Assignee -> {
@@ -898,17 +900,20 @@ fun TaskCardRow(
                                         )
                                     }
                                 }
+                                TaskRowPartKind.FilingSuggestion -> {
+                                    val filing = task.filingSuggestion
+                                    if (filing != null && onApplyFilingSuggestion != null && !selecting) {
+                                        FilingSuggestionPillView(
+                                            pill = filing,
+                                            arrowMaterial = part.material ?: filing.arrowMaterial,
+                                            isDark = isDark,
+                                            onClick = { onApplyFilingSuggestion(task.id) },
+                                        )
+                                    }
+                                }
                                 // Every other part draws in the trailing cluster, not on this line.
                                 else -> Unit
                             }
-                        }
-                        val filing = task.filingSuggestion
-                        if (filing != null && onApplyFilingSuggestion != null && !selecting) {
-                            FilingSuggestionPillView(
-                                pill = filing,
-                                isDark = isDark,
-                                onClick = { onApplyFilingSuggestion(task.id) },
-                            )
                         }
                     }
                 }
@@ -1074,10 +1079,15 @@ private fun Modifier.draggableTaskRow(
  * the same pill: muted fill, secondary ink, no accent and no glass.
  */
 @Composable
-private fun FilingSuggestionPillView(pill: FilingSuggestionPill, isDark: Boolean, onClick: () -> Unit) {
+private fun FilingSuggestionPillView(
+    pill: FilingSuggestionPill,
+    arrowMaterial: String?,
+    isDark: Boolean,
+    onClick: () -> Unit,
+) {
     val fill = if (isDark) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
-    val label = "Move to ${pill.title}"
+    val label = filingSuggestionLabel(pill.title)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1088,14 +1098,9 @@ private fun FilingSuggestionPillView(pill: FilingSuggestionPill, isDark: Boolean
             .semantics(mergeDescendants = true) { contentDescription = label }
             .padding(horizontal = 8.dp, vertical = 2.dp),
     ) {
-        RegistryIconGlyph(material = pill.arrowMaterial, tint = ink, size = 10.dp)
+        RegistryIconGlyph(material = arrowMaterial, tint = ink, size = 10.dp)
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(12.dp)) {
-            when {
-                !pill.isArea && pill.isChecklist -> ProjectChecklistGlyph(tint = ink, size = 12.dp)
-                !pill.isArea -> ProjectProgressRingGlyph(progress = pill.progress, tint = ink, size = 12.dp)
-                pill.emoji != null -> Text(text = pill.emoji, fontSize = 10.sp, lineHeight = 12.sp)
-                else -> AreaDotGlyph(tint = ink, size = 12.dp)
-            }
+            PlaceGlyphView(glyph = pill.glyph, tint = ink, size = 12.dp)
         }
         Text(
             text = pill.title,
@@ -1155,6 +1160,44 @@ fun SeptenaContextMenu(
     val rowDivider = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.32f else 0.42f)
     val destructiveRed = overdueRed(isDark)
 
+    val moveMenu = LocalTaskMoveMenu.current
+    // Move ▸ opens in place: the menu shows the destinations with a back row (Compose has no nested menu).
+    var showingMove by remember { mutableStateOf(false) }
+    LaunchedEffect(expanded) { if (!expanded) showingMove = false }
+    val ink = MaterialTheme.colorScheme.onSurface
+    val iconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+
+    @Composable
+    fun band() = Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(6.dp)
+            .background(separatorBand),
+    )
+
+    @Composable
+    fun menuRow(label: String, color: Color, onClick: () -> Unit, trailing: (@Composable () -> Unit)?) = Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+    ) {
+        Text(
+            text = label,
+            fontSize = 15.5.sp,
+            lineHeight = 20.sp,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (trailing != null) {
+            Spacer(modifier = Modifier.width(12.dp))
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(20.dp)) { trailing() }
+        }
+    }
+
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
@@ -1169,61 +1212,92 @@ fun SeptenaContextMenu(
         val shown = groups
             .map { group -> group.filter { it.appliesTo(task) } }
             .filter { it.isNotEmpty() }
-        shown.forEachIndexed { groupIndex, group ->
-            if (groupIndex > 0) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .background(separatorBand),
-                )
+        val moveAction = shown.flatten().firstOrNull { it.moveSubmenuTitle != null }
+        if (showingMove && moveMenu != null && moveAction != null) {
+            // The Move submenu (docs/TASK_ROW_MENU_SPEC.md): sections, Inbox, areas and
+            // top-level projects, then Move… for the full picker.
+            menuRow(moveAction.moveSubmenuTitle.orEmpty(), ink, onClick = { showingMove = false }) {
+                ChevronLeftGlyph(tint = iconTint, size = 16.dp)
             }
+            val placeGroups = listOf(
+                moveMenu.sections,
+                listOfNotNull(moveMenu.inbox.takeUnless { moveMenu.isInInbox(task.id) }) + moveMenu.places,
+            ).filter { it.isNotEmpty() }
+            placeGroups.forEach { targets ->
+                band()
+                targets.forEachIndexed { index, target ->
+                    if (index > 0) HorizontalDivider(thickness = 0.5.dp, color = rowDivider)
+                    menuRow(
+                        target.title,
+                        ink,
+                        onClick = {
+                            onDismissRequest()
+                            moveMenu.onMove(task.id, target)
+                        },
+                        trailing = if (target.glyph == PlaceGlyph.None) null else {
+                            { PlaceGlyphView(glyph = target.glyph, tint = iconTint, size = 16.dp) }
+                        },
+                    )
+                }
+            }
+            band()
+            menuRow(
+                moveAction.title,
+                ink,
+                onClick = {
+                    onDismissRequest()
+                    onAction(moveAction.id)
+                },
+            ) {
+                TaskMenuActionGlyph(icon = moveAction.icon, tint = iconTint, isStarFilled = task.isStarred, size = 17.dp)
+            }
+            return@DropdownMenu
+        }
+        shown.forEachIndexed { groupIndex, group ->
+            if (groupIndex > 0) band()
             group.forEachIndexed { itemIndex, action ->
                 if (itemIndex > 0) {
                     HorizontalDivider(thickness = 0.5.dp, color = rowDivider)
                 }
-                val label = if (action.selectedTitle != null || action.unselectedTitle != null) {
-                    if (task.isStarred) action.selectedTitle ?: action.title
-                    else action.unselectedTitle ?: action.title
-                } else {
-                    action.title
+                val filing = task.filingSuggestion.takeIf { action.needsFilingSuggestion }
+                val opensMove = action.moveSubmenuTitle != null && moveMenu != null
+                val label = when {
+                    filing != null -> filingSuggestionLabel(filing.title)
+                    opensMove -> action.moveSubmenuTitle.orEmpty()
+                    action.selectedTitle != null || action.unselectedTitle != null ->
+                        if (task.isStarred) action.selectedTitle ?: action.title
+                        else action.unselectedTitle ?: action.title
+                    else -> action.title
                 }
-                val ink = if (action.isDestructive) destructiveRed else MaterialTheme.colorScheme.onSurface
-                val iconTint = if (action.isDestructive) destructiveRed else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
+                val rowInk = if (action.isDestructive) destructiveRed else ink
+                val rowIconTint = if (action.isDestructive) destructiveRed else iconTint
+                menuRow(
+                    label,
+                    rowInk,
+                    onClick = {
+                        if (opensMove) {
+                            showingMove = true
+                        } else {
                             onDismissRequest()
                             onAction(action.id)
                         }
-                        .padding(horizontal = 16.dp, vertical = 9.dp),
-                ) {
-                    Text(
-                        text = label,
-                        fontSize = 15.5.sp,
-                        lineHeight = 20.sp,
-                        color = ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (action.icon != TaskMenuActionIcon.None) {
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.size(20.dp),
-                        ) {
-                            TaskMenuActionGlyph(
-                                icon = action.icon,
-                                tint = iconTint,
-                                isStarFilled = task.isStarred,
-                                size = 17.dp,
-                            )
+                    },
+                    trailing = when {
+                        opensMove -> { { ChevronRightGlyph(tint = rowIconTint, size = 14.dp) } }
+                        filing != null -> { { RegistryIconGlyph(material = filing.arrowMaterial, tint = rowIconTint, size = 15.dp) } }
+                        action.icon != TaskMenuActionIcon.None -> {
+                            {
+                                TaskMenuActionGlyph(
+                                    icon = action.icon,
+                                    tint = rowIconTint,
+                                    isStarFilled = task.isStarred,
+                                    size = 17.dp,
+                                )
+                            }
                         }
-                    }
-                }
+                        else -> null
+                    },
+                )
             }
         }
     }
@@ -1876,6 +1950,38 @@ fun ProjectChecklistGlyph(
     }
 }
 
+/**
+ * The glyph kind a project draws on every surface (#1061, docs/PROJECT_CHECKLIST_SPEC.md):
+ * the dashed checklist ring for a checklist project, the ring otherwise. Every surface that
+ * draws a project picks its glyph here, never with its own checklist check.
+ */
+fun projectIconKind(isChecklist: Boolean): SeptenaIconKind =
+    if (isChecklist) SeptenaIconKind.ChecklistProject else SeptenaIconKind.Project
+
+/** True for both project glyph kinds ([projectIconKind]). */
+val SeptenaIconKind.isProject: Boolean
+    get() = this == SeptenaIconKind.Project || this == SeptenaIconKind.ChecklistProject
+
+/**
+ * A project's glyph where the ring shows progress (sidebar, place pages, filing pill, Move
+ * menu): the dashed checklist ring for a checklist project, which has no progress
+ * (#1061), else [ProjectProgressRingGlyph] with [progress].
+ */
+@Composable
+fun ProjectGlyph(
+    isChecklist: Boolean,
+    progress: Float,
+    tint: Color,
+    size: Dp = 17.dp,
+    modifier: Modifier = Modifier,
+) {
+    if (isChecklist) {
+        ProjectChecklistGlyph(tint = tint, size = size, modifier = modifier)
+    } else {
+        ProjectProgressRingGlyph(progress = progress, tint = tint, size = size, modifier = modifier)
+    }
+}
+
 /** Muted filled dot for an Area with no custom emoji, matching iOS `AreaIcon`. */
 @Composable
 fun AreaDotGlyph(tint: Color, size: Dp = 18.dp, modifier: Modifier = Modifier) {
@@ -2089,6 +2195,7 @@ fun SeptenaGlyph(
             }
             drawPath(folder, tint, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
+        SeptenaIconKind.ChecklistProject -> ProjectChecklistGlyph(tint = tint, size = size, modifier = modifier)
         SeptenaIconKind.Project -> Canvas(modifier = modifier.size(size)) {
             val stroke = (this.size.minDimension * 0.11f).coerceAtLeast(1.5.dp.toPx())
             drawCircle(

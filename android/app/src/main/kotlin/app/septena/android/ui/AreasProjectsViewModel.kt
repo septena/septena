@@ -441,6 +441,19 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         }
     }
 
+    /** Files one task under a section of this project from the row menu's Move submenu; null = No Section. */
+    fun moveToSection(id: String, headingId: String?) {
+        mutate {
+            graph.captureTaskEdits(setOf(id)) { taskId ->
+                graph.taskMutator.updateFields(
+                    taskId,
+                    mapOf(RegistryEntityFields.Task.HEADING to JsonValue.stringOrNull(headingId)),
+                )
+            }
+            true
+        }
+    }
+
     /** Re-homes dragged area tasks into one of the area's projects, preserving relative order at top. */
     fun moveTasksToProject(ids: List<String>, projectId: String) {
         if (ids.isEmpty()) return
@@ -778,6 +791,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                         areaTitle = { areas[it]?.fields?.get(RegistryEntityFields.Area.TITLE).stringValue() },
                         areaEmoji = { areas[it]?.fields?.get(RegistryEntityFields.Area.EMOJI).stringValue()?.takeIf(String::isNotBlank) },
                         projectTitle = { projects[it]?.fields?.get(RegistryEntityFields.Project.TITLE).stringValue() },
+                        projectIsChecklist = { id -> projects[id]?.let(::isChecklist) == true },
                     ),
                 )
             },

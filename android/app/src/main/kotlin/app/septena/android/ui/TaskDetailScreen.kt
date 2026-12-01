@@ -113,6 +113,7 @@ import app.septena.ui.PlusSmallGlyph
 import app.septena.ui.RepeatSmallGlyph
 import app.septena.ui.SeptenaGlyph
 import app.septena.ui.SeptenaIconKind
+import app.septena.ui.projectIconKind
 import app.septena.ui.SeptenaTaskCheckbox
 import app.septena.ui.StarGlyph
 import app.septena.ui.TagSmallGlyph
@@ -136,6 +137,8 @@ internal data class DetailListItem(
     val id: String,
     val title: String,
     val parentAreaId: String? = null,
+    /** A checklist project draws the dashed checklist ring ([projectIconKind], #1061). */
+    val isChecklist: Boolean = false,
 )
 
 internal data class ChecklistLine(
@@ -1255,7 +1258,7 @@ fun TaskDetailScreen(
                                                     enabled = canEdit,
                                                     icon = {
                                                         SeptenaGlyph(
-                                                            kind = if (selectedProject != null) SeptenaIconKind.Project else SeptenaIconKind.Area,
+                                                            kind = selectedProject?.let { projectIconKind(it.isChecklist) } ?: SeptenaIconKind.Area,
                                                             tint = if (listIsSet) accent else mutedInk,
                                                             size = 16.dp,
                                                         )
@@ -2334,6 +2337,7 @@ internal suspend fun loadTaskDetail(graph: AndroidAppGraph, taskId: String): Tas
                         row.id,
                         title,
                         row.fields[RegistryEntityFields.Project.AREA].stringValue(),
+                        isChecklist = row.fields[RegistryEntityFields.Project.CHECKLIST_MODE].stringValue() != null,
                     )
                 }
             },

@@ -248,8 +248,16 @@ data class TaskRowMenuAction(
     /** Hidden on a task an agent waits on: an open question or Review (Do, docs/AGENT_QUESTIONS_SPEC.md §2). */
     val hiddenWhileAgentWaits: Boolean = false,
     val icon: TaskMenuActionIcon = TaskMenuActionIcon.None,
+    /** "Move to <list>" ([FILING_SUGGESTION_MENU_ID]): shows only on a row with a filing suggestion. */
+    val needsFilingSuggestion: Boolean = false,
+    /**
+     * Set on Move…: the title of the Move submenu it closes. With a [LocalTaskMoveMenu], the row
+     * reads this title and opens the destinations; Move… is the submenu's last row.
+     */
+    val moveSubmenuTitle: String? = null,
 ) {
     fun appliesTo(task: TaskListItem): Boolean =
+        (task.filingSuggestion != null || !needsFilingSuggestion) &&
         (task.canAssign || !needsAssignees) && (task.isInReview || !needsReview) && (task.isFaded || !needsFaded) &&
             (task.isWaiting || !needsWaiting) &&
             !(hiddenWhileAgentWaits && (task.isInReview || task.hasOpenQuestion))

@@ -48,6 +48,8 @@ import app.septena.core.generated.RegistryTaskPageBlockIds
 import app.septena.ui.FilingSuggestionPill
 import app.septena.ui.ReviewRowContent
 import app.septena.ui.SeptenaIconKind
+import app.septena.ui.projectIconKind
+import app.septena.ui.PlaceGlyph
 import app.septena.ui.TaskGroupHeader
 import app.septena.ui.TaskListItem
 import kotlinx.coroutines.Dispatchers
@@ -90,6 +92,17 @@ data class TaskHomeNavigationItem(
     /** True for a checklist project: the sidebar draws the dashed checklist glyph, not a ring. */
     val isChecklist: Boolean = false,
 )
+
+/**
+ * The glyph a place draws in the Move submenu, the move picker and Quick Find: an area's emoji
+ * or dot, a project's progress ring or checklist ring ([PlaceGlyph], #1061). Null for a smart list.
+ */
+val TaskHomeNavigationItem.placeGlyph: PlaceGlyph?
+    get() = when (location) {
+        is TaskHomeLocation.Area -> PlaceGlyph.Area(emoji)
+        is TaskHomeLocation.Project -> PlaceGlyph.Project(isChecklist, progress)
+        is TaskHomeLocation.SmartList -> null
+    }
 
 data class TaskHomeUiState(
     val hasLoaded: Boolean = false,
@@ -961,6 +974,13 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     /** Move the whole selection to an area, a project, or (both null) the Inbox. */
+    /** Files one task from the row menu's Move submenu (docs/TASK_ROW_MENU_SPEC.md). Both null = Inbox. */
+    fun moveTask(id: String, areaId: String?, projectId: String?) {
+        noteInboxGesture(listOf(id))
+        // Filing is engagement: an agent proposal is accepted, as with a selection move.
+        editTask(id) { graph.taskMutator.moveToList(id, areaId, projectId).also { graph.taskMutator.acknowledge(id) } }
+    }
+
     fun moveSelection(areaId: String?, projectId: String?) {
         cue(RegistryHaptics.COMMIT)
         noteInboxGesture(selectedIds.value)
@@ -1506,6 +1526,9 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             val project = item.location as? TaskHomeLocation.Project ?: return@mapNotNull null
             project.id to project.title
         }.toMap()
+        val checklistProjectIds = projectRecords.filter { it.isChecklist }
+            .mapNotNull { (it.location as? TaskHomeLocation.Project)?.id }
+            .toSet()
 
         val baseCatalog = TaskRowMetadataCatalog.load(graph.taskStore)
         val allSnapshots = taskRecords.mapNotNull { record ->
@@ -2124,7 +2147,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 recordsById[id]?.let { (record, snapshot) -> LeaveRow.of(record, snapshot) }
                     ?: graph.taskStore.record(EntityNames.TASK, id)?.let { LeaveRow.of(it) }
             },
-            mark = { item, entry -> item.leaving(entry, today, areaTitles::get, areaEmojis::get, projectTitles::get) },
+            mark = { item, entry -> item.leaving(entry, today, areaTitles::get, areaEmojis::get, projectTitles::get, checklistProjectIds::contains) },
         )
         // The agent-reply dot pop and the hand-back slide (docs/HAPTICS_SPEC.md §3.1).
         val moments = remoteMoments.update(
@@ -2378,7 +2401,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 val projectHeader = TaskGroupHeader(
                     key = "project:${project.id}",
                     title = project.title,
-                    iconKind = SeptenaIconKind.Project,
+                    iconKind = projectIconKind(projectItem.isChecklist),
                     targetLocationKey = "project:${project.id}",
                 )
                 byProject[project.id].orEmpty().forEach { entry ->
@@ -2395,7 +2418,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             val projectHeader = TaskGroupHeader(
                 key = "project:${project.id}",
                 title = project.title,
-                iconKind = SeptenaIconKind.Project,
+                iconKind = projectIconKind(projectItem.isChecklist),
                 targetLocationKey = "project:${project.id}",
             )
             byProject[project.id].orEmpty().forEach { entry ->
