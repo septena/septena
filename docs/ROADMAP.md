@@ -27,6 +27,7 @@ on a listed issue without the label). Feature IDs: Starlings Docs
 | Companion devices (watch, desk orb) | `docs/COMPANION_DEVICES_SPEC.md`, ADR 0034, ADR 0035 | `track:clients` |
 | Task fade & user stats | `docs/TASK_FADE_SPEC.md` (ADR 0006), `docs/USER_STATS_SPEC.md` (ADR 0063) | `track:fade` |
 | Do (one task now) | `docs/DO_SPEC.md`, ADR 0041 | `track:clients` |
+| Widgets v2 (live, configurable, controls) | `docs/WIDGETS_V2_SPEC.md`, ADR 0073 | `track:clients`, `track:backend` |
 | Project notes as agent context | `docs/PROJECT_NOTES_SPEC.md`, ADR 0012 | `track:factory` |
 | Launch — Septena name, free tier, paid sync, rate lock | `docs/SYNC_SUBSCRIPTION_SPEC.md`, ADR 0007, ADR 0010 | `track:launch` |
 | Agent surface — what agents read and call | `docs/AGENT_SURFACE_SPEC.md`, ADR 0050 | `track:agent-surface` |

@@ -14,6 +14,7 @@ import { SIGN_IN } from "../generated/registries.js";
 import { pairApproveUrl, pairQrMatrix, pairQrSvg } from "./pairQr.js";
 import { REVIEWER_MAX_FAILURES, reviewerCodeMatches, reviewerMode } from "./reviewer.js";
 import { AGENT_NAME_MAX, MCP_CLIENT_PREFIX, MCP_GRANT_SCOPE, MCP_SCOPES, issueMcpTokens, redeemMcpRefresh, revokeMcpToken, settleNewAgent } from "./tokens.js";
+import { agentLimitBreach, decide, planCheckFailed, planFor, upsellLine, type PlanState, type UpsellId } from "../entitlement/entitlement.js";
 import { FAVICON_LINK } from "../generated/brand.js";
 
 // OAuth 2.1 for the MCP task connector on api.septena.app (phase 2,
@@ -526,6 +527,8 @@ type PairFailure = { ok: false; status: 404 | 409 | 429; error: "invalid_code" |
 
 export type PairApproveResult =
   | { ok: true; client: string; kind: "connector" | "device" }
+  | { ok: false; status: 402; error: "agent_limit_reached"; limit: "connectedAgents"; upsell: UpsellId; message: string }
+  | { ok: false; status: 503; error: "plan_check_failed" }
   | PairFailure;
 
 export type PairInspectResult =
@@ -581,6 +584,32 @@ export async function approvePairing(
   // The name and replacement only mean something for an agent; a device
   // code ignores them (it never reaches the token exchange).
   const agent = expectedKind === "device" ? {} : { label: body.name, replaces: body.replaces };
+  if (expectedKind === "connector" && code) {
+    const peek = await pairingFor(env, code).peek();
+    if (peek.outcome === "ok" && peek.purpose === "connector") {
+      const replacingValid = Boolean(body.replaces && (await store.ownsAgent(body.replaces)));
+      const sameClient = Boolean(peek.clientId && (await store.otherFamiliesOfClient(peek.clientId, "")).length > 0);
+      if (!replacingValid && !sameClient) {
+        let plan: PlanState | null = null;
+        try {
+          plan = await planFor(env, userId);
+        } catch (e) {
+          if (planCheckFailed(env, userId, "agent_pair_approve", e, "closed") === "block") {
+            return { ok: false, status: 503, error: "plan_check_failed" };
+          }
+        }
+        if (plan) {
+          const breach = agentLimitBreach(plan, await store.connectedAgentCount());
+          if (breach && decide(env, userId, "agent_pair_approve", plan, breach) === "block") {
+            return {
+              ok: false, status: 402, error: "agent_limit_reached",
+              limit: "connectedAgents", upsell: breach.upsell!, message: upsellLine(breach.upsell!),
+            };
+          }
+        }
+      }
+    }
+  }
   const res = code
     ? await pairingFor(env, code).approve({ userId, timeZone, ...agent }, expectedKind)
     : { outcome: "not_found" as const, clientName: undefined, purpose: undefined };
@@ -682,6 +711,29 @@ export async function token(c: Context<{ Bindings: Env }>) {
   } else if (!(await store.hasAppSession())) {
     logEvent("preview_oauth_token", { ok: false, grantType, clientId, reason: "no_app_session" });
     return c.json({ error: "invalid_grant" }, 400);
+  }
+
+  const replacingValid = Boolean(stored.replaces && (await store.ownsAgent(stored.replaces)));
+  const sameClient = (await store.otherFamiliesOfClient(clientId, "")).length > 0;
+  if (!replacingValid && !sameClient) {
+    let plan: PlanState | null = null;
+    try {
+      plan = await planFor(c.env, stored.userId);
+    } catch (e) {
+      if (planCheckFailed(c.env, stored.userId, "agent_oauth_token", e, "closed") === "block") {
+        return c.json({ error: "temporarily_unavailable" }, 503, { "Cache-Control": "no-store" });
+      }
+    }
+    if (plan) {
+      const breach = agentLimitBreach(plan, await store.connectedAgentCount());
+      if (breach && decide(c.env, stored.userId, "agent_oauth_token", plan, breach) === "block") {
+        return c.json(
+          { error: "access_denied", error_description: upsellLine(breach.upsell!), limit: "connectedAgents", upsell: breach.upsell },
+          403,
+          { "Cache-Control": "no-store" },
+        );
+      }
+    }
   }
 
   const familyId = randomId(16);

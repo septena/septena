@@ -60,7 +60,7 @@ enum SeptaskSharing {
       sheet.sheetParent?.endSheet(sheet)
       window = nil
     }.frame(width: 440, height: 480))
-    let sheet = NSWindow(contentViewController: host)
+    let sheet = KitHostingWindow(hosting: host, chrome: .plain)
     sheet.styleMask = [.titled]
     window = sheet
     parent.beginSheet(sheet)
@@ -105,6 +105,8 @@ private struct ShareProjectView: View {
   @State private var link: URL?
   @State private var working = false
   @State private var message: String?
+  @State private var limitUpsell: RegistryPlanNote?
+  @State private var showingPlans = false
   @State private var confirmsEnd = false
 
   init(projectID: String, onClose: @escaping () -> Void) {
@@ -125,6 +127,19 @@ private struct ShareProjectView: View {
         } else {
           starting
         }
+        if let moment = limitUpsell {
+          Section {
+            HStack(alignment: .top, spacing: 12) {
+              PlanMark(tier: .plus, size: 30)
+              VStack(alignment: .leading, spacing: 2) {
+                Text(moment.title).font(.body.weight(.semibold))
+                Text(moment.detail).font(.subheadline).foregroundStyle(.secondary)
+              }
+              .fixedSize(horizontal: false, vertical: true)
+            }
+            Button(RegistryPlans.Paywall.seePlus) { showingPlans = true }
+          }
+        }
         if let message {
           Text(message).foregroundStyle(.secondary)
         }
@@ -144,6 +159,9 @@ private struct ShareProjectView: View {
     .disabled(working)
     .onAppear { if name.isEmpty { name = welcomeName } }
     .task(id: share?.id) { await load() }
+    .sheet(isPresented: $showingPlans) {
+      SeptaskPlusSheet(upsellID: limitUpsell?.id ?? "share_create")
+    }
   }
 
   private var starting: some View {
@@ -260,9 +278,12 @@ private struct ShareProjectView: View {
   private func run(_ work: @escaping () async throws -> Void) {
     working = true
     message = nil
+    limitUpsell = nil
     Task {
       do {
         try await work()
+      } catch TaskBackendError.limitReached(let limit) {
+        limitUpsell = limit.upsellNote ?? RegistryPlans.upsell("share_create")
       } catch {
         message = SeptaskSharing.message(for: error)
       }

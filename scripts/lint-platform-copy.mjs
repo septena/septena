@@ -40,10 +40,10 @@ const ALLOW = [
   { file: "registry/surfaces.json", path: "notices.items[2].steps[2].platformDetails[0].detail", category: "control-location", reason: "Says where the global capture shortcut works." },
   { file: "registry/surfaces.json", path: "taskDetail.controls.historyYouOnMac", category: "device-attribution", reason: "History names the device that made a change." },
   { file: "registry/surfaces.json", path: "taskDetail.controls.historyYouOnIphone", category: "device-attribution", reason: "History names the device that made a change." },
-  { file: "registry/settings.json", path: "copy.access_devices[5].label", category: "device-name", reason: "The kind of a signed-in device in Settings > Account > Devices." },
-  { file: "registry/settings.json", path: "copy.access_devices[6].label", category: "device-name", reason: "The kind of a signed-in device in Settings > Account > Devices." },
-  { file: "registry/settings.json", path: "copy.access_devices[7].label", category: "device-name", reason: "The kind of a signed-in device in Settings > Account > Devices." },
-  { file: "registry/settings.json", path: "copy.access_devices[8].label", category: "device-name", reason: "The kind of a signed-in device in Settings > Account > Devices." },
+  { file: "registry/settings.json", path: "copy.access_devices[5].label", category: "device-name", reason: "The kind of a signed-in device in Settings > Devices." },
+  { file: "registry/settings.json", path: "copy.access_devices[6].label", category: "device-name", reason: "The kind of a signed-in device in Settings > Devices." },
+  { file: "registry/settings.json", path: "copy.access_devices[7].label", category: "device-name", reason: "The kind of a signed-in device in Settings > Devices." },
+  { file: "registry/settings.json", path: "copy.access_devices[8].label", category: "device-name", reason: "The kind of a signed-in device in Settings > Devices." },
 ];
 
 const hits = lintCopy({

@@ -50,6 +50,9 @@ class TaskAttachmentStore(
     /** Uploads the server refused for good this run (plan, size, deleted). Files stay on this device. */
     private val refused = ConcurrentHashMap.newKeySet<String>()
 
+    /** Uploads refused specifically for the account plan (HTTP 402), shown inline on the task. */
+    private val planRefused = ConcurrentHashMap.newKeySet<String>()
+
     suspend fun attachments(taskId: String): List<SyncRecord> =
         store.records(RegistryEntityNames.ATTACHMENT)
             .filter {
@@ -138,6 +141,17 @@ class TaskAttachmentStore(
     fun byteCount(record: SyncRecord): Long =
         record.fields[RegistryEntityFields.Attachment.BYTE_COUNT].longValue() ?: 0L
 
+    fun isUploaded(record: SyncRecord): Boolean =
+        record.fields[RegistryEntityFields.Attachment.UPLOADED_AT].stringValue() != null || record.id in uploaded
+
+    fun hasLocalCopy(record: SyncRecord): Boolean = localFile(record).isFile
+
+    fun isPlanRefused(id: String): Boolean = id in planRefused
+
+    fun isLocalOnly(record: SyncRecord): Boolean = hasLocalCopy(record) && !isUploaded(record)
+
+    fun isElsewhere(record: SyncRecord): Boolean = !hasLocalCopy(record) && !isUploaded(record)
+
     /**
      * Runs after each sync. Uploads every row that is on the server without its
      * bytes when this device holds them. Remote attachment tombstones remove
@@ -163,6 +177,7 @@ class TaskAttachmentStore(
                 uploaded += record.id
                 landed = true
             } catch (error: TaskBackendHttpException) {
+                if (error.statusCode == HTTP_PAYMENT_REQUIRED) planRefused += record.id
                 // 404: the row is not on the server yet, so the next sync tries again.
                 if (error.statusCode != HTTP_NOT_FOUND) refused += record.id
             }
@@ -180,6 +195,7 @@ class TaskAttachmentStore(
     fun wipeLocalFiles(): Boolean {
         uploaded.clear()
         refused.clear()
+        planRefused.clear()
         val filesGone = root.deleteRecursively()
         return incoming.deleteRecursively() && filesGone
     }
@@ -211,6 +227,7 @@ class TaskAttachmentStore(
         const val INCOMING_DIRECTORY = "attachments-incoming"
         const val GENERIC_TYPE = "application/octet-stream"
         const val BUFFER_BYTES = 64 * 1024
+        const val HTTP_PAYMENT_REQUIRED = 402
         const val HTTP_NOT_FOUND = 404
         val UNSAFE_CHARACTERS = Regex("[/\\\\:\\u0000]")
         val FILENAME_MAX = RegistryEntities.all.getValue(RegistryEntityNames.ATTACHMENT)

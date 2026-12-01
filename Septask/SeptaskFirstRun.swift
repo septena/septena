@@ -89,6 +89,7 @@ struct SeptaskFirstRunView: View {
   @State private var copiedAction: RegistryFirstRunActionID?
   /// The agent row whose text is on the pasteboard.
   @State private var copiedChoice: String?
+  @State private var interactedWithAgent = false
   @Environment(\.openURL) private var openURL
   @State private var showingImport = false
   @State private var showingThings = false
@@ -394,6 +395,7 @@ struct SeptaskFirstRunView: View {
   }
 
   private func run(_ choice: RegistryFirstRunChoice) {
+    interactedWithAgent = true
     switch choice.action {
     case .copy, .copyConnectorUrl:
       SeptaskClipboard.copy(choice.value ?? RegistryFirstRun.connectorUrl)
@@ -416,8 +418,9 @@ struct SeptaskFirstRunView: View {
     VStack(alignment: alignment, spacing: 12) {
       // An account step's buttons are the sign-in methods in its content.
       if !Self.isAccountKind(step.kind), let primary = step.primary {
+        let primaryTitle = (step.id == .connectAgent && interactedWithAgent ? step.afterDone?.title : nil) ?? primary.title
         Button { perform(primary.action) } label: {
-          Text(copiedAction == primary.action ? RegistrySettings.copy("claude_connector", "copied") : primary.title)
+          Text(copiedAction == primary.action ? RegistrySettings.copy("claude_connector", "copied") : primaryTitle)
             .font(.headline)
             .frame(maxWidth: buttonWidth)
         }
@@ -588,11 +591,15 @@ struct SeptaskFirstRunView: View {
     let seedsStarter = !returning && !tester
       && settings.serverSettings?.onboardedAt == nil
       && !SettingsMirror.accountHasExistingContent(context: modelContext)
-    // The beta screen said what the Today card says.
-    if step?.kind == "beta" { BetaCenter.shared.dismissCard() }
     settings.markOnboardingComplete(now: dayClock.now, context: modelContext,
                                     engine: SeptenaServices.shared.ckEngine)
-    if seedsStarter { Task { await StarterProject.seed() } }
+    if seedsStarter {
+      Task {
+        await Self.bounded(seconds: 2) { await AgentRoster.shared.refresh() }
+        let hasAgent = (AgentRoster.shared.access?.agentCount ?? 0) > 0
+        await StarterProject.seed(includeAgentTask: !hasAgent)
+      }
+    }
     // A new user gets one line after the first task saved on Today.
     if !returning { FirstSaveCue.arm() }
     onFinish()

@@ -3,8 +3,8 @@ import SwiftUI
 /// The account's agents, as the server reports them (`GET /v1/access`,
 /// `connections` + `agents`). One agent is one MCP connection: Claude, or
 /// Claude Code on one machine. Devices (app installs) are a separate list in
-/// Settings ▸ Account ▸ Devices. Settings reads the count for the Agents
-/// row; the Agents page reads the list.
+/// Settings ▸ Devices. Settings reads both counts for the Agents and Devices
+/// rows; the Agents page reads the list.
 @MainActor
 @Observable
 final class AgentRoster {
@@ -14,8 +14,11 @@ final class AgentRoster {
   private(set) var access: BackendAccess?
   private(set) var loading = false
   private(set) var lastError: String?
+  private(set) var limitUpsellID: String?
 
   private init() {}
+
+  func clearLimitUpsell() { limitUpsellID = nil }
 
   var agents: [BackendAccess.Connection] { access?.connections ?? [] }
 
@@ -23,6 +26,13 @@ final class AgentRoster {
   var statusLine: String? {
     guard let access else { return nil }
     return RegistryPrompts.agentsPhrase(count: access.agentCount)
+  }
+
+  /// "2 devices" for the Settings Devices row (`devicesStatus`); nil until the
+  /// server answered.
+  var devicesStatusLine: String? {
+    guard let access else { return nil }
+    return RegistryPrompts.devicesPhrase(count: access.devices.count)
   }
 
   func refresh() async {
@@ -36,6 +46,7 @@ final class AgentRoster {
     do {
       access = try await TaskBackendClient.shared.access()
       lastError = nil
+      limitUpsellID = nil
     } catch {
       lastError = error.localizedDescription
     }
@@ -56,7 +67,12 @@ final class AgentRoster {
     do {
       let created = try await TaskBackendClient.shared.createAgentKey(name: name)
       lastError = nil
+      limitUpsellID = nil
       return created.key
+    } catch TaskBackendError.limitReached(let limit) {
+      lastError = nil
+      limitUpsellID = limit.resolvedUpsellID ?? (PlanStatus.shared.isPlus ? "agents_full_plus" : "agents_full")
+      return nil
     } catch {
       lastError = error.localizedDescription
       return nil
@@ -269,7 +285,15 @@ struct SeptaskAgentsSections: View {
   private var summaryRow: some View {
     LabeledContent {
       if let access = roster.access {
-        Text(RegistryPrompts.agentsPhrase(count: access.agentCount))
+        if let limit = access.agents?.limit {
+          Text(
+            RegistrySettings.copy("access_agents", "slotsUsed")
+              .replacingOccurrences(of: "{used}", with: String(access.agentCount))
+              .replacingOccurrences(of: "{limit}", with: String(limit))
+          )
+        } else {
+          Text(RegistryPrompts.agentsPhrase(count: access.agentCount))
+        }
       } else if roster.loading {
         ProgressView().controlSize(.small)
       }
@@ -277,6 +301,12 @@ struct SeptaskAgentsSections: View {
       Text(RegistrySettings.copy("access_agents", "title"))
     }
     .task(id: TaskSyncEngine.shared.signedIn) { await roster.refresh() }
+    .onChange(of: roster.limitUpsellID) { _, id in
+      guard let id else { return }
+      plansMoment = id
+      showingPlans = true
+      roster.clearLimitUpsell()
+    }
     .alert(
       Self.renamePrompt?.title ?? "",
       isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),

@@ -48,15 +48,18 @@ api.septena.app  ◀────────────────────
 - **Lists.** Upcoming (grouped by day) and Anytime (undated backlog; swipe
   left = Today). **Sync** shows connection, last sync, queue, last error,
   Sync Now, and in DEBUG a *Sample data* toggle.
-- **Complications.** Circular (count), rectangular (count + next two),
-  corner (glyph + "n left"), inline (count + next). They show "All clear" or
-  "Open Septena" when there's nothing to show.
-  **Today Progress** (separate gallery entry, circular and corner): one
-  ring of done / (done + left), the count left in the middle, a check when
-  Today is clear. The done count is `doneToday` on the server's Today
-  response (tasks completed on the user's day), plus completes still in the
-  queue or the undo window. The phone's snapshot carries no done count, so
-  the watch keeps the day's last server value.
+- **Complications.** Today Progress (circular, corner, rectangular,
+  inline): one ring of done / (done + left), drawn by the shared
+  `SeptaskWidgets/TodayProgressRing.swift` (same views as the iPhone Lock
+  Screen widget). A small north glyph (`SeptenaNorthGlyph`) sits above the
+  count. Only the arc and the glyph are accentable; the count stays
+  white (primary) at the ring's center. Rectangular: "Today", "3 of 7 done", a bar; inline: one
+  line. The done count is `doneToday` on the server's Today response (tasks
+  completed on the user's day), plus completes still in the queue or the
+  undo window. The phone's snapshot carries no done count, so the watch
+  keeps the day's last server value. The Septena symbol complication opens
+  the app. The count-and-titles "Today" complication was removed
+  (2026-12-01).
 
 Not on the watch, on purpose: areas / projects drill-down, editing titles,
 reordering, notes editing, checklists.

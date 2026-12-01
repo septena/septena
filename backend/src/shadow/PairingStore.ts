@@ -125,14 +125,14 @@ export class PairingStore extends DurableObject<Env> {
   /// What the code asks for, without approving it, so the approving app can
   /// show "Sign in on <device>?" or "Connect <client>?" before the user agrees.
   async peek(): Promise<
-    | { outcome: "ok"; purpose: "connector" | "device"; clientName?: string; expiresAt: number }
+    | { outcome: "ok"; purpose: "connector" | "device"; clientId: string; clientName?: string; expiresAt: number }
     | { outcome: "not_found" | "already_used" }
   > {
     const p = await this.live();
     if (!p) return { outcome: "not_found" };
     const { approved, denied } = await this.isDecided();
     if (approved || denied) return { outcome: "already_used" };
-    return { outcome: "ok", purpose: approvalKind(p), clientName: p.clientName, expiresAt: p.expiresAt };
+    return { outcome: "ok", purpose: approvalKind(p), clientId: p.clientId, clientName: p.clientName, expiresAt: p.expiresAt };
   }
 
   /// Binds a user to the pending authorization. A code approves once: a

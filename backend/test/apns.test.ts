@@ -468,7 +468,7 @@ describe("HTTP routes /v1/devices/push-token and /v1/tasks/:id/answer", () => {
       env as never,
     );
     assert.equal(reg.status, 200);
-    assert.deepEqual(await reg.json(), { ok: true, platform: "ios", sandbox: true });
+    assert.deepEqual(await reg.json(), { ok: true, platform: "ios", kind: "alert", sandbox: true });
     assert.equal(store.listPushTokens().length, 1);
     assert.equal(store.listPushTokens()[0].token, TOKEN_A);
     assert.equal(store.listPushTokens()[0].sandbox, true);

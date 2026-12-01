@@ -2506,7 +2506,7 @@ private final class KitTagBoard: NSView, NSTextFieldDelegate {
       rootView: ManageTagsSheet()
         .modelContainer(LocalStore.shared.container)
     )
-    let sheetWindow = NSWindow(contentViewController: hosting)
+    let sheetWindow = KitHostingWindow(hosting: hosting, chrome: .plain)
     sheetWindow.title = String(localized: "Manage Tags", comment: "Manage tags sheet title")
     sheetWindow.styleMask = [.titled, .closable]
     window.beginSheet(sheetWindow) { _ in notify() }

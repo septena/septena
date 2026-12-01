@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { Hono } from "hono";
-import { createTestTaskStore, ensureSession, installWorkerTestHooks } from "./taskStoreHarness.ts";
+import { createTestPairingStore, createTestTaskStore, ensureSession, installWorkerTestHooks } from "./taskStoreHarness.ts";
 
 installWorkerTestHooks();
 
@@ -14,6 +14,7 @@ const { PLAN_LIMITS } = await import("../src/generated/registries.ts");
 const { api } = await import("../src/api/routes.ts");
 const { signAccessToken } = await import("../src/api/session.ts");
 const { previewMcpHandler } = await import("../src/shadow/mcp.ts");
+const oauth = await import("../src/shadow/oauth.ts");
 const { sha256Base64Url } = await import("../src/util.ts");
 
 const enforcing = { ENTITLEMENT_ENFORCE: "true" } as never;
@@ -56,8 +57,11 @@ function makeMemoryR2() {
 
 async function makeRouteHarness(opts: { enforce?: boolean; failPlanRead?: boolean } = {}) {
   const tokens = makeMemoryKv();
+  const state = makeMemoryKv();
+  const clients = makeMemoryKv();
   const attachments = makeMemoryR2();
   const stores = new Map<string, Awaited<ReturnType<typeof createTestTaskStore>>["store"]>();
+  const pairingStores = new Map<string, Awaited<ReturnType<typeof createTestPairingStore>>>();
   const ensureStore = async (userId: string) => {
     let s = stores.get(userId);
     if (!s) {
@@ -65,6 +69,14 @@ async function makeRouteHarness(opts: { enforce?: boolean; failPlanRead?: boolea
       stores.set(userId, s);
     }
     return s;
+  };
+  const ensurePairingStore = async (code: string) => {
+    let p = pairingStores.get(code);
+    if (!p) {
+      p = await createTestPairingStore();
+      pairingStores.set(code, p);
+    }
+    return p;
   };
   let failPlanRead = opts.failPlanRead ?? false;
 
@@ -76,8 +88,8 @@ async function makeRouteHarness(opts: { enforce?: boolean; failPlanRead?: boolea
     APPLE_IAP_ENVIRONMENTS: "Production,Sandbox",
     SESSION_SIGNING_KEY: TEST_SIGNING_KEY,
     TOKENS: tokens,
-    STATE: makeMemoryKv(),
-    CLIENTS: makeMemoryKv(),
+    STATE: state,
+    CLIENTS: clients,
     ATTACHMENTS: attachments,
     TASK_STORE: {
       idFromName(name: string) { return name; },
@@ -101,13 +113,56 @@ async function makeRouteHarness(opts: { enforce?: boolean; failPlanRead?: boolea
         });
       },
     },
+    PAIRING: {
+      idFromName(name: string) { return name; },
+      get(id: string) {
+        return new Proxy({}, {
+          get(_t, prop: string) {
+            return async (...args: unknown[]) => {
+              const p = await ensurePairingStore(id);
+              return (p.store as unknown as Record<string, (...a: unknown[]) => unknown>)[prop](...args);
+            };
+          },
+        });
+      },
+    },
   } as never;
+
+  const app = new Hono<{ Bindings: typeof env }>();
+  app.get("/oauth/authorize", oauth.authorize);
+  app.get("/oauth/pair/continue", oauth.pairContinue);
+  app.post("/oauth/token", oauth.token);
+  app.route("/v1", api);
+
+  async function startConnectorFlow(clientId = "claude-test-client") {
+    await clients.put(`v2:client:${clientId}`, JSON.stringify({
+      id: clientId,
+      name: "Claude",
+      redirectUris: ["https://claude.ai/api/mcp/auth_callback"],
+    }));
+    const challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
+    const url = new URL("https://api.septena.app/oauth/authorize");
+    url.searchParams.set("response_type", "code");
+    url.searchParams.set("client_id", clientId);
+    url.searchParams.set("redirect_uri", "https://claude.ai/api/mcp/auth_callback");
+    url.searchParams.set("state", "oauth-state-123");
+    url.searchParams.set("code_challenge", challenge);
+    url.searchParams.set("code_challenge_method", "S256");
+    const res = await app.fetch(new Request(url.toString(), { method: "GET" }), env, EXEC_CTX);
+    assert.equal(res.status, 200);
+    const setCookie = res.headers.get("Set-Cookie") ?? "";
+    const m = /septena_pair=([A-Z2-9]{8})\.([A-Za-z0-9_-]+)/.exec(setCookie);
+    assert.ok(m, `expected septena_pair cookie in ${setCookie}`);
+    return { code: m[1], cookie: `septena_pair=${m[1]}.${m[2]}` };
+  }
 
   return {
     env,
+    app,
     tokens,
     attachments,
     ensureStore,
+    startConnectorFlow,
     setFailPlanRead(v: boolean) { failPlanRead = v; },
     async authHeader(userId: string, sid: string) {
       ensureSession(await ensureStore(userId), sid);
@@ -637,5 +692,167 @@ describe("free-limit hardening (spec §6.4)", () => {
       headers: { Authorization: phoneAuth },
     }), h.env, EXEC_CTX)).json() as { devices: { sid: string }[] };
     assert.deepEqual(afterAccess.devices.map((d) => d.sid), [phoneSid]);
+  });
+});
+
+describe("agent limit enforcement & access summary", () => {
+  it("enforces connectedAgents on POST /access/keys for Free (1), Plus (3), and Pro (unlimited)", async () => {
+    const h = await makeRouteHarness({ enforce: true });
+    const userId = "u_agent_key_limits_12345";
+    const sid = "77777777-7777-4777-8777-777777777777";
+    const auth = await h.authHeader(userId, sid);
+    const makeKey = (name: string) => api.fetch(new Request("https://api.septena.app/access/keys", {
+      method: "POST",
+      headers: { Authorization: auth, "Content-Type": "application/json" },
+      body: JSON.stringify({ name, access: "write" }),
+    }), h.env, EXEC_CTX);
+
+    // Free allows 1 key and blocks the 2nd with 402 agents_full.
+    const k1 = await makeKey("first");
+    assert.equal(k1.status, 201);
+    const blockedFree = await makeKey("second");
+    assert.equal(blockedFree.status, 402);
+    assert.deepEqual(await blockedFree.json(), {
+      error: "agent_limit_reached",
+      limit: "connectedAgents",
+      upsell: "agents_full",
+      message: ent.upsellLine("agents_full"),
+    });
+
+    // Plus raises limit to 3 and blocks the 4th with 402 agents_full_plus.
+    const store = await h.ensureStore(userId);
+    store.putEntitlement(ent.grantRow("grant:plus", "plus", null, null), "admin");
+    assert.equal((await makeKey("second")).status, 201);
+    assert.equal((await makeKey("third")).status, 201);
+    const blockedPlus = await makeKey("fourth");
+    assert.equal(blockedPlus.status, 402);
+    assert.deepEqual(await blockedPlus.json(), {
+      error: "agent_limit_reached",
+      limit: "connectedAgents",
+      upsell: "agents_full_plus",
+      message: ent.upsellLine("agents_full_plus"),
+    });
+
+    // Pro removes the cap completely.
+    store.putEntitlement(ent.grantRow("grant:pro", "pro", null, null), "admin");
+    assert.equal((await makeKey("fourth")).status, 201);
+    assert.equal((await makeKey("fifth")).status, 201);
+  });
+
+  it("logs entitlement_would_block and allows keys when ENTITLEMENT_ENFORCE=false", async () => {
+    const h = await makeRouteHarness({ enforce: false });
+    const userId = "u_agent_key_log_only_12345";
+    const sid = "88888888-8888-4888-8888-888888888888";
+    const auth = await h.authHeader(userId, sid);
+    const makeKey = (name: string) => api.fetch(new Request("https://api.septena.app/access/keys", {
+      method: "POST",
+      headers: { Authorization: auth, "Content-Type": "application/json" },
+      body: JSON.stringify({ name, access: "read" }),
+    }), h.env, EXEC_CTX);
+
+    assert.equal((await makeKey("first")).status, 201);
+    const { result: second, events } = await captureLogs(() => makeKey("second"));
+    assert.equal(second.status, 201);
+    assert.ok(events.some((e) => e.evt === "entitlement_would_block" && e.surface === "agent_key_create" && e.limit === "connectedAgents"));
+  });
+
+  it("blocks a 2nd distinct connector on POST /pair/approve without spending the code, allows replacement, and allows same clientId re-pair", async () => {
+    const h = await makeRouteHarness({ enforce: true });
+    const userId = "u_agent_pair_limit_12345";
+    const sid = "99999999-9999-4999-8999-999999999999";
+    const auth = await h.authHeader(userId, sid);
+
+    // Pair first client cleanly through /oauth/authorize -> /v1/pair/approve -> /oauth/pair/continue -> /oauth/token.
+    const firstFlow = await h.startConnectorFlow("claude-first-client");
+    const approveFirst = await h.app.fetch(new Request("https://api.septena.app/v1/pair/approve", {
+      method: "POST",
+      headers: { Authorization: auth, "Content-Type": "application/json" },
+      body: JSON.stringify({ code: firstFlow.code, kind: "connector" }),
+    }), h.env, EXEC_CTX);
+    assert.equal(approveFirst.status, 200);
+    const contRes = await h.app.fetch(new Request("https://api.septena.app/oauth/pair/continue", {
+      headers: { Cookie: firstFlow.cookie },
+    }), h.env, EXEC_CTX);
+    assert.equal(contRes.status, 302);
+    const oauthCode = new URL(contRes.headers.get("Location")!).searchParams.get("code")!;
+    const tokRes = await h.app.fetch(new Request("https://api.septena.app/oauth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        code: oauthCode,
+        client_id: "claude-first-client",
+        redirect_uri: "https://claude.ai/api/mcp/auth_callback",
+        code_verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
+      }).toString(),
+    }), h.env, EXEC_CTX);
+    assert.equal(tokRes.status, 200);
+
+    // Find the connected agent id from GET /v1/access.
+    const accessBefore = await (await h.app.fetch(new Request("https://api.septena.app/v1/access", {
+      headers: { Authorization: auth },
+    }), h.env, EXEC_CTX)).json() as { connections: { id: string }[] };
+    assert.equal(accessBefore.connections.length, 1);
+    const firstConnectionId = accessBefore.connections[0].id;
+
+    // Re-pairing the same clientId is allowed without `replaces`.
+    const sameClientFlow = await h.startConnectorFlow("claude-first-client");
+    const approveSameClient = await h.app.fetch(new Request("https://api.septena.app/v1/pair/approve", {
+      method: "POST",
+      headers: { Authorization: auth, "Content-Type": "application/json" },
+      body: JSON.stringify({ code: sameClientFlow.code, kind: "connector" }),
+    }), h.env, EXEC_CTX);
+    assert.equal(approveSameClient.status, 200);
+
+    // Approving a different client on Free returns 402 and leaves the code unspent.
+    const secondFlow = await h.startConnectorFlow("claude-second-client");
+    const blockedApprove = await h.app.fetch(new Request("https://api.septena.app/v1/pair/approve", {
+      method: "POST",
+      headers: { Authorization: auth, "Content-Type": "application/json" },
+      body: JSON.stringify({ code: secondFlow.code, kind: "connector" }),
+    }), h.env, EXEC_CTX);
+    assert.equal(blockedApprove.status, 402);
+    assert.deepEqual(await blockedApprove.json(), {
+      error: "agent_limit_reached",
+      limit: "connectedAgents",
+      upsell: "agents_full",
+      message: ent.upsellLine("agents_full"),
+    });
+
+    // Retrying the exact same code with `replaces` succeeds because the 402 did not spend it.
+    const replaceApprove = await h.app.fetch(new Request("https://api.septena.app/v1/pair/approve", {
+      method: "POST",
+      headers: { Authorization: auth, "Content-Type": "application/json" },
+      body: JSON.stringify({ code: secondFlow.code, kind: "connector", replaces: firstConnectionId }),
+    }), h.env, EXEC_CTX);
+    assert.equal(replaceApprove.status, 200);
+  });
+
+  it("reports deviceLimit in GET /access (1 on Free, null on Plus/Pro)", async () => {
+    const h = await makeRouteHarness({ enforce: true });
+    const userId = "u_access_device_limit_12345";
+    const sid = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const auth = await h.authHeader(userId, sid);
+
+    const freeAccess = await (await api.fetch(new Request("https://api.septena.app/access", {
+      headers: { Authorization: auth },
+    }), h.env, EXEC_CTX)).json() as { deviceLimit: number | null; agents: { limit: number | null } };
+    assert.equal(freeAccess.deviceLimit, 1);
+    assert.equal(freeAccess.agents.limit, 1);
+
+    const store = await h.ensureStore(userId);
+    store.putEntitlement(ent.grantRow("grant:plus", "plus", null, null), "admin");
+    const plusAccess = await (await api.fetch(new Request("https://api.septena.app/access", {
+      headers: { Authorization: auth },
+    }), h.env, EXEC_CTX)).json() as { deviceLimit: number | null; agents: { limit: number | null } };
+    assert.equal(plusAccess.deviceLimit, null);
+    assert.equal(plusAccess.agents.limit, 3);
+
+    store.putEntitlement(ent.grantRow("grant:pro", "pro", null, null), "admin");
+    const proAccess = await (await api.fetch(new Request("https://api.septena.app/access", {
+      headers: { Authorization: auth },
+    }), h.env, EXEC_CTX)).json() as { deviceLimit: number | null; agents: { limit: number | null } };
+    assert.equal(proAccess.deviceLimit, null);
+    assert.equal(proAccess.agents.limit, null);
   });
 });

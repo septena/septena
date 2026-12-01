@@ -196,7 +196,7 @@
   "Done": "Gereed",
   "Duplicate": "Dupliceren",
   "Duplicate Tasks": "Taken dupliceren",
-  "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Account, Devices.": "Elke agent die je aan je taken hebt gekoppeld, met de naam die je eraan hebt gegeven. Een agent telt mee als je die in de afgelopen 30 dagen hebt gebruikt. Je telefoons, tablets en computers staan onder Account, Apparaten.",
+  "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Devices.": "Elke agent die je aan je taken hebt gekoppeld, met de naam die je eraan hebt gegeven. Een agent telt mee als je die in de afgelopen 30 dagen hebt gebruikt. Je telefoons, tablets en computers staan onder Apparaten.",
   "Each app you signed in to. A device you sign out stops syncing within the hour.": "Elke app waarbij je bent aangemeld. Een apparaat waarvoor je je afmeldt, stopt binnen een uur met synchroniseren.",
   "Each link works for one person and lasts 7 days.": "Elke link werkt voor één persoon en blijft 7 dagen geldig.",
   "Early builds on TestFlight": "Vroege versies op TestFlight",
@@ -788,6 +788,10 @@
   "{count} agents": {
     "one": "1 agent",
     "other": "{count} agents"
+  },
+  "{count} devices": {
+    "one": "1 apparaat",
+    "other": "{count} apparaten"
   },
   "{count} changes were not sent yet and will be lost.": "{count} wijzigingen zijn nog niet verstuurd en gaan verloren.",
   "{count} days": {

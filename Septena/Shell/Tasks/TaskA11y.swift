@@ -54,7 +54,6 @@ enum TaskA11y {
                            isDashed: Bool,
                            isToday: Bool,
                            tenureFill: Double?,
-                           agentCue: Bool,
                            cornerDot: Bool) -> String? {
     guard !isDone else { return nil }
     var parts: [String] = []
@@ -69,7 +68,6 @@ enum TaskA11y {
       parts.append(String(localized: "Carried on Today",
                           comment: "A11y: tenure dial — days deferred on Today"))
     }
-    if agentCue { parts.append(Self.agentCue) }
     if cornerDot {
       parts.append(String(localized: "Unread conversation",
                           comment: "A11y: corner dot = started agent conversation"))

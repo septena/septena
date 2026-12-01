@@ -288,7 +288,7 @@ final class PlanStatus {
       deviceSyncing = false
       serverBlockedDevice = true
     case .liveSyncNotInPlan, .attachmentsNotInPlan, .attachmentQuota,
-         .historyEdge, .connectorCap, .shareCreate, .other:
+         .historyEdge, .connectorCap, .shareCreate, .agentLimitReached, .other:
       break
     }
     if noticeInputs != before {

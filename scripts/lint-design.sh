@@ -198,6 +198,17 @@ scan appkit-surface-chrome error \
   'Build transient surfaces via KitPopover / KitSurfacePanel (Septask/SeptaskKitSurface.swift) — do not hand-roll popover or panel chrome.' \
   'Septask/SeptaskKitSurface\.swift'
 
+# ── AppKit windows around SwiftUI (Septask/SeptaskKitHostingWindow.swift) ──
+# A window whose content is an NSHostingController takes its toolbar from
+# SwiftUI: SwiftUI swaps in a toolbar while the page has toolbar items and sets
+# it to nil when the page has none. The title bar height followed, so the
+# traffic lights in Settings moved between panes (Agents tall, General short).
+# KitHostingWindow never accepts a nil toolbar. Build every such window with it.
+scan appkit-hosting-window error \
+  '(NSWindow|NSPanel)\(contentViewController' \
+  'Build windows around SwiftUI with KitHostingWindow(hosting:chrome:) (Septask/SeptaskKitHostingWindow.swift); a plain NSWindow lets SwiftUI change the title bar height.' \
+  'Septask/SeptaskKitHostingWindow\.swift'
+
 # ── Row tap targets ─────────────────────────────────────────────────────────
 # `.plain` (and the plain-derived row styles) opt a Button out of the list
 # cell's tap target, so only the DRAWN label is hit-testable — the Spacer and
@@ -337,6 +348,19 @@ if command -v node >/dev/null 2>&1; then
     printf '%s✗ %s%s\n' "$RED" "retired-term" "$OFF"
     errors=$((errors + 1))
     printf '%s' "$DIM"; printf '%s\n' "$rt_out" | sed 's/^/    /'
+    printf '%s\n' "$OFF"
+  fi
+fi
+
+# ── Row anatomy (ADR 0068, mz 2026-12-01) ────────────────────────────────────
+# Every platform draws the task checkbox from registry/surfaces.json
+# taskRow.box and nothing else. The Mac once drew an amber ring no other
+# platform had. scripts/row-anatomy.json lists the renderers and the gaps.
+if command -v node >/dev/null 2>&1; then
+  if ! ra_out=$(node scripts/lint-row-anatomy.mjs 2>&1); then
+    printf '%s✗ %s%s\n' "$RED" "row-anatomy" "$OFF"
+    errors=$((errors + 1))
+    printf '%s' "$DIM"; printf '%s\n' "$ra_out" | sed 's/^/    /'
     printf '%s\n' "$OFF"
   fi
 fi

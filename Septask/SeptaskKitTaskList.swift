@@ -3864,10 +3864,12 @@ final class SeptaskKitTaskListController: NSViewController {
       return
     }
     guard let task = rows.compactMap(\.task).first(where: { $0.id == id }) else { return }
-    if task.status == .open {
-      apply(completing: [task], reopening: [])
-    } else {
+    // The box form decides, as on every platform: a filled box (done) reopens,
+    // an open box (open or cancelled) completes (TaskListView.toggle).
+    if TaskRowMarks.boxIsDone(task) {
       apply(completing: [], reopening: [task])
+    } else {
+      apply(completing: [task], reopening: [])
     }
   }
 
@@ -4145,7 +4147,7 @@ final class SeptaskKitTaskListController: NSViewController {
   /// names its task (`tasks`), because the list may not show it, and hears of
   /// a saved date (`onSaved`).
   func presentDatePopover(kind: SeptaskKitDatePopover.Kind, anchor: KitSurfaceAnchor? = nil,
-                          tasks: [SeptenaTask]? = nil, marksCurrentWhen: Bool = false,
+                          tasks: [SeptenaTask]? = nil, marksCurrent: Bool = false,
                           onSaved: (() -> Void)? = nil) {
     commitComposerTextIfOpen()
     let selection = tasks ?? actionableSelection
@@ -4153,17 +4155,16 @@ final class SeptaskKitTaskListController: NSViewController {
     guard case .rect(let anchorRect, let anchorView)? = anchor ?? selectedRowAnchor,
           anchorView.window != nil else { return }
 
-    // From a list command (menu, shortcut, Do Later) the When board marks no
-    // day: the row already shows the date. The inspector and the composer
-    // pill edit one open task, so they mark it (docs/TASK_ROW_MENU_SPEC.md).
+    // From a list command (menu, shortcut, Do Later) the board marks no day:
+    // the row already shows the date. The inspector and the composer pill
+    // edit one open task, so they mark it (docs/TASK_ROW_MENU_SPEC.md).
     // The Today flag carries no date: mark today's cell, as iPhone, Android
     // and web do.
     let currentWhen = KitDayFormat.date(fromWire: selection.first?.scheduled)
       ?? (selection.first?.today == true ? KitDayFormat.todayDate() : nil)
     let initial: Date? = switch kind {
-    case .when: marksCurrentWhen ? currentWhen : nil
-    // Several tasks have no one deadline to mark (as Move).
-    case .deadline: selection.count == 1 ? KitDayFormat.date(fromWire: selection[0].deadline) : nil
+    case .when: marksCurrent ? currentWhen : nil
+    case .deadline: marksCurrent ? KitDayFormat.date(fromWire: selection.first?.deadline) : nil
     }
 
     SeptaskKitDatePopover.present(
@@ -4256,10 +4257,10 @@ final class SeptaskKitTaskListController: NSViewController {
   /// picker with the same options from every entry point. `anchor` is the
   /// control that asked; nil anchors to the selected row.
   func openPicker(action actionId: RegistryActionID, anchor: KitSurfaceAnchor? = nil,
-                  marksCurrentWhen: Bool = false) {
+                  marksCurrent: Bool = false) {
     switch actionId {
-    case .taskWhen: presentDatePopover(kind: .when, anchor: anchor, marksCurrentWhen: marksCurrentWhen)
-    case .taskDeadline: presentDatePopover(kind: .deadline, anchor: anchor)
+    case .taskWhen: presentDatePopover(kind: .when, anchor: anchor, marksCurrent: marksCurrent)
+    case .taskDeadline: presentDatePopover(kind: .deadline, anchor: anchor, marksCurrent: marksCurrent)
     case .taskReminder: presentReminderPopover(anchor: anchor)
     case .taskRepeat: presentRecurrencePanel(anchor: anchor)
     case .taskMove: presentMoveMenu(anchor: anchor)
@@ -4276,7 +4277,7 @@ final class SeptaskKitTaskListController: NSViewController {
       return
     }
     // A composer pill or an inspector row edits the one open task.
-    openPicker(action: actionId, anchor: anchor, marksCurrentWhen: true)
+    openPicker(action: actionId, anchor: anchor, marksCurrent: true)
   }
 
   /// "Deferred to …" for a new date after today, as the SwiftUI row menu says
@@ -7903,7 +7904,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     checkbox.setAccessibilityElement(true)
     title.font = SeptaskKitTheme.taskTitle
     let done = task.status != .open
-    checkbox.isDone = done
+    checkbox.isDone = TaskRowMarks.boxIsDone(task)
     // The box carries readiness and Today the same way TaskCheckbox does:
     // dashed = unratified proposal, a sun inside = on Today.
     let isProposal = task.isProposalBox
@@ -7939,7 +7940,6 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       view.alphaValue = fade
     }
     checkbox.cornerDot = !done && !isProposal && task.conversation.hasStarted && deriveConvo(task.conversation).badge != nil
-    checkbox.agentCue = !done && task.showsAgentCue()
 
     var titleAttributes: [NSAttributedString.Key: Any] = [
       .font: SeptaskKitTheme.taskTitle,

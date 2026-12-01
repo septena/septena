@@ -407,6 +407,8 @@ struct BackendAccess: Decodable, Sendable, Equatable {
     let limit: Int?
   }
   let devices: [Device]
+  /// The plan's syncing device cap (nil = all devices sync). Optional for an older server.
+  let deviceLimit: Int?
   /// The agents. The wire keeps the name `connections`.
   let connections: [Connection]
   let agents: AgentCount?

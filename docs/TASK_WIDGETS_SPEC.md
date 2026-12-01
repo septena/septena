@@ -1,6 +1,6 @@
 # Task app widgets (Today & Upcoming) — spec
 
-**Status:** shipped — historical (2026-11-22, #160 and #161).
+**Status:** superseded by [`docs/WIDGETS_V2_SPEC.md`](WIDGETS_V2_SPEC.md) (2026-12-01). Shipped — historical (2026-11-22, #160 and #161).
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md), [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md).
 **Builds on:** `SeptenaCore/TasksWidgetBuilder.swift`, `SeptenaCore/TasksWidgetSnapshotStore.swift`, `SeptenaCore/TasksWidgetWire.swift`, `SeptenaCore/SeptenaAppGroup.swift`, `SeptenaCore/Outbox.swift`, `project.yml`.
 **Tracking issue:** [#129](https://github.com/septena/septena/issues/129).

@@ -496,6 +496,16 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   Guard every entry point that is called from outside the pane with
   `isViewLoaded`, hold the state, and apply it in `loadView`. Not greppable;
   this note is the guardrail.
+- **SwiftUI owns the toolbar of an AppKit window it hosts.** When an
+  `NSHostingController` is a window's content, SwiftUI swaps in its own
+  toolbar while the page has toolbar items and sets `window.toolbar` to nil
+  when it has none. The title bar height follows: Settings ▸ Agents (a +
+  button) was 52 pt tall, General 32 pt, so the traffic lights jumped between
+  panes. `.toolbar(removing: .sidebarToggle)` was not the cause: the sidebar
+  toggle is not bridged at all. Build every such window with
+  `KitHostingWindow(hosting:chrome:)` (`Septask/SeptaskKitHostingWindow.swift`),
+  which never accepts a nil toolbar. Enforced by the `appkit-hosting-window`
+  lint rule.
 - **No launch or load state without an exit.** A gate or spinner must end on
   success, failure and timeout. Android's first-run gate waited on a sync with
   no limit; the watch lists kept their spinner after a failed fetch. Bound the
@@ -613,6 +623,15 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   0019). Never add a second palette, never use system colors (`.blue`,
   `systemOrange`) for a user color. Before you add a color, search
   `tokens.json` for the list that exists (mz, 2026-11-28).
+- **A task row draws only what the registry lists (ADR 0068 §5).** The
+  checkbox forms, the unread dot, the box marks and every row item come from
+  `registry/surfaces.json` `taskRow`. No platform adds a ring, dot, word,
+  pill, tint or looping animation of its own: a new mark is a registry entry
+  first and ships on every platform (iOS, iPad, Mac, watch, widgets,
+  Android, Windows, web, the site's minis and the orb) in the same change.
+  Tag each draw site `row-mark: <id>`. `scripts/lint-row-anatomy.mjs`
+  checks the tags, the removed marks and raw colors; a platform that cannot
+  draw a part yet gets a gap with an issue in `scripts/row-anatomy.json`.
 - **Same behavior on every platform.** iPhone, iPad, Mac and Android do
   the same thing for the same feature. A platform-specific behavior needs a
   strong reason (a platform rule, a missing API, a different input device),

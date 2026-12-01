@@ -928,6 +928,15 @@ function validateTaskRow(surfaces, icons, tokens, caps) {
   assert(Array.isArray(marks) && marks.length > 0, "surfaces.json: taskRow.box.marks missing");
   assert(Array.isArray(r.trailing) && r.trailing.length > 0, "surfaces.json: taskRow.trailing missing");
   const ids = new Set();
+  // The box forms and the unread dot (lint-row-anatomy.mjs checks that every
+  // renderer draws each one and nothing else).
+  const forms = r.box?.forms;
+  assert(Array.isArray(forms) && forms.length > 0, "surfaces.json: taskRow.box.forms missing");
+  for (const f of [...forms, r.box?.dot]) {
+    assert(f && typeof f.id === "string" && f.id.startsWith("taskRow.box.") && !ids.has(f.id), `surfaces.json: taskRow box form id "${f?.id}" must be unique and start with taskRow.box.`);
+    ids.add(f.id);
+    assert(typeof f.when === "string" && f.when.length > 0, `surfaces.json: taskRow ${f.id} needs when`);
+  }
   const color = (item, k) => {
     if (item[k] === undefined) return;
     assert(typeof tokens.colors?.[item[k]] === "string", `surfaces.json: taskRow ${item.id} ${k} "${item[k]}" is not a tokens.json color`);
@@ -3373,7 +3382,7 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   lines.push("/** Fixed-duration non-renewing pass products (ADR 0061). Apple omits expiresDate on these; the server computes expiry from purchaseDate + years. */");
   lines.push(`export const PLAN_PASS_PRODUCTS = ${JSON.stringify({ [plans.pass.productId]: { plan: plans.pass.plan, years: plans.pass.years } })} as const;`);
   lines.push("/** The plan page and the plan sheet's words, prices and benefits (registry/plans.json, docs/PREMIUM_LANGUAGE.md). English; localize with registryText(). */");
-  lines.push(`export const PLAN_UI = ${JSON.stringify({ name: plans.name, shortName: plans.shortName, proName: plans.proName, headline: plans.headline, subhead: plans.subhead, checkout: plans.checkout, trial: { title: plans.trial.title, detail: plans.trial.detail }, priceFootnote: plans.priceFootnote, prices: plans.prices, proPrices: plans.proPrices, pass: plans.pass, cards: plans.cards, benefits: { plus: plans.benefits.plus, pro: plans.benefits.pro }, upsells: plans.upsells, promises: plans.promises, paywall: plans.paywall, status: plans.status, compareURL: plans.compareURL })} as const;`);
+  lines.push(`export const PLAN_UI = ${JSON.stringify({ name: plans.name, shortName: plans.shortName, proName: plans.proName, headline: plans.headline, subhead: plans.subhead, checkout: plans.checkout, trial: { title: plans.trial.title, detail: plans.trial.detail }, priceFootnote: plans.priceFootnote, prices: plans.prices, proPrices: plans.proPrices, pass: plans.pass, cards: plans.cards, benefits: { plus: plans.benefits.plus, pro: plans.benefits.pro }, upsells: plans.upsells, actions: plans.actions, promises: plans.promises, paywall: plans.paywall, status: plans.status, compareURL: plans.compareURL })} as const;`);
   lines.push("/** Upsell copy by moment id (registry/plans.json `upsells`). Server refusals quote it, so the words match the app. */");
   lines.push(`export const PLAN_UPSELLS = ${JSON.stringify(Object.fromEntries(plans.upsells.map((u) => [u.id, { title: u.title, detail: u.detail }])))} as const;`);
   lines.push("/** Sign-in methods, order per platform and screen copy (registry/sign-in.json, ADR 0047). Copy is English; localize with registryText(). GET /v1/auth/methods says which methods are on. */");

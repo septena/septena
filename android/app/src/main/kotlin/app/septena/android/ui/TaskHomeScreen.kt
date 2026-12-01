@@ -95,6 +95,7 @@ import app.septena.android.doing.DoCopy
 import app.septena.android.widgets.WidgetLaunchAction
 import app.septena.core.TopBar
 import app.septena.core.JsonValue
+import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.ui.InboxHeaderMotion
 import app.septena.core.stringValue
@@ -168,6 +169,11 @@ fun TaskHomeScreen(
     var expandedTaskId by rememberSaveable { mutableStateOf<String?>(null) }
     /** The task whose Add Reference dialog is open (row menu). */
     var referenceTaskId by rememberSaveable { mutableStateOf<String?>(null) }
+    // When or Deadline from the row menu: the task id and the attribute.
+    var menuDateTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var menuFixedReschedule by remember { mutableStateOf<Pair<String, String>?>(null) }
+    // Outlives the sheet: the fixed-repeat check runs after it closes.
+    val menuDateScope = rememberCoroutineScope()
     /** The task whose Assign To dialog is open (row menu). */
     var assignTaskId by rememberSaveable { mutableStateOf<String?>(null) }
     // The task whose Waiting On… sheet is open.
@@ -320,6 +326,12 @@ fun TaskHomeScreen(
     val onTaskAction: (String, String) -> Unit = { id, actionId ->
         when {
             actionId == RegistryActionIds.TASK_OPEN -> openTaskWithAttribute(id, null)
+            // When and Deadline open the date board on the list, as on every
+            // other platform; it marks no day (docs/TASK_ROW_MENU_SPEC.md).
+            actionId == RegistryActionIds.TASK_WHEN ->
+                menuDateTarget = id to RegistryTaskAttributeIds.WHEN
+            actionId == RegistryActionIds.TASK_DEADLINE ->
+                menuDateTarget = id to RegistryTaskAttributeIds.DEADLINE
             RegistryCatalog.actionOpensAttribute(actionId) != null ->
                 openTaskWithAttribute(id, RegistryCatalog.actionOpensAttribute(actionId))
             actionId == RegistryActionIds.TASK_DO -> {
@@ -493,6 +505,40 @@ fun TaskHomeScreen(
 
     referenceTaskId?.let { id ->
         AddReferenceDialog(graph = graph, taskId = id, onDismiss = { referenceTaskId = null })
+    }
+
+    menuDateTarget?.let { (id, attribute) ->
+        TaskWhenSheet(
+            today = graph.clock.today(graph.clock.now()),
+            languageTag = languageTag,
+            attribute = attribute,
+            onDismiss = { menuDateTarget = null },
+            onPick = { day ->
+                menuDateTarget = null
+                when {
+                    attribute == RegistryTaskAttributeIds.DEADLINE -> homeViewModel.setDeadline(setOf(id), day)
+                    day == null -> homeViewModel.setWhen(setOf(id), null)
+                    else -> menuDateScope.launch {
+                        if (homeViewModel.anyNeedsFixedRepeatPrompt(listOf(id), day)) {
+                            menuFixedReschedule = id to day
+                        } else {
+                            homeViewModel.setWhen(setOf(id), day)
+                        }
+                    }
+                }
+            },
+        )
+    }
+
+    menuFixedReschedule?.let { (id, day) ->
+        RescheduleFixedRepeatDialog(
+            languageTag = languageTag,
+            onPickMode = { mode ->
+                menuFixedReschedule = null
+                homeViewModel.setWhen(setOf(id), day, mode)
+            },
+            onDismiss = { menuFixedReschedule = null },
+        )
     }
 
     assignTaskId?.let { id ->
@@ -1569,6 +1615,13 @@ private fun TaskHomeScaffold(
                     }?.location ?: TaskHomeLocation.Project(projectId, "")
                     onSelectHomeLocation(project)
                 },
+                modifier = Modifier.padding(bottom = 10.dp),
+            )
+            TodayPlanNoticeCard(
+                graph = graph,
+                languageTag = languageTag,
+                isDark = isDark,
+                hasActiveTexture = appearance.hasActiveTexture,
                 modifier = Modifier.padding(bottom = 10.dp),
             )
         }

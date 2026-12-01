@@ -67,6 +67,7 @@ import { deleteAvatar, getAccount, getOwnAvatarPhoto, patchAvatar, putAvatarPhot
 import { MAX_AGENT_WEBHOOKS, validateWebhookUrl } from "./agentWake.js";
 import {
   TRIAL_ROW_ID,
+  agentLimitBreach,
   appAccountTokenFor,
   decide,
   grantRow,
@@ -119,6 +120,7 @@ import { tasksRest } from "./tasksRest.js";
 import { companionRest } from "./companionRest.js";
 import { betaJoin, betaJoinPreflight, betaProgress, betaState, publicTestimonials, zBetaProgressBody, zBetaQuery } from "./beta.js";
 import { ERROR_FORMAT_HEADER, envelopeResponse } from "../errors.js";
+import { WIDGET_PLATFORMS, isValidPushTokenFor, isWidgetPlatform, normalizePushToken } from "./widgetPush.js";
 
 // Task backend API, mounted at /v1 (docs/SEPTASK_BACKEND.md in the app repo).
 // Phase 0: no app or MCP tool calls this yet. The live connector is unchanged.
@@ -938,34 +940,46 @@ api.post("/auth/link/oidc/start", async (c) => {
 
 // ---- APNs device push tokens (F1b #213, docs/TASK_FACTORY_SPEC.md §8) ----
 
-const zPushToken = z.string().regex(/^[0-9a-fA-F]{32,256}$/);
+// Alert tokens (agent pushes) take `ios | watchos`; widget tokens take the
+// widget platforms (docs/WIDGETS_V2_SPEC.md §5.3). Apple tokens are hex,
+// an `android` token is an FCM token.
+const zPushToken = z.string().min(20).max(4096);
 export const zPushTokenRegisterBody = z.object({
   token: zPushToken,
-  platform: z.enum(["ios", "watchos"]).default("ios"),
+  platform: z.enum(["ios", "watchos", ...WIDGET_PLATFORMS]).default("ios"),
+  kind: z.enum(["alert", "widget"]).default("alert"),
   sandbox: z.boolean().default(false),
   deviceId: z.string().trim().min(1).max(128).optional(),
-}).strict();
+}).strict().superRefine((b, ctx) => {
+  if (!isValidPushTokenFor(b.platform, b.token)) {
+    ctx.addIssue({ code: "custom", path: ["token"], message: "invalid token for this platform" });
+  }
+  if ((b.kind === "widget") !== isWidgetPlatform(b.platform)) {
+    ctx.addIssue({ code: "custom", path: ["kind"], message: "kind and platform do not match" });
+  }
+});
 export const zPushTokenDeleteBody = z.object({
-  token: zPushToken,
+  token: z.string().refine((t) => isValidPushTokenFor("android", t) || isValidPushTokenFor("ios", t), "invalid token"),
 }).strict();
 
 api.post("/devices/push-token", async (c) => {
   const body = await parse(c, zPushTokenRegisterBody);
   if (body instanceof Response) return body;
   const saved = await storeFor(c.env, c.get("userId")).upsertPushToken({
-    token: body.token.toLowerCase(),
+    token: normalizePushToken(body.platform, body.token),
     deviceId: body.deviceId ?? c.get("sid") ?? null,
     platform: body.platform,
+    kind: body.kind,
     sandbox: body.sandbox,
   });
-  logEvent("push_token_registered", { platform: saved.platform, sandbox: saved.sandbox });
-  return c.json({ ok: true, platform: saved.platform, sandbox: saved.sandbox }, 200, { "Cache-Control": "no-store" });
+  logEvent("push_token_registered", { platform: saved.platform, kind: saved.kind, sandbox: saved.sandbox });
+  return c.json({ ok: true, platform: saved.platform, kind: saved.kind, sandbox: saved.sandbox }, 200, { "Cache-Control": "no-store" });
 });
 
 api.delete("/devices/push-token", async (c) => {
   const body = await parse(c, zPushTokenDeleteBody);
   if (body instanceof Response) return body;
-  const removed = await storeFor(c.env, c.get("userId")).deletePushToken(body.token.toLowerCase());
+  const removed = await storeFor(c.env, c.get("userId")).deletePushToken(body.token);
   logEvent("push_token_deleted", { removed });
   return c.body(null, 204);
 });
@@ -989,7 +1003,9 @@ api.post("/pair/approve", async (c) => {
   const res = await approvePairing(c.env, c.get("userId"), body);
   return res.ok
     ? c.json({ ok: true, client: res.client, kind: res.kind }, 200, { "Cache-Control": "no-store" })
-    : c.json({ error: res.error }, res.status, { "Cache-Control": "no-store" });
+    : "limit" in res
+      ? c.json({ error: res.error, limit: res.limit, upsell: res.upsell, message: res.message }, res.status, { "Cache-Control": "no-store" })
+      : c.json({ error: res.error }, res.status, { "Cache-Control": "no-store" });
 });
 
 api.post("/pair/deny", async (c) => {
@@ -1001,7 +1017,7 @@ api.post("/pair/deny", async (c) => {
     : c.json({ error: res.error }, res.status, { "Cache-Control": "no-store" });
 });
 
-// ---- Devices & Access (Settings > Account > Devices & Access) ----
+// ---- Devices & Access (Settings > Devices) ----
 // Every place the account is signed in: app sessions (one per install) and
 // MCP connections (Claude, ChatGPT and other connector clients).
 
@@ -1059,6 +1075,20 @@ api.post("/access/keys", async (c) => {
   const body = zCreateKeyBody.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "invalid_request" }, 400);
   const userId = c.get("userId");
+  let plan: PlanState | null = null;
+  try {
+    plan = await planFor(c.env, userId);
+  } catch (e) {
+    if (planCheckFailed(c.env, userId, "agent_key_create", e, "closed") === "block") {
+      return c.json({ error: "plan_check_failed" }, 503, { "Cache-Control": "no-store" });
+    }
+  }
+  if (plan) {
+    const breach = agentLimitBreach(plan, await storeFor(c.env, userId).connectedAgentCount());
+    if (breach && decide(c.env, userId, "agent_key_create", plan, breach) === "block") {
+      return limitRefusal(c, "agent_limit_reached", breach);
+    }
+  }
   const scope = body.data.access === "write" ? `${MCP_READ_SCOPE} ${MCP_WRITE_SCOPE}` : MCP_READ_SCOPE;
   const created = await createAgentKey(c.env, userId, body.data.name, scope);
   logEvent("access_key_created", { userId, by: c.get("actor"), access: body.data.access });
