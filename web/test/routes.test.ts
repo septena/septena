@@ -51,6 +51,7 @@ describe("web URL routing", () => {
       settingsOpen: false,
       settingsTab: undefined,
       expandFaded: false,
+      systemPreview: false,
       canonicalize: true,
     });
 
@@ -176,6 +177,34 @@ describe("web URL routing", () => {
     assert.equal(hasPendingAuthOrShareParams("?oidc_code=123"), true);
     assert.equal(hasPendingAuthOrShareParams("?oidc_link=1&oidc_code=123"), true);
     assert.equal(hasPendingAuthOrShareParams("?share_title=Buy+milk"), true);
+  });
+
+  it("parses and builds system preview URLs", () => {
+    const sys = parseWebRoute("/system");
+    assert.equal(sys.systemPreview, true);
+    assert.equal(sys.destination, null);
+    assert.equal(sys.canonicalize, false);
+
+    const trailing = parseWebRoute("/system/");
+    assert.equal(trailing.systemPreview, true);
+    assert.equal(trailing.canonicalize, true);
+
+    const alias = parseWebRoute("/preview");
+    assert.equal(alias.systemPreview, true);
+    assert.equal(alias.canonicalize, true);
+
+    assert.equal(
+      buildWebUrl({
+        destination: { kind: "smart", id: "today" },
+        logbookTab: "completed",
+        tagFilterId: null,
+        taskPageId: null,
+        settingsOpen: false,
+        settingsTab: "general",
+        systemPreview: true,
+      }),
+      "/system",
+    );
   });
 
   it("distinguishes plain left clicks from modified or middle clicks", () => {
