@@ -34,7 +34,8 @@ final class WidgetWriteQueueTests: XCTestCase {
 
   func testRestoreKeepsTheKey() {
     let q = WidgetWriteQueue(fileURL: file)
-    let write = WidgetWrite(op: .complete, taskID: "t1", key: "k1")
+    // The file keeps whole seconds, so the date is one.
+    let write = WidgetWrite(op: .complete, taskID: "t1", key: "k1", at: Date(timeIntervalSince1970: 1_800_000_000))
     q.append(write)
     let taken = q.take()
     q.restore(taken)
