@@ -4,6 +4,7 @@ import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -16,6 +17,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -23,6 +25,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -43,6 +46,7 @@ import app.septena.core.generated.RegistryPromptIds
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.stringValue
 import app.septena.transport.AccessDevice
+import app.septena.transport.AccessHttpException
 import app.septena.transport.AccountAccess
 import app.septena.transport.AgentConnection
 import app.septena.ui.ChevronRightGlyph
@@ -97,11 +101,36 @@ internal class AccessSettingsModel(
     /** The new agent key (#86), shown once; null when none is waiting. */
     var createdKey by mutableStateOf<String?>(null)
         private set
+    /** Canonical upsell id from a 402 limit refusal when creating a key. */
+    var limitUpsellId by mutableStateOf<String?>(null)
+        private set
 
-    fun createKey(name: String) = perform { createdKey = graph.access.createAgentKey(name) }
+    fun createKey(name: String) {
+        scope.launch {
+            limitUpsellId = null
+            var failed: String? = null
+            try {
+                createdKey = graph.access.createAgentKey(name)
+            } catch (failure: Exception) {
+                if (failure is kotlinx.coroutines.CancellationException) throw failure
+                val http = failure as? AccessHttpException
+                if (http?.statusCode == 402) {
+                    limitUpsellId = http.upsell ?: "agents_full"
+                } else {
+                    failed = failure.message ?: failure.toString()
+                }
+            }
+            refresh(signedIn = true)
+            if (failed != null) error = failed
+        }
+    }
 
     fun dismissCreatedKey() {
         createdKey = null
+    }
+
+    fun clearLimitUpsell() {
+        limitUpsellId = null
     }
 
     /** Updates one per-agent notification override in `agentCommentNotificationsByAgent` (#746). */
@@ -149,11 +178,35 @@ internal class AccessSettingsModel(
 
 /** Surface `access_devices`: every app install signed in to the account. */
 @Composable
-internal fun AccessDevicesList(model: AccessSettingsModel, signedIn: Boolean, languageTag: String) {
+internal fun AccessDevicesList(
+    model: AccessSettingsModel,
+    signedIn: Boolean,
+    languageTag: String,
+    plans: PlanSettingsModel? = null,
+    onOpenPlans: (() -> Unit)? = null,
+) {
     if (!signedIn) return
+    val scope = rememberCoroutineScope()
     var pending by remember { mutableStateOf<AccessDevice?>(null) }
     val signOutTitle = RegistryCatalog.actionTitle(RegistryActionIds.ACCOUNT_SIGN_OUT, languageTag = languageTag).orEmpty()
     val devices = model.access?.devices
+    val deviceLimit = model.access?.deviceLimit ?: plans?.deviceLimit
+    val isPlus = plans?.isPlus == true
+    val syncingCount = devices?.count { it.syncing } ?: 0
+    val currentBlocked = (devices?.any { it.current && !it.syncing } == true && !isPlus) || plans?.deviceNotSyncing == true
+    val slotSummary = when {
+        devices == null -> null
+        deviceLimit != null -> settingsCopy(DEVICES_COPY, "slotsUsed", languageTag, "used" to syncingCount.toString(), "limit" to deviceLimit.toString())
+        isPlus -> settingsCopy(DEVICES_COPY, "slotsUnlimited", languageTag)
+        else -> null
+    }
+    ListItem(
+        headlineContent = { Text(settingsSectionHeader(AccessSettingsModel.DEVICES_PAGE, DEVICES_SECTION, languageTag)) },
+        trailingContent = {
+            slotSummary?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        },
+        modifier = Modifier.fillMaxWidth(),
+    )
     if (devices == null) {
         if (model.loading) CircularProgressIndicator(modifier = Modifier.padding(16.dp))
     } else {
@@ -173,6 +226,54 @@ internal fun AccessDevicesList(model: AccessSettingsModel, signedIn: Boolean, la
                 },
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+        val upsellId = when {
+            currentBlocked -> "second_device"
+            !isPlus && deviceLimit != null && syncingCount >= deviceLimit -> "devices_full"
+            else -> null
+        }
+        if (upsellId != null) {
+            planUpsell(upsellId, languageTag)?.let { (title, detail) ->
+                ListItem(
+                    leadingContent = { PlanMark(PlanTier.PLUS, 30.dp) },
+                    headlineContent = { Text(title) },
+                    supportingContent = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text(detail)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                if (onOpenPlans != null) {
+                                    TextButton(onClick = onOpenPlans) {
+                                        Text(plansText(languageTag, "paywall", "seePlus"))
+                                    }
+                                }
+                                if (upsellId == "second_device" && plans != null) {
+                                    OutlinedButton(
+                                        enabled = !plans.claimingDevice,
+                                        onClick = {
+                                            scope.launch {
+                                                if (plans.claimSyncDevice(languageTag)) {
+                                                    model.refresh(signedIn = true)
+                                                }
+                                            }
+                                        },
+                                    ) {
+                                        Text(plansText(languageTag, "actions", "syncThisDevice"))
+                                    }
+                                }
+                            }
+                            if (upsellId == "second_device") {
+                                plans?.claimError?.let { msg ->
+                                    Text(
+                                        msg,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    },
+                )
+            }
         }
     }
     AccessError(model)
@@ -208,6 +309,7 @@ internal fun AccessAgentsList(
     languageTag: String,
     plans: PlanSettingsModel? = null,
     notificationOverrides: Map<String, String> = emptyMap(),
+    onOpenPlans: (() -> Unit)? = null,
 ) {
     if (!signedIn) return
     var renaming by remember { mutableStateOf<AgentConnection?>(null) }
@@ -241,7 +343,9 @@ internal fun AccessAgentsList(
         trailingContent = {
             when {
                 access != null -> Text(
-                    model.agentsStatus(languageTag).orEmpty(),
+                    access.agentLimit?.let { lim ->
+                        settingsCopy(AGENTS_COPY, "slotsUsed", languageTag, "used" to access.agentCount.toString(), "limit" to lim.toString())
+                    } ?: model.agentsStatus(languageTag).orEmpty(),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 model.loading -> CircularProgressIndicator()
@@ -253,11 +357,22 @@ internal fun AccessAgentsList(
     // what the next plan connects. Free names Plus; Plus and the trial name Pro.
     val limit = access?.agentLimit
     if (access != null && limit != null && access.agentCount >= limit && plans?.isPro != true) {
-        planUpsell(if (plans?.isPlus == true) "agents_full_plus" else "agents_full", languageTag)?.let { (title, detail) ->
+        val upsellId = if (plans?.isPlus == true) "agents_full_plus" else "agents_full"
+        val seePlanKey = if (plans?.isPlus == true) "seePro" else "seePlus"
+        planUpsell(upsellId, languageTag)?.let { (title, detail) ->
             ListItem(
                 leadingContent = { PlanMark(if (plans?.isPlus == true) PlanTier.PRO else PlanTier.PLUS, 30.dp) },
                 headlineContent = { Text(title) },
-                supportingContent = { Text(detail) },
+                supportingContent = {
+                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(detail)
+                        if (onOpenPlans != null) {
+                            TextButton(onClick = onOpenPlans) {
+                                Text(plansText(languageTag, "paywall", seePlanKey))
+                            }
+                        }
+                    }
+                },
             )
         }
     }
@@ -370,6 +485,28 @@ internal fun AccessAgentsList(
                 }) { Text(keyCreatedPrompt.confirmTitle) }
             },
         )
+    }
+
+    model.limitUpsellId?.let { upsellId ->
+        val isProOffer = upsellId == "agents_full_plus"
+        planUpsell(upsellId, languageTag)?.let { (title, detail) ->
+            AlertDialog(
+                onDismissRequest = { model.clearLimitUpsell() },
+                title = { Text(title) },
+                text = { Text(detail) },
+                confirmButton = {
+                    if (onOpenPlans != null) {
+                        TextButton(onClick = {
+                            model.clearLimitUpsell()
+                            onOpenPlans()
+                        }) { Text(plansText(languageTag, "paywall", if (isProOffer) "seePro" else "seePlus")) }
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = { model.clearLimitUpsell() }) { Text(promptChrome("cancelTitle", languageTag)) }
+                },
+            )
+        }
     }
 
     renaming?.let { agent ->
@@ -551,6 +688,7 @@ private fun localizedPluralForms(key: String, languageTag: String): JsonValue.Ob
 private fun String?.accessLocalized(languageTag: String): String =
     this?.let { RegistryCatalog.localizedString(it, languageTag) ?: it }.orEmpty()
 
+private const val DEVICES_SECTION = "devices"
 private const val DEVICES_COPY = "access_devices"
 private const val AGENTS_COPY = "access_agents"
 private const val MAX_AGENT_NAME = 40

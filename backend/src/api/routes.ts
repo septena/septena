@@ -67,6 +67,7 @@ import { deleteAvatar, getAccount, getOwnAvatarPhoto, patchAvatar, putAvatarPhot
 import { MAX_AGENT_WEBHOOKS, validateWebhookUrl } from "./agentWake.js";
 import {
   TRIAL_ROW_ID,
+  agentLimitBreach,
   appAccountTokenFor,
   decide,
   grantRow,
@@ -989,7 +990,9 @@ api.post("/pair/approve", async (c) => {
   const res = await approvePairing(c.env, c.get("userId"), body);
   return res.ok
     ? c.json({ ok: true, client: res.client, kind: res.kind }, 200, { "Cache-Control": "no-store" })
-    : c.json({ error: res.error }, res.status, { "Cache-Control": "no-store" });
+    : "limit" in res
+      ? c.json({ error: res.error, limit: res.limit, upsell: res.upsell, message: res.message }, res.status, { "Cache-Control": "no-store" })
+      : c.json({ error: res.error }, res.status, { "Cache-Control": "no-store" });
 });
 
 api.post("/pair/deny", async (c) => {
@@ -1059,6 +1062,20 @@ api.post("/access/keys", async (c) => {
   const body = zCreateKeyBody.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "invalid_request" }, 400);
   const userId = c.get("userId");
+  let plan: PlanState | null = null;
+  try {
+    plan = await planFor(c.env, userId);
+  } catch (e) {
+    if (planCheckFailed(c.env, userId, "agent_key_create", e, "closed") === "block") {
+      return c.json({ error: "plan_check_failed" }, 503, { "Cache-Control": "no-store" });
+    }
+  }
+  if (plan) {
+    const breach = agentLimitBreach(plan, await storeFor(c.env, userId).connectedAgentCount());
+    if (breach && decide(c.env, userId, "agent_key_create", plan, breach) === "block") {
+      return limitRefusal(c, "agent_limit_reached", breach);
+    }
+  }
   const scope = body.data.access === "write" ? `${MCP_READ_SCOPE} ${MCP_WRITE_SCOPE}` : MCP_READ_SCOPE;
   const created = await createAgentKey(c.env, userId, body.data.name, scope);
   logEvent("access_key_created", { userId, by: c.get("actor"), access: body.data.access });

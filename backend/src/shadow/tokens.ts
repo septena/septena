@@ -4,7 +4,6 @@ import { AGENT_KEY_CLIENT } from "../store/sessions.js";
 import { getClient } from "../storage.js";
 import { issuesSignedTokens, logRenewal, mintRefresh, readRefresh, signAccessToken, storeFor, verifyAccessToken, type MintedRefresh } from "../api/session.js";
 import type { SessionGrant } from "../store/sessions.js";
-import { planFor } from "../entitlement/entitlement.js";
 
 // OAuth tokens for the task connector on api.septena.app.
 //
@@ -126,13 +125,6 @@ export async function createAgentKey(
   const key = `${KEY_PREFIX}${base64url(new TextEncoder().encode(userId))}.${id}.${secret}`;
   const store = storeFor(env, userId);
   await store.createAgentKey(id, await sha256Base64Url(secret), name, scope, Date.now(), timeZone);
-  try {
-    const count = await store.connectedAgentCount();
-    const limit = (await planFor(env, userId)).limits.connectedAgents;
-    if (limit !== null && count > limit) logEvent("agent_limit_over", { userId, count, limit, enforced: false });
-  } catch (e) {
-    logEvent("agent_key_settle_failed", { error: String(e) });
-  }
   return { id, key, name, scope };
 }
 
@@ -272,12 +264,6 @@ export async function settleNewAgent(
     if (grant.replaces && grant.replaces !== grant.familyId) targets.add(grant.replaces);
     for (const familyId of targets) await disconnectFamily(env, grant.userId, familyId);
     if (targets.size) logEvent("mcp_agent_replaced", { replaced: targets.size });
-
-    const count = await store.connectedAgentCount();
-    const limit = (await planFor(env, grant.userId)).limits.connectedAgents;
-    if (limit !== null && count > limit) {
-      logEvent("agent_limit_over", { userId: grant.userId, count, limit, enforced: false });
-    }
   } catch (e) {
     logEvent("mcp_agent_settle_failed", { error: String(e) });
   }

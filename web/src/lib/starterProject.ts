@@ -17,13 +17,19 @@ interface StarterTask {
   discuss?: { body: string; options: readonly { label: string }[] };
 }
 
-export async function seedStarterProject(engine: WebSyncEngine, language: string): Promise<void> {
+export async function seedStarterProject(
+  engine: WebSyncEngine,
+  language: string,
+  options?: { includeAgentTask?: boolean },
+): Promise<void> {
+  const includeAgentTask = options?.includeAgentTask ?? true;
   const starter = FIRST_RUN.starterProject;
   const t = (s: string) => registryText(s, language);
   const project = await engine.createProject(t(starter.title));
   await engine.updateProject(project, { notes: t(starter.body) });
   const tasks: readonly StarterTask[] = starter.tasks;
   for (const item of tasks) {
+    if (item.key === "agent" && !includeAgentTask) continue;
     const task = await engine.createTask({
       title: t(item.title),
       notes: item.detail ? t(item.detail) : undefined,

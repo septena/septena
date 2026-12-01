@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -41,6 +43,7 @@ import app.septena.android.AndroidAppGraph
 import app.septena.android.AttachmentTooLargeException
 import app.septena.core.SyncRecord
 import app.septena.core.generated.RegistryTaskDetail
+import app.septena.transport.TaskBackendHttpException
 import app.septena.ui.AttachmentSmallGlyph
 import app.septena.ui.CloseSmallGlyph
 import app.septena.ui.PlusSmallGlyph
@@ -64,6 +67,7 @@ internal fun TaskAttachmentsSection(
     taskId: String,
     heading: String?,
     canEdit: Boolean,
+    languageTag: String,
     control: (String) -> String,
     embedded: Boolean = false,
 ) {
@@ -71,16 +75,41 @@ internal fun TaskAttachmentsSection(
     val scope = rememberCoroutineScope()
     val isDark = LocalSeptenaDarkTheme.current
     val hasActiveTexture = LocalAppearance.current.hasActiveTexture
+    val signedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
     val dataVersion by graph.sync.dataVersion.collectAsStateWithLifecycle()
+    val plans = remember(graph) { PlanSettingsModel(graph) }
     var rows by remember(taskId) { mutableStateOf<List<SyncRecord>>(emptyList()) }
+    var rowState by remember(taskId) { mutableStateOf<Map<String, AttachmentRowFlags>>(emptyMap()) }
     var busy by remember(taskId) { mutableStateOf(false) }
     var error by remember(taskId) { mutableStateOf<String?>(null) }
+    var limitUpsellId by remember(taskId) { mutableStateOf<String?>(null) }
+    var fileStillSyncing by remember(taskId) { mutableStateOf(false) }
+    var upsellSeen by remember(taskId) { mutableStateOf(false) }
+    var showingPlus by remember { mutableStateOf(false) }
 
-    LaunchedEffect(graph, taskId, dataVersion) {
-        rows = withContext(Dispatchers.IO) { graph.attachments.attachments(taskId) }
+    LaunchedEffect(graph, signedIn) {
+        plans.refresh(signedIn)
     }
 
-    fun launchAction(failure: (Exception) -> String, work: suspend () -> Unit) {
+    LaunchedEffect(graph, taskId, dataVersion, signedIn, limitUpsellId) {
+        val loadedRows = withContext(Dispatchers.IO) { graph.attachments.attachments(taskId) }
+        val (flags, seenIds) = withContext(Dispatchers.IO) {
+            val map = loadedRows.associate { record ->
+                record.id to AttachmentRowFlags(
+                    localOnly = graph.attachments.isLocalOnly(record),
+                    elsewhere = graph.attachments.isElsewhere(record),
+                    planRefused = graph.attachments.isPlanRefused(record.id),
+                )
+            }
+            val seen = if (signedIn) upsellsSeen(graph) else emptySet()
+            map to seen
+        }
+        rows = loadedRows
+        rowState = flags
+        upsellSeen = (limitUpsellId ?: FILE_ELSEWHERE_UPSELL_ID) in seenIds
+    }
+
+    fun launchAction(failure: (Exception) -> String?, work: suspend () -> Unit) {
         if (busy) return
         scope.launch {
             busy = true
@@ -112,11 +141,33 @@ internal fun TaskAttachmentsSection(
     }
 
     fun open(record: SyncRecord) = launchAction({ failed ->
-        control(
-            if (failed is ActivityNotFoundException) RegistryTaskDetail.Controls.ATTACHMENT_NO_VIEWER
-            else RegistryTaskDetail.Controls.ATTACHMENT_OPEN_FAILED,
-        )
+        when (failed) {
+            is TaskBackendHttpException -> when (failed.statusCode) {
+                HTTP_PAYMENT_REQUIRED -> {
+                    limitUpsellId = failed.upsell ?: FILE_ELSEWHERE_UPSELL_ID
+                    null
+                }
+                HTTP_NOT_FOUND -> {
+                    val isElsewhere = rowState[record.id]?.elsewhere == true
+                    when {
+                        plans.attachmentsAllowed && !plans.showsFileSyncUpsell && isElsewhere -> {
+                            fileStillSyncing = true
+                            null
+                        }
+                        !plans.attachmentsAllowed || plans.showsFileSyncUpsell || isElsewhere -> {
+                            limitUpsellId = FILE_ELSEWHERE_UPSELL_ID
+                            null
+                        }
+                        else -> control(RegistryTaskDetail.Controls.ATTACHMENT_OPEN_FAILED)
+                    }
+                }
+                else -> control(RegistryTaskDetail.Controls.ATTACHMENT_OPEN_FAILED)
+            }
+            is ActivityNotFoundException -> control(RegistryTaskDetail.Controls.ATTACHMENT_NO_VIEWER)
+            else -> control(RegistryTaskDetail.Controls.ATTACHMENT_OPEN_FAILED)
+        }
     }) {
+        fileStillSyncing = false
         val file = withContext(Dispatchers.IO) { graph.attachments.openableFile(record) }
         val uri = FileProvider.getUriForFile(context, context.packageName + ATTACHMENT_AUTHORITY_SUFFIX, file)
         val intent = Intent(Intent.ACTION_VIEW)
@@ -188,8 +239,14 @@ internal fun TaskAttachmentsSection(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        val rawSize = Formatter.formatShortFileSize(context, graph.attachments.byteCount(record))
+                        val sizeText = if (rowState[record.id]?.let { it.localOnly && (plans.showsFileSyncUpsell || it.planRefused) } == true) {
+                            "$rawSize · ${plansText(languageTag, "status", "device")}"
+                        } else {
+                            rawSize
+                        }
                         Text(
-                            text = Formatter.formatShortFileSize(context, graph.attachments.byteCount(record)),
+                            text = sizeText,
                             fontSize = 12.sp,
                             lineHeight = 15.sp,
                             color = mutedInk,
@@ -261,6 +318,68 @@ internal fun TaskAttachmentsSection(
                 content = addRowContent,
             )
         }
+        val hasElsewhere = rowState.values.any { it.elsewhere }
+        val hasLocalOnly = rowState.values.any { it.localOnly }
+        val hasPlanRefused = rowState.values.any { it.planRefused }
+        val activeUpsellId = limitUpsellId ?: if (hasPlanRefused || (plans.showsFileSyncUpsell && (hasElsewhere || hasLocalOnly))) {
+            FILE_ELSEWHERE_UPSELL_ID
+        } else {
+            null
+        }
+        val showFilesSyncing = activeUpsellId == null && (fileStillSyncing || (plans.fileSyncInPlan == true && hasElsewhere))
+        val notePadding = Modifier.padding(
+            horizontal = if (embedded) 0.dp else TaskCardMetrics.HeaderLeading,
+            vertical = 6.dp,
+        )
+
+        if (activeUpsellId != null) {
+            planUpsell(activeUpsellId, languageTag)?.let { (upsellTitle, upsellDetail) ->
+                val showElsewhereTitle = limitUpsellId != null || hasElsewhere || hasPlanRefused
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.Top,
+                    modifier = notePadding,
+                ) {
+                    PlanMark(PlanTier.PLUS, 24.dp)
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = if (showElsewhereTitle) upsellTitle else plansText(languageTag, "status", "device"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = mutedInk,
+                        )
+                        if (!upsellSeen && upsellDetail.isNotEmpty()) {
+                            Text(
+                                text = upsellDetail,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = mutedInk,
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                upsellSeen = true
+                                scope.launch {
+                                    runCatching { withContext(Dispatchers.IO) { markUpsellSeen(graph, activeUpsellId) } }
+                                }
+                                showingPlus = true
+                            },
+                            contentPadding = PaddingValues(0.dp),
+                        ) {
+                            Text(
+                                text = plansText(languageTag, "paywall", "seePlus"),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
+                    }
+                }
+            }
+        } else if (showFilesSyncing) {
+            Text(
+                text = plansText(languageTag, "status", "filesSyncing"),
+                style = MaterialTheme.typography.bodySmall,
+                color = mutedInk,
+                modifier = notePadding,
+            )
+        }
         error?.let {
             Text(
                 text = it,
@@ -273,8 +392,25 @@ internal fun TaskAttachmentsSection(
             )
         }
     }
+
+    if (showingPlus) {
+        PlusOfferSheet(
+            graph = graph,
+            languageTag = languageTag,
+            onDismiss = { showingPlus = false },
+        )
+    }
 }
+
+private data class AttachmentRowFlags(
+    val localOnly: Boolean,
+    val elsewhere: Boolean,
+    val planRefused: Boolean,
+)
 
 /** Matches the provider authority in AndroidManifest.xml (`${applicationId}.attachments`). */
 private const val ATTACHMENT_AUTHORITY_SUFFIX = ".attachments"
 private const val ANY_TYPE = "*/*"
+private const val FILE_ELSEWHERE_UPSELL_ID = "file_elsewhere"
+private const val HTTP_PAYMENT_REQUIRED = 402
+private const val HTTP_NOT_FOUND = 404

@@ -958,6 +958,18 @@
       {
         "id": "copied",
         "label": "Copied"
+      },
+      {
+        "id": "notSyncing",
+        "label": "Not syncing"
+      },
+      {
+        "id": "syncing",
+        "label": "Live"
+      },
+      {
+        "id": "freeSyncFooter",
+        "label": "Your free account backs up one device. Plus syncs all of your devices."
       }
     ],
     "syncStatus": [
@@ -1022,6 +1034,18 @@
       {
         "id": "deviceUnknown",
         "label": "Unknown device"
+      },
+      {
+        "id": "slotsUsed",
+        "label": "{used} of {limit} syncing"
+      },
+      {
+        "id": "slotsUnlimited",
+        "label": "All devices syncing"
+      },
+      {
+        "id": "addDeviceFreeFooter",
+        "label": "You can sign in on another device at any time. A free account syncs one device at a time."
       }
     ],
     "access_agents": [
@@ -1048,6 +1072,14 @@
       {
         "id": "notificationsFooter",
         "label": "Choose when comments from this agent notify you. Use default follows Notifications on the Agents page."
+      },
+      {
+        "id": "slotsUsed",
+        "label": "{used} of {limit}"
+      },
+      {
+        "id": "replaceHint",
+        "label": "When you approve a new agent, you can replace an existing one, or upgrade your plan."
       }
     ],
     "ai_explainer": [

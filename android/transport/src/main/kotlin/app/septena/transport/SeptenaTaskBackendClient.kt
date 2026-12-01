@@ -33,7 +33,14 @@ data class TaskChangesPage(
 
 class TaskBackendHttpException(val statusCode: Int, val responseBody: String) : IOException(
     "Septena task backend returned HTTP $statusCode",
-)
+) {
+    /** Canonical `upsell` id from an HTTP 402 limit refusal, when present. */
+    val upsell: String?
+        get() = (runCatching { JsonValue.parse(responseBody) }.getOrNull() as? JsonValue.ObjectValue)
+            ?.fields
+            ?.get("upsell")
+            ?.stringValue()
+}
 
 /**
  * The task backend's routes that sync does not cover (docs/SEPTASK_BACKEND.md §10):

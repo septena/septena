@@ -14,8 +14,11 @@ final class AgentRoster {
   private(set) var access: BackendAccess?
   private(set) var loading = false
   private(set) var lastError: String?
+  private(set) var limitUpsellID: String?
 
   private init() {}
+
+  func clearLimitUpsell() { limitUpsellID = nil }
 
   var agents: [BackendAccess.Connection] { access?.connections ?? [] }
 
@@ -36,6 +39,7 @@ final class AgentRoster {
     do {
       access = try await TaskBackendClient.shared.access()
       lastError = nil
+      limitUpsellID = nil
     } catch {
       lastError = error.localizedDescription
     }
@@ -56,7 +60,12 @@ final class AgentRoster {
     do {
       let created = try await TaskBackendClient.shared.createAgentKey(name: name)
       lastError = nil
+      limitUpsellID = nil
       return created.key
+    } catch TaskBackendError.limitReached(let limit) {
+      lastError = nil
+      limitUpsellID = limit.resolvedUpsellID ?? (PlanStatus.shared.isPlus ? "agents_full_plus" : "agents_full")
+      return nil
     } catch {
       lastError = error.localizedDescription
       return nil
@@ -269,7 +278,15 @@ struct SeptaskAgentsSections: View {
   private var summaryRow: some View {
     LabeledContent {
       if let access = roster.access {
-        Text(RegistryPrompts.agentsPhrase(count: access.agentCount))
+        if let limit = access.agents?.limit {
+          Text(
+            RegistrySettings.copy("access_agents", "slotsUsed")
+              .replacingOccurrences(of: "{used}", with: String(access.agentCount))
+              .replacingOccurrences(of: "{limit}", with: String(limit))
+          )
+        } else {
+          Text(RegistryPrompts.agentsPhrase(count: access.agentCount))
+        }
       } else if roster.loading {
         ProgressView().controlSize(.small)
       }
@@ -277,6 +294,12 @@ struct SeptaskAgentsSections: View {
       Text(RegistrySettings.copy("access_agents", "title"))
     }
     .task(id: TaskSyncEngine.shared.signedIn) { await roster.refresh() }
+    .onChange(of: roster.limitUpsellID) { _, id in
+      guard let id else { return }
+      plansMoment = id
+      showingPlans = true
+      roster.clearLimitUpsell()
+    }
     .alert(
       Self.renamePrompt?.title ?? "",
       isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }),

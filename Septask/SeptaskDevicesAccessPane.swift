@@ -14,6 +14,8 @@ struct SeptaskDevicesAccessPane: View {
   @State private var loading = false
   @State private var error: String?
   @State private var pendingDevice: BackendAccess.Device?
+  @State private var showingPlans = false
+  @State private var plansMoment: String?
 
   private static let page = RegistrySettings.PageID.devicesAccess
   private static let devicesSection = RegistrySettings.section("devices", page: page)
@@ -61,6 +63,9 @@ struct SeptaskDevicesAccessPane: View {
       Button(RegistryPrompts.cancelTitle, role: .cancel) {}
     } message: { _ in
       Text(RegistrySettings.copy("access_devices", "signOutMessage"))
+    }
+    .sheet(isPresented: $showingPlans) {
+      SeptaskPlusSheet(upsellID: plansMoment)
     }
   }
 
@@ -127,12 +132,20 @@ struct SeptaskDevicesAccessPane: View {
   private var devicesList: some View {
     Section {
       if let devices = access?.devices {
+        LabeledContent {
+          if let text = devicesSlotSummary(devices: devices) {
+            Text(text).foregroundStyle(.secondary)
+          }
+        } label: {
+          Text(Self.devicesSection?.header ?? "")
+        }
         if devices.isEmpty {
           Text("No devices").foregroundStyle(.secondary)
         }
         ForEach(devices) { device in
           deviceRow(device)
         }
+        devicesPlanRow(devices: devices)
       } else if loading {
         ProgressView()
       }
@@ -141,6 +154,56 @@ struct SeptaskDevicesAccessPane: View {
     } footer: {
       if let footer = Self.devicesSection?.footer { Text(footer) }
     }
+  }
+
+  private func devicesSlotSummary(devices: [BackendAccess.Device]) -> String? {
+    if let limit = access?.deviceLimit ?? PlanStatus.shared.limits?.devices {
+      let used = devices.filter(\.syncing).count
+      return RegistrySettings.copy("access_devices", "slotsUsed")
+        .replacingOccurrences(of: "{used}", with: String(used))
+        .replacingOccurrences(of: "{limit}", with: String(limit))
+    }
+    if PlanStatus.shared.isPlus {
+      return RegistrySettings.copy("access_devices", "slotsUnlimited")
+    }
+    return nil
+  }
+
+  @ViewBuilder
+  private func devicesPlanRow(devices: [BackendAccess.Device]) -> some View {
+    let currentBlocked = PlanStatus.shared.deviceNotSyncing
+      || (devices.first(where: \.current)?.syncing == false && !PlanStatus.shared.isPlus)
+    if currentBlocked, let moment = RegistryPlans.upsell("second_device") {
+      planCard(moment: moment, showSyncThisDevice: true)
+    } else if !PlanStatus.shared.isPlus,
+              let limit = access?.deviceLimit ?? PlanStatus.shared.limits?.devices,
+              devices.filter(\.syncing).count >= limit,
+              let moment = RegistryPlans.upsell("devices_full") {
+      planCard(moment: moment, showSyncThisDevice: false)
+    }
+  }
+
+  private func planCard(moment: RegistryPlanNote, showSyncThisDevice: Bool) -> some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack(alignment: .top, spacing: 12) {
+        PlanMark(tier: .plus, size: 30)
+        VStack(alignment: .leading, spacing: 2) {
+          Text(moment.title).font(.body.weight(.semibold))
+          Text(moment.detail).font(.subheadline).foregroundStyle(.secondary)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+      }
+      HStack(spacing: 12) {
+        Button(RegistryPlans.Paywall.seePlus) {
+          plansMoment = moment.id
+          showingPlans = true
+        }
+        if showSyncThisDevice {
+          SyncThisDeviceButton { Task { await load() } }
+        }
+      }
+    }
+    .padding(.vertical, 4)
   }
 
   private func deviceRow(_ device: BackendAccess.Device) -> some View {
@@ -180,10 +243,13 @@ struct SeptaskDevicesAccessPane: View {
     }
     loading = true
     defer { loading = false }
+    async let refreshedPlan: () = PlanStatus.shared.refresh()
     do {
       access = try await TaskBackendClient.shared.access()
+      _ = await refreshedPlan
       error = nil
     } catch {
+      _ = await refreshedPlan
       self.error = error.localizedDescription
     }
   }

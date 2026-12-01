@@ -18,7 +18,7 @@ import app.septena.core.stringValue
  * never on relaunch, never on a device that signs in to an existing account, never again after a delete.
  */
 internal object StarterProject {
-    suspend fun seed(graph: AndroidAppGraph, languageTag: String) {
+    suspend fun seed(graph: AndroidAppGraph, languageTag: String, includeAgentTask: Boolean = true) {
         val starter = ((RegistryCatalog.document("surfaces").fields["firstRun"] as? JsonValue.ObjectValue)
             ?.fields?.get("starterProject") as? JsonValue.ObjectValue)?.fields ?: return
         fun text(value: JsonValue?): String? =
@@ -34,6 +34,7 @@ internal object StarterProject {
         val tasks = (starter["tasks"] as? JsonValue.ArrayValue)?.values.orEmpty()
         for (raw in tasks) {
             val fields = (raw as? JsonValue.ObjectValue)?.fields ?: continue
+            if (fields["key"].stringValue() == "agent" && !includeAgentTask) continue
             val taskTitle = text(fields["title"]) ?: continue
             val task = graph.taskMutator.create(
                 title = taskTitle,

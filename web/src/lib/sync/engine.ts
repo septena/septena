@@ -1319,7 +1319,17 @@ export class WebSyncEngine {
     if (rejected && rejected.status === "rejected") {
       throw new Error(rejected.reason);
     }
-    await this.api.uploadAttachmentBytes(id, file);
+    try {
+      await this.api.uploadAttachmentBytes(id, file);
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 402) {
+        // Don't leave an unbacked 0-byte attachment row when the server refuses upload on Free.
+        await this.api
+          .push([{ clientOpId: newClientOpId(), op: "delete", entity: "attachment", id, queuedAt: Date.now() }])
+          .catch(() => {});
+      }
+      throw err;
+    }
     const uploadedRow: AttachmentRow = { ...row, uploadedAt: new Date().toISOString() };
     await this.store.commitLocalAndQueue([{ entity: "attachment", action: "put", id, row: uploadedRow }], []);
     await this.reloadFromDisk();

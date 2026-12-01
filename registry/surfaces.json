@@ -609,7 +609,7 @@
         "kind": "createAccount",
         "icon": "onboarding.account",
         "title": "Create your account",
-        "body": "Your account is free on this device.",
+        "body": "Free on one device. Starts with 14 days of Plus across all your devices, no card needed.",
         "skipWhen": "signedIn",
         "links": [
           {
@@ -664,8 +664,12 @@
             "action": "copyConnectorUrl"
           }
         ],
-        "footnote": "If your browser shows a code, enter it in Settings ▸ Agents. You can also connect there later.",
+        "footnote": "You can connect now, or skip and pick it up later in your Welcome to Septena project.",
         "primary": {
+          "title": "Skip for now",
+          "action": "finish"
+        },
+        "afterDone": {
           "title": "Open Today",
           "action": "finish"
         }
@@ -718,7 +722,7 @@
       "tasks": [
         {
           "key": "discuss",
-          "title": "Tap Discuss on this task",
+          "title": "Open Discuss on this task",
           "detail": "Open this task to answer the question Septena asks you.",
           "today": true,
           "discuss": {
@@ -737,6 +741,11 @@
           "key": "capture",
           "title": "Add a task with +",
           "detail": "Type it and press Return. New tasks wait in the Inbox on Today until you file them."
+        },
+        {
+          "key": "devices",
+          "title": "Try Septena on a second device",
+          "detail": "Sign in on another device during your 14-day Plus trial to see your list stay in sync everywhere."
         },
         {
           "key": "import",

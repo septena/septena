@@ -34,6 +34,8 @@ struct BackendLimitError: Decodable, Equatable, Sendable {
     case connectorCap
     /// Creating a shared project requires Plus (`limit: "createShares"`, `upsell: "share_create"`).
     case shareCreate
+    /// Agent connection/key cap reached (`limit: "connectedAgents"`, `upsell: "agents_full" | "agents_full_plus"`).
+    case agentLimitReached
     /// A future 402 code this build does not know by name yet.
     case other(String)
   }
@@ -70,6 +72,8 @@ struct BackendLimitError: Decodable, Equatable, Sendable {
       return .connectorCap
     case "share_create", "shares_not_in_plan":
       return .shareCreate
+    case "agent_limit_reached":
+      return .agentLimitReached
     default:
       switch limit {
       case "devices": return .deviceNotSyncing
@@ -78,6 +82,7 @@ struct BackendLimitError: Decodable, Equatable, Sendable {
       case "changeLogDays": return .historyEdge
       case "connectorWritesPerDay": return .connectorCap
       case "createShares": return .shareCreate
+      case "connectedAgents": return .agentLimitReached
       default: break
       }
       switch upsell {
@@ -86,6 +91,7 @@ struct BackendLimitError: Decodable, Equatable, Sendable {
       case "history_edge": return .historyEdge
       case "connector_cap": return .connectorCap
       case "share_create": return .shareCreate
+      case "agents_full", "agents_full_plus": return .agentLimitReached
       default: return .other(error)
       }
     }
@@ -111,6 +117,7 @@ struct BackendLimitError: Decodable, Equatable, Sendable {
     case .historyEdge: return "history_edge"
     case .connectorCap: return "connector_cap"
     case .shareCreate: return "share_create"
+    case .agentLimitReached: return "agents_full"
     case .other: return nil
     }
   }

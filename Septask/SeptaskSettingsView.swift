@@ -535,7 +535,7 @@ struct SeptaskSettingsView: View {
   private var profileSyncAlert: String? {
     let sync = TaskSyncEngine.shared
     if sync.deviceNotSyncing || PlanStatus.shared.deviceNotSyncing {
-      return RegistryPlans.Status.device
+      return RegistrySettings.copy("sync_account_status", "notSyncing")
     }
     if sync.isSyncing || sync.wsConnected || (sync.liveSyncBlocked && sync.lastError == nil) {
       return nil
@@ -546,11 +546,11 @@ struct SeptaskSettingsView: View {
   private var liveSyncSummary: String {
     let sync = TaskSyncEngine.shared
     if sync.deviceNotSyncing || PlanStatus.shared.deviceNotSyncing {
-      return RegistryPlans.Status.device
+      return RegistrySettings.copy("sync_account_status", "notSyncing")
     }
     if sync.isSyncing { return RegistrySettings.copy("syncStatus", "syncing") }
     if sync.pendingOps > 0 { return "\(sync.pendingOps) to send" }
-    if sync.wsConnected { return "Live" }
+    if sync.wsConnected { return RegistrySettings.copy("sync_account_status", "syncing") }
     if sync.liveSyncBlocked, sync.lastError == nil {
       return RegistrySettings.copy("syncStatus", "synced")
     }
@@ -767,8 +767,10 @@ private struct SeptaskAccountPane: View {
           LabeledContent {
             if let line = PlanStatus.shared.statusLine { Text(line) }
           } label: {
-            Label(PlanStatus.shared.title,
-                  systemImage: RegistryIcons.sfSymbols[PlanStatus.shared.isPro ? RegistryPlans.proCard.icon : "settings.plus"] ?? "plus.circle.fill")
+            HStack(spacing: 10) {
+              PlanMark(tier: PlanStatus.shared.isPro ? .pro : .plus, size: 22)
+              Text(PlanStatus.shared.title)
+            }
           }
         }
       }
