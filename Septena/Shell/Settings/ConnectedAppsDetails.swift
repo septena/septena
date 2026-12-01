@@ -23,7 +23,7 @@ struct RemindersInboxDetail: View {
   var body: some View {
     Form {
       Section {
-        Text("Choose a Reminders list. Its pending items appear in your Inbox so you can import them (originals are removed from Reminders).")
+        Text(RegistrySettings.copy("reminders_inbox", "intro"))
           .font(.callout)
           .foregroundStyle(.secondary)
       }
@@ -62,7 +62,16 @@ struct RemindersInboxDetail: View {
           ))
           .disabled(bridge.sourceListID == nil)
         } footer: {
-          Text("When on, pending items in the source list import automatically and are removed from Reminders. Runs on app launch and whenever Reminders changes.")
+          Text(RegistrySettings.copy("reminders_inbox", "autoImportFooter"))
+        }
+
+        Section {
+          Toggle(RegistrySettings.copy("reminders_inbox", "removeToggle"), isOn: Binding(
+            get: { bridge.removeAfterImport },
+            set: { bridge.removeAfterImport = $0 }
+          ))
+        } footer: {
+          Text(RegistrySettings.copy("reminders_inbox", "removeFooter"))
         }
 
         if !bridge.recentImports.isEmpty {

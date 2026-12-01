@@ -1554,6 +1554,32 @@
         "id": "todoistTokenLink",
         "label": "Open Todoist integrations"
       }
+    ],
+    "reminders_inbox": [
+      {
+        "id": "intro",
+        "label": "Choose a Reminders list. Its open reminders appear in your Inbox, ready to import."
+      },
+      {
+        "id": "autoImportFooter",
+        "label": "When on, open reminders in the list import on their own. This runs when the app opens and whenever Reminders changes."
+      },
+      {
+        "id": "removeToggle",
+        "label": "Remove from Reminders after import"
+      },
+      {
+        "id": "removeFooter",
+        "label": "When off, imported reminders stay in Reminders and Septena skips them next time."
+      },
+      {
+        "id": "importAll",
+        "label": "Import all {count}"
+      },
+      {
+        "id": "importAllRemoving",
+        "label": "Import all {count}. Each one leaves Reminders."
+      }
     ]
   },
   "desktopTabs": [

@@ -356,7 +356,6 @@
     "one": "Movida para {destination}",
     "other": "{count} tarefas movidas para {destination}"
   },
-  "Moves reminders into your Inbox. Each one you import leaves Reminders.": "Os lembretes vão para a Caixa de entrada; cada item importado é removido do app Lembretes.",
   "Move…": "Mover…",
   "Name": "Nome",
   "Name this agent": "Dê um nome a este agente",
@@ -889,5 +888,12 @@
   "Version history": "Histórico de versões",
   "Choose when comments from this agent notify you. Use default follows Notifications on the Agents page.": "Escolha quando os comentários deste agente notificam você. Usar padrão segue Notificações na página Agentes.",
   "Use default": "Usar padrão",
-  "Notifications": "Notificações"
+  "Notifications": "Notificações",
+  "Brings reminders from one list into your Inbox.": "Traz lembretes de uma lista para a Caixa de entrada.",
+  "Choose a Reminders list. Its open reminders appear in your Inbox, ready to import.": "Escolha uma lista do Lembretes. Os lembretes em aberto aparecem na Caixa de entrada, prontos para importar.",
+  "When on, open reminders in the list import on their own. This runs when the app opens and whenever Reminders changes.": "Quando ativado, os lembretes em aberto da lista são importados sozinhos. Isso acontece ao abrir o app e sempre que o Lembretes muda.",
+  "Remove from Reminders after import": "Remover do Lembretes após importar",
+  "When off, imported reminders stay in Reminders and Septena skips them next time.": "Quando desativado, os lembretes importados continuam no Lembretes e o Septena os ignora da próxima vez.",
+  "Import all {count}": "Importar todos os {count}",
+  "Import all {count}. Each one leaves Reminders.": "Importar todos os {count}. Cada um sai do Lembretes."
 }

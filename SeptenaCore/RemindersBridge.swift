@@ -4,7 +4,9 @@ import EventKit
 // Bridge to Apple Reminders. Lets the user nominate one Reminders list as
 // Septena's "inbox source"; pending reminders from that list surface in the
 // Septena Inbox as task-style rows and can be imported with one tap. Import
-// always deletes the original reminder so dedupe is implicit.
+// leaves the original in Reminders unless the user turns on "Remove from
+// Reminders after import". A kept reminder is remembered by id, so it does
+// not come back to the Inbox.
 
 @MainActor
 @Observable
@@ -105,10 +107,39 @@ final class RemindersBridge {
   private static let logCap        = 20
 
   /// When true, any pending reminder in the source list is imported as a
-  /// Septena task and removed from Reminders, without user action. Triggered
+  /// Septena task without user action (and removed from Reminders when
+  /// `removeAfterImport` is on). Triggered
   /// on app launch and whenever the EventKit store changes.
   var autoImport: Bool = UserDefaults.standard.bool(forKey: autoImportKey) {
     didSet { UserDefaults.standard.set(autoImport, forKey: Self.autoImportKey) }
+  }
+
+  // MARK: - After import
+
+  private static let removeKey   = "septena.reminders.removeAfterImport"
+  private static let importedKey = "septena.reminders.importedIDs"
+
+  /// Off by default: an import never changes another app's data unless the
+  /// user asks for it here.
+  var removeAfterImport: Bool = UserDefaults.standard.bool(forKey: removeKey) {
+    didSet { UserDefaults.standard.set(removeAfterImport, forKey: Self.removeKey) }
+  }
+
+  /// Ids of reminders imported and kept in Reminders. `pendingReminders`
+  /// leaves them out, which is the dedupe when the original stays.
+  @ObservationIgnored private var importedIDs: Set<String> =
+    Set(UserDefaults.standard.stringArray(forKey: importedKey) ?? [])
+
+  /// The one step after reminders became tasks: remove them from Reminders,
+  /// or remember them so they do not show again.
+  func finishImport(_ reminders: [EKReminder]) throws {
+    guard !reminders.isEmpty else { return }
+    if removeAfterImport {
+      try delete(reminders)
+    } else {
+      for r in reminders { importedIDs.insert(r.calendarItemIdentifier) }
+      UserDefaults.standard.set(Array(importedIDs), forKey: Self.importedKey)
+    }
   }
 
   /// Most recent auto-imports, newest first, capped at `logCap`. Surfaced in
@@ -155,12 +186,12 @@ final class RemindersBridge {
                                           error: error.localizedDescription))
       }
     }
-    // Removing the originals is what makes dedupe work — a reminder that
-    // imports but isn't deleted will re-import on the next pass. So a delete
+    // Finishing (remove or remember) is what makes dedupe work: a reminder
+    // that imports but is not finished re-imports on the next pass. So a
     // failure is surfaced in the log, never swallowed.
     if !imported.isEmpty {
       do {
-        try delete(imported)
+        try finishImport(imported)
       } catch {
         SeptenaLog.error("Reminders auto-import delete", error)
         let n = imported.count
@@ -189,7 +220,7 @@ final class RemindersBridge {
   /// cancel the request rather than leak a suspended task forever.
   private static let fetchTimeout: Duration = .seconds(10)
 
-  /// Incomplete reminders from `calendar`, in the order Reminders returns them.
+  /// Incomplete reminders from `calendar` not imported before, in the order Reminders returns them.
   /// Uses `predicateForReminders(in:)` and filters in-process — the
   /// `predicateForIncompleteReminders(withDueDateStarting:ending:…)` variant
   /// inconsistently drops items without a due date across OS versions.
@@ -200,11 +231,14 @@ final class RemindersBridge {
   /// store that never calls back can't strand this continuation.
   func pendingReminders(in calendar: EKCalendar) async -> [EKReminder] {
     let predicate = store.predicateForReminders(in: [calendar])
+    let imported = importedIDs
     return await withCheckedContinuation { cont in
       let resume = ResumeOnce()
       let request = store.fetchReminders(matching: predicate) { results in
         guard resume.claim() else { return }
-        cont.resume(returning: (results ?? []).filter { !$0.isCompleted })
+        cont.resume(returning: (results ?? []).filter {
+          !$0.isCompleted && !imported.contains($0.calendarItemIdentifier)
+        })
       }
       Task { [store, request] in
         try? await Task.sleep(for: Self.fetchTimeout)

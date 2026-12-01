@@ -29,11 +29,6 @@
     },
     {
       "file": "Septena/Shell/Settings/ConnectedAppsDetails.swift",
-      "literal": "Choose a Reminders list. Its pending items appear in your Inbox so you can import them (originals are removed from Reminders).",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Settings/ConnectedAppsDetails.swift",
       "literal": "Grant Access to Reminders",
       "reasonId": "predates-rule"
     },
@@ -45,11 +40,6 @@
     {
       "file": "Septena/Shell/Settings/ConnectedAppsDetails.swift",
       "literal": "Auto-import new reminders",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Settings/ConnectedAppsDetails.swift",
-      "literal": "When on, pending items in the source list import automatically and are removed from Reminders. Runs on app launch and whenever Reminders changes.",
       "reasonId": "predates-rule"
     },
     {

@@ -356,7 +356,6 @@
     "one": "Déplacé vers {destination}",
     "other": "{count} tâches déplacées vers {destination}"
   },
-  "Moves reminders into your Inbox. Each one you import leaves Reminders.": "Déplace les rappels dans votre boîte de réception. Chaque rappel importé est retiré de Rappels.",
   "Move…": "Déplacer…",
   "Name": "Nom",
   "Name this agent": "Nommer cet agent",
@@ -889,5 +888,12 @@
   "Version history": "Historique des versions",
   "Choose when comments from this agent notify you. Use default follows Notifications on the Agents page.": "Choisissez quand les commentaires de cet agent vous notifient. Utiliser le réglage par défaut suit Notifications sur la page Agents.",
   "Use default": "Utiliser le réglage par défaut",
-  "Notifications": "Notifications"
+  "Notifications": "Notifications",
+  "Brings reminders from one list into your Inbox.": "Apporte les rappels d’une liste dans votre boîte de réception.",
+  "Choose a Reminders list. Its open reminders appear in your Inbox, ready to import.": "Choisissez une liste de Rappels. Ses rappels en cours apparaissent dans votre boîte de réception, prêts à importer.",
+  "When on, open reminders in the list import on their own. This runs when the app opens and whenever Reminders changes.": "Si activé, les rappels en cours de la liste s’importent seuls. Cela se fait à l’ouverture de l’app et à chaque changement dans Rappels.",
+  "Remove from Reminders after import": "Retirer de Rappels après l’import",
+  "When off, imported reminders stay in Reminders and Septena skips them next time.": "Si désactivé, les rappels importés restent dans Rappels et Septena les ignore la fois suivante.",
+  "Import all {count}": "Tout importer ({count})",
+  "Import all {count}. Each one leaves Reminders.": "Tout importer ({count}). Chaque rappel est retiré de Rappels."
 }

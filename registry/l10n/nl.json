@@ -356,7 +356,6 @@
     "one": "Verplaatst naar {destination}",
     "other": "{count} taken verplaatst naar {destination}"
   },
-  "Moves reminders into your Inbox. Each one you import leaves Reminders.": "Verplaatst herinneringen naar je Postvak IN. Elke geïmporteerde herinnering verdwijnt uit Herinneringen.",
   "Move…": "Verplaatsen…",
   "Name": "Naam",
   "Name this agent": "Geef deze agent een naam",
@@ -889,5 +888,12 @@
   "Version history": "Versiegeschiedenis",
   "Choose when comments from this agent notify you. Use default follows Notifications on the Agents page.": "Kies wanneer reacties van deze agent je een melding geven. Standaard gebruiken volgt Meldingen op de pagina Agents.",
   "Use default": "Standaard gebruiken",
-  "Notifications": "Meldingen"
+  "Notifications": "Meldingen",
+  "Brings reminders from one list into your Inbox.": "Haalt herinneringen uit één lijst naar je Postvak IN.",
+  "Choose a Reminders list. Its open reminders appear in your Inbox, ready to import.": "Kies een lijst in Herinneringen. De open herinneringen verschijnen in je Postvak IN, klaar om te importeren.",
+  "When on, open reminders in the list import on their own. This runs when the app opens and whenever Reminders changes.": "Als dit aan staat, importeren open herinneringen uit de lijst vanzelf. Dat gebeurt als de app opent en telkens als Herinneringen verandert.",
+  "Remove from Reminders after import": "Na import uit Herinneringen verwijderen",
+  "When off, imported reminders stay in Reminders and Septena skips them next time.": "Als dit uit staat, blijven geïmporteerde herinneringen in Herinneringen en slaat Septena ze de volgende keer over.",
+  "Import all {count}": "Alle {count} importeren",
+  "Import all {count}. Each one leaves Reminders.": "Alle {count} importeren. Elke herinnering verdwijnt uit Herinneringen."
 }

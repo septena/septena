@@ -9164,6 +9164,48 @@
         }
       }
     },
+    "Brings reminders from one list into your Inbox." : {
+      "comment" : "Generated from registry importSources.sources.reminders.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Holt Erinnerungen aus einer Liste in deinen Eingang."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trae recordatorios de una lista a tu bandeja de entrada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apporte les rappels d’une liste dans votre boîte de réception."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Porta i promemoria di un elenco in Posta in arrivo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Haalt herinneringen uit één lijst naar je Postvak IN."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Traz lembretes de uma lista para a Caixa de entrada."
+          }
+        }
+      }
+    },
     "Browser" : {
       "comment" : "Generated from registry settings.copy.access_devices.deviceBrowser.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -10011,6 +10053,48 @@
     "Choose a plan" : {
       "comment" : "Generated from registry plans.paywall.choosePlan. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
+    },
+    "Choose a Reminders list. Its open reminders appear in your Inbox, ready to import." : {
+      "comment" : "Generated from registry settings.copy.reminders_inbox.intro.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle eine Erinnerungsliste. Ihre offenen Erinnerungen erscheinen in deinem Eingang, bereit zum Import."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige una lista de Recordatorios. Sus recordatorios pendientes aparecen en tu bandeja de entrada, listos para importar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez une liste de Rappels. Ses rappels en cours apparaissent dans votre boîte de réception, prêts à importer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un elenco di Promemoria. I suoi promemoria aperti compaiono in Posta in arrivo, pronti da importare."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kies een lijst in Herinneringen. De open herinneringen verschijnen in je Postvak IN, klaar om te importeren."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha uma lista do Lembretes. Os lembretes em aberto aparecem na Caixa de entrada, prontos para importar."
+          }
+        }
+      }
     },
     "Choose group" : {
       "comment" : "Generated from registry surfaces.checklistProjects.chooseGroup. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -20741,6 +20825,90 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Importar %@ tarea%@"
+          }
+        }
+      }
+    },
+    "Import all %lld" : {
+      "comment" : "Generated from registry settings.copy.reminders_inbox.importAll.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %lld importieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar los %lld"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout importer (%lld)"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa tutti e %lld"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %lld importeren"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar todos os %lld"
+          }
+        }
+      }
+    },
+    "Import all %lld. Each one leaves Reminders." : {
+      "comment" : "Generated from registry settings.copy.reminders_inbox.importAllRemoving.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %lld importieren. Jede wird aus Erinnerungen entfernt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar los %lld. Cada uno se elimina de Recordatorios."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout importer (%lld). Chaque rappel est retiré de Rappels."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importa tutti e %lld. Ognuno viene rimosso da Promemoria."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle %lld importeren. Elke herinnering verdwijnt uit Herinneringen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Importar todos os %lld. Cada um sai do Lembretes."
           }
         }
       }
@@ -33011,6 +33179,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Remover"
+          }
+        }
+      }
+    },
+    "Remove from Reminders after import" : {
+      "comment" : "Generated from registry settings.copy.reminders_inbox.removeToggle.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nach dem Import aus Erinnerungen entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar de Recordatorios tras importar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Retirer de Rappels après l’import"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi da Promemoria dopo l’importazione"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na import uit Herinneringen verwijderen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remover do Lembretes após importar"
           }
         }
       }
@@ -46477,6 +46687,48 @@
         }
       }
     },
+    "When off, imported reminders stay in Reminders and Septena skips them next time." : {
+      "comment" : "Generated from registry settings.copy.reminders_inbox.removeFooter.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn aus, bleiben importierte Erinnerungen in Erinnerungen und Septena überspringt sie beim nächsten Mal."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si está desactivado, los recordatorios importados siguen en Recordatorios y Septena los omite la próxima vez."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si désactivé, les rappels importés restent dans Rappels et Septena les ignore la fois suivante."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se disattivo, i promemoria importati restano in Promemoria e Septena li salta la volta successiva."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als dit uit staat, blijven geïmporteerde herinneringen in Herinneringen en slaat Septena ze de volgende keer over."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando desativado, os lembretes importados continuam no Lembretes e o Septena os ignora da próxima vez."
+          }
+        }
+      }
+    },
     "When off, tasks appear in one list with their project or area underneath." : {
       "comment" : "Generated from registry settings.pages.general.sections.lists.items.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -46515,6 +46767,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Desativado, as tarefas aparecem numa só lista com o projeto ou a área embaixo."
+          }
+        }
+      }
+    },
+    "When on, open reminders in the list import on their own. This runs when the app opens and whenever Reminders changes." : {
+      "comment" : "Generated from registry settings.copy.reminders_inbox.autoImportFooter.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wenn aktiv, werden offene Erinnerungen der Liste von selbst importiert. Das passiert beim Öffnen der App und bei jeder Änderung in Erinnerungen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si está activado, los recordatorios pendientes de la lista se importan solos. Ocurre al abrir la app y cada vez que cambia Recordatorios."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si activé, les rappels en cours de la liste s’importent seuls. Cela se fait à l’ouverture de l’app et à chaque changement dans Rappels."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se attivo, i promemoria aperti dell’elenco si importano da soli. Succede all’apertura dell’app e a ogni modifica in Promemoria."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Als dit aan staat, importeren open herinneringen uit de lijst vanzelf. Dat gebeurt als de app opent en telkens als Herinneringen verandert."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando ativado, os lembretes em aberto da lista são importados sozinhos. Isso acontece ao abrir o app e sempre que o Lembretes muda."
           }
         }
       }
