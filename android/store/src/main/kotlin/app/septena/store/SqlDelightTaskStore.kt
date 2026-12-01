@@ -6,6 +6,9 @@ import app.septena.core.LocalWrite
 import app.septena.core.QueuedOperation
 import app.septena.core.RejectedSyncOperation
 import app.septena.core.ShareRejections
+import app.septena.core.StatClock
+import app.septena.core.StatDelta
+import app.septena.core.StatRow
 import app.septena.core.SyncOperation
 import app.septena.core.SyncOperationResult
 import app.septena.core.SyncRecord
@@ -14,6 +17,7 @@ import app.septena.core.SyncTurn
 import app.septena.core.SyncWireCodec
 import app.septena.core.SyncedSettingsMutator
 import app.septena.core.TaskStore
+import app.septena.core.UserStats
 import app.septena.core.WireTimestamp
 import app.septena.core.stringValue
 import app.septena.core.generated.RegistryEntityFields
@@ -39,6 +43,14 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
      */
     @Volatile
     var onRemoteDelete: (entity: String, id: String) -> Unit = { _, _ -> }
+
+    /**
+     * The clock of a write this device counts into `stat_days` itself (docs/USER_STATS_SPEC.md §5):
+     * only without an account. Null (signed in, or no host set it): local writes count nothing, and
+     * the table is the server's copy from the pull.
+     */
+    @Volatile
+    var localStatClock: () -> StatClock? = { null }
 
     constructor(driver: SqlDriver) : this(SeptenaDatabase(driver))
 
@@ -171,14 +183,100 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
                 "Operation row does not match the local record"
             }
         }
+        val statClock = localStatClock()
         try {
             database.transaction {
-                for (write in writes) writeInTransaction(write.record, write.operation, write.notBefore)
+                for (write in writes) {
+                    val previous = statClock?.let { recordInTransaction(write.record.entity, write.record.id) }
+                    writeInTransaction(write.record, write.operation, write.notBefore)
+                    if (statClock != null) countWrite(write.record, previous, statClock)
+                }
             }
         } finally {
             // A rolled-back transaction can still have filled a cache inside it.
             for (entity in writes.map { it.record.entity }.toSet()) invalidateCache(entity)
         }
+    }
+
+    private fun recordInTransaction(entity: String, id: String): SyncRecord? =
+        queries.selectRecord(entity, id).executeAsOneOrNull()?.let { row ->
+            SyncRecord(row.entity, row.id, parseObject(row.fieldsJson), row.revision, row.updatedAt, row.deletedAt)
+        }
+
+    /**
+     * Folds the deltas of one local write into `stat_days`, in the caller's transaction. The rules are
+     * the shared core's; a stats failure never fails the write (as the server's `stats_count_failed`).
+     */
+    private fun countWrite(record: SyncRecord, previous: SyncRecord?, clock: StatClock) {
+        val deltas = runCatching {
+            UserStats.deltasForWrite(
+                record = record,
+                previous = previous,
+                isPurge = false,
+                clock = clock,
+                convoEndState = { id ->
+                    recordInTransaction(RegistryEntityNames.CONVO, id)
+                        ?.fields?.get(RegistryEntityFields.Convo.END_STATE).stringValue()
+                },
+                taskRecord = { id -> recordInTransaction(RegistryEntityNames.TASK, id) },
+            )
+        }.getOrElse { return }
+        if (deltas.isEmpty()) return
+        val days = deltas.map(StatDelta::day).distinct()
+        val current = queries.selectStatDaysOn(days).executeAsList().map { StatRow(it.day, it.metric, it.count) }
+        val next = runCatching { UserStats.applyStatDeltas(current, deltas) }.getOrElse { return }
+        queries.deleteStatDaysOn(days)
+        for (row in next) queries.insertStatDay(row.day, row.metric, row.count)
+    }
+
+    /** Every `stat_days` row, sorted by day then metric. */
+    fun statDays(): List<StatRow> =
+        queries.selectStatDays().executeAsList().map { StatRow(it.day, it.metric, it.count) }
+
+    /** Replaces the whole table (a backup import on a device without an account). */
+    fun replaceStatDays(rows: List<StatRow>) {
+        database.transaction {
+            queries.deleteAllStatDays()
+            for (row in rows) queries.insertStatDay(row.day, row.metric, row.count)
+        }
+    }
+
+    /**
+     * The device's own counts from before it signed in, kept for `POST /v1/stats/seed` (§5.1). The first
+     * pull that carries `statDays` after a sign-in takes them, before it replaces the table. Null: none.
+     */
+    fun pendingStatSeed(): List<StatRow>? =
+        queries.selectMetadata(STAT_SEED_ROWS).executeAsOneOrNull()
+            ?.let { runCatching { UserStats.rows(JsonValue.parse(it)) }.getOrNull() }
+            ?.takeIf { it.isNotEmpty() }
+
+    /** The seed was sent (or can never be): it is not sent again for this sign-in. */
+    fun clearPendingStatSeed() {
+        queries.deleteMetadata(STAT_SEED_ROWS)
+    }
+
+    /** A sign-out: the next sign-in takes this device's counts again for a seed. */
+    fun resetStatSeed() {
+        database.transaction {
+            queries.deleteMetadata(STAT_SEED_ROWS)
+            queries.deleteMetadata(STAT_SEED_TAKEN)
+        }
+    }
+
+    /** The pulled table replaces the local one; the first time after a sign-in, the local rows become the seed. */
+    private fun replaceStatDaysFromPull(rows: List<StatRow>) {
+        if (queries.selectMetadata(STAT_SEED_TAKEN).executeAsOneOrNull() == null) {
+            val local = statDays()
+            if (local.isNotEmpty()) {
+                queries.setMetadata(
+                    STAT_SEED_ROWS,
+                    JsonValue.ArrayValue(local.map(UserStats::rowJson)).canonicalJson(),
+                )
+            }
+            queries.setMetadata(STAT_SEED_TAKEN, "1")
+        }
+        queries.deleteAllStatDays()
+        for (row in rows) queries.insertStatDay(row.day, row.metric, row.count)
     }
 
     /** One row and its op; the caller holds the transaction. */
@@ -430,6 +528,7 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
                     }
                 }
             }
+            page.statDays?.let(::replaceStatDaysFromPull)
             queries.setSyncCursor(page.nextSince.toString())
         }
         if (page.changes.isNotEmpty()) invalidateCache()
@@ -483,6 +582,7 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
             queries.deleteAllOutboxRows()
             queries.deleteAllRejectedRows()
             queries.deleteAllMetadata()
+            queries.deleteAllStatDays()
         }
         invalidateCache()
     }
@@ -757,6 +857,10 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
     }
 
     companion object {
+        /** `sync_metadata`: the local rows waiting for `POST /v1/stats/seed` (JSON array). */
+        private const val STAT_SEED_ROWS = "stats.seedRows"
+        /** `sync_metadata`: this sign-in already took the local rows for its seed. */
+        private const val STAT_SEED_TAKEN = "stats.seedTaken"
         private val ROW_METADATA_KEYS = setOf("id", "rev", "updatedAt", "deletedAt")
     }
 

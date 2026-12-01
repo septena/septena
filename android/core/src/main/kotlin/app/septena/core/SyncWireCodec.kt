@@ -127,6 +127,7 @@ object SyncWireCodec {
             changes = changes,
             nextSince = root.longRequired("nextSince"),
             hasMore = root.booleanRequired("hasMore"),
+            statDays = root.fields["statDays"]?.let(UserStats::rows),
         )
     }
 

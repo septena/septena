@@ -116,8 +116,9 @@ class TaskSyncEngine(
         var pages = 0
         var resets = 0u
         // The server skips Do rows for a client that did not ask for them. Read
-        // everything once, so the rows another device wrote arrive.
-        val readAll = !store.hasPulled(RegistryEntityNames.DO_SESSION)
+        // everything once, so the rows another device wrote arrive. The same
+        // once for `stat_days`: a pull from 0 carries the whole table (§5.1).
+        val readAll = !store.hasPulled(RegistryEntityNames.DO_SESSION) || !store.hasPulled(UserStats.PULL_KEY)
         if (readAll) store.rewindCursor()
         var cursor = store.syncCursor()
         while (true) {
@@ -125,7 +126,10 @@ class TaskSyncEngine(
             when (val decision = checkPullPage(cursor, PullPageHeader(page.resetRequired, page.nextSince, page.hasMore), resets)) {
                 PullPageDecision.Apply -> {
                     store.applyPullPage(page, clock.now())
-                    if (readAll) store.markPulled(RegistryEntityNames.DO_SESSION)
+                    if (readAll) {
+                        store.markPulled(RegistryEntityNames.DO_SESSION)
+                        store.markPulled(UserStats.PULL_KEY)
+                    }
                     return pages + 1
                 }
                 is PullPageDecision.ApplyAndContinue -> {
