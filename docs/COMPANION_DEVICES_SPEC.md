@@ -118,7 +118,8 @@ per ADR 0050):
     its own for minimal TRMNL / e-ink / LED layouts
   - `todayItems`: ordered open + done-today rows with server-decided flags:
     `status` (`open | done`), `inbox`, `starred`, `deadline`, `dueState`
-    (`none | soon | today | past`), `stuck`, `working` (live agent claim),
+    (`none | soon | today | past`), `proposal` (an agent task the user has not
+    accepted, drawn dashed), `stuck`, `working` (live agent claim),
     `workedOnToday` (closed `Do` today, no minute totals), `review`, `waitingOn`
   - `attention`: ordered human-gate queue (`kind: question | review`, stable
     `eventKey`, `taskId`, `title`, `prompt`, `options`, `moreOptions`,
