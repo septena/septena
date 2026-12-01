@@ -215,6 +215,7 @@ struct TaskCheckboxSlot: View {
   var isFadedMark: Bool = false
   let tenureFill: Double?
   let promoteFlashTrigger: Int
+  var dotPopTrigger: Int = 0
   let checkboxMatchID: String?
   let heroMatchNS: Namespace.ID?
   let heroMatchIsSource: Bool
@@ -244,6 +245,7 @@ struct TaskCheckboxSlot: View {
       isFadedMark: isFadedMark,
       tenureFill: tenureFill,
       promotePulseTrigger: promoteFlashTrigger,
+      dotPopTrigger: dotPopTrigger,
       onToggle: onToggle
     )
     .matchedHeroGeometry(checkboxMatchID, heroMatchNS, isSource: heroMatchIsSource)
@@ -445,6 +447,7 @@ extension CheckableRow where Leading == TaskCheckboxSlot {
     isListSelected: Bool = false,
     selectionMark: Bool? = nil,
     promoteFlashTrigger: Int = 0,
+    dotPopTrigger: Int = 0,
     titleMatchID: String? = nil,
     checkboxMatchID: String? = nil,
     heroMatchNS: Namespace.ID? = nil,
@@ -482,6 +485,7 @@ extension CheckableRow where Leading == TaskCheckboxSlot {
           isFadedMark: isFadedMark,
           tenureFill: tenureFill,
           promoteFlashTrigger: promoteFlashTrigger,
+          dotPopTrigger: dotPopTrigger,
           checkboxMatchID: checkboxMatchID,
           heroMatchNS: heroMatchNS,
           heroMatchIsSource: heroMatchIsSource,
@@ -576,11 +580,7 @@ struct TaskCheckboxModel {
     // Accent corner dot for an open, committed task with an active or finished
     // conversation (agent work or Discuss). Proposals read as dashed instead,
     // and completed/cancelled or stopped tasks hide the dot.
-    cornerDot = {
-      guard TaskRowFlags.languageV2, task.status == .open, !isProposal else { return nil }
-      if task.conversation.hasStarted, deriveConvo(task.conversation).badge != nil { return accent }
-      return nil
-    }()
+    cornerDot = Self.showsCornerDot(task) ? accent : nil
     // Countdown toward the 14-day fade window in every open list
     // (`docs/TASK_FADE_SPEC.md` §4). Inside the Faded pile itself
     // (`showsFadedIndicator == false`), faded rows stay at full opacity; inside
@@ -591,6 +591,17 @@ struct TaskCheckboxModel {
     } else {
       tenureFill = TaskRowFlags.agingEnabled && !isDeleted ? task.fadeFill() : nil
     }
+  }
+}
+
+extension TaskCheckboxModel {
+  /// The unread corner dot rule: an open, committed task (not a proposal)
+  /// with an active or finished conversation (agent work or Discuss).
+  /// Completed, cancelled and stopped tasks hide the dot.
+  static func showsCornerDot(_ task: SeptenaTask) -> Bool {
+    guard TaskRowFlags.languageV2, task.status == .open,
+          !(task.isInTriageBand && task.source == TaskSource.mcp) else { return false }
+    return task.conversation.hasStarted && deriveConvo(task.conversation).badge != nil
   }
 }
 
@@ -848,6 +859,7 @@ struct TaskRow: View {
       isListSelected: isListSelected,
       selectionMark: selectionMark,
       promoteFlashTrigger: promoteFlash.trigger(for: task.id),
+      dotPopTrigger: promoteFlash.dotPopTrigger(for: task.id),
       titleMatchID: titleMatchID,
       checkboxMatchID: checkboxMatchID,
       heroMatchNS: heroMatchNS,

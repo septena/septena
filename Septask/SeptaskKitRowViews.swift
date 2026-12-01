@@ -138,6 +138,7 @@ final class KitCheckboxView: NSButton {
     cueOverlay.isHidden = !cueOverlay.cornerDot && !cueOverlay.agentCue
       && !cueOverlay.todaySun && !cueOverlay.fadedMark
     cueOverlay.needsDisplay = !cueOverlay.isHidden
+    if !cueOverlay.cornerDot { cueOverlay.cancelDotPop() }
     needsDisplay = true
     refreshAccessibility()
   }
@@ -216,6 +217,14 @@ final class KitCheckboxView: NSButton {
       ring?.removeFromSuperlayer()
       if self?.pulseLayer === ring { self?.pulseLayer = nil }
     }
+  }
+
+  /// An agent replied (docs/HAPTICS_SPEC.md §3.1): the unread corner dot
+  /// pops in (`motion.remoteMoment`). Does nothing when the box shows no dot
+  /// or under Reduce Motion (the dot is already at rest).
+  func popCornerDot() {
+    guard !KitMotion.reduce, !cueOverlay.isHidden, cueOverlay.cornerDot else { return }
+    cueOverlay.popCornerDot()
   }
 
   /// The quiet amber ring for a task pinned to Today — SwiftUI's
@@ -317,8 +326,77 @@ private final class KitCheckboxCueOverlay: NSView {
   var agentCue = false
   var todaySun = false
   var fadedMark = false
+  /// The layer that plays the corner dot pop. While it lives, `draw` leaves
+  /// the dot out, so the dot shows once.
+  private var dotPopLayer: CALayer?
 
   override var isFlipped: Bool { true }
+
+  /// The dot's centre in this view, the one place both the drawn dot and the
+  /// pop layer read it.
+  private var dotCenter: NSPoint {
+    let boxSize = KitCheckboxView.boxSize
+    return NSPoint(x: (bounds.width - boxSize) / 2 + boxSize + 1,
+                   y: (bounds.height - boxSize) / 2 - 1)
+  }
+
+  /// Pop the corner dot: scale `dotFromScale` through `dotPeakScale` to rest
+  /// over `dotPopMs`, fading in over the first third. A layer plays it; the
+  /// drawn dot comes back when the layer goes.
+  func popCornerDot() {
+    cancelDotPop()
+    wantsLayer = true
+    guard let host = layer else { return }
+    let center = dotCenter
+    let pop = CALayer()
+    pop.frame = CGRect(x: center.x - 3.4, y: center.y - 3.4, width: 6.8, height: 6.8)
+    let halo = CALayer()
+    halo.frame = pop.bounds
+    halo.cornerRadius = 3.4
+    let dot = CALayer()
+    dot.frame = pop.bounds.insetBy(dx: 1.3, dy: 1.3)
+    dot.cornerRadius = 2.1
+    effectiveAppearance.performAsCurrentDrawingAppearance {
+      halo.backgroundColor = SeptaskKitTheme.cardSurface.cgColor
+      dot.backgroundColor = SeptaskKitTheme.checkboxFill.cgColor
+    }
+    pop.addSublayer(halo)
+    pop.addSublayer(dot)
+    host.addSublayer(pop)
+    dotPopLayer = pop
+    needsDisplay = true
+
+    let motion = RegistryTokens.RemoteMomentMotion.self
+    let scale = CAKeyframeAnimation(keyPath: "transform.scale")
+    scale.values = [motion.dotFromScale, motion.dotPeakScale, 1.0]
+    scale.keyTimes = [0, 0.55, 1]
+    scale.timingFunctions = [CAMediaTimingFunction(name: .easeOut),
+                             CAMediaTimingFunction(name: .easeInEaseOut)]
+    let fade = CAKeyframeAnimation(keyPath: "opacity")
+    fade.values = [0, 1, 1]
+    fade.keyTimes = [0, 0.3, 1]
+    let group = CAAnimationGroup()
+    group.animations = [scale, fade]
+    group.duration = TimeInterval(motion.dotPopMs) / 1000
+    CATransaction.begin()
+    CATransaction.setCompletionBlock { [weak self, weak pop] in
+      MainActor.assumeIsolated {
+        guard let self, let pop, self.dotPopLayer === pop else { return }
+        self.cancelDotPop()
+      }
+    }
+    pop.add(group, forKey: "septena.dotPop")
+    CATransaction.commit()
+  }
+
+  /// Drop a pop mid-flight (the dot went, or the cell was reused): the drawn
+  /// dot takes over.
+  func cancelDotPop() {
+    guard let pop = dotPopLayer else { return }
+    pop.removeFromSuperlayer()
+    dotPopLayer = nil
+    needsDisplay = true
+  }
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
   override func draw(_ dirtyRect: NSRect) {
@@ -362,8 +440,8 @@ private final class KitCheckboxCueOverlay: NSView {
 
     // Conversation corner dot in the app's active accent color, haloed so it
     // reads cleanly on any row background (matches iOS TaskCheckbox and Web).
-    if cornerDot {
-      let center = NSPoint(x: box.maxX + 1, y: box.minY - 1)
+    if cornerDot && dotPopLayer == nil {
+      let center = dotCenter
       let halo = NSRect(x: center.x - 3.4, y: center.y - 3.4, width: 6.8, height: 6.8)
       SeptaskKitTheme.cardSurface.setFill()
       NSBezierPath(ovalIn: halo).fill()
@@ -1423,6 +1501,33 @@ final class KitCardRowView: NSTableRowView {
     CATransaction.commit()
   }
 
+  // MARK: Hand-back entry (docs/HAPTICS_SPEC.md §3.1)
+
+  private static let handBackKey = "septena.handBack"
+
+  /// An agent handed the task back for review: the row slides into Finished
+  /// work from the leading edge over `remoteMoment.handBackDistance`, fading
+  /// in, in `remoteMoment.handBackMs`. Under Reduce Motion it does nothing:
+  /// the row just appears. `trailingSign` is -1 in a right-to-left layout.
+  func playHandBackEntry(reduce: Bool, trailingSign: CGFloat) {
+    guard !reduce else { return }
+    wantsLayer = true
+    guard let layer else { return }
+    let motion = RegistryTokens.RemoteMomentMotion.self
+    let move = CABasicAnimation(keyPath: "transform")
+    move.fromValue = CATransform3DMakeTranslation(-CGFloat(motion.handBackDistance) * trailingSign, 0, 0)
+    move.toValue = CATransform3DIdentity
+    let fade = CABasicAnimation(keyPath: "opacity")
+    fade.fromValue = 0
+    fade.toValue = 1
+    let group = CAAnimationGroup()
+    group.animations = [move, fade]
+    group.duration = TimeInterval(motion.handBackMs) / 1000
+    // Ease out with a soft landing: fast in, slow to rest.
+    group.timingFunction = CAMediaTimingFunction(controlPoints: 0.2, 0.9, 0.25, 1)
+    layer.add(group, forKey: Self.handBackKey)
+  }
+
   /// Hold a row that is mid-exit invisible when the table hands out a new
   /// row view for it (a hard reload during the exit).
   func holdLeaveExitHidden() {
@@ -1433,6 +1538,7 @@ final class KitCardRowView: NSTableRowView {
   /// Rows are reused, so a recycled row must not inherit a finished exit.
   func resetLeaveExit() {
     layer?.removeAnimation(forKey: Self.leaveExitKey)
+    layer?.removeAnimation(forKey: Self.handBackKey)
     if layer?.opacity != 1 { layer?.opacity = 1 }
   }
 

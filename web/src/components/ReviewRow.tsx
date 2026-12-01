@@ -13,6 +13,10 @@ export interface ReviewRowProps {
   /** The task is done: the box draws checked while the row settles out. */
   isDone: boolean;
   hasCornerDot: boolean;
+  /** An agent just replied after a sync: the corner dot pops (lib/remoteMoments.ts). */
+  dotPop?: boolean;
+  /** The agent just handed this row back: it slides into Finished work. */
+  handBack?: boolean;
   animateCompletion: boolean;
   /** The checkbox: a plain completion, an Accept on Finished work (REVIEW_SPEC §4). */
   onToggleDone: () => void;
@@ -49,6 +53,7 @@ export function ReviewRow(props: ReviewRowProps) {
     <div
       className="septena-settle-row"
       data-fading-out={props.isFadingOut ? "true" : undefined}
+      data-hand-back={props.handBack ? "true" : undefined}
       {...leaveRowAttrs(props.leave)}
     >
       <div className="septena-settle-row-inner">
@@ -81,6 +86,7 @@ export function ReviewRow(props: ReviewRowProps) {
               isCancelled={false}
               isProposal={false}
               hasCornerDot={props.hasCornerDot}
+              dotPop={props.dotPop}
               justChecked={justChecked}
               onToggle={(e) => {
                 e.stopPropagation();

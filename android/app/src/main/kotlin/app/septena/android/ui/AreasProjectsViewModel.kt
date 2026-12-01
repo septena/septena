@@ -148,12 +148,15 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     @Volatile private var lastShownOrder: Map<String, List<String>> = emptyMap()
     /** The rows the page drew last, to find the rows that left it (docs/TASK_LEAVE_MOTION_SPEC.md §6). */
     private val leaveTracker = TaskLeaveTracker<PlaceTaskRow>(PlaceTaskRow::id)
+    /** Agent replies between rebuilds of the same page (docs/HAPTICS_SPEC.md §3.1). */
+    private val remoteMoments = RemoteMomentTracker()
     private val _liveHapticCues = MutableSharedFlow<HapticCue>(
-        extraBufferCapacity = 1,
+        extraBufferCapacity = 2,
         onBufferOverflow = BufferOverflow.DROP_OLDEST,
     )
     /**
-     * The ghost check of a row on this page (docs/HAPTICS_SPEC.md §3.1): one cue per rebuild.
+     * The ghost check or an agent reply on a row of this page (docs/HAPTICS_SPEC.md §3.1): one cue
+     * of each kind per rebuild.
      * The screen plays it only while it is resumed ([LiveHapticsEffect]).
      */
     val liveHapticCues: SharedFlow<HapticCue> = _liveHapticCues
@@ -170,6 +173,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }.onStart {
         // Back from the background: changes made meanwhile do not replay (spec §5.3).
         leaveTracker.reset()
+        remoteMoments.reset()
     }.stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
@@ -734,7 +738,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 )
             }
         }
-        return pinLeaving(built, selected, allTaskRecords.associateBy { it.first.id }, today)
+        return pinLeaving(built, selected, allTaskRecords.associateBy { it.first.id }, today, conversations, now)
     }
 
     /** [built] with the rows that left the page since the last draw pinned while they leave (spec §5.5, §6). */
@@ -743,6 +747,8 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         selected: AreasProjectsDestination,
         recordsById: Map<String, Pair<SyncRecord, TaskSnapshot>>,
         today: java.time.LocalDate,
+        conversations: Map<String, app.septena.core.TaskConversation>,
+        now: java.time.Instant,
     ): AreasProjectsUiState {
         val natural = listOf(built.areaTasks, built.unsectionedTasks) + built.sections.map(PlaceSectionRow::tasks)
         val naturalRows = HashMap<String, LeaveRow>()
@@ -753,7 +759,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         val areas = live(RegistryEntityNames.AREA)
         val projects = live(RegistryEntityNames.PROJECT)
         val leavesBefore = graph.taskLeave.state.value
-        val shown = leaveTracker.update(
+        val pinned = leaveTracker.update(
             listKey = selected.key,
             natural = natural,
             naturalRows = naturalRows,
@@ -778,6 +784,18 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         )
         if (graph.taskLeave.state.value.ghostChecksSince(leavesBefore).isNotEmpty()) {
             _liveHapticCues.tryEmit(HapticCue.Pattern(RegistryHaptics.GHOST_CHECK))
+        }
+        // The unread corner dot and its pop when an agent replied (docs/HAPTICS_SPEC.md §3.1).
+        val moments = remoteMoments.update(
+            listKey = selected.key,
+            sections = pinned.map { section -> section.map(PlaceTaskRow::item) },
+            conversations = conversations,
+            finishedGroupKey = null,
+            now = now,
+        )
+        moments.haptic?.let(_liveHapticCues::tryEmit)
+        val shown = pinned.mapIndexed { i, section ->
+            section.mapIndexed { j, row -> row.copy(item = moments.sections[i][j]) }
         }
         return built.copy(
             areaTasks = shown[0],

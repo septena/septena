@@ -17,6 +17,9 @@ import { validateCast } from "./registry-cast.mjs";
 import { mcpToolNames } from "./lib/mcp-tools.mjs";
 
 const LEAVE_MOTION_INT_KEYS = ["markInMs", "holdMs", "exitMs", "slideDistance", "deleteExitMs", "dissolveMs", "batchCap"];
+/** Remote moments (`tokens.json` `motion.remoteMoment`, docs/HAPTICS_SPEC.md §3.1). */
+const REMOTE_MOMENT_INT_KEYS = ["dotPopMs", "handBackMs", "handBackDistance"];
+const REMOTE_MOMENT_FLOAT_KEYS = ["dotFromScale", "dotPeakScale"];
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO = path.resolve(__dirname, "..");
 const CHECK = process.argv.includes("--check");
@@ -220,6 +223,11 @@ function validateTokens(tokens) {
     assert(Number.isInteger(lv[k]) && lv[k] > 0, `tokens.json: motion.leave.${k} must be a positive integer`);
   }
   assert(typeof lv.liftScale === "number" && lv.liftScale > 0 && lv.liftScale < 1, "tokens.json: motion.leave.liftScale must be a number in (0, 1)");
+  const rm = tokens.motion?.remoteMoment;
+  assert(rm && typeof rm === "object", "tokens.json: missing motion.remoteMoment (docs/HAPTICS_SPEC.md §3.1)");
+  for (const k of REMOTE_MOMENT_INT_KEYS) assert(Number.isInteger(rm[k]) && rm[k] > 0, `tokens.json: motion.remoteMoment.${k} must be a positive integer`);
+  for (const k of REMOTE_MOMENT_FLOAT_KEYS) assert(typeof rm[k] === "number" && rm[k] > 0, `tokens.json: motion.remoteMoment.${k} must be a positive number`);
+  assert(rm.dotFromScale < 1 && rm.dotPeakScale > 1, "tokens.json: motion.remoteMoment pops from below 1 through a peak above 1");
   const hp = tokens.haptics;
   assert(hp && typeof hp === "object", "tokens.json: missing haptics");
   for (const id of HAPTIC_EVENTS) {
@@ -246,7 +254,7 @@ const HAPTIC_EVENTS = ["press", "selection", "commit", "threshold", "success", "
 const CLEARED_INT_KEYS = ["minDoneToday", "sparkCount", "travelMs", "corePopMs", "minDistance", "maxDistance", "gravity", "minSparkSize", "maxSparkSize", "spinDegrees", "coreDiameter"];
 const CLEARED_FLOAT_KEYS = ["corePeakScale", "coreOpacity"];
 
-const HAPTIC_PATTERNS = ["taskDone", "taskDoneToday", "dayCleared", "inboxCleared", "proposalArrived", "ghostCheck"];
+const HAPTIC_PATTERNS = ["taskDone", "taskDoneToday", "dayCleared", "inboxCleared", "proposalArrived", "ghostCheck", "agentReplied", "handedBack"];
 
 function validateCapabilities(caps) {
   assert(caps.version === 1, "capabilities.json: version must be 1");
@@ -1585,6 +1593,11 @@ function generateSwift({ entities, rules, icons, tokens, caps, settings, dests, 
     lines.push(`    static let ${k}: Int = ${tokens.motion.leave[k]}`);
   }
   lines.push(`    static let liftScale: Double = ${Number(tokens.motion.leave.liftScale)}`);
+  lines.push("  }");
+  lines.push("  /// Remote moments (`motion.remoteMoment`, docs/HAPTICS_SPEC.md §3.1): the corner dot pop of an agent reply and the hand-back slide into Review.");
+  lines.push("  enum RemoteMomentMotion {");
+  for (const k of REMOTE_MOMENT_INT_KEYS) lines.push(`    static let ${k}: Int = ${tokens.motion.remoteMoment[k]}`);
+  for (const k of REMOTE_MOMENT_FLOAT_KEYS) lines.push(`    static let ${k}: Double = ${Number(tokens.motion.remoteMoment[k])}`);
   lines.push("  }");
   lines.push("  /// The composed completion haptics (`haptics.patterns`, docs/HAPTICS_SPEC.md).");
   lines.push("  enum HapticPatterns {");
@@ -3367,6 +3380,12 @@ function generateKotlinCore(bundle) {
     lines.push(`    const val ${k.replace(/([A-Z])/g, "_$1").toUpperCase()}: Int = ${tokens.motion.leave[k]}`);
   }
   lines.push(`    const val LIFT_SCALE: Float = ${Number(tokens.motion.leave.liftScale)}f`);
+  lines.push("}");
+  lines.push("");
+  lines.push("/** Remote moments (`registry/tokens.json` `motion.remoteMoment`, docs/HAPTICS_SPEC.md §3.1). */");
+  lines.push("object RegistryRemoteMomentMotion {");
+  for (const k of REMOTE_MOMENT_INT_KEYS) lines.push(`    const val ${k.replace(/([A-Z])/g, "_$1").toUpperCase()}: Int = ${tokens.motion.remoteMoment[k]}`);
+  for (const k of REMOTE_MOMENT_FLOAT_KEYS) lines.push(`    const val ${k.replace(/([A-Z])/g, "_$1").toUpperCase()}: Float = ${Number(tokens.motion.remoteMoment[k])}f`);
   lines.push("}");
   lines.push("");
   lines.push("/** The day-cleared burst (`registry/tokens.json` `motion.cleared`). */");

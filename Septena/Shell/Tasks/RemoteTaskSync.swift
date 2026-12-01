@@ -69,4 +69,36 @@ enum RemoteTaskSync {
     }
     return merged
   }
+
+  // MARK: - Remote moments (docs/HAPTICS_SPEC.md §3.1)
+
+  /// The `seq` of the newest provider turn in the task's conversation, or nil
+  /// when no agent has written in it.
+  static func lastProviderSeq(_ task: SeptenaTask) -> Int? {
+    task.conversation.thread.lazy.filter { $0.role == .provider }.map(\.seq).max()
+  }
+
+  /// Rows on both reads whose conversation got a new provider turn and that
+  /// draw the unread corner dot after it: an agent replied. Their dot pops
+  /// (`motion.remoteMoment`). The corner dot rule is `TaskCheckboxModel`'s.
+  static func agentRepliedIDs(prior: [SeptenaTask], fresh: [SeptenaTask]) -> Set<String> {
+    let priorSeq = Dictionary(prior.map { ($0.id, lastProviderSeq($0) ?? 0) },
+                              uniquingKeysWith: { a, _ in a })
+    return Set(fresh.compactMap { task in
+      guard let before = priorSeq[task.id], let now = lastProviderSeq(task), now > before,
+            TaskCheckboxModel.showsCornerDot(task) else { return nil }
+      return task.id
+    })
+  }
+
+  /// Rows that are in Review's Finished work group now and were not on the
+  /// prior read (absent, or in another group such as Working): an agent
+  /// handed the work back (`endState = needs_verify`). They slide into the
+  /// group (`motion.remoteMoment`). The group rule is the core's.
+  static func handedBackIDs(prior: [SeptenaTask], fresh: [SeptenaTask]) -> Set<String> {
+    let finishedBefore = Set(prior.lazy.filter { $0.reviewGroup == .finished }.map(\.id))
+    return Set(fresh.compactMap { task in
+      task.reviewGroup == .finished && !finishedBefore.contains(task.id) ? task.id : nil
+    })
+  }
 }
