@@ -19,6 +19,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -49,6 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.septena.android.AndroidAppGraph
+import app.septena.android.sync.SyncState
 import app.septena.ui.ChevronLeftGlyph
 import app.septena.ui.PlusGlyph
 import app.septena.core.JsonValue
@@ -281,7 +283,12 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
                                     signingOut = signingOut,
                                     accessModel = accessModel,
                                     surfaceEnv = surfaceEnv,
-                                    onPage = { target -> if (target in pages) pageStack.add(target) },
+                                    onPage = { target ->
+                            if (target in pages) {
+                                openSheet = null
+                                pageStack.add(target)
+                            }
+                        },
                                     onValueChange = ::saveSetting,
                                     onSignOut = ::signOut,
                                 )
@@ -315,7 +322,12 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
                                         signingOut = signingOut,
                                         accessModel = accessModel,
                                         surfaceEnv = surfaceEnv,
-                                        onPage = { target -> if (target in pages) pageStack.add(target) },
+                                        onPage = { target ->
+                                            if (target in pages) {
+                                                openSheet = null
+                                                pageStack.add(target)
+                                            }
+                                        },
                                         onValueChange = ::saveSetting,
                                         onSignOut = ::signOut,
                                     )
@@ -369,7 +381,12 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
                         signingOut = signingOut,
                         accessModel = accessModel,
                         surfaceEnv = surfaceEnv,
-                        onPage = { target -> if (target in pages) pageStack.add(target) },
+                        onPage = { target ->
+                            if (target in pages) {
+                                openSheet = null
+                                pageStack.add(target)
+                            }
+                        },
                         onValueChange = ::saveSetting,
                         onSignOut = ::signOut,
                     )
@@ -441,6 +458,11 @@ private fun SettingsRegistryRow(
             }
             // `calendarStatus` has no registry words yet, so the Calendar row shows none (#770).
             ListItem(
+                leadingContent = if (item.statusKey == PlanSettingsModel.PLAN_STATUS_KEY) {
+                    { PlanMark(if (surfaceEnv.plans.isPro) PlanTier.PRO else PlanTier.PLUS, 22.dp) }
+                } else {
+                    null
+                },
                 headlineContent = { Text(title) },
                 supportingContent = item.detail?.let { { Text(it) } },
                 modifier = Modifier.fillMaxWidth().clickable { onPage(target) },
@@ -483,10 +505,56 @@ private fun SettingsRegistryRow(
         "customSurface" -> {
             when (item.surface) {
                 "sync_account_status" -> {
+                    val syncScope = rememberCoroutineScope()
                     if (signedIn) {
+                        val blocked = surfaceEnv.plans.deviceNotSyncing || surfaceEnv.syncState == SyncState.NotSyncing
+                        ListItem(
+                            headlineContent = { Text(settingsSectionHeader(ACCOUNT_PAGE, SYNC_SECTION, languageTag)) },
+                            trailingContent = {
+                                Text(
+                                    settingsCopy("sync_account_status", if (blocked) "notSyncing" else "syncing", languageTag),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (blocked) {
+                            planUpsell("second_device", languageTag)?.let { (title, detail) ->
+                                ListItem(
+                                    leadingContent = { PlanMark(PlanTier.PLUS, 28.dp) },
+                                    headlineContent = { Text(title) },
+                                    supportingContent = {
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(detail)
+                                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                                OutlinedButton(
+                                                    enabled = !surfaceEnv.plans.claimingDevice,
+                                                    onClick = { syncScope.launch { surfaceEnv.plans.claimSyncDevice(languageTag) } },
+                                                ) {
+                                                    Text(plansText(languageTag, "actions", "syncThisDevice"))
+                                                }
+                                                TextButton(onClick = { onPage(PlanSettingsModel.PAGE) }) {
+                                                    Text(plansText(languageTag, "paywall", "seePlus"))
+                                                }
+                                            }
+                                            surfaceEnv.plans.claimError?.let { msg ->
+                                                Text(
+                                                    msg,
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
+                                    },
+                                )
+                            }
+                        }
                         val accountId by surfaceEnv.graph.credentials.userId.collectAsStateWithLifecycle()
                         accountId?.takeIf(String::isNotBlank)?.let { id ->
                             AccountIdRow(accountId = id, languageTag = languageTag)
+                        }
+                        if (!surfaceEnv.plans.isPlus && surfaceEnv.plans.plan != AccountPlan.Device) {
+                            SectionFooter(settingsCopy("sync_account_status", "freeSyncFooter", languageTag))
                         }
                         TextButton(onClick = onSignOut, enabled = !signingOut) {
                             Text(RegistryCatalog.actionTitle(RegistryActionIds.ACCOUNT_SIGN_OUT, languageTag = languageTag).orEmpty())
@@ -497,13 +565,26 @@ private fun SettingsRegistryRow(
                         SignInMethodsPanel(surfaceEnv.graph, languageTag)
                     }
                 }
-                "access_devices" -> AccessDevicesList(accessModel, signedIn, languageTag)
+                "access_devices" -> AccessDevicesList(
+                    accessModel,
+                    signedIn,
+                    languageTag,
+                    surfaceEnv.plans,
+                    onOpenPlans = { onPage(PlanSettingsModel.PAGE) },
+                )
                 "access_agents" -> {
                     val overrides = (values[RegistrySettingKeys.AGENT_COMMENT_NOTIFICATIONS_BY_AGENT]
                         as? JsonValue.ObjectValue)?.fields.orEmpty()
                         .mapNotNull { (k, v) -> v.stringValue()?.let { k to it } }
                         .toMap()
-                    AccessAgentsList(accessModel, signedIn, languageTag, surfaceEnv.plans, overrides)
+                    AccessAgentsList(
+                        accessModel,
+                        signedIn,
+                        languageTag,
+                        surfaceEnv.plans,
+                        overrides,
+                        onOpenPlans = { onPage(PlanSettingsModel.PAGE) },
+                    )
                 }
                 APPEARANCE_PICKER_SURFACE -> AppearancePicker(languageTag)
                 "account_profile_editor" -> {
@@ -537,7 +618,15 @@ private fun SettingsRegistryRow(
                     }
                 }
                 else -> if (item.surface != null && item.surface in SETTINGS_SURFACES) {
-                    SettingsCustomSurface(item.surface, item.label, item.detail, surfaceEnv, languageTag)
+                    SettingsCustomSurface(
+                        item.surface,
+                        item.label,
+                        item.detail,
+                        surfaceEnv,
+                        languageTag,
+                        accessModel = accessModel,
+                        onOpenPlans = { onPage(PlanSettingsModel.PAGE) },
+                    )
                 }
             }
         }
@@ -694,7 +783,19 @@ private fun optionTitle(definition: JsonValue.ObjectValue?, value: JsonValue?, l
 }
 
 private const val ACCOUNT_PROFILE_CARD = "account_profile_card"
+private const val ACCOUNT_PAGE = "account"
+private const val SYNC_SECTION = "sync"
 private const val AI_MODE_STATUS_KEY = "aiMode"
+
+private fun settingsSectionHeader(pageId: String, sectionId: String, languageTag: String): String {
+    val pages = (RegistryCatalog.document("settings").fields["pages"] as? JsonValue.ArrayValue)?.values.orEmpty()
+    val page = pages.firstOrNull { (it as? JsonValue.ObjectValue)?.fields?.get("id").stringValue() == pageId }
+        as? JsonValue.ObjectValue
+    val sections = (page?.fields?.get("sections") as? JsonValue.ArrayValue)?.values.orEmpty()
+    val section = sections.firstOrNull { (it as? JsonValue.ObjectValue)?.fields?.get("id").stringValue() == sectionId }
+        as? JsonValue.ObjectValue
+    return section?.fields?.get("header").stringValue().let { registryText(it, languageTag) }
+}
 
 @Composable
 private fun AccountIdRow(accountId: String, languageTag: String) {

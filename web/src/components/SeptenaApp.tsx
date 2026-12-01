@@ -26,7 +26,7 @@ import {
   Wifi,
   X,
 } from "lucide-react";
-import { SeptenaApiClient } from "@/lib/api/client";
+import { ApiError, SeptenaApiClient } from "@/lib/api/client";
 import {
   completedLocalDay,
   ensureCoreReady,
@@ -152,6 +152,7 @@ import { TodaySettleInGate, playTodaySettleIn } from "@/lib/todaySettleIn";
 import type {
   ActiveDestination,
   AreaRow,
+  Entitlement,
   ProjectRow,
   SessionResponse,
   SmartDestination,
@@ -175,7 +176,7 @@ import { QuickFindModal, type CommandBarItem } from "./QuickFindModal";
 import { RegistryIcon } from "./RegistryIcon";
 import { SettingsModal, type SettingsTab } from "./SettingsModal";
 import { PlanMark, PlanSheet } from "./PlanLanguage";
-import { planColors, upsellMoment } from "@/lib/plans";
+import { accountPlan, isDeviceNotSyncing, planColors, trialEnded, upsellMoment } from "@/lib/plans";
 import { BootSplash } from "./BootSplash";
 import { SignInScreen } from "./SignInScreen";
 import { TaskPageDrawer } from "./TaskPageDrawer";
@@ -455,6 +456,69 @@ export function SeptenaApp() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   // The plan sheet opened from a server limit (HTTP 402 `upsell`), by moment id.
   const [upsellSheet, setUpsellSheet] = useState<string | null>(null);
+  const [entitlement, setEntitlement] = useState<Entitlement | null>(null);
+  const [syncDeviceBusy, setSyncDeviceBusy] = useState(false);
+  const [syncDeviceError, setSyncDeviceError] = useState<string | null>(null);
+  const refreshEntitlement = useCallback(() => {
+    if (bootPhase !== "signed_in") return Promise.resolve(null);
+    return api
+      .getEntitlement()
+      .then((e) => {
+        setEntitlement(e);
+        return e;
+      })
+      .catch(() => null);
+  }, [api, bootPhase]);
+  useEffect(() => {
+    if (bootPhase === "signed_in") {
+      void refreshEntitlement();
+    } else {
+      setEntitlement(null);
+    }
+  }, [bootPhase, refreshEntitlement]);
+  const handleSyncThisDevice = useCallback(async () => {
+    if (syncDeviceBusy) return;
+    setSyncDeviceBusy(true);
+    setSyncDeviceError(null);
+    try {
+      await api.claimSyncDevice();
+      await refreshEntitlement();
+      void engine.syncNow();
+    } catch (err) {
+      let msg: string | null = null;
+      if (err instanceof ApiError && err.status === 402) {
+        try {
+          const parsed = JSON.parse(err.rawBody) as { message?: unknown };
+          if (typeof parsed.message === "string" && parsed.message) msg = parsed.message;
+        } catch {
+          // Ignore malformed body.
+        }
+      }
+      const resolved = msg ?? registryText(PLAN_UI.paywall.syncThisDeviceFailed, prefs.language);
+      setSyncDeviceError(resolved);
+      throw new Error(resolved);
+    } finally {
+      setSyncDeviceBusy(false);
+    }
+  }, [api, engine, prefs.language, refreshEntitlement, syncDeviceBusy]);
+  const upsellsSeen = useMemo(
+    () => (Array.isArray(syncState.snapshot.settings.upsellsSeen) ? (syncState.snapshot.settings.upsellsSeen as string[]) : []),
+    [syncState.snapshot.settings.upsellsSeen],
+  );
+  const trialEndMoment = upsellMoment("trial_end");
+  const showTrialEndBanner =
+    bootPhase === "signed_in" &&
+    !syncState.upsell &&
+    Boolean(trialEndMoment) &&
+    trialEnded(entitlement) &&
+    !upsellsSeen.includes("trial_end");
+  const markUpsellSeen = useCallback(
+    (id: string) => {
+      if (upsellsSeen.includes(id)) return;
+      void engine.setSetting("upsellsSeen", [...upsellsSeen, id]);
+    },
+    [engine, upsellsSeen],
+  );
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
   const [routeReady, setRouteReady] = useState(false);
   const hasSyncedInitialUrlRef = useRef(false);
@@ -1195,8 +1259,19 @@ export function SeptenaApp() {
         !syncState.snapshot.settings.onboardedAt &&
         !syncState.snapshot.tasks.some((t) => !t.deletedAt) &&
         !syncState.snapshot.projects.some((p) => !p.deletedAt);
-      if (seedsStarter) await seedStarterProject(engine, lang).catch(() => undefined);
-      if (step === "beta") dismissBetaCard();
+      if (seedsStarter) {
+        let includeAgentTask = true;
+        try {
+          const access = await Promise.race([
+            api.getAccessSummary(),
+            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
+          ]);
+          if (access) includeAgentTask = (access.agents?.count ?? access.connections.length) === 0;
+        } catch {
+          // Default to seeding the starter agent task if access summary is unavailable.
+        }
+        await seedStarterProject(engine, lang, { includeAgentTask }).catch(() => undefined);
+      }
       await engine.setSetting("onboardedAt", new Date().toISOString());
       setFirstRunStep(null);
       setDestination({ kind: "smart", id: "today" });
@@ -4482,9 +4557,11 @@ export function SeptenaApp() {
     <PlanSheet
       open={upsellSheet !== null}
       onClose={() => setUpsellSheet(null)}
-      plan={null}
+      plan={accountPlan(entitlement, bootPhase === "signed_in")}
       upsellId={upsellSheet}
       lang={prefs.language}
+      deviceNotSyncing={isDeviceNotSyncing(entitlement) || syncState.upsell === "second_device"}
+      onSyncThisDevice={handleSyncThisDevice}
     />
     <SettingsModal
       open={settingsOpen}
@@ -5649,6 +5726,38 @@ export function SeptenaApp() {
               </div>
             )}
 
+            {showTrialEndBanner && trialEndMoment && (
+              <div className="mb-4 flex items-start gap-3 rounded-lg border border-[var(--border-subtle)] px-3.5 py-2.5">
+                <PlanMark tier={trialEndMoment.plan === "pro" ? "pro" : "plus"} size={28} />
+                <div className="min-w-0 flex-1 text-xs">
+                  <p className="font-semibold text-[var(--text-primary)]">
+                    {registryText(trialEndMoment.title, lang)}
+                  </p>
+                  <p className="text-[var(--text-secondary)]">{registryText(trialEndMoment.detail, lang)}</p>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      markUpsellSeen("trial_end");
+                      setUpsellSheet("trial_end");
+                    }}
+                    className="text-xs font-semibold text-[var(--accent)] hover:underline"
+                  >
+                    {registryText(PLAN_UI.paywall.seePlus, lang)}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => markUpsellSeen("trial_end")}
+                    aria-label={registryText(SURFACES_CATALOG.notices.dismissTitle, lang)}
+                    className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* A plan limit the server named (HTTP 402): its registry line and the
                 plan sheet one click away. A quiet line, never a modal (spec §3.2). */}
             {syncState.upsell && upsellMoment(syncState.upsell) && (
@@ -5659,14 +5768,29 @@ export function SeptenaApp() {
                     {registryText(upsellMoment(syncState.upsell)?.title ?? "", lang)}
                   </p>
                   <p className="text-[var(--text-secondary)]">{registryText(upsellMoment(syncState.upsell)?.detail ?? "", lang)}</p>
+                  {syncState.upsell === "second_device" && syncDeviceError ? (
+                    <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{syncDeviceError}</p>
+                  ) : null}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setUpsellSheet(syncState.upsell)}
-                  className="shrink-0 text-xs font-semibold text-[var(--accent)] hover:underline"
-                >
-                  {registryText(upsellMoment(syncState.upsell)?.plan === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
-                </button>
+                <div className="flex shrink-0 items-center gap-2.5">
+                  {syncState.upsell === "second_device" ? (
+                    <button
+                      type="button"
+                      disabled={syncDeviceBusy}
+                      onClick={() => void handleSyncThisDevice().catch(() => {})}
+                      className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
+                    >
+                      {registryText(PLAN_UI.actions.syncThisDevice, lang)}
+                    </button>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => setUpsellSheet(syncState.upsell)}
+                    className="text-xs font-semibold text-[var(--accent)] hover:underline"
+                  >
+                    {registryText(upsellMoment(syncState.upsell)?.plan === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
+                  </button>
+                </div>
               </div>
             )}
 

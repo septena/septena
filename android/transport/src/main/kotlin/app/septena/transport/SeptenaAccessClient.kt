@@ -35,6 +35,8 @@ data class AccountAccess(
     val agentCount: Int,
     /** `agents.limit`: the plan's agent slots, null for no limit (Pro) or an old server. */
     val agentLimit: Int? = null,
+    /** `deviceLimit`: the plan's syncing device cap, null for unlimited (Plus/Pro) or an old server. */
+    val deviceLimit: Int? = null,
 )
 
 /** One row of `GET /v1/entitlement` `entitlements` (ADR 0026). */
@@ -62,6 +64,8 @@ data class AccountEntitlement(
     val enforced: Boolean,
     /** This device holds a sync slot; null when an older server does not say. */
     val deviceSyncing: Boolean?,
+    /** Plan's syncing device cap (`limits.devices`); null when unlimited or absent. */
+    val deviceLimit: Int? = null,
 )
 
 /** The private calendar feed (`GET /v1/ical/settings`). [scope] is `all` or `timed`. */
@@ -104,9 +108,19 @@ class AccessHttpException(val statusCode: Int, val responseBody: String) : IOExc
 ) {
     /** The server's `error` code (`invalid_code`, `code_used`, `too_many_attempts`, ...), when the body has one. */
     val errorCode: String?
-        get() = runCatching {
-            ((JsonValue.parse(responseBody) as? JsonValue.ObjectValue)?.fields?.get("error")).stringValue()
-        }.getOrNull()
+        get() = fieldString("error")
+
+    /** Canonical `upsell` id from an HTTP 402 limit refusal, when present. */
+    val upsell: String?
+        get() = fieldString("upsell")
+
+    /** User-facing `message` from the server's error JSON, when present. */
+    val serverMessage: String?
+        get() = fieldString("message")
+
+    private fun fieldString(key: String): String? = runCatching {
+        ((JsonValue.parse(responseBody) as? JsonValue.ObjectValue)?.fields?.get(key)).stringValue()
+    }.getOrNull()
 }
 
 /**
@@ -184,6 +198,7 @@ class SeptenaAccessClient(
             connections = connections,
             agentCount = agents?.fields?.get("count").longValue()?.toInt() ?: connections.size,
             agentLimit = agents?.fields?.get("limit").longValue()?.toInt(),
+            deviceLimit = json.fields["deviceLimit"].longValue()?.toInt(),
         )
     }
 
@@ -263,6 +278,7 @@ class SeptenaAccessClient(
             )
         }
         val device = json.fields["device"] as? JsonValue.ObjectValue
+        val limits = json.fields["limits"] as? JsonValue.ObjectValue
         return AccountEntitlement(
             active = json.fields["active"].booleanValue() ?: false,
             plan = json.fields["plan"].stringValue(),
@@ -270,7 +286,13 @@ class SeptenaAccessClient(
             trialEndsAtMs = json.fields["trialEndsAt"].longValue(),
             enforced = json.fields["enforced"].booleanValue() ?: false,
             deviceSyncing = device?.fields?.get("syncing").booleanValue(),
+            deviceLimit = limits?.fields?.get("devices").longValue()?.toInt(),
         )
+    }
+
+    /** Moves the free account's sync slot to this device (`POST /v1/entitlement/device`). */
+    suspend fun claimSyncDevice() {
+        request("/v1/entitlement/device", "POST", "{}")
     }
 
     suspend fun icalFeed(): IcalFeed = parseIcal(request("/v1/ical/settings", "GET", body = null))

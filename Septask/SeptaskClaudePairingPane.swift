@@ -15,13 +15,44 @@ struct SeptaskClaudePairingSections: View {
 
   private var sync: TaskSyncEngine { .shared }
   @State private var copied: CopiedTarget?
+  @State private var showingPlans = false
+  @State private var plansMoment: String?
   @Environment(\.openURL) private var openURL
   private static let connectorURL = RegistryFirstRun.connectorUrl
   // One copy of each prompt, shared with the first run (`registry/surfaces.json`).
   private static let setupPrompt = RegistryFirstRun.setupPrompt
   private static let starterPrompt = RegistryFirstRun.firstPrompt
 
+  private var agentsFullMoment: RegistryPlanNote? {
+    guard let access = AgentRoster.shared.access, let limit = access.agents?.limit,
+          access.agentCount >= limit, !PlanStatus.shared.isPro else { return nil }
+    return RegistryPlans.upsell(PlanStatus.shared.isPlus ? "agents_full_plus" : "agents_full")
+  }
+
   var body: some View {
+    if sync.signedIn, let moment = agentsFullMoment {
+      Section {
+        VStack(alignment: .leading, spacing: 8) {
+          HStack(alignment: .top, spacing: 12) {
+            PlanMark(tier: moment.plan == "pro" ? .pro : .plus, size: 30)
+            VStack(alignment: .leading, spacing: 2) {
+              Text(moment.title).font(.body.weight(.semibold))
+              Text(moment.detail).font(.subheadline).foregroundStyle(.secondary)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+          }
+          Text(RegistrySettings.copy("access_agents", "replaceHint"))
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+          Button(moment.plan == "pro" ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus) {
+            plansMoment = moment.id
+            showingPlans = true
+          }
+        }
+        .padding(.vertical, 2)
+      }
+    }
+
     if !sync.signedIn {
       Section {
         Text(RegistrySettings.copy("claude_connector", "signInBody"))
@@ -45,6 +76,14 @@ struct SeptaskClaudePairingSections: View {
         Button(RegistrySettings.copy("claude_connector", "open")) {
           if let url = URL(string: RegistryFirstRun.claudeDirectoryUrl) { openURL(url) }
         }
+      }
+      .task(id: sync.signedIn) {
+        if sync.signedIn, AgentRoster.shared.access == nil {
+          await AgentRoster.shared.refresh()
+        }
+      }
+      .sheet(isPresented: $showingPlans) {
+        SeptaskPlusSheet(upsellID: plansMoment)
       }
       copyRow(
         title: RegistrySettings.copy("claude_connector", "connectorUrl"),

@@ -146,11 +146,13 @@ export function appearanceFromSettings(read: (key: string) => unknown): Appearan
 /// `GET /v1/access`: every place the account is signed in.
 export interface AccessSummary {
   devices: { sid: string; client: string | null; firstSeen: number; lastSeen: number; current: boolean; syncing: boolean; companion?: boolean }[];
+  /// The plan's syncing device cap (`null` = all devices sync).
+  deviceLimit: number | null;
   /// The agents: one row per connected app (an MCP token family). `name` is
   /// the name the user gave it, else the name the client registered with.
   connections: { id: string; name: string; clientName: string; scope: string; createdAt: number; lastUsed: number }[];
   /// The agent count (every row in `connections`) and the plan's limit on it
-  /// (`connectedAgents`, null = no cap). The limit is log-only: nothing blocks.
+  /// (`connectedAgents`, null = no cap).
   agents: { count: number; limit: number | null };
 }
 
@@ -3675,6 +3677,7 @@ export class TaskStore extends DurableObject<Env> {
         sid: d.sid, client: d.client, firstSeen: firstSeen.get(d.sid) ?? d.lastSeen, lastSeen: d.lastSeen,
         current: d.sid === currentSid, syncing: d.syncing, companion: d.companion,
       })),
+      deviceLimit: cap,
       connections: connections.map((r) => ({ id: r.familyId, name: r.name, clientName: r.clientName, scope: r.scope, createdAt: r.createdAt, lastUsed: r.lastUsed })),
       agents: { count: connections.length, limit: agentLimit },
     };

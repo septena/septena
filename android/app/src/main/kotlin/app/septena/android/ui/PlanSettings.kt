@@ -1,16 +1,19 @@
 package app.septena.android.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
@@ -22,7 +25,9 @@ import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.booleanValue
 import app.septena.core.stringValue
+import app.septena.transport.AccessHttpException
 import app.septena.transport.AccountEntitlement
+import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 
@@ -49,17 +54,50 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
     /** Null until the first answer. Views show nothing for an unknown plan rather than guess. */
     var plan by mutableStateOf<AccountPlan?>(null)
         private set
+    var deviceLimit by mutableStateOf<Int?>(null)
+        private set
+    var deviceNotSyncing by mutableStateOf(false)
+        private set
+    var claimError by mutableStateOf<String?>(null)
+        private set
+    var claimingDevice by mutableStateOf(false)
+        private set
 
     suspend fun refresh(signedIn: Boolean) {
         if (!signedIn) {
             plan = AccountPlan.Device
+            deviceLimit = null
+            deviceNotSyncing = false
+            claimError = null
             return
         }
         try {
-            plan = accountPlan(graph.access.entitlement())
+            val answer = graph.access.entitlement()
+            plan = accountPlan(answer)
+            deviceLimit = answer.deviceLimit
+            deviceNotSyncing = answer.enforced && answer.deviceSyncing == false && plan is AccountPlan.Free
         } catch (failure: Exception) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
             // A failed read keeps the last known plan (iOS `PlanStatus.refresh`).
+        }
+    }
+
+    suspend fun claimSyncDevice(languageTag: String): Boolean {
+        if (claimingDevice) return false
+        claimingDevice = true
+        claimError = null
+        return try {
+            graph.access.claimSyncDevice()
+            refresh(signedIn = true)
+            graph.sync.requestSync()
+            true
+        } catch (failure: Exception) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            val msg = (failure as? AccessHttpException)?.serverMessage
+            claimError = msg ?: plansText(languageTag, "paywall", "syncThisDeviceFailed")
+            false
+        } finally {
+            claimingDevice = false
         }
     }
 
@@ -207,11 +245,29 @@ internal fun PlusOffer(plans: PlanSettingsModel, languageTag: String, syncState:
         }
     }
     // The second-device moment (iOS `SeptaskPlusPane`): the server answered HTTP 402 to sync.
-    if (syncState == SyncState.NotSyncing) {
+    val scope = rememberCoroutineScope()
+    if (syncState == SyncState.NotSyncing || plans.deviceNotSyncing) {
         planUpsell("second_device", languageTag)?.let { (title, detail) ->
             ListItem(
                 headlineContent = { Text(title) },
-                supportingContent = { Text(detail) },
+                supportingContent = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(detail)
+                        OutlinedButton(
+                            enabled = !plans.claimingDevice,
+                            onClick = { scope.launch { plans.claimSyncDevice(languageTag) } },
+                        ) {
+                            Text(plansText(languageTag, "actions", "syncThisDevice"))
+                        }
+                        plans.claimError?.let { msg ->
+                            Text(
+                                msg,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                },
             )
         }
     }

@@ -76,8 +76,24 @@ export function statusLine(plan: AccountPlan | null): { text: string; vars?: Rec
       if (plan.through != null) {
         return { text: plan.pro ? PLAN_UI.status.proThrough : PLAN_UI.status.paidThrough, vars: { date: day(plan.through) } };
       }
-      return null;
+      return { text: plan.pro ? PLAN_UI.proName : PLAN_UI.status.plus };
   }
+}
+
+/** True when a signed-in account's 14-day reverse trial ended with no paid plan. */
+export function trialEnded(answer: Entitlement | null): boolean {
+  if (!answer || answer.active) return false;
+  const now = Date.now();
+  const hadExpiredTrial = answer.entitlements.some(
+    (r) => r.source === "trial" && !r.active && (r.expiresAt == null || r.expiresAt <= now),
+  );
+  const hadNonTrial = answer.entitlements.some((r) => r.source !== "trial");
+  return hadExpiredTrial && !hadNonTrial;
+}
+
+/** True when the backend is actively blocking sync on this browser under a Free slot limit. */
+export function isDeviceNotSyncing(answer: Entitlement | null): boolean {
+  return Boolean(answer?.enforced && answer.device?.syncing === false && answer.plan === "free");
 }
 
 type Fruit = (typeof DESIGN_TOKENS.fruitAccents)[number];
