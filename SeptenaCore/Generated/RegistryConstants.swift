@@ -194,6 +194,7 @@ enum RegistryIcons {
     "date.time": "clock",
     "action.clear_schedule": "calendar.badge.minus",
     "action.move": "folder",
+    "action.move_to": "arrow.right",
     "action.more": "ellipsis",
     "action.repeat": "arrow.clockwise",
     "action.repeat_pause": "pause.circle",

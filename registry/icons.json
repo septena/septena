@@ -70,6 +70,7 @@
     "date.time": { "sfSymbol": "clock", "material": "schedule", "lucide": "clock" },
     "action.clear_schedule": { "sfSymbol": "calendar.badge.minus", "material": "event_busy", "lucide": "calendar-x" },
     "action.move": { "sfSymbol": "folder", "material": "drive_file_move", "lucide": "folder-input" },
+    "action.move_to": { "sfSymbol": "arrow.right", "material": "arrow_forward", "lucide": "arrow-right" },
     "action.more": { "sfSymbol": "ellipsis", "material": "more_horiz", "lucide": "more-horizontal" },
     "action.repeat": { "sfSymbol": "arrow.clockwise", "material": "repeat", "lucide": "repeat" },
     "action.repeat_pause": { "sfSymbol": "pause.circle", "material": "pause_circle", "lucide": "pause-circle" },

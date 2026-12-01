@@ -113,8 +113,8 @@ data class TaskListItem(
     val hasNotes: Boolean = false,
     /** How many files are attached (`taskRow.attachments`); 0 draws nothing. */
     val attachmentCount: Int = 0,
-    /** On-device filing suggestion target title shown as a one-tap capsule on Inbox rows (#368). */
-    val filingSuggestionLabel: String? = null,
+    /** On-device filing suggestion: the list a one-tap "Move to" pill names on Inbox rows (#368). */
+    val filingSuggestion: FilingSuggestionPill? = null,
     /** The deadline is today, so the row shows the red Today deadline and no Today mark in the box (#854). */
     val deadlineIsToday: Boolean = false,
     /** Cancelled or let go: no Today mark in the box (ADR 0068). */
@@ -135,6 +135,23 @@ data class TaskListItem(
     val agentRepliedAt: RemoteMomentMark? = null,
     /** An agent handed the task back while Review was on screen: the row slides into Finished work. */
     val handedBackAt: RemoteMomentMark? = null,
+)
+
+/**
+ * The list an Inbox row's "Move to" pill names (#368): its title and the glyph its
+ * sidebar row draws. Mac, iOS and Android draw the same pill.
+ */
+data class FilingSuggestionPill(
+    val title: String,
+    val isArea: Boolean,
+    /** An area's emoji; null draws the area dot. */
+    val emoji: String? = null,
+    /** A checklist project (`checklistMode != null`) draws the dashed checklist ring. */
+    val isChecklist: Boolean = false,
+    /** A project's done fraction (0..1), for the progress ring. */
+    val progress: Float = 0f,
+    /** Material name of the registry icon `action.move_to`: the arrow before the list glyph. */
+    val arrowMaterial: String? = null,
 )
 
 /**

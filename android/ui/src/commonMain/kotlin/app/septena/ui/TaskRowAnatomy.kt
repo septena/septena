@@ -184,6 +184,7 @@ fun RegistryIconGlyph(material: String?, tint: Color, size: Dp, modifier: Modifi
         "repeat" -> RepeatSmallGlyph(tint = tint, size = size, modifier = modifier)
         "star" -> StarGlyph(filled = true, tint = tint, size = size, modifier = modifier)
         "notes" -> NotesSmallGlyph(tint = tint, size = size, modifier = modifier)
+        "arrow_forward" -> ArrowRightGlyph(tint = tint, size = size, modifier = modifier)
         // The added-by-agent mark (task.added_by_agent): the dialogue bubble with sparkles.
         "chat" -> AgentSparkleBubbleGlyph(tint = tint, size = size, modifier = modifier)
         else -> Unit
