@@ -89,6 +89,15 @@ final class CloudKitTasksBackend {
     return String(UUID().uuidString.prefix(12)).lowercased()
   }
 
+  /// The one save of this write boundary. Without an account it counts the
+  /// task writes in the save first (`StatDays`, docs/USER_STATS_SPEC.md §5),
+  /// so a task and its count commit, or roll back, together.
+  @discardableResult
+  private func saveCounted(op: String) -> Bool {
+    StatDays.shared.countPendingTaskWrites(in: context)
+    return StoreHealth.save(context, op: op)
+  }
+
   /// Persists the local mutation, tells the engine, posts the notification
   /// so views repaint. A save failure stops the push: `StoreHealth.save` rolls
   /// the context back, so the change no longer exists locally and must not be
@@ -118,7 +127,7 @@ final class CloudKitTasksBackend {
     // Read id/title BEFORE the save: on the purge path `entity` is already
     // marked deleted, and a deleted model's properties are only readable while
     // the deletion is still pending in the context.
-    guard StoreHealth.save(context, op: op) else {
+    guard saveCounted(op: op) else {
       SeptenaLog.error("[CK] \(op) id=\(id) NOT pushed — local save failed and rolled back")
       TaskChange.post(id)
       return false
@@ -437,7 +446,7 @@ final class CloudKitTasksBackend {
     // user commits the real title. The first push happens via the
     // update() path when the user commits.
     if deferPush {
-      StoreHealth.save(context, op: "create(deferred)")
+      saveCounted(op: "create(deferred)")
       SeptenaLog.info("[CK] create(deferred) id=\(id) title=\"\(trimmedTitle)\" — engine push held until first update")
       TaskChange.post(id)
     } else {
@@ -700,7 +709,7 @@ final class CloudKitTasksBackend {
     }
     entity.deletedAt = ckServerTimestamp()
     if engine.taskNeverSynced(id: id, systemFields: entity.cloudKitSystemFields), !engine.hasPendingTaskSave(id: id) {
-      guard StoreHealth.save(context, op: "delete(soft, local-only)") else {
+      guard saveCounted(op: "delete(soft, local-only)") else {
         SeptenaLog.error("[CK] delete(soft, local-only) id=\(id) — local save failed and rolled back")
         TaskChange.post(id)
         return
@@ -772,7 +781,7 @@ final class CloudKitTasksBackend {
     let staged = entity     // capture before we tell SwiftData to remove
     context.delete(entity)
     if neverPushed {
-      StoreHealth.save(context, op: "purge(local-only)")
+      saveCounted(op: "purge(local-only)")
       SeptenaLog.info("[CK] purge(local-only) id=\(id) — was never pushed, skipping engine")
       TaskChange.post(id)
     } else {
@@ -833,7 +842,7 @@ final class CloudKitTasksBackend {
       updatedAt: Date()
     )
     context.insert(entity)
-    guard StoreHealth.save(context, op: "checklist.add") else { return nil }
+    guard saveCounted(op: "checklist.add") else { return nil }
     engine.noteChecklistItemChange(id: id)
     TaskChange.post(taskID)
     return ChecklistItem(entity)
@@ -857,7 +866,7 @@ final class CloudKitTasksBackend {
     }
     guard changed else { return }
     entity.updatedAt = Date()
-    guard StoreHealth.save(context, op: "checklist.update") else { return }
+    guard saveCounted(op: "checklist.update") else { return }
     engine.noteChecklistItemChange(id: id)
     TaskChange.post(entity.taskID)
   }
@@ -878,7 +887,7 @@ final class CloudKitTasksBackend {
       }
     }
     guard !touched.isEmpty else { return }
-    guard StoreHealth.save(context, op: "checklist.reorder") else { return }
+    guard saveCounted(op: "checklist.reorder") else { return }
     for id in touched { engine.noteChecklistItemChange(id: id) }
     TaskChange.post(taskID)
   }
@@ -887,7 +896,7 @@ final class CloudKitTasksBackend {
     guard let entity = fetchChecklistItem(id: id) else { return }
     let taskID = entity.taskID
     context.delete(entity)
-    guard StoreHealth.save(context, op: "checklist.delete") else { return }
+    guard saveCounted(op: "checklist.delete") else { return }
     engine.noteChecklistItemDeletion(id: id)
     TaskChange.post(taskID)
   }
@@ -913,7 +922,7 @@ final class CloudKitTasksBackend {
       updatedAt: Date()
     )
     context.insert(entity)
-    guard StoreHealth.save(context, op: "checklist.restore") else { return nil }
+    guard saveCounted(op: "checklist.restore") else { return nil }
     engine.noteChecklistItemChange(id: id)
     TaskChange.post(item.taskId)
     return ChecklistItem(entity)
@@ -925,7 +934,7 @@ final class CloudKitTasksBackend {
   func copyChecklistItems(from sourceTaskID: String, to destinationTaskID: String, deterministic: Bool = false) {
     let createdIDs = insertChecklistCopies(from: sourceTaskID, to: destinationTaskID, deterministic: deterministic)
     guard !createdIDs.isEmpty else { return }
-    guard StoreHealth.save(context, op: "checklist.copy") else { return }
+    guard saveCounted(op: "checklist.copy") else { return }
     for id in createdIDs { engine.noteChecklistItemChange(id: id) }
     TaskChange.post(destinationTaskID)
   }
@@ -988,7 +997,7 @@ final class CloudKitTasksBackend {
       snapshotJSON: snapshot.storedJSON(),
       position: (existing.compactMap(\.position).max() ?? 0) + TaskOrder.gap)
     context.insert(entity)
-    guard StoreHealth.save(context, op: "taskRef.add") else { return .failed }
+    guard saveCounted(op: "taskRef.add") else { return .failed }
     // The store refuses a reference to a task it does not have, so a draft
     // that is still local goes first. No op for a task already sent.
     engine.noteTaskChange(id: taskID)
@@ -1005,7 +1014,7 @@ final class CloudKitTasksBackend {
     if let snapshot { entity.snapshotJSON = snapshot.storedJSON() }
     if let position { entity.position = position }
     entity.updatedAt = Date()
-    guard StoreHealth.save(context, op: "taskRef.update") else { return false }
+    guard saveCounted(op: "taskRef.update") else { return false }
     engine.noteTaskRefChange(id: id)
     TaskChange.post(entity.taskID)
     return true
@@ -1020,7 +1029,7 @@ final class CloudKitTasksBackend {
     let rows = taskRefRows(taskID: taskID).filter { $0.key == entity.key }
     let ids = rows.map(\.id)
     for row in rows { context.delete(row) }
-    guard StoreHealth.save(context, op: "taskRef.remove") else { return false }
+    guard saveCounted(op: "taskRef.remove") else { return false }
     for id in ids { engine.noteTaskRefDeletion(id: id) }
     TaskChange.post(taskID)
     return true
@@ -1042,7 +1051,7 @@ final class CloudKitTasksBackend {
     entity.createdBy = ref.createdBy
     entity.lastSeenAt = ref.lastSeenAt
     context.insert(entity)
-    guard StoreHealth.save(context, op: "taskRef.restore") else { return nil }
+    guard saveCounted(op: "taskRef.restore") else { return nil }
     engine.noteTaskRefChange(id: id)
     TaskChange.post(ref.taskId)
     return TaskRef(entity)
@@ -1053,7 +1062,7 @@ final class CloudKitTasksBackend {
   /// and agent completions converge.
   func copyAboutRefs(from sourceTaskID: String, to destinationTaskID: String) {
     let createdIDs = insertAboutRefCopies(from: sourceTaskID, to: destinationTaskID)
-    guard !createdIDs.isEmpty, StoreHealth.save(context, op: "taskRef.copy") else { return }
+    guard !createdIDs.isEmpty, saveCounted(op: "taskRef.copy") else { return }
     for id in createdIDs { engine.noteTaskRefChange(id: id) }
     TaskChange.post(destinationTaskID)
   }
@@ -1105,7 +1114,7 @@ final class CloudKitTasksBackend {
     let id = "tag-\(UUID().uuidString.lowercased())"
     let entity = TagEntity(id: id, name: clamped, color: color, position: nextPos, updatedAt: Date())
     context.insert(entity)
-    guard StoreHealth.save(context, op: "tag.create") else { return nil }
+    guard saveCounted(op: "tag.create") else { return nil }
     engine.noteTagChange(id: id)
     NotificationCenter.default.post(name: .septenaTasksChanged, object: nil)
     return TaskTag(entity)
@@ -1128,7 +1137,7 @@ final class CloudKitTasksBackend {
     if let color { entity.color = color }
     if let position { entity.position = position }
     entity.updatedAt = Date()
-    guard StoreHealth.save(context, op: "tag.update") else { return false }
+    guard saveCounted(op: "tag.update") else { return false }
     engine.noteTagChange(id: id)
     NotificationCenter.default.post(name: .septenaTasksChanged, object: nil)
     return true
@@ -1139,7 +1148,7 @@ final class CloudKitTasksBackend {
   func deleteTag(id: String) {
     guard let entity = fetchTag(id: id) else { return }
     context.delete(entity)
-    guard StoreHealth.save(context, op: "tag.delete") else { return }
+    guard saveCounted(op: "tag.delete") else { return }
     engine.noteTagDeletion(id: id)
     NotificationCenter.default.post(name: .septenaTasksChanged, object: nil)
   }
@@ -1154,7 +1163,7 @@ final class CloudKitTasksBackend {
       : "tag-\(UUID().uuidString.lowercased())"
     let entity = TagEntity(id: id, name: tag.name, color: tag.color, position: tag.position, updatedAt: Date())
     context.insert(entity)
-    guard StoreHealth.save(context, op: "tag.restore") else { return nil }
+    guard saveCounted(op: "tag.restore") else { return nil }
     engine.noteTagChange(id: id)
     NotificationCenter.default.post(name: .septenaTasksChanged, object: nil)
     return TaskTag(entity)
@@ -1841,7 +1850,7 @@ final class CloudKitTasksBackend {
   /// One save for a batch of fade-field writes, then one engine change per
   /// row so the fields reach the task backend (#117) and a repaint notice.
   private func pushFadeChanges(_ ids: [String], op: String) {
-    guard !ids.isEmpty, StoreHealth.save(context, op: op) else { return }
+    guard !ids.isEmpty, saveCounted(op: op) else { return }
     for id in ids { engine.noteTaskChange(id: id) }
     NotificationCenter.default.post(name: .septenaTasksChanged, object: nil)
   }

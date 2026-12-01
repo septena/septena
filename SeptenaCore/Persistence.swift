@@ -996,6 +996,7 @@ final class LocalStore {
                          TaskChecklistItemEntity.self,
                          TaskRefEntity.self,
                          DoSessionEntity.self,
+                         StatDayEntity.self,
                          TagEntity.self,
                          ProjectEntity.self,
                          AreaEntity.self,
