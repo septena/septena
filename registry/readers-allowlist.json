@@ -121,6 +121,10 @@
     }
   },
   "kotlin": {
+    "RegistryTaskRowIds.TASK_ROW_FILING_SUGGESTION": {
+      "reason": "The Android filing pill exists but does not read its registry id yet; the Android parity change for the pill tags it and removes this entry.",
+      "issue": "#1092"
+    },
     "RegistrySymbolMotion.SYNC_ACTIVE": {
       "reason": "Android and Windows show sync state as text, with no sync symbol to breathe yet.",
       "issue": "#1057"

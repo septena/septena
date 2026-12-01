@@ -96,6 +96,18 @@ import {
 } from "@/lib/listSort";
 import { loadWebPrefs, saveWebPref, type WebDisplayPrefs } from "@/lib/prefs";
 import {
+  FILING_REJECTIONS_KEY,
+  areaProjectPick,
+  buildFilingModel,
+  filingPick,
+  loadFilingRejections,
+  showsFilingPill,
+  withFilingRejection,
+  type FilingKind,
+  type FilingRejections,
+  type FilingSuggestion,
+} from "@/lib/filingSuggestions";
+import {
   buildWebUrl,
   destinationPath,
   hasPendingAuthOrShareParams,
@@ -1154,6 +1166,48 @@ export function SeptenaApp() {
     }
     return { projectStats: pStats, areaOpenCount: aOpen };
   }, [evaluatedTasks]);
+
+  // A list's glyph as the sidebar draws it: a project's progress ring (a
+  // checklist project's dashed ring, which never fills), an area's emoji or
+  // the area glyph. `emojiPx` sizes the emoji to the place it sits in.
+  const placeGlyph = useCallback(
+    (kind: FilingKind, id: string, emojiPx = 12): React.ReactNode => {
+      if (kind === "project") {
+        const stats = projectStats.get(id) ?? { done: 0, total: 0 };
+        return projectById.get(id)?.checklistMode ? (
+          <ProjectChecklistIcon />
+        ) : (
+          <ProjectRing done={stats.done} total={stats.total} />
+        );
+      }
+      const emoji = areaById.get(id)?.emoji;
+      return emoji ? (
+        <span className="leading-none" style={{ fontSize: emojiPx }}>{emoji}</span>
+      ) : (
+        <RegistryIcon token="place.area" className="h-3.5 w-3.5" aria-hidden />
+      );
+    },
+    [areaById, projectById, projectStats],
+  );
+
+  // ---- Filing suggestions (lib/filingSuggestions, feature edit.filing-suggestion) ----
+  // The "not this list" memory lives on this device, like Apple's and Android's.
+  const [filingRejections, setFilingRejections] = useState<FilingRejections>({});
+  useEffect(() => {
+    try {
+      setFilingRejections(loadFilingRejections(window.localStorage));
+    } catch {
+      // Storage blocked: start with no memory.
+    }
+  }, []);
+  // The model trains only where a pick can show: Today (its Inbox band) and area pages.
+  const filingModel = useMemo(() => {
+    if (!prefs.tasksFilingSuggestions) return null;
+    const onTodayOrArea =
+      (destination.kind === "smart" && destination.id === "today") || destination.kind === "area";
+    if (!onTodayOrArea) return null;
+    return buildFilingModel(syncState.snapshot.tasks, activeAreas, activeProjects, filingRejections);
+  }, [activeAreas, activeProjects, destination, filingRejections, prefs.tasksFilingSuggestions, syncState.snapshot.tasks]);
 
   // A new app day syncs, and the engine's daily fade pass follows the sync.
   const syncedDayRef = useRef(todayYMD);
@@ -2621,6 +2675,101 @@ export function SeptenaApp() {
     [draggedTaskId, engine, noteInboxGesture, requestBulkToggleToday, setTaskDay, showToast, syncState.snapshot.tasks, todayYMD, toggleDone],
   );
 
+  // ---- Filing picks and Move (docs/TASK_ROW_MENU_SPEC.md) ----
+
+  const evaluatedById = useMemo(
+    () => new Map(evaluatedTasks.map((item) => [item.task.id, item])),
+    [evaluatedTasks],
+  );
+  /** The Inbox pill's pick (surfaces.json taskRow.filingSuggestion): Inbox rows on Today only. */
+  const filingPillOf = useCallback(
+    (item: EvaluatedTask): FilingSuggestion | null => {
+      const onToday = destination.kind === "smart" && destination.id === "today";
+      if (!filingModel || !showsFilingPill(item.task, item.membership, onToday)) return null;
+      return filingPick(filingModel, item.task);
+    },
+    [destination, filingModel],
+  );
+  /** The row menu's pick: the pill's, or on an area page the best project of that area. */
+  const filingMenuPickOf = useCallback(
+    (item: EvaluatedTask): FilingSuggestion | null => {
+      const pill = filingPillOf(item);
+      if (pill || !filingModel || destination.kind !== "area") return pill;
+      return areaProjectPick(filingModel, item.task, destination.id, activeProjects);
+    },
+    [activeProjects, destination, filingModel, filingPillOf],
+  );
+
+  /**
+   * Move tasks to a list, as one undo entry with the "Moved to" snackbar. Filing
+   * a task somewhere other than its pick tells the model "not this list"
+   * (Apple `recordImplicitRejectionIfMismatch`).
+   */
+  const moveTasksWithUndo = useCallback(
+    async (tasks: TaskRow[], target: { area: string | null; project: string | null }, label: string) => {
+      const live = findTasks(tasks.map((t) => t.id));
+      if (live.length === 0) return;
+      let memory = filingRejections;
+      for (const t of live) {
+        const item = evaluatedById.get(t.id);
+        const pick = item ? filingMenuPickOf(item) : null;
+        const chosen = target.project ? { kind: "project", id: target.project } : target.area ? { kind: "area", id: target.area } : null;
+        if (pick && chosen && (pick.kind !== chosen.kind || pick.id !== chosen.id)) {
+          memory = withFilingRejection(memory, t.title, pick);
+        }
+      }
+      if (memory !== filingRejections) {
+        setFilingRejections(memory);
+        try {
+          window.localStorage.setItem(FILING_REJECTIONS_KEY, JSON.stringify(memory));
+        } catch {
+          // Storage blocked: the memory lasts for this session.
+        }
+      }
+      const before = live.map((t) => ({
+        id: t.id,
+        fields: {
+          area: t.area ?? null,
+          project: t.project ?? null,
+          heading: t.heading ?? null,
+          acknowledgedAt: t.acknowledgedAt ?? null,
+          ...dateFields(t),
+        },
+      }));
+      noteInboxGesture(live.map((t) => t.id));
+      for (const t of live) await engine.moveTask(t, target);
+      undoStack.record(
+        {
+          label: registryText(SURFACES_CATALOG.toasts.templates.moved.format, prefs.language, { destination: label }),
+          undo: async () => {
+            for (const b of before) {
+              const [cur] = findTasks([b.id]);
+              if (cur) await engine.updateTaskFields(cur, b.fields);
+            }
+          },
+          redo: async () => {
+            for (const cur of findTasks(before.map((b) => b.id))) await engine.moveTask(cur, target);
+          },
+        },
+        true,
+      );
+    },
+    [engine, evaluatedById, filingMenuPickOf, filingRejections, findTasks, noteInboxGesture, prefs.language, undoStack],
+  );
+
+  const applyFilingPick = useCallback(
+    (task: TaskRow, pick: FilingSuggestion) =>
+      moveTasksWithUndo(
+        [task],
+        pick.kind === "project" ? { area: null, project: pick.id } : { area: pick.id, project: null },
+        pick.title,
+      ),
+    [moveTasksWithUndo],
+  );
+
+  /** The Move… picker (registry `task.move`) for the tasks in `movingTaskIds`. */
+  const [movingTaskIds, setMovingTaskIds] = useState<string[] | null>(null);
+
   const handleDropOnSidebarPlace = useCallback(
     async (target: { area: string | null; project: string | null; label: string }) => {
       const sourceId = draggedTaskId;
@@ -2755,6 +2904,7 @@ export function SeptenaApp() {
         shortcutsOpen ||
         supportOpen ||
         sweepTasks !== null ||
+        movingTaskIds !== null ||
         firstRunOpen;
       if (anyModalOpen) return;
 
@@ -2836,6 +2986,22 @@ export function SeptenaApp() {
         if (primary && !e.shiftKey && !e.altKey && key === "s") {
           e.preventDefault();
           openDatePicker("when", activeSelectedTasks.map((t) => t.id));
+          return;
+        }
+        if (primary && e.shiftKey && !e.altKey && e.code === "KeyM") {
+          // task.move: the Move… picker. Bare ⌘M stays the browser's.
+          e.preventDefault();
+          setMovingTaskIds(activeSelectedTasks.map((t) => t.id));
+          return;
+        }
+        if (primary && e.altKey && !e.shiftKey && e.code === "KeyM") {
+          // task.moveSuggested: file a selected Inbox row into its pill's pick.
+          const item = activeSelectedTasks.length === 1 ? evaluatedById.get(single.id) : undefined;
+          const pick = item ? filingPillOf(item) : null;
+          if (pick) {
+            e.preventDefault();
+            void applyFilingPick(single, pick);
+          }
           return;
         }
         if (primary && e.shiftKey && !e.altKey && key === "d") {
@@ -2974,6 +3140,10 @@ export function SeptenaApp() {
     selectedNavRowId,
     activateAreaNavRow,
     shareForTask,
+    evaluatedById,
+    filingPillOf,
+    applyFilingPick,
+    movingTaskIds,
   ]);
 
   const lang = prefs.language;
@@ -3026,9 +3196,8 @@ export function SeptenaApp() {
         case "place": {
           const project = d.projectId ? projectById.get(d.projectId) : undefined;
           if (project) {
-            const stats = projectStats.get(project.id) ?? { done: 0, total: 0 };
             return {
-              icon: project.checklistMode ? <ProjectChecklistIcon /> : <ProjectRing done={stats.done} total={stats.total} />,
+              icon: placeGlyph("project", project.id, 12),
               label: project.title,
               travel: "none",
               announce: movedTo(project.title),
@@ -3037,11 +3206,7 @@ export function SeptenaApp() {
           const area = d.areaId ? areaById.get(d.areaId) : undefined;
           if (area) {
             return {
-              icon: area.emoji ? (
-                <span className="text-[12px] leading-none">{area.emoji}</span>
-              ) : (
-                <Folder className="h-3.5 w-3.5" aria-hidden />
-              ),
+              icon: placeGlyph("area", area.id, 12),
               label: area.title,
               travel: "none",
               announce: movedTo(area.title),
@@ -3052,7 +3217,7 @@ export function SeptenaApp() {
         }
       }
     },
-    [areaById, isColorfulAccent, lang, projectById, projectStats, todayYMD],
+    [areaById, isColorfulAccent, lang, placeGlyph, projectById, todayYMD],
   );
 
   const rowLeaveOf = useCallback(
@@ -3522,8 +3687,116 @@ export function SeptenaApp() {
     setContextMenu({ x: e.clientX, y: e.clientY, items: registryMenuItems("sidebar.project", handlers) });
   };
 
+  const moveToLabel = (name: string) => registryText("Move to {destination}", lang, { destination: name });
+
+  /**
+   * The row menu's Move submenu (registry `task.row` › `move`), in the iOS order
+   * (TaskListContextMenu.swift, docs/TASK_ROW_MENU_SPEC.md): the sections of
+   * this project, the filing pick when the top of the menu does not show it, the
+   * Inbox, the areas and top-level projects, then Move… for the full picker.
+   */
+  const moveSubmenuFor = (
+    item: EvaluatedTask,
+    menuTaskIds: string[],
+    pillShown: boolean,
+  ): ContextMenuEntry | null => {
+    const tree = ACTIONS_CATALOG.contextMenus["task.row"].find((i) => "id" in i && i.id === "move");
+    const menuTasks = findTasks(menuTaskIds);
+    if (menuTasks.length === 0) return null;
+    const groups: ContextMenuEntry[][] = [];
+
+    if (destination.kind === "project") {
+      const projectId = destination.id;
+      const sections = orderByPosition(
+        syncState.snapshot.tasks.filter((t) => t.kind === "heading" && t.project === projectId && !t.deletedAt),
+      );
+      if (sections.length > 0) {
+        const toSection = (heading: string | null) => () => {
+          const prev = menuTasks.map((t) => ({ id: t.id, heading: t.heading ?? null }));
+          void (async () => {
+            for (const t of menuTasks) await engine.updateTaskFields(t, { heading });
+            undoStack.record({
+              label: menuTasks.length === 1 ? `Moved “${menuTasks[0].title}”` : `Moved ${menuTasks.length} tasks`,
+              undo: async () => {
+                for (const p of prev) {
+                  const [cur] = findTasks([p.id]);
+                  if (cur) await engine.updateTaskFields(cur, { heading: p.heading });
+                }
+              },
+              redo: async () => {
+                for (const cur of findTasks(prev.map((p) => p.id))) await engine.updateTaskFields(cur, { heading });
+              },
+            });
+          })();
+        };
+        groups.push([
+          { kind: "item", label: registryText("No Section", lang), onSelect: toSection(null) },
+          ...sections.map((h) => ({ kind: "item" as const, label: h.title, onSelect: toSection(h.id) })),
+        ]);
+      }
+    }
+
+    const pick = !pillShown && menuTasks.length === 1 ? filingMenuPickOf(item) : null;
+    if (pick) {
+      groups.push([
+        {
+          kind: "item",
+          label: registryText("Suggested: {destination}", lang, { destination: pick.title }),
+          glyph: placeGlyph(pick.kind, pick.id, 12),
+          onSelect: () => void applyFilingPick(item.task, pick),
+        },
+      ]);
+    }
+
+    const destinations: ContextMenuEntry[] = [];
+    const allInTriage = menuTaskIds.every((id) => evaluatedById.get(id)?.membership.inTriageBand);
+    if (!allInTriage) {
+      destinations.push({
+        kind: "item",
+        label: registryText(INBOX_TITLE, lang),
+        icon: destinationInfo("inbox")?.icon ?? "list.inbox",
+        onSelect: () => void moveTasksWithUndo(menuTasks, { area: null, project: null }, registryText(INBOX_TITLE, lang)),
+      });
+    }
+    if (destinations.length) groups.push(destinations);
+    const places: ContextMenuEntry[] = [
+      ...activeAreas.map((a) => ({
+        kind: "item" as const,
+        label: a.title,
+        glyph: placeGlyph("area", a.id, 12),
+        onSelect: () => void moveTasksWithUndo(menuTasks, { area: a.id, project: null }, a.title),
+      })),
+      ...activeProjects
+        .filter((p) => !p.area)
+        .map((p) => ({
+          kind: "item" as const,
+          label: p.title,
+          glyph: placeGlyph("project", p.id),
+          onSelect: () => void moveTasksWithUndo(menuTasks, { area: null, project: p.id }, p.title),
+        })),
+    ];
+    if (places.length) groups.push(places);
+    groups.push([
+      {
+        kind: "item",
+        label: registryText(ACTIONS_CATALOG.actions["task.move"].title, lang),
+        icon: actionIcon("task.move"),
+        shortcut: "⇧⌘M",
+        onSelect: () => setMovingTaskIds(menuTaskIds),
+      },
+    ]);
+
+    return {
+      kind: "submenu",
+      label: tree && "title" in tree ? registryText(tree.title, lang) : "Move",
+      icon: tree && "icon" in tree ? tree.icon : "action.move",
+      items: groups.flatMap((g, i) => (i === 0 ? g : [{ kind: "divider" as const }, ...g])),
+    };
+  };
+
   const buildTaskRowProps = (item: EvaluatedTask, hideContainerLabel = false): TaskRowItemProps => {
     const { task, membership, opacity, convoProjection, convoState } = item;
+    const filingPill = filingPillOf(item);
     let containerLabel: string | null = null;
     let containerDestination: ActiveDestination | null = null;
     if (!hideContainerLabel && destination.kind === "smart") {
@@ -3753,6 +4026,18 @@ export function SeptenaApp() {
                   { kind: "divider" as const },
                 ]
               : []),
+            // Registry slot `filingSuggestion`: the row pill's pick, one Inbox task only.
+            ...(filingPill && menuTaskIds.length === 1
+              ? [
+                  {
+                    kind: "item" as const,
+                    label: moveToLabel(filingPill.title),
+                    glyph: placeGlyph(filingPill.kind, filingPill.id, 12),
+                    onSelect: () => void applyFilingPick(task, filingPill),
+                  },
+                  { kind: "divider" as const },
+                ]
+              : []),
             {
               kind: "item",
               label: membership.isOnToday ? "Remove from Today" : "Move to Today",
@@ -3774,6 +4059,10 @@ export function SeptenaApp() {
               shortcut: "⌘S",
               onSelect: () => openDatePicker("when", menuTaskIds, menuAnchor),
             },
+            ...(() => {
+              const move = moveSubmenuFor(item, menuTaskIds, Boolean(filingPill) && menuTaskIds.length === 1);
+              return move ? [move] : [];
+            })(),
             {
               kind: "item",
               label: registryText(ACTIONS_CATALOG.actions["task.deadline"].title, lang),
@@ -3928,6 +4217,14 @@ export function SeptenaApp() {
         noteInboxGesture([task.id]);
         void engine.moveTask(task, target);
       },
+      filingSuggestion: filingPill
+        ? {
+            title: filingPill.title,
+            label: moveToLabel(filingPill.title),
+            glyph: placeGlyph(filingPill.kind, filingPill.id, 11),
+            onApply: () => void applyFilingPick(task, filingPill),
+          }
+        : null,
       onAddChecklistItem: (title) => void engine.addChecklistItem(task.id, title),
       onToggleChecklistItem: (c) => void engine.toggleChecklistItem(c),
       onDeleteChecklistItem: (c) => void engine.deleteChecklistItem(c),
@@ -6751,6 +7048,55 @@ export function SeptenaApp() {
           onClose={() => setMovingProjectId(null)}
         />
       )}
+
+      {movingTaskIds && (() => {
+        const moving = findTasks(movingTaskIds);
+        if (moving.length === 0) return null;
+        const single = moving.length === 1 ? moving[0] : null;
+        const areaTitle = new Map(activeAreas.map((a) => [a.id, a.title]));
+        return (
+          <MovePickerDialog
+            title={registryText(
+              moving.length === 1
+                ? ACTIONS_CATALOG.actions["task.move"].shortTitle
+                : ACTIONS_CATALOG.actions["task.move"].pluralTitle,
+              lang,
+            )}
+            subtitle={single ? single.title : undefined}
+            targets={[
+              { id: null, title: registryText(INBOX_TITLE, lang) },
+              ...activeAreas.map((a) => ({ id: `area:${a.id}`, title: a.title, emoji: a.emoji, glyph: a.emoji ? undefined : placeGlyph("area", a.id) })),
+              ...activeProjects.map((p) => ({
+                id: `project:${p.id}`,
+                title: p.area && areaTitle.has(p.area) ? `${p.title} · ${areaTitle.get(p.area)}` : p.title,
+                glyph: placeGlyph("project", p.id),
+              })),
+            ]}
+            currentId={
+              single
+                ? single.project
+                  ? `project:${single.project}`
+                  : single.area
+                    ? `area:${single.area}`
+                    : null
+                : "__none__"
+            }
+            searchPlaceholder={registryText("Search", lang)}
+            onPick={(id) => {
+              if (id === null) {
+                void moveTasksWithUndo(moving, { area: null, project: null }, registryText(INBOX_TITLE, lang));
+              } else if (id.startsWith("area:")) {
+                const areaId = id.slice(5);
+                void moveTasksWithUndo(moving, { area: areaId, project: null }, areaTitle.get(areaId) ?? "");
+              } else {
+                const projectId = id.slice(8);
+                void moveTasksWithUndo(moving, { area: null, project: projectId }, projectById.get(projectId)?.title ?? "");
+              }
+            }}
+            onClose={() => setMovingTaskIds(null)}
+          />
+        );
+      })()}
 
       {waitingTask && (
         <WaitingOnDialog

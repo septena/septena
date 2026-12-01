@@ -1,14 +1,16 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { Check, Inbox } from "lucide-react";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 
 export interface MovePickerTarget {
-  /** Null is the "no container" row (No Area). */
+  /** Null is the "no container" row (No Area, or the Inbox for a task). */
   id: string | null;
   title: string;
   emoji?: string | null;
+  /** A ready list glyph (a project's ring), drawn in place of the emoji. */
+  glyph?: ReactNode;
 }
 
 interface MovePickerDialogProps {
@@ -24,7 +26,9 @@ interface MovePickerDialogProps {
 /**
  * The Move… picker: a type-to-filter list of destinations. Project ▸ Move…
  * (`project.move`) opens it with No Area and the areas, like the Move sheet on
- * the other platforms. Arrows move the selection, Return picks, Escape closes.
+ * the other platforms. A task's Move… (`task.move`, the last row of the row
+ * menu's Move submenu and ⇧⌘M) opens it with the Inbox, every area and every
+ * project. Arrows move the selection, Return picks, Escape closes.
  * It mounts when it opens.
  */
 export function MovePickerDialog({
@@ -99,7 +103,7 @@ export function MovePickerDialog({
                 }`}
               >
                 <span className="flex w-5 justify-center text-[var(--text-secondary)]">
-                  {target.id === null ? <Inbox className="h-3.5 w-3.5" /> : (target.emoji || "•")}
+                  {target.glyph ?? (target.id === null ? <Inbox className="h-3.5 w-3.5" /> : (target.emoji || "•"))}
                 </span>
                 <span className={`flex-1 truncate ${target.id === currentId ? "font-semibold" : ""}`}>
                   {target.title}
