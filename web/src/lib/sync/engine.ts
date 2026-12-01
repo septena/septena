@@ -290,6 +290,17 @@ export class WebSyncEngine {
     });
   }
 
+  /**
+   * Settings ▸ Privacy & Data ▸ Clear reflection stats (#818): the server
+   * deletes its stat_days rows, then the local mirror empties. Tasks stay.
+   */
+  async clearReflectionStats(): Promise<void> {
+    await this.api.clearStats();
+    await this.store.replaceStatDays([]);
+    await this.reloadFromDisk();
+    this.broadcastChange();
+  }
+
   clearNotSynced(): void {
     this.emit({ notSynced: [] });
   }

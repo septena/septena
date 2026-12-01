@@ -1183,7 +1183,7 @@ function validateStats(stats) {
 function validateWeeklyReflection(surfaces, stats, caps) {
   const wr = surfaces.weeklyReflection;
   assert(wr && wr.featureId in caps.capabilities, "surfaces.json: weeklyReflection missing or unknown featureId");
-  for (const f of ["doneLabel", "letGoLabel", "clearTitle"]) {
+  for (const f of ["doneLabel", "letGoLabel", "clearTitle", "clearFailed"]) {
     assert(typeof wr[f] === "string" && wr[f].length > 0, `surfaces.json: weeklyReflection.${f} missing`);
   }
   const noteIds = stats.notes.map((n) => n.id);
@@ -1196,6 +1196,36 @@ function validateWeeklyReflection(surfaces, stats, caps) {
       `surfaces.json: weeklyReflection note ${n.id} must use exactly {${want.join("}, {")}}`);
   }
   assert(surfaces.prompts.items.some((p) => p.id === "clearReflectionStats"), "surfaces.json: prompt clearReflectionStats missing");
+}
+
+// Logbook Rhythm (surfaces.json `logbookRhythm`, ST3 #818): copy for the
+// expanded Logbook card, and the fruit accent of each Recent weeks series.
+function validateLogbookRhythm(surfaces, stats, caps, tokens) {
+  const lr = surfaces.logbookRhythm;
+  assert(lr && lr.featureId in caps.capabilities, "surfaces.json: logbookRhythm missing or unknown featureId");
+  const need = {
+    "": ["expandTitle", "collapseTitle"],
+    foundations: ["title", "footer", "sweepsLabel", "wrapUpsLabel", "recentSweeps"],
+    recentWeeks: ["title", "chartLabel", "weekLabel", "thisWeek"],
+    details: ["title", "thisWeek", "thisMonth", "capturedByYou", "capturedByAgents", "moved"],
+  };
+  for (const [group, fields] of Object.entries(need)) {
+    const obj = group ? lr[group] : lr;
+    for (const f of fields) {
+      assert(typeof obj?.[f] === "string" && obj[f].length > 0, `surfaces.json: logbookRhythm.${group ? group + "." : ""}${f} missing`);
+      assert(!obj[f].includes("\u2014"), `surfaces.json: logbookRhythm.${group ? group + "." : ""}${f} has an em dash`);
+    }
+  }
+  const fruits = new Set(tokens.fruitAccents.map((f) => f.id));
+  const metrics = new Set(stats.metrics.filter((m) => m.period).map((m) => m.id));
+  assert(Array.isArray(lr.marks) && lr.marks.map((m) => m.metric).join() === "done,let_go",
+    "surfaces.json: logbookRhythm.marks must list done then let_go");
+  for (const m of lr.marks) {
+    assert(metrics.has(m.metric), `surfaces.json: logbookRhythm mark ${m.metric} is not a period metric`);
+    assert(fruits.has(m.fruit) && m.fruit !== "colorful", `surfaces.json: logbookRhythm mark ${m.metric} needs a fruit accent`);
+    for (const v of [m.lightVariant, m.darkVariant]) assert(v === "light" || v === "dark", `surfaces.json: logbookRhythm mark ${m.metric} variant must be light or dark`);
+  }
+  assert(new Set(lr.marks.map((m) => m.fruit)).size === lr.marks.length, "surfaces.json: logbookRhythm marks need distinct fruits");
 }
 
 // ---- beta.json (ADR 0064) ----
@@ -3341,7 +3371,7 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   const capsForClients = Object.fromEntries(Object.entries(caps.capabilities).map(([id, { docs, ...rest }]) => [id, rest]));
   lines.push(`export const CAPABILITIES = ${JSON.stringify(capsForClients)} as const;`);
   lines.push(`export const ACTIONS_CATALOG = ${JSON.stringify({ actions: actions.actions, contextMenus: actions.contextMenus, menuBar: actions.menuBar, shortcutsSheet: actions.shortcutsSheet })} as const;`);
-  lines.push(`export const SURFACES_CATALOG = ${JSON.stringify({ notices: surfaces.notices, prompts: surfaces.prompts, toasts: surfaces.toasts, taskAttributes: surfaces.taskAttributes, taskDateBoard: surfaces.taskDateBoard, taskPage: surfaces.taskPage, taskReferences: surfaces.taskReferences, waiting: surfaces.waiting, reviewRow: surfaces.reviewRow, taskRow: surfaces.taskRow, sharing: surfaces.sharing, avatar: surfaces.avatar, accountSwitch: surfaces.accountSwitch, deviceSignIn: surfaces.deviceSignIn, quickFind: surfaces.quickFind, checklistProjects: surfaces.checklistProjects, missedRepeat: surfaces.missedRepeat, listSort: surfaces.listSort, topBar: surfaces.topBar, support: surfaces.support, fadeSweep: surfaces.fadeSweep, weeklyReflection: surfaces.weeklyReflection })} as const;`);
+  lines.push(`export const SURFACES_CATALOG = ${JSON.stringify({ notices: surfaces.notices, prompts: surfaces.prompts, toasts: surfaces.toasts, taskAttributes: surfaces.taskAttributes, taskDateBoard: surfaces.taskDateBoard, taskPage: surfaces.taskPage, taskReferences: surfaces.taskReferences, waiting: surfaces.waiting, reviewRow: surfaces.reviewRow, taskRow: surfaces.taskRow, sharing: surfaces.sharing, avatar: surfaces.avatar, accountSwitch: surfaces.accountSwitch, deviceSignIn: surfaces.deviceSignIn, quickFind: surfaces.quickFind, checklistProjects: surfaces.checklistProjects, missedRepeat: surfaces.missedRepeat, listSort: surfaces.listSort, topBar: surfaces.topBar, support: surfaces.support, fadeSweep: surfaces.fadeSweep, weeklyReflection: surfaces.weeklyReflection, logbookRhythm: surfaces.logbookRhythm })} as const;`);
   lines.push(`export const FIRST_RUN = ${JSON.stringify(surfaces.firstRun)} as const;`);
   lines.push("/** Plan limits (registry/plans.json). The server's plan table: every gate reads these, never a plan name. */");
   lines.push(`export const PLAN_LIMITS = ${JSON.stringify(plans.limits)} as const;`);
@@ -4002,6 +4032,7 @@ validateSignIn(signIn, icons, caps, plans);
 validateBeta(beta, caps);
 validateStats(stats);
 validateWeeklyReflection(surfaces, stats, caps);
+validateLogbookRhythm(surfaces, stats, caps, tokens);
 validateConformance();
 validateCodeMap(readJSON("registry/code-map.json"), caps);
 validateSkills();

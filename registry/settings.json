@@ -2490,6 +2490,16 @@
           ]
         },
         {
+          "id": "reflection_stats",
+          "items": [
+            {
+              "kind": "customSurface",
+              "surface": "clear_reflection_stats",
+              "featureId": "fade.sweep"
+            }
+          ]
+        },
+        {
           "id": "transfer",
           "items": [
             {

@@ -995,6 +995,9 @@ enum RegistrySettings {
       RegistrySettingsSection(id: "device_storage", header: RegistryL10n.t("On this device"), footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "device_storage", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
       ]),
+      RegistrySettingsSection(id: "reflection_stats", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
+        RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "clear_reflection_stats", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "fade.sweep"),
+      ]),
       RegistrySettingsSection(id: "transfer", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "pageLink", key: nil, page: "data_import", surface: nil, label: RegistryL10n.t("Import"), detail: nil, iconId: "settings.import", sfSymbol: "square.and.arrow.down", statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
         RegistrySettingsItem(kind: "pageLink", key: nil, page: "data_export", surface: nil, label: RegistryL10n.t("Export"), detail: nil, iconId: "settings.export", sfSymbol: "square.and.arrow.up", statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),

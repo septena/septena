@@ -774,6 +774,17 @@ export class SeptenaApiClient {
     this.clearInMemorySession();
   }
 
+  /**
+   * POST /v1/stats/clear (docs/USER_STATS_SPEC.md §5.1): deletes every
+   * stat_days row, never a task. Answers the number of rows removed.
+   */
+  async clearStats(): Promise<number> {
+    const res = await this.authedFetch("/v1/stats/clear", { method: "POST" });
+    if (!res.ok) throw await apiError(res, "stats_clear_failed");
+    const body = (await res.json().catch(() => ({}))) as { cleared?: unknown };
+    return typeof body.cleared === "number" ? body.cleared : 0;
+  }
+
   // The account and its avatar (#857, backend/src/api/avatar.ts).
 
   /** GET /v1/account. */

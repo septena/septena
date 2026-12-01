@@ -173,6 +173,7 @@ const TAB_BY_ID = new Map<string, (typeof DESKTOP_TABS)[number]>(DESKTOP_TABS.ma
 const NEW_KEY_PROMPT = SURFACES_CATALOG.prompts.text.find((p) => p.id === "newAgentKey");
 const RENAME_PROMPT = SURFACES_CATALOG.prompts.text.find((p) => p.id === "renameAgent");
 const DISCONNECT_PROMPT = SURFACES_CATALOG.prompts.items.find((p) => p.id === "disconnectAgent");
+const CLEAR_STATS_PROMPT = SURFACES_CATALOG.prompts.items.find((p) => p.id === "clearReflectionStats");
 const AGENTS_COUNT_PHRASE = SURFACES_CATALOG.prompts.countPhrases.find((p) => p.id === "agents");
 const KEY_CREATED_PROMPT = SURFACES_CATALOG.prompts.items.find((p) => p.id === "agentKeyCreated");
 const BETA_TITLE_LABEL =
@@ -384,6 +385,10 @@ export function SettingsModal({
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  // Clear reflection stats (#818): confirm open, request running, last failure.
+  const [clearStatsConfirm, setClearStatsConfirm] = useState(false);
+  const [clearingStats, setClearingStats] = useState(false);
+  const [clearStatsFailed, setClearStatsFailed] = useState(false);
 
   const [ical, setIcal] = useState<IcalFeedSettings | null>(null);
   const [icalBusy, setIcalBusy] = useState(false);
@@ -703,6 +708,20 @@ export function SettingsModal({
       } catch {
         setSkillText(settingsCopy("mcp_skills", "loadFailed", lang));
       }
+    }
+  };
+
+  const handleClearReflectionStats = async () => {
+    if (clearingStats) return;
+    setClearingStats(true);
+    setClearStatsFailed(false);
+    try {
+      await engine.clearReflectionStats();
+      setClearStatsConfirm(false);
+    } catch {
+      setClearStatsFailed(true);
+    } finally {
+      setClearingStats(false);
     }
   };
 
@@ -2276,6 +2295,54 @@ export function SettingsModal({
             </div>
           </div>
         );
+
+      case "clear_reflection_stats": {
+        const prompt = CLEAR_STATS_PROMPT;
+        return (
+          <div className="space-y-2 py-2 text-xs">
+            {!clearStatsConfirm ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setClearStatsConfirm(true);
+                  setClearStatsFailed(false);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-2 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                {registryText(SURFACES_CATALOG.weeklyReflection.clearTitle, lang)}
+              </button>
+            ) : (
+              <div className="space-y-1.5 rounded-lg border border-[var(--border-subtle)] p-3">
+                <p className="font-medium text-[var(--text-primary)]">{registryText(prompt?.title ?? "", lang)}</p>
+                <p className="text-[11px] text-[var(--text-secondary)]">{registryText(prompt?.message ?? "", lang)}</p>
+                <div className="flex gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={clearingStats}
+                    onClick={() => void handleClearReflectionStats()}
+                    className="rounded px-2 py-1 font-medium text-[var(--overdue-red)] hover:bg-[var(--overdue-red)]/10 disabled:opacity-50"
+                  >
+                    {registryText(prompt?.confirmTitle ?? "", lang)}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setClearStatsConfirm(false)}
+                    className="rounded px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                  >
+                    {registryText(SURFACES_CATALOG.prompts.cancelTitle, lang)}
+                  </button>
+                </div>
+              </div>
+            )}
+            {clearStatsFailed && (
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                {registryText(SURFACES_CATALOG.weeklyReflection.clearFailed, lang)}
+              </p>
+            )}
+          </div>
+        );
+      }
 
       case "device_storage": {
         const liveTasks = snapshot.tasks.filter((t) => !t.deletedAt && t.kind !== "heading").length;

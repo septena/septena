@@ -192,7 +192,7 @@ import {
 } from "./TaskRowItem";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import { reflectionShown, weeklyReflection, type WeeklyReflection } from "@/lib/reflection";
-import { WeeklyReflectionHeader } from "./WeeklyReflectionHeader";
+import { LogbookRhythmCard } from "./LogbookRhythmCard";
 import { taskPageBlockText } from "@/lib/taskPage";
 import { AnswerHold, answerTurnInput, tapAnswers, turnQuestions, type HeldAnswer } from "@/lib/agentQuestions";
 
@@ -5542,13 +5542,9 @@ export function SeptenaApp() {
           }}
         >
           <div className="mx-auto max-w-2xl pb-16">
-            {/* The Weekly Reflection on the Logbook (docs/USER_STATS_SPEC.md §6). */}
+            {/* The Weekly Reflection on the Logbook; a tap opens the Logbook Rhythm (docs/USER_STATS_SPEC.md §6). */}
             {reflection && destination.kind === "smart" && destination.id === "logbook" && logbookTab === "completed" && (
-              <WeeklyReflectionHeader
-                reflection={reflection}
-                language={lang}
-                className="mb-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3"
-              />
+              <LogbookRhythmCard reflection={reflection} statDays={statDays} today={todayYMD} language={lang} />
             )}
 
             {/* The beta welcome card (docs/BETA_ONBOARDING_SPEC.md §7): once, at
