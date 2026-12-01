@@ -5835,6 +5835,10 @@
         }
       }
     },
+    "Added" : {
+      "comment" : "Generated from registry settings.copy.open_changelog.new.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Added by" : {
       "comment" : "Generated from registry surfaces.taskPage.blocks.taskPage.provenance.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -23794,6 +23798,10 @@
           }
         }
       }
+    },
+    "Loading updates…" : {
+      "comment" : "Generated from registry settings.copy.open_changelog.loading.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Loading…" : {
       "localizations" : {

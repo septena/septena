@@ -428,6 +428,12 @@
       "surfaces.checklistProjects.addTyped"
     ]
   },
+  "Added": {
+    "text": "Added",
+    "paths": [
+      "settings.copy.open_changelog.new.label"
+    ]
+  },
   "Added by": {
     "text": "Added by",
     "paths": [
@@ -2798,8 +2804,8 @@
       "signIn.copy.loading"
     ]
   },
-  "Loading…": {
-    "text": "Loading…",
+  "Loading updates…": {
+    "text": "Loading updates…",
     "paths": [
       "settings.copy.open_changelog.loading.label"
     ]
@@ -3080,12 +3086,6 @@
     "text": "Needs my answer or approval",
     "paths": [
       "settings.keys.agentCommentNotifications.options.1.title"
-    ]
-  },
-  "New": {
-    "text": "New",
-    "paths": [
-      "settings.copy.open_changelog.new.label"
     ]
   },
   "New Agent Key": {

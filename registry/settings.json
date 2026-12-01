@@ -1084,10 +1084,10 @@
     ],
     "open_changelog": [
       { "id": "title", "label": "Version history" },
-      { "id": "loading", "label": "Loading…" },
+      { "id": "loading", "label": "Loading updates…" },
       { "id": "failed", "label": "Couldn't load the version history." },
       { "id": "retry", "label": "Try again" },
-      { "id": "new", "label": "New" },
+      { "id": "new", "label": "Added" },
       { "id": "improved", "label": "Improved" },
       { "id": "fixed", "label": "Fixed" },
       { "id": "removed", "label": "Removed" }
