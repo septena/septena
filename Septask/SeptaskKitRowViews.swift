@@ -157,7 +157,12 @@ final class KitCheckboxView: NSButton {
     // Celebrate on the way IN only, like SwiftUI's `playFeel()` — unchecking
     // is a correction, not an achievement. `isDone` is still the pre-toggle
     // state here, so this fires exactly once per completion.
-    if !isDone { playPulse(color: SeptaskKitTheme.checkboxFill) }
+    if !isDone {
+      playPulse(color: SeptaskKitTheme.checkboxFill)
+      // The trackpad answers the check (docs/HAPTICS_SPEC.md §4). A pointer
+      // click only: VoiceOver and the keyboard press this button too.
+      if KitHaptics.isPointerEvent { KitHaptics.commit() }
+    }
     onToggle?()
   }
 

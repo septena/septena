@@ -2420,6 +2420,8 @@ final class KitAttachmentsView: NSView {
           let urls = sender.draggingPasteboard.readObjects(forClasses: [NSURL.self],
                                                            options: [.urlReadingFileURLsOnly: true]) as? [URL],
           !urls.isEmpty else { return [] }
+    // A file drag reached a target that takes it (docs/HAPTICS_SPEC.md §4).
+    KitHaptics.selection()
     return .copy
   }
 
@@ -2430,6 +2432,7 @@ final class KitAttachmentsView: NSView {
           !urls.isEmpty else { return false }
     let added = KitAttachmentPasteHelper.attachFiles(urls, to: taskID, presentErrorIn: window)
     if added > 0 {
+      KitHaptics.commit()
       reload()
       onChanged?()
     }

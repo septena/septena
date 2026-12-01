@@ -531,6 +531,15 @@ enum RegistryTokens {
     static let syncActive = RegistrySymbolMoment(id: "syncActive", apple: "breathe", replace: false, kind: "breathe", trigger: "active")
     static let emptyState = RegistrySymbolMoment(id: "emptyState", apple: "breathe", replace: false, kind: "breathe", trigger: "appear")
   }
+  /// The trackpad feel of each haptic verb (`haptics.events.*.mac`, docs/HAPTICS_SPEC.md §4): a trackpad feedback pattern name, or "none". Played by KitHaptics.
+  enum MacHapticFeels {
+    static let press = "none"
+    static let selection = "alignment"
+    static let commit = "generic"
+    static let threshold = "levelChange"
+    static let success = "generic"
+    static let warning = "generic"
+  }
   /// The composed completion haptics (`haptics.patterns`, docs/HAPTICS_SPEC.md).
   enum HapticPatterns {
     static let taskDone = RegistryHapticPattern(beats: [
