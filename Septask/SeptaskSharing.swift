@@ -60,7 +60,7 @@ enum SeptaskSharing {
       sheet.sheetParent?.endSheet(sheet)
       window = nil
     }.frame(width: 440, height: 480))
-    let sheet = NSWindow(contentViewController: host)
+    let sheet = KitHostingWindow(hosting: host, chrome: .plain)
     sheet.styleMask = [.titled]
     window = sheet
     parent.beginSheet(sheet)

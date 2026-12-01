@@ -83,11 +83,9 @@ struct SeptaskSettingsView: View {
         macSidebarContent
       }
       .navigationTitle("Settings")
-      // Keep the sidebar toggle. It is the one toolbar item every pane
-      // shares. Without it most panes have an empty toolbar and the window
-      // drops to a short title bar, while Agents (its + button) and pushed
-      // subpages (the back button) get the tall unified bar. The traffic
-      // lights then jump each time the pane changes.
+      // The sidebar toggle is not bridged into the AppKit window's toolbar,
+      // so it does not keep the title bar height. KitHostingWindow does.
+      .toolbar(removing: .sidebarToggle)
       .navigationSplitViewColumnWidth(min: 220, ideal: 220, max: 220)
     } detail: {
       NavigationStack(path: $path) {
