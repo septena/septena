@@ -6,10 +6,25 @@ name: CI
 # a single-sourced file (NextBlocks, NextWire, DayBucket) stops compiling on one
 # platform. It does NOT run tests; there's no unit-test target yet.
 
+# The Apple build reads none of the paths below (project.yml sources, the
+# generated registry Swift and core/release are not in the list), so a change
+# that touches only them starts no macOS run.
 on:
   push:
     branches: [main]
+    paths-ignore: &not-apple
+      - "*.md"
+      - "docs/**"
+      - "android/**"
+      - "web/**"
+      - "backend/**"
+      - "windows/**"
+      - "community-worker/**"
+      - "reports-worker/**"
+      - "changelog/**"
+      - "skills/**"
   pull_request:
+    paths-ignore: *not-apple
 
 concurrency:
   # A run on main is never cancelled (F4, #345): it finishes, and only the
