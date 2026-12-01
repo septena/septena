@@ -8,7 +8,8 @@ are in `septena/orb` (private).
 
 `/v1/tasks` (`backend/src/api/tasksRest.ts`): views `today`, `review`,
 `completed`, `upcoming` and others; `POST /v1/tasks`; verbs `complete`,
-`today`, `untoday`, `tomorrow`, `defer`, `cancel`. No device slot. The response
+`reopen`, `today`, `untoday`, `tomorrow`, `defer`, `cancel`; and
+`GET /v1/tasks/widget`, the widget view (`docs/WIDGETS_V2_SPEC.md` §5.1). No device slot. The response
 carries `accent`, `today`, `completedAt` and `reviewNote`.
 
 ## What is missing

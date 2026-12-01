@@ -56,6 +56,7 @@ import {
   zTasksQuery,
   zVerb,
 } from "./tasksRest.js";
+import { zWidgetQuery } from "./widgetRest.js";
 import { zShareCreateBody, zShareId, zShareJoinBody, zSharePreviewBody } from "./shares.js";
 import { zAvatarPatchBody } from "./avatar.js";
 import { zHistoryQuery } from "./notesHistoryRest.js";
@@ -114,6 +115,7 @@ export const ROUTES: RouteDoc[] = [
   // ---- tasks ----
   { method: "GET", path: "/tasks", tag: "tasks", auth: "app", summary: "List the tasks of one view, ready to draw.", query: zTasksQuery, ok: { 200: "The view: tasks, totals and the task in progress." } },
   { method: "GET", path: "/tasks/lists", tag: "tasks", auth: "app", summary: "The views, areas and projects with their counts.", ok: { 200: "The lists." } },
+  { method: "GET", path: "/tasks/widget", tag: "tasks", auth: "app", summary: "The widget view: snapshot wire v2 with `source: \"server\"`, for the lists a widget shows. No task notes. Never cached.", query: zWidgetQuery, ok: { 200: "The snapshot: one entry per list, the Do, the tags and the accent." } },
   { method: "POST", path: "/tasks", tag: "tasks", auth: "app", summary: "Create a task. A task with the same `from` reference returns the existing one.", body: zCreateTaskBody, idempotent: true, ok: { 201: "Created.", 200: "A task with this reference exists (placement `existing`)." } },
   { method: "POST", path: "/tasks/by-ref", tag: "tasks", auth: "app", summary: "The tasks that point at a reference key, a URL or a message link.", body: zByRefBody, ok: { 200: "The matching tasks." } },
   { method: "POST", path: "/tasks/:id/do", tag: "tasks", auth: "app", summary: "Start a Do on a task. The client makes the session id, so a retry starts nothing new.", params: zTaskId, body: zDoStartBody, idempotent: true, ok: { 201: "Started.", 200: "This session has started already." } },
@@ -121,7 +123,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "POST", path: "/tasks/:id/answer", tag: "tasks", auth: "app", summary: "Answer the open question of an agent, as the person.", params: zTaskId, body: zAnswerBody, idempotent: true, ok: { 200: "The answer turn." } },
   { method: "POST", path: "/tasks/:id/accept", tag: "tasks", auth: "app", summary: "Accept a hand-off in Review. The task is done.", params: zTaskId, body: zAcceptBody, idempotent: true, ok: { 200: "Accepted, or already done." } },
   { method: "POST", path: "/tasks/:id/send_back", tag: "tasks", auth: "app", summary: "Send a hand-off in Review back to the agent with a note.", params: zTaskId, body: zSendBackBody, idempotent: true, ok: { 200: "Sent back." } },
-  { method: "POST", path: "/tasks/:id/:verb", tag: "tasks", auth: "app", summary: "Complete, schedule, defer or cancel a task. Only `defer` takes a body (`until`, `session`).", params: { id: zId, verb: zVerb }, body: zDeferBody.optional(), idempotent: true, ok: { 200: "The write result." } },
+  { method: "POST", path: "/tasks/:id/:verb", tag: "tasks", auth: "app", summary: "Complete, reopen, schedule, defer or cancel a task. `reopen` undoes a completion and answers 409 for a task that is not done. Only `defer` takes a body (`until`, `session`).", params: { id: zId, verb: zVerb }, body: zDeferBody.optional(), idempotent: true, ok: { 200: "The write result." } },
   { method: "GET", path: "/tasks/live", tag: "tasks", auth: "app", summary: "A WebSocket that carries the account's revision number.", stream: "websocket", ok: { 101: "Switching to WebSocket." } },
 
   // ---- companion ----
