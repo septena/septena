@@ -1208,6 +1208,7 @@ enum RegistrySettings {
     "access_agents.title": RegistryL10n.t("Connected agents"),
     "access_agents.notificationsFooter": RegistryL10n.t("Choose when comments from this agent notify you. Use default follows Notifications on the Agents page."),
     "access_agents.replaceHint": RegistryL10n.t("When you approve a new agent, you can replace an existing one, or upgrade your plan."),
+    "open_changelog.title": RegistryL10n.t("Version history"),
     "open_changelog.loading": RegistryL10n.t("Loading…"),
     "open_changelog.failed": RegistryL10n.t("Couldn't load the version history."),
     "open_changelog.retry": RegistryL10n.t("Try again"),

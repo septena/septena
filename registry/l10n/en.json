@@ -5950,6 +5950,7 @@
   "Version history": {
     "text": "Version history",
     "paths": [
+      "settings.copy.open_changelog.title.label",
       "settings.pages.about.sections.actions.items.1.label"
     ]
   },
