@@ -328,7 +328,10 @@ export function buildCompanionSnapshot(input: CompanionSnapshotInput): Companion
     }
   }
 
-  const reviewIdSet = new Set(reviewData.rows.map((r) => r.id as string));
+  const reviewIdSet = new Set([
+    ...reviewData.rows.map((r) => r.id as string),
+    ...questionData.rows.map((r) => r.id as string),
+  ]);
   const openRevById = new Map<string, number>();
   const deferCountById = new Map<string, number>();
   const openTasks: TaskOut[] = [];

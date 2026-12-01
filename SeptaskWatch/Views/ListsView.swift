@@ -341,7 +341,7 @@ private struct LaterRow: View {
           .tint(.green)
       }
       .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-        Button { store.moveToToday(task) } label: { Label("Today", systemImage: "star") }
+        Button { store.moveToToday(task) } label: { Label("Today", systemImage: "sun.max.fill") }
           .tint(.yellow)
       }
   }

@@ -36,7 +36,7 @@ struct WhenPicker: View {
           .padding(.bottom, 2)
         choice(.inbox, "Inbox", "tray")
           .handGestureShortcut(.primaryAction)
-        choice(.today, "Today", "star")
+        choice(.today, "Today", "sun.max.fill")
         choice(.tomorrow, "Tomorrow", "sunrise")
       }
     }

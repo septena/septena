@@ -203,6 +203,9 @@ describe("CD5 Companion Snapshot API (/v1/companion/snapshot)", () => {
     const revItem = byId.get("task-rev")!;
     assert.equal(revItem.review, true);
 
+    const qItem = byId.get("task-q")!;
+    assert.equal(qItem.review, true);
+
     const doneItem = byId.get("task-done")!;
     assert.equal(doneItem.status, "done");
 
