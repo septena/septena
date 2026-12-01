@@ -145,6 +145,7 @@ import type { RowLeave, RowLeaveChip } from "./LeaveChip";
 import { formatUpcomingDayLabel } from "@/lib/upcomingGroups";
 import { TOAST_DURATION_MS, UndoStack, type UndoSnapshot } from "@/lib/sync/undo";
 import { INBOX_ZERO_ANNOUNCEMENT, INBOX_ZERO_HOLD_MS, InboxZeroMotionTracker } from "@/lib/inboxZeroMotion";
+import { TodaySettleInGate, playTodaySettleIn } from "@/lib/todaySettleIn";
 import type {
   ActiveDestination,
   AreaRow,
@@ -1693,6 +1694,60 @@ export function SeptenaApp() {
       );
     }
   }, [clearInboxZeroTimers, inboxCollapsed, isTodayView, prefs.inboxZeroMotionEnabled, tagFilterId, todayInboxKey, todayYMD]);
+
+  // Today settle-in (docs/TODAY_SETTLE_IN_SPEC.md): the first open of the app
+  // on a calendar day settles the Today rows in one after another. The gate
+  // arms on page load and when the tab comes back into view; a list switch
+  // never arms it.
+  const mainRef = useRef<HTMLElement>(null);
+  const settleInGateRef = useRef<TodaySettleInGate | null>(null);
+  if (!settleInGateRef.current) {
+    settleInGateRef.current = new TodaySettleInGate();
+    settleInGateRef.current.arm(Date.now());
+  }
+  const settleInAnimationsRef = useRef<Animation[]>([]);
+  const [settleInArmTick, setSettleInArmTick] = useState(0);
+  useEffect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState !== "visible") return;
+      settleInGateRef.current?.arm(Date.now());
+      setSettleInArmTick((t) => t + 1);
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => document.removeEventListener("visibilitychange", onVisibility);
+  }, []);
+  const todaySettleRowCount = isTodayView ? todayInboxTasks.length + todayCommittedTasks.length : 0;
+  // A layout effect, so the rows wait below their place before the first paint.
+  useLayoutEffect(() => {
+    const gate = settleInGateRef.current;
+    if (!gate?.isArmed || bootPhase !== "signed_in" || !routeReady) return;
+    let reduceMotion = false;
+    let store: Storage | null = null;
+    try {
+      reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      store = window.localStorage;
+    } catch {
+      // No storage: the budget check treats the day as unspent.
+    }
+    const plays = gate.consume({
+      now: Date.now(),
+      isToday: isTodayView,
+      rowCount: todaySettleRowCount,
+      reduceMotion,
+      today: todayYMD,
+      store,
+    });
+    if (!plays || !mainRef.current) return;
+    const rows = Array.from(mainRef.current.querySelectorAll<HTMLElement>(".septena-settle-row-inner"));
+    settleInAnimationsRef.current = playTodaySettleIn(rows.filter((el) => el.getBoundingClientRect().top < window.innerHeight));
+  }, [bootPhase, isTodayView, routeReady, settleInArmTick, todaySettleRowCount, todayYMD]);
+  // Leaving Today drops the arm and puts any settling row in place at once.
+  useEffect(() => {
+    if (isTodayView || !routeReady) return;
+    settleInGateRef.current?.disarm();
+    for (const a of settleInAnimationsRef.current) a.cancel();
+    settleInAnimationsRef.current = [];
+  }, [isTodayView, routeReady]);
 
   // Group committed Today tasks by Area & Project in exact sidebar order
   // (matching iOS TaskListView, Mac SeptaskKitTaskList, Android TaskHomeViewModel).
@@ -5193,7 +5248,7 @@ export function SeptenaApp() {
       )}
 
       {/* Main list column */}
-      <main className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
+      <main ref={mainRef} className="relative flex min-w-0 flex-1 flex-col overflow-hidden">
         {/* Procedural Header Wash backdrop synced with Apple/Android (ADR 0019) */}
         <HeaderWash
           style={canvasTexture}

@@ -474,6 +474,14 @@ enum RegistryTokens {
     static let dotFromScale: Double = 0.1
     static let dotPeakScale: Double = 1.4
   }
+  /// The once-a-day Today settle-in (`motion.todaySettleIn`, docs/TODAY_SETTLE_IN_SPEC.md).
+  enum TodaySettleInMotion {
+    static let staggerMs: Int = 35
+    static let durationMs: Int = 380
+    static let maxRows: Int = 8
+    static let riseDistance: Int = 10
+    static let armMs: Int = 3000
+  }
   /// The composed completion haptics (`haptics.patterns`, docs/HAPTICS_SPEC.md).
   enum HapticPatterns {
     static let taskDone = RegistryHapticPattern(beats: [

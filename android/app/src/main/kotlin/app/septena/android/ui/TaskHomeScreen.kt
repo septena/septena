@@ -1322,6 +1322,7 @@ private fun TaskHomeScaffold(
     val destinationId = (state.location as? TaskHomeLocation.SmartList)?.destinationId
     val betaSignedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
     val inboxHeaderMotion = rememberInboxZeroMotion(graph, homeViewModel, state, destinationId)
+    val todaySettleIn = rememberTodaySettleIn(graph, state, destinationId)
     // The beta card (ADR 0064) reads the beta state each time Today opens.
     LaunchedEffect(destinationId == RegistryDestinationIds.TODAY, betaSignedIn) {
         if (destinationId == RegistryDestinationIds.TODAY) graph.beta.refresh(betaSignedIn)
@@ -2109,6 +2110,7 @@ private fun TaskHomeScaffold(
                             reviewSendBackTitle = reviewSendBackTitle,
                             onAcceptReview = if (isReviewList) homeViewModel::acceptReview else null,
                             inboxHeaderMotion = inboxHeaderMotion,
+                            settleIn = todaySettleIn,
                             onSendBackReview = if (isReviewList) onSendBackReview else null,
                             collapsibleGroups = listOfNotNull(
                                 // Tracked (ADR 0066): its own row menu, and a row opens the task page.
