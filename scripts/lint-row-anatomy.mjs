@@ -42,8 +42,11 @@ const ID = /taskRow\.[A-Za-z.]+[A-Za-z]/g;
 
 const gapFor = new Map();
 for (const g of config.gaps ?? []) {
-  if (!/^https:\/\/github\.com\/[^/]+\/[^/]+\/issues\/\d+$/.test(g.issue ?? "")) fail(`gap for ${g.platform} needs an issue URL`);
-  for (const id of g.ids) gapFor.set(`${g.platform} ${id}`, g.issue);
+  // A gap is a part the platform does not draw yet (an issue), or never can
+  // (`notApplicable` with the reason, e.g. the orb shows only Today tasks).
+  const ok = /^https:\/\/github\.com\/[^/]+\/[^/]+\/issues\/\d+$/.test(g.issue ?? "") || (typeof g.notApplicable === "string" && g.notApplicable.length > 0);
+  if (!ok) fail(`gap for ${g.platform} needs an issue URL or a notApplicable reason`);
+  for (const id of g.ids) gapFor.set(`${g.platform} ${id}`, g.issue ?? `n/a: ${g.notApplicable}`);
 }
 
 for (const [platform, files] of Object.entries(config.renderers)) {
