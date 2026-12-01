@@ -68,6 +68,15 @@ export const zWsTicketResponse = z.object({
 });
 export type WsTicketResponse = z.infer<typeof zWsTicketResponse>;
 
+// One `stat_days` row (docs/USER_STATS_SPEC.md §5.1): a content-free count for
+// one local day and metric. The server counts; the web client only mirrors.
+export const zStatRow = z.object({
+  day: z.string(),
+  metric: z.string(),
+  count: z.number().int(),
+});
+export type StatRow = z.infer<typeof zStatRow>;
+
 export const zPullResponse = z.object({
   resetRequired: z.literal(true).optional(),
   changes: z.array(
@@ -78,6 +87,8 @@ export const zPullResponse = z.object({
   ),
   nextSince: z.number().int().min(0),
   hasMore: z.boolean(),
+  // `statDays=1`: every stat row, present only when they changed after `since`.
+  statDays: z.array(zStatRow).optional(),
 });
 export type PullResponse = z.infer<typeof zPullResponse>;
 
@@ -559,6 +570,8 @@ export interface StoreSnapshot {
   turns: TurnRow[];
   attachments: AttachmentRow[];
   settings: Record<string, unknown>;
+  /** The account's `stat_days`, replaced whole by each pull that carries them. */
+  statDays: StatRow[];
   outbox: OutboxOp[];
   cursor: number;
   userId: string | null;

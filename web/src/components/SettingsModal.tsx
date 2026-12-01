@@ -89,6 +89,7 @@ import { SignInMethodsSection } from "./SignInMethodsSection";
 import { AccountAvatar, AvatarEditor, type AccountAvatarController } from "./Avatar";
 import { avatarCopy } from "@/lib/avatar";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
+import { reflectionShown } from "@/lib/reflection";
 
 export type SettingsTab = (typeof SETTINGS_REGISTRY.desktopTabs)[number]["id"];
 
@@ -840,6 +841,15 @@ export function SettingsModal({
             detail={detail}
             checked={fadeSettings(snapshot.settings).enabled}
             onChange={(v) => void engine.setSetting("tasksShowAging", v)}
+          />
+        );
+      case "showReflectionStats":
+        return (
+          <ToggleRow
+            label={label}
+            detail={detail}
+            checked={reflectionShown(snapshot.settings)}
+            onChange={(v) => void engine.setSetting("showReflectionStats", v)}
           />
         );
       case "tasksShowFaded":
