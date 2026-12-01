@@ -16,9 +16,11 @@ others.
 | **Wordmark** | "Septena" in the text color, the plan name in the brand color, same weight. | `PlanWordmark` | `PlanWordmark` | `plans.json` `cards[].title`, `shortName`, `proName` |
 | **Plan head** | Mark, wordmark, one line under it (the plan's card line, or its date: "Pro through …"). | `PlanHead` | `PlanHead` | `cards[].detail`, `status` |
 | **Benefit row** | A 30 pt Settings-style tile in the benefit's own color with a white glyph, a semibold title, one line of detail. Text wraps; it never truncates. | `PlanBenefitRow`, `BenefitTile` | `PlanBenefitRow` | `plans.json` `benefits` |
+| **Plan wash** | Procedural `topography` Header Wash (`seed: 7`) behind destination paid surfaces. | `PlanWash` | `PlanWashBackdrop` | `tokens.json` `fruitAccents` |
 
 Code: `Septena/Shell/UI/PlanLanguage.swift`,
 `android/app/src/main/kotlin/app/septena/android/ui/PlanLanguage.kt`,
+`android/app/src/main/kotlin/app/septena/android/ui/HeaderWash.kt`,
 `web/src/components/PlanLanguage.tsx` (with `web/src/lib/plans.ts`; colors as
 CSS variables `--brand`, `--plan-*`). The web reads the words from the
 generated `PLAN_UI`.
@@ -32,6 +34,14 @@ generated `PLAN_UI`.
   (`tokens.json` `multicolorGlyphs`: devices blue, agents Persimmon, files
   teal, history indigo) and take the accent under every other fruit, like
   the Today sun.
+
+## Wash
+
+Destination paid surfaces (the plan sheet and Settings ▸ Septena Plus) wear
+the procedural `topography` wash (`seed: 7`) in the brand color. Plus uses a
+warm brand wash (intensity 62); Pro shifts to a deeper ink top tint with brand
+contours (intensity 48). Inline upsell lines, banners, and slot cards stay
+untextured so contextual notices remain quiet.
 
 ## Words
 

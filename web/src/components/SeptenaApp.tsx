@@ -198,7 +198,7 @@ import {
   writeStoredPlanPreview,
   type PlanPreviewPreset,
 } from "@/lib/planPreview";
-import { accountPlan, attachmentsAllowed, fileSyncInPlan, isDeviceNotSyncing, planColors, trialEnded, upsellMoment } from "@/lib/plans";
+import { accountPlan, attachmentsAllowed, fileSyncInPlan, isDeviceNotSyncing, planBrandHex, planColors, trialEnded, upsellMoment } from "@/lib/plans";
 import { BootSplash } from "./BootSplash";
 import { SignInScreen } from "./SignInScreen";
 import { TaskPageDrawer } from "./TaskPageDrawer";
@@ -4924,6 +4924,8 @@ export function SeptenaApp() {
       lang={prefs.language}
       deviceNotSyncing={isDeviceNotSyncing(effectiveEntitlement) || effectiveSyncUpsell === "second_device"}
       onSyncThisDevice={handleSyncThisDevice}
+      isDark={isDark}
+      brandHex={planBrandHex(activeFruit, isDark)}
     />
     <SettingsModal
       open={settingsOpen}

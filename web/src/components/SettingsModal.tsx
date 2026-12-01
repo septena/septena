@@ -73,7 +73,7 @@ import { fadeSettings } from "@/lib/fade";
 import type { HeaderTextureStyle } from "@/lib/headerWash";
 import type { WebDisplayPrefs } from "@/lib/prefs";
 import { ApiError, type SeptenaApiClient } from "@/lib/api/client";
-import { accountPlan, currentTier, isDeviceNotSyncing, statusLine, tierCard, tiersAbove, upsellMoment, type PlanTier } from "@/lib/plans";
+import { accountPlan, currentTier, isDeviceNotSyncing, planBrandHex, statusLine, tierCard, tiersAbove, upsellMoment, type PlanTier } from "@/lib/plans";
 import type { WebSyncEngine } from "@/lib/sync/engine";
 import type {
   AccessSummary,
@@ -84,7 +84,7 @@ import type {
   StoreSnapshot,
 } from "@/lib/types";
 import { HeaderWashPreview } from "./HeaderWash";
-import { PlanBenefitRow, PlanHead, PlanMark, PlanPriceLine, PlanSheet, PlanUpsellCard } from "./PlanLanguage";
+import { PlanBenefitRow, PlanHead, PlanMark, PlanPriceLine, PlanSheet, PlanUpsellCard, PlanWash } from "./PlanLanguage";
 import { previewAccess, previewEntitlement, type PlanPreviewPreset } from "@/lib/planPreview";
 import { SignInMethodsSection } from "./SignInMethodsSection";
 import { AccountAvatar, AvatarEditor, type AccountAvatarController } from "./Avatar";
@@ -574,6 +574,9 @@ export function SettingsModal({
       : null;
   const currentAccent =
     typeof snapshot.settings.accentColor === "string" ? snapshot.settings.accentColor : "colorful";
+  const activeFruit =
+    DESIGN_TOKENS.fruitAccents.find((f) => f.id === currentAccent) ?? DESIGN_TOKENS.fruitAccents[0];
+  const brandHex = planBrandHex(activeFruit, isDark);
   const currentTexture = (
     typeof snapshot.settings.canvasTexture === "string" ? snapshot.settings.canvasTexture : "none"
   ) as HeaderTextureStyle;
@@ -1456,23 +1459,28 @@ export function SettingsModal({
       case "plus_offer":
         return (
           <div className="space-y-4 py-2 text-xs">
-            {planCurrent ? (
-              <PlanHead
-                tier={planCurrent}
-                lang={lang}
-                line={
-                  planStatusText ?? registryText(tierCard(planCurrent)?.detail ?? "", lang)
-                }
-              />
-            ) : (
-              <div>
-                <p className="text-base font-bold text-[var(--text-primary)]">{registryText(PLAN_UI.headline, lang)}</p>
-                <p className="mt-1 text-[13px] text-[var(--text-secondary)]">{registryText(PLAN_UI.subhead, lang)}</p>
-                {planStatusText ? (
-                  <p className="mt-2 text-xs text-[var(--text-secondary)]">{planStatusText}</p>
-                ) : null}
+            <div className="relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
+              <PlanWash tier={planCurrent ?? "plus"} isDark={isDark} brandHex={brandHex} height={150} />
+              <div className="relative z-10">
+                {planCurrent ? (
+                  <PlanHead
+                    tier={planCurrent}
+                    lang={lang}
+                    line={
+                      planStatusText ?? registryText(tierCard(planCurrent)?.detail ?? "", lang)
+                    }
+                  />
+                ) : (
+                  <div>
+                    <p className="text-base font-bold text-[var(--text-primary)]">{registryText(PLAN_UI.headline, lang)}</p>
+                    <p className="mt-1 text-[13px] text-[var(--text-secondary)]">{registryText(PLAN_UI.subhead, lang)}</p>
+                    {planStatusText ? (
+                      <p className="mt-2 text-xs text-[var(--text-secondary)]">{planStatusText}</p>
+                    ) : null}
+                  </div>
+                )}
               </div>
-            )}
+            </div>
             {deviceBlocked && secondDeviceMoment ? (
               <div className="rounded-xl border border-[var(--border-subtle)] p-3">
                 <p className="font-semibold text-[var(--text-primary)]">{registryText(secondDeviceMoment.title, lang)}</p>
@@ -1503,20 +1511,23 @@ export function SettingsModal({
               </div>
             ) : null}
             {planAbove.map((t) => (
-              <div key={t} className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
-                <PlanHead tier={t} lang={lang} markSize={40} line={registryText(tierCard(t)?.detail ?? "", lang)} />
-                {(t === "pro" ? PLAN_UI.benefits.pro : PLAN_UI.benefits.plus).map((b) => (
-                  <PlanBenefitRow key={b.id} benefit={b} lang={lang} />
-                ))}
-                <PlanPriceLine tier={t} lang={lang} />
-                <button
-                  type="button"
-                  onClick={() => setPlanSheet({ upsellId: null, tier: t })}
-                  className="rounded-lg px-3 py-1.5 text-sm font-semibold"
-                  style={{ background: "var(--brand)", color: "var(--brand-ink)" }}
-                >
-                  {registryText(t === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
-                </button>
+              <div key={t} className="relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
+                <PlanWash tier={t} isDark={isDark} brandHex={brandHex} height={120} />
+                <div className="relative z-10 space-y-3">
+                  <PlanHead tier={t} lang={lang} markSize={40} line={registryText(tierCard(t)?.detail ?? "", lang)} />
+                  {(t === "pro" ? PLAN_UI.benefits.pro : PLAN_UI.benefits.plus).map((b) => (
+                    <PlanBenefitRow key={b.id} benefit={b} lang={lang} />
+                  ))}
+                  <PlanPriceLine tier={t} lang={lang} />
+                  <button
+                    type="button"
+                    onClick={() => setPlanSheet({ upsellId: null, tier: t })}
+                    className="rounded-lg px-3 py-1.5 text-sm font-semibold"
+                    style={{ background: "var(--brand)", color: "var(--brand-ink)" }}
+                  >
+                    {registryText(t === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
+                  </button>
+                </div>
               </div>
             ))}
             {planAbove.length > 0 ? (
@@ -3106,6 +3117,8 @@ export function SettingsModal({
         lang={lang}
         deviceNotSyncing={deviceBlocked}
         onSyncThisDevice={handleSyncThisDevice}
+        isDark={isDark}
+        brandHex={brandHex}
       />
     </div>
     </>

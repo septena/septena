@@ -20,6 +20,7 @@ import {
 import {
   accountPlan,
   currentTier,
+  planBrandHex,
   planColors,
   statusLine,
   tierBenefits,
@@ -38,6 +39,7 @@ import {
   PlanSheet,
   PlanUpsellBanner,
   PlanUpsellCard,
+  PlanWash,
   PlanWordmark,
 } from "./PlanLanguage";
 
@@ -118,6 +120,7 @@ export function SystemPreview({
   const isDark = theme === "dark";
   const accentHex = isDark ? activeFruit.dark : activeFruit.light;
   const accentCheckHex = isDark ? activeFruit.checkDark : activeFruit.checkLight;
+  const brandHex = planBrandHex(activeFruit, isDark);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -392,6 +395,27 @@ export function SystemPreview({
               </div>
             </div>
           </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {(["plus", "pro"] as const).map((tier) => (
+              <div
+                key={`wash-${tier}`}
+                className="relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4"
+              >
+                <PlanWash tier={tier} isDark={isDark} brandHex={brandHex} height={150} />
+                <div className="relative z-10 space-y-2">
+                  <p className="font-mono-tabular text-[11px] uppercase tracking-wide text-[var(--text-secondary)]">
+                    PlanWash · {tier}
+                  </p>
+                  <PlanHead
+                    tier={tier}
+                    line={registryText(tierCard(tier)?.detail ?? "", lang)}
+                    lang={lang}
+                    markSize={44}
+                  />
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
 
         {/* 2. Onboarding & first-run */}
@@ -526,6 +550,27 @@ export function SystemPreview({
                 </div>
               ))}
             </div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {(["plus", "pro"] as const).map((tier) => (
+              <div
+                key={`wash-${tier}`}
+                className="relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4"
+              >
+                <PlanWash tier={tier} isDark={isDark} brandHex={brandHex} height={150} />
+                <div className="relative z-10 space-y-2">
+                  <p className="font-mono-tabular text-[11px] uppercase tracking-wide text-[var(--text-secondary)]">
+                    PlanWash · {tier}
+                  </p>
+                  <PlanHead
+                    tier={tier}
+                    line={registryText(tierCard(tier)?.detail ?? "", lang)}
+                    lang={lang}
+                    markSize={44}
+                  />
+                </div>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -692,21 +737,26 @@ export function SystemPreview({
                 tier: {liveTier ?? "free"} · above: {liveAbove.length > 0 ? liveAbove.join(", ") : "none"}
               </span>
             </div>
-            {liveTier ? (
-              <PlanHead
-                tier={liveTier}
-                lang={lang}
-                line={liveStatusText ?? registryText(tierCard(liveTier)?.detail ?? "", lang)}
-              />
-            ) : (
-              <div>
-                <p className="text-base font-bold text-[var(--text-primary)]">{registryText(PLAN_UI.headline, lang)}</p>
-                <p className="mt-1 text-[13px] text-[var(--text-secondary)]">{registryText(PLAN_UI.subhead, lang)}</p>
-                {liveStatusText ? (
-                  <p className="mt-2 text-xs text-[var(--text-secondary)]">{liveStatusText}</p>
-                ) : null}
+            <div className="relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4">
+              <PlanWash tier={liveTier ?? "plus"} isDark={isDark} brandHex={brandHex} height={150} />
+              <div className="relative z-10">
+                {liveTier ? (
+                  <PlanHead
+                    tier={liveTier}
+                    lang={lang}
+                    line={liveStatusText ?? registryText(tierCard(liveTier)?.detail ?? "", lang)}
+                  />
+                ) : (
+                  <div>
+                    <p className="text-base font-bold text-[var(--text-primary)]">{registryText(PLAN_UI.headline, lang)}</p>
+                    <p className="mt-1 text-[13px] text-[var(--text-secondary)]">{registryText(PLAN_UI.subhead, lang)}</p>
+                    {liveStatusText ? (
+                      <p className="mt-2 text-xs text-[var(--text-secondary)]">{liveStatusText}</p>
+                    ) : null}
+                  </div>
+                )}
               </div>
-            )}
+            </div>
             {liveTier ? (
               <div className="space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-secondary)]">
@@ -722,20 +772,26 @@ export function SystemPreview({
             {liveAbove.length > 0 && (
               <div className="grid gap-4 border-t border-[var(--border-subtle)] pt-4 md:grid-cols-2">
                 {liveAbove.map((t) => (
-                  <div key={t} className="space-y-3 rounded-xl border border-[var(--border-subtle)] p-4">
-                    <PlanHead tier={t} lang={lang} markSize={40} line={registryText(tierCard(t)?.detail ?? "", lang)} />
-                    {tierBenefits(t).map((b) => (
-                      <PlanBenefitRow key={b.id} benefit={b} lang={lang} />
-                    ))}
-                    <PlanPriceLine tier={t} lang={lang} />
-                    <button
-                      type="button"
-                      onClick={() => setModalSheet({ upsellId: null, tier: t, forceLowerPlan: false })}
-                      className="rounded-lg px-3 py-1.5 text-sm font-semibold"
-                      style={{ background: "var(--brand)", color: "var(--brand-ink)" }}
-                    >
-                      {registryText(t === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
-                    </button>
+                  <div
+                    key={t}
+                    className="relative overflow-hidden rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] p-4"
+                  >
+                    <PlanWash tier={t} isDark={isDark} brandHex={brandHex} height={120} />
+                    <div className="relative z-10 space-y-3">
+                      <PlanHead tier={t} lang={lang} markSize={40} line={registryText(tierCard(t)?.detail ?? "", lang)} />
+                      {tierBenefits(t).map((b) => (
+                        <PlanBenefitRow key={b.id} benefit={b} lang={lang} />
+                      ))}
+                      <PlanPriceLine tier={t} lang={lang} />
+                      <button
+                        type="button"
+                        onClick={() => setModalSheet({ upsellId: null, tier: t, forceLowerPlan: false })}
+                        className="rounded-lg px-3 py-1.5 text-sm font-semibold"
+                        style={{ background: "var(--brand)", color: "var(--brand-ink)" }}
+                      >
+                        {registryText(t === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -848,6 +904,8 @@ export function SystemPreview({
         onSyncThisDevice={async () => {
           setSyncSimulated(true);
         }}
+        isDark={isDark}
+        brandHex={brandHex}
       />
 
       <FirstRunModal

@@ -14,8 +14,9 @@ interface HeaderWashProps {
   accentHex: string;
   intensity: number;
   motion: "still" | "slowDrift";
-  dayISO: string;
+  dayISO?: string;
   projectId?: string | null;
+  seed?: number;
   fadeHeight?: number;
   fullBleed?: boolean;
 }
@@ -26,8 +27,9 @@ export function HeaderWash({
   accentHex,
   intensity,
   motion,
-  dayISO,
+  dayISO = "",
   projectId,
+  seed: explicitSeed,
   fadeHeight = 260,
   fullBleed = false,
 }: HeaderWashProps) {
@@ -39,7 +41,7 @@ export function HeaderWash({
     if (!canvas || style === "none") return;
 
     const accent = hexToRgbTriple(accentHex);
-    const seed = resolvedWashSeed(dayISO, projectId);
+    const seed = explicitSeed ?? resolvedWashSeed(dayISO, projectId);
     const reduceMotion =
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -106,7 +108,7 @@ export function HeaderWash({
       ro.disconnect();
       if (rafId) cancelAnimationFrame(rafId);
     };
-  }, [accentHex, dayISO, fadeHeight, fullBleed, intensity, isDark, motion, projectId, style]);
+  }, [accentHex, dayISO, explicitSeed, fadeHeight, fullBleed, intensity, isDark, motion, projectId, style]);
 
   if (style === "none") return null;
 
