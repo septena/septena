@@ -2161,8 +2161,9 @@ final class SeptaskKitTaskListController: NSViewController {
     for task in vanished {
       let tag = leaveLedger.take(task.id)
       let isLocal = tag.isLocal || locallyChanged.contains(task.id)
-      let leave = tag.override ?? TaskLeaveRule.leaveCause(
-        before: TaskLeaveFacts(task), after: facts[task.id], today: today)
+      let before = TaskLeaveFacts(task)
+      let leave = tag.override.map { TaskLeaveRule.tagged($0, before: before) }
+        ?? TaskLeaveRule.leaveCause(before: before, after: facts[task.id], today: today)
       switch leave.cause {
       case .done, .cancelled:
         if task.status == .open, !keepsFinished, !isLocal {
@@ -4037,6 +4038,18 @@ final class SeptaskKitTaskListController: NSViewController {
     switch filter {
     case .logbook, .recentlyDeleted: dropsFinished = false
     default: dropsFinished = true
+    }
+    // A proposal turned down dissolves where it sits (cause `dismissed`,
+    // docs/TASK_LEAVE_MOTION_SPEC.md §4): no struck-through settle. The
+    // reload reads the cause from the store and plays the dissolve.
+    if dropsFinished, tasks.contains(where: \.isProposalBox) {
+      let proposalIDs = tasks.filter(\.isProposalBox).map(\.id)
+      noteInboxGesture(ids: proposalIDs)
+      leaveLedger.tag(proposalIDs)
+      TaskUndo.recordCancel(ids: proposalIDs.filter { mutator.cancel(id: $0) }, mutator: mutator)
+      let rest = tasks.filter { !$0.isProposalBox }
+      if rest.isEmpty { reload() } else { applyCancel(rest) }
+      return
     }
     guard dropsFinished else {
       // Undo only what committed (#826).
@@ -7873,8 +7886,11 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     checkbox.isDone = done
     // The box carries readiness and Today the same way TaskCheckbox does:
     // dashed = unratified proposal, a sun inside = on Today.
-    let isProposal = task.isInTriageBand && task.source == TaskSource.mcp
+    let isProposal = task.isProposalBox
     checkbox.isDashed = !done && isProposal
+    // An accepted proposal closes its dashes (`ProposalAcceptMotion`).
+    checkbox.acceptCloseStart = ProposalAcceptMotion.observe(
+      id: task.id, isDashed: checkbox.isDashed, isOpen: !done && task.deletedAt == nil)
     // The same rule as `TaskCheckboxModel.isToday` (`TaskRowMarks`): no sun
     // on the Today screen itself, where every row is on Today already.
     let isInFadedPile = filter == .review && task.isFaded

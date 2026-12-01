@@ -12,8 +12,15 @@ object TaskProvenance {
     /** True when an agent added the task over MCP. */
     fun isAgentAuthored(source: String?): Boolean = source == RegistryEntityEnums.TaskSource.MCP
 
-    /** An agent added the task and the user has not accepted it (ADR 0039). */
+    /** An agent added the task and the user has not accepted it (ADR 0039). The fade rule reads this. */
     fun isProposal(source: String?, acknowledgedAt: String?): Boolean = isAgentAuthored(source) && acknowledgedAt == null
+
+    /**
+     * The row draws as an agent proposal, a dashed box (docs/TASK_ROW_LANGUAGE_SPEC.md §3): in the
+     * Inbox band (core membership `inTriageBand`) and added by an agent. The same rule as Swift
+     * `SeptenaTask.isProposalBox` and web `isProposalBox`.
+     */
+    fun isInboxProposal(inTriageBand: Boolean, source: String?): Boolean = inTriageBand && isAgentAuthored(source)
 
     /**
      * The author's name: the agent's connector name (`sourceClient`), else the

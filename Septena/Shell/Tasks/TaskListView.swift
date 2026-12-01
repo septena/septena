@@ -4413,6 +4413,17 @@ struct TaskListView: View {
   private func applyCancel(_ id: String) {
     Haptics.warning()
     noteInboxGesture(ids: [id])
+    // A proposal turned down dissolves where it sits (cause `dismissed`,
+    // docs/TASK_LEAVE_MOTION_SPEC.md §4): no struck-through settle. The
+    // reload reads the cause from the store and plays the dissolve.
+    if currentTask(id: id)?.isProposalBox == true {
+      model.leave.ledger.tag([id])
+      guard mutator.cancel(id: id) else { return }
+      TaskUndo.recordCancel(ids: [id], mutator: mutator)
+      evaluateInboxZero()
+      Task { await load() }
+      return
+    }
     let previousStatus = currentTask(id: id)?.status ?? .open
     // Cancellation settles exactly like completion: the row lingers in place
     // for the beat (struck through + dimmed), then fades out and lives on in

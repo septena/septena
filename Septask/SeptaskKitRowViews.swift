@@ -56,6 +56,14 @@ final class KitCheckboxView: NSButton {
   var cornerDot = false { didSet { syncDisplay() } }
   /// A fresh, unacknowledged agent-created row — the cue ring.
   var agentCue = false { didSet { syncDisplay() } }
+  /// When the accept close started (`ProposalAcceptMotion`), while it plays:
+  /// the box was dashed a moment ago and the dashes now close into a solid
+  /// line, drawn frame by frame on the registry curve. `nil` stops it.
+  var acceptCloseStart: Date? = nil {
+    didSet { if acceptCloseStart != oldValue { refreshAcceptClose() } }
+  }
+  /// Drives the accept close's frames; nil when no close plays.
+  private var closeLink: CADisplayLink?
   /// Select mode (#841, a multi-selection of two or more rows): non-nil draws
   /// the selection mark (`registry/icons.json` `selection.mark`) in place of
   /// the box, filled when true. A click then runs `onSelectionToggle`.
@@ -70,7 +78,34 @@ final class KitCheckboxView: NSButton {
   private var usesStandardBox: Bool {
     if selectionMark != nil { return false }
     if isDone && !AppearancePreferences.shared.isColorful { return false }
-    return isDone || !isDashed
+    return isDone || (!isDashed && closeLink == nil)
+  }
+
+  /// Starts or stops the accept close. Reduce Motion draws the solid box at once.
+  private func refreshAcceptClose() {
+    let plays = acceptCloseStart.map { ProposalAcceptMotion.elapsedFraction(since: $0) < 1 } ?? false
+    if plays, !isDashed, !isDone, !KitMotion.reduce {
+      if closeLink == nil {
+        let link = displayLink(target: self, selector: #selector(stepAcceptClose))
+        link.add(to: .main, forMode: .common)
+        closeLink = link
+      }
+    } else if let link = closeLink {
+      link.invalidate()
+      closeLink = nil
+    }
+    syncDisplay()
+  }
+
+  @objc private func stepAcceptClose() {
+    guard let start = acceptCloseStart, !isDashed, !isDone,
+          ProposalAcceptMotion.elapsedFraction(since: start) < 1 else {
+      closeLink?.invalidate()
+      closeLink = nil
+      syncDisplay()
+      return
+    }
+    needsDisplay = true
   }
 
   func refreshAppearance() {
@@ -291,9 +326,15 @@ final class KitCheckboxView: NSButton {
     path.lineWidth = Self.stroke
     if isDashed {
       // Unratified proposal — the readiness form from language v2.
-      let dash: [CGFloat] = [CGFloat(RegistryTokens.Checkbox.proposalDash),
-                             CGFloat(RegistryTokens.Checkbox.proposalGap)]
+      let dash = ProposalAcceptMotion.dash(progress: 0)
       path.setLineDash(dash, count: dash.count, phase: 0)
+    } else if closeLink != nil, let start = acceptCloseStart {
+      // The accept close: the gap shrinks to 0 on the registry curve.
+      let progress = ProposalAcceptMotion.eased(ProposalAcceptMotion.elapsedFraction(since: start))
+      if progress < 1 {
+        let dash = ProposalAcceptMotion.dash(progress: progress)
+        path.setLineDash(dash, count: dash.count, phase: 0)
+      }
     }
     SeptaskKitTheme.checkboxStroke.setStroke()
     path.stroke()

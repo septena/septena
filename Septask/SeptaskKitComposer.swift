@@ -766,9 +766,11 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// was touched.
   func refreshPills(with task: SeptenaTask, listName: String?) {
     let done = task.status != .open
-    let isProposal = task.isInTriageBand && task.source == TaskSource.mcp
+    let isProposal = task.isProposalBox
     checkbox.isDone = done
     checkbox.isDashed = !done && isProposal
+    checkbox.acceptCloseStart = ProposalAcceptMotion.observe(
+      id: task.id, isDashed: checkbox.isDashed, isOpen: !done && task.deletedAt == nil)
     checkbox.isToday = TaskRowMarks.showsTodaySun(task, listIsToday: listIsToday, today: DayClock.appToday)
     checkbox.tenureFill = TaskRowFlags.agingEnabled ? task.fadeFill() : nil
     checkbox.cornerDot = !done && !isProposal && task.conversation.hasStarted && deriveConvo(task.conversation).badge != nil

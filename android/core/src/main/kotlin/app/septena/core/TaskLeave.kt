@@ -12,6 +12,8 @@ import java.time.LocalDate
  * `registry/shell-conformance/leave-cause.json`.
  */
 enum class LeaveCause(val wire: String) {
+    /** A proposal (dashed box) the user dropped or deleted: it dissolves (spec §4). */
+    DISMISSED("dismissed"),
     DELETED("deleted"),
     DONE("done"),
     FADED("faded"),
@@ -51,6 +53,8 @@ data class LeaveRow(
     val deleted: Boolean = false,
     val hasFadedAt: Boolean = false,
     val dropReason: String? = null,
+    /** The list drew the row as an agent proposal (a dashed box). Read from `before` only. */
+    val proposal: Boolean = false,
 ) {
     companion object {
         fun of(task: TaskSnapshot, dropReason: String? = null): LeaveRow = LeaveRow(
@@ -78,6 +82,13 @@ object TaskLeave {
 
     /** [before] is the row as the list drew it; [after] the store row after the change, null when gone. First match wins. */
     fun classify(before: LeaveRow, after: LeaveRow?, today: LocalDate): Leave {
+        // Rule 0: a proposal the user turned down (dropped or deleted) dissolves. One let go by the fade stays faded.
+        if (before.proposal) {
+            if (after == null || after.deleted) return Leave(LeaveCause.DISMISSED)
+            if (after.status == RegistryEntityEnums.TaskStatus.CANCELLED && after.dropReason != DROP_REASON_FADED) {
+                return Leave(LeaveCause.DISMISSED)
+            }
+        }
         if (after == null || after.deleted) return Leave(LeaveCause.DELETED)
         if (after.status == RegistryEntityEnums.TaskStatus.DONE) return Leave(LeaveCause.DONE)
         if (after.status == RegistryEntityEnums.TaskStatus.CANCELLED) {

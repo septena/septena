@@ -2049,7 +2049,9 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         )
         val naturalRows = HashMap<String, LeaveRow>()
         for (section in natural) for (item in section) {
-            recordsById[item.id]?.let { (record, snapshot) -> LeaveRow.of(record, snapshot) }?.let { naturalRows[item.id] = it }
+            // `proposal`: a dashed row that is dropped or deleted dissolves (cause `dismissed`).
+            recordsById[item.id]?.let { (record, snapshot) -> LeaveRow.of(record, snapshot) }
+                ?.let { naturalRows[item.id] = it.copy(proposal = item.isProposal) }
         }
         val areaEmojis = areaRecords.mapNotNull { item -> (item.location as? TaskHomeLocation.Area)?.id?.let { it to item.emoji } }.toMap()
         val leavesBefore = graph.taskLeave.state.value

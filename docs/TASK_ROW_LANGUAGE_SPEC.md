@@ -152,6 +152,35 @@ Two servers, edited in lockstep (`CLAUDE.md`): in-app `LocalMCPServer`
 - **Tappable:** every box form (plain / dashed / dotted / done) toggles
   completion on tap. Opening the conversation is a **row** tap, never the box.
 
+#### 3.1.1 Accept and dismiss motion (built 2026-12-01)
+
+Every platform (iPhone, iPad, Mac, Android, Windows, web) plays the same two
+moments on a proposal box. All numbers live in `registry/tokens.json`.
+
+- **Accept: the dashes close.** When a dashed box turns solid on an open task
+  (the user moved it to Today, gave it a date or a place, or opened a dated
+  proposal), the gap of the dash pattern shrinks to 0 and the dash grows by
+  the same amount, so the stroke draws closed. Duration
+  `checkbox.acceptCloseMs`, curve `checkbox.acceptCloseCurve` (a cubic
+  Bezier, x1 y1 x2 y2). Then the row goes on as a normal task. The flip comes
+  from the data, so an accept on another device or by an agent closes the
+  same way. The state is kept per task id, not per view
+  (`ProposalAcceptMotion` in Swift and Kotlin, `web/src/lib/proposalAccept.ts`),
+  because the row is drawn again when it crosses from the Inbox band into
+  Today; a row drawn again mid-close picks the close up where it is.
+- **The haptic stays at the gesture.** Accepting a proposal plays `commit`
+  (`docs/HAPTICS_SPEC.md` rule 3) where the user acts, which is the frame the
+  close starts. The close itself plays no haptic: task data never drives one.
+- **Dismiss: the box dissolves.** Dropping or deleting a proposal is the
+  leave cause `dismissed` (`docs/TASK_LEAVE_MOTION_SPEC.md` §3, rule 0): the
+  row fades in place over `motion.leave.dissolveMs` and collapses over
+  `motion.leave.exitMs`, with no struck-through settle and no chip.
+- **Reduce Motion:** the box turns solid at once, and the dismissed row takes
+  the plain fade.
+- **One rule for the dashed box.** `isProposalBox` (Swift `SeptenaTask`, web
+  `proposalAccept.ts`) and `TaskProvenance.isInboxProposal` (Kotlin, Android
+  and Windows): core membership `inTriageBand` and `source == mcp`.
+
 ### 3.2 Right slot — location & time
 
 Precedence into the single flexible slot (micro-glyphs always ride along):

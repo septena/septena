@@ -143,6 +143,7 @@ import {
   remoteMomentHoldMs,
   type MomentRow,
 } from "@/lib/remoteMoments";
+import { isProposalBox } from "@/lib/proposalAccept";
 import type { RowLeave, RowLeaveChip } from "./LeaveChip";
 import { formatUpcomingDayLabel } from "@/lib/upcomingGroups";
 import { TOAST_DURATION_MS, UndoStack, type UndoSnapshot } from "@/lib/sync/undo";
@@ -1925,7 +1926,10 @@ export function SeptenaApp() {
   const cancelTask = useCallback(
     async (task: TaskRow) => {
       const inLogbook = destination.kind === "smart" && destination.id === "logbook";
-      if (!inLogbook) settle.start(task.id, { reviewGroup: reviewGroupForSettle(task) });
+      // A proposal turned down dissolves where it sits (cause `dismissed`): no
+      // struck-through settle. The leave diff reads the cause from the store.
+      const proposal = task.status === "open" && isProposalBox(task, evaluateTask(task).membership);
+      if (!inLogbook && !proposal) settle.start(task.id, { reviewGroup: reviewGroupForSettle(task) });
       noteInboxGesture([task.id]);
       await engine.cancelTask(task);
       undoStack.record(
@@ -1940,7 +1944,7 @@ export function SeptenaApp() {
         true,
       );
     },
-    [destination, engine, noteInboxGesture, reviewGroupForSettle, settle, undoStack],
+    [destination, engine, evaluateTask, noteInboxGesture, reviewGroupForSettle, settle, undoStack],
   );
 
   const completeMany = useCallback(
@@ -2999,7 +3003,10 @@ export function SeptenaApp() {
   // changes go through the same diff; a gesture tag (noteGesture) only tells
   // them apart and carries the size of the change. The key resets the diff
   // when the list, its filter or the day changes: that is not a leave.
-  const leaveBaselineRef = useRef<{ key: string; rows: Map<string, { task: TaskRow; pinned: boolean }> } | null>(null);
+  const leaveBaselineRef = useRef<{
+    key: string;
+    rows: Map<string, { task: TaskRow; pinned: boolean; proposal: boolean }>;
+  } | null>(null);
   const leaveListKey = [
     bootPhase,
     destination.kind,
@@ -3013,11 +3020,13 @@ export function SeptenaApp() {
   const leaveContextRef = useRef({ origin: syncState.snapshotOrigin, chipOf: leaveChipOf, reviewGroupForSettle });
   leaveContextRef.current = { origin: syncState.snapshotOrigin, chipOf: leaveChipOf, reviewGroupForSettle };
   useLayoutEffect(() => {
-    const rows = new Map<string, { task: TaskRow; pinned: boolean }>();
+    const rows = new Map<string, { task: TaskRow; pinned: boolean; proposal: boolean }>();
     for (const item of onScreenTasks) {
       rows.set(item.task.id, {
         task: item.task,
         pinned: settleSnap.entries.has(item.task.id) || leaveSnap.entries.has(item.task.id),
+        // A dashed row that is dropped or deleted dissolves (cause `dismissed`).
+        proposal: isProposalBox(item.task, item.membership),
       });
     }
     const prev = leaveBaselineRef.current;
@@ -3026,11 +3035,11 @@ export function SeptenaApp() {
     if (!prev || prev.key !== leaveListKey || bootPhase !== "signed_in") return;
     if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
 
-    const vanished: { id: string; before: TaskRow }[] = [];
+    const vanished: { id: string; before: TaskRow; proposal: boolean }[] = [];
     for (const [id, row] of prev.rows) {
       // A pinned row that is gone has finished its settle or its exit.
       if (rows.has(id) || row.pinned) continue;
-      vanished.push({ id, before: row.task });
+      vanished.push({ id, before: row.task, proposal: row.proposal });
     }
     if (vanished.length === 0) return;
 
@@ -3040,9 +3049,9 @@ export function SeptenaApp() {
     const reducedMotion =
       typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
     const starts: LeaveStart[] = [];
-    for (const { id, before } of vanished) {
+    for (const { id, before, proposal } of vanished) {
       const after = taskByIdForLeave.get(id) ?? null;
-      const result = leaveCause(leaveTaskOf(before), after ? leaveTaskOf(after) : null, todayYMD);
+      const result = leaveCause(leaveTaskOf(before, proposal), after ? leaveTaskOf(after) : null, todayYMD);
       const remote = ctx.origin === "sync" && !leave.isGestured(id);
       // Done and cancelled replay the completion stamp and settle (§6), silently.
       // Over the batch cap they take their fade at once with the rest.

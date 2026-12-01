@@ -1,6 +1,7 @@
 package app.septena.ui
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -311,9 +312,34 @@ fun SeptenaTaskCheckbox(
     cornerDot: Boolean = false,
     /** Set when an agent just replied: the corner dot pops in ([UnreadCornerDot]). */
     cornerDotPoppedAt: RemoteMomentMark? = null,
+    /**
+     * The task id, for the accept motion ([ProposalAcceptMotion]): when this box was dashed and now
+     * is not, the dashes close into a solid line. Null for a box that is never a proposal.
+     */
+    proposalId: String? = null,
+    /** False for a done or cancelled task: its box never plays the accept close. */
+    isOpen: Boolean = !checked,
 ) {
     val motion = LocalCompletionMotion.current
     val anatomy = LocalTaskRowAnatomy.current
+    // The accept close: 0 is the dashed box, 1 the solid one. Reduce Motion turns it solid at once.
+    val close = proposalId?.let { ProposalAcceptMotion.observe(it, dashed, isOpen, anatomy.acceptCloseMs) }
+    val closeProgress = remember { Animatable(1f) }
+    var playedClose by remember { mutableStateOf<ProposalAcceptMotion.Close?>(null) }
+    LaunchedEffect(close) {
+        if (close == null || motion.leave.reduceMotion) {
+            closeProgress.snapTo(1f)
+            playedClose = close
+            return@LaunchedEffect
+        }
+        val total = anatomy.acceptCloseMs
+        val elapsed = close.elapsedMs.coerceIn(0L, total.toLong()).toInt()
+        closeProgress.snapTo(elapsed.toFloat() / total)
+        playedClose = close
+        val curve = anatomy.acceptCloseCurve
+        val easing = if (curve.size == 4) CubicBezierEasing(curve[0], curve[1], curve[2], curve[3]) else FastOutSlowInEasing
+        closeProgress.animateTo(1f, tween(durationMillis = (total - elapsed).coerceAtLeast(1), easing = easing))
+    }
     val fillColor = MaterialTheme.colorScheme.primary
     val checkColor = MaterialTheme.colorScheme.onPrimary
     val strokeColor = MaterialTheme.colorScheme.onSurface.copy(
@@ -427,8 +453,15 @@ fun SeptenaTaskCheckbox(
                 }
             } else {
                 if (fillAlpha < 0.99f) {
-                    val dash = if (dashed && anatomy.proposalDash > 0f && anatomy.proposalGap > 0f) {
-                        PathEffect.dashPathEffect(floatArrayOf(anatomy.proposalDash.dp.toPx(), anatomy.proposalGap.dp.toPx()))
+                    // Dashed for a proposal; after an accept the gap shrinks to 0 (the dash grows by as much).
+                    val progress = when {
+                        dashed -> 0f
+                        close != null && playedClose !== close && !motion.leave.reduceMotion -> 0f
+                        else -> closeProgress.value
+                    }
+                    val dash = if (progress < 1f && anatomy.proposalDash > 0f && anatomy.proposalGap > 0f) {
+                        val gapPx = anatomy.proposalGap.dp.toPx()
+                        PathEffect.dashPathEffect(floatArrayOf(anatomy.proposalDash.dp.toPx() + gapPx * progress, gapPx * (1f - progress)))
                     } else {
                         null
                     }
@@ -706,6 +739,8 @@ fun TaskCardRow(
                                 dashed = task.isProposal && !task.isCompleted && !task.isCancelled,
                                 cornerDot = task.hasUnreadContext,
                                 cornerDotPoppedAt = task.agentRepliedAt,
+                                proposalId = task.id.takeIf { task.leave == null },
+                                isOpen = !task.isCompleted && !task.isCancelled,
                                 innerMark = if (boxMark?.material != null) {
                                     {
                                         RegistryIconGlyph(

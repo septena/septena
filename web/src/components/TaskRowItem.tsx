@@ -3,7 +3,7 @@
 import { SURFACES_CATALOG } from "../lib/generated/registries";
 import type { MissedRepeatBehavior } from "../lib/types";
 
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   AlignLeft,
   Bell,
@@ -38,6 +38,7 @@ import {
   X,
 } from "lucide-react";
 import { attributeLabel } from "@/lib/dateBoard";
+import { PROPOSAL_ACCEPT, isProposalBox, observeProposalBox } from "@/lib/proposalAccept";
 import { ACTIONS_CATALOG, DESIGN_TOKENS, registryText } from "@/lib/generated/registries";
 import {
   completedLocalDay,
@@ -304,10 +305,30 @@ export function useCompletionPulse(isDone: boolean, animate: boolean, replay = f
   return justChecked;
 }
 
+/**
+ * The accept close of a proposal box (`observeProposalBox`): while it plays,
+ * the elapsed ms; else null. Re-renders once when it ends. Reduce Motion turns
+ * the box solid at once.
+ */
+function useAcceptClose(start: number | null): number | null {
+  const [, setTick] = useState(0);
+  const reduced =
+    typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
+  const now = Date.now();
+  const active = start !== null && !reduced && now - start < PROPOSAL_ACCEPT.closeMs;
+  useEffect(() => {
+    if (!active || start === null) return;
+    const timer = setTimeout(() => setTick((n) => n + 1), Math.max(0, PROPOSAL_ACCEPT.closeMs - (Date.now() - start)) + 16);
+    return () => clearTimeout(timer);
+  }, [active, start]);
+  return active && start !== null ? now - start : null;
+}
+
 export function TaskCheckboxControl({
   isDone,
   isCancelled,
   isProposal,
+  proposalId,
   hasCornerDot,
   dotPop,
   justChecked,
@@ -318,6 +339,8 @@ export function TaskCheckboxControl({
   isDone: boolean;
   isCancelled: boolean;
   isProposal: boolean;
+  /** The task id, for the accept close: a box that was dashed and now is not closes its dashes. */
+  proposalId?: string;
   hasCornerDot: boolean;
   /** An agent just replied (lib/remoteMoments.ts): the corner dot pops in. */
   dotPop?: boolean;
@@ -328,6 +351,12 @@ export function TaskCheckboxControl({
   fadedMark?: boolean;
   onToggle: (e: React.MouseEvent) => void;
 }) {
+  const isOpen = !isDone && !isCancelled;
+  const closeElapsedMs = useAcceptClose(
+    proposalId ? observeProposalBox(proposalId, isProposal && isOpen, isOpen) : null,
+  );
+  // While the dashes close, the box keeps the proposal's drawing.
+  const drawsDashed = (isProposal && isOpen) || closeElapsedMs !== null;
   const showsFadedBox = Boolean(fadedMark) && !isDone && !isCancelled && !isProposal;
   const fadedBoxPercent = Math.round((FADED_MARK.boxOpacity ?? 1) * 100);
   return (
@@ -345,7 +374,7 @@ export function TaskCheckboxControl({
             ? "border-[var(--accent)] bg-[var(--accent)]"
             : isCancelled
               ? "border-[var(--text-secondary)]/40 bg-[var(--text-secondary)]/20 text-[var(--text-secondary)]"
-              : isProposal
+              : drawsDashed
                 ? "border-transparent text-[var(--checkbox-stroke)] hover:text-[var(--accent)]"
                 : "border-[var(--checkbox-stroke)] hover:border-[var(--accent)]"
         }`}
@@ -357,7 +386,7 @@ export function TaskCheckboxControl({
               : undefined
         }
       >
-        {isProposal && !isDone && !isCancelled && <ProposalDashedOutline />}
+        {drawsDashed && <ProposalDashedOutline closeElapsedMs={closeElapsedMs} />}
         {justChecked && (
           <span
             aria-hidden="true"
@@ -366,7 +395,7 @@ export function TaskCheckboxControl({
         )}
         {isDone && <Check className={`h-[11px] w-[11px] stroke-[3] ${justChecked ? "animate-check-mark" : ""}`} />}
         {isCancelled && <X className="h-[11px] w-[11px] stroke-[2.5]" />}
-        {todayMarkColor && !isDone && !isCancelled && !isProposal && (
+        {todayMarkColor && !isDone && !isCancelled && !drawsDashed && (
           <Sun
             aria-label="On Today"
             className="h-[10px] w-[10px] stroke-[2.5]"
@@ -399,9 +428,20 @@ export function TaskCheckboxControl({
  * CSS `border-dashed` leaves the dash length to the browser, so the outline is
  * an SVG stroke with the shared pattern (tokens.json `checkbox`), the same as
  * every other platform. It strokes in the box's current text color.
+ *
+ * With `closeElapsedMs` (an accept, docs/TASK_ROW_LANGUAGE_SPEC.md §3.1.1) the
+ * gap closes to 0 on the registry curve, picking up where the close is by now.
  */
-function ProposalDashedOutline() {
+function ProposalDashedOutline({ closeElapsedMs = null }: { closeElapsedMs?: number | null }) {
   const { proposalDash, proposalGap } = DESIGN_TOKENS.checkbox;
+  const closeStyle =
+    closeElapsedMs === null
+      ? undefined
+      : ({
+          "--septena-proposal-from": `${proposalDash} ${proposalGap}`,
+          "--septena-proposal-to": `${proposalDash + proposalGap} 0`,
+          animation: `septena-proposal-close ${PROPOSAL_ACCEPT.closeMs}ms ${PROPOSAL_ACCEPT.curve} -${closeElapsedMs}ms forwards`,
+        } as CSSProperties);
   return (
     <svg
       aria-hidden="true"
@@ -418,6 +458,7 @@ function ProposalDashedOutline() {
         stroke="currentColor"
         strokeWidth="1.4"
         strokeDasharray={`${proposalDash} ${proposalGap}`}
+        style={closeStyle}
       />
     </svg>
   );
@@ -565,7 +606,7 @@ export function TaskDetailEditor({
   };
 
   const todayColor = isColorfulAccent ? "var(--today-gold)" : "var(--accent)";
-  const isProposal = membership.inTriageBand && task.source === "mcp";
+  const isProposal = isProposalBox(task, membership);
   const hasCornerDot =
     !isProposal && !isDone && !isCancelled && props.convoProjection?.badge != null;
 
@@ -1408,6 +1449,7 @@ export function TaskDetailEditor({
             isDone={isDone}
             isCancelled={isCancelled}
             isProposal={isProposal}
+            proposalId={task.id}
             hasCornerDot={hasCornerDot}
             dotPop={props.dotPop}
             justChecked={justChecked}
@@ -1577,7 +1619,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
   const isCancelled = task.status === "cancelled";
   const isInactive = isDone || isCancelled;
   const isToday = membership.isOnToday;
-  const isProposal = membership.inTriageBand && task.source === "mcp";
+  const isProposal = isProposalBox(task, membership);
   const hasCornerDot = !isProposal && !isInactive && convoProjection?.badge != null;
   const isAgentAuthored = task.source === "mcp";
   const hasNotes = Boolean(task.notes && task.notes.trim().length > 0);
@@ -1917,6 +1959,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
               isDone={isDone}
               isCancelled={isCancelled}
               isProposal={isProposal}
+              proposalId={task.id}
               hasCornerDot={hasCornerDot}
               dotPop={props.dotPop}
               justChecked={justChecked}

@@ -6,6 +6,7 @@ import app.septena.core.LeaveRow
 import app.septena.core.ListBands
 import app.septena.core.SyncRecord
 import app.septena.core.TaskFadeRules
+import app.septena.core.TaskProvenance
 import app.septena.core.TaskSnapshot
 import app.septena.core.TaskViewRules
 import app.septena.core.formatUpcomingDayHeader
@@ -60,12 +61,16 @@ internal fun desktopTaskLists(
     for (record in records) {
         val task = TaskSnapshot.from(record)
         if (task.isHeading || task.deletedAt != null || task.status != RegistryEntityEnums.TaskStatus.OPEN) continue
-        LeaveRow.of(record, task)?.let { leaveRows[task.id] = it }
         val membership = TaskViewRules.membership(task, today, now)
+        // The dashed box: the same rule as every other platform (`TaskProvenance.isInboxProposal`).
+        val isProposal = TaskProvenance.isInboxProposal(membership.inTriageBand, task.source)
+        // `proposal`: a dashed row that is dropped or deleted dissolves (cause `dismissed`).
+        LeaveRow.of(record, task)?.let { leaveRows[task.id] = it.copy(proposal = isProposal) }
         val row = TaskListItem(
             id = task.id,
             title = task.title,
             isOnToday = membership.isOnToday,
+            isProposal = isProposal,
             isFaded = TaskFadeRules.isFaded(task.fadedAt),
             isStarred = task.starred,
             isRepeating = task.recurrenceUnit != null,

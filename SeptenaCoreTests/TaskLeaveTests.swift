@@ -14,12 +14,14 @@ import Testing
       let deleted: Bool
       let fadedAt: String?
       let dropReason: String?
+      let proposal: Bool?
 
       var facts: TaskLeaveFacts? {
         guard let status = TaskLeaveFacts.Status(rawValue: status) else { return nil }
         return TaskLeaveFacts(status: status, today: today, scheduled: scheduled,
                               areaId: areaId, projectId: projectId, deleted: deleted,
-                              faded: fadedAt != nil, dropReason: dropReason)
+                              faded: fadedAt != nil, dropReason: dropReason,
+                              proposal: proposal ?? false)
       }
     }
     struct Destination: Decodable {

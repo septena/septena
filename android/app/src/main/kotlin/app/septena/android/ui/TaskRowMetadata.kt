@@ -248,7 +248,7 @@ internal fun buildTaskListItem(
         hasNotes = hasNotes,
         attachmentCount = attachmentCount,
         isCancelled = snapshot.status == RegistryEntityEnums.TaskStatus.CANCELLED,
-        isProposal = TaskProvenance.isProposal(snapshot.source, snapshot.acknowledgedAt),
+        isProposal = TaskProvenance.isInboxProposal(membership.inTriageBand, snapshot.source),
     )
 }
 

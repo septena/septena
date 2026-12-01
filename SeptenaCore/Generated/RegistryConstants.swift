@@ -440,6 +440,10 @@ enum RegistryTokens {
   enum Checkbox {
     static let proposalDash: Double = 2
     static let proposalGap: Double = 1
+    /// The accept motion: the dashes close into a solid line over this many ms.
+    static let acceptCloseMs: Int = 420
+    /// The accept motion's cubic Bezier: x1, y1, x2, y2.
+    static let acceptCloseCurve: [Double] = [0.2, 0, 0, 1]
   }
   enum Radii {
     static let card: Double = 22
