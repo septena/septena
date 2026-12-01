@@ -246,7 +246,7 @@ const HAPTIC_EVENTS = ["press", "selection", "commit", "threshold", "success", "
 const CLEARED_INT_KEYS = ["minDoneToday", "sparkCount", "travelMs", "corePopMs", "minDistance", "maxDistance", "gravity", "minSparkSize", "maxSparkSize", "spinDegrees", "coreDiameter"];
 const CLEARED_FLOAT_KEYS = ["corePeakScale", "coreOpacity"];
 
-const HAPTIC_PATTERNS = ["taskDone", "taskDoneToday", "dayCleared", "inboxCleared"];
+const HAPTIC_PATTERNS = ["taskDone", "taskDoneToday", "dayCleared", "inboxCleared", "proposalArrived", "ghostCheck"];
 
 function validateCapabilities(caps) {
   assert(caps.version === 1, "capabilities.json: version must be 1");

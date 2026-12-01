@@ -41,6 +41,14 @@ data class TaskLeaveState(val entries: Map<String, TaskLeaveEntry> = emptyMap())
     fun leaving(id: String): TaskLeaveEntry? = entries[id]?.takeUnless(TaskLeaveEntry::settles)
 
     val settlingIds: Set<String> get() = entries.filterValues(TaskLeaveEntry::settles).keys
+
+    /**
+     * Rows that started a ghost check since [before]: an open row another device checked off,
+     * settling on screen. A cancel is not one. The list plays one `ghostCheck` haptic for them
+     * (docs/HAPTICS_SPEC.md §3.1).
+     */
+    fun ghostChecksSince(before: TaskLeaveState): Set<String> =
+        entries.filter { (id, entry) -> entry.cause == LeaveCause.DONE && entry.remote && id !in before.entries }.keys
 }
 
 /**

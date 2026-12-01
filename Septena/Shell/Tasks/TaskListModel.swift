@@ -84,6 +84,10 @@ final class TaskListModel {
     /// Rows that arrived from another device — the view flashes any that landed
     /// on Today.
     let arrived: Set<String>
+    /// Open rows another device checked off (the ghost check), not the ones it
+    /// cancelled. The view plays one `ghostCheck` haptic for them
+    /// (docs/HAPTICS_SPEC.md §3).
+    var ghostChecked: Set<String> = []
     /// Rows that started to leave (spec §3).
     var leaving: [LeaveStart] = []
     /// Leaving rows the fresh read has again (an undo during the hold): the
@@ -147,13 +151,16 @@ final class TaskListModel {
     let returned = leave.entries.keys.filter { leave.isLeaving($0) && freshIDs.contains($0) }
     let motion: MergeMotion = !ghost.ghosted.isEmpty ? .settle
                             : (!arrived.isEmpty ? .expand : .none)
+    let ghostChecked = Set(ghost.ghosted.filter { $0.value == .done }.keys)
     return MergeOutcome(rows: rows, motion: motion, arrived: arrived,
+                        ghostChecked: ghostChecked,
                         leaving: ghost.leaving, returned: returned)
   }
 
   /// Classify every open row that vanished (spec §3, §6). Done and cancelled
-  /// rows replay the settle silently — no `TaskCelebration`, so a remote
-  /// completion never buzzes. Every other cause becomes a `LeaveStart`.
+  /// rows replay the settle with no `TaskCelebration`: the view plays the
+  /// fainter `ghostCheck` once per merge instead (docs/HAPTICS_SPEC.md §3).
+  /// Every other cause becomes a `LeaveStart`.
   private func classifyVanished(prior: [SeptenaTask],
                                 fresh: [SeptenaTask],
                                 context: ModelContext,
@@ -161,12 +168,12 @@ final class TaskListModel {
                                 playsLeaves: Bool,
                                 elsewhereOnScreen: Set<String>,
                                 openSettleWindow: (String) -> Void)
-    -> (rows: [SeptenaTask], ghosted: Set<String>, leaving: [LeaveStart]) {
+    -> (rows: [SeptenaTask], ghosted: [String: TaskStatus], leaving: [LeaveStart]) {
     let candidates = prior.filter {
       !$0.isHeading && !settle.isSettling($0.id) && !leave.isLeaving($0.id)
         && !sessionDoneIds.contains($0.id)
     }
-    guard !candidates.isEmpty else { return (prior, [], []) }
+    guard !candidates.isEmpty else { return (prior, [:], []) }
     let freshByID = Dictionary(fresh.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
     var ghosted: [String: TaskStatus] = [:]
     var vanished: [SeptenaTask] = []
@@ -209,7 +216,7 @@ final class TaskListModel {
     let starts = leaving.map {
       LeaveStart(id: $0.id, leave: $0.leave, marked: marked, announce: $0.announce)
     }
-    return (rows, Set(ghosted.keys), starts)
+    return (rows, ghosted, starts)
   }
 
   // MARK: - Session bookkeeping

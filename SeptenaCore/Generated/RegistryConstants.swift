@@ -483,6 +483,14 @@ enum RegistryTokens {
       RegistryHapticBeat(continuous: false, atMs: 0, durationMs: 0, intensity: 0.4, sharpness: 0.25),
       RegistryHapticBeat(continuous: false, atMs: 220, durationMs: 0, intensity: 0.24, sharpness: 0.45),
     ], fallback: "commit")
+    static let proposalArrived = RegistryHapticPattern(beats: [
+      RegistryHapticBeat(continuous: false, atMs: 0, durationMs: 0, intensity: 0.26, sharpness: 0.2),
+      RegistryHapticBeat(continuous: false, atMs: 110, durationMs: 0, intensity: 0.16, sharpness: 0.15),
+    ], fallback: "selection")
+    static let ghostCheck = RegistryHapticPattern(beats: [
+      RegistryHapticBeat(continuous: false, atMs: 40, durationMs: 0, intensity: 0.2, sharpness: 0.6),
+      RegistryHapticBeat(continuous: false, atMs: 120, durationMs: 0, intensity: 0.07, sharpness: 0.4),
+    ], fallback: "selection")
   }
   static let accentPalette: [String] = ["#ef4444", "#f97316", "#f59e0b", "#eab308", "#84cc16", "#22c55e", "#10b981", "#14b8a6", "#06b6d4", "#0ea5e9", "#3b82f6", "#6366f1", "#8b5cf6", "#a855f7", "#ec4899", "#f43f5e"]
   static let avatarColors: [RegistryAvatarColor] = [

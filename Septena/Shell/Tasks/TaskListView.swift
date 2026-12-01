@@ -6291,6 +6291,28 @@ struct TaskListView: View {
     playLeaves(outcome)
   }
 
+  /// The two live moments that buzz (docs/HAPTICS_SPEC.md §3, mz 2026-12-01):
+  /// an agent proposal that dropped into the Inbox band, and a ghost check.
+  /// `live` is the leave condition: the change landed while this list was on
+  /// screen with the app in front, and it is not the list's first read. At most
+  /// one haptic of each kind per load, however many rows the sync carried.
+  /// No Reduce Motion gate: a haptic is not motion (the Inbox zero haptic
+  /// plays under Reduce Motion too).
+  private func playLiveMomentHaptics(_ outcomes: [TaskListModel.MergeOutcome], live: Bool) {
+    guard live else { return }
+    if outcomes.contains(where: { !$0.ghostChecked.isEmpty }) {
+      Haptics.play(RegistryTokens.HapticPatterns.ghostCheck)
+    }
+    // A folded Inbox band shows no row, so nothing dropped in on screen.
+    guard !inboxCollapsed else { return }
+    let proposalArrived = outcomes.contains { outcome in
+      !outcome.arrived.isEmpty && outcome.rows.contains { task in
+        outcome.arrived.contains(task.id) && task.isInTriageBand && task.source == TaskSource.mcp
+      }
+    }
+    if proposalArrived { Haptics.play(RegistryTokens.HapticPatterns.proposalArrived) }
+  }
+
   /// Start the leaves a merge found and cancel the ones an undo brought back
   /// (docs/TASK_LEAVE_MOTION_SPEC.md). The row holds its slot (the merge
   /// pinned it), shows where it went, then exits; `removeLocally` runs inside
@@ -6461,8 +6483,10 @@ struct TaskListView: View {
         elsewhereOnScreen: Set(freshItems.map(\.id)),
         openSettleWindow: openSettleWindow)
       applyMerge(triageOutcome) { triageStorage = $0 }
+      playLiveMomentHaptics([outcome, triageOutcome], live: leavesPlay)
     } else {
       triageStorage = []
+      playLiveMomentHaptics([outcome], live: leavesPlay)
     }
     evaluateInboxZero()
     fadedScopeStorage = (showFadedInLists && scopeLoggedFilterId != nil)
