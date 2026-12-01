@@ -37,6 +37,7 @@ import app.septena.core.stringValue
 import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryClearedMotion
 import app.septena.core.generated.RegistryDestinationIds
+import app.septena.core.generated.RegistryIconIds
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityNames as EntityNames
@@ -44,6 +45,7 @@ import app.septena.core.generated.RegistryHaptics
 import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.generated.RegistryTaskPageBlockIds
+import app.septena.ui.FilingSuggestionPill
 import app.septena.ui.ReviewRowContent
 import app.septena.ui.SeptenaIconKind
 import app.septena.ui.TaskGroupHeader
@@ -1719,6 +1721,29 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 currentDestinationId == RegistryDestinationIds.INBOX
             )
         val nextSuggestions = linkedMapOf<String, FilingSuggestion>()
+        // The "Move to" pill draws the suggested list's sidebar glyph (#368).
+        val moveToArrow = ((RegistryCatalog.document("icons").fields["icons"] as? JsonValue.ObjectValue)
+            ?.fields?.get(RegistryIconIds.ACTION_MOVE_TO) as? JsonValue.ObjectValue)
+            ?.fields?.get("material").stringValue()
+        val areaItemsById = countedAreas.associateBy { (it.location as? TaskHomeLocation.Area)?.id }
+        val projectItemsById = countedProjects.associateBy { (it.location as? TaskHomeLocation.Project)?.id }
+        fun filingPill(target: FilingSuggestion): FilingSuggestionPill = when (target.kind) {
+            FilingSuggestion.Kind.AREA -> FilingSuggestionPill(
+                title = target.title,
+                isArea = true,
+                emoji = areaItemsById[target.id]?.emoji,
+                arrowMaterial = moveToArrow,
+            )
+            FilingSuggestion.Kind.PROJECT -> projectItemsById[target.id].let { item ->
+                FilingSuggestionPill(
+                    title = target.title,
+                    isArea = false,
+                    isChecklist = item?.isChecklist == true,
+                    progress = item?.progress ?: 0f,
+                    arrowMaterial = moveToArrow,
+                )
+            }
+        }
         if (shouldSuggestInline && (areaRecords.isNotEmpty() || projectRecords.isNotEmpty())) {
             val training = allSnapshots.map { (rec, snap) ->
                 FilingTrainingTask(
@@ -1826,7 +1851,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     ).withFade(snapshot, conversation, now, today, showAging)
                         .let { base ->
                             var out = base
-                            if (suggestedTarget != null) out = out.copy(filingSuggestionLabel = suggestedTarget.title)
+                            if (suggestedTarget != null) out = out.copy(filingSuggestion = filingPill(suggestedTarget))
                             if (isSettling) out = out.copy(isSettling = true, isFadingOut = settleEntry?.fadingOut == true)
                             out
                         }

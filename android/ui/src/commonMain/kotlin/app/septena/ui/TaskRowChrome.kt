@@ -657,7 +657,7 @@ fun TaskCardRow(
     val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.80f)
     val overdueRed = app.septena.ui.overdueRed(isDark)
     val ink = TaskRowInk(muted = mutedInk, todayAccent = todayTint, overdueRed = overdueRed)
-    val showSubtitleLine = task.subtitle != null || task.assigneeName != null || task.waitingText != null || task.tagNames.isNotEmpty() || task.filingSuggestionLabel != null
+    val showSubtitleLine = task.subtitle != null || task.assigneeName != null || task.waitingText != null || task.tagNames.isNotEmpty() || task.filingSuggestion != null
     val hasLeadingSlot = selecting || canComplete || task.isCompleted
 
     val motion = LocalCompletionMotion.current
@@ -899,26 +899,13 @@ fun TaskCardRow(
                                 else -> Unit
                             }
                         }
-                        if (task.filingSuggestionLabel != null && onApplyFilingSuggestion != null && !selecting) {
-                            val accent = MaterialTheme.colorScheme.primary
-                            Surface(
-                                shape = RoundedCornerShape(999.dp),
-                                color = accent.copy(alpha = if (isDark) 0.18f else 0.11f),
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(999.dp))
-                                    .clickable { onApplyFilingSuggestion(task.id) },
-                            ) {
-                                Text(
-                                    text = "→ ${task.filingSuggestionLabel}",
-                                    fontSize = 11.5.sp,
-                                    lineHeight = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    color = accent,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                )
-                            }
+                        val filing = task.filingSuggestion
+                        if (filing != null && onApplyFilingSuggestion != null && !selecting) {
+                            FilingSuggestionPillView(
+                                pill = filing,
+                                isDark = isDark,
+                                onClick = { onApplyFilingSuggestion(task.id) },
+                            )
                         }
                     }
                 }
@@ -1076,6 +1063,47 @@ private fun Modifier.draggableTaskRow(
                 }
             }
         }
+}
+
+/**
+ * The Inbox "Move to" pill (#368): a flat neutral capsule with the move-to arrow, the
+ * suggested list's glyph and its name. One tap moves the task there. Mac and iOS draw
+ * the same pill: muted fill, secondary ink, no accent and no glass.
+ */
+@Composable
+private fun FilingSuggestionPillView(pill: FilingSuggestionPill, isDark: Boolean, onClick: () -> Unit) {
+    val fill = if (isDark) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
+    val ink = MaterialTheme.colorScheme.onSurfaceVariant
+    val label = "Move to ${pill.title}"
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(fill, CircleShape)
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = label }
+            .padding(horizontal = 8.dp, vertical = 2.dp),
+    ) {
+        RegistryIconGlyph(material = pill.arrowMaterial, tint = ink, size = 10.dp)
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(12.dp)) {
+            when {
+                !pill.isArea && pill.isChecklist -> ProjectChecklistGlyph(tint = ink, size = 12.dp)
+                !pill.isArea -> ProjectProgressRingGlyph(progress = pill.progress, tint = ink, size = 12.dp)
+                pill.emoji != null -> Text(text = pill.emoji, fontSize = 10.sp, lineHeight = 12.sp)
+                else -> AreaDotGlyph(tint = ink, size = 12.dp)
+            }
+        }
+        Text(
+            text = pill.title,
+            fontSize = 12.sp,
+            lineHeight = 15.sp,
+            fontWeight = FontWeight.Medium,
+            color = ink,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable
@@ -1735,6 +1763,24 @@ fun ChevronRightGlyph(tint: Color, size: Dp = 14.dp, modifier: Modifier = Modifi
             moveTo(w * 0.34f, h * 0.20f)
             lineTo(w * 0.68f, h * 0.50f)
             lineTo(w * 0.34f, h * 0.80f)
+        }
+        drawPath(path, tint, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+}
+
+/** The move-to arrow (registry icon `action.move_to`, Material `arrow_forward`). */
+@Composable
+fun ArrowRightGlyph(tint: Color, size: Dp = 12.dp, modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.size(size)) {
+        val w = this.size.width
+        val h = this.size.height
+        val stroke = (w * 0.13f).coerceAtLeast(1.2.dp.toPx())
+        val path = Path().apply {
+            moveTo(w * 0.18f, h * 0.50f)
+            lineTo(w * 0.80f, h * 0.50f)
+            moveTo(w * 0.54f, h * 0.24f)
+            lineTo(w * 0.80f, h * 0.50f)
+            lineTo(w * 0.54f, h * 0.76f)
         }
         drawPath(path, tint, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
