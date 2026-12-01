@@ -886,5 +886,8 @@
   "Export": "Exporteren",
   "Restore backup": "Back-up terugzetten",
   "Areas": "Gebieden",
-  "Version history": "Versiegeschiedenis"
+  "Version history": "Versiegeschiedenis",
+  "Choose when comments from this agent notify you. Use default follows Notifications on the Agents page.": "Kies wanneer reacties van deze agent je een melding geven. Standaard gebruiken volgt Meldingen op de pagina Agents.",
+  "Use default": "Standaard gebruiken",
+  "Notifications": "Meldingen"
 }

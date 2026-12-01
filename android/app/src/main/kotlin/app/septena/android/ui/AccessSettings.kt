@@ -1,13 +1,17 @@
 package app.septena.android.ui
 
 import android.text.format.DateUtils
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
@@ -40,6 +44,7 @@ import app.septena.core.stringValue
 import app.septena.transport.AccessDevice
 import app.septena.transport.AccountAccess
 import app.septena.transport.AgentConnection
+import app.septena.ui.ChevronRightGlyph
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -193,6 +198,7 @@ internal fun AccessDevicesList(model: AccessSettingsModel, signedIn: Boolean, la
  * Surface `access_agents`: the count row, then every connected agent with rename and
  * disconnect, then New Agent Key for an agent that cannot sign in (#86).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun AccessAgentsList(
     model: AccessSettingsModel,
@@ -206,6 +212,7 @@ internal fun AccessAgentsList(
     var draftName by remember { mutableStateOf("") }
     var pendingDisconnect by remember { mutableStateOf<AgentConnection?>(null) }
     var pickingNotificationsFor by remember { mutableStateOf<AgentConnection?>(null) }
+    var openAgentId by remember { mutableStateOf<String?>(null) }
     val renamePrompt = remember(languageTag) { registryPrompt(RegistryPromptIds.RENAME_AGENT, languageTag) }
     val newKeyPrompt = remember(languageTag) { registryPrompt(RegistryPromptIds.NEW_AGENT_KEY, languageTag) }
     val keyCreatedPrompt = remember(languageTag) { registryPrompt(RegistryPromptIds.AGENT_KEY_CREATED, languageTag) }
@@ -228,7 +235,7 @@ internal fun AccessAgentsList(
     val access = model.access
 
     ListItem(
-        headlineContent = { Text(settingsSectionHeader(AccessSettingsModel.AGENTS_PAGE, AGENTS_SECTION, languageTag)) },
+        headlineContent = { Text(settingsCopy(AGENTS_COPY, "title", languageTag)) },
         trailingContent = {
             when {
                 access != null -> Text(
@@ -252,33 +259,22 @@ internal fun AccessAgentsList(
             )
         }
     }
+    // One row per agent: mark, name, last use and its notification override. A tap opens
+    // the agent's sheet with Notifications, Rename and Disconnect (iOS `SeptaskAgentDetailPane`);
+    // Disconnect never sits on the row.
     access?.connections.orEmpty().forEach { agent ->
         val currentOverride = notificationOverrides[agent.name]
-        val currentLabel = notificationOptions.firstOrNull { it.first == currentOverride }?.second ?: notificationsDefault
+        val overrideLabel = notificationOptions.firstOrNull { it.first == currentOverride }?.second
         ListItem(
             leadingContent = { AgentMark(agent.clientName) },
             headlineContent = { Text(agent.name) },
             supportingContent = {
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(agentDetailLine(agent, languageTag))
-                    // The per-agent override is a quiet detail of the row: no accent color.
-                    TextButton(onClick = { pickingNotificationsFor = agent }) {
-                        Text("$notificationsLabel: $currentLabel", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
+                Text(listOfNotNull(agentDetailLine(agent, languageTag), overrideLabel).joinToString(" · "))
             },
             trailingContent = {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    TextButton(onClick = {
-                        draftName = agent.name
-                        renaming = agent
-                    }) { Text(renamePrompt.confirmTitle) }
-                    TextButton(onClick = { pendingDisconnect = agent }) {
-                        Text(disconnectTitle, color = MaterialTheme.colorScheme.error)
-                    }
-                }
+                ChevronRightGlyph(tint = MaterialTheme.colorScheme.onSurfaceVariant)
             },
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().clickable { openAgentId = agent.id },
         )
     }
     ListItem(
@@ -292,6 +288,43 @@ internal fun AccessAgentsList(
     )
     AccessError(model)
 
+    access?.connections?.firstOrNull { it.id == openAgentId }?.let { agent ->
+        val currentOverride = notificationOverrides[agent.name]
+        val currentLabel = notificationOptions.firstOrNull { it.first == currentOverride }?.second ?: notificationsDefault
+        val disconnectCopy = registryPrompt(RegistryPromptIds.DISCONNECT_AGENT, languageTag, name = agent.name)
+        ModalBottomSheet(
+            onDismissRequest = { openAgentId = null },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            Column(modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp)) {
+                ListItem(
+                    leadingContent = { AgentMark(agent.clientName) },
+                    headlineContent = { Text(agent.name, style = MaterialTheme.typography.titleMedium) },
+                    supportingContent = { Text(agentDetailLine(agent, languageTag)) },
+                )
+                HorizontalDivider()
+                ListItem(
+                    headlineContent = { Text(notificationsLabel) },
+                    supportingContent = { Text(settingsCopy(AGENTS_COPY, "notificationsFooter", languageTag)) },
+                    trailingContent = { Text(currentLabel, color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    modifier = Modifier.fillMaxWidth().clickable { pickingNotificationsFor = agent },
+                )
+                ListItem(
+                    headlineContent = { Text(renamePrompt.title) },
+                    modifier = Modifier.fillMaxWidth().clickable {
+                        draftName = agent.name
+                        renaming = agent
+                    },
+                )
+                HorizontalDivider()
+                ListItem(
+                    headlineContent = { Text(disconnectTitle, color = MaterialTheme.colorScheme.error) },
+                    supportingContent = { Text(disconnectCopy.message) },
+                    modifier = Modifier.fillMaxWidth().clickable { pendingDisconnect = agent },
+                )
+            }
+        }
+    }
     if (namingKey) {
         AlertDialog(
             onDismissRequest = { namingKey = false },
@@ -400,6 +433,7 @@ internal fun AccessAgentsList(
             confirmButton = {
                 TextButton(onClick = {
                     pendingDisconnect = null
+                    openAgentId = null
                     model.disconnect(agent)
                 }) { Text(copy.confirmTitle, color = MaterialTheme.colorScheme.error) }
             },
@@ -468,16 +502,6 @@ private fun promptChrome(field: String, languageTag: String): String {
     return prompts?.fields?.get(field).stringValue().accessLocalized(languageTag)
 }
 
-private fun settingsSectionHeader(pageId: String, sectionId: String, languageTag: String): String {
-    val pages = (RegistryCatalog.document("settings").fields["pages"] as? JsonValue.ArrayValue)?.values.orEmpty()
-    val page = pages.firstOrNull { (it as? JsonValue.ObjectValue)?.fields?.get("id").stringValue() == pageId }
-        as? JsonValue.ObjectValue
-    val sections = (page?.fields?.get("sections") as? JsonValue.ArrayValue)?.values.orEmpty()
-    val section = sections.firstOrNull { (it as? JsonValue.ObjectValue)?.fields?.get("id").stringValue() == sectionId }
-        as? JsonValue.ObjectValue
-    return section?.fields?.get("header").stringValue().accessLocalized(languageTag)
-}
-
 /**
  * A count phrase from surfaces.json `prompts.countPhrases` ("3 agents"). The
  * localization entry for the `other` form holds the plural forms per language.
@@ -521,7 +545,6 @@ private fun localizedPluralForms(key: String, languageTag: String): JsonValue.Ob
 private fun String?.accessLocalized(languageTag: String): String =
     this?.let { RegistryCatalog.localizedString(it, languageTag) ?: it }.orEmpty()
 
-private const val AGENTS_SECTION = "agents"
 private const val DEVICES_COPY = "access_devices"
 private const val AGENTS_COPY = "access_agents"
 private const val MAX_AGENT_NAME = 40
