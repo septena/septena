@@ -18,6 +18,7 @@ on:
       - "skills/**"
       - "changelog/**"
       - "tools/changelog.mjs"
+      - "vendor/factory/**"
       - "backend/src/**"
       - ".github/workflows/site-rebuild.yml"
   workflow_dispatch:

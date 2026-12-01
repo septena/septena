@@ -258,6 +258,7 @@ enum RegistryIcons {
     "settings.backend": "arrow.up.doc",
     "settings.animations": "party.popper",
     "settings.help": "questionmark.circle",
+    "settings.changelog": "clock.arrow.circlepath",
     "settings.beta": "flask",
     "settings.feedback": "paperplane",
     "settings.open_source": "chevron.left.forwardslash.chevron.right",
@@ -609,6 +610,8 @@ struct RegistrySettingsPage: Sendable, Hashable, Identifiable {
 enum RegistrySettings {
   /// The help center. Help rows and menu items open it or a page below it.
   static let helpURL = URL(string: "https://septena.app/help")!
+  /// The public version history (changelog/updates/, rendered by septena.app).
+  static let changelogURL = URL(string: "https://septena.app/changelog")!
   static let syncedKeys: [String] = ["welcomeName", "telemetryLevel", "calendarHiddenTitles", "rolledInDismissedOn", "homeTimezone", "agentsPaused", "agentCommentNotifications", "agentCommentNotificationsByAgent", "getStartedDismissed", "getStartedSteps", "upsellsSeen", "onboardedAt", "accentColor", "canvasTexture", "textureIntensity", "textureMotion", "smartListOrder", "smartListHidden", "smartListPlacement", "listSort", "tasksShowAging", "fadeSweptAt", "fadeSweepDismissedOn"]
 
   enum StorageKey {
@@ -906,6 +909,7 @@ enum RegistrySettings {
       ]),
       RegistrySettingsSection(id: "actions", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "open_help", label: RegistryL10n.t("Help"), detail: nil, iconId: "settings.help", sfSymbol: "questionmark.circle", statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
+        RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "open_changelog", label: RegistryL10n.t("Version history"), detail: nil, iconId: "settings.changelog", sfSymbol: "clock.arrow.circlepath", statusKey: nil, visibility: "always", platforms: nil, featureId: "settings.display"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "contact_support", label: RegistryL10n.t("Contact Support"), detail: nil, iconId: "settings.feedback", sfSymbol: "paperplane", statusKey: nil, visibility: "always", platforms: nil, featureId: "support.contact"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "keyboard_shortcuts", label: RegistryL10n.t("Keyboard Shortcuts"), detail: nil, iconId: "settings.shortcuts", sfSymbol: "keyboard", statusKey: nil, visibility: "always", platforms: ["web"], featureId: "mac.keyboard"),
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "check_updates", label: RegistryL10n.t("Check for Updates…"), detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["macos", "windows", "linux"], featureId: "mac.updates"),

@@ -1,0 +1,46 @@
+name: Changelog
+
+# The house changelog gates (github.com/michellzappa/factory, standards/changelog.md §4):
+# - Format: every file in changelog/updates/ follows the standard, and nobody
+#   edited vendor/factory/ by hand.
+# - Coverage (pull requests only): a change to app code (changelog/config.json
+#   appPaths) adds an update file, or says "Changelog: none" in the PR
+#   description or a commit message.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+concurrency:
+  group: changelog-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+jobs:
+  changelog:
+    name: Changelog format & coverage
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Format
+        run: node vendor/factory/changelog.mjs --check
+
+      - name: Coverage
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: node vendor/factory/changelog.mjs --require "$BASE_SHA"

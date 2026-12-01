@@ -2,8 +2,8 @@ import SwiftUI
 import SwiftData
 
 // The settings mirror cache — extracted from SettingsView.swift so both
-// shells compile it (Septena injects it for the profile name
-// and What's New; docs/SEPTASK.md). No view types referenced.
+// shells compile it (Septena injects it for the profile name;
+// docs/SEPTASK.md). No view types referenced.
 
 // MARK: - Store
 //

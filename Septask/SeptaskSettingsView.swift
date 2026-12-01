@@ -965,6 +965,10 @@ private struct SeptaskAboutPane: View {
       Link(destination: RegistrySettings.helpURL) {
         label(item)
       }
+    case "open_changelog":
+      Link(destination: RegistrySettings.changelogURL) {
+        label(item)
+      }
     case SupportView.surfaceID:
       // Contact Support (ADR 0054): a page in Settings on every platform.
       NavigationLink(value: SupportView.surfaceID) {

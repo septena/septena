@@ -7,4 +7,4 @@
 >
 > What stays in this repo because scripts or the app read it:
 > `docs/APPSTORE.md` + `appstore/` in `septena/studio` (store copy and images),
-> `docs/MAKER_IDENTITY.md`, and `Septena/Resources/changelog.json`.
+> `docs/MAKER_IDENTITY.md`, and `changelog/updates/`.

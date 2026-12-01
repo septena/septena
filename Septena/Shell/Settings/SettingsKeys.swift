@@ -40,12 +40,6 @@ enum SettingsKey {
   /// device. Written by `SettingsStore.markOnboardingComplete` /
   /// `reconcileOnboarding`.
   static let welcomeCompleted = "septena.welcome.completed"
-  /// Device-local marker of the newest release the user has already seen in
-  /// the "What's New" sheet. Empty on a fresh install (the welcome covers
-  /// first run, so we adopt the current version silently instead of showing
-  /// notes). On update, any release newer than this triggers the sheet once;
-  /// dismissing it advances the marker to the latest version.
-  static let lastSeenChangelogVersion = "septena.changelog.lastSeenVersion"
   /// Where tasks, areas, projects, attachments and conversations sync on this
   /// device: `cloudkit` (absent) or `backend` (api.septena.app). Stored in the
   /// shared app-group defaults (`SeptenaAppGroup.defaults`), not `.standard`:

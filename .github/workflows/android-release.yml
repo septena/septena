@@ -263,6 +263,20 @@ jobs:
               --latest=false
           fi
 
+      # Play's "What's new" comes from changelog/updates/ (house changelog tool):
+      # the Android updates since the previous android-v* tag, at most 500
+      # characters. A release without an Android update stops here.
+      - name: Write Play release notes
+        if: inputs.play_track != '' && inputs.play_track != 'none' && env.HAS_PLAY_SERVICE_ACCOUNT == 'true'
+        run: |
+          PREVIOUS="$(git describe --tags --match 'android-v*' --abbrev=0 HEAD^ 2>/dev/null || true)"
+          SINCE=""
+          [[ -z "$PREVIOUS" ]] || SINCE="$(git log -1 --format=%cs "$PREVIOUS")"
+          mkdir -p android/playstore/whatsnew
+          node tools/changelog.mjs --notes-since "$SINCE" --platform android --plain --max 500 \
+            > android/playstore/whatsnew/whatsnew-en-US
+          cat android/playstore/whatsnew/whatsnew-en-US
+
       - name: Upload .aab to Google Play Console
         if: inputs.play_track != '' && inputs.play_track != 'none' && env.HAS_PLAY_SERVICE_ACCOUNT == 'true'
         uses: r0adkll/upload-google-play@v1

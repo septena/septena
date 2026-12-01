@@ -899,7 +899,7 @@
   "Check for Updates…": {
     "text": "Check for Updates…",
     "paths": [
-      "settings.pages.about.sections.actions.items.3.label"
+      "settings.pages.about.sections.actions.items.4.label"
     ]
   },
   "Checked": {
@@ -1137,7 +1137,7 @@
   "Contact Support": {
     "text": "Contact Support",
     "paths": [
-      "settings.pages.about.sections.actions.items.1.label",
+      "settings.pages.about.sections.actions.items.2.label",
       "surfaces.support.title"
     ]
   },
@@ -2490,7 +2490,7 @@
   "Keyboard Shortcuts": {
     "text": "Keyboard Shortcuts",
     "paths": [
-      "settings.pages.about.sections.actions.items.2.label",
+      "settings.pages.about.sections.actions.items.3.label",
       "actions.actions.app.keyboardShortcuts.title"
     ]
   },
@@ -4471,7 +4471,7 @@
   "Show Welcome Again": {
     "text": "Show Welcome Again",
     "paths": [
-      "settings.pages.about.sections.actions.items.4.label"
+      "settings.pages.about.sections.actions.items.5.label"
     ]
   },
   "Show calendar events": {
@@ -5602,6 +5602,12 @@
     "text": "Use the same method as before.",
     "paths": [
       "surfaces.firstRun.steps.account.body"
+    ]
+  },
+  "Version history": {
+    "text": "Version history",
+    "paths": [
+      "settings.pages.about.sections.actions.items.1.label"
     ]
   },
   "Version {version}": {

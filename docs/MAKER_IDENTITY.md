@@ -282,8 +282,9 @@ is API spend, not server farms or salaries. Keep it dry; don't oversell it.
 
 First-person highlights, not release-bot. "I finally killed the iPad freeze that
 was driving me nuts." The changelog is authored from git, by a person — let it
-sound like one. (See `docs/VERSIONING.md`; changelog lives in
-`Septena/Resources/changelog.json`.)
+sound like one. (See `docs/VERSIONING.md`; the changelog lives in
+`changelog/updates/`, under the house changelog standard: plain, active, no
+em dashes.)
 
 ### Block F — Support identity (decision needed)
 
@@ -307,7 +308,7 @@ Where the identity appears, which block, which repo/file, current state.
 | About pane (maker's note) | cloud · `AboutAdvancedSettingsPanes.swift` ("From the maker" section) | A | **done** (iOS+Mac green 2026-06-21) — now also links out to the build-story journal post (restrained: link, don't tell it in-app) |
 | Patronage / Septena+ | cloud · `SettingsPanes.swift` (`SeptenaPlus.reasons` → "Pays the AI bill") | C | **done** (iOS+Mac green 2026-06-21) |
 | Support intro line | cloud · `SupportSettingsPane.swift` (ticket footer + email fallback) | F | **done** (iOS+Mac green 2026-06-21) |
-| Changelog voice | cloud · `Septena/Resources/changelog.json` | E | ongoing, tighten |
+| Changelog voice | cloud · `changelog/updates/` | E | ongoing, tighten |
 | Website /about | site · `app/about/page.tsx` | B + D + F | **done** 2026-11-26: Block B, mz's own account, press photo, press-kit band. michellzappa.com/blog/septena-2026 still has the 2026-11-21 text |
 | Website /ownership | site · `app/ownership/page.tsx` | B + D | review vs. this doc |
 | Website /support | site · `app/support/page.tsx` | C + F | reframe |
