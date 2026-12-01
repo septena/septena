@@ -489,14 +489,6 @@
       "reason": "User stats ST0 (#817) ships the catalog and the core rules first; the Weekly Reflection (ST2) is the first shell that reads it.",
       "issue": "#56"
     },
-    "RegistrySettingKeys.SHOW_REFLECTION_STATS": {
-      "reason": "User stats ST1 (#820) adds the synced setting; the generic settings row shows it, and the Weekly Reflection (ST2) is the first code that reads it by name.",
-      "issue": "#56"
-    },
-    "RegistrySurfaceIds.WEEKLY_REFLECTION": {
-      "reason": "User stats ST1 (#820) adds the Weekly Reflection copy; the ST2 header is the first shell that reads it.",
-      "issue": "#56"
-    },
     "RegistryPromptIds.CLEAR_REFLECTION_STATS": {
       "reason": "User stats ST1 (#820) adds the clear confirm copy and the server route; the Settings row comes with the Logbook Rhythm (ST3).",
       "issue": "#818"
