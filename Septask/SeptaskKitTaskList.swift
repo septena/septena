@@ -323,6 +323,11 @@ final class SeptaskKitTaskListController: NSViewController {
   /// Rows whose exit finished: the next batch removes them without a fade
   /// (they are already invisible) and only closes the gap.
   private var exitedLeaveIDs: Set<String> = []
+  /// Group headers that leave with their last task, by the leaving task's
+  /// id: they fade with the row's exit, so the group goes as one.
+  private var leaveHeaderKeys: [String: Set<String>] = [:]
+  /// Headers whose exit finished with their task's (see `exitedLeaveIDs`).
+  private var exitedHeaderKeys: Set<String> = []
   /// Gestures that name a cause the store cannot show (Restore), and the ids
   /// this window changed (`TaskLeaveLedger`).
   private var leaveLedger = TaskLeaveLedger()
@@ -1497,6 +1502,15 @@ final class SeptaskKitTaskListController: NSViewController {
       }
     }
     exitedLeaveIDs.removeAll()
+    // A header that faded with its last task but stays (a new task joined
+    // the group) shows again.
+    for key in exitedHeaderKeys {
+      if let index = rows.firstIndex(where: { $0.key == key }),
+         let rowView = tableView.rowView(atRow: index, makeIfNecessary: false) as? KitCardRowView {
+        rowView.resetLeaveExit()
+      }
+    }
+    exitedHeaderKeys.removeAll()
     applyInboxZeroOutcome(inboxZeroOutcome, inboxCount: currentInboxIDs.count)
     let hasContent = rows.contains { row in
       switch row {
@@ -2189,6 +2203,7 @@ final class SeptaskKitTaskListController: NSViewController {
         guard let self, self.leavingRows[id]?.exiting == true else { return }
         self.leavingRows[id] = nil
         self.exitedLeaveIDs.insert(id)
+        self.exitedHeaderKeys.formUnion(self.leaveHeaderKeys.removeValue(forKey: id) ?? [])
         self.reload()
       }
     }
@@ -2200,8 +2215,36 @@ final class SeptaskKitTaskListController: NSViewController {
       return
     }
     let sign: CGFloat = view.userInterfaceLayoutDirection == .rightToLeft ? -1 : 1
+    // The group header goes with its last task: it fades in the same beat,
+    // so the batch closes one gap instead of fading the task and then
+    // dropping a bare header.
+    if let headerIndex = orphanedHeaderIndex(leaving: index),
+       let headerView = tableView.rowView(atRow: headerIndex, makeIfNecessary: false) as? KitCardRowView {
+      leaveHeaderKeys[id, default: []].insert(rows[headerIndex].key)
+      headerView.playLeaveExit(.plain, reduce: KitMotion.reduce, trailingSign: sign, completion: {})
+    }
     rowView.playLeaveExit(entry.leave.exit, reduce: KitMotion.reduce, trailingSign: sign,
                           completion: finish)
+  }
+
+  /// The group header above the task row at `index` when no other row of its
+  /// group stays: every other task in its run is in its own exit. Group
+  /// headers are flat (an area header heads only the area's direct tasks), so
+  /// only the nearest header is checked. Project headings are task rows and
+  /// stay when empty, so they never count.
+  private func orphanedHeaderIndex(leaving index: Int) -> Int? {
+    var headerIndex = index - 1
+    while headerIndex >= 0, case .task(let task, _, _) = rows[headerIndex], !task.isHeading {
+      headerIndex -= 1
+    }
+    guard headerIndex >= 0, case .header = rows[headerIndex] else { return nil }
+    var next = headerIndex + 1
+    while next < rows.count, case .task(let task, _, _) = rows[next] {
+      if task.isHeading { return nil }
+      if next != index, leavingRows[task.id]?.exiting != true { return nil }
+      next += 1
+    }
+    return headerIndex
   }
 
   /// An undo during the hold (spec §5.2): the store has the row here again,
@@ -2221,6 +2264,8 @@ final class SeptaskKitTaskListController: NSViewController {
     leavingRows.removeAll()
     pendingLeaveStarts.removeAll()
     exitedLeaveIDs.removeAll()
+    leaveHeaderKeys.removeAll()
+    exitedHeaderKeys.removeAll()
     leaveLedger.removeAll()
   }
 
@@ -3132,7 +3177,8 @@ final class SeptaskKitTaskListController: NSViewController {
       switch change {
       case .remove(let offset, _, _):
         let exited = old.indices.contains(offset)
-          && old[offset].task.map { exitedLeaveIDs.contains($0.id) } == true
+          && (old[offset].task.map { exitedLeaveIDs.contains($0.id) } == true
+              || exitedHeaderKeys.contains(old[offset].key))
         tableView.removeRows(at: [offset],
                              withAnimation: exited ? exitedRemoveAnimation : removeAnimation)
       case .insert(let offset, _, _):
@@ -6079,6 +6125,8 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     // its exit stays invisible.
     rowView.resetLeaveExit()
     if let id = rows[row].task?.id, leavingRows[id]?.exiting == true {
+      rowView.holdLeaveExitHidden()
+    } else if leaveHeaderKeys.values.contains(where: { $0.contains(rows[row].key) }) {
       rowView.holdLeaveExitHidden()
     }
     applyCardGeometry(rowView, atRow: row)
