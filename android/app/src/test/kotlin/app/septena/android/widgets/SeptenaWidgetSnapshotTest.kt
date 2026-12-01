@@ -163,7 +163,7 @@ class SeptenaWidgetSnapshotTest {
         assertEquals(2, snap.totalCount)
         assertEquals("u1", snap.rows[0].id)
         assertTrue(snap.rows[0].timeText.orEmpty().contains("14:00"))
-                assertEquals("u2", snap.rows[1].id)
+        assertEquals("u2", snap.rows[1].id)
         // The row shows its When day (`taskRow.scheduled`): the same rule as the app's Upcoming rows.
         assertEquals("Tomorrow", snap.rows[0].scheduledText)
         assertEquals("Dec 2", snap.rows[1].scheduledText)
@@ -184,7 +184,8 @@ class SeptenaWidgetSnapshotTest {
         assertEquals(null, scheduledLabel(today, null, today, listIsToday = false, showsTodayMark = true, format))
         assertEquals(null, scheduledLabel(null, null, today, listIsToday = false, showsTodayMark = false, format))
     }
-st
+
+    @Test
     fun todayProgressCountsDoneTodayAndLeftOnToday() = runBlocking {
         fun done(id: String, at: String) = SyncRecord(
             entity = RegistryEntityNames.TASK,
