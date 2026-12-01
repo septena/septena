@@ -84,6 +84,11 @@ targetTemplates:
       - path: SeptenaCore/TasksWidgetSnapshotStore.swift
       - path: SeptenaCore/TasksWidgetIntents.swift
       - path: SeptenaCore/OverdueRed.swift
+      - path: SeptenaCore/WidgetSession.swift
+      - path: SeptenaCore/WidgetBackendClient.swift
+      - path: SeptenaCore/WidgetWriteQueue.swift
+      - path: SeptenaCore/KeychainStore.swift
+      - path: SeptenaCore/Generated/RegistryConstants.swift
     info:
       properties:
         CFBundleDisplayName: Septena
@@ -443,6 +448,11 @@ targets:
       - path: SeptenaCore/TasksWidgetIntents.swift
       - path: SeptenaCore/OverdueRed.swift
       - path: SeptenaCore/DoActivityAttributes.swift
+      - path: SeptenaCore/WidgetSession.swift
+      - path: SeptenaCore/WidgetBackendClient.swift
+      - path: SeptenaCore/WidgetWriteQueue.swift
+      - path: SeptenaCore/KeychainStore.swift
+      - path: SeptenaCore/Generated/RegistryConstants.swift
     info:
       path: SeptaskWidgets/Info-iOS.plist
       properties:
@@ -638,6 +648,12 @@ targets:
       - path: Septena/Localizable.xcstrings
       - path: SeptaskWatch/TasksTodayComplicationData.swift
       - path: SeptaskWidgets/TodayProgressRing.swift
+      - path: SeptenaCore/SeptenaAppGroup.swift
+      - path: SeptenaCore/WidgetSession.swift
+      - path: SeptenaCore/WidgetBackendClient.swift
+      - path: SeptenaCore/WidgetWriteQueue.swift
+      - path: SeptenaCore/KeychainStore.swift
+      - path: SeptenaCore/Generated/RegistryConstants.swift
     info:
       path: SeptaskWatchComplication/Info.plist
       properties:
@@ -700,6 +716,9 @@ targets:
       - path: SeptenaCore/InboxZeroMotion.swift
       - path: SeptenaCore/SharedCoreBridge.swift
       - path: SeptenaCore/TasksWidgetWire.swift
+      - path: SeptenaCore/SeptenaAppGroup.swift
+      - path: SeptenaCore/WidgetBackendClient.swift
+      - path: SeptenaCore/WidgetWriteQueue.swift
       - path: SeptenaCore/TaskBackend/TaskBackendLimits.swift
       - path: SeptenaCore/TaskBackend/TaskBackendWire.swift
       - path: SeptenaCore/TaskBackend/TaskSyncSettings.swift

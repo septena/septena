@@ -260,6 +260,8 @@ final class TaskSyncEngine {
     SeptenaLog.info("[TaskSync] started since=\(since) pending=\(pendingOps)")
     // An avatar edit made offline before the last quit (#857).
     AvatarStore.shared.flushIfPending()
+    // The widgets' own session, when the shared item is missing (ADR 0073).
+    Task { @MainActor in await WidgetSession.mintIfNeeded() }
     Task { @MainActor in
       if !self.deviceNotSyncing {
         await self.runSync(reconcileFirst: true)
@@ -1743,6 +1745,10 @@ final class TaskSyncEngine {
     Task { @MainActor in await PlanStatus.shared.refresh() }
     AvatarStore.shared.accountSignedIn(changedAccount: changedAccount)
     Self.onSignInHook?()
+    Task { @MainActor in
+      if changedAccount { await WidgetSession.signOut() }
+      await WidgetSession.mintIfNeeded()
+    }
   }
 
   /// Signs out a session `signIn` did not adopt. `lastUserID` stays.
@@ -1764,6 +1770,7 @@ final class TaskSyncEngine {
     pollTask = nil
     disconnectSocket()
     await client.signOut()
+    await WidgetSession.signOut()
     signedIn = TaskBackendClient.hasSession
     lastError = nil
     deviceNotSyncing = false

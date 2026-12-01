@@ -3,7 +3,7 @@ import Foundation
 import WidgetKit
 #endif
 
-// Shared snapshot & pending-completion persistence between the host app
+// Shared snapshot persistence (the write queue is `WidgetWriteQueue`) between the host app
 // (Septask / SeptaskMac) and its WidgetKit extensions (docs/TASK_WIDGETS_SPEC.md).
 //
 // Uses `SeptenaAppGroup.defaults` (`group.com.septena.cloud` on iOS;
@@ -13,7 +13,9 @@ import WidgetKit
 
 public enum TasksWidgetSnapshotStore {
   private static let snapshotKey = "septena.widget.tasksSnapshot.v1"
-  private static let pendingCompletionsKey = "septena.widget.pendingCompletions.v1"
+  /// Posted by the extension when a write reached the server. A running app
+  /// answers with a sync, never with `TaskMutator` (docs/WIDGETS_V2_SPEC.md §4.4).
+  public static let remoteWriteDarwinNotification = "com.septena.widget.remoteWrite"
 
   private static var defaults: UserDefaults { SeptenaAppGroup.defaults }
 
@@ -51,36 +53,22 @@ public enum TasksWidgetSnapshotStore {
 
   public static func invalidate() {
     defaults.removeObject(forKey: snapshotKey)
-    defaults.removeObject(forKey: pendingCompletionsKey)
+    // Queued writes belong to the account that left.
+    WidgetWriteQueue.shared.clear()
     reloadWidgetTimelines()
   }
 
   /// Called by `CompleteTaskWidgetIntent` when running inside the lightweight
   /// widget extension process: removes the task from the cached snapshot so the
-  /// widget updates in-place immediately, queues the ID for the host app to
-  /// commit via `TaskMutator`, and posts a Darwin notification so a running
-  /// host app picks it up right away.
+  /// widget updates in place at once. The write itself goes to the server or
+  /// to `WidgetWriteQueue`; the intent decides, and posts the Darwin
+  /// notification for its outcome.
   public static func markCompletedOptimistically(taskID: String) {
-    var pending = defaults.stringArray(forKey: pendingCompletionsKey) ?? []
-    if !pending.contains(taskID) {
-      pending.append(taskID)
-      defaults.set(pending, forKey: pendingCompletionsKey)
-    }
     if let current = load() {
       save(current.removingTask(id: taskID), reloadTimelines: true)
     } else {
       reloadWidgetTimelines()
     }
-    postPendingCompletionDarwinNotification()
-  }
-
-  /// Atomically reads and clears queued widget completions for the host app to
-  /// commit through `TaskMutator`.
-  public static func takePendingCompletions() -> [String] {
-    let ids = defaults.stringArray(forKey: pendingCompletionsKey) ?? []
-    guard !ids.isEmpty else { return [] }
-    defaults.removeObject(forKey: pendingCompletionsKey)
-    return ids
   }
 
   public static func reloadWidgetTimelines() {
@@ -90,9 +78,18 @@ public enum TasksWidgetSnapshotStore {
     #endif
   }
 
-  private static func postPendingCompletionDarwinNotification() {
+  /// A write is waiting in the queue: a running app drains it.
+  public static func postPendingCompletionDarwinNotification() {
+    postDarwin(TasksWidgetKind.pendingCompletionDarwinNotification)
+  }
+
+  /// A write reached the server: a running app syncs.
+  public static func postRemoteWriteDarwinNotification() {
+    postDarwin(remoteWriteDarwinNotification)
+  }
+
+  private static func postDarwin(_ name: String) {
     let center = CFNotificationCenterGetDarwinNotifyCenter()
-    let name = CFNotificationName(TasksWidgetKind.pendingCompletionDarwinNotification as CFString)
-    CFNotificationCenterPostNotification(center, name, nil, nil, true)
+    CFNotificationCenterPostNotification(center, CFNotificationName(name as CFString), nil, nil, true)
   }
 }

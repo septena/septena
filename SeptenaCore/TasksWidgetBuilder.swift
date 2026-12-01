@@ -301,15 +301,27 @@ final class TasksWidgetSnapshotPublisher {
     TasksWidgetSnapshotStore.save(snapshot, reloadTimelines: true)
   }
 
-  /// Drains any task completions that occurred inside a widget extension while
-  /// the host app was suspended or closed, routing every write through
-  /// `TaskMutator` (the canonical write boundary).
+  /// Drains the writes a widget could not send, routing every one through
+  /// `TaskMutator` (the canonical write boundary). `take()` removes them under
+  /// a file lock, so this process owns what it takes: the extension does not
+  /// also send it, and a write that reached the server is never in the queue
+  /// (docs/WIDGETS_V2_SPEC.md §4.4). A task already closed here is skipped by
+  /// `TaskMutator.complete` (a repeating task never spawns a second copy).
   func drainPendingCompletions(using mutator: TaskMutator) {
-    let pendingIDs = TasksWidgetSnapshotStore.takePendingCompletions()
-    guard !pendingIDs.isEmpty else { return }
-    for id in pendingIDs {
-      mutator.complete(id: id)
+    let writes = WidgetWriteQueue.shared.take()
+    guard !writes.isEmpty else { return }
+    var rejected: [WidgetWrite] = []
+    for write in writes {
+      switch write.op {
+      case .complete: mutator.complete(id: write.taskID)
+      case .reopen: mutator.uncomplete(id: write.taskID)
+      case .stopDo:
+        // A Do ends through its own session verb, which only the extension
+        // sends. Keep it queued for the extension.
+        rejected.append(write)
+      }
     }
+    WidgetWriteQueue.shared.restore(rejected)
     publishNow()
   }
 
@@ -330,6 +342,21 @@ final class TasksWidgetSnapshotPublisher {
         }
       },
       name.rawValue,
+      nil,
+      .deliverImmediately
+    )
+    // A widget write reached the server: pull it. This never calls the
+    // mutator, so the write is not applied a second time.
+    let remote = CFNotificationName(TasksWidgetSnapshotStore.remoteWriteDarwinNotification as CFString)
+    CFNotificationCenterAddObserver(
+      center,
+      observer,
+      { _, _, _, _, _ in
+        Task { @MainActor in
+          TaskSyncEngine.shared.scheduleSync(after: 0)
+        }
+      },
+      remote.rawValue,
       nil,
       .deliverImmediately
     )
