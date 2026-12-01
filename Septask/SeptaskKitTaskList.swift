@@ -275,6 +275,10 @@ final class SeptaskKitTaskListController: NSViewController {
   /// per reload (like `TaskListModel.filingSuggestions`) rather than read live
   /// off the engine, so a row and its capsule always agree.
   private var filingSuggestions: [String: SuggestionEngine.Suggestion] = [:]
+  /// The capsule glyph per suggested list, snapshotted with
+  /// `filingSuggestions`: a project's progress ring, an area's emoji or dot,
+  /// the same glyphs as the SwiftUI capsule (`TaskListView.suggestionCapsule`).
+  private var filingSuggestionGlyphs: [String: NSImage] = [:]
   /// Live notes-band height while the composer is open (`nil` = notes folded).
   /// The open composer row's live height (wrapping title + notes + rail),
   /// cached from `KitComposerCell.expandedHeight` so `heightOfRow` never has
@@ -2511,6 +2515,7 @@ final class SeptaskKitTaskListController: NSViewController {
   private func refreshFilingSuggestions(pool: [SeptenaTask]) {
     guard TaskRowFlags.filingSuggestionsEnabled else {
       if !filingSuggestions.isEmpty { filingSuggestions = [:] }
+      filingSuggestionGlyphs = [:]
       return
     }
     let structure = StructureCache.snapshot(in: context)
@@ -2527,6 +2532,18 @@ final class SeptaskKitTaskListController: NSViewController {
       }
     }
     filingSuggestions = fresh
+    let progress = fresh.values.contains { $0.kind == .project } ? projectProgress() : [:]
+    var glyphs: [String: NSImage] = [:]
+    for suggestion in fresh.values where glyphs[suggestion.id] == nil {
+      switch suggestion.kind {
+      case .project:
+        glyphs[suggestion.id] = KitGlyph.progress(progress[suggestion.id] ?? 0, diameter: 10)
+      case .area:
+        let emoji = structure.areas.first { $0.id == suggestion.id }?.emoji
+        glyphs[suggestion.id] = KitGlyph.area(emoji: emoji, diameter: 13)
+      }
+    }
+    filingSuggestionGlyphs = glyphs
   }
 
   /// One-tap filing from the capsule — always the TOP pick.
@@ -7036,7 +7053,8 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
                      attachmentCount: attachmentCounts[task.id] ?? 0,
                      fromKind: fromRefKinds[task.id].map(RegistryTaskReferences.kind),
                      tags: LocalCache.resolvedTags(for: task, tagsByID: tagsByID))
-      cell.configureSuggestion(suggestion) { [weak self] in
+      cell.configureSuggestion(suggestion,
+                               glyph: suggestion.flatMap { filingSuggestionGlyphs[$0.id] }) { [weak self] in
         self?.applyFilingSuggestion(taskID: task.id)
       }
       cell.onToggle = { [weak self] id in self?.toggle(id: id) }
@@ -7702,6 +7720,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   /// Show (or hide) the one-tap filing capsule. Separate from `configure` so
   /// the controller owns the suggestion snapshot and the cell stays a renderer.
   func configureSuggestion(_ suggestion: SuggestionEngine.Suggestion?,
+                           glyph: NSImage? = nil,
                            onApply: (() -> Void)?) {
     guard let suggestion else {
       suggestionChip.isHidden = true
@@ -7709,7 +7728,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       return
     }
     suggestionChip.isHidden = false
-    suggestionChip.configure(title: suggestion.title)
+    suggestionChip.configure(title: suggestion.title, glyph: glyph)
     suggestionChip.onApply = onApply
   }
 

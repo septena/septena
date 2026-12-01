@@ -461,8 +461,8 @@ final class KitPassthroughGlassView: NSGlassEffectView {
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
-/// A list-membership or status pill on a row (`☀ Today`, `# BFF`, `📁 Admin`)
-/// — OS 26/27 frosted Liquid Glass capsule (falling back to solid `chipFill`
+/// A status pill on a row (`Waiting on Anna`, an assignee), 1:1 with the
+/// SwiftUI `TaskStatusPill` — OS 26/27 frosted Liquid Glass capsule (falling back to solid `chipFill`
 /// under Reduce Transparency).
 @MainActor
 final class KitChipView: NSView {
@@ -532,13 +532,13 @@ final class KitChipView: NSView {
   }
 }
 
-/// The "→ Suggested" capsule — one tap files the row where the classifier
-/// thinks it belongs (`TaskFilingSuggestions`). Same OS 26/27 frosted Liquid
-/// Glass capsule as `KitChipView`.
+/// The "file here" capsule — one tap files the row where the classifier
+/// thinks it belongs (`TaskFilingSuggestions`). A flat `chipFill` capsule with
+/// the list's glyph, 1:1 with the SwiftUI capsule
+/// (`TaskListView.suggestionCapsule`): it names a list, so it takes no glass.
 @MainActor
 final class KitSuggestionChipView: NSButton {
   var onApply: (() -> Void)?
-  private let glass = KitPassthroughGlassView()
 
   init() {
     super.init(frame: .zero)
@@ -554,11 +554,6 @@ final class KitSuggestionChipView: NSButton {
     target = self
     action = #selector(fire)
 
-    glass.style = .regular
-    glass.cornerRadius = 9
-    glass.translatesAutoresizingMaskIntoConstraints = false
-    addSubview(glass, positioned: .below, relativeTo: nil)
-
     // An NSButton has no natural width in a `.fill` NSStackView — it absorbs
     // every spare point and the capsule stretched the whole row. `KitChipView`
     // never showed this because it is a plain NSView whose width falls out of
@@ -567,26 +562,28 @@ final class KitSuggestionChipView: NSButton {
     setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
     (cell as? NSButtonCell)?.lineBreakMode = .byTruncatingTail
     NSLayoutConstraint.activate([
-      glass.leadingAnchor.constraint(equalTo: leadingAnchor),
-      glass.trailingAnchor.constraint(equalTo: trailingAnchor),
-      glass.topAnchor.constraint(equalTo: topAnchor),
-      glass.bottomAnchor.constraint(equalTo: bottomAnchor),
       heightAnchor.constraint(equalToConstant: 18),
       // A long area name truncates rather than shoving the task title out of
       // the row — same contract as `KitChipView`'s truncating label.
       widthAnchor.constraint(lessThanOrEqualToConstant: 140),
     ])
-    syncGlass()
+    syncFill()
   }
 
   required init?(coder: NSCoder) { fatalError("KitSuggestionChipView is code-only") }
 
-  func configure(title: String) {
-    var config = NSImage.SymbolConfiguration(pointSize: 9, weight: .medium)
-    config = config.applying(.init(paletteColors: [SeptaskKitTheme.inkSecondary]))
-    image = NSImage(systemSymbolName: "arrow.turn.down.right",
-                    accessibilityDescription: nil)?
-      .withSymbolConfiguration(config)
+  /// `glyph`: the suggested list's glyph (project ring, area emoji or dot).
+  /// Nil falls back to the filing arrow.
+  func configure(title: String, glyph: NSImage? = nil) {
+    if let glyph {
+      image = glyph
+    } else {
+      var config = NSImage.SymbolConfiguration(pointSize: 9, weight: .medium)
+      config = config.applying(.init(paletteColors: [SeptaskKitTheme.inkSecondary]))
+      image = NSImage(systemSymbolName: "arrow.turn.down.right",
+                      accessibilityDescription: nil)?
+        .withSymbolConfiguration(config)
+    }
     // `attributedTitle`, not `title`: a borderless NSButton paints its label
     // in the control's default color otherwise.
     attributedTitle = NSAttributedString(
@@ -597,20 +594,21 @@ final class KitSuggestionChipView: NSButton {
       ])
     setAccessibilityLabel(String(localized: "File under \(title)",
                                  comment: "SeptaskKit: filing suggestion capsule"))
-    syncGlass()
+    syncFill()
     window?.invalidateCursorRects(for: self)
   }
 
   override var wantsUpdateLayer: Bool { true }
 
   override func updateLayer() {
-    syncGlass()
+    syncFill()
   }
 
-  private func syncGlass() {
-    let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
-    glass.isHidden = reduce
-    layer?.backgroundColor = reduce ? SeptaskKitTheme.chipFill.cgColor : NSColor.clear.cgColor
+  /// A CGColor is a resolved snapshot: re-resolve on an appearance flip.
+  private func syncFill() {
+    effectiveAppearance.performAsCurrentDrawingAppearance {
+      layer?.backgroundColor = SeptaskKitTheme.chipFill.cgColor
+    }
   }
 
   override func resetCursorRects() {
