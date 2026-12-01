@@ -120,6 +120,7 @@ const EMPTY_SNAPSHOT: StoreSnapshot = {
   turns: [],
   attachments: [],
   settings: {},
+  statDays: [],
   outbox: [],
   cursor: 0,
   userId: null,
@@ -2126,6 +2127,13 @@ export class WebSyncEngine {
     let snap = await this.store.loadSnapshot();
     let cursor = snap.cursor;
 
+    // A store that synced before `stat_days` existed: fetch the rows once
+    // (a since=0 page always carries them; one change row is the cheapest).
+    if (cursor > 0 && !(await this.store.statDaysPulled())) {
+      const first = await this.api.pull(0, 1);
+      if (first.statDays) await this.store.replaceStatDays(first.statDays);
+    }
+
     while (!this.stopped) {
       const page = await this.api.pull(cursor);
       const check = checkPullPage(cursor, page, resets);
@@ -2223,7 +2231,7 @@ export class WebSyncEngine {
         }
       }
 
-      await this.store.applyPulledBatch(mutations, page.nextSince, Date.now());
+      await this.store.applyPulledBatch(mutations, page.nextSince, Date.now(), page.statDays);
       snap = await this.store.loadSnapshot();
       cursor = page.nextSince;
 

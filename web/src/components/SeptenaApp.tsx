@@ -191,6 +191,8 @@ import {
   type TaskRowItemProps,
 } from "./TaskRowItem";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
+import { reflectionShown, weeklyReflection, type WeeklyReflection } from "@/lib/reflection";
+import { WeeklyReflectionHeader } from "./WeeklyReflectionHeader";
 import { taskPageBlockText } from "@/lib/taskPage";
 import { AnswerHold, answerTurnInput, tapAnswers, turnQuestions, type HeldAnswer } from "@/lib/agentQuestions";
 
@@ -2910,6 +2912,19 @@ export function SeptenaApp() {
 
   const lang = prefs.language;
 
+  // The Weekly Reflection (docs/USER_STATS_SPEC.md §6): the sweep sheet and the
+  // Logbook show it while showReflectionStats is on. Null hides it.
+  const statDays = syncState.snapshot.statDays;
+  const showReflection = reflectionShown(syncState.snapshot.settings);
+  const reflection = useMemo<WeeklyReflection | null>(() => {
+    if (!showReflection) return null;
+    try {
+      return weeklyReflection(statDays, todayYMD, lang);
+    } catch {
+      return null;
+    }
+  }, [lang, showReflection, statDays, todayYMD]);
+
   // ---- Task leave motion (docs/TASK_LEAVE_MOTION_SPEC.md) ----
 
   // The destination chip (§4.1): the destination's registry icon, or the project
@@ -5527,6 +5542,15 @@ export function SeptenaApp() {
           }}
         >
           <div className="mx-auto max-w-2xl pb-16">
+            {/* The Weekly Reflection on the Logbook (docs/USER_STATS_SPEC.md §6). */}
+            {reflection && destination.kind === "smart" && destination.id === "logbook" && logbookTab === "completed" && (
+              <WeeklyReflectionHeader
+                reflection={reflection}
+                language={lang}
+                className="mb-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3"
+              />
+            )}
+
             {/* The beta welcome card (docs/BETA_ONBOARDING_SPEC.md §7): once, at
                 the top of Today, until either button closes it for good. */}
             {destination.kind === "smart" && destination.id === "today" && beta && beta.cardDismissedAt == null && (
@@ -6631,6 +6655,7 @@ export function SeptenaApp() {
           areas={activeAreas}
           projects={activeProjects}
           language={lang}
+          reflection={reflection}
           onClose={() => setSweepTasks(null)}
           onKeep={keepFaded}
           onLetRestGo={letGoFaded}

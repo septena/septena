@@ -130,7 +130,9 @@ final class TaskSyncEngine {
   static let taskRefsReadyKey = "septena.taskSync.taskRefsReady"
   /// True once a pull that asked for Do sessions finished.
   static let doSessionsReadyKey = "septena.taskSync.doSessionsReady"
-  /// True once a pull that asked for `stat_days` finished.
+  /// True once this device read the account's whole `stat_days` table. The
+  /// server resends the rows only when they change after `since`, so a
+  /// device that synced before stats existed reads them once from rev 0.
   static let statDaysReadyKey = "septena.taskSync.statDaysReady"
   /// True once this device sent its pre-sign-in counts (`POST /v1/stats/seed`),
   /// or had none to send. Set once; the server never takes a second seed.
@@ -233,7 +235,7 @@ final class TaskSyncEngine {
       return
     }
     guard let store = store() else { return }
-    if !settingsReady || !taskRefsReady || !doSessionsReady || !statDaysReady {
+    if !settingsReady || !taskRefsReady || !doSessionsReady {
       // Pulls before this build skipped setting, reference and Do rows, and
       // `since` moved past them. Read everything once, so the rows another
       // device or an agent wrote arrive.
@@ -1006,7 +1008,7 @@ final class TaskSyncEngine {
         if !settingsReady { settingsReady = true }
         if !taskRefsReady { taskRefsReady = true }
         if !doSessionsReady { doSessionsReady = true }
-        if !statDaysReady { statDaysReady = true }
+        if !statDaysReady { try await pullStatDaysOnce() }
         if reconcileSettings(store: store) { syncAgain = true }
         if reconcileFirst, Date().timeIntervalSince(lastReconcile) > 60 {
           reconcile(store: store)
@@ -1938,6 +1940,15 @@ final class TaskSyncEngine {
   var statsSeedChecked: Bool {
     get { UserDefaults.standard.bool(forKey: Self.statsSeedCheckedKey) }
     set { UserDefaults.standard.set(newValue, forKey: Self.statsSeedCheckedKey) }
+  }
+
+  /// The one read of the whole `stat_days` table (`statDaysReadyKey`): a
+  /// one-row page from rev 0 carries every row. Its task rows are not
+  /// applied; the normal pull owns those.
+  func pullStatDaysOnce() async throws {
+    let page = try await client.pull(since: 0, limit: 1)
+    StatDays.shared.replaceAll(with: page.statDays ?? [])
+    statDaysReady = true
   }
 
   /// First sign-in of a device that counted without an account: sends its

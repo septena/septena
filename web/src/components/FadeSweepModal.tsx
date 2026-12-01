@@ -4,13 +4,17 @@ import { useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { ACTIONS_CATALOG, DOMAIN_RULES, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
 import type { AreaRow, ProjectRow, TaskRow } from "@/lib/types";
+import type { WeeklyReflection } from "@/lib/reflection";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
+import { WeeklyReflectionHeader } from "./WeeklyReflectionHeader";
 
 interface FadeSweepModalProps {
   tasks: TaskRow[];
   areas: AreaRow[];
   projects: ProjectRow[];
   language: string;
+  /** This week's Done and Let go, or null when showReflectionStats is off. */
+  reflection: WeeklyReflection | null;
   onClose: () => void;
   onKeep: (task: TaskRow) => Promise<void>;
   onLetRestGo: (tasks: TaskRow[]) => Promise<void>;
@@ -32,6 +36,7 @@ export function FadeSweepModal({
   areas,
   projects,
   language,
+  reflection,
   onClose,
   onKeep,
   onLetRestGo,
@@ -103,6 +108,14 @@ export function FadeSweepModal({
             {text("Not now")}
           </button>
         </div>
+
+        {reflection && (
+          <WeeklyReflectionHeader
+            reflection={reflection}
+            language={language}
+            className="border-b border-[var(--border-subtle)] px-5 py-4"
+          />
+        )}
 
         <div className="flex-1 overflow-y-auto">
           {remaining.length === 0 ? (

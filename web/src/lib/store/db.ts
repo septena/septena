@@ -5,6 +5,7 @@ import type {
   ConvoRow,
   OutboxOp,
   ProjectRow,
+  StatRow,
   StoreSnapshot,
   SyncedEntity,
   TagRow,
@@ -14,11 +15,12 @@ import type {
 } from "../types";
 
 // IndexedDB local store for the web client (docs/WEB_CLIENT_SPEC.md §6, WB2).
-// Holds every synced entity, append-only conversation turns, sync cursor, and
-// the persistent coalesced outbox.
+// Holds every synced entity, append-only conversation turns, sync cursor, the
+// persistent coalesced outbox, and the pulled `stat_days` mirror
+// (docs/USER_STATS_SPEC.md §5.1: the web client never counts or pushes them).
 
 const DB_NAME = "septena-web-v1";
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 const STORES = {
   tasks: "tasks",
@@ -31,6 +33,7 @@ const STORES = {
   turns: "turns",
   attachments: "attachments",
   settings: "settings",
+  statDays: "statDays",
   outbox: "outbox",
   meta: "meta",
 } as const;
@@ -142,7 +145,7 @@ function openDb(): Promise<IDBDatabase> {
     const req = indexedDB.open(DB_NAME, DB_VERSION);
     req.onupgradeneeded = () => {
       const db = req.result;
-      const createIfMissing = (name: string, keyPath: string) => {
+      const createIfMissing = (name: string, keyPath: string | string[]) => {
         if (!db.objectStoreNames.contains(name)) db.createObjectStore(name, { keyPath });
       };
       createIfMissing(STORES.tasks, "id");
@@ -155,6 +158,7 @@ function openDb(): Promise<IDBDatabase> {
       createIfMissing(STORES.turns, "id");
       createIfMissing(STORES.attachments, "id");
       createIfMissing(STORES.settings, "id");
+      createIfMissing(STORES.statDays, ["day", "metric"]);
       createIfMissing(STORES.outbox, "clientOpId");
       createIfMissing(STORES.meta, "key");
     };
@@ -181,6 +185,7 @@ const ALL_DATA_STORES: StoreName[] = [
   STORES.turns,
   STORES.attachments,
   STORES.settings,
+  STORES.statDays,
 ];
 
 export class LocalStore {
@@ -205,6 +210,7 @@ export class LocalStore {
       turns,
       attachments,
       settingsRows,
+      statDays,
       outbox,
       metaRows,
     ] = await Promise.all([
@@ -218,6 +224,7 @@ export class LocalStore {
       reqPromise<TurnRow[]>(tx.objectStore(STORES.turns).getAll()),
       reqPromise<AttachmentRow[]>(tx.objectStore(STORES.attachments).getAll()),
       reqPromise<Array<{ id: string; value: unknown }>>(tx.objectStore(STORES.settings).getAll()),
+      reqPromise<StatRow[]>(tx.objectStore(STORES.statDays).getAll()),
       reqPromise<OutboxOp[]>(tx.objectStore(STORES.outbox).getAll()),
       reqPromise<Array<{ key: string; value: unknown }>>(tx.objectStore(STORES.meta).getAll()),
     ]);
@@ -240,6 +247,7 @@ export class LocalStore {
       turns,
       attachments,
       settings,
+      statDays,
       outbox,
       cursor: typeof meta.get("cursor") === "number" ? (meta.get("cursor") as number) : 0,
       userId: typeof meta.get("userId") === "string" ? (meta.get("userId") as string) : null,
@@ -311,10 +319,12 @@ export class LocalStore {
     await txDone(tx);
   }
 
+  /** `statDays`, when the page carries them, replace the whole local table. */
   async applyPulledBatch(
     mutations: LocalMutation[],
     nextSince: number,
     syncedAt: number,
+    statDays?: StatRow[],
   ): Promise<void> {
     const db = await this.db();
     const tx = db.transaction([...ALL_DATA_STORES, STORES.meta], "readwrite");
@@ -328,9 +338,40 @@ export class LocalStore {
       }
     }
 
+    if (statDays) this.putStatDays(tx, statDays);
+
     const meta = tx.objectStore(STORES.meta);
     meta.put({ key: "cursor", value: nextSince });
     meta.put({ key: "lastSyncedAt", value: syncedAt });
+    await txDone(tx);
+  }
+
+  private putStatDays(tx: IDBTransaction, rows: StatRow[]): void {
+    const stats = tx.objectStore(STORES.statDays);
+    stats.clear();
+    for (const r of rows) stats.put({ day: r.day, metric: r.metric, count: r.count });
+    tx.objectStore(STORES.meta).put({ key: "statDaysPulled", value: true });
+  }
+
+  /**
+   * True once a pull carried `statDays`. A store that synced before the table
+   * existed has a cursor past the rows, and the server sends them again only
+   * when they change, so the engine asks for them once with `since=0`.
+   */
+  async statDaysPulled(): Promise<boolean> {
+    const db = await this.db();
+    const tx = db.transaction([STORES.meta], "readonly");
+    const row = await reqPromise<{ key: string; value: unknown } | undefined>(
+      tx.objectStore(STORES.meta).get("statDaysPulled"),
+    );
+    await txDone(tx);
+    return row?.value === true;
+  }
+
+  async replaceStatDays(rows: StatRow[]): Promise<void> {
+    const db = await this.db();
+    const tx = db.transaction([STORES.statDays, STORES.meta], "readwrite");
+    this.putStatDays(tx, rows);
     await txDone(tx);
   }
 

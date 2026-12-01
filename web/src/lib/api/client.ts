@@ -513,15 +513,16 @@ export class SeptenaApiClient {
     if (!res.ok && res.status !== 204) throw new ApiError(res.status, "support_failed");
   }
 
-  async pull(since: number): Promise<PullResponse> {
+  async pull(since: number, limit = 500): Promise<PullResponse> {
     const qs = new URLSearchParams({
       since: String(since),
-      limit: "500",
+      limit: String(limit),
       settings: "1",
       checklists: "1",
       tags: "1",
       refs: "1",
       repeatWindows: "1",
+      statDays: "1",
     });
     const res = await this.authedFetch(`/v1/sync/pull?${qs.toString()}`, { method: "GET" });
     if (!res.ok) {

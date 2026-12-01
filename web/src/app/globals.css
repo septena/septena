@@ -135,6 +135,15 @@ code,
   font-variant-numeric: tabular-nums;
 }
 
+/* The large standalone hero number (docs/DesignSpec.md: septenaHeroMetric):
+   rounded, semibold, tabular. Small or in-context numbers stay mono. */
+.font-hero-metric {
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
 /* Completion stamp (registry/tokens.json motion.completion). The numbers are
    CSS custom properties that SeptenaApp sets on the root from
    completionMotionCssVars() (lib/settle.ts). */
