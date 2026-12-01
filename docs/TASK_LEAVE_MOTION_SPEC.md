@@ -111,7 +111,9 @@ Why these shapes:
 
 - The chip takes the place of the row's trailing cluster (date, deadline,
   counts) for the hold and the exit. The title and the checkbox do not move
-  or change.
+  or change. The cluster keeps its width in layout (hidden) and the chip draws
+  over its trailing edge, so the title column never changes width and the
+  title never rewraps while the chip comes in.
 - It comes in over `leave.markInMs`: it fades in and travels the last 6 pt
   from the side the row will exit toward (forward chips come from the
   leading side and travel trailing; Today chips the reverse; lift chips have

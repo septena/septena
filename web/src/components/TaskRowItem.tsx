@@ -2138,16 +2138,24 @@ export function TaskRowItem(props: TaskRowItemProps) {
       </div>
 
       {/* Trailing cluster: registry order (surfaces.json taskRow.trailing, ADR 0068). */}
-      {props.leave?.chip ? (
-        // The destination chip takes the trailing cluster's place for the hold and the exit (§4.1).
-        <LeaveChip chip={props.leave.chip} phase={props.leave.phase} />
-      ) : (
-      <div className="flex shrink-0 items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
-        {TASK_ROW.trailing.map((item) => (
-          <Fragment key={item.id}>{trailingItems[item.id]}</Fragment>
-        ))}
+      {/* The cluster keeps its place in layout while the chip shows, so the title
+          column keeps its width and never rewraps (§4.1). The chip draws over the
+          slot's trailing edge. */}
+      <div className="relative flex shrink-0 items-center">
+        <div
+          className={`flex shrink-0 items-center gap-1.5 text-[11px] text-[var(--text-secondary)]${props.leave?.chip ? " invisible" : ""}`}
+          aria-hidden={props.leave?.chip ? true : undefined}
+        >
+          {TASK_ROW.trailing.map((item) => (
+            <Fragment key={item.id}>{trailingItems[item.id]}</Fragment>
+          ))}
+        </div>
+        {props.leave?.chip ? (
+          <div className="absolute inset-y-0 end-0 flex items-center">
+            <LeaveChip chip={props.leave.chip} phase={props.leave.phase} />
           </div>
-      )}
+        ) : null}
+      </div>
         </div>
       </div>
     </div>
