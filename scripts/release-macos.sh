@@ -61,6 +61,12 @@ if [[ "$PUBLISH" -eq 1 ]]; then
   if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
     die "$TAG exists; bump MARKETING_VERSION in project.yml"
   fi
+  # The notes come from changelog/updates/. Check before the build, not after it.
+  PREVIOUS="$(git describe --tags --match 'v*' --abbrev=0 2>/dev/null || true)"
+  SINCE=""
+  [[ -z "$PREVIOUS" ]] || SINCE="$(git log -1 --format=%cs "$PREVIOUS")"
+  node tools/changelog.mjs --notes-since "$SINCE" --platform mac >/dev/null \
+    || die "no Mac update in changelog/updates/ since ${PREVIOUS:-the start}; write one before you release"
 fi
 
 # shellcheck disable=SC1090
@@ -174,19 +180,10 @@ echo "Built, notarized and checked: Septena $VERSION ($BUILD)"
 
 # --- Publish --------------------------------------------------------------
 
-PREVIOUS="$(git describe --tags --match 'v*' --abbrev=0 2>/dev/null || true)"
-SINCE=""
-[[ -z "$PREVIOUS" ]] || SINCE="$(git log -1 --format=%cs "$PREVIOUS")"
-node tools/changelog.mjs --json | SINCE="$SINCE" BUILD="$BUILD" node -e '
-  const updates = JSON.parse(require("fs").readFileSync(0, "utf8"))
-    .filter((u) => u.platforms.includes("mac") && (!process.env.SINCE || u.date > process.env.SINCE));
-  const out = [];
-  for (const [kind, title] of [["new", "New"], ["improved", "Improved"], ["fixed", "Fixed"], ["removed", "Removed"]]) {
-    const rows = updates.filter((u) => u.kind === kind);
-    if (rows.length) out.push(`### ${title}`, ...rows.map((u) => `- ${u.headline}`), "");
-  }
-  out.push(`Build ${process.env.BUILD}. Needs macOS 26 on Apple silicon. Signed and notarized by Apple.`);
-  console.log(out.join("\n"));' > "$WORK/notes.md"
+# The release notes: the Mac updates since the previous tag (house changelog tool).
+node tools/changelog.mjs --notes-since "$SINCE" --platform mac > "$WORK/notes.md" \
+  || die "no Mac update in changelog/updates/ since ${PREVIOUS:-the start}; write one before you release"
+printf '\nBuild %s. Needs macOS 26 on Apple silicon. Signed and notarized by Apple.\n' "$BUILD" >> "$WORK/notes.md"
 
 git tag -a "$TAG" -m "Septena $VERSION ($BUILD)"
 git push -q origin "$TAG"

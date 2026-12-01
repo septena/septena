@@ -24,6 +24,7 @@ import {
   EyeOff,
   FlaskConical,
   Globe,
+  History,
   Info,
   KeyRound,
   Keyboard,
@@ -48,6 +49,7 @@ import {
 } from "lucide-react";
 import {
   DESIGN_TOKENS,
+  CHANGELOG_URL,
   FIRST_RUN,
   HELP_URL,
   ICONS,
@@ -196,6 +198,7 @@ const LUCIDE_BY_NAME: Record<string, ComponentType<{ className?: string }>> = {
   "arrow-up-down": ArrowUpDown,
   "circle-plus": CirclePlus,
   "circle-help": CircleHelp,
+  history: History,
   code: Code,
   "flask-conical": FlaskConical,
   send: Send,
@@ -2214,6 +2217,20 @@ export function SettingsModal({
           >
             <CircleHelp className="h-4 w-4 text-[var(--text-secondary)]" />
             <span>{registryText(item.label ?? "Help", lang)}</span>
+            <ExternalLink className="ml-auto h-3.5 w-3.5 text-[var(--text-secondary)]" />
+          </a>
+        );
+
+      case "open_changelog":
+        return (
+          <a
+            href={CHANGELOG_URL}
+            target="_blank"
+            rel="noreferrer"
+            className="flex w-full items-center gap-2.5 py-2.5 text-left text-xs text-[var(--text-primary)] hover:opacity-80"
+          >
+            <History className="h-4 w-4 text-[var(--text-secondary)]" />
+            <span>{registryText(item.label ?? "Version history", lang)}</span>
             <ExternalLink className="ml-auto h-3.5 w-3.5 text-[var(--text-secondary)]" />
           </a>
         );

@@ -92,8 +92,8 @@ unless the user explicitly asks for that download.
 
 **The website rebuilds on a registry change.** septena.app copies
 `registry/`, the changelog and the connector's tool list from `main`. When a
-push to `main` touches `registry/**`, `changelog/**`, `tools/changelog.mjs` or
-`backend/src/**`, `.github/workflows/site-rebuild.yml` sends the
+push to `main` touches `registry/**`, `changelog/**`, `tools/changelog.mjs`,
+`vendor/factory/**` or `backend/src/**`, `.github/workflows/site-rebuild.yml` sends the
 `app-registry-changed` repository_dispatch to `septena/site`. The
 site's workflow then builds against this repo's `main` and deploys. The job
 needs the secret `SITE_DISPATCH_TOKEN` (a fine-grained token with Contents
@@ -158,30 +158,13 @@ Full guide: `docs/VERSIONING.md`. The rules that bite:
   release: installed copies read their update feed from it.
 - **SemVer, pre-1.0.** Bump MINOR (`0.2.0`) for a batch of user-facing
   features, PATCH (`0.1.1`) for fixes-only. `1.0.0` = public App Store launch.
-- **The cron keeps an `"Unreleased"` changelog entry current.** Each run,
-  `scripts/changelog-stamp.sh` rewrites the single pinned `version:"Unreleased"`
-  entry at the top of `changelog.json` — Claude-curated, human-readable
-  highlights from the commits since the last release, carrying the live build
-  number — and stamps `Base.xcconfig` to match. It self-guards against churn
-  (skips when HEAD is already a refresh) and never touches released entries. So
-  ordinary feature work still **doesn't** hand-edit the version or changelog —
-  but the cron now does keep the unreleased notes + build number live. You just
-  leave a green tree.
-- **Cutting a release promotes the `"Unreleased"` entry**, one deliberate act in
-  a single session (so the hotspot `project.yml` + changelog don't conflict
-  across parallel sessions): in `Septena/Resources/changelog.json` rename the
-  Unreleased entry's `version` → the real number + set name/summary + curate
-  highlights → bump matching `MARKETING_VERSION` → `git tag vX.Y.Z` →
-  `scripts/stamp-version.sh` → archive.
-- **The changelog is one canonical JSON, two consumers.**
-  `Septena/Resources/changelog.json` is bundled into the app (Settings ▸ About ▸
-  What's New + the auto "What's New" sheet on update, read by `SeptenaCore/
-  Changelog.swift` — which hides the Unreleased entry from the launch sheet via
-  `latestReleased`) AND mirrored to the website at build time
-  (`../site/scripts/sync-changelog.mjs` → `/changelog`; both surfaces
-  show the build number). **Author here, never in two places.** It is NOT
-  generated from the runtime DB — that's life-data; release notes come from git.
-  A highlight's optional `section` key drives its accent color on both surfaces.
+- **The changelog is one file per visible change** in `changelog/updates/`,
+  under the house standard (michellzappa/factory `standards/changelog.md`;
+  repo facts in `changelog/README.md`). Write the update in the same PR as
+  the change. CI fails a PR that changes app code without one, unless the PR
+  description says `Changelog: none`. Never edit `vendor/factory/`. The Mac
+  and Android releases read their notes from it and stop when there is none.
+  Settings ▸ About ▸ Version history opens septena.app/changelog.
 
 ## Branch & integration discipline
 

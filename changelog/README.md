@@ -1,54 +1,42 @@
 # Changelog updates
 
-A change a person can see in the task app (Septena on any platform)
-gets one file in `changelog/updates/`. The updates show on
-`septena.app/changelog`, newest first. Septena Life's release notes stay in
-`Septena/Resources/changelog.json`; they are not updates.
+Septena follows the house changelog standard:
+[standards/changelog.md](https://github.com/michellzappa/factory/blob/main/standards/changelog.md)
+in `michellzappa/factory`. Read it before you write an update. The shared
+tool is vendored in `vendor/factory/` (never edit it here; run
+`node ~/Dev/factory/tools/sync.mjs .` to update it). This repo's rules are in
+`changelog/config.json`.
 
-## Write one
+What is Septena's own:
 
-Name it `YYYY-MM-DD-short-slug.md`, with today's date and a slug no other
-change would pick. One file is one change. Two changes are two files. Small
-fixes from one day can share a file when they read better together.
-
-```markdown
----
-id: 2026-11-20-today-order
-date: 2026-11-20
-kind: new
-platforms: [ios, ipad, mac]
-refs: [septena#66]
----
-
-**Today keeps its own order.** Optional detail: what a person notices.
-```
-
-- `id` is the file name without `.md`.
-- `kind` is `new` (a person could not do it before), `improved` (it works or
-  reads better), `fixed` (it was broken), or `removed`.
-- `platforms` lists `ios`, `ipad`, `mac`, `watch`, `web`, `android`, `windows`, `linux`, one or more.
-- `refs` lists issues and pull requests (`septena#87`), or `[]`.
+- The updates are for the task app on every platform. A change to the
+  factory, the backend's internals or the docs needs no update.
 - `feature` (optional) is a feature ID from the task app's feature map.
-- No `version`: the release step assigns it.
-- The body starts with a bold headline in English. Updates are public: no
-  internal paths, code names or people's names, and no em dashes. Headlines
-  go through the humanizer skill.
-
-A change nobody sees (docs, tools, a refactor, the factory, Septena Life)
-needs no update.
-
-## Keep it current
-
-The page goes stale when work lands without an update. Before you end a
-session that shipped something visible, run `--behind` and write an update
-for each visible change it lists. The site build prints the same warning.
+- No `version` field (`"version": "none"`). iPhone and iPad ship to TestFlight
+  on every push to `main`; the Mac and Android ship on their own tags. The
+  release notes for a platform are its updates since the previous tag:
+  `scripts/release-macos.sh` (tag `v*`) and `android-release.yml` (tag
+  `android-v*`, Play "What's new") read them with `--notes-since`, and stop
+  when there is none.
+- `septena.app/changelog` renders `--json` and `--activity`
+  (`../site/scripts/sync-changelog.mjs`). A push to `main` that changes
+  `changelog/**` rebuilds the site.
+- In the app: Settings › About › Version history opens that page (iPhone,
+  iPad, Mac, Android, web).
+- CI (`.github/workflows/changelog.yml`) runs `--check` on every push and
+  `--require` on every pull request. `Changelog: none` in the PR description
+  opts out for a change nobody sees.
 
 ## Commands
 
 ```sh
-node tools/changelog.mjs           # the updates, newest first
-node tools/changelog.mjs --check   # every file is well formed
-node tools/changelog.mjs --json    # what septena.app/changelog renders
-node tools/changelog.mjs --behind  # feat/fix/polish commits after the newest update
-node tools/changelog.mjs --activity  # commit counts per day for the Development panel
+node tools/changelog.mjs              # the updates, newest first
+node tools/changelog.mjs --check      # the format gate
+node tools/changelog.mjs --behind     # app commits after the newest update
+node tools/changelog.mjs --json       # what septena.app/changelog renders
+node tools/changelog.mjs --activity   # commits per day for the Development panel
+node tools/changelog.mjs --notes-since 2026-11-25 --platform mac [--plain] [--max 500]
 ```
+
+`tools/changelog.mjs` adds `--activity` and `--notes-since` and passes every
+other mode to `vendor/factory/changelog.mjs`.

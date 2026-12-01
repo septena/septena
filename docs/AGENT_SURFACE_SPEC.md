@@ -20,7 +20,7 @@ they live in the Starlings workspace (`AGENTS.md`, "This repo is PUBLIC").
 | `septena/site` | Rendering: Markdown twins, content negotiation, JSON-LD, the pages, the waitlist endpoint |
 
 The site never holds a second copy of a contract. It reads this repo's files
-at build time, as it does for `changelog.json`.
+at build time, as it does for the changelog (`tools/changelog.mjs --json`).
 
 ## Phases
 
