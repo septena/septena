@@ -135,7 +135,7 @@ private struct SeptaskTodayProgressView: View {
       TodayProgressRing(
         done: progress.done, left: progress.left, hasData: entry.hasData,
         lineWidth: TodayProgressMetrics.systemLineWidth, color: accent,
-        centerFont: .title2.weight(.semibold))
+        centerFont: .title2.weight(.semibold), glyphHeight: TodayProgressMetrics.systemGlyphHeight)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
       Text(TodayProgressText.caption(done: progress.done, left: progress.left, hasData: entry.hasData))
         .font(.caption)

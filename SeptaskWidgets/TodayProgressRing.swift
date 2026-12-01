@@ -11,6 +11,29 @@ enum TodayProgressMetrics {
   static let accessoryLineWidth: CGFloat = 6
   /// Ring stroke in the Home Screen / desktop widget.
   static let systemLineWidth: CGFloat = 10
+  /// Height of the north glyph above the number.
+  static let accessoryGlyphHeight: CGFloat = 5
+  static let systemGlyphHeight: CGFloat = 9
+}
+
+/// The north pointer of the Septena compass mark (the same points as
+/// `SeptenaCompassMark` in the watch complication: tip at r 342, wings at
+/// r 238 ±12°, notch at r 260 on the 720-unit dial), fitted to its rect.
+struct SeptenaNorthGlyph: Shape {
+  static let aspect: CGFloat = 99 / 109.2
+
+  func path(in rect: CGRect) -> Path {
+    func pt(_ x: CGFloat, _ y: CGFloat) -> CGPoint {
+      CGPoint(x: rect.minX + x / 99 * rect.width, y: rect.minY + y / 109.2 * rect.height)
+    }
+    var p = Path()
+    p.move(to: pt(49.5, 0))
+    p.addLine(to: pt(99, 109.2))
+    p.addLine(to: pt(49.5, 82))
+    p.addLine(to: pt(0, 109.2))
+    p.closeSubpath()
+    return p
+  }
 }
 
 enum TodayProgressText {
@@ -37,6 +60,7 @@ struct TodayProgressRing: View {
   /// Arc color. Nil uses the tint (the watch face or Lock Screen color).
   var color: Color? = nil
   var centerFont: Font = .title3.weight(.semibold)
+  var glyphHeight: CGFloat = TodayProgressMetrics.accessoryGlyphHeight
 
   var body: some View {
     ZStack {
@@ -47,10 +71,17 @@ struct TodayProgressRing: View {
         .stroke(arcStyle, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
         .rotationEffect(.degrees(-90))
         .widgetAccentable()
-      center
-        .font(centerFont.monospacedDigit())
-        .minimumScaleFactor(0.6)
-        .foregroundStyle(.secondary)
+      VStack(spacing: glyphHeight * 0.3) {
+        // The north glyph sits between the ring's top and the number.
+        SeptenaNorthGlyph()
+          .fill(arcStyle)
+          .frame(width: glyphHeight * SeptenaNorthGlyph.aspect, height: glyphHeight)
+          .widgetAccentable()
+        center
+          .font(centerFont.monospacedDigit())
+          .minimumScaleFactor(0.6)
+          .foregroundStyle(.secondary)
+      }
     }
     .padding(lineWidth / 2)
   }
