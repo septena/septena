@@ -30,13 +30,26 @@ class UserStatsTest {
             val input = case.fields["input"] as JsonValue.ObjectValue
             val expected = case.fields["expected"] as JsonValue.ObjectValue
             if ("error" in expected.fields) continue
-            // The wrapper asks for the default 12 weeks; the newest week leads either way.
             val summary = UserStats.summarize(
                 UserStats.rows(input.fields["rows"]),
                 java.time.LocalDate.parse(input.fields["today"].stringValue()!!),
                 input.fields["weekEndsOn"].longValue()?.toInt() ?: UserStats.WEEK_ENDS_ON_SUNDAY,
+                weeks = input.fields["weeks"].longValue()?.toInt(),
+                months = input.fields["months"].longValue()?.toInt(),
             )
             val name = case.fields["name"].stringValue()
+            // The Logbook Rhythm reads the foundations, the recent sweeps and the newest month (ST3, #818).
+            (expected.fields["foundations"] as? JsonValue.ObjectValue)?.fields?.forEach { (metric, value) ->
+                assertEquals(value.longValue() ?: 0L, summary.foundation(metric), "foundation $metric: $name")
+            }
+            (expected.fields["recentSweeps"] as? JsonValue.ObjectValue)?.let { sweeps ->
+                assertEquals(sweeps.fields["count"].longValue(), summary.recentSweeps.count, "recentSweeps: $name")
+            }
+            (expected.fields["months"] as? JsonValue.ArrayValue)?.values?.let { months ->
+                assertEquals(months.size, summary.months.size, "months: $name")
+                val first = months.firstOrNull() as? JsonValue.ObjectValue
+                if (first != null) assertEquals(first.fields["month"].stringValue(), summary.months.first().month, "month: $name")
+            }
             val firstWeek = (expected.fields["weeks"] as? JsonValue.ArrayValue)?.values?.firstOrNull() as? JsonValue.ObjectValue
             if (firstWeek != null) {
                 assertEquals(firstWeek.fields["start"].stringValue(), summary.weeks.first().start, "week start: $name")
