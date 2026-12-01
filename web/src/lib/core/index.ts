@@ -2,7 +2,7 @@
 // Every task rule and sync decision calls the core directly — never re-implemented in TypeScript.
 
 import init, { coreVersion as wasmCoreVersion, initSync, invoke } from "./wasm/septena_core_wasm.js";
-import type { OrdinalWeekday, TaskRow } from "../types";
+import type { OrdinalWeekday, StatRow, TaskRow } from "../types";
 
 let readyPromise: Promise<void> | null = null;
 let ready = false;
@@ -443,6 +443,24 @@ export function planPushResponse(sentIds: string[], outcome: PushOutcome): PushR
 
 export function serverRejectionReason(status: number, body: string): string {
   return callCore<string>("serverRejectionReason", { status, body });
+}
+
+// ---- User stats (docs/USER_STATS_SPEC.md §4.1). The web client is always
+// signed in: the server counts, so the client only summarizes. ----
+
+export interface StatSummary {
+  weeks: Array<{ start: string; end: string; totals: Record<string, number> }>;
+  months: Array<{ month: string; totals: Record<string, number> }>;
+  foundations: { done: number; let_go: number; sweep: number; wrap_up: number };
+  recentSweeps: { weeks: number; count: number };
+  note: { id: string; params: Record<string, number> } | null;
+}
+
+/** The weekly and monthly totals, the foundations and at most one note. */
+export function summarizeStats(input: {
+  rows: StatRow[]; today: string; weekEndsOn?: number; weeks?: number; months?: number;
+}): StatSummary {
+  return callCore<StatSummary>("summarizeStats", input);
 }
 
 export function localTodayYMD(date = new Date()): string {
