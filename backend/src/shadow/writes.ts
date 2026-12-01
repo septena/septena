@@ -68,7 +68,7 @@ type StoreMethod =
   | "readChecklistItems" | "readChecklistItem" | "readChecklistCounts"
   | "readTags" | "readTagByName"
   | "readOrderTop" | "readSetting" | "push" | "captureTask" | "claim" | "release" | "agentEvents" | "history" | "head"
-  | "readDoing" | "readDoSession" | "readDoSessions" | "readCompanionMeta"
+  | "readDoing" | "readDoSession" | "readDoSessions" | "readCompanionMeta" | "setCompanionDayBlocks"
   | "addUsage" | "connectionName"
   | "readNote" | "noteRevisions" | "readContainer" | "readContainerTasks" | "readHeadings"
   | "listShares"

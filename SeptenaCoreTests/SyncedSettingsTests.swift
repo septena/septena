@@ -29,6 +29,8 @@ import Testing
     "smartListHidden": .array([.string("logbook")]),
     "smartListPlacement": .object(["logbook": .string("top")]),
     "listSort": .object(["today": .string("when")]),
+    "companionShowInbox": .bool(false),
+    "companionDayRing": .bool(true),
   ]
 
   @Test(arguments: RegistrySettings.syncedKeys)

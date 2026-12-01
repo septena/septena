@@ -29,6 +29,23 @@ export const zCompanionSnapshotQuery = z.object({
   sinceRev: z.coerce.number().int().min(0).optional(),
 });
 
+export interface CompanionDayBlock {
+  startMin: number;
+  endMin: number;
+  color: string;
+}
+
+export const zCompanionDayBlocksBody = z.object({
+  day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  blocks: z.array(
+    z.object({
+      startMin: z.number().int().min(0).max(1439),
+      endMin: z.number().int().min(1).max(1440),
+      color: z.string().regex(/^#[0-9A-Fa-f]{6}$/),
+    }).refine((b) => b.endMin > b.startMin, "endMin must be after startMin"),
+  ).max(48),
+}).strict();
+
 export type DueState = "none" | "soon" | "today" | "past";
 
 export interface CompanionTodayItem {
@@ -95,6 +112,8 @@ export interface CompanionSnapshot {
     accent: { id: string; light: string; dark: string };
     dailyReviewTime: string;
     quietHours: { from: string; to: string };
+    showInbox: boolean;
+    dayRing: boolean;
   };
   doing: (Omit<Doing, "isStale"> & { now: string }) | null;
   summary: {
@@ -111,6 +130,7 @@ export interface CompanionSnapshot {
   attention: CompanionAttentionItem[];
   events: CompanionWitnessEvent[];
   week?: CompanionWeekDay[];
+  dayBlocks?: CompanionDayBlock[];
 }
 
 const DEFAULT_DAILY_REVIEW_TIME = "18:00";
@@ -270,9 +290,12 @@ export async function companionEtag(parts: {
   sinceRev?: number;
   doingSessionId: string | null;
   workingIds: string[];
+  showInbox: boolean;
+  dayRing: boolean;
+  dayBlocksKey: string;
 }): Promise<string> {
   const raw = JSON.stringify([
-    2,
+    3,
     parts.rev,
     parts.today,
     parts.timeZone,
@@ -280,6 +303,9 @@ export async function companionEtag(parts: {
     parts.sinceRev ?? null,
     parts.doingSessionId,
     [...parts.workingIds].sort(),
+    parts.showInbox ? 1 : 0,
+    parts.dayRing ? 1 : 0,
+    parts.dayBlocksKey,
   ]);
   const digest = await sha256Base64Url(raw);
   return `W/"c2-${parts.rev}-${digest.slice(0, 12)}"`;
@@ -331,13 +357,16 @@ export function buildCompanionSnapshot(input: CompanionSnapshotInput): Companion
   }
 
   // Open Today tasks in exact app Today order (Inbox/unfiled, then Areas + child Projects in sidebar order).
-  const openToday = orderTodayLikeApp(
+  const openTodayAll = orderTodayLikeApp(
     openTasks.filter((t) => matchesView(t, "today", today, nowMs)).map((t) => annotate(t, today, nowMs)),
     areas,
     projects,
     today,
     nowMs,
   );
+  const showInbox = meta.settings.companionShowInbox !== false;
+  const dayRing = meta.settings.companionDayRing === true;
+  const openToday = showInbox ? openTodayAll : openTodayAll.filter((t) => !t.inbox);
   const openTodayIds = new Set(openToday.map((t) => t.id));
 
   // Tasks completed today (in user's local calendar day).
@@ -506,6 +535,8 @@ export function buildCompanionSnapshot(input: CompanionSnapshotInput): Companion
       accent: accentFor(meta.settings.accentColor),
       dailyReviewTime: resolveDailyReviewTime(meta.settings.dailyReviewTime),
       quietHours: DEFAULT_QUIET_HOURS,
+      showInbox,
+      dayRing,
     },
     doing: doingOut(meta.doing),
     summary: {
@@ -552,6 +583,10 @@ export function buildCompanionSnapshot(input: CompanionSnapshotInput): Companion
     snapshot.week = week;
   }
 
+  if (dayRing) {
+    snapshot.dayBlocks = meta.dayBlocks && meta.dayBlocks.day === today ? meta.dayBlocks.blocks : [];
+  }
+
   return snapshot;
 }
 
@@ -566,6 +601,11 @@ export async function handleCompanionSnapshot(c: Ctx, store: StoreRpc): Promise<
   const today = todayYMD(timeZone);
   const includeWeek = q.data.include === "week";
   const activeDoing = doingOut(meta.doing);
+  const showInbox = meta.settings.companionShowInbox !== false;
+  const dayRing = meta.settings.companionDayRing === true;
+  const dayBlocksKey = dayRing && meta.dayBlocks && meta.dayBlocks.day === today
+    ? JSON.stringify(meta.dayBlocks.blocks)
+    : "";
 
   const etag = await companionEtag({
     rev: meta.rev,
@@ -575,6 +615,9 @@ export async function handleCompanionSnapshot(c: Ctx, store: StoreRpc): Promise<
     sinceRev: q.data.sinceRev,
     doingSessionId: activeDoing?.sessionId ?? null,
     workingIds: meta.workingIds,
+    showInbox,
+    dayRing,
+    dayBlocksKey,
   });
 
   if (etagMatches(c.req.header("If-None-Match"), etag)) {
@@ -621,4 +664,18 @@ export async function handleCompanionSnapshot(c: Ctx, store: StoreRpc): Promise<
 companionRest.get("/snapshot", async (c) => {
   const store = rpcStoreFor(c.env, c.get("userId"));
   return handleCompanionSnapshot(c, store);
+});
+
+companionRest.put("/day-blocks", async (c) => {
+  let raw: unknown;
+  try {
+    raw = await c.req.json();
+  } catch {
+    return c.json({ error: "invalid_request" }, 400);
+  }
+  const parsed = zCompanionDayBlocksBody.safeParse(raw);
+  if (!parsed.success) return c.json({ error: "invalid_request" }, 400);
+  const store = rpcStoreFor(c.env, c.get("userId"));
+  const res = await store.setCompanionDayBlocks(parsed.data.day, parsed.data.blocks);
+  return c.json({ ok: true, count: res.count }, 200);
 });

@@ -7,6 +7,8 @@ import SwiftUI
 /// `SeptaskAgentsSections`, Settings ▸ Agents.
 struct SeptaskDevicesAccessPane: View {
   private var sync: TaskSyncEngine { .shared }
+  @Environment(SettingsStore.self) private var store
+  @Environment(\.modelContext) private var modelContext
 
   @State private var access: BackendAccess?
   @State private var loading = false
@@ -15,6 +17,7 @@ struct SeptaskDevicesAccessPane: View {
 
   private static let page = RegistrySettings.PageID.devicesAccess
   private static let devicesSection = RegistrySettings.section("devices", page: page)
+  private static let companionSection = RegistrySettings.section("companion_displays", page: page)
 
   var body: some View {
     Form {
@@ -33,6 +36,7 @@ struct SeptaskDevicesAccessPane: View {
           }
         }
         SeptaskSignInApprovalSection()
+        companionDisplaysSection
       }
 
       #if os(iOS)
@@ -61,6 +65,63 @@ struct SeptaskDevicesAccessPane: View {
   }
 
   // MARK: Sections
+
+  @ViewBuilder
+  private var companionDisplaysSection: some View {
+    Section {
+      ForEach(Self.companionSection?.items ?? []) { item in
+        companionSettingRow(item)
+      }
+    } header: {
+      Text(Self.companionSection?.header ?? "")
+    } footer: {
+      if let footer = Self.companionSection?.footer { Text(footer) }
+    }
+  }
+
+  @ViewBuilder
+  private func companionSettingRow(_ item: RegistrySettingsItem) -> some View {
+    let label = item.label ?? (item.key ?? "")
+    switch item.key {
+    case "companionShowInbox":
+      Toggle(isOn: Binding(
+        get: { store.companionShowInbox },
+        set: { store.setCompanionShowInbox($0, context: modelContext, engine: nil) }
+      )) {
+        companionLabel(label, detail: item.detail)
+      }
+    case "companionDayRing":
+      Toggle(isOn: Binding(
+        get: { store.companionDayRing },
+        set: { enabled in
+          store.setCompanionDayRing(enabled, context: modelContext, engine: nil)
+          if enabled {
+            Task {
+              if CalendarBridge.shared.access == .notDetermined {
+                _ = await CalendarBridge.shared.requestAccess()
+              }
+              await TaskSyncEngine.shared.pushCompanionDayBlocksIfNeeded(force: true)
+            }
+          }
+        }
+      )) {
+        companionLabel(label, detail: item.detail)
+      }
+    default:
+      EmptyView()
+    }
+  }
+
+  private func companionLabel(_ title: String, detail: String?) -> some View {
+    VStack(alignment: .leading, spacing: 2) {
+      Text(title)
+      if let detail, !detail.isEmpty {
+        Text(detail)
+          .font(.caption)
+          .foregroundStyle(.secondary)
+      }
+    }
+  }
 
   @ViewBuilder
   private var devicesList: some View {

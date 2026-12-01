@@ -411,6 +411,38 @@
       ],
       "featureId": "lists.sort"
     },
+    "companionShowInbox": {
+      "scope": "synced",
+      "storageKey": "septena.companion.showInbox",
+      "type": "bool",
+      "default": true,
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
+      "featureId": "sync.backend"
+    },
+    "companionDayRing": {
+      "scope": "synced",
+      "storageKey": "septena.companion.dayRing",
+      "type": "bool",
+      "default": false,
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
+      "featureId": "sync.backend"
+    },
     "spotlightEnabled": {
       "scope": "device",
       "storageKey": "septena.spotlight.enabled",
@@ -1856,6 +1888,30 @@
             {
               "kind": "customSurface",
               "surface": "sign_in_approval",
+              "visibility": "signedIn",
+              "featureId": "sync.backend"
+            }
+          ]
+        },
+        {
+          "id": "companion_displays",
+          "header": "Companion displays",
+          "footer": "Applies to Septena Orb and other companion displays. Calendar blocks send only start times, end times and colors.",
+          "visibility": "signedIn",
+          "items": [
+            {
+              "kind": "setting",
+              "key": "companionShowInbox",
+              "label": "Show Inbox",
+              "detail": "Include unfiled Inbox tasks and agent proposals on companion displays.",
+              "visibility": "signedIn",
+              "featureId": "sync.backend"
+            },
+            {
+              "kind": "setting",
+              "key": "companionDayRing",
+              "label": "Show 24-hour day ring",
+              "detail": "Display a solar 24-hour ring with your calendar blocks inside Today.",
               "visibility": "signedIn",
               "featureId": "sync.backend"
             }

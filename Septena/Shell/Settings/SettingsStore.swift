@@ -132,6 +132,32 @@ final class SettingsStore {
     SettingsMirror.upsert(settings: s, context: context, engine: engine)
   }
 
+  /// Whether unfiled Inbox items and agent proposals appear on companion displays.
+  var companionShowInbox: Bool {
+    serverSettings?.companionShowInbox ?? RegistrySettings.Defaults.companionShowInbox
+  }
+
+  func setCompanionShowInbox(_ show: Bool, context: ModelContext, engine: CKEngine?) {
+    guard companionShowInbox != show else { return }
+    var s = serverSettings ?? AppSettings()
+    s.companionShowInbox = show
+    serverSettings = s
+    SettingsMirror.upsert(settings: s, context: context, engine: engine)
+  }
+
+  /// Whether companion displays render the solar 24-hour calendar ring inside Today.
+  var companionDayRing: Bool {
+    serverSettings?.companionDayRing ?? RegistrySettings.Defaults.companionDayRing
+  }
+
+  func setCompanionDayRing(_ enabled: Bool, context: ModelContext, engine: CKEngine?) {
+    guard companionDayRing != enabled else { return }
+    var s = serverSettings ?? AppSettings()
+    s.companionDayRing = enabled
+    serverSettings = s
+    SettingsMirror.upsert(settings: s, context: context, engine: engine)
+  }
+
   /// Global agent comment notification mode (#743–#745). Synced account-wide.
   var agentCommentNotifications: String {
     serverSettings?.agentCommentNotifications ?? RegistrySettings.Defaults.agentCommentNotifications

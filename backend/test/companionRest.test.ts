@@ -352,4 +352,100 @@ describe("CD5 Companion Snapshot API (/v1/companion/snapshot)", () => {
     const proposals = snap.todayItems.filter((i) => i.proposal).map((i) => i.id);
     assert.deepEqual(proposals, ["t-proposal"]);
   });
+
+  it("hides Inbox tasks and proposals from todayItems when companionShowInbox is false while keeping attention intact", async () => {
+    const { store, rpc } = await harness();
+    const { buildCompanionSnapshot } = await import("../src/api/companionRest.ts");
+    const now = new Date();
+    const nowIso = now.toISOString();
+
+    store.push([
+      { clientOpId: "a1", op: "upsert", entity: "area", id: "area-a", fields: { title: "Work", position: 1 } },
+      { clientOpId: "t1", op: "upsert", entity: "task", id: "t-inbox", fields: { title: "Inbox task", status: "open", today: true, source: "app", createdAt: nowIso } },
+      { clientOpId: "t2", op: "upsert", entity: "task", id: "t-prop", fields: { title: "Agent proposal", status: "open", today: true, source: "mcp", createdAt: nowIso } },
+      { clientOpId: "t3", op: "upsert", entity: "task", id: "t-work", fields: { title: "Work task", status: "open", today: true, area: "area-a", createdAt: nowIso } },
+      { clientOpId: "c1", op: "upsert", entity: "convo", id: "t-inbox", fields: { assignee: "claude", endState: "needs_verify", endStateNote: "Check inbox item" } },
+      { clientOpId: "s1", op: "upsert", entity: "setting", id: "companionShowInbox", fields: { value: false } },
+    ], "app:test");
+
+    const [meta, open, done, reviewData, questionData, areas, projects] = await Promise.all([
+      rpc.readCompanionMeta(nowIso),
+      rpc.readTasks("open", 500),
+      rpc.readTasks("done", 200),
+      rpc.readReviewTasks(100),
+      rpc.readOpenQuestions(100),
+      rpc.readAreas(500),
+      rpc.readProjects("active", 500),
+    ]);
+    const snap = buildCompanionSnapshot({
+      now, timeZone: "UTC", includeWeek: false, meta,
+      openRows: open.rows, doneRows: done.rows, reviewData, questionData, areas, projects,
+    });
+
+    assert.equal(snap.account.showInbox, false);
+    assert.equal(snap.summary.openCount, 1);
+    assert.deepEqual(snap.todayItems.map((i) => i.id), ["t-work"]);
+    assert.equal(snap.attention.length, 1);
+    assert.equal(snap.attention[0].taskId, "t-inbox");
+  });
+
+  it("exposes dayBlocks only when companionDayRing is enabled and matches today", async () => {
+    const { store, rpc } = await harness();
+    const { buildCompanionSnapshot } = await import("../src/api/companionRest.ts");
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const today = nowIso.slice(0, 10);
+
+    store.setCompanionDayBlocks(today, [
+      { startMin: 540, endMin: 600, color: "#0A84FF" },
+      { startMin: 840, endMin: 900, color: "#30D158" },
+    ]);
+
+    const readAll = async () => Promise.all([
+      rpc.readCompanionMeta(nowIso),
+      rpc.readTasks("open", 500),
+      rpc.readTasks("done", 200),
+      rpc.readReviewTasks(100),
+      rpc.readOpenQuestions(100),
+      rpc.readAreas(500),
+      rpc.readProjects("active", 500),
+    ]);
+
+    // Default companionDayRing is false -> omitted
+    {
+      const [meta, open, done, reviewData, questionData, areas, projects] = await readAll();
+      const snap = buildCompanionSnapshot({
+        now, timeZone: "UTC", includeWeek: false, meta,
+        openRows: open.rows, doneRows: done.rows, reviewData, questionData, areas, projects,
+      });
+      assert.equal(snap.account.dayRing, false);
+      assert.equal(snap.dayBlocks, undefined);
+    }
+
+    // Enabled + matching day -> includes stored blocks
+    store.push([{ clientOpId: "s-dr", op: "upsert", entity: "setting", id: "companionDayRing", fields: { value: true } }], "app:test");
+    {
+      const [meta, open, done, reviewData, questionData, areas, projects] = await readAll();
+      const snap = buildCompanionSnapshot({
+        now, timeZone: "UTC", includeWeek: false, meta,
+        openRows: open.rows, doneRows: done.rows, reviewData, questionData, areas, projects,
+      });
+      assert.equal(snap.account.dayRing, true);
+      assert.deepEqual(snap.dayBlocks, [
+        { startMin: 540, endMin: 600, color: "#0A84FF" },
+        { startMin: 840, endMin: 900, color: "#30D158" },
+      ]);
+    }
+
+    // Stale day -> empty dayBlocks array
+    store.setCompanionDayBlocks("1999-01-01", [{ startMin: 60, endMin: 120, color: "#FF453A" }]);
+    {
+      const [meta, open, done, reviewData, questionData, areas, projects] = await readAll();
+      const snap = buildCompanionSnapshot({
+        now, timeZone: "UTC", includeWeek: false, meta,
+        openRows: open.rows, doneRows: done.rows, reviewData, questionData, areas, projects,
+      });
+      assert.deepEqual(snap.dayBlocks, []);
+    }
+  });
 });

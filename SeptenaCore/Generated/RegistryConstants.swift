@@ -712,7 +712,7 @@ enum RegistrySettings {
   static let helpURL = URL(string: "https://septena.app/help")!
   /// The public version history (changelog/updates/, rendered by septena.app).
   static let changelogURL = URL(string: "https://septena.app/changelog")!
-  static let syncedKeys: [String] = ["welcomeName", "telemetryLevel", "calendarHiddenTitles", "rolledInDismissedOn", "homeTimezone", "agentsPaused", "agentCommentNotifications", "agentCommentNotificationsByAgent", "getStartedDismissed", "getStartedSteps", "upsellsSeen", "onboardedAt", "accentColor", "canvasTexture", "textureIntensity", "textureMotion", "smartListOrder", "smartListHidden", "smartListPlacement", "listSort", "tasksShowAging", "fadeSweptAt", "fadeSweepDismissedOn"]
+  static let syncedKeys: [String] = ["welcomeName", "telemetryLevel", "calendarHiddenTitles", "rolledInDismissedOn", "homeTimezone", "agentsPaused", "agentCommentNotifications", "agentCommentNotificationsByAgent", "getStartedDismissed", "getStartedSteps", "upsellsSeen", "onboardedAt", "accentColor", "canvasTexture", "textureIntensity", "textureMotion", "smartListOrder", "smartListHidden", "smartListPlacement", "listSort", "companionShowInbox", "companionDayRing", "tasksShowAging", "fadeSweptAt", "fadeSweepDismissedOn"]
 
   enum StorageKey {
     static let welcomeName = "septena.homepage.welcomeName"
@@ -726,6 +726,8 @@ enum RegistrySettings {
     static let smartListHidden = "septena.sidebar.smartListHidden"
     static let smartListPlacement = "septena.sidebar.smartListPlacement"
     static let listSort = "septena.lists.sort"
+    static let companionShowInbox = "septena.companion.showInbox"
+    static let companionDayRing = "septena.companion.dayRing"
     static let spotlightEnabled = "septena.spotlight.enabled"
     static let appearanceMode = "septena.appearance.mode"
     static let syncTheme = "septena.appearance.syncTheme"
@@ -760,6 +762,8 @@ enum RegistrySettings {
     static let canvasTexture: String = "none"
     static let textureIntensity: Int = 55
     static let textureMotion: String = "still"
+    static let companionShowInbox: Bool = true
+    static let companionDayRing: Bool = false
     static let spotlightEnabled: Bool = true
     static let appearanceMode: String = "system"
     static let syncTheme: Bool = true
@@ -887,6 +891,10 @@ enum RegistrySettings {
       ]),
       RegistrySettingsSection(id: "sign_in_approval", header: RegistryL10n.t("Add a device"), footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "sign_in_approval", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "sync.backend"),
+      ]),
+      RegistrySettingsSection(id: "companion_displays", header: RegistryL10n.t("Companion displays"), footer: RegistryL10n.t("Applies to Septena Orb and other companion displays. Calendar blocks send only start times, end times and colors."), platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
+        RegistrySettingsItem(kind: "setting", key: "companionShowInbox", page: nil, surface: nil, label: RegistryL10n.t("Show Inbox"), detail: RegistryL10n.t("Include unfiled Inbox tasks and agent proposals on companion displays."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "sync.backend"),
+        RegistrySettingsItem(kind: "setting", key: "companionDayRing", page: nil, surface: nil, label: RegistryL10n.t("Show 24-hour day ring"), detail: RegistryL10n.t("Display a solar 24-hour ring with your calendar blocks inside Today."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "signedIn", platforms: nil, featureId: "sync.backend"),
       ]),
       RegistrySettingsSection(id: "watch", header: nil, footer: nil, platforms: ["ios"], presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "apple_watch", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: ["ios"], featureId: "sync.backend"),

@@ -47,6 +47,9 @@ final class TaskSyncEngine {
   @ObservationIgnored private var replacedNotes: [String: [String]] = [:]
   /// The base of a notes write that is saved but not captured yet.
   @ObservationIgnored private var editedNotes: [String: String] = [:]
+  /// Last pushed privacy-safe companion day blocks, keyed by YYYY-MM-DD so unchanged
+  /// sync cycles do not push redundant `PUT /v1/companion/day-blocks` requests.
+  @ObservationIgnored private var lastPushedCompanionDayBlocks: (day: String, blocks: [CompanionDayBlockPayload])?
 
   // MARK: Status (observable, for the settings pane)
 
@@ -1017,6 +1020,27 @@ final class TaskSyncEngine {
     SeptenaServices.shared.runFadePassIfDue()
     // A finished run means the network is back: send an avatar edit that waited (#857).
     AvatarStore.shared.flushIfPending()
+    await pushCompanionDayBlocksIfNeeded()
+  }
+
+  /// Pushes today's EventKit minute spans + colors (zero titles) for companion displays
+  /// when `companionDayRing` is enabled and Calendar access is granted.
+  func pushCompanionDayBlocksIfNeeded(force: Bool = false) async {
+    guard signedIn, !DemoSeedMode.isOn else { return }
+    let dayRingEnabled = SeptaskSyncedSettings.current().companionDayRing ?? RegistrySettings.Defaults.companionDayRing
+    guard dayRingEnabled, CalendarBridge.shared.access == .granted else { return }
+    let now = Date()
+    let day = SeptenaDate.format(now) ?? SeptenaDate.today
+    let blocks = CalendarBridge.shared.todayCompanionDayBlocks(now: now)
+    if !force, let cached = lastPushedCompanionDayBlocks, cached.day == day, cached.blocks == blocks {
+      return
+    }
+    do {
+      try await TaskBackendClient.shared.putCompanionDayBlocks(day: day, blocks: blocks)
+      lastPushedCompanionDayBlocks = (day: day, blocks: blocks)
+    } catch {
+      // Best-effort companion enrichment; never surface as a task sync error.
+    }
   }
 
   /// When this process last finished a push and a pull.

@@ -221,6 +221,14 @@
       "reason": "Android settings screen renders settings.json rows dynamically; task time zone picker uses device timezone.",
       "issue": "#367"
     },
+    "RegistrySettingKeys.COMPANION_SHOW_INBOX": {
+      "reason": "Android settings screen renders settings.json rows dynamically; server companion snapshot enforces companionShowInbox.",
+      "issue": "#979"
+    },
+    "RegistrySettingKeys.COMPANION_DAY_RING": {
+      "reason": "Android settings screen renders settings.json rows dynamically; server companion snapshot enforces companionDayRing.",
+      "issue": "#979"
+    },
     "RegistrySettingKeys.APP_ICON_FINISH": {
       "reason": "Apple-only alternate app icon setting.",
       "issue": "#180"

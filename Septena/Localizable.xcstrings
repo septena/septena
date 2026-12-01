@@ -7609,6 +7609,48 @@
         }
       }
     },
+    "Applies to Septena Orb and other companion displays. Calendar blocks send only start times, end times and colors." : {
+      "comment" : "Generated from registry settings.pages.devices_access.sections.companion_displays.footer. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gilt für Septena Orb und andere Begleitdisplays. Kalenderblöcke senden nur Startzeiten, Endzeiten und Farben."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se aplica a Septena Orb y otras pantallas complementarias. Los bloques del calendario solo envían horas de inicio, fin y colores."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "S’applique à Septena Orb et aux autres écrans compagnons. Les blocs d’agenda n’envoient que les heures de début, de fin et les couleurs."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Si applica a Septena Orb e altri schermi compagni. I blocchi calendario inviano solo orari di inizio, fine e colori."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geldt voor Septena Orb en andere companion-schermen. Agendablokken sturen alleen begintijden, eindtijden en kleuren."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aplica-se ao Septena Orb e a outras telas complementares. Os blocos de calendário enviam apenas horários de início, término e cores."
+          }
+        }
+      }
+    },
     "Approve" : {
       "comment" : "Generated from registry settings.copy.sign_in_approval.approve.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -11176,6 +11218,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Pulso de la comunidad"
+          }
+        }
+      }
+    },
+    "Companion displays" : {
+      "comment" : "Generated from registry settings.pages.devices_access.sections.companion_displays.header. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Begleitdisplays"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pantallas complementarias"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Écrans compagnons"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schermi compagni"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Companion-schermen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Telas complementares"
           }
         }
       }
@@ -15267,6 +15351,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Dispensar"
+          }
+        }
+      }
+    },
+    "Display a solar 24-hour ring with your calendar blocks inside Today." : {
+      "comment" : "Generated from registry settings.pages.devices_access.sections.companion_displays.items.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigt in Heute einen solaren 24-Stunden-Ring mit deinen Kalenderblöcken."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra un anillo solar de 24 horas con tus bloques del calendario dentro de Hoy."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche un anneau solaire de 24 heures avec vos blocs d’agenda dans Aujourd’hui."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra un anello solare di 24 ore con i tuoi blocchi calendario dentro Oggi."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toont een 24-uurs zonnering met je agendablokken in Vandaag."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exibe um anel solar de 24 horas com os blocos do seu calendário dentro de Hoje."
           }
         }
       }
@@ -21573,6 +21699,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Incluir diagnóstico"
+          }
+        }
+      }
+    },
+    "Include unfiled Inbox tasks and agent proposals on companion displays." : {
+      "comment" : "Generated from registry settings.pages.devices_access.sections.companion_displays.items.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unsortierte Eingangsaufgaben und Agentenvorschläge auf Begleitdisplays anzeigen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incluir tareas sin archivar de Entrada y propuestas de agentes en pantallas complementarias."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inclure les tâches non classées et propositions d’agents sur les écrans compagnons."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Includi attività non archiviate in Entrata e proposte degli agenti sugli schermi compagni."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Neem niet-geordende Inbox-taken en agentvoorstellen op companion-schermen op."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Incluir tarefas não arquivadas da Entrada e sugestões de agentes nas telas complementares."
           }
         }
       }
@@ -37690,6 +37858,48 @@
         }
       }
     },
+    "Show 24-hour day ring" : {
+      "comment" : "Generated from registry settings.pages.devices_access.sections.companion_displays.items.1.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24-Stunden-Tagesring anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar anillo solar de 24 horas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher l’anneau solaire de 24 heures"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra anello giornaliero di 24 ore"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "24-uurs dagring tonen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar anel solar de 24 horas"
+          }
+        }
+      }
+    },
     "Show aging on Today" : {
       "localizations" : {
         "pt-BR" : {
@@ -37930,6 +38140,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar Primeiros passos de novo"
+          }
+        }
+      }
+    },
+    "Show Inbox" : {
+      "comment" : "Generated from registry settings.pages.devices_access.sections.companion_displays.items.0.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eingang anzeigen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar Entrada"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher la boîte de réception"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra Entrata"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inbox tonen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostrar Entrada"
           }
         }
       }

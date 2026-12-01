@@ -542,6 +542,8 @@ export function SettingsModal({
     typeof snapshot.settings.textureIntensity === "number" ? snapshot.settings.textureIntensity : 55;
   const textureMotion = snapshot.settings.textureMotion === "slowDrift" ? "slowDrift" : "still";
   const agentsPaused = Boolean(snapshot.settings.agentsPaused);
+  const companionShowInbox = snapshot.settings.companionShowInbox !== false;
+  const companionDayRing = Boolean(snapshot.settings.companionDayRing);
 
   // Synced smart list sidebar customization.
   const rawOrder = Array.isArray(snapshot.settings.smartListOrder)
@@ -892,6 +894,24 @@ export function SettingsModal({
             detail={detail}
             checked={agentsPaused}
             onChange={(v) => void engine.setSetting("agentsPaused", v)}
+          />
+        );
+      case "companionShowInbox":
+        return (
+          <ToggleRow
+            label={label}
+            detail={detail}
+            checked={companionShowInbox}
+            onChange={(v) => void engine.setSetting("companionShowInbox", v)}
+          />
+        );
+      case "companionDayRing":
+        return (
+          <ToggleRow
+            label={label}
+            detail={detail}
+            checked={companionDayRing}
+            onChange={(v) => void engine.setSetting("companionDayRing", v)}
           />
         );
       case "agentCommentNotifications": {
