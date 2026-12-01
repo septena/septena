@@ -67,13 +67,6 @@ enum KitDrag {
 @MainActor
 final class SeptaskKitTaskListController: NSViewController {
 
-  /// A row's list-membership capsule ("# BFF", "📁 Admin") — shown only where
-  /// the surrounding group doesn't already say where the task lives.
-  struct Chip: Equatable {
-    let symbol: String
-    let title: String
-  }
-
   /// The glyph a group header wears — mirrors the sidebar's vocabulary.
   enum GroupIcon: Equatable {
     case emoji(String)
@@ -109,8 +102,8 @@ final class SeptaskKitTaskListController: NSViewController {
     case screenTitle(title: String, icon: GroupIcon, share: ProjectShare? = nil)
     case logbookBar(tab: LogbookTab, deletedCount: Int, showsSegmented: Bool, canEmptyTrash: Bool)
     case tagFilterBar(tags: [TaskTag], active: [String], share: ProjectShare? = nil, activeAssignee: TaskAssigneeFilter? = nil)
-    case projectTarget(id: String, title: String, progress: Double, count: Int)
-    case task(SeptenaTask, chip: Chip?, suggestion: SuggestionEngine.Suggestion?)
+    case projectTarget(id: String, title: String, progress: Double, count: Int, isChecklist: Bool)
+    case task(SeptenaTask, suggestion: SuggestionEngine.Suggestion?)
     case event(Event)
     /// `detail`: Review's Faded subtitle. Faded has no header there, so its
     /// toggle carries it (docs/REVIEW_SPEC.md §2). Nil elsewhere.
@@ -160,8 +153,8 @@ final class SeptaskKitTaskListController: NSViewController {
       case .screenTitle: return "screen-title"
       case .logbookBar: return "logbook-bar"
       case .tagFilterBar: return "tag-filter-bar"
-      case .projectTarget(let id, _, _, _): return "project-target:" + id
-      case .task(let task, _, _): return task.id
+      case .projectTarget(let id, _, _, _, _): return "project-target:" + id
+      case .task(let task, _): return task.id
       case .event(let event): return "e:" + event.id
       case .fadedFooter: return "faded-footer"
       case .trackedFooter: return "tracked-footer"
@@ -180,7 +173,7 @@ final class SeptaskKitTaskListController: NSViewController {
     }
 
     var task: SeptenaTask? {
-      if case .task(let task, _, _) = self { return task }
+      if case .task(let task, _) = self { return task }
       return nil
     }
 
@@ -218,7 +211,7 @@ final class SeptaskKitTaskListController: NSViewController {
       case .projectTarget, .event, .newTask, .newProject, .reminder: return true
       // Get started steps read as tasks, so they ride a card like tasks.
       case .noticeStep: return true
-      case .task(let task, _, _): return !task.isHeading
+      case .task(let task, _): return !task.isHeading
       }
     }
   }
@@ -282,6 +275,10 @@ final class SeptaskKitTaskListController: NSViewController {
   /// per reload (like `TaskListModel.filingSuggestions`) rather than read live
   /// off the engine, so a row and its capsule always agree.
   private var filingSuggestions: [String: SuggestionEngine.Suggestion] = [:]
+  /// The capsule glyph per suggested list, snapshotted with
+  /// `filingSuggestions`: a project's progress ring, an area's emoji or dot,
+  /// the same glyphs as the SwiftUI capsule (`TaskListView.suggestionCapsule`).
+  private var filingSuggestionGlyphs: [String: NSImage] = [:]
   /// Live notes-band height while the composer is open (`nil` = notes folded).
   /// The open composer row's live height (wrapping title + notes + rail),
   /// cached from `KitComposerCell.expandedHeight` so `heightOfRow` never has
@@ -1276,7 +1273,7 @@ final class SeptaskKitTaskListController: NSViewController {
       if let af = activeAssigneeFilter, !af.matches(task) { return false }
       return true
     })
-    // Capsules first: `chipped()` reads the snapshot, so it has to be current
+    // Capsules first: `taskRow()` reads `filingSuggestions`, so it has to be current
     // before any row is built. Includes the triage band, which `pool` omits on
     // Today — the band is exactly where most suggestions land.
     refreshFilingSuggestions(pool: pool + rawTriage)
@@ -1341,9 +1338,9 @@ final class SeptaskKitTaskListController: NSViewController {
                 icon: .symbol("list.bullet"), count: classified.count)
       ]
       newRows = titleRows + noticeRows(pool) + agenda() + triageBand(rawTriage)
-        + loose.map(chipped)
+        + loose.map(taskRow)
         + listsHeader
-        + classified.map(chipped)
+        + classified.map(taskRow)
         + todayLoggedRows()
     case .upcoming:
       newRows = titleRows + upcomingBuckets(pool)
@@ -1401,24 +1398,25 @@ final class SeptaskKitTaskListController: NSViewController {
               .projectTarget(id: $0.id,
                              title: $0.title,
                              progress: progress[$0.id] ?? 0,
-                             count: openCounts[$0.id] ?? 0)
+                             count: openCounts[$0.id] ?? 0,
+                             isChecklist: $0.checklistMode != nil)
             }
             + [.newProject(areaId: areaID)]
         }
-        newRows = titleRows + notesRows + direct.map(unchipped)
+        newRows = titleRows + notesRows + direct.map(taskRow)
           + projectRows
           + fadedFooterRows(faded: faded)
           + loggedFooterRows(completed: completed)
       }
     case .logbook:
       if logbookTab == .deleted {
-        newRows = titleRows + pool.map(chipped)
+        newRows = titleRows + pool.map(taskRow)
       } else {
         // Already most-recent-first from LocalCache; cap what one screen needs.
-        newRows = titleRows + pool.prefix(200).map(chipped)
+        newRows = titleRows + pool.prefix(200).map(taskRow)
       }
     default:
-      newRows = titleRows + pool.map(chipped)
+      newRows = titleRows + pool.map(taskRow)
     }
 
     // Passive-sync cues — the AppKit half of `TaskListModel.merge`. A change
@@ -1752,7 +1750,7 @@ final class SeptaskKitTaskListController: NSViewController {
                     title: event.title ?? "",
                     time: KitDayFormat.eventTime(event, on: filter)))
       })
-      rows.append(contentsOf: dayTasks.map(chipped))
+      rows.append(contentsOf: dayTasks.map(taskRow))
     }
     return rows
   }
@@ -2234,12 +2232,12 @@ final class SeptaskKitTaskListController: NSViewController {
   /// stay when empty, so they never count.
   private func orphanedHeaderIndex(leaving index: Int) -> Int? {
     var headerIndex = index - 1
-    while headerIndex >= 0, case .task(let task, _, _) = rows[headerIndex], !task.isHeading {
+    while headerIndex >= 0, case .task(let task, _) = rows[headerIndex], !task.isHeading {
       headerIndex -= 1
     }
     guard headerIndex >= 0, case .header = rows[headerIndex] else { return nil }
     var next = headerIndex + 1
-    while next < rows.count, case .task(let task, _, _) = rows[next] {
+    while next < rows.count, case .task(let task, _) = rows[next] {
       if task.isHeading { return nil }
       if next != index, leavingRows[task.id]?.exiting != true { return nil }
       next += 1
@@ -2400,7 +2398,7 @@ final class SeptaskKitTaskListController: NSViewController {
                     icon: .symbol(count > 0 ? InboxZeroMotion.filledTraySymbol : InboxZeroMotion.emptyTraySymbol),
                     count: count)]
       + reminders
-      + band.map(chipped)
+      + band.map(taskRow)
   }
 
   // MARK: - Inbox zero motion (docs/INBOX_ZERO_MOTION_SPEC.md, #298)
@@ -2422,7 +2420,7 @@ final class SeptaskKitTaskListController: NSViewController {
         ids.insert("reminder:\(item.id)")
       case .importAllReminders, .newTask:
         continue
-      case .task(let task, _, _):
+      case .task(let task, _):
         ids.insert(task.id)
       case .header, .loggedFooter, .fadedFooter, .trackedFooter,
            .screenTitle, .logbookBar, .tagFilterBar, .projectTarget, .newProject, .containerNotes,
@@ -2503,19 +2501,11 @@ final class SeptaskKitTaskListController: NSViewController {
     pool.filter { !$0.isInTriageBand }
   }
 
-  /// A task row carrying its list-membership chip, for surfaces where the
-  /// group doesn't already say where the task lives. Agent-authored triage
-  /// rows are exactly why loose lists still need this — they can carry a
-  /// project while sitting in the band.
-  /// A row with no list-membership chip — scoped pages already name their
-  /// context. Inline filing capsules live strictly on Inbox (never on Area or
-  /// Project pages — those keep their suggestion inside the Move submenu).
-  private func unchipped(_ task: SeptenaTask) -> Row {
-    .task(task, chip: nil, suggestion: filingSuggestions[task.id])
-  }
-
-  private func chipped(_ task: SeptenaTask) -> Row {
-    .task(task, chip: chip(for: task), suggestion: filingSuggestions[task.id])
+  /// A task row with its filing capsule pick, if any. Where the task lives
+  /// is the subtitle under the title (`taskContext`), the same rule as the
+  /// SwiftUI `TaskRow`, so the row itself carries no list data.
+  private func taskRow(_ task: SeptenaTask) -> Row {
+    .task(task, suggestion: filingSuggestions[task.id])
   }
 
   /// Per-row top filing pick for the inline capsule, snapshotted each reload
@@ -2526,6 +2516,7 @@ final class SeptaskKitTaskListController: NSViewController {
   private func refreshFilingSuggestions(pool: [SeptenaTask]) {
     guard TaskRowFlags.filingSuggestionsEnabled else {
       if !filingSuggestions.isEmpty { filingSuggestions = [:] }
+      filingSuggestionGlyphs = [:]
       return
     }
     let structure = StructureCache.snapshot(in: context)
@@ -2542,6 +2533,23 @@ final class SeptaskKitTaskListController: NSViewController {
       }
     }
     filingSuggestions = fresh
+    let progress = fresh.values.contains { $0.kind == .project } ? projectProgress() : [:]
+    var glyphs: [String: NSImage] = [:]
+    for suggestion in fresh.values where glyphs[suggestion.id] == nil {
+      switch suggestion.kind {
+      case .project:
+        // A checklist project wears its dashed ring, never a progress ring
+        // (docs/PROJECT_CHECKLIST_SPEC.md): it has no "done" to measure.
+        let isChecklist = structure.projects.first { $0.id == suggestion.id }?.checklistMode != nil
+        glyphs[suggestion.id] = isChecklist
+          ? KitGlyph.checklist(diameter: 10)
+          : KitGlyph.progress(progress[suggestion.id] ?? 0, diameter: 10)
+      case .area:
+        let emoji = structure.areas.first { $0.id == suggestion.id }?.emoji
+        glyphs[suggestion.id] = KitGlyph.area(emoji: emoji, diameter: 13)
+      }
+    }
+    filingSuggestionGlyphs = glyphs
   }
 
   /// One-tap filing from the capsule — always the TOP pick.
@@ -2601,19 +2609,6 @@ final class SeptaskKitTaskListController: NSViewController {
     playPendingPromoteFlashes()
   }
 
-  private func chip(for task: SeptenaTask) -> Chip? {
-    let snapshot = StructureCache.snapshot(in: context)
-    if let projectId = task.project,
-       let project = snapshot.projects.first(where: { $0.id == projectId }) {
-      return Chip(symbol: "number", title: project.title)
-    }
-    if let areaId = task.area,
-       let area = snapshot.areas.first(where: { $0.id == areaId }) {
-      return Chip(symbol: "folder", title: area.title)
-    }
-    return nil
-  }
-
   /// Review (docs/REVIEW_SPEC.md §1): one header per non-empty `ReviewGroup`,
   /// in registry order: what waits on the user, then agent work in progress
   /// (ADR 0046). Tracked and Faded are last, each behind its toggle; both
@@ -2633,16 +2628,16 @@ final class SeptaskKitTaskListController: NSViewController {
       if group == .tracked {
         let expanded = UserDefaults.standard.bool(forKey: ReviewGroup.trackedExpandedKey)
         result.append(.trackedFooter(count: tasks.count, expanded: expanded))
-        if expanded { result += tasks.map(unchipped) }
+        if expanded { result += tasks.map(taskRow) }
         continue
       }
-      result += tasks.map(chipped)
+      result += tasks.map(taskRow)
     }
     guard let faded = byGroup[.faded], !faded.isEmpty else { return result }
     let expanded = UserDefaults.standard.bool(forKey: ReviewGroup.fadedExpandedKey)
     result.append(.fadedFooter(count: faded.count, expanded: expanded,
                                detail: ReviewGroup.faded.group?.detail))
-    if expanded { result += [.notice(TaskNotices.fadedPile)] + faded.map(chipped) }
+    if expanded { result += [.notice(TaskNotices.fadedPile)] + faded.map(taskRow) }
     return result
   }
 
@@ -2917,7 +2912,7 @@ final class SeptaskKitTaskListController: NSViewController {
       guard let h = task.heading else { return true }
       return !headingIds.contains(h)
     }
-    var result: [Row] = unheaded.map(unchipped)
+    var result: [Row] = unheaded.map(taskRow)
     // A Checklist hides a heading whose rows are all checked (core
     // `projectChecklist` groups); the heading row stays. The core needs the
     // checked rows too, so a new empty heading still shows.
@@ -2925,9 +2920,9 @@ final class SeptaskKitTaskListController: NSViewController {
       : ProjectChecklist.layout(rows: headings + LocalCache.tasks(in: context, filter: .project(projectId)))
         .map { Set($0.groups.map(\.id)) }
     for heading in headings where activeHeadings?.contains(heading.id) ?? true {
-      result.append(.task(heading, chip: nil, suggestion: nil))
+      result.append(.task(heading, suggestion: nil))
       let members = open.filter { $0.heading == heading.id }
-      result.append(contentsOf: members.map(unchipped))
+      result.append(contentsOf: members.map(taskRow))
     }
     return result
   }
@@ -2947,7 +2942,7 @@ final class SeptaskKitTaskListController: NSViewController {
     guard !checked.isEmpty else { return [] }
     return [.header(id: "checklist-checked", title: RegistrySurfaces.checklistChecked,
                     icon: .symbol("checkmark.circle"), count: checked.count)]
-      + checked.map(unchipped)
+      + checked.map(taskRow)
   }
 
   /// Things-style footer: "Show N logged items" / collapsed by default,
@@ -2959,7 +2954,7 @@ final class SeptaskKitTaskListController: NSViewController {
     let expanded = loggedIsExpanded(key)
     var rows: [Row] = [.loggedFooter(count: completed.count, expanded: expanded)]
     if expanded {
-      rows.append(contentsOf: completed.map(unchipped))
+      rows.append(contentsOf: completed.map(taskRow))
     }
     return rows
   }
@@ -3036,7 +3031,7 @@ final class SeptaskKitTaskListController: NSViewController {
     let expanded = !fadedCollapsedIds().contains(key)
     var rows: [Row] = [.fadedFooter(count: faded.count, expanded: expanded)]
     if expanded {
-      rows.append(contentsOf: faded.map(unchipped))
+      rows.append(contentsOf: faded.map(taskRow))
     }
     return rows
   }
@@ -3074,20 +3069,20 @@ final class SeptaskKitTaskListController: NSViewController {
 
     // Loose rows keep their chips: an agent proposal can name a project while
     // still sitting in the ungrouped band.
-    var result: [Row] = loose.map(chipped)
+    var result: [Row] = loose.map(taskRow)
     func appendProject(_ project: Project) {
       guard let tasks = byProject[project.id], !tasks.isEmpty else { return }
       result.append(.header(id: "p-\(project.id)", title: project.title,
                             icon: .project(progress[project.id] ?? 0),
                             count: tasks.count))
-      result.append(contentsOf: tasks.map(unchipped))
+      result.append(contentsOf: tasks.map(taskRow))
     }
     for area in snapshot.areas {
       if let direct = byArea[area.id], !direct.isEmpty {
         result.append(.header(id: "a-\(area.id)", title: area.title,
                               icon: area.emoji.map(GroupIcon.emoji) ?? .areaDot,
                               count: direct.count))
-        result.append(contentsOf: direct.map(unchipped))
+        result.append(contentsOf: direct.map(taskRow))
       }
       for project in snapshot.projects where project.area == area.id {
         appendProject(project)
@@ -4024,10 +4019,10 @@ final class SeptaskKitTaskListController: NSViewController {
     let live = liveEditorIDs
     var restyled = IndexSet()
     for index in rows.indices {
-      if case .task(var task, let chip, let suggestion) = rows[index],
+      if case .task(var task, let suggestion) = rows[index],
          wanted.contains(task.id) {
         task.status = status
-        rows[index] = .task(task, chip: chip, suggestion: suggestion)
+        rows[index] = .task(task, suggestion: suggestion)
         if !live.contains(task.id) { restyled.insert(index) }
       }
     }
@@ -4722,7 +4717,7 @@ final class SeptaskKitTaskListController: NSViewController {
     }
     // Return on a project in the area page's project card opens it, as a
     // click does (#850).
-    if rows.indices.contains(row), case .projectTarget(let id, let title, _, _) = rows[row] {
+    if rows.indices.contains(row), case .projectTarget(let id, let title, _, _, _) = rows[row] {
       onNavigate?(.filter(.project(id), title: title))
       return
     }
@@ -5045,10 +5040,10 @@ final class SeptaskKitTaskListController: NSViewController {
   /// enough for the closed cell after a composer commit to show the new title.
   private func refreshTaskRowInPlace(id: String) {
     guard let index = rows.firstIndex(where: { $0.task?.id == id }),
-          case .task(_, let chip, let suggestion) = rows[index],
+          case .task(_, let suggestion) = rows[index],
           let fresh = LocalCache.task(id: id, in: context)
     else { return }
-    rows[index] = .task(fresh, chip: chip, suggestion: suggestion)
+    rows[index] = .task(fresh, suggestion: suggestion)
   }
 
   /// Animate (or jump, under Reduce Motion) a row's height to whatever
@@ -6057,7 +6052,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     case .logbookBar: return 38
     case .tagFilterBar: return 34
     case .projectTarget: return SeptaskKitTheme.rowHeight
-    case .task(let task, _, _):
+    case .task(let task, _):
       if task.isHeading {
         // Section break between cards — room above matching SwiftUI's
         // `headingRow` top padding so the divider isn't flush to the card.
@@ -6075,6 +6070,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
                                         width: tableView.bounds.width)
       }
       return SeptaskKitTheme.rowHeight
+        + (taskContext(for: task) == nil ? 0 : SeptaskKitTaskCell.subtitleExtra)
     case .event: return SeptaskKitTheme.rowHeight
     // Blank band above it as tall as a group title, so the footer reads as
     // its own section, not glued to the last task (mz, 2026-11-20).
@@ -6887,12 +6883,12 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       cell.onClear = { [weak self] in _ = self?.clearTagFilterIfActive() }
       return cell
 
-    case .projectTarget(let id, let title, let progress, let count):
+    case .projectTarget(let id, let title, let progress, let count, let isChecklist):
       let identifier = NSUserInterfaceItemIdentifier("projectTargetCell")
       let cell = tableView.makeView(withIdentifier: identifier, owner: nil)
         as? KitProjectTargetCell
         ?? KitProjectTargetCell(identifier: identifier)
-      cell.configure(title: title, progress: progress, count: count)
+      cell.configure(title: title, progress: progress, count: count, isChecklist: isChecklist)
       cell.onTap = { [weak self] in
         self?.onNavigate?(.filter(.project(id), title: title))
       }
@@ -7022,7 +7018,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       cell.onTap = { [weak self] in self?.importReminder(item.id) }
       return cell
 
-    case .task(let task, let chip, let suggestion):
+    case .task(let task, let suggestion):
       if task.id == composingTaskId {
         let identifier = NSUserInterfaceItemIdentifier("composerCell")
         let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? KitComposerCell
@@ -7057,13 +7053,14 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? SeptaskKitTaskCell
         ?? SeptaskKitTaskCell(identifier: identifier)
       let listContext = taskContext(for: task)
-      cell.configure(with: task, filter: filter, chip: chip,
+      cell.configure(with: task, filter: filter,
                      contextText: listContext?.title,
                      checklistSummary: checklistCounts[task.id],
                      attachmentCount: attachmentCounts[task.id] ?? 0,
                      fromKind: fromRefKinds[task.id].map(RegistryTaskReferences.kind),
                      tags: LocalCache.resolvedTags(for: task, tagsByID: tagsByID))
-      cell.configureSuggestion(suggestion) { [weak self] in
+      cell.configureSuggestion(suggestion,
+                               glyph: suggestion.flatMap { filingSuggestionGlyphs[$0.id] }) { [weak self] in
         self?.applyFilingSuggestion(taskID: task.id)
       }
       cell.onToggle = { [weak self] id in self?.toggle(id: id) }
@@ -7073,7 +7070,7 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       if let chip = leavingRows[task.id]?.chip {
         cell.showLeaveChip(chip, travel: 0, animated: false)
       }
-      // The list name after the title opens that list, as its group header does (#842).
+      // The list name under the title opens that list, as its group header does (#842).
       cell.onOpenContext = listContext.map { list in
         { [weak self] in self?.onNavigate?(.filter(list.target, title: list.title)) }
       }
@@ -7181,7 +7178,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   var onSelectionToggle: ((String) -> Void)?
   var onToggle: ((String) -> Void)?
   var onRename: ((String, String) -> Void)?
-  /// Opens the list the title suffix names. Nil leaves the suffix plain text.
+  /// Opens the list the subtitle names. Nil leaves the subtitle plain text.
   var onOpenContext: (() -> Void)? {
     didSet { needsLayout = true }
   }
@@ -7190,7 +7187,10 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   /// The title, with the title-end glyphs (`RegistryTaskRow.titleEnd`: notes,
   /// added by an agent) inline right after its text.
   private let title = NSTextField(labelWithString: "")
-  private let chip = KitChipView()
+  /// Where the task lives (project, else area), in secondary meta ink under
+  /// the title: the same line as the SwiftUI `TaskRow` subtitle on iPhone,
+  /// iPad and Android. Hidden where the page already names the list.
+  private let subtitle = NSTextField(labelWithString: "")
   /// Shared projects: who does this task, when that is somebody else.
   private let assigneeChip = KitChipView()
   /// "Waiting on Anna · 5 days" (docs/REVIEW_SPEC.md §6).
@@ -7221,15 +7221,22 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   private var taskId = ""
   private var plainTitle = ""
   private var editing = false
-  /// The title text up to the list-name suffix, and the suffix itself, so
-  /// `layout()` can put `contextHit` over the suffix glyphs.
-  private var contextPrefix: NSAttributedString?
-  private var contextSuffix: NSAttributedString?
-  /// Click target over the list-name suffix. It has to be a real `NSButton`:
-  /// `NSTableView` claims clicks on the title `NSTextField` (same reason as
-  /// `KitGroupHeaderCell.hit`). Hidden when the suffix is absent, truncated
-  /// or the title is being renamed, so those clicks reach the table.
+  /// Click target over the subtitle text. It has to be a real `NSButton`:
+  /// `NSTableView` claims clicks on an `NSTextField` (same reason as
+  /// `KitGroupHeaderCell.hit`). Hidden when the subtitle is absent, so those
+  /// clicks reach the table.
   private let contextHit = NSButton()
+  /// Title center relative to the row center: 0 on a one-line row, half the
+  /// subtitle's height up on a row with a subtitle, so the title keeps the
+  /// same top inset either way.
+  private var titleCenterConstraint: NSLayoutConstraint!
+
+  /// What a subtitle adds to `SeptaskKitTheme.rowHeight`: one meta line plus
+  /// the gap above it. `heightOfRow` and the cell layout share it.
+  static var subtitleExtra: CGFloat {
+    ceil(NSLayoutManager().defaultLineHeight(for: SeptaskKitTheme.meta)) + subtitleGap
+  }
+  private static let subtitleGap: CGFloat = 1
   // Content floats in a centered, max-width column (Things-style) rather than
   // stretching edge-to-edge — see `layout()`.
   private var leadingConstraint: NSLayoutConstraint!
@@ -7407,7 +7414,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     // `RegistryTaskRow.trailing` in registry order (ADR 0068): each item id
     // maps to its views below; an id with no AppKit equivalent yet maps to
     // nothing. Apple-only pieces the registry does not name yet stay outside
-    // the registry run: the filing capsule and the list chip inboard, the
+    // the registry run: the filing capsule inboard, the
     // created-from glyph outboard. A leading spacer absorbs any extra
     // width if Auto Layout stretches the stack — without it, NSStackView's
     // default gravity packs visible glyphs to the title and the glyphs
@@ -7421,7 +7428,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
         registryViews.append(view)
       }
     }
-    let cluster = NSStackView(views: [trailingShove, suggestionChip, chip] + registryViews + [fromGlyph])
+    let cluster = NSStackView(views: [trailingShove, suggestionChip] + registryViews + [fromGlyph])
     trailingCluster = cluster
     cluster.orientation = .horizontal
     cluster.alignment = .centerY
@@ -7467,7 +7474,18 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     shoveCollapsed.priority = .defaultHigh
     shoveCollapsed.isActive = true
     trailing.kitA11yIgnore()
-    chip.kitA11yIgnore()
+
+    subtitle.font = SeptaskKitTheme.meta
+    subtitle.textColor = SeptaskKitTheme.inkSecondary
+    subtitle.lineBreakMode = .byTruncatingTail
+    subtitle.maximumNumberOfLines = 1
+    subtitle.isEditable = false
+    subtitle.isSelectable = false
+    subtitle.translatesAutoresizingMaskIntoConstraints = false
+    subtitle.setContentHuggingPriority(.defaultHigh, for: .horizontal)
+    subtitle.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    subtitle.kitA11yIgnore()
+    subtitle.isHidden = true
     assigneeChip.kitA11yIgnore()
     waitingChip.kitA11yIgnore()
 
@@ -7483,6 +7501,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
 
     addSubview(checkbox)
     addSubview(title)
+    addSubview(subtitle)
     addSubview(trailing)
     addSubview(contextHit)
     textField = title
@@ -7495,23 +7514,26 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       equalTo: leadingAnchor, constant: KitCardRowView.horizontalInset + SeptaskKitLayout.rowLeadingPad)
     trailingConstraint = trailing.trailingAnchor.constraint(
       equalTo: trailingAnchor, constant: -(KitCardRowView.horizontalInset + 8))
+    titleCenterConstraint = title.centerYAnchor.constraint(equalTo: centerYAnchor)
     NSLayoutConstraint.activate([
       leadingConstraint,
-      checkbox.centerYAnchor.constraint(equalTo: centerYAnchor),
+      // Checkbox and trailing cluster center on the TITLE line, as the
+      // SwiftUI row's `.rowTitleCenter` guide does: a subtitle below the
+      // title does not pull them down.
+      checkbox.centerYAnchor.constraint(equalTo: title.centerYAnchor),
       checkbox.widthAnchor.constraint(equalToConstant: KitCheckboxView.tapSize),
       checkbox.heightAnchor.constraint(equalToConstant: KitCheckboxView.tapSize),
       title.leadingAnchor.constraint(equalTo: checkbox.trailingAnchor, constant: 7),
-      title.centerYAnchor.constraint(equalTo: centerYAnchor),
+      titleCenterConstraint,
       // Pin through to the trailing cluster so the title (and its field
       // editor) always spans the row — empty create titles have ~0 intrinsic
       // width, which is what made ⌘N open a one-glyph-wide editor.
       title.trailingAnchor.constraint(equalTo: trailing.leadingAnchor, constant: -8),
       trailingConstraint,
-      // The row's centerline, NOT the title's: with a context line the title
-      // sits high inside the taller row, and a chip pinned to it rode up with
-      // it while the checkbox stayed centered — two different alignments on
-      // one row.
-      trailing.centerYAnchor.constraint(equalTo: centerYAnchor),
+      trailing.centerYAnchor.constraint(equalTo: title.centerYAnchor),
+      subtitle.leadingAnchor.constraint(equalTo: title.leadingAnchor),
+      subtitle.trailingAnchor.constraint(lessThanOrEqualTo: trailing.leadingAnchor, constant: -8),
+      subtitle.topAnchor.constraint(equalTo: title.bottomAnchor, constant: Self.subtitleGap),
     ])
   }
 
@@ -7577,30 +7599,18 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     layoutContextHit()
   }
 
-  /// Put `contextHit` over the suffix glyphs. The title draws its text after
-  /// the cell's 2pt line-fragment padding, one line, no wrap. A suffix that
-  /// does not fit is truncated away (see `configure`), so it gets no target.
+  /// Put `contextHit` over the subtitle's text (not its full frame), so a
+  /// click on the empty rest of the line still selects the row.
   private func layoutContextHit() {
+    guard onOpenContext != nil, !subtitle.isHidden, !subtitle.stringValue.isEmpty else {
+      setContextHitHidden(true)
+      return
+    }
     let padding: CGFloat = 2
-    guard onOpenContext != nil, !editing, !title.isHidden,
-          let prefix = contextPrefix, let suffix = contextSuffix,
-          // After a rename the field can hold the plain title until the row
-          // is configured again: no suffix on screen, no target.
-          title.stringValue == prefix.string + suffix.string else {
-      setContextHitHidden(true)
-      return
-    }
-    let prefixWidth = ceil(prefix.size().width)
-    let suffixWidth = ceil(suffix.size().width)
-    guard prefixWidth + suffixWidth <= title.bounds.width - 2 * padding else {
-      setContextHitHidden(true)
-      return
-    }
-    let frame = title.frame
-    contextHit.frame = NSRect(x: frame.minX + padding + prefixWidth,
-                              y: frame.minY,
-                              width: suffixWidth,
-                              height: frame.height)
+    let textWidth = ceil(subtitle.attributedStringValue.size().width) + 2 * padding
+    let frame = subtitle.frame
+    contextHit.frame = NSRect(x: frame.minX, y: frame.minY,
+                              width: min(textWidth, frame.width), height: frame.height)
     setContextHitHidden(false)
   }
 
@@ -7716,6 +7726,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   /// Show (or hide) the one-tap filing capsule. Separate from `configure` so
   /// the controller owns the suggestion snapshot and the cell stays a renderer.
   func configureSuggestion(_ suggestion: SuggestionEngine.Suggestion?,
+                           glyph: NSImage? = nil,
                            onApply: (() -> Void)?) {
     guard let suggestion else {
       suggestionChip.isHidden = true
@@ -7723,12 +7734,11 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       return
     }
     suggestionChip.isHidden = false
-    suggestionChip.configure(title: suggestion.title)
+    suggestionChip.configure(title: suggestion.title, glyph: glyph)
     suggestionChip.onApply = onApply
   }
 
   func configure(with task: SeptenaTask, filter: TaskFilter,
-                 chip chipValue: SeptaskKitTaskListController.Chip?,
                  contextText: String?,
                  checklistSummary: (done: Int, total: Int)? = nil,
                  attachmentCount: Int = 0,
@@ -7741,14 +7751,15 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     // row's chip back (`showLeaveChip`).
     clearLeaveChip()
     title.isEditable = false
-    contextPrefix = nil
-    contextSuffix = nil
     onOpenContext = nil
+    let hasSubtitle = !task.isHeading && !(contextText ?? "").isEmpty
+    subtitle.isHidden = !hasSubtitle
+    subtitle.stringValue = hasSubtitle ? (contextText ?? "") : ""
+    titleCenterConstraint.constant = hasSubtitle ? -Self.subtitleExtra / 2 : 0
 
     if task.isHeading {
       checkbox.isHidden = true
       checkbox.kitA11yIgnore()
-      chip.isHidden = true
       assigneeChip.isHidden = true
       waitingChip.isHidden = true
       fromGlyph.isHidden = true
@@ -7807,7 +7818,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
     }
     // The whole row fades, checkbox included: same curve as `CheckableRow`.
     let fade = CGFloat(TaskFade.rowOpacity(checkbox.tenureFill))
-    for view in [checkbox, title, fromGlyph, chip, waitingChip, assigneeChip, suggestionChip,
+    for view in [checkbox, title, subtitle, fromGlyph, waitingChip, assigneeChip, suggestionChip,
                  tagStack, attachmentGlyph, attachmentLabel, checklistGlyph, checklistLabel,
                  reminderGlyph, reminderLabel, scheduleGlyph, detail, timeGlyph, timeLabel,
                  repeatGlyph, starGlyph] as [NSView] {
@@ -7827,48 +7838,17 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
       // The faded mark lowers the title to the secondary ink (`titleTone`).
       titleAttributes[.foregroundColor] = SeptaskKitTheme.inkSecondary
     }
-    // The list name rides the TITLE LINE as a dimmed suffix rather than a
-    // second line: it keeps rows single-height (a subtitle cost +14pt each,
-    // ~a quarter of a screenful on a long Today) and keeps the reading order
-    // left-to-right — title, then where it lives — instead of parking the
-    // answer in a right-edge pill, which reads as a filterable token and sat
-    // next to the genuinely tappable filing capsule. A long title truncates
-    // the suffix away with it; that is the accepted cost of the one-line row.
     let hasNotes = !(task.notes ?? "").isEmpty
     let composed = NSMutableAttributedString(string: task.title, attributes: titleAttributes)
-    // The title-end glyphs sit right after the title text, before the list
-    // suffix. They never take the strikethrough of a completed title.
+    // The title-end glyphs sit right after the title text. They never take
+    // the strikethrough of a completed title.
     composed.append(Self.titleEndGlyphs(TaskRowMarks.titleEndSymbols(task, hasNotes: hasNotes)))
-    if let contextText, !contextText.isEmpty {
-      // Deliberately NOT `titleAttributes`: the suffix keeps its quiet meta
-      // font and never takes the strikethrough of a completed title — the
-      // task is done, its list is not.
-      let metaAttributes: [NSAttributedString.Key: Any] = [
-        .font: SeptaskKitTheme.meta,
-        .foregroundColor: SeptaskKitTheme.inkSecondary,
-      ]
-      composed.append(NSAttributedString(string: "  ", attributes: metaAttributes))
-      contextPrefix = NSAttributedString(attributedString: composed)
-      let suffix = NSAttributedString(string: contextText, attributes: metaAttributes)
-      contextSuffix = suffix
-      composed.append(suffix)
-    }
     title.attributedStringValue = composed
 
     fromGlyph.isHidden = fromKind == nil
     fromGlyph.image = fromKind.flatMap {
       NSImage(systemSymbolName: $0.sfSymbol, accessibilityDescription: nil)?
         .withSymbolConfiguration(.init(pointSize: 10, weight: .regular))
-    }
-    // The chip and the inline title suffix answer the SAME question — "which
-    // list is this in" — so a row never wears both. The suffix wins where it
-    // is shown (flat Today): it sits on the title line where the eye already
-    // is, and a pill repeating it on the far right is noise, not emphasis.
-    if let chipValue, contextText == nil {
-      chip.isHidden = false
-      chip.configure(symbol: chipValue.symbol, title: chipValue.title)
-    } else {
-      chip.isHidden = true
     }
 
     let waitingLabel = (!done && task.deletedAt == nil) ? task.waitingLabel() : nil
@@ -8270,8 +8250,13 @@ final class KitProjectTargetCell: NSTableCellView {
     super.layout()
   }
 
-  func configure(title titleText: String, progress progressValue: Double, count: Int) {
-    self.progress.image = KitGlyph.progress(progressValue, diameter: 13)
+  /// `isChecklist`: a checklist project wears its dashed ring, as in the
+  /// sidebar (docs/PROJECT_CHECKLIST_SPEC.md); it has no progress to show.
+  func configure(title titleText: String, progress progressValue: Double, count: Int,
+                 isChecklist: Bool = false) {
+    self.progress.image = isChecklist
+      ? KitGlyph.checklist(diameter: 13)
+      : KitGlyph.progress(progressValue, diameter: 13)
     title.attributedStringValue = NSAttributedString(
       string: titleText,
       attributes: [

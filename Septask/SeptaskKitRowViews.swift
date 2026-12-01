@@ -461,8 +461,8 @@ final class KitPassthroughGlassView: NSGlassEffectView {
   override func hitTest(_ point: NSPoint) -> NSView? { nil }
 }
 
-/// A list-membership or status pill on a row (`☀ Today`, `# BFF`, `📁 Admin`)
-/// — OS 26/27 frosted Liquid Glass capsule (falling back to solid `chipFill`
+/// A status pill on a row (`Waiting on Anna`, an assignee), 1:1 with the
+/// SwiftUI `TaskStatusPill` — OS 26/27 frosted Liquid Glass capsule (falling back to solid `chipFill`
 /// under Reduce Transparency).
 @MainActor
 final class KitChipView: NSView {
@@ -532,13 +532,18 @@ final class KitChipView: NSView {
   }
 }
 
-/// The "→ Suggested" capsule — one tap files the row where the classifier
-/// thinks it belongs (`TaskFilingSuggestions`). Same OS 26/27 frosted Liquid
-/// Glass capsule as `KitChipView`.
+/// The "file here" capsule — one tap files the row where the classifier
+/// thinks it belongs (`TaskFilingSuggestions`). A flat `chipFill` capsule with
+/// the list's glyph, 1:1 with the SwiftUI capsule
+/// (`TaskListView.suggestionCapsule`): it names a list, so it takes no glass.
 @MainActor
 final class KitSuggestionChipView: NSButton {
   var onApply: (() -> Void)?
-  private let glass = KitPassthroughGlassView()
+  /// Own subviews, not the button cell's image + title: the cell draws them
+  /// with no inset and no gap, so the text ran into the glyph and the edge.
+  /// Insets and gap match the SwiftUI capsule (8pt sides, 4pt gap).
+  private let glyphView = NSImageView()
+  private let label = NSTextField(labelWithString: "")
 
   init() {
     super.init(frame: .zero)
@@ -549,15 +554,9 @@ final class KitSuggestionChipView: NSButton {
     // Keyboard focus stays on the table, same contract as the checkbox — this
     // must never become a Space-activated control on the selected row.
     refusesFirstResponder = true
-    imagePosition = .imageLeading
-    imageHugsTitle = true
+    title = ""
     target = self
     action = #selector(fire)
-
-    glass.style = .regular
-    glass.cornerRadius = 9
-    glass.translatesAutoresizingMaskIntoConstraints = false
-    addSubview(glass, positioned: .below, relativeTo: nil)
 
     // An NSButton has no natural width in a `.fill` NSStackView — it absorbs
     // every spare point and the capsule stretched the whole row. `KitChipView`
@@ -565,56 +564,83 @@ final class KitSuggestionChipView: NSButton {
     // its label constraints; a control has to say it wants to hug.
     setContentHuggingPriority(.required, for: .horizontal)
     setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
-    (cell as? NSButtonCell)?.lineBreakMode = .byTruncatingTail
+    glyphView.translatesAutoresizingMaskIntoConstraints = false
+    glyphView.imageScaling = .scaleNone
+    glyphView.setContentHuggingPriority(.required, for: .horizontal)
+    glyphView.setContentCompressionResistancePriority(.required, for: .horizontal)
+    label.translatesAutoresizingMaskIntoConstraints = false
+    label.font = SeptaskKitTheme.chip
+    label.textColor = SeptaskKitTheme.inkSecondary
+    label.lineBreakMode = .byTruncatingTail
+    label.maximumNumberOfLines = 1
+    label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+    addSubview(glyphView)
+    addSubview(label)
     NSLayoutConstraint.activate([
-      glass.leadingAnchor.constraint(equalTo: leadingAnchor),
-      glass.trailingAnchor.constraint(equalTo: trailingAnchor),
-      glass.topAnchor.constraint(equalTo: topAnchor),
-      glass.bottomAnchor.constraint(equalTo: bottomAnchor),
-      heightAnchor.constraint(equalToConstant: 18),
+      glyphView.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 8),
+      glyphView.centerYAnchor.constraint(equalTo: centerYAnchor),
+      label.leadingAnchor.constraint(equalTo: glyphView.trailingAnchor, constant: 4),
+      label.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -8),
+      label.centerYAnchor.constraint(equalTo: centerYAnchor),
+      heightAnchor.constraint(equalToConstant: 20),
       // A long area name truncates rather than shoving the task title out of
       // the row — same contract as `KitChipView`'s truncating label.
       widthAnchor.constraint(lessThanOrEqualToConstant: 140),
     ])
-    syncGlass()
+    syncFill()
   }
 
   required init?(coder: NSCoder) { fatalError("KitSuggestionChipView is code-only") }
 
-  func configure(title: String) {
-    var config = NSImage.SymbolConfiguration(pointSize: 9, weight: .medium)
-    config = config.applying(.init(paletteColors: [SeptaskKitTheme.inkSecondary]))
-    image = NSImage(systemSymbolName: "arrow.turn.down.right",
-                    accessibilityDescription: nil)?
-      .withSymbolConfiguration(config)
-    // `attributedTitle`, not `title`: a borderless NSButton paints its label
-    // in the control's default color otherwise.
-    attributedTitle = NSAttributedString(
-      string: title,
-      attributes: [
-        .font: SeptaskKitTheme.chip,
-        .foregroundColor: SeptaskKitTheme.inkSecondary,
-      ])
+  /// `glyph`: the suggested list's glyph (project ring, area emoji or dot).
+  /// Nil falls back to the filing arrow.
+  func configure(title: String, glyph: NSImage? = nil) {
+    if let glyph {
+      glyphView.image = glyph
+    } else {
+      var config = NSImage.SymbolConfiguration(pointSize: 9, weight: .medium)
+      config = config.applying(.init(paletteColors: [SeptaskKitTheme.inkSecondary]))
+      glyphView.image = NSImage(systemSymbolName: "arrow.turn.down.right",
+                                accessibilityDescription: nil)?
+        .withSymbolConfiguration(config)
+    }
+    label.stringValue = title
+    invalidateIntrinsicContentSize()
     setAccessibilityLabel(String(localized: "File under \(title)",
                                  comment: "SeptaskKit: filing suggestion capsule"))
-    syncGlass()
+    syncFill()
     window?.invalidateCursorRects(for: self)
   }
 
   override var wantsUpdateLayer: Bool { true }
 
   override func updateLayer() {
-    syncGlass()
+    syncFill()
   }
 
-  private func syncGlass() {
-    let reduce = NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
-    glass.isHidden = reduce
-    layer?.backgroundColor = reduce ? SeptaskKitTheme.chipFill.cgColor : NSColor.clear.cgColor
+  /// A CGColor is a resolved snapshot: re-resolve on an appearance flip.
+  private func syncFill() {
+    effectiveAppearance.performAsCurrentDrawingAppearance {
+      layer?.backgroundColor = SeptaskKitTheme.chipFill.cgColor
+    }
   }
 
   override func resetCursorRects() {
     addCursorRect(bounds, cursor: .pointingHand)
+  }
+
+  /// The width the subviews need. The button cell's own size counts only its
+  /// (empty) title, and with `.required` hugging the capsule shrank to that
+  /// and squeezed the label to nothing. The 140pt cap still truncates it.
+  override var intrinsicContentSize: NSSize {
+    let glyph = glyphView.image?.size.width ?? 0
+    let text = ceil(label.intrinsicContentSize.width)
+    return NSSize(width: 8 + glyph + 4 + text + 8, height: 20)
+  }
+
+  /// The glyph and label never take the click: the whole capsule is the button.
+  override func hitTest(_ point: NSPoint) -> NSView? {
+    !isHidden && frame.contains(point) ? self : nil
   }
 
   override func accessibilityPerformPress() -> Bool {

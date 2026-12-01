@@ -202,7 +202,9 @@ final class SeptaskKitQuickFind {
         ?? (task.isOnToday || task.isInTriageBand
             ? TaskFilter.today.title
             : TaskFilter.unscheduled.title)
-      let state = task.status == .open
+      // A checked checklist item (`.checklistChecked`) is not completed: it
+      // sits in its project's Checked group (docs/PROJECT_CHECKLIST_SPEC.md).
+      let state = task.status != .done && task.status != .cancelled
         ? home
         : String(localized: "\(home) · Completed",
                  comment: "SeptaskKit: quick find completed task subtitle")
@@ -258,7 +260,7 @@ final class SeptaskKitQuickFind {
             ? TaskFilter.today.title
             : TaskFilter.unscheduled.title)
       let base = names.isEmpty ? home : "\(names) · \(home)"
-      let state = task.status == .open
+      let state = task.status != .done && task.status != .cancelled
         ? base
         : String(localized: "\(base) · Completed",
                  comment: "SeptaskKit: quick find completed task subtitle")
@@ -298,6 +300,10 @@ final class SeptaskKitQuickFind {
   /// page, else Today (the triage band rides on top of it), else Upcoming,
   /// else Anytime.
   private static func listShowing(_ task: SeptenaTask) -> TaskFilter {
+    // A checked checklist item stays on its project page, in the Checked
+    // group (docs/PROJECT_CHECKLIST_SPEC.md); only done / cancelled rows
+    // move to the Logbook.
+    if task.status == .checklistChecked, let project = task.project { return .project(project) }
     if task.status != .open { return .logbook }
     // A tracked task (ADR 0066) is in Review, not on its project or area page.
     if task.isTracked {
