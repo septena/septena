@@ -1,41 +1,73 @@
 #if !WIDGET_EXTENSION
 import Foundation
 import SwiftData
+import WidgetKit
+#if canImport(UIKit)
+import UIKit
+#elseif canImport(AppKit)
+import AppKit
+#endif
 
 // Builds and publishes `TasksWidgetSnapshot` from the local SwiftData mirror
 // whenever tasks, structure, settings, or the calendar day change
 // (docs/TASK_WIDGETS_SPEC.md §2, #160).
 
+/// What the placed Tasks widgets ask of the snapshot (spec §6.2): one extra
+/// list per `(list, tag)` pair, and the done-today rows when any widget shows
+/// completed. Read from `WidgetCenter.getCurrentConfigurations` by the
+/// publisher.
+struct PlacedWidgetConfiguration: Equatable, Sendable {
+  struct ListTag: Hashable, Sendable {
+    let listID: String
+    let tagID: String
+  }
+
+  var listTags: Set<ListTag> = []
+  var showsCompleted = false
+
+  static let none = PlacedWidgetConfiguration()
+}
+
 @MainActor
 enum TasksWidgetBuilder {
-  private static let shortDateFormatter: DateFormatter = {
-    let f = DateFormatter()
-    f.locale = .autoupdatingCurrent
-    f.setLocalizedDateFormatFromTemplate("MMMd")
-    return f
-  }()
-
   nonisolated static func isAppLockRedacted() -> Bool {
     UserDefaults.standard.bool(forKey: SettingsKey.appLockEnabled)
       || SeptenaAppGroup.defaults.bool(forKey: SettingsKey.appLockEnabled)
   }
 
+  /// The text size step the snapshot carries (`registry/settings.json`
+  /// `textSizeStep`), so a widget grows with the app.
+  nonisolated static func currentTextSizeStep() -> Int {
+    min(max(UserDefaults.standard.integer(forKey: SettingsKey.textSizeStep), -2), 2)
+  }
+
+  /// One list before it is cut into rows: the tasks in order, and where it
+  /// sits in the snapshot.
+  private struct ListSource {
+    let id: String
+    let kind: TasksWidgetListKind
+    let title: String
+    let symbol: String
+    let tasks: [SeptenaTask]
+  }
+
   static func build(
     in context: ModelContext,
     today: String = SeptenaDate.today,
-    isRedacted: Bool? = nil
+    isRedacted: Bool? = nil,
+    placed: PlacedWidgetConfiguration = .none
   ) -> TasksWidgetSnapshot {
     let redacted = isRedacted ?? isAppLockRedacted()
     let structure = StructureCache.snapshot(in: context)
     let areaByID = Dictionary(uniqueKeysWithValues: structure.areas.map { ($0.id, $0) })
     let projectByID = Dictionary(uniqueKeysWithValues: structure.projects.map { ($0.id, $0) })
+    let places = Places(areaByID: areaByID, projectByID: projectByID)
 
     let (todayTasks, triageTasks) = LocalCache.todayAndTriage(in: context)
-    let upcomingTasks = LocalCache.tasks(in: context, filter: .upcoming)
-    let starredTasks = LocalCache.tasks(in: context, filter: .starred)
 
     // Per docs/TASK_WIDGETS_SPEC.md §7: Inbox band items sit at the top of
-    // Today (matching Today badge semantics), deduplicated by id.
+    // Today (matching Today badge semantics), deduplicated by id. Inbox is a
+    // band on Today, never a list of its own (spec §6.1).
     var seenToday = Set<String>()
     var combinedToday: [SeptenaTask] = []
     for t in triageTasks {
@@ -45,156 +77,149 @@ enum TasksWidgetBuilder {
       if seenToday.insert(t.id).inserted { combinedToday.append(t) }
     }
 
-    var lists: [TasksWidgetListSummary] = [
-      makeSummary(
-        id: TasksWidgetListSummary.todayID,
-        kind: .today,
-        title: String(localized: "Today"),
-        symbol: RegistryIcons.sfSymbol(for: "list.today"),
-        tasks: combinedToday,
-        today: today,
-        isRedacted: redacted,
-        subtitleFor: { task in
-          containerSubtitle(for: task, areaByID: areaByID, projectByID: projectByID, fallbackInbox: true)
-        }
-      ),
-      makeSummary(
-        id: TasksWidgetListSummary.upcomingID,
-        kind: .upcoming,
-        title: String(localized: "Upcoming"),
-        symbol: RegistryIcons.sfSymbol(for: "list.upcoming"),
-        tasks: upcomingTasks,
-        today: today,
-        isRedacted: redacted,
-        subtitleFor: { task in
-          // The day the row sits under in Upcoming: the earlier of its
-          // future dates (`docs/TASK_DATES_SPEC.md` R5), never a past When.
-          if let day = [task.scheduled, task.deadline].compactMap({ $0 })
-            .filter({ $0 > today }).min() {
-            return relativeDayLabel(day, today: today)
-          }
-          return containerSubtitle(for: task, areaByID: areaByID, projectByID: projectByID, fallbackInbox: false)
-        }
-      ),
-      makeSummary(
-        id: TasksWidgetListSummary.inboxID,
-        kind: .inbox,
-        title: String(localized: "Inbox"),
-        symbol: RegistryIcons.sfSymbol(for: "list.inbox"),
-        tasks: triageTasks,
-        today: today,
-        isRedacted: redacted,
-        subtitleFor: { _ in nil }
-      ),
-      makeSummary(
-        id: TasksWidgetListSummary.starredID,
-        kind: .starred,
-        title: String(localized: "Starred"),
-        symbol: RegistryIcons.sfSymbol(for: "list.starred"),
-        tasks: starredTasks,
-        today: today,
-        isRedacted: redacted,
-        subtitleFor: { task in
-          containerSubtitle(for: task, areaByID: areaByID, projectByID: projectByID, fallbackInbox: false)
-        }
-      ),
+    func smart(_ id: RegistryDestinationID, _ kind: TasksWidgetListKind, _ tasks: [SeptenaTask]) -> ListSource {
+      ListSource(
+        id: "smart:\(id.rawValue)", kind: kind,
+        title: TasksWidgetListSummary.registryTitle(id), symbol: TasksWidgetListSummary.registrySymbol(id),
+        tasks: tasks)
+    }
+
+    var sources: [ListSource] = [
+      smart(.today, .today, combinedToday),
+      smart(.upcoming, .upcoming, LocalCache.tasks(in: context, filter: .upcoming)),
+      smart(.anytime, .anytime, LocalCache.tasks(in: context, filter: .unscheduled)),
+      smart(.starred, .starred, LocalCache.tasks(in: context, filter: .starred)),
     ]
 
     for project in structure.projects where project.status == .active {
       let projectTasks = LocalCache.tasks(in: context, filter: .project(project.id))
         .filter { $0.status == .open && !$0.isHeading && $0.fadedAt == nil }
-      lists.append(makeSummary(
-        id: TasksWidgetListSummary.projectID(project.id),
-        kind: .project,
-        title: project.title,
-        symbol: RegistryIcons.sfSymbol(for: "place.project"),
-        tasks: projectTasks,
-        today: today,
-        isRedacted: redacted,
-        subtitleFor: { task in
-          if let s = task.scheduled, s > today { return relativeDayLabel(s, today: today) }
-          return nil
-        }
-      ))
+      sources.append(ListSource(
+        id: TasksWidgetListSummary.projectID(project.id), kind: .project, title: project.title,
+        symbol: RegistryIcons.sfSymbol(for: "place.project"), tasks: projectTasks))
     }
 
     for area in structure.areas {
       let areaTasks = LocalCache.tasks(in: context, filter: .area(area.id))
         .filter { $0.status == .open && !$0.isHeading && $0.fadedAt == nil }
+      sources.append(ListSource(
+        id: TasksWidgetListSummary.areaID(area.id), kind: .area, title: area.title,
+        symbol: RegistryIcons.sfSymbol(for: "place.area"), tasks: areaTasks))
+    }
+
+    let doneRows: [SeptenaTask] = (placed.showsCompleted && !redacted) ? doneToday(in: context, today: today) : []
+
+    var lists: [TasksWidgetListSummary] = sources.map { source in
+      makeSummary(
+        source, key: source.id, tasks: source.tasks, today: today, redacted: redacted, places: places,
+        doneRows: source.kind == .today ? doneRows : [])
+    }
+    // One extra list per placed `(list, tag)` pair.
+    for pair in placed.listTags.sorted(by: { ($0.listID, $0.tagID) < ($1.listID, $1.tagID) }) {
+      guard let source = sources.first(where: { $0.id == pair.listID }) else { continue }
       lists.append(makeSummary(
-        id: TasksWidgetListSummary.areaID(area.id),
-        kind: .area,
-        title: area.title,
-        symbol: RegistryIcons.sfSymbol(for: "place.area"),
-        tasks: areaTasks,
-        today: today,
-        isRedacted: redacted,
-        subtitleFor: { task in
-          if let pid = task.project, let p = projectByID[pid] { return p.title }
-          if let s = task.scheduled, s > today { return relativeDayLabel(s, today: today) }
-          return nil
-        }
-      ))
+        source, key: TasksWidgetListSummary.key(listID: source.id, tagID: pair.tagID),
+        tasks: source.tasks.filter { $0.tags.contains(pair.tagID) }, today: today, redacted: redacted,
+        places: places,
+        doneRows: source.kind == .today ? doneRows.filter { $0.tags.contains(pair.tagID) } : []))
     }
 
     let prefs = AppearancePreferences.shared
-    let accentHex: String? = (prefs.accentColorID == "colorful") ? nil : prefs.currentFruit.lightHex
+    let doing: TasksWidgetDoing? = DoStore.shared.current.flatMap { state in
+      state.isStale ? nil : TasksWidgetDoing(
+        sessionId: state.sessionID, taskId: state.taskID, title: state.title,
+        startedAt: state.startedAt, plannedMinutes: state.plannedMinutes)
+    }
+    let tags = LocalCache.allTags(in: context).map { TasksWidgetTag(id: $0.id, title: $0.name, color: $0.color) }
 
     return TasksWidgetSnapshot(
       day: today,
       updatedAt: Date(),
       isRedacted: redacted,
-      accentHex: accentHex,
       lists: lists,
-      doneToday: LocalCache.doneTodayCount(in: context, today: today)
+      doneToday: LocalCache.doneTodayCount(in: context, today: today),
+      source: .app,
+      accentId: prefs.isColorful ? nil : prefs.accentColorID,
+      textSizeStep: currentTextSizeStep(),
+      doing: redacted ? nil : doing,
+      tags: redacted ? [] : tags
     )
+  }
+
+  /// Where a task lives, for the row's place line.
+  private struct Places {
+    let areaByID: [String: Area]
+    let projectByID: [String: Project]
+  }
+
+  /// Tasks done on `today`, newest first, at most what a list can show.
+  private static func doneToday(in context: ModelContext, today: String) -> [SeptenaTask] {
+    LocalCache.tasks(in: context, filter: .logbook, limit: RegistryWidgets.maxItemsPerList * 4)
+      .filter { $0.status == .done && $0.completedAt?.hasPrefix(today) == true }
+      .prefix(RegistryWidgets.maxItemsPerList)
+      .map { $0 }
   }
 
   private static func makeSummary(
-    id: String,
-    kind: TasksWidgetListKind,
-    title: String,
-    symbol: String,
+    _ source: ListSource,
+    key: String,
     tasks: [SeptenaTask],
     today: String,
-    isRedacted: Bool,
-    subtitleFor: (SeptenaTask) -> String?
+    redacted: Bool,
+    places: Places,
+    doneRows: [SeptenaTask]
   ) -> TasksWidgetListSummary {
-    let items: [TasksWidgetTaskItem] = isRedacted
+    let items: [TasksWidgetTaskItem] = redacted
       ? []
-      : tasks.prefix(TasksWidgetSnapshot.maxItemsPerList).map { task in
-          TasksWidgetTaskItem(
-            id: task.id,
-            title: task.title,
-            isOverdue: {
-              let state = task.deadlineState(today: today)
-              return state == .dueToday || state == .overdue
-            }(),
-            isStarred: task.starred,
-            subtitle: subtitleFor(task),
-            timeBadge: formatTimeBadge(startTime: task.startTime, durationMinutes: task.durationMinutes),
-            deadlineBadge: formatDeadlineBadge(task.deadline, today: today)
-          )
-        }
+      : tasks.prefix(RegistryWidgets.maxItemsPerList).map { makeItem($0, today: today, places: places, box: nil) }
+    let doneItems: [TasksWidgetTaskItem] = redacted
+      ? []
+      : doneRows.map { makeItem($0, today: today, places: places, box: .done) }
     return TasksWidgetListSummary(
-      id: id,
-      kind: kind,
-      title: title,
-      symbol: symbol,
+      id: source.id,
+      kind: source.kind,
+      title: source.title,
+      symbol: source.symbol,
       count: tasks.count,
-      items: items
+      items: items,
+      key: key,
+      inboxCount: source.kind == .today ? tasks.filter(\.isInTriageBand).count : 0,
+      doneItems: doneItems
     )
   }
 
-  private static func containerSubtitle(
-    for task: SeptenaTask,
-    areaByID: [String: Area],
-    projectByID: [String: Project],
-    fallbackInbox: Bool
-  ) -> String? {
-    if let pid = task.project, let p = projectByID[pid] { return p.title }
-    if let aid = task.area, let a = areaByID[aid] { return a.title }
-    return (fallbackInbox && task.isInTriageBand) ? String(localized: "Inbox") : nil
+  /// One row: the wire fields of spec §6.2. The view draws the marks from them
+  /// by `TasksWidgetRowRules`, as the app draws its own rows.
+  private static func makeItem(
+    _ task: SeptenaTask,
+    today: String,
+    places: Places,
+    box: TasksWidgetBox?
+  ) -> TasksWidgetTaskItem {
+    let project = task.project.flatMap { places.projectByID[$0] }
+    let areaID = task.area ?? project?.area
+    let area = areaID.flatMap { places.areaByID[$0] }
+    let state = task.deadlineState(today: today)
+    let placeTitle = project?.title ?? area?.title
+    return TasksWidgetTaskItem(
+      id: task.id,
+      title: task.title,
+      isOverdue: state == .dueToday || state == .overdue,
+      isStarred: task.starred,
+      subtitle: placeTitle,
+      timeBadge: formatTimeBadge(startTime: task.startTime, durationMinutes: task.durationMinutes),
+      box: box ?? (task.isProposalBox ? .proposal : .open),
+      onToday: task.isOnToday || (box == .done && task.today),
+      faded: task.isFaded,
+      repeats: task.recurrence != nil,
+      inInbox: box == .done ? false : task.isInTriageBand,
+      placeKind: placeTitle == nil ? nil : (project != nil ? .project : .area),
+      placeEmoji: placeTitle == nil ? nil : area?.emoji,
+      tagIds: task.tags,
+      deadline: task.deadline,
+      startTime: task.startTime,
+      scheduled: task.scheduled
+    )
   }
 
   private static func formatTimeBadge(startTime: String?, durationMinutes: Int?) -> String? {
@@ -205,24 +230,6 @@ enum TasksWidgetBuilder {
     let total = (parts[0] * 60 + parts[1] + duration) % 1440
     let end = String(format: "%02d:%02d", total / 60, total % 60)
     return "\(start)–\(end)"
-  }
-
-  private static func formatDeadlineBadge(_ deadline: String?, today: String) -> String? {
-    guard let deadline, !deadline.isEmpty else { return nil }
-    if deadline < today { return String(localized: "Overdue") }
-    if deadline == today { return String(localized: "Today") }
-    return relativeDayLabel(deadline, today: today)
-  }
-
-  private static func relativeDayLabel(_ ymd: String, today: String) -> String {
-    if ymd == today { return String(localized: "Today") }
-    if let tomorrow = SeptenaDate.offsetDays(1, from: today), ymd == tomorrow {
-      return String(localized: "Tomorrow")
-    }
-    if let date = SeptenaDate.parse(ymd) {
-      return shortDateFormatter.string(from: date)
-    }
-    return ymd
   }
 }
 
@@ -244,6 +251,13 @@ final class TasksWidgetSnapshotPublisher {
   /// included, so a bare observer rebuilt the snapshot every debounce forever
   /// (a full store read on the main actor, ~3 times a second).
   private var lastAppLockRedacted = TasksWidgetBuilder.isAppLockRedacted()
+  /// The other setting the snapshot reads: the text size step, so a widget
+  /// grows with the app.
+  private var lastTextSizeStep = TasksWidgetBuilder.currentTextSizeStep()
+  /// What the placed widgets ask of the snapshot (a tag per list, show
+  /// completed). Read from `WidgetCenter` and cached: the read is async.
+  private var placed = PlacedWidgetConfiguration.none
+  private var lastPlacedRead = Date.distantPast
 
   private init() {}
 
@@ -273,15 +287,54 @@ final class TasksWidgetSnapshotPublisher {
         TasksWidgetSnapshotPublisher.shared.appLockSettingMayHaveChanged()
       }
     })
+    // The configuration of a placed widget changes while the app is in the
+    // background: read it again when the app comes forward.
+    #if canImport(UIKit)
+    let foreground = UIApplication.didBecomeActiveNotification
+    #else
+    let foreground = NSApplication.didBecomeActiveNotification
+    #endif
+    observers.append(NotificationCenter.default.addObserver(
+      forName: foreground, object: nil, queue: .main
+    ) { _ in
+      MainActor.assumeIsolated {
+        TasksWidgetSnapshotPublisher.shared.refreshPlacedConfigurations()
+      }
+    })
     registerDarwinObserver()
     publishNow()
   }
 
   private func appLockSettingMayHaveChanged() {
     let redacted = TasksWidgetBuilder.isAppLockRedacted()
-    guard redacted != lastAppLockRedacted else { return }
+    let step = TasksWidgetBuilder.currentTextSizeStep()
+    guard redacted != lastAppLockRedacted || step != lastTextSizeStep else { return }
     lastAppLockRedacted = redacted
+    lastTextSizeStep = step
     schedulePublish()
+  }
+
+  /// Reads the placed Tasks widgets' configurations (`WidgetCenter`) and
+  /// publishes again when the set of `(list, tag)` pairs or `showCompleted`
+  /// changed. Spec §6.2: the builder makes one list per pair.
+  func refreshPlacedConfigurations() {
+    // `publishNow` runs on every task change; the read is an IPC call.
+    guard Date().timeIntervalSince(lastPlacedRead) > 5 else { return }
+    lastPlacedRead = Date()
+    Task { @MainActor in
+      guard let infos = try? await WidgetCenter.shared.currentConfigurations() else { return }
+      var next = PlacedWidgetConfiguration.none
+      for info in infos where info.kind == TasksWidgetKind.tasks {
+        guard let intent = info.widgetConfigurationIntent(of: SeptaskWidgetConfigurationIntent.self) else { continue }
+        if let tagID = intent.resolvedTagID {
+          next.listTags.insert(.init(listID: intent.resolvedListID, tagID: tagID))
+        }
+        if intent.showCompleted { next.showsCompleted = true }
+      }
+      guard next != placed else { return }
+      placed = next
+      schedulePublish()
+    }
   }
 
   func schedulePublish() {
@@ -297,8 +350,9 @@ final class TasksWidgetSnapshotPublisher {
     pendingTask?.cancel()
     pendingTask = nil
     let context = LocalStore.shared.container.mainContext
-    let snapshot = TasksWidgetBuilder.build(in: context)
+    let snapshot = TasksWidgetBuilder.build(in: context, placed: placed)
     TasksWidgetSnapshotStore.save(snapshot, reloadTimelines: true)
+    refreshPlacedConfigurations()
   }
 
   /// Drains the writes a widget could not send, routing every one through

@@ -33,6 +33,8 @@ internal data class WidgetTaskRow(
     /** The deadline label (Today, Overdue, or a short date) and whether it is red. */
     val deadlineText: String? = null,
     val deadlineRed: Boolean = false,
+    /** The When day (`taskRow.scheduled`): shown for a day after today when the row has no deadline, as the app does. */
+    val scheduledText: String? = null,
     /** The start time slot, `09:30–10:00`. */
     val timeText: String? = null,
     val isStarred: Boolean = false,
@@ -74,6 +76,25 @@ internal data class TodayProgress(val done: Int, val left: Int) {
 internal object WidgetDensities {
     fun of(id: String): app.septena.core.generated.RegistryWidgetDensity =
         RegistryWidgets.DENSITIES.firstOrNull { it.id == id } ?: RegistryWidgets.DENSITIES.first()
+}
+
+/**
+ * The When day of a row (`taskRow.scheduled`, registry/widgets.json `rowItems`), by the app's rule
+ * (`dateItemID` in the task row): a row with a deadline shows the deadline instead; the Today sun
+ * already says "today"; on Today only a day after today is news. Null shows no day.
+ */
+internal fun scheduledLabel(
+    schedDay: LocalDate?,
+    dueDay: LocalDate?,
+    today: LocalDate,
+    listIsToday: Boolean,
+    showsTodayMark: Boolean,
+    format: (LocalDate) -> String,
+): String? {
+    if (schedDay == null || dueDay != null) return null
+    val coveredByTodayMark = showsTodayMark && !schedDay.isAfter(today)
+    if (coveredByTodayMark) return null
+    return if (!listIsToday || schedDay.isAfter(today)) format(schedDay) else null
 }
 
 internal object SeptenaWidgetLoader {
@@ -190,6 +211,10 @@ internal object SeptenaWidgetLoader {
                 else -> null to false
             }
             val schedDay = snap.scheduled?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
+            val showsTodayMark = !target.isToday && membership.isOnToday && !faded && !isProposal
+            val scheduledText = scheduledLabel(schedDay, dueDay, today, target.isToday, showsTodayMark) { day ->
+                formatShortLocalDay(day, today, todayLabel, tomorrowLabel, languageTag)
+            }
             val todayPos = record.fields[RegistryEntityFields.Task.TODAY_POSITION].asDouble()
             val pos = (if (target.isToday) todayPos else null)
                 ?: record.fields[RegistryEntityFields.Task.POSITION].asDouble()
@@ -201,9 +226,10 @@ internal object SeptenaWidgetLoader {
                     subtitle = subtitle,
                     deadlineText = deadlineText,
                     deadlineRed = deadlineRed,
+                    scheduledText = scheduledText,
                     timeText = TaskTimeSlot.format(snap.startTime, snap.durationMinutes),
                     isStarred = snap.starred,
-                    showsTodayMark = !target.isToday && membership.isOnToday && !faded && !isProposal,
+                    showsTodayMark = showsTodayMark,
                     isFaded = faded,
                     isProposal = isProposal,
                     inInbox = inInbox,

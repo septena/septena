@@ -208,8 +208,8 @@ enum RegistryWidgets {
     RegistryWidgetOption(id: .hideSubtitle, type: "bool", title: RegistryL10n.t("Hide area and project"), detail: nil, defaultValue: "false", values: []),
   ]
   static let densities: [RegistryWidgetDensity] = [
-    RegistryWidgetDensity(id: .compact, rowSpacing: "xs", rows: ["small": 3, "medium": 5, "large": 11, "extraLarge": 16], rowItems: ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.time", "taskRow.starred"]),
-    RegistryWidgetDensity(id: .roomy, rowSpacing: "sm", rows: ["small": 3, "medium": 4, "large": 8, "extraLarge": 13], rowItems: ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.time", "taskRow.starred", "place"]),
+    RegistryWidgetDensity(id: .compact, rowSpacing: "xs", rows: ["small": 3, "medium": 5, "large": 11, "extraLarge": 16], rowItems: ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.scheduled", "taskRow.time", "taskRow.starred"]),
+    RegistryWidgetDensity(id: .roomy, rowSpacing: "sm", rows: ["small": 3, "medium": 4, "large": 8, "extraLarge": 13], rowItems: ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.scheduled", "taskRow.time", "taskRow.starred", "place"]),
   ]
   static let controls: [RegistryWidgetControl] = [
     RegistryWidgetControl(id: .quickAdd, featureId: "widgets.controls", title: RegistryL10n.t("Quick Add"), iconId: "action.add", sfSymbol: "plus", action: "quickAdd"),

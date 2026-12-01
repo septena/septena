@@ -71,6 +71,16 @@ public enum TasksWidgetSnapshotStore {
     }
   }
 
+  /// The tap on a done row: the row leaves the done section and opens in its
+  /// list at once. The write goes the same way as a check-off.
+  public static func markReopenedOptimistically(taskID: String) {
+    if let current = load() {
+      save(current.reopeningTask(id: taskID), reloadTimelines: true)
+    } else {
+      reloadWidgetTimelines()
+    }
+  }
+
   public static func reloadWidgetTimelines() {
     #if canImport(WidgetKit)
     WidgetCenter.shared.reloadTimelines(ofKind: TasksWidgetKind.tasks)

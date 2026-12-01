@@ -94,6 +94,31 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/widget_row_scheduled_line"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/widget_row_scheduled_glyph"
+                android:layout_width="11dp"
+                android:layout_height="11dp"
+                android:layout_marginEnd="3dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_widget_calendar" />
+
+            <TextView
+                android:id="@+id/widget_row_scheduled"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="monospace"
+                android:maxLines="1"
+                android:textSize="11.5sp" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/widget_row_time_line"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"

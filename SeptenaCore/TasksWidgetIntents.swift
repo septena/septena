@@ -7,7 +7,7 @@ import Foundation
 // Compiled into both the host apps (Septask / SeptaskMac) and the WidgetKit
 // extensions (`WIDGET_EXTENSION`). Progressive disclosure: the default
 // configuration has `list == nil` -> Today; long-pressing "Edit Widget" lets
-// the user choose Today, Upcoming, Inbox, Starred, or any Project / Area.
+// the user choose Today, Upcoming, Anytime, Starred, or any Project / Area.
 
 public struct SeptaskWidgetListEntity: AppEntity, Identifiable, Hashable, Sendable {
   public static var typeDisplayRepresentation: TypeDisplayRepresentation {
@@ -33,18 +33,26 @@ public struct SeptaskWidgetListEntity: AppEntity, Identifiable, Hashable, Sendab
     self.symbol = symbol
   }
 
-  public static let todayDefault = SeptaskWidgetListEntity(
-    id: TasksWidgetListSummary.todayID,
-    title: "Today",
-    symbol: "star.fill"
-  )
+  /// A smart list choice from the registry: its title (`destinations.json`)
+  /// and symbol, never a literal.
+  static func smart(_ destination: RegistryDestinationID) -> SeptaskWidgetListEntity {
+    SeptaskWidgetListEntity(
+      id: "smart:\(destination.rawValue)",
+      title: TasksWidgetListSummary.registryTitle(destination),
+      symbol: TasksWidgetListSummary.registrySymbol(destination)
+    )
+  }
 
-  static let builtInDefaults: [SeptaskWidgetListEntity] = [
-    todayDefault,
-    SeptaskWidgetListEntity(id: TasksWidgetListSummary.upcomingID, title: "Upcoming", symbol: "calendar"),
-    SeptaskWidgetListEntity(id: TasksWidgetListSummary.inboxID, title: "Inbox", symbol: "tray.fill"),
-    SeptaskWidgetListEntity(id: TasksWidgetListSummary.starredID, title: "Starred", symbol: "star"),
-  ]
+  public static var todayDefault: SeptaskWidgetListEntity {
+    smart(RegistryDestinationID(rawValue: RegistryWidgets.defaultListDestination) ?? .today)
+  }
+
+  /// The choices before the app has published a snapshot: the registry's
+  /// smart lists (`widgets.json` `lists.destinations`). Never Inbox: it is a
+  /// band on Today (docs/WIDGETS_V2_SPEC.md §7.2).
+  static var builtInDefaults: [SeptaskWidgetListEntity] {
+    RegistryWidgets.listDestinations.compactMap { RegistryDestinationID(rawValue: $0).map(smart) }
+  }
 }
 
 public struct SeptaskWidgetListQuery: EntityQuery {
@@ -63,32 +71,130 @@ public struct SeptaskWidgetListQuery: EntityQuery {
     .todayDefault
   }
 
+  /// Only the lists `RegistryWidgets` offers: the smart lists of
+  /// `lists.destinations`, every project, every area. A list the snapshot
+  /// carries for a tag is the same choice as its base list.
   private func allOptions() -> [SeptaskWidgetListEntity] {
     guard let snapshot = TasksWidgetSnapshotStore.load(), !snapshot.lists.isEmpty else {
       return SeptaskWidgetListEntity.builtInDefaults
     }
-    return snapshot.lists.map {
-      SeptaskWidgetListEntity(id: $0.id, title: $0.title, symbol: $0.symbol)
+    var seen = Set<String>()
+    let offered = snapshot.lists.filter { list in
+      guard seen.insert(list.id).inserted else { return false }
+      switch list.kind {
+      case .today, .upcoming, .anytime, .starred:
+        return RegistryWidgets.listDestinations.contains(String(list.id.dropFirst("smart:".count)))
+      case .project: return RegistryWidgets.listPlaces.contains("project")
+      case .area: return RegistryWidgets.listPlaces.contains("area")
+      }
     }
+    guard !offered.isEmpty else { return SeptaskWidgetListEntity.builtInDefaults }
+    return offered.map { SeptaskWidgetListEntity(id: $0.id, title: $0.title, symbol: $0.symbol) }
   }
+}
+
+/// A tag a widget can filter by (`snapshot.tags`, spec §7.1).
+public struct SeptaskWidgetTagEntity: AppEntity, Identifiable, Hashable, Sendable {
+  public static var typeDisplayRepresentation: TypeDisplayRepresentation {
+    TypeDisplayRepresentation(name: "Tag")
+  }
+
+  public static var defaultQuery = SeptaskWidgetTagQuery()
+
+  public let id: String
+  public let title: String
+
+  public var displayRepresentation: DisplayRepresentation {
+    DisplayRepresentation(title: "\(title)")
+  }
+
+  public init(id: String, title: String) {
+    self.id = id
+    self.title = title
+  }
+}
+
+public struct SeptaskWidgetTagQuery: EntityQuery {
+  public init() {}
+
+  public func entities(for identifiers: [String]) async throws -> [SeptaskWidgetTagEntity] {
+    let all = allTags()
+    return identifiers.compactMap { id in all.first(where: { $0.id == id }) }
+  }
+
+  public func suggestedEntities() async throws -> [SeptaskWidgetTagEntity] {
+    allTags()
+  }
+
+  private func allTags() -> [SeptaskWidgetTagEntity] {
+    (TasksWidgetSnapshotStore.load()?.tags ?? []).map { SeptaskWidgetTagEntity(id: $0.id, title: $0.title) }
+  }
+}
+
+/// The density choices are the ids of `registry/widgets.json` `density`.
+public enum SeptaskWidgetDensity: String, AppEnum, Sendable {
+  case compact
+  case roomy
+
+  public static var typeDisplayRepresentation: TypeDisplayRepresentation {
+    TypeDisplayRepresentation(name: "Density")
+  }
+
+  // AppIntents reads these at build time, so they are literals. They equal
+  // the `density.values` titles of `registry/widgets.json`.
+  public static var caseDisplayRepresentations: [SeptaskWidgetDensity: DisplayRepresentation] {
+    [
+      .compact: DisplayRepresentation(title: "Compact"),
+      .roomy: DisplayRepresentation(title: "Roomy"),
+    ]
+  }
+
+  var registryID: RegistryWidgetDensityID { RegistryWidgetDensityID(rawValue: rawValue) ?? .roomy }
 }
 
 public struct SeptaskWidgetConfigurationIntent: WidgetConfigurationIntent {
   public static var title: LocalizedStringResource = "Septena Tasks"
   public static var description = IntentDescription("Choose which list to show in the widget. Defaults to Today.")
 
+  // The five options of `registry/widgets.json` `options`. AppIntents reads
+  // parameter titles at build time, so they are literals that equal the
+  // registry titles (`RegistryWidgets.option(_:).title`).
   @Parameter(title: "List")
   public var list: SeptaskWidgetListEntity?
 
+  @Parameter(title: "Tag")
+  public var tag: SeptaskWidgetTagEntity?
+
+  @Parameter(title: "Density", default: .roomy)
+  public var density: SeptaskWidgetDensity
+
+  @Parameter(title: "Show completed today", default: false)
+  public var showCompleted: Bool
+
+  @Parameter(title: "Hide area and project", default: false)
+  public var hideSubtitle: Bool
+
   public init() {}
 
-  public init(list: SeptaskWidgetListEntity?) {
+  public init(
+    list: SeptaskWidgetListEntity?,
+    tag: SeptaskWidgetTagEntity? = nil,
+    density: SeptaskWidgetDensity = .roomy,
+    showCompleted: Bool = false,
+    hideSubtitle: Bool = false
+  ) {
     self.list = list
+    self.tag = tag
+    self.density = density
+    self.showCompleted = showCompleted
+    self.hideSubtitle = hideSubtitle
   }
 
   public var resolvedListID: String {
     list?.id ?? TasksWidgetListSummary.todayID
   }
+
+  public var resolvedTagID: String? { tag?.id }
 }
 
 public struct CompleteTaskWidgetIntent: AppIntent {
@@ -113,7 +219,7 @@ public struct CompleteTaskWidgetIntent: AppIntent {
     let trimmed = taskID.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return .result() }
     #if WIDGET_EXTENSION
-    await WidgetCheckOff.run(taskID: trimmed)
+    await WidgetCheckOff.run(.complete, taskID: trimmed)
     #else
     await SeptenaServices.shared.start()
     SeptenaServices.shared.taskMutator.complete(id: trimmed)
@@ -123,20 +229,54 @@ public struct CompleteTaskWidgetIntent: AppIntent {
   }
 }
 
+/// The tap on a done row (`showCompleted`): the task opens again. Same
+/// write-through shape as `CompleteTaskWidgetIntent`, with the `reopen` verb.
+public struct ReopenTaskWidgetIntent: AppIntent {
+  public static var title: LocalizedStringResource = "Reopen Task"
+  public static var description = IntentDescription("Opens a task again from a Septena widget.")
+  public static var openAppWhenRun: Bool = false
+  public static var isDiscoverable: Bool = false
+
+  @Parameter(title: "Task ID")
+  public var taskID: String
+
+  public init() {
+    self.taskID = ""
+  }
+
+  public init(taskID: String) {
+    self.taskID = taskID
+  }
+
+  @MainActor
+  public func perform() async throws -> some IntentResult {
+    let trimmed = taskID.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else { return .result() }
+    #if WIDGET_EXTENSION
+    await WidgetCheckOff.run(.reopen, taskID: trimmed)
+    #else
+    await SeptenaServices.shared.start()
+    SeptenaServices.shared.taskMutator.uncomplete(id: trimmed)
+    TasksWidgetSnapshotPublisher.shared.publishNow()
+    #endif
+    return .result()
+  }
+}
+
 #if WIDGET_EXTENSION
-/// The extension's check-off (docs/WIDGETS_V2_SPEC.md §4.2). One write, one
-/// path: a write that reached the server is never queued, and a queued write is
-/// sent by whoever takes it from the queue, never by both the verb and
-/// `TaskMutator`.
+/// The extension's check-off and reopen (docs/WIDGETS_V2_SPEC.md §4.2). One
+/// write, one path: a write that reached the server is never queued, and a
+/// queued write is sent by whoever takes it from the queue, never by both the
+/// verb and `TaskMutator`.
 enum WidgetCheckOff {
-  static func run(taskID: String) async {
+  static func run(_ op: WidgetWrite.Op, taskID: String) async {
     let queue = WidgetWriteQueue.shared
     let client = WidgetSession.makeClient()
 
     // The queue first: the extension takes what an earlier tap left.
     var reached = false
     var offline = client == nil
-    var sentIDs = Set<String>()
+    var sent = Set<String>()
     if let client {
       let taken = queue.take()
       var failed: [WidgetWrite] = []
@@ -145,7 +285,7 @@ enum WidgetCheckOff {
         do {
           try await send(write, with: client)
           reached = true
-          if write.op == .complete { sentIDs.insert(write.taskID) }
+          sent.insert("\(write.op.rawValue)|\(write.taskID)")
         } catch let error as WidgetBackendError where !error.isRetryable {
           // Refused for good, or the task is gone: nothing to retry.
         } catch {
@@ -157,14 +297,17 @@ enum WidgetCheckOff {
     }
 
     // The snapshot answers the tap at once.
-    TasksWidgetSnapshotStore.markCompletedOptimistically(taskID: taskID)
+    switch op {
+    case .reopen: TasksWidgetSnapshotStore.markReopenedOptimistically(taskID: taskID)
+    default: TasksWidgetSnapshotStore.markCompletedOptimistically(taskID: taskID)
+    }
 
     // An earlier tap on this task was just sent: do not send it again.
-    guard !sentIDs.contains(taskID) else {
+    guard !sent.contains("\(op.rawValue)|\(taskID)") else {
       finish(reached: reached, queued: false)
       return
     }
-    let write = WidgetWrite(op: .complete, taskID: taskID)
+    let write = WidgetWrite(op: op, taskID: taskID)
     if let client, !offline {
       do {
         try await send(write, with: client)
