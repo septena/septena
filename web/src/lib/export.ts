@@ -30,6 +30,8 @@ export function exportAsJson(snapshot: StoreSnapshot): void {
     tasks: snapshot.tasks.filter((t) => !t.deletedAt),
     checklistItems: snapshot.checklistItems.filter((c) => !c.deletedAt),
     taskRefs: snapshot.taskRefs.filter((r) => !r.deletedAt),
+    // docs/DATA_EXPORT_SPEC.md §3.1: the account's content-free stat rows.
+    stat_days: snapshot.statDays.map((r) => ({ day: r.day, metric: r.metric, count: r.count })),
   };
   triggerDownload(
     `septena-export-${new Date().toISOString().slice(0, 10)}.json`,
@@ -261,6 +263,9 @@ export function parseImportJson(rawText: string): ParsedBackupPreview {
     "checklists",
     "taskRefs",
     "refs",
+    // A signed-in account never takes stat rows from a file: the server
+    // counts its own (docs/DATA_EXPORT_SPEC.md §3.1). Known, so not "skipped".
+    "stat_days",
   ]);
   let skippedNonTaskCount = 0;
   for (const [k, v] of Object.entries(obj)) {
