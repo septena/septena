@@ -55,6 +55,11 @@ Today), overdue tasks, and the Today rollover (§6 of the fade spec).
   opens the task page, where the conversation is. It never expands the row
   inline. Faded rows expand inline like any other list.
 - Agent work that is done has no group: it is in the Logbook.
+- An agent hand-back slides in (mz, 2026-12-01). When a row enters
+  Finished work while Review is on screen, it slides in from the leading
+  edge (`tokens.json` `motion.remoteMoment`) and phones play one
+  `handedBack` beat. Under Reduce Motion it appears at rest. Rules:
+  `docs/HAPTICS_SPEC.md` §3.1.
 
 ### The Review row (#854)
 

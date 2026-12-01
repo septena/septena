@@ -338,7 +338,9 @@ final class LeaveStore {
 //
 // A one-shot rising-edge signal when a task is pinned to Today. Rows read
 // `trigger(for:)` and play their own local fade/pulse; the store only bumps
-// a per-id counter so rapid re-promotes replay cleanly.
+// a per-id counter so rapid re-promotes replay cleanly. A second channel,
+// `dotPopTrigger(for:)`, pops the unread corner dot when an agent replies
+// (docs/HAPTICS_SPEC.md §3.1).
 
 @MainActor
 @Observable
@@ -346,7 +348,17 @@ final class PromoteFlashStore {
   private var counters: [String: Int] = [:]
   private var pending: [String: Task<Void, Never>] = [:]
 
+  private var dotPops: [String: Int] = [:]
+
   func trigger(for id: String) -> Int { counters[id] ?? 0 }
+
+  /// Rising-edge counter for the corner dot pop of `id`.
+  func dotPopTrigger(for id: String) -> Int { dotPops[id] ?? 0 }
+
+  /// Bump the dot pop of every id: an agent replied on those rows.
+  func popDots(_ ids: Set<String>) {
+    for id in ids { dotPops[id, default: 0] += 1 }
+  }
 
   /// Bump `id`'s trigger so any row watching it plays its promote animation.
   func flash(_ id: String) {

@@ -58,6 +58,9 @@ struct TaskCheckbox: View {
   /// Rising-edge counter from `PromoteFlashStore` — plays a brief amber ring
   /// when the row is pinned to Today.
   var promotePulseTrigger: Int = 0
+  /// Rising-edge counter from `PromoteFlashStore.dotPopTrigger`: the corner
+  /// dot pops in when an agent replies (`motion.remoteMoment`).
+  var dotPopTrigger: Int = 0
   let onToggle: () -> Void
 
   // Smaller rounded square than the old circle glyph — reads as a checkbox,
@@ -157,14 +160,42 @@ struct TaskCheckbox: View {
   @ViewBuilder private var cornerDotOverlay: some View {
     // Unread-context corner dot (language v2): a haloed accent dot pinned to
     // the box's top-right, reading as an "unread" marker on a committed task.
-    if let cornerDot, TaskRowFlags.languageV2 {
+    // The dot stays in the tree while hidden, so a reply that brings the dot
+    // and its pop in one read still finds a live animator to play.
+    if TaskRowFlags.languageV2 {
       Circle()
-        .fill(cornerDot)
+        .fill(cornerDot ?? .clear)
         .frame(width: 7, height: 7)
         .overlay(Circle().stroke(Theme.paperBackground, lineWidth: 1.5))
+        .opacity(cornerDot == nil ? 0 : 1)
+        // An agent replied: the dot pops in from small, overshoots and
+        // settles. Reduce Motion and the flourish opt-out keep the trigger
+        // still, so the dot just appears.
+        .keyframeAnimator(initialValue: DotPop(),
+                          trigger: reduceMotion || !animationsEnabled ? 0 : dotPopTrigger) { dot, value in
+          dot.scaleEffect(value.scale).opacity(value.opacity)
+        } keyframes: { _ in
+          let total = Double(RegistryTokens.RemoteMomentMotion.dotPopMs) / 1000
+          KeyframeTrack(\.scale) {
+            MoveKeyframe(RegistryTokens.RemoteMomentMotion.dotFromScale)
+            CubicKeyframe(RegistryTokens.RemoteMomentMotion.dotPeakScale, duration: total * 0.45)
+            SpringKeyframe(1, duration: total * 0.55, spring: .snappy)
+          }
+          KeyframeTrack(\.opacity) {
+            MoveKeyframe(0)
+            LinearKeyframe(1, duration: total * 0.3)
+          }
+        }
         .offset(x: Self.boxSize / 2, y: -Self.boxSize / 2)
         .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
+  }
+
+  /// The animated values of the corner dot pop. At rest: full size, opaque.
+  private struct DotPop {
+    var scale: Double = 1
+    var opacity: Double = 1
   }
 
   #if os(macOS)

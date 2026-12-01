@@ -342,6 +342,9 @@ struct TaskListView: View {
 
   /// One-shot amber flash when a task is pinned to Today (row wash + checkbox pulse).
   @State private var promoteFlash = PromoteFlashStore()
+  /// Review rows an agent just handed back: they slide into Finished work
+  /// (`motion.remoteMoment`, docs/HAPTICS_SPEC.md §3.1). Set per load.
+  @State private var handBackIDs: Set<String> = []
   @State private var toastStore = SeptenaToastStore()
 
   /// Scroll anchor for the foot (or empty-list top) "New task" quick-add row.
@@ -3103,6 +3106,9 @@ struct TaskListView: View {
       .asListRow()
       .taskCardChrome(position, isSelected: selection.contains(task.id))
       .taskCardContextMenu(position) { taskContextMenu(for: task) }
+      .transition(HandBackArrival(slides: finished && handBackIDs.contains(task.id)
+                                    && !motion.reduceMotion,
+                                  leadingSign: layoutDirection == .rightToLeft ? 1 : -1))
     }
   }
 
@@ -6291,15 +6297,26 @@ struct TaskListView: View {
     playLeaves(outcome)
   }
 
-  /// The two live moments that buzz (docs/HAPTICS_SPEC.md §3, mz 2026-12-01):
+  /// The live moments that buzz (docs/HAPTICS_SPEC.md §3.1, mz 2026-12-01):
   /// an agent proposal that dropped into the Inbox band, and a ghost check.
   /// `live` is the leave condition: the change landed while this list was on
   /// screen with the app in front, and it is not the list's first read. At most
   /// one haptic of each kind per load, however many rows the sync carried.
   /// No Reduce Motion gate: a haptic is not motion (the Inbox zero haptic
   /// plays under Reduce Motion too).
-  private func playLiveMomentHaptics(_ outcomes: [TaskListModel.MergeOutcome], live: Bool) {
+  ///
+  /// Two agent moments join them: `handedBack` when a row slid into Review's
+  /// Finished work, else `agentReplied` when a row's corner dot popped. One
+  /// agent haptic per load: a hand-back usually carries a reply, and the
+  /// beat already says it.
+  private func playLiveMomentHaptics(_ outcomes: [TaskListModel.MergeOutcome], live: Bool,
+                                     agentReplied: Bool = false, handedBack: Bool = false) {
     guard live else { return }
+    if handedBack {
+      Haptics.play(RegistryTokens.HapticPatterns.handedBack)
+    } else if agentReplied {
+      Haptics.play(RegistryTokens.HapticPatterns.agentReplied)
+    }
     if outcomes.contains(where: { !$0.ghostChecked.isEmpty }) {
       Haptics.play(RegistryTokens.HapticPatterns.ghostCheck)
     }
@@ -6454,9 +6471,25 @@ struct TaskListView: View {
                              playsLeaves: leavesPlay,
                              elsewhereOnScreen: Set(freshTriage.map(\.id)),
                              openSettleWindow: openSettleWindow)
+    // The two agent moments (docs/HAPTICS_SPEC.md §3.1), found only for a
+    // change that lands while the list is on screen.
+    let replied = leavesPlay ? RemoteTaskSync.agentRepliedIDs(prior: items, fresh: outcome.rows) : []
+    let handedBack = leavesPlay && filter == .review
+      ? RemoteTaskSync.handedBackIDs(prior: items, fresh: outcome.rows) : []
+    handBackIDs = handedBack
     // `items` marks the storage as this filter's, so headings go first.
     headingsStorage = storedProjectHeadings()
-    applyMerge(outcome) { items = $0 }
+    if handedBack.isEmpty {
+      applyMerge(outcome) { items = $0 }
+    } else {
+      // The row moves between group sections, so its slide in is a
+      // transition: the assign must run inside an animation.
+      motion.run(.spring(duration: Double(RegistryTokens.RemoteMomentMotion.handBackMs) / 1000,
+                         bounce: 0.12)) {
+        applyMerge(outcome) { items = $0 }
+      }
+    }
+    promoteFlash.popDots(replied)
     loadedFilters.insert(filter)
     // Projects + areas live in SwiftData (mirrored by CKSyncEngine), so
     // the local cache is authoritative — no network round-trip needed.
@@ -6483,10 +6516,12 @@ struct TaskListView: View {
         elsewhereOnScreen: Set(freshItems.map(\.id)),
         openSettleWindow: openSettleWindow)
       applyMerge(triageOutcome) { triageStorage = $0 }
-      playLiveMomentHaptics([outcome, triageOutcome], live: leavesPlay)
+      playLiveMomentHaptics([outcome, triageOutcome], live: leavesPlay,
+                            agentReplied: !replied.isEmpty, handedBack: !handedBack.isEmpty)
     } else {
       triageStorage = []
-      playLiveMomentHaptics([outcome], live: leavesPlay)
+      playLiveMomentHaptics([outcome], live: leavesPlay,
+                            agentReplied: !replied.isEmpty, handedBack: !handedBack.isEmpty)
     }
     evaluateInboxZero()
     fadedScopeStorage = (showFadedInLists && scopeLoggedFilterId != nil)

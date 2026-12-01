@@ -184,6 +184,31 @@ code,
   min-height: 0;
 }
 
+/* Remote moments (docs/HAPTICS_SPEC.md §3.1, registry/tokens.json
+   motion.remoteMoment, remoteMomentCssVars in lib/remoteMoments.ts). An agent
+   reply pops the unread corner dot with a slight overshoot. A hand-back slides
+   the row into Finished work from the leading edge; --septena-leave-dir
+   mirrors it in RTL. */
+@keyframes septena-dot-pop {
+  0% { transform: scale(var(--septena-dot-from-scale)); opacity: 0; }
+  30% { opacity: 1; }
+  60% { transform: scale(var(--septena-dot-peak-scale)); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.septena-dot-pop {
+  animation: septena-dot-pop var(--septena-dot-pop-ms) cubic-bezier(0.22, 1.35, 0.36, 1) both;
+}
+
+@keyframes septena-hand-back {
+  0% { transform: translateX(calc(var(--septena-hand-back-distance) * var(--septena-leave-dir) * -1)); opacity: 0; }
+  100% { transform: translateX(0); opacity: 1; }
+}
+
+.septena-settle-row[data-hand-back="true"]:not([data-leave-phase]) {
+  animation: septena-hand-back var(--septena-hand-back-ms) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 /* Task leave motion (docs/TASK_LEAVE_MOTION_SPEC.md §4). A leaving row is
    pinned at its slot (lib/leave.ts) and carries data-leave-exit and
    data-leave-phase. Every number is a --septena-leave-* property from
@@ -391,6 +416,10 @@ code,
   .animate-check-pop,
   .animate-check-mark,
   .animate-check-ring {
+    animation: none;
+  }
+  .septena-dot-pop,
+  .septena-settle-row[data-hand-back="true"]:not([data-leave-phase]) {
     animation: none;
   }
   .septena-day-cleared {

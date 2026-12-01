@@ -129,6 +129,12 @@ data class TaskListItem(
     val trackedLinkTitle: String? = null,
     /** Review ▸ Tracked: the web URL of the issue the work went to; it opens in the browser. */
     val trackedLinkUrl: String? = null,
+    /** Committed, open task with unread agent context: the haloed corner dot on the box (docs/TASK_ROW_LANGUAGE_SPEC.md §3.1). */
+    val hasUnreadContext: Boolean = false,
+    /** An agent replied while the row was on screen: the corner dot pops (docs/HAPTICS_SPEC.md §3.1). */
+    val agentRepliedAt: RemoteMomentMark? = null,
+    /** An agent handed the task back while Review was on screen: the row slides into Finished work. */
+    val handedBackAt: RemoteMomentMark? = null,
 )
 
 /**
@@ -753,7 +759,7 @@ private fun LazyListScope.taskCardRows(
                     onAccept = onAcceptReview,
                     onSendBack = onSendBackReview,
                     onTaskAction = onTaskAction,
-                    modifier = taskListMotion(),
+                    modifier = taskListMotion().handBackSlideIn(task.handedBackAt),
                 )
             } else if (expandedTaskId == task.id && expandedTaskContent != null) {
                 expandedTaskContent(task, positions[index], taskListMotion(dimsForInlineEdit = false))

@@ -259,6 +259,8 @@ data class CompletionMotionConfig(
     val cleared: ClearedMotionConfig = ClearedMotionConfig(),
     /** The leave motion (`motion.leave`), with its own Reduce Motion flag. */
     val leave: LeaveMotionConfig = LeaveMotionConfig(),
+    /** The agent-reply dot pop and the hand-back slide (`motion.remoteMoment`), with their own Reduce Motion flag. */
+    val remoteMoment: RemoteMomentMotionConfig = RemoteMomentMotionConfig(),
 )
 
 /**
@@ -305,6 +307,10 @@ fun SeptenaTaskCheckbox(
     boxOpacity: Float = 1f,
     /** An agent proposal: the empty box outline is dashed (tokens.json `checkbox`). */
     dashed: Boolean = false,
+    /** Unread agent context on a committed task: the haloed corner dot (docs/TASK_ROW_LANGUAGE_SPEC.md §3.1). */
+    cornerDot: Boolean = false,
+    /** Set when an agent just replied: the corner dot pops in ([UnreadCornerDot]). */
+    cornerDotPoppedAt: RemoteMomentMark? = null,
 ) {
     val motion = LocalCompletionMotion.current
     val anatomy = LocalTaskRowAnatomy.current
@@ -456,6 +462,7 @@ fun SeptenaTaskCheckbox(
             }
         }
         if (innerMark != null && !checked) innerMark()
+        if (cornerDot && !checked && !isSelectionCircle) UnreadCornerDot(poppedAt = cornerDotPoppedAt)
     }
 }
 
@@ -697,6 +704,8 @@ fun TaskCardRow(
                                 onToggle = { if (!task.isCompleted || task.isSettling) onComplete(task.id) },
                                 boxOpacity = boxMark?.boxOpacity ?: 1f,
                                 dashed = task.isProposal && !task.isCompleted && !task.isCancelled,
+                                cornerDot = task.hasUnreadContext,
+                                cornerDotPoppedAt = task.agentRepliedAt,
                                 innerMark = if (boxMark?.material != null) {
                                     {
                                         RegistryIconGlyph(

@@ -47,6 +47,7 @@ import app.septena.core.generated.RegistryCheckbox
 import app.septena.core.generated.RegistryCompletionMotion
 import app.septena.core.generated.RegistryInk
 import app.septena.core.generated.RegistryLeaveMotion
+import app.septena.core.generated.RegistryRemoteMomentMotion
 import app.septena.core.QuickFindSearch
 import app.septena.core.QuickFindTarget
 import app.septena.core.SystemDayClock
@@ -63,6 +64,7 @@ import app.septena.core.stringValue
 import app.septena.ui.CollapsibleTaskGroup
 import app.septena.ui.CompletionMotionConfig
 import app.septena.ui.LeaveMotionConfig
+import app.septena.ui.RemoteMomentMotionConfig
 import app.septena.ui.LocalCompletionMotion
 import app.septena.ui.TaskLeaveMark
 import app.septena.ui.TaskListItem
@@ -149,6 +151,13 @@ private fun registryCompletionMotion() = CompletionMotionConfig(
         liftScale = RegistryLeaveMotion.LIFT_SCALE,
         deleteExitMs = RegistryLeaveMotion.DELETE_EXIT_MS,
         dissolveMs = RegistryLeaveMotion.DISSOLVE_MS,
+    ),
+    remoteMoment = RemoteMomentMotionConfig(
+        dotPopMs = RegistryRemoteMomentMotion.DOT_POP_MS,
+        dotFromScale = RegistryRemoteMomentMotion.DOT_FROM_SCALE,
+        dotPeakScale = RegistryRemoteMomentMotion.DOT_PEAK_SCALE,
+        handBackMs = RegistryRemoteMomentMotion.HAND_BACK_MS,
+        handBackDistance = RegistryRemoteMomentMotion.HAND_BACK_DISTANCE,
     ),
 )
 
