@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "description": "Golden widget snapshot, wire v2 (docs/WIDGETS_V2_SPEC.md §6.2, ADR 0073). `cases[0].snapshot` is one full TasksWidgetSnapshot: Today with an Inbox band item and a proposal, a done-today item, a tag view key and an open Do. It is wire shape, not a core rule, so it lives outside registry/conformance, which only the core runs. Swift decodes it in TasksWidgetWireTests; the backend answers GET /v1/tasks/widget in this shape (WV1, #1108). Dates are ISO 8601 UTC.",
+  "cases": [
+    {
+      "name": "full v2 snapshot: Today with an Inbox band item and a proposal, a done item, a tag view key, a Do",
+      "snapshot": {
+        "version": 2,
+        "source": "server",
+        "day": "2026-12-01",
+        "updatedAt": "2026-12-01T09:30:00Z",
+        "isRedacted": false,
+        "accentId": "tamarillo",
+        "textSizeStep": 1,
+        "doneToday": 1,
+        "doing": {
+          "sessionId": "do-1",
+          "taskId": "t-do",
+          "title": "Write the quarterly plan",
+          "startedAt": "2026-12-01T09:00:00Z",
+          "plannedMinutes": 45
+        },
+        "tags": [
+          {
+            "id": "tag-deep",
+            "title": "Deep work",
+            "color": "tamarillo"
+          },
+          {
+            "id": "tag-calls",
+            "title": "Calls"
+          }
+        ],
+        "lists": [
+          {
+            "id": "smart:today",
+            "key": "smart:today",
+            "kind": "today",
+            "title": "Today",
+            "symbol": "sun.max.fill",
+            "count": 4,
+            "inboxCount": 2,
+            "items": [
+              {
+                "id": "t-inbox",
+                "title": "Book train tickets",
+                "box": "open",
+                "inInbox": true,
+                "onToday": false,
+                "tagIds": []
+              },
+              {
+                "id": "t-proposal",
+                "title": "Reply to the venue",
+                "subtitle": "Agent proposal",
+                "box": "proposal",
+                "inInbox": true,
+                "tagIds": []
+              },
+              {
+                "id": "t-do",
+                "title": "Write the quarterly plan",
+                "subtitle": "Work",
+                "box": "open",
+                "onToday": true,
+                "isStarred": true,
+                "placeKind": "area",
+                "placeEmoji": "💼",
+                "tagIds": [
+                  "tag-deep"
+                ],
+                "startTime": "09:00",
+                "timeBadge": "09:00"
+              },
+              {
+                "id": "t-late",
+                "title": "Send the invoice",
+                "subtitle": "Admin",
+                "box": "open",
+                "onToday": true,
+                "isOverdue": true,
+                "repeats": true,
+                "placeKind": "project",
+                "tagIds": [
+                  "tag-calls"
+                ],
+                "deadline": "2026-11-28",
+                "deadlineBadge": "Nov 28"
+              }
+            ],
+            "doneItems": [
+              {
+                "id": "t-done",
+                "title": "Water the plants",
+                "box": "done",
+                "onToday": true,
+                "faded": false,
+                "tagIds": []
+              }
+            ]
+          },
+          {
+            "id": "smart:today",
+            "key": "smart:today#tag:tag-deep",
+            "kind": "today",
+            "title": "Today",
+            "symbol": "sun.max.fill",
+            "count": 1,
+            "inboxCount": 0,
+            "items": [
+              {
+                "id": "t-do",
+                "title": "Write the quarterly plan",
+                "subtitle": "Work",
+                "box": "open",
+                "onToday": true,
+                "isStarred": true,
+                "placeKind": "area",
+                "placeEmoji": "💼",
+                "tagIds": [
+                  "tag-deep"
+                ],
+                "startTime": "09:00",
+                "timeBadge": "09:00"
+              }
+            ],
+            "doneItems": []
+          },
+          {
+            "id": "smart:anytime",
+            "key": "smart:anytime",
+            "kind": "anytime",
+            "title": "Anytime",
+            "symbol": "rectangle.stack.fill",
+            "count": 1,
+            "inboxCount": 0,
+            "items": [
+              {
+                "id": "t-fade",
+                "title": "Sort the garage",
+                "box": "open",
+                "faded": true,
+                "tagIds": []
+              }
+            ],
+            "doneItems": []
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -48,7 +48,7 @@ It sends no push to Android.
    sends what it takes through the verb. A write that reached the server is
    never also sent by the app.
 3. **Server view.** A new route, `GET /v1/tasks/widget`, returns the widget
-   snapshot in the wire shape of `registry/conformance/widget-snapshot.json`.
+   snapshot in the wire shape of `registry/shell-conformance/widget-snapshot.json`.
    The server computes list membership with the same rules as the other
    `/v1/tasks` views. An extension uses it when its snapshot is stale or a
    push arrives. A snapshot carries `updatedAt` and `source`; the newer one
