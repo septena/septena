@@ -113,7 +113,7 @@ public struct CompleteTaskWidgetIntent: AppIntent {
     let trimmed = taskID.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else { return .result() }
     #if WIDGET_EXTENSION
-    TasksWidgetSnapshotStore.markCompletedOptimistically(taskID: trimmed)
+    await WidgetCheckOff.run(taskID: trimmed)
     #else
     await SeptenaServices.shared.start()
     SeptenaServices.shared.taskMutator.complete(id: trimmed)
@@ -122,3 +122,74 @@ public struct CompleteTaskWidgetIntent: AppIntent {
     return .result()
   }
 }
+
+#if WIDGET_EXTENSION
+/// The extension's check-off (docs/WIDGETS_V2_SPEC.md §4.2). One write, one
+/// path: a write that reached the server is never queued, and a queued write is
+/// sent by whoever takes it from the queue, never by both the verb and
+/// `TaskMutator`.
+enum WidgetCheckOff {
+  static func run(taskID: String) async {
+    let queue = WidgetWriteQueue.shared
+    let client = WidgetSession.makeClient()
+
+    // The queue first: the extension takes what an earlier tap left.
+    var reached = false
+    var offline = client == nil
+    var sentIDs = Set<String>()
+    if let client {
+      let taken = queue.take()
+      var failed: [WidgetWrite] = []
+      for write in taken {
+        if offline { failed.append(write); continue }
+        do {
+          try await send(write, with: client)
+          reached = true
+          if write.op == .complete { sentIDs.insert(write.taskID) }
+        } catch let error as WidgetBackendError where !error.isRetryable {
+          // Refused for good, or the task is gone: nothing to retry.
+        } catch {
+          failed.append(write)
+          offline = true
+        }
+      }
+      queue.restore(failed)
+    }
+
+    // The snapshot answers the tap at once.
+    TasksWidgetSnapshotStore.markCompletedOptimistically(taskID: taskID)
+
+    // An earlier tap on this task was just sent: do not send it again.
+    guard !sentIDs.contains(taskID) else {
+      finish(reached: reached, queued: false)
+      return
+    }
+    let write = WidgetWrite(op: .complete, taskID: taskID)
+    if let client, !offline {
+      do {
+        try await send(write, with: client)
+        finish(reached: true, queued: false)
+        return
+      } catch let error as WidgetBackendError where !error.isRetryable {
+        finish(reached: reached, queued: false)
+        return
+      } catch {}
+    }
+    queue.append(write)
+    finish(reached: reached, queued: true)
+  }
+
+  private static func send(_ write: WidgetWrite, with client: WidgetBackendClient) async throws {
+    switch write.op {
+    case .complete: try await client.complete(taskID: write.taskID, key: write.key)
+    case .reopen: try await client.reopen(taskID: write.taskID, key: write.key)
+    case .stopDo: try await client.stopDo(sessionID: write.taskID, key: write.key)
+    }
+  }
+
+  private static func finish(reached: Bool, queued: Bool) {
+    if reached { TasksWidgetSnapshotStore.postRemoteWriteDarwinNotification() }
+    if queued { TasksWidgetSnapshotStore.postPendingCompletionDarwinNotification() }
+  }
+}
+#endif
