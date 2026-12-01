@@ -200,7 +200,7 @@ struct TaskListRowContextMenu: View {
   let filter: TaskFilter
   let rankedSuggestions: [SuggestionEngine.Suggestion]?
   /// The row chip's filing pick (Inbox rows). When set, the menu leads with
-  /// "File in <list>" and the Move submenu drops its Suggested entry.
+  /// "Move to <list>" and the Move submenu drops its Suggested entry.
   var filingChip: SuggestionEngine.Suggestion? = nil
   /// Do (docs/DO_SPEC.md §4.1). Nil hides it.
   var onDo: ((SeptenaTask) -> Void)? = nil
@@ -355,13 +355,13 @@ struct TaskListRowContextMenu: View {
     }
   }
 
-  /// "File in <list>" — the row chip's pick, first in the menu for an Inbox
+  /// "Move to <list>" — the row chip's pick, first in the menu for an Inbox
   /// row. The same pick the chip shows, so the two never disagree.
   private var filingSuggestionNodes: [RegistryMenuNode] {
     guard let chip = filingChip, let task = single else { return [] }
     return [RegistryMenuEntry.slot(
       id: "fileSuggested",
-      title: String(localized: "File in \(chip.title)"),
+      title: String(localized: "Move to \(chip.title)"),
       listIcon: suggestionIcon(for: chip)) {
         onApplySuggestion(task, chip)
       }]
