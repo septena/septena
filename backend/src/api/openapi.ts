@@ -182,6 +182,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "GET", path: "/entitlement", tag: "account", auth: "app", summary: "The account's plan, limits, usage and device slot.", ok: { 200: "The entitlement." } },
   { method: "POST", path: "/entitlement/device", tag: "account", auth: "app", summary: "Move the sync slot to this device.", ok: { 200: "This device syncs." } },
   { method: "POST", path: "/entitlement/apple", tag: "account", auth: "app", summary: "Record a signed App Store transaction.", body: zEntitlementAppleBody, ok: { 200: "The entitlement it gives." } },
+  { method: "POST", path: "/entitlement/revenuecat/sync", tag: "account", auth: "app", summary: "Sync the account's RevenueCat purchases onto the server.", ok: { 200: "The synced entitlements." } },
   { method: "GET", path: "/account", tag: "account", auth: "app", summary: "The account id and its avatar.", ok: { 200: "The account." } },
   { method: "PATCH", path: "/account/avatar", tag: "account", auth: "app", summary: "Set the avatar to initials or one emoji, with a color from the palette. A change older than the stored one changes nothing (`applied: false`).", body: zAvatarPatchBody, ok: { 200: "The avatar." } },
   { method: "PUT", path: "/account/avatar", tag: "account", auth: "app", summary: "Set a photo as the avatar: a square JPEG, PNG or HEIC up to 256 KB. The photo before it is deleted.", binaryBody: true, ok: { 200: "The avatar." } },
@@ -216,6 +217,7 @@ export const ROUTES: RouteDoc[] = [
 /// /v1 routes that are not part of the contract, and why.
 export const INTERNAL_ROUTES: Array<{ method: Method | "OPTIONS"; path: string; why: string }> = [
   { method: "POST", path: "/webhooks/apple", why: "Called by the App Store only." },
+  { method: "POST", path: "/webhooks/revenuecat", why: "Called by RevenueCat only (ADR 0060)." },
   { method: "POST", path: "/beta/join", why: "Called by septena.app/beta only (ADR 0064)." },
   { method: "OPTIONS", path: "/beta/join", why: "The CORS preflight for septena.app/beta." },
   { method: "GET", path: "/testimonials", why: "Read by septena.app only: the beta quotes testers allowed and mz approved (BETA_ONBOARDING_SPEC §8)." },

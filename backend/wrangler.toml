@@ -47,6 +47,8 @@ SIGNED_SESSIONS = "true"
 # Sandbox stays on for TestFlight and P1 testing; drop it at public launch.
 APPLE_IAP_BUNDLE_IDS = "com.septena.tasks"
 APPLE_IAP_ENVIRONMENTS = "Production,Sandbox"
+# RevenueCat purchases count only from these environments. Drop SANDBOX at launch.
+REVENUECAT_ENVIRONMENTS = "PRODUCTION,SANDBOX"
 # Allowed browser origins for the web client (docs/WEB_CLIENT_SPEC.md §4–§5).
 WEB_ALLOWED_ORIGINS = "https://web.septena.app"
 # The admin page, https://api.septena.app/admin (ADR 0043). 404 until the
@@ -151,6 +153,10 @@ bucket_name = "septena-attachments"
 #                   task backend's access tokens.
 # ADMIN_TOKEN     — optional, 32-byte base64. Enables POST/DELETE
 #                   /v1/admin/grants (entitlement grant rows). Unset = 404.
+# REVENUECAT_WEBHOOK_AUTH — optional. Exact Authorization header value
+#                   configured on the RevenueCat webhook integration. Unset = 404.
+# REVENUECAT_SECRET_KEY — optional. RevenueCat REST API secret key (`sk_...`)
+#                   for POST /v1/entitlement/revenuecat/sync and TRANSFER reconciliation.
 # APP_INTAKE_KEY  — 64 hex; signs the Starlings app channel both ways (ADR 0054).
 #                   The same value is SEPTENA_APP_INTAKE_KEY in the Starlings
 #                   Secrets Store and in mz's keychain (septena-starlings-app-intake).
