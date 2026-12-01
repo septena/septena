@@ -7375,7 +7375,7 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
 
 
     fromGlyph.translatesAutoresizingMaskIntoConstraints = false
-    fromGlyph.contentTintColor = SeptaskKitTheme.iconMuted
+    fromGlyph.contentTintColor = SeptaskKitTheme.inkSecondary
     fromGlyph.setContentHuggingPriority(.required, for: .horizontal)
     fromGlyph.setContentCompressionResistancePriority(.required, for: .horizontal)
     // The row's accessibility label speaks it, as for the agent glyph.
@@ -7657,8 +7657,10 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   private static func titleEndGlyphs(_ symbols: [String]) -> NSAttributedString {
     let out = NSMutableAttributedString()
     let font = SeptaskKitTheme.taskTitle
-    let config = NSImage.SymbolConfiguration(pointSize: 9, weight: .regular)
-      .applying(NSImage.SymbolConfiguration(paletteColors: [SeptaskKitTheme.iconMuted]))
+    // Secondary ink at 10pt, as iOS, Android and web draw them. Tertiary
+    // ink at 9pt all but vanished on a selected row.
+    let config = NSImage.SymbolConfiguration(pointSize: 10, weight: .regular)
+      .applying(NSImage.SymbolConfiguration(paletteColors: [SeptaskKitTheme.inkSecondary]))
     for symbol in symbols {
       guard let image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
         .withSymbolConfiguration(config) else { continue }
