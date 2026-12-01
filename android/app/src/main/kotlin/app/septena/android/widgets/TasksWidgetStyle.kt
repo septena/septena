@@ -167,6 +167,26 @@ internal object WidgetBitmaps {
         return bitmap
     }
 
+    /** The Quick Add button: a filled accent circle with the plus in the accent's check ink. */
+    fun addButton(context: Context, c: ModeColors): Bitmap {
+        val d = context.resources.displayMetrics.density
+        val size = (26f * d).roundToInt()
+        val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.style = Paint.Style.FILL
+        paint.color = c.accent
+        canvas.drawCircle(size / 2f, size / 2f, size / 2f, paint)
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 2.2f * d
+        paint.strokeCap = Paint.Cap.ROUND
+        paint.color = c.onAccent
+        val arm = size * 0.24f
+        canvas.drawLine(size / 2f - arm, size / 2f, size / 2f + arm, size / 2f, paint)
+        canvas.drawLine(size / 2f, size / 2f - arm, size / 2f, size / 2f + arm, paint)
+        return bitmap
+    }
+
     /** The Today Progress ring: a track and an arc from 12 o'clock, thickness a 11th of the diameter. */
     fun ring(px: Int, fraction: Double, color: Int): Bitmap {
         val bitmap = Bitmap.createBitmap(px, px, Bitmap.Config.ARGB_8888)
