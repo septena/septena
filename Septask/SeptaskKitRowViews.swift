@@ -614,7 +614,7 @@ final class KitSuggestionChipView: NSButton {
     setContentCompressionResistancePriority(.defaultHigh, for: .horizontal)
     arrowView.translatesAutoresizingMaskIntoConstraints = false
     arrowView.imageScaling = .scaleNone
-    arrowView.image = NSImage(systemSymbolName: "arrow.right", accessibilityDescription: nil)?
+    arrowView.image = NSImage(systemSymbolName: RegistryIcons.sfSymbol(for: "action.move_to"), accessibilityDescription: nil)?
       .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
         .applying(.init(paletteColors: [SeptaskKitTheme.inkSecondary])))
     arrowView.setContentHuggingPriority(.required, for: .horizontal)

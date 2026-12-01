@@ -4818,7 +4818,7 @@ struct TaskListView: View {
       } label: {
         HStack(spacing: 4) {
           // The arrow says the capsule moves the task; it is not a label.
-          Image(systemName: "arrow.right")
+          Image(systemName: RegistryIcons.sfSymbol(for: "action.move_to"))
             .scaledFont(size: 9, weight: .semibold)
           switch suggestion.kind {
           case .project:
