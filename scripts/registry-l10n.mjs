@@ -45,6 +45,7 @@ const FIELDS = {
     "headline", "kicker", "task", "speaker", "you", "question", "options", "reply", "again", "getApps",
   ]),
   tokens: new Set(["name", "tag", "label"]),
+  widgets: new Set(["title", "detail", "description", "allDone", "nothingInDo", "unlockToSee", "more", "redactedToday", "signedOut"]),
   plans: new Set([
     "name", "shortName", "proName", "headline", "subhead", "notice", "title", "detail", "label", "priceLabel",
     "footnote", "priceFootnote", "device", "account", "plus", "pro", "free", "trial", "trialEnds",
@@ -82,7 +83,9 @@ function collectFile(fileId, json) {
     if (!node || typeof node !== "object") return;
     for (const [k, v] of Object.entries(node)) {
       const here = `${p}.${k}`;
-      if (k === "description" || k === "l10nKeys") continue;
+      // `description` is a registry note, except in files that list it as copy
+      // (widgets.json kinds): there only the root note is skipped.
+      if ((k === "description" && !(fields.has("description") && p !== fileId)) || k === "l10nKeys") continue;
       const checklistCopy = (p === "surfaces.checklistProjects" || p === "surfaces.checklistProjects.groups") && k !== "id";
       // The Weekly Reflection copy (#56): the two labels and the note lines.
       const reflectionCopy = (p === "surfaces.weeklyReflection" && (k === "doneLabel" || k === "letGoLabel"))

@@ -8,11 +8,12 @@ import { addDaysYMD, isValidTz, stampYMD, todayYMD } from "../tz.js";
 import type { TaskOut } from "../tools/taskShared.js";
 import { matchesView, membership } from "../tools/taskShared.js";
 import { listTasks, taskOut } from "../shadow/mcp.js";
+import { widgetHandler } from "./widgetRest.js";
 import { MAX_REF_INPUT, findByRef, zRefs } from "../shadow/refs.js";
 import { DESIGN_TOKENS, ENTITY_LIMITS } from "../generated/registries.js";
 import { Refusal, envelopeFor } from "../errors.js";
 import { IDEMPOTENCY_KEY_FIELD, withIdempotency, zIdempotencyKey } from "../idempotency.js";
-import { AGENT_FALLBACK_NAME, acceptReview, pushOps, rpcStoreFor, runWriteTool, sendBackReview, zWriteArgs, type StoreRpc, type WriteContext, type WriteToolName } from "../shadow/writes.js";
+import { AGENT_FALLBACK_NAME, acceptReview, pushOps, reopenTask, rpcStoreFor, runWriteTool, sendBackReview, zWriteArgs, type StoreRpc, type WriteContext, type WriteToolName } from "../shadow/writes.js";
 
 // A small REST surface over the MCP task tools for thin app clients, first of
 // all the Apple Watch (docs/WATCH.md in the app repo). The watch has no task
@@ -75,7 +76,7 @@ tasksRest.use("*", async (c, next) => {
 
 /// The wrist's zone decides "today" (it's the device you're wearing), then the
 /// synced `homeTimezone`, then UTC — same fallbacks as the MCP connector.
-async function timeZoneFor(c: Ctx, store: StoreRpc): Promise<string> {
+export async function timeZoneFor(c: Ctx, store: StoreRpc): Promise<string> {
   const header = c.req.header("X-Septena-TimeZone");
   if (header && isValidTz(header)) return header;
   const synced = await store.readSetting("homeTimezone");
@@ -211,7 +212,7 @@ export function addedTasks(rows: Row[], names: Map<string, string>, nowMs: numbe
   return { tasks, total: found.length };
 }
 
-function containerNames(areas: Row[], projects: Row[]): Map<string, string> {
+export function containerNames(areas: Row[], projects: Row[]): Map<string, string> {
   const m = new Map<string, string>();
   for (const r of [...areas, ...projects]) {
     if (typeof r.title === "string" && r.title) m.set(r.id as string, r.title);
@@ -323,6 +324,10 @@ export const zTasksQuery = z.object({
   project: zId.optional(),
   limit: z.coerce.number().int().min(1).max(500).default(300),
 });
+
+/// The widget view (docs/WIDGETS_V2_SPEC.md §5.1, WV1). Its code is in widgetRest.ts.
+/// A route here, not `route()`, so the import cycle with that file stays safe.
+tasksRest.get("/widget", widgetHandler);
 
 tasksRest.get("/", async (c) => {
   const q = zTasksQuery.safeParse(c.req.query());
@@ -543,7 +548,7 @@ async function endDo(ctx: WriteContext, sessionId: string, exit: "stopped" | "la
   }]);
 }
 
-export const zVerb = z.enum(["complete", "today", "untoday", "tomorrow", "defer", "cancel"]);
+export const zVerb = z.enum(["complete", "reopen", "today", "untoday", "tomorrow", "defer", "cancel"]);
 
 /// Answers an open agent question turn from a thin client (the Apple Watch's
 /// notification action, F1b #213, and the desk orb). Runs
@@ -650,6 +655,18 @@ tasksRest.post("/:id/:verb", async (c) => {
   switch (verb.data) {
     case "complete":
       return run(c, ctx, "tasks_complete", { id: id.data });
+    case "reopen": {
+      // The widget undoes a check-off. A task that is not done has nothing to reopen.
+      const read = await ctx.store.readTask(id.data);
+      if (read && read.task.status !== "done") {
+        return c.json({ error: "rejected", reason: "invalid_request", message: "The task is not done, so it cannot reopen." }, 409);
+      }
+      return attempt(c, "tasks_reopen", async () => {
+        const result = await reopenTask(ctx, id.data);
+        await touchTask(ctx, id.data);
+        return result;
+      });
+    }
     case "today":
       return run(c, ctx, "tasks_move_to_today", { id: id.data });
     case "tomorrow":
