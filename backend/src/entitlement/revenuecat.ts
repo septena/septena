@@ -179,11 +179,14 @@ export function revenueCatRow(
     case "SUBSCRIPTION_EXTENDED":
     case "NON_RENEWING_PURCHASE":
     case "SUBSCRIPTION_PAUSED":
-    case "PRODUCT_CHANGE":
-      // On PRODUCT_CHANGE (e.g. Pro -> Plus downgrade), `product_id` stays the current
-      // active product until renewal, when `RENEWAL` arrives with the new product.
       status = expiresAt === null || expiresAt > now ? "active" : "expired";
       break;
+    case "PRODUCT_CHANGE":
+      // PRODUCT_CHANGE is informational: scheduled downgrades keep the current
+      // product until RENEWAL, while immediate upgrades arrive via RENEWAL /
+      // INITIAL_PURCHASE / POST /v1/entitlement/apple. Writing PRODUCT_CHANGE's
+      // old product_id and expiration_at_ms would overwrite a freshly upgraded Pro row.
+      return null;
     case "BILLING_ISSUE":
       if (event.grace_period_expiration_at_ms && event.grace_period_expiration_at_ms > now) {
         status = "grace";
@@ -278,6 +281,18 @@ const parseIsoMs = (v?: string | null): number | null => {
   return Number.isFinite(ms) ? ms : null;
 };
 
+/// Finds a provisional non-subscription pass row created by REST v1 sync
+/// when `store_transaction_id` was omitted, so a later webhook or JWS upload
+/// can adopt its computed expiry cleanly and remove the provisional row.
+export function findProvisionalPassRow(
+  existing: EntitlementRow[],
+  source: RevenueCatSource,
+  productId: string | null | undefined,
+): EntitlementRow | undefined {
+  if (!productId) return undefined;
+  return existing.find((r) => r.id.startsWith(`rcnon:${source}:`) && r.productId === productId);
+}
+
 /// Computes pass replay preservation or stacking from existing DO rows so
 /// repeated non-renewing syncs stay idempotent and early extensions stack (ADR 0061).
 export function passOptionsFromRows(
@@ -364,7 +379,6 @@ export async function syncRevenueCatSubscriber(
       (r) => r.source === source && r.productId === productId && !r.id.startsWith("rcsub:"),
     );
     const rowId = canonical?.id ?? `rcsub:${source}:${productId}`;
-    seenRowIds.add(rowId);
     const expiresMs = parseIsoMs(s.expires_date);
     const graceMs = parseIsoMs(s.grace_period_expires_date);
     const refundedMs = parseIsoMs(s.refunded_at);
@@ -385,6 +399,16 @@ export async function syncRevenueCatSubscriber(
       status = expiresMs === null || expiresMs > now ? "active" : "expired";
     }
 
+    if (
+      !canonical &&
+      (status === "expired" || status === "revoked") &&
+      !existing.some((r) => r.id === rowId) &&
+      existing.some((r) => r.source === source && !r.id.startsWith("rcsub:"))
+    ) {
+      continue;
+    }
+
+    seenRowIds.add(rowId);
     const row: Omit<EntitlementRow, "updatedAt"> = {
       id: rowId,
       source,
@@ -408,7 +432,10 @@ export async function syncRevenueCatSubscriber(
   }
 
   for (const [productId, purchases] of Object.entries(sub.non_subscriptions ?? {})) {
-    for (const p of purchases) {
+    const sorted = [...purchases].sort(
+      (a, b) => (parseIsoMs(a.purchase_date) ?? 0) - (parseIsoMs(b.purchase_date) ?? 0),
+    );
+    for (const p of sorted) {
       const source = revenueCatSource(p.store);
       const envRaw = p.is_sandbox ? "SANDBOX" : "PRODUCTION";
       const environment = revenueCatEnvironment(envRaw);
@@ -419,25 +446,56 @@ export async function syncRevenueCatSubscriber(
       });
       if (!plan) continue;
       const pass = revenueCatPass({ product_id: productId, type: "NON_RENEWING_PURCHASE", expiration_at_ms: null }, plan);
-      const txId = p.store_transaction_id ? String(p.store_transaction_id) : p.id || productId;
-      const rowId = `${source}:${txId}`;
-      seenRowIds.add(rowId);
       const purchaseMs = parseIsoMs(p.purchase_date) ?? now;
+      let rowId: string;
+      let originalTxId: string | null;
+      if (p.store_transaction_id) {
+        const txId = String(p.store_transaction_id);
+        rowId = `${source}:${txId}`;
+        originalTxId = txId;
+      } else {
+        // Standard RevenueCat REST v1 `non_subscriptions` entries omit `store_transaction_id`
+        // and expose only an opaque RevenueCat `id`. Pair against an unmatched canonical row
+        // for the same source + product when one exists so Restore never creates a duplicate
+        // or double-stacks +7y; otherwise write a provisional `rcnon:` row until webhook arrives.
+        const expectedExpiry = pass ? addCalendarYears(purchaseMs, pass.years) : null;
+        const candidates = existing
+          .filter((r) => !r.id.startsWith("rcnon:") && !seenRowIds.has(r.id) && r.source === source && r.productId === productId)
+          .sort((a, b) => (a.expiresAt ?? a.signedAt) - (b.expiresAt ?? b.signedAt));
+        const matched =
+          (expectedExpiry !== null
+            ? candidates.find((r) => r.expiresAt !== null && Math.abs(r.expiresAt - expectedExpiry) <= 60_000)
+            : undefined) ?? candidates[0];
+        if (matched) {
+          rowId = matched.id;
+          originalTxId = matched.originalTransactionId ?? (p.id || null);
+        } else {
+          rowId = `rcnon:${source}:${p.id || productId}`;
+          originalTxId = p.id || null;
+        }
+      }
+      seenRowIds.add(rowId);
       const passOpts = passOptionsFromRows(existing, rowId, false, pass !== null, now);
+      const fallbackTxId = originalTxId ?? p.id ?? productId;
       const event: RevenueCatEvent = {
-        id: p.id || txId,
+        id: p.id || fallbackTxId,
         type: p.refunded_at ? "CANCELLATION" : "NON_RENEWING_PURCHASE",
         cancel_reason: p.refunded_at ? "CUSTOMER_SUPPORT" : null,
         product_id: productId,
         purchased_at_ms: purchaseMs,
         event_timestamp_ms: Math.max(now, purchaseMs),
-        transaction_id: txId,
-        original_transaction_id: txId,
+        transaction_id: fallbackTxId,
+        original_transaction_id: originalTxId,
         store: p.store,
         environment: envRaw,
       };
-      const row = revenueCatRow(event, { source, environment, plan, pass, now, ...passOpts });
-      if (!row) continue;
+      const built = revenueCatRow(event, { source, environment, plan, pass, now, ...passOpts });
+      if (!built) continue;
+      const row: Omit<EntitlementRow, "updatedAt"> = {
+        ...built,
+        id: rowId,
+        originalTransactionId: originalTxId,
+      };
       const wrote = await store.putEntitlement(row, "webhook");
       if (wrote) {
         const idx = existing.findIndex((r) => r.id === row.id);

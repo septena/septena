@@ -82,6 +82,7 @@ import {
   trialEndsAt,
   upsellLine,
   usageKeys,
+  type EntitlementRow,
   type LimitBreach,
   type PlanFailureMode,
   type PlanState,
@@ -99,6 +100,7 @@ import {
 import { appleRow, passForProduct, rejectReason } from "../entitlement/apple.js";
 import {
   RevenueCatApiError,
+  findProvisionalPassRow,
   isRevenueCatEnvironmentAllowed,
   passOptionsFromRows,
   revenueCatEnvironment,
@@ -110,6 +112,7 @@ import {
   revenueCatUserId,
   syncRevenueCatSubscriber,
   zRevenueCatWebhook,
+  type RevenueCatSource,
 } from "../entitlement/revenuecat.js";
 import { attachmentKey, attachmentRefusal } from "./attachments.js";
 import { agentUpload } from "../shadow/attachments.js";
@@ -1184,20 +1187,24 @@ api.post("/entitlement/device", async (c) => {
 });
 
 /// For a fixed-duration non-renewing pass (ADR 0061), preserve an existing
-/// transaction's computed expiry on restore/replay, or stack a new pass on top
-/// of any active Plus expiry so early extensions never lose remaining time.
-async function passOptionsFor(
-  store: ReturnType<typeof storeFor>,
-  tx: JwsTransaction,
+/// transaction's computed expiry on restore/replay (including any provisional
+/// REST-sync `rcnon:` row), or stack a new pass on top of any active Plus expiry.
+function passOptionsAndProvisional(
+  existing: EntitlementRow[],
+  rowId: string,
+  source: RevenueCatSource,
+  productId: string | null | undefined,
+  hasExpiry: boolean,
+  isPass: boolean,
   now = Date.now(),
-): Promise<{ existingExpiresAt?: number | null; stackFrom?: number }> {
-  return passOptionsFromRows(
-    await store.entitlements(),
-    `apple:${tx.originalTransactionId}`,
-    tx.expiresDate !== undefined,
-    passForProduct(tx.productId) !== null,
-    now,
-  );
+): { passOpts: { existingExpiresAt?: number | null; stackFrom?: number }; provisionalId?: string } {
+  if (!hasExpiry && isPass && !existing.some((r) => r.id === rowId)) {
+    const provisional = findProvisionalPassRow(existing, source, productId);
+    if (provisional && provisional.expiresAt !== null) {
+      return { passOpts: { existingExpiresAt: provisional.expiresAt }, provisionalId: provisional.id };
+    }
+  }
+  return { passOpts: passOptionsFromRows(existing, rowId, hasExpiry, isPass, now) };
 }
 
 /// A StoreKit 2 transaction the app holds (after purchase, and for every item
@@ -1232,16 +1239,28 @@ api.post("/entitlement/apple", async (c) => {
     return c.json({ error: reject }, 422);
   }
   const store = storeFor(c.env, userId);
-  const passOpts = await passOptionsFor(store, tx);
+  const now = Date.now();
+  const existing = await store.entitlements();
+  const { passOpts, provisionalId } = passOptionsAndProvisional(
+    existing,
+    `apple:${tx.originalTransactionId}`,
+    "apple",
+    tx.productId,
+    tx.expiresDate !== undefined,
+    passForProduct(tx.productId) !== null,
+    now,
+  );
   const row = appleRow(tx, { renewal, ...passOpts });
   const written = await store.putEntitlement(row, "app");
+  if (written && provisionalId && provisionalId !== row.id) {
+    await store.deleteEntitlement(provisionalId);
+  }
   await Promise.all([
     rememberOriginalTransaction(c.env, userId, tx.originalTransactionId),
     rememberAppAccountToken(c.env, userId, appAccountToken),
   ]);
   logEvent("entitlement_apple", { ok: true, userId, status: row.status, written });
   const rows = await store.entitlements();
-  const now = Date.now();
   return c.json({ active: rows.some((r) => isRowActive(r, now)), entitlement: rows.find((r) => r.id === row.id) ?? null });
 });
 
@@ -1285,9 +1304,20 @@ api.post("/webhooks/apple", async (c) => {
     return c.json({ ok: true });
   }
   const store = storeFor(c.env, userId);
-  const passOpts = await passOptionsFor(store, tx);
+  const existing = await store.entitlements();
+  const { passOpts, provisionalId } = passOptionsAndProvisional(
+    existing,
+    `apple:${tx.originalTransactionId}`,
+    "apple",
+    tx.productId,
+    tx.expiresDate !== undefined,
+    passForProduct(tx.productId) !== null,
+  );
   const row = appleRow(tx, { renewal, notification: n, ...passOpts });
   const written = await store.putEntitlement(row, "webhook");
+  if (written && provisionalId && provisionalId !== row.id) {
+    await store.deleteEntitlement(provisionalId);
+  }
   await rememberOriginalTransaction(c.env, userId, tx.originalTransactionId);
   logEvent("apple_webhook", { ok: true, ...evt, userId, status: row.status, written });
   return c.json({ ok: true });
@@ -1379,17 +1409,20 @@ api.post("/webhooks/revenuecat", async (c) => {
   const existing = await store.entitlements();
   const pass = revenueCatPass(event, plan);
   const rowId = revenueCatRowId(source, event);
-  const passOpts = pass
-    ? passOptionsFromRows(existing, rowId, event.expiration_at_ms != null, true, now)
+  const { passOpts, provisionalId } = pass
+    ? passOptionsAndProvisional(existing, rowId, source, event.product_id, event.expiration_at_ms != null, true, now)
     : event.expiration_at_ms == null
-      ? { existingExpiresAt: existing.find((r) => r.id === rowId)?.expiresAt ?? null }
-      : {};
+      ? { passOpts: { existingExpiresAt: existing.find((r) => r.id === rowId)?.expiresAt ?? null } }
+      : { passOpts: {} };
   const row = revenueCatRow(event, { source, environment, plan, pass, now, ...passOpts });
   if (!row) {
     logEvent("revenuecat_webhook", { ok: true, ...evt, userId, ignored: "unhandled_event_type" });
     return c.json({ ok: true });
   }
   const written = await store.putEntitlement(row, "webhook");
+  if (written && provisionalId && provisionalId !== row.id) {
+    await store.deleteEntitlement(provisionalId);
+  }
   if (event.product_id && row.id !== `rcsub:${source}:${event.product_id}`) {
     await store.deleteEntitlement(`rcsub:${source}:${event.product_id}`);
   }
