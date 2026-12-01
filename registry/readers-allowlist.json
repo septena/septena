@@ -60,12 +60,28 @@
     "RegistryRules.doLapseHours": {
       "reason": "The shared core applies it (resolve_do_sessions).",
       "issue": "#517"
+    },
+    "RegistryStats.metricIDs": {
+      "reason": "User stats ST0 (#817) ships the catalog and the core rules first; the Weekly Reflection (ST2) is the first shell that reads it.",
+      "issue": "#56"
+    },
+    "RegistryStats.metricRoles": {
+      "reason": "User stats ST0 (#817) ships the catalog and the core rules first; the Weekly Reflection (ST2) is the first shell that reads it.",
+      "issue": "#56"
+    },
+    "RegistryStats.noteIDs": {
+      "reason": "User stats ST0 (#817) ships the catalog and the core rules first; the Weekly Reflection (ST2) is the first shell that reads it.",
+      "issue": "#56"
     }
   },
   "ts": {
     "PLAN_PRODUCTS": {
       "reason": "The server accepts any product under the sync prefix; the StoreKit work narrows it to these IDs.",
       "issue": "#46"
+    },
+    "STATS_CATALOG": {
+      "reason": "User stats ST0 (#817) ships the catalog and the core rules first; the Weekly Reflection (ST2) is the first shell that reads it.",
+      "issue": "#56"
     }
   },
   "kotlin": {
@@ -456,6 +472,18 @@
     "RegistryActionIds.APP_BETA_FEEDBACK": {
       "reason": "Android has no Help menu; beta feedback opens from the floating button and Settings, Beta (SUPPORT_SPEC §11.2)",
       "issue": "#954"
+    },
+    "RegistryStats.METRIC_IDS": {
+      "reason": "User stats ST0 (#817) ships the catalog and the core rules first; the Weekly Reflection (ST2) is the first shell that reads it.",
+      "issue": "#56"
+    },
+    "RegistryStats.METRIC_ROLES": {
+      "reason": "User stats ST0 (#817) ships the catalog and the core rules first; the Weekly Reflection (ST2) is the first shell that reads it.",
+      "issue": "#56"
+    },
+    "RegistryStats.NOTE_IDS": {
+      "reason": "User stats ST0 (#817) ships the catalog and the core rules first; the Weekly Reflection (ST2) is the first shell that reads it.",
+      "issue": "#56"
     }
   },
   "ships": {

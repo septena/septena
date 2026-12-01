@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "description": "User stats (docs/USER_STATS_SPEC.md, ADR 0063): the content-free daily counters in stat_days and the rules of their weekly summary. The shared core (core/crates/septena-core/src/stats.rs) owns every count; clients only show the numbers. Copy for notes lives in surfaces.json once a shell shows it (ST2, #56). No streaks, targets, scores or downward comparisons, ever.",
+  "metrics": [
+    { "id": "done", "role": "primary", "period": true, "foundation": true, "activity": true },
+    { "id": "done_agent", "role": "supporting", "period": true, "foundation": false, "activity": true },
+    { "id": "let_go", "role": "primary", "period": true, "foundation": true, "activity": true },
+    { "id": "sweep", "role": "foundation", "period": false, "foundation": true, "activity": true, "maxPerDay": 1 },
+    { "id": "wrap_up", "role": "foundation", "period": false, "foundation": true, "activity": true, "maxPerDay": 1 },
+    { "id": "created", "role": "secondary", "period": true, "foundation": false, "activity": true },
+    { "id": "created_agent", "role": "secondary", "period": true, "foundation": false, "activity": false },
+    { "id": "faded", "role": "quiet", "period": true, "foundation": false, "activity": false },
+    { "id": "deferred", "role": "quiet", "period": true, "foundation": false, "activity": true },
+    { "id": "worked_on", "role": "supporting", "period": true, "foundation": false, "activity": true }
+  ],
+  "roles": ["primary", "supporting", "secondary", "quiet", "foundation"],
+  "notes": [
+    { "id": "welcome_back", "params": [], "when": "No activity on the returnAfterQuietDays days before today, and some activity before that." },
+    { "id": "quiet_week", "params": [], "when": "done + let_go in the week is at most quietWeekMax." },
+    { "id": "lighter_list", "params": ["done", "letGo"], "when": "The week has at least one done and at least one let_go." },
+    { "id": "with_agent", "params": ["done", "doneAgent"], "when": "The week has at least one done_agent." }
+  ],
+  "rules": {
+    "defaultWeeks": 12,
+    "defaultMonths": 12,
+    "defaultWeekEndsOn": 7,
+    "recentSweepWeeks": 4,
+    "returnAfterQuietDays": 7,
+    "quietWeekMax": 1
+  }
+}
