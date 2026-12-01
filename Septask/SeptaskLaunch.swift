@@ -461,6 +461,9 @@ enum SeptaskDeepLinkRouter {
       #else
       navigation.presentAddInfo()
       #endif
+    case .doScreen:
+      // WV6 (#1112) opens the Do screen. Until then the link opens Today.
+      navigation.go(to: route(forListID: TasksWidgetListSummary.todayID))
     case .list(let id):
       navigation.go(to: route(forListID: id))
     case .task(let taskID):
@@ -496,6 +499,9 @@ enum SeptaskDeepLinkRouter {
     case .quickAdd:
       shell.go(to: .today)
       shell.newTask()
+    case .doScreen:
+      // WV6 (#1112) opens the Do screen. Until then the link opens Today.
+      shell.go(to: .today)
     case .list(let id):
       shell.go(to: filter(forListID: id))
     case .task(let taskID):

@@ -1063,7 +1063,7 @@
       "watchos": "not_applicable"
     },
     "widgets.tasks": {
-      "title": "Today and Upcoming widgets",
+      "title": "Widgets for any list",
       "agent": "none",
       "docs": [
         "widgets-and-watch"
@@ -1073,6 +1073,51 @@
       "macos": "ships",
       "web": "not_applicable",
       "android": "ships",
+      "windows": "planned",
+      "linux": "planned",
+      "watchos": "not_applicable"
+    },
+    "widgets.controls": {
+      "title": "Controls for Quick Add, Today and Do",
+      "agent": "none",
+      "docs": {
+        "pending": "https://github.com/septena/site/issues/218"
+      },
+      "ios": "planned",
+      "ipados": "planned",
+      "macos": "planned",
+      "web": "not_applicable",
+      "android": "planned",
+      "windows": "planned",
+      "linux": "planned",
+      "watchos": "planned"
+    },
+    "widgets.quickAdd": {
+      "title": "Quick Add widget",
+      "agent": "none",
+      "docs": {
+        "pending": "https://github.com/septena/site/issues/218"
+      },
+      "ios": "planned",
+      "ipados": "planned",
+      "macos": "planned",
+      "web": "not_applicable",
+      "android": "planned",
+      "windows": "planned",
+      "linux": "planned",
+      "watchos": "planned"
+    },
+    "widgets.do": {
+      "title": "Do widget",
+      "agent": "none",
+      "docs": {
+        "pending": "https://github.com/septena/site/issues/218"
+      },
+      "ios": "planned",
+      "ipados": "planned",
+      "macos": "planned",
+      "web": "not_applicable",
+      "android": "planned",
       "windows": "planned",
       "linux": "planned",
       "watchos": "not_applicable"
