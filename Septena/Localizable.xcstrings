@@ -10144,6 +10144,10 @@
         }
       }
     },
+    "Check" : {
+      "comment" : "Generated from registry surfaces.checklistProjects.check. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Check back" : {
       "comment" : "Generated from registry surfaces.waiting.sheet.checkBack.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -45416,6 +45420,10 @@
           }
         }
       }
+    },
+    "Uncheck" : {
+      "comment" : "Generated from registry surfaces.checklistProjects.uncheck. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Undo" : {
       "comment" : "Generated from registry actions.actions.app.undo.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

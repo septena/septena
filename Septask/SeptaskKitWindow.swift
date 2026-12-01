@@ -713,6 +713,13 @@ final class SeptaskKitWindowController: NSWindowController, NSWindowDelegate {
   /// Task menu's copies of the same shortcuts from firing behind the caret.
   private var editingText: NSTextView? { window?.firstResponder as? NSTextView }
 
+  /// Task ▸ Complete's title for the list selection (`ProjectChecklist.toggleTitle`).
+  /// Nil over the Do screen and the sidebar, where the registry title stands.
+  var completeToggleTitle: String? {
+    guard doScreen == nil, !(sidebar?.hasKeyboardFocus ?? false) else { return nil }
+    return list?.completeToggleTitle
+  }
+
   func canRun(_ command: RowCommand) -> Bool {
     if editingText != nil { return false }
     if let sidebar, sidebar.hasKeyboardFocus {
@@ -959,6 +966,8 @@ enum SeptaskKitCommands {
   static func canRun(_ command: SeptaskKitWindowController.RowCommand) -> Bool {
     shell?.canRun(command) ?? false
   }
+  /// Task ▸ Complete's title: Check / Uncheck for Checklist items (#1061).
+  static var completeToggleTitle: String? { shell?.completeToggleTitle }
 
   /// Fronts the shell before navigating: the command can now arrive while a
   /// panel or the Settings window holds key, and changing the list behind a

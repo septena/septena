@@ -1997,7 +1997,7 @@ struct TaskListView: View {
       .accessibilityLabel("Move selected tasks")
 
       Button { toggleSelected() } label: {
-        Label(RegistryActions.title(.taskToggleComplete, .short), systemImage: "checkmark.circle")
+        Label(selectedToggleTitle, systemImage: "checkmark.circle")
           .labelStyle(.iconOnly)
           .frame(width: 40, height: 38)
           .contentShape(Rectangle())
@@ -2069,7 +2069,7 @@ struct TaskListView: View {
       Button(RegistrySurfaces.taskAttribute(.when).label) { openWhenForSelected() }
       Button("Copy") { copyTasks(orderedActionIDs()) }
       Button(RegistryActions.title(.taskMove, .short)) { openMoveForSelected() }
-      Button(RegistryActions.title(.taskToggleComplete, .short)) { toggleSelected() }
+      Button(selectedToggleTitle) { toggleSelected() }
       Button("Delete", role: .destructive) { deleteSelected() }
     }
     .padding(.horizontal, Theme.hPadding)
@@ -4141,6 +4141,17 @@ struct TaskListView: View {
     }
   }
 
+  /// The batch bar's toggle: Check / Uncheck when every selected row is a
+  /// Checklist item (#1061), else the registry's Complete.
+  private var selectedChecklistToggleTitle: String? {
+    ProjectChecklist.toggleTitle(for: orderedActionIDs().compactMap { currentTask(id: $0) },
+                                 mutator: mutator)
+  }
+
+  private var selectedToggleTitle: String {
+    selectedChecklistToggleTitle ?? RegistryActions.title(.taskToggleComplete, .short)
+  }
+
   private func toggleSelected() {
     // ⌘↩ while an inline row editor is open commits & closes instead of
     // completing, and a rapid second ⌘↩ within the guard window is ignored.
@@ -4827,18 +4838,13 @@ struct TaskListView: View {
             .scaledFont(size: 9, weight: .semibold)
           switch suggestion.kind {
           case .project:
-            // A checklist project wears its dashed ring, never a progress
-            // ring (docs/PROJECT_CHECKLIST_SPEC.md).
-            if projects.first(where: { $0.id == suggestion.id })?.checklistMode != nil {
-              ProjectChecklistIcon(tint: Theme.inkSecondary, diameter: 10, lineWidth: 1.8)
-            } else {
-              ProjectProgressIcon(
-                progress: model.progressByProject[suggestion.id] ?? 0,
-                tint: Theme.inkSecondary,
-                diameter: 10,
-                lineWidth: 1.8
-              )
-            }
+            ProjectGlyphIcon(
+              glyph: ProjectGlyph(projectId: suggestion.id, projects: projects,
+                                  ratios: model.progressByProject),
+              tint: Theme.inkSecondary,
+              diameter: 10,
+              lineWidth: 1.8
+            )
           case .area:
             let emoji = areas.first(where: { $0.id == suggestion.id })?.emoji
             AreaIcon(tint: Theme.inkSecondary, diameter: 13, emoji: emoji)
@@ -5704,7 +5710,7 @@ struct TaskListView: View {
           ? nil : { ids in handleGroupedListMoveDrop(ids: ids, areaId: nil, projectId: project.id) }
         groupHeader(icon: nil,
                     title: project.title,
-                    projectProgress: model.progressByProject[project.id],
+                    projectGlyph: ProjectGlyph(project, ratios: model.progressByProject),
                     onTap: {
                       if closeActiveEditIfNeeded() { return }
                       nav.go(to: .project(id: project.id))
@@ -5893,7 +5899,7 @@ struct TaskListView: View {
   private func groupHeader(icon: String?,
                            title: String,
                            areaEmoji: String? = nil,
-                           projectProgress: Double? = nil,
+                           projectGlyph: ProjectGlyph? = nil,
                            onTap: (() -> Void)? = nil,
                            onAdd: (() -> Void)? = nil,
                            moveDropTarget: TodayDropTarget? = nil,
@@ -5905,7 +5911,7 @@ struct TaskListView: View {
       { ids in handleTodayMoveDrop(ids: ids, target: target) }
     }
     return groupHeaderBody(icon: icon, title: title, areaEmoji: areaEmoji,
-                           projectProgress: projectProgress, onTap: onTap, onAdd: onAdd)
+                           projectGlyph: projectGlyph, onTap: onTap, onAdd: onAdd)
       .geometryGroup()
       .textCase(nil)
       .selectionDisabled()
@@ -5921,7 +5927,7 @@ struct TaskListView: View {
 
   private func groupHeaderBody(icon: String?, title: String,
                                areaEmoji: String? = nil,
-                               projectProgress: Double? = nil,
+                               projectGlyph: ProjectGlyph? = nil,
                                onTap: (() -> Void)? = nil,
                                onAdd: (() -> Void)? = nil) -> some View {
     // Same icon column width and same icon→text gap as task rows so
@@ -5954,7 +5960,7 @@ struct TaskListView: View {
             .frame(width: Theme.checkboxTap, alignment: .center)
             .offset(x: -Theme.checkboxLeadingNudge)
         } else {
-          ProjectProgressIcon(progress: projectProgress ?? 0, tint: Theme.inkSecondary, diameter: 14)
+          ProjectGlyphIcon(glyph: projectGlyph ?? .progress(0), tint: Theme.inkSecondary, diameter: 14)
             .frame(width: Theme.checkboxTap, alignment: .center)
             .offset(x: -Theme.checkboxLeadingNudge)
         }

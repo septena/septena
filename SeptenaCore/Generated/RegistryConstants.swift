@@ -2619,6 +2619,8 @@ enum RegistrySurfaces {
   static let checklistAddItem: String = RegistryL10n.t("Add item")
   static let checklistOnList: String = RegistryL10n.t("On list")
   static let checklistChecked: String = RegistryL10n.t("Checked")
+  static let checklistCheck: String = RegistryL10n.t("Check")
+  static let checklistUncheck: String = RegistryL10n.t("Uncheck")
   /// The last add-field suggestion: Add "<typed text>" (docs/PROJECT_CHECKLIST_SPEC.md).
   static func checklistAddTyped(title: String) -> String { RegistryL10n.format("Add “%@”", english: "Add “%@”", args: [title]) }
   static let checklistProjectType: String = RegistryL10n.t("Project type")

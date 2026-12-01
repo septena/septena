@@ -966,6 +966,12 @@
       "settings.pages.advanced.sections.diagnostics.items.0.detail"
     ]
   },
+  "Check": {
+    "text": "Check",
+    "paths": [
+      "surfaces.checklistProjects.check"
+    ]
+  },
   "Check back": {
     "text": "Check back",
     "paths": [
@@ -5849,6 +5855,12 @@
     "text": "Type your answer",
     "paths": [
       "surfaces.prompts.text.conversationOther.placeholder"
+    ]
+  },
+  "Uncheck": {
+    "text": "Uncheck",
+    "paths": [
+      "surfaces.checklistProjects.uncheck"
     ]
   },
   "Undo": {

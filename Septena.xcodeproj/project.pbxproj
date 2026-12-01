@@ -138,6 +138,7 @@
 		2185581408D18E09C4362FD1 /* TasksWidgetWire.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC669F29CAAD92C342D2F4E1 /* TasksWidgetWire.swift */; };
 		21B54A969FCFFBF29A3CBEC4 /* NavigationHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = 784F11653B9A68482196ECE4 /* NavigationHistory.swift */; };
 		2271DBB9D6444FA0F4E674E1 /* SelectableScrollList.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31A3ECD555B2CFF44BE8E37A /* SelectableScrollList.swift */; };
+		2281D6EB579F093CF1A75F85 /* ProjectGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BE14F02933C1A5FF3DE7A5E /* ProjectGlyph.swift */; };
 		23271460CB61462E34975FA8 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAA820579EFB323F3CA111DD /* KeychainStore.swift */; };
 		24425312DCDA989B4EAA0603 /* RemindersBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 561130AE996F0E92FE02767D /* RemindersBridge.swift */; };
 		249EF1AF3B917F5732F3F13A /* WidgetWriteQueueTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3B48030C2D65E73EA29D895 /* WidgetWriteQueueTests.swift */; };
@@ -412,6 +413,7 @@
 		6721B1039C3F153A19AA09AF /* SeptenaServices.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D227602C1039FA2206A539A /* SeptenaServices.swift */; };
 		675CA4D708E1B8DC0CF64E48 /* AppIcon.icns in Resources */ = {isa = PBXBuildFile; fileRef = BC28ED53CB3851082AE51E3B /* AppIcon.icns */; };
 		6804DE97DB747232B44C2E63 /* ShortcutAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA44C493E8D32FA562025394 /* ShortcutAction.swift */; };
+		68085EBD629744E296B6464B /* ProjectGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BE14F02933C1A5FF3DE7A5E /* ProjectGlyph.swift */; };
 		691F7B4F670DF9053D20C194 /* WeeklyReflectionHeader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 54BC8903C29453FECDE1B199 /* WeeklyReflectionHeader.swift */; };
 		6930F92341A04BD9C44C7B49 /* SeptaskKitPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3189A3B4E867D370B59957C5 /* SeptaskKitPrompt.swift */; };
 		6A0058D47576D9E383B89CF6 /* SeptaskQuickActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 793BFFE1738735D4130811DA /* SeptaskQuickActions.swift */; };
@@ -495,6 +497,7 @@
 		7C1BADB49E273E8EEA6A3DED /* TaskBackendMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 919763EDD2BA63D67D1DCDDA /* TaskBackendMapping.swift */; };
 		7C1D5BD8D3E4F36E019A23C1 /* LogCommit.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB729F5223964A4593866439 /* LogCommit.swift */; };
 		7C27E7FF9704B11D83CB24B5 /* AgentQuestions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3ED207D28F1CFBC6CE06F60 /* AgentQuestions.swift */; };
+		7C5CCC78E1AFC4399EFF3FB9 /* ProjectGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BE14F02933C1A5FF3DE7A5E /* ProjectGlyph.swift */; };
 		7C6AF29ACA488586F6D4E1A6 /* SectionSkill.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0CCB7FC718FE03FDE35241D1 /* SectionSkill.swift */; };
 		7C74463CB8594AC31BC60F2B /* AppIconCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BB46A96210F8FAACE3ABA7E /* AppIconCatalog.swift */; };
 		7CBEE982A556337952529349 /* PlusAccountOwnership.swift in Sources */ = {isa = PBXBuildFile; fileRef = 755C7D04B3CFB3F29C9E2886 /* PlusAccountOwnership.swift */; };
@@ -1143,6 +1146,7 @@
 		05E2A7AB5904326E9BD02D85 /* TaskAttachments.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskAttachments.swift; sourceTree = "<group>"; };
 		064AD7254B378893C472B2D9 /* SeptenaPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeptenaPage.swift; sourceTree = "<group>"; };
 		0A31D3BB7FD9DA58484A96E7 /* SupportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupportView.swift; sourceTree = "<group>"; };
+		0BE14F02933C1A5FF3DE7A5E /* ProjectGlyph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectGlyph.swift; sourceTree = "<group>"; };
 		0C06A1D1AB36E3778302425C /* TasksTodayComplicationData.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TasksTodayComplicationData.swift; sourceTree = "<group>"; };
 		0CCB7FC718FE03FDE35241D1 /* SectionSkill.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SectionSkill.swift; sourceTree = "<group>"; };
 		0F367B45111BCD92DD817039 /* TaskHistorySection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskHistorySection.swift; sourceTree = "<group>"; };
@@ -2073,6 +2077,7 @@
 				A996452068517648B0D180CE /* OverdueRed.swift */,
 				25DC8E705099DB99718A8596 /* Persistence.swift */,
 				848F95537A0737DB8C107B2F /* ProjectChecklist.swift */,
+				0BE14F02933C1A5FF3DE7A5E /* ProjectGlyph.swift */,
 				F054C800B28E50498257B22B /* ProjectShare.swift */,
 				C641220AFE9A17115F46A97C /* ReasoningProvider.swift */,
 				9CD9146BBCC0DD5365AB3868 /* RegistryCopy.swift */,
@@ -2917,6 +2922,7 @@
 				11C2676FDB2A394806AB4A49 /* PlusStore.swift in Sources */,
 				6F6A4ADEC8B859DEBE55FDA4 /* ProfileAvatar.swift in Sources */,
 				5F792F1EE42640D29A105731 /* ProjectChecklist.swift in Sources */,
+				7C5CCC78E1AFC4399EFF3FB9 /* ProjectGlyph.swift in Sources */,
 				B952F06B671EB0F2714FE9CA /* ProjectShare.swift in Sources */,
 				991939086074915FCC609A96 /* ProjectsBackend.swift in Sources */,
 				99FE742234F2DEB31A1E19C4 /* QuickFindView.swift in Sources */,
@@ -3203,6 +3209,7 @@
 				211068E7D449743507372F0C /* PlusStore.swift in Sources */,
 				D310118F436749E48D7E6A3A /* ProfileAvatar.swift in Sources */,
 				65A2599085649B6441855763 /* ProjectChecklist.swift in Sources */,
+				68085EBD629744E296B6464B /* ProjectGlyph.swift in Sources */,
 				9AC60EFF4F7AA5DA9488A85C /* ProjectShare.swift in Sources */,
 				14D13F1154C33DFA84A9AAF0 /* ProjectsBackend.swift in Sources */,
 				8CDF2AF70B30DC0B197B882C /* QuickFindView.swift in Sources */,
@@ -3581,6 +3588,7 @@
 				C3282B1B49C4245691F48696 /* PlusStore.swift in Sources */,
 				00089E0FC2171D3510661D7A /* ProfileAvatar.swift in Sources */,
 				57A978CEF8BAFDC3F76CCBEF /* ProjectChecklist.swift in Sources */,
+				2281D6EB579F093CF1A75F85 /* ProjectGlyph.swift in Sources */,
 				2D161AE46E5D8ACD3F4A92A6 /* ProjectShare.swift in Sources */,
 				41A00F312F09AEA2AB401F1E /* ProjectsBackend.swift in Sources */,
 				D81A99CBA5A617354448B2B9 /* QuickFindView.swift in Sources */,

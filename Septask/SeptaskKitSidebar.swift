@@ -1200,9 +1200,7 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
       cell.textField?.font = SeptaskKitTheme.taskTitle
       cell.textField?.stringValue = project.title
       cell.textField?.textColor = SeptaskKitTheme.inkPrimary
-      cell.imageView?.image = project.checklistMode == nil
-        ? KitGlyph.progress(progress)
-        : KitGlyph.checklist()
+      cell.imageView?.image = KitGlyph.project(ProjectGlyph(project, progress: progress))
       if let share = project.share {
         cell.sharedMark.isHidden = false
         cell.sharedMark.toolTip = share.membersLabel

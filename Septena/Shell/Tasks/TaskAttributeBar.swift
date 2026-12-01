@@ -498,10 +498,10 @@ struct TaskAttributeBar: View {
 
   private func listIcon(tint: Color) -> AnyView? {
     if let projectId = draft.projectId,
-       projects.contains(where: { $0.id == projectId }) {
-      let progress = LocalCache.projectCompletionRatios(
-        in: LocalStore.shared.container.mainContext)[projectId] ?? 0
-      return AnyView(ProjectProgressIcon(progress: progress, tint: tint, diameter: 12, lineWidth: 2))
+       let project = projects.first(where: { $0.id == projectId }) {
+      let glyph = ProjectGlyph(project, ratios: LocalCache.projectCompletionRatios(
+        in: LocalStore.shared.container.mainContext))
+      return AnyView(ProjectGlyphIcon(glyph: glyph, tint: tint, diameter: 12, lineWidth: 2))
     }
     if let areaId = draft.areaId,
        let area = areas.first(where: { $0.id == areaId }) {

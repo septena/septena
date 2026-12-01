@@ -558,13 +558,8 @@ struct AreaDetailView: View {
       // Ink (not accent) ring, sized + nudged to sit exactly over the task
       // checkboxes in the card below — the same treatment the mixed-list group
       // headers give a project ring.
-      Group {
-        if project.checklistMode == nil {
-          ProjectProgressIcon(progress: projectProgress[project.id] ?? 0, tint: Theme.inkSecondary, diameter: 14)
-        } else {
-          ProjectChecklistIcon(tint: Theme.inkSecondary)
-        }
-      }
+      ProjectGlyphIcon(glyph: ProjectGlyph(project, ratios: projectProgress),
+                       tint: Theme.inkSecondary, diameter: 14)
       .frame(width: Theme.checkboxTap, alignment: .center)
       .offset(x: -Theme.checkboxLeadingNudge)
 
@@ -787,13 +782,8 @@ struct ProjectDetailView: View {
             // Same glyph as the mixed-list group headers: ink (not accent),
             // diameter 14 in the checkbox-width column so it reads identically
             // wherever a project progress ring appears.
-            Group {
-              if project.checklistMode == nil {
-                ProjectProgressIcon(progress: progress, tint: Theme.inkSecondary, diameter: 14)
-              } else {
-                ProjectChecklistIcon(tint: Theme.inkSecondary)
-              }
-            }
+            ProjectGlyphIcon(glyph: ProjectGlyph(project, progress: progress),
+                             tint: Theme.inkSecondary, diameter: 14)
             .frame(width: Theme.checkboxTap, alignment: .center)
             .offset(x: -Theme.checkboxLeadingNudge)
             ClickToEditTitle(placeholder: "Project", text: $draftName,

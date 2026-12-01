@@ -319,13 +319,18 @@ struct QuickFindView: View {
         command: nil
       ))
     }
+    let glyphContext = LocalStore.shared.container.mainContext
+    let glyphProjects = StructureCache.snapshot(in: glyphContext).projects
+    let glyphRatios = LocalCache.projectCompletionRatios(in: glyphContext)
     for p in projects {
       let s = score(title: p.title, body: p.notes, tokens: tokens)
       guard s > 0 else { continue }
       out.append(QuickFindHit(
         id: "p:\(p.id)",
         taskID: nil,
-        kind: .project(done: p.status == .done),
+        kind: .project(done: p.status == .done,
+                       glyph: ProjectGlyph(projectId: p.id, projects: glyphProjects,
+                                           ratios: glyphRatios)),
         title: p.title,
         subtitle: areaTitle(forId: p.area),
         shortcut: nil,
@@ -495,7 +500,7 @@ private struct QuickFindHit: Identifiable {
     case command(symbol: String)
     case list(symbol: String)
     case task(done: Bool, today: Bool)
-    case project(done: Bool)
+    case project(done: Bool, glyph: ProjectGlyph)
     case area
   }
   let id: String
@@ -563,9 +568,9 @@ private struct QuickFindRow: View {
       Image(systemName: done ? "checkmark.square"
                               : today ? "sun.max" : "square")
         .scaledFont(size: 14, weight: .regular)
-    case .project:
-      Image(systemName: "circle.dashed")
-        .scaledFont(size: 14, weight: .regular)
+    case .project(_, let glyph):
+      // The sidebar's glyph: the progress ring or the Checklist ring.
+      ProjectGlyphIcon(glyph: glyph, tint: iconTint, diameter: 12, lineWidth: 2)
     case .area:
       Image(systemName: "square.stack")
         .scaledFont(size: 14, weight: .regular)
@@ -577,7 +582,7 @@ private struct QuickFindRow: View {
     case .command: return Theme.inkSecondary
     case .list: return Theme.inkSecondary
     case .task(let done, _): return done ? Theme.inkSecondary : Theme.inkPrimary
-    case .project(let done): return done ? Theme.inkSecondary : Color.accentColor
+    case .project(let done, _): return done ? Theme.inkSecondary : Color.accentColor
     case .area: return Color.accentColor
     }
   }
