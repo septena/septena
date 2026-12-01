@@ -2232,12 +2232,12 @@ final class SeptaskKitTaskListController: NSViewController {
   /// stay when empty, so they never count.
   private func orphanedHeaderIndex(leaving index: Int) -> Int? {
     var headerIndex = index - 1
-    while headerIndex >= 0, case .task(let task, _, _) = rows[headerIndex], !task.isHeading {
+    while headerIndex >= 0, case .task(let task, _) = rows[headerIndex], !task.isHeading {
       headerIndex -= 1
     }
     guard headerIndex >= 0, case .header = rows[headerIndex] else { return nil }
     var next = headerIndex + 1
-    while next < rows.count, case .task(let task, _, _) = rows[next] {
+    while next < rows.count, case .task(let task, _) = rows[next] {
       if task.isHeading { return nil }
       if next != index, leavingRows[task.id]?.exiting != true { return nil }
       next += 1
