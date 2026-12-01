@@ -895,5 +895,11 @@
   "Remove from Reminders after import": "Na import uit Herinneringen verwijderen",
   "When off, imported reminders stay in Reminders and Septena skips them next time.": "Als dit uit staat, blijven geïmporteerde herinneringen in Herinneringen en slaat Septena ze de volgende keer over.",
   "Import all {count}": "Alle {count} importeren",
-  "Import all {count}. Each one leaves Reminders.": "Alle {count} importeren. Elke herinnering verdwijnt uit Herinneringen."
+  "Import all {count}. Each one leaves Reminders.": "Alle {count} importeren. Elke herinnering verdwijnt uit Herinneringen.",
+  "Companion displays": "Companion-schermen",
+  "Applies to Septena Orb and other companion displays. Calendar blocks send only start times, end times and colors.": "Geldt voor Septena Orb en andere companion-schermen. Agendablokken sturen alleen begintijden, eindtijden en kleuren.",
+  "Show Inbox": "Inbox tonen",
+  "Include unfiled Inbox tasks and agent proposals on companion displays.": "Neem niet-geordende Inbox-taken en agentvoorstellen op companion-schermen op.",
+  "Show 24-hour day ring": "24-uurs dagring tonen",
+  "Display a solar 24-hour ring with your calendar blocks inside Today.": "Toont een 24-uurs zonnering met je agendablokken in Vandaag."
 }

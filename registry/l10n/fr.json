@@ -895,5 +895,11 @@
   "Remove from Reminders after import": "Retirer de Rappels après l’import",
   "When off, imported reminders stay in Reminders and Septena skips them next time.": "Si désactivé, les rappels importés restent dans Rappels et Septena les ignore la fois suivante.",
   "Import all {count}": "Tout importer ({count})",
-  "Import all {count}. Each one leaves Reminders.": "Tout importer ({count}). Chaque rappel est retiré de Rappels."
+  "Import all {count}. Each one leaves Reminders.": "Tout importer ({count}). Chaque rappel est retiré de Rappels.",
+  "Companion displays": "Écrans compagnons",
+  "Applies to Septena Orb and other companion displays. Calendar blocks send only start times, end times and colors.": "S’applique à Septena Orb et aux autres écrans compagnons. Les blocs d’agenda n’envoient que les heures de début, de fin et les couleurs.",
+  "Show Inbox": "Afficher la boîte de réception",
+  "Include unfiled Inbox tasks and agent proposals on companion displays.": "Inclure les tâches non classées et propositions d’agents sur les écrans compagnons.",
+  "Show 24-hour day ring": "Afficher l’anneau solaire de 24 heures",
+  "Display a solar 24-hour ring with your calendar blocks inside Today.": "Affiche un anneau solaire de 24 heures avec vos blocs d’agenda dans Aujourd’hui."
 }

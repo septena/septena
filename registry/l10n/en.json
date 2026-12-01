@@ -591,6 +591,12 @@
       "settings.copy.access_devices.deviceWatch.label"
     ]
   },
+  "Applies to Septena Orb and other companion displays. Calendar blocks send only start times, end times and colors.": {
+    "text": "Applies to Septena Orb and other companion displays. Calendar blocks send only start times, end times and colors.",
+    "paths": [
+      "settings.pages.devices_access.sections.companion_displays.footer"
+    ]
+  },
   "Approve": {
     "text": "Approve",
     "paths": [
@@ -1071,6 +1077,12 @@
     "text": "Command Bar…",
     "paths": [
       "actions.actions.app.quickFind.desktopTitle"
+    ]
+  },
+  "Companion displays": {
+    "text": "Companion displays",
+    "paths": [
+      "settings.pages.devices_access.sections.companion_displays.header"
     ]
   },
   "Compare every plan": {
@@ -1610,6 +1622,12 @@
     "text": "Dismiss",
     "paths": [
       "surfaces.notices.dismissTitle"
+    ]
+  },
+  "Display a solar 24-hour ring with your calendar blocks inside Today.": {
+    "text": "Display a solar 24-hour ring with your calendar blocks inside Today.",
+    "paths": [
+      "settings.pages.devices_access.sections.companion_displays.items.1.detail"
     ]
   },
   "Do": {
@@ -2406,6 +2424,12 @@
     "text": "Include diagnostics",
     "paths": [
       "surfaces.support.copy.diagnosticsLabel.label"
+    ]
+  },
+  "Include unfiled Inbox tasks and agent proposals on companion displays.": {
+    "text": "Include unfiled Inbox tasks and agent proposals on companion displays.",
+    "paths": [
+      "settings.pages.devices_access.sections.companion_displays.items.0.detail"
     ]
   },
   "Included": {
@@ -4478,6 +4502,18 @@
     "text": "Show / Hide Sidebar",
     "paths": [
       "actions.actions.app.toggleSidebar.title"
+    ]
+  },
+  "Show 24-hour day ring": {
+    "text": "Show 24-hour day ring",
+    "paths": [
+      "settings.pages.devices_access.sections.companion_displays.items.1.label"
+    ]
+  },
+  "Show Inbox": {
+    "text": "Show Inbox",
+    "paths": [
+      "settings.pages.devices_access.sections.companion_displays.items.0.label"
     ]
   },
   "Show Info": {

@@ -108,6 +108,8 @@ enum SeptaskSyncedSettings {
     // The settings key, which shares its name with the `listSort` surface.
     case "listSort": // septena-lint:allow registry-id-literal
       return s.listSort.map { .object($0.mapValues { .string($0) }) } ?? .null
+    case "companionShowInbox": return s.companionShowInbox.map { .bool($0) } ?? .null
+    case "companionDayRing": return s.companionDayRing.map { .bool($0) } ?? .null
     default: return .null
     }
   }
@@ -155,6 +157,18 @@ enum SeptaskSyncedSettings {
       switch v {
       case .null: s.agentsPaused = nil
       case .bool(let b): s.agentsPaused = b
+      default: return false
+      }
+    case "companionShowInbox":
+      switch v {
+      case .null: s.companionShowInbox = nil
+      case .bool(let b): s.companionShowInbox = b
+      default: return false
+      }
+    case "companionDayRing":
+      switch v {
+      case .null: s.companionDayRing = nil
+      case .bool(let b): s.companionDayRing = b
       default: return false
       }
     case "agentCommentNotifications":

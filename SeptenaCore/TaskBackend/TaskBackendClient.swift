@@ -830,6 +830,19 @@ actor TaskBackendClient {
     guard status == 204 else { throw Self.httpError(status, data) }
   }
 
+  // MARK: - Companion display day blocks (#979)
+
+  /// `PUT /v1/companion/day-blocks`: privacy-safe calendar spans for today.
+  func putCompanionDayBlocks(day: String, blocks: [CompanionDayBlockPayload]) async throws {
+    struct Payload: Encodable {
+      let day: String
+      let blocks: [CompanionDayBlockPayload]
+    }
+    let body = try JSONEncoder().encode(Payload(day: day, blocks: blocks))
+    let (data, status) = try await authed(path: "/v1/companion/day-blocks", method: "PUT", body: body)
+    guard status == 200 || status == 204 else { throw Self.httpError(status, data) }
+  }
+
   // MARK: - HTTP
 
   /// Sends with a bearer token. On 401 it refreshes once and retries. A

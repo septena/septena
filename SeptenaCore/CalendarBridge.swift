@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 import EventKit
 import SwiftUI
 
@@ -171,4 +172,59 @@ final class CalendarBridge {
     return store.events(matching: predicate)
       .sorted { $0.startDate < $1.startDate }
   }
+
+  /// Privacy-safe minute spans + calendar hex colors for today's timed events
+  /// (never titles, notes, or attendees), formatted for `PUT /v1/companion/day-blocks`.
+  func todayCompanionDayBlocks(now: Date = Date()) -> [CompanionDayBlockPayload] {
+    guard access == .granted else { return [] }
+    let cal = Calendar.current
+    let dayStart = cal.startOfDay(for: now)
+    var out: [CompanionDayBlockPayload] = []
+    for event in events(on: now) {
+      if event.isAllDay { continue }
+      let rawStart = Int(floor(event.startDate.timeIntervalSince(dayStart) / 60.0))
+      let rawEnd = Int(ceil(event.endDate.timeIntervalSince(dayStart) / 60.0))
+      let startMin = max(0, min(1440, rawStart))
+      let endMin = max(0, min(1440, rawEnd))
+      guard endMin > startMin else { continue }
+      out.append(CompanionDayBlockPayload(
+        startMin: startMin,
+        endMin: endMin,
+        color: Self.hexColor(event.calendar?.cgColor)
+      ))
+      if out.count >= 48 { break }
+    }
+    return out.sorted {
+      $0.startMin != $1.startMin ? $0.startMin < $1.startMin : $0.endMin < $1.endMin
+    }
+  }
+
+  private static func hexColor(_ cgColor: CGColor?) -> String {
+    guard let cgColor,
+          let srgb = CGColorSpace(name: CGColorSpace.sRGB),
+          let converted = cgColor.converted(to: srgb, intent: .defaultIntent, options: nil),
+          let c = converted.components,
+          !c.isEmpty else {
+      return "#0A84FF"
+    }
+    let r: CGFloat
+    let g: CGFloat
+    let b: CGFloat
+    if c.count >= 3 {
+      r = c[0]; g = c[1]; b = c[2]
+    } else {
+      r = c[0]; g = c[0]; b = c[0]
+    }
+    let ri = Int((max(0, min(1, r)) * 255.0).rounded())
+    let gi = Int((max(0, min(1, g)) * 255.0).rounded())
+    let bi = Int((max(0, min(1, b)) * 255.0).rounded())
+    return String(format: "#%02X%02X%02X", ri, gi, bi)
+  }
+}
+
+/// Time-and-color-only calendar span pushed for the Orb 24h day ring.
+struct CompanionDayBlockPayload: Codable, Equatable, Sendable {
+  let startMin: Int
+  let endMin: Int
+  let color: String
 }

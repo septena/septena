@@ -891,5 +891,11 @@
   "Remove from Reminders after import": "Rimuovi da Promemoria dopo l’importazione",
   "When off, imported reminders stay in Reminders and Septena skips them next time.": "Se disattivo, i promemoria importati restano in Promemoria e Septena li salta la volta successiva.",
   "Import all {count}": "Importa tutti e {count}",
-  "Import all {count}. Each one leaves Reminders.": "Importa tutti e {count}. Ognuno viene rimosso da Promemoria."
+  "Import all {count}. Each one leaves Reminders.": "Importa tutti e {count}. Ognuno viene rimosso da Promemoria.",
+  "Companion displays": "Schermi compagni",
+  "Applies to Septena Orb and other companion displays. Calendar blocks send only start times, end times and colors.": "Si applica a Septena Orb e altri schermi compagni. I blocchi calendario inviano solo orari di inizio, fine e colori.",
+  "Show Inbox": "Mostra Entrata",
+  "Include unfiled Inbox tasks and agent proposals on companion displays.": "Includi attività non archiviate in Entrata e proposte degli agenti sugli schermi compagni.",
+  "Show 24-hour day ring": "Mostra anello giornaliero di 24 ore",
+  "Display a solar 24-hour ring with your calendar blocks inside Today.": "Mostra un anello solare di 24 ore con i tuoi blocchi calendario dentro Oggi."
 }

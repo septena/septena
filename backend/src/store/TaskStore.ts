@@ -836,6 +836,12 @@ export class TaskStore extends DurableObject<Env> {
         snippet TEXT NOT NULL,
         at TEXT NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS companion_day_blocks (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        day TEXT NOT NULL,
+        blocksJson TEXT NOT NULL,
+        updatedAt INTEGER NOT NULL
+      );
     `);
     this.sessions.migrate();
     this.shares.migrate();
@@ -2035,6 +2041,34 @@ export class TaskStore extends DurableObject<Env> {
       .sort((a, b) => Date.parse(b.startedAt as string) - Date.parse(a.startedAt as string));
   }
 
+  /// Stores privacy-safe calendar time blocks (startMin, endMin, color only)
+  /// for today's companion 24-hour day ring. Skips rev bump when unchanged.
+  setCompanionDayBlocks(
+    day: string,
+    blocks: Array<{ startMin: number; endMin: number; color: string }>,
+  ): { changed: boolean; count: number } {
+    const blocksJson = JSON.stringify(blocks);
+    const existing = this.sql.exec<{ day: string; blocksJson: string }>(
+      "SELECT day, blocksJson FROM companion_day_blocks WHERE id = 1",
+    ).toArray()[0];
+    if (existing && existing.day === day && existing.blocksJson === blocksJson) {
+      return { changed: false, count: blocks.length };
+    }
+    const now = Date.now();
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec(
+        "INSERT INTO companion_day_blocks (id, day, blocksJson, updatedAt) VALUES (1, ?, ?, ?) " +
+          "ON CONFLICT(id) DO UPDATE SET day = excluded.day, blocksJson = excluded.blocksJson, updatedAt = excluded.updatedAt",
+        day,
+        blocksJson,
+        now,
+      );
+      const rev = this.nextRev();
+      this.broadcast(rev);
+    });
+    return { changed: true, count: blocks.length };
+  }
+
   /// Compact metadata for `GET /v1/companion/snapshot` (CD5 #979) in one DO
   /// round-trip: current revision, active Do, live agent claims, recent stopped
   /// Do sessions, recent human let-go tasks, and account companion settings.
@@ -2044,7 +2078,14 @@ export class TaskStore extends DurableObject<Env> {
     workingIds: string[];
     recentDoSessions: Array<{ taskId: string; startedAt: string; endedAt: string; exit: string }>;
     letGoRows: Row[];
-    settings: { homeTimezone: Json; accentColor: Json; dailyReviewTime: Json };
+    settings: {
+      homeTimezone: Json;
+      accentColor: Json;
+      dailyReviewTime: Json;
+      companionShowInbox: Json;
+      companionDayRing: Json;
+    };
+    dayBlocks: { day: string; blocks: Array<{ startMin: number; endMin: number; color: string }> } | null;
   } {
     const nowMs = Date.parse(nowIso);
     const rev = this.head();
@@ -2077,6 +2118,18 @@ export class TaskStore extends DurableObject<Env> {
       ORDER BY rev DESC
       LIMIT 100
     `).toArray().map((r) => decodeRow(ENTITIES.task, r) as Row);
+    const blocksRow = this.sql.exec<{ day: string; blocksJson: string }>(
+      "SELECT day, blocksJson FROM companion_day_blocks WHERE id = 1",
+    ).toArray()[0];
+    let dayBlocks: { day: string; blocks: Array<{ startMin: number; endMin: number; color: string }> } | null = null;
+    if (blocksRow) {
+      try {
+        const parsed = JSON.parse(blocksRow.blocksJson);
+        if (Array.isArray(parsed)) dayBlocks = { day: blocksRow.day, blocks: parsed };
+      } catch {
+        dayBlocks = null;
+      }
+    }
     return {
       rev,
       doing,
@@ -2087,7 +2140,10 @@ export class TaskStore extends DurableObject<Env> {
         homeTimezone: this.readSetting("homeTimezone"),
         accentColor: this.readSetting("accentColor"),
         dailyReviewTime: this.readSetting("dailyReviewTime"),
+        companionShowInbox: this.readSetting("companionShowInbox"),
+        companionDayRing: this.readSetting("companionDayRing"),
       },
+      dayBlocks,
     };
   }
 

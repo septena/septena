@@ -58,7 +58,7 @@ import {
 import { zShareCreateBody, zShareId, zShareJoinBody, zSharePreviewBody } from "./shares.js";
 import { zAvatarPatchBody } from "./avatar.js";
 import { zHistoryQuery } from "./notesHistoryRest.js";
-import { zCompanionSnapshotQuery } from "./companionRest.js";
+import { zCompanionDayBlocksBody, zCompanionSnapshotQuery } from "./companionRest.js";
 import { isOptional, zodToJsonSchema, type JsonSchema } from "./zodJsonSchema.js";
 import { zBetaProgressBody, zBetaQuery } from "./beta.js";
 
@@ -125,6 +125,7 @@ export const ROUTES: RouteDoc[] = [
 
   // ---- companion ----
   { method: "GET", path: "/companion/snapshot", tag: "companion", auth: "app", summary: "Single-call snapshot for companion displays (ESP32 orb, TRMNL, e-ink, watch). Supports ETag / If-None-Match and zero task notes (CD5).", query: zCompanionSnapshotQuery, ok: { 200: "The companion snapshot.", 304: "Not changed." } },
+  { method: "PUT", path: "/companion/day-blocks", tag: "companion", auth: "app", summary: "Upload privacy-safe calendar time blocks (startMin, endMin, color only; zero titles) for today's companion 24-hour day ring.", body: zCompanionDayBlocksBody, ok: { 200: "Blocks saved." } },
 
   // ---- agent ----
   { method: "POST", path: "/agent/signup/start", tag: "agent", auth: "none", summary: "Start an account sign-up or connection for an agent. The person confirms from an email (ADR 0056).", body: zAgentSignupStartBody, ok: { 202: "The confirmation email is sent. Poll with the request id and secret." } },

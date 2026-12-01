@@ -94,7 +94,13 @@ struct AppSettings: Codable {
   /// Sort By per list (docs/LIST_SORT_SPEC.md §5): list key (`today`,
   /// `anytime`, `project:<id>`, `area:<id>`) → a `listSort` value other than
   /// `manual`. Manual is the absence of a key. Read by `ListSortPreferences`.
+  /// Synced Sort By per list (see `listSort` above).
   var listSort: [String: String]? = nil
+
+  /// Companion display visibility preferences (`companion_displays`, #979):
+  /// synced account-wide so Orb / future companion hardware follow suit.
+  var companionShowInbox: Bool? = nil
+  var companionDayRing: Bool? = nil
 
   /// When the first-run welcome (section picker + chained onboarding) was
   /// completed. The durable, cross-device "this account has been welcomed"
@@ -145,5 +151,7 @@ struct AppSettings: Codable {
     case smartListHidden = "smart_list_hidden"
     case smartListPlacement = "smart_list_placement"
     case listSort = "list_sort"
+    case companionShowInbox = "companion_show_inbox"
+    case companionDayRing = "companion_day_ring"
   }
 }
