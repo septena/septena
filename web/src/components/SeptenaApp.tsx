@@ -6493,10 +6493,10 @@ export function SeptenaApp() {
           attribute={datePicker.attribute}
           anchor={datePicker.anchor}
           value={
-            // A list command (menu, selection, shortcut) opens When with no day
-            // marked: the row already shows the date (docs/TASK_ROW_MENU_SPEC.md).
-            // Several tasks have no one deadline to mark (as Move).
-            datePicker.attribute === "when" || datePicker.taskIds.length > 1 ? null : (pickerTask.deadline ?? null)
+            // A list command (menu, selection, shortcut) opens When and Deadline
+            // with no day marked: the row already shows the date
+            // (docs/TASK_ROW_MENU_SPEC.md).
+            null
           }
           today={todayYMD}
           lang={lang}
