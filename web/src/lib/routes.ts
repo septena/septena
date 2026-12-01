@@ -31,6 +31,8 @@ export interface ParsedWebRoute {
   settingsTab: SettingsTabId | undefined;
   /** True when `/faded` was visited so Review opens with Faded expanded. */
   expandFaded: boolean;
+  /** True when `/system` (or `/preview`) is open for UI/plan inspection. */
+  systemPreview: boolean;
   /** True when the URL was `/` or an alias/unknown path and should be canonicalized via replaceState. */
   canonicalize: boolean;
 }
@@ -42,6 +44,7 @@ export interface WebRouteState {
   taskPageId: string | null;
   settingsOpen: boolean;
   settingsTab: SettingsTabId;
+  systemPreview?: boolean;
 }
 
 const SMART_CANONICAL_PATH: Record<SmartDestination, string> = {
@@ -132,6 +135,9 @@ export function settingsPath(tab: SettingsTabId = "general"): string {
 }
 
 export function buildWebUrl(state: WebRouteState): string {
+  if (state.systemPreview) {
+    return "/system";
+  }
   if (state.settingsOpen) {
     return settingsPath(state.settingsTab);
   }
@@ -168,6 +174,7 @@ export function parseWebRoute(pathname: string, search = ""): ParsedWebRoute {
     settingsOpen: false,
     settingsTab: undefined,
     expandFaded: false,
+    systemPreview: false,
     canonicalize: false,
   };
 
@@ -328,6 +335,22 @@ export function parseWebRoute(pathname: string, search = ""): ParsedWebRoute {
           hasTrailingSlash,
       };
     }
+    case "system":
+      return {
+        ...base,
+        destination: null,
+        tagFilterId: null,
+        systemPreview: true,
+        canonicalize: segments.length > 1 || segments[0] !== "system" || hasTrailingSlash,
+      };
+    case "preview":
+      return {
+        ...base,
+        destination: null,
+        tagFilterId: null,
+        systemPreview: true,
+        canonicalize: true,
+      };
     default:
       return { ...base, canonicalize: true };
   }

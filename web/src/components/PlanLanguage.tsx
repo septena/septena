@@ -8,7 +8,7 @@
 
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { PLAN_UI, registryText } from "@/lib/generated/registries";
+import { PLAN_UI, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
 import {
   type AccountPlan,
   type PlanTier,
@@ -273,6 +273,163 @@ export function PlanSheet({
             </a>
           </div>
         </div>
+      </div>
+    </div>
+  );
+}
+
+export type PlanUpsellMoment = NonNullable<ReturnType<typeof upsellMoment>>;
+
+/** Quiet inline upsell note inside an open task (file attachments, task history). */
+export function InlinePlanUpsell({
+  moment,
+  seen,
+  lang,
+  onSeePlus,
+}: {
+  moment: PlanUpsellMoment;
+  seen: boolean;
+  lang: string;
+  onSeePlus: () => void;
+}) {
+  return (
+    <div className="flex items-start gap-2 rounded-lg border border-[var(--border-subtle)] px-2.5 py-2 text-[11px]">
+      <PlanMark tier={moment.plan === "pro" ? "pro" : "plus"} size={22} />
+      <div className="min-w-0 flex-1 space-y-0.5">
+        <p className="font-medium text-[var(--text-primary)]">{registryText(moment.title, lang)}</p>
+        {!seen && <p className="text-[var(--text-secondary)]">{registryText(moment.detail, lang)}</p>}
+        <button
+          type="button"
+          onClick={onSeePlus}
+          className="font-semibold text-[var(--accent)] hover:underline"
+        >
+          {registryText(moment.plan === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Full-width Today / sync plan limit banner matching spec §3.2. */
+export function PlanUpsellBanner({
+  moment,
+  lang,
+  onSeePlan,
+  onDismiss,
+  onSyncThisDevice,
+  syncDeviceBusy = false,
+  syncDeviceError = null,
+  showSyncAction = false,
+  className = "mb-4",
+}: {
+  moment: PlanUpsellMoment;
+  lang: string;
+  onSeePlan: () => void;
+  onDismiss?: () => void;
+  onSyncThisDevice?: () => void;
+  syncDeviceBusy?: boolean;
+  syncDeviceError?: string | null;
+  showSyncAction?: boolean;
+  className?: string;
+}) {
+  const seeLabel = moment.plan === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus;
+  return (
+    <div className={`${className} flex items-start gap-3 rounded-lg border border-[var(--border-subtle)] px-3.5 py-2.5`}>
+      <PlanMark tier={moment.plan === "pro" ? "pro" : "plus"} size={28} />
+      <div className="min-w-0 flex-1 text-xs">
+        <p className="font-semibold text-[var(--text-primary)]">{registryText(moment.title, lang)}</p>
+        <p className="text-[var(--text-secondary)]">{registryText(moment.detail, lang)}</p>
+        {showSyncAction && syncDeviceError ? (
+          <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{syncDeviceError}</p>
+        ) : null}
+      </div>
+      <div className="flex shrink-0 items-center gap-2.5">
+        {showSyncAction && onSyncThisDevice ? (
+          <button
+            type="button"
+            disabled={syncDeviceBusy}
+            onClick={onSyncThisDevice}
+            className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
+          >
+            {registryText(PLAN_UI.actions.syncThisDevice, lang)}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          onClick={onSeePlan}
+          className="text-xs font-semibold text-[var(--accent)] hover:underline"
+        >
+          {registryText(seeLabel, lang)}
+        </button>
+        {onDismiss ? (
+          <button
+            type="button"
+            onClick={onDismiss}
+            aria-label={registryText(SURFACES_CATALOG.notices.dismissTitle, lang)}
+            className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+/** Settings contextual upsell card shared across Account/Devices, Agents, and System Preview. */
+export function PlanUpsellCard({
+  moment,
+  lang,
+  onSeePlan,
+  onSyncThisDevice,
+  syncDeviceBusy = false,
+  syncDeviceError = null,
+  showSyncAction = false,
+  markSize = 30,
+  extraNote = null,
+  className = "",
+}: {
+  moment: PlanUpsellMoment;
+  lang: string;
+  onSeePlan: () => void;
+  onSyncThisDevice?: () => void;
+  syncDeviceBusy?: boolean;
+  syncDeviceError?: string | null;
+  showSyncAction?: boolean;
+  markSize?: number;
+  extraNote?: string | null;
+  className?: string;
+}) {
+  const seeLabel = moment.plan === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus;
+  return (
+    <div className={`flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] p-3 text-xs ${className}`}>
+      <PlanMark tier={moment.plan === "pro" ? "pro" : "plus"} size={markSize} />
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-semibold text-[var(--text-primary)]">{registryText(moment.title, lang)}</p>
+        <p className="text-[12px] text-[var(--text-secondary)]">{registryText(moment.detail, lang)}</p>
+        {extraNote ? <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{extraNote}</p> : null}
+        <div className="mt-2 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={onSeePlan}
+            className="text-xs font-semibold text-[var(--accent)] hover:underline"
+          >
+            {registryText(seeLabel, lang)}
+          </button>
+          {showSyncAction && onSyncThisDevice ? (
+            <button
+              type="button"
+              disabled={syncDeviceBusy}
+              onClick={onSyncThisDevice}
+              className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
+            >
+              {registryText(PLAN_UI.actions.syncThisDevice, lang)}
+            </button>
+          ) : null}
+        </div>
+        {showSyncAction && syncDeviceError ? (
+          <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{syncDeviceError}</p>
+        ) : null}
       </div>
     </div>
   );

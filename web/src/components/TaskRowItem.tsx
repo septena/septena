@@ -79,7 +79,7 @@ import type {
 } from "@/lib/types";
 import { openQuestionTurn as findOpenQuestionTurn, turnAnswers, turnQuestions, answerText } from "@/lib/agentQuestions";
 import { relativeAgo } from "@/lib/reviewRow";
-import { PlanMark } from "./PlanLanguage";
+import { InlinePlanUpsell } from "./PlanLanguage";
 import { QuestionCard } from "./QuestionCard";
 import { DateBoardButton } from "./DateBoard";
 import { RegistryIcon } from "./RegistryIcon";
@@ -2157,35 +2157,6 @@ export function TaskRowItem(props: TaskRowItemProps) {
         ) : null}
       </div>
         </div>
-      </div>
-    </div>
-  );
-}
-
-function InlinePlanUpsell({
-  moment,
-  seen,
-  lang,
-  onSeePlus,
-}: {
-  moment: NonNullable<ReturnType<typeof upsellMoment>>;
-  seen: boolean;
-  lang: string;
-  onSeePlus: () => void;
-}) {
-  return (
-    <div className="flex items-start gap-2 rounded-lg border border-[var(--border-subtle)] px-2.5 py-2 text-[11px]">
-      <PlanMark tier={moment.plan === "pro" ? "pro" : "plus"} size={22} />
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="font-medium text-[var(--text-primary)]">{registryText(moment.title, lang)}</p>
-        {!seen && <p className="text-[var(--text-secondary)]">{registryText(moment.detail, lang)}</p>}
-        <button
-          type="button"
-          onClick={onSeePlus}
-          className="font-semibold text-[var(--accent)] hover:underline"
-        >
-          {registryText(moment.plan === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
-        </button>
       </div>
     </div>
   );

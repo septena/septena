@@ -187,7 +187,17 @@ import { QuickAddModal, type QuickAddInitial } from "./QuickAddModal";
 import { QuickFindModal, type CommandBarItem } from "./QuickFindModal";
 import { RegistryIcon } from "./RegistryIcon";
 import { SettingsModal, type SettingsTab } from "./SettingsModal";
-import { PlanMark, PlanSheet } from "./PlanLanguage";
+import { PlanSheet, PlanUpsellBanner } from "./PlanLanguage";
+import { SystemPreview, type LivePreviewTarget } from "./SystemPreview";
+import {
+  PLAN_PREVIEW_PRESETS,
+  parsePlanPreviewPreset,
+  previewEntitlement,
+  previewSyncUpsell,
+  readStoredPlanPreview,
+  writeStoredPlanPreview,
+  type PlanPreviewPreset,
+} from "@/lib/planPreview";
 import { accountPlan, attachmentsAllowed, fileSyncInPlan, isDeviceNotSyncing, planColors, trialEnded, upsellMoment } from "@/lib/plans";
 import { BootSplash } from "./BootSplash";
 import { SignInScreen } from "./SignInScreen";
@@ -470,9 +480,40 @@ export function SeptenaApp() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   // The plan sheet opened from a server limit (HTTP 402 `upsell`), by moment id.
   const [upsellSheet, setUpsellSheet] = useState<string | null>(null);
+  const [systemPreview, setSystemPreview] = useState(false);
+  const [planPreview, setPlanPreview] = useState<PlanPreviewPreset | null>(null);
+  const [previewDismissedUpsells, setPreviewDismissedUpsells] = useState<string[]>([]);
+  const selectPlanPreview = useCallback((next: PlanPreviewPreset | null) => {
+    setPlanPreview(next);
+    setPreviewDismissedUpsells([]);
+    setSyncDeviceError(null);
+    writeStoredPlanPreview(next);
+  }, []);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get("previewPlan");
+    if (raw !== null) {
+      const lowered = raw.trim().toLowerCase();
+      if (lowered === "off" || lowered === "none" || lowered === "clear") {
+        writeStoredPlanPreview(null);
+        setPlanPreview(null);
+        return;
+      }
+      const parsed = parsePlanPreviewPreset(raw);
+      if (parsed) {
+        writeStoredPlanPreview(parsed);
+        setPlanPreview(parsed);
+        return;
+      }
+    }
+    setPlanPreview(readStoredPlanPreview());
+  }, []);
   const [entitlement, setEntitlement] = useState<Entitlement | null>(null);
   const [syncDeviceBusy, setSyncDeviceBusy] = useState(false);
   const [syncDeviceError, setSyncDeviceError] = useState<string | null>(null);
+  const effectiveEntitlement = previewEntitlement(planPreview, entitlement);
+  const effectiveSyncUpsell = planPreview ? previewSyncUpsell(planPreview) : syncState.upsell;
   const refreshEntitlement = useCallback(() => {
     if (bootPhase !== "signed_in") return Promise.resolve(null);
     return api
@@ -491,6 +532,10 @@ export function SeptenaApp() {
     }
   }, [bootPhase, refreshEntitlement]);
   const handleSyncThisDevice = useCallback(async () => {
+    if (planPreview) {
+      selectPlanPreview("free");
+      return;
+    }
     if (syncDeviceBusy) return;
     setSyncDeviceBusy(true);
     setSyncDeviceError(null);
@@ -514,24 +559,29 @@ export function SeptenaApp() {
     } finally {
       setSyncDeviceBusy(false);
     }
-  }, [api, engine, prefs.language, refreshEntitlement, syncDeviceBusy]);
+  }, [api, engine, planPreview, prefs.language, refreshEntitlement, selectPlanPreview, syncDeviceBusy]);
   const upsellsSeen = useMemo(
     () => (Array.isArray(syncState.snapshot.settings.upsellsSeen) ? (syncState.snapshot.settings.upsellsSeen as string[]) : []),
     [syncState.snapshot.settings.upsellsSeen],
   );
+  const effectiveUpsellsSeen = planPreview ? previewDismissedUpsells : upsellsSeen;
   const trialEndMoment = upsellMoment("trial_end");
   const showTrialEndBanner =
     bootPhase === "signed_in" &&
-    !syncState.upsell &&
+    !effectiveSyncUpsell &&
     Boolean(trialEndMoment) &&
-    trialEnded(entitlement) &&
-    !upsellsSeen.includes("trial_end");
+    trialEnded(effectiveEntitlement) &&
+    !effectiveUpsellsSeen.includes("trial_end");
   const markUpsellSeen = useCallback(
     (id: string) => {
+      if (planPreview) {
+        setPreviewDismissedUpsells((prev) => (prev.includes(id) ? prev : [...prev, id]));
+        return;
+      }
       if (upsellsSeen.includes(id)) return;
       void engine.setSetting("upsellsSeen", [...upsellsSeen, id]);
     },
-    [engine, upsellsSeen],
+    [engine, planPreview, upsellsSeen],
   );
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
   const [routeReady, setRouteReady] = useState(false);
@@ -664,6 +714,7 @@ export function SeptenaApp() {
       setTagFilterId(parsed.tagFilterId);
       setTaskPageId(parsed.taskPageId);
       setSettingsOpen(parsed.settingsOpen);
+      setSystemPreview(parsed.systemPreview);
       if (parsed.settingsTab) {
         setSettingsTab(parsed.settingsTab);
       }
@@ -697,7 +748,8 @@ export function SeptenaApp() {
   // Keep the browser URL in sync with the active destination, task page, or settings tab.
   // Never overwrite the URL while loading/signed out or while OIDC / Web Share params await handling.
   useEffect(() => {
-    if (typeof window === "undefined" || !routeReady || bootPhase !== "signed_in") return;
+    if (typeof window === "undefined" || !routeReady) return;
+    if (!systemPreview && bootPhase !== "signed_in") return;
     if (hasPendingAuthOrShareParams(window.location.search)) return;
     const nextUrl = buildWebUrl({
       destination,
@@ -706,6 +758,7 @@ export function SeptenaApp() {
       taskPageId,
       settingsOpen,
       settingsTab,
+      systemPreview,
     });
     const currentUrl = `${window.location.pathname}${window.location.search}`;
     if (applyingPopStateRef.current) {
@@ -727,7 +780,7 @@ export function SeptenaApp() {
     } else {
       window.history.pushState({}, "", nextUrl);
     }
-  }, [bootPhase, destination, logbookTab, routeReady, settingsOpen, settingsTab, tagFilterId, taskPageId]);
+  }, [bootPhase, destination, logbookTab, routeReady, settingsOpen, settingsTab, systemPreview, tagFilterId, taskPageId]);
 
   // Register offline shell Service Worker.
   useEffect(() => {
@@ -873,6 +926,7 @@ export function SeptenaApp() {
 
   // Apply appearance mode, synced fruit accent, selection token alpha, and text scale.
   useEffect(() => {
+    if (systemPreview) return;
     if (prefs.appearanceMode === "system") {
       document.documentElement.removeAttribute("data-theme");
     } else {
@@ -898,7 +952,7 @@ export function SeptenaApp() {
 
     const scaleObj = DESIGN_TOKENS.textScale.steps.find((s) => s.step === prefs.textSizeStep);
     document.documentElement.style.fontSize = `${Math.round((scaleObj?.factor ?? 1) * 16)}px`;
-  }, [accentCheckHex, accentHex, activeFruit, isDark, prefs.appearanceMode, prefs.textSizeStep]);
+  }, [accentCheckHex, accentHex, activeFruit, isDark, prefs.appearanceMode, prefs.textSizeStep, systemPreview]);
 
   const handleSignedIn = useCallback(
     async (session: SessionResponse) => {
@@ -4242,11 +4296,11 @@ export function SeptenaApp() {
       },
       onDownloadAttachment: (att) => api.downloadAttachment(att.id, att.filename),
       onDeleteAttachment: (att) => void engine.deleteAttachment(att),
-      upsellsSeen,
+      upsellsSeen: effectiveUpsellsSeen,
       onMarkUpsellSeen: markUpsellSeen,
       onOpenPlanSheet: (id) => setUpsellSheet(id),
-      fileSyncInPlan: fileSyncInPlan(entitlement, bootPhase === "signed_in"),
-      attachmentsAllowed: attachmentsAllowed(entitlement),
+      fileSyncInPlan: fileSyncInPlan(effectiveEntitlement, bootPhase === "signed_in"),
+      attachmentsAllowed: attachmentsAllowed(effectiveEntitlement),
       onAssignToAgent: (assignee) => void engine.assignTaskToAgent(task.id, assignee),
       onAnswerQuestion: (questionTurn, answers, hold) => {
         const input = answerTurnInput(questionTurn, answers);
@@ -4838,7 +4892,7 @@ export function SeptenaApp() {
 
   // Keep browser tab title aligned with the active view, task page, or settings tab.
   useEffect(() => {
-    if (typeof document === "undefined") return;
+    if (typeof document === "undefined" || systemPreview) return;
     if (bootPhase !== "signed_in") {
       document.title = "Septena";
       return;
@@ -4858,17 +4912,17 @@ export function SeptenaApp() {
       return;
     }
     document.title = `${pageMeta.name} — Septena`;
-  }, [bootPhase, destination, lang, logbookTab, pageMeta.name, settingsOpen, settingsTab, taskPageItem]);
+  }, [bootPhase, destination, lang, logbookTab, pageMeta.name, settingsOpen, settingsTab, systemPreview, taskPageItem]);
 
   const settingsModal = (
     <>
     <PlanSheet
       open={upsellSheet !== null}
       onClose={() => setUpsellSheet(null)}
-      plan={accountPlan(entitlement, bootPhase === "signed_in")}
+      plan={accountPlan(effectiveEntitlement, bootPhase === "signed_in")}
       upsellId={upsellSheet}
       lang={prefs.language}
-      deviceNotSyncing={isDeviceNotSyncing(entitlement) || syncState.upsell === "second_device"}
+      deviceNotSyncing={isDeviceNotSyncing(effectiveEntitlement) || effectiveSyncUpsell === "second_device"}
       onSyncThisDevice={handleSyncThisDevice}
     />
     <SettingsModal
@@ -4898,6 +4952,8 @@ export function SeptenaApp() {
       betaTester={betaTester}
       onOpenBetaFeedback={() => setSupportMode("beta")}
       accountAvatar={accountAvatar}
+      planPreview={planPreview}
+      onPreviewSyncThisDevice={() => selectPlanPreview("free")}
     />
     </>
   );
@@ -4911,6 +4967,41 @@ export function SeptenaApp() {
           onChoose={handleAccountSwitchChoice}
         />
       </main>
+    );
+  }
+
+  if (systemPreview) {
+    return (
+      <SystemPreview
+        initialTheme={isDark ? "dark" : "light"}
+        initialAccentId={accentId}
+        initialLanguage={prefs.language}
+        initialPlan={planPreview ?? "free"}
+        onBackToApp={() => {
+          setSystemPreview(false);
+          if (bootPhase !== "signed_in" && typeof window !== "undefined") {
+            window.history.replaceState({}, "", "/");
+          }
+        }}
+        onOpenLivePreview={(preset, target: LivePreviewTarget) => {
+          selectPlanPreview(preset);
+          setSystemPreview(false);
+          if (target === "today") {
+            setSettingsOpen(false);
+            setTaskPageId(null);
+            setDestination({ kind: "smart", id: "today" });
+          } else {
+            const mappedTab: SettingsTab =
+              target === "devices" ? "devices_access" : target === "agents" ? "agents" : "account";
+            setTaskPageId(null);
+            setSettingsTab(mappedTab);
+            setSettingsOpen(true);
+          }
+          if (bootPhase !== "signed_in" && typeof window !== "undefined") {
+            window.history.replaceState({}, "", "/");
+          }
+        }}
+      />
     );
   }
 
@@ -6040,71 +6131,29 @@ export function SeptenaApp() {
             )}
 
             {showTrialEndBanner && trialEndMoment && (
-              <div className="mb-4 flex items-start gap-3 rounded-lg border border-[var(--border-subtle)] px-3.5 py-2.5">
-                <PlanMark tier={trialEndMoment.plan === "pro" ? "pro" : "plus"} size={28} />
-                <div className="min-w-0 flex-1 text-xs">
-                  <p className="font-semibold text-[var(--text-primary)]">
-                    {registryText(trialEndMoment.title, lang)}
-                  </p>
-                  <p className="text-[var(--text-secondary)]">{registryText(trialEndMoment.detail, lang)}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      markUpsellSeen("trial_end");
-                      setUpsellSheet("trial_end");
-                    }}
-                    className="text-xs font-semibold text-[var(--accent)] hover:underline"
-                  >
-                    {registryText(PLAN_UI.paywall.seePlus, lang)}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => markUpsellSeen("trial_end")}
-                    aria-label={registryText(SURFACES_CATALOG.notices.dismissTitle, lang)}
-                    className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
+              <PlanUpsellBanner
+                moment={trialEndMoment}
+                lang={lang}
+                onSeePlan={() => {
+                  markUpsellSeen("trial_end");
+                  setUpsellSheet("trial_end");
+                }}
+                onDismiss={() => markUpsellSeen("trial_end")}
+              />
             )}
 
             {/* A plan limit the server named (HTTP 402): its registry line and the
                 plan sheet one click away. A quiet line, never a modal (spec §3.2). */}
-            {syncState.upsell && upsellMoment(syncState.upsell) && (
-              <div className="mb-4 flex items-start gap-3 rounded-lg border border-[var(--border-subtle)] px-3.5 py-2.5">
-                <PlanMark tier={upsellMoment(syncState.upsell)?.plan === "pro" ? "pro" : "plus"} size={28} />
-                <div className="min-w-0 flex-1 text-xs">
-                  <p className="font-semibold text-[var(--text-primary)]">
-                    {registryText(upsellMoment(syncState.upsell)?.title ?? "", lang)}
-                  </p>
-                  <p className="text-[var(--text-secondary)]">{registryText(upsellMoment(syncState.upsell)?.detail ?? "", lang)}</p>
-                  {syncState.upsell === "second_device" && syncDeviceError ? (
-                    <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{syncDeviceError}</p>
-                  ) : null}
-                </div>
-                <div className="flex shrink-0 items-center gap-2.5">
-                  {syncState.upsell === "second_device" ? (
-                    <button
-                      type="button"
-                      disabled={syncDeviceBusy}
-                      onClick={() => void handleSyncThisDevice().catch(() => {})}
-                      className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
-                    >
-                      {registryText(PLAN_UI.actions.syncThisDevice, lang)}
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => setUpsellSheet(syncState.upsell)}
-                    className="text-xs font-semibold text-[var(--accent)] hover:underline"
-                  >
-                    {registryText(upsellMoment(syncState.upsell)?.plan === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
-                  </button>
-                </div>
-              </div>
+            {effectiveSyncUpsell && upsellMoment(effectiveSyncUpsell) && (
+              <PlanUpsellBanner
+                moment={upsellMoment(effectiveSyncUpsell)!}
+                lang={lang}
+                showSyncAction={effectiveSyncUpsell === "second_device"}
+                syncDeviceBusy={syncDeviceBusy}
+                syncDeviceError={syncDeviceError}
+                onSyncThisDevice={() => void handleSyncThisDevice().catch(() => {})}
+                onSeePlan={() => setUpsellSheet(effectiveSyncUpsell)}
+              />
             )}
 
             {syncState.notSynced.length > 0 && (
@@ -7222,6 +7271,38 @@ export function SeptenaApp() {
           </div>
         );
       })()}
+
+      {planPreview !== null && !systemPreview && (
+        <div className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs shadow-lg">
+          <span className="font-semibold text-[var(--text-secondary)]">Preview:</span>
+          <select
+            aria-label="Plan preview preset"
+            value={planPreview}
+            onChange={(e) => selectPlanPreview(e.target.value as PlanPreviewPreset)}
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+          >
+            {PLAN_PREVIEW_PRESETS.map((preset) => (
+              <option key={preset.id} value={preset.id}>
+                {preset.label}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => setSystemPreview(true)}
+            className="rounded-md border border-[var(--border-subtle)] px-2 py-0.5 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+          >
+            System
+          </button>
+          <button
+            type="button"
+            onClick={() => selectPlanPreview(null)}
+            className="rounded-md px-2 py-0.5 font-medium text-[var(--overdue-red)] hover:bg-[var(--overdue-red)]/10"
+          >
+            Exit
+          </button>
+        </div>
+      )}
 
       {settingsModal}
     </div>
