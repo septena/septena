@@ -190,6 +190,10 @@ preferences stay in local defaults.
 Do. The columns are in `backend/src/store/columns.ts`. The rules, the REST verbs
 and what agents may do are in `docs/DO_SPEC.md`.
 
+**stat_days** (no entity, pull flag `statDays=1`): the content-free user stats
+counters, `(day, metric, count)`. The store counts them in the transaction of
+each write; clients only read them. Contract: `docs/USER_STATS_SPEC.md` §5.1.
+
 **changes:** rev, entity, id, op (`upsert` / `delete` / `dropped`), fields (JSON of the
 changed field names), clientOpId, actor (`app:<device>` / `mcp:<client>`),
 at. This is the sync log and the audit log.
@@ -226,6 +230,8 @@ apply again. So a retry after a lost response is safe.
 `GET /v1/sync/pull?since=<rev>&limit=<n>` returns the current state of every
 row changed after `since`, plus tombstones, plus `nextSince` and `hasMore`.
 The client stores `nextSince` only after it saved the batch to SwiftData.
+With `statDays=1` a page also carries `statDays`, every user stats row, when
+they changed after `since` (`docs/USER_STATS_SPEC.md` §5.1).
 
 ### 6.3 Live nudge
 

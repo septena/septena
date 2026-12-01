@@ -179,6 +179,14 @@
         "featureId": "lists.recently-deleted"
       },
       {
+        "id": "clearReflectionStats",
+        "kind": "destructive",
+        "title": "Clear reflection stats?",
+        "message": "This deletes your weekly counts. Your tasks stay as they are.",
+        "confirmTitle": "Clear",
+        "featureId": "fade.sweep"
+      },
+      {
         "id": "deleteSection",
         "kind": "destructive",
         "title": "Delete this section?",
@@ -2021,6 +2029,20 @@
     "daysWithoutActivity": "{days} days without activity",
     "pastDate": "Past date",
     "noDate": "No date"
+  },
+  "weeklyReflection": {
+    "id": "weeklyReflection",
+    "featureId": "fade.sweep",
+    "description": "The Weekly Reflection header (docs/USER_STATS_SPEC.md §6, #56): Done and Let go as equal decisions, then at most one note from the core's summarizeStats (`note.id`, `note.params`). Shown at the top of the weekly sweep and in the Logbook's weekly header while the synced setting showReflectionStats is on. Never a streak, a target or a downward comparison. `clearTitle` is the Settings ▸ Privacy & Data row (ST3, #818); its confirm is the prompt clearReflectionStats.",
+    "doneLabel": "Done",
+    "letGoLabel": "Let go",
+    "notes": [
+      { "id": "welcome_back", "text": "Welcome back. Your list waited for you." },
+      { "id": "quiet_week", "text": "A quiet week on your list." },
+      { "id": "lighter_list", "text": "You finished {done} and let go of {letGo}." },
+      { "id": "with_agent", "text": "An agent helped with {doneAgent} of the {done} you finished." }
+    ],
+    "clearTitle": "Clear reflection stats"
   },
   "taskRow": {
     "id": "taskRow",

@@ -997,6 +997,7 @@
   "Clear": {
     "text": "Clear",
     "paths": [
+      "surfaces.prompts.items.clearReflectionStats.confirmTitle",
       "surfaces.prompts.items.clearLogged.confirmTitle"
     ]
   },
@@ -1016,6 +1017,12 @@
     "text": "Clear When",
     "paths": [
       "actions.actions.task.clearSchedule.title"
+    ]
+  },
+  "Clear reflection stats?": {
+    "text": "Clear reflection stats?",
+    "paths": [
+      "surfaces.prompts.items.clearReflectionStats.title"
     ]
   },
   "Clear sync issues": {
@@ -2597,7 +2604,7 @@
   "Learn where you usually file similar tasks.": {
     "text": "Learn where you usually file similar tasks.",
     "paths": [
-      "settings.pages.general.sections.lists.items.5.detail"
+      "settings.pages.general.sections.lists.items.6.detail"
     ]
   },
   "Leave Project": {
@@ -3445,7 +3452,7 @@
   "Overdue app icon badge": {
     "text": "Overdue app icon badge",
     "paths": [
-      "settings.pages.general.sections.lists.items.6.label"
+      "settings.pages.general.sections.lists.items.7.label"
     ]
   },
   "Owner": {
@@ -4591,7 +4598,7 @@
   "Show sidebar counts": {
     "text": "Show sidebar counts",
     "paths": [
-      "settings.pages.general.sections.lists.items.7.label"
+      "settings.pages.general.sections.lists.items.8.label"
     ]
   },
   "Show tasks in Spotlight": {
@@ -4606,10 +4613,22 @@
       "settings.pages.beta.sections.feedback.items.1.label"
     ]
   },
+  "Show weekly reflection": {
+    "text": "Show weekly reflection",
+    "paths": [
+      "settings.pages.general.sections.lists.items.5.label"
+    ]
+  },
   "Shown when non-empty": {
     "text": "Shown when non-empty",
     "paths": [
       "settings.copy.smart_lists_editor.whenNonEmpty.label"
+    ]
+  },
+  "Shows what you finished and let go of each week, at the top of the weekly sweep and in the Logbook. When it is off, Septena keeps the counts but hides them.": {
+    "text": "Shows what you finished and let go of each week, at the top of the weekly sweep and in the Logbook. When it is off, Septena keeps the counts but hides them.",
+    "paths": [
+      "settings.pages.general.sections.lists.items.5.detail"
     ]
   },
   "Shows where you were. Check it before you send: it can show your tasks.": {
@@ -4915,7 +4934,7 @@
   "Suggest where to file": {
     "text": "Suggest where to file",
     "paths": [
-      "settings.pages.general.sections.lists.items.5.label"
+      "settings.pages.general.sections.lists.items.6.label"
     ]
   },
   "Sunday": {
@@ -5343,6 +5362,12 @@
     "text": "This deletes the following from the Septena server:",
     "paths": [
       "settings.copy.delete_account.intro.label"
+    ]
+  },
+  "This deletes your weekly counts. Your tasks stay as they are.": {
+    "text": "This deletes your weekly counts. Your tasks stay as they are.",
+    "paths": [
+      "surfaces.prompts.items.clearReflectionStats.message"
     ]
   },
   "This device is not syncing": {

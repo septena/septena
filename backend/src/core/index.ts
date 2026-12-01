@@ -316,3 +316,82 @@ export function resolveDoSessions(
 export function doEndWins(current: string | null, incoming: string): boolean {
   return callCore("doEndWins", { current, incoming });
 }
+
+// ---- User stats (docs/USER_STATS_SPEC.md §4.1, ADR 0063) ----
+
+/// One `stat_days` row: a content-free count for one local day and metric.
+export interface StatRow {
+  day: string;
+  metric: string;
+  count: number;
+}
+
+export interface StatDelta {
+  day: string;
+  metric: string;
+  delta: number;
+}
+
+/// The task fields the stats rules read, with `endState` merged in from the
+/// task's conversation. Absent = none.
+export interface StatTask {
+  id: string;
+  kind?: string | null;
+  status: string;
+  dropReason?: string | null;
+  completedAt?: string | null;
+  created?: string | null;
+  createdAt?: string | null;
+  fadedAt?: string | null;
+  deferCount?: number | null;
+  source?: string | null;
+  deletedAt?: string | null;
+  endState?: string | null;
+}
+
+export interface StatClock {
+  /// The user's local day of the write (`homeTimezone`, UTC when unset).
+  localDay: string;
+  /// The account's current UTC offset in seconds.
+  utcOffsetSeconds: number;
+}
+
+/// The deltas of one task write. `before`/`after` are the stored rows around
+/// the write (null for an insert or a purge).
+export function classifyTaskTransition(
+  before: StatTask | null, after: StatTask | null, actor: string, clock: StatClock,
+): StatDelta[] {
+  return callCore("classifyTaskTransition", { before, after, actor, ...clock });
+}
+
+/// The deltas of one settings write (a weekly sweep: `fadeSweptAt`).
+export function classifySettingsTransition(
+  before: { fadeSweptAt?: string | null }, after: { fadeSweptAt?: string | null }, actor: string, clock: StatClock,
+): StatDelta[] {
+  return callCore("classifySettingsTransition", { before, after, actor, ...clock });
+}
+
+/// `rows` with `deltas` folded in: clamped at 0, rows at 0 dropped.
+export function applyStatDeltas(rows: StatRow[], deltas: StatDelta[]): StatRow[] {
+  return callCore("applyStatDeltas", { rows, deltas });
+}
+
+/// The history existing task rows still show (the one-time backfill).
+export function backfillStats(tasks: StatTask[], utcOffsetSeconds: number): StatRow[] {
+  return callCore("backfillStats", { tasks, utcOffsetSeconds });
+}
+
+export interface StatSummary {
+  weeks: Array<{ start: string; end: string; totals: Record<string, number> }>;
+  months: Array<{ month: string; totals: Record<string, number> }>;
+  foundations: { done: number; let_go: number; sweep: number; wrap_up: number };
+  recentSweeps: { weeks: number; count: number };
+  note: { id: string; params: Record<string, number> } | null;
+}
+
+/// The weekly and monthly totals, the foundations and at most one note.
+export function summarizeStats(input: {
+  rows: StatRow[]; today: string; weekEndsOn?: number; weeks?: number; months?: number;
+}): StatSummary {
+  return callCore("summarizeStats", input);
+}

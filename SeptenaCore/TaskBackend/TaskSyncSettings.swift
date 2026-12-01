@@ -110,6 +110,7 @@ enum SeptaskSyncedSettings {
       return s.listSort.map { .object($0.mapValues { .string($0) }) } ?? .null
     case "companionShowInbox": return s.companionShowInbox.map { .bool($0) } ?? .null
     case "companionDayRing": return s.companionDayRing.map { .bool($0) } ?? .null
+    case "showReflectionStats": return s.showReflectionStats.map { .bool($0) } ?? .null
     default: return .null
     }
   }
@@ -169,6 +170,12 @@ enum SeptaskSyncedSettings {
       switch v {
       case .null: s.companionDayRing = nil
       case .bool(let b): s.companionDayRing = b
+      default: return false
+      }
+    case "showReflectionStats":
+      switch v {
+      case .null: s.showReflectionStats = nil
+      case .bool(let b): s.showReflectionStats = b
       default: return false
       }
     case "agentCommentNotifications":

@@ -103,6 +103,20 @@ Defaults chosen in ST0 (mz can overrule each in #819):
 - **Export, clear, and delete:** Included in free lossless JSON export (`DATA_EXPORT_SPEC.md`, table `stat_days`). A "Clear reflection stats" action wipes `stat_days` without touching tasks. Deleting an account deletes `stat_days`.
 - **Admin / collective compatibility (ADR 0043, ADR 0058):** No new telemetry pipeline. Any future product-level aggregate (such as total tasks let go per week) uses the existing ADR 0043 / ADR 0058 counts-only `accountSummary` / daily snapshots / Workers Analytics Engine path, never with content and never shown back to users as peer comparisons.
 
+### 5.1 Server contract (ST1, #820)
+
+Built in `backend/src/store/stats.ts` (`StatBook`) and `TaskStore`. Defaults chosen in ST1 (mz can overrule each in #819):
+
+- **Table.** `stat_days (day TEXT, metric TEXT, count INTEGER, PRIMARY KEY (day, metric))` in the account's `TaskStore`. It is not a sync entity: it has no `rev`, no tombstones, and no push.
+- **What counts.** Every task write in `TaskStore.apply` (app, MCP agent, REST `/v1/tasks`, recurrence), every conversation write that changes `endState`, the server's own `endState` write when the user finishes a task from Review (`agent_assisted_done`), the server's unfade when a task goes to Review, and every `fadeSweptAt` settings write. The store reads the stored task row (with the conversation's `endState`) before and after the write, calls `classifyTaskTransition` / `classifySettingsTransition`, and folds the deltas with `applyStatDeltas` in the same transaction. A stats failure is logged (`stats_count_failed`) and never fails the write.
+- **Clock.** `localDay` and `utcOffsetSeconds` come from the synced `homeTimezone` (UTC when unset or unknown).
+- **Shared projects (§4 rule 4).** Another member's changes reach this store as `member:<id>` writes (`applyShared`), and share deliveries as `system:share`: they count nothing. Each member's own write counts in that member's own store. `ProjectStore` holds no stats.
+- **Backfill.** Default chosen: on the first wake of the store after the deploy (inside the migration, before any write can count), once (meta `statsBackfillV1`). `backfillStats` runs over every task row with `endState` merged in. Tasks whose first logged write is `member:*` or `system:share` are left out. Because: on wake no live count exists yet, so nothing counts twice. If the core refuses the input, the backfill is skipped for good and live counting goes on.
+- **Pull.** `GET /v1/sync/pull?…&statDays=1`. The page carries `statDays: [{day, metric, count}]` (every row, sorted by day then metric) when `since` is 0 or the rows changed after `since`; otherwise the key is absent. The client replaces its whole local table with it. Without the flag the key is never sent. Clients never push `stat_days` for a signed-in account.
+- **Seed.** `POST /v1/stats/seed` `{rows: [{day, metric, count}]}` (count 1…1,000,000, at most 15,000 rows, metric from `registry/stats.json`) answers `{seeded: true|false}`. Default chosen: a seed replaces every row, once, and only when the account never took a seed, was never cleared, and either has no rows, or is a new account (no tasks at its backfill) within 24 hours of its first counted change. Otherwise it is ignored (`seeded: false`). The client order on first sign-in: push the device's local tasks, then seed. Because: the upload's inserts count as captures and finishes, and the seed then replaces them with the device's own counts, so nothing counts twice; an existing account keeps its own history.
+- **Clear.** `POST /v1/stats/clear` answers `{cleared: <rows removed>}`. It deletes every row, never a task, and closes the seed and the backfill for good. New activity counts again from then on. A pull after it carries `statDays: []`.
+- **Export and delete.** The account copy (`copyExport`) carries the table. `DELETE /v1/account` removes it. The JSON backup table is in `DATA_EXPORT_SPEC.md` §3.1.
+
 ## 6. User-facing surfaces
 
 Progressive disclosure. Nothing is added to Today's chrome or sidebar badges.

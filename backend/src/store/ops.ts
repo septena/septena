@@ -122,4 +122,8 @@ export interface PullResult {
   changes: Array<{ entity: EntityName | "turn"; row: Record<string, unknown> }>;
   nextSince: number;
   hasMore: boolean;
+  /// `statDays=1` only (docs/USER_STATS_SPEC.md §5): every `stat_days` row,
+  /// sent when they changed after `since` or `since` is 0. Read-only: the
+  /// client replaces its copy and never pushes them.
+  statDays?: Array<{ day: string; metric: string; count: number }>;
 }
