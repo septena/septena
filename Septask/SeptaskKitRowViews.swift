@@ -605,6 +605,7 @@ final class KitSuggestionChipView: NSButton {
         .withSymbolConfiguration(config)
     }
     label.stringValue = title
+    invalidateIntrinsicContentSize()
     setAccessibilityLabel(String(localized: "File under \(title)",
                                  comment: "SeptaskKit: filing suggestion capsule"))
     syncFill()
@@ -626,6 +627,15 @@ final class KitSuggestionChipView: NSButton {
 
   override func resetCursorRects() {
     addCursorRect(bounds, cursor: .pointingHand)
+  }
+
+  /// The width the subviews need. The button cell's own size counts only its
+  /// (empty) title, and with `.required` hugging the capsule shrank to that
+  /// and squeezed the label to nothing. The 140pt cap still truncates it.
+  override var intrinsicContentSize: NSSize {
+    let glyph = glyphView.image?.size.width ?? 0
+    let text = ceil(label.intrinsicContentSize.width)
+    return NSSize(width: 8 + glyph + 4 + text + 8, height: 20)
   }
 
   /// The glyph and label never take the click: the whole capsule is the button.
