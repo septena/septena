@@ -268,14 +268,18 @@ fun TaskWhenSheet(
     languageTag: String,
     onDismiss: () -> Unit,
     onPick: (String?) -> Unit,
+    attribute: String = RegistryTaskAttributeIds.WHEN,
 ) {
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
     ) {
         Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
+            // Opened from a list (row menu, selection, Do Later), the board
+            // marks no day: the row already shows the date
+            // (docs/TASK_ROW_MENU_SPEC.md).
             TaskDateBoard(
-                attribute = RegistryTaskAttributeIds.WHEN,
+                attribute = attribute,
                 initialDay = null,
                 today = today,
                 languageTag = languageTag,
