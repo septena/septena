@@ -36,7 +36,7 @@ people.**
 | Memory | 30 days | 1 year | Everything |
 | People you share with | Join only | 1 | 10 |
 | Synced files | On the device | 10 GB | 50 GB |
-| Price | €0 | €70 a year, €7 a month | €139.99 a year, €14 a month |
+| Price | €0 | €70 a year, €7 a month | €140 a year, €14 a month |
 
 ### Memory
 
