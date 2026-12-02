@@ -449,16 +449,7 @@ fun AreasProjectsScreen(
                                 ),
                         )
                     }
-                    if (state.projects.isEmpty()) {
-                        item(key = "projects-empty") {
-                            Text(
-                                text = surfaceText(RegistryPlacesScreenIds.EMPTY_AREA_PROJECTS, "title", languageTag),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = mutedInk,
-                                modifier = taskListMotion().padding(horizontal = TaskCardMetrics.HeaderLeading, vertical = 4.dp),
-                            )
-                        }
-                    } else {
+                    if (state.projects.isNotEmpty()) {
                         itemsIndexed(state.projects, key = { _, it -> "project:${it.id}" }) { index, project ->
                             val (dropMod, isDropTargeted) = rememberTaskContainerDropTarget(
                                 id = "reorder-area-project-${project.id}",
@@ -527,7 +518,27 @@ fun AreasProjectsScreen(
                             isSelected = false,
                             isDark = isDark,
                             hasActiveTexture = hasActiveTexture,
-                            modifier = taskListMotion(),
+                            modifier = taskListMotion()
+                                .magicPlusSectionDrop(
+                                    id = "mp-area-tasks-${destination.id}",
+                                    enabled = onMagicPlusDrop != null,
+                                    onDrop = {
+                                        onMagicPlusDrop?.invoke(
+                                            QuickAddDraft(
+                                                areaId = destination.id,
+                                                position = visibleAreaTasks.firstOrNull()?.position.let(::positionAbove),
+                                            ),
+                                        )
+                                    },
+                                )
+                                .taskReorderSectionDrop(
+                                    id = "reorder-area-tasks-${destination.id}",
+                                    enabled = true,
+                                    onDrop = { ids ->
+                                        val topPos = unbandedAreaTasks.firstOrNull()?.position ?: 0.0
+                                        viewModel.reorderTasks(ids, positionsAbove(topPos, ids.size))
+                                    },
+                                ),
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -554,43 +565,6 @@ fun AreasProjectsScreen(
                                 )
                             }
                         }
-                    }
-                    item(key = "area-tasks-heading") {
-                        Text(
-                            text = surfaceText(RegistryPlacesScreenIds.TASKS_HEADING, "label", languageTag),
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = taskListMotion()
-                                .fillMaxWidth()
-                                .magicPlusSectionDrop(
-                                    id = "mp-area-tasks-${destination.id}",
-                                    enabled = onMagicPlusDrop != null,
-                                    onDrop = {
-                                        onMagicPlusDrop?.invoke(
-                                            QuickAddDraft(
-                                                areaId = destination.id,
-                                                position = visibleAreaTasks.firstOrNull()?.position.let(::positionAbove),
-                                            ),
-                                        )
-                                    },
-                                )
-                                .taskReorderSectionDrop(
-                                    id = "reorder-area-tasks-${destination.id}",
-                                    enabled = true,
-                                    onDrop = { ids ->
-                                        val topPos = unbandedAreaTasks.firstOrNull()?.position ?: 0.0
-                                        val newPositions = positionsAbove(topPos, ids.size)
-                                        viewModel.reorderTasks(ids, newPositions)
-                                    },
-                                )
-                                .padding(
-                                    start = TaskCardMetrics.HeaderLeading,
-                                    end = TaskCardMetrics.Margin,
-                                    top = 14.dp,
-                                    bottom = 6.dp,
-                                ),
-                        )
                     }
                     if (visibleAreaTasks.isEmpty()) {
                         item(key = "area-tasks-empty") {

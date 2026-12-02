@@ -43498,6 +43498,48 @@
         }
       }
     },
+    "The tasks on this device could not be removed, so nothing was replaced. Sign in again to try once more." : {
+      "comment" : "Generated from registry surfaces.accountSwitch.copy.failedReplace.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Aufgaben auf diesem Gerät konnten nicht entfernt werden. Es wurde nichts ersetzt. Melde dich noch einmal an, um es erneut zu versuchen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se pudieron eliminar las tareas de este dispositivo, así que no se reemplazó nada. Vuelve a iniciar sesión para intentarlo de nuevo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les tâches de cet appareil n’ont pas pu être supprimées. Rien n’a donc été remplacé. Reconnectez-vous pour réessayer."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non è stato possibile rimuovere le attività su questo dispositivo, quindi non è stato sostituito nulla. Accedi di nuovo per riprovare."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De taken op dit apparaat konden niet worden verwijderd, dus er is niets vervangen. Meld je opnieuw aan om het opnieuw te proberen."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível remover as tarefas deste dispositivo, então nada foi substituído. Entre novamente para tentar mais uma vez."
+          }
+        }
+      }
+    },
     "The work goes on elsewhere, in an issue or smaller tasks." : {
       "comment" : "Generated from registry destinations.destinations.review.groups.tracked.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",

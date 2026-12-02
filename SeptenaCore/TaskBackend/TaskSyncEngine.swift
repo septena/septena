@@ -178,9 +178,7 @@ final class TaskSyncEngine {
   /// account stays the owner of this device's data. Signing in again asks
   /// again and retries the wipe.
   struct AccountSwitchFailed: LocalizedError {
-    var errorDescription: String? {
-      "The tasks on this device could not be removed, so nothing was replaced. Sign in again to try once more."
-    }
+    var errorDescription: String? { RegistryAccountSwitch.failedReplace }
   }
 
   /// Asks the user before a sign-in with another account replaces the tasks on
