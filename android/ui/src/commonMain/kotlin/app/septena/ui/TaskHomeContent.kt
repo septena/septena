@@ -184,14 +184,36 @@ data class TaskSelection(
     /** Accessibility label of the selection checkbox (registry copy). */
     val toggleLabel: String = "",
     val onToggle: (String) -> Unit = {},
+    /**
+     * The row menu for a selection of two or more rows: registry `availability.selection`
+     * read with a selection count above one, so single-only actions drop out (#1120).
+     * Non-null: in select mode a long-press opens the row menu, as on iOS; null keeps
+     * long-press toggling the row.
+     */
+    val selectionMenuGroups: List<List<TaskRowMenuAction>>? = null,
+    /** The selected rows, for the selection menu's labels and filters (Unstar, Got It Back). */
+    val selectedTasks: List<TaskListItem> = emptyList(),
+    /** Runs a row-menu action on the selection ids it receives. */
+    val onSelectionAction: (Set<String>, String) -> Unit = { _, _ -> },
 ) {
     val isActive: Boolean get() = selectedIds.isNotEmpty()
+
+    /** In select mode a long-press opens the row menu instead of toggling the row. */
+    val longPressOpensMenu: Boolean get() = selectionMenuGroups != null
+
+    /**
+     * What the row menu of [taskId] acts on (iOS `SelectionActionTarget.resolve`): the whole
+     * selection when the row is in a selection of two or more, else null (the row only).
+     */
+    fun menuTarget(taskId: String): Set<String>? =
+        selectedIds.takeIf { selectionMenuGroups != null && taskId in it && it.size > 1 }
 }
 
 /**
  * Tap opens the task (or toggles selection while multi-select is active).
  * Long-press opens the task's context menu, matching iOS (`Select` inside the
- * menu enters multi-select mode).
+ * menu enters multi-select mode). In select mode a long-press opens the menu
+ * too when the host gives a selection menu ([TaskSelection.longPressOpensMenu]).
  */
 @OptIn(ExperimentalFoundationApi::class)
 fun Modifier.selectableTaskRow(
@@ -201,7 +223,9 @@ fun Modifier.selectableTaskRow(
     onMenu: () -> Unit,
 ): Modifier = combinedClickable(
     onClick = { if (selection.isActive) selection.onToggle(taskId) else onOpen(taskId) },
-    onLongClick = { if (selection.isActive) selection.onToggle(taskId) else onMenu() },
+    onLongClick = {
+        if (selection.isActive && !selection.longPressOpensMenu) selection.onToggle(taskId) else onMenu()
+    },
 )
 
 /**

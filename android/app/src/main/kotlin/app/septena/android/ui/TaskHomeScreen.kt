@@ -1449,6 +1449,9 @@ private fun TaskHomeScaffold(
     } else {
         destinationId
     }
+    val selectedTasks = remember(state.selectedIds, state.visibleTasks) {
+        state.visibleTasks.filter { it.id in state.selectedIds }
+    }
     val selection = TaskSelection(
         selectedIds = state.selectedIds,
         enabled = remember(effectiveSelectionDestId) {
@@ -1459,6 +1462,39 @@ private fun TaskHomeScaffold(
         },
         toggleLabel = selectToggleLabel,
         onToggle = homeViewModel::toggleSelection,
+        selectionMenuGroups = remember(effectiveSelectionDestId, languageTag, state.canComplete) {
+            selectionRowMenuGroups(effectiveSelectionDestId, languageTag, state.canComplete)
+        },
+        selectedTasks = selectedTasks,
+        onSelectionAction = { ids, actionId ->
+            // The menu targets the selection (TaskSelection.menuTarget), so the selection pickers serve it.
+            when (actionId) {
+                RegistryActionIds.TASK_WHEN -> selectionPicker = SelectionPicker.When
+                RegistryActionIds.TASK_DEADLINE -> selectionPicker = SelectionPicker.Deadline
+                RegistryActionIds.TASK_MOVE -> selectionPicker = SelectionPicker.List
+                RegistryActionIds.TASK_TAGS -> selectionPicker = SelectionPicker.Tags
+                RegistryActionIds.TASK_TOGGLE_STAR ->
+                    homeViewModel.setStarred(ids, starred = !selectedTasks.all { it.isStarred })
+                RegistryActionIds.TASK_DUPLICATE -> homeViewModel.duplicate(ids)
+                RegistryActionIds.TASK_SHARE -> homeViewModel.shareText(ids) { shareText ->
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, shareText)
+                    }
+                    context.startActivity(
+                        Intent.createChooser(
+                            intent,
+                            RegistryCatalog.actionTitle(RegistryActionIds.TASK_SHARE, languageTag = languageTag).orEmpty(),
+                        ),
+                    )
+                }
+                RegistryActionIds.TASK_TOGGLE_COMPLETE,
+                RegistryActionIds.TASK_DELETE -> homeViewModel.applyToSelection(actionId)
+                RegistryActionIds.TASK_GOT_IT_BACK -> homeViewModel.gotItBack(
+                    selectedTasks.filter { it.isWaiting && it.id in ids }.mapTo(HashSet()) { it.id },
+                )
+            }
+        },
     )
     LaunchedEffect(state.selectedIds) { allOnToday = homeViewModel.allOnToday(state.selectedIds) }
     val listSortCopy = remember(languageTag) { ListSortCopy.fromRegistry(languageTag) }
@@ -1608,6 +1644,38 @@ private fun TaskHomeScaffold(
                 homeViewModel.moveSelection(areaId, projectId)
             },
         )
+        // Deadline and Tags come from a selection's row menu (#1120); the date sheet marks no day.
+        SelectionPicker.Deadline -> TaskWhenSheet(
+            today = graph.clock.today(graph.clock.now()),
+            languageTag = languageTag,
+            attribute = RegistryTaskAttributeIds.DEADLINE,
+            onDismiss = { selectionPicker = null },
+            onPick = { day ->
+                selectionPicker = null
+                homeViewModel.setDeadline(state.selectedIds, day)
+                homeViewModel.clearSelection()
+            },
+        )
+        SelectionPicker.Tags -> {
+            val tagIds = remember { state.selectedIds }
+            SelectionTagsDialog(
+                graph = graph,
+                taskIds = tagIds,
+                title = remember(languageTag) {
+                    RegistryCatalog.taskAttributes(languageTag)
+                        .firstOrNull { it.id == RegistryTaskAttributeIds.TAGS }?.label.orEmpty()
+                },
+                doneTitle = RegistryCatalog.actionTitle(RegistryActionIds.TASK_SELECT, field = "activeTitle", languageTag = languageTag)
+                    .orEmpty(),
+                languageTag = languageTag,
+                onSetTag = { tagId, assign -> homeViewModel.setTag(tagIds, tagId, assign) },
+                onCreateTag = { name -> homeViewModel.createTag(tagIds, name) },
+                onDismiss = {
+                    selectionPicker = null
+                    homeViewModel.clearSelection()
+                },
+            )
+        }
         null -> Unit
     }
 
@@ -2442,12 +2510,30 @@ private fun addAndDo(
     }
 }
 
+/**
+ * The row menu for a selection of two or more tasks (#1120, iOS `SelectionActionTarget`): the
+ * registry drops the single-only actions, and Complete shows, as it does for a selection on iOS
+ * (one task completes from its checkbox). Null when no action is left.
+ */
+private fun selectionRowMenuGroups(
+    destinationId: String?,
+    languageTag: String,
+    canComplete: Boolean,
+): List<List<TaskRowMenuAction>>? =
+    taskRowMenuGroups(TASK_ROW_MENU, destinationId, languageTag, offersDo = false, selectedCount = 2)
+        .map { group -> group.filter { canComplete || it.id != RegistryActionIds.TASK_TOGGLE_COMPLETE } }
+        .filter { it.isNotEmpty() }
+        .takeIf { it.isNotEmpty() }
+
 private fun taskRowMenuGroups(
     menuId: String,
     destinationId: String?,
     languageTag: String,
     offersDo: Boolean,
+    /** Above one: the menu for a selection; single-only actions, the filing slot and Assign To drop out. */
+    selectedCount: Int = 1,
 ): List<List<TaskRowMenuAction>> {
+    val forSelection = selectedCount > 1
     val supportedActions = if (menuId == "task.recentlyDeleted") {
         setOf(RegistryActionIds.TASK_RESTORE, RegistryActionIds.TASK_DELETE_PERMANENTLY)
     } else if (menuId == TRACKED_ROW_MENU) {
@@ -2471,21 +2557,27 @@ private fun taskRowMenuGroups(
             RegistryActionIds.TASK_DUPLICATE,
             RegistryActionIds.TASK_SHARE,
             RegistryActionIds.TASK_SELECT,
+            RegistryActionIds.TASK_TOGGLE_COMPLETE.takeIf { forSelection },
             RegistryActionIds.TASK_DELETE,
         )
     }
     val context = RegistryActionContext(
         platform = RegistryPlatformIds.ANDROID,
         destinationId = destinationId,
-        selectedCount = 1,
+        selectedCount = selectedCount,
     )
-    val available = RegistryActionResolver.availableActionIds(context).toSet() + FILING_SUGGESTION_MENU_ID
+    val available = RegistryActionResolver.availableActionIds(context).toSet() +
+        listOfNotNull(FILING_SUGGESTION_MENU_ID.takeUnless { forSelection })
     val moveSubmenuTitle = RegistryCatalog.submenuTitle(menuId, MOVE_SUBMENU, languageTag)
     return RegistryCatalog.menuActionGroups(menuId, includeSlots = true).mapNotNull { group ->
         group.actionIds.mapNotNull { id ->
             if (id !in supportedActions || id !in available) return@mapNotNull null
             // The filing slot's title is the row's suggestion ("Move to <list>"); the menu names it.
-            val title = RegistryCatalog.actionTitle(id, languageTag = languageTag).orEmpty()
+            // A selection names Duplicate and Delete in the plural, as iOS does.
+            val pluralTitle = if (forSelection && id in SELECTION_PLURAL_TITLES) {
+                RegistryCatalog.actionTitle(id, field = "pluralTitle", languageTag = languageTag)
+            } else null
+            val title = pluralTitle ?: RegistryCatalog.actionTitle(id, languageTag = languageTag).orEmpty()
             TaskRowMenuAction(
                 id = id,
                 title = title,
@@ -2502,9 +2594,10 @@ private fun taskRowMenuGroups(
                 hiddenWhileAgentWaits = id == RegistryActionIds.TASK_DO,
                 icon = actionMenuIcon(id),
                 needsFilingSuggestion = id == FILING_SUGGESTION_MENU_ID,
-                moveSubmenuTitle = moveSubmenuTitle.takeIf { id == RegistryActionIds.TASK_MOVE },
+                // A selection's Move opens the list picker: the submenu files one task.
+                moveSubmenuTitle = moveSubmenuTitle.takeIf { id == RegistryActionIds.TASK_MOVE && !forSelection },
             )
-        }.withAssign(menuId, languageTag).takeIf { it.isNotEmpty() }
+        }.let { if (forSelection) it else it.withAssign(menuId, languageTag) }.takeIf { it.isNotEmpty() }
     }
 }
 
@@ -2523,6 +2616,9 @@ private fun List<TaskRowMenuAction>.withAssign(menuId: String, languageTag: Stri
 }
 
 private const val TASK_ROW_MENU = "task.row"
+
+/** The actions a selection's row menu names with their `pluralTitle`. */
+private val SELECTION_PLURAL_TITLES = setOf(RegistryActionIds.TASK_DUPLICATE, RegistryActionIds.TASK_DELETE)
 
 /** The row menu of Review ▸ Tracked (registry/actions.json `task.tracked`, ADR 0066). */
 private const val TRACKED_ROW_MENU = "task.tracked"
@@ -2578,7 +2674,7 @@ private val KEYBOARD_LIST_INDEX: Map<Key, Int> = mapOf(
     Key.Nine to 8,
 )
 
-private enum class SelectionPicker { When, List }
+private enum class SelectionPicker { When, List, Deadline, Tags }
 
 private sealed interface PendingFixedReschedule {
     data class SelectionWhen(val day: String) : PendingFixedReschedule

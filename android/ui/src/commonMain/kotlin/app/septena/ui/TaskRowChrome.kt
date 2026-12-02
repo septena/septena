@@ -962,15 +962,16 @@ fun TaskCardRow(
                 }
             }
 
-            if (rowMenuGroups.isNotEmpty() && !selecting) {
-                SeptenaContextMenu(
+            if (rowMenuGroups.isNotEmpty() && (!selecting || selection.longPressOpensMenu)) {
+                TaskRowContextMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                     isDark = isDark,
-                    groups = rowMenuGroups,
+                    rowMenuGroups = rowMenuGroups,
                     task = task,
+                    selection = selection,
                     accessibilityLabel = rowMenuAccessibilityLabel,
-                    onAction = { actionId -> onTaskAction(task.id, actionId) },
+                    onTaskAction = onTaskAction,
                 )
             }
         }
@@ -1046,7 +1047,7 @@ private fun Modifier.draggableTaskRow(
                                 change.consume()
                                 drag.endDrag(rowOrigin + change.position, density)
                             } else {
-                                if (selection.isActive) selection.onToggle(taskId) else onMenu()
+                                if (selection.isActive && !selection.longPressOpensMenu) selection.onToggle(taskId) else onMenu()
                             }
                             break
                         }
@@ -1133,6 +1134,53 @@ private fun TagOutlineChip(text: String, tint: Color) {
 }
 
 /**
+ * The row menu of [task]. It targets the selection when the row is in a selection of two
+ * or more (iOS `SelectionActionTarget.resolve`, #1120), else the row only.
+ */
+@Composable
+private fun TaskRowContextMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    isDark: Boolean,
+    rowMenuGroups: List<List<TaskRowMenuAction>>,
+    task: TaskListItem,
+    selection: TaskSelection,
+    accessibilityLabel: String,
+    onTaskAction: (String, String) -> Unit,
+) {
+    val targetIds = selection.menuTarget(task.id)
+    val selectionGroups = selection.selectionMenuGroups
+    if (targetIds != null && selectionGroups != null) {
+        val selected = selection.selectedTasks
+        SeptenaContextMenu(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            isDark = isDark,
+            groups = selectionGroups,
+            task = task,
+            accessibilityLabel = accessibilityLabel,
+            onAction = { actionId -> selection.onSelectionAction(targetIds, actionId) },
+            // An action shows when it applies to one selected task at least (Got It Back: one waits).
+            appliesTo = { action -> selected.isEmpty() || selected.any(action::appliesTo) },
+            // Unstar only when every selected task is starred (iOS).
+            isStarred = selected.isNotEmpty() && selected.all { it.isStarred },
+            // Move opens the list picker for the selection: the submenu files one task.
+            opensMoveSubmenu = false,
+        )
+    } else {
+        SeptenaContextMenu(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            isDark = isDark,
+            groups = rowMenuGroups,
+            task = task,
+            accessibilityLabel = accessibilityLabel,
+            onAction = { actionId -> onTaskAction(task.id, actionId) },
+        )
+    }
+}
+
+/**
  * iOS-style floating context menu (`UIContextMenu`): wider (`248.dp`), compact
  * `38.dp` rows, `14.dp` rounded glass-ish container, recessed `6.dp` section
  * separators, hairline inner dividers, and trailing icons on every action.
@@ -1146,6 +1194,12 @@ fun SeptenaContextMenu(
     task: TaskListItem,
     accessibilityLabel: String,
     onAction: (String) -> Unit,
+    /** Which actions show; the default reads [task] alone. */
+    appliesTo: (TaskRowMenuAction) -> Boolean = { it.appliesTo(task) },
+    /** Star or Unstar, and the filled star glyph. */
+    isStarred: Boolean = task.isStarred,
+    /** False: Move… runs its action instead of opening the destinations submenu. */
+    opensMoveSubmenu: Boolean = true,
 ) {
     val menuBg = if (isDark) {
         MaterialTheme.colorScheme.surfaceContainerHigh
@@ -1160,7 +1214,7 @@ fun SeptenaContextMenu(
     val rowDivider = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.32f else 0.42f)
     val destructiveRed = overdueRed(isDark)
 
-    val moveMenu = LocalTaskMoveMenu.current
+    val moveMenu = LocalTaskMoveMenu.current?.takeIf { opensMoveSubmenu }
     // Move ▸ opens in place: the menu shows the destinations with a back row (Compose has no nested menu).
     var showingMove by remember { mutableStateOf(false) }
     LaunchedEffect(expanded) { if (!expanded) showingMove = false }
@@ -1210,7 +1264,7 @@ fun SeptenaContextMenu(
             .semantics { contentDescription = accessibilityLabel },
     ) {
         val shown = groups
-            .map { group -> group.filter { it.appliesTo(task) } }
+            .map { group -> group.filter(appliesTo) }
             .filter { it.isNotEmpty() }
         val moveAction = shown.flatten().firstOrNull { it.moveSubmenuTitle != null }
         if (showingMove && moveMenu != null && moveAction != null) {
@@ -1251,7 +1305,7 @@ fun SeptenaContextMenu(
                     onAction(moveAction.id)
                 },
             ) {
-                TaskMenuActionGlyph(icon = moveAction.icon, tint = iconTint, isStarFilled = task.isStarred, size = 17.dp)
+                TaskMenuActionGlyph(icon = moveAction.icon, tint = iconTint, isStarFilled = isStarred, size = 17.dp)
             }
             return@DropdownMenu
         }
@@ -1267,7 +1321,7 @@ fun SeptenaContextMenu(
                     filing != null -> filingSuggestionLabel(filing.title)
                     opensMove -> action.moveSubmenuTitle.orEmpty()
                     action.selectedTitle != null || action.unselectedTitle != null ->
-                        if (task.isStarred) action.selectedTitle ?: action.title
+                        if (isStarred) action.selectedTitle ?: action.title
                         else action.unselectedTitle ?: action.title
                     else -> action.title
                 }
@@ -1292,7 +1346,7 @@ fun SeptenaContextMenu(
                                 TaskMenuActionGlyph(
                                     icon = action.icon,
                                     tint = rowIconTint,
-                                    isStarFilled = task.isStarred,
+                                    isStarFilled = isStarred,
                                     size = 17.dp,
                                 )
                             }
@@ -2419,14 +2473,15 @@ fun ReviewTaskCardRow(
             }
 
             if (rowMenuGroups.isNotEmpty()) {
-                SeptenaContextMenu(
+                TaskRowContextMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                     isDark = isDark,
-                    groups = rowMenuGroups,
+                    rowMenuGroups = rowMenuGroups,
                     task = task,
+                    selection = selection,
                     accessibilityLabel = rowMenuAccessibilityLabel,
-                    onAction = { actionId -> onTaskAction(task.id, actionId) },
+                    onTaskAction = onTaskAction,
                 )
             }
         }

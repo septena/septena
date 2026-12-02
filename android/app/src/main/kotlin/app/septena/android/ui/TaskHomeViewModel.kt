@@ -853,8 +853,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
-                    val order = state.value.visibleTasks.map { it.id }
-                    ids.sortedBy { id -> order.indexOf(id).let { if (it < 0) Int.MAX_VALUE else it } }
+                    inListOrder(ids)
                         .mapNotNull { id ->
                             graph.taskStore.record(EntityNames.TASK, id)
                                 ?.fields?.get(RegistryEntityFields.Task.TITLE).stringValue()
@@ -866,6 +865,12 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 if (text.isNotEmpty()) onReady(text)
             }.onFailure { errorMessage.value = it.message }
         }
+    }
+
+    /** [ids] in the order the list draws them; ids the list does not draw go last. */
+    private fun inListOrder(ids: Collection<String>): List<String> {
+        val order = state.value.visibleTasks.map { it.id }
+        return ids.sortedBy { id -> order.indexOf(id).let { if (it < 0) Int.MAX_VALUE else it } }
     }
 
     /** Selects every row of the list, or clears the selection when all are selected. */
@@ -1047,6 +1052,79 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 noteLocalChangeAndSync()
             }.onFailure { errorMessage.value = it.message }
         }
+    }
+
+    /** Star (true) or Unstar on [ids] from a selection's row menu (#1120), as one undo step. */
+    fun setStarred(ids: Set<String>, starred: Boolean) {
+        cue(RegistryHaptics.COMMIT)
+        selectionGesture(ids) { targets ->
+            graph.captureTaskEdits(targets) { id -> graph.taskMutator.setStarred(id, starred) }
+        }
+    }
+
+    /** Duplicate on [ids] from a selection's row menu: one undo step removes every copy. */
+    fun duplicate(ids: Set<String>) {
+        cue(RegistryHaptics.COMMIT)
+        selectionGesture(ids) { targets ->
+            val copies = mutableListOf<SyncRecord>()
+            try {
+                for (id in inListOrder(targets)) {
+                    graph.taskMutator.duplicate(id)?.let { copies.add(it.asSyncRecord()) }
+                }
+            } finally {
+                graph.taskUndoHistory.recordCreated(copies)
+            }
+        }
+    }
+
+    /** Got It Back on the waiting tasks of [ids] from a selection's row menu, as one undo step. */
+    fun gotItBack(ids: Set<String>) {
+        cue(RegistryHaptics.COMMIT)
+        selectionGesture(ids) { targets ->
+            graph.captureTaskEdits(targets) { id -> graph.taskMutator.gotItBack(id) }
+        }
+    }
+
+    /**
+     * Adds [tagId] to every task in [ids], or removes it from every task ([assign] false), as one
+     * undo step (iOS `TagPickerSheet(taskIDs:)`). The selection stays while the picker is open.
+     */
+    fun setTag(ids: Set<String>, tagId: String, assign: Boolean) {
+        cue(RegistryHaptics.COMMIT)
+        runGesture(ids) { targets ->
+            graph.captureTaskEdits(targets) { id -> writeTag(id, tagId, assign) }
+        }
+    }
+
+    /** Finds the tag named [name] or creates it, then adds it to every task in [ids] as one undo step. */
+    fun createTag(ids: Set<String>, name: String) {
+        val trimmed = name.trim().take(app.septena.core.generated.RegistryEntityLimits.TAG_NAME_MAX.toInt())
+        if (trimmed.isEmpty()) return
+        cue(RegistryHaptics.COMMIT)
+        runGesture(ids) { targets ->
+            val tag = graph.taskStore.records(EntityNames.TAG).firstOrNull { record ->
+                record.deletedAt == null &&
+                    record.fields[RegistryEntityFields.Tag.NAME].stringValue()?.equals(trimmed, ignoreCase = true) == true
+            } ?: graph.registryEntityMutator.create(
+                EntityNames.TAG,
+                mapOf(RegistryEntityFields.Tag.NAME to JsonValue.StringValue(trimmed)),
+            )
+            graph.captureTaskEdits(targets) { id -> writeTag(id, tag.id, assign = true) }
+        }
+    }
+
+    private suspend fun writeTag(id: String, tagId: String, assign: Boolean) {
+        val current = (graph.taskStore.record(EntityNames.TASK, id)?.fields?.get(RegistryEntityFields.Task.TAGS) as? JsonValue.ArrayValue)
+            ?.values?.mapNotNull { it.stringValue() }.orEmpty()
+        val next = if (assign) (current + tagId).distinct() else current - tagId
+        if (next != current) graph.taskMutator.setTags(id, next)
+    }
+
+    /** Runs [gesture], which records its own undo step, on [ids] from a selection's row menu, and ends the selection. */
+    private fun selectionGesture(ids: Set<String>, gesture: suspend (Set<String>) -> Unit) {
+        if (ids.isEmpty()) return
+        selectedIds.value = selectedIds.value - ids
+        runGesture(ids, gesture)
     }
 
     private fun batch(write: suspend (String) -> Unit) =
@@ -1394,18 +1472,33 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         }
     }
 
-    fun shareText(id: String, onReady: (String) -> Unit) {
+    fun shareText(id: String, onReady: (String) -> Unit) = shareText(setOf(id), onReady)
+
+    /**
+     * Share text (iOS `TaskShareText`): one task is its title and notes; several tasks are their
+     * titles, one per line in list order. Sharing several tasks ends the selection, as Copy does.
+     */
+    fun shareText(ids: Set<String>, onReady: (String) -> Unit) {
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
-                    val task = graph.taskStore.record(EntityNames.TASK, id) ?: error("Task is unavailable")
-                    val title = task.fields[RegistryEntityFields.Task.TITLE].stringValue().orEmpty()
-                    val notes = task.fields[RegistryEntityFields.Task.NOTES].stringValue()
-                        ?.trim()
-                        .orEmpty()
-                    if (notes.isEmpty()) title else "$title\n\n$notes"
+                    val tasks = inListOrder(ids).mapNotNull { graph.taskStore.record(EntityNames.TASK, it) }
+                    if (tasks.isEmpty()) error("Task is unavailable")
+                    val task = tasks.singleOrNull()
+                    if (task == null) {
+                        tasks.joinToString("\n") { it.fields[RegistryEntityFields.Task.TITLE].stringValue().orEmpty() }
+                    } else {
+                        val title = task.fields[RegistryEntityFields.Task.TITLE].stringValue().orEmpty()
+                        val notes = task.fields[RegistryEntityFields.Task.NOTES].stringValue()
+                            ?.trim()
+                            .orEmpty()
+                        if (notes.isEmpty()) title else "$title\n\n$notes"
+                    }
                 }
-            }.onSuccess(onReady).onFailure { errorMessage.value = it.message }
+            }.onSuccess { text ->
+                if (ids.size > 1) selectedIds.value = selectedIds.value - ids
+                onReady(text)
+            }.onFailure { errorMessage.value = it.message }
         }
     }
 
