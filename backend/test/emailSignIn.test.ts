@@ -85,6 +85,7 @@ async function makeHarness(opts: { enabled?: boolean; failSend?: boolean } = {})
   const lastCode = () => /(\d{6})/.exec(sent.at(-1)!.text)![1];
   const app = new Hono();
   app.get("/oauth/authorize", oauth.authorize);
+  app.get("/oauth/pair/status", oauth.pairStatus);
   app.get("/oauth/pair/continue", oauth.pairContinue);
   app.post("/oauth/pair/email", oauth.pairEmail);
   app.post("/oauth/token", oauth.token);
@@ -222,6 +223,11 @@ describe("email sign-in", () => {
     assert.equal(foreign.status, 403);
     const ok = await h.page("/oauth/pair/email", { method: "POST", headers, body });
     assert.equal(ok.status, 200);
+    // The page's poll only reads: it must leave the approval for the real continue.
+    const polled = await h.page("/oauth/pair/status", { headers: { Cookie: cookie } });
+    assert.deepEqual(await polled.json(), { state: "done" });
+    const polledAgain = await h.page("/oauth/pair/status", { headers: { Cookie: cookie } });
+    assert.deepEqual(await polledAgain.json(), { state: "done" });
     const done = await h.page("/oauth/pair/continue", { headers: { Cookie: cookie } });
     assert.equal(done.status, 302);
     const loc = new URL(done.headers.get("Location") ?? "");
