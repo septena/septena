@@ -1,5 +1,9 @@
 package app.septena.android.ui
 
+import app.septena.ui.waitingField
+import app.septena.ui.waitingLabel
+import app.septena.ui.countPhrase
+import app.septena.ui.formatShortLocalDay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -48,29 +52,16 @@ internal object WaitingCopy {
         ?.get(RegistryEntityFields.Task.WAITING_ON)?.max?.toInt() ?: DEFAULT_NAME_MAX
 
     /** A field of the `waiting` surface by its dotted path ("sheet.checkBack.title"), localized. */
-    fun field(path: String, languageTag: String): String {
-        var node: JsonValue? = RegistryCatalog.surface(RegistrySurfaceIds.WAITING)
-        for (key in path.split('.')) node = (node as? JsonValue.ObjectValue)?.fields?.get(key)
-        val raw = node.stringValue().orEmpty()
-        return RegistryCatalog.localizedString(raw, languageTag) ?: raw
-    }
+    fun field(path: String, languageTag: String): String = waitingField(path, languageTag)
 
     /** How many days the sheet proposes for the day to chase. */
     fun defaultCheckBackDays(): Long =
         RegistryCatalog.surface(RegistrySurfaceIds.WAITING)?.fields?.get("defaultCheckBackDays").longValue()
             ?: DEFAULT_CHECK_BACK_DAYS
 
-    /**
-     * "Waiting on Anna · 5 days". A wait that started today shows the name alone: "0 days" says
-     * nothing.
-     */
-    fun label(name: String, since: String?, today: LocalDate, languageTag: String): String {
-        val base = field("label.format", languageTag).replace("{name}", name)
-        val start = since?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() } ?: return base
-        val days = ChronoUnit.DAYS.between(start, today).toInt()
-        if (days <= 0) return base
-        return "$base · ${countPhrase(RegistryCountPhraseIds.WAITING_DAYS, days, languageTag)}"
-    }
+    /** "Waiting on Anna · 5 days" (shared with Windows, `app.septena.ui.waitingLabel`). */
+    fun label(name: String, since: String?, today: LocalDate, languageTag: String): String =
+        waitingLabel(name, since, today, languageTag)
 
     private const val DEFAULT_NAME_MAX = 80
     private const val DEFAULT_CHECK_BACK_DAYS = 7L

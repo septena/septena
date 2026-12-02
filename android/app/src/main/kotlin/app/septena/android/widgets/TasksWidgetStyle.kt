@@ -12,8 +12,8 @@ import android.graphics.RectF
 import android.os.Build
 import android.widget.RemoteViews
 import androidx.compose.ui.graphics.toArgb
-import app.septena.android.ui.registryColor
-import app.septena.android.ui.registryThemeColors
+import app.septena.ui.registryColor
+import app.septena.ui.registryThemeColors
 import app.septena.android.ui.textScaleFactor
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog

@@ -24,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -33,8 +32,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.TaskRowItem
-import app.septena.core.booleanValue
-import app.septena.core.generated.RegistryInk
 import app.septena.core.generated.RegistryClearedMotion
 import app.septena.core.generated.RegistryCheckbox
 import app.septena.core.generated.RegistryCompletionMotion
@@ -42,10 +39,8 @@ import app.septena.core.generated.RegistryLeaveMotion
 import app.septena.core.generated.RegistryRemoteMomentMotion
 import app.septena.core.generated.RegistrySymbolMotion
 import app.septena.core.generated.RegistrySettingKeys
-import app.septena.core.generated.RegistryIconIds
 import app.septena.core.generated.RegistryTaskRowIds
 import app.septena.core.generated.RegistryPointerHover
-import app.septena.core.stringValue
 import app.septena.android.SeptenaAndroidApp
 import app.septena.ui.ClearedMotionConfig
 import app.septena.ui.CompletionMotionConfig
@@ -62,6 +57,9 @@ import app.septena.ui.TaskRowAnatomy
 import app.septena.ui.TaskRowFace
 import app.septena.ui.TaskRowPart
 import app.septena.ui.TaskRowPartKind
+import app.septena.ui.registryThemeColors
+import app.septena.ui.withRegistryAccent
+import app.septena.ui.withRegistryInk
 
 /** The appearance store, for the Settings picker. Null outside [SeptenaAndroidTheme]. */
 val LocalAppearanceStore = staticCompositionLocalOf<AppearanceStore?> { null }
@@ -105,7 +103,7 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
         }
         // Error / destructive red: the app's one soft red (tokens.json overdueRed),
         // not Material's default or the wallpaper's dynamic error tone.
-        systemColors.withAccent(themeColors).withInk(darkTheme)
+        systemColors.withRegistryAccent(themeColors).withRegistryInk(darkTheme)
             .copy(error = app.septena.ui.overdueRed(darkTheme))
     }
 
@@ -174,96 +172,6 @@ private val SeptenaRippleAlpha = RippleAlpha(
     pressedAlpha = 0.10f,
 )
 
-/** Resolved theme colors for one fruit accent in one mode. */
-internal data class RegistryThemeColors(
-    val accent: Color,
-    val onAccent: Color,
-    /** Color of the Today glyph: gold under Colorful, the accent under every other fruit. */
-    val todayGlyph: Color,
-    /** Accent wash behind a selected item (tokens.json `selection`). */
-    val selectionAlpha: Float,
-    /** Fill for the Magic Plus orb: Persimmon under Colorful, else the chosen accent (iOS `magicPlusSwiftUIColor`). */
-    val magicPlus: Color,
-    /** Paired glyph ink on the Magic Plus orb (iOS `magicPlusInkSwiftUIColor`). */
-    val magicPlusInk: Color,
-)
-
-/** One accent from registry/tokens.json `fruitAccents`. */
-internal data class FruitAccent(
-    val id: String,
-    val name: String,
-    val light: Color,
-    val dark: Color,
-    val checkLight: Color,
-    val checkDark: Color,
-    val multicolor: Boolean,
-) {
-    fun color(dark: Boolean): Color = if (dark) this.dark else light
-    fun check(dark: Boolean): Color = if (dark) checkDark else checkLight
-}
-
-internal object FruitAccents {
-    val all: List<FruitAccent> by lazy {
-        val tokens = RegistryCatalog.document("tokens")
-        (tokens.fields["fruitAccents"] as? JsonValue.ArrayValue)?.values.orEmpty()
-            .mapNotNull { it as? JsonValue.ObjectValue }
-            .map { fruit ->
-                FruitAccent(
-                    id = requireNotNull(fruit.fields["id"].stringValue()) { "Accent without id" },
-                    name = fruit.fields["name"].stringValue().orEmpty(),
-                    light = registryColor(fruit.fields["light"]),
-                    dark = registryColor(fruit.fields["dark"]),
-                    checkLight = registryColor(fruit.fields["checkLight"]),
-                    checkDark = registryColor(fruit.fields["checkDark"]),
-                    multicolor = fruit.fields["multicolor"].booleanValue() ?: false,
-                )
-            }
-            .also { require(it.isNotEmpty()) { "Missing fruitAccents in registry/tokens.json" } }
-    }
-
-    /**
-     * Persimmon, the Septena mark. The welcome, the sign-in steps and the beta screen always wear
-     * it, whatever accent the user picked (Apple `onboardingSwiftUIColor`).
-     */
-    val persimmon: FruitAccent by lazy { all.firstOrNull { it.id == "persimmon" } ?: all.first() }
-
-    /** The chosen accent, or the first one (Colorful) for an unknown id. */
-    fun resolve(id: String): FruitAccent = all.firstOrNull { it.id == id } ?: all.first()
-}
-
-/** Accent, on-accent, Today and selection colors from registry/tokens.json. Unit-tested (F3, #344). */
-internal fun registryThemeColors(darkTheme: Boolean, accentId: String): RegistryThemeColors {
-    val tokens = RegistryCatalog.document("tokens")
-    val fruit = FruitAccents.resolve(accentId)
-    val accent = fruit.color(darkTheme)
-    val tokenColors = tokens.fields["colors"] as? JsonValue.ObjectValue
-        ?: error("Missing semantic colors in registry/tokens.json")
-    // tokens.json `multicolorGlyphs`: under the multicolor fruit a glyph keeps
-    // its semantic color (the Today sun in gold); every other fruit tints it.
-    val glyphs = (tokens.fields["multicolorGlyphs"] as? JsonValue.ObjectValue)
-        ?.fields?.get("glyphs") as? JsonValue.ObjectValue
-    val todayKey = glyphs?.fields?.get(RegistryIconIds.LIST_TODAY).stringValue()
-    val todayGlyph = if (fruit.multicolor && todayKey != null) registryColor(tokenColors.fields[todayKey]) else accent
-    val selection = tokens.fields["selection"] as? JsonValue.ObjectValue
-    val alphaKey = if (darkTheme) "emphasizedAlphaDark" else "emphasizedAlphaLight"
-    val alpha = (selection?.fields?.get(alphaKey) as? JsonValue.DecimalValue)?.value?.toFloat() ?: 0.22f
-    // Under Colorful, the Magic Plus orb wears brand Persimmon so it reads as Septena,
-    // not as a stock blue button (matches Apple `AppearancePreferences.brandFruit`).
-    val brandFruit = if (fruit.multicolor) {
-        FruitAccents.all.firstOrNull { it.id == "persimmon" } ?: fruit
-    } else {
-        fruit
-    }
-    return RegistryThemeColors(
-        accent = accent,
-        onAccent = fruit.check(darkTheme),
-        todayGlyph = todayGlyph,
-        selectionAlpha = alpha,
-        magicPlus = brandFruit.color(darkTheme),
-        magicPlusInk = brandFruit.check(darkTheme),
-    )
-}
-
 /** Text size factor for a step, from tokens.json `textScale`. */
 internal fun textScaleFactor(step: Int): Float {
     val scale = RegistryCatalog.document("tokens").fields["textScale"] as? JsonValue.ObjectValue
@@ -275,47 +183,6 @@ internal fun textScaleFactor(step: Int): Float {
         is JsonValue.IntegerValue -> factor.value.toFloat()
         else -> 1f
     }
-}
-
-private fun ColorScheme.withAccent(theme: RegistryThemeColors): ColorScheme {
-    // Selected and emphasized containers are an accent wash with normal ink
-    // (docs/DesignSpec.md §4.5), never a solid bar with white text.
-    val wash = theme.accent.copy(alpha = theme.selectionAlpha).compositeOver(surface)
-    return copy(
-        primary = theme.accent,
-        onPrimary = theme.onAccent,
-        primaryContainer = wash,
-        onPrimaryContainer = onSurface,
-        secondary = theme.todayGlyph,
-        // Black ink on the Today gold; the accent pairs with its own check ink.
-        onSecondary = if (theme.todayGlyph == theme.accent) theme.onAccent else Color.Black,
-        secondaryContainer = wash,
-        onSecondaryContainer = onSurface,
-        tertiary = theme.accent,
-        onTertiary = theme.onAccent,
-        tertiaryContainer = wash,
-        onTertiaryContainer = onSurface,
-    )
-}
-
-/**
- * Text tones from registry/tokens.json `ink`, the same values the Apple label colors have:
- * `onSurface` is primary, `onSurfaceVariant` is secondary. The Material defaults (and the
- * dynamic scheme) are a darker gray than the other platforms.
- */
-private fun ColorScheme.withInk(darkTheme: Boolean): ColorScheme {
-    val primary = Color(if (darkTheme) RegistryInk.PRIMARY_DARK else RegistryInk.PRIMARY_LIGHT)
-    val secondary = Color(if (darkTheme) RegistryInk.SECONDARY_DARK else RegistryInk.SECONDARY_LIGHT)
-    return copy(onSurface = primary, onBackground = primary, onSurfaceVariant = secondary)
-}
-
-internal fun registryColor(value: JsonValue?): Color {
-    val hex = requireNotNull(value.stringValue()) { "Missing color token" }.removePrefix("#")
-    val rgb = requireNotNull(hex.toLongOrNull(16)) { "Invalid color token '#$hex'" }
-    // Color(Long) reads 0xAARRGGBB in sRGB. Color(ULong) is the packed internal
-    // form, whose low bits name the color space: 0xFF…RRGGBB there read as
-    // color space 63 and crashed at launch (ArrayIndexOutOfBounds, index 63).
-    return Color(0xFF000000L or rgb)
 }
 
 /**

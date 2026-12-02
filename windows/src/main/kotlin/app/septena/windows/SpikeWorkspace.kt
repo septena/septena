@@ -41,6 +41,7 @@ import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.stringValue
 import app.septena.store.SqlDelightTaskStore
+import app.septena.ui.TaskRowMetadataCatalog
 import app.septena.store.db.SeptenaDatabase
 import app.septena.sharedcore.RescheduleMode
 import app.septena.windows.platform.ClientIdentity
@@ -75,7 +76,13 @@ internal class SpikeWorkspace(
             it.deletedAt == null &&
                 it.fields[RegistryEntityFields.Task.STATUS].stringValue() == RegistryEntityEnums.TaskStatus.CHECKLIST_CHECKED
         }
-        return desktopTaskLists(records, places(records), clock, languageTag, checked).copy(
+        val catalog = TaskRowMetadataCatalog.load(store)
+        val conversations = store.records(RegistryEntityNames.CONVO).filter { it.deletedAt == null }
+            .mapNotNull { record ->
+                runCatching { TaskConversation.from(record, store.turns(record.id)) }.getOrNull()?.let { record.id to it }
+            }.toMap()
+        val showAging = settings.value(RegistrySettingKeys.TASKS_SHOW_AGING).booleanValue() ?: true
+        return desktopTaskLists(records, places(records), clock, languageTag, checked, catalog, conversations, showAging).copy(
             agentsPaused = settings.value(RegistrySettingKeys.AGENTS_PAUSED).booleanValue() == true,
         )
     }

@@ -10,7 +10,6 @@
     "widgets": ["SeptaskWidgets/SeptaskTasksWidgetViews.swift", "SeptaskWidgets/WidgetStyle.swift"]
   },
   "gaps": [
-    { "platform": "windows", "ids": ["taskRow.box.open", "taskRow.box.proposal", "taskRow.box.done", "taskRow.box.unread", "taskRow.box.today", "taskRow.box.faded"], "issue": "https://github.com/septena/septena/issues/1089", "note": "Windows reuses the Android renderer but does not fill its inputs or theme colors." },
     { "platform": "watch", "ids": ["taskRow.box.open", "taskRow.box.proposal", "taskRow.box.done", "taskRow.box.unread", "taskRow.box.today", "taskRow.box.faded"], "issue": "https://github.com/septena/septena/issues/1090" },
     { "platform": "widgets", "ids": ["taskRow.box.unread"], "notApplicable": "The widget snapshot carries no read state, so a row has no unread-context dot." }
   ],

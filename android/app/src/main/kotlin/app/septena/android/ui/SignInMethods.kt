@@ -1,5 +1,6 @@
 package app.septena.android.ui
 
+import app.septena.ui.registryPlural
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth

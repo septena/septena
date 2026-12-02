@@ -1,5 +1,6 @@
 package app.septena.android.ui
 
+import app.septena.ui.FruitAccents
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent

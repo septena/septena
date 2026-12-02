@@ -1,6 +1,6 @@
 package app.septena.android.widgets
 
-import app.septena.android.ui.formatShortLocalDay
+import app.septena.ui.formatShortLocalDay
 import app.septena.core.DayClock
 import app.septena.core.JsonValue
 import app.septena.core.ProjectShare
