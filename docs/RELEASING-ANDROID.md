@@ -146,7 +146,7 @@ As set up on 2026-12-02:
 - Google Cloud project `septena-release` (org `centaur-labs.io`) holds two
   service accounts: `play-publisher` (CI uploads, key in the GitHub secret
   `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`) and `beta-groups` (manager of the group
-  `septena-android-beta@centaur-labs.io`, key in the Worker secret
+  `septena-android-beta` (on the Centaur Labs Google domain), key in the Worker secret
   `PLAY_GROUPS_SA_JSON`).
 - The console could not save a downloaded key file, so each key was made
   locally (`openssl req -x509 -newkey rsa:2048`), its certificate was pasted
