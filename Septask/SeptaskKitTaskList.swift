@@ -159,8 +159,9 @@ final class SeptaskKitTaskListController: NSViewController {
     /// (docs/LIST_SORT_SPEC.md §6). Not selectable: it carries no task.
     case sortIndicator(String)
     /// This week's Done and Let go on top of the Logbook (#56,
-    /// `KitWeeklyReflectionCell`). Not selectable: it carries no task.
-    case weeklyReflection(WeeklyReflection)
+    /// `KitWeeklyReflectionCell`). Not selectable: it carries no task. A
+    /// click opens the Logbook Rhythm (`rhythm` non-nil while open, ST3 #818).
+    case weeklyReflection(WeeklyReflection, rhythm: LogbookRhythm?, detailsOpen: Bool)
 
     var key: String {
       switch self {
@@ -938,6 +939,12 @@ final class SeptaskKitTaskListController: NSViewController {
     remeasureNotesRowIfWidthChanged()
   }
 
+  /// The Logbook Rhythm under the Weekly Reflection is open (§6.2). Not
+  /// stored: the Logbook always opens with it collapsed.
+  private var rhythmOpen = false
+  /// Its Details disclosure is open.
+  private var rhythmDetailsOpen = false
+
   /// The areas and projects whose notes the user unfolded, in this window.
   private var unfoldedNotes = Set<String>()
   /// The table width the notes row was last measured at.
@@ -1338,8 +1345,18 @@ final class SeptaskKitTaskListController: NSViewController {
     let sortRows: [Row] = ListSort.indicator(listSort).map { [.sortIndicator($0)] } ?? []
     // The Weekly Reflection header on the Logbook's Completed view (#56),
     // under its bar, as on iPhone and iPad.
+    // A click opens the Logbook Rhythm under it (§6.2, ST3 #818); leaving
+    // the Logbook closes it, so it always opens collapsed.
+    if filter != .logbook {
+      rhythmOpen = false
+      rhythmDetailsOpen = false
+    }
     let reflectionRows: [Row] = filter == .logbook && !showingRecentlyDeleted
-      ? WeeklyReflection.current(today: DayClock.appToday).map { [.weeklyReflection($0)] } ?? []
+      ? WeeklyReflection.current(today: DayClock.appToday).map { reflection in
+        [.weeklyReflection(reflection,
+                           rhythm: rhythmOpen ? LogbookRhythm.current(today: DayClock.appToday) : nil,
+                           detailsOpen: rhythmDetailsOpen)]
+      } ?? []
       : []
     let titleRows: [Row] = (screenTitleRow().map { [$0] } ?? []) + sortRows + doRows + logbookBarRows
       + reflectionRows + tagBarRows
@@ -6158,7 +6175,8 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     // same visual weight a big navigation title would carry.
     case .screenTitle: return SeptenaTypeScale.size(.title2) + 40
     case .sortIndicator: return KitSortIndicatorCell.height
-    case .weeklyReflection(let reflection): return KitWeeklyReflectionCell.height(for: reflection)
+    case .weeklyReflection(let reflection, let rhythm, let detailsOpen):
+      return KitWeeklyReflectionCell.height(for: reflection, rhythm: rhythm, detailsOpen: detailsOpen)
     case .logbookBar: return 38
     case .tagFilterBar: return 34
     case .projectTarget: return SeptaskKitTheme.rowHeight
@@ -7085,11 +7103,22 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       }
       return cell
 
-    case .weeklyReflection(let reflection):
+    case .weeklyReflection(let reflection, let rhythm, let detailsOpen):
       let identifier = NSUserInterfaceItemIdentifier("weeklyReflectionCell")
       let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? KitWeeklyReflectionCell
         ?? KitWeeklyReflectionCell(identifier: identifier)
-      cell.configure(reflection)
+      cell.configure(reflection, rhythm: rhythm, detailsOpen: detailsOpen)
+      cell.onToggle = { [weak self] in
+        guard let self else { return }
+        self.rhythmOpen.toggle()
+        if !self.rhythmOpen { self.rhythmDetailsOpen = false }
+        self.reload(animated: true)
+      }
+      cell.onToggleDetails = { [weak self] in
+        guard let self else { return }
+        self.rhythmDetailsOpen.toggle()
+        self.reload(animated: true)
+      }
       return cell
 
     case .sortIndicator(let line):

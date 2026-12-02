@@ -817,6 +817,8 @@ private struct SeptaskPrivacyPane: View {
 
       SeptaskDeviceStorageSection()
 
+      SeptaskClearReflectionStatsSection()
+
       if let transfer = RegistrySettings.section("transfer", page: RegistrySettings.PageID.privacy) {
         Section {
           ForEach(transfer.items.filter { $0.kind == "pageLink" }) { item in
@@ -834,6 +836,54 @@ private struct SeptaskPrivacyPane: View {
     #if os(iOS)
     .navigationBarTitleDisplayMode(.inline)
     #endif
+  }
+}
+
+/// Settings ▸ Privacy & Data ▸ Clear reflection stats
+/// (docs/USER_STATS_SPEC.md §6 item 4, ST3 #818). A confirm prompt, then
+/// `StatDays.clear()`: signed in, the server deletes its rows first; signed
+/// out, the local table only. A failure changes nothing and says so. Tasks
+/// never change.
+private struct SeptaskClearReflectionStatsSection: View {
+  @State private var confirming = false
+  @State private var clearing = false
+  @State private var failed = false
+
+  private static let prompt = RegistryPrompts.fixed[.clearReflectionStats]
+
+  var body: some View {
+    Section {
+      Button {
+        failed = false
+        confirming = true
+      } label: {
+        Label(RegistrySurfaces.weeklyReflectionClearTitle, systemImage: "arrow.counterclockwise")
+      }
+      .disabled(clearing)
+      if failed {
+        Text(RegistrySurfaces.weeklyReflectionClearFailed)
+          .font(.footnote)
+          .foregroundStyle(.secondary)
+      }
+    }
+    .confirmationDialog(Self.prompt?.title ?? "", isPresented: $confirming, titleVisibility: .visible) {
+      Button(Self.prompt?.confirmTitle ?? "", role: .destructive) {
+        Task { await clear() }
+      }
+      Button(RegistryPrompts.cancelTitle, role: .cancel) {}
+    } message: {
+      Text(Self.prompt?.message ?? "")
+    }
+  }
+
+  private func clear() async {
+    clearing = true
+    defer { clearing = false }
+    do {
+      try await StatDays.shared.clear()
+    } catch {
+      failed = true
+    }
   }
 }
 

@@ -452,8 +452,8 @@ struct WeeklyReflection: Equatable {
 /// the last twelve weeks of Done and Let go, and this week's and this
 /// month's captures and moves. Every number comes from the core's
 /// `summarizeStats`; nothing here adds days into weeks. The SwiftUI card
-/// (`LogbookRhythmCard`) and the AppKit cell (`KitWeeklyReflectionCell`)
-/// both draw this value.
+/// (`WeeklyReflectionHeader` in the Logbook) and the AppKit cell
+/// (`KitWeeklyReflectionCell`) both draw this value.
 struct LogbookRhythm: Equatable {
   /// The weeks the chart draws, and the weeks `summarizeStats` returns.
   static let weekCount = 12
@@ -600,5 +600,50 @@ struct LogbookRhythm: Equatable {
     func side(_ variant: String?) -> String { variant == "dark" ? fruit.darkHex : fruit.lightHex }
     return (side(RegistrySurfaces.logbookRhythmMarkLightVariant[metric]),
             side(RegistrySurfaces.logbookRhythmMarkDarkVariant[metric]))
+  }
+}
+
+extension LogbookRhythm {
+  /// One Foundations cell: number over label, an optional line under it.
+  struct FoundationCell: Equatable {
+    let id: String
+    let label: String
+    let value: Int
+    let note: String?
+  }
+
+  /// Done, Let go, Sweeps (with the recent-sweeps line), then Wrap-ups only
+  /// above 0. Both shells draw these cells in this order.
+  var foundationCells: [FoundationCell] {
+    var cells = [
+      FoundationCell(id: "done", label: RegistrySurfaces.weeklyReflectionDoneLabel, value: done, note: nil),
+      FoundationCell(id: "letGo", label: RegistrySurfaces.weeklyReflectionLetGoLabel, value: letGo, note: nil),
+      FoundationCell(id: "sweeps", label: RegistrySurfaces.logbookRhythmFoundationsSweepsLabel,
+                     value: sweeps, note: recentSweeps),
+    ]
+    if wrapUps > 0 {
+      cells.append(FoundationCell(id: "wrapUps", label: RegistrySurfaces.logbookRhythmFoundationsWrapUpsLabel,
+                                  value: wrapUps, note: nil))
+    }
+    return cells
+  }
+
+  /// One Details row: this week's and this month's count.
+  struct DetailRow: Equatable {
+    let label: String
+    let week: Int
+    let month: Int
+  }
+
+  /// Captured by you, Captured by agents, Moved.
+  var detailRows: [DetailRow] {
+    [
+      DetailRow(label: RegistrySurfaces.logbookRhythmDetailsCapturedByYou,
+                week: thisWeek.capturedByYou, month: thisMonth.capturedByYou),
+      DetailRow(label: RegistrySurfaces.logbookRhythmDetailsCapturedByAgents,
+                week: thisWeek.capturedByAgents, month: thisMonth.capturedByAgents),
+      DetailRow(label: RegistrySurfaces.logbookRhythmDetailsMoved,
+                week: thisWeek.moved, month: thisMonth.moved),
+    ]
   }
 }
