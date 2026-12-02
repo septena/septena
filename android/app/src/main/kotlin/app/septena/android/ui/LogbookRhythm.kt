@@ -62,6 +62,7 @@ import app.septena.core.UserStats
 import app.septena.core.generated.RegistryPromptIds
 import app.septena.core.generated.RegistrySurfaceIds
 import app.septena.core.stringValue
+import app.septena.ui.FruitAccents
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
@@ -545,6 +546,9 @@ internal suspend fun AndroidAppGraph.clearReflectionStats() {
     }
     sync.noteLocalChange()
 }
+
+/** The settings surface id of the Clear reflection stats row (registry/settings.json, page `privacy`). */
+internal const val CLEAR_REFLECTION_STATS = "clear_reflection_stats"
 
 /** Settings ▸ Privacy & Data, surface `clear_reflection_stats`: the row, its destructive prompt, and the failure line. */
 @Composable

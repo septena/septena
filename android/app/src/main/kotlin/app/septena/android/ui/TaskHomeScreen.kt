@@ -1838,11 +1838,14 @@ private fun TaskHomeScaffold(
             }
         }
         // The Weekly Reflection leads the Logbook (docs/USER_STATS_SPEC.md §6), never the Deleted tab.
+        // A tap opens it into the Logbook Rhythm (§6.2).
         if (destinationId == RegistryDestinationIds.LOGBOOK && !logbookShowingDeleted) {
             weeklyReflection?.let {
-                WeeklyReflectionHeader(
+                LogbookRhythmCard(
+                    graph = graph,
                     reflection = it,
                     languageTag = languageTag,
+                    isDark = isDark,
                     modifier = Modifier.padding(
                         start = TaskCardMetrics.HeaderLeading,
                         end = TaskCardMetrics.Margin,
