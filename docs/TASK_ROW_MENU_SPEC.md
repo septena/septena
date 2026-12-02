@@ -46,8 +46,8 @@ Then, for every open task:
 | Destructive | Delete |
 
 Move ▸ lists, in order: the sections of the current project (project pages
-only), the filing suggestion (only when the top group does not already show
-it), Inbox, areas and top-level projects, then Move… for the full picker.
+only), the filing suggestion ("Suggested: <list>", only when the top group does not already show
+it; an Inbox task or an area's own task, as on every platform), Inbox, areas and top-level projects, then Move… for the full picker.
 It replaces the two old submenus, Move and Move to Section.
 
 Assign To ▸ is the one exception to rule 1 *(default)*: it shows only for tasks

@@ -83,8 +83,17 @@ const val FILING_SUGGESTION_MENU_ID = "slot:filingSuggestion"
 /** "Move to <list>": the filing pill's words and the row menu item's title (Apple uses the same). */
 fun filingSuggestionLabel(title: String): String = "Move to $title"
 
+/** "Suggested: <list>": the Move submenu's suggestion row (Apple uses the same). */
+fun suggestedMoveLabel(title: String): String = "Suggested: $title"
+
 /** The title of the No Section row in the Move submenu (Apple uses the same). */
 const val NO_SECTION_TITLE = "No Section"
+
+/** The Move submenu destination a filing pill names; null for a pill without an id. */
+val FilingSuggestionPill.moveTarget: TaskMoveTarget?
+    get() = id?.let {
+        TaskMoveTarget(if (isArea) TaskMoveTarget.Kind.Area else TaskMoveTarget.Kind.Project, it, title, glyph)
+    }
 
 /** The glyph of the list a filing pill names. */
 val FilingSuggestionPill.glyph: PlaceGlyph

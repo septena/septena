@@ -1219,7 +1219,9 @@ fun SeptenaContextMenu(
             menuRow(moveAction.moveSubmenuTitle.orEmpty(), ink, onClick = { showingMove = false }) {
                 ChevronLeftGlyph(tint = iconTint, size = 16.dp)
             }
+            val suggested = task.moveSuggestion?.takeIf { task.filingSuggestion == null }?.moveTarget
             val placeGroups = listOf(
+                listOfNotNull(suggested),
                 moveMenu.sections,
                 listOfNotNull(moveMenu.inbox.takeUnless { moveMenu.isInInbox(task.id) }) + moveMenu.places,
             ).filter { it.isNotEmpty() }
@@ -1228,7 +1230,7 @@ fun SeptenaContextMenu(
                 targets.forEachIndexed { index, target ->
                     if (index > 0) HorizontalDivider(thickness = 0.5.dp, color = rowDivider)
                     menuRow(
-                        target.title,
+                        if (target === suggested) suggestedMoveLabel(target.title) else target.title,
                         ink,
                         onClick = {
                             onDismissRequest()
