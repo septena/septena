@@ -3,7 +3,7 @@ import { ENTITIES, ENTITY_NAMES, LIST_SORT_PATCH, SETTING_KEYS, SETTING_VALUES, 
 import { DELETABLE_ENTITIES, ENTITY_ENUMS, ENTITY_LIMITS, ENTITY_PATTERNS } from "../generated/registries.js";
 import { refineTurnQuestions, zTurnAnswers, zTurnQuestions } from "./turnQuestions.js";
 
-// Wire shapes for POST /v1/sync/push (docs/SEPTASK_BACKEND.md §6.1).
+// Wire shapes for POST /v1/sync/push (docs/SEPTENA_BACKEND.md §6.1).
 // Validated in the Worker before anything reaches the Durable Object.
 
 const zClientOpId = z.string().regex(new RegExp(ENTITY_PATTERNS.clientOpId));

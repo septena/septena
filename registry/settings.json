@@ -668,6 +668,7 @@
         "ios",
         "ipados",
         "macos",
+        "web",
         "android",
         "windows",
         "linux"
@@ -1081,6 +1082,16 @@
         "id": "replaceHint",
         "label": "When you approve a new agent, you can replace an existing one, or upgrade your plan."
       }
+    ],
+    "open_changelog": [
+      { "id": "title", "label": "Version history" },
+      { "id": "loading", "label": "Loading updates…" },
+      { "id": "failed", "label": "Couldn't load the version history." },
+      { "id": "retry", "label": "Try again" },
+      { "id": "new", "label": "Added" },
+      { "id": "improved", "label": "Improved" },
+      { "id": "fixed", "label": "Fixed" },
+      { "id": "removed", "label": "Removed" }
     ],
     "ai_explainer": [
       {

@@ -14,11 +14,10 @@ import { SIGN_IN } from "../generated/registries.js";
 import { pairApproveUrl, pairQrMatrix, pairQrSvg } from "./pairQr.js";
 import { REVIEWER_MAX_FAILURES, reviewerCodeMatches, reviewerMode } from "./reviewer.js";
 import { AGENT_NAME_MAX, MCP_CLIENT_PREFIX, MCP_GRANT_SCOPE, MCP_SCOPES, issueMcpTokens, redeemMcpRefresh, revokeMcpToken, settleNewAgent } from "./tokens.js";
-import { agentLimitBreach, decide, planCheckFailed, planFor, upsellLine, type PlanState, type UpsellId } from "../entitlement/entitlement.js";
 import { FAVICON_LINK } from "../generated/brand.js";
 
 // OAuth 2.1 for the MCP task connector on api.septena.app (phase 2,
-// "shadow", of docs/SEPTASK_BACKEND.md in the app repo; read-write since
+// "shadow", of docs/SEPTENA_BACKEND.md in the app repo; read-write since
 // 2026-11-19).
 //
 // Web Sign in with Apple is not configured, so identity comes from APP
@@ -88,6 +87,39 @@ function newPairCode(): string {
 export function normalizePairCode(input: string): string | null {
   const code = input.toUpperCase().replace(/[\s-]/g, "");
   return CODE_RE.test(code) ? code : null;
+}
+
+/// One cookie per sign-in, so a second open connect tab cannot overwrite the
+/// first. The value is the secret pendingId. `septena_pair` (code.pendingId)
+/// stays as the fallback for callers that do not send the code.
+export function pairCookieName(code: string): string {
+  return `${PAIR_COOKIE}_${code}`;
+}
+
+/// The sign-in this request belongs to: the code the page sends (`?code=`)
+/// with its own cookie, else the last-opened sign-in's `septena_pair` cookie.
+export function readPairCookie(req: Request, hint?: string | null): { code: string; pendingId: string } | null {
+  const hinted = hint ? normalizePairCode(hint) : null;
+  if (hinted) {
+    const pendingId = readCookie(req, pairCookieName(hinted));
+    if (pendingId) return { code: hinted, pendingId };
+  }
+  const [rawCode, pendingId] = (readCookie(req, PAIR_COOKIE) ?? "").split(".");
+  const code = rawCode ? normalizePairCode(rawCode) : null;
+  if (!code || !pendingId) return null;
+  if (hinted && hinted !== code) return null;
+  return { code, pendingId };
+}
+
+const COOKIE_ATTRS = "Path=/oauth; HttpOnly; Secure; SameSite=Lax";
+
+/// Set-Cookie lines that end a sign-in: its own cookie, and the shared one only
+/// when it still names this sign-in.
+export function clearPairCookies(req: Request, code: string | null): string[] {
+  if (!code) return [`${PAIR_COOKIE}=; ${COOKIE_ATTRS}; Max-Age=0`];
+  const out = [`${pairCookieName(code)}=; ${COOKIE_ATTRS}; Max-Age=0`];
+  if ((readCookie(req, PAIR_COOKIE) ?? "").startsWith(`${code}.`)) out.push(`${PAIR_COOKIE}=; ${COOKIE_ATTRS}; Max-Age=0`);
+  return out;
 }
 
 export function pairingFor(env: Env, code: string) {
@@ -185,25 +217,38 @@ export async function authorize(c: Context<{ Bindings: Env }>) {
     clientName: client.name ?? "Claude",
     redirectHost: new URL(redirectUri).host,
     setCookie: [
-      `${PAIR_COOKIE}=${code}.${pendingId}`,
-      "Path=/oauth",
-      "HttpOnly",
-      "Secure",
-      "SameSite=Lax",
-      `Max-Age=${PAIR_TTL_MS / 1000}`,
-    ].join("; "),
+      `${PAIR_COOKIE}=${code}.${pendingId}; ${COOKIE_ATTRS}; Max-Age=${PAIR_TTL_MS / 1000}`,
+      `${pairCookieName(code)}=${pendingId}; ${COOKIE_ATTRS}; Max-Age=${PAIR_TTL_MS / 1000}`,
+    ],
   });
 }
 
 // ---- the page polls here until the app approves ----
 
-export async function pairContinue(c: Context<{ Bindings: Env }>) {
-  const cookie = readCookie(c.req.raw, PAIR_COOKIE) ?? "";
-  const [rawCode, pendingId] = cookie.split(".");
-  const code = rawCode ? normalizePairCode(rawCode) : null;
-  if (!code || !pendingId || !/^[A-Za-z0-9_-]{20,64}$/.test(pendingId)) {
-    return messagePage(c, "This sign-in has no pairing code. Go back to Claude and connect again.", 400);
+/// GET /oauth/pair/status: the page's poll. It only reads. The poll used to
+/// call /oauth/pair/continue, which takes the approval and clears the cookie,
+/// so the page's next navigation found no code ("This sign-in has no pairing
+/// code") and the one-time auth code in the redirect was lost.
+export async function pairStatus(c: Context<{ Bindings: Env }>) {
+  const own = readPairCookie(c.req.raw, c.req.query("code"));
+  const headers = { "Cache-Control": "no-store" };
+  if (!own || !/^[A-Za-z0-9_-]{20,64}$/.test(own.pendingId)) {
+    return c.json({ state: "gone" }, 200, headers);
   }
+  const s = await pairingFor(c.env, own.code).status(own.pendingId, "connector");
+  return c.json({ state: s.status === "pending" ? "pending" : "done" }, 200, headers);
+}
+
+export async function pairContinue(c: Context<{ Bindings: Env }>) {
+  const own = readPairCookie(c.req.raw, c.req.query("code"));
+  if (!own || !/^[A-Za-z0-9_-]{20,64}$/.test(own.pendingId)) {
+    return messagePage(
+      c,
+      "This sign-in has no pairing code. Your browser may block cookies for this page, or you opened Connect again in another tab. Go back to Claude and connect once.",
+      400,
+    );
+  }
+  const { code, pendingId } = own;
   const pairing = pairingFor(c.env, code);
   const s = await pairing.status(pendingId, "connector");
   if (s.status === "gone") {
@@ -247,14 +292,15 @@ export async function pairContinue(c: Context<{ Bindings: Env }>) {
   back.searchParams.set("code", authCode);
   back.searchParams.set("state", pending.oauthState);
   back.searchParams.set("iss", c.env.API_PUBLIC_URL);
-  return new Response(null, {
+  const res = new Response(null, {
     status: 302,
     headers: {
       Location: back.toString(),
-      "Set-Cookie": `${PAIR_COOKIE}=; Path=/oauth; Max-Age=0; HttpOnly; Secure; SameSite=Lax`,
       "Cache-Control": "no-store",
     },
   });
+  for (const line of clearPairCookies(c.req.raw, code)) res.headers.append("Set-Cookie", line);
+  return res;
 }
 
 interface StoredCode {
@@ -287,10 +333,9 @@ const zPairEmailBody = z.object({
 export async function pairEmail(c: Context<{ Bindings: Env }>) {
   const noStore = { "Cache-Control": "no-store" };
   if (c.req.header("Origin") !== c.env.API_PUBLIC_URL) return c.json({ error: "origin_not_allowed" }, 403, noStore);
-  const cookie = readCookie(c.req.raw, PAIR_COOKIE) ?? "";
-  const [rawCode, pendingId] = cookie.split(".");
-  const code = rawCode ? normalizePairCode(rawCode) : null;
-  if (!code || !pendingId) return c.json({ error: "expired_or_unknown" }, 410, noStore);
+  const own = readPairCookie(c.req.raw, c.req.query("code"));
+  if (!own) return c.json({ error: "expired_or_unknown" }, 410, noStore);
+  const { code, pendingId } = own;
   let raw: unknown;
   try { raw = await c.req.json(); } catch { return c.json({ error: "invalid_request" }, 400, noStore); }
   const body = zPairEmailBody.safeParse(raw);
@@ -324,10 +369,9 @@ export async function pairReviewer(c: Context<{ Bindings: Env }>) {
   const mode = reviewerMode(c.env);
   if (!mode) return c.json({ error: "not_found" }, 404, noStore);
   if (c.req.header("Origin") !== c.env.API_PUBLIC_URL) return c.json({ error: "origin_not_allowed" }, 403, noStore);
-  const cookie = readCookie(c.req.raw, PAIR_COOKIE) ?? "";
-  const [rawCode, pendingId] = cookie.split(".");
-  const code = rawCode ? normalizePairCode(rawCode) : null;
-  if (!code || !pendingId) return c.json({ error: "expired_or_unknown" }, 410, noStore);
+  const own = readPairCookie(c.req.raw, c.req.query("code"));
+  if (!own) return c.json({ error: "expired_or_unknown" }, 410, noStore);
+  const { code, pendingId } = own;
   let raw: unknown;
   try { raw = await c.req.json(); } catch { return c.json({ error: "invalid_request" }, 400, noStore); }
   const body = zPairReviewerBody.safeParse(raw);
@@ -527,8 +571,6 @@ type PairFailure = { ok: false; status: 404 | 409 | 429; error: "invalid_code" |
 
 export type PairApproveResult =
   | { ok: true; client: string; kind: "connector" | "device" }
-  | { ok: false; status: 402; error: "agent_limit_reached"; limit: "connectedAgents"; upsell: UpsellId; message: string }
-  | { ok: false; status: 503; error: "plan_check_failed" }
   | PairFailure;
 
 export type PairInspectResult =
@@ -584,32 +626,6 @@ export async function approvePairing(
   // The name and replacement only mean something for an agent; a device
   // code ignores them (it never reaches the token exchange).
   const agent = expectedKind === "device" ? {} : { label: body.name, replaces: body.replaces };
-  if (expectedKind === "connector" && code) {
-    const peek = await pairingFor(env, code).peek();
-    if (peek.outcome === "ok" && peek.purpose === "connector") {
-      const replacingValid = Boolean(body.replaces && (await store.ownsAgent(body.replaces)));
-      const sameClient = Boolean(peek.clientId && (await store.otherFamiliesOfClient(peek.clientId, "")).length > 0);
-      if (!replacingValid && !sameClient) {
-        let plan: PlanState | null = null;
-        try {
-          plan = await planFor(env, userId);
-        } catch (e) {
-          if (planCheckFailed(env, userId, "agent_pair_approve", e, "closed") === "block") {
-            return { ok: false, status: 503, error: "plan_check_failed" };
-          }
-        }
-        if (plan) {
-          const breach = agentLimitBreach(plan, await store.connectedAgentCount());
-          if (breach && decide(env, userId, "agent_pair_approve", plan, breach) === "block") {
-            return {
-              ok: false, status: 402, error: "agent_limit_reached",
-              limit: "connectedAgents", upsell: breach.upsell!, message: upsellLine(breach.upsell!),
-            };
-          }
-        }
-      }
-    }
-  }
   const res = code
     ? await pairingFor(env, code).approve({ userId, timeZone, ...agent }, expectedKind)
     : { outcome: "not_found" as const, clientName: undefined, purpose: undefined };
@@ -713,29 +729,6 @@ export async function token(c: Context<{ Bindings: Env }>) {
     return c.json({ error: "invalid_grant" }, 400);
   }
 
-  const replacingValid = Boolean(stored.replaces && (await store.ownsAgent(stored.replaces)));
-  const sameClient = (await store.otherFamiliesOfClient(clientId, "")).length > 0;
-  if (!replacingValid && !sameClient) {
-    let plan: PlanState | null = null;
-    try {
-      plan = await planFor(c.env, stored.userId);
-    } catch (e) {
-      if (planCheckFailed(c.env, stored.userId, "agent_oauth_token", e, "closed") === "block") {
-        return c.json({ error: "temporarily_unavailable" }, 503, { "Cache-Control": "no-store" });
-      }
-    }
-    if (plan) {
-      const breach = agentLimitBreach(plan, await store.connectedAgentCount());
-      if (breach && decide(c.env, stored.userId, "agent_oauth_token", plan, breach) === "block") {
-        return c.json(
-          { error: "access_denied", error_description: upsellLine(breach.upsell!), limit: "connectedAgents", upsell: breach.upsell },
-          403,
-          { "Cache-Control": "no-store" },
-        );
-      }
-    }
-  }
-
   const familyId = randomId(16);
   const tokens = await issueMcpTokens(c.env, {
     userId: stored.userId,
@@ -802,13 +795,13 @@ const EMAIL_FORM_CSS = `
     .alt button { background: #f5f5f5; color: #111; }
   }`;
 
-function oidcProvidersHtml(env: Env): string {
+function oidcProvidersHtml(env: Env, code: string): string {
   const enabled = enabledOidcWebProviders(env);
   if (enabled.length === 0) return "";
   const buttons = enabled.map((id) => {
     const method = SIGN_IN.methods.find((m) => m.id === id);
     const title = method?.title ?? `Continue with ${id}`;
-    return `<a href="/oauth/pair/oidc/${id}">${escapeHtml(title)}</a>`;
+    return `<a href="/oauth/pair/oidc/${id}?code=${code}">${escapeHtml(title)}</a>`;
   }).join("");
   return `<section class="alt" id="oidc-providers"><p>${escapeHtml(SIGN_IN.copy.subheading)}</p><div class="providers">${buttons}</div></section>`;
 }
@@ -841,8 +834,8 @@ const REVIEWER_PAGE_JS = `(() => {
   form.addEventListener("submit", async (e) => {
     e.preventDefault(); const b = form.querySelector("button"); b.disabled = true;
     try {
-      const r = await fetch("/oauth/pair/reviewer", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: document.getElementById("reviewer-code").value }) });
-      if (r.ok) { location.href = "/oauth/pair/continue"; return; }
+      const r = await fetch("/oauth/pair/reviewer?code=" + code, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: document.getElementById("reviewer-code").value }) });
+      if (r.ok) { go(); return; }
       const j = await r.json().catch(() => null);
       say((j && errors[j.error]) || "Something went wrong. Try again.");
     } catch { say("Something went wrong. Try again."); }
@@ -855,13 +848,14 @@ const REVIEWER_PAGE_JS = `(() => {
 const PAIR_PAGE_TEXT = JSON.stringify({ email: SIGN_IN.email, errors: SIGN_IN.errors }).replace(/</g, "\\u003c");
 const PAIR_PAGE_JS = `(() => {
   const T = ${PAIR_PAGE_TEXT};
-  const go = () => { location.href = "/oauth/pair/continue"; };
+  const code = encodeURIComponent(document.querySelector("main").dataset.code || "");
+  const go = () => { location.href = "/oauth/pair/continue?code=" + code; };
   let busy = false;
   setInterval(async () => {
     if (busy) return;
     try {
-      const r = await fetch("/oauth/pair/continue", { redirect: "manual", credentials: "same-origin" });
-      if (r.type === "opaqueredirect" || r.status !== 200) go();
+      const r = await fetch("/oauth/pair/status?code=" + code, { credentials: "same-origin" });
+      if (r.ok && (await r.json()).state !== "pending") go();
     } catch {}
   }, 3000);
   const start = document.getElementById("email-start");
@@ -897,7 +891,7 @@ const PAIR_PAGE_JS = `(() => {
     e.preventDefault(); busy = true; verify.querySelector("button").disabled = true;
     try {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      const r = await fetch("/oauth/pair/email", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: addr.value, code: codeIn.value.trim(), timeZone: tz }) });
+      const r = await fetch("/oauth/pair/email?code=" + code, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: addr.value, code: codeIn.value.trim(), timeZone: tz }) });
       if (r.ok) { go(); return; }
       fail(await r.json().catch(() => null));
     } catch { fail(null); }
@@ -907,7 +901,7 @@ const PAIR_PAGE_JS = `(() => {
 
 function pairPage(
   c: Context<{ Bindings: Env }>,
-  opts: { code: string; clientName: string; redirectHost: string; setCookie?: string },
+  opts: { code: string; clientName: string; redirectHost: string; setCookie?: string[] },
 ) {
   const shown = `${opts.code.slice(0, 4)}-${opts.code.slice(4)}`;
   const client = escapeHtml(opts.clientName);
@@ -921,12 +915,12 @@ function pairPage(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<noscript><meta http-equiv="refresh" content="3;url=/oauth/pair/continue"></noscript>
+<noscript><meta http-equiv="refresh" content="3;url=/oauth/pair/continue?code=${opts.code}"></noscript>
 <title>Connect Septena tasks</title>${FAVICON_LINK}
 <style>${PAGE_CSS}${EMAIL_FORM_CSS}</style>
 </head>
 <body>
-  <main class="card">
+  <main class="card" data-code="${opts.code}">
     <h1>Connect ${client} to your Septena tasks</h1>
     <p>On a device where you are signed in, open ${appPath}, tap Scan Code and point the camera at this QR code:</p>
     <div class="qr">${pairQrSvg(pairApproveUrl(c.env.API_PUBLIC_URL, opts.code), `Sign-in code ${shown}`)}</div>
@@ -934,7 +928,7 @@ function pairPage(
     <div class="code">${escapeHtml(shown)}</div>
     <p>${client} will be able to read and change your tasks.</p>
     <p class="small">The code works for 10 minutes. This page checks for your approval every few seconds.</p>
-    ${oidcProvidersHtml(c.env)}
+    ${oidcProvidersHtml(c.env, opts.code)}
     ${emailSignInEnabled(c.env) ? EMAIL_FORM_HTML : ""}
     ${reviewerMode(c.env) ? REVIEWER_FORM_HTML : ""}
     ${back}
@@ -947,8 +941,9 @@ function pairPage(
     "Content-Type": "text/html; charset=utf-8",
     "Cache-Control": "no-store",
   };
-  if (opts.setCookie) headers["Set-Cookie"] = opts.setCookie;
-  return new Response(html, { status: 200, headers });
+  const res = new Response(html, { status: 200, headers });
+  for (const line of opts.setCookie ?? []) res.headers.append("Set-Cookie", line);
+  return res;
 }
 
 /// GET /pair/:code — where a sign-in QR lands when a phone's system camera
@@ -992,6 +987,10 @@ function messagePage(c: Context<{ Bindings: Env }>, message: string, status: num
     "Content-Type": "text/html; charset=utf-8",
     "Cache-Control": "no-store",
   };
-  if (clearCookie) headers["Set-Cookie"] = `${PAIR_COOKIE}=; Path=/oauth; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
-  return new Response(html, { status, headers });
+  const res = new Response(html, { status, headers });
+  if (clearCookie) {
+    const hint = c.req.query("code");
+    for (const line of clearPairCookies(c.req.raw, hint ? normalizePairCode(hint) : null)) res.headers.append("Set-Cookie", line);
+  }
+  return res;
 }

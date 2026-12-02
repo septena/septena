@@ -8,10 +8,10 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 
 | Status | iPhone | iPad | Mac | Web | Android | Windows | linux | Watch |
 |---|---|---|---|---|---|---|---|---|
-| ships | 67 | 68 | 68 | 57 | 61 | 0 | 0 | 1 |
+| ships | 67 | 68 | 68 | 58 | 61 | 0 | 0 | 1 |
 | partial | 1 | 1 | 1 | 1 | 2 | 0 | 0 | 3 |
 | planned | 5 | 5 | 5 | 7 | 8 | 72 | 72 | 4 |
-| - | 4 | 3 | 3 | 12 | 6 | 5 | 5 | 69 |
+| - | 4 | 3 | 3 | 11 | 6 | 5 | 5 | 69 |
 
 **Agent** lists the MCP tools at `api.septena.app/mcp` that reach the feature; **none** means an agent cannot reach it.
 
@@ -54,7 +54,7 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | `sharing.projects` | Share a project with other people (invite link, members, assign) | ships | ships | ships | planned | ships | planned | planned | - | none | `questions`, `shared-projects` |
 | `capture.share-target` | Share into Inbox | ships | ships | - | ships | ships | planned | planned | - | none | `capture` |
 | `capture.quick-entry` | Quick Entry global panel | - | - | ships | - | - | planned | planned | - | none | `capture` |
-| `edit.filing-suggestion` | On-device filing suggestion | ships | ships | ships | - | ships | planned | planned | - | none | `capture` |
+| `edit.filing-suggestion` | On-device filing suggestion | ships | ships | ships | ships | ships | planned | planned | - | none | `capture` |
 | `edit.undo` | Shared undo history | ships | ships | ships | ships | ships | planned | planned | - | none | `undo-and-history` |
 | `edit.multi-select` | Select multiple tasks | ships | ships | ships | ships | ships | planned | planned | - | none | `undo-and-history` |
 | `find.quick-find` | Quick Find | ships | ships | ships | ships | ships | planned | planned | - | `tasks_search` | `find` |

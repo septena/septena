@@ -30,6 +30,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -67,8 +68,11 @@ import app.septena.core.stringValue
 import app.septena.ui.ChevronRightGlyph
 import app.septena.ui.MoreDotsGlyph
 import app.septena.ui.PlusGlyph
-import app.septena.ui.ProjectChecklistGlyph
-import app.septena.ui.ProjectProgressRingGlyph
+import app.septena.ui.ProjectGlyph
+import app.septena.ui.LocalTaskMoveMenu
+import app.septena.ui.NO_SECTION_TITLE
+import app.septena.ui.PlaceGlyph
+import app.septena.ui.TaskMoveTarget
 import app.septena.ui.TaskCardMetrics
 import app.septena.ui.TaskCardPosition
 import app.septena.ui.TaskCardRow
@@ -209,6 +213,26 @@ fun AreasProjectsScreen(
             .filter { it in selection.selectedIds }
     }
 
+    // A project page puts its sections first in the row menu's Move submenu (docs/TASK_ROW_MENU_SPEC.md).
+    val outerMoveMenu = LocalTaskMoveMenu.current
+    val moveMenu = remember(outerMoveMenu, state.sections, destination) {
+        if (outerMoveMenu == null || destination !is AreasProjectsDestination.Project || state.sections.isEmpty()) {
+            outerMoveMenu
+        } else {
+            outerMoveMenu.copy(
+                sections = listOf(TaskMoveTarget(TaskMoveTarget.Kind.Section, null, NO_SECTION_TITLE, PlaceGlyph.None)) +
+                    state.sections.map { TaskMoveTarget(TaskMoveTarget.Kind.Section, it.id, it.title, PlaceGlyph.None) },
+                onMove = { taskId, target ->
+                    if (target.kind == TaskMoveTarget.Kind.Section) {
+                        viewModel.moveToSection(taskId, target.id)
+                    } else {
+                        outerMoveMenu.onMove(taskId, target)
+                    }
+                },
+            )
+        }
+    }
+    CompositionLocalProvider(LocalTaskMoveMenu provides moveMenu) {
     Column(modifier = modifier.fillMaxSize()) {
         if (state.isLoading) {
             headerContent?.invoke()
@@ -425,16 +449,7 @@ fun AreasProjectsScreen(
                                 ),
                         )
                     }
-                    if (state.projects.isEmpty()) {
-                        item(key = "projects-empty") {
-                            Text(
-                                text = surfaceText(RegistryPlacesScreenIds.EMPTY_AREA_PROJECTS, "title", languageTag),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = mutedInk,
-                                modifier = taskListMotion().padding(horizontal = TaskCardMetrics.HeaderLeading, vertical = 4.dp),
-                            )
-                        }
-                    } else {
+                    if (state.projects.isNotEmpty()) {
                         itemsIndexed(state.projects, key = { _, it -> "project:${it.id}" }) { index, project ->
                             val (dropMod, isDropTargeted) = rememberTaskContainerDropTarget(
                                 id = "reorder-area-project-${project.id}",
@@ -460,15 +475,12 @@ fun AreasProjectsScreen(
                                         contentAlignment = Alignment.Center,
                                         modifier = Modifier.width(TaskCardMetrics.LeadingColumnWidth),
                                     ) {
-                                        if (project.isChecklist) {
-                                            ProjectChecklistGlyph(tint = mutedInk, size = 17.dp)
-                                        } else {
-                                            ProjectProgressRingGlyph(
-                                                progress = project.progress,
-                                                tint = mutedInk,
-                                                size = 17.dp,
-                                            )
-                                        }
+                                        ProjectGlyph(
+                                            isChecklist = project.isChecklist,
+                                            progress = project.progress,
+                                            tint = mutedInk,
+                                            size = 17.dp,
+                                        )
                                     }
                                     Text(
                                         text = project.title,
@@ -506,7 +518,27 @@ fun AreasProjectsScreen(
                             isSelected = false,
                             isDark = isDark,
                             hasActiveTexture = hasActiveTexture,
-                            modifier = taskListMotion(),
+                            modifier = taskListMotion()
+                                .magicPlusSectionDrop(
+                                    id = "mp-area-tasks-${destination.id}",
+                                    enabled = onMagicPlusDrop != null,
+                                    onDrop = {
+                                        onMagicPlusDrop?.invoke(
+                                            QuickAddDraft(
+                                                areaId = destination.id,
+                                                position = visibleAreaTasks.firstOrNull()?.position.let(::positionAbove),
+                                            ),
+                                        )
+                                    },
+                                )
+                                .taskReorderSectionDrop(
+                                    id = "reorder-area-tasks-${destination.id}",
+                                    enabled = true,
+                                    onDrop = { ids ->
+                                        val topPos = unbandedAreaTasks.firstOrNull()?.position ?: 0.0
+                                        viewModel.reorderTasks(ids, positionsAbove(topPos, ids.size))
+                                    },
+                                ),
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -533,43 +565,6 @@ fun AreasProjectsScreen(
                                 )
                             }
                         }
-                    }
-                    item(key = "area-tasks-heading") {
-                        Text(
-                            text = surfaceText(RegistryPlacesScreenIds.TASKS_HEADING, "label", languageTag),
-                            fontSize = 18.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = taskListMotion()
-                                .fillMaxWidth()
-                                .magicPlusSectionDrop(
-                                    id = "mp-area-tasks-${destination.id}",
-                                    enabled = onMagicPlusDrop != null,
-                                    onDrop = {
-                                        onMagicPlusDrop?.invoke(
-                                            QuickAddDraft(
-                                                areaId = destination.id,
-                                                position = visibleAreaTasks.firstOrNull()?.position.let(::positionAbove),
-                                            ),
-                                        )
-                                    },
-                                )
-                                .taskReorderSectionDrop(
-                                    id = "reorder-area-tasks-${destination.id}",
-                                    enabled = true,
-                                    onDrop = { ids ->
-                                        val topPos = unbandedAreaTasks.firstOrNull()?.position ?: 0.0
-                                        val newPositions = positionsAbove(topPos, ids.size)
-                                        viewModel.reorderTasks(ids, newPositions)
-                                    },
-                                )
-                                .padding(
-                                    start = TaskCardMetrics.HeaderLeading,
-                                    end = TaskCardMetrics.Margin,
-                                    top = 14.dp,
-                                    bottom = 6.dp,
-                                ),
-                        )
                     }
                     if (visibleAreaTasks.isEmpty()) {
                         item(key = "area-tasks-empty") {
@@ -850,6 +845,7 @@ fun AreasProjectsScreen(
                 }
             }
         }
+    }
     }
 
     if (emojiPickerOpen && destination is AreasProjectsDestination.Area) {
@@ -1354,6 +1350,17 @@ internal fun checklistCopy(key: String, languageTag: String): String {
     val raw = RegistryCatalog.surface(RegistrySurfaceIds.CHECKLIST_PROJECTS)?.fields?.get(key).stringValue().orEmpty()
     return RegistryCatalog.localizedString(raw, languageTag) ?: raw
 }
+
+/**
+ * The checkbox action label: Check / Uncheck for an item of a checklist project
+ * (surfaces.json `checklistProjects.check` / `uncheck`), the registry Complete title otherwise.
+ */
+internal fun toggleCompleteLabel(isChecklist: Boolean, isCompleted: Boolean, languageTag: String): String =
+    if (isChecklist) {
+        checklistCopy(if (isCompleted) "uncheck" else "check", languageTag)
+    } else {
+        RegistryCatalog.actionTitle(RegistryActionIds.TASK_TOGGLE_COMPLETE, languageTag = languageTag).orEmpty()
+    }
 
 /**
  * Positions for a row drop in one group of a banded page (ADR 0069): the drop stays in

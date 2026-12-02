@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_tasks_name">Tâches</string>
+    <string name="widget_tasks_description">Cochez les tâches de n\'importe quelle liste.</string>
     <string name="widget_today_name">Aujourd’hui</string>
     <string name="widget_today_description">Les tâches du jour, à cocher d’un geste.</string>
     <string name="widget_upcoming_name">À venir</string>

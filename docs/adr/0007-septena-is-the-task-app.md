@@ -7,7 +7,7 @@
 ## Context
 
 - Two apps grew from one repo: the life OS (today called Septena) and the
-  task app (working name Septask, `docs/SEPTASK.md`).
+  task app (working name Septask, `docs/SEPTENA.md`).
 - The task app is the product with a clear buyer: a task manager with agents
   that work tasks. The life OS asks too much of most people (food, gut and
   supplement logging) to sell on its own.
@@ -59,11 +59,11 @@ the own backend too, after the task app; that move is not planned yet.
   the other stores), what stays free, and how the backend checks the
   subscription.
 - The life OS stops carrying tasks once the task app has cut over to the
-  backend (decided earlier the same day; see `docs/SEPTASK_BACKEND.md`).
+  backend (decided earlier the same day; see `docs/SEPTENA_BACKEND.md`).
 - Pricing, positioning and the reasoning behind the business model live in
   the private site repo, not here.
 
 ## Links
 
 - ADR 0002 (own backend replaces iCloud)
-- `docs/SEPTASK.md`, `docs/SEPTASK_BACKEND.md`, `docs/APPSTORE-SEPTASK.md`
+- `docs/SEPTENA.md`, `docs/SEPTENA_BACKEND.md`, `docs/APPSTORE-SEPTENA.md`

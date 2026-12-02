@@ -68,7 +68,7 @@ the web session differs from the native one:
 
 ## 6. Sync and offline
 
-The protocol is `docs/SEPTASK_BACKEND.md` §6, with the same client rules as
+The protocol is `docs/SEPTENA_BACKEND.md` §6, with the same client rules as
 the Apple apps and `docs/ANDROID_CLIENT_SPEC.md` §4: mutators as the write
 boundary, a persistent coalesced outbox with `clientOpId`, shadows for
 changed fields, the 120-second delete grace, pull after push, `nextSince`

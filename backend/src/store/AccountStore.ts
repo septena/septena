@@ -625,8 +625,12 @@ export class AccountStore extends DurableObject<Env> {
     return this.beta.startJoin(email, code, now);
   }
 
-  betaFinishJoin(email: string, codeId: string, ascState: "invited" | "failed", ascTesterId: string | null, now = Date.now()): BetaTester {
-    return this.ctx.storage.transactionSync(() => this.beta.finishJoin(email, codeId, ascState, ascTesterId, now));
+  betaFinishJoin(email: string, codeId: string, ascState: "invited" | "failed", ascTesterId: string | null, platform: "apple" | "android" = "apple", now = Date.now()): BetaTester {
+    return this.ctx.storage.transactionSync(() => this.beta.finishJoin(email, codeId, ascState, ascTesterId, now, platform));
+  }
+
+  betaAddPlatform(email: string, platform: "apple" | "android", ascTesterId: string | null): BetaTester | null {
+    return this.beta.addPlatform(email, platform, ascTesterId);
   }
 
   betaTester(email: string): BetaTester | null {

@@ -1,5 +1,6 @@
 import {
   AlignLeft,
+  ArrowRight,
   ArrowUpDown,
   BadgeCheck,
   Bell,
@@ -64,6 +65,7 @@ import { ICONS } from "@/lib/generated/registries";
 // sign-in methods, task row chrome and context menu actions. Named imports keep the rest of lucide out of the bundle.
 const LUCIDE: Record<string, LucideIcon> = {
   "align-left": AlignLeft,
+  "arrow-right": ArrowRight,
   "arrow-up-down": ArrowUpDown,
   "badge-check": BadgeCheck,
   bell: Bell,

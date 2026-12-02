@@ -22,7 +22,7 @@ import { TASK_TOOLS } from "../tools/taskTools.js";
 import {
   atCap,
   decide,
-  historyCutoff,
+  memoryCutoff,
   planCheckFailed,
   planFor,
   upsellLine,
@@ -30,6 +30,7 @@ import {
   type LimitBreach,
   type PlanState,
 } from "../entitlement/entitlement.js";
+import { forget, forgetNote, isForgotten, memoryRead, type MemoryRead } from "../entitlement/memory.js";
 import {
   type ConvoTurn,
   type TaskConvo,
@@ -56,7 +57,7 @@ import { type ErrorEnvelope, Refusal, envelopeFor, errorEnvelope, withRefusalEnv
 import { IDEMPOTENCY_KEY_FIELD, IDEMPOTENCY_KEY_SCHEMA, withIdempotency, zIdempotencyKey } from "../idempotency.js";
 
 // The task connector at https://api.septena.app/mcp (phase 2 of
-// docs/SEPTASK_BACKEND.md in the app repo). Same protocol layer as the live
+// docs/SEPTENA_BACKEND.md in the app repo). Same protocol layer as the live
 // connector (src/rpc.ts + src/protocol.ts, dual-era); the data source is the
 // user's TaskStore Durable Object instead of CloudKit.
 //
@@ -122,6 +123,18 @@ const RESOURCE_METADATA = (env: Env) => `${env.API_PUBLIC_URL}/.well-known/oauth
 /// registry/plans.json, then what still works.
 const PLAN_CHECK_FAILED_MESSAGE = "Septena could not check this account's plan. Try again in a minute.";
 
+/// The reads the memory window applies to (ADR 0075).
+const MEMORY_READS = new Set<string>(["tasks_list", "tasks_search", "tasks_get", "tasks_thread_get", "tasks_list_projects"]);
+
+/// A get of a finished task older than the window. Said plainly, so the
+/// agent can tell the person the task exists and how to see it again.
+function forgottenRefusal(read: MemoryRead): Refusal {
+  const days = read.memory.state?.limits.memoryDays;
+  const plan = read.memory.state?.plan;
+  const more = plan === "free" ? " Plus remembers a year, and Pro remembers everything." : plan === "plus" ? " Pro remembers everything." : "";
+  return new Refusal("memory_window", `This task was finished more than ${days} days ago, before this plan's memory window. It is hidden, not deleted.${more}`);
+}
+
 function limitMessage(breach: LimitBreach): string {
   const line = breach.upsell ? upsellLine(breach.upsell) : "This Septena plan does not include this.";
   return `${line} Reading tasks still works.`;
@@ -147,7 +160,9 @@ async function gateConnectorWrite(env: Env, userId: string, surface: string): Pr
   if (!state) return null;
   const breach: LimitBreach | null = atCap(state.usage[usageKeys.connectorWrites()], state.limits.connectorWritesPerDay)
     ? { limit: "connectorWritesPerDay", upsell: "connector_cap" } : null;
-  return decide(env, userId, surface, state, breach) === "block" ? refused("plan_limit", limitMessage(breach!)) : null;
+  if (decide(env, userId, surface, state, breach) !== "block") return null;
+  // The cap is public (ADR 0075): the refusal states the number and the reset.
+  return refused("plan_limit", `${limitMessage(breach!)} This plan allows ${state.limits.connectorWritesPerDay} agent changes a day. The count resets at 00:00 UTC.`);
 }
 
 const RECONNECT_MESSAGE =
@@ -398,12 +413,12 @@ async function dispatchTool(
     const args = zAgentArgs[name as AgentToolName].safeParse(rawArgs);
     if (!args.success) return invalidArgs(args.error);
     // A release always works: it hands the task back. A claim is one agent
-    // run (a renewal is not): counted, not capped. History reads show the plan's window.
+    // run (a renewal is not): counted, not capped. History reads show the plan's memory window.
     let historySince: string | null = null;
     if (name === "tasks_claim" || name === "tasks_history" || name === "tasks_activity") {
       const { state, block } = await connectorPlan(env, grant.userId, name);
       if (block) return refused("plan_check_failed", PLAN_CHECK_FAILED_MESSAGE);
-      historySince = historyCutoff(env, state?.limits ?? null);
+      historySince = memoryCutoff(env, state?.limits ?? null);
     }
     const result = await runAgentTool(store, grant.clientId, name as AgentToolName, args.data as Record<string, unknown>, historySince);
     if (name === "tasks_claim") {
@@ -423,9 +438,16 @@ async function dispatchTool(
       const refusal = await gateConnectorWrite(env, grant.userId, "mcp_notes_write");
       if (refusal) return refusal;
     }
-    const result = await runNotesTool(
+    let result = await runNotesTool(
       { store, clientId: grant.clientId, timeZone }, name as NotesToolName, args.data as Record<string, unknown>,
     );
+    if (name === "tasks_notes_history") {
+      // Note revisions are memory (ADR 0075); the current text never is.
+      const read = await memoryRead(env, grant.userId, name);
+      const r = result as { history: { at: string }[] };
+      const { kept, hidden } = forget(read, name, r.history, (h) => h.at);
+      result = { ...r, history: kept, ...forgetNote(read, hidden) };
+    }
     if (writes) await store.addUsage(usageKeys.connectorWrites());
     return resultPayload(result);
   }
@@ -433,20 +455,24 @@ async function dispatchTool(
   const args = zArgs[name as ReadToolName].safeParse(rawArgs);
   if (!args.success) return invalidArgs(args.error);
   const a = args.data as Record<string, unknown>;
+  // The memory window (ADR 0075) for the reads that can reach the past.
+  // tasks_find_by_ref stays whole: it is how an agent avoids a duplicate.
+  const read = MEMORY_READS.has(name) ? await memoryRead(env, grant.userId, name) : undefined;
   let result: unknown;
   switch (name as ReadToolName) {
     case "tasks_list":
-      result = await listTasks(store, timeZone, a.view, a.limit as number | undefined, a.tag as string | string[] | undefined);
+      result = await listTasks(store, timeZone, a.view, a.limit as number | undefined, a.tag as string | string[] | undefined, read);
       break;
     case "tasks_orientation":
       result = orientation(...(await Promise.all([store.readAreas(500), store.readDoing()])));
       break;
     case "tasks_search":
-      result = await searchTasks(store, timeZone, a as unknown as SearchArgs);
+      result = await searchTasks(store, timeZone, a as unknown as SearchArgs, read);
       break;
     case "tasks_get": {
       const r = await store.readTask(a.id as string);
       if (!r || r.task.kind === "heading") throw new Refusal("not_found", `Task not found: ${a.id}`);
+      if (read && isForgotten(read.memory, str(r.task.completedAt))) throw forgottenRefusal(read);
       const [tagRows, shares] = await Promise.all([store.readTags(), shareMap(store)]);
       const tagMap = tagNameMap(tagRows);
       const t = annotate(taskOut(r.task, tagMap, shares), todayYMD(timeZone), Date.now());
@@ -499,7 +525,9 @@ async function dispatchTool(
     case "tasks_thread_get": {
       const r = await store.readTask(a.id as string);
       if (!r) throw new Refusal("not_found", `Task not found: ${a.id}`);
-      result = { id: a.id, conversation: convoOut(r.convo, r.turns) };
+      if (read && isForgotten(read.memory, str(r.task.completedAt))) throw forgottenRefusal(read);
+      const { kept, hidden } = forget(read, name, r.turns, (t) => str(t.ts));
+      result = { id: a.id, conversation: convoOut(r.convo, kept), ...forgetNote(read, hidden) };
       break;
     }
     case "tasks_list_areas": {
@@ -521,8 +549,10 @@ async function dispatchTool(
         (a.status as "active" | "done" | "cancelled" | "all" | undefined) ?? "active",
         (a.limit as number | undefined) ?? 200,
       );
+      const { kept, hidden } = forget(read, name, rows, (r) => str(r.completedAt));
       result = {
-        projects: rows.map((r) => ({
+        ...forgetNote(read, hidden),
+        projects: kept.map((r) => ({
           id: r.id as string,
           title: str(r.title) ?? "",
           status: str(r.status) ?? "active",
@@ -638,6 +668,7 @@ export async function listTasks(
   rawView: unknown,
   rawLimit: number | undefined,
   rawTag?: string | string[],
+  read?: MemoryRead,
 ) {
   const view = normalizeView(rawView);
   const limit = rawLimit ?? 100;
@@ -662,14 +693,17 @@ export async function listTasks(
   };
   if (view === "completed") {
     const { rows, total } = await store.readTasks("done", requiredTags.length > 0 ? 500 : limit);
-    const mapped = rows
+    // Finished tasks are memory (ADR 0075): the window hides the older ones.
+    const { kept, hidden } = forget(read, "tasks_list", rows, (r) => str(r.completedAt));
+    const mapped = kept
       .map((r) => withChecklist(taskOut(r, tagMap, shares)))
       .filter((t) => matchesTagFilter(t.tags, requiredTags));
-    const effectiveTotal = requiredTags.length > 0 ? mapped.length : total;
+    const effectiveTotal = requiredTags.length > 0 || hidden > 0 ? mapped.length : total;
     return {
       tasks: mapped.slice(0, limit).map(stripDays),
       total: effectiveTotal,
       truncated: effectiveTotal > Math.min(limit, mapped.length),
+      ...forgetNote(read, hidden),
     };
   }
   if (view === "review") {
@@ -768,14 +802,20 @@ interface SearchArgs { query: string; area?: string; project?: string; status?: 
 
 /// `tasks_search`: open tasks (all of them) and/or the newest 500 done ones,
 /// filtered by area and project, ranked by `searchMatch`.
-export async function searchTasks(store: StoreRpc, timeZone: string, a: SearchArgs) {
+export async function searchTasks(store: StoreRpc, timeZone: string, a: SearchArgs, read?: MemoryRead) {
   const status = a.status ?? "open";
   const limit = a.limit ?? 20;
   const [tagRows, links] = await Promise.all([store.readTags(), taskLinkMap(store)]);
   const tagMap = tagNameMap(tagRows);
   const rows: Row[] = [];
   if (status !== "completed") rows.push(...(await store.readTasks("open", 500)).rows);
-  if (status !== "open") rows.push(...(await store.readTasks("done", 500)).rows);
+  let hidden = 0;
+  if (status !== "open") {
+    // Finished tasks are memory (ADR 0075): the window hides the older ones.
+    const done = forget(read, "tasks_search", (await store.readTasks("done", 500)).rows, (r) => str(r.completedAt));
+    rows.push(...done.kept);
+    hidden = done.hidden;
+  }
   const same = (have: string | undefined, want: string | undefined) =>
     want === undefined || (have ?? "").toLowerCase() === want.toLowerCase();
   const today = todayYMD(timeZone);
@@ -790,6 +830,7 @@ export async function searchTasks(store: StoreRpc, timeZone: string, a: SearchAr
     tasks: hits.slice(0, limit).map(({ t, m }) => ({ ...stripDays(annotate(t, today, nowMs)), matched: m.matched })),
     total: hits.length,
     truncated: hits.length > limit,
+    ...forgetNote(read, hidden),
   };
 }
 

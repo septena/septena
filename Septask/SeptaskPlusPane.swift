@@ -18,18 +18,25 @@ struct SeptaskPlusPane: View {
   var body: some View {
     Form {
       Section {
-        if let current = currentTier {
-          PlanHead(tier: current, line: headLine(current))
-            .padding(.vertical, 6)
-        } else {
-          VStack(alignment: .leading, spacing: 6) {
-            Text(RegistryPlans.headline).font(.title2.weight(.bold))
-            Text(RegistryPlans.subhead).foregroundStyle(.secondary)
+        ZStack(alignment: .topLeading) {
+          PlanWash(tier: currentTier ?? .plus, height: 150)
+          Group {
+            if let current = currentTier {
+              PlanHead(tier: current, line: headLine(current))
+                .padding(.vertical, 6)
+            } else {
+              VStack(alignment: .leading, spacing: 6) {
+                Text(RegistryPlans.headline).font(.title2.weight(.bold))
+                Text(RegistryPlans.subhead).foregroundStyle(.secondary)
+              }
+              .padding(.vertical, 4)
+            }
           }
-          .padding(.vertical, 4)
-          if let line = status.statusLine {
-            LabeledContent(RegistryPlans.Copy.yourPlan) { Text(line).foregroundStyle(.secondary) }
-          }
+          .padding(16)
+        }
+        .listRowInsets(EdgeInsets())
+        if currentTier == nil, let line = status.statusLine {
+          LabeledContent(RegistryPlans.Copy.yourPlan) { Text(line).foregroundStyle(.secondary) }
         }
         // The second-device moment's quiet line (spec §3.2, §7.1): it stays
         // here, where the limit is, after the Today notice was seen.
@@ -56,8 +63,12 @@ struct SeptaskPlusPane: View {
       // (ADR 0059). Head, benefits, price, one button into the sheet.
       ForEach(tiersAbove) { tier in
         Section {
-          PlanHead(tier: tier, line: tier.card?.detail, markSize: 44)
-            .padding(.vertical, 4)
+          ZStack(alignment: .topLeading) {
+            PlanWash(tier: tier, height: 110)
+            PlanHead(tier: tier, line: tier.card?.detail, markSize: 44)
+              .padding(16)
+          }
+          .listRowInsets(EdgeInsets())
           ForEach(tier.benefits) { PlanBenefitRow(benefit: $0).padding(.vertical, 2) }
           PlanPriceLine(tier: tier)
           Button(tier == .pro ? RegistryPlans.Paywall.seePro : RegistryPlans.Paywall.seePlus) {

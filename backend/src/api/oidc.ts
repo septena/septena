@@ -1,12 +1,12 @@
 import type { Context } from "hono";
 import { z } from "zod";
 import type { Env } from "../env.js";
-import { base64url, escapeHtml, fromBase64Url, logEvent, randomId, readCookie, sha256Base64Url } from "../util.js";
+import { base64url, escapeHtml, fromBase64Url, logEvent, randomId, sha256Base64Url } from "../util.js";
 import { verifyAppleIdentityToken } from "./appleIdentity.js";
 import { isAllowedWebOrigin, cookieSessionResponse } from "./webAuth.js";
 import { authenticate, issueSession } from "./session.js";
 import { linkProviderToAccount, mintOidcLinkToken, resolveProviderLogin, verifyOidcLinkToken, type FederatedProvider } from "./authLink.js";
-import { PAGE_CSS, normalizePairCode, pairingFor } from "../shadow/oauth.js";
+import { PAGE_CSS, pairingFor, readPairCookie } from "../shadow/oauth.js";
 import { FAVICON_LINK } from "../generated/brand.js";
 
 // OIDC sign-in for Google, Microsoft and web Sign in with Apple
@@ -28,7 +28,6 @@ const JWKS_TTL_MS = 60 * 60 * 1000;
 const CLOCK_SKEW_S = 60;
 const IP_WINDOW_MS = 10 * 60 * 1000;
 export const OIDC_START_MAX_PER_IP = 20;
-const PAIR_COOKIE = "septena_pair";
 
 const GOOGLE_JWKS_URL = "https://www.googleapis.com/oauth2/v3/certs";
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
@@ -458,12 +457,11 @@ export async function oidcStart(c: Context<{ Bindings: Env }>): Promise<Response
   let pairCode: string | undefined;
   let pairPendingId: string | undefined;
   if (returnTo === "connector") {
-    const cookie = readCookie(c.req.raw, PAIR_COOKIE) ?? "";
-    const [rawCode, pendingId] = cookie.split(".");
-    const code = rawCode ? normalizePairCode(rawCode) : null;
-    if (!code || !pendingId) {
+    const own = readPairCookie(c.req.raw, c.req.query("code"));
+    if (!own) {
       return errorHtml("Sign-in expired", "Go back to your agent and connect again.", 410);
     }
+    const { code, pendingId } = own;
     const status = await pairingFor(c.env, code).status(pendingId, "connector");
     if (status.status !== "pending") {
       return errorHtml("Sign-in expired", "Go back to your agent and connect again.", 410);
@@ -650,7 +648,7 @@ export async function oidcCallback(c: Context<{ Bindings: Env }>): Promise<Respo
 
   const failBack = (reason: string): Response => {
     if (stored.returnTo === "connector") {
-      return new Response(null, { status: 302, headers: { Location: "/oauth/pair/continue", "Cache-Control": "no-store" } });
+      return new Response(null, { status: 302, headers: { Location: `/oauth/pair/continue${stored.pairCode ? `?code=${stored.pairCode}` : ""}`, "Cache-Control": "no-store" } });
     }
     return new Response(null, {
       status: 302,
@@ -705,7 +703,7 @@ export async function oidcCallback(c: Context<{ Bindings: Env }>): Promise<Respo
     logEvent("preview_pair_approve", { ok: true, kind: "connector", via: `oidc:${provider}`, created: login.created });
     return new Response(null, {
       status: 302,
-      headers: { Location: "/oauth/pair/continue", "Cache-Control": "no-store" },
+      headers: { Location: `/oauth/pair/continue?code=${stored.pairCode}`, "Cache-Control": "no-store" },
     });
   }
 

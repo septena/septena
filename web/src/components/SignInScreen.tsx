@@ -16,6 +16,7 @@ interface SignInScreenProps {
   language: string;
   isDark: boolean;
   dayISO: string;
+  accountSwitchError?: string | null;
   onSignedIn: (session: SessionResponse) => void;
 }
 
@@ -149,7 +150,7 @@ function readStartMode(): WelcomeMode {
   return "choose";
 }
 
-export function SignInScreen({ api, language, isDark, dayISO, onSignedIn }: SignInScreenProps) {
+export function SignInScreen({ api, language, isDark, dayISO, accountSwitchError, onSignedIn }: SignInScreenProps) {
   const [mode, setMode] = useState<WelcomeMode>(initialMode);
   // The link's card applies to this page load only: after a sign-out the welcome opens.
   useEffect(() => {
@@ -326,6 +327,11 @@ export function SignInScreen({ api, language, isDark, dayISO, onSignedIn }: Sign
 
         <section className="flex justify-center lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:items-center lg:justify-end">
           <div className="w-full max-w-[420px] rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/95 p-7 shadow-lg backdrop-blur-sm">
+            {accountSwitchError && (
+              <p role="alert" className="mb-4 text-sm text-[var(--overdue-red)]">
+                {accountSwitchError}
+              </p>
+            )}
             {mode === "choose" ? (
               <WelcomeChoice language={language} onChoose={setMode} />
             ) : (

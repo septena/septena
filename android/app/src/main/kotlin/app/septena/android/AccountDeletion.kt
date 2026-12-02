@@ -6,6 +6,9 @@ import app.septena.store.SqlDelightTaskStore
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
+/** The database transaction rolled back, so an account-switch Replace changed no task data. */
+internal class AccountWipeRolledBackException(cause: Exception) : Exception(cause)
+
 /**
  * Wipes the deleted account's data from this device: every local row, turn, outbox entry and shadow, the
  * attachment files and the undo stack. The wipe is marked pending on disk before it starts. While it is
@@ -37,7 +40,7 @@ class AccountWipe(
             store.wipeAllLocalData()
         } catch (error: Exception) {
             preferences.edit().remove(KEY_PENDING).commit()
-            throw error
+            throw AccountWipeRolledBackException(error)
         }
         undoHistory.clear()
         check(attachments.wipeLocalFiles()) { "Could not delete the attachment files" }

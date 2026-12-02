@@ -78,7 +78,13 @@ enum class TaskLeaveExit {
 enum class TaskLeaveChipKind { Today, Anytime, Upcoming, Inbox, Area, Project }
 
 /** The destination chip: the destination's icon (or area emoji) and its label (spec §4.1). */
-data class TaskLeaveChip(val kind: TaskLeaveChipKind, val label: String, val emoji: String? = null)
+data class TaskLeaveChip(
+    val kind: TaskLeaveChipKind,
+    val label: String,
+    val emoji: String? = null,
+    /** A checklist project draws the dashed checklist ring ([projectIconKind], #1061). */
+    val isChecklist: Boolean = false,
+)
 
 /**
  * A row pinned in its list while it leaves. [chip] is null for causes with no mark, and when more
@@ -102,6 +108,7 @@ data class TaskLeaveMark(
             chipKind: String? = null,
             chipLabel: String? = null,
             chipEmoji: String? = null,
+            chipIsChecklist: Boolean = false,
             announcement: String? = null,
         ): TaskLeaveMark {
             val exit = when (cause) {
@@ -121,7 +128,7 @@ data class TaskLeaveMark(
                 "project" -> TaskLeaveChipKind.Project
                 else -> null
             }
-            val chip = if (kind != null && chipLabel != null) TaskLeaveChip(kind, chipLabel, chipEmoji) else null
+            val chip = if (kind != null && chipLabel != null) TaskLeaveChip(kind, chipLabel, chipEmoji, chipIsChecklist) else null
             return TaskLeaveMark(exit, exiting, chip, announcement?.takeIf { chip != null })
         }
     }
@@ -266,7 +273,7 @@ private fun LeaveChipView(chip: TaskLeaveChip, announcement: String?, todayTint:
                     TaskLeaveChipKind.Upcoming -> SeptenaIconKind.Upcoming
                     TaskLeaveChipKind.Inbox -> SeptenaIconKind.Inbox
                     TaskLeaveChipKind.Area -> SeptenaIconKind.Area
-                    TaskLeaveChipKind.Project -> SeptenaIconKind.Project
+                    TaskLeaveChipKind.Project -> projectIconKind(chip.isChecklist)
                 },
                 tint = tint,
                 size = 12.dp,

@@ -62,7 +62,7 @@ Per ADR 0016:
 
 ## 4. Sync
 
-The protocol is `docs/SEPTASK_BACKEND.md` §6. The Apple reference is
+The protocol is `docs/SEPTENA_BACKEND.md` §6. The Apple reference is
 `SeptenaCore/TaskBackend/TaskSyncEngine.swift`. The Kotlin engine keeps the
 same rules:
 

@@ -1,5 +1,6 @@
 package app.septena.android.ui
 
+import app.septena.ui.buildTaskListItem
 import app.septena.core.JsonValue
 import app.septena.core.SyncRecord
 import app.septena.core.TaskSnapshot

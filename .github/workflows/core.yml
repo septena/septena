@@ -7,7 +7,9 @@ name: core
 
 on:
   push:
-    branches: [main, "wt/**"]
+    # Branches run on their pull request; a push run on a wt/ branch mailed
+    # "Run failed" on top of the PR's own run.
+    branches: [main]
     paths:
       - "core/**"
       - "registry/**"
@@ -139,10 +141,22 @@ jobs:
 
   apple:
     name: core-apple
-    runs-on: macos-26
+    # Mac jobs run on mz's Mac mini (self-hosted runner, label mz-mini):
+    # GitHub's hosted Mac runners ran short on 2026-12-01 and every main run
+    # failed with "not acquired". A pull request from a fork stays on GitHub's
+    # Mac, so outside code never runs on the mini.
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && 'mz-mini' || 'macos-26' }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+      # On the mini, keep the Rust toolchain in the runner's own folder,
+      # not in mz's ~/.cargo and ~/.rustup.
+      - name: Rust home on the mini
+        if: runner.environment == 'self-hosted'
+        run: |
+          echo "CARGO_HOME=$RUNNER_TOOL_CACHE/rust/cargo" >> "$GITHUB_ENV"
+          echo "RUSTUP_HOME=$RUNNER_TOOL_CACHE/rust/rustup" >> "$GITHUB_ENV"
+          echo "$RUNNER_TOOL_CACHE/rust/cargo/bin" >> "$GITHUB_PATH"
       - uses: dtolnay/rust-toolchain@master
         with:
           toolchain: ${{ env.RUST_VERSION }}

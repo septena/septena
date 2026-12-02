@@ -8,7 +8,7 @@ wins over this plan's instruction, which predates it). The code is
 This document is kept as the reasoning record, not as an open task list.
 
 This was the plan for §2 of `docs/APPKIT_PARITY.md`,
-written to be picked up cold. Read `docs/SEPTASK.md` ("AppKit shell on
+written to be picked up cold. Read `docs/SEPTENA.md` ("AppKit shell on
 macOS") for the shell's working rules first — everything here follows them:
 presentation-only, mutators as the write boundary, no re-derived semantics.
 

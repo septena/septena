@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- One resizable Tasks widget: 2x2 up to 5x5. The refresh is the 30 minute fallback of docs/WIDGETS_V2_SPEC.md §3 (registry/widgets.json push.fallbackRefreshMinutes). -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="app.septena.android.widgets.TasksWidgetConfigureActivity"
+    android:description="@string/widget_tasks_description"
+    android:initialLayout="@layout/widget_task_list"
+    android:maxResizeHeight="320dp"
+    android:maxResizeWidth="320dp"
+    android:minHeight="110dp"
+    android:minResizeHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minWidth="110dp"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="2"
+    android:updatePeriodMillis="1800000"
+    android:widgetCategory="home_screen|keyguard"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

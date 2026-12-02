@@ -7,7 +7,7 @@ import SwiftUI
 // `@Environment(X.self)` compiles fine in both apps and then CRASHES AT LAUNCH
 // in whichever root forgot to inject it — there is no compile-time link between
 // "this view needs X" and "the app provides X". That hazard was being managed
-// by a hand-maintained checklist in docs/SEPTASK.md, which is a list of things
+// by a hand-maintained checklist in docs/SEPTENA.md, which is a list of things
 // that cause launch crashes when someone forgets to read it.
 //
 // Routing both roots through one non-defaulted parameter list turns it into a

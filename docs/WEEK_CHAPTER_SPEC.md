@@ -29,7 +29,7 @@ review day the user picks.
   `FadeSweepRules`.
 - The `weeklySweep` notice (`registry/surfaces.json`, `dismissScope
   accountWeek`) opens the sweep sheet (`TaskFadeSweepSheet.swift`,
-  Septask `presentWeeklySweepSheet`, Android `TaskFadeSweep.kt`).
+  Septena `presentWeeklySweepSheet`, Android `TaskFadeSweep.kt`).
 - Weekly Reflection (#56) and Logbook Rhythm (#818) are specified, not
   built. They group weeks Monday to Sunday.
 - The legacy `someday` status was merged into Anytime

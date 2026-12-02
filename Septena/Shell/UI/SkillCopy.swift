@@ -1,6 +1,6 @@
 // Extracted from AboutAdvancedSettingsPanes.swift so shells that don't
 // compile the full Settings surface (Septena) share the one pasteboard
-// impl — see docs/SEPTASK.md.
+// impl — see docs/SEPTENA.md.
 
 import SwiftUI
 #if canImport(UIKit)

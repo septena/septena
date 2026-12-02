@@ -118,7 +118,7 @@ core wall"). Claude must work from claude.ai, mobile, Claude Code and
 unattended scheduled agents.
 
 - Task data lives in a per-user `TaskStore` Durable Object (SQLite) in this
-  Worker, attachment bytes in R2. Spec: `docs/SEPTASK_BACKEND.md` in the app
+  Worker, attachment bytes in R2. Spec: `docs/SEPTENA_BACKEND.md` in the app
   repo.
 - Every other Septena section stays on CloudKit and keeps the constraints
   below.

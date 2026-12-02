@@ -1,22 +1,8 @@
 name: Windows spike
 
 on:
-  push:
-    branches: [main, "wt/windows-*"]
-    paths:
-      - "windows/**"
-      - "android/core/**"
-      - "android/store/**"
-      - "android/transport/**"
-      - "android/ui/**"
-      - "android/gradle/**"
-      - "android/gradlew*"
-      - "core/release/release.json"
-      - "registry/**"
-      - "scripts/gen-registries.mjs"
-      - "scripts/registry-readers.mjs"
-      - "docs/WINDOWS_IMPLEMENTATION_PLAN.md"
-      - ".github/workflows/windows-spike.yml"
+  # A spike runs on its pull requests and by hand, never on main
+  # (factory standards/alerts.md: a spike must not mail "Run failed").
   pull_request:
     paths:
       - "windows/**"

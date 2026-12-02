@@ -293,7 +293,8 @@ struct TaskListRowContextMenu: View {
       // Several tasks only: one task completes from its checkbox
       // (docs/TASK_ROW_MENU_SPEC.md). ⌘K and the menu bar still do one.
       guard count > 1, let onToggleComplete else { return nil }
-      return .init { onToggleComplete(target.ids) }
+      return .init(title: ProjectChecklist.toggleTitle(
+        for: tasks, mutator: SeptenaServices.shared.taskMutator)) { onToggleComplete(target.ids) }
     case .taskCancel:
       return .init(variant: plural) { onCancel(target.ids) }
     case .taskDelete:
@@ -401,7 +402,7 @@ struct TaskListRowContextMenu: View {
       for project in moveTopProjects {
         nodes.append(RegistryMenuEntry.slot(
           id: "project.\(project.id)", title: project.title,
-          listIcon: .project(progress: progressByProject[project.id] ?? 0)) {
+          listIcon: .project(ProjectGlyph(project, ratios: progressByProject))) {
             onMoveTo(target, nil, project.id)
           })
       }
@@ -412,9 +413,8 @@ struct TaskListRowContextMenu: View {
   private func suggestionIcon(for suggestion: SuggestionEngine.Suggestion) -> RegistryMenuIcon {
     switch suggestion.kind {
     case .project:
-      let progress = LocalCache.projectCompletionRatios(
-        in: LocalStore.shared.container.mainContext)[suggestion.id] ?? 0
-      return .project(progress: progress)
+      return .project(.forProject(id: suggestion.id,
+                                  in: LocalStore.shared.container.mainContext))
     case .area:
       let emoji = moveAreas.first(where: { $0.id == suggestion.id })?.emoji
       return .area(emoji: emoji)

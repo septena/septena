@@ -1,6 +1,6 @@
 import Foundation
 
-// The task-store cutover flag (docs/SEPTASK_BACKEND.md §7 "Cutover flag", §9
+// The task-store cutover flag (docs/SEPTENA_BACKEND.md §7 "Cutover flag", §9
 // phase 3). `cloudkit`: tasks, areas, projects and attachments sync through
 // CKEngine as before. `backend`: they sync through `TaskSyncEngine` to
 // api.septena.app, and CloudKit freezes those four record types.

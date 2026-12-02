@@ -249,10 +249,12 @@ No session (not signed in, or Mac Developer ID gap): skip step 2.
   `contentTransition(.symbolEffect(.replace))`; rows leave with
   `.transition(.push(from: .bottom))`. Under Reduce Motion, no transition.
   The system owns haptics in widgets; no custom haptics.
-- **Inbox is a band on Today.** Inbox items sit first in the Today widget,
-  with the band header (`destinations.json` `inbox.title` and count) in
-  roomy density and a divider in compact. Inbox is never a widget list choice,
-  in the picker, the fallback entities or a sample.
+- **Inbox is not in the Today widget.** Inbox holds temporary decisions, not
+  the day's work (mz, 2026-12-02). The Today widget shows no Inbox rows, no
+  band header and no divider, and its count leaves them out, as the sidebar's
+  Today count does. The wire fields `inInbox` and `inboxCount` stay for
+  decoding old snapshots; builders write `false` and `0`. Inbox is never a
+  widget list choice, in the picker, the fallback entities or a sample.
 - **Fallback entities read the registry.** Titles and icons of the built-in
   list choices come from `RegistryDestinations` and `RegistryIcons`
   (`list.today` = `sun.max.fill`), never literals.
@@ -515,7 +517,7 @@ the Mac scheme and CI.
 | Do control with no Do open | Opens Today *(default)* |
 | Widget list choices | Today, Upcoming, Anytime, Starred, projects, areas; no Logbook *(default)* |
 | Default density | Roomy *(default)* |
-| Inbox band look | Header with count in roomy, divider in compact *(default)* |
+| Inbox in the Today widget | None; the widget shows Today only (2026-12-02) |
 | Widget push on every plan | Yes, ADR 0036 *(default)* |
 | Android push | FCM, new dependency `firebase-messaging` (ADR 0073) *(default)* |
 | Watch Do widget/control | Waits for Do on the watch (DO_SPEC §7) *(default)* |

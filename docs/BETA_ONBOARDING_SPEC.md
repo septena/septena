@@ -36,11 +36,11 @@ Both tables live in `AccountStore`, next to plan links.
 - `beta_codes`: `id`, `code` (uppercase), `label`, `maxUses`, `useCount`,
   `endsAt`, `createdAt`, `closedAt`, `revokedAt`.
 - `beta_testers`: `email` (lowercase, key), `codeId`, `joinedAt`,
-  `ascTesterId`, `ascState` (`invited` | `failed`), `planLinkId`,
+  `ascTesterId`, `ascState` (`invited` | `failed`), `platform` (`apple` | `android` | `both`, ADR 0064 amendment 4), `planLinkId`,
   `grantedUserId`, `grantedAt`, `welcomeSentAt`, `checkinSentAt`.
 - `beta_settings`: `launchAt` (null until mz sets it).
 
-`POST /v1/beta/join` with `{ email, code }`, CORS for `septena.app`:
+`POST /v1/beta/join` with `{ email, code, platform }` (`platform` is `apple` or `android`, default `apple`), CORS for `septena.app`:
 
 | Case | Status | Page shows |
 |---|---|---|
@@ -49,6 +49,8 @@ Both tables live in `AccountStore`, next to plan links.
 | Unknown, closed, ended or used-up code | 400 `bad_code` | “That code doesn’t work. Check it against your invite.” One answer for all four, so a guess learns nothing. |
 | Not an email | 400 `bad_email` | “That email address doesn’t look right.” |
 | Over 5 tries per IP in 10 minutes | 429 | “Too many tries. Wait a few minutes and try again.” |
+| Android is not set up on the backend | 503 `unavailable` | “Something went wrong. Try again in a minute.” |
+| Google refused the group add (Android) | 502 `google_unavailable` | “Google didn’t take the invite just now. Try again in a few minutes.” The row stays `failed`. |
 | App Store Connect refused or timed out | 502 `apple_unavailable` | “Apple didn’t take the invite just now. Try again in a few minutes.” The row stays `failed` and does not use the code. |
 
 App Store Connect: `POST /v1/betaTesters` with the email and the group. Apple
@@ -56,6 +58,12 @@ mails the invite itself. Secrets on the backend Worker: `ASC_KEY_P8`,
 `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_BETA_GROUP_ID`. The group is the
 existing external group (“Public beta”, the one `testflight-distribute.mjs`
 fills), with its public link turned off, so no new beta review is needed.
+
+Android: the join adds the email to the Google Group that is the Play
+internal testing track's tester list (Cloud Identity Groups API). Settings on
+the Worker: `PLAY_GROUP_NAME`, `PLAY_GROUPS_SA_JSON`, `PLAY_OPTIN_URL`. Google
+sends no invite mail, so the welcome mail (§4.2) carries the opt-in link. The
+email must be the Google account email of the phone.
 
 The grant: one entitlement row `grant:beta`, plan `pro`, `expiresAt` null
 until `launchAt` is set, then `launchAt + 12 months`. Three writers, and the
@@ -148,6 +156,11 @@ Subject: **You’re in the Septena beta**
 >
 > Apple sends its own mail from TestFlight. Open it on your phone or tablet
 > to install. On a Mac, download the app here: {mac link}.
+>
+> (An Android tester gets this instead: “On Android, open this link on your
+> phone while signed in to Google Play with this address. Tap Become a tester,
+> then install Septena from Play. Google sends no mail of its own.” A tester
+> on both gets both lines.)
 >
 > What I’d like you to try this week:
 >

@@ -2,7 +2,7 @@ import SwiftUI
 import SwiftData
 import Combine
 
-/// Septena — the focused task app over the shared task data (docs/SEPTASK.md).
+/// Septena — the focused task app over the shared task data (docs/SEPTENA.md).
 ///
 /// The task data/services are shared process-wide. Navigation is deliberately
 /// *not*: every restored window owns its own route, presented sheet, and sidebar
@@ -27,7 +27,7 @@ struct SeptaskApp: App {
   @UIApplicationDelegateAdaptor(SeptaskAppDelegate.self) private var appDelegate
   #else
   // macOS runs the AppKit shell as its default window; this delegate opens it
-  // and owns the launch sequence (docs/SEPTASK.md, "AppKit shell on macOS").
+  // and owns the launch sequence (docs/SEPTENA.md, "AppKit shell on macOS").
   @NSApplicationDelegateAdaptor(SeptaskMacAppDelegate.self) private var appDelegate
   #endif
 
@@ -214,7 +214,7 @@ private struct SeptaskMainWindow: View {
         // so it's harmless when that root already ran it.
         await SeptaskLaunch.run(settings: settingsStore)
         // No watch snapshot: it was a CloudKit record, and Septena is
-        // CloudKit-free (docs/SEPTASK_BACKEND.md §9). The Septena watch needs
+        // CloudKit-free (docs/SEPTENA_BACKEND.md §9). The Septena watch needs
         // a new transport before its embed is restored (project.yml).
         #if DEBUG
         if DemoSeedMode.isOn {

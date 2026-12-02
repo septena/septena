@@ -3,7 +3,9 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { CircleCheck, FlaskConical, MessagesSquare } from "lucide-react";
 import { DESIGN_TOKENS, FIRST_RUN, SETTINGS_REGISTRY, registryText } from "@/lib/generated/registries";
+import { hexWithAlpha } from "@/lib/headerWash";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
+import { HeaderWash } from "./HeaderWash";
 
 // What follows sign-in on the web (registry `firstRun`, as on every device): the beta screen for an
 // invited tester, or "Welcome back" for an account that already exists. The welcome itself, with
@@ -69,9 +71,27 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
         role="dialog"
         aria-modal="true"
         aria-labelledby="first-run-title"
-        className="w-full max-w-md overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl"
+        className="relative w-full max-w-md overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] shadow-2xl"
       >
-        <div className="px-7 pb-2 pt-8">
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 z-0 h-[160px] overflow-hidden">
+          <div
+            className="absolute inset-0"
+            style={{
+              backgroundImage: `linear-gradient(to bottom, ${hexWithAlpha(brand, isDark ? 0.16 : 0.1)}, transparent)`,
+            }}
+          />
+          <HeaderWash
+            style="topography"
+            isDark={isDark}
+            accentHex={brand}
+            intensity={62}
+            motion="slowDrift"
+            seed={7}
+            fadeHeight={160}
+            fullBleed
+          />
+        </div>
+        <div className="relative z-10 px-7 pb-2 pt-8">
           <div
             className="flex h-14 w-14 items-center justify-center rounded-full"
             style={{ backgroundColor: `color-mix(in srgb, ${brand} 14%, transparent)`, color: brand }}
@@ -135,7 +155,7 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
             </ul>
           )}
         </div>
-        <div className="px-7 pb-7 pt-5">
+        <div className="relative z-10 px-7 pb-7 pt-5">
           <button
             type="button"
             autoFocus

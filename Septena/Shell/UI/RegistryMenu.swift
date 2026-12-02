@@ -99,10 +99,15 @@ struct RegistryActionBinding {
   /// The action's registry shortcut is shown and bound. Off where another
   /// path owns the key (for example a focused list handles it).
   var showsShortcut = true
+  /// A title the shell takes from other registry copy, which wins over
+  /// `variant`: a Checklist item's Check / Uncheck on the complete toggle
+  /// (`ProjectChecklist.toggleTitle`, #1061).
+  var title: String?
 
   init(variant: RegistryTitleVariant = .base, isOn: Bool = false,
-       showsShortcut: Bool = true, perform: (() -> Void)?) {
+       showsShortcut: Bool = true, title: String? = nil, perform: (() -> Void)?) {
     self.perform = perform
+    self.title = title
     self.variant = variant
     self.isOn = isOn
     self.showsShortcut = showsShortcut
@@ -131,11 +136,11 @@ indirect enum RegistryMenuNode: Identifiable {
 }
 
 /// Dynamic list icon for area / project destination slots so dropdown menus
-/// display the same custom emoji, fallback area dot, or project progress ring
-/// as the sidebar.
+/// display the same custom emoji, fallback area dot, or project glyph
+/// (`ProjectGlyph`: progress ring or Checklist ring) as the sidebar.
 enum RegistryMenuIcon: Equatable {
   case area(emoji: String?)
-  case project(progress: Double)
+  case project(ProjectGlyph)
 }
 
 struct RegistryMenuEntry {
@@ -173,9 +178,9 @@ enum RegistryMenuResolver {
               let binding = bind(actionId) else { continue }
         // A menu-bar item may name another title field (`titleField`); the
         // generator already put that title on the item. Variants win over it.
-        let title = binding.variant == .base
+        let title = binding.title ?? (binding.variant == .base
           ? (RegistryPlatform.isDesktop ? RegistryActions.title(actionId) : (item.title ?? RegistryActions.title(actionId)))
-          : RegistryActions.title(actionId, binding.variant)
+          : RegistryActions.title(actionId, binding.variant))
         nodes.append(.item(RegistryMenuEntry(
           id: item.id,
           title: title,
@@ -325,8 +330,10 @@ private enum RegistryMenuGlyph {
       } else {
         areaDotImage
       }
-    case .project(let progress):
+    case .project(.progress(let progress)):
       projectProgressImage(progress)
+    case .project(.checklist):
+      projectChecklistImage
     }
   }
 
@@ -384,6 +391,32 @@ private enum RegistryMenuGlyph {
     img.isTemplate = true
     return Image(nsImage: img).renderingMode(.template)
   }
+
+  /// The Checklist ring (`ProjectChecklistIconSpec`) at the progress ring's size.
+  private static var projectChecklistImage: some View {
+    let diameter: CGFloat = 12
+    let lineWidth = diameter * (2.5 / 14)
+    let canvas = diameter + lineWidth
+    let img = NSImage(size: NSSize(width: canvas, height: canvas), flipped: false) { rect in
+      let segment = 360.0 / CGFloat(ProjectChecklistIconSpec.segments)
+      let sweep = segment * ProjectChecklistIconSpec.dashFraction
+      NSColor.black.setStroke()
+      for index in 0..<ProjectChecklistIconSpec.segments {
+        let mid = 90 - segment * CGFloat(index)
+        let arc = NSBezierPath()
+        arc.appendArc(withCenter: NSPoint(x: rect.midX, y: rect.midY),
+                      radius: diameter / 2,
+                      startAngle: mid + sweep / 2,
+                      endAngle: mid - sweep / 2,
+                      clockwise: true)
+        arc.lineWidth = lineWidth
+        arc.stroke()
+      }
+      return true
+    }
+    img.isTemplate = true
+    return Image(nsImage: img).renderingMode(.template)
+  }
   #elseif canImport(UIKit)
   private static func emojiImage(_ text: String) -> some View {
     let size: CGFloat = 18
@@ -434,6 +467,30 @@ private enum RegistryMenuGlyph {
     }.withRenderingMode(.alwaysTemplate)
     return Image(uiImage: img).renderingMode(.template)
   }
+
+  /// The Checklist ring (`ProjectChecklistIconSpec`) at the progress ring's size.
+  private static var projectChecklistImage: some View {
+    let diameter: CGFloat = 14
+    let lineWidth: CGFloat = 2.4
+    let canvas = diameter + lineWidth
+    let renderer = UIGraphicsImageRenderer(size: CGSize(width: canvas, height: canvas))
+    let img = renderer.image { ctx in
+      let cg = ctx.cgContext
+      let center = CGPoint(x: canvas / 2, y: canvas / 2)
+      let segment = 2 * CGFloat.pi / CGFloat(ProjectChecklistIconSpec.segments)
+      let sweep = segment * ProjectChecklistIconSpec.dashFraction
+      cg.setLineWidth(lineWidth)
+      cg.setLineCap(.butt)
+      cg.setStrokeColor(UIColor.black.cgColor)
+      for index in 0..<ProjectChecklistIconSpec.segments {
+        let mid = -CGFloat.pi / 2 + segment * CGFloat(index)
+        cg.addArc(center: center, radius: diameter / 2, startAngle: mid - sweep / 2,
+                  endAngle: mid + sweep / 2, clockwise: false)
+        cg.strokePath()
+      }
+    }.withRenderingMode(.alwaysTemplate)
+    return Image(uiImage: img).renderingMode(.template)
+  }
   #else
   private static func emojiImage(_ text: String) -> some View {
     Text(text)
@@ -444,6 +501,10 @@ private enum RegistryMenuGlyph {
   }
 
   private static func projectProgressImage(_ value: Double) -> some View {
+    Image(systemName: RegistryIcons.sfSymbol(for: "place.project"))
+  }
+
+  private static var projectChecklistImage: some View {
     Image(systemName: RegistryIcons.sfSymbol(for: "place.project"))
   }
   #endif

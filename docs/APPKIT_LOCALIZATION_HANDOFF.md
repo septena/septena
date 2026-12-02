@@ -25,7 +25,7 @@ nearby SwiftUI wording — otherwise leave pt-BR empty for the cron/translator).
 
 ## Context (read these first)
 
-1. `docs/SEPTASK.md` → **"AppKit shell on macOS"** — working rules for the kit.
+1. `docs/SEPTENA.md` → **"AppKit shell on macOS"** — working rules for the kit.
 2. `docs/APPKIT_PARITY.md` — the shell's remaining gap list.
 3. `docs/LOCALIZATION_PLAN.md` → **"Convention (the structure)"** — one catalog,
    `String(localized:comment:)`, data English / UX translated / user values

@@ -1,6 +1,8 @@
 # 0036. Four plan levels: an account adds the server, Plus adds more than one
 
-- Status: accepted (2026-11-24)
+- Status: accepted (2026-11-24); the agent rows, the Logbook rule and the
+  trial plan are superseded by [ADR 0075](0075-plans-sell-memory-not-agents.md)
+  (2026-12-02)
 - Date: 2026-11-24
 - Deciders: mz
 - Amends: [ADR 0010](0010-free-server-tier-with-limits.md) (the connector and

@@ -7,12 +7,11 @@
     "windows": ["windows/src/main/kotlin/app/septena/windows/DesktopTaskLists.kt"],
     "web": ["web/src/components/TaskRowItem.tsx", "web/src/components/ReviewRow.tsx"],
     "watch": ["SeptaskWatch/Views/TaskRowView.swift"],
-    "widgets": ["SeptaskWidgets/SeptaskTasksWidgetViews.swift"]
+    "widgets": ["SeptaskWidgets/SeptaskTasksWidgetViews.swift", "SeptaskWidgets/WidgetStyle.swift"]
   },
   "gaps": [
-    { "platform": "windows", "ids": ["taskRow.box.open", "taskRow.box.proposal", "taskRow.box.done", "taskRow.box.unread", "taskRow.box.today", "taskRow.box.faded"], "issue": "https://github.com/septena/septena/issues/1089", "note": "Windows reuses the Android renderer but does not fill its inputs or theme colors." },
     { "platform": "watch", "ids": ["taskRow.box.open", "taskRow.box.proposal", "taskRow.box.done", "taskRow.box.unread", "taskRow.box.today", "taskRow.box.faded"], "issue": "https://github.com/septena/septena/issues/1090" },
-    { "platform": "widgets", "ids": ["taskRow.box.open", "taskRow.box.proposal", "taskRow.box.done", "taskRow.box.unread", "taskRow.box.today", "taskRow.box.faded"], "issue": "https://github.com/septena/septena/issues/1090" }
+    { "platform": "widgets", "ids": ["taskRow.box.unread"], "notApplicable": "The widget snapshot carries no read state, so a row has no unread-context dot." }
   ],
   "retired": [
     { "pattern": "\\bagentCue\\b", "reason": "The fresh-agent cue ring around the Mac checkbox (removed 2026-12-01). A proposal is the dashed box; nothing else marks an agent task in the box." },
@@ -27,7 +26,6 @@
   "rawColorAllow": [
     { "file": "web/src/components/TaskRowItem.tsx", "contains": "emerald-", "issue": "https://github.com/septena/septena/issues/1092", "note": "The detail editor's review controls, not the row." },
     { "file": "web/src/components/TaskRowItem.tsx", "contains": "amber-", "issue": "https://github.com/septena/septena/issues/1092", "note": "The detail editor's review controls, not the row." },
-    { "file": "android/ui/src/commonMain/kotlin/app/septena/ui/TaskRowChrome.kt", "contains": "Color(0xF7FFFFFF)", "issue": "https://github.com/septena/septena/issues/1092", "note": "A white surface, not a mark color." },
-    { "file": "SeptaskWidgets/SeptaskTasksWidgetViews.swift", "contains": "Color(red:", "issue": "https://github.com/septena/septena/issues/1090" }
+    { "file": "android/ui/src/commonMain/kotlin/app/septena/ui/TaskRowChrome.kt", "contains": "Color(0xF7FFFFFF)", "issue": "https://github.com/septena/septena/issues/1092", "note": "A white surface, not a mark color." }
   ]
 }

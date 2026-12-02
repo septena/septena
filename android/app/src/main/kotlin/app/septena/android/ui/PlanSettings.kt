@@ -2,6 +2,7 @@ package app.septena.android.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -278,19 +279,30 @@ internal fun PlusOffer(plans: PlanSettingsModel, languageTag: String, syncState:
         plans.isPlus -> PlanTier.PLUS
         else -> null
     }
-    if (current != null) {
-        val status = plans.statusLine(languageTag)
-        val name = if (current == PlanTier.PRO) plansText(languageTag, "proName") else plansText(languageTag, "shortName")
-        PlanHead(current, if (status == null || status == name) planCardField(current.id, "detail", languageTag) else status, languageTag)
-    } else {
-        Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Text(plansText(languageTag, "headline"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(
-                plansText(languageTag, "subhead"),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 8.dp),
-            )
+    Box(modifier = Modifier.fillMaxWidth()) {
+        PlanWashBackdrop(
+            isPro = current == PlanTier.PRO,
+            modifier = Modifier.matchParentSize(),
+            fadeHeight = 160.dp,
+        )
+        Column(modifier = Modifier.fillMaxWidth()) {
+            if (current != null) {
+                val status = plans.statusLine(languageTag)
+                val name = if (current == PlanTier.PRO) plansText(languageTag, "proName") else plansText(languageTag, "shortName")
+                PlanHead(current, if (status == null || status == name) planCardField(current.id, "detail", languageTag) else status, languageTag)
+            } else {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                    Text(plansText(languageTag, "headline"), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(
+                        plansText(languageTag, "subhead"),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            }
         }
+    }
+    if (current == null) {
         plans.statusLine(languageTag)?.let { line ->
             ListItem(
                 headlineContent = { Text(plansText(languageTag, "labels", "yourPlan")) },
@@ -341,7 +353,14 @@ internal fun PlusOffer(plans: PlanSettingsModel, languageTag: String, syncState:
     }
     above.forEach { tier ->
         HorizontalDivider()
-        PlanHead(tier, planCardField(tier.id, "detail", languageTag), languageTag, markSize = 44.dp)
+        Box(modifier = Modifier.fillMaxWidth()) {
+            PlanWashBackdrop(
+                isPro = tier == PlanTier.PRO,
+                modifier = Modifier.matchParentSize(),
+                fadeHeight = 110.dp,
+            )
+            PlanHead(tier, planCardField(tier.id, "detail", languageTag), languageTag, markSize = 44.dp)
+        }
         planBenefits(tier, languageTag).forEach { PlanBenefitRow(it) }
         PlanPrices(document, if (tier == PlanTier.PRO) "proPrices" else "prices", languageTag, showPass = tier == PlanTier.PLUS, last = tier == above.last())
     }

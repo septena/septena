@@ -142,10 +142,7 @@ final class SeptaskKitDo {
       shell.completeDoing(task)
       return
     }
-    let mutator = SeptenaServices.shared.taskMutator
-    guard mutator.complete(id: task.id) else { return }
-    TaskUndo.recordCompletion(ids: [task.id], wasDone: false, mutator: mutator)
-    mutator.acknowledge(id: task.id)
+    TaskUndo.completeOne(id: task.id, mutator: SeptenaServices.shared.taskMutator)
   }
 
   func stop(_ doing: DoState) {

@@ -1,5 +1,6 @@
 package app.septena.android.ui
 
+import app.septena.ui.registryPlural
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -198,8 +199,8 @@ internal fun SignInMethodsPanel(
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
-        } catch (_: Exception) {
-            oidcError = signInText(languageTag, "errors", "network")
+        } catch (error: Exception) {
+            oidcError = accountSwitchFailureText(error, languageTag, signInText(languageTag, "errors", "network"))
         } finally {
             oidcBusy = false
         }
@@ -294,8 +295,8 @@ private fun CollisionLinkPanel(
                         onCancel()
                     } catch (cancelled: CancellationException) {
                         throw cancelled
-                    } catch (_: Exception) {
-                        message = signInText(languageTag, "errors", "network")
+                    } catch (error: Exception) {
+                        message = accountSwitchFailureText(error, languageTag, signInText(languageTag, "errors", "network"))
                     }
                 }
                 is EmailVerifyResult.WrongCode -> {
@@ -424,9 +425,9 @@ private fun EmailSignInPanel(graph: AndroidAppGraph, languageTag: String) {
                         completeSignIn(graph, result.tokens) { question = it }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
-                    } catch (_: Exception) {
+                    } catch (error: Exception) {
                         busy = false
-                        message = errorText("network")
+                        message = accountSwitchFailureText(error, languageTag, errorText("network"))
                         return@launch
                     }
                     busy = false

@@ -10,6 +10,9 @@ data class AccountSwitchSummary(val tasks: Int, val unsent: Int) {
 /** The user's answer to the account-switch question. Same three answers as Apple (`AccountSwitchChoice`). */
 enum class AccountSwitchChoice { Cancel, ExportFirst, Replace }
 
+/** The previous account's database wipe rolled back, so Replace adopted no new account. */
+class AccountSwitchReplaceFailedException(cause: Throwable) : Exception(cause)
+
 /** What a new session needs before it is stored. */
 sealed interface AccountSwitchDecision {
     /** The same account, or no account known on this device: keep the local data. */

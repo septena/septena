@@ -67,11 +67,11 @@ import { deleteAvatar, getAccount, getOwnAvatarPhoto, patchAvatar, putAvatarPhot
 import { MAX_AGENT_WEBHOOKS, validateWebhookUrl } from "./agentWake.js";
 import {
   TRIAL_ROW_ID,
-  agentLimitBreach,
   appAccountTokenFor,
   decide,
   grantRow,
-  historyCutoff,
+  memoryCutoff,
+  memoryEdge,
   historyEdgeUpsell,
   isEnforcing,
   isRowActive,
@@ -82,6 +82,7 @@ import {
   trialEndsAt,
   upsellLine,
   usageKeys,
+  type EntitlementRow,
   type LimitBreach,
   type PlanFailureMode,
   type PlanState,
@@ -99,6 +100,7 @@ import {
 import { appleRow, passForProduct, rejectReason } from "../entitlement/apple.js";
 import {
   RevenueCatApiError,
+  findProvisionalPassRow,
   isRevenueCatEnvironmentAllowed,
   passOptionsFromRows,
   revenueCatEnvironment,
@@ -110,6 +112,7 @@ import {
   revenueCatUserId,
   syncRevenueCatSubscriber,
   zRevenueCatWebhook,
+  type RevenueCatSource,
 } from "../entitlement/revenuecat.js";
 import { attachmentKey, attachmentRefusal } from "./attachments.js";
 import { agentUpload } from "../shadow/attachments.js";
@@ -122,7 +125,7 @@ import { betaJoin, betaJoinPreflight, betaProgress, betaState, publicTestimonial
 import { ERROR_FORMAT_HEADER, envelopeResponse } from "../errors.js";
 import { WIDGET_PLATFORMS, isValidPushTokenFor, isWidgetPlatform, normalizePushToken } from "./widgetPush.js";
 
-// Task backend API, mounted at /v1 (docs/SEPTASK_BACKEND.md in the app repo).
+// Task backend API, mounted at /v1 (docs/SEPTENA_BACKEND.md in the app repo).
 // Phase 0: no app or MCP tool calls this yet. The live connector is unchanged.
 
 type Vars = {
@@ -745,21 +748,20 @@ api.get("/changes", async (c) => {
   const store = storeFor(c.env, c.get("userId"));
   const entity = q.data.entity ?? null;
   const id = q.data.id ?? null;
-  // The plan's history window hides older changes; it never deletes them.
-  const since = historyCutoff(c.env, plan?.limits ?? null);
+  // The plan's memory window hides older changes; it never deletes them.
+  const since = memoryCutoff(c.env, plan?.limits ?? null);
   const changes = (await store.history(entity, id, q.data.before ?? null, q.data.limit, since)) as unknown as ChangeEntry[];
   if (since === null) {
-    const days = plan?.limits.changeLogDays ?? null;
-    if (plan && days !== null) {
-      const edge = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
-      if (changes.some((e) => e.at < edge)) decide(c.env, c.get("userId"), "history", plan, { limit: "changeLogDays", upsell: "history_edge" });
+    const edge = plan ? memoryEdge(plan.limits) : null;
+    if (plan && edge !== null && changes.some((e) => e.at < edge)) {
+      decide(c.env, c.get("userId"), "history", plan, { limit: "memoryDays", upsell: "history_edge" });
     }
     return c.json({ changes });
   }
   const hidden = changes.length < q.data.limit ? await store.historyHidden(entity, id, since) : null;
   // `upsell` names the moment the app shows at the end of the list: set
   // only on the free plan when older changes were hidden.
-  return c.json({ changes, windowDays: plan!.limits.changeLogDays, hiddenOlder: hidden, upsell: historyEdgeUpsell(plan ?? null, hidden) });
+  return c.json({ changes, windowDays: plan!.limits.memoryDays, hiddenOlder: hidden, upsell: historyEdgeUpsell(plan ?? null, hidden) });
 });
 
 // ---- project & area notes history (docs/PROJECT_NOTES_SPEC.md §6, #123) ----
@@ -1003,9 +1005,7 @@ api.post("/pair/approve", async (c) => {
   const res = await approvePairing(c.env, c.get("userId"), body);
   return res.ok
     ? c.json({ ok: true, client: res.client, kind: res.kind }, 200, { "Cache-Control": "no-store" })
-    : "limit" in res
-      ? c.json({ error: res.error, limit: res.limit, upsell: res.upsell, message: res.message }, res.status, { "Cache-Control": "no-store" })
-      : c.json({ error: res.error }, res.status, { "Cache-Control": "no-store" });
+    : c.json({ error: res.error }, res.status, { "Cache-Control": "no-store" });
 });
 
 api.post("/pair/deny", async (c) => {
@@ -1027,15 +1027,12 @@ export const zFamilyId = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
 api.get("/access", async (c) => {
   const userId = c.get("userId");
   let cap: number | null = null;
-  let agentLimit: number | null = null;
   try {
-    const limits = (await planFor(c.env, userId)).limits;
-    cap = limits.devices;
-    agentLimit = limits.connectedAgents;
+    cap = (await planFor(c.env, userId)).limits.devices;
   } catch {
     // The list still shows; "syncing" then reads true for every device.
   }
-  const summary = await storeFor(c.env, userId).accessSummary(c.get("sid"), cap, Date.now(), agentLimit);
+  const summary = await storeFor(c.env, userId).accessSummary(c.get("sid"), cap, Date.now());
   return c.json(summary, 200, { "Cache-Control": "no-store" });
 });
 
@@ -1075,20 +1072,6 @@ api.post("/access/keys", async (c) => {
   const body = zCreateKeyBody.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "invalid_request" }, 400);
   const userId = c.get("userId");
-  let plan: PlanState | null = null;
-  try {
-    plan = await planFor(c.env, userId);
-  } catch (e) {
-    if (planCheckFailed(c.env, userId, "agent_key_create", e, "closed") === "block") {
-      return c.json({ error: "plan_check_failed" }, 503, { "Cache-Control": "no-store" });
-    }
-  }
-  if (plan) {
-    const breach = agentLimitBreach(plan, await storeFor(c.env, userId).connectedAgentCount());
-    if (breach && decide(c.env, userId, "agent_key_create", plan, breach) === "block") {
-      return limitRefusal(c, "agent_limit_reached", breach);
-    }
-  }
   const scope = body.data.access === "write" ? `${MCP_READ_SCOPE} ${MCP_WRITE_SCOPE}` : MCP_READ_SCOPE;
   const created = await createAgentKey(c.env, userId, body.data.name, scope);
   logEvent("access_key_created", { userId, by: c.get("actor"), access: body.data.access });
@@ -1184,20 +1167,24 @@ api.post("/entitlement/device", async (c) => {
 });
 
 /// For a fixed-duration non-renewing pass (ADR 0061), preserve an existing
-/// transaction's computed expiry on restore/replay, or stack a new pass on top
-/// of any active Plus expiry so early extensions never lose remaining time.
-async function passOptionsFor(
-  store: ReturnType<typeof storeFor>,
-  tx: JwsTransaction,
+/// transaction's computed expiry on restore/replay (including any provisional
+/// REST-sync `rcnon:` row), or stack a new pass on top of any active Plus expiry.
+function passOptionsAndProvisional(
+  existing: EntitlementRow[],
+  rowId: string,
+  source: RevenueCatSource,
+  productId: string | null | undefined,
+  hasExpiry: boolean,
+  isPass: boolean,
   now = Date.now(),
-): Promise<{ existingExpiresAt?: number | null; stackFrom?: number }> {
-  return passOptionsFromRows(
-    await store.entitlements(),
-    `apple:${tx.originalTransactionId}`,
-    tx.expiresDate !== undefined,
-    passForProduct(tx.productId) !== null,
-    now,
-  );
+): { passOpts: { existingExpiresAt?: number | null; stackFrom?: number }; provisionalId?: string } {
+  if (!hasExpiry && isPass && !existing.some((r) => r.id === rowId)) {
+    const provisional = findProvisionalPassRow(existing, source, productId);
+    if (provisional && provisional.expiresAt !== null) {
+      return { passOpts: { existingExpiresAt: provisional.expiresAt }, provisionalId: provisional.id };
+    }
+  }
+  return { passOpts: passOptionsFromRows(existing, rowId, hasExpiry, isPass, now) };
 }
 
 /// A StoreKit 2 transaction the app holds (after purchase, and for every item
@@ -1232,16 +1219,28 @@ api.post("/entitlement/apple", async (c) => {
     return c.json({ error: reject }, 422);
   }
   const store = storeFor(c.env, userId);
-  const passOpts = await passOptionsFor(store, tx);
+  const now = Date.now();
+  const existing = await store.entitlements();
+  const { passOpts, provisionalId } = passOptionsAndProvisional(
+    existing,
+    `apple:${tx.originalTransactionId}`,
+    "apple",
+    tx.productId,
+    tx.expiresDate !== undefined,
+    passForProduct(tx.productId) !== null,
+    now,
+  );
   const row = appleRow(tx, { renewal, ...passOpts });
   const written = await store.putEntitlement(row, "app");
+  if (written && provisionalId && provisionalId !== row.id) {
+    await store.deleteEntitlement(provisionalId);
+  }
   await Promise.all([
     rememberOriginalTransaction(c.env, userId, tx.originalTransactionId),
     rememberAppAccountToken(c.env, userId, appAccountToken),
   ]);
   logEvent("entitlement_apple", { ok: true, userId, status: row.status, written });
   const rows = await store.entitlements();
-  const now = Date.now();
   return c.json({ active: rows.some((r) => isRowActive(r, now)), entitlement: rows.find((r) => r.id === row.id) ?? null });
 });
 
@@ -1285,9 +1284,20 @@ api.post("/webhooks/apple", async (c) => {
     return c.json({ ok: true });
   }
   const store = storeFor(c.env, userId);
-  const passOpts = await passOptionsFor(store, tx);
+  const existing = await store.entitlements();
+  const { passOpts, provisionalId } = passOptionsAndProvisional(
+    existing,
+    `apple:${tx.originalTransactionId}`,
+    "apple",
+    tx.productId,
+    tx.expiresDate !== undefined,
+    passForProduct(tx.productId) !== null,
+  );
   const row = appleRow(tx, { renewal, notification: n, ...passOpts });
   const written = await store.putEntitlement(row, "webhook");
+  if (written && provisionalId && provisionalId !== row.id) {
+    await store.deleteEntitlement(provisionalId);
+  }
   await rememberOriginalTransaction(c.env, userId, tx.originalTransactionId);
   logEvent("apple_webhook", { ok: true, ...evt, userId, status: row.status, written });
   return c.json({ ok: true });
@@ -1379,17 +1389,20 @@ api.post("/webhooks/revenuecat", async (c) => {
   const existing = await store.entitlements();
   const pass = revenueCatPass(event, plan);
   const rowId = revenueCatRowId(source, event);
-  const passOpts = pass
-    ? passOptionsFromRows(existing, rowId, event.expiration_at_ms != null, true, now)
+  const { passOpts, provisionalId } = pass
+    ? passOptionsAndProvisional(existing, rowId, source, event.product_id, event.expiration_at_ms != null, true, now)
     : event.expiration_at_ms == null
-      ? { existingExpiresAt: existing.find((r) => r.id === rowId)?.expiresAt ?? null }
-      : {};
+      ? { passOpts: { existingExpiresAt: existing.find((r) => r.id === rowId)?.expiresAt ?? null } }
+      : { passOpts: {} };
   const row = revenueCatRow(event, { source, environment, plan, pass, now, ...passOpts });
   if (!row) {
     logEvent("revenuecat_webhook", { ok: true, ...evt, userId, ignored: "unhandled_event_type" });
     return c.json({ ok: true });
   }
   const written = await store.putEntitlement(row, "webhook");
+  if (written && provisionalId && provisionalId !== row.id) {
+    await store.deleteEntitlement(provisionalId);
+  }
   if (event.product_id && row.id !== `rcsub:${source}:${event.product_id}`) {
     await store.deleteEntitlement(`rcsub:${source}:${event.product_id}`);
   }

@@ -8,7 +8,7 @@ import SwiftData
 //
 // Hoisted out of `TaskListView` so the AppKit shell can render the same chip
 // without re-deriving the rules. A second copy of "which tasks are
-// suggestible" is exactly the drift docs/SEPTASK.md forbids: the two shells
+// suggestible" is exactly the drift docs/SEPTENA.md forbids: the two shells
 // would eventually disagree about whether a loose Today capture gets a
 // suggestion, and nothing would catch it.
 //

@@ -130,7 +130,7 @@ class SeptenaWidgetSnapshotTest {
         assertEquals(2, snap.rows.size)
         assertEquals(1, snap.overflowCount)
         assertEquals("t1", snap.rows[0].id)
-        assertEquals("09:30–10:00", snap.rows[0].trailingMeta)
+        assertEquals("09:30–10:00", snap.rows[0].timeText)
         assertEquals("t2", snap.rows[1].id)
     }
 
@@ -162,8 +162,27 @@ class SeptenaWidgetSnapshotTest {
         assertEquals(RegistryDestinationIds.UPCOMING, snap.destinationId)
         assertEquals(2, snap.totalCount)
         assertEquals("u1", snap.rows[0].id)
-        assertTrue(snap.rows[0].trailingMeta.orEmpty().contains("14:00"))
+        assertTrue(snap.rows[0].timeText.orEmpty().contains("14:00"))
         assertEquals("u2", snap.rows[1].id)
+        // The row shows its When day (`taskRow.scheduled`): the same rule as the app's Upcoming rows.
+        assertEquals("Tomorrow", snap.rows[0].scheduledText)
+        assertEquals("Dec 2", snap.rows[1].scheduledText)
+    }
+
+    @Test
+    fun scheduledDayFollowsTheAppRule() {
+        val today = LocalDate.of(2026, 11, 25)
+        val format = { d: LocalDate -> d.toString() }
+        val later = LocalDate.of(2026, 11, 28)
+        assertEquals("2026-11-28", scheduledLabel(later, null, today, listIsToday = false, showsTodayMark = false, format))
+        // A deadline replaces the day.
+        assertEquals(null, scheduledLabel(later, later, today, listIsToday = false, showsTodayMark = false, format))
+        // On Today only a day after today is shown.
+        assertEquals(null, scheduledLabel(today, null, today, listIsToday = true, showsTodayMark = false, format))
+        assertEquals("2026-11-28", scheduledLabel(later, null, today, listIsToday = true, showsTodayMark = false, format))
+        // The Today sun already says today.
+        assertEquals(null, scheduledLabel(today, null, today, listIsToday = false, showsTodayMark = true, format))
+        assertEquals(null, scheduledLabel(null, null, today, listIsToday = false, showsTodayMark = false, format))
     }
 
     @Test

@@ -1,6 +1,6 @@
 import Foundation
 
-// Septena's synced settings (docs/SEPTASK_BACKEND.md §5.2 `settings`). Septena
+// Septena's synced settings (docs/SEPTENA_BACKEND.md §5.2 `settings`). Septena
 // syncs no CloudKit record, so the few account-wide settings it uses ride the
 // task backend as the `setting` entity: one row per key, `value` = JSON.
 //

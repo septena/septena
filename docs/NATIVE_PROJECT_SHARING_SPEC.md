@@ -6,11 +6,11 @@
 > over where the new spec marks them *(carried)*.
 
 **Status:** planning / migration spec. Not started. Core design decisions
-**locked 2026-07-03** (§5, §6, §12 below). Sequenced AFTER Septask P2
-(docs/SEPTASK.md "P0 Findings"): Phase 0's dev spike may start any time, but
-Phases 1–2 rewrite SeptenaCore identity + CKEngine internals that the Septask
-target compiles — land Septask on today's single-engine core first so sharing
-lands once and Septask inherits it (Phase 5 then becomes near-free).
+**locked 2026-07-03** (§5, §6, §12 below). Sequenced AFTER Septena P2
+(docs/SEPTENA.md "P0 Findings"): Phase 0's dev spike may start any time, but
+Phases 1–2 rewrite SeptenaCore identity + CKEngine internals that the Septena
+target compiles — land Septena on today's single-engine core first so sharing
+lands once and Septena inherits it (Phase 5 then becomes near-free).
 
 **Sequencing vs. prod cutover (decided 2026-07-03): sharing is a fast-follow,
 NOT a launch blocker.** Every schema change here is additive (new local fields +
@@ -58,7 +58,7 @@ Project detail -> Share Project -> native iCloud share sheet
 
 Expected user behavior:
 
-- Owner opens a project in Septask or Septena Tasks.
+- Owner opens a project in Septena Tasks.
 - Owner taps "Share Project."
 - App presents Apple's CloudKit sharing UI (`UICloudSharingController` on iOS /
   iPadOS; platform equivalent/custom wrapper on macOS if needed).
@@ -462,10 +462,10 @@ Add migration/backfill for new local namespace fields.
 - Ensure shared records never accidentally enqueue private DB writes.
 - Ensure private-only actions are hidden or copied when invoked on shared data.
 
-### Phase 5 - Septask Integration
+### Phase 5 - Septena Integration
 
-- Expose the same project sharing controls in Septask.
-- Confirm Septena and Septask both handle shared projects.
+- Expose the same project sharing controls in Septena.
+- Confirm Septena handles shared projects.
 - Confirm side-by-side apps do not duplicate or collide shared/local records.
 
 ### Phase 6 - Production Schema Deploy

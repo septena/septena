@@ -181,8 +181,12 @@ object RegistryCatalog {
     fun menuActionIds(id: String): List<String> =
         menuActionGroups(id).flatMap(RegistryMenuActionGroup::actionIds)
 
-    /** Generated menu groups in declared order; nested submenu actions retain their position. */
-    fun menuActionGroups(id: String): List<RegistryMenuActionGroup> {
+    /**
+     * Generated menu groups in declared order; nested submenu actions retain their position.
+     * With [includeSlots], a top-level slot (`filingSuggestion`) keeps its place as the id
+     * `slot:<name>`, so a shell can fill it where the registry puts it.
+     */
+    fun menuActionGroups(id: String, includeSlots: Boolean = false): List<RegistryMenuActionGroup> {
         val nodes = document("actions").objectAt("contextMenus")?.arrayAt(id).orEmpty()
         val groups = mutableListOf<RegistryMenuActionGroup>()
         var current = mutableListOf<String>()
@@ -203,6 +207,7 @@ object RegistryCatalog {
                     current = mutableListOf()
                 }
                 "action" -> entry.stringAt("id")?.let(current::add)
+                "slot" -> if (includeSlots) entry.stringAt("slot")?.let { current += "slot:$it" }
                 "submenu" -> entry.arrayAt("items").orEmpty().forEach(::appendNested)
             }
         }

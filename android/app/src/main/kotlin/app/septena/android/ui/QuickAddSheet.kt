@@ -1,6 +1,10 @@
 package app.septena.android.ui
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.Box
+import app.septena.ui.PlaceGlyphView
+import app.septena.ui.PlaceGlyph
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -312,20 +316,19 @@ fun TaskListPickerDialog(
         title = { Text(title) },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                ListChoice(labels.inbox, selected = showsCurrent && areaId == null && projectId == null) { onPick(null, null) }
+                ListChoice(labels.inbox, PlaceGlyph.Inbox, selected = showsCurrent && areaId == null && projectId == null) { onPick(null, null) }
                 if (areas.isNotEmpty()) {
                     ListGroupTitle(labels.area)
                     areas.forEach { item ->
                         val id = (item.location as? TaskHomeLocation.Area)?.id ?: return@forEach
-                        val name = listOfNotNull(item.emoji, item.title).joinToString(" ")
-                        ListChoice(name, selected = projectId == null && areaId == id) { onPick(id, null) }
+                        ListChoice(item.title.orEmpty(), item.placeGlyph, selected = projectId == null && areaId == id) { onPick(id, null) }
                     }
                 }
                 if (projects.isNotEmpty()) {
                     ListGroupTitle(labels.project)
                     projects.forEach { item ->
                         val id = (item.location as? TaskHomeLocation.Project)?.id ?: return@forEach
-                        ListChoice(item.title.orEmpty(), selected = projectId == id) { onPick(null, id) }
+                        ListChoice(item.title.orEmpty(), item.placeGlyph, selected = projectId == id) { onPick(null, id) }
                     }
                 }
             }
@@ -346,12 +349,18 @@ private fun ListGroupTitle(title: String) {
 }
 
 @Composable
-private fun ListChoice(title: String, selected: Boolean, onClick: () -> Unit) {
+private fun ListChoice(title: String, glyph: PlaceGlyph?, selected: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         RadioButton(selected = selected, onClick = null)
+        // The place glyph, as the sidebar draws it (a checklist project: the dashed ring, #1061).
+        Box(contentAlignment = Alignment.Center, modifier = Modifier.padding(start = 8.dp).width(22.dp)) {
+            if (glyph != null) {
+                PlaceGlyphView(glyph = glyph, tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f), size = 16.dp)
+            }
+        }
         Text(title, modifier = Modifier.padding(start = 8.dp))
     }
 }

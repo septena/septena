@@ -109,8 +109,8 @@ struct TaskLeaveChipContent: Hashable {
     /// A list's registry icon (`destinations.json`): `iconId` picks its tint
     /// the way the sidebar does (only Today wears colour).
     case list(iconId: String, symbol: String)
-    /// A project's ring, as the sidebar draws it.
-    case project(progress: Double)
+    /// A project's glyph, as the sidebar draws it (`ProjectGlyph`).
+    case project(ProjectGlyph)
     /// An area's emoji, or its dot.
     case area(emoji: String?)
   }
@@ -154,7 +154,7 @@ struct TaskLeaveChipContent: Hashable {
         label: label)
     case .place(let areaId, let projectId):
       if let projectId, let project = projects.first(where: { $0.id == projectId }) {
-        return TaskLeaveChipContent(glyph: .project(progress: progress[projectId] ?? 0),
+        return TaskLeaveChipContent(glyph: .project(ProjectGlyph(project, ratios: progress)),
                                     label: project.title)
       }
       if let areaId, let area = areas.first(where: { $0.id == areaId }) {

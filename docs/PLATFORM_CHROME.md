@@ -31,7 +31,7 @@ built once, from one source, and never improvised on a surface.
    names its reference. Exact glyphs, sizes and fonts come from there. This
    page records what to check, not the pixel values.
 4. **A platform that has not shipped stays out of store copy** (see
-   `docs/APPSTORE-SEPTASK.md`). Its scenes may still appear on the website and
+   `docs/APPSTORE-SEPTENA.md`). Its scenes may still appear on the website and
    in the press kit, labelled as planned.
 5. **Licences.** SF Symbols and SF Pro may be used to show apps for Apple
    platforms; check Apple's licence before an Apple glyph appears on a

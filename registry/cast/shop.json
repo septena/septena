@@ -1,0 +1,64 @@
+{
+  "version": 1, "id": "shop",
+  "who": "Runs an online tea shop alone, with a packer two days a week. An agent matches the stock counts to the orders and drafts every supplier mail. Training for a first half marathon.",
+  "icp": { "core": true, "cohort": "dailyAI" },
+  "people": ["Amara", "Teo"],
+  "look": { "accent": "pitaya", "texture": "topography", "appearance": "light" },
+  "areas": [{ "title": "Shop", "emoji": "🍵" }, { "title": "Suppliers", "emoji": "🚢" }, { "title": "Money", "emoji": "🧾" }, { "title": "Running", "emoji": "🏃" }],
+  "projects": [{ "title": "Winter blends", "area": "Shop" }, { "title": "Spring harvest", "area": "Suppliers", "progress": 0.3 }, { "title": "Half marathon", "area": "Running", "progress": 0.6 }],
+  "moments": [{
+    "id": "blends", "plot": "The winter blends go live in five days, and the tins are still at the printer.",
+    "project": "Winter blends", "order": ["Winter blends", "Shop", "Half marathon"], "rolledIn": 2,
+    "tasks": [
+      { "id": "tins", "title": "Chase the tin order from the printer", "group": "Winter blends", "today": true, "unread": true, "notes": "Four hundred tins, promised for the first. The tracking page has said ‘label created’ for a week." },
+      { "id": "photos", "title": "Shoot the three blends on the slate", "group": "Winter blends", "today": true, "notes": "Morning light by the back window. Amara wants one with the steam." },
+      { "id": "pages", "title": "Product pages for the three blends", "group": "Winter blends", "today": true },
+      { "id": "giftbox", "title": "Price the gift box", "group": "Winter blends", "today": true },
+      { "id": "samples", "title": "Taste the last samples with Amara", "group": "Winter blends", "done": true },
+      { "id": "mailers", "title": "Reorder the paper mailers", "group": "Inbox", "today": true, "proposal": true },
+      { "id": "smoky", "title": "smoky one??", "group": "Inbox", "today": true, "muted": true },
+      { "id": "cafe", "title": "Answer the café that wants wholesale", "group": "Shop", "today": true },
+      { "id": "refund", "title": "Refund the parcel lost in Ghent", "group": "Shop", "today": true, "muted": true },
+      { "id": "longrun", "title": "Long run with Teo, 16 km", "group": "Half marathon", "today": true }
+    ],
+    "capture": { "title": "Ask Amara to weigh the new pouches", "group": "Shop" },
+    "anytime": ["photos", "giftbox", "cafe", "refund", "longrun"], "picked": ["photos", "longrun"],
+    "open": ["tins", "photos"],
+    "file": { "title": "Does the gift box need its own barcode?", "notes": "The marketplace asks for one and the shop does not. Teo thinks it costs nothing.", "with": ["mailers", "photos", "cafe"] },
+    "dated": { "title": "Winter blends go live", "notes": "Pages up at eight, the mail to customers at ten. Amara packs from noon.", "when": 5, "due": 6 },
+    "repeating": { "title": "Count the shelf stock", "group": "Shop", "notes": "Every tin on the shelf. The agent matches the count to the orders.", "repeat": "Every {weekday}", "with": ["photos", "refund"] },
+    "attachments": { "task": "pages", "notes": "One page per blend: where it grows, how long to steep, how it tastes at the second cup. Amara wrote the tasting notes.", "files": ["tasting-notes.pdf", "steep-times.pdf", "label-text.pdf"] },
+    "upcoming": [
+      { "in": 1, "tasks": [{ "id": "intervals", "title": "Intervals on the track", "group": "Half marathon", "notes": "Teo sets the pace. Six rounds, not eight." }] },
+      { "in": 2, "tasks": [{ "ref": "giftbox", "due": 5 }, { "id": "pay-amara", "title": "Pay Amara for the month", "group": "Money", "repeat": "Every month" }] },
+      { "in": 3, "tasks": [{ "id": "harvest", "title": "Confirm the spring harvest order", "group": "Spring harvest", "notes": "Two kilos more of the Darjeeling than last year." }] },
+      { "in": 5, "tasks": [{ "id": "race-number", "title": "Pick up the race number", "group": "Half marathon" }] },
+      { "in": 7, "tasks": ["repeating", { "id": "insurance", "title": "Renew the stock insurance", "group": "Money", "files": ["stock-insurance.pdf"] }] }
+    ],
+    "agent": {
+      "title": "Compare three tin printers for spring", "notes": "This one is late again. Price for 400 and 1,000 tins, lead time, and who prints the inside of the lid.", "due": 6,
+      "question": "What matters most?", "options": ["On time for spring", "Lowest price per tin"],
+      "artifact": "Tin printer comparison",
+      "bodies": ["The printer in Porto shipped its last twelve orders on time. It charges €1.42 a tin for 1,000 and prints the lid too.", "The printer in Łódź is the cheapest at €1.05 a tin for 1,000. It needs five weeks, and the lid costs extra."],
+      "otherBody": "All three can print 1,000 tins before March. Looking at it your way: {answer}",
+      "otherAnswer": "Who takes small runs of 200",
+      "handoff": "Read the comparison", "acceptance": "You know which printer gets the spring order.",
+      "ask": {"header": "Priority", "descriptions": ["Porto, €1.42 a tin. Twelve orders on time in a row.", "Łódź, €1.05 a tin. Five weeks, and the lid costs extra."], "next": {"header": "Compare", "question": "What else should the table show?", "options": [{"label": "Minimum order", "description": "The smallest run each printer takes."}, {"label": "Lid printing", "description": "Whether the inside of the lid is in the price."}, {"label": "Sample tin", "description": "How soon each one can send a sample."}]}}
+    },
+    "discuss": {
+      "title": "Reply to the review about the dented tin", "group": "Shop", "notes": "Two stars. The tin came dented and the tea was fine. They posted a photo.",
+      "question": "What do you want to offer?", "options": ["A new tin by post", "Refund the tin"],
+      "artifact": "Reply to the review",
+      "bodies": ["Sorry about the tin, that was our packing. A new one goes out today. The tea inside is fine to keep.", "Sorry about the tin, that was our packing. I have refunded it. Please keep the tea, and tell me how the second cup was."],
+      "otherBody": "Sorry about the tin, that was our packing. Here is what I can do: {answer}",
+      "otherAnswer": "A new tin and a sample of the smoky one",
+      "draftHandoff": "Read the reply", "handoff": "Your next step: post it", "acceptance": "The customer has an answer.",
+      "with": ["tins", "photos", "cafe", "refund"]
+    },
+    "review": [
+      { "title": "Compare three tin printers for spring", "group": "Suppliers", "note": "Three printers by price, lead time and lid. The Łódź price is from last year, so ask.", "artifact": "Tin printer comparison" },
+      { "title": "Draft the three product pages", "group": "Winter blends", "note": "From Amara’s tasting notes. I left her steep times as she wrote them.", "artifact": "Product pages" }
+    ],
+    "faded": ["Start a tea of the month box", "Film how we pack an order", "Matcha, maybe?", "Learn the new label printer", "Visit the garden in Assam", "Redo the about page", "Try a cold brew pouch", "Sticker for the mailers", "Ask about a stall at the station", "Sort the old sample jars", "Read the book on blending", "Swap the shop chair", "Map a new long route with Teo", "Photograph the tea shelf"]
+  }]
+}

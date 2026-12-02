@@ -144,7 +144,7 @@ export function checkReaders(repo) {
   const problems = [];
 
   const swiftGen = fs.readFileSync(path.join(repo, "SeptenaCore/Generated/RegistryConstants.swift"), "utf8").split("\n");
-  const swiftFiles = ["Septena", "Septask", "SeptenaCore", "SeptenaCoreTests", "ShareExtension"]
+  const swiftFiles = ["Septena", "Septask", "SeptaskWidgets", "SeptenaCore", "SeptenaCoreTests", "ShareExtension"]
     .flatMap((d) => walk(path.join(repo, d), [".swift"]));
   const swiftHand = readAll(swiftFiles);
   // Hand-written `extension RegistryX { … }` bodies, by type name.

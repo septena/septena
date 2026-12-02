@@ -53,6 +53,9 @@ type Entities = {
 
 const entities = JSON.parse(fs.readFileSync(path.join(REPO, "registry/entities.json"), "utf8")) as Entities;
 const rules = JSON.parse(fs.readFileSync(path.join(REPO, "registry/rules.json"), "utf8")) as Record<string, number>;
+const plans = JSON.parse(fs.readFileSync(path.join(REPO, "registry/plans.json"), "utf8")) as {
+  limits: Record<"account" | "plus" | "pro", { memoryDays: number | null; connectorWritesPerDay: number | null }>;
+};
 
 // ---- JSON Schema of the records ----
 
@@ -201,12 +204,24 @@ function duration(seconds: number): string {
   return `${seconds / 60} minutes`;
 }
 
+/// What each plan gives an agent (ADR 0075), from registry/plans.json.
+function plansSection(): string {
+  const n = (v: number | null, none: string) => (v === null ? none : v.toLocaleString("en-US"));
+  const rows = (["account", "plus", "pro"] as const).map((p) => {
+    const l = plans.limits[p];
+    const name = p === "account" ? "Free" : p === "plus" ? "Plus" : "Pro";
+    return `| ${name} | No limit | ${l.memoryDays === null ? "Everything" : `${l.memoryDays} days`} | ${n(l.connectorWritesPerDay, "No limit")} |`;
+  });
+  return ["| Plan | Agents | Memory | Agent changes a day |", "|---|---|---|---|", ...rows].join("\n");
+}
+
 function buildSpec(): string {
   const source = fs.readFileSync(path.join(REPO, "docs/agent-spec/spec.src.md"), "utf8");
   const fills: Record<string, string> = {
     records: recordsSection(),
     enums: enumsSection(),
     refusals: refusalsSection(),
+    plans: plansSection(),
     conformance: conformanceSection(),
     idPattern: entities.patterns.id,
     claimDefault: duration(rules.claimTtlDefaultSeconds),
