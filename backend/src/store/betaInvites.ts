@@ -29,12 +29,16 @@ export interface BetaCode extends BetaCodeInput {
   closedAt: number | null;
 }
 
+export type BetaPlatformChoice = "apple" | "android" | "both";
+
 export interface BetaTester {
   email: string;
   codeId: string;
   joinedAt: number;
   ascState: "invited" | "failed";
   ascTesterId: string | null;
+  /// Where the tester installs: TestFlight (`apple`), Google Play (`android`) or both.
+  platform: BetaPlatformChoice;
   planLinkId: string | null;
   planLinkHash: string | null;
   grantedUserId: string | null;
@@ -171,7 +175,7 @@ export type BetaJoinStart =
   | { ok: false };
 
 const CODE_COLS = "id, code, label, maxUses, useCount, endsAt, createdAt, closedAt";
-const TESTER_COLS = "email, codeId, joinedAt, ascState, ascTesterId, planLinkId, planLinkHash, grantedUserId, grantedAt, welcomeSentAt, checkinSentAt, "
+const TESTER_COLS = "email, codeId, joinedAt, ascState, ascTesterId, platform, planLinkId, planLinkHash, grantedUserId, grantedAt, welcomeSentAt, checkinSentAt, "
   + "seededAt, seedProjectId, seedTaskIds, cardDismissedAt, usage, usageAt, questionSentAt, answerTokenHash, answer, answeredAt, storySentAt, storyTokenHash";
 const STORY_COLS = "id, email, usedFor, changed, almostStopped, quote, consent, name, nameStyle, role, shown, status, featured, activeDays, submittedAt, updatedAt, approvedAt";
 
@@ -180,7 +184,11 @@ const ADDED_TESTER_COLS: [string, string][] = [
   ["seededAt", "INTEGER"], ["seedProjectId", "TEXT"], ["seedTaskIds", "TEXT"], ["cardDismissedAt", "INTEGER"],
   ["usage", "TEXT"], ["usageAt", "INTEGER"], ["questionSentAt", "INTEGER"], ["answerTokenHash", "TEXT"],
   ["answer", "TEXT"], ["answeredAt", "INTEGER"], ["storySentAt", "INTEGER"], ["storyTokenHash", "TEXT"],
+  ["platform", "TEXT NOT NULL DEFAULT 'apple'"],
 ];
+
+const mergePlatform = (had: BetaTester, platform: "apple" | "android"): BetaPlatformChoice =>
+  had.ascState === "failed" || had.platform === platform ? platform : "both";
 
 const storyRow = (r: Record<string, SqlStorageValue>): BetaStory =>
   ({ ...r, consent: r.consent === 1, featured: r.featured === 1 }) as unknown as BetaStory;
@@ -298,21 +306,31 @@ export class BetaInvites {
 
   /// Writes the tester. `invited` takes one use of the code; `failed` keeps
   /// the row so a retry can find it, and takes no use.
-  finishJoin(email: string, codeId: string, ascState: "invited" | "failed", ascTesterId: string | null, now: number): BetaTester {
+  finishJoin(email: string, codeId: string, ascState: "invited" | "failed", ascTesterId: string | null, now: number, platform: "apple" | "android" = "apple"): BetaTester {
     const had = this.tester(email);
     if (!had) {
       this.sql.exec(
-        "INSERT INTO beta_testers (email, codeId, joinedAt, ascState, ascTesterId) VALUES (?, ?, ?, ?, ?)",
-        email, codeId, now, ascState, ascTesterId,
+        "INSERT INTO beta_testers (email, codeId, joinedAt, ascState, ascTesterId, platform) VALUES (?, ?, ?, ?, ?, ?)",
+        email, codeId, now, ascState, ascTesterId, platform,
       );
     } else {
-      this.sql.exec("UPDATE beta_testers SET codeId = ?, joinedAt = ?, ascState = ?, ascTesterId = COALESCE(?, ascTesterId) WHERE email = ?",
-        codeId, now, ascState, ascTesterId, email);
+      this.sql.exec("UPDATE beta_testers SET codeId = ?, joinedAt = ?, ascState = ?, ascTesterId = COALESCE(?, ascTesterId), platform = ? WHERE email = ?",
+        codeId, now, ascState, ascTesterId, mergePlatform(had, platform), email);
     }
     if (ascState === "invited" && had?.ascState !== "invited") {
       this.sql.exec("UPDATE beta_codes SET useCount = useCount + 1 WHERE id = ?", codeId);
     }
     return this.tester(email)!;
+  }
+
+  /// A tester who joined on one platform asks for the other. The join date
+  /// and the code stay, so the day-4 and day-14 mails keep their timing.
+  addPlatform(email: string, platform: "apple" | "android", ascTesterId: string | null): BetaTester | null {
+    const had = this.tester(email);
+    if (!had) return null;
+    this.sql.exec("UPDATE beta_testers SET platform = ?, ascTesterId = COALESCE(?, ascTesterId) WHERE email = ?",
+      mergePlatform(had, platform), ascTesterId, email);
+    return this.tester(email);
   }
 
   setPlanLink(email: string, linkId: string, linkHash: string): void {

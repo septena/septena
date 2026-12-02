@@ -131,6 +131,16 @@ Run workflow** and select:
   (Google Play rejects `completed` API uploads before the first review), or
   `completed` once the app is published.
 
+### The Android beta (ADR 0064 amendment 4)
+
+Beta testers on Android install from the Play **internal testing** track.
+Play lists testers only as a Google Group, so the track's tester list is one
+group on the Centaur Labs Google account, and the beta join adds each email to
+it. The Worker needs `PLAY_GROUP_NAME`, `PLAY_GROUPS_SA_JSON` (a service
+account that manages the group) and `PLAY_OPTIN_URL` (the track's opt-in
+link). A tester opens that link with the Google account of the phone.
+The first `.aab` goes into Play Console by hand, signed with the upload key.
+
 ---
 
 ## Direct APK website redirect & Obtainium

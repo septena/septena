@@ -101,6 +101,14 @@ export interface Env {
   ASC_ISSUER_ID?: string;
   ASC_APP_ID?: string;
   ASC_BETA_GROUP_ID?: string;
+  /// The Android half of the beta: a Google Group that is the Play testing
+  /// track's tester list. `PLAY_GROUP_NAME` is the Cloud Identity resource
+  /// name (`groups/<id>`), `PLAY_GROUPS_SA_JSON` a service account key that
+  /// manages the group, `PLAY_OPTIN_URL` the track's opt-in link. Without all
+  /// three, an Android join answers 503.
+  PLAY_GROUP_NAME?: string;
+  PLAY_GROUPS_SA_JSON?: string;
+  PLAY_OPTIN_URL?: string;
   REVIEWER_ACCOUNT_ID?: string;
   REVIEWER_MODE_UNTIL?: string;
   /// The OpenAI apps directory's domain verification token, served as plain
