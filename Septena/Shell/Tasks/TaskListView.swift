@@ -3131,7 +3131,7 @@ struct TaskListView: View {
             reviewTrackedExpanded.toggle()
           }
           if reviewTrackedExpanded {
-            trackedRows(tasks)
+            reviewRows(tasks, group: .tracked)
           }
         } else {
           reviewGroupHeader(group)
@@ -3174,7 +3174,7 @@ struct TaskListView: View {
     .transition(TaskListRowExit(fades: true))
   }
 
-  /// The rows of every Review group but Tracked and Faded: one row design
+  /// The rows of every Review group but Faded: one row design
   /// (docs/REVIEW_SPEC.md §2, "The Review row", #854). Finished work rows
   /// carry Accept and Send back. A tap opens the task page (pushed on iPhone,
   /// the inspector on wide screens). It never expands inline: the Review row
@@ -3191,14 +3191,21 @@ struct TaskListView: View {
         listLabel: reviewListLabel(task),
         accent: theme.color(for: "tasks"),
         // The box is the row menu's Complete; on Finished work, Accept.
-        onToggle: { if finished { acceptReview(task) } else { toggle(task) } },
+        // On Tracked it opens the page: a tracked task never completes by
+        // surprise (Complete is in its row menu).
+        onToggle: {
+          if finished { acceptReview(task) }
+          else if group == .tracked { openPage(task) }
+          else { toggle(task) }
+        },
         onOpen: { openPage(task) },
         onAccept: finished ? { acceptReview(task) } : nil,
         onSendBack: finished ? {
           // Send back needs a note: open the page with its field ready.
           AgentPromptRequests.shared.sendBackTaskID = task.id
           openPage(task)
-        } : nil
+        } : nil,
+        link: group == .tracked ? trackedLinks[task.id] : nil
       )
       .asListRow()
       .taskCardChrome(position, isSelected: selection.contains(task.id))
@@ -3206,19 +3213,6 @@ struct TaskListView: View {
       .transition(HandBackArrival(slides: finished && handBackIDs.contains(task.id)
                                     && !motion.reduceMotion,
                                   leadingSign: layoutDirection == .rightToLeft ? 1 : -1))
-    }
-  }
-
-  /// Review ▸ Tracked rows (ADR 0066): title, end-state note and the issue
-  /// link. A tap opens the task page; the row menu is `task.tracked`.
-  @ViewBuilder
-  private func trackedRows(_ rows: [SeptenaTask]) -> some View {
-    ForEach(Array(rows.enumerated()), id: \.element.id) { idx, task in
-      let position = TaskCardPosition(index: idx, count: rows.count)
-      TrackedTaskRow(task: task, link: trackedLinks[task.id], onOpen: { openPage(task) })
-        .asListRow()
-        .taskCardChrome(position, isSelected: selection.contains(task.id))
-        .taskCardContextMenu(position) { taskContextMenu(for: task) }
     }
   }
 

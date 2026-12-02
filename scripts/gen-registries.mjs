@@ -966,14 +966,14 @@ function validateTaskRow(surfaces, icons, tokens, caps) {
   }
 }
 
-// The Review row (docs/REVIEW_SPEC.md §2): one age format per Review group but Tracked and Faded.
+// The Review row (docs/REVIEW_SPEC.md §2): one age format per Review group but Faded.
 function validateReviewRow(surfaces, dests, caps) {
   const r = surfaces.reviewRow;
   assert(r && r.featureId in caps.capabilities, "surfaces.json: reviewRow needs a known featureId");
   assert(Number.isInteger(r.contextMaxLines) && r.contextMaxLines > 0, "surfaces.json: reviewRow.contextMaxLines is not a positive integer");
   const review = dests.destinations.find((d) => d.id === "review");
-  // Tracked (ADR 0066) and Faded draw their own rows.
-  const groups = (review?.groups ?? []).map((g) => g.id).filter((id) => id !== "faded" && id !== "tracked");
+  // Faded draws its own row.
+  const groups = (review?.groups ?? []).map((g) => g.id).filter((id) => id !== "faded");
   for (const id of groups) {
     const f = r.age?.[id]?.format;
     assert(typeof f === "string" && f.includes("{ago}"), `surfaces.json: reviewRow.age.${id}.format needs {ago}`);

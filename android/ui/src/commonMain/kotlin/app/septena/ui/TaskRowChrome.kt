@@ -960,49 +960,6 @@ fun TaskCardRow(
                         }
                     }
                 }
-
-                // Review ▸ Tracked (ADR 0066): the end-state note, then the issue link, which opens
-                // in the browser. Off while selecting: a tap there picks the row.
-                if (task.trackedNote != null || task.trackedLinkUrl != null) {
-                    val startPad = if (hasLeadingSlot) {
-                        TaskCardMetrics.LeadingColumnWidth + TaskCardMetrics.IconTextGap
-                    } else {
-                        0.dp
-                    }
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.fillMaxWidth().padding(start = startPad, top = 3.dp),
-                    ) {
-                        task.trackedNote?.let { note ->
-                            Text(
-                                text = note,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp,
-                                color = mutedInk,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        task.trackedLinkUrl?.let { url ->
-                            val uriHandler = LocalUriHandler.current
-                            val openLink = if (!selecting) {
-                                Modifier.clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }
-                            } else {
-                                Modifier
-                            }
-                            Text(
-                                text = task.trackedLinkTitle?.takeIf(String::isNotBlank) ?: url,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp,
-                                color = MaterialTheme.colorScheme.primary,
-                                textDecoration = TextDecoration.Underline,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = openLink,
-                            )
-                        }
-                    }
-                }
             }
 
             if (rowMenuGroups.isNotEmpty() && !selecting) {
@@ -2294,7 +2251,7 @@ fun SeptenaGlyph(
 }
 
 /**
- * The one Review row (docs/REVIEW_SPEC.md §2, #854), for every Review group but Faded: the standard
+ * The one Review row (docs/REVIEW_SPEC.md §2, #854), for every Review group but Faded (Tracked adds its issue link): the standard
  * task checkbox, the title (2 lines), the context line ([ReviewRowContent.contextMaxLines] lines),
  * and the meta line "Area › Project · {age}". Checking the box is a plain completion; on Finished
  * work it is Accept. Finished work adds Accept (filled) and Send back (outlined) at the regular
@@ -2417,6 +2374,25 @@ fun ReviewTaskCardRow(
                                 color = secondaryInk,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        // Review ▸ Tracked (ADR 0066): the issue link opens in the browser. A tap
+                        // while selecting picks the row instead.
+                        review.linkUrl?.let { url ->
+                            val uriHandler = LocalUriHandler.current
+                            Text(
+                                text = review.linkTitle?.takeIf(String::isNotBlank) ?: url,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                                color = MaterialTheme.colorScheme.primary,
+                                textDecoration = TextDecoration.Underline,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = if (selecting) {
+                                    Modifier
+                                } else {
+                                    Modifier.clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }
+                                },
                             )
                         }
                     }

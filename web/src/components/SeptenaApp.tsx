@@ -204,6 +204,7 @@ import { SignInScreen } from "./SignInScreen";
 import { TaskPageDrawer } from "./TaskPageDrawer";
 import { WaitingOnDialog } from "./WaitingOnDialog";
 import { ReviewRow } from "./ReviewRow";
+import { trackedLink } from "@/lib/tracked";
 import { reviewAge, reviewContext, reviewMeta } from "@/lib/reviewRow";
 import { MovePickerDialog } from "./MovePickerDialog";
 import { MemberAvatar, useAccountAvatar } from "./Avatar";
@@ -4398,6 +4399,7 @@ export function SeptenaApp() {
         onToggleDone={() => void (group.id === "finished" ? acceptReview(task) : toggleDone(task))}
         context={context}
         meta={reviewMeta(reviewListLabel(task), age)}
+        trackedLink={group.id === "tracked" ? trackedLink(refsByTask.get(task.id) ?? []) : null}
         opacity={base.opacity}
         selected={Boolean(base.selected)}
         multiSelected={Boolean(base.multiSelected)}
@@ -6587,7 +6589,7 @@ export function SeptenaApp() {
                         })}
                         {prefs.reviewTrackedExpanded && (
                           <div className={taskCardClass}>
-                            {group.items.map((i) => renderTaskRow(i))}
+                            {group.items.map((i) => renderReviewRow(i, group))}
                           </div>
                         )}
                       </section>
