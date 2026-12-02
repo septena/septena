@@ -98,6 +98,7 @@ import app.septena.core.JsonValue
 import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.ui.InboxHeaderMotion
+import app.septena.ui.taskBoxMarks
 import app.septena.core.stringValue
 import app.septena.ui.CalendarAgendaRow
 import app.septena.core.RegistryActionContext
@@ -1947,6 +1948,8 @@ private fun TaskHomeScaffold(
                     modifier = Modifier.fillMaxSize().padding(contentPadding),
                 ) {
                     val currentExpandedTaskId by rememberUpdatedState(expandedTaskId)
+                    // The Today list shows no sun in the box; every other list that expands a row does (ADR 0068).
+                    val onTodayList = (state.location as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.TODAY
                     val expandedTaskContent: @Composable (TaskListItem, TaskCardPosition, Modifier) -> Unit = { task, position, rowModifier ->
                         TaskInlineFoldout(
                             graph = graph,
@@ -1965,6 +1968,12 @@ private fun TaskHomeScaffold(
                             isDraft = task.id in inlineDraftIds,
                             isStillOpen = { currentExpandedTaskId == task.id },
                             onUserWrite = { homeViewModel.noteInboxGesture(listOf(task.id)) },
+                            boxMarks = task.taskBoxMarks(
+                                showTodayIndicator = !onTodayList,
+                                showFadedIndicator = true,
+                                todayTint = MaterialTheme.colorScheme.secondary,
+                                isDark = isDark,
+                            ),
                         )
                     }
                     when (val location = state.location) {

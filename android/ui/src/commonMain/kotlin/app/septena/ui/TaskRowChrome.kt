@@ -290,6 +290,60 @@ data class ClearedMotionConfig(
 val LocalCompletionMotion = staticCompositionLocalOf { CompletionMotionConfig() }
 
 /**
+ * The one mark in a row's box (ADR 0068): the faded box wins over the Today sun. The list row,
+ * the Review row and the inline foldout all read it here, so a mark never drops when a row opens (#1091).
+ */
+internal fun TaskListItem.rowBoxMark(
+    anatomy: TaskRowAnatomy,
+    showTodayIndicator: Boolean,
+    showFadedIndicator: Boolean,
+): TaskRowPart? =
+    anatomy.boxMark(TaskRowPartKind.BoxFaded)?.takeIf { showsFadedMark(showFadedIndicator) }
+        ?: anatomy.boxMark(TaskRowPartKind.BoxToday)?.takeIf { showsTodayMark(showTodayIndicator) }
+
+/** What a row draws in and on its checkbox, for a shell outside this module (the inline foldout, #1091). */
+class TaskBoxMarks(
+    val boxOpacity: Float,
+    val dashed: Boolean,
+    val cornerDot: Boolean,
+    val innerMark: (@Composable () -> Unit)?,
+)
+
+/** The same box marks the list row draws for [this] task, read from the registry anatomy. */
+@Composable
+fun TaskListItem.taskBoxMarks(
+    showTodayIndicator: Boolean,
+    showFadedIndicator: Boolean,
+    todayTint: Color,
+    isDark: Boolean,
+): TaskBoxMarks {
+    val ink = TaskRowInk(
+        muted = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.80f),
+        todayAccent = todayTint,
+        overdueRed = overdueRed(isDark),
+    )
+    val mark = rowBoxMark(LocalTaskRowAnatomy.current, showTodayIndicator, showFadedIndicator)
+    return TaskBoxMarks(
+        boxOpacity = mark?.boxOpacity ?: 1f,
+        dashed = isProposal && !isCompleted && !isCancelled,
+        cornerDot = hasUnreadContext,
+        innerMark = mark.innerMarkOrNull(ink),
+    )
+}
+
+/** The glyph a [rowBoxMark] draws inside the empty box, or null when the row has no mark. */
+internal fun TaskRowPart?.innerMarkOrNull(ink: TaskRowInk): (@Composable () -> Unit)? {
+    val mark = this?.takeIf { it.material != null } ?: return null
+    return {
+        RegistryIconGlyph(
+            material = mark.material,
+            tint = ink.token(mark.color).copy(alpha = mark.opacity),
+            size = 9.dp,
+        )
+    }
+}
+
+/**
  * Custom iOS-aligned checkbox: slightly smaller (`17.dp`) and calmer, lower-contrast
  * stroke than Material's default Checkbox, optically centered inside
  * [TaskCardMetrics.LeadingColumnWidth]. Plays the canonical `.stamp` pop + outward
@@ -652,8 +706,7 @@ fun TaskCardRow(
     val anatomy = LocalTaskRowAnatomy.current
     // One mark in the box (ADR 0068): the faded box wins over the Today sun. The sun
     // hides when the red Today deadline shows (#854).
-    val boxMark = anatomy.boxMark(TaskRowPartKind.BoxFaded)?.takeIf { task.showsFadedMark(showFadedIndicator) }
-        ?: anatomy.boxMark(TaskRowPartKind.BoxToday)?.takeIf { task.showsTodayMark(showTodayIndicator) }
+    val boxMark = task.rowBoxMark(anatomy, showTodayIndicator, showFadedIndicator)
     var menuExpanded by remember(task.id) { mutableStateOf(false) }
     val selecting = selection.isActive
     val selected = task.id in selection.selectedIds
@@ -746,17 +799,7 @@ fun TaskCardRow(
                                 cornerDotPoppedAt = task.agentRepliedAt,
                                 proposalId = task.id.takeIf { task.leave == null },
                                 isOpen = !task.isCompleted && !task.isCancelled,
-                                innerMark = if (boxMark?.material != null) {
-                                    {
-                                        RegistryIconGlyph(
-                                            material = boxMark.material,
-                                            tint = ink.token(boxMark.color).copy(alpha = boxMark.opacity),
-                                            size = 9.dp,
-                                        )
-                                    }
-                                } else {
-                                    null
-                                },
+                                innerMark = boxMark.innerMarkOrNull(ink),
                             )
                         }
                         Spacer(modifier = Modifier.width(TaskCardMetrics.IconTextGap))
@@ -2328,6 +2371,9 @@ fun ReviewTaskCardRow(
                                 enabled = canComplete && task.leave == null && (!task.isCompleted || task.isSettling),
                                 accessibilityLabel = completeTitle,
                                 isDark = isDark,
+                                dashed = task.isProposal && !task.isCompleted && !task.isCancelled,
+                                proposalId = task.id.takeIf { task.leave == null },
+                                isOpen = !task.isCompleted && !task.isCancelled,
                                 onToggle = {
                                     if (!task.isCompleted || task.isSettling) {
                                         // On Finished work the check is Accept (docs/REVIEW_SPEC.md §4).
