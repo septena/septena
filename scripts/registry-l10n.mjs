@@ -89,8 +89,15 @@ function collectFile(fileId, json) {
       const checklistCopy = (p === "surfaces.checklistProjects" || p === "surfaces.checklistProjects.groups") && k !== "id";
       // The Weekly Reflection copy (#56): the two labels and the note lines.
       const reflectionCopy = (p === "surfaces.weeklyReflection" && (k === "doneLabel" || k === "letGoLabel"))
-        || (p.startsWith("surfaces.weeklyReflection.notes.") && k === "text");
-      if ((fields.has(k) || checklistCopy || reflectionCopy) && !SKIP_PATHS.some((re) => re.test(here))) {
+        || (p.startsWith("surfaces.weeklyReflection.notes.") && k === "text")
+        // The Clear reflection stats row and its failure line (ST3, #818).
+        || (p === "surfaces.weeklyReflection" && (k === "clearTitle" || k === "clearFailed"));
+      // The Logbook Rhythm copy (ST3, #818): every string in it but its ids,
+      // its note and the chart marks (machine data).
+      const rhythmCopy = (p === "surfaces.logbookRhythm" || p.startsWith("surfaces.logbookRhythm."))
+        && !p.startsWith("surfaces.logbookRhythm.marks") && typeof v === "string"
+        && !["id", "featureId", "description"].includes(k);
+      if ((fields.has(k) || checklistCopy || reflectionCopy || rhythmCopy) && !SKIP_PATHS.some((re) => re.test(here))) {
         const key = node.l10nKeys?.[k];
         if (typeof v === "string") {
           out.push({ key: key ?? v, english: v, path: here });

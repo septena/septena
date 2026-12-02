@@ -2817,7 +2817,7 @@ struct TaskListView: View {
   @ViewBuilder
   private var weeklyReflectionRow: some View {
     if filter == .logbook, logbookTab == .completed, StatDays.isShown {
-      WeeklyReflectionHeader(today: clock.today)
+      WeeklyReflectionHeader(today: clock.today, expandable: true)
         .padding(.horizontal, TaskCardMetrics.margin)
         .padding(.bottom, 12)
         .plainListChrome()

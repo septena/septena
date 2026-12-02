@@ -2792,6 +2792,28 @@ function generateSwift(bundle) {
   lines.push("    default: return nil");
   lines.push("    }");
   lines.push("  }");
+  lines.push("  /// Settings ▸ Privacy & Data: the Clear reflection stats row and its failure line (ST3, #818).");
+  lines.push(`  static let weeklyReflectionClearTitle: String = ${L(wr.clearTitle, wr, "clearTitle")}`);
+  lines.push(`  static let weeklyReflectionClearFailed: String = ${L(wr.clearFailed, wr, "clearFailed")}`);
+  // Logbook Rhythm (`surfaces.json` `logbookRhythm`, ST3 #818,
+  // docs/USER_STATS_SPEC.md §6.2): one constant per string, a function per
+  // template, and each series' fruit accent with the side it draws.
+  const lr = surfaces.logbookRhythm;
+  const cap = (x) => x[0].toUpperCase() + x.slice(1);
+  lines.push("  /// Logbook Rhythm copy (`surfaces.json` `logbookRhythm`, ST3 #818).");
+  for (const [group, obj] of [["", lr], ["foundations", lr.foundations], ["recentWeeks", lr.recentWeeks], ["details", lr.details]]) {
+    for (const [k, v] of Object.entries(obj)) {
+      if (typeof v !== "string" || ["id", "featureId", "description"].includes(k)) continue;
+      const name = `logbookRhythm${group ? cap(group) : ""}${cap(k)}`;
+      if (L10N.placeholdersOf(v).length > 0) lines.push(tmplFn(name, tmplKey(v, obj, k)));
+      else lines.push(`  static let ${name}: String = ${L(v, obj, k)}`);
+    }
+  }
+  lines.push("  /// Each Recent weeks series' fruit accent (`tokens.json` `fruitAccents`) by metric,");
+  lines.push("  /// and which side of the fruit (`light` / `dark`) it draws in each appearance.");
+  lines.push(`  static let logbookRhythmMarkFruit: [String: String] = [${lr.marks.map((m) => `${swiftStr(m.metric)}: ${swiftStr(m.fruit)}`).join(", ")}]`);
+  lines.push(`  static let logbookRhythmMarkLightVariant: [String: String] = [${lr.marks.map((m) => `${swiftStr(m.metric)}: ${swiftStr(m.lightVariant)}`).join(", ")}]`);
+  lines.push(`  static let logbookRhythmMarkDarkVariant: [String: String] = [${lr.marks.map((m) => `${swiftStr(m.metric)}: ${swiftStr(m.darkVariant)}`).join(", ")}]`);
   const qf = surfaces.quickFind;
   lines.push("  /// Quick Find copy (`surfaces.json` `quickFind`).");
   lines.push(`  static let quickFindPlaceholder: String = ${L(qf.placeholder, qf, "placeholder")}`);
