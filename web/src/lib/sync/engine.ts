@@ -57,7 +57,7 @@ import type {
   WireTurn,
 } from "../types";
 
-// Full WB2 sync engine & mutator boundary (docs/WEB_CLIENT_SPEC.md §6, SEPTASK_BACKEND.md §6).
+// Full WB2 sync engine & mutator boundary (docs/WEB_CLIENT_SPEC.md §6, SEPTENA_BACKEND.md §6).
 // - Mutators are the single write path: optimistic local IndexedDB write + queued outbox op.
 // - Every task rule (dates, recurrence spawning, reminder shifting, reference normalization)
 //   and every sync decision (checkPullPage, planPullRow, planPushResponse) runs through the

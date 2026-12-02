@@ -217,7 +217,7 @@ targetTemplates:
 
 
 targets:
-  # The iOS task app, Septena (docs/SEPTASK.md). The target keeps its working
+  # The iOS task app, Septena (docs/SEPTENA.md). The target keeps its working
   # name. Septask.entitlements is hand-maintained.
   # `SEPTASK` is set for every app target and no source branches on its absence:
   # the life OS left in ADR 0017. Do not add new `#if SEPTASK` switches.
