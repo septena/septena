@@ -75,7 +75,7 @@ with zipfile.ZipFile(apk, "r") as zf, open(apk, "rb") as raw:
             bad += 1
             continue
         raw.seek(info.header_offset)
-        sig, _, _, _, _, _, _, _, _, _, name_len, extra_len = struct.unpack("<IHHHHHIIIHH", raw.read(30))
+        sig, *_, name_len, extra_len = struct.unpack("<IHHHHHIIIHH", raw.read(30))
         assert sig == 0x04034B50
         data_offset = info.header_offset + 30 + name_len + extra_len
         if data_offset % 16384 != 0:

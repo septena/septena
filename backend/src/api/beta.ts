@@ -9,6 +9,7 @@ import { zPushBody, type Op } from "../store/ops.js";
 import { parseRef, taskRefId } from "../core/index.js";
 import { newTaskId } from "../tools/writeTasks.js";
 import { supportStoreFor } from "../support/store.js";
+import { addToPlayTesters, playConfigured } from "../support/playTesters.js";
 import { PAGE_CSS } from "../shadow/oauth.js";
 import { grantRow } from "../entitlement/entitlement.js";
 import { plusLinkGrantId } from "../store/plusLinks.js";
@@ -38,16 +39,18 @@ const TRY_WINDOW_MS = 10 * 60 * 1000;
 export const zBetaJoinBody = z.object({
   email: z.string().trim().toLowerCase().max(254).email(),
   code: z.string().trim().min(1).max(64),
+  /// Where the tester installs: TestFlight or Google Play. Older forms send none.
+  platform: z.enum(["apple", "android"]).default("apple"),
   company: z.string().max(200).optional(),
 }).strict();
 
 // ---- App Store Connect ----
 
-const b64url = (bytes: ArrayBuffer | Uint8Array) =>
+export const b64url = (bytes: ArrayBuffer | Uint8Array) =>
   btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-const b64urlText = (text: string) => b64url(new TextEncoder().encode(text));
+export const b64urlText = (text: string) => b64url(new TextEncoder().encode(text));
 
-function pemBytes(pem: string): ArrayBuffer {
+export function pemBytes(pem: string): ArrayBuffer {
   const body = pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
   return Uint8Array.from(atob(body), (c) => c.charCodeAt(0)).buffer as ArrayBuffer;
 }
@@ -148,7 +151,7 @@ export async function betaJoin(c: Ctx): Promise<Response> {
   const answer = (status: number, body: Record<string, unknown>) =>
     c.json(body, status as 200, { ...headers, "Cache-Control": "no-store" });
   const accounts = accountStoreFor(c.env);
-  if (!accounts || !ascConfigured(c.env)) return answer(503, { error: "unavailable" });
+  if (!accounts) return answer(503, { error: "unavailable" });
 
   const ip = c.req.header("CF-Connecting-IP") ?? "unknown";
   if (await tooManyTries(c.env, ip)) return answer(429, { error: "rate_limited" });
@@ -159,7 +162,8 @@ export async function betaJoin(c: Ctx): Promise<Response> {
     const emailBad = parsed.error.issues.some((i) => i.path[0] === "email");
     return answer(400, { error: emailBad ? "bad_email" : "bad_code" });
   }
-  const { email, code, company } = parsed.data;
+  const { email, code, company, platform } = parsed.data;
+  if (platform === "apple" ? !ascConfigured(c.env) : !playConfigured(c.env)) return answer(503, { error: "unavailable" });
   // Honeypot: people never see it. Answer like a wrong code.
   if (company) return answer(400, { error: "bad_code" });
 
@@ -169,14 +173,22 @@ export async function betaJoin(c: Ctx): Promise<Response> {
     return answer(400, { error: "bad_code" });
   }
   if (start.state === "already_joined") {
-    if (start.tester.ascTesterId) await resendInvite(c.env, start.tester.ascTesterId);
+    const had = start.tester;
+    if (platform === "apple" && had.ascTesterId) await resendInvite(c.env, had.ascTesterId);
+    // A tester who asks for the other platform gets it added. The join date stays.
+    if (had.platform !== platform && had.platform !== "both") {
+      const added = platform === "android" ? await addToPlayTesters(c.env, email) : Boolean(await inviteToTestFlight(c.env, email));
+      if (!added) return answer(502, { error: platform === "android" ? "google_unavailable" : "apple_unavailable" });
+      await accounts.betaAddPlatform(email, platform, null);
+      c.executionCtx.waitUntil(sendMail(c.env, email, addedPlatformMail(platform, c.env.PLAY_OPTIN_URL)).catch((e) => logEvent("beta_after_join_failed", { error: String(e) })));
+    }
     return answer(200, { state: "already_joined" });
   }
 
-  const testerId = await inviteToTestFlight(c.env, email);
-  const tester = await accounts.betaFinishJoin(email, start.codeId, testerId ? "invited" : "failed", testerId);
-  if (!testerId) return answer(502, { error: "apple_unavailable" });
-  logEvent("beta_joined", { codeId: start.codeId });
+  const testerId = platform === "android" ? ((await addToPlayTesters(c.env, email)) ? "play" : null) : await inviteToTestFlight(c.env, email);
+  const tester = await accounts.betaFinishJoin(email, start.codeId, testerId ? "invited" : "failed", platform === "android" ? null : testerId, platform);
+  if (!testerId) return answer(502, { error: platform === "android" ? "google_unavailable" : "apple_unavailable" });
+  logEvent("beta_joined", { codeId: start.codeId, platform });
 
   c.executionCtx.waitUntil(afterJoin(c.env, tester, start.codeLabel).catch((e) => logEvent("beta_after_join_failed", { error: String(e) })));
   return answer(200, { state: "joined" });
@@ -201,7 +213,7 @@ export async function afterJoin(env: Env, tester: BetaTester, codeLabel: string)
   const owner = await accounts.resolveIdentity("email", tester.email);
   if (owner) await grantBetaAtSignIn(env, owner.userId, tester.email, true);
   if (linkUrl && !tester.welcomeSentAt) {
-    await sendMail(env, tester.email, welcomeMail(tester.email, linkUrl));
+    await sendMail(env, tester.email, welcomeMail(tester.email, linkUrl, tester.platform, env.PLAY_OPTIN_URL));
     await accounts.betaNoteWelcome(tester.email);
   }
 }
@@ -297,10 +309,28 @@ ${body}</div></body></html>`;
   return { subject, text, html };
 }
 
-export function welcomeMail(email: string, linkUrl: string): Mail {
+/// How a tester installs. Apple mails the TestFlight invite itself. Google
+/// sends nothing: the tester opens the Play opt-in link with the Google
+/// account of the phone, taps Become a tester, then installs from Play.
+const installSteps = (platform: "apple" | "android" | "both", optInUrl: string | undefined) => {
+  const apple = `Apple sends its own mail from TestFlight. Open it on your phone or tablet to install. On a Mac, [download the app here](${MAC}).`;
+  const android = optInUrl
+    ? `On Android, [open this link](${optInUrl}) on your phone while signed in to Google Play with this address. Tap Become a tester, then install Septena from Play. Google sends no mail of its own.`
+    : "On Android, I will send the Google Play link in a second mail.";
+  return platform === "android" ? [android] : platform === "both" ? [apple, android] : [apple];
+};
+
+export function addedPlatformMail(platform: "apple" | "android", optInUrl: string | undefined): Mail {
+  return render("Your Septena beta install link", [
+    ...installSteps(platform, optInUrl).map((p) => ({ p })),
+    { p: "Michell" },
+  ]);
+}
+
+export function welcomeMail(email: string, linkUrl: string, platform: "apple" | "android" | "both" = "apple", optInUrl?: string): Mail {
   return render("You’re in the Septena beta", [
     { p: "Thanks for testing Septena." },
-    { p: `Apple sends its own mail from TestFlight. Open it on your phone or tablet to install. On a Mac, [download the app here](${MAC}).` },
+    ...installSteps(platform, optInUrl).map((p) => ({ p })),
     { p: "These are the parts I most want your notes on. Once you sign in with this address, the same list is a project called Septena beta in your list, and you tick what you tried." },
     { ol: BETA_CHECKLIST.items.map((i) => `**${absoluteLinks(i.title)}.** ${i.try}`) },
     { p: `For the agent items, [the agents page](${AGENTS}) shows how to connect yours.` },
