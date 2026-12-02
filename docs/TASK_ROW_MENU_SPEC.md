@@ -62,6 +62,30 @@ Share… sends the task title, then its notes after a blank line, through the
 system share sheet. Several tasks share one title per line, the shape ⌘C
 copies. The text comes from `TaskShareText` in `SeptenaCore/Models.swift`.
 
+## The menu on a selection
+
+The menu acts on the selection when the pressed row is in a selection of
+two or more tasks. Otherwise it acts on the pressed row only
+(`SelectionActionTarget.resolve` in `TaskListView.actionTarget`). The shell
+reads the registry with the target size as `selectedCount`, so every action
+with `availability.selection: single` drops out: Accept, Send Back, Do,
+Open, Add Reference, Select, Waiting On and the filing suggestion. Assign
+To drops out too. The rows that stay are When…, Move…, Tags…, Deadline…,
+Star / Unstar, Duplicate, Share…, Complete, Delete and Got It Back (when
+one selected task waits). Star shows Unstar only when every selected task
+is starred. Duplicate and Delete use the plural titles. Each action is one
+undo step; in the tag picker each tap is one undo step.
+
+A touch screen opens the menu in select mode with a long-press; a tap
+still adds or removes the row. The Mac and web open it with a right-click.
+On Android (#1120), Move… on a selection opens the list picker with no
+current list, not the Move ▸ submenu. When… and Deadline… open the date
+board with no day marked. Tags… opens a tag picker for several tasks, as
+iOS `TagPickerSheet(taskIDs:)`: a tag on every task shows checked, a tag
+on some tasks shows mixed, a tap on a checked tag removes it from every
+task, and a tap on any other tag adds it to every task. On Android an
+action on a selection ends the selection, as its selection bar does.
+
 ## Where the removed rows went
 
 | Removed row | Now |

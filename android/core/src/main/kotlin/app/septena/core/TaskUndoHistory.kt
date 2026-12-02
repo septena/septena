@@ -88,6 +88,15 @@ class TaskUndoHistory {
         record(Entry(listOf(Step(taskId = task.id, operation = UndoOperation.DeleteCreated))))
     }
 
+    /** Called after one user gesture creates several tasks (Duplicate on a selection): ONE undo step removes them all. */
+    suspend fun recordCreated(tasks: List<SyncRecord>) {
+        val steps = tasks
+            .filter { it.entity == RegistryEntityNames.TASK && it.deletedAt == null }
+            .map { Step(taskId = it.id, operation = UndoOperation.DeleteCreated) }
+        if (steps.isEmpty()) return
+        record(Entry(steps))
+    }
+
     /** Called after a user gesture creates a non-task row (a project), so Undo can remove it. */
     suspend fun recordCreatedEntity(created: SyncRecord) {
         if (created.entity == RegistryEntityNames.TASK || created.deletedAt != null) return

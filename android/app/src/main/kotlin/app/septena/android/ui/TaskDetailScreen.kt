@@ -2359,15 +2359,7 @@ internal suspend fun loadTaskDetail(graph: AndroidAppGraph, taskId: String): Tas
         .sortedBy { it.title.lowercase() }
         .sortedBy(ChecklistLine::position)
         .toList()
-    val tags = StructureOrder.orderByPosition(
-        items = graph.taskStore.records(RegistryEntityNames.TAG)
-            .filter { it.deletedAt == null }
-            .mapNotNull { row ->
-                row.fields[RegistryEntityFields.Tag.NAME].stringValue()?.let { name -> row to TagLine(row.id, name) }
-            },
-        position = { it.first.fields[RegistryEntityFields.Tag.POSITION].numberValue() },
-        label = { it.second.name },
-    ).map { it.second }
+    val tags = loadTagLines(graph)
     val attachmentCount = graph.taskStore.records(RegistryEntityNames.ATTACHMENT)
         .count { it.deletedAt == null && it.fields[RegistryEntityFields.Attachment.TASK_ID].stringValue() == taskId }
     val conversation = graph.taskStore.record(RegistryEntityNames.CONVO, taskId)?.let { record ->
@@ -2388,6 +2380,17 @@ internal suspend fun loadTaskDetail(graph: AndroidAppGraph, taskId: String): Tas
         projectShare = projectShare,
     )
 }
+
+/** The live tags in their sidebar order, for a tag picker. */
+internal suspend fun loadTagLines(graph: AndroidAppGraph): List<TagLine> = StructureOrder.orderByPosition(
+    items = graph.taskStore.records(RegistryEntityNames.TAG)
+        .filter { it.deletedAt == null }
+        .mapNotNull { row ->
+            row.fields[RegistryEntityFields.Tag.NAME].stringValue()?.let { name -> row to TagLine(row.id, name) }
+        },
+    position = { it.first.fields[RegistryEntityFields.Tag.POSITION].numberValue() },
+    label = { it.second.name },
+).map { it.second }
 
 /** When the task was added: the creation instant in the device zone, else its creation day. */
 private fun formatAddedOn(createdAt: String?, created: String?, languageTag: String): String? {
