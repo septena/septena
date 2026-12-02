@@ -242,6 +242,17 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
     }
 
     /**
+     * Clear reflection stats (docs/USER_STATS_SPEC.md §6 item 4): empties the local table and drops a
+     * seed that waits, so the cleared counts never reach the server. Tasks stay as they are.
+     */
+    fun clearStatDays() {
+        database.transaction {
+            queries.deleteAllStatDays()
+            queries.deleteMetadata(STAT_SEED_ROWS)
+        }
+    }
+
+    /**
      * The device's own counts from before it signed in, kept for `POST /v1/stats/seed` (§5.1). The first
      * pull that carries `statDays` after a sign-in takes them, before it replaces the table. Null: none.
      */

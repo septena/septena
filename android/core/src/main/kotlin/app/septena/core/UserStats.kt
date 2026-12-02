@@ -31,7 +31,27 @@ data class StatWeek(val start: String, val end: String, val totals: Map<String, 
 /** The one quiet note of a summary: a `registry/stats.json` note id and its number params. */
 data class StatNote(val id: String, val params: Map<String, Long>)
 
-data class StatSummary(val weeks: List<StatWeek>, val note: StatNote?)
+/** One month of `summarizeStats` (`month` is `YYYY-MM`): `totals` by metric id. */
+data class StatMonth(val month: String, val totals: Map<String, Long>) {
+    fun total(metric: String): Long = totals[metric] ?: 0L
+}
+
+/** How many of the last [weeks] weeks had a sweep. */
+data class RecentSweeps(val count: Long, val weeks: Long)
+
+/**
+ * The core's `summarizeStats` answer: newest week first, newest month first, all-time
+ * [foundations] by metric id, and at most one quiet note.
+ */
+data class StatSummary(
+    val weeks: List<StatWeek>,
+    val note: StatNote?,
+    val months: List<StatMonth> = emptyList(),
+    val foundations: Map<String, Long> = emptyMap(),
+    val recentSweeps: RecentSweeps = RecentSweeps(0, 0),
+) {
+    fun foundation(metric: String): Long = foundations[metric] ?: 0L
+}
 
 /**
  * The user stats rules of the shared core (`stats.rs`, `registry/conformance/stats.json`). This file
@@ -117,17 +137,27 @@ object UserStats {
         return rows(JsonValue.parse(invokeJson("applyStatDeltas", input.canonicalJson())))
     }
 
-    /** The weekly totals and at most one note, from the core's `summarizeStats`. */
-    fun summarize(rows: List<StatRow>, today: LocalDate, weekEndsOn: Int = WEEK_ENDS_ON_SUNDAY): StatSummary {
-        val input = JsonValue.ObjectValue(
-            mapOf(
-                "rows" to JsonValue.ArrayValue(rows.map(::rowJson)),
-                "today" to JsonValue.StringValue(today.toString()),
-                "weekEndsOn" to JsonValue.IntegerValue(weekEndsOn.toLong()),
-            ),
+    /**
+     * The weekly and monthly totals, the foundations and at most one note, from the core's
+     * `summarizeStats`. Null [weeks] or [months] take the core's defaults.
+     */
+    fun summarize(
+        rows: List<StatRow>,
+        today: LocalDate,
+        weekEndsOn: Int = WEEK_ENDS_ON_SUNDAY,
+        weeks: Int? = null,
+        months: Int? = null,
+    ): StatSummary {
+        val fields = linkedMapOf<String, JsonValue>(
+            "rows" to JsonValue.ArrayValue(rows.map(::rowJson)),
+            "today" to JsonValue.StringValue(today.toString()),
+            "weekEndsOn" to JsonValue.IntegerValue(weekEndsOn.toLong()),
         )
+        weeks?.let { fields["weeks"] = JsonValue.IntegerValue(it.toLong()) }
+        months?.let { fields["months"] = JsonValue.IntegerValue(it.toLong()) }
+        val input = JsonValue.ObjectValue(fields)
         val out = JsonValue.parse(invokeJson("summarizeStats", input.canonicalJson())) as JsonValue.ObjectValue
-        val weeks = (out.fields["weeks"] as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull { raw ->
+        val weekList = (out.fields["weeks"] as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull { raw ->
             val week = raw as? JsonValue.ObjectValue ?: return@mapNotNull null
             StatWeek(
                 start = week.fields["start"].stringValue() ?: return@mapNotNull null,
@@ -138,7 +168,24 @@ object UserStats {
         val note = (out.fields["note"] as? JsonValue.ObjectValue)?.let { raw ->
             raw.fields["id"].stringValue()?.let { StatNote(it, numbers(raw.fields["params"])) }
         }
-        return StatSummary(weeks, note)
+        val monthList = (out.fields["months"] as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull { raw ->
+            val month = raw as? JsonValue.ObjectValue ?: return@mapNotNull null
+            StatMonth(
+                month = month.fields["month"].stringValue() ?: return@mapNotNull null,
+                totals = numbers(month.fields["totals"]),
+            )
+        }
+        val sweeps = out.fields["recentSweeps"] as? JsonValue.ObjectValue
+        return StatSummary(
+            weeks = weekList,
+            note = note,
+            months = monthList,
+            foundations = numbers(out.fields["foundations"]),
+            recentSweeps = RecentSweeps(
+                count = sweeps?.fields?.get("count").longValue() ?: 0L,
+                weeks = sweeps?.fields?.get("weeks").longValue() ?: 0L,
+            ),
+        )
     }
 
     /**

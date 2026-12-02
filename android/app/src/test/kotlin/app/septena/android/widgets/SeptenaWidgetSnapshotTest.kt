@@ -198,7 +198,15 @@ class SeptenaWidgetSnapshotTest {
         )
         val store = storeWith(
             listOf(
-                openTask("o1", "Left one", mapOf(RegistryEntityFields.Task.TODAY to JsonValue.BooleanValue(true))),
+                // Filed in an area: the Today widget leaves Inbox tasks out (#1184).
+                openTask(
+                    "o1",
+                    "Left one",
+                    mapOf(
+                        RegistryEntityFields.Task.TODAY to JsonValue.BooleanValue(true),
+                        RegistryEntityFields.Task.AREA to JsonValue.StringValue("a1"),
+                    ),
+                ),
                 done("d1", "2026-11-25T08:00:00"),
                 done("d2", "2026-11-25T09:30:00"),
                 done("d-old", "2026-11-24T22:00:00"),

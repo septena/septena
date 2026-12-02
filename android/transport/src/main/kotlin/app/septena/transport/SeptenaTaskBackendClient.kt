@@ -113,6 +113,14 @@ class SeptenaTaskBackendClient(
         authed { token -> JsonHttp.send(baseUrl, "/v1/account", "DELETE", null, clientVersion, bearer = token) }
     }
 
+    /**
+     * Clears the account's reflection stats (`POST /v1/stats/clear`, docs/USER_STATS_SPEC.md §5.1): the
+     * server deletes every `stat_days` row, never a task. Throws when the server did not confirm.
+     */
+    suspend fun clearStats() {
+        authed { token -> JsonHttp.send(baseUrl, "/v1/stats/clear", "POST", "{}", clientVersion, bearer = token) }
+    }
+
     private suspend fun authed(request: suspend (String) -> HttpResponse): String {
         val firstToken = credentials.accessToken() ?: throw SyncAuthenticationException()
         val first = request(firstToken)

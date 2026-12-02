@@ -501,10 +501,6 @@
       "reason": "User stats ST0 (#817) ships the catalog and the core rules first; the Weekly Reflection (ST2) is the first shell that reads it.",
       "issue": "#56"
     },
-    "RegistryPromptIds.CLEAR_REFLECTION_STATS": {
-      "reason": "User stats ST1 (#820) adds the clear confirm copy and the server route; the Settings row comes with the Logbook Rhythm (ST3).",
-      "issue": "#818"
-    },
     "RegistryWidgets.KINDS": {
       "reason": "Widgets v2 WV9: the Android Quick Add and Do widgets read their titles.",
       "issue": "#1114"
@@ -520,10 +516,6 @@
     "RegistryWidgets.PUSH_STALE_AFTER_MINUTES": {
       "reason": "Widgets v2 WV10: the refresh on a widget push reads the stale limit.",
       "issue": "#1115"
-    },
-    "RegistrySurfaceIds.LOGBOOK_RHYTHM": {
-      "reason": "User stats ST3 (#818): the web Logbook Rhythm lands first; the Android Logbook Rhythm is the first Kotlin reader.",
-      "issue": "#818"
     }
   },
   "ships": {
