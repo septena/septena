@@ -467,9 +467,9 @@ struct RegistryDeviceLogo: Sendable, Hashable {
 enum RegistryDeviceLogos {
   static let logos: [RegistryDeviceLogo] = [
     RegistryDeviceLogo(id: "orb", name: "Septena Orb", match: ["orb", "tinyseptena"]),
-    RegistryDeviceLogo(id: "watch", name: "Apple Watch", match: ["septask-watch", "watch"]),
-    RegistryDeviceLogo(id: "ios", name: "iPhone or iPad", match: ["septask-ios", "iphone", "ipad", "ios"]),
-    RegistryDeviceLogo(id: "mac", name: "Mac", match: ["septask-mac", "macos", "mac"]),
+    RegistryDeviceLogo(id: "watch", name: "Apple Watch", match: ["septask-watch", "septena-watch", "watch"]),
+    RegistryDeviceLogo(id: "ios", name: "iPhone or iPad", match: ["septask-ios", "septena-ios", "iphone", "ipad", "ios"]),
+    RegistryDeviceLogo(id: "mac", name: "Mac", match: ["septask-mac", "septena-mac", "macos", "mac"]),
     RegistryDeviceLogo(id: "android", name: "Android", match: ["android"]),
     RegistryDeviceLogo(id: "windows", name: "Windows", match: ["windows", "win32", "win"]),
     RegistryDeviceLogo(id: "linux", name: "Linux", match: ["linux"]),

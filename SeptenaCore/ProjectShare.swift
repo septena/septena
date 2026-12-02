@@ -138,7 +138,8 @@ enum SharedProjects {
   }
 
   /// The token of an invite link: `https://…/join/<token>`,
-  /// `septask://join/<token>`, or the bare token.
+  /// `septask://join/<token>`, `septena://join/<token>`, or the bare token.
+  /// Only the last path part counts, so every scheme reads the same.
   nonisolated static func inviteToken(in text: String) -> String? {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     let last = trimmed.split(separator: "/").last.map(String.init) ?? trimmed

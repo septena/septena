@@ -191,6 +191,7 @@ targetTemplates:
           - CFBundleURLName: com.septena.tasks
             CFBundleURLSchemes:
               - septask
+              - septena
     postBuildScripts:
       # Build number = git commit count, on every build (scripts/stamp-built-plist.sh).
       - name: Stamp build number
@@ -346,6 +347,7 @@ targets:
           - CFBundleURLName: com.septena.tasks
             CFBundleURLSchemes:
               - septask
+              - septena
     postBuildScripts:
       # Build number = git commit count, on every build (scripts/stamp-built-plist.sh).
       - name: Stamp build number

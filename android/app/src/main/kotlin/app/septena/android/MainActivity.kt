@@ -140,7 +140,7 @@ class MainActivity : ComponentActivity() {
 
     private fun captureOidcCallback(intent: Intent?) {
         val data = intent?.data ?: return
-        if (data.scheme != "septask" || data.host != "auth" || data.path != "/callback") return
+        if ((data.scheme != "septask" && data.scheme != "septena") || data.host != "auth" || data.path != "/callback") return
         val code = data.getQueryParameter("oidc_code")
         val error = data.getQueryParameter("oidc_error")
         if (code != null || error != null) {

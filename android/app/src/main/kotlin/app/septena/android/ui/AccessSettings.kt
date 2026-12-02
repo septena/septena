@@ -605,9 +605,9 @@ private fun AccessError(model: AccessSettingsModel) {
 private fun deviceName(client: String?, languageTag: String): String {
     val lower = client?.lowercase().orEmpty()
     val id = when {
-        client == "septask-ios" || lower.contains("ios") || lower.contains("iphone") || lower.contains("ipad") -> "deviceApplePhone"
-        client == "septask-mac" || lower.contains("mac") -> "deviceMac"
-        client == "septask-watch" || lower.contains("watch") -> "deviceWatch"
+        client == "septask-ios" || client == "septena-ios" || lower.contains("ios") || lower.contains("iphone") || lower.contains("ipad") -> "deviceApplePhone"
+        client == "septask-mac" || client == "septena-mac" || lower.contains("mac") -> "deviceMac"
+        client == "septask-watch" || client == "septena-watch" || lower.contains("watch") -> "deviceWatch"
         lower.contains("android") -> "deviceAndroid"
         lower.contains("web") || lower.contains("browser") -> "deviceBrowser"
         lower.contains("windows") || lower == "win" || lower.startsWith("win32") -> return "Windows"

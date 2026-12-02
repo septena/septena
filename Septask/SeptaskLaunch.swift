@@ -315,7 +315,7 @@ final class SeptaskMacAppDelegate: NSObject, NSApplicationDelegate {
 }
 #endif
 
-/// Routes `septask://` deep links from widgets and iCal events (`quick-add`,
+/// Routes `septask://` and `septena://` deep links from widgets and iCal events (`quick-add`,
 /// `list/<id>`, `task/<id>`) into the active iOS or macOS shell.
 @MainActor
 enum SeptaskDeepLinkRouter {
