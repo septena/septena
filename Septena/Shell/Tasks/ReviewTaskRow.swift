@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The one Review row in the SwiftUI shell (docs/REVIEW_SPEC.md §2, "The
-/// Review row", #854). Every group but Tracked and Faded draws it: the
+/// Review row", #854). Every group but Faded draws it: the
 /// standard task checkbox, the title, the context line (`ReviewRowContent`),
 /// and the meta line "Area › Project · asked 4 hours ago". Checking the box
 /// is a plain completion; on Finished work it is Accept. Finished work adds
@@ -22,6 +22,9 @@ struct ReviewTaskRow: View {
   /// Finished work only.
   var onAccept: (() -> Void)? = nil
   var onSendBack: (() -> Void)? = nil
+  /// Tracked only: the issue link, under the meta line. It opens in the
+  /// browser; a tap elsewhere opens the task page.
+  var link: TaskRefRow? = nil
 
   private var content: ReviewRowContent { ReviewRowContent(task: task, group: group) }
 
@@ -69,6 +72,19 @@ struct ReviewTaskRow: View {
       }
       .contentShape(Rectangle())
       .onTapGesture(perform: onOpen)
+
+      if let link {
+        Button {
+          TaskRefActions.open(link, navigation: nil)
+        } label: {
+          Label(link.title, systemImage: link.sfSymbol)
+            .font(.septenaMeta)
+            .lineLimit(1)
+        }
+        .buttonStyle(.borderless)
+        .help(link.link?.absoluteString ?? link.title)
+        .padding(.leading, Theme.checkboxTap + Theme.iconTextGap)
+      }
 
       if let onAccept, let onSendBack {
         // Same order as the task page's agent prompt: Accept, then Send back.

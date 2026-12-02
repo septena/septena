@@ -44915,6 +44915,10 @@
       "comment" : "Generated from registry destinations.destinations.review.groups.tracked.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "tracked %@" : {
+      "comment" : "Generated from registry surfaces.reviewRow.age.tracked.format. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Training" : {
       "localizations" : {
         "pt-BR" : {

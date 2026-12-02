@@ -1,4 +1,4 @@
-// The one Review row (docs/REVIEW_SPEC.md §2, #854): the context line and the
+// The one Review row (docs/REVIEW_SPEC.md §2, #854, #924): the context line and the
 // meta line every Review group but Faded draws. Copy is `surfaces.json`
 // `reviewRow`; the row component is `ReviewRow.tsx`.
 
@@ -43,6 +43,8 @@ export function reviewContext(
     }
     case "finished":
       return trimmed(convo?.endStateNote) ?? registryText(REVIEW_FALLBACK, lang);
+    case "tracked":
+      return trimmed(convo?.endStateNote);
     case "waiting": {
       const name = waitingName(task) ?? sharedWaitingTarget(task, share)?.name ?? null;
       return name ? registryText(WAITING_SURFACE.label.format, lang, { name }) : null;
@@ -103,6 +105,7 @@ export function reviewAge(
       ago = relativeAgo(newest(turns, "provider")?.ts, nowMs, lang);
       break;
     case "finished":
+    case "tracked":
       ago = relativeAgo(convo?.endStateAt, nowMs, lang);
       break;
     case "waiting": {

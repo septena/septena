@@ -2713,17 +2713,17 @@ final class SeptaskKitTaskListController: NSViewController {
     return result
   }
 
-  /// A row of Review ▸ Tracked (ADR 0066): title, note and issue link.
+  /// A row of Review ▸ Tracked (ADR 0066): its row menu is `task.tracked`.
   private func isTrackedRow(_ task: SeptenaTask) -> Bool {
     filter == .review && !task.isHeading && task.reviewGroup == .tracked
   }
 
   /// The Review group whose one row design this task draws in (every
-  /// group but Tracked and Faded, docs/REVIEW_SPEC.md §2, #854), nil for a
+  /// group but Faded, docs/REVIEW_SPEC.md §2, #854), nil for a
   /// task row.
   private func reviewRowGroup(_ task: SeptenaTask) -> ReviewGroup? {
     guard filter == .review, !task.isHeading, let group = task.reviewGroup,
-          group != .faded, group != .tracked else { return nil }
+          group != .faded else { return nil }
     return group
   }
 
@@ -6171,12 +6171,10 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
       if task.id == composingTaskId {
         return composerRowHeight ?? KitComposerCell.baseHeight
       }
-      if isTrackedRow(task) {
-        return KitTrackedTaskCell.height(for: task, link: trackedLinks[task.id])
-      }
       if let group = reviewRowGroup(task) {
         return KitReviewTaskCell.height(for: task, group: group,
                                         contextText: KitListPath.text(for: task, in: context) ?? TaskFilter.triage.title,
+                                        link: trackedLinks[task.id],
                                         width: tableView.bounds.width)
       }
       return SeptaskKitTheme.rowHeight
@@ -7173,22 +7171,20 @@ extension SeptaskKitTaskListController: NSTableViewDataSource, NSTableViewDelega
         wireComposer(cell, task: task)
         return cell
       }
-      if isTrackedRow(task) {
-        let identifier = NSUserInterfaceItemIdentifier("trackedTaskCell")
-        let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? KitTrackedTaskCell
-          ?? KitTrackedTaskCell(identifier: identifier)
-        cell.configure(with: task, link: trackedLinks[task.id])
-        return cell
-      }
       if let group = reviewRowGroup(task) {
         let identifier = NSUserInterfaceItemIdentifier("reviewTaskCell")
         let cell = tableView.makeView(withIdentifier: identifier, owner: nil) as? KitReviewTaskCell
           ?? KitReviewTaskCell(identifier: identifier)
         cell.configure(with: task, group: group,
-                       contextText: KitListPath.text(for: task, in: context) ?? TaskFilter.triage.title)
-        // The box is the row menu's Complete; on Finished work, Accept.
+                       contextText: KitListPath.text(for: task, in: context) ?? TaskFilter.triage.title,
+                       link: trackedLinks[task.id])
+        // The box is the row menu's Complete; on Finished work, Accept. On
+        // Tracked it does nothing: a tracked task never completes by
+        // surprise (Complete is in its row menu).
         if group == .finished {
           cell.onToggle = { [weak self] id in self?.acceptReviewTask(id: id) }
+        } else if group == .tracked {
+          cell.onToggle = nil
         } else {
           cell.onToggle = { [weak self] id in self?.toggle(id: id) }
         }

@@ -6569,6 +6569,15 @@
       "surfaces.reviewRow.age.waiting.format"
     ]
   },
+  "tracked {ago}": {
+    "text": "tracked {ago}",
+    "placeholders": [
+      "ago"
+    ],
+    "paths": [
+      "surfaces.reviewRow.age.tracked.format"
+    ]
+  },
   "updated {ago}": {
     "text": "updated {ago}",
     "placeholders": [

@@ -2898,6 +2898,7 @@ enum RegistryReviewRow {
     case "working": return RegistryL10n.format("updated %@", english: "updated %@", args: [ago])
     case "queued": return RegistryL10n.format("updated %@", english: "updated %@", args: [ago])
     case "stopped": return RegistryL10n.format("updated %@", english: "updated %@", args: [ago])
+    case "tracked": return RegistryL10n.format("tracked %@", english: "tracked %@", args: [ago])
     default: return nil
     }
   }

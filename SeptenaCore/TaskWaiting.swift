@@ -70,7 +70,7 @@ extension ReviewGroup {
 
 /// What one Review row shows (docs/REVIEW_SPEC.md §2, "The Review row"): the
 /// context line and the meta line's age, from `registry/surfaces.json`
-/// `reviewRow`. Every group but Tracked and Faded draws this row; the iOS row
+/// `reviewRow`. Every group but Faded draws this row; the iOS row
 /// (`ReviewTaskRow`) and the AppKit cell (`KitReviewTaskCell`) both read it.
 struct ReviewRowContent: Equatable {
   let group: ReviewGroup
@@ -115,8 +115,12 @@ struct ReviewRowContent: Equatable {
     case .working, .queued, .stopped:
       context = clean(newest?.note) ?? clean(newest?.question)
       stamp = newest?.ts
-    case .tracked, .faded:
-      // Tracked and Faded draw their own rows (docs/REVIEW_SPEC.md §2).
+    case .tracked:
+      // Same note and stamp as Finished: when the agent set the end state.
+      context = clean(convo.endStateNote)
+      stamp = convo.endStateAt
+    case .faded:
+      // Faded draws its own row (docs/REVIEW_SPEC.md §2).
       context = nil
       stamp = nil
     }

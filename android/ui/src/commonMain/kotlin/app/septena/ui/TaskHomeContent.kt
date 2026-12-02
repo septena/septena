@@ -121,14 +121,8 @@ data class TaskListItem(
     val isCancelled: Boolean = false,
     /** An agent proposal the user has not accepted (dashed box): no Today mark in the box (ADR 0068). */
     val isProposal: Boolean = false,
-    /** Set on a Review row of every group but Faded: the row draws as [ReviewTaskCardRow] (docs/REVIEW_SPEC.md §2). */
+    /** Set on a Review row of every group but Faded (Tracked included): the row draws as [ReviewTaskCardRow] (docs/REVIEW_SPEC.md §2). */
     val reviewRow: ReviewRowContent? = null,
-    /** Review ▸ Tracked (ADR 0066): the conversation's `endStateNote`, the row's context line. */
-    val trackedNote: String? = null,
-    /** Review ▸ Tracked: the title of the issue link ([trackedLinkUrl]). */
-    val trackedLinkTitle: String? = null,
-    /** Review ▸ Tracked: the web URL of the issue the work went to; it opens in the browser. */
-    val trackedLinkUrl: String? = null,
     /** Committed, open task with unread agent context: the haloed corner dot on the box (docs/TASK_ROW_LANGUAGE_SPEC.md §3.1). */
     val hasUnreadContext: Boolean = false,
     /** An agent replied while the row was on screen: the corner dot pops (docs/HAPTICS_SPEC.md §3.1). */
@@ -164,6 +158,10 @@ data class ReviewRowContent(
     val meta: String,
     val contextMaxLines: Int = 2,
     val showsActions: Boolean = false,
+    /** Review ▸ Tracked (ADR 0066): the issue link under the meta line; it opens in the browser. */
+    val linkUrl: String? = null,
+    /** The title of [linkUrl]; the URL itself when null. */
+    val linkTitle: String? = null,
 )
 
 /**
