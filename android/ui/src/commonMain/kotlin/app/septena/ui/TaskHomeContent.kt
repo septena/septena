@@ -115,6 +115,12 @@ data class TaskListItem(
     val attachmentCount: Int = 0,
     /** On-device filing suggestion: the list a one-tap "Move to" pill names on Inbox rows (#368). */
     val filingSuggestion: FilingSuggestionPill? = null,
+    /**
+     * The row menu's Move ▸ "Suggested: <list>" pick for a row that draws no pill (an area's own
+     * task, ranked among the area's projects; iOS ranks the same way). Null when the row has a
+     * [filingSuggestion]: the menu's top group carries that pick.
+     */
+    val moveSuggestion: FilingSuggestionPill? = null,
     /** The deadline is today, so the row shows the red Today deadline and no Today mark in the box (#854). */
     val deadlineIsToday: Boolean = false,
     /** Cancelled or let go: no Today mark in the box (ADR 0068). */
@@ -146,6 +152,8 @@ data class FilingSuggestionPill(
     val progress: Float = 0f,
     /** Material name of the registry icon `action.move_to`: the arrow before the list glyph. */
     val arrowMaterial: String? = null,
+    /** The area or project id the pill names; the Move submenu files the task there. */
+    val id: String? = null,
 )
 
 /**
