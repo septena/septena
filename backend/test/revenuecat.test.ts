@@ -657,7 +657,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
     assert.equal(ent.userId, USER_ID);
     assert.match(ent.appAccountToken ?? "", /^[0-9a-f-]{36}$/);
     assert.equal(ent.active, true);
-    assert.equal(ent.plan, "plus");
+    assert.equal(ent.plan, "pro", "the reverse trial gives Pro (ADR 0075)");
     assert.equal(typeof ent.trialEndsAt, "number");
 
     // Scenario 1b: Apple Sandbox Plus Monthly purchase posted by app + matching RevenueCat INITIAL_PURCHASE webhook (deduped)

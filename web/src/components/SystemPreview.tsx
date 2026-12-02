@@ -64,13 +64,12 @@ interface FirstRunStepDef {
 const UPSELL_LOCATIONS: Record<string, string> = {
   second_device: "Today banner · Settings ▸ Account · Settings ▸ Devices · Settings ▸ Septena Plus",
   devices_full: "Settings ▸ Devices (Free 1 of 1 syncing)",
-  history_edge: "Open task ▸ History footer (Free 30-day cutoff)",
+  history_edge: "Logbook top · Open task ▸ History footer (Free 30 days, Plus 365 days of memory)",
   file_elsewhere: "Open task ▸ Attachments note (Free account)",
-  connector_cap: "Today sync banner (500/day agent change cap)",
+  connector_cap: "Today sync banner (daily agent change count: 500 Free, 5,000 Plus, 20,000 Pro)",
   share_create: "Project sharing sheet (Apple & Android)",
+  share_people: "Project sharing sheet, inviting a second person on Plus",
   trial_end: "Today banner (once after 14-day trial expires)",
-  agents_full: "Settings ▸ Agents & Connect sheet (Free 1 of 1)",
-  agents_full_plus: "Settings ▸ Agents & Connect sheet (Plus 3 of 3 → Pro)",
 };
 
 function settingsCopy(
@@ -159,8 +158,6 @@ export function SystemPreview({
   const secondDeviceMoment = upsellMoment("second_device");
   const connectorCapMoment = upsellMoment("connector_cap");
   const devicesFullMoment = upsellMoment("devices_full");
-  const agentsFullMoment = upsellMoment("agents_full");
-  const agentsFullPlusMoment = upsellMoment("agents_full_plus");
   const fileElsewhereMoment = upsellMoment("file_elsewhere");
   const historyEdgeMoment = upsellMoment("history_edge");
 
@@ -683,41 +680,6 @@ export function SystemPreview({
                     showSyncAction
                     onSyncThisDevice={() => setSyncSimulated(true)}
                     onSeePlan={() => openMomentSheet("second_device")}
-                  />
-                </div>
-              )}
-            </div>
-
-            {/* Agents */}
-            <div className={`${cardClass} space-y-4`}>
-              <h3 className="text-sm font-semibold">Settings ▸ Agents</h3>
-              {agentsFullMoment && (
-                <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] p-3">
-                  <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                    <span className="font-medium text-[var(--text-primary)]">
-                      {settingsCopy("access_agents", "title", lang)} (Free)
-                    </span>
-                    <span>{settingsCopy("access_agents", "slotsUsed", lang, { used: "1", limit: "1" })}</span>
-                  </div>
-                  <PlanUpsellCard
-                    moment={agentsFullMoment}
-                    lang={lang}
-                    onSeePlan={() => openMomentSheet("agents_full")}
-                  />
-                </div>
-              )}
-              {agentsFullPlusMoment && (
-                <div className="space-y-2 rounded-xl border border-[var(--border-subtle)] p-3">
-                  <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-                    <span className="font-medium text-[var(--text-primary)]">
-                      {settingsCopy("access_agents", "title", lang)} (Plus)
-                    </span>
-                    <span>{settingsCopy("access_agents", "slotsUsed", lang, { used: "3", limit: "3" })}</span>
-                  </div>
-                  <PlanUpsellCard
-                    moment={agentsFullPlusMoment}
-                    lang={lang}
-                    onSeePlan={() => openMomentSheet("agents_full_plus")}
                   />
                 </div>
               )}

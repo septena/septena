@@ -564,14 +564,6 @@ export function SettingsModal({
       : (signedIn || Boolean(planPreview)) && !isPlus && deviceLimit != null && devicesSyncingCount >= deviceLimit
         ? devicesFullMoment
         : null;
-  const agentLimit = effectiveAccess?.agents?.limit ?? null;
-  const agentsFull =
-    effectiveAccess &&
-    agentLimit != null &&
-    (effectiveAccess.agents?.count ?? effectiveAccess.connections.length) >= agentLimit &&
-    planCurrent !== "pro"
-      ? PLAN_UI.upsells.find((u) => u.id === (planCurrent === "plus" ? "agents_full_plus" : "agents_full")) ?? null
-      : null;
   const currentAccent =
     typeof snapshot.settings.accentColor === "string" ? snapshot.settings.accentColor : "colorful";
   const activeFruit =
@@ -729,7 +721,7 @@ export function SettingsModal({
       const upsell = upsellFromApiError(err);
       if (upsell || (err instanceof ApiError && err.status === 402)) {
         setPairStatus(null);
-        setPlanSheet({ upsellId: upsell ?? (planCurrent === "plus" ? "agents_full_plus" : "agents_full"), tier: null });
+        setPlanSheet({ upsellId: upsell, tier: null });
       } else {
         setPairStatus(err instanceof Error ? err.message : "Approval failed");
       }
@@ -1836,14 +1828,12 @@ export function SettingsModal({
         const agentsCount = effectiveAccess?.agents?.count ?? effectiveAccess?.connections.length ?? 0;
         const agentsHeader = settingsCopy("access_agents", "title", lang);
         const agentsPhraseDef = SURFACES_CATALOG.prompts.countPhrases.find((p) => p.id === "agents");
-        const countLabel =
-          agentLimit != null
-            ? settingsCopy("access_agents", "slotsUsed", lang, { used: String(agentsCount), limit: String(agentLimit) })
-            : agentsPhraseDef
-              ? agentsCount === 1
-                ? registryText(agentsPhraseDef.label.one, lang)
-                : registryText(agentsPhraseDef.label.other, lang, { count: agentsCount })
-              : String(agentsCount);
+        // No plan limits agents (ADR 0075): the row shows the count only.
+        const countLabel = agentsPhraseDef
+          ? agentsCount === 1
+            ? registryText(agentsPhraseDef.label.one, lang)
+            : registryText(agentsPhraseDef.label.other, lang, { count: agentsCount })
+          : String(agentsCount);
         return (
           <div className="space-y-2 py-2 text-xs">
             {effectiveAccess && (
@@ -1852,13 +1842,6 @@ export function SettingsModal({
                 <span className="text-[var(--text-secondary)]">{countLabel}</span>
               </div>
             )}
-            {agentsFull ? (
-              <PlanUpsellCard
-                moment={agentsFull}
-                lang={lang}
-                onSeePlan={() => setPlanSheet({ upsellId: agentsFull.id, tier: null })}
-              />
-            ) : null}
             {!effectiveAccess || effectiveAccess.connections.length === 0 ? null : (
               <div className="space-y-1.5">
                 {effectiveAccess.connections.map((conn) => {
@@ -2074,9 +2057,6 @@ export function SettingsModal({
                     if (planPreview) {
                       setKeyError(null);
                       setKeyNameDraft(null);
-                      if (agentsFull) {
-                        setPlanSheet({ upsellId: agentsFull.id, tier: null });
-                      }
                       return;
                     }
                     try {
@@ -2089,10 +2069,7 @@ export function SettingsModal({
                       if (upsell || (err instanceof ApiError && err.status === 402)) {
                         setKeyError(null);
                         setKeyNameDraft(null);
-                        setPlanSheet({
-                          upsellId: upsell ?? (planCurrent === "plus" ? "agents_full_plus" : "agents_full"),
-                          tier: null,
-                        });
+                        setPlanSheet({ upsellId: upsell, tier: null });
                       } else {
                         setKeyError(err instanceof Error ? err.message : String(err));
                       }
@@ -3087,15 +3064,6 @@ export function SettingsModal({
               </button>
             </div>
             <div className="overflow-y-auto p-4 text-sm">
-              {openSheet.id === "connect" && agentsFull && (
-                <PlanUpsellCard
-                  moment={agentsFull}
-                  lang={lang}
-                  extraNote={settingsCopy("access_agents", "replaceHint", lang)}
-                  className="mb-3"
-                  onSeePlan={() => setPlanSheet({ upsellId: agentsFull.id, tier: null })}
-                />
-              )}
               <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] px-3.5">
                 {openSheet.items.filter(isItemVisible).map((item, idx) => (
                   <div key={item.key ?? item.page ?? item.surface ?? idx}>{renderItem(item)}</div>

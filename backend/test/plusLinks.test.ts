@@ -152,15 +152,15 @@ describe("Pro", () => {
     const store = await h.taskStore(userId(1));
     const plan = () => planFor(h.env, userId(1));
     store.startTrialOnce(trialRow());
-    assert.equal((await plan()).plan, "plus");
+    assert.equal((await plan()).plan, "pro", "the trial gives Pro (ADR 0075)");
     const made = (await createPlusLink(h.env, { label: "Pro", plan: "pro", months: null, maxUses: 1 }))!;
     assert.equal((await claimPlusLink(h.env, await hashOf(made.url), userId(1)))?.plan, "pro");
     const pro = await plan();
-    assert.deepEqual([pro.plan, pro.limits.connectedAgents, pro.limits.attachmentsGB, pro.limits.devices], ["pro", null, 50, null]);
+    assert.deepEqual([pro.plan, pro.limits.memoryDays, pro.limits.attachmentsGB, pro.limits.devices], ["pro", null, 50, null]);
     await revokePlusLink(h.env, made.link.id, null);
-    assert.equal((await plan()).plan, "plus", "back to the trial");
+    assert.equal((await plan()).plan, "pro", "back to the Pro trial");
     store.putEntitlement({ ...grantRow("grant:x", "pro", Date.now() - 1, null) }, "admin");
-    assert.equal((await plan()).plan, "plus", "an ended Pro row gives nothing");
+    assert.equal((await plan()).plan, "pro", "an ended Pro row gives nothing; the trial still runs");
   });
 
   it("keeps rows and links from before plans as Plus", async () => {

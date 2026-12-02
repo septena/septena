@@ -202,7 +202,7 @@ import {
   writeStoredPlanPreview,
   type PlanPreviewPreset,
 } from "@/lib/planPreview";
-import { accountPlan, attachmentsAllowed, fileSyncInPlan, isDeviceNotSyncing, planBrandHex, planColors, trialEnded, upsellMoment } from "@/lib/plans";
+import { accountPlan, attachmentsAllowed, fileSyncInPlan, isDeviceNotSyncing, memoryEdge, planBrandHex, planColors, trialEnded, upsellMoment } from "@/lib/plans";
 import { BootSplash } from "./BootSplash";
 import { SignInScreen } from "./SignInScreen";
 import { TaskPageDrawer } from "./TaskPageDrawer";
@@ -1514,6 +1514,21 @@ export function SeptenaApp() {
       .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
   }, [destination, syncState.snapshot.tasks]);
 
+  // The plan's memory window (ADR 0075): the Logbook hides finished tasks
+  // older than the edge. Nothing is deleted; an upgrade shows them again.
+  const memoryEdgeIso = useMemo(() => memoryEdge(effectiveEntitlement), [effectiveEntitlement]);
+  const forgotten = useCallback(
+    (task: { completedAt?: string | null }) =>
+      memoryEdgeIso !== null && typeof task.completedAt === "string" && task.completedAt !== "" && task.completedAt < memoryEdgeIso,
+    [memoryEdgeIso],
+  );
+  const logbookHiddenOlder = useMemo(() => {
+    if (memoryEdgeIso === null) return 0;
+    return syncState.snapshot.tasks.filter(
+      (t) => !t.deletedAt && (t.status === "done" || t.status === "cancelled") && forgotten(t),
+    ).length;
+  }, [forgotten, memoryEdgeIso, syncState.snapshot.tasks]);
+
   const destinationTasks = useMemo(() => {
     return listEvaluatedTasks.filter(({ task, membership, convoState }) => {
       const settleEntry = settleSnap.entries.get(task.id);
@@ -1521,7 +1536,7 @@ export function SeptenaApp() {
       if (destination.kind === "smart") {
         if (destination.id === "logbook") {
           if (logbookTab === "deleted") return Boolean(task.deletedAt);
-          return !task.deletedAt && (task.status === "done" || task.status === "cancelled");
+          return !task.deletedAt && (task.status === "done" || task.status === "cancelled") && !forgotten(task);
         }
         if (task.deletedAt || (task.status !== "open" && !isSettling)) return false;
         switch (destination.id) {
@@ -1550,7 +1565,7 @@ export function SeptenaApp() {
       if (destination.kind === "area") return !task.project && task.area === destination.id;
       return task.project === destination.id;
     });
-  }, [destination, listEvaluatedTasks, logbookTab, prefs.tasksShowFaded, settleSnap, shareForTask]);
+  }, [destination, forgotten, listEvaluatedTasks, logbookTab, prefs.tasksShowFaded, settleSnap, shareForTask]);
 
   // Progressive disclosure (matching iOS TaskListView.swift): only surface tags
   // that actually appear on tasks in the current list; empty → zero chrome.
@@ -6036,6 +6051,16 @@ export function SeptenaApp() {
             {/* The Weekly Reflection on the Logbook; a tap opens the Logbook Rhythm (docs/USER_STATS_SPEC.md §6). */}
             {reflection && destination.kind === "smart" && destination.id === "logbook" && logbookTab === "completed" && (
               <LogbookRhythmCard reflection={reflection} statDays={statDays} today={todayYMD} language={lang} />
+            )}
+
+            {/* The memory edge (ADR 0075): a quiet line, with the plan sheet one click away. */}
+            {destination.kind === "smart" && destination.id === "logbook" && logbookTab === "completed" &&
+              logbookHiddenOlder > 0 && upsellMoment("history_edge") && (
+              <PlanUpsellBanner
+                moment={upsellMoment("history_edge")!}
+                lang={lang}
+                onSeePlan={() => setUpsellSheet("history_edge")}
+              />
             )}
 
             {/* The beta welcome card (docs/BETA_ONBOARDING_SPEC.md §7): once, at

@@ -82,7 +82,7 @@ describe("web plan preview presets", () => {
     const trialEnt = previewEntitlement("trial", null, fixedNow)!;
     const trialPlan = accountPlan(trialEnt, true);
     assert.equal(trialPlan?.kind, "trial");
-    assert.equal(currentTier(trialPlan), "plus");
+    assert.equal(currentTier(trialPlan), "pro", "the reverse trial gives Pro (ADR 0075)");
     assert.equal(trialEnded(trialEnt), false);
     assert.equal(fileSyncInPlan(trialEnt, true), true);
     assert.equal(attachmentsAllowed(trialEnt), true);
@@ -101,9 +101,7 @@ describe("web plan preview presets", () => {
     assert.deepEqual(plusPlan && plusPlan.kind === "plus" ? plusPlan.pro : null, false);
     assert.deepEqual(tiersAbove(plusPlan), ["pro"]);
 
-    const agentsFullAccess = previewAccess("plus_agents_full", null, fixedNow)!;
-    assert.equal(agentsFullAccess.agents?.count, 3);
-    assert.equal(agentsFullAccess.agents?.limit, 3);
+    assert.equal(previewAccess("plus", null, fixedNow)!.agents?.limit, null, "no plan limits agents (ADR 0075)");
 
     const proEnt = previewEntitlement("pro", null, fixedNow)!;
     const proPlan = accountPlan(proEnt, true);

@@ -12,7 +12,7 @@ export const PLAN_TIERS: readonly PlanTier[] = ["plus", "pro"];
 export type AccountPlan =
   | { kind: "device" }
   | { kind: "free"; lapsed: boolean }
-  | { kind: "trial"; endsAt: number }
+  | { kind: "trial"; endsAt: number; pro: boolean }
   | { kind: "plus"; source: string; through: number | null; pro: boolean };
 
 export function accountPlan(answer: Entitlement | null, signedIn: boolean): AccountPlan | null {
@@ -23,10 +23,11 @@ export function accountPlan(answer: Entitlement | null, signedIn: boolean): Acco
     return { kind: "free", lapsed: answer.entitlements.some((r) => r.source !== "trial") };
   }
   const pro = answer.plan === "pro";
-  const paid = live.filter((r) => (pro ? r.plan === "pro" : r.source !== "trial"));
+  // The reverse trial gives Pro (ADR 0075); a trial from before gives Plus.
+  const paid = live.filter((r) => r.source !== "trial" && (!pro || r.plan === "pro"));
   if (paid.length === 0) {
     const end = answer.trialEndsAt ?? Math.max(0, ...live.map((r) => r.expiresAt ?? 0));
-    return { kind: "trial", endsAt: end };
+    return { kind: "trial", endsAt: end, pro };
   }
   const forever = paid.find((r) => r.expiresAt == null);
   if (forever) return { kind: "plus", source: forever.source, through: null, pro };
@@ -37,8 +38,7 @@ export function accountPlan(answer: Entitlement | null, signedIn: boolean): Acco
 /** The account's paid plan: Pro, Plus (bought, given or the trial), else null. */
 export function currentTier(plan: AccountPlan | null): PlanTier | null {
   if (!plan) return null;
-  if (plan.kind === "plus") return plan.pro ? "pro" : "plus";
-  if (plan.kind === "trial") return "plus";
+  if (plan.kind === "plus" || plan.kind === "trial") return plan.pro ? "pro" : "plus";
   return null;
 }
 
@@ -78,6 +78,17 @@ export function statusLine(plan: AccountPlan | null): { text: string; vars?: Rec
       }
       return { text: plan.pro ? PLAN_UI.proName : PLAN_UI.status.plus };
   }
+}
+
+/**
+ * The memory edge (ADR 0075): finished items older than this ISO moment are
+ * hidden from view, never deleted. Null when the plan remembers everything or
+ * the server only logs its limits, so the app and the agents always agree.
+ */
+export function memoryEdge(answer: Entitlement | null, now = Date.now()): string | null {
+  const days = answer?.limits?.memoryDays;
+  if (!answer?.enforced || typeof days !== "number") return null;
+  return new Date(now - days * 86_400_000).toISOString();
 }
 
 /** True when a signed-in account's 14-day reverse trial ended with no paid plan. */

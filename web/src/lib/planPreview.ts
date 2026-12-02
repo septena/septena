@@ -9,7 +9,6 @@ export type PlanPreviewPreset =
   | "trial"
   | "trial_ended"
   | "plus"
-  | "plus_agents_full"
   | "pro";
 
 export const PLAN_PREVIEW_PRESETS: ReadonlyArray<{
@@ -17,25 +16,20 @@ export const PLAN_PREVIEW_PRESETS: ReadonlyArray<{
   label: string;
   detail: string;
 }> = [
-  { id: "free", label: "Free (1/1 slot)", detail: "Free account using its 1 sync slot and 1 agent slot." },
+  { id: "free", label: "Free (1/1 slot)", detail: "Free account using its 1 sync slot, with 30 days of memory." },
   {
     id: "free_blocked",
     label: "Free (2nd device blocked)",
     detail: "This browser is not the syncing device under the Free slot limit.",
   },
-  { id: "trial", label: "Plus trial (day 3 of 14)", detail: "Active 14-day reverse trial across devices." },
+  { id: "trial", label: "Pro trial (day 3 of 14)", detail: "Active 14-day reverse trial of Pro across devices." },
   {
     id: "trial_ended",
     label: "Trial just ended",
     detail: "Expired 14-day trial with Today banner eligible to show.",
   },
   { id: "plus", label: "Plus", detail: "Active Plus subscription with Pro upgrade visible." },
-  {
-    id: "plus_agents_full",
-    label: "Plus (3/3 agents)",
-    detail: "Active Plus with all 3 agent slots used, showing Pro upsell.",
-  },
-  { id: "pro", label: "Pro", detail: "Top tier with unlimited devices and agents." },
+  { id: "pro", label: "Pro", detail: "Top tier: memory with no limit and sharing with 10 people." },
 ];
 
 const PREVIEW_STORAGE_KEY = "septena.planPreview";
@@ -79,24 +73,21 @@ export function previewEntitlement(
   if (!preset) return real;
   const freeLimits = {
     devices: 1,
-    connectedAgents: 1,
-    createShares: false,
+    sharePeople: 0,
     attachmentsGB: 0,
-    changeLogDays: 30,
+    memoryDays: 30,
   };
   const plusLimits = {
     devices: null,
-    connectedAgents: 3,
-    createShares: true,
+    sharePeople: 1,
     attachmentsGB: 10,
-    changeLogDays: 365,
+    memoryDays: 365,
   };
   const proLimits = {
     devices: null,
-    connectedAgents: null,
-    createShares: true,
+    sharePeople: 10,
     attachmentsGB: 50,
-    changeLogDays: 365,
+    memoryDays: null,
   };
 
   switch (preset) {
@@ -124,12 +115,12 @@ export function previewEntitlement(
       const endsAt = nowMs + 11 * DAY_MS;
       return {
         active: true,
-        plan: "plus",
+        plan: "pro",
         trialEndsAt: endsAt,
         enforced: true,
-        limits: plusLimits,
+        limits: proLimits,
         device: { syncing: true, syncingDevices: 2, knownDevices: 2 },
-        entitlements: [{ source: "trial", plan: "plus", expiresAt: endsAt, active: true }],
+        entitlements: [{ source: "trial", plan: "pro", expiresAt: endsAt, active: true }],
       };
     }
     case "trial_ended": {
@@ -141,11 +132,10 @@ export function previewEntitlement(
         enforced: true,
         limits: freeLimits,
         device: { syncing: true, syncingDevices: 1, knownDevices: 1 },
-        entitlements: [{ source: "trial", plan: "plus", expiresAt: endedAt, active: false }],
+        entitlements: [{ source: "trial", plan: "pro", expiresAt: endedAt, active: false }],
       };
     }
-    case "plus":
-    case "plus_agents_full": {
+    case "plus": {
       const through = nowMs + 320 * DAY_MS;
       return {
         active: true,
@@ -251,7 +241,7 @@ export function previewAccess(
         devices: singleSyncingWeb,
         deviceLimit: 1,
         connections: oneAgent,
-        agents: { count: 1, limit: 1 },
+        agents: { count: 1, limit: null },
       };
     case "free_blocked":
       return {
@@ -279,7 +269,7 @@ export function previewAccess(
         ],
         deviceLimit: 1,
         connections: oneAgent,
-        agents: { count: 1, limit: 1 },
+        agents: { count: 1, limit: null },
       };
     case "trial":
     case "plus":
@@ -287,14 +277,7 @@ export function previewAccess(
         devices: multiDevices,
         deviceLimit: null,
         connections: oneAgent,
-        agents: { count: 1, limit: 3 },
-      };
-    case "plus_agents_full":
-      return {
-        devices: multiDevices,
-        deviceLimit: null,
-        connections: sampleAgents,
-        agents: { count: 3, limit: 3 },
+        agents: { count: 1, limit: null },
       };
     case "pro":
       return {

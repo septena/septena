@@ -139,7 +139,7 @@ export const zAccessSummary = z.object({
       active: z.boolean().optional(),
     }),
   ),
-  // The agent count and the plan's agent slots (null = no limit).
+  // The agent count. No plan limits agents (ADR 0075): `limit` is null.
   agents: z.object({ count: z.number(), limit: z.number().nullable().optional() }).optional(),
 });
 export type AccessSummary = z.infer<typeof zAccessSummary>;
@@ -154,10 +154,11 @@ export const zEntitlement = z.object({
   limits: z
     .object({
       devices: z.number().nullable().optional(),
-      connectedAgents: z.number().nullable().optional(),
-      createShares: z.boolean().optional(),
+      // People to share with (ADR 0075): 0 = join only.
+      sharePeople: z.number().optional(),
       attachmentsGB: z.number().nullable().optional(),
-      changeLogDays: z.number().nullable().optional(),
+      // Memory (ADR 0075): days back the list goes; null = everything.
+      memoryDays: z.number().nullable().optional(),
     })
     .optional(),
   device: z

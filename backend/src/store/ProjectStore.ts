@@ -209,6 +209,19 @@ export class ProjectStore extends DurableObject<Env> {
     });
   }
 
+  /// Who the owner shares this project with (ADR 0075): the user ids of the
+  /// other members and the count of open invites. Null for anyone else.
+  people(userId: string): { userIds: string[]; openInvites: number } | null {
+    if (!this.owner(userId)) return null;
+    const userIds = this.sql.exec<{ userId: string }>(
+      "SELECT userId FROM members WHERE endedAt IS NULL AND role != 'owner'",
+    ).toArray().map((r) => r.userId);
+    const openInvites = this.sql.exec<{ n: number }>(
+      "SELECT COUNT(*) AS n FROM invites WHERE usedBy IS NULL AND expiresAt > ?", Date.now(),
+    ).one().n;
+    return { userIds, openInvites };
+  }
+
   revokeInvite(userId: string, inviteId: string): boolean {
     if (!this.owner(userId)) return false;
     return this.sql.exec("DELETE FROM invites WHERE id = ? AND usedBy IS NULL", inviteId).rowsWritten > 0;
@@ -537,7 +550,7 @@ type Remote<M extends keyof ProjectStore> = {
 /// The calls other objects make. Named here because the stub's own type is
 /// too deep for the compiler on recursive JSON values.
 export type ProjectRpc = Remote<
-  "create" | "details" | "invite" | "revokeInvite" | "preview" | "join" | "endMembership" | "close" | "accountDeleted" | "push" | "rows" | "setMemberAvatar" | "memberUserId"
+  "create" | "details" | "invite" | "revokeInvite" | "preview" | "join" | "endMembership" | "close" | "accountDeleted" | "push" | "rows" | "setMemberAvatar" | "memberUserId" | "people"
 >;
 
 export function projectStoreFor(env: Env, shareId: string): ProjectRpc {

@@ -67,11 +67,11 @@ import { deleteAvatar, getAccount, getOwnAvatarPhoto, patchAvatar, putAvatarPhot
 import { MAX_AGENT_WEBHOOKS, validateWebhookUrl } from "./agentWake.js";
 import {
   TRIAL_ROW_ID,
-  agentLimitBreach,
   appAccountTokenFor,
   decide,
   grantRow,
-  historyCutoff,
+  memoryCutoff,
+  memoryEdge,
   historyEdgeUpsell,
   isEnforcing,
   isRowActive,
@@ -748,21 +748,20 @@ api.get("/changes", async (c) => {
   const store = storeFor(c.env, c.get("userId"));
   const entity = q.data.entity ?? null;
   const id = q.data.id ?? null;
-  // The plan's history window hides older changes; it never deletes them.
-  const since = historyCutoff(c.env, plan?.limits ?? null);
+  // The plan's memory window hides older changes; it never deletes them.
+  const since = memoryCutoff(c.env, plan?.limits ?? null);
   const changes = (await store.history(entity, id, q.data.before ?? null, q.data.limit, since)) as unknown as ChangeEntry[];
   if (since === null) {
-    const days = plan?.limits.changeLogDays ?? null;
-    if (plan && days !== null) {
-      const edge = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
-      if (changes.some((e) => e.at < edge)) decide(c.env, c.get("userId"), "history", plan, { limit: "changeLogDays", upsell: "history_edge" });
+    const edge = plan ? memoryEdge(plan.limits) : null;
+    if (plan && edge !== null && changes.some((e) => e.at < edge)) {
+      decide(c.env, c.get("userId"), "history", plan, { limit: "memoryDays", upsell: "history_edge" });
     }
     return c.json({ changes });
   }
   const hidden = changes.length < q.data.limit ? await store.historyHidden(entity, id, since) : null;
   // `upsell` names the moment the app shows at the end of the list: set
   // only on the free plan when older changes were hidden.
-  return c.json({ changes, windowDays: plan!.limits.changeLogDays, hiddenOlder: hidden, upsell: historyEdgeUpsell(plan ?? null, hidden) });
+  return c.json({ changes, windowDays: plan!.limits.memoryDays, hiddenOlder: hidden, upsell: historyEdgeUpsell(plan ?? null, hidden) });
 });
 
 // ---- project & area notes history (docs/PROJECT_NOTES_SPEC.md §6, #123) ----
@@ -1006,9 +1005,7 @@ api.post("/pair/approve", async (c) => {
   const res = await approvePairing(c.env, c.get("userId"), body);
   return res.ok
     ? c.json({ ok: true, client: res.client, kind: res.kind }, 200, { "Cache-Control": "no-store" })
-    : "limit" in res
-      ? c.json({ error: res.error, limit: res.limit, upsell: res.upsell, message: res.message }, res.status, { "Cache-Control": "no-store" })
-      : c.json({ error: res.error }, res.status, { "Cache-Control": "no-store" });
+    : c.json({ error: res.error }, res.status, { "Cache-Control": "no-store" });
 });
 
 api.post("/pair/deny", async (c) => {
@@ -1030,15 +1027,12 @@ export const zFamilyId = z.string().regex(/^[A-Za-z0-9_-]{8,64}$/);
 api.get("/access", async (c) => {
   const userId = c.get("userId");
   let cap: number | null = null;
-  let agentLimit: number | null = null;
   try {
-    const limits = (await planFor(c.env, userId)).limits;
-    cap = limits.devices;
-    agentLimit = limits.connectedAgents;
+    cap = (await planFor(c.env, userId)).limits.devices;
   } catch {
     // The list still shows; "syncing" then reads true for every device.
   }
-  const summary = await storeFor(c.env, userId).accessSummary(c.get("sid"), cap, Date.now(), agentLimit);
+  const summary = await storeFor(c.env, userId).accessSummary(c.get("sid"), cap, Date.now());
   return c.json(summary, 200, { "Cache-Control": "no-store" });
 });
 
@@ -1078,20 +1072,6 @@ api.post("/access/keys", async (c) => {
   const body = zCreateKeyBody.safeParse(await c.req.json().catch(() => null));
   if (!body.success) return c.json({ error: "invalid_request" }, 400);
   const userId = c.get("userId");
-  let plan: PlanState | null = null;
-  try {
-    plan = await planFor(c.env, userId);
-  } catch (e) {
-    if (planCheckFailed(c.env, userId, "agent_key_create", e, "closed") === "block") {
-      return c.json({ error: "plan_check_failed" }, 503, { "Cache-Control": "no-store" });
-    }
-  }
-  if (plan) {
-    const breach = agentLimitBreach(plan, await storeFor(c.env, userId).connectedAgentCount());
-    if (breach && decide(c.env, userId, "agent_key_create", plan, breach) === "block") {
-      return limitRefusal(c, "agent_limit_reached", breach);
-    }
-  }
   const scope = body.data.access === "write" ? `${MCP_READ_SCOPE} ${MCP_WRITE_SCOPE}` : MCP_READ_SCOPE;
   const created = await createAgentKey(c.env, userId, body.data.name, scope);
   logEvent("access_key_created", { userId, by: c.get("actor"), access: body.data.access });

@@ -46,7 +46,7 @@ untextured so contextual notices remain quiet.
 ## Words
 
 - A benefit is an outcome, not a feature name: "Every device, always
-  current", "Three agents at work", "A year of history". One short title,
+  current", "A year of memory", "Share with one person". One short title,
   one line of detail that says what the reader gets.
 - A benefit with a limit states that plan's value; the generator checks it
   against `limits` (a number, its word, or "no limit" for null).

@@ -12,6 +12,7 @@ limits; changes §1, §3, §6, §7 on 2026-11-20),
 device; changes §1, §3, §3.2, §4 on 2026-11-22),
 [ADR 0059](adr/0059-pro-sells-like-plus.md) (Pro sells like Plus on 2026-11-26),
 [ADR 0060](adr/0060-revenuecat-subscriptions-and-pinned-currencies.md) (RevenueCat across stores and pinned EUR/USD/GBP currencies on 2026-11-26),
+[ADR 0075](adr/0075-plans-sell-memory-not-agents.md) (memory and people instead of agents, Pro trial; changes §1, §3, §3.1, §3.2, §6, §7.1 on 2026-12-02),
 [ADR 0061](adr/0061-seven-year-plus-pass.md) (7-Year Plus Pass at half the annual rate on 2026-11-27).
 **Builds on:** the backend (`docs/SEPTENA_BACKEND.md`, auth in §7), the
 existing tip jar (`Septena/Shell/Settings/SupportStore.swift`,
@@ -22,9 +23,10 @@ repo (`septena-site/docs/PRODUCT_DIRECTION.md`), not here.
 ## 1. Goal
 
 Septena (the task app) is free and complete on one device. A free account
-adds the server with limits for that one device and one agent (ADR 0023,
-ADR 0036). One subscription lifts the limits: live sync on every device, 3
-agents, a longer history, synced files and sharing (ADR 0010). The rule in one line: **the device is free, the server is free
+adds the server with limits for that one device and 30 days of memory
+(ADR 0023, ADR 0075). One subscription lifts the limits: sync on every
+device, a year of memory, synced files and sharing (ADR 0010). No plan
+limits agents (ADR 0075). The rule in one line: **the device is free, the server is free
 with limits, paid lifts the limits.**
 
 ## 2. What exists and what is missing
@@ -59,7 +61,8 @@ with limits, paid lifts the limits.**
 ## 3. Free and paid
 
 Three levels: Free, Plus and Pro (ADR 0010, ADR 0023, ADR 0036, ADR 0045,
-ADR 0052, ADR 0059). Pro sells like Plus, one level above it in the same
+ADR 0052, ADR 0059, ADR 0075). Plans differ in devices, memory and people;
+every plan connects any number of agents (ADR 0075). Pro sells like Plus, one level above it in the same
 subscription group (ADR 0059). An account
 adds the server; Plus adds more than one. The earlier rule "the server is paid" is
 replaced. The public rule: **free on one device, Plus on all of them.** The
@@ -70,11 +73,11 @@ paid plan is named **Septena Plus** on every surface.
 | Every task feature: lists, projects, areas, Today, Next, recurrence, fade, the composer, quick entry, widgets | Everything in the left column | Everything in the left column |
 | Watch app paired to the phone (syncs through the phone) | Server sync for 1 device (backup; moving to a new device is free, the old one stops syncing) | Server sync on all devices, including the watch through the server |
 | | Live sync of that device | Live sync on every device |
-| Import and export (plain JSON) | Change history: 30 days | Full change history, account restore *(pending a Cloudflare check)* |
+| Import and export (plain JSON) | Memory: 30 days | Memory: 1 year (Pro: everything), account restore *(pending a Cloudflare check)* |
 | Attachments on the device that added them | Recently Deleted: 30 days | Recently Deleted: 30 days (90 when #446 ships) |
 | | Attachments stay on the device that added them (no R2) | Attachments synced, 10 GB |
-| | 1 connected agent | 3 connected agents |
-| | Join shared projects | Create shared projects and invite |
+| | Agents: no limit | Agents: no limit |
+| | Join shared projects | Share with 1 person (Pro: 10) |
 
 GitHub is in no plan (ADR 0033). `linkedProjects` stays in the plan
 table unused and is not a promise.
@@ -96,18 +99,24 @@ Rules:
   no caps on any level.
 - A limit hides; it never deletes user rows. Export is free on every level.
   Upgrading shows everything again.
-- New accounts start with a 14-day reverse trial: the full paid plan, then the
-  free account.
+- New accounts start with a 14-day reverse trial of Pro, then the free
+  account (ADR 0075). A purchase or a grant during the trial ends it: the
+  account gets the plan it chose from that moment.
 
-### 3.1 History windows
+### 3.1 Memory and history windows
 
-| History | Free account | Paid | How the limit works |
-|---|---|---|---|
-| Change log (`changes`, who changed what) | 30 days | 365 days | Pruned per plan by the daily alarm. A device offline past the window gets a full resync (exists). |
-| Logbook (completed tasks) | All | All | No limit on any level (ADR 0036). |
+Memory (ADR 0075, `memoryDays`: 30, 365, everything) is how far back the
+list goes for the person and their agents. It hides; it never deletes. The
+server applies it to every agent read when enforcing; the apps apply the
+same window to what they show.
+
+| History | Free account | Plus | Pro | How the limit works |
+|---|---|---|---|---|
+| Change log (`changes`, who changed what) | 30 days | 365 days | 365 days | Memory hides older rows. The daily alarm deletes rows past 365 days on every plan (`changeLogTtlDays`). A device offline past the window gets a full resync (exists). |
+| Logbook (completed tasks and projects) | 30 days | 365 days | All | Memory hides older ones by `completedAt`. Never deleted. |
+| Conversation turns, note revisions | 30 days | 365 days | All | Memory hides older ones. Never deleted. |
 | Recently Deleted | 30 days | 30 days; 90 when #446 ships | User-facing restore window only. 90 matches the tombstone window (decided 2026-11-22). |
 | Deleted rows for sync (tombstones) | 90 days | 90 days | Same on every level: it protects sync, not a feature. |
-| Conversation turns | Kept | Kept | Not limited. |
 
 Pruning of the change log after a subscription lapses waits for the lapse
 period in §7 (12 months). It never runs on the day the subscription ends.
@@ -120,11 +129,11 @@ it names what the user gets. All copy goes through the humanizer skill.
 | Moment | What the user sees |
 |---|---|
 | Second device signs in | The device works locally; one line says Plus syncs every device. Moving the slot to this device is offered too. |
-| History reaches the window edge | A count of older changes, with one tap to Plus. |
+| The Logbook, history or a conversation reaches the memory edge | A count of older items, with one tap to the next plan. Free and Plus only. |
 | A task with a file opens on another device | On a plan without file sync: "This file is on another device." Plus syncs files to all devices. On Plus or Pro, while the file is on its way: "Files are still syncing between your devices.", with no upsell. |
-| An agent past the count pairs | Replace an agent, or Plus. The server counts agents and only logs for now (ADR 0036, #445). |
-| A free member shares a project | Joining is free; creating a share is the upsell. |
-| Connector write over the abuse cap (500 a day) | The tool returns one neutral line: the agent can make changes again tomorrow. No Plus sell: the cap is an abuse cap, not a plan feature (ADR 0036). |
+| A free member shares a project | Joining is free; sharing is the upsell. |
+| A Plus owner invites a second person | Pro shares with up to 10 (`share_people`). |
+| Agent writes over the daily count (500 / 5,000 / 20,000) | The tool returns one neutral line with the number and the reset (00:00 UTC). No sell: the count protects the server, it is not a plan feature (ADR 0075). |
 | Reverse trial ends | One notice listing what changes. No countdown screens. |
 
 Banned: timed nags, badges on paid features, blocked export, modals on
@@ -199,14 +208,13 @@ party. No per-user tracking, no SDKs.
 - Every server path checks the user's **plan** in one place: a Hono
   middleware on `/v1` routes, and the same check in the gateway before it
   reaches the DO. The plan is `plus` when any entitlement row is active,
-  else `free`. `trial` (the reverse trial) resolves to the Plus limits, and an
-  active `pro` row to `pro` (a Pro grant, ADR 0045, or a Pro store product,
+  else `free`. `trial` (the reverse trial) resolves to `pro` (ADR 0075) until
+  a paid or granted row is active, and an active `pro` row to `pro` (a Pro grant, ADR 0045, or a Pro store product,
   ADR 0059).
 - **Plan table (ADR 0010).** One table in `backend/` maps each plan to its
-  limits: device count, sync mode (live / poll), connected agents, change-log
-  window, Recently Deleted window, R2 attachments on/off and quota, connector
-  writes per day (abuse cap), shared-project create, linked-project
-  count. There is no hosted AI (decided 2026-11-22: users bring their own). The alarm's pruning, every history read and every
+  limits: device count, sync mode (live / poll), memory window, Recently
+  Deleted window, R2 attachments on/off and quota, agent writes per day
+  (server guard), people to share with, linked-project count. There is no hosted AI (decided 2026-11-22: users bring their own). The alarm's pruning, every history read and every
   gate read this table. Apps fetch their limits from the server and never
   hardcode them.
 - **Gates read limits, never the plan name.** No code checks `plan == "paid"`.
@@ -389,11 +397,14 @@ the connector).
 | Limit | Where | Over the limit (enforce mode) |
 |---|---|---|
 | `liveSync` | `GET /v1/sync/ws` | 402 `live_sync_not_in_plan`; the app polls `/v1/sync/pull` |
-| `changeLogDays` | `GET /v1/changes`, `tasks_history`, `tasks_activity` | Older rows are not shown. `/v1/changes` adds `windowDays` and `hiddenOlder` (count, or null while more pages follow) for the `history_edge` upsell |
+| `memoryDays` | `GET /v1/changes`, `GET /v1/tasks?view=completed`, `tasks_history`, `tasks_activity`, `tasks_list`, `tasks_search`, `tasks_get`, `tasks_thread_get`, `tasks_list_projects`, `tasks_notes_history` (`backend/src/entitlement/memory.ts`) | Older finished items are not shown; open tasks always are. A read that hid something adds `hiddenOlder`, `memoryDays` and the `history_edge` line; a get of a hidden task is `memory_window`. `tasks_find_by_ref` stays whole so an agent never makes a duplicate. Log-only mode logs `entitlement_would_block` and hides nothing |
 | `attachmentsGB` | `PUT /v1/attachments/:id` | 402 `attachments_not_in_plan` (free: 0) or `attachment_quota` (Plus: 10 GB of live uploaded bytes). Downloads of bytes already stored still work |
-| `connectorWritesPerDay` | connector write tools and notes writes | Tool error with the `connector_cap` words. Reads always work |
-| `connectedAgents` | OAuth code exchange (a new agent pairs) | **Log-only, in both modes.** Logs `agent_limit_over` with the count and the limit; the pairing still works. `GET /v1/access` returns `agents: {count, limit}`. An agent is one MCP connection used in the last 30 days |
-| `recentlyDeletedDays`, `createShares`, `linkedProjects` | Apps (read from `GET /v1/entitlement`) | The server has no Recently Deleted, sharing or linked-project surface yet |
+| `connectorWritesPerDay` | connector write tools and notes writes | Tool error with the `connector_cap` words, the number and the reset (00:00 UTC). Reads always work. 500 / 5,000 / 20,000, a server guard that the agent spec publishes and the pricing page does not |
+| `sharePeople` | `POST /v1/shares`, `POST /v1/shares/:id/invites` | **Always on.** 0: 402 `shares_not_in_plan` (`share_create`). Else an invite past the count is 402 `share_people_full` (`share_people` below Pro). The count is different people across the owner's projects plus open invites. Members who stay after a downgrade keep their place |
+| `recentlyDeletedDays`, `linkedProjects` | Apps (read from `GET /v1/entitlement`) | The server has no Recently Deleted or linked-project surface yet |
+
+No plan limits agents (ADR 0075). `GET /v1/access` still returns
+`agents: {count, limit}` with `limit: null` for older apps.
 
 Every 402 body is `{error, limit, upsell, message}`: `upsell` is the
 moment id from `plans.json` (null for live sync), `message` its words.
@@ -524,9 +535,8 @@ launch and never on a timer.
 
 **Where it opens from:**
 
-- "See Plus" or "See Pro" on an upsell moment (§3.2), including the full
-  agent list in Settings ▸ Agents (`agents_full`,
-  `agents_full_plus`).
+- "See Plus" or "See Pro" on an upsell moment (§3.2), including the memory
+  edge (`history_edge`) and the sharing limit (`share_people`).
 - Settings ▸ Septena Plus (`SeptaskPlusPane`): "See Plus" before a plan,
   "See Pro" on Plus, "Manage Subscription" on Pro or a store subscription
   with nothing above it.
@@ -535,7 +545,7 @@ launch and never on a timer.
 **Each upsell moment shows once per account.** The "shown" mark syncs with
 the account's other settings, so a second device does not repeat it. After
 that the moment stays as a quiet line where the limit is (the device row,
-the history edge, the file row, the agent list), never as a new prompt.
+the memory edge, the file row, the people row), never as a new prompt.
 
 **How it sells (in the order a reader decides):**
 
@@ -545,7 +555,7 @@ the history edge, the file row, the agent list), never as a new prompt.
    answers the moment (`upsells[].plan` in `plans.json`). An account on
    Plus sees only Pro, as an upgrade.
 3. **What changes.** The plan's card line, then its card rows (devices,
-   agents, files, history). A value that differs from the account's plan
+   memory, people, files). A value that differs from the account's plan
    today is bold in the accent; one that stays the same is quiet. A trial
    compares with Free, because the trial ends in a free account.
 4. **The price.** StoreKit lists the picked plan's two products, annual
@@ -556,13 +566,13 @@ the history edge, the file row, the agent list), never as a new prompt.
 ┌───────────────────────────────────────┐
 │ Not Now                Septena Plus   │
 │                                       │
-│  All three agent slots are in use     │  ← the moment: title
-│  Plus connects three agents. Pro …    │    and detail
+│  You already share with one person    │  ← the moment: title
+│  Plus shares your projects with one … │    and detail
 │                                       │
 │  [   Plus   |▐  Pro  ▌]               │  ← opens on the moment's plan
 │                                       │
 │  ◉ With Pro                           │
-│    For people who run many agents …   │
+│    For teams, with memory that keeps… │
 │  Devices        All your devices      │  ← quiet: same as today
 │  Agents                 No limit      │  ← bold accent: what changes
 │  Files              50 GB synced      │

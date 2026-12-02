@@ -45,14 +45,42 @@ function shareId(c: Ctx): string | null {
   return id.success ? id.data : null;
 }
 
-/// Creating a share and inviting need Plus; joining never does (ADR 0036).
-/// This gate is always on: sharing is new, so nobody loses anything.
-async function plusRefusal(c: Ctx): Promise<Response | null> {
+/// Sharing needs a plan with `sharePeople` above 0; joining never does
+/// (ADR 0075). This gate is always on: nobody loses a share they have.
+async function shareRefusal(c: Ctx): Promise<Response | null> {
   const userId = c.get("userId");
   const { limits, plan } = await planFor(c.env, userId);
-  if (limits.createShares) return null;
-  logEvent("entitlement_blocked", { surface: "share_create", userId, plan, limit: "createShares" });
-  return c.json({ error: "shares_not_in_plan", limit: "createShares", upsell: "share_create", message: upsellLine("share_create") }, 402);
+  if (limits.sharePeople > 0) return null;
+  logEvent("entitlement_blocked", { surface: "share_create", userId, plan, limit: "sharePeople" });
+  return c.json({ error: "shares_not_in_plan", limit: "sharePeople", upsell: "share_create", message: upsellLine("share_create") }, 402);
+}
+
+/// The people the account shares with (ADR 0075): different people across
+/// every project it owns, plus one place for each open invite.
+export async function sharePeopleCount(env: Env, userId: string): Promise<number> {
+  const owned = (await storeFor(env, userId).listShares()).filter((s) => s.role === "owner");
+  const people = new Set<string>();
+  let openInvites = 0;
+  for (const s of owned) {
+    const found = await projectStoreFor(env, s.id).people(userId);
+    if (!found) continue;
+    for (const id of found.userIds) people.add(id);
+    openInvites += found.openInvites;
+  }
+  return people.size + openInvites;
+}
+
+/// A new invite holds a place, so it needs a free one. Members who stay
+/// after a downgrade keep their place; only new invites stop. Always on.
+async function invitePeopleRefusal(c: Ctx): Promise<Response | null> {
+  const userId = c.get("userId");
+  const { limits, plan } = await planFor(c.env, userId);
+  if (limits.sharePeople <= 0) return shareRefusal(c);
+  if ((await sharePeopleCount(c.env, userId)) < limits.sharePeople) return null;
+  logEvent("entitlement_blocked", { surface: "share_invite", userId, plan, limit: "sharePeople" });
+  const upsell = plan === "pro" ? null : "share_people" as const;
+  const message = upsell ? upsellLine(upsell) : `This plan shares your projects with up to ${limits.sharePeople} people.`;
+  return c.json({ error: "share_people_full", limit: "sharePeople", upsell, message }, 402);
 }
 
 shares.get("/", async (c) => c.json({ shares: await storeFor(c.env, c.get("userId")).listShares() }));
@@ -60,7 +88,7 @@ shares.get("/", async (c) => c.json({ shares: await storeFor(c.env, c.get("userI
 shares.post("/", async (c) => {
   const input = await body(c, zShareCreateBody);
   if (!input) return bad(c);
-  const refusal = await plusRefusal(c);
+  const refusal = await shareRefusal(c);
   if (refusal) return refusal;
   const userId = c.get("userId");
   const store = storeFor(c.env, userId);
@@ -105,7 +133,7 @@ shares.get("/:id", async (c) => {
 shares.post("/:id/invites", async (c) => {
   const id = shareId(c);
   if (!id) return notFound(c);
-  const refusal = await plusRefusal(c);
+  const refusal = await invitePeopleRefusal(c);
   if (refusal) return refusal;
   const made = await projectStoreFor(c.env, id).invite(c.get("userId"));
   if (!made.ok) return made.reason === "full" ? c.json({ error: "share_full" }, 409) : notFound(c);
