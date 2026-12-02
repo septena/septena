@@ -2,7 +2,7 @@
 
 Cloudflare Worker for the Septena task backend, at `api.septena.app`:
 
-- `/v1/*` — the task backend API the apps sync with (docs/SEPTASK_BACKEND.md
+- `/v1/*` — the task backend API the apps sync with (docs/SEPTENA_BACKEND.md
   in the app repo).
 - `/mcp` — the Septena tasks MCP connector (`src/shadow/`). Claude reads and
   writes the user's tasks in their `TaskStore` Durable Object. The user pairs

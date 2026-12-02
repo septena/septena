@@ -58,4 +58,4 @@ it on that device only, and signs out only on a 401 that says
 ## Links
 
 `backend/src/store/sessions.ts`, `backend/test/sessions.test.ts`,
-`docs/SEPTASK_BACKEND.md` §10
+`docs/SEPTENA_BACKEND.md` §10

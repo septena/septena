@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-// Wire types for the task backend (docs/SEPTASK_BACKEND.md §5, §6), mirrored
+// Wire types for the task backend (docs/SEPTENA_BACKEND.md §5, §6), mirrored
 // from `../septena-mcp-gateway/src/store/columns.ts` and `src/store/ops.ts`.
 // Phase 1 only (the one-shot import). Response decoding is strict: an unknown
 // status or entity fails the decode, and the import stops (fail closed).

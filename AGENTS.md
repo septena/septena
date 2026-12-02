@@ -296,7 +296,7 @@ commit on the branch first (or let the cron do it).
 ## The Septask targets
 
 The product is Septena; the code targets keep the working names `Septask` (iOS),
-`SeptaskMac` and `SeptaskWatch` (`docs/SEPTASK.md`).
+`SeptaskMac` and `SeptaskWatch` (`docs/SEPTENA.md`).
 
 - **Shared folders own behavior; the root owns composition.** `SeptenaCore`,
   `Septena/Shell/Tasks`, `Shell/Sidebar` and `Shell/UI` hold task behavior for
@@ -313,7 +313,7 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   lockstep.** The two Mac targets share one list: add Mac sources to the
   `SeptaskMacBase` template (and Mac widget sources to
   `SeptaskMacWidgetsBase`), never to `SeptaskMac` or `SeptaskMacStore` alone.
-- The Septask icon is generated, not drawn: recipe in `docs/SEPTASK.md`
+- The Septena icon is generated, not drawn: recipe in `docs/SEPTENA.md`
   ("Icon Notes").
 
 ## Known traps (from prior sessions)
@@ -361,7 +361,7 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   applied to a `Group` is applied to each of the group's **children
   individually** — so a `Group` whose branches all resolve to nothing has no
   child to attach to and the modifier simply never runs. This deadlocks any view
-  whose loader lives there: Septask's Next feed rendered no rows cold (no
+  whose loader lives there: Septena's Next feed rendered no rows cold (no
   suggestions yet, every trio block empty, the empty row gated behind
   `hasLoaded`), so `.task` never fired, so it never loaded, so it never rendered
   rows — permanently blank below the page header, with no "Nothing here yet"
@@ -377,7 +377,7 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   to what the preceding calls left behind. A `CollectionDifference` move's
   `associatedWith` offset is in the *original* array's coordinate space, so by
   the time `moveRow(at:to:)` runs, earlier removes/inserts have shifted it and
-  it grabs whichever row slid into that slot. In Septask's AppKit Today list
+  it grabs whichever row slid into that slot. In Septena's AppKit Today list
   this moved the *group header* instead of the task — the task rendered under
   the wrong heading and read as a duplicate, with neighboring titles offset
   (surviving rows keep their cached cells and aren't re-fetched, so nothing
@@ -450,11 +450,11 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   mirrors into `StoreHealthState.shared` (`@Observable`), which drives two
   surfaces in `Septena/Shell/UI/StoreHealthNotice.swift`: `.storeHealthAlert()`
   at the moment of loss, and `StoreHealthSettingsSection` for the running count
-  (Septena ▸ Advanced ▸ Data Tools; Septask ▸ Settings ▸ Account). Both render
+  (Septena ▸ Advanced ▸ Data Tools; Septena ▸ Settings ▸ Account). Both render
   nothing while the count is zero. It is an alert, NOT the `SeptenaToastStore`
   snackbar — that is a one-line auto-dismissing confirmation with an Undo, and
   a lost write is neither confirmable nor undoable, so a notice the user can
-  miss would just reproduce the original complaint. Septask's Mac shell is pure
+  miss would just reproduce the original complaint. Septena's Mac shell is pure
   AppKit with no SwiftUI view to hang a modifier on, so it observes
   `StoreHealthState.failureNotification` and raises the same words as an
   `NSAlert` sheet, guarded against stacking (a wedged context fails every save
@@ -573,7 +573,7 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   runtime singleton).
 - `Septena/App/` — navigation state and the shared content view.
 - `Septena/Shell/` — tasks, sidebar, settings, on-device AI, shared UI.
-- `Septask/` — Septask's composition root only (app entry, welcome, settings
+- `Septask/` — Septena's composition root only (app entry, welcome, settings
   shell, root navigation, assets, entitlements). Task behavior never lives here.
   iPhone has NO tab bar: the list is the root of one navigation stack
   (ADR 0024). Never add one back, in the app or in any mock.
@@ -584,7 +584,7 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
 - **Marketing lives in `septena/studio` (private, `~/Dev/septena/studio`,
   moved out 2026-11-27):** the App Store and Play Store panels, capture,
   metadata and upload (`appstore/`, `fastlane/`), the store copy docs
-  (`docs/APPSTORE-SEPTASK.md`, `docs/APPSTORE.md`, `docs/PLAYSTORE.md`), the
+  (`docs/APPSTORE-SEPTENA.md`, `docs/APPSTORE.md`, `docs/PLAYSTORE.md`), the
   3D, bento and photo studios and the logo galleries. It reads this repo's
   `registry/` and runs the screenshot UI tests here, so those stay here, with
   the icon generator (`scripts/dial-svg.mjs`) and the Play Store release
@@ -592,7 +592,7 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   only when mz asks; never a binary, never a review submission.
   The Mac is the macOS platform of the same App Store Connect record as
   iPhone and iPad (one bundle id, universal purchase, mz 2026-11-26), with its
-  own deliver run (studio `docs/APPSTORE-SEPTASK.md`). The separate record in
+  own deliver run (studio `docs/APPSTORE-SEPTENA.md`). The separate record in
   studio `docs/APPSTORE.md` is Septena Life.
   For generated Photo Studio lifestyle images and device variants, use
   studio `docs/photo-studio/SKILL.md`. A device screen in a photo is always a

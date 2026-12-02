@@ -125,7 +125,7 @@ import { betaJoin, betaJoinPreflight, betaProgress, betaState, publicTestimonial
 import { ERROR_FORMAT_HEADER, envelopeResponse } from "../errors.js";
 import { WIDGET_PLATFORMS, isValidPushTokenFor, isWidgetPlatform, normalizePushToken } from "./widgetPush.js";
 
-// Task backend API, mounted at /v1 (docs/SEPTASK_BACKEND.md in the app repo).
+// Task backend API, mounted at /v1 (docs/SEPTENA_BACKEND.md in the app repo).
 // Phase 0: no app or MCP tool calls this yet. The live connector is unchanged.
 
 type Vars = {

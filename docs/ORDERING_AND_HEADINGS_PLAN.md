@@ -5,7 +5,7 @@
 > `TasksBackend.swift`, `docs/DRAG_AND_DROP.md` and `docs/BACKLOG.md` cite it
 > for the fractional-order math and the heading model.
 
-Scope: Tasks/Septask (shared `Shell/Tasks` + `Shell/Sidebar`, both apps, all four
+Scope: Tasks/Septena (shared `Shell/Tasks` + `Shell/Sidebar`, both apps, all four
 schemes). Goal: proper manual ordering, full drag & drop (reorder in-list +
 drop into sidebar), and Things-style headings inside projects — using only
 standard SwiftUI APIs and the smallest possible delta over what already exists.

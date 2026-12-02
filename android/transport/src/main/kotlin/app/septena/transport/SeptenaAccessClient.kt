@@ -169,7 +169,7 @@ object PairCode {
 }
 
 /**
- * Devices and agents that can reach the account (docs/SEPTASK_BACKEND.md §10).
+ * Devices and agents that can reach the account (docs/SEPTENA_BACKEND.md §10).
  * Routes: `GET /v1/access`, `DELETE /v1/access/devices/:sid`,
  * `DELETE /v1/access/connections/:id`, `PATCH /v1/access/connections/:id`,
  * `POST /v1/access/keys`.

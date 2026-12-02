@@ -18,7 +18,7 @@ import { agentLimitBreach, decide, planCheckFailed, planFor, upsellLine, type Pl
 import { FAVICON_LINK } from "../generated/brand.js";
 
 // OAuth 2.1 for the MCP task connector on api.septena.app (phase 2,
-// "shadow", of docs/SEPTASK_BACKEND.md in the app repo; read-write since
+// "shadow", of docs/SEPTENA_BACKEND.md in the app repo; read-write since
 // 2026-11-19).
 //
 // Web Sign in with Apple is not configured, so identity comes from APP

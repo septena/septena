@@ -18,7 +18,7 @@ on a listed issue without the label). Feature IDs: Starlings Docs
 
 | Track | Spec | Label |
 |---|---|---|
-| Backend — leave iCloud | `docs/SEPTASK_BACKEND.md`, ADR 0002, ADR 0011 | `track:backend` |
+| Backend — leave iCloud | `docs/SEPTENA_BACKEND.md`, ADR 0002, ADR 0011 | `track:backend` |
 | Linked projects (Starlings) | `docs/LINKED_PROJECTS_SPEC.md`, ADR 0003 | `track:links` |
 | Task references | `docs/TASK_REFERENCES_SPEC.md`, ADR 0031 | `track:links` |
 | Task factory | `docs/TASK_FACTORY_SPEC.md`, ADR 0005, ADR 0008 | `track:factory` |

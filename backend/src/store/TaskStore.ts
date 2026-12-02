@@ -319,7 +319,7 @@ function clipForLog(v: unknown): unknown {
 }
 
 // TaskStore — one Durable Object per user, the single writer for that user's
-// task data (docs/SEPTASK_BACKEND.md in the app repo, §4–§6).
+// task data (docs/SEPTENA_BACKEND.md in the app repo, §4–§6).
 //
 // The DO serializes every call, so `rev` is a total order with no gaps visible
 // to a reader: a pull never sees rev N+1 committed before rev N. Conflicts are

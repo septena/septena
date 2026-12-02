@@ -13,7 +13,7 @@ device; changes §1, §3, §3.2, §4 on 2026-11-22),
 [ADR 0059](adr/0059-pro-sells-like-plus.md) (Pro sells like Plus on 2026-11-26),
 [ADR 0060](adr/0060-revenuecat-subscriptions-and-pinned-currencies.md) (RevenueCat across stores and pinned EUR/USD/GBP currencies on 2026-11-26),
 [ADR 0061](adr/0061-seven-year-plus-pass.md) (7-Year Plus Pass at half the annual rate on 2026-11-27).
-**Builds on:** the backend (`docs/SEPTASK_BACKEND.md`, auth in §7), the
+**Builds on:** the backend (`docs/SEPTENA_BACKEND.md`, auth in §7), the
 existing tip jar (`Septena/Shell/Settings/SupportStore.swift`,
 `SeptenaPlus.swift`, `Config/Septena.storekit`).
 **Prices:** set in App Store Connect. The reasoning lives in the private site
@@ -40,7 +40,7 @@ with limits, paid lifts the limits.**
   that rule for the server features in §3.
 - Backend auth: Sign in with Apple once per install; the Worker issues a
   refresh token and an access token; one Durable Object per user
-  (`docs/SEPTASK_BACKEND.md` §4, §7).
+  (`docs/SEPTENA_BACKEND.md` §4, §7).
 - The in-app MCP server on macOS (`SeptenaCore/MCP/`), which runs on the
   device and needs no server.
 

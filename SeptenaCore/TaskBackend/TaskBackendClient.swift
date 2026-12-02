@@ -4,7 +4,7 @@ import os
 import Security
 
 // HTTP client for the task backend at api.septena.app
-// (docs/SEPTASK_BACKEND.md; routes in ../septena-mcp-gateway/src/api/routes.ts).
+// (docs/SEPTENA_BACKEND.md; routes in ../septena-mcp-gateway/src/api/routes.ts).
 //
 // Auth: Sign in with Apple gives an identity token; POST /v1/auth/apple trades
 // it (plus the raw nonce) for a 1-hour access token and a refresh token. The
@@ -283,7 +283,7 @@ actor TaskBackendClient {
 
   /// Deletes the account on the backend (`DELETE /v1/account`): the server
   /// empties the user's task store (tasks, areas, projects, conversations,
-  /// settings) and their attachment files (docs/SEPTASK_BACKEND.md §10).
+  /// settings) and their attachment files (docs/SEPTENA_BACKEND.md §10).
   /// Then drops the local session. Throws, and keeps the session, when the
   /// server did not confirm.
   func deleteAccount() async throws {
@@ -404,7 +404,7 @@ actor TaskBackendClient {
 
   /// The upgrade request for the live-nudge socket (`GET /v1/sync/ws`), with
   /// a fresh bearer token. The caller opens the socket; it carries `{ rev }`
-  /// nudges only (docs/SEPTASK_BACKEND.md §6.3).
+  /// nudges only (docs/SEPTENA_BACKEND.md §6.3).
   func webSocketRequest() async throws -> URLRequest {
     let token = try await validAccessToken(forceRefresh: false)
     guard let https = URL(string: "/v1/sync/ws", relativeTo: Self.baseURL)?.absoluteURL,

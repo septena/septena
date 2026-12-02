@@ -21,7 +21,7 @@ shows an email address, except the privacy policy.
 | septena.app `/support` | `mailto:` | The website form (§6) |
 | septena.app About, brand page, compare pages, help "write to us" | `mailto:` from `lib/site.ts` `CONTACT_EMAIL` | Link to `/support` |
 | septena.app privacy policy | `mailto:` | mz@centaur-labs.io (the one address) |
-| App Store text (`docs/APPSTORE-SEPTASK.md`, site `content/appstore-review.json`) | "write to mz@envisioning.com" | "use Contact Support in Settings" |
+| App Store text (`docs/APPSTORE-SEPTENA.md`, site `content/appstore-review.json`) | "write to mz@envisioning.com" | "use Contact Support in Settings" |
 | `SECURITY.md` | personal email | GitHub private vulnerability reporting |
 
 The interim fix (2026-11-26) changed every remaining address to

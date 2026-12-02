@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import SwiftData
 
-// The app-side task sync client (docs/SEPTASK_BACKEND.md §6, §7, §9).
+// The app-side task sync client (docs/SEPTENA_BACKEND.md §6, §7, §9).
 // Active only in Septena, which is backend-only and never starts CloudKit
 // (phase 4, 2026-11-19). In Septena every entry point is a no-op.
 //

@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-// Pull side of `TaskSyncEngine` (docs/SEPTASK_BACKEND.md §6.2, §6.4, §6.5):
+// Pull side of `TaskSyncEngine` (docs/SEPTENA_BACKEND.md §6.2, §6.4, §6.5):
 // writes backend rows into SwiftData directly. Nothing here calls CKEngine or
 // a mutator, so an applied row queues no echo op. Rules:
 //

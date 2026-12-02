@@ -1,7 +1,7 @@
 import Foundation
 
 // Maps the local SwiftData mirror to task-backend rows (phase 1 import,
-// docs/SEPTASK_BACKEND.md §5 and §9). One function per entity. Every field the
+// docs/SEPTENA_BACKEND.md §5 and §9). One function per entity. Every field the
 // backend has a column for is sent on every run, so a re-run overwrites the
 // whole row. Ids are unchanged.
 //
@@ -183,7 +183,7 @@ enum TaskBackendMapping {
       "notes": c.text("notes", t.notes, max: notesMax),
       "position": c.real("position", t.position),
       // Today's own order (#66). Null until the row is first ordered on
-      // Today; readers then fall back to `position` (docs/SEPTASK_BACKEND.md
+      // Today; readers then fall back to `position` (docs/SEPTENA_BACKEND.md
       // §5.2). The app clears it when an open row leaves Today.
       "todayPosition": t.deletedAt == nil ? t.todayPosition.map { c.real("todayPosition", $0) } ?? .null : .null,
       "recurrenceUnit": c.text("recurrenceUnit", t.recurrenceUnit, max: 16),

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Settings ▸ Devices (`registry/settings.json` `devices_access`,
-/// docs/SEPTASK_BACKEND.md §10). Every app install signed in to the account.
+/// docs/SEPTENA_BACKEND.md §10). Every app install signed in to the account.
 /// Another device can be signed out from here. The Apple Watch row lives here
 /// too (iOS only). Agents (MCP connections) are a separate list:
 /// `SeptaskAgentsSections`, Settings ▸ Agents.

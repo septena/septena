@@ -56,7 +56,7 @@ import { type ErrorEnvelope, Refusal, envelopeFor, errorEnvelope, withRefusalEnv
 import { IDEMPOTENCY_KEY_FIELD, IDEMPOTENCY_KEY_SCHEMA, withIdempotency, zIdempotencyKey } from "../idempotency.js";
 
 // The task connector at https://api.septena.app/mcp (phase 2 of
-// docs/SEPTASK_BACKEND.md in the app repo). Same protocol layer as the live
+// docs/SEPTENA_BACKEND.md in the app repo). Same protocol layer as the live
 // connector (src/rpc.ts + src/protocol.ts, dual-era); the data source is the
 // user's TaskStore Durable Object instead of CloudKit.
 //

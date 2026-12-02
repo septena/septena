@@ -2,7 +2,7 @@ import type { Env } from "../env.js";
 import { base64url, fromBase64Url, logEvent, randomId, sha256Base64Url } from "../util.js";
 import type { RenewResult, SessionGrant } from "../store/sessions.js";
 
-// Sessions of the task backend (docs/SEPTASK_BACKEND.md §10, ADR 0040), for
+// Sessions of the task backend (docs/SEPTENA_BACKEND.md §10, ADR 0040), for
 // app sign-ins here and for connected agents (src/shadow/tokens.ts).
 //
 // - Access token: HMAC-signed, 1 hour. `<prefix>.<payload>.<sig>`. It carries
