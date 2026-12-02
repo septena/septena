@@ -1,0 +1,64 @@
+{
+  "version": 1, "id": "analyst",
+  "who": "Writes a paid weekly briefing on European power prices on their own, and advises two funds. An agent pulls the data and checks every number before it goes out. A parent moves in at the weekend.",
+  "icp": { "core": true, "cohort": "dailyAI" },
+  "people": ["Leila", "Oskar"],
+  "look": { "accent": "tamarillo", "texture": "fieldMatrix", "appearance": "dark" },
+  "areas": [{ "title": "Briefing", "emoji": "📈" }, { "title": "Clients", "emoji": "📞" }, { "title": "Money", "emoji": "🧾" }, { "title": "Family", "emoji": "🫖" }],
+  "projects": [{ "title": "Grid queue report", "area": "Clients" }, { "title": "Reader survey", "area": "Briefing", "progress": 0.5 }, { "title": "Dad’s room", "area": "Family", "progress": 0.4 }],
+  "moments": [{
+    "id": "report", "plot": "A fund wants a report on grid queues by next week, and Oskar moves in at the weekend.",
+    "project": "Grid queue report", "order": ["Grid queue report", "Briefing", "Dad’s room"], "rolledIn": 1,
+    "tasks": [
+      { "id": "outline", "title": "Outline the grid queue report", "group": "Grid queue report", "today": true, "unread": true, "notes": "Three countries, one chart each. They care about 2028, not the history." },
+      { "id": "spain", "title": "Pull the connection queue data for Spain", "group": "Grid queue report", "today": true, "notes": "The regulator changed the file format in October. The agent has the old script." },
+      { "id": "scope", "title": "Scope call with the fund", "group": "Grid queue report", "today": true },
+      { "id": "sources", "title": "List who I can quote", "group": "Grid queue report" },
+      { "id": "contract", "title": "Sign the report contract", "group": "Grid queue report", "done": true },
+      { "id": "leila-edit", "title": "Ask Leila to edit the report too", "group": "Inbox", "today": true, "proposal": true },
+      { "id": "negative", "title": "negative prices?", "group": "Inbox", "today": true, "muted": true },
+      { "id": "lead", "title": "Write this week’s lead piece", "group": "Briefing", "today": true },
+      { "id": "axis", "title": "Fix the axis on the wind chart", "group": "Briefing", "today": true, "muted": true },
+      { "id": "bed", "title": "Build Oskar’s bed frame", "group": "Dad’s room", "today": true }
+    ],
+    "capture": { "title": "Ask Leila about the house style for tables", "group": "Briefing" },
+    "anytime": ["spain", "scope", "lead", "axis", "bed"], "picked": ["spain", "bed"],
+    "open": ["outline", "spain"],
+    "file": { "title": "Can I reuse the Spain chart for readers?", "notes": "The fund pays for the report. The contract says nothing about charts. Leila thinks I should ask.", "with": ["leila-edit", "spain", "lead"] },
+    "dated": { "title": "Send the report draft", "notes": "Leila edits it first. The fund wants it before their board meets.", "when": 6, "due": 7 },
+    "repeating": { "title": "Send the briefing", "group": "Briefing", "notes": "Out by seven in the morning. The agent checks every number against its source first.", "repeat": "Every {weekday}", "with": ["lead", "axis"] },
+    "attachments": { "task": "sources", "notes": "Two grid operators said yes on the record, the third only off it. Leila keeps the list of who said what.", "files": ["interview-notes.pdf", "quotes-cleared.pdf"] },
+    "upcoming": [
+      { "in": 1, "tasks": [{ "id": "van", "title": "Pick up the van for Oskar’s things", "group": "Dad’s room" }] },
+      { "in": 2, "tasks": [{ "ref": "axis", "due": 4 }, { "id": "invoice", "title": "Invoice the two funds", "group": "Money", "repeat": "Every month" }] },
+      { "in": 4, "tasks": [{ "id": "spare", "title": "Spare key for Oskar", "group": "Dad’s room" }] },
+      { "in": 6, "tasks": [{ "id": "thanks", "title": "Thank the new paying readers", "group": "Briefing" }] },
+      { "in": 7, "tasks": ["repeating", { "id": "tax", "title": "Pay the tax advance", "group": "Money", "files": ["tax-advance.pdf"] }] }
+    ],
+    "agent": {
+      "title": "Check every number in the Spain section", "notes": "Twenty-three figures from four sources. Flag anything I rounded the wrong way.", "due": 5,
+      "question": "What should I fix first?", "options": ["Numbers that move a chart", "Numbers in the summary"],
+      "artifact": "Number check",
+      "bodies": ["Three figures move a chart. The 2027 queue is 41 GW in the source, not 44. I marked the other two in the margin.", "Two figures in the summary do not match the body. The queue is 41 GW in the source and 44 in your first line."],
+      "otherBody": "Twenty of the twenty-three figures match their source. Looking at it your way: {answer}",
+      "otherAnswer": "Anything a fund would quote back to me",
+      "handoff": "Read the marked figures", "acceptance": "Every number in the Spain section has a source.",
+      "ask": {"header": "Fix first", "descriptions": ["Three figures move a chart. The queue is 41 GW, not 44.", "Two figures in the summary do not match the body."], "next": {"header": "Check", "question": "What else should I check?", "options": [{"label": "Units", "description": "GW and GWh mixed up in the same table."}, {"label": "Dates", "description": "Which month each source is from."}, {"label": "Rounding", "description": "Totals that do not add up after rounding."}]}}
+    },
+    "discuss": {
+      "title": "Answer the fund about a second report", "group": "Clients", "notes": "They want France next, in the same month. Oskar moves in that month.",
+      "question": "What do you want to say?", "options": ["Yes, a month later", "Yes, a shorter version"],
+      "artifact": "Reply to the fund",
+      "bodies": ["Thank you, I would like to do France. I can start when Spain is done and send it a month later than you asked.", "Thank you, I would like to do France. In the same month I can do a shorter version: the queue and three charts, without interviews."],
+      "otherBody": "Thank you, I would like to do France. Here is what I can offer: {answer}",
+      "otherAnswer": "France in March, at the same price",
+      "draftHandoff": "Read the reply", "handoff": "Your next step: send it after the scope call", "acceptance": "The fund knows when France comes.",
+      "with": ["outline", "scope", "lead", "bed"]
+    },
+    "review": [
+      { "title": "Check every number in the Spain section", "group": "Grid queue report", "note": "Twenty of twenty-three match. Two summary figures came from an old file, so I left them for you.", "artifact": "Number check" },
+      { "title": "Draft the reader survey", "group": "Reader survey", "note": "Five questions, two minutes. Leila cut the one about price.", "artifact": "Reader survey" }
+    ],
+    "faded": ["Podcast about storage", "Learn the new chart library", "Long piece on heat pumps", "Visit the interconnector in Bilbao", "Redo the price page", "Ask about a conference talk", "Archive the 2024 data", "Try a reader discount for students", "Clean the reference list", "Buy a second screen", "Lunch with the other writers", "Map every battery project", "Teach Oskar the new phone", "Read the hydrogen report"]
+  }]
+}

@@ -40,8 +40,9 @@ Rules for the content:
 - The cast follows the ICPs (Starlings `/strategy/icps-and-market-size-septena-the-task-app`,
   mz 2026-11-28). Each person says whether they are the core ICP (a
   multi-area operator who uses AI every day) and which acquisition cohort
-  they come from (`icp`). More than half of the cast is core, and the site
-  draws the home page's first person from the core people only.
+  they come from (`icp`). Since 2026-12-02 every person is core: the cast is
+  AI-native operators only. The site draws the home page's first person from
+  the core people.
 
 - People are unnamed and faceless. The list is the portrait, and no screen may
   read as a testimonial. Names in a list belong to the people around them.
@@ -81,3 +82,11 @@ translated one.
   engineering manager, an indie app maker and a part-time finance lead
   joined. Founder, tech lead, restaurant owner, photographer, potter and
   translator stayed.
+- 2026-12-02: the cast is operators only (mz). Septena writes for one reader,
+  the AI-native operator: one person who runs several areas of work and life
+  and hands real work to an agent every day. Every person in the cast is core
+  (`icp.core` true). Each one hands real work to an agent and carries a life
+  area. The photographer, the potter and the translator left. An online tea
+  shop owner (`shop`), an independent energy analyst (`analyst`) and a head of
+  operations at a cargo bike company (`ops`) joined. They wear the accents of
+  the people they replaced, so the scenes with an accent keep their colour.

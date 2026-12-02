@@ -213,6 +213,11 @@ Codify what the existing journal already does well (see
   (or the app's own data). No round-number theater.
 - **Solo + AI stated plainly,** never apologized for and never bragged about.
   It's just how it's made.
+- **Loud, and on a side (mz, 2026-12-02).** mz speaks loudly in public and
+  takes sides. The voice is founder-led: mz states his opinions on AI and
+  work in the first person. Each opinion rests on what the app does. He
+  argues with ideas and never mocks a named rival. Never write "superhuman":
+  another company owns the name, and it is a hype word.
 - **Sentence case. Two weights. No emoji in product chrome.** (matches DesignSpec)
 
 ---
