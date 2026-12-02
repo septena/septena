@@ -33,6 +33,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="septask" android:host="join" />
+                <data android:scheme="septena" android:host="join" />
             </intent-filter>
             <!-- OIDC sign-in & link return (ADR 0047, #640, #643). -->
             <intent-filter>
@@ -40,6 +41,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="septask" android:host="auth" android:pathPrefix="/callback" />
+                <data android:scheme="septena" android:host="auth" android:pathPrefix="/callback" />
             </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"

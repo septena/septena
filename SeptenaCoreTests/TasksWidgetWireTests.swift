@@ -41,6 +41,18 @@ final class TasksWidgetWireTests: XCTestCase {
     XCTAssertEqual(TasksWidgetDeepLink.parse(TasksWidgetDeepLink.doScreen.url), .doScreen)
   }
 
+  /// The apps accept `septena://` next to `septask://` (issue #856); they
+  /// still emit `septask://`.
+  func testSeptenaSchemeDeepLinks() {
+    XCTAssertEqual(TasksWidgetDeepLink.parse(URL(string: "septena://do")!), .doScreen)
+    XCTAssertEqual(TasksWidgetDeepLink.parse(URL(string: "SEPTENA://quick-add")!), .quickAdd)
+    XCTAssertEqual(TasksWidgetDeepLink.parse(URL(string: "septena://task/t-42")!), .task(id: "t-42"))
+    XCTAssertEqual(TasksWidgetDeepLink.parse(URL(string: "septena://list/project%3Aabc")!), .list(id: "project:abc"))
+    XCTAssertEqual(TasksWidgetDeepLink.parse(URL(string: "septena://join/sp_tok")!), .join(token: "sp_tok"))
+    XCTAssertNil(TasksWidgetDeepLink.parse(URL(string: "septenax://do")!))
+    XCTAssertEqual(TasksWidgetDeepLink.doScreen.url.scheme, "septask")
+  }
+
   // MARK: - Wire v2
 
   private func decoder() -> JSONDecoder {

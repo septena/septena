@@ -298,8 +298,8 @@ internal class TaskHistoryText(
             )
         }
         return when (actor) {
-            ACTOR_MAC -> control(RegistryTaskDetail.Controls.HISTORY_YOU_ON_MAC)
-            ACTOR_IPHONE -> control(RegistryTaskDetail.Controls.HISTORY_YOU_ON_IPHONE)
+            ACTOR_MAC, ACTOR_MAC_SEPTENA -> control(RegistryTaskDetail.Controls.HISTORY_YOU_ON_MAC)
+            ACTOR_IPHONE, ACTOR_IPHONE_SEPTENA -> control(RegistryTaskDetail.Controls.HISTORY_YOU_ON_IPHONE)
             else -> TaskProvenance.addedByName(RegistryEntityEnums.TaskSource.APP, null, languageTag)
         }
     }
@@ -445,6 +445,10 @@ internal class TaskHistoryText(
         const val LEGACY_AGENT = "claude"
         const val ACTOR_MAC = "app:septask-mac"
         const val ACTOR_IPHONE = "app:septask-ios"
+
+        // New client names after the rename (#856); the app still emits the septask ones.
+        const val ACTOR_MAC_SEPTENA = "app:septena-mac"
+        const val ACTOR_IPHONE_SEPTENA = "app:septena-ios"
         const val OP_UPSERT = "upsert"
         const val OP_DELETE = "delete"
         const val VALUE_MAX = 40

@@ -597,8 +597,12 @@ public enum TasksWidgetDeepLink: Equatable, Sendable {
     }
   }
 
+  /// The schemes a deep link may use. The apps emit `septask://`; they also
+  /// accept `septena://`, the scheme they move to (issue #856).
+  public static let acceptedSchemes: Set<String> = ["septask", "septena"]
+
   public static func parse(_ url: URL) -> TasksWidgetDeepLink? {
-    guard url.scheme?.lowercased() == "septask" else { return nil }
+    guard let scheme = url.scheme?.lowercased(), acceptedSchemes.contains(scheme) else { return nil }
     let host = url.host?.lowercased() ?? ""
     let pathParts = url.pathComponents.filter { $0 != "/" }
     switch host {

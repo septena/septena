@@ -277,13 +277,13 @@ struct SeptaskDevicesAccessPane: View {
   /// A device's `X-Septena-Client` name, in words.
   static func deviceName(_ client: String?) -> String {
     let lower = client?.lowercased() ?? ""
-    if client == "septask-ios" || lower.contains("ios") || lower.contains("iphone") || lower.contains("ipad") {
+    if client == "septask-ios" || client == "septena-ios" || lower.contains("ios") || lower.contains("iphone") || lower.contains("ipad") {
       return RegistrySettings.copy("access_devices", "deviceApplePhone")
     }
-    if client == "septask-mac" || lower.contains("mac") {
+    if client == "septask-mac" || client == "septena-mac" || lower.contains("mac") {
       return RegistrySettings.copy("access_devices", "deviceMac")
     }
-    if client == "septask-watch" || lower.contains("watch") {
+    if client == "septask-watch" || client == "septena-watch" || lower.contains("watch") {
       return RegistrySettings.copy("access_devices", "deviceWatch")
     }
     if lower.contains("android") { return RegistrySettings.copy("access_devices", "deviceAndroid") }
