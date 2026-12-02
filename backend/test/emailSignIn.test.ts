@@ -99,7 +99,7 @@ async function makeHarness(opts: { enabled?: boolean; failSend?: boolean } = {})
     const url = new URL("https://api.septena.app/oauth/authorize");
     for (const [k, v] of Object.entries({ response_type: "code", client_id: "c1", redirect_uri: "https://claude.ai/api/mcp/auth_callback", state: "st", code_challenge: pkceChallenge, code_challenge_method: "S256" })) url.searchParams.set(k, v);
     const res = await app.fetch(new Request(url), env, EXEC_CTX);
-    return { html: await res.text(), cookie: (res.headers.get("Set-Cookie") ?? "").split(";")[0] };
+    return { html: await res.text(), cookie: (res.headers.get("Set-Cookie") ?? "").split(";")[0], setCookies: res.headers.getSetCookie() };
   }
   const page = (path: string, init: RequestInit = {}) => app.fetch(new Request(`https://api.septena.app${path}`, init), env, EXEC_CTX);
   return { env, sent, call, lastCode, accountStore, ensureTaskStore, openConnector, page, pkceVerifier };
@@ -210,6 +210,35 @@ describe("email sign-in", () => {
   it("reports a failed send", async () => {
     const h = await makeHarness({ failSend: true });
     assert.equal((await h.call("/auth/email/start", { email: "a@example.com" })).status, 503);
+  });
+
+  it("keeps two open connect tabs apart: approving the older one finishes the older one", async () => {
+    const h = await makeHarness();
+    // One browser jar: a later Set-Cookie overwrites an earlier one of the same name.
+    const jar = new Map<string, string>();
+    const open = async () => {
+      const r = await h.openConnector();
+      for (const line of r.setCookies) { const [k, v] = line.split(";")[0].split("="); jar.set(k, v); }
+      return /data-code="([A-Z0-9]+)"/.exec(r.html)![1];
+    };
+    const older = await open();
+    const newer = await open();
+    assert.notEqual(older, newer);
+    const cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
+    const headers = { Cookie: cookie };
+    assert.deepEqual(await (await h.page(`/oauth/pair/status?code=${older}`, { headers })).json(), { state: "pending" });
+    await h.page("/v1/auth/email/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "tabs@example.com" }) });
+    const ok = await h.page(`/oauth/pair/email?code=${older}`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json", Origin: "https://api.septena.app" },
+      body: JSON.stringify({ email: "tabs@example.com", code: h.lastCode(), timeZone: "Europe/Amsterdam" }),
+    });
+    assert.equal(ok.status, 200);
+    assert.deepEqual(await (await h.page(`/oauth/pair/status?code=${older}`, { headers })).json(), { state: "done" });
+    assert.deepEqual(await (await h.page(`/oauth/pair/status?code=${newer}`, { headers })).json(), { state: "pending" });
+    const done = await h.page(`/oauth/pair/continue?code=${older}`, { headers });
+    assert.equal(done.status, 302);
+    assert.ok(new URL(done.headers.get("Location")!).searchParams.get("code"));
   });
 
   it("connects a connector by email from the authorize page through token exchange without an app session", async () => {

@@ -520,7 +520,7 @@ describe("OIDC providers (ADR 0047, #637)", () => {
 
       const pairCb = await h.req(`/v1/auth/oidc/google/callback?code=cc&state=${encodeURIComponent(pUrl.searchParams.get("state")!)}`);
       assert.equal(pairCb.status, 302);
-      assert.equal(pairCb.headers.get("Location"), "/oauth/pair/continue");
+      assert.match(pairCb.headers.get("Location")!, /^\/oauth\/pair\/continue\?code=[A-Z0-9]{8}$/);
 
       const cont = await h.req("/oauth/pair/continue", { headers: { Cookie: cookie } });
       assert.equal(cont.status, 302);
