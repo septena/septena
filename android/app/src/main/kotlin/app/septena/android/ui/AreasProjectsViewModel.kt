@@ -519,7 +519,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
      * projects: the rule of Apple `TaskFilingSuggestions.top` on an area page. Empty while the
      * setting is off.
      */
-    private fun areaMoveSuggestions(
+    private suspend fun areaMoveSuggestions(
         areaId: String,
         projects: List<PlaceProjectRow>,
         taskRecords: List<Pair<SyncRecord, TaskSnapshot>>,
