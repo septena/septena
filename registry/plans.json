@@ -169,7 +169,7 @@
       "detail": "Connect Claude or another agent to your list. It asks before it acts, and you can stop it at any time. Share projects with the people you work with.",
       "rows": [
         { "id": "connected", "label": "Agents", "featureId": "agents.connector", "cells": { "free": "No limit", "plus": "No limit", "pro": "No limit" } },
-        { "id": "people", "label": "People you share with", "limit": "sharePeople", "cells": { "free": "Join only", "plus": "1 person", "pro": "10 people" } }
+        { "id": "people", "label": "People you share with", "featureId": "sharing.projects", "limit": "sharePeople", "cells": { "free": "Join only", "plus": "1 person", "pro": "10 people" } }
       ]
     }
   ],
