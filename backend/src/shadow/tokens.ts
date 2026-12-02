@@ -250,9 +250,8 @@ export const AGENT_NAME_MAX = 40;
 
 /// After a new agent pairs (an authorization-code exchange, not a refresh):
 /// the client's older families and the agent the user said it replaces stop
-/// working, so one agent is one row. Then the agent count is checked against
-/// the plan's `connectedAgents` limit. That check only logs: it never blocks
-/// a pairing. Never throws: the tokens are already issued.
+/// working, so one agent is one row. No plan limits the agent count
+/// (ADR 0075). Never throws: the tokens are already issued.
 export async function settleNewAgent(
   env: Env,
   grant: { userId: string; clientId: string; familyId: string; replaces?: string },

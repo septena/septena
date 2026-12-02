@@ -207,10 +207,12 @@ describe("plan table", () => {
     assert.deepEqual(ent.PLAN_TABLE.plus, PLAN_LIMITS.plus);
     assert.equal(ent.PLAN_TABLE.free.devices, 1);
     assert.equal(ent.PLAN_TABLE.free.connectorWritesPerDay, 500);
-    assert.equal(ent.PLAN_TABLE.free.connectedAgents, 1);
+    assert.equal(ent.PLAN_TABLE.free.memoryDays, 30);
     assert.equal(ent.PLAN_TABLE.free.liveSync, true);
-    assert.equal(ent.PLAN_TABLE.plus.connectedAgents, 3);
+    assert.equal(ent.PLAN_TABLE.plus.memoryDays, 365);
+    assert.equal(ent.PLAN_TABLE.pro.memoryDays, null);
     assert.equal(ent.PLAN_TABLE.plus.devices, null);
+    assert.ok(!("connectedAgents" in ent.PLAN_TABLE.free), "no plan limits agents (ADR 0075)");
   });
 
   it("resolves plus from any active row and free otherwise", () => {
@@ -234,9 +236,9 @@ describe("plan table", () => {
     assert.equal(ent.atCap(24, 25), false);
     assert.equal(ent.atCap(25, 25), true);
     assert.equal(ent.atCap(10_000, null), false);
-    assert.equal(ent.historyCutoff(logOnly, ent.PLAN_TABLE.free), null);
+    assert.equal(ent.memoryCutoff(logOnly, ent.PLAN_TABLE.free), null);
     const now = Date.parse("2026-11-22T00:00:00Z");
-    assert.equal(ent.historyCutoff(enforcing, ent.PLAN_TABLE.free, now), "2026-10-23T00:00:00.000Z");
+    assert.equal(ent.memoryCutoff(enforcing, ent.PLAN_TABLE.free, now), "2026-10-23T00:00:00.000Z");
     assert.equal(ent.attachmentQuotaBytes(ent.PLAN_TABLE.free), 0);
     assert.equal(ent.attachmentQuotaBytes(ent.PLAN_TABLE.plus), 10 * 1024 ** 3);
     assert.equal(ent.usageKeys.connectorWrites(new Date("2026-11-22T23:59:00Z")), "cw:2026-11-22");
@@ -244,7 +246,7 @@ describe("plan table", () => {
   });
 
   it("quotes the registry's upsell words", () => {
-    assert.match(ent.upsellLine("connector_cap"), /500/);
+    assert.match(ent.upsellLine("connector_cap"), /change limit/);
   });
 });
 
@@ -316,13 +318,15 @@ describe("usage and history", () => {
     assert.equal(store.historyHidden("task", "window-task", since), 1);
   });
 
-  it("offers the history_edge upsell only on the free plan with hidden changes", () => {
+  it("offers the history_edge upsell below Pro when changes were hidden", () => {
     const free = { plan: "free" as const, limits: ent.PLAN_TABLE.free, rows: [], usage: {} };
     const plus = { plan: "plus" as const, limits: ent.PLAN_TABLE.plus, rows: [], usage: {} };
+    const pro = { plan: "pro" as const, limits: ent.PLAN_TABLE.pro, rows: [], usage: {} };
     assert.equal(ent.historyEdgeUpsell(free, 3), "history_edge");
     assert.equal(ent.historyEdgeUpsell(free, 0), null, "nothing hidden");
     assert.equal(ent.historyEdgeUpsell(free, null), null, "more pages follow");
-    assert.equal(ent.historyEdgeUpsell(plus, 3), null, "Plus has no upsell");
+    assert.equal(ent.historyEdgeUpsell(plus, 3), "history_edge", "Plus remembers a year; Pro remembers more");
+    assert.equal(ent.historyEdgeUpsell(pro, 3), null, "Pro remembers everything");
     assert.equal(ent.historyEdgeUpsell(null, 3), null, "no plan");
   });
 
@@ -335,11 +339,11 @@ describe("usage and history", () => {
 describe("reverse trial", () => {
   const DAY = 86_400_000;
 
-  it("gives Plus for 14 days, then the free account", () => {
+  it("gives Pro for 14 days, then the free account", () => {
     const now = Date.UTC(2026, 10, 22);
     const row = { ...ent.trialRow(now), updatedAt: now };
     assert.equal(row.expiresAt, now + 14 * DAY);
-    assert.equal(ent.resolvePlan([row], now + 13 * DAY), "plus");
+    assert.equal(ent.resolvePlan([row], now + 13 * DAY), "pro");
     assert.equal(ent.trialEndsAt([row], now), now + 14 * DAY);
     // No renewal leeway: the trial ends on the hour it says.
     assert.equal(ent.resolvePlan([row], now + 14 * DAY), "free");
@@ -695,8 +699,8 @@ describe("free-limit hardening (spec §6.4)", () => {
   });
 });
 
-describe("agent limit enforcement & access summary", () => {
-  it("enforces connectedAgents on POST /access/keys for Free (1), Plus (3), and Pro (unlimited)", async () => {
+describe("agents have no plan limit (ADR 0075) & access summary", () => {
+  it("creates agent keys on Free with no cap, in enforce mode", async () => {
     const h = await makeRouteHarness({ enforce: true });
     const userId = "u_agent_key_limits_12345";
     const sid = "77777777-7777-4777-8777-777777777777";
@@ -706,126 +710,23 @@ describe("agent limit enforcement & access summary", () => {
       headers: { Authorization: auth, "Content-Type": "application/json" },
       body: JSON.stringify({ name, access: "write" }),
     }), h.env, EXEC_CTX);
-
-    // Free allows 1 key and blocks the 2nd with 402 agents_full.
-    const k1 = await makeKey("first");
-    assert.equal(k1.status, 201);
-    const blockedFree = await makeKey("second");
-    assert.equal(blockedFree.status, 402);
-    assert.deepEqual(await blockedFree.json(), {
-      error: "agent_limit_reached",
-      limit: "connectedAgents",
-      upsell: "agents_full",
-      message: ent.upsellLine("agents_full"),
-    });
-
-    // Plus raises limit to 3 and blocks the 4th with 402 agents_full_plus.
-    const store = await h.ensureStore(userId);
-    store.putEntitlement(ent.grantRow("grant:plus", "plus", null, null), "admin");
-    assert.equal((await makeKey("second")).status, 201);
-    assert.equal((await makeKey("third")).status, 201);
-    const blockedPlus = await makeKey("fourth");
-    assert.equal(blockedPlus.status, 402);
-    assert.deepEqual(await blockedPlus.json(), {
-      error: "agent_limit_reached",
-      limit: "connectedAgents",
-      upsell: "agents_full_plus",
-      message: ent.upsellLine("agents_full_plus"),
-    });
-
-    // Pro removes the cap completely.
-    store.putEntitlement(ent.grantRow("grant:pro", "pro", null, null), "admin");
-    assert.equal((await makeKey("fourth")).status, 201);
-    assert.equal((await makeKey("fifth")).status, 201);
+    for (const name of ["first", "second", "third", "fourth", "fifth"]) assert.equal((await makeKey(name)).status, 201);
   });
 
-  it("logs entitlement_would_block and allows keys when ENTITLEMENT_ENFORCE=false", async () => {
-    const h = await makeRouteHarness({ enforce: false });
-    const userId = "u_agent_key_log_only_12345";
-    const sid = "88888888-8888-4888-8888-888888888888";
-    const auth = await h.authHeader(userId, sid);
-    const makeKey = (name: string) => api.fetch(new Request("https://api.septena.app/access/keys", {
-      method: "POST",
-      headers: { Authorization: auth, "Content-Type": "application/json" },
-      body: JSON.stringify({ name, access: "read" }),
-    }), h.env, EXEC_CTX);
-
-    assert.equal((await makeKey("first")).status, 201);
-    const { result: second, events } = await captureLogs(() => makeKey("second"));
-    assert.equal(second.status, 201);
-    assert.ok(events.some((e) => e.evt === "entitlement_would_block" && e.surface === "agent_key_create" && e.limit === "connectedAgents"));
-  });
-
-  it("blocks a 2nd distinct connector on POST /pair/approve without spending the code, allows replacement, and allows same clientId re-pair", async () => {
+  it("pairs a second distinct connector on Free, in enforce mode", async () => {
     const h = await makeRouteHarness({ enforce: true });
     const userId = "u_agent_pair_limit_12345";
     const sid = "99999999-9999-4999-8999-999999999999";
     const auth = await h.authHeader(userId, sid);
-
-    // Pair first client cleanly through /oauth/authorize -> /v1/pair/approve -> /oauth/pair/continue -> /oauth/token.
-    const firstFlow = await h.startConnectorFlow("claude-first-client");
-    const approveFirst = await h.app.fetch(new Request("https://api.septena.app/v1/pair/approve", {
-      method: "POST",
-      headers: { Authorization: auth, "Content-Type": "application/json" },
-      body: JSON.stringify({ code: firstFlow.code, kind: "connector" }),
-    }), h.env, EXEC_CTX);
-    assert.equal(approveFirst.status, 200);
-    const contRes = await h.app.fetch(new Request("https://api.septena.app/oauth/pair/continue", {
-      headers: { Cookie: firstFlow.cookie },
-    }), h.env, EXEC_CTX);
-    assert.equal(contRes.status, 302);
-    const oauthCode = new URL(contRes.headers.get("Location")!).searchParams.get("code")!;
-    const tokRes = await h.app.fetch(new Request("https://api.septena.app/oauth/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        grant_type: "authorization_code",
-        code: oauthCode,
-        client_id: "claude-first-client",
-        redirect_uri: "https://claude.ai/api/mcp/auth_callback",
-        code_verifier: "dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk",
-      }).toString(),
-    }), h.env, EXEC_CTX);
-    assert.equal(tokRes.status, 200);
-
-    // Find the connected agent id from GET /v1/access.
-    const accessBefore = await (await h.app.fetch(new Request("https://api.septena.app/v1/access", {
-      headers: { Authorization: auth },
-    }), h.env, EXEC_CTX)).json() as { connections: { id: string }[] };
-    assert.equal(accessBefore.connections.length, 1);
-    const firstConnectionId = accessBefore.connections[0].id;
-
-    // Re-pairing the same clientId is allowed without `replaces`.
-    const sameClientFlow = await h.startConnectorFlow("claude-first-client");
-    const approveSameClient = await h.app.fetch(new Request("https://api.septena.app/v1/pair/approve", {
-      method: "POST",
-      headers: { Authorization: auth, "Content-Type": "application/json" },
-      body: JSON.stringify({ code: sameClientFlow.code, kind: "connector" }),
-    }), h.env, EXEC_CTX);
-    assert.equal(approveSameClient.status, 200);
-
-    // Approving a different client on Free returns 402 and leaves the code unspent.
-    const secondFlow = await h.startConnectorFlow("claude-second-client");
-    const blockedApprove = await h.app.fetch(new Request("https://api.septena.app/v1/pair/approve", {
-      method: "POST",
-      headers: { Authorization: auth, "Content-Type": "application/json" },
-      body: JSON.stringify({ code: secondFlow.code, kind: "connector" }),
-    }), h.env, EXEC_CTX);
-    assert.equal(blockedApprove.status, 402);
-    assert.deepEqual(await blockedApprove.json(), {
-      error: "agent_limit_reached",
-      limit: "connectedAgents",
-      upsell: "agents_full",
-      message: ent.upsellLine("agents_full"),
-    });
-
-    // Retrying the exact same code with `replaces` succeeds because the 402 did not spend it.
-    const replaceApprove = await h.app.fetch(new Request("https://api.septena.app/v1/pair/approve", {
-      method: "POST",
-      headers: { Authorization: auth, "Content-Type": "application/json" },
-      body: JSON.stringify({ code: secondFlow.code, kind: "connector", replaces: firstConnectionId }),
-    }), h.env, EXEC_CTX);
-    assert.equal(replaceApprove.status, 200);
+    for (const client of ["claude-first-client", "claude-second-client"]) {
+      const flow = await h.startConnectorFlow(client);
+      const approve = await h.app.fetch(new Request("https://api.septena.app/v1/pair/approve", {
+        method: "POST",
+        headers: { Authorization: auth, "Content-Type": "application/json" },
+        body: JSON.stringify({ code: flow.code, kind: "connector" }),
+      }), h.env, EXEC_CTX);
+      assert.equal(approve.status, 200);
+    }
   });
 
   it("reports deviceLimit in GET /access (1 on Free, null on Plus/Pro)", async () => {
@@ -838,7 +739,7 @@ describe("agent limit enforcement & access summary", () => {
       headers: { Authorization: auth },
     }), h.env, EXEC_CTX)).json() as { deviceLimit: number | null; agents: { limit: number | null } };
     assert.equal(freeAccess.deviceLimit, 1);
-    assert.equal(freeAccess.agents.limit, 1);
+    assert.equal(freeAccess.agents.limit, null);
 
     const store = await h.ensureStore(userId);
     store.putEntitlement(ent.grantRow("grant:plus", "plus", null, null), "admin");
@@ -846,7 +747,7 @@ describe("agent limit enforcement & access summary", () => {
       headers: { Authorization: auth },
     }), h.env, EXEC_CTX)).json() as { deviceLimit: number | null; agents: { limit: number | null } };
     assert.equal(plusAccess.deviceLimit, null);
-    assert.equal(plusAccess.agents.limit, 3);
+    assert.equal(plusAccess.agents.limit, null);
 
     store.putEntitlement(ent.grantRow("grant:pro", "pro", null, null), "admin");
     const proAccess = await (await api.fetch(new Request("https://api.septena.app/access", {

@@ -11,10 +11,9 @@ const baseEntitlement = (overrides: Partial<Entitlement> = {}): Entitlement => (
   enforced: true,
   limits: {
     devices: 1,
-    connectedAgents: 1,
-    createShares: false,
+    sharePeople: 0,
     attachmentsGB: 0,
-    changeLogDays: 30,
+    memoryDays: 30,
   },
   device: { syncing: true, syncingDevices: 1, knownDevices: 1 },
   entitlements: [],
@@ -36,7 +35,7 @@ test("fileSyncInPlan and attachmentsAllowed distinguish loading, free, and activ
   const plus = baseEntitlement({
     active: true,
     plan: "plus",
-    limits: { devices: null, connectedAgents: 3, createShares: true, attachmentsGB: 10, changeLogDays: 365 },
+    limits: { devices: null, sharePeople: 1, attachmentsGB: 10, memoryDays: 365 },
   });
   assert.equal(fileSyncInPlan(plus, true), true);
   assert.equal(attachmentsAllowed(plus), true);

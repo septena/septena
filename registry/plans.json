@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "description": "Plans and pricing for Septena, the task app (ADR 0010, ADR 0023, ADR 0036, ADR 0037, ADR 0045, ADR 0052, ADR 0059). One source for the pricing page, the in-app Septena Plus page and the upsell moments. `limits` holds the machine values per plan; the server plan table reads the same values. `cells` is the copy for each level, and the generator checks that every numeric limit appears in its cell. `prices` sell Plus and `proPrices` sell Pro (ADR 0059): both sit in one store subscription group, with Pro the higher level.",
+  "description": "Plans and pricing for Septena, the task app (ADR 0010, ADR 0023, ADR 0036, ADR 0037, ADR 0045, ADR 0052, ADR 0059, ADR 0075). One source for the pricing page, the in-app Septena Plus page and the upsell moments. `limits` holds the machine values per plan; the server plan table reads the same values. `cells` is the copy for each level, and the generator checks that every numeric limit appears in its cell. `prices` sell Plus and `proPrices` sell Pro (ADR 0059): both sit in one store subscription group, with Pro the higher level.",
   "featureId": "sync.backend",
   "name": "Septena Plus",
   "shortName": "Plus",
   "proName": "Pro",
   "headline": "Free on one device. Plus on all of them.",
-  "subhead": "Every task feature is free with an account on one device, with backup and one agent. Plus covers all your devices, three agents, synced files and a longer history.",
+  "subhead": "Every task feature and every agent is free with an account on one device, with backup and 30 days of memory. Plus covers all your devices, a year of memory, synced files and sharing with one person.",
   "checkout": {
     "open": false,
     "notice": "Subscriptions open at App Store launch."
@@ -14,8 +14,8 @@
   "trial": {
     "days": 14,
     "kind": "reverse",
-    "title": "Every new account starts with 14 days of Plus",
-    "detail": "You do not need a card. After 14 days the account becomes a free account, and your tasks stay where they are."
+    "title": "Every new account starts with 14 days of Pro",
+    "detail": "You do not need a card. After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are."
   },
   "prices": [
     {
@@ -80,24 +80,25 @@
     { "id": "plus", "title": "Plus", "detail": "€70 a year or €7 a month" },
     { "id": "pro", "title": "Pro", "detail": "€140 a year or €14 a month" }
   ],
-  "ladderHeadline": "One device free. All devices on Plus. All your agents on Pro.",
-  "cardRows": ["devices", "connected", "files", "history"],
+  "ladderHeadline": "Free remembers a month. Plus remembers a year. Pro remembers everything.",
+  "cardRows": ["devices", "memory", "people", "files"],
   "compareURL": "https://septena.app/pricing",
   "benefits": {
     "description": "What each paid plan gives, one line per benefit, for the plan page, the plan sheet and onboarding (docs/PREMIUM_LANGUAGE.md). A benefit with a limit must state that plan's value. Pro lists only what it adds, then Everything in Plus.",
     "plus": [
       { "id": "devices", "icon": "plans.devices", "limit": "devices", "title": "Every device, always current", "detail": "Your list on all your devices, updated as you type." },
-      { "id": "agents", "icon": "plans.agents", "limit": "connectedAgents", "title": "Three agents at work", "detail": "Connect Claude and two more. Each one asks before it acts." },
-      { "id": "files", "icon": "plans.files", "limit": "attachmentsGB", "title": "10 GB of synced files", "detail": "Attach a file once and it opens on every device." },
-      { "id": "history", "icon": "plans.history", "limit": "changeLogDays", "title": "A year of history", "detail": "See who changed what, and bring back what you deleted." }
+      { "id": "memory", "icon": "plans.history", "limit": "memoryDays", "title": "A year of memory", "detail": "You and your agents see a year of finished tasks, changes and conversations." },
+      { "id": "people", "icon": "project.shared", "limit": "sharePeople", "title": "Share with one person", "detail": "Share projects with a partner or a colleague. Joining is free for them." },
+      { "id": "files", "icon": "plans.files", "limit": "attachmentsGB", "title": "10 GB of synced files", "detail": "Attach a file once and it opens on every device." }
     ],
     "pro": [
-      { "id": "agents", "icon": "plans.agents", "limit": "connectedAgents", "title": "No limit on agents", "detail": "Run as many agents on your list as your work needs." },
+      { "id": "memory", "icon": "plans.history", "limit": "memoryDays", "title": "Memory with no limit", "detail": "You and your agents see every finished task and conversation since you started." },
+      { "id": "people", "icon": "project.shared", "limit": "sharePeople", "title": "Share with 10 people", "detail": "Bring your team into your projects. Joining is free for them." },
       { "id": "files", "icon": "plans.files", "limit": "attachmentsGB", "title": "50 GB of synced files", "detail": "Room for scans, screenshots and long documents." },
-      { "id": "everything", "icon": "plans.plus", "title": "Everything in Plus", "detail": "Every device, a year of history and shared projects." }
+      { "id": "everything", "icon": "plans.plus", "title": "Everything in Plus", "detail": "Every device and every agent." }
     ]
   },
-  "accountNote": "Every new account starts with 14 days of Plus, with no card needed.",
+  "accountNote": "Every new account starts with 14 days of Pro, with no card needed.",
   "agentNote": "An agent is an AI you connect to your list, such as Claude.",
   "fullApp": {
     "title": "Every plan has the full task app",
@@ -116,7 +117,7 @@
       "title": "Free",
       "icon": "plans.free",
       "priceLabel": "€0",
-      "detail": "The full task app on one device, with backup and one agent."
+      "detail": "The full task app on one device, with backup, every agent and 30 days of memory."
     },
     {
       "id": "plus",
@@ -132,7 +133,7 @@
       "icon": "plans.pro",
       "priceLabel": "€140 a year",
       "priceDetail": "Or €14 a month.",
-      "detail": "For people who hand a lot of work to agents.",
+      "detail": "For teams, with memory that keeps everything.",
       "footnote": "Everything in Plus is included."
     }
   ],
@@ -152,10 +153,10 @@
     {
       "id": "nothing_lost",
       "icon": "plans.history",
-      "title": "Nothing lost",
-      "detail": "See who changed what and bring back what you deleted. Your files open on every device.",
+      "title": "Memory",
+      "detail": "How far back your list goes, for you and your agents. Older items are hidden, never deleted.",
       "rows": [
-        { "id": "history", "label": "Change history", "limit": "changeLogDays", "featureId": "task.history", "cells": { "free": "30 days", "plus": "365 days", "pro": "365 days" } },
+        { "id": "memory", "label": "Memory", "limit": "memoryDays", "featureId": "task.history", "cells": { "free": "30 days", "plus": "365 days", "pro": "Everything" } },
         { "id": "deleted", "label": "Recently Deleted", "limit": "recentlyDeletedDays", "featureId": "lists.recently-deleted", "cells": { "free": "30 days", "plus": "30 days", "pro": "30 days" } },
         { "id": "files", "label": "Files", "limit": "attachmentsGB", "featureId": "task.attachments", "cells": { "free": "On your device", "plus": "10 GB synced", "pro": "50 GB synced" } },
         { "id": "export", "label": "Export as JSON", "cells": { "free": true, "plus": true, "pro": true } }
@@ -164,11 +165,11 @@
     {
       "id": "agents",
       "icon": "onboarding.agent",
-      "title": "Help that keeps working",
-      "detail": "Connect Claude or another agent to your list. It asks before it acts, and you can stop it at any time.",
+      "title": "Agents and people",
+      "detail": "Connect Claude or another agent to your list. It asks before it acts, and you can stop it at any time. Share projects with the people you work with.",
       "rows": [
-        { "id": "connected", "label": "Agents", "limit": "connectedAgents", "featureId": "agents.connector", "cells": { "free": "1", "plus": "3", "pro": "No limit" } },
-        { "id": "share", "label": "Shared projects", "limit": "createShares", "cells": { "free": "Join", "plus": "Create and invite", "pro": "Create and invite" } }
+        { "id": "connected", "label": "Agents", "featureId": "agents.connector", "cells": { "free": "No limit", "plus": "No limit", "pro": "No limit" } },
+        { "id": "people", "label": "People you share with", "featureId": "sharing.projects", "limit": "sharePeople", "cells": { "free": "Join only", "plus": "1 person", "pro": "10 people" } }
       ]
     }
   ],
@@ -176,53 +177,49 @@
     "account": {
       "devices": 1,
       "liveSync": true,
-      "changeLogDays": 30,
+      "memoryDays": 30,
       "recentlyDeletedDays": 30,
       "attachmentsGB": 0,
       "connectorWritesPerDay": 500,
-      "connectedAgents": 1,
-      "createShares": false,
+      "sharePeople": 0,
       "linkedProjects": 1
     },
     "plus": {
       "devices": null,
       "liveSync": true,
-      "changeLogDays": 365,
+      "memoryDays": 365,
       "recentlyDeletedDays": 30,
       "attachmentsGB": 10,
-      "connectorWritesPerDay": null,
-      "connectedAgents": 3,
-      "createShares": true,
+      "connectorWritesPerDay": 5000,
+      "sharePeople": 1,
       "linkedProjects": null
     },
     "pro": {
       "devices": null,
       "liveSync": true,
-      "changeLogDays": 365,
+      "memoryDays": null,
       "recentlyDeletedDays": 30,
       "attachmentsGB": 50,
-      "connectorWritesPerDay": null,
-      "connectedAgents": null,
-      "createShares": true,
+      "connectorWritesPerDay": 20000,
+      "sharePeople": 10,
       "linkedProjects": null
     }
   },
   "promises": [
     { "id": "core_free", "title": "The task app stays free", "detail": "Tasks, lists, projects and areas have no caps on any plan." },
-    { "id": "no_hostage", "title": "We never hold your data back", "detail": "Export works on every plan. A limit hides older items. It never deletes them, and Plus shows them again." },
+    { "id": "no_hostage", "title": "We never hold your data back", "detail": "Export works on every plan. Memory hides older items. It never deletes them, and an upgrade shows them again." },
     { "id": "cancel", "title": "Cancel at any time", "detail": "Your account becomes a free account. Every device keeps its tasks, and the server keeps your synced copy for 12 months." },
     { "id": "own_ai", "title": "You pay your AI provider, not us", "detail": "Septena runs the sync server and the connector. When you connect Claude or another agent, its bill stays with that provider." }
   ],
   "upsells": [
     { "id": "second_device", "plan": "plus", "title": "This device is not syncing", "detail": "A free account syncs one device. Plus syncs all of them. You can also move your free account to this device." },
-    { "id": "devices_full", "plan": "plus", "title": "Your free sync slot is in use", "detail": "A free account syncs one device. Plus syncs all of them, with 10 GB of files and a year of history." },
-    { "id": "history_edge", "plan": "plus", "title": "Older changes are hidden", "detail": "A free account shows 30 days of history. Plus shows a full year." },
+    { "id": "devices_full", "plan": "plus", "title": "Your free sync slot is in use", "detail": "A free account syncs one device. Plus syncs all of them, with a year of memory and 10 GB of files." },
+    { "id": "history_edge", "plan": "plus", "title": "Older items are hidden", "detail": "A free account remembers 30 days. Plus remembers a year, and Pro remembers everything. Nothing was deleted." },
     { "id": "file_elsewhere", "plan": "plus", "title": "This file is on another device", "detail": "Plus syncs files and images to all your devices." },
-    { "id": "connector_cap", "plan": "plus", "title": "Daily change limit reached", "detail": "Agents on this account made 500 changes today. They can make changes again tomorrow." },
-    { "id": "share_create", "plan": "plus", "title": "Sharing a project needs Plus", "detail": "Anyone can join a shared project for free. Plus lets you create one and invite people." },
-    { "id": "trial_end", "plan": "plus", "title": "Your 14 days of Plus have ended", "detail": "Your account is now a free account. One device keeps syncing. Your tasks on every device stay where they are." },
-    { "id": "agents_full", "plan": "plus", "title": "Your agent slot is in use", "detail": "A free account connects one agent. Plus connects three. Pro has no limit." },
-    { "id": "agents_full_plus", "plan": "pro", "title": "All three agent slots are in use", "detail": "Plus connects three agents. Pro connects as many as you run, and holds 50 GB of files." }
+    { "id": "connector_cap", "plan": "plus", "title": "Daily agent change limit reached", "detail": "Agents on this account reached today's change limit. They can make changes again after midnight UTC." },
+    { "id": "share_create", "plan": "plus", "title": "Sharing a project needs Plus", "detail": "Anyone can join a shared project for free. Plus lets you share with one person, and Pro with 10." },
+    { "id": "share_people", "plan": "pro", "title": "You already share with one person", "detail": "Plus shares your projects with one person. Pro shares them with up to 10." },
+    { "id": "trial_end", "plan": "plus", "title": "Your 14 days of Pro have ended", "detail": "Your account is now a free account. One device keeps syncing. Your tasks on every device stay where they are." }
   ],
   "actions": {
     "subscribe": "Subscribe",
@@ -244,8 +241,8 @@
   },
   "paywall": {
     "seePlus": "See Plus",
-    "startTrial": "Try Plus free for 14 days",
-    "trialStarted": "Plus is on until {date}.",
+    "startTrial": "Try Pro free for 14 days",
+    "trialStarted": "Pro is on until {date}.",
     "trialBilling": "If you subscribe during the trial, billing starts on the day you subscribe.",
     "welcomeBack": "Welcome back",
     "cancelNote": "You can cancel at any time in Settings.",
@@ -274,9 +271,9 @@
   "status": {
     "device": "On this device",
     "free": "Free account",
-    "trial": "Plus trial",
+    "trial": "Pro trial",
     "plus": "Plus",
-    "trialEnds": "Plus trial until {date}",
+    "trialEnds": "Pro trial until {date}",
     "paidThrough": "Plus through {date}",
     "proThrough": "Pro through {date}",
     "filesSyncing": "Files are still syncing between your devices."
