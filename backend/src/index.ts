@@ -102,6 +102,7 @@ app.get("/.well-known/openai-apps-challenge", (c) =>
 );
 app.post("/oauth/register", oauth.register);
 app.get("/oauth/authorize", oauth.authorize);
+app.get("/oauth/pair/status", oauth.pairStatus);
 app.get("/oauth/pair/continue", oauth.pairContinue);
 app.post("/oauth/pair/email", oauth.pairEmail);
 app.get("/oauth/pair/oidc/:provider", oauth.pairOidc);

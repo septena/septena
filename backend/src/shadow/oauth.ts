@@ -197,6 +197,22 @@ export async function authorize(c: Context<{ Bindings: Env }>) {
 
 // ---- the page polls here until the app approves ----
 
+/// GET /oauth/pair/status: the page's poll. It only reads. The poll used to
+/// call /oauth/pair/continue, which takes the approval and clears the cookie,
+/// so the page's next navigation found no code ("This sign-in has no pairing
+/// code") and the one-time auth code in the redirect was lost.
+export async function pairStatus(c: Context<{ Bindings: Env }>) {
+  const cookie = readCookie(c.req.raw, PAIR_COOKIE) ?? "";
+  const [rawCode, pendingId] = cookie.split(".");
+  const code = rawCode ? normalizePairCode(rawCode) : null;
+  const headers = { "Cache-Control": "no-store" };
+  if (!code || !pendingId || !/^[A-Za-z0-9_-]{20,64}$/.test(pendingId)) {
+    return c.json({ state: "gone" }, 200, headers);
+  }
+  const s = await pairingFor(c.env, code).status(pendingId, "connector");
+  return c.json({ state: s.status === "pending" ? "pending" : "done" }, 200, headers);
+}
+
 export async function pairContinue(c: Context<{ Bindings: Env }>) {
   const cookie = readCookie(c.req.raw, PAIR_COOKIE) ?? "";
   const [rawCode, pendingId] = cookie.split(".");
@@ -860,8 +876,8 @@ const PAIR_PAGE_JS = `(() => {
   setInterval(async () => {
     if (busy) return;
     try {
-      const r = await fetch("/oauth/pair/continue", { redirect: "manual", credentials: "same-origin" });
-      if (r.type === "opaqueredirect" || r.status !== 200) go();
+      const r = await fetch("/oauth/pair/status", { credentials: "same-origin" });
+      if (r.ok && (await r.json()).state !== "pending") go();
     } catch {}
   }, 3000);
   const start = document.getElementById("email-start");
