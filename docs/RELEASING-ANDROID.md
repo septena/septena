@@ -141,6 +141,26 @@ account that manages the group) and `PLAY_OPTIN_URL` (the track's opt-in
 link). A tester opens that link with the Google account of the phone.
 The first `.aab` goes into Play Console by hand, signed with the upload key.
 
+As set up on 2026-12-02:
+
+- Google Cloud project `septena-release` (org `centaur-labs.io`) holds two
+  service accounts: `play-publisher` (CI uploads, key in the GitHub secret
+  `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`) and `beta-groups` (manager of the group
+  `septena-android-beta@centaur-labs.io`, key in the Worker secret
+  `PLAY_GROUPS_SA_JSON`).
+- The console could not save a downloaded key file, so each key was made
+  locally (`openssl req -x509 -newkey rsa:2048`), its certificate was pasted
+  under **Keys > Add key > Upload existing key**, and the JSON was built by
+  hand with the key id the console showed.
+- `PLAY_GROUP_NAME` and `PLAY_OPTIN_URL` are plain vars in
+  `backend/wrangler.toml`.
+- The Play email list `Septena Android beta` (Internal testing > Testers)
+  holds the group address.
+- Play App Signing enrolled the release key (PEPK), so Play expects the
+  release key on uploads until the upload key reset becomes valid
+  (2026-12-04 18:09). A CI bundle signed with the upload key is refused
+  before that.
+
 ---
 
 ## Direct APK website redirect & Obtainium
