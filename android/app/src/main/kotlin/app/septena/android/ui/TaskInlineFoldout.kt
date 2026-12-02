@@ -85,6 +85,7 @@ import app.septena.core.generated.RegistryTaskDetail
 import app.septena.core.longValue
 import app.septena.core.stringValue
 import app.septena.ui.AgentSparkleBubbleGlyph
+import app.septena.ui.TaskBoxMarks
 import app.septena.ui.AttachmentSmallGlyph
 import app.septena.ui.BellSmallGlyph
 import app.septena.ui.CalendarSmallGlyph
@@ -144,6 +145,8 @@ internal fun TaskInlineFoldout(
     isStillOpen: () -> Boolean = { false },
     /** Called at each user write and completion, before it runs (Inbox zero, spec §2 item 3). */
     onUserWrite: () -> Unit = {},
+    /** The marks the row drew in its box before it opened: the box keeps them (ADR 0068, #1091). */
+    boxMarks: TaskBoxMarks? = null,
 ) {
     val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
     val labels = remember(languageTag) { TaskDetailLabels.fromRegistry(languageTag) }
@@ -733,6 +736,10 @@ internal fun TaskInlineFoldout(
                         accessibilityLabel = completeAction,
                         isDark = isDark,
                         onToggle = ::toggleComplete,
+                        dashed = boxMarks?.dashed == true && !isCompleted,
+                        cornerDot = boxMarks?.cornerDot == true,
+                        boxOpacity = boxMarks?.boxOpacity ?: 1f,
+                        innerMark = boxMarks?.innerMark,
                     )
                     Spacer(modifier = Modifier.width(TaskCardMetrics.IconTextGap))
                     Box(modifier = Modifier.weight(1f)) {
