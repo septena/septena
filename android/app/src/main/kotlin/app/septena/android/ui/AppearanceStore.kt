@@ -1,5 +1,6 @@
 package app.septena.android.ui
 
+import app.septena.ui.FruitAccents
 import android.content.SharedPreferences
 import app.septena.android.sync.SyncController
 import app.septena.core.DayClock

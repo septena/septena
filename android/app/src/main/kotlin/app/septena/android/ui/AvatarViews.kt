@@ -1,5 +1,6 @@
 package app.septena.android.ui
 
+import app.septena.ui.registryColor
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory

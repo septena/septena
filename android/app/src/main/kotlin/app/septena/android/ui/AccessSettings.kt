@@ -1,5 +1,6 @@
 package app.septena.android.ui
 
+import app.septena.ui.countPhrase
 import android.text.format.DateUtils
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -648,46 +649,6 @@ private fun registryPrompt(id: String, languageTag: String, name: String = ""): 
 private fun promptChrome(field: String, languageTag: String): String {
     val prompts = RegistryCatalog.document("surfaces").fields["prompts"] as? JsonValue.ObjectValue
     return prompts?.fields?.get(field).stringValue().accessLocalized(languageTag)
-}
-
-/**
- * A count phrase from surfaces.json `prompts.countPhrases` ("3 agents"). The
- * localization entry for the `other` form holds the plural forms per language.
- */
-internal fun countPhrase(id: String, count: Int, languageTag: String): String {
-    val prompts = RegistryCatalog.document("surfaces").fields["prompts"] as? JsonValue.ObjectValue
-    val phrases = (prompts?.fields?.get("countPhrases") as? JsonValue.ArrayValue)?.values.orEmpty()
-    val phrase = phrases.firstOrNull { (it as? JsonValue.ObjectValue)?.fields?.get("id").stringValue() == id }
-        as? JsonValue.ObjectValue
-    val label = phrase?.fields?.get("label") as? JsonValue.ObjectValue ?: return count.toString()
-    return registryPlural(label, count, languageTag)
-}
-
-/**
- * A registry plural (`{one, other}`), localized, with `{count}` filled. The localization entry for the
- * `other` form holds the plural forms per language.
- */
-internal fun registryPlural(label: JsonValue.ObjectValue, count: Int, languageTag: String): String {
-    val other = label.fields["other"].stringValue().orEmpty()
-    val forms = localizedPluralForms(other, languageTag) ?: label
-    val form = (if (count == 1) forms.fields["one"].stringValue() else null)
-        ?: forms.fields["other"].stringValue()
-        ?: other
-    return form.replace("{count}", count.toString())
-}
-
-private fun localizedPluralForms(key: String, languageTag: String): JsonValue.ObjectValue? {
-    val translations = RegistryCatalog.document("localizations")
-    val locale = translations.fields.keys.firstOrNull { it.equals(languageTag, ignoreCase = true) }
-        ?: translations.fields.keys.firstOrNull {
-            it.substringBefore('-').equals(languageTag.substringBefore('-'), ignoreCase = true)
-        }
-    fun forms(tag: String?): JsonValue.ObjectValue? {
-        val table = tag?.let { translations.fields[it] } as? JsonValue.ObjectValue ?: return null
-        val entry = table.fields[key] as? JsonValue.ObjectValue ?: return null
-        return entry.fields["forms"] as? JsonValue.ObjectValue
-    }
-    return forms(locale) ?: forms("en")
 }
 
 private fun String?.accessLocalized(languageTag: String): String =
