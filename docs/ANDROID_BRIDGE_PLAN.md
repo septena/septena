@@ -7,12 +7,12 @@
 > possible. Superseded by [ANDROID_CLIENT_SPEC.md](ANDROID_CLIENT_SPEC.md)
 > (2026-11-21). The UI parity notes may still help.
 
-**Status:** Proposal / unstarted. Companion to `docs/SEPTASK.md` (the Apple
-Septask plan, P0–P4 landed). This doc covers (a) the backend work that makes
+**Status:** Proposal / unstarted. Companion to `docs/SEPTENA.md` (the Apple
+Septena plan, P0–P4 landed). This doc covers (a) the backend work that makes
 any non-Apple client possible, and (b) a native Android app with maximum
-behavioral parity with the SwiftUI Septask.
+behavioral parity with the SwiftUI Septena.
 
-Internal codename: **Septask Android**. The backend work lives in the
+Internal codename: **Septena Android**. The backend work lives in the
 **gateway repo** (`../septena-mcp-gateway` — not currently checked out on this
 machine); the Android app is a **new repo** (`septask-android`), since nothing
 in this Xcode tree can be shared with Kotlin.
@@ -43,11 +43,11 @@ CloudKit Web Services with a per-user rotating `ckWebAuthToken`
 consumer of that proven path — a native client instead of Claude.
 
 **Honest framing: this is a bridge/companion, not a standalone product.**
-An Android user must have an Apple ID with Septena/Septask data in it. The
+An Android user must have an Apple ID with Septena data in it. The
 realistic customer is an existing user who carries an Android phone or
 switched phones. Do not plan an Android-only onboarding path.
 
-**Option 0 to keep in mind:** `docs/SEPTASK.md` §7 (web editable project
+**Option 0 to keep in mind:** `docs/SEPTENA.md` §7 (web editable project
 links, P5) plus a responsive task web app on the same gateway session model
 might serve most of the Android need with far less work. This plan assumes we
 want the real native app (offline mirror, widgets, share-sheet capture); if
@@ -73,7 +73,7 @@ Septena/Septask (Apple)          Claude (MCP)          Septask Android
 ```
 
 - CloudKit stays the single convergence point (same invariant as
-  Septena↔Septask parallel running, `docs/SEPTASK.md` §5).
+  Septask↔Septena parallel running, `docs/SEPTENA.md` §5).
 - The Android app is a **fourth first-class client** with its own local
   mirror, mutator write boundary, and outbox — the same architecture shape as
   the Apple apps, reimplemented in Kotlin, synced through the gateway instead
@@ -91,7 +91,7 @@ Septena/Septask (Apple)          Claude (MCP)          Septask Android
   plaintext `notesText` and reads it first
   (`SeptenaCore/CloudKit/TaskRecord.swift:166`). Android is blind only to
   never-rewritten legacy notes. Acceptable; document in-app.
-- Everything else Septask needs — Task, Area, Project, TaskConversation,
+- Everything else Septena needs — Task, Area, Project, TaskConversation,
   Section row for `"tasks"` (accent), task-relevant Settings — is plaintext
   and already in `docs/CloudKitSchema.md`.
 - Prod schema is additive-only and auto-managed; the sync API must tolerate
@@ -104,7 +104,7 @@ Septena/Septask (Apple)          Claude (MCP)          Septask Android
 All phases land in `backend/`. Each is independently
 deployable; nothing here touches the Apple apps.
 
-### B0 — Spike: prove the loop (≈ Septask P0)
+### B0 — Spike: prove the loop (≈ Septena P0)
 
 - Script or scratch route: complete the CloudKit web-auth flow in a plain
   browser (dev environment), persist the token, then `records/query` tasks
@@ -138,7 +138,7 @@ deployable; nothing here touches the Apple apps.
   `{ changed: [records], deleted: [recordNames], newToken, moreComing }`.
 - Full zone on first call (no token). Android applies **everything relevant
   to the task domain and ignores the rest** — the same "zone fetches all,
-  apply what you know" reality as Septask P0 (`docs/SEPTASK.md` §5).
+  apply what you know" reality as Septena P0 (`docs/SEPTENA.md` §5).
 - Records pass through in CloudKit Web Services JSON shape (recordName,
   recordChangeTag, fields) — do NOT invent a second wire model; Android's
   record↔entity mapping mirrors `TaskRecord.swift` field-for-field, keyed
@@ -152,7 +152,7 @@ deployable; nothing here touches the Apple apps.
   `recordChangeTag` optimistic concurrency.
 - Per-op result: `ok | conflict(serverRecord) | dropped(fields)`. On
   conflict the client refetches and reapplies — native CloudKit conflict
-  posture, no bespoke merge layer (same rule as `docs/SEPTASK.md` §5).
+  posture, no bespoke merge layer (same rule as `docs/SEPTENA.md` §5).
 - Reuse the `createWithFieldFallback` pattern so ops survive schema lag.
 - **Provenance:** stamp `sourceClient: "SeptaskAndroid"`. Whether `source`
   is `"app"` (peer client) or a distinct value is an open decision — align
@@ -191,7 +191,7 @@ all four read from.
 
 ### Stack (chosen for structural parity, not fashion)
 
-| Septask (Apple) | Septask Android | Notes |
+| Septena (Apple) | Septena Android | Notes |
 |---|---|---|
 | SwiftUI | Jetpack Compose (Material 3) | declarative peer; theme from `docs/DesignSpec.md` |
 | SwiftData mirror | Room | local-first mirror, same role |
@@ -223,7 +223,7 @@ all four read from.
    ids are minted client-side (UUID) exactly like the Swift mutators so
    creates are offline-capable.
 
-### Feature parity target (v1 = Septask v1 surface)
+### Feature parity target (v1 = Septena v1 surface)
 
 - Smart lists: **Today / Upcoming / Anytime / Logbook** (the
   `TaskDestinations.smartListRoutes` set), plus the **triage band** and
@@ -241,15 +241,15 @@ all four read from.
   `conversationJSON` field) — rendering parity with `ConversationCard`, no
   on-device reasoning.
 - Shared accent: read/write the `"tasks"` `SectionEntity.color` — changing
-  it on Android recolors Septena/Septask, by design (same as Septask P3).
-- Welcome + Settings in Septask's design language: iCloud connect state,
+  it on Android recolors Septena, by design (same as Septena P3).
+- Welcome + Settings in Septena's design language: iCloud connect state,
   sync status, accent picker, badge/notification prefs (device-local),
   privacy explainer ("your tasks stay in your iCloud; the bridge holds a
   scoped token, never your Apple password" — factually true and worth
   saying).
 
 Explicitly **not** v1: Watch (Wear OS), on-device AI, local MCP server,
-Reminders/Things import, Next feed (out of Septask's scope on Apple too).
+Reminders/Things import, Next feed (out of Septena's scope on Apple too).
 
 ### Phases (each leaves trunk green and shippable)
 
@@ -267,7 +267,7 @@ mutators. This is the largest single chunk; everything after is UI.
 
 **A2 — Task UI parity:** smart lists, triage band, sidebar, composer with
 token parser, task detail, recurrence, logbook, recently deleted, search.
-Judged against Septask on feel and density, per `docs/DesignSpec.md`.
+Judged against Septena on feel and density, per `docs/DesignSpec.md`.
 
 **A3 — Welcome, Settings, accent, conversations.**
 
@@ -277,9 +277,9 @@ Shortcuts, tablet two-pane, hardware-keyboard shortcuts (Ctrl+digit mirroring
 
 ### Sizing honesty
 
-A1 is roughly the effort of Septask P0–P2 combined — it's a from-scratch
+A1 is roughly the effort of Septena P0–P2 combined — it's a from-scratch
 reimplementation of the mirror/mutator/outbox spine in a new language, with
-none of the source-inclusion leverage the Apple Septask enjoyed. Total is a
+none of the source-inclusion leverage the Apple Septena enjoyed. Total is a
 multi-month track even before design polish. That is the real cost of the
 bridge; Option 0 exists because of it.
 
@@ -290,7 +290,7 @@ bridge; Option 0 exists because of it.
 1. **Provenance value for Android writes** (`source` field) — before B3.
 2. **Repo licensing/visibility** for `septask-android` — Septena is public;
    presumably the Android client is too.
-3. **Public name** — same guidance as `docs/SEPTASK.md` §1 (don't block on
+3. **Public name** — same guidance as `docs/SEPTENA.md` §1 (don't block on
    it).
 4. **CloudKit environment strategy** — dev vs prod container for A0 testing
    (prod private DB is the user's real data; spike against dev).

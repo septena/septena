@@ -245,7 +245,7 @@ enum SeptaskMacRuntime {
 }
 
 /// macOS composition root. The AppKit shell is the default window on macOS
-/// (docs/SEPTASK.md, "AppKit shell on macOS"), so the app's launch work runs
+/// (docs/SEPTENA.md, "AppKit shell on macOS"), so the app's launch work runs
 /// here rather than in a SwiftUI scene's `.task` — the SwiftUI window is
 /// suppressed at launch and only opens on request.
 @MainActor

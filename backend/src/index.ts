@@ -137,7 +137,7 @@ app.on(["GET", "DELETE"], "/mcp", (c) =>
   c.text("Method Not Allowed", 405, { Allow: "POST" }),
 );
 
-// Task backend API (docs/SEPTASK_BACKEND.md in the app repo).
+// Task backend API (docs/SEPTENA_BACKEND.md in the app repo).
 app.route("/v1", api);
 
 // The admin page (src/admin/), behind Cloudflare Access.

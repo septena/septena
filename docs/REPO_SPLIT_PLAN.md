@@ -4,7 +4,7 @@ Status: done 2026-11-21, superseded by ADR 0017 — historical. Docs it names th
 are no longer here are under the tag `septena-life-archive`.
 
 Rests on: ADR 0007 (Septena is the task app), ADR 0002 (own backend),
-`docs/SEPTASK_BACKEND.md` §11 (this plan replaces §11), `docs/SEPTASK.md`,
+`docs/SEPTENA_BACKEND.md` §11 (this plan replaces §11), `docs/SEPTENA.md`,
 issue #68 (decision), issue #83 (gateway moves into `backend/` here).
 
 Decisions taken in #68:
@@ -259,7 +259,7 @@ Nothing user-visible or registered changes. ADR 0007 holds:
 - App Store Connect: "Septena Life" (`com.septena.cloud`, Apple ID 6836809299,
   iOS + macOS) ships from septena-life with `docs/APPSTORE.md` and
   `appstore/metadata*`. "Septena" (`com.septena.tasks`, Apple ID 6836809027)
-  ships from here with `docs/APPSTORE-SEPTASK.md`.
+  ships from here with `docs/APPSTORE-SEPTENA.md`.
 - Build numbers: `CURRENT_PROJECT_VERSION` is the git commit count
   (`docs/VERSIONING.md`). septena-life starts from this repo's full history,
   so its count keeps rising and App Store builds stay monotonic. A fresh repo
@@ -296,7 +296,7 @@ Nothing user-visible or registered changes. ADR 0007 holds:
 - `docs/agents/factory.md`: drop life targets from builds; gate on
   `SeptaskMac` and `swift build`; note that life issues live in septena-life.
 - `docs/README.md`: move life docs out of the index (list below); index this
-  plan; change `SEPTASK_BACKEND.md` §11 to point here.
+  plan; change `SEPTENA_BACKEND.md` §11 to point here.
 - `README.md`: the task app only, with a link to septena-life.
 
 **septena-life:**
@@ -330,7 +330,7 @@ Nothing user-visible or registered changes. ADR 0007 holds:
 
 Prerequisites:
 
-- P1. The task cutover is done (`docs/SEPTASK_BACKEND.md` §9): the backend owns
+- P1. The task cutover is done (`docs/SEPTENA_BACKEND.md` §9): the backend owns
   tasks on every device, and the life app has frozen its CloudKit task types.
   §11 puts the split after the cutover; this plan keeps that order.
 - P2. mz creates the empty repo `michellzappa/septena-life` and says so in #84.
@@ -378,7 +378,7 @@ build of the named schemes. Gates use the Mac schemes (watchOS runtime gap,
 
 9. One commit here: delete the life targets and paths (§1, §2.4), the life
    docs (with pointers), life CI steps; rewrite `CLAUDE.md`, `README.md`,
-   `docs/README.md`, `docs/agents/factory.md`, `SEPTASK_BACKEND.md` §11.
+   `docs/README.md`, `docs/agents/factory.md`, `SEPTENA_BACKEND.md` §11.
    Gate: `swift build`, `SeptaskMac`, CI green.
 10. Transfer the life issues, update `../septena-site` changelog sync, close #84.
 

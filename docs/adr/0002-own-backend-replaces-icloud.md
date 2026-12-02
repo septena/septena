@@ -10,7 +10,7 @@
 - Claude reads the private CloudKit database through a web token that lives
   about 8 hours. Apple gives no server-side refresh. Claude loses access
   whenever no device opened the app recently
-  (`docs/SEPTASK_BACKEND.md` §2).
+  (`docs/SEPTENA_BACKEND.md` §2).
 - CloudKit has no Android or web client, and no server can act on the data
   while every device sleeps.
 - The features we want next all need a server that owns the data: linked
@@ -21,7 +21,7 @@
 Septena and Septask leave iCloud. The data moves to an own backend at
 `api.septena.app`: Cloudflare Workers, one Durable Object per user (SQLite),
 R2 for files, Sign in with Apple. SwiftData stays as the local cache. The
-migration is its own track, specified in `docs/SEPTASK_BACKEND.md`, and runs
+migration is its own track, specified in `docs/SEPTENA_BACKEND.md`, and runs
 separately from the feature specs that depend on it.
 
 ## Consequences
@@ -39,5 +39,5 @@ separately from the feature specs that depend on it.
 
 ## Links
 
-- `docs/SEPTASK_BACKEND.md`
+- `docs/SEPTENA_BACKEND.md`
 - ADR 0003, 0004, 0005 depend on this ADR.

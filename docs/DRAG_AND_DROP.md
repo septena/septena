@@ -6,7 +6,7 @@ moves (project → area, reordering areas/projects). Structured to extend to oth
 draggable domains later, but this note is normative for tasks only.
 
 Companion docs: `docs/ORDERING_AND_HEADINGS_PLAN.md` (the `position` /
-`kind=="heading"` model), `docs/SEPTASK.md` (shared-folder / composition-root
+`kind=="heading"` model), `docs/SEPTENA.md` (shared-folder / composition-root
 rules), `docs/IDENTIFIERS.md` (the id/FK contracts a drop rewrites).
 
 ---

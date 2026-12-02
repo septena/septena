@@ -2,7 +2,7 @@
 import AppKit
 import SwiftUI
 
-// SeptaskKit — the AppKit shell spike (see docs/SEPTASK.md).
+// SeptaskKit — the AppKit shell spike (see docs/SEPTENA.md).
 //
 // Evaluates porting SeptaskMac's keyboard surfaces to AppKit: a native
 // NSSplitViewController window (NSOutlineView sidebar + NSTableView task list)

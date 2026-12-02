@@ -112,7 +112,7 @@ export interface Env {
   TOKENS: KVNamespace;   // MCP grants: access and refresh tokens (src/shadow/tokens.ts)
   CLIENTS: KVNamespace;  // DCR client registrations
 
-  // Task backend (docs/SEPTASK_BACKEND.md in the app repo)
+  // Task backend (docs/SEPTENA_BACKEND.md in the app repo)
   TASK_STORE: DurableObjectNamespace<TaskStore>; // one object per user
   /// Global identity table (`provider:subject` -> `userId`, ADR 0016 #168).
   /// Bound in wrangler.toml; optional on Env so isolated unit tests need not wire it.
