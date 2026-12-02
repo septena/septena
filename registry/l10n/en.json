@@ -3253,12 +3253,6 @@
       "surfaces.prompts.placesScreen.emptyStates.emptySectionTasks.title"
     ]
   },
-  "No projects in this area yet.": {
-    "text": "No projects in this area yet.",
-    "paths": [
-      "surfaces.prompts.placesScreen.emptyStates.emptyAreaProjects.title"
-    ]
-  },
   "No repeating tasks": {
     "text": "No repeating tasks",
     "paths": [
@@ -5541,6 +5535,12 @@
       "surfaces.prompts.items.deleteArea.variants.tasksOnly.message",
       "surfaces.prompts.items.deleteArea.variants.projectsAndTasks.message",
       "surfaces.prompts.items.deleteProject.variants.withTasks.message"
+    ]
+  },
+  "The tasks on this device could not be removed, so nothing was replaced. Sign in again to try once more.": {
+    "text": "The tasks on this device could not be removed, so nothing was replaced. Sign in again to try once more.",
+    "paths": [
+      "surfaces.accountSwitch.copy.failedReplace.label"
     ]
   },
   "The work goes on elsewhere, in an issue or smaller tasks.": {

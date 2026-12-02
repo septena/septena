@@ -117,7 +117,11 @@ import {
   type LogbookTab,
   type ParsedWebRoute,
 } from "@/lib/routes";
-import { AccountSwitchRequiredError, type AccountSwitchSummary } from "@/lib/sync/accountSwitch";
+import {
+  AccountSwitchReplaceFailedError,
+  AccountSwitchRequiredError,
+  type AccountSwitchSummary,
+} from "@/lib/sync/accountSwitch";
 import {
   WebSyncEngine,
   needsFixedRepeatPrompt,
@@ -240,6 +244,9 @@ const INBOX_FILING_FIELDS = ["area", "project", "scheduled", "today", "status", 
 const INBOX_TITLE = DESTINATIONS.find((d) => d.id === "inbox")?.title ?? "Inbox";
 const AREA_PROJECTS_HEADING =
   SURFACES_CATALOG.prompts.placesScreen.labels.find((l) => l.id === "areaProjectsHeading")?.label ?? "Projects";
+const ACCOUNT_SWITCH_FAILED_REPLACE =
+  SURFACES_CATALOG.accountSwitch.copy.find((copy) => copy.id === "failedReplace")?.label ??
+  "The tasks on this device could not be removed, so nothing was replaced. Sign in again to try once more.";
 /** Keyboard row id of the "New Project" line on an area page's project card. */
 const AREA_NEW_PROJECT_ROW = "new-project";
 const WEEKLY_SWEEP_NOTICE = NOTICES.find((n) => n.id === "weeklySweep")!;
@@ -594,6 +601,7 @@ export function SeptenaApp() {
   const [accountSwitch, setAccountSwitch] = useState<
     { userId: string; summary: AccountSwitchSummary } | null
   >(null);
+  const [accountSwitchReplaceFailed, setAccountSwitchReplaceFailed] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // Contact Support (ADR 0054): the modal and the unread replies' dot.
   // Beta mode (SUPPORT_SPEC §11.2) is the same form with diagnostics always on.
@@ -957,10 +965,23 @@ export function SeptenaApp() {
 
   const handleSignedIn = useCallback(
     async (session: SessionResponse) => {
+      setAccountSwitchReplaceFailed(false);
       signedInHereRef.current = true;
-      await beginSession(session.userId);
+      try {
+        await beginSession(session.userId);
+      } catch (error) {
+        if (!(error instanceof AccountSwitchReplaceFailedError)) throw error;
+        signedInHereRef.current = false;
+        try {
+          await api.signOut();
+        } catch {
+          // The session is dropped locally either way (`signOut` clears it in `finally`).
+        }
+        setAccountSwitchReplaceFailed(true);
+        setBootPhase("signed_out");
+      }
     },
-    [beginSession],
+    [api, beginSession],
   );
 
   // Finish an OIDC provider-link redirect returning to `/?oidc_link=1&oidc_code=...`
@@ -992,6 +1013,7 @@ export function SeptenaApp() {
       const pending = accountSwitch;
       if (!pending) return;
       setAccountSwitch(null);
+      setAccountSwitchReplaceFailed(false);
       if (choice === "replace") {
         undoStack.clear();
         setExpandedTaskId(null);
@@ -1001,7 +1023,10 @@ export function SeptenaApp() {
         try {
           await beginSession(pending.userId, true);
           return;
-        } catch {
+        } catch (error) {
+          if (error instanceof AccountSwitchReplaceFailedError) {
+            setAccountSwitchReplaceFailed(true);
+          }
           // The replace did not start: fall through and sign out, keeping
           // whatever is still on this device, so the app never stays on Loading.
         }
@@ -5023,6 +5048,7 @@ export function SeptenaApp() {
           language={prefs.language}
           isDark={isDark}
           dayISO={todayYMD}
+          accountSwitchError={accountSwitchReplaceFailed ? registryText(ACCOUNT_SWITCH_FAILED_REPLACE, prefs.language) : null}
           onSignedIn={(s) => void handleSignedIn(s)}
         />
         {settingsModal}

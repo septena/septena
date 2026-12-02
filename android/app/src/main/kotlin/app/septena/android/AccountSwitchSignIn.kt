@@ -3,6 +3,7 @@ package app.septena.android
 import app.septena.android.auth.AccountSwitchChoice
 import app.septena.android.auth.AccountSwitchDecision
 import app.septena.android.auth.AccountSwitchRules
+import app.septena.android.auth.AccountSwitchReplaceFailedException
 import app.septena.android.auth.AccountSwitchSummary
 import app.septena.core.generated.RegistryEntityNames
 import app.septena.transport.SessionTokens
@@ -53,6 +54,9 @@ suspend fun AndroidAppGraph.signIn(
             credentials.adopt(tokens)
         } catch (error: Exception) {
             withContext(NonCancellable) { revoke(tokens) }
+            if (error is AccountWipeRolledBackException) {
+                throw AccountSwitchReplaceFailedException(error)
+            }
             throw error
         }
         return null

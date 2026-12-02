@@ -3009,6 +3009,7 @@ enum RegistryDeviceSignIn {
 enum RegistryAccountSwitch {
   static let title: String = RegistryL10n.t("Replace the tasks on this device?")
   static let body: String = RegistryL10n.t("You signed in with a different account. The tasks on this device belong to the account you used before. They are removed from this device, and this account’s tasks take their place.")
+  static let failedReplace: String = RegistryL10n.t("The tasks on this device could not be removed, so nothing was replaced. Sign in again to try once more.")
   static let tasksOne: String = RegistryL10n.t("1 task is on this device.")
   static let tasksOther: String = RegistryL10n.t("{count} tasks are on this device.")
   static let unsentOne: String = RegistryL10n.t("1 change was not sent yet and will be lost.")

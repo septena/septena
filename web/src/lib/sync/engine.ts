@@ -29,6 +29,7 @@ import {
   type RescheduleMode,
 } from "../fixedRepeat";
 import {
+  AccountSwitchReplaceFailedError,
   AccountSwitchRequiredError,
   decideAccountSwitch,
   type AccountSwitchSummary,
@@ -222,7 +223,12 @@ export class WebSyncEngine {
       throw new AccountSwitchRequiredError(decision.summary);
     }
     if (decision.kind !== "keep") {
-      await this.store.clearAll();
+      try {
+        await this.store.clearAll();
+      } catch {
+        this.stopped = true;
+        throw new AccountSwitchReplaceFailedError();
+      }
     }
     await this.store.setUserId(userId);
     const snapshot = await this.store.loadSnapshot();
