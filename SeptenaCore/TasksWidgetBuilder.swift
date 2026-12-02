@@ -63,19 +63,11 @@ enum TasksWidgetBuilder {
     let projectByID = Dictionary(uniqueKeysWithValues: structure.projects.map { ($0.id, $0) })
     let places = Places(areaByID: areaByID, projectByID: projectByID)
 
-    let (todayTasks, triageTasks) = LocalCache.todayAndTriage(in: context)
+    let (todayTasks, _) = LocalCache.todayAndTriage(in: context)
 
-    // Per docs/TASK_WIDGETS_SPEC.md §7: Inbox band items sit at the top of
-    // Today (matching Today badge semantics), deduplicated by id. Inbox is a
-    // band on Today, never a list of its own (spec §6.1).
-    var seenToday = Set<String>()
-    var combinedToday: [SeptenaTask] = []
-    for t in triageTasks {
-      if seenToday.insert(t.id).inserted { combinedToday.append(t) }
-    }
-    for t in todayTasks {
-      if seenToday.insert(t.id).inserted { combinedToday.append(t) }
-    }
+    // Inbox holds temporary decisions, not the day's work: the Today widget
+    // leaves it out, as the sidebar's Today count does (docs/WIDGETS_V2_SPEC.md §6.1).
+    let combinedToday = todayTasks.filter { !$0.isInTriageBand }
 
     func smart(_ id: RegistryDestinationID, _ kind: TasksWidgetListKind, _ tasks: [SeptenaTask]) -> ListSource {
       ListSource(
@@ -183,7 +175,7 @@ enum TasksWidgetBuilder {
       count: tasks.count,
       items: items,
       key: key,
-      inboxCount: source.kind == .today ? tasks.filter(\.isInTriageBand).count : 0,
+      inboxCount: 0,
       doneItems: doneItems
     )
   }
@@ -212,7 +204,7 @@ enum TasksWidgetBuilder {
       onToday: task.isOnToday || (box == .done && task.today),
       faded: task.isFaded,
       repeats: task.recurrence != nil,
-      inInbox: box == .done ? false : task.isInTriageBand,
+      inInbox: false,
       placeKind: placeTitle == nil ? nil : (project != nil ? .project : .area),
       placeEmoji: placeTitle == nil ? nil : area?.emoji,
       tagIds: task.tags,

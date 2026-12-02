@@ -108,8 +108,10 @@ private struct HomeTasksWidgetView: View {
   private var items: RowItems {
     RowItems(density, hideSubtitle: entry.configuration.hideSubtitle, small: small)
   }
-  /// A small widget always uses the tight spacing, so four rows fit.
-  private var rowSpacing: CGFloat { small ? CGFloat(RegistryTokens.Spacing.xs) : WidgetSpacing.row(density) }
+  /// A small or medium widget uses the tight spacing, so the density's rows fit.
+  private var rowSpacing: CGFloat {
+    small || size == "medium" ? CGFloat(RegistryTokens.Spacing.xs) : WidgetSpacing.row(density)
+  }
   private var roomy: Bool { density.id == .roomy }
 
   var body: some View {
@@ -131,16 +133,8 @@ private struct HomeTasksWidgetView: View {
 
   private var showsDone: Bool { entry.configuration.showCompleted && !list.doneItems.isEmpty }
 
-  /// Inbox items sit first on Today, as a band (spec §6.1).
-  private var band: [TasksWidgetTaskItem] { list.kind == .today ? list.items.filter(\.inInbox) : [] }
-  private var rest: [TasksWidgetTaskItem] { list.kind == .today ? list.items.filter { !$0.inInbox } : list.items }
-
-  /// The rows the density allows for this family; the band header takes one
-  /// slot in roomy density.
-  private var budget: Int {
-    let rows = density.rows[size] ?? 4
-    return max(1, rows - (roomy && !small && !band.isEmpty ? 1 : 0))
-  }
+  /// The rows the density allows for this family.
+  private var budget: Int { max(1, density.rows[size] ?? 4) }
 
   /// Fit the rows to the height: fewer rows when the density's count does not
   /// fit (a larger text size, a larger row spacing).
@@ -148,6 +142,7 @@ private struct HomeTasksWidgetView: View {
     if small {
       // A small widget always shows its full budget. The last row gives up
       // the tail of its title to the "+N more" count (mz, 2026-12-01).
+      // Every size does this now: a line of its own cost a row (mz, 2026-12-02).
       rowStack(limit: budget)
     } else {
       fittedRows
@@ -163,31 +158,22 @@ private struct HomeTasksWidgetView: View {
   }
 
   private func rowStack(limit: Int) -> some View {
-    let open = Array((band + rest).prefix(limit))
-    let shownBand = open.filter(\.inInbox).count
+    let open = Array(list.items.prefix(limit))
     let done = showsDone ? Array(list.doneItems.prefix(max(0, limit - open.count))) : []
     let hidden = max(0, list.count - open.count)
     return VStack(alignment: .leading, spacing: rowSpacing) {
-      if shownBand > 0 && roomy && !small {
-        BandHeader(count: list.inboxCount)
-          .transition(reduceMotion ? .identity : .push(from: .bottom))
-      }
       ForEach(Array(open.enumerated()), id: \.element.id) { index, item in
         TaskRowView(item: item, list: list, day: entry.snapshot.day, palette: palette, items: items, small: small, roomy: roomy,
-                    more: small && hidden > 0 && done.isEmpty && index == open.count - 1 ? RegistryWidgets.more(count: hidden) : nil)
+                    more: hidden > 0 && done.isEmpty && index == open.count - 1 ? RegistryWidgets.more(count: hidden) : nil)
           .transition(reduceMotion ? .identity : .push(from: .bottom))
-        // Compact density draws the band as a divider under its last row.
-        if shownBand > 0 && !roomy && index == shownBand - 1 && index < open.count - 1 {
-          Divider()
-        }
       }
       ForEach(done) { item in
         TaskRowView(item: item, list: list, day: entry.snapshot.day, palette: palette, items: items, small: small, roomy: roomy)
           .transition(reduceMotion ? .identity : .push(from: .bottom))
       }
       Spacer(minLength: 0)
-      if hidden > 0 && !(small && done.isEmpty) {
-        // "+N more" sits in the bottom-right corner, under the rows.
+      if hidden > 0 && !done.isEmpty {
+        // With done rows below, "+N more" sits in the bottom-right corner, under the rows.
         HStack {
           Spacer(minLength: 0)
           Text(RegistryWidgets.more(count: hidden))
@@ -201,21 +187,6 @@ private struct HomeTasksWidgetView: View {
 
 // MARK: - Rows
 
-/// The band over the Inbox rows on Today (`destinations.json` `inbox.title`).
-private struct BandHeader: View {
-  let count: Int
-
-  var body: some View {
-    HStack(spacing: 4) {
-      Text(RegistryDestinations.byId[.inbox]?.title ?? "")
-        .widgetFont(.band, weight: .semibold)
-      Text("\(count)")
-        .widgetFont(.band)
-    }
-    .foregroundStyle(.secondary)
-  }
-}
-
 private struct TaskRowView: View {
   let item: TasksWidgetTaskItem
   let list: TasksWidgetListSummary
@@ -224,7 +195,7 @@ private struct TaskRowView: View {
   let items: RowItems
   let small: Bool
   let roomy: Bool
-  /// The "+N more" count, drawn at the right end of the last row of a small widget.
+  /// The "+N more" count, drawn at the right end of the last row.
   var more: String? = nil
 
   private var isDone: Bool { item.box == .done }
@@ -412,6 +383,9 @@ private struct WidgetListHeader: View {
         .widgetFont(compact ? .body : .header, weight: .semibold)
         .foregroundStyle(palette.glyph(iconID))
         .widgetAccentable()
+        // The glyph centres over the checkboxes below: the same width as a
+        // row's box target (mz, 2026-12-02).
+        .frame(width: WidgetBox.size + 8)
 
       Text(list.title)
         .widgetFont(compact ? .body : .header, weight: .semibold)

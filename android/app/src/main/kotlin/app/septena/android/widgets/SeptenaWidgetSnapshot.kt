@@ -126,7 +126,7 @@ internal object SeptenaWidgetLoader {
     /**
      * The rows of one widget: its list (any smart list, a project or an area), its tag, and its
      * options. Rows follow the app's list rules: the core's membership, a tracked task out of a
-     * place, Inbox first on Today. At most [maxRows] rows (`maxItemsPerList`); the rest is
+     * place, no Inbox on Today. At most [maxRows] rows (`maxItemsPerList`); the rest is
      * `overflowCount`.
      */
     suspend fun loadList(
@@ -200,8 +200,9 @@ internal object SeptenaWidgetLoader {
                 else -> snap.area == target.id && !membership.isTracked && !faded
             }
             if (!listed) continue
+            // Inbox holds temporary decisions, not the day's work: Today leaves it out.
+            if (target.isToday && membership.inTodayInbox) continue
 
-            val inInbox = target.isToday && membership.inTodayInbox
             val isProposal = TaskProvenance.isInboxProposal(membership.inTriageBand, snap.source)
             val dueDay = snap.deadline?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() }
             val (deadlineText, deadlineRed) = when {
@@ -232,7 +233,6 @@ internal object SeptenaWidgetLoader {
                     showsTodayMark = showsTodayMark,
                     isFaded = faded,
                     isProposal = isProposal,
-                    inInbox = inInbox,
                 ),
                 day = schedDay,
                 startTime = snap.startTime ?: "99:99",
@@ -243,7 +243,7 @@ internal object SeptenaWidgetLoader {
         val order = if (target.kind == WidgetListTarget.SMART && target.id == RegistryDestinationIds.UPCOMING) {
             compareBy<Candidate>({ it.day ?: LocalDate.MAX }, { it.startTime }, { it.pos }, { it.row.title.lowercase() })
         } else {
-            compareBy<Candidate>({ if (it.row.inInbox) 0 else 1 }, { it.pos }, { it.row.title.lowercase() })
+            compareBy<Candidate>({ it.pos }, { it.row.title.lowercase() })
         }
         val open = candidates.sortedWith(order).map(Candidate::row)
         val done = doneToday.sortedWith(compareBy({ it.first }, { it.second.title.lowercase() })).map { it.second }
@@ -290,7 +290,7 @@ internal object SeptenaWidgetLoader {
             rows = shown,
             overflowCount = (all.size - shown.size).coerceAtLeast(0),
             emptyLabel = emptyLabel,
-            inboxCount = open.count { it.inInbox },
+            
         )
     }
 
