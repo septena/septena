@@ -48,3 +48,11 @@ export class AccountSwitchRequiredError extends Error {
     this.summary = summary;
   }
 }
+
+/** The local transaction that would replace another account's data failed and rolled back. */
+export class AccountSwitchReplaceFailedError extends Error {
+  constructor() {
+    super("The local account replace failed before changing task data.");
+    this.name = "AccountSwitchReplaceFailedError";
+  }
+}

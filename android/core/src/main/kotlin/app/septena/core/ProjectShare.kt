@@ -52,7 +52,7 @@ data class ProjectShare(
 }
 
 /**
- * An invite link: `https://api.septena.app/join/<token>` or `septask://join/<token>`.
+ * An invite link: `https://api.septena.app/join/<token>` `septask://join/<token>` or `septena://join/<token>` (#856).
  * Anything else is null.
  */
 object ShareInviteLink {
@@ -63,7 +63,7 @@ object ShareInviteLink {
         val path = uri.path.orEmpty().split('/').filter(String::isNotEmpty)
         val token = when {
             uri.scheme == "https" && uri.host.equals(host, ignoreCase = true) && path.size == 2 && path[0] == "join" -> path[1]
-            uri.scheme == "septask" && uri.authority == "join" && path.size == 1 -> path[0]
+            (uri.scheme == "septask" || uri.scheme == "septena") && uri.authority == "join" && path.size == 1 -> path[0]
             else -> null
         }
         return token?.takeIf(TOKEN::matches)

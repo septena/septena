@@ -245,7 +245,7 @@ enum SeptaskMacRuntime {
 }
 
 /// macOS composition root. The AppKit shell is the default window on macOS
-/// (docs/SEPTASK.md, "AppKit shell on macOS"), so the app's launch work runs
+/// (docs/SEPTENA.md, "AppKit shell on macOS"), so the app's launch work runs
 /// here rather than in a SwiftUI scene's `.task` — the SwiftUI window is
 /// suppressed at launch and only opens on request.
 @MainActor
@@ -315,7 +315,7 @@ final class SeptaskMacAppDelegate: NSObject, NSApplicationDelegate {
 }
 #endif
 
-/// Routes `septask://` deep links from widgets and iCal events (`quick-add`,
+/// Routes `septask://` and `septena://` deep links from widgets and iCal events (`quick-add`,
 /// `list/<id>`, `task/<id>`) into the active iOS or macOS shell.
 @MainActor
 enum SeptaskDeepLinkRouter {

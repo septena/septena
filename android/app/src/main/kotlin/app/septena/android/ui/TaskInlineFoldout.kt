@@ -1,5 +1,6 @@
 package app.septena.android.ui
 
+import app.septena.ui.formatShortLocalDay
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -85,6 +86,7 @@ import app.septena.core.generated.RegistryTaskDetail
 import app.septena.core.longValue
 import app.septena.core.stringValue
 import app.septena.ui.AgentSparkleBubbleGlyph
+import app.septena.ui.TaskBoxMarks
 import app.septena.ui.AttachmentSmallGlyph
 import app.septena.ui.BellSmallGlyph
 import app.septena.ui.CalendarSmallGlyph
@@ -97,6 +99,7 @@ import app.septena.ui.RepeatSmallGlyph
 import app.septena.ui.PlusGlyph
 import app.septena.ui.SeptenaGlyph
 import app.septena.ui.SeptenaIconKind
+import app.septena.ui.projectIconKind
 import app.septena.ui.SeptenaTaskCheckbox
 import app.septena.ui.StarGlyph
 import app.septena.ui.TagSmallGlyph
@@ -143,6 +146,8 @@ internal fun TaskInlineFoldout(
     isStillOpen: () -> Boolean = { false },
     /** Called at each user write and completion, before it runs (Inbox zero, spec §2 item 3). */
     onUserWrite: () -> Unit = {},
+    /** The marks the row drew in its box before it opened: the box keeps them (ADR 0068, #1091). */
+    boxMarks: TaskBoxMarks? = null,
 ) {
     val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
     val labels = remember(languageTag) { TaskDetailLabels.fromRegistry(languageTag) }
@@ -457,7 +462,7 @@ internal fun TaskInlineFoldout(
     LaunchedEffect(taskId, draftCanFocus) {
         if (draftCanFocus) runCatching { titleFocus.requestFocus() }
     }
-    val completeAction = RegistryCatalog.actionTitle(RegistryActionIds.TASK_TOGGLE_COMPLETE, languageTag = languageTag).orEmpty()
+    val completeAction = toggleCompleteLabel(selectedProject?.isChecklist == true, isCompleted, languageTag)
     val openAction = RegistryCatalog.actionTitle(RegistryActionIds.TASK_OPEN, languageTag = languageTag).orEmpty()
     val collapseAction = RegistryCatalog.actionTitle(RegistryActionIds.DO_DONE, languageTag = languageTag).orEmpty()
     val addChecklistAction = RegistryCatalog.actionTitle(RegistryActionIds.TASK_ADD_CHECKLIST_ITEM, languageTag = languageTag).orEmpty()
@@ -732,6 +737,10 @@ internal fun TaskInlineFoldout(
                         accessibilityLabel = completeAction,
                         isDark = isDark,
                         onToggle = ::toggleComplete,
+                        dashed = boxMarks?.dashed == true && !isCompleted,
+                        cornerDot = boxMarks?.cornerDot == true,
+                        boxOpacity = boxMarks?.boxOpacity ?: 1f,
+                        innerMark = boxMarks?.innerMark,
                     )
                     Spacer(modifier = Modifier.width(TaskCardMetrics.IconTextGap))
                     Box(modifier = Modifier.weight(1f)) {
@@ -820,8 +829,11 @@ internal fun TaskInlineFoldout(
                                         InlineTitleTokens.Kind.Today ->
                                             SeptenaGlyph(kind = SeptenaIconKind.Today, tint = tint, size = 13.dp)
                                         InlineTitleTokens.Kind.Date -> CalendarSmallGlyph(tint = tint, size = 13.dp)
-                                        InlineTitleTokens.Kind.Project ->
-                                            SeptenaGlyph(kind = SeptenaIconKind.Project, tint = tint, size = 13.dp)
+                                        InlineTitleTokens.Kind.Project -> SeptenaGlyph(
+                                            kind = projectIconKind(data?.projects?.any { it.id == token.id && it.isChecklist } == true),
+                                            tint = tint,
+                                            size = 13.dp,
+                                        )
                                         InlineTitleTokens.Kind.Area ->
                                             SeptenaGlyph(kind = SeptenaIconKind.Area, tint = tint, size = 13.dp)
                                     }
@@ -1098,7 +1110,7 @@ internal fun TaskInlineFoldout(
                                     tint = accent,
                                     icon = { tint ->
                                         SeptenaGlyph(
-                                            kind = if (selectedProject != null) SeptenaIconKind.Project else SeptenaIconKind.Area,
+                                            kind = selectedProject?.let { projectIconKind(it.isChecklist) } ?: SeptenaIconKind.Area,
                                             tint = tint,
                                             size = 13.dp,
                                         )

@@ -4,10 +4,10 @@ What the AppKit shell (`Septask/SeptaskKit*.swift`) still lacks versus the
 SwiftUI task surface it replaced on macOS. **This file is only the gap list.**
 
 - Context, the decision, the working rules, and the AppKit hazards that cost a
-  session each live in `docs/SEPTASK.md` ("AppKit shell on macOS"). Read that
+  session each live in `docs/SEPTENA.md` ("AppKit shell on macOS"). Read that
   first.
 - Surface tiers (popover / command panel / alert) are in
-  `docs/SEPTASK_APPKIT_SURFACES.md`.
+  `docs/SEPTENA_APPKIT_SURFACES.md`.
 - The port's history — what landed when, and why each thing was built the way
   it was — is in git. `git log --follow docs/APPKIT_PARITY.md` reaches
   the session-by-session record this file used to carry inline.

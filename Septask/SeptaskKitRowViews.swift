@@ -910,6 +910,17 @@ enum KitGlyph {
     return image
   }
 
+  /// A project's glyph by the one rule (`ProjectGlyph`, #1061): the progress
+  /// ring, or the dashed ring of a Checklist project. Every AppKit surface
+  /// that draws a project glyph calls this.
+  static func project(_ glyph: ProjectGlyph, tint: NSColor = .secondaryLabelColor,
+                      diameter: CGFloat = 14) -> NSImage {
+    switch glyph {
+    case .progress(let value): return progress(value, tint: tint, diameter: diameter)
+    case .checklist: return checklist(tint: tint, diameter: diameter)
+    }
+  }
+
   /// `SidebarAreaRow`'s filler dot — deliberately solid, so it never reads as
   /// a checkable or progress ring. `diameter` scales the whole image (dot
   /// inset stays proportional) — the group header passes a bigger one.

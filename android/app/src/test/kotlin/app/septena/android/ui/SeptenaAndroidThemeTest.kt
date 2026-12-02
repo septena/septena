@@ -1,5 +1,7 @@
 package app.septena.android.ui
 
+import app.septena.ui.FruitAccents
+import app.septena.ui.registryThemeColors
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Test

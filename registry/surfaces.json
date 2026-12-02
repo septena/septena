@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Notices, destructive/fork prompts, toast contracts, and task composer/inspector attribute definitions (ADR 0015, docs/SEPTASK_APPKIT_SURFACES.md).",
+  "description": "Notices, destructive/fork prompts, toast contracts, and task composer/inspector attribute definitions (ADR 0015, docs/SEPTENA_APPKIT_SURFACES.md).",
   "notices": {
     "maxConcurrentExplainers": 1,
     "dismissTitle": "Dismiss",
@@ -494,10 +494,6 @@
         }
       ],
       "emptyStates": [
-        {
-          "id": "emptyAreaProjects",
-          "title": "No projects in this area yet."
-        },
         {
           "id": "emptyAreaTasks",
           "title": "No open tasks in this area yet."
@@ -1012,6 +1008,10 @@
       {
         "id": "body",
         "label": "You signed in with a different account. The tasks on this device belong to the account you used before. They are removed from this device, and this account’s tasks take their place."
+      },
+      {
+        "id": "failedReplace",
+        "label": "The tasks on this device could not be removed, so nothing was replaced. Sign in again to try once more."
       },
       {
         "id": "tasksOne",
@@ -1938,6 +1938,8 @@
     "addItemToGroup": "Add item to {group}",
     "onList": "On list",
     "checked": "Checked",
+    "check": "Check",
+    "uncheck": "Uncheck",
     "chooseGroup": "Choose group",
     "moveToGroup": "Move to group",
     "ungrouped": "Ungrouped",
@@ -2169,6 +2171,13 @@
         "when": "An agent handed the task over for review."
       },
       {
+        "id": "taskRow.filingSuggestion",
+        "form": "pill",
+        "face": "sans",
+        "icon": "action.move_to",
+        "when": "An Inbox row on Today with a filing suggestion: the arrow, the list's glyph and its name. One tap moves the task to that list."
+      },
+      {
         "id": "taskRow.tracked",
         "form": "pill",
         "face": "sans",
@@ -2279,7 +2288,7 @@
   "reviewRow": {
     "id": "reviewRow",
     "featureId": "lists.review",
-    "description": "One row design for every Review group but Tracked and Faded (docs/REVIEW_SPEC.md §2): the group's icon in the checkbox column, the title, a context line of at most contextMaxLines lines, and a meta line \"Area › Project · {age}\". {ago} is the full relative time (\"4 hours ago\", \"yesterday\").",
+    "description": "One row design for every Review group but Faded (docs/REVIEW_SPEC.md §2): the group's icon in the checkbox column, the title, a context line of at most contextMaxLines lines, and a meta line \"Area › Project · {age}\". {ago} is the full relative time (\"4 hours ago\", \"yesterday\").",
     "contextMaxLines": 2,
     "age": {
       "questions": {
@@ -2299,6 +2308,9 @@
       },
       "stopped": {
         "format": "updated {ago}"
+      },
+      "tracked": {
+        "format": "tracked {ago}"
       }
     }
   }

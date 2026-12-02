@@ -91,6 +91,29 @@ which parts a tester used and when, never what they wrote. The app shows a
 Today card that opens the project, and nothing else. The rules for each
 measurement are in the spec, §7.
 
+## Amendment 4 (2026-12-02): Android joins through Google Play
+
+The beta had one road in: TestFlight. Android testers need their own.
+
+16. **The join form asks for a device:** Apple (iPhone, iPad, Mac) or Android.
+    `POST /v1/beta/join` takes `platform` (`apple` or `android`, default
+    `apple`). One code works for both. A tester who joined on one platform and
+    asks for the other gets it added, and keeps the join date.
+17. **Google Play is the Android road.** Play lists testers only as Google
+    Groups, so the Play internal testing track lists one group, and a join
+    adds the email to that group (Cloud Identity Groups API, a service account
+    that manages the group). The tester opens the track's opt-in link with the
+    Google account of the phone and installs from Play. Google sends no mail,
+    so the welcome mail carries the link. The email must be the Google account
+    email, which is also the email the Pro year matches.
+18. **The group lives on the Centaur Labs Google account**, next to the Play
+    developer account (Organization, Centaur Labs OÜ).
+19. **Backend settings:** `PLAY_GROUP_NAME` (`groups/<id>`),
+    `PLAY_GROUPS_SA_JSON` (service account key) and `PLAY_OPTIN_URL`. Without
+    all three, an Android join answers 503 `unavailable`. `beta_testers` gains
+    `platform` (`apple` | `android` | `both`). TestFlight feedback import
+    stays Apple only.
+
 ## Links
 
 - Spec: `docs/BETA_ONBOARDING_SPEC.md`

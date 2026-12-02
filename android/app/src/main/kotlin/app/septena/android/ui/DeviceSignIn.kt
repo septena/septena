@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import app.septena.android.AndroidAppGraph
 import app.septena.android.auth.AccountSwitchChoice
+import app.septena.android.auth.AccountSwitchReplaceFailedException
 import app.septena.android.auth.AccountSwitchSummary
 import app.septena.android.signIn
 import app.septena.core.JsonValue
@@ -100,7 +101,7 @@ private val accountSwitch: JsonValue.ObjectValue?
 
 /** The ids of surfaces.json `accountSwitch.copy`. */
 @Suppress("EnumEntryName")
-internal enum class AccountSwitchCopy { body, tasksOne, tasksOther, unsentOne, unsentOther, export, replace, cancel }
+internal enum class AccountSwitchCopy { body, tasksOne, tasksOther, unsentOne, unsentOther, export, replace, cancel, failedReplace }
 
 /** The account-switch question's title (surfaces.json `accountSwitch.title`), localized. */
 internal fun accountSwitchTitle(languageTag: String): String =
@@ -123,6 +124,13 @@ internal fun accountSwitchMessage(summary: AccountSwitchSummary, languageTag: St
     if (summary.unsent > 0) lines += count(AccountSwitchCopy.unsentOne, AccountSwitchCopy.unsentOther, summary.unsent)
     return lines.joinToString("\n\n")
 }
+
+internal fun accountSwitchFailureText(error: Throwable, languageTag: String, fallback: String): String =
+    if (error is AccountSwitchReplaceFailedException) {
+        accountSwitchCopy(AccountSwitchCopy.failedReplace, languageTag)
+    } else {
+        fallback
+    }
 
 /**
  * Stores a new session from any sign-in method, as device approval always did. Another account's session
@@ -194,7 +202,7 @@ internal fun DeviceSignInPanel(
                                 }
                             }.onFailure {
                                 if (it is CancellationException) throw it
-                                step = SignInStep.Failed(it.message ?: unreachable)
+                                step = SignInStep.Failed(accountSwitchFailureText(it, languageTag, it.message ?: unreachable))
                             }
                             return@LaunchedEffect
                         }

@@ -966,14 +966,14 @@ function validateTaskRow(surfaces, icons, tokens, caps) {
   }
 }
 
-// The Review row (docs/REVIEW_SPEC.md §2): one age format per Review group but Tracked and Faded.
+// The Review row (docs/REVIEW_SPEC.md §2): one age format per Review group but Faded.
 function validateReviewRow(surfaces, dests, caps) {
   const r = surfaces.reviewRow;
   assert(r && r.featureId in caps.capabilities, "surfaces.json: reviewRow needs a known featureId");
   assert(Number.isInteger(r.contextMaxLines) && r.contextMaxLines > 0, "surfaces.json: reviewRow.contextMaxLines is not a positive integer");
   const review = dests.destinations.find((d) => d.id === "review");
-  // Tracked (ADR 0066) and Faded draw their own rows.
-  const groups = (review?.groups ?? []).map((g) => g.id).filter((id) => id !== "faded" && id !== "tracked");
+  // Faded draws its own row.
+  const groups = (review?.groups ?? []).map((g) => g.id).filter((id) => id !== "faded");
   for (const id of groups) {
     const f = r.age?.[id]?.format;
     assert(typeof f === "string" && f.includes("{ago}"), `surfaces.json: reviewRow.age.${id}.format needs {ago}`);
@@ -1349,6 +1349,18 @@ function validatePlans(plans, icons, caps, importSources) {
   assert(plans.trial.kind === "reverse", "plans.json: trial.kind must be reverse (ADR 0010: one server-side trial, no store offer)");
   assert(plans.trial.title.includes(String(plans.trial.days)), "plans.json: trial.title must state trial.days");
 
+  // App Store Connect price points above €100 end in .99 (e.g. 13999, 20999),
+  // while display labels show calm whole euros (€140, €210). Accept either
+  // the exact decimal amount or the rounded whole unit when within 1 minor unit.
+  const hasAmountToken = (text, num) =>
+    new RegExp(`(^|\\D)${String(num).replace(".", "\\.")}(\\D|$)`).test(text);
+  const matchesAmount = (text, amountMinor) => {
+    const exact = amountMinor / 100;
+    if (hasAmountToken(text, exact)) return true;
+    const rounded = Math.round(exact);
+    return Math.abs(amountMinor - rounded * 100) <= 1 && hasAmountToken(text, rounded);
+  };
+
   const priceIds = new Set();
   for (const pr of plans.prices) {
     assert(!priceIds.has(pr.id), `plans.json: duplicate price "${pr.id}"`);
@@ -1357,8 +1369,7 @@ function validatePlans(plans, icons, caps, importSources) {
     assert(Number.isInteger(pr.amountMinor) && pr.amountMinor > 0, `plans.json: price ${pr.id} amountMinor must be a positive integer`);
     assert(pr.currency === "EUR", `plans.json: price ${pr.id} currency must be EUR`);
     assert(["year", "month"].includes(pr.interval), `plans.json: price ${pr.id} unknown interval "${pr.interval}"`);
-    const whole = String(pr.amountMinor / 100);
-    assert(pr.label.includes(whole), `plans.json: price ${pr.id} label must state ${whole}`);
+    assert(matchesAmount(pr.label, pr.amountMinor), `plans.json: price ${pr.id} label must state ${pr.amountMinor / 100}`);
   }
   assert(plans.prices.filter((x) => x.highlighted).length === 1, "plans.json: exactly one price must be highlighted");
   // Benefits (docs/PREMIUM_LANGUAGE.md): each states its plan's value, so the
@@ -1391,9 +1402,8 @@ function validatePlans(plans, icons, caps, importSources) {
     assert(Number.isInteger(pr.amountMinor) && pr.amountMinor > 0, `plans.json: pro price ${pr.id} amountMinor must be a positive integer`);
     assert(pr.currency === "EUR", `plans.json: pro price ${pr.id} currency must be EUR`);
     assert(["year", "month"].includes(pr.interval), `plans.json: pro price ${pr.id} unknown interval "${pr.interval}"`);
-    const whole = String(pr.amountMinor / 100);
-    assert(pr.label.includes(whole), `plans.json: pro price ${pr.id} label must state ${whole}`);
-    assert(proLevel.detail.includes(whole), `plans.json: the pro level detail must state ${whole}`);
+    assert(matchesAmount(pr.label, pr.amountMinor), `plans.json: pro price ${pr.id} label must state ${pr.amountMinor / 100}`);
+    assert(matchesAmount(proLevel.detail, pr.amountMinor), `plans.json: the pro level detail must state ${pr.amountMinor / 100}`);
   }
   assert(Array.isArray(plans.proPrices) && plans.proPrices.length > 0, "plans.json: proPrices missing (ADR 0059)");
 
@@ -1408,7 +1418,7 @@ function validatePlans(plans, icons, caps, importSources) {
   assert(Number.isInteger(pass.amountMinor) && pass.amountMinor > 0, "plans.json: pass.amountMinor must be a positive integer");
   assert(pass.currency === "EUR", "plans.json: pass.currency must be EUR");
   for (const f of ["title", "detail", "label", "rateDetail", "action"]) assert(typeof pass[f] === "string" && pass[f].length > 0, `plans.json: pass.${f} missing`);
-  assert(pass.label.includes(String(pass.amountMinor / 100)), `plans.json: pass.label must state ${pass.amountMinor / 100}`);
+  assert(matchesAmount(pass.label, pass.amountMinor), `plans.json: pass.label must state ${pass.amountMinor / 100}`);
 
   assert(JSON.stringify(plans.levels.map((l) => l.id)) === JSON.stringify(PLAN_LEVELS), `plans.json: levels must be ${PLAN_LEVELS.join(", ")}`);
   assert(JSON.stringify(plans.cards.map((c) => c.id)) === JSON.stringify(PLAN_LEVELS), `plans.json: cards must be ${PLAN_LEVELS.join(", ")}`);
@@ -2821,7 +2831,9 @@ function generateSwift(bundle) {
   const checklist = surfaces.checklistProjects;
   // A Checklist is the standard project list (#860): Apple reads only the
   // copy of its three differences (check, Checked, add-field suggestions).
-  for (const field of ["addItem", "onList", "checked"]) {
+  // `check` / `uncheck` name the toggle and its undo step for a Checklist
+  // item, where other rows say Complete (#1061).
+  for (const field of ["addItem", "onList", "checked", "check", "uncheck"]) {
     const swiftName = "checklist" + field[0].toUpperCase() + field.slice(1);
     lines.push(`  static let ${swiftName}: String = ${L(checklist[field], checklist, field)}`);
   }

@@ -1,5 +1,6 @@
 package app.septena.android.ui
 
+import app.septena.ui.sharingCopyText
 import android.content.Context
 import android.content.Intent
 import android.text.format.DateUtils
@@ -105,12 +106,7 @@ internal enum class SharingCopy(private val key: String? = null) {
 }
 
 /** One line of surfaces.json `sharing.copy`, localized. */
-internal fun sharingCopy(id: SharingCopy, languageTag: String): String {
-    val entries = (sharing?.fields?.get("copy") as? JsonValue.ArrayValue)?.values.orEmpty()
-    val entry = entries.firstOrNull { (it as? JsonValue.ObjectValue)?.fields?.get("id").stringValue() == id.id }
-        as? JsonValue.ObjectValue
-    return registryText(entry?.fields?.get("label").stringValue(), languageTag)
-}
+internal fun sharingCopy(id: SharingCopy, languageTag: String): String = sharingCopyText(id.id, languageTag)
 
 /** What to tell the user about a failed sharing call. A plan limit shows its upsell (registry/plans.json). */
 private fun sharingError(failure: Throwable, languageTag: String): String {

@@ -42,10 +42,9 @@ export function validateCast(people, { tokens, caps, inboxTitle }, assert) {
   const accents = new Set(tokens.fruitAccents.map((item) => item.id));
   const textures = new Set(tokens.textures.map((item) => item.id));
   for (const id of FEATURES) assert(caps.capabilities[id]?.ios === "ships", `cast: every person shows ${id}, which does not ship on ios`);
-  // The cast leans on the core ICP (multi-area operators who use AI every day):
-  // most people are core, so a random pick usually shows one (mz, 2026-11-28).
-  const core = people.filter(({ person }) => person.icp?.core === true).length;
-  assert(core * 2 > people.length, `cast: ${core} of ${people.length} people are core ICP; more than half must be`);
+  // The cast is AI-native operators only (mz, 2026-12-02, ADR 0030): every
+  // person is core ICP, a multi-area operator who hands real work to an agent.
+  for (const { file, person } of people) assert(person.icp?.core === true, `cast/${file}: every person is core ICP (icp.core true)`);
   const owners = { name: new Map(), look: new Map(), title: new Map() };
   const own = (kind, value, id) => {
     const holder = owners[kind].get(value);

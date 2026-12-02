@@ -1487,8 +1487,8 @@ struct QuickDropProjectTray: View {
 
   private func projectDropRow(_ project: Project, indented: Bool) -> some View {
     HStack(spacing: 8) {
-      ProjectProgressIcon(progress: projectProgress[project.id] ?? 0,
-                          tint: Theme.inkSecondary, diameter: 14)
+      ProjectGlyphIcon(glyph: ProjectGlyph(project, ratios: projectProgress),
+                       tint: Theme.inkSecondary, diameter: 14)
         .frame(width: 20, alignment: .center)
       Text(project.title)
         .font(.septenaTaskTitle)

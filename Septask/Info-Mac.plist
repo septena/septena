@@ -38,6 +38,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>septask</string>
+				<string>septena</string>
 			</array>
 		</dict>
 	</array>

@@ -154,5 +154,5 @@ begin; does not block Launch.
 - Clients: `#21` Web client · `#20` Android client · `#136` Windows client
 - Related ADRs: ADR 0002 (own backend), ADR 0007 (Septena is the task app),
   ADR 0008 (agent loop in store), ADR 0013 (native Windows on Android Kotlin)
-- Related specs: `docs/SETTINGS_FLATTEN_SPEC.md`, `docs/SEPTASK_APPKIT_SURFACES.md`,
+- Related specs: `docs/SETTINGS_FLATTEN_SPEC.md`, `docs/SEPTENA_APPKIT_SURFACES.md`,
   `docs/DesignSpec.md`, Starlings `/product/feature-map-septena-task-app`

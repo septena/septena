@@ -14,12 +14,12 @@
     { "id": "tag", "type": "tag", "title": "Tag", "detail": "Show only tasks with this tag.", "default": null },
     { "id": "density", "type": "enum", "title": "Density", "default": "roomy", "values": [ { "id": "compact", "title": "Compact" }, { "id": "roomy", "title": "Roomy" } ] },
     { "id": "showCompleted", "type": "bool", "title": "Show completed today", "default": false },
-    { "id": "hideSubtitle", "type": "bool", "title": "Hide area and project", "default": false }
+    { "id": "hideSubtitle", "type": "bool", "title": "Hide area and project", "default": true }
   ],
   "lists": { "destinations": ["today", "upcoming", "anytime", "starred"], "places": ["project", "area"], "default": "today" },
   "density": {
-    "compact": { "rowSpacing": "xs", "rows": { "small": 3, "medium": 5, "large": 11, "extraLarge": 16 }, "rowItems": ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.time", "taskRow.starred"] },
-    "roomy":   { "rowSpacing": "sm", "rows": { "small": 3, "medium": 4, "large": 8,  "extraLarge": 13 }, "rowItems": ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.time", "taskRow.starred", "place"] }
+    "compact": { "rowSpacing": "xs", "rows": { "small": 5, "medium": 6, "large": 12, "extraLarge": 16 }, "rowItems": ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.scheduled", "taskRow.time", "taskRow.starred"] },
+    "roomy":   { "rowSpacing": "sm", "rows": { "small": 4, "medium": 5, "large": 9,  "extraLarge": 13 }, "rowItems": ["taskRow.box.today", "taskRow.box.faded", "taskRow.deadline", "taskRow.scheduled", "taskRow.time", "taskRow.starred", "place"] }
   },
   "controls": [
     { "id": "quickAdd", "featureId": "widgets.controls", "title": "Quick Add", "icon": "action.add", "action": "quickAdd" },

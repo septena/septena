@@ -181,9 +181,12 @@ final class SeptaskKitMovePicker {
       ?? MoveRowCell(identifier: identifier)
     let entry = rows[row]
     let checked = currentDestination.map { $0 == entry.destination } ?? false
-    let progress = entry.projectId.flatMap { progressByProject[$0] } ?? 0
+    let glyph = entry.projectId.map {
+      ProjectGlyph(projectId: $0, projects: StructureCache.snapshot(in: context).projects,
+                   ratios: progressByProject)
+    } ?? .progress(0)
     cell.configure(destination: entry.destination, emoji: entry.emoji, title: entry.title,
-                   indent: entry.indent, progress: progress, checked: checked)
+                   indent: entry.indent, glyph: glyph, checked: checked)
     return cell
   }
 
@@ -235,7 +238,7 @@ final class SeptaskKitMovePicker {
     required init?(coder: NSCoder) { fatalError("MoveRowCell is code-only") }
 
     func configure(destination: KitMoveMenu.Destination, emoji emojiGlyph: String?,
-                   title titleText: String, indent: Bool, progress: Double, checked: Bool) {
+                   title titleText: String, indent: Bool, glyph: ProjectGlyph, checked: Bool) {
       leadingConstraint.constant = indent ? KitSurface.listInset + 24 : KitSurface.listInset
       switch destination {
       case .none:
@@ -258,7 +261,7 @@ final class SeptaskKitMovePicker {
         }
         title.font = .systemFont(ofSize: SeptaskKitTheme.taskTitle.pointSize, weight: .semibold)
       case .project:
-        icon.image = KitGlyph.progress(progress, tint: SeptaskKitTheme.inkSecondary, diameter: 12)
+        icon.image = KitGlyph.project(glyph, tint: SeptaskKitTheme.inkSecondary, diameter: 12)
         icon.contentTintColor = nil
         icon.isHidden = false
         emoji.isHidden = true

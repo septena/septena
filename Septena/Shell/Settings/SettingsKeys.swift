@@ -1,6 +1,6 @@
 // Device-local settings keys (@AppStorage / UserDefaults). Extracted from
 // SettingsView.swift so shells that don't compile the full Settings surface
-// (Septena) can still read the shared keys — see docs/SEPTASK.md.
+// (Septena) can still read the shared keys — see docs/SEPTENA.md.
 
 import Foundation
 

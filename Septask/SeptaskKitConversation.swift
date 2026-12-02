@@ -507,12 +507,14 @@ final class KitConversationView: NSView {
     return block
   }
 
-  /// Agent status with the human's stop, while the agent owes the next move
-  /// (Claude assigned, no open question, not terminal). Stopped: the backend
-  /// refuses every agent write until Resume (ADR 0008).
+  /// Agent status with the human's stop while an agent owes the next move
+  /// (Claude assigned or actively claimed, no open question, not terminal).
+  /// Stopped: the backend refuses every agent write until Resume (ADR 0008).
   private func agentRow() -> NSView? {
     let stopped = convo.stoppedAt != nil
-    guard !convo.isTerminal, openQuestion == nil, stopped || convo.assignee == .claude else { return nil }
+    guard !convo.isTerminal,
+          openQuestion == nil,
+          stopped || convo.assignee == .claude || convo.isClaimed(at: DayClock.appNow) else { return nil }
     let text = stopped
       ? String(localized: "Agent work stopped", comment: "SeptaskKit: the user stopped agent work on a task")
       : convo.isClaimed(at: DayClock.appNow)

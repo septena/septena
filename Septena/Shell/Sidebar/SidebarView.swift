@@ -1186,8 +1186,7 @@ struct SidebarRootView: View {
     #if os(iOS)
     cardRow(.project(id: project.id)) {
       SidebarProjectRow(name: project.title,
-                        isChecklist: project.checklistMode != nil,
-                        progress: projectProgress[project.id] ?? 0,
+                        glyph: ProjectGlyph(project, ratios: projectProgress),
                         count: projectOpenCount[project.id] ?? 0,
                         share: project.share)
     } menu: {
@@ -1196,8 +1195,7 @@ struct SidebarRootView: View {
     #else
     navRow(.project(id: project.id)) {
       SidebarProjectRow(name: project.title,
-                        isChecklist: project.checklistMode != nil,
-                        progress: projectProgress[project.id] ?? 0,
+                        glyph: ProjectGlyph(project, ratios: projectProgress),
                         count: projectOpenCount[project.id] ?? 0,
                         share: project.share)
     }
@@ -1970,9 +1968,8 @@ struct AreaIcon: View {
 
 struct SidebarProjectRow: View {
   let name: String
-  var isChecklist: Bool = false
-  /// Fraction of tasks done (0...1). 0 → empty ring, 1 → filled disc.
-  var progress: Double = 0
+  /// The project's ring or Checklist ring (`ProjectGlyph`).
+  var glyph: ProjectGlyph = .progress(0)
   // Keep the project completion glyph consistent with the rest of the
   // project/area UI (group headers, area rows, project detail).
   var tint: Color = Theme.inkSecondary
@@ -1982,14 +1979,8 @@ struct SidebarProjectRow: View {
 
   var body: some View {
     HStack(spacing: Theme.sidebarRowSpacing) {
-      Group {
-        if isChecklist {
-          ProjectChecklistIcon(tint: tint)
-        } else {
-          ProjectProgressIcon(progress: progress, tint: tint, diameter: nil)
-        }
-      }
-      .frame(width: Theme.sidebarIconSize + 4, alignment: .center)
+      ProjectGlyphIcon(glyph: glyph, tint: tint)
+        .frame(width: Theme.sidebarIconSize + 4, alignment: .center)
       Text(name)
         .scaledFont(size: Theme.sidebarTitleSize, weight: Theme.sidebarTitleWeight)
         .foregroundStyle(SidebarRowTitleStyle.color)
@@ -2094,6 +2085,28 @@ struct ProjectChecklistIcon: View {
       .rotationEffect(.degrees(-90))
       .frame(width: resolvedDiameter, height: resolvedDiameter)
       .padding(resolvedLineWidth / 2)
+  }
+}
+
+/// A project's glyph by the one rule (`ProjectGlyph`, #1061): the progress
+/// ring, or the dashed ring of a Checklist project. Every SwiftUI surface
+/// that draws a project glyph uses this view.
+struct ProjectGlyphIcon: View {
+  let glyph: ProjectGlyph
+  let tint: Color
+  var diameter: CGFloat? = nil
+  var lineWidth: CGFloat? = nil
+  /// The progress arc's own tint (see `ProjectProgressIcon.arcTint`).
+  var arcTint: Color? = nil
+
+  var body: some View {
+    switch glyph {
+    case .progress(let progress):
+      ProjectProgressIcon(progress: progress, tint: tint, diameter: diameter,
+                          lineWidth: lineWidth, arcTint: arcTint)
+    case .checklist:
+      ProjectChecklistIcon(tint: tint, diameter: diameter, lineWidth: lineWidth)
+    }
   }
 }
 

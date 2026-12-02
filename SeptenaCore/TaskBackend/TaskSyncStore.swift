@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-// The task-sync client's own persistent state (docs/SEPTASK_BACKEND.md §6.5):
+// The task-sync client's own persistent state (docs/SEPTENA_BACKEND.md §6.5):
 //
 //   - the OUTBOX: ops not yet confirmed by the backend, in enqueue order;
 //   - the SHADOW: per row, the field values this device last sent or last

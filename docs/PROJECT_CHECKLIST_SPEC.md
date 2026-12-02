@@ -37,12 +37,14 @@ Clients call these functions through the core. They never re-implement them. Vec
 
 ## Registry copy
 
-`registry/surfaces.json` `checklistProjects` holds the copy, with keys in `registry/l10n`: **Checklist** (`checklist`), **Project** (`project`), **Project type** (`projectType`), **Checked**, **On list**, **Add item**, **Add "…"** (`addTyped`, placeholder `title`), and the group titles per key (`groups`: Produce, Dairy, Bakery, Meat & Seafood, Pantry, Frozen). **Use as Checklist** is the `project.useAsChecklist` action in `registry/actions.json`, in the `sidebar.project` menu. Clients never hard-code these words.
+`registry/surfaces.json` `checklistProjects` holds the copy, with keys in `registry/l10n`: **Checklist** (`checklist`), **Project** (`project`), **Project type** (`projectType`), **Checked**, **On list**, **Add item**, **Add "…"** (`addTyped`, placeholder `title`), **Check** (`check`), **Uncheck** (`uncheck`), and the group titles per key (`groups`: Produce, Dairy, Bakery, Meat & Seafood, Pantry, Frozen). **Use as Checklist** is the `project.useAsChecklist` action in `registry/actions.json`, in the `sidebar.project` menu. Clients never hard-code these words.
 
 ## Host contract
 
 - **Check action.** On every surface where a project row can be checked (project list, Today, search, quick views), the check control on a row whose project has a non-null `checklistMode` applies `checklistCheckPatch`, not task completion.
 - **Undo of a check.** Before the client applies the check patch, it snapshots the row's values for every key in the patch. Undo writes the snapshot back, so the date returns. Record the entry on the platform's shared Undo stack at the user gesture, never a custom toast or a mutator-level record.
+- **Project glyph.** A Checklist project draws the dashed Checklist ring wherever a project glyph shows (sidebar, page title, group headers, the area page, pickers, menus, search, the composer and inspector list pill, the filing capsule and the leave chip). Every other project draws its progress ring. Apple reads the one rule from `ProjectGlyph` (`SeptenaCore/ProjectGlyph.swift`), drawn by `ProjectGlyphIcon` (SwiftUI) and `KitGlyph.project` (AppKit) (#1061).
+- **Check wording.** For a Checklist item the complete toggle and its Undo say **Check** / **Uncheck** (`checklistProjects.check`, `checklistProjects.uncheck`), never Complete. A toast after a check says **Checked**.
 - **Checked group.** After the active rows, the client shows one **Checked** group built from `checked`, expanded by default, with the platform's existing collapsible group. A fully checked project stays in the sidebar and opens to the Checked group.
 - **Add field.** The standard add field at the bottom of the project. While the user types, show suggestions from `matches`:
   - A checked match shows its title and saved group, for example **Greek yogurt · Dairy**. Choosing it reopens that row.

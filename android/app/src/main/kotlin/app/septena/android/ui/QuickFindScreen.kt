@@ -35,7 +35,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.septena.android.AndroidAppGraph
+import androidx.compose.foundation.layout.width
 import app.septena.ui.ChevronLeftGlyph
+import app.septena.ui.PlaceGlyph
+import app.septena.ui.PlaceGlyphView
 import app.septena.core.QuickFindCopy
 import app.septena.core.QuickFindResult
 import app.septena.core.QuickFindTarget
@@ -47,6 +50,8 @@ fun QuickFindScreen(
     graph: AndroidAppGraph,
     onBack: () -> Unit,
     onSelect: (QuickFindTarget) -> Unit,
+    /** The glyph of an area or project result; null draws none (tasks). */
+    placeGlyph: (QuickFindTarget) -> PlaceGlyph? = { null },
 ) {
     val factory = remember(graph) { QuickFindViewModelFactory(graph) }
     val viewModel: QuickFindViewModel = viewModel(factory = factory)
@@ -113,6 +118,17 @@ fun QuickFindScreen(
                         ListItem(
                             headlineContent = { Text(result.title) },
                             supportingContent = subtitle?.let { { Text(it) } },
+                            leadingContent = placeGlyph(result.target)?.let { glyph ->
+                                {
+                                    Box(contentAlignment = Alignment.Center, modifier = Modifier.width(24.dp)) {
+                                        PlaceGlyphView(
+                                            glyph = glyph,
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                                            size = 17.dp,
+                                        )
+                                    }
+                                }
+                            },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { onSelect(result.target) },

@@ -1,0 +1,64 @@
+{
+  "version": 1, "id": "ops",
+  "who": "Runs operations at a twenty-person company that leases cargo bikes to bakeries and florists. Gives an agent the vendor comparisons and the first draft of every policy. Looking for a flat with a partner.",
+  "icp": { "core": true, "cohort": "dailyAI" },
+  "people": ["Farah", "Bram"],
+  "look": { "accent": "colorful", "texture": "washiPaper", "appearance": "light" },
+  "areas": [{ "title": "Operations", "emoji": "🛠️" }, { "title": "People", "emoji": "🧑‍🤝‍🧑" }, { "title": "Fleet", "emoji": "🚲" }, { "title": "Home", "emoji": "📦" }],
+  "projects": [{ "title": "Office move", "area": "Operations" }, { "title": "Expense policy", "area": "People", "progress": 0.5 }, { "title": "Flat hunt", "area": "Home", "progress": 0.3 }],
+  "moments": [{
+    "id": "move", "plot": "The team moves into the new office in a week, and the flat by the canal has a second viewing.",
+    "project": "Office move", "order": ["Office move", "Expense policy", "Flat hunt"], "rolledIn": 1,
+    "tasks": [
+      { "id": "seats", "title": "Seat plan for the new floor", "group": "Office move", "today": true, "unread": true, "notes": "Support sits away from the kitchen. Farah wants the mechanics near the loading door." },
+      { "id": "fibre", "title": "Get the fibre line in before the move", "group": "Office move", "today": true, "notes": "The installer needs two weeks and a signature from the building manager." },
+      { "id": "movers", "title": "Book the movers", "group": "Office move", "today": true },
+      { "id": "cards", "title": "Key cards for twenty people", "group": "Office move", "today": true },
+      { "id": "measure", "title": "Measure the meeting room", "group": "Office move", "done": true },
+      { "id": "pickup", "title": "Tell customers the pickup point moves", "group": "Inbox", "today": true, "proposal": true },
+      { "id": "plants", "title": "plants?", "group": "Inbox", "today": true, "muted": true },
+      { "id": "receipts", "title": "Collect the receipts from sales", "group": "Expense policy", "today": true },
+      { "id": "meals", "title": "Rules for meals with customers", "group": "Expense policy", "today": true, "muted": true },
+      { "id": "viewing", "title": "Viewing with Bram at six", "group": "Flat hunt", "today": true }
+    ],
+    "capture": { "title": "Ask Farah who gets a parking spot", "group": "Office move" },
+    "anytime": ["fibre", "movers", "receipts", "meals", "viewing"], "picked": ["movers", "viewing"],
+    "open": ["seats", "fibre"],
+    "file": { "title": "Who pays to clean the old office?", "notes": "The contract says we leave it as we found it. Farah says that was eight years ago.", "with": ["pickup", "movers", "receipts"] },
+    "dated": { "title": "Moving day", "notes": "Everyone works from home. Bram helps with the van after lunch.", "when": 5, "due": 6 },
+    "repeating": { "title": "Fleet report to Farah", "group": "Fleet", "notes": "Bikes out, bikes in repair, and one thing that broke twice.", "repeat": "Every {weekday}", "with": ["fibre", "receipts"] },
+    "attachments": { "task": "cards", "notes": "Twenty cards, four of them for the mechanics on the late shift. Farah has the list of who starts in January.", "files": ["card-list.pdf", "door-plan.pdf"] },
+    "upcoming": [
+      { "in": 1, "tasks": [{ "id": "bank", "title": "Change the address at the bank", "group": "Operations" }] },
+      { "in": 2, "tasks": [{ "ref": "meals", "due": 5 }, { "id": "pension", "title": "Pension payments", "group": "People", "repeat": "Every month" }] },
+      { "in": 3, "tasks": [{ "id": "canal", "title": "Second viewing, the flat by the canal", "group": "Flat hunt", "notes": "Bram measures the hall for the bike." }] },
+      { "in": 5, "tasks": [{ "id": "farewell", "title": "Drinks in the old office", "group": "Operations" }] },
+      { "in": 7, "tasks": ["repeating", { "id": "insure", "title": "Sign the new office insurance", "group": "Operations", "files": ["office-insurance.pdf"] }] }
+    ],
+    "agent": {
+      "title": "Compare four moving companies", "notes": "Twenty desks, the server cabinet and forty boxes. One weekday, done by five.", "due": 4,
+      "question": "What counts most?", "options": ["Done in one day", "Lowest price"],
+      "artifact": "Mover comparison",
+      "bodies": ["Only the second firm does it in one day, with two vans and six people. It costs €3,900, which is €700 more than the cheapest.", "The fourth firm is the cheapest at €3,200, but it needs two days and moves the server cabinet last."],
+      "otherBody": "All four can move twenty desks and the server cabinet. Looking at it your way: {answer}",
+      "otherAnswer": "Who has moved a server cabinet before",
+      "handoff": "Read the comparison", "acceptance": "You can book one firm today.",
+      "ask": {"header": "Priority", "descriptions": ["The second firm, €3,900. Two vans, six people, one day.", "The fourth firm, €3,200. Two days, and the server cabinet last."], "next": {"header": "Columns", "question": "What should the comparison add?", "options": [{"label": "Insurance", "description": "What each firm covers if a screen breaks."}, {"label": "Packing", "description": "Whether they bring boxes and pack the desks."}, {"label": "Past offices", "description": "What other offices said about each firm."}]}}
+    },
+    "discuss": {
+      "title": "Answer the team about the window desks", "group": "Office move", "notes": "Six people asked for a desk by the window. There are four.",
+      "question": "How do you want to decide it?", "options": ["Swap every three months", "Draw names"],
+      "artifact": "Message to the team",
+      "bodies": ["About the window desks: there are four, and six of you asked. We swap every three months, starting with the people who sit furthest from a window now.", "About the window desks: there are four, and six of you asked. We draw names on the first morning, and the draw holds until summer."],
+      "otherBody": "About the window desks: there are four, and six of you asked. Here is how we decide: {answer}",
+      "otherAnswer": "Support gets them, they are on calls all day",
+      "draftHandoff": "Read the message", "handoff": "Your next step: post it in the team channel", "acceptance": "The team knows how the window desks work.",
+      "with": ["seats", "movers", "receipts", "viewing"]
+    },
+    "review": [
+      { "title": "Compare four moving companies", "group": "Office move", "note": "Four firms by price, days and the server cabinet. One price had no VAT, so I added it.", "artifact": "Mover comparison" },
+      { "title": "Draft the new expense policy", "group": "Expense policy", "note": "Two pages on meals, travel and bikes. Farah asked for one line on tips.", "artifact": "Expense policy" }
+    ],
+    "faded": ["Plant wall for the entrance", "Name the meeting rooms", "Try a four day week in August", "Write the onboarding guide", "Bike to work scheme", "Print the fleet map", "Visit the depot in Utrecht", "Swap the coffee machine", "Learn the new payroll screen", "Paint the bike room", "Ask Bram about the shelves", "Label every cable", "Lost and found box", "Read the book on leases"]
+  }]
+}

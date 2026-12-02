@@ -23,7 +23,7 @@ struct SeptaskRootView: View {
   // inherits `@Observable` environment, but the quick-add path presents
   // AddTaskPage directly (not via AddInfoSheet), and a sheet that reparents
   // must not be left guessing — a missing object is a hard launch trap
-  // (docs/SEPTASK.md P1 env-injection note).
+  // (docs/SEPTENA.md P1 env-injection note).
   @Environment(DayClock.self) private var dayClock
   @Environment(TaskMutator.self) private var taskMutator
   @Environment(AreasMutator.self) private var areasMutator

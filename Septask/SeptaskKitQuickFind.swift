@@ -325,7 +325,18 @@ final class SeptaskKitQuickFind {
     let cell = surface.tableView.makeView(withIdentifier: identifier, owner: nil) as? HitCell
       ?? HitCell(identifier: identifier)
     let hit = hits[row]
-    cell.configure(symbol: hit.symbol, title: hit.title, subtitle: hit.subtitle)
+    // A project hit wears the sidebar's glyph: its ring or its Checklist ring.
+    let image: NSImage?
+    if case .project(let project) = hit {
+      let context = LocalStore.shared.container.mainContext
+      image = KitGlyph.project(
+        ProjectGlyph(project, ratios: LocalCache.projectCompletionRatios(in: context)),
+        tint: SeptaskKitTheme.inkSecondary, diameter: 12)
+    } else {
+      image = NSImage(systemSymbolName: hit.symbol, accessibilityDescription: nil)?
+        .withSymbolConfiguration(.init(pointSize: 11, weight: .regular))
+    }
+    cell.configure(image: image, title: hit.title, subtitle: hit.subtitle)
     return cell
   }
 
@@ -365,9 +376,8 @@ final class SeptaskKitQuickFind {
 
     required init?(coder: NSCoder) { fatalError("HitCell is code-only") }
 
-    func configure(symbol: String, title titleText: String, subtitle subtitleText: String) {
-      icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
-        .withSymbolConfiguration(.init(pointSize: 11, weight: .regular))
+    func configure(image: NSImage?, title titleText: String, subtitle subtitleText: String) {
+      icon.image = image
       title.stringValue = titleText
       subtitle.stringValue = subtitleText
     }

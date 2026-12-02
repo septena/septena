@@ -86,6 +86,8 @@ enum class TaskRowPartKind {
     Restore,
     FadedActions,
     Accept,
+    /** The Inbox "Move to" pill (`taskRow.filingSuggestion`), on the meta line. */
+    FilingSuggestion,
     Tracked,
     TrackedLink,
     Waiting,
@@ -110,14 +112,15 @@ enum class TaskRowPartKind {
          * area or project name, in registry order. Placement is geometry, which
          * the registry leaves to the shell (ADR 0068).
          */
-        val secondLine: Set<TaskRowPartKind> = setOf(Waiting, Assignee, Tags)
+        val secondLine: Set<TaskRowPartKind> = setOf(Waiting, Assignee, Tags, FilingSuggestion)
     }
 }
 
 /**
  * Today mark inside the checkbox (ADR 0068 §3): on every list but Today, an
  * open, committed task that is on Today. No mark on a done, cancelled, proposal
- * or faded row, and none when the red Today deadline already shows (#854).
+ * or faded row, and none when the red Today deadline already shows (#854). A deleted
+ * task is never `isOnToday`: the core's membership gives deleted rows none (#1091).
  */
 fun TaskListItem.showsTodayMark(showTodayIndicator: Boolean): Boolean =
     showTodayIndicator && isOnToday && !isCompleted && !isCancelled && !isProposal && !isFaded && !deadlineIsToday

@@ -272,9 +272,27 @@ enum TaskUndo {
   @discardableResult
   static func toggleProjectChecklist(id: String, mutator: TaskMutator) -> Bool {
     guard let change = mutator.toggleProjectChecklist(id: id) else { return false }
-    record(name: String(localized: "Check Checklist Item", comment: "Undo action name"),
+    // "Undo Check" / "Undo Uncheck": the registry's words for a Checklist
+    // item, never Complete (#1061).
+    let checked = change.after["status"] == .string(TaskStatus.checklistChecked.rawValue)
+    record(name: checked ? RegistrySurfaces.checklistCheck : RegistrySurfaces.checklistUncheck,
            undo: { mutator.restoreChecklistFields(id: id, from: change.after, to: change.before) },
            redo: { mutator.restoreChecklistFields(id: id, from: change.before, to: change.after) })
+    return true
+  }
+
+  /// Done from a Do (Mac Do screen, iOS Do sheet): the same write and undo
+  /// step as the row's checkbox. A Checklist item takes the checklist check
+  /// and its snapshot undo, never a completion (#1061). Returns true when the
+  /// write committed.
+  @discardableResult
+  static func completeOne(id: String, mutator: TaskMutator) -> Bool {
+    if mutator.isProjectChecklistItem(id: id) {
+      return toggleProjectChecklist(id: id, mutator: mutator)
+    }
+    guard mutator.complete(id: id) else { return false }
+    recordCompletion(ids: [id], wasDone: false, mutator: mutator)
+    mutator.acknowledge(id: id)
     return true
   }
 

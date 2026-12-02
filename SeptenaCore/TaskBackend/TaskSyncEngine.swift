@@ -2,7 +2,7 @@ import Foundation
 import Observation
 import SwiftData
 
-// The app-side task sync client (docs/SEPTASK_BACKEND.md §6, §7, §9).
+// The app-side task sync client (docs/SEPTENA_BACKEND.md §6, §7, §9).
 // Active only in Septena, which is backend-only and never starts CloudKit
 // (phase 4, 2026-11-19). In Septena every entry point is a no-op.
 //
@@ -178,9 +178,7 @@ final class TaskSyncEngine {
   /// account stays the owner of this device's data. Signing in again asks
   /// again and retries the wipe.
   struct AccountSwitchFailed: LocalizedError {
-    var errorDescription: String? {
-      "The tasks on this device could not be removed, so nothing was replaced. Sign in again to try once more."
-    }
+    var errorDescription: String? { RegistryAccountSwitch.failedReplace }
   }
 
   /// Asks the user before a sign-in with another account replaces the tasks on
@@ -260,6 +258,8 @@ final class TaskSyncEngine {
     SeptenaLog.info("[TaskSync] started since=\(since) pending=\(pendingOps)")
     // An avatar edit made offline before the last quit (#857).
     AvatarStore.shared.flushIfPending()
+    // The widgets' own session, when the shared item is missing (ADR 0073).
+    Task { @MainActor in await WidgetSession.mintIfNeeded() }
     Task { @MainActor in
       if !self.deviceNotSyncing {
         await self.runSync(reconcileFirst: true)
@@ -1743,6 +1743,10 @@ final class TaskSyncEngine {
     Task { @MainActor in await PlanStatus.shared.refresh() }
     AvatarStore.shared.accountSignedIn(changedAccount: changedAccount)
     Self.onSignInHook?()
+    Task { @MainActor in
+      if changedAccount { await WidgetSession.signOut() }
+      await WidgetSession.mintIfNeeded()
+    }
   }
 
   /// Signs out a session `signIn` did not adopt. `lastUserID` stays.
@@ -1764,6 +1768,7 @@ final class TaskSyncEngine {
     pollTask = nil
     disconnectSocket()
     await client.signOut()
+    await WidgetSession.signOut()
     signedIn = TaskBackendClient.hasSession
     lastError = nil
     deviceNotSyncing = false

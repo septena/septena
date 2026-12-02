@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_tasks_name">Tarefas</string>
+    <string name="widget_tasks_description">Conclua tarefas de qualquer lista.</string>
     <string name="widget_today_name">Hoje</string>
     <string name="widget_today_description">Tarefas de hoje com conclusão em um toque.</string>
     <string name="widget_upcoming_name">Próximas</string>

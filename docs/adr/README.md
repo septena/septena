@@ -40,7 +40,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0033](0033-no-github-integration-issue-links-are-references.md) | Drop the GitHub integration; issue links are references | accepted |
 | [0034](0034-companion-devices-get-a-limited-session.md) | Give companion devices a limited session and a small verb set | accepted |
 | [0035](0035-companion-voice-is-push-to-talk-and-confirmed.md) | Make companion voice push-to-talk, unstored and confirmed | accepted |
-| [0036](0036-plan-ladder-one-agent-then-three.md) | Four plan levels: an account adds the server, Plus adds more than one (amends 0010, 0023) | accepted, presentation amended by 0037 |
+| [0036](0036-plan-ladder-one-agent-then-three.md) | Four plan levels: an account adds the server, Plus adds more than one (amends 0010, 0023) | accepted, presentation amended by 0037; agent rows, Logbook rule and trial superseded by 0075 |
 | [0037](0037-show-free-plus-and-planned-pro.md) | Show three plans: Free, Plus and a planned Pro (amends 0036) | accepted |
 | [0038](0038-agents-are-the-integrations.md) | Agents are the integrations; Septena connects to no source (extends 0033, amends 0003) | accepted |
 | [0039](0039-unanswered-proposals-expire.md) | An unanswered agent proposal expires to the Faded pile | accepted |
@@ -77,6 +77,8 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0070](0070-the-week-is-a-chapter.md) | The week is a chapter: a review day, a Someday horizon and a weekly journal (amends 0006, 0069) | accepted |
 | [0072](0072-native-core-budget-1-125-mib.md) | The native core budget is 1.125 MiB (amends 0025) | accepted |
 | [0073](0073-widgets-write-and-refresh-on-their-own.md) | Widgets write and refresh on their own, through their own session and a widget push | accepted |
+| [0074](0074-backend-scales-by-sharding-global-objects.md) | The backend scales by sharding its global objects | accepted |
+| [0075](0075-plans-sell-memory-not-agents.md) | Plans sell memory and people, not agents (supersedes part of 0036; amends 0010, 0045, 0052) | accepted |
 
 ## Template
 

@@ -112,8 +112,10 @@ print_fingerprints() {
   security find-generic-password -s "$svc" -a "$ACCOUNT" -w | base64 -d > "$tmp/k.p12"
   echo ""
   echo "=== $label (alias: $alias) ==="
-  openssl pkcs12 -in "$tmp/k.p12" -nokeys -passin "pass:$pw" 2>/dev/null \
-    | openssl x509 -noout -subject -dates -fingerprint -sha1 -fingerprint -sha256
+  openssl pkcs12 -in "$tmp/k.p12" -nokeys -passin "pass:$pw" 2>/dev/null > "$tmp/c.pem"
+  openssl x509 -in "$tmp/c.pem" -noout -subject -dates
+  openssl x509 -in "$tmp/c.pem" -noout -fingerprint -sha1
+  openssl x509 -in "$tmp/c.pem" -noout -fingerprint -sha256
   unset pw
 }
 

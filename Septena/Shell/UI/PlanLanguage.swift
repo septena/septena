@@ -146,3 +146,80 @@ struct PlanHead: View {
     }
   }
 }
+
+/// The procedural topography wash behind destination paid surfaces (the plan
+/// sheet and Settings ▸ Septena Plus). Keeps inline upsells untouched.
+struct PlanWash: View {
+  let tier: PlanTier
+  var height: CGFloat = 180
+
+  private let appearance = AppearancePreferences.shared
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.colorSchemeContrast) private var contrast
+  @Environment(\.displayScale) private var displayScale
+
+  private func params(phase: Double) -> HeaderWashParams {
+    let isDark = colorScheme == .dark
+    return HeaderWashParams(
+      style: .topography,
+      isDark: isDark,
+      accent: appearance.brandRGB(isDark: isDark),
+      intensity: tier == .pro ? 48 : 62,
+      seed: 7,
+      phase: phase,
+      fadeHeight: height,
+      mini: false,
+      increaseContrast: contrast == .increased
+    )
+  }
+
+  private var tintGradient: LinearGradient {
+    let isDark = colorScheme == .dark
+    let brand = appearance.magicPlusSwiftUIColor
+    switch tier {
+    case .plus:
+      return LinearGradient(
+        colors: [brand.opacity(isDark ? 0.16 : 0.10), .clear],
+        startPoint: .top,
+        endPoint: .bottom
+      )
+    case .pro:
+      return LinearGradient(
+        stops: [
+          .init(color: Color.primary.opacity(isDark ? 0.11 : 0.08), location: 0),
+          .init(color: brand.opacity(isDark ? 0.06 : 0.04), location: 0.55),
+          .init(color: .clear, location: 1),
+        ],
+        startPoint: .top,
+        endPoint: .bottom
+      )
+    }
+  }
+
+  var body: some View {
+    ZStack {
+      tintGradient
+      if reduceMotion || ProcessInfo.processInfo.isLowPowerModeEnabled {
+        let still = params(phase: 0)
+        let scale = min(displayScale, 2.0)
+        Canvas(opaque: false, rendersAsynchronously: false) { context, size in
+          if let img = HeaderWashBitmapCache.image(for: still, size: size, scale: scale) {
+            context.draw(Image(decorative: img, scale: scale), in: CGRect(origin: .zero, size: size))
+          }
+        }
+      } else {
+        TimelineView(.animation(minimumInterval: 1.0 / 15.0)) { timeline in
+          let p = params(phase: timeline.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600))
+          Canvas(opaque: false, rendersAsynchronously: true) { context, size in
+            context.withCGContext { cg in HeaderWashEngine.draw(in: cg, size: size, params: p) }
+          }
+        }
+      }
+    }
+    .frame(maxWidth: .infinity)
+    .frame(height: height)
+    .allowsHitTesting(false)
+    .accessibilityHidden(true)
+  }
+}

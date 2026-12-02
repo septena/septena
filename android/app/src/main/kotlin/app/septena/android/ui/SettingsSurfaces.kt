@@ -70,7 +70,7 @@ internal fun SettingsCustomSurface(
         "about_header" -> AboutHeader(label, detail, context)
         "open_source" -> OpenSourceRow(label, detail) { openUrl(context, REPO_URL) }
         "open_help" -> ActionRow(label) { openUrl(context, RegistryLinks.HELP) }
-        "open_changelog" -> ActionRow(label) { openUrl(context, RegistryLinks.CHANGELOG) }
+        "open_changelog" -> ExpandableRow(label) { Changelog(env.graph, languageTag) }
         CONTACT_SUPPORT -> ContactSupportRow(label, env, languageTag)
         BETA_FEEDBACK -> BetaFeedbackRow(label, detail, env)
         "privacy_explainer" -> detail?.let { Text(it, modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) }
@@ -161,6 +161,54 @@ private fun ExpandableRow(label: String?, content: @Composable () -> Unit) {
         modifier = Modifier.fillMaxWidth().clickable { open = !open },
     )
     if (open) content()
+}
+
+/** Surface `open_changelog`: the version history inside the app, the same list as septena.app/changelog. */
+@Composable
+private fun Changelog(graph: AndroidAppGraph, languageTag: String) {
+    fun copy(id: String) = settingsCopy("open_changelog", id, languageTag)
+    var updates by remember { mutableStateOf<List<app.septena.transport.ChangelogUpdate>?>(null) }
+    var failed by remember { mutableStateOf(false) }
+    var attempt by remember { mutableStateOf(0) }
+    LaunchedEffect(attempt) {
+        failed = false
+        try {
+            updates = graph.access.changelog()
+        } catch (failure: Exception) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            failed = true
+        }
+    }
+    val list = updates
+    when {
+        list != null -> Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            var day = ""
+            for (update in list) {
+                if (update.date != day) {
+                    day = update.date
+                    Text(
+                        java.time.LocalDate.parse(day).format(
+                            java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.LONG)
+                                .withLocale(java.util.Locale.forLanguageTag(languageTag)),
+                        ),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Column {
+                    Text(update.headline.let { "${copy(update.kind)} · $it" }, style = MaterialTheme.typography.bodyMedium)
+                    update.detail?.let {
+                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            }
+        }
+        failed -> {
+            SectionFooter(copy("failed"))
+            TextButton(onClick = { attempt += 1 }) { Text(copy("retry")) }
+        }
+        else -> CircularProgressIndicator(modifier = Modifier.padding(16.dp))
+    }
 }
 
 /** Surface `ai_explainer`: how a task conversation moves, like iOS `AIExplainerView`. */

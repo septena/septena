@@ -52,9 +52,7 @@ enum DoFlow {
     let task = LocalCache.liveTasks(ids: [doing.taskID], in: context).first
     TaskCelebration.completed(isToday: task?.isOnToday == true, clearedToday: false,
                               accent: accent, logCommit: logCommit)
-    guard mutator.complete(id: doing.taskID) else { return }
-    TaskUndo.recordCompletion(ids: [doing.taskID], wasDone: false, mutator: mutator)
-    mutator.acknowledge(id: doing.taskID)
+    TaskUndo.completeOne(id: doing.taskID, mutator: mutator)
   }
 
   /// Stop for Now. Not on the undo stack; the task does not change.

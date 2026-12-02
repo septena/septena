@@ -5,7 +5,7 @@
 // instead. This lint scans the same copy as lint-platform-copy.mjs
 // (scripts/lib/copy-scan.mjs): registry strings, backend/skill.md,
 // backend/onboard.md, TasksSkill.swift and skills/*/SKILL.md. Terms match as
-// whole words, ignoring case; a file name (docs/SEPTASK.md) is not a match.
+// whole words, ignoring case; a file name (docs/SEPTENA.md) is not a match.
 // The site runs the same list over its rendered
 // pages (septena/site scripts/check-copy.mjs --rendered).
 //

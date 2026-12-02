@@ -101,6 +101,14 @@ export interface Env {
   ASC_ISSUER_ID?: string;
   ASC_APP_ID?: string;
   ASC_BETA_GROUP_ID?: string;
+  /// The Android half of the beta: a Google Group that is the Play testing
+  /// track's tester list. `PLAY_GROUP_NAME` is the Cloud Identity resource
+  /// name (`groups/<id>`), `PLAY_GROUPS_SA_JSON` a service account key that
+  /// manages the group, `PLAY_OPTIN_URL` the track's opt-in link. Without all
+  /// three, an Android join answers 503.
+  PLAY_GROUP_NAME?: string;
+  PLAY_GROUPS_SA_JSON?: string;
+  PLAY_OPTIN_URL?: string;
   REVIEWER_ACCOUNT_ID?: string;
   REVIEWER_MODE_UNTIL?: string;
   /// The OpenAI apps directory's domain verification token, served as plain
@@ -112,7 +120,7 @@ export interface Env {
   TOKENS: KVNamespace;   // MCP grants: access and refresh tokens (src/shadow/tokens.ts)
   CLIENTS: KVNamespace;  // DCR client registrations
 
-  // Task backend (docs/SEPTASK_BACKEND.md in the app repo)
+  // Task backend (docs/SEPTENA_BACKEND.md in the app repo)
   TASK_STORE: DurableObjectNamespace<TaskStore>; // one object per user
   /// Global identity table (`provider:subject` -> `userId`, ADR 0016 #168).
   /// Bound in wrangler.toml; optional on Env so isolated unit tests need not wire it.

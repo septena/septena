@@ -159,8 +159,8 @@ export interface AccessSummary {
   /// The agents: one row per connected app (an MCP token family). `name` is
   /// the name the user gave it, else the name the client registered with.
   connections: { id: string; name: string; clientName: string; scope: string; createdAt: number; lastUsed: number }[];
-  /// The agent count (every row in `connections`) and the plan's limit on it
-  /// (`connectedAgents`, null = no cap).
+  /// The agent count (every row in `connections`). `limit` is always null:
+  /// no plan limits agents (ADR 0075).
   agents: { count: number; limit: number | null };
 }
 
@@ -319,7 +319,7 @@ function clipForLog(v: unknown): unknown {
 }
 
 // TaskStore — one Durable Object per user, the single writer for that user's
-// task data (docs/SEPTASK_BACKEND.md in the app repo, §4–§6).
+// task data (docs/SEPTENA_BACKEND.md in the app repo, §4–§6).
 //
 // The DO serializes every call, so `rev` is a total order with no gaps visible
 // to a reader: a pull never sees rev N+1 committed before rev N. Conflicts are
@@ -3716,7 +3716,7 @@ export class TaskStore extends DurableObject<Env> {
   /// Every place this account is signed in: app sessions (devices) and MCP
   /// connections (agents). A connection unused for its refresh lifetime has
   /// expired and is left out.
-  accessSummary(currentSid: string | null, cap: number | null, now = Date.now(), agentLimit: number | null = null): AccessSummary {
+  accessSummary(currentSid: string | null, cap: number | null, now = Date.now()): AccessSummary {
     const devices = this.deviceSummary(cap, now);
     const firstSeen = new Map(this.sql.exec<{ sid: string; firstSeen: number }>("SELECT sid, firstSeen FROM devices").toArray().map((r) => [r.sid, r.firstSeen]));
     const connections = this.sql.exec<{ familyId: string; name: string; clientName: string; scope: string; createdAt: number; lastUsed: number }>(
@@ -3729,7 +3729,8 @@ export class TaskStore extends DurableObject<Env> {
       })),
       deviceLimit: cap,
       connections: connections.map((r) => ({ id: r.familyId, name: r.name, clientName: r.clientName, scope: r.scope, createdAt: r.createdAt, lastUsed: r.lastUsed })),
-      agents: { count: connections.length, limit: agentLimit },
+      // No plan limits agents (ADR 0075). `limit` stays null for older apps.
+      agents: { count: connections.length, limit: null },
     };
   }
 
@@ -3920,10 +3921,10 @@ export class TaskStore extends DurableObject<Env> {
   /// starts a second trial. Returns whether a trial started.
   startTrialOnce(row: Omit<EntitlementRow, "updatedAt">): boolean {
     return this.sql.exec(
-      `INSERT OR IGNORE INTO entitlements (id, source, productId, expiresAt, originalTransactionId, status, environment, note, signedAt, updatedAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR IGNORE INTO entitlements (id, source, productId, expiresAt, originalTransactionId, status, plan, environment, note, signedAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       row.id, row.source, row.productId, row.expiresAt, row.originalTransactionId, row.status,
-      row.environment, row.note, row.signedAt, Date.now(),
+      row.plan ?? null, row.environment, row.note, row.signedAt, Date.now(),
     ).rowsWritten > 0;
   }
 

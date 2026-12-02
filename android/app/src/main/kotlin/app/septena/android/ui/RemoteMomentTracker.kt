@@ -1,11 +1,11 @@
 package app.septena.android.ui
 
-import app.septena.core.ConversationRules
 import app.septena.core.TaskConversation
 import app.septena.core.generated.RegistryHaptics
 import app.septena.ui.RemoteMomentMark
 import app.septena.ui.TaskListItem
 import app.septena.ui.remoteMomentMark
+import app.septena.ui.withUnreadContext
 import java.time.Instant
 
 /**
@@ -85,17 +85,4 @@ internal class RemoteMomentTracker {
 
     private fun latestProviderSeq(conversation: TaskConversation?): Long? =
         conversation?.thread?.filter { it.role == "provider" }?.maxOfOrNull { it.sequence }
-}
-
-/**
- * The unread-context corner dot (docs/TASK_ROW_LANGUAGE_SPEC.md §3.1), as on iOS: an open,
- * committed task (not a proposal) whose conversation has started and carries a badge.
- * Review rows draw no dot: every Review row has a conversation.
- */
-private fun TaskListItem.withUnreadContext(conversation: TaskConversation?, now: Instant): TaskListItem {
-    if (conversation == null || reviewRow != null || isCompleted || isCancelled || isProposal) return this
-    val dot = runCatching {
-        conversation.hasStarted && ConversationRules.derive(conversation, now).badge != null
-    }.getOrDefault(false)
-    return if (dot) copy(hasUnreadContext = true) else this
 }

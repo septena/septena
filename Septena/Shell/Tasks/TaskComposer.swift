@@ -956,9 +956,8 @@ struct TaskComposerCard: View {
       let emoji = areas.first(where: { $0.id == id })?.emoji
       return AnyView(AreaIcon(tint: accent, diameter: 14, emoji: emoji))
     case .project(let id, _):
-      let progress = LocalCache.projectCompletionRatios(
-        in: LocalStore.shared.container.mainContext)[id] ?? 0
-      return AnyView(ProjectProgressIcon(progress: progress, tint: accent, diameter: 11, lineWidth: 1.8))
+      let glyph = ProjectGlyph.forProject(id: id, in: LocalStore.shared.container.mainContext)
+      return AnyView(ProjectGlyphIcon(glyph: glyph, tint: accent, diameter: 11, lineWidth: 1.8))
     case .today, .date:
       return nil
     }
@@ -970,9 +969,8 @@ struct TaskComposerCard: View {
       let emoji = areas.first(where: { $0.id == suggestion.id })?.emoji
       return AnyView(AreaIcon(tint: accent, diameter: 14, emoji: emoji))
     case .project:
-      let progress = LocalCache.projectCompletionRatios(
-        in: LocalStore.shared.container.mainContext)[suggestion.id] ?? 0
-      return AnyView(ProjectProgressIcon(progress: progress, tint: accent, diameter: 11, lineWidth: 1.8))
+      let glyph = ProjectGlyph.forProject(id: suggestion.id, in: LocalStore.shared.container.mainContext)
+      return AnyView(ProjectGlyphIcon(glyph: glyph, tint: accent, diameter: 11, lineWidth: 1.8))
     }
   }
 

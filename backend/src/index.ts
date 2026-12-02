@@ -102,6 +102,7 @@ app.get("/.well-known/openai-apps-challenge", (c) =>
 );
 app.post("/oauth/register", oauth.register);
 app.get("/oauth/authorize", oauth.authorize);
+app.get("/oauth/pair/status", oauth.pairStatus);
 app.get("/oauth/pair/continue", oauth.pairContinue);
 app.post("/oauth/pair/email", oauth.pairEmail);
 app.get("/oauth/pair/oidc/:provider", oauth.pairOidc);
@@ -137,7 +138,7 @@ app.on(["GET", "DELETE"], "/mcp", (c) =>
   c.text("Method Not Allowed", 405, { Allow: "POST" }),
 );
 
-// Task backend API (docs/SEPTASK_BACKEND.md in the app repo).
+// Task backend API (docs/SEPTENA_BACKEND.md in the app repo).
 app.route("/v1", api);
 
 // The admin page (src/admin/), behind Cloudflare Access.
