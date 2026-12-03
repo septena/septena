@@ -865,6 +865,25 @@
       "linux": "planned",
       "watchos": "not_applicable"
     },
+    "agents.context": {
+      "title": "Agents read your area and project notes before they act",
+      "agent": [
+        "tasks_claim",
+        "tasks_notes_log",
+        "tasks_notes_propose"
+      ],
+      "docs": [
+        "ask-your-agent"
+      ],
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
+      "web": "ships",
+      "android": "ships",
+      "windows": "planned",
+      "linux": "planned",
+      "watchos": "not_applicable"
+    },
     "agents.sources": {
       "title": "Source skills: your agent proposes tasks from the apps you use",
       "agent": [
