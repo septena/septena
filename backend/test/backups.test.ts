@@ -347,6 +347,10 @@ describe("encryption", () => {
     BACKUPS.data.set(key, enc.encode(JSON.stringify(await BACKUPS.sealed(key))));
     const check = await restoreOne(env as never, DAY, "TaskStore", U2, "throwaway");
     assert.equal(check.ok, true, check.problems.join("; "));
+    // In an encrypted day the restore test fails that plain file.
+    const report2 = await runRestoreTest(env as never, { day: DAY, secretKey: KEYS.secretKey });
+    assert.equal(report2!.ok, false);
+    assert.deepEqual(report2!.checked.filter((c) => !c.ok).map((c) => [c.id, c.problems]), [[U2, ["stored in plain text"]]]);
   });
 
   it("starts the day again with fresh and overwrites its files", async () => {

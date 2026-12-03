@@ -79,7 +79,10 @@ does not have.
   in a safe place.
 - The files of 2026-12-03 were first written in plain text and then
   rewritten encrypted (`backup.mjs run --fresh`). The restore path still reads
-  a plain file.
+  a plain file. The first `--fresh` run, seconds after the deploy, wrote two
+  objects in plain text: those Durable Objects still ran the code before
+  encryption. A second run wrote all of them encrypted. The restore test now
+  fails a plain file in an encrypted day ("stored in plain text").
 
 ## Second account
 
@@ -170,6 +173,7 @@ before an account move.
 
 | Date | Day restored | Result |
 | --- | --- | --- |
+| 2026-12-03 | 2026-12-03, encrypted (`backup.mjs run --fresh` after the encryption deploy, #1205) | Passed. Decrypted with the Keychain key. 7 objects restored into throwaway objects, every row count and row checksum equal: TaskStore 4 objects / 36,746 rows, ProjectStore 1 / 227, AccountStore 1 / 40, SupportStore 1 / 2. KV TOKENS 13 keys and CLIENTS 92 keys, checksums equal. Attachments 2 of 2. |
 | 2026-12-03 | 2026-12-03 (first run, started with `backup.mjs run` after the deploy) | Passed. 7 objects restored into throwaway objects, every row count and row checksum equal: TaskStore 4 objects / 36,702 rows, ProjectStore 1 / 225, AccountStore 1 / 40, SupportStore 1 / 2. KV TOKENS 13 keys and CLIENTS 92 keys, checksums equal. Attachments 2 of 2. |
 
 ## Gaps

@@ -488,6 +488,15 @@ export interface RestoreTestReport {
   attachments: { ok: boolean; expected: number; found: number } | null;
 }
 
+/// The stored file starts with the sbk1 magic.
+async function storedEncrypted(bucket: R2Bucket, key: string): Promise<boolean> {
+  const head = await bucket.get(key, { range: { offset: 0, length: 4 } });
+  if (!head) return false;
+  const bytes = new Uint8Array(await head.arrayBuffer());
+  return dec4(bytes) === "SBK1";
+}
+const dec4 = (bytes: Uint8Array) => new TextDecoder().decode(bytes.subarray(0, 4));
+
 /**
  * The restore test (operations standard §3): restore the objects of the
  * newest manifest (or `day`) into throwaway objects and compare counts and
@@ -513,7 +522,14 @@ export async function runRestoreTest(
   const checked: RestoreCheck[] = [];
   for (const entry of [...globals, ...others]) {
     try {
-      checked.push(await restoreOne(env, manifest.day, entry.store, entry.id, "throwaway", entry, opts.secretKey));
+      const check = await restoreOne(env, manifest.day, entry.store, entry.id, "throwaway", entry, opts.secretKey);
+      // An encrypted day must hold no plain file. A Durable Object that still
+      // ran the code before encryption wrote one on 2026-12-03.
+      if (manifest.encryption === "sbk1" && !(await storedEncrypted(bucket, entry.key))) {
+        check.ok = false;
+        check.problems.push("stored in plain text");
+      }
+      checked.push(check);
     } catch (error) {
       checked.push({ store: entry.store, id: entry.id, ok: false, expectedRows: entry.rows, restoredRows: 0, problems: [String(error)] });
     }
