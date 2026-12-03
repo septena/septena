@@ -8,6 +8,7 @@ import { addDaysYMD, isValidTz, stampYMD, todayYMD } from "../tz.js";
 import type { TaskOut } from "../tools/taskShared.js";
 import { matchesView, membership } from "../tools/taskShared.js";
 import { listTasks, taskOut } from "../shadow/mcp.js";
+import { forgetNote, memoryRead } from "../entitlement/memory.js";
 import { widgetHandler } from "./widgetRest.js";
 import { MAX_REF_INPUT, findByRef, zRefs } from "../shadow/refs.js";
 import { DESIGN_TOKENS, ENTITY_LIMITS } from "../generated/registries.js";
@@ -385,8 +386,11 @@ tasksRest.get("/", async (c) => {
   const needsAll = !!q.data.area || !!q.data.project || q.data.view === "repeating" || q.data.view === "starred";
   // Plain Today also carries the day's done count (the watch's progress ring).
   const wantsDone = q.data.view === "today" && !q.data.area && !q.data.project;
+  // Completed is the one list that reaches the past: the plan's memory
+  // window applies (ADR 0075).
+  const read = q.data.view === "completed" ? await memoryRead(c.env, c.get("userId"), "v1_tasks") : undefined;
   const [list, areas, projects, accentSetting, done] = await Promise.all([
-    listTasks(store, timeZone, needsAll ? "all" : q.data.view, needsAll ? 500 : q.data.limit),
+    listTasks(store, timeZone, needsAll ? "all" : q.data.view, needsAll ? 500 : q.data.limit, undefined, read),
     store.readAreas(500),
     store.readProjects("active", 500),
     store.readSetting("accentColor"),
@@ -432,6 +436,7 @@ tasksRest.get("/", async (c) => {
     total,
     truncated,
     ...(done ? { doneToday: doneTodayCount(done.rows, timeZone, today) } : {}),
+    ...forgetNote(read, (list as { hiddenOlder?: number }).hiddenOlder ?? 0),
     tasks: tasks.map((t) => clientTask(t, names)),
   });
 });

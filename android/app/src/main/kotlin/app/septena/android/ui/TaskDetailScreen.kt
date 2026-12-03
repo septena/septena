@@ -113,6 +113,7 @@ import app.septena.ui.PlusSmallGlyph
 import app.septena.ui.RepeatSmallGlyph
 import app.septena.ui.SeptenaGlyph
 import app.septena.ui.SeptenaIconKind
+import app.septena.ui.projectIconKind
 import app.septena.ui.SeptenaTaskCheckbox
 import app.septena.ui.StarGlyph
 import app.septena.ui.TagSmallGlyph
@@ -136,6 +137,8 @@ internal data class DetailListItem(
     val id: String,
     val title: String,
     val parentAreaId: String? = null,
+    /** A checklist project draws the dashed checklist ring ([projectIconKind], #1061). */
+    val isChecklist: Boolean = false,
 )
 
 internal data class ChecklistLine(
@@ -417,7 +420,7 @@ fun TaskDetailScreen(
         ?: selectedProject?.parentAreaId
     val selectedArea = data?.areas?.firstOrNull { it.id == selectedAreaId }
     val saveAction = RegistryCatalog.actionTitle(RegistryActionIds.TASK_DETAIL_SAVE, languageTag = languageTag).orEmpty()
-    val completeAction = RegistryCatalog.actionTitle(RegistryActionIds.TASK_TOGGLE_COMPLETE, languageTag = languageTag).orEmpty()
+    val completeAction = toggleCompleteLabel(selectedProject?.isChecklist == true, isCompleted, languageTag)
     val starAction = RegistryCatalog.actionTitle(
         RegistryActionIds.TASK_TOGGLE_STAR,
         field = if (isStarred) "removeTitle" else "addTitle",
@@ -1255,7 +1258,7 @@ fun TaskDetailScreen(
                                                     enabled = canEdit,
                                                     icon = {
                                                         SeptenaGlyph(
-                                                            kind = if (selectedProject != null) SeptenaIconKind.Project else SeptenaIconKind.Area,
+                                                            kind = selectedProject?.let { projectIconKind(it.isChecklist) } ?: SeptenaIconKind.Area,
                                                             tint = if (listIsSet) accent else mutedInk,
                                                             size = 16.dp,
                                                         )
@@ -2334,6 +2337,7 @@ internal suspend fun loadTaskDetail(graph: AndroidAppGraph, taskId: String): Tas
                         row.id,
                         title,
                         row.fields[RegistryEntityFields.Project.AREA].stringValue(),
+                        isChecklist = row.fields[RegistryEntityFields.Project.CHECKLIST_MODE].stringValue() != null,
                     )
                 }
             },
@@ -2355,15 +2359,7 @@ internal suspend fun loadTaskDetail(graph: AndroidAppGraph, taskId: String): Tas
         .sortedBy { it.title.lowercase() }
         .sortedBy(ChecklistLine::position)
         .toList()
-    val tags = StructureOrder.orderByPosition(
-        items = graph.taskStore.records(RegistryEntityNames.TAG)
-            .filter { it.deletedAt == null }
-            .mapNotNull { row ->
-                row.fields[RegistryEntityFields.Tag.NAME].stringValue()?.let { name -> row to TagLine(row.id, name) }
-            },
-        position = { it.first.fields[RegistryEntityFields.Tag.POSITION].numberValue() },
-        label = { it.second.name },
-    ).map { it.second }
+    val tags = loadTagLines(graph)
     val attachmentCount = graph.taskStore.records(RegistryEntityNames.ATTACHMENT)
         .count { it.deletedAt == null && it.fields[RegistryEntityFields.Attachment.TASK_ID].stringValue() == taskId }
     val conversation = graph.taskStore.record(RegistryEntityNames.CONVO, taskId)?.let { record ->
@@ -2384,6 +2380,17 @@ internal suspend fun loadTaskDetail(graph: AndroidAppGraph, taskId: String): Tas
         projectShare = projectShare,
     )
 }
+
+/** The live tags in their sidebar order, for a tag picker. */
+internal suspend fun loadTagLines(graph: AndroidAppGraph): List<TagLine> = StructureOrder.orderByPosition(
+    items = graph.taskStore.records(RegistryEntityNames.TAG)
+        .filter { it.deletedAt == null }
+        .mapNotNull { row ->
+            row.fields[RegistryEntityFields.Tag.NAME].stringValue()?.let { name -> row to TagLine(row.id, name) }
+        },
+    position = { it.first.fields[RegistryEntityFields.Tag.POSITION].numberValue() },
+    label = { it.second.name },
+).map { it.second }
 
 /** When the task was added: the creation instant in the device zone, else its creation day. */
 private fun formatAddedOn(createdAt: String?, created: String?, languageTag: String): String? {

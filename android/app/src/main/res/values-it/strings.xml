@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="widget_tasks_name">Attività</string>
+    <string name="widget_tasks_description">Completa le attività di qualsiasi elenco.</string>
     <string name="widget_today_name">Oggi</string>
     <string name="widget_today_description">Attività di oggi, da completare con un tocco.</string>
     <string name="widget_upcoming_name">In arrivo</string>

@@ -45,6 +45,8 @@ function capturePushes() {
   const sent: CapturedPush[] = [];
   setApnsFetchForTests((async (_url: string | URL | Request, init?: RequestInit) => {
     const raw = JSON.parse(String(init?.body ?? "{}")) as Record<string, unknown>;
+    // The silent sync push (M1.6) is not an agent notification.
+    if (raw.septena === "sync") return new Response(null, { status: 200 });
     const aps = (raw.aps ?? {}) as { category?: string; alert?: { title?: string; body?: string } };
     sent.push({
       category: aps.category ?? "",
@@ -227,6 +229,11 @@ describe("agent comment notifications (#743)", () => {
       sendReviewHandoff(store, "t2", "Slides are ready.");
       await flushWaitUntil();
       assert.equal(cap.sent.length, 0, "daily_digest sends nothing immediately");
+
+      // The iPhone token arms the coalesced change push (M1.6) first: that
+      // alarm sends the silent sync push and puts the daily alarm back.
+      await store.alarm();
+      assert.equal(cap.sent.length, 0, "the change push is not the digest");
 
       await store.alarm();
       assert.equal(cap.sent.length, 1, "daily alarm flushes one digest push");

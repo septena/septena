@@ -24,6 +24,11 @@ import Security
 /// asked for a password on every read, could not be replaced, and every new
 /// sign-in was lost at the next refresh. The data protection keychain scopes
 /// items by team and bundle id, so a rebuild or rename keeps them. iOS ignores the key.
+///
+/// `accessGroup` (nil = the app's own default group) names a Keychain access
+/// group the app and its extensions share. The widget session uses the app
+/// group (`SeptenaAppGroup.suite`), so the extension can read and renew it
+/// (`WidgetSession`, ADR 0073).
 public enum KeychainStore {
 
   /// Unsigned local builds have no application-identifier entitlement and
@@ -42,12 +47,15 @@ public enum KeychainStore {
   /// device, not even in a backup. Replaces in place: when this fails, or the
   /// process dies here, the old value is still there. Returns false on failure.
   @discardableResult
-  public static func store(_ value: String, account: String, synchronizable: Bool) -> Bool {
-    let query: [String: Any] = [
+  public static func store(
+    _ value: String, account: String, synchronizable: Bool, accessGroup: String? = nil
+  ) -> Bool {
+    var query: [String: Any] = [
       kSecClass as String:              kSecClassGenericPassword,
       kSecAttrAccount as String:        account,
       kSecAttrSynchronizable as String: synchronizable,
     ]
+    if let accessGroup { query[kSecAttrAccessGroup as String] = accessGroup }
     let values: [String: Any] = [
       kSecValueData as String:      Data(value.utf8),
       kSecAttrAccessible as String: synchronizable
@@ -80,19 +88,20 @@ public enum KeychainStore {
   }
 
   /// Load the value for `account`, matching either a synced or a local item.
-  public static func load(account: String) -> String? {
-    guard case .found(let value) = read(account: account) else { return nil }
+  public static func load(account: String, accessGroup: String? = nil) -> String? {
+    guard case .found(let value) = read(account: account, accessGroup: accessGroup) else { return nil }
     return value
   }
 
-  public static func read(account: String) -> ReadResult {
-    let query: [String: Any] = [
+  public static func read(account: String, accessGroup: String? = nil) -> ReadResult {
+    var query: [String: Any] = [
       kSecClass as String:              kSecClassGenericPassword,
       kSecAttrAccount as String:        account,
       kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
       kSecReturnData as String:         true,
       kSecMatchLimit as String:         kSecMatchLimitOne,
     ]
+    if let accessGroup { query[kSecAttrAccessGroup as String] = accessGroup }
     var item: CFTypeRef?
     var status = SecItemCopyMatching(scoped(query), &item)
     if status == errSecMissingEntitlement {
@@ -108,12 +117,13 @@ public enum KeychainStore {
   }
 
   /// Delete the value for `account`, matching either a synced or a local item.
-  public static func delete(account: String) {
-    let query: [String: Any] = [
+  public static func delete(account: String, accessGroup: String? = nil) {
+    var query: [String: Any] = [
       kSecClass as String:              kSecClassGenericPassword,
       kSecAttrAccount as String:        account,
       kSecAttrSynchronizable as String: kSecAttrSynchronizableAny,
     ]
+    if let accessGroup { query[kSecAttrAccessGroup as String] = accessGroup }
     if SecItemDelete(scoped(query)) == errSecMissingEntitlement {
       useDataProtection = false
       SecItemDelete(scoped(query))

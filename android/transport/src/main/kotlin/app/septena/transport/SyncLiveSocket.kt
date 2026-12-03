@@ -43,7 +43,7 @@ sealed interface LiveSocketOutcome {
 
 /**
  * Lightweight RFC 6455 WebSocket client for `/v1/sync/ws`, carrying `{ "rev": N }`
- * nudges only (docs/SEPTASK_BACKEND.md §6.3) with zero third-party dependencies.
+ * nudges only (docs/SEPTENA_BACKEND.md §6.3) with zero third-party dependencies.
  *
  * Uses the same Bearer auth + single-401 refresh contract as [UrlConnectionSyncTransport]
  * and the `"ping"` / `"pong"` text heartbeat that Cloudflare Durable Objects auto-respond

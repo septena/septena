@@ -96,6 +96,18 @@ import {
 } from "@/lib/listSort";
 import { loadWebPrefs, saveWebPref, type WebDisplayPrefs } from "@/lib/prefs";
 import {
+  FILING_REJECTIONS_KEY,
+  areaProjectPick,
+  buildFilingModel,
+  filingPick,
+  loadFilingRejections,
+  showsFilingPill,
+  withFilingRejection,
+  type FilingKind,
+  type FilingRejections,
+  type FilingSuggestion,
+} from "@/lib/filingSuggestions";
+import {
   buildWebUrl,
   destinationPath,
   hasPendingAuthOrShareParams,
@@ -105,7 +117,11 @@ import {
   type LogbookTab,
   type ParsedWebRoute,
 } from "@/lib/routes";
-import { AccountSwitchRequiredError, type AccountSwitchSummary } from "@/lib/sync/accountSwitch";
+import {
+  AccountSwitchReplaceFailedError,
+  AccountSwitchRequiredError,
+  type AccountSwitchSummary,
+} from "@/lib/sync/accountSwitch";
 import {
   WebSyncEngine,
   needsFixedRepeatPrompt,
@@ -175,13 +191,24 @@ import { QuickAddModal, type QuickAddInitial } from "./QuickAddModal";
 import { QuickFindModal, type CommandBarItem } from "./QuickFindModal";
 import { RegistryIcon } from "./RegistryIcon";
 import { SettingsModal, type SettingsTab } from "./SettingsModal";
-import { PlanMark, PlanSheet } from "./PlanLanguage";
-import { accountPlan, attachmentsAllowed, fileSyncInPlan, isDeviceNotSyncing, planColors, trialEnded, upsellMoment } from "@/lib/plans";
+import { PlanSheet, PlanUpsellBanner } from "./PlanLanguage";
+import { SystemPreview, type LivePreviewTarget } from "./SystemPreview";
+import {
+  PLAN_PREVIEW_PRESETS,
+  parsePlanPreviewPreset,
+  previewEntitlement,
+  previewSyncUpsell,
+  readStoredPlanPreview,
+  writeStoredPlanPreview,
+  type PlanPreviewPreset,
+} from "@/lib/planPreview";
+import { accountPlan, attachmentsAllowed, fileSyncInPlan, isDeviceNotSyncing, memoryEdge, planBrandHex, planColors, trialEnded, upsellMoment } from "@/lib/plans";
 import { BootSplash } from "./BootSplash";
 import { SignInScreen } from "./SignInScreen";
 import { TaskPageDrawer } from "./TaskPageDrawer";
 import { WaitingOnDialog } from "./WaitingOnDialog";
 import { ReviewRow } from "./ReviewRow";
+import { trackedLink } from "@/lib/tracked";
 import { reviewAge, reviewContext, reviewMeta } from "@/lib/reviewRow";
 import { MovePickerDialog } from "./MovePickerDialog";
 import { MemberAvatar, useAccountAvatar } from "./Avatar";
@@ -193,7 +220,7 @@ import {
 } from "./TaskRowItem";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import { reflectionShown, weeklyReflection, type WeeklyReflection } from "@/lib/reflection";
-import { WeeklyReflectionHeader } from "./WeeklyReflectionHeader";
+import { LogbookRhythmCard } from "./LogbookRhythmCard";
 import { taskPageBlockText } from "@/lib/taskPage";
 import { AnswerHold, answerTurnInput, tapAnswers, turnQuestions, type HeldAnswer } from "@/lib/agentQuestions";
 
@@ -217,6 +244,9 @@ const INBOX_FILING_FIELDS = ["area", "project", "scheduled", "today", "status", 
 const INBOX_TITLE = DESTINATIONS.find((d) => d.id === "inbox")?.title ?? "Inbox";
 const AREA_PROJECTS_HEADING =
   SURFACES_CATALOG.prompts.placesScreen.labels.find((l) => l.id === "areaProjectsHeading")?.label ?? "Projects";
+const ACCOUNT_SWITCH_FAILED_REPLACE =
+  SURFACES_CATALOG.accountSwitch.copy.find((copy) => copy.id === "failedReplace")?.label ??
+  "The tasks on this device could not be removed, so nothing was replaced. Sign in again to try once more.";
 /** Keyboard row id of the "New Project" line on an area page's project card. */
 const AREA_NEW_PROJECT_ROW = "new-project";
 const WEEKLY_SWEEP_NOTICE = NOTICES.find((n) => n.id === "weeklySweep")!;
@@ -458,9 +488,40 @@ export function SeptenaApp() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   // The plan sheet opened from a server limit (HTTP 402 `upsell`), by moment id.
   const [upsellSheet, setUpsellSheet] = useState<string | null>(null);
+  const [systemPreview, setSystemPreview] = useState(false);
+  const [planPreview, setPlanPreview] = useState<PlanPreviewPreset | null>(null);
+  const [previewDismissedUpsells, setPreviewDismissedUpsells] = useState<string[]>([]);
+  const selectPlanPreview = useCallback((next: PlanPreviewPreset | null) => {
+    setPlanPreview(next);
+    setPreviewDismissedUpsells([]);
+    setSyncDeviceError(null);
+    writeStoredPlanPreview(next);
+  }, []);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const raw = params.get("previewPlan");
+    if (raw !== null) {
+      const lowered = raw.trim().toLowerCase();
+      if (lowered === "off" || lowered === "none" || lowered === "clear") {
+        writeStoredPlanPreview(null);
+        setPlanPreview(null);
+        return;
+      }
+      const parsed = parsePlanPreviewPreset(raw);
+      if (parsed) {
+        writeStoredPlanPreview(parsed);
+        setPlanPreview(parsed);
+        return;
+      }
+    }
+    setPlanPreview(readStoredPlanPreview());
+  }, []);
   const [entitlement, setEntitlement] = useState<Entitlement | null>(null);
   const [syncDeviceBusy, setSyncDeviceBusy] = useState(false);
   const [syncDeviceError, setSyncDeviceError] = useState<string | null>(null);
+  const effectiveEntitlement = previewEntitlement(planPreview, entitlement);
+  const effectiveSyncUpsell = planPreview ? previewSyncUpsell(planPreview) : syncState.upsell;
   const refreshEntitlement = useCallback(() => {
     if (bootPhase !== "signed_in") return Promise.resolve(null);
     return api
@@ -479,6 +540,10 @@ export function SeptenaApp() {
     }
   }, [bootPhase, refreshEntitlement]);
   const handleSyncThisDevice = useCallback(async () => {
+    if (planPreview) {
+      selectPlanPreview("free");
+      return;
+    }
     if (syncDeviceBusy) return;
     setSyncDeviceBusy(true);
     setSyncDeviceError(null);
@@ -502,24 +567,29 @@ export function SeptenaApp() {
     } finally {
       setSyncDeviceBusy(false);
     }
-  }, [api, engine, prefs.language, refreshEntitlement, syncDeviceBusy]);
+  }, [api, engine, planPreview, prefs.language, refreshEntitlement, selectPlanPreview, syncDeviceBusy]);
   const upsellsSeen = useMemo(
     () => (Array.isArray(syncState.snapshot.settings.upsellsSeen) ? (syncState.snapshot.settings.upsellsSeen as string[]) : []),
     [syncState.snapshot.settings.upsellsSeen],
   );
+  const effectiveUpsellsSeen = planPreview ? previewDismissedUpsells : upsellsSeen;
   const trialEndMoment = upsellMoment("trial_end");
   const showTrialEndBanner =
     bootPhase === "signed_in" &&
-    !syncState.upsell &&
+    !effectiveSyncUpsell &&
     Boolean(trialEndMoment) &&
-    trialEnded(entitlement) &&
-    !upsellsSeen.includes("trial_end");
+    trialEnded(effectiveEntitlement) &&
+    !effectiveUpsellsSeen.includes("trial_end");
   const markUpsellSeen = useCallback(
     (id: string) => {
+      if (planPreview) {
+        setPreviewDismissedUpsells((prev) => (prev.includes(id) ? prev : [...prev, id]));
+        return;
+      }
       if (upsellsSeen.includes(id)) return;
       void engine.setSetting("upsellsSeen", [...upsellsSeen, id]);
     },
-    [engine, upsellsSeen],
+    [engine, planPreview, upsellsSeen],
   );
   const [settingsTab, setSettingsTab] = useState<SettingsTab>("general");
   const [routeReady, setRouteReady] = useState(false);
@@ -531,6 +601,7 @@ export function SeptenaApp() {
   const [accountSwitch, setAccountSwitch] = useState<
     { userId: string; summary: AccountSwitchSummary } | null
   >(null);
+  const [accountSwitchReplaceFailed, setAccountSwitchReplaceFailed] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   // Contact Support (ADR 0054): the modal and the unread replies' dot.
   // Beta mode (SUPPORT_SPEC §11.2) is the same form with diagnostics always on.
@@ -652,6 +723,7 @@ export function SeptenaApp() {
       setTagFilterId(parsed.tagFilterId);
       setTaskPageId(parsed.taskPageId);
       setSettingsOpen(parsed.settingsOpen);
+      setSystemPreview(parsed.systemPreview);
       if (parsed.settingsTab) {
         setSettingsTab(parsed.settingsTab);
       }
@@ -685,7 +757,8 @@ export function SeptenaApp() {
   // Keep the browser URL in sync with the active destination, task page, or settings tab.
   // Never overwrite the URL while loading/signed out or while OIDC / Web Share params await handling.
   useEffect(() => {
-    if (typeof window === "undefined" || !routeReady || bootPhase !== "signed_in") return;
+    if (typeof window === "undefined" || !routeReady) return;
+    if (!systemPreview && bootPhase !== "signed_in") return;
     if (hasPendingAuthOrShareParams(window.location.search)) return;
     const nextUrl = buildWebUrl({
       destination,
@@ -694,6 +767,7 @@ export function SeptenaApp() {
       taskPageId,
       settingsOpen,
       settingsTab,
+      systemPreview,
     });
     const currentUrl = `${window.location.pathname}${window.location.search}`;
     if (applyingPopStateRef.current) {
@@ -715,7 +789,7 @@ export function SeptenaApp() {
     } else {
       window.history.pushState({}, "", nextUrl);
     }
-  }, [bootPhase, destination, logbookTab, routeReady, settingsOpen, settingsTab, tagFilterId, taskPageId]);
+  }, [bootPhase, destination, logbookTab, routeReady, settingsOpen, settingsTab, systemPreview, tagFilterId, taskPageId]);
 
   // Register offline shell Service Worker.
   useEffect(() => {
@@ -861,6 +935,7 @@ export function SeptenaApp() {
 
   // Apply appearance mode, synced fruit accent, selection token alpha, and text scale.
   useEffect(() => {
+    if (systemPreview) return;
     if (prefs.appearanceMode === "system") {
       document.documentElement.removeAttribute("data-theme");
     } else {
@@ -886,14 +961,27 @@ export function SeptenaApp() {
 
     const scaleObj = DESIGN_TOKENS.textScale.steps.find((s) => s.step === prefs.textSizeStep);
     document.documentElement.style.fontSize = `${Math.round((scaleObj?.factor ?? 1) * 16)}px`;
-  }, [accentCheckHex, accentHex, activeFruit, isDark, prefs.appearanceMode, prefs.textSizeStep]);
+  }, [accentCheckHex, accentHex, activeFruit, isDark, prefs.appearanceMode, prefs.textSizeStep, systemPreview]);
 
   const handleSignedIn = useCallback(
     async (session: SessionResponse) => {
+      setAccountSwitchReplaceFailed(false);
       signedInHereRef.current = true;
-      await beginSession(session.userId);
+      try {
+        await beginSession(session.userId);
+      } catch (error) {
+        if (!(error instanceof AccountSwitchReplaceFailedError)) throw error;
+        signedInHereRef.current = false;
+        try {
+          await api.signOut();
+        } catch {
+          // The session is dropped locally either way (`signOut` clears it in `finally`).
+        }
+        setAccountSwitchReplaceFailed(true);
+        setBootPhase("signed_out");
+      }
     },
-    [beginSession],
+    [api, beginSession],
   );
 
   // Finish an OIDC provider-link redirect returning to `/?oidc_link=1&oidc_code=...`
@@ -925,6 +1013,7 @@ export function SeptenaApp() {
       const pending = accountSwitch;
       if (!pending) return;
       setAccountSwitch(null);
+      setAccountSwitchReplaceFailed(false);
       if (choice === "replace") {
         undoStack.clear();
         setExpandedTaskId(null);
@@ -934,7 +1023,10 @@ export function SeptenaApp() {
         try {
           await beginSession(pending.userId, true);
           return;
-        } catch {
+        } catch (error) {
+          if (error instanceof AccountSwitchReplaceFailedError) {
+            setAccountSwitchReplaceFailed(true);
+          }
           // The replace did not start: fall through and sign out, keeping
           // whatever is still on this device, so the app never stays on Loading.
         }
@@ -1154,6 +1246,48 @@ export function SeptenaApp() {
     }
     return { projectStats: pStats, areaOpenCount: aOpen };
   }, [evaluatedTasks]);
+
+  // A list's glyph as the sidebar draws it: a project's progress ring (a
+  // checklist project's dashed ring, which never fills), an area's emoji or
+  // the area glyph. `emojiPx` sizes the emoji to the place it sits in.
+  const placeGlyph = useCallback(
+    (kind: FilingKind, id: string, emojiPx = 12): React.ReactNode => {
+      if (kind === "project") {
+        const stats = projectStats.get(id) ?? { done: 0, total: 0 };
+        return projectById.get(id)?.checklistMode ? (
+          <ProjectChecklistIcon />
+        ) : (
+          <ProjectRing done={stats.done} total={stats.total} />
+        );
+      }
+      const emoji = areaById.get(id)?.emoji;
+      return emoji ? (
+        <span className="leading-none" style={{ fontSize: emojiPx }}>{emoji}</span>
+      ) : (
+        <RegistryIcon token="place.area" className="h-3.5 w-3.5" aria-hidden />
+      );
+    },
+    [areaById, projectById, projectStats],
+  );
+
+  // ---- Filing suggestions (lib/filingSuggestions, feature edit.filing-suggestion) ----
+  // The "not this list" memory lives on this device, like Apple's and Android's.
+  const [filingRejections, setFilingRejections] = useState<FilingRejections>({});
+  useEffect(() => {
+    try {
+      setFilingRejections(loadFilingRejections(window.localStorage));
+    } catch {
+      // Storage blocked: start with no memory.
+    }
+  }, []);
+  // The model trains only where a pick can show: Today (its Inbox band) and area pages.
+  const filingModel = useMemo(() => {
+    if (!prefs.tasksFilingSuggestions) return null;
+    const onTodayOrArea =
+      (destination.kind === "smart" && destination.id === "today") || destination.kind === "area";
+    if (!onTodayOrArea) return null;
+    return buildFilingModel(syncState.snapshot.tasks, activeAreas, activeProjects, filingRejections);
+  }, [activeAreas, activeProjects, destination, filingRejections, prefs.tasksFilingSuggestions, syncState.snapshot.tasks]);
 
   // A new app day syncs, and the engine's daily fade pass follows the sync.
   const syncedDayRef = useRef(todayYMD);
@@ -1380,6 +1514,21 @@ export function SeptenaApp() {
       .sort((a, b) => (a.position ?? 0) - (b.position ?? 0));
   }, [destination, syncState.snapshot.tasks]);
 
+  // The plan's memory window (ADR 0075): the Logbook hides finished tasks
+  // older than the edge. Nothing is deleted; an upgrade shows them again.
+  const memoryEdgeIso = useMemo(() => memoryEdge(effectiveEntitlement), [effectiveEntitlement]);
+  const forgotten = useCallback(
+    (task: { completedAt?: string | null }) =>
+      memoryEdgeIso !== null && typeof task.completedAt === "string" && task.completedAt !== "" && task.completedAt < memoryEdgeIso,
+    [memoryEdgeIso],
+  );
+  const logbookHiddenOlder = useMemo(() => {
+    if (memoryEdgeIso === null) return 0;
+    return syncState.snapshot.tasks.filter(
+      (t) => !t.deletedAt && (t.status === "done" || t.status === "cancelled") && forgotten(t),
+    ).length;
+  }, [forgotten, memoryEdgeIso, syncState.snapshot.tasks]);
+
   const destinationTasks = useMemo(() => {
     return listEvaluatedTasks.filter(({ task, membership, convoState }) => {
       const settleEntry = settleSnap.entries.get(task.id);
@@ -1387,7 +1536,7 @@ export function SeptenaApp() {
       if (destination.kind === "smart") {
         if (destination.id === "logbook") {
           if (logbookTab === "deleted") return Boolean(task.deletedAt);
-          return !task.deletedAt && (task.status === "done" || task.status === "cancelled");
+          return !task.deletedAt && (task.status === "done" || task.status === "cancelled") && !forgotten(task);
         }
         if (task.deletedAt || (task.status !== "open" && !isSettling)) return false;
         switch (destination.id) {
@@ -1416,7 +1565,7 @@ export function SeptenaApp() {
       if (destination.kind === "area") return !task.project && task.area === destination.id;
       return task.project === destination.id;
     });
-  }, [destination, listEvaluatedTasks, logbookTab, prefs.tasksShowFaded, settleSnap, shareForTask]);
+  }, [destination, forgotten, listEvaluatedTasks, logbookTab, prefs.tasksShowFaded, settleSnap, shareForTask]);
 
   // Progressive disclosure (matching iOS TaskListView.swift): only surface tags
   // that actually appear on tasks in the current list; empty → zero chrome.
@@ -2621,6 +2770,101 @@ export function SeptenaApp() {
     [draggedTaskId, engine, noteInboxGesture, requestBulkToggleToday, setTaskDay, showToast, syncState.snapshot.tasks, todayYMD, toggleDone],
   );
 
+  // ---- Filing picks and Move (docs/TASK_ROW_MENU_SPEC.md) ----
+
+  const evaluatedById = useMemo(
+    () => new Map(evaluatedTasks.map((item) => [item.task.id, item])),
+    [evaluatedTasks],
+  );
+  /** The Inbox pill's pick (surfaces.json taskRow.filingSuggestion): Inbox rows on Today only. */
+  const filingPillOf = useCallback(
+    (item: EvaluatedTask): FilingSuggestion | null => {
+      const onToday = destination.kind === "smart" && destination.id === "today";
+      if (!filingModel || !showsFilingPill(item.task, item.membership, onToday)) return null;
+      return filingPick(filingModel, item.task);
+    },
+    [destination, filingModel],
+  );
+  /** The row menu's pick: the pill's, or on an area page the best project of that area. */
+  const filingMenuPickOf = useCallback(
+    (item: EvaluatedTask): FilingSuggestion | null => {
+      const pill = filingPillOf(item);
+      if (pill || !filingModel || destination.kind !== "area") return pill;
+      return areaProjectPick(filingModel, item.task, destination.id, activeProjects);
+    },
+    [activeProjects, destination, filingModel, filingPillOf],
+  );
+
+  /**
+   * Move tasks to a list, as one undo entry with the "Moved to" snackbar. Filing
+   * a task somewhere other than its pick tells the model "not this list"
+   * (Apple `recordImplicitRejectionIfMismatch`).
+   */
+  const moveTasksWithUndo = useCallback(
+    async (tasks: TaskRow[], target: { area: string | null; project: string | null }, label: string) => {
+      const live = findTasks(tasks.map((t) => t.id));
+      if (live.length === 0) return;
+      let memory = filingRejections;
+      for (const t of live) {
+        const item = evaluatedById.get(t.id);
+        const pick = item ? filingMenuPickOf(item) : null;
+        const chosen = target.project ? { kind: "project", id: target.project } : target.area ? { kind: "area", id: target.area } : null;
+        if (pick && chosen && (pick.kind !== chosen.kind || pick.id !== chosen.id)) {
+          memory = withFilingRejection(memory, t.title, pick);
+        }
+      }
+      if (memory !== filingRejections) {
+        setFilingRejections(memory);
+        try {
+          window.localStorage.setItem(FILING_REJECTIONS_KEY, JSON.stringify(memory));
+        } catch {
+          // Storage blocked: the memory lasts for this session.
+        }
+      }
+      const before = live.map((t) => ({
+        id: t.id,
+        fields: {
+          area: t.area ?? null,
+          project: t.project ?? null,
+          heading: t.heading ?? null,
+          acknowledgedAt: t.acknowledgedAt ?? null,
+          ...dateFields(t),
+        },
+      }));
+      noteInboxGesture(live.map((t) => t.id));
+      for (const t of live) await engine.moveTask(t, target);
+      undoStack.record(
+        {
+          label: registryText(SURFACES_CATALOG.toasts.templates.moved.format, prefs.language, { destination: label }),
+          undo: async () => {
+            for (const b of before) {
+              const [cur] = findTasks([b.id]);
+              if (cur) await engine.updateTaskFields(cur, b.fields);
+            }
+          },
+          redo: async () => {
+            for (const cur of findTasks(before.map((b) => b.id))) await engine.moveTask(cur, target);
+          },
+        },
+        true,
+      );
+    },
+    [engine, evaluatedById, filingMenuPickOf, filingRejections, findTasks, noteInboxGesture, prefs.language, undoStack],
+  );
+
+  const applyFilingPick = useCallback(
+    (task: TaskRow, pick: FilingSuggestion) =>
+      moveTasksWithUndo(
+        [task],
+        pick.kind === "project" ? { area: null, project: pick.id } : { area: pick.id, project: null },
+        pick.title,
+      ),
+    [moveTasksWithUndo],
+  );
+
+  /** The Move… picker (registry `task.move`) for the tasks in `movingTaskIds`. */
+  const [movingTaskIds, setMovingTaskIds] = useState<string[] | null>(null);
+
   const handleDropOnSidebarPlace = useCallback(
     async (target: { area: string | null; project: string | null; label: string }) => {
       const sourceId = draggedTaskId;
@@ -2755,6 +2999,7 @@ export function SeptenaApp() {
         shortcutsOpen ||
         supportOpen ||
         sweepTasks !== null ||
+        movingTaskIds !== null ||
         firstRunOpen;
       if (anyModalOpen) return;
 
@@ -2836,6 +3081,22 @@ export function SeptenaApp() {
         if (primary && !e.shiftKey && !e.altKey && key === "s") {
           e.preventDefault();
           openDatePicker("when", activeSelectedTasks.map((t) => t.id));
+          return;
+        }
+        if (primary && e.shiftKey && !e.altKey && e.code === "KeyM") {
+          // task.move: the Move… picker. Bare ⌘M stays the browser's.
+          e.preventDefault();
+          setMovingTaskIds(activeSelectedTasks.map((t) => t.id));
+          return;
+        }
+        if (primary && e.altKey && !e.shiftKey && e.code === "KeyM") {
+          // task.moveSuggested: file a selected Inbox row into its pill's pick.
+          const item = activeSelectedTasks.length === 1 ? evaluatedById.get(single.id) : undefined;
+          const pick = item ? filingPillOf(item) : null;
+          if (pick) {
+            e.preventDefault();
+            void applyFilingPick(single, pick);
+          }
           return;
         }
         if (primary && e.shiftKey && !e.altKey && key === "d") {
@@ -2974,6 +3235,10 @@ export function SeptenaApp() {
     selectedNavRowId,
     activateAreaNavRow,
     shareForTask,
+    evaluatedById,
+    filingPillOf,
+    applyFilingPick,
+    movingTaskIds,
   ]);
 
   const lang = prefs.language;
@@ -3026,9 +3291,8 @@ export function SeptenaApp() {
         case "place": {
           const project = d.projectId ? projectById.get(d.projectId) : undefined;
           if (project) {
-            const stats = projectStats.get(project.id) ?? { done: 0, total: 0 };
             return {
-              icon: project.checklistMode ? <ProjectChecklistIcon /> : <ProjectRing done={stats.done} total={stats.total} />,
+              icon: placeGlyph("project", project.id, 12),
               label: project.title,
               travel: "none",
               announce: movedTo(project.title),
@@ -3037,11 +3301,7 @@ export function SeptenaApp() {
           const area = d.areaId ? areaById.get(d.areaId) : undefined;
           if (area) {
             return {
-              icon: area.emoji ? (
-                <span className="text-[12px] leading-none">{area.emoji}</span>
-              ) : (
-                <Folder className="h-3.5 w-3.5" aria-hidden />
-              ),
+              icon: placeGlyph("area", area.id, 12),
               label: area.title,
               travel: "none",
               announce: movedTo(area.title),
@@ -3052,7 +3312,7 @@ export function SeptenaApp() {
         }
       }
     },
-    [areaById, isColorfulAccent, lang, projectById, projectStats, todayYMD],
+    [areaById, isColorfulAccent, lang, placeGlyph, projectById, todayYMD],
   );
 
   const rowLeaveOf = useCallback(
@@ -3522,8 +3782,116 @@ export function SeptenaApp() {
     setContextMenu({ x: e.clientX, y: e.clientY, items: registryMenuItems("sidebar.project", handlers) });
   };
 
+  const moveToLabel = (name: string) => registryText("Move to {destination}", lang, { destination: name });
+
+  /**
+   * The row menu's Move submenu (registry `task.row` › `move`), in the iOS order
+   * (TaskListContextMenu.swift, docs/TASK_ROW_MENU_SPEC.md): the sections of
+   * this project, the filing pick when the top of the menu does not show it, the
+   * Inbox, the areas and top-level projects, then Move… for the full picker.
+   */
+  const moveSubmenuFor = (
+    item: EvaluatedTask,
+    menuTaskIds: string[],
+    pillShown: boolean,
+  ): ContextMenuEntry | null => {
+    const tree = ACTIONS_CATALOG.contextMenus["task.row"].find((i) => "id" in i && i.id === "move");
+    const menuTasks = findTasks(menuTaskIds);
+    if (menuTasks.length === 0) return null;
+    const groups: ContextMenuEntry[][] = [];
+
+    if (destination.kind === "project") {
+      const projectId = destination.id;
+      const sections = orderByPosition(
+        syncState.snapshot.tasks.filter((t) => t.kind === "heading" && t.project === projectId && !t.deletedAt),
+      );
+      if (sections.length > 0) {
+        const toSection = (heading: string | null) => () => {
+          const prev = menuTasks.map((t) => ({ id: t.id, heading: t.heading ?? null }));
+          void (async () => {
+            for (const t of menuTasks) await engine.updateTaskFields(t, { heading });
+            undoStack.record({
+              label: menuTasks.length === 1 ? `Moved “${menuTasks[0].title}”` : `Moved ${menuTasks.length} tasks`,
+              undo: async () => {
+                for (const p of prev) {
+                  const [cur] = findTasks([p.id]);
+                  if (cur) await engine.updateTaskFields(cur, { heading: p.heading });
+                }
+              },
+              redo: async () => {
+                for (const cur of findTasks(prev.map((p) => p.id))) await engine.updateTaskFields(cur, { heading });
+              },
+            });
+          })();
+        };
+        groups.push([
+          { kind: "item", label: registryText("No Section", lang), onSelect: toSection(null) },
+          ...sections.map((h) => ({ kind: "item" as const, label: h.title, onSelect: toSection(h.id) })),
+        ]);
+      }
+    }
+
+    const pick = !pillShown && menuTasks.length === 1 ? filingMenuPickOf(item) : null;
+    if (pick) {
+      groups.push([
+        {
+          kind: "item",
+          label: registryText("Suggested: {destination}", lang, { destination: pick.title }),
+          glyph: placeGlyph(pick.kind, pick.id, 12),
+          onSelect: () => void applyFilingPick(item.task, pick),
+        },
+      ]);
+    }
+
+    const destinations: ContextMenuEntry[] = [];
+    const allInTriage = menuTaskIds.every((id) => evaluatedById.get(id)?.membership.inTriageBand);
+    if (!allInTriage) {
+      destinations.push({
+        kind: "item",
+        label: registryText(INBOX_TITLE, lang),
+        icon: destinationInfo("inbox")?.icon ?? "list.inbox",
+        onSelect: () => void moveTasksWithUndo(menuTasks, { area: null, project: null }, registryText(INBOX_TITLE, lang)),
+      });
+    }
+    if (destinations.length) groups.push(destinations);
+    const places: ContextMenuEntry[] = [
+      ...activeAreas.map((a) => ({
+        kind: "item" as const,
+        label: a.title,
+        glyph: placeGlyph("area", a.id, 12),
+        onSelect: () => void moveTasksWithUndo(menuTasks, { area: a.id, project: null }, a.title),
+      })),
+      ...activeProjects
+        .filter((p) => !p.area)
+        .map((p) => ({
+          kind: "item" as const,
+          label: p.title,
+          glyph: placeGlyph("project", p.id),
+          onSelect: () => void moveTasksWithUndo(menuTasks, { area: null, project: p.id }, p.title),
+        })),
+    ];
+    if (places.length) groups.push(places);
+    groups.push([
+      {
+        kind: "item",
+        label: registryText(ACTIONS_CATALOG.actions["task.move"].title, lang),
+        icon: actionIcon("task.move"),
+        shortcut: "⇧⌘M",
+        onSelect: () => setMovingTaskIds(menuTaskIds),
+      },
+    ]);
+
+    return {
+      kind: "submenu",
+      label: tree && "title" in tree ? registryText(tree.title, lang) : "Move",
+      icon: tree && "icon" in tree ? tree.icon : "action.move",
+      items: groups.flatMap((g, i) => (i === 0 ? g : [{ kind: "divider" as const }, ...g])),
+    };
+  };
+
   const buildTaskRowProps = (item: EvaluatedTask, hideContainerLabel = false): TaskRowItemProps => {
     const { task, membership, opacity, convoProjection, convoState } = item;
+    const filingPill = filingPillOf(item);
     let containerLabel: string | null = null;
     let containerDestination: ActiveDestination | null = null;
     if (!hideContainerLabel && destination.kind === "smart") {
@@ -3753,6 +4121,18 @@ export function SeptenaApp() {
                   { kind: "divider" as const },
                 ]
               : []),
+            // Registry slot `filingSuggestion`: the row pill's pick, one Inbox task only.
+            ...(filingPill && menuTaskIds.length === 1
+              ? [
+                  {
+                    kind: "item" as const,
+                    label: moveToLabel(filingPill.title),
+                    glyph: placeGlyph(filingPill.kind, filingPill.id, 12),
+                    onSelect: () => void applyFilingPick(task, filingPill),
+                  },
+                  { kind: "divider" as const },
+                ]
+              : []),
             {
               kind: "item",
               label: membership.isOnToday ? "Remove from Today" : "Move to Today",
@@ -3774,6 +4154,10 @@ export function SeptenaApp() {
               shortcut: "⌘S",
               onSelect: () => openDatePicker("when", menuTaskIds, menuAnchor),
             },
+            ...(() => {
+              const move = moveSubmenuFor(item, menuTaskIds, Boolean(filingPill) && menuTaskIds.length === 1);
+              return move ? [move] : [];
+            })(),
             {
               kind: "item",
               label: registryText(ACTIONS_CATALOG.actions["task.deadline"].title, lang),
@@ -3928,6 +4312,14 @@ export function SeptenaApp() {
         noteInboxGesture([task.id]);
         void engine.moveTask(task, target);
       },
+      filingSuggestion: filingPill
+        ? {
+            title: filingPill.title,
+            label: moveToLabel(filingPill.title),
+            glyph: placeGlyph(filingPill.kind, filingPill.id, 11),
+            onApply: () => void applyFilingPick(task, filingPill),
+          }
+        : null,
       onAddChecklistItem: (title) => void engine.addChecklistItem(task.id, title),
       onToggleChecklistItem: (c) => void engine.toggleChecklistItem(c),
       onDeleteChecklistItem: (c) => void engine.deleteChecklistItem(c),
@@ -3945,11 +4337,11 @@ export function SeptenaApp() {
       },
       onDownloadAttachment: (att) => api.downloadAttachment(att.id, att.filename),
       onDeleteAttachment: (att) => void engine.deleteAttachment(att),
-      upsellsSeen,
+      upsellsSeen: effectiveUpsellsSeen,
       onMarkUpsellSeen: markUpsellSeen,
       onOpenPlanSheet: (id) => setUpsellSheet(id),
-      fileSyncInPlan: fileSyncInPlan(entitlement, bootPhase === "signed_in"),
-      attachmentsAllowed: attachmentsAllowed(entitlement),
+      fileSyncInPlan: fileSyncInPlan(effectiveEntitlement, bootPhase === "signed_in"),
+      attachmentsAllowed: attachmentsAllowed(effectiveEntitlement),
       onAssignToAgent: (assignee) => void engine.assignTaskToAgent(task.id, assignee),
       onAnswerQuestion: (questionTurn, answers, hold) => {
         const input = answerTurnInput(questionTurn, answers);
@@ -4047,6 +4439,7 @@ export function SeptenaApp() {
         onToggleDone={() => void (group.id === "finished" ? acceptReview(task) : toggleDone(task))}
         context={context}
         meta={reviewMeta(reviewListLabel(task), age)}
+        trackedLink={group.id === "tracked" ? trackedLink(refsByTask.get(task.id) ?? []) : null}
         opacity={base.opacity}
         selected={Boolean(base.selected)}
         multiSelected={Boolean(base.multiSelected)}
@@ -4541,7 +4934,7 @@ export function SeptenaApp() {
 
   // Keep browser tab title aligned with the active view, task page, or settings tab.
   useEffect(() => {
-    if (typeof document === "undefined") return;
+    if (typeof document === "undefined" || systemPreview) return;
     if (bootPhase !== "signed_in") {
       document.title = "Septena";
       return;
@@ -4561,18 +4954,20 @@ export function SeptenaApp() {
       return;
     }
     document.title = `${pageMeta.name} — Septena`;
-  }, [bootPhase, destination, lang, logbookTab, pageMeta.name, settingsOpen, settingsTab, taskPageItem]);
+  }, [bootPhase, destination, lang, logbookTab, pageMeta.name, settingsOpen, settingsTab, systemPreview, taskPageItem]);
 
   const settingsModal = (
     <>
     <PlanSheet
       open={upsellSheet !== null}
       onClose={() => setUpsellSheet(null)}
-      plan={accountPlan(entitlement, bootPhase === "signed_in")}
+      plan={accountPlan(effectiveEntitlement, bootPhase === "signed_in")}
       upsellId={upsellSheet}
       lang={prefs.language}
-      deviceNotSyncing={isDeviceNotSyncing(entitlement) || syncState.upsell === "second_device"}
+      deviceNotSyncing={isDeviceNotSyncing(effectiveEntitlement) || effectiveSyncUpsell === "second_device"}
       onSyncThisDevice={handleSyncThisDevice}
+      isDark={isDark}
+      brandHex={planBrandHex(activeFruit, isDark)}
     />
     <SettingsModal
       open={settingsOpen}
@@ -4601,6 +4996,8 @@ export function SeptenaApp() {
       betaTester={betaTester}
       onOpenBetaFeedback={() => setSupportMode("beta")}
       accountAvatar={accountAvatar}
+      planPreview={planPreview}
+      onPreviewSyncThisDevice={() => selectPlanPreview("free")}
     />
     </>
   );
@@ -4614,6 +5011,41 @@ export function SeptenaApp() {
           onChoose={handleAccountSwitchChoice}
         />
       </main>
+    );
+  }
+
+  if (systemPreview) {
+    return (
+      <SystemPreview
+        initialTheme={isDark ? "dark" : "light"}
+        initialAccentId={accentId}
+        initialLanguage={prefs.language}
+        initialPlan={planPreview ?? "free"}
+        onBackToApp={() => {
+          setSystemPreview(false);
+          if (bootPhase !== "signed_in" && typeof window !== "undefined") {
+            window.history.replaceState({}, "", "/");
+          }
+        }}
+        onOpenLivePreview={(preset, target: LivePreviewTarget) => {
+          selectPlanPreview(preset);
+          setSystemPreview(false);
+          if (target === "today") {
+            setSettingsOpen(false);
+            setTaskPageId(null);
+            setDestination({ kind: "smart", id: "today" });
+          } else {
+            const mappedTab: SettingsTab =
+              target === "devices" ? "devices_access" : target === "agents" ? "agents" : "account";
+            setTaskPageId(null);
+            setSettingsTab(mappedTab);
+            setSettingsOpen(true);
+          }
+          if (bootPhase !== "signed_in" && typeof window !== "undefined") {
+            window.history.replaceState({}, "", "/");
+          }
+        }}
+      />
     );
   }
 
@@ -4631,6 +5063,7 @@ export function SeptenaApp() {
           language={prefs.language}
           isDark={isDark}
           dayISO={todayYMD}
+          accountSwitchError={accountSwitchReplaceFailed ? registryText(ACCOUNT_SWITCH_FAILED_REPLACE, prefs.language) : null}
           onSignedIn={(s) => void handleSignedIn(s)}
         />
         {settingsModal}
@@ -5615,12 +6048,18 @@ export function SeptenaApp() {
           }}
         >
           <div className="mx-auto max-w-2xl pb-16">
-            {/* The Weekly Reflection on the Logbook (docs/USER_STATS_SPEC.md §6). */}
+            {/* The Weekly Reflection on the Logbook; a tap opens the Logbook Rhythm (docs/USER_STATS_SPEC.md §6). */}
             {reflection && destination.kind === "smart" && destination.id === "logbook" && logbookTab === "completed" && (
-              <WeeklyReflectionHeader
-                reflection={reflection}
-                language={lang}
-                className="mb-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-3"
+              <LogbookRhythmCard reflection={reflection} statDays={statDays} today={todayYMD} language={lang} />
+            )}
+
+            {/* The memory edge (ADR 0075): a quiet line, with the plan sheet one click away. */}
+            {destination.kind === "smart" && destination.id === "logbook" && logbookTab === "completed" &&
+              logbookHiddenOlder > 0 && upsellMoment("history_edge") && (
+              <PlanUpsellBanner
+                moment={upsellMoment("history_edge")!}
+                lang={lang}
+                onSeePlan={() => setUpsellSheet("history_edge")}
               />
             )}
 
@@ -5747,71 +6186,29 @@ export function SeptenaApp() {
             )}
 
             {showTrialEndBanner && trialEndMoment && (
-              <div className="mb-4 flex items-start gap-3 rounded-lg border border-[var(--border-subtle)] px-3.5 py-2.5">
-                <PlanMark tier={trialEndMoment.plan === "pro" ? "pro" : "plus"} size={28} />
-                <div className="min-w-0 flex-1 text-xs">
-                  <p className="font-semibold text-[var(--text-primary)]">
-                    {registryText(trialEndMoment.title, lang)}
-                  </p>
-                  <p className="text-[var(--text-secondary)]">{registryText(trialEndMoment.detail, lang)}</p>
-                </div>
-                <div className="flex shrink-0 items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      markUpsellSeen("trial_end");
-                      setUpsellSheet("trial_end");
-                    }}
-                    className="text-xs font-semibold text-[var(--accent)] hover:underline"
-                  >
-                    {registryText(PLAN_UI.paywall.seePlus, lang)}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => markUpsellSeen("trial_end")}
-                    aria-label={registryText(SURFACES_CATALOG.notices.dismissTitle, lang)}
-                    className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-              </div>
+              <PlanUpsellBanner
+                moment={trialEndMoment}
+                lang={lang}
+                onSeePlan={() => {
+                  markUpsellSeen("trial_end");
+                  setUpsellSheet("trial_end");
+                }}
+                onDismiss={() => markUpsellSeen("trial_end")}
+              />
             )}
 
             {/* A plan limit the server named (HTTP 402): its registry line and the
                 plan sheet one click away. A quiet line, never a modal (spec §3.2). */}
-            {syncState.upsell && upsellMoment(syncState.upsell) && (
-              <div className="mb-4 flex items-start gap-3 rounded-lg border border-[var(--border-subtle)] px-3.5 py-2.5">
-                <PlanMark tier={upsellMoment(syncState.upsell)?.plan === "pro" ? "pro" : "plus"} size={28} />
-                <div className="min-w-0 flex-1 text-xs">
-                  <p className="font-semibold text-[var(--text-primary)]">
-                    {registryText(upsellMoment(syncState.upsell)?.title ?? "", lang)}
-                  </p>
-                  <p className="text-[var(--text-secondary)]">{registryText(upsellMoment(syncState.upsell)?.detail ?? "", lang)}</p>
-                  {syncState.upsell === "second_device" && syncDeviceError ? (
-                    <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{syncDeviceError}</p>
-                  ) : null}
-                </div>
-                <div className="flex shrink-0 items-center gap-2.5">
-                  {syncState.upsell === "second_device" ? (
-                    <button
-                      type="button"
-                      disabled={syncDeviceBusy}
-                      onClick={() => void handleSyncThisDevice().catch(() => {})}
-                      className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
-                    >
-                      {registryText(PLAN_UI.actions.syncThisDevice, lang)}
-                    </button>
-                  ) : null}
-                  <button
-                    type="button"
-                    onClick={() => setUpsellSheet(syncState.upsell)}
-                    className="text-xs font-semibold text-[var(--accent)] hover:underline"
-                  >
-                    {registryText(upsellMoment(syncState.upsell)?.plan === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
-                  </button>
-                </div>
-              </div>
+            {effectiveSyncUpsell && upsellMoment(effectiveSyncUpsell) && (
+              <PlanUpsellBanner
+                moment={upsellMoment(effectiveSyncUpsell)!}
+                lang={lang}
+                showSyncAction={effectiveSyncUpsell === "second_device"}
+                syncDeviceBusy={syncDeviceBusy}
+                syncDeviceError={syncDeviceError}
+                onSyncThisDevice={() => void handleSyncThisDevice().catch(() => {})}
+                onSeePlan={() => setUpsellSheet(effectiveSyncUpsell)}
+              />
             )}
 
             {syncState.notSynced.length > 0 && (
@@ -6243,7 +6640,7 @@ export function SeptenaApp() {
                         })}
                         {prefs.reviewTrackedExpanded && (
                           <div className={taskCardClass}>
-                            {group.items.map((i) => renderTaskRow(i))}
+                            {group.items.map((i) => renderReviewRow(i, group))}
                           </div>
                         )}
                       </section>
@@ -6756,6 +7153,55 @@ export function SeptenaApp() {
         />
       )}
 
+      {movingTaskIds && (() => {
+        const moving = findTasks(movingTaskIds);
+        if (moving.length === 0) return null;
+        const single = moving.length === 1 ? moving[0] : null;
+        const areaTitle = new Map(activeAreas.map((a) => [a.id, a.title]));
+        return (
+          <MovePickerDialog
+            title={registryText(
+              moving.length === 1
+                ? ACTIONS_CATALOG.actions["task.move"].shortTitle
+                : ACTIONS_CATALOG.actions["task.move"].pluralTitle,
+              lang,
+            )}
+            subtitle={single ? single.title : undefined}
+            targets={[
+              { id: null, title: registryText(INBOX_TITLE, lang) },
+              ...activeAreas.map((a) => ({ id: `area:${a.id}`, title: a.title, emoji: a.emoji, glyph: a.emoji ? undefined : placeGlyph("area", a.id) })),
+              ...activeProjects.map((p) => ({
+                id: `project:${p.id}`,
+                title: p.area && areaTitle.has(p.area) ? `${p.title} · ${areaTitle.get(p.area)}` : p.title,
+                glyph: placeGlyph("project", p.id),
+              })),
+            ]}
+            currentId={
+              single
+                ? single.project
+                  ? `project:${single.project}`
+                  : single.area
+                    ? `area:${single.area}`
+                    : null
+                : "__none__"
+            }
+            searchPlaceholder={registryText("Search", lang)}
+            onPick={(id) => {
+              if (id === null) {
+                void moveTasksWithUndo(moving, { area: null, project: null }, registryText(INBOX_TITLE, lang));
+              } else if (id.startsWith("area:")) {
+                const areaId = id.slice(5);
+                void moveTasksWithUndo(moving, { area: areaId, project: null }, areaTitle.get(areaId) ?? "");
+              } else {
+                const projectId = id.slice(8);
+                void moveTasksWithUndo(moving, { area: null, project: projectId }, projectById.get(projectId)?.title ?? "");
+              }
+            }}
+            onClose={() => setMovingTaskIds(null)}
+          />
+        );
+      })()}
+
       {waitingTask && (
         <WaitingOnDialog
           key={waitingTask.id}
@@ -6880,6 +7326,38 @@ export function SeptenaApp() {
           </div>
         );
       })()}
+
+      {planPreview !== null && !systemPreview && (
+        <div className="fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-2 rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-3 py-1.5 text-xs shadow-lg">
+          <span className="font-semibold text-[var(--text-secondary)]">Preview:</span>
+          <select
+            aria-label="Plan preview preset"
+            value={planPreview}
+            onChange={(e) => selectPlanPreview(e.target.value as PlanPreviewPreset)}
+            className="rounded-md border border-[var(--border-subtle)] bg-[var(--bg-canvas)] px-2 py-0.5 text-xs font-medium text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
+          >
+            {PLAN_PREVIEW_PRESETS.map((preset) => (
+              <option key={preset.id} value={preset.id}>
+                {preset.label}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            onClick={() => setSystemPreview(true)}
+            className="rounded-md border border-[var(--border-subtle)] px-2 py-0.5 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+          >
+            System
+          </button>
+          <button
+            type="button"
+            onClick={() => selectPlanPreview(null)}
+            className="rounded-md px-2 py-0.5 font-medium text-[var(--overdue-red)] hover:bg-[var(--overdue-red)]/10"
+          >
+            Exit
+          </button>
+        </div>
+      )}
 
       {settingsModal}
     </div>

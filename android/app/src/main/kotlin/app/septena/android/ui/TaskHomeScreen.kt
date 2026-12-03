@@ -98,6 +98,7 @@ import app.septena.core.JsonValue
 import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.ui.InboxHeaderMotion
+import app.septena.ui.taskBoxMarks
 import app.septena.core.stringValue
 import app.septena.ui.CalendarAgendaRow
 import app.septena.core.RegistryActionContext
@@ -124,6 +125,13 @@ import app.septena.ui.LocalTaskReorderDrag
 import app.septena.ui.MagicPlusDragState
 import app.septena.ui.SeptenaGlyph
 import app.septena.ui.SeptenaIconKind
+import app.septena.ui.FILING_SUGGESTION_MENU_ID
+import app.septena.ui.LocalTaskMoveMenu
+import app.septena.ui.PlaceGlyph
+import app.septena.ui.TaskMoveMenu
+import app.septena.ui.TaskMoveTarget
+import app.septena.ui.isProject
+import app.septena.ui.projectIconKind
 import app.septena.ui.StarGlyph
 import app.septena.ui.TaskCardMetrics
 import app.septena.ui.TaskCardPosition
@@ -223,7 +231,7 @@ fun TaskHomeScreen(
                 openedTaskAttribute = null
                 expandedTaskId = null
                 graph.doing.showList()
-                selectHomeLocation(TaskHomeLocation.SmartList(launchAction.destinationId))
+                homeViewModel.launchLocation(launchAction.destinationId)?.let(selectHomeLocation)
                 onConsumeLaunchAction()
             }
             is WidgetLaunchAction.OpenTask -> {
@@ -231,7 +239,7 @@ fun TaskHomeScreen(
                 quickFindOpen = false
                 expandedTaskId = null
                 graph.doing.showList()
-                launchAction.destinationId?.let { selectHomeLocation(TaskHomeLocation.SmartList(it)) }
+                launchAction.destinationId?.let(homeViewModel::launchLocation)?.let(selectHomeLocation)
                 openedTaskId = launchAction.taskId
                 openedTaskAttribute = null
                 onConsumeLaunchAction()
@@ -366,6 +374,7 @@ fun TaskHomeScreen(
             actionId == RegistryActionIds.TASK_TOGGLE_COMPLETE -> homeViewModel.complete(id)
             actionId == RegistryActionIds.TASK_LET_GO_FADED -> homeViewModel.letGoFaded(id)
             actionId == RegistryActionIds.TASK_SELECT -> homeViewModel.toggleSelection(id)
+            actionId == FILING_SUGGESTION_MENU_ID -> homeViewModel.applyFilingSuggestion(id)
         }
     }
     val undoTitle = RegistryCatalog.actionTitle(
@@ -766,8 +775,47 @@ fun TaskHomeScreen(
         graph.supportWhere.openTaskId = openedTaskId ?: expandedTaskId
     }
 
+    // Quick Find draws an area or project result with its place glyph, as the sidebar does.
+    val quickFindGlyph: (QuickFindTarget) -> PlaceGlyph? = remember(state.areas, state.projects) {
+        val byArea = state.areas.associateBy { (it.location as? TaskHomeLocation.Area)?.id }
+        val byProject = state.projects.associateBy { (it.location as? TaskHomeLocation.Project)?.id };
+        { target ->
+            when (target) {
+                is QuickFindTarget.Area -> byArea[target.areaId]?.placeGlyph ?: PlaceGlyph.Area()
+                is QuickFindTarget.Project -> byProject[target.projectId]?.placeGlyph ?: PlaceGlyph.Project(isChecklist = false)
+                is QuickFindTarget.Task -> null
+            }
+        }
+    }
+    // The row menu's Move submenu (docs/TASK_ROW_MENU_SPEC.md): Inbox, areas, then top-level projects.
+    val taskMoveMenu = remember(state.areas, state.projects, state.inboxTasks, state.tasks, state.location, inboxTitle) {
+        val areaIds = state.areas.mapNotNull { (it.location as? TaskHomeLocation.Area)?.id }.toSet()
+        val onInbox = (state.location as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.INBOX
+        val inboxIds = (state.inboxTasks + if (onInbox) state.tasks else emptyList()).map(TaskListItem::id).toSet()
+        TaskMoveMenu(
+            inbox = TaskMoveTarget(TaskMoveTarget.Kind.Inbox, null, inboxTitle, PlaceGlyph.Inbox),
+            places = state.areas.mapNotNull { item ->
+                val area = item.location as? TaskHomeLocation.Area ?: return@mapNotNull null
+                TaskMoveTarget(TaskMoveTarget.Kind.Area, area.id, area.title, item.placeGlyph ?: PlaceGlyph.Area(item.emoji))
+            } + state.projects.filter { it.parentAreaId == null || it.parentAreaId !in areaIds }.mapNotNull { item ->
+                val project = item.location as? TaskHomeLocation.Project ?: return@mapNotNull null
+                TaskMoveTarget(TaskMoveTarget.Kind.Project, project.id, project.title, item.placeGlyph ?: PlaceGlyph.None)
+            },
+            isInInbox = { it in inboxIds },
+            onMove = { taskId, target ->
+                when (target.kind) {
+                    TaskMoveTarget.Kind.Inbox -> homeViewModel.moveTask(taskId, null, null)
+                    TaskMoveTarget.Kind.Area -> homeViewModel.moveTask(taskId, target.id, null)
+                    TaskMoveTarget.Kind.Project -> homeViewModel.moveTask(taskId, null, target.id)
+                    // A project page puts its own sections in the menu, with their own handler.
+                    TaskMoveTarget.Kind.Section -> Unit
+                }
+            },
+        )
+    }
+
     // The task page and the inline foldout show their own toast in this host ("Answered", Undo).
-    CompositionLocalProvider(LocalToastHost provides undoSnackbarHostState) {
+    CompositionLocalProvider(LocalToastHost provides undoSnackbarHostState, LocalTaskMoveMenu provides taskMoveMenu) {
     Box(modifier = Modifier.fillMaxSize().then(hardwareShortcutModifier)) {
         val fullDo = doing.current?.takeIf { doing.isFullHere }
         if (fullDo != null) {
@@ -832,7 +880,7 @@ fun TaskHomeScreen(
                 if (settingsOpen) {
                     SettingsScreen(graph, onBack = { settingsOpen = false })
                 } else if (quickFindOpen) {
-                    QuickFindScreen(graph, onBack = { quickFindOpen = false }, onSelect = openQuickFindTarget)
+                    QuickFindScreen(graph, onBack = { quickFindOpen = false }, onSelect = openQuickFindTarget, placeGlyph = quickFindGlyph)
                 } else if (openedTaskId != null) {
                     TaskDetailScreen(
                         graph,
@@ -901,7 +949,7 @@ fun TaskHomeScreen(
             if (settingsOpen) {
                 SettingsScreen(graph, onBack = { settingsOpen = false })
             } else if (quickFindOpen) {
-                QuickFindScreen(graph, onBack = { quickFindOpen = false }, onSelect = openQuickFindTarget)
+                QuickFindScreen(graph, onBack = { quickFindOpen = false }, onSelect = openQuickFindTarget, placeGlyph = quickFindGlyph)
             } else if (openedTaskId != null) {
                 TaskDetailScreen(
                     graph,
@@ -1063,7 +1111,9 @@ private fun SectionTitleDropdownHeader(
             kind to tint
         }
         is TaskHomeLocation.Area -> SeptenaIconKind.Area to MaterialTheme.colorScheme.primary
-        is TaskHomeLocation.Project -> SeptenaIconKind.Project to MaterialTheme.colorScheme.primary
+        is TaskHomeLocation.Project -> projectIconKind(
+            state.projects.any { it.location == loc && it.isChecklist },
+        ) to MaterialTheme.colorScheme.primary
     }
 
     Box(
@@ -1103,7 +1153,7 @@ private fun SectionTitleDropdownHeader(
                     SeptenaGlyph(
                         kind = iconKind,
                         tint = iconTint,
-                        size = if (iconKind == SeptenaIconKind.Project) 20.dp else 23.dp,
+                        size = if (iconKind.isProject) 20.dp else 23.dp,
                         // The Today sun draws itself in when the page opens.
                         modifier = if (iconKind == SeptenaIconKind.Today) {
                             Modifier.symbolMotion(RegistrySymbolMotion.TODAY_MARK.kind, RegistrySymbolMotion.TODAY_MARK.trigger)
@@ -1183,7 +1233,7 @@ private fun SectionTitleDropdownHeader(
                     DropdownMenuItem(
                         leadingIcon = {
                             Box(modifier = Modifier.width(22.dp), contentAlignment = Alignment.Center) {
-                                SeptenaGlyph(kind = SeptenaIconKind.Project, tint = mutedIcon, size = 15.dp)
+                                SeptenaGlyph(kind = projectIconKind(projItem.isChecklist), tint = mutedIcon, size = 15.dp)
                             }
                         },
                         text = {
@@ -1239,7 +1289,7 @@ private fun SectionTitleDropdownHeader(
                                 modifier = Modifier.padding(start = 14.dp).width(22.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                SeptenaGlyph(kind = SeptenaIconKind.Project, tint = mutedIcon, size = 14.dp)
+                                SeptenaGlyph(kind = projectIconKind(projItem.isChecklist), tint = mutedIcon, size = 14.dp)
                             }
                         },
                         text = {
@@ -1399,6 +1449,9 @@ private fun TaskHomeScaffold(
     } else {
         destinationId
     }
+    val selectedTasks = remember(state.selectedIds, state.visibleTasks) {
+        state.visibleTasks.filter { it.id in state.selectedIds }
+    }
     val selection = TaskSelection(
         selectedIds = state.selectedIds,
         enabled = remember(effectiveSelectionDestId) {
@@ -1409,6 +1462,39 @@ private fun TaskHomeScaffold(
         },
         toggleLabel = selectToggleLabel,
         onToggle = homeViewModel::toggleSelection,
+        selectionMenuGroups = remember(effectiveSelectionDestId, languageTag, state.canComplete) {
+            selectionRowMenuGroups(effectiveSelectionDestId, languageTag, state.canComplete)
+        },
+        selectedTasks = selectedTasks,
+        onSelectionAction = { ids, actionId ->
+            // The menu targets the selection (TaskSelection.menuTarget), so the selection pickers serve it.
+            when (actionId) {
+                RegistryActionIds.TASK_WHEN -> selectionPicker = SelectionPicker.When
+                RegistryActionIds.TASK_DEADLINE -> selectionPicker = SelectionPicker.Deadline
+                RegistryActionIds.TASK_MOVE -> selectionPicker = SelectionPicker.List
+                RegistryActionIds.TASK_TAGS -> selectionPicker = SelectionPicker.Tags
+                RegistryActionIds.TASK_TOGGLE_STAR ->
+                    homeViewModel.setStarred(ids, starred = !selectedTasks.all { it.isStarred })
+                RegistryActionIds.TASK_DUPLICATE -> homeViewModel.duplicate(ids)
+                RegistryActionIds.TASK_SHARE -> homeViewModel.shareText(ids) { shareText ->
+                    val intent = Intent(Intent.ACTION_SEND).apply {
+                        type = "text/plain"
+                        putExtra(Intent.EXTRA_TEXT, shareText)
+                    }
+                    context.startActivity(
+                        Intent.createChooser(
+                            intent,
+                            RegistryCatalog.actionTitle(RegistryActionIds.TASK_SHARE, languageTag = languageTag).orEmpty(),
+                        ),
+                    )
+                }
+                RegistryActionIds.TASK_TOGGLE_COMPLETE,
+                RegistryActionIds.TASK_DELETE -> homeViewModel.applyToSelection(actionId)
+                RegistryActionIds.TASK_GOT_IT_BACK -> homeViewModel.gotItBack(
+                    selectedTasks.filter { it.isWaiting && it.id in ids }.mapTo(HashSet()) { it.id },
+                )
+            }
+        },
     )
     LaunchedEffect(state.selectedIds) { allOnToday = homeViewModel.allOnToday(state.selectedIds) }
     val listSortCopy = remember(languageTag) { ListSortCopy.fromRegistry(languageTag) }
@@ -1558,9 +1644,42 @@ private fun TaskHomeScaffold(
                 homeViewModel.moveSelection(areaId, projectId)
             },
         )
+        // Deadline and Tags come from a selection's row menu (#1120); the date sheet marks no day.
+        SelectionPicker.Deadline -> TaskWhenSheet(
+            today = graph.clock.today(graph.clock.now()),
+            languageTag = languageTag,
+            attribute = RegistryTaskAttributeIds.DEADLINE,
+            onDismiss = { selectionPicker = null },
+            onPick = { day ->
+                selectionPicker = null
+                homeViewModel.setDeadline(state.selectedIds, day)
+                homeViewModel.clearSelection()
+            },
+        )
+        SelectionPicker.Tags -> {
+            val tagIds = remember { state.selectedIds }
+            SelectionTagsDialog(
+                graph = graph,
+                taskIds = tagIds,
+                title = remember(languageTag) {
+                    RegistryCatalog.taskAttributes(languageTag)
+                        .firstOrNull { it.id == RegistryTaskAttributeIds.TAGS }?.label.orEmpty()
+                },
+                doneTitle = RegistryCatalog.actionTitle(RegistryActionIds.TASK_SELECT, field = "activeTitle", languageTag = languageTag)
+                    .orEmpty(),
+                languageTag = languageTag,
+                onSetTag = { tagId, assign -> homeViewModel.setTag(tagIds, tagId, assign) },
+                onCreateTag = { name -> homeViewModel.createTag(tagIds, name) },
+                onDismiss = {
+                    selectionPicker = null
+                    homeViewModel.clearSelection()
+                },
+            )
+        }
         null -> Unit
     }
 
+    val weeklyReflection = rememberWeeklyReflection(graph, languageTag)
     activeSweepItems?.let { itemsToSweep ->
         val keepLabel = remember(languageTag) {
             RegistryCatalog.actionTitle(RegistryActionIds.TASK_KEEP_FADED, languageTag = languageTag).orEmpty()
@@ -1575,6 +1694,7 @@ private fun TaskHomeScaffold(
             onLetRestGo = homeViewModel::letGoFadedBatch,
             onMarkCompleted = homeViewModel::markSweepCompleted,
             onDismiss = { activeSweepItems = null },
+            reflection = weeklyReflection,
         )
     }
 
@@ -1715,6 +1835,23 @@ private fun TaskHomeScaffold(
                         Text(emptyTrashLabel, color = MaterialTheme.colorScheme.error, maxLines = 1)
                     }
                 }
+            }
+        }
+        // The Weekly Reflection leads the Logbook (docs/USER_STATS_SPEC.md §6), never the Deleted tab.
+        // A tap opens it into the Logbook Rhythm (§6.2).
+        if (destinationId == RegistryDestinationIds.LOGBOOK && !logbookShowingDeleted) {
+            weeklyReflection?.let {
+                LogbookRhythmCard(
+                    graph = graph,
+                    reflection = it,
+                    languageTag = languageTag,
+                    isDark = isDark,
+                    modifier = Modifier.padding(
+                        start = TaskCardMetrics.HeaderLeading,
+                        end = TaskCardMetrics.Margin,
+                        bottom = 12.dp,
+                    ),
+                )
             }
         }
     }
@@ -1882,6 +2019,8 @@ private fun TaskHomeScaffold(
                     modifier = Modifier.fillMaxSize().padding(contentPadding),
                 ) {
                     val currentExpandedTaskId by rememberUpdatedState(expandedTaskId)
+                    // The Today list shows no sun in the box; every other list that expands a row does (ADR 0068).
+                    val onTodayList = (state.location as? TaskHomeLocation.SmartList)?.destinationId == RegistryDestinationIds.TODAY
                     val expandedTaskContent: @Composable (TaskListItem, TaskCardPosition, Modifier) -> Unit = { task, position, rowModifier ->
                         TaskInlineFoldout(
                             graph = graph,
@@ -1900,6 +2039,12 @@ private fun TaskHomeScaffold(
                             isDraft = task.id in inlineDraftIds,
                             isStillOpen = { currentExpandedTaskId == task.id },
                             onUserWrite = { homeViewModel.noteInboxGesture(listOf(task.id)) },
+                            boxMarks = task.taskBoxMarks(
+                                showTodayIndicator = !onTodayList,
+                                showFadedIndicator = true,
+                                todayTint = MaterialTheme.colorScheme.secondary,
+                                isDark = isDark,
+                            ),
                         )
                     }
                     when (val location = state.location) {
@@ -2368,12 +2513,30 @@ private fun addAndDo(
     }
 }
 
+/**
+ * The row menu for a selection of two or more tasks (#1120, iOS `SelectionActionTarget`): the
+ * registry drops the single-only actions, and Complete shows, as it does for a selection on iOS
+ * (one task completes from its checkbox). Null when no action is left.
+ */
+private fun selectionRowMenuGroups(
+    destinationId: String?,
+    languageTag: String,
+    canComplete: Boolean,
+): List<List<TaskRowMenuAction>>? =
+    taskRowMenuGroups(TASK_ROW_MENU, destinationId, languageTag, offersDo = false, selectedCount = 2)
+        .map { group -> group.filter { canComplete || it.id != RegistryActionIds.TASK_TOGGLE_COMPLETE } }
+        .filter { it.isNotEmpty() }
+        .takeIf { it.isNotEmpty() }
+
 private fun taskRowMenuGroups(
     menuId: String,
     destinationId: String?,
     languageTag: String,
     offersDo: Boolean,
+    /** Above one: the menu for a selection; single-only actions, the filing slot and Assign To drop out. */
+    selectedCount: Int = 1,
 ): List<List<TaskRowMenuAction>> {
+    val forSelection = selectedCount > 1
     val supportedActions = if (menuId == "task.recentlyDeleted") {
         setOf(RegistryActionIds.TASK_RESTORE, RegistryActionIds.TASK_DELETE_PERMANENTLY)
     } else if (menuId == TRACKED_ROW_MENU) {
@@ -2386,6 +2549,7 @@ private fun taskRowMenuGroups(
             RegistryActionIds.TASK_LET_GO_FADED,
             RegistryActionIds.TASK_WAITING_ON,
             RegistryActionIds.TASK_GOT_IT_BACK,
+            FILING_SUGGESTION_MENU_ID,
             RegistryActionIds.TASK_OPEN,
             RegistryActionIds.TASK_WHEN,
             RegistryActionIds.TASK_MOVE,
@@ -2396,19 +2560,27 @@ private fun taskRowMenuGroups(
             RegistryActionIds.TASK_DUPLICATE,
             RegistryActionIds.TASK_SHARE,
             RegistryActionIds.TASK_SELECT,
+            RegistryActionIds.TASK_TOGGLE_COMPLETE.takeIf { forSelection },
             RegistryActionIds.TASK_DELETE,
         )
     }
     val context = RegistryActionContext(
         platform = RegistryPlatformIds.ANDROID,
         destinationId = destinationId,
-        selectedCount = 1,
+        selectedCount = selectedCount,
     )
-    val available = RegistryActionResolver.availableActionIds(context).toSet()
-    return RegistryCatalog.menuActionGroups(menuId).mapNotNull { group ->
+    val available = RegistryActionResolver.availableActionIds(context).toSet() +
+        listOfNotNull(FILING_SUGGESTION_MENU_ID.takeUnless { forSelection })
+    val moveSubmenuTitle = RegistryCatalog.submenuTitle(menuId, MOVE_SUBMENU, languageTag)
+    return RegistryCatalog.menuActionGroups(menuId, includeSlots = true).mapNotNull { group ->
         group.actionIds.mapNotNull { id ->
             if (id !in supportedActions || id !in available) return@mapNotNull null
-            val title = RegistryCatalog.actionTitle(id, languageTag = languageTag).orEmpty()
+            // The filing slot's title is the row's suggestion ("Move to <list>"); the menu names it.
+            // A selection names Duplicate and Delete in the plural, as iOS does.
+            val pluralTitle = if (forSelection && id in SELECTION_PLURAL_TITLES) {
+                RegistryCatalog.actionTitle(id, field = "pluralTitle", languageTag = languageTag)
+            } else null
+            val title = pluralTitle ?: RegistryCatalog.actionTitle(id, languageTag = languageTag).orEmpty()
             TaskRowMenuAction(
                 id = id,
                 title = title,
@@ -2424,8 +2596,11 @@ private fun taskRowMenuGroups(
                 needsWaiting = id == RegistryActionIds.TASK_GOT_IT_BACK,
                 hiddenWhileAgentWaits = id == RegistryActionIds.TASK_DO,
                 icon = actionMenuIcon(id),
+                needsFilingSuggestion = id == FILING_SUGGESTION_MENU_ID,
+                // A selection's Move opens the list picker: the submenu files one task.
+                moveSubmenuTitle = moveSubmenuTitle.takeIf { id == RegistryActionIds.TASK_MOVE && !forSelection },
             )
-        }.withAssign(menuId, languageTag).takeIf { it.isNotEmpty() }
+        }.let { if (forSelection) it else it.withAssign(menuId, languageTag) }.takeIf { it.isNotEmpty() }
     }
 }
 
@@ -2445,11 +2620,17 @@ private fun List<TaskRowMenuAction>.withAssign(menuId: String, languageTag: Stri
 
 private const val TASK_ROW_MENU = "task.row"
 
+/** The actions a selection's row menu names with their `pluralTitle`. */
+private val SELECTION_PLURAL_TITLES = setOf(RegistryActionIds.TASK_DUPLICATE, RegistryActionIds.TASK_DELETE)
+
 /** The row menu of Review ▸ Tracked (registry/actions.json `task.tracked`, ADR 0066). */
 private const val TRACKED_ROW_MENU = "task.tracked"
 
 /** The `task.row` submenu that opens the member list. */
 private const val ASSIGN_SUBMENU = "assign"
+
+/** The `task.row` submenu that lists move destinations (docs/TASK_ROW_MENU_SPEC.md). */
+private const val MOVE_SUBMENU = "move"
 
 private fun actionMenuIcon(actionId: String): TaskMenuActionIcon = when (actionId) {
     RegistryActionIds.TASK_DO -> TaskMenuActionIcon.Do
@@ -2496,7 +2677,7 @@ private val KEYBOARD_LIST_INDEX: Map<Key, Int> = mapOf(
     Key.Nine to 8,
 )
 
-private enum class SelectionPicker { When, List }
+private enum class SelectionPicker { When, List, Deadline, Tags }
 
 private sealed interface PendingFixedReschedule {
     data class SelectionWhen(val day: String) : PendingFixedReschedule

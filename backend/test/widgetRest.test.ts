@@ -92,6 +92,16 @@ describe("widget view: the golden file", () => {
     assert.deepEqual([withDo.isStarred, withDo.startTime, withDo.tagIds], [true, "09:00", ["tag-deep"]]);
     assert.ok(body.lists[1].symbol && body.lists[1].kind === "anytime");
   });
+
+  it("an Upcoming row carries its When day raw, for the clients' taskRow.scheduled rule (#1137)", async () => {
+    const { call, task } = await device();
+    task("t-trip", { scheduled: day(3) });
+    const { status, body } = await call("GET", "/tasks/widget?lists=smart:upcoming");
+    assert.equal(status, 200);
+    const parsed = zWidgetSnapshot.safeParse(body);
+    assert.ok(parsed.success, JSON.stringify(parsed.success ? null : parsed.error.issues));
+    assert.equal(body.lists[0].items.find((i: any) => i.id === "t-trip")?.scheduled, day(3));
+  });
 });
 
 describe("widget view: query", () => {
@@ -272,6 +282,34 @@ describe("reopen of a repeating task (#1129)", () => {
     const open = openRows(store);
     assert.deepEqual(open.map((r: any) => r.id), ["r"]);
     assert.equal(store.readTask("r")!.task.status, "open");
+  });
+
+  it("complete, undo, complete again: one open copy, no warning, three cycles (#1132)", async () => {
+    const { store, call, task } = await device();
+    task("r", daily);
+    for (let i = 0; i < 3; i++) {
+      const done = await call("POST", "/tasks/r/complete");
+      assert.equal(done.status, 200);
+      assert.equal(done.body.recurrenceWarning, undefined);
+      const open = openRows(store);
+      assert.equal(open.length, 1);
+      assert.notEqual(open[0].id, "r");
+      assert.equal((await call("POST", "/tasks/r/reopen")).status, 200);
+      assert.deepEqual(openRows(store).map((r: any) => r.id), ["r"]);
+    }
+    const last = await call("POST", "/tasks/r/complete");
+    assert.equal(last.body.recurrenceWarning, undefined);
+    assert.equal(openRows(store).length, 1);
+  });
+
+  it("a stale edit of a deleted occurrence stays dropped", async () => {
+    const { store, call, push, task } = await device();
+    task("r", daily);
+    await call("POST", "/tasks/r/complete");
+    const spawned = openRows(store).find((r: any) => r.id !== "r")!;
+    await call("POST", "/tasks/r/reopen");
+    await push({ op: "upsert", entity: "task", id: spawned.id, fields: { title: "Task r", notes: "late" } });
+    assert.equal(openRows(store).length, 1);
   });
 
   it("keeps both when the spawned copy was edited", async () => {

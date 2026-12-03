@@ -1,4 +1,4 @@
-// Settings-root chrome shared by both shells (docs/SEPTASK.md): the icon
+// Settings-root chrome shared by both shells (docs/SEPTENA.md): the icon
 // tile for About rows and the top luminance wash — extracted from
 // SettingsView.swift so Septena's Settings can mirror the full app's look
 // without compiling its destination graph.

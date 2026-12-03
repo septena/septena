@@ -45,9 +45,9 @@ Today), overdue tasks, and the Today rollover (§6 of the fade spec).
 - Badge: Questions plus Finished work. Waiting, Working, Queued, Stopped,
   Tracked, Faded and Projects do not count.
 - Faded starts collapsed. Its notice opens the keep-or-let-go sheet on any day.
-- Tracked starts collapsed, like Faded. A row shows the title, the end-state
-  note as its context line, and the issue link from the task's references,
-  which opens in the browser. The row menu (`task.tracked` in
+- Tracked starts collapsed, like Faded. A row is the Review row (below): the
+  title, the end-state note as its context line, the meta line, and the issue
+  link from the task's references, which opens in the browser. The row menu (`task.tracked` in
   `registry/actions.json`): Bring Back (sets `endState = open`, the user
   only), Complete, Delete.
 - The weekly prompt on Today opens the same sheet.
@@ -63,24 +63,26 @@ Today), overdue tasks, and the Today rollover (§6 of the fade spec).
 
 ### The Review row (#854)
 
-Every group but Tracked and Faded draws one row, on every platform. Faded
+Every group but Faded draws one row, on every platform. Faded
 keeps the standard task row, because its rows expand inline and complete
-like any list *(default)*. Tracked keeps its own row (title, note, issue
-link, above) until it moves onto this one (#924). The copy is
+like any list *(default)*. Tracked draws this row too (#924): its context
+line is the end-state note, its age is "tracked {ago}" from `endStateAt`,
+and the issue link stands under the meta line. The copy is
 `registry/surfaces.json` `reviewRow`.
 
 | Part | What it shows |
 |---|---|
 | Leading column | The standard task checkbox. Checking it is a plain completion (§4): on Finished work it is an Accept. No group icon on the row. |
 | Title | The task title, at most 2 lines. |
-| Context line | Questions: the open question (the last provider turn's `question`). Finished work: the hand-off note (`endStateNote`), or "Ready for review". Waiting: "Waiting on {name}" (`waiting.label`). Working, Queued, Stopped: the newest agent turn's text. At most `contextMaxLines` (2) lines, then truncated. Hidden when there is no text. The full text is on the task page. |
+| Context line | Questions: the open question (the last provider turn's `question`). Finished work: the hand-off note (`endStateNote`), or "Ready for review". Waiting: "Waiting on {name}" (`waiting.label`). Working, Queued, Stopped: the newest agent turn's text. Tracked: the end-state note (`endStateNote`). At most `contextMaxLines` (2) lines, then truncated. Hidden when there is no text. The full text is on the task page. |
 | Meta line | The list as "Area › Project" (the area or the project alone, else Inbox), then " · " and the age: `reviewRow.age.<group>`. One line. |
 | Actions | Finished work only: Accept, then Send back, on their own line under the meta line. Questions open the task to answer, with no inline options. Both buttons are the platform's regular size: Accept prominent, Send back plain (Apple: `.glassProminent` and `.glass` on 26+). The touch target stays 44pt on touch screens. |
 
 - **Age.** Questions: "asked {ago}" from the question turn. Finished work:
   "handed over {ago}" from `endStateAt`. Waiting: "started waiting {ago}"
   from `waitingSince`, counted in days ("today", "yesterday", "5 days ago").
-  Working, Queued, Stopped: "updated {ago}" from the newest agent turn. `{ago}` is
+  Working, Queued, Stopped: "updated {ago}" from the newest agent turn.
+  Tracked: "tracked {ago}" from `endStateAt`. `{ago}` is
   the platform's full relative format ("4 hours ago", never "4 hr."). No
   stamp, no age.
 - **No chips.** A Review row has no trailing chips: no date, Today,

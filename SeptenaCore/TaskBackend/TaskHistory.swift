@@ -83,8 +83,8 @@ enum TaskHistory {
   static func who(_ actor: String) -> String {
     if actor.hasPrefix("mcp:") { return agentName(actor) }
     switch actor {
-    case "app:septask-mac": return String(localized: "You on Mac", comment: "Task history: who")
-    case "app:septask-ios": return String(localized: "You on iPhone", comment: "Task history: who")
+    case "app:septask-mac", "app:septena-mac": return String(localized: "You on Mac", comment: "Task history: who")
+    case "app:septask-ios", "app:septena-ios": return String(localized: "You on iPhone", comment: "Task history: who")
     default: return String(localized: "You", comment: "Task history: who")
     }
   }

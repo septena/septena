@@ -7,7 +7,7 @@ import UIKit
 // `AppDelegate` + `SeptenaSceneDelegate`. Septena can't compile those
 // verbatim — the full-app `AppDelegate` pulls in notification-action
 // handling and life-OS wiring the tasks-only build deliberately omits —
-// so per docs/SEPTASK.md this app-level chrome lives in `Septask/` and
+// so per docs/SEPTENA.md this app-level chrome lives in `Septask/` and
 // reuses only the SHARED pieces that already compile: the `ShortcutAction`
 // enum and `NavigationState.pendingShortcut`. Septena ships two static
 // items, "Quick Add" and "Today" (declared in project.yml); Quick Add
@@ -95,6 +95,23 @@ final class SeptaskAppDelegate: UIResponder, UIApplicationDelegate {
   ) {
     Task { @MainActor in
       SeptaskPushNotifications.shared.didFailToRegisterForRemoteNotifications(error: error)
+    }
+  }
+
+  /// A silent sync push from the backend (M1.6, #38): pull once, in the
+  /// background, so the list is current before the app comes to the front.
+  func application(
+    _ application: UIApplication,
+    didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+    fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+  ) {
+    guard SeptaskPushNotifications.isSyncPush(userInfo) else {
+      completionHandler(.noData)
+      return
+    }
+    Task {
+      let ok = await SeptaskPushNotifications.handleSyncPush()
+      completionHandler(ok ? .newData : .failed)
     }
   }
 }

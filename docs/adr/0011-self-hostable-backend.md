@@ -69,6 +69,6 @@ We do not advertise self-hosting until rule 3 is in place.
 ## Links
 
 - ADR 0002, ADR 0003, ADR 0004, ADR 0009, ADR 0010
-- `docs/SEPTASK_BACKEND.md`
+- `docs/SEPTENA_BACKEND.md`
 - `SeptenaCore/TaskBackend/TaskBackendClient.swift`,
   `Septask/SeptaskBackendSettingsPane.swift`, `backend/wrangler.toml`

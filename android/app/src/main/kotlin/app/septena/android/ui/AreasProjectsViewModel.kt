@@ -1,5 +1,7 @@
 package app.septena.android.ui
 
+import app.septena.ui.buildTaskListItem
+import app.septena.ui.withFade
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -28,6 +30,8 @@ import app.septena.core.generated.RegistryEntityNames
 import app.septena.core.generated.RegistryHaptics
 import app.septena.core.generated.RegistryPlacesScreenIds
 import app.septena.core.stringValue
+import app.septena.core.generated.RegistrySettingKeys
+import app.septena.ui.FilingSuggestionPill
 import app.septena.ui.TaskListItem
 import app.septena.ui.headingReorderPositions
 import kotlinx.coroutines.Dispatchers
@@ -441,6 +445,19 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         }
     }
 
+    /** Files one task under a section of this project from the row menu's Move submenu; null = No Section. */
+    fun moveToSection(id: String, headingId: String?) {
+        mutate {
+            graph.captureTaskEdits(setOf(id)) { taskId ->
+                graph.taskMutator.updateFields(
+                    taskId,
+                    mapOf(RegistryEntityFields.Task.HEADING to JsonValue.stringOrNull(headingId)),
+                )
+            }
+            true
+        }
+    }
+
     /** Re-homes dragged area tasks into one of the area's projects, preserving relative order at top. */
     fun moveTasksToProject(ids: List<String>, projectId: String) {
         if (ids.isEmpty()) return
@@ -497,6 +514,75 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 }
                 .onFailure { errorMessage.value = it.message }
         }
+    }
+
+    /**
+     * The top filing pick per open task that sits directly in an area, ranked among the area's own
+     * projects: the rule of Apple `TaskFilingSuggestions.top` on an area page. Empty while the
+     * setting is off.
+     */
+    private suspend fun areaMoveSuggestions(
+        areaId: String,
+        projects: List<PlaceProjectRow>,
+        taskRecords: List<Pair<SyncRecord, TaskSnapshot>>,
+        rows: List<Pair<SyncRecord, TaskSnapshot>>,
+    ): Map<String, FilingSuggestionPill> {
+        if (!graph.deviceSettings.bool(RegistrySettingKeys.TASKS_FILING_SUGGESTIONS) || projects.isEmpty()) {
+            return emptyMap()
+        }
+        val engine = graph.filingSuggestions
+        val areaTargets = graph.taskStore.records(RegistryEntityNames.AREA)
+            .filter { it.deletedAt == null }
+            .mapNotNull { record ->
+                record.fields[RegistryEntityFields.Area.TITLE].stringValue()
+                    ?.let { FilingTarget(FilingSuggestion.Kind.AREA, record.id, it) }
+            }
+        val projectTargets = graph.taskStore.records(RegistryEntityNames.PROJECT)
+            .filter { it.deletedAt == null }
+            .filter {
+                val status = it.fields[RegistryEntityFields.Project.STATUS].stringValue()
+                status == null || status == RegistryEntityEnums.ProjectStatus.ACTIVE
+            }
+            .mapNotNull { record ->
+                record.fields[RegistryEntityFields.Project.TITLE].stringValue()
+                    ?.let { FilingTarget(FilingSuggestion.Kind.PROJECT, record.id, it) }
+            }
+        engine.prepare(
+            taskRecords.map { (record, snapshot) ->
+                FilingTrainingTask(
+                    id = snapshot.id,
+                    title = snapshot.title,
+                    notes = record.fields[RegistryEntityFields.Task.NOTES].stringValue(),
+                    areaId = snapshot.area,
+                    projectId = snapshot.project,
+                    isCancelled = snapshot.status == RegistryEntityEnums.TaskStatus.CANCELLED,
+                )
+            },
+            areaTargets,
+            projectTargets,
+        )
+        val childIds = projects.mapTo(HashSet(), PlaceProjectRow::id)
+        val byId = projects.associateBy(PlaceProjectRow::id)
+        val out = mutableMapOf<String, FilingSuggestionPill>()
+        for ((record, task) in rows) {
+            if (task.area != areaId || task.project != null || task.isHeading ||
+                task.status != RegistryEntityEnums.TaskStatus.OPEN
+            ) continue
+            val pick = engine.suggest(
+                title = task.title,
+                notes = record.fields[RegistryEntityFields.Task.NOTES].stringValue(),
+                allowedProjectIds = childIds,
+            ) ?: continue
+            val project = byId[pick.id] ?: continue
+            out[record.id] = FilingSuggestionPill(
+                title = pick.title,
+                isArea = false,
+                isChecklist = project.isChecklist,
+                progress = project.progress,
+                id = pick.id,
+            )
+        }
+        return out
     }
 
     private suspend fun load(
@@ -624,11 +710,20 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     position = { it.first.fields[RegistryEntityFields.Project.POSITION].numberValue() },
                     label = { it.second.title },
                 ).map { it.second }
+                // Move ▸ "Suggested: <list>": an area's own task ranks among the area's projects (as iOS).
+                val moveSuggestions = areaMoveSuggestions(
+                    areaId = selected.id,
+                    projects = projects,
+                    taskRecords = allTaskRecords,
+                    rows = taskRows,
+                )
                 val tasks = taskRows.asSequence()
                     .filter { (_, task) -> task.area == selected.id && task.project == null && !task.isHeading }
                     .map { (record, task) ->
                         val pos = record.fields[RegistryEntityFields.Task.POSITION].numberValue()
-                        PositionedPlaceTask(placeRow(record, task, pos), pos)
+                        val row = placeRow(record, task, pos)
+                        val pick = moveSuggestions[record.id]
+                        PositionedPlaceTask(if (pick == null) row else row.copy(item = row.item.copy(moveSuggestion = pick)), pos)
                     }
                     .sortedWith(PLACE_TASK_ORDER)
                     .map { it.task }
@@ -778,6 +873,7 @@ class AreasProjectsViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                         areaTitle = { areas[it]?.fields?.get(RegistryEntityFields.Area.TITLE).stringValue() },
                         areaEmoji = { areas[it]?.fields?.get(RegistryEntityFields.Area.EMOJI).stringValue()?.takeIf(String::isNotBlank) },
                         projectTitle = { projects[it]?.fields?.get(RegistryEntityFields.Project.TITLE).stringValue() },
+                        projectIsChecklist = { id -> projects[id]?.let(::isChecklist) == true },
                     ),
                 )
             },

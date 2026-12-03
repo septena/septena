@@ -103,6 +103,10 @@ export const REFUSALS = {
   },
   plan_limit: { retryable: false, hint: "The account's plan does not allow this now. Reading tasks still works." },
   plan_check_failed: { retryable: true, hint: "Septena could not check the account's plan. Try again in a minute." },
+  memory_window: {
+    retryable: false,
+    hint: "The item is older than the plan's memory window (ADR 0075). It is hidden, not deleted. Tell the person; an upgrade shows it again.",
+  },
   rate_limited: { retryable: true, hint: "Too many attempts. Wait, then try again." },
   unavailable: { retryable: true, hint: "Septena could not finish the call. Try again; with an idempotency_key a retry is safe." },
   maintenance: { retryable: true, hint: "Septena is in maintenance. Try again in a few minutes." },

@@ -20,7 +20,7 @@ macOS" below before touching `SeptaskMac`.
 ## CloudKit-free (2026-11-19)
 
 **Septena uses no CloudKit at all.** Everything it shows comes from the task
-backend (`api.septena.app`, docs/SEPTASK_BACKEND.md). This supersedes §5
+backend (`api.septena.app`, docs/SEPTENA_BACKEND.md). This supersedes §5
 "Data Model And Parallel Running" and the CloudKit parts of §6 below, which
 stay as history.
 

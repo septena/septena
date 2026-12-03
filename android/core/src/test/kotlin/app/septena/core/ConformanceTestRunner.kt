@@ -43,6 +43,11 @@ object ConformanceTestRunner {
             limitComesFromTheRegistry()
         }
         TaskLeaveTest().conformanceVectors()
+        UserStatsTest().run {
+            applyVectors()
+            summarizeVectors()
+            writeDeltas()
+        }
         // Every fixture once more through the core's own runner, as loaded here
         // (JNA + the release's natives): proves the Kotlin bindings link.
         val failures = File("../../registry/conformance").listFiles { f -> f.extension == "json" }!!

@@ -33,6 +33,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="septask" android:host="join" />
+                <data android:scheme="septena" android:host="join" />
             </intent-filter>
             <!-- OIDC sign-in & link return (ADR 0047, #640, #643). -->
             <intent-filter>
@@ -40,6 +41,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="septask" android:host="auth" android:pathPrefix="/callback" />
+                <data android:scheme="septena" android:host="auth" android:pathPrefix="/callback" />
             </intent-filter>
             <meta-data
                 android:name="android.app.shortcuts"
@@ -89,6 +91,31 @@
             </intent-filter>
         </receiver>
         <!-- Today & Upcoming home-screen widgets (feature `widgets.tasks`). -->
+        <receiver
+            android:name=".widgets.TasksWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_tasks_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_tasks_info" />
+        </receiver>
+        <!-- The options screen of the Tasks widget (reconfigurable, optional). -->
+        <activity
+            android:name=".widgets.TasksWidgetConfigureActivity"
+            android:exported="true"
+            android:excludeFromRecents="true">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+        <!-- The scrolling rows of the Tasks widgets (#535). -->
+        <service
+            android:name=".widgets.TasksWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
         <receiver
             android:name=".widgets.TodayWidgetProvider"
             android:exported="true"

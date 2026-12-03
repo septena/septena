@@ -148,6 +148,8 @@ enum class SeptenaIconKind {
     RecentlyDeleted,
     Area,
     Project,
+    /** A checklist project (`checklistMode != null`): the dashed checklist ring ([ProjectChecklistGlyph]). */
+    ChecklistProject,
     People,
     Settings,
     /** Waiting (`list.waiting`): an hourglass. */
@@ -286,6 +288,60 @@ data class ClearedMotionConfig(
 )
 
 val LocalCompletionMotion = staticCompositionLocalOf { CompletionMotionConfig() }
+
+/**
+ * The one mark in a row's box (ADR 0068): the faded box wins over the Today sun. The list row,
+ * the Review row and the inline foldout all read it here, so a mark never drops when a row opens (#1091).
+ */
+internal fun TaskListItem.rowBoxMark(
+    anatomy: TaskRowAnatomy,
+    showTodayIndicator: Boolean,
+    showFadedIndicator: Boolean,
+): TaskRowPart? =
+    anatomy.boxMark(TaskRowPartKind.BoxFaded)?.takeIf { showsFadedMark(showFadedIndicator) }
+        ?: anatomy.boxMark(TaskRowPartKind.BoxToday)?.takeIf { showsTodayMark(showTodayIndicator) }
+
+/** What a row draws in and on its checkbox, for a shell outside this module (the inline foldout, #1091). */
+class TaskBoxMarks(
+    val boxOpacity: Float,
+    val dashed: Boolean,
+    val cornerDot: Boolean,
+    val innerMark: (@Composable () -> Unit)?,
+)
+
+/** The same box marks the list row draws for [this] task, read from the registry anatomy. */
+@Composable
+fun TaskListItem.taskBoxMarks(
+    showTodayIndicator: Boolean,
+    showFadedIndicator: Boolean,
+    todayTint: Color,
+    isDark: Boolean,
+): TaskBoxMarks {
+    val ink = TaskRowInk(
+        muted = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.80f),
+        todayAccent = todayTint,
+        overdueRed = overdueRed(isDark),
+    )
+    val mark = rowBoxMark(LocalTaskRowAnatomy.current, showTodayIndicator, showFadedIndicator)
+    return TaskBoxMarks(
+        boxOpacity = mark?.boxOpacity ?: 1f,
+        dashed = isProposal && !isCompleted && !isCancelled,
+        cornerDot = hasUnreadContext,
+        innerMark = mark.innerMarkOrNull(ink),
+    )
+}
+
+/** The glyph a [rowBoxMark] draws inside the empty box, or null when the row has no mark. */
+internal fun TaskRowPart?.innerMarkOrNull(ink: TaskRowInk): (@Composable () -> Unit)? {
+    val mark = this?.takeIf { it.material != null } ?: return null
+    return {
+        RegistryIconGlyph(
+            material = mark.material,
+            tint = ink.token(mark.color).copy(alpha = mark.opacity),
+            size = 9.dp,
+        )
+    }
+}
 
 /**
  * Custom iOS-aligned checkbox: slightly smaller (`17.dp`) and calmer, lower-contrast
@@ -562,7 +618,7 @@ fun TaskGroupHeaderRow(
                     SeptenaGlyph(
                         kind = header.iconKind,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        size = if (header.iconKind == SeptenaIconKind.Project) 16.dp else 18.dp,
+                        size = if (header.iconKind.isProject) 16.dp else 18.dp,
                     )
                 }
             }
@@ -650,8 +706,7 @@ fun TaskCardRow(
     val anatomy = LocalTaskRowAnatomy.current
     // One mark in the box (ADR 0068): the faded box wins over the Today sun. The sun
     // hides when the red Today deadline shows (#854).
-    val boxMark = anatomy.boxMark(TaskRowPartKind.BoxFaded)?.takeIf { task.showsFadedMark(showFadedIndicator) }
-        ?: anatomy.boxMark(TaskRowPartKind.BoxToday)?.takeIf { task.showsTodayMark(showTodayIndicator) }
+    val boxMark = task.rowBoxMark(anatomy, showTodayIndicator, showFadedIndicator)
     var menuExpanded by remember(task.id) { mutableStateOf(false) }
     val selecting = selection.isActive
     val selected = task.id in selection.selectedIds
@@ -744,17 +799,7 @@ fun TaskCardRow(
                                 cornerDotPoppedAt = task.agentRepliedAt,
                                 proposalId = task.id.takeIf { task.leave == null },
                                 isOpen = !task.isCompleted && !task.isCancelled,
-                                innerMark = if (boxMark?.material != null) {
-                                    {
-                                        RegistryIconGlyph(
-                                            material = boxMark.material,
-                                            tint = ink.token(boxMark.color).copy(alpha = boxMark.opacity),
-                                            size = 9.dp,
-                                        )
-                                    }
-                                } else {
-                                    null
-                                },
+                                innerMark = boxMark.innerMarkOrNull(ink),
                             )
                         }
                         Spacer(modifier = Modifier.width(TaskCardMetrics.IconTextGap))
@@ -871,7 +916,7 @@ fun TaskCardRow(
                                 modifier = Modifier.align(Alignment.CenterVertically).then(openSubtitle),
                             )
                         }
-                        // Waiting, assignee and tags: registry order, on this meta line.
+                        // Waiting, assignee, tags and the filing pill: registry order, on this meta line.
                         anatomy.trailing.forEach { part ->
                             when (part.kind) {
                                 TaskRowPartKind.Waiting, TaskRowPartKind.Assignee -> {
@@ -898,74 +943,35 @@ fun TaskCardRow(
                                         )
                                     }
                                 }
+                                TaskRowPartKind.FilingSuggestion -> {
+                                    val filing = task.filingSuggestion
+                                    if (filing != null && onApplyFilingSuggestion != null && !selecting) {
+                                        FilingSuggestionPillView(
+                                            pill = filing,
+                                            arrowMaterial = part.material ?: filing.arrowMaterial,
+                                            isDark = isDark,
+                                            onClick = { onApplyFilingSuggestion(task.id) },
+                                        )
+                                    }
+                                }
                                 // Every other part draws in the trailing cluster, not on this line.
                                 else -> Unit
                             }
-                        }
-                        val filing = task.filingSuggestion
-                        if (filing != null && onApplyFilingSuggestion != null && !selecting) {
-                            FilingSuggestionPillView(
-                                pill = filing,
-                                isDark = isDark,
-                                onClick = { onApplyFilingSuggestion(task.id) },
-                            )
-                        }
-                    }
-                }
-
-                // Review ▸ Tracked (ADR 0066): the end-state note, then the issue link, which opens
-                // in the browser. Off while selecting: a tap there picks the row.
-                if (task.trackedNote != null || task.trackedLinkUrl != null) {
-                    val startPad = if (hasLeadingSlot) {
-                        TaskCardMetrics.LeadingColumnWidth + TaskCardMetrics.IconTextGap
-                    } else {
-                        0.dp
-                    }
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.fillMaxWidth().padding(start = startPad, top = 3.dp),
-                    ) {
-                        task.trackedNote?.let { note ->
-                            Text(
-                                text = note,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp,
-                                color = mutedInk,
-                                maxLines = 3,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        task.trackedLinkUrl?.let { url ->
-                            val uriHandler = LocalUriHandler.current
-                            val openLink = if (!selecting) {
-                                Modifier.clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }
-                            } else {
-                                Modifier
-                            }
-                            Text(
-                                text = task.trackedLinkTitle?.takeIf(String::isNotBlank) ?: url,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp,
-                                color = MaterialTheme.colorScheme.primary,
-                                textDecoration = TextDecoration.Underline,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = openLink,
-                            )
                         }
                     }
                 }
             }
 
-            if (rowMenuGroups.isNotEmpty() && !selecting) {
-                SeptenaContextMenu(
+            if (rowMenuGroups.isNotEmpty() && (!selecting || selection.longPressOpensMenu)) {
+                TaskRowContextMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                     isDark = isDark,
-                    groups = rowMenuGroups,
+                    rowMenuGroups = rowMenuGroups,
                     task = task,
+                    selection = selection,
                     accessibilityLabel = rowMenuAccessibilityLabel,
-                    onAction = { actionId -> onTaskAction(task.id, actionId) },
+                    onTaskAction = onTaskAction,
                 )
             }
         }
@@ -1041,7 +1047,7 @@ private fun Modifier.draggableTaskRow(
                                 change.consume()
                                 drag.endDrag(rowOrigin + change.position, density)
                             } else {
-                                if (selection.isActive) selection.onToggle(taskId) else onMenu()
+                                if (selection.isActive && !selection.longPressOpensMenu) selection.onToggle(taskId) else onMenu()
                             }
                             break
                         }
@@ -1074,10 +1080,15 @@ private fun Modifier.draggableTaskRow(
  * the same pill: muted fill, secondary ink, no accent and no glass.
  */
 @Composable
-private fun FilingSuggestionPillView(pill: FilingSuggestionPill, isDark: Boolean, onClick: () -> Unit) {
+private fun FilingSuggestionPillView(
+    pill: FilingSuggestionPill,
+    arrowMaterial: String?,
+    isDark: Boolean,
+    onClick: () -> Unit,
+) {
     val fill = if (isDark) Color.White.copy(alpha = 0.08f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
     val ink = MaterialTheme.colorScheme.onSurfaceVariant
-    val label = "Move to ${pill.title}"
+    val label = filingSuggestionLabel(pill.title)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -1088,14 +1099,9 @@ private fun FilingSuggestionPillView(pill: FilingSuggestionPill, isDark: Boolean
             .semantics(mergeDescendants = true) { contentDescription = label }
             .padding(horizontal = 8.dp, vertical = 2.dp),
     ) {
-        RegistryIconGlyph(material = pill.arrowMaterial, tint = ink, size = 10.dp)
+        RegistryIconGlyph(material = arrowMaterial, tint = ink, size = 10.dp)
         Box(contentAlignment = Alignment.Center, modifier = Modifier.size(12.dp)) {
-            when {
-                !pill.isArea && pill.isChecklist -> ProjectChecklistGlyph(tint = ink, size = 12.dp)
-                !pill.isArea -> ProjectProgressRingGlyph(progress = pill.progress, tint = ink, size = 12.dp)
-                pill.emoji != null -> Text(text = pill.emoji, fontSize = 10.sp, lineHeight = 12.sp)
-                else -> AreaDotGlyph(tint = ink, size = 12.dp)
-            }
+            PlaceGlyphView(glyph = pill.glyph, tint = ink, size = 12.dp)
         }
         Text(
             text = pill.title,
@@ -1128,6 +1134,53 @@ private fun TagOutlineChip(text: String, tint: Color) {
 }
 
 /**
+ * The row menu of [task]. It targets the selection when the row is in a selection of two
+ * or more (iOS `SelectionActionTarget.resolve`, #1120), else the row only.
+ */
+@Composable
+private fun TaskRowContextMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    isDark: Boolean,
+    rowMenuGroups: List<List<TaskRowMenuAction>>,
+    task: TaskListItem,
+    selection: TaskSelection,
+    accessibilityLabel: String,
+    onTaskAction: (String, String) -> Unit,
+) {
+    val targetIds = selection.menuTarget(task.id)
+    val selectionGroups = selection.selectionMenuGroups
+    if (targetIds != null && selectionGroups != null) {
+        val selected = selection.selectedTasks
+        SeptenaContextMenu(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            isDark = isDark,
+            groups = selectionGroups,
+            task = task,
+            accessibilityLabel = accessibilityLabel,
+            onAction = { actionId -> selection.onSelectionAction(targetIds, actionId) },
+            // An action shows when it applies to one selected task at least (Got It Back: one waits).
+            appliesTo = { action -> selected.isEmpty() || selected.any(action::appliesTo) },
+            // Unstar only when every selected task is starred (iOS).
+            isStarred = selected.isNotEmpty() && selected.all { it.isStarred },
+            // Move opens the list picker for the selection: the submenu files one task.
+            opensMoveSubmenu = false,
+        )
+    } else {
+        SeptenaContextMenu(
+            expanded = expanded,
+            onDismissRequest = onDismissRequest,
+            isDark = isDark,
+            groups = rowMenuGroups,
+            task = task,
+            accessibilityLabel = accessibilityLabel,
+            onAction = { actionId -> onTaskAction(task.id, actionId) },
+        )
+    }
+}
+
+/**
  * iOS-style floating context menu (`UIContextMenu`): wider (`248.dp`), compact
  * `38.dp` rows, `14.dp` rounded glass-ish container, recessed `6.dp` section
  * separators, hairline inner dividers, and trailing icons on every action.
@@ -1141,6 +1194,12 @@ fun SeptenaContextMenu(
     task: TaskListItem,
     accessibilityLabel: String,
     onAction: (String) -> Unit,
+    /** Which actions show; the default reads [task] alone. */
+    appliesTo: (TaskRowMenuAction) -> Boolean = { it.appliesTo(task) },
+    /** Star or Unstar, and the filled star glyph. */
+    isStarred: Boolean = task.isStarred,
+    /** False: Move… runs its action instead of opening the destinations submenu. */
+    opensMoveSubmenu: Boolean = true,
 ) {
     val menuBg = if (isDark) {
         MaterialTheme.colorScheme.surfaceContainerHigh
@@ -1155,6 +1214,44 @@ fun SeptenaContextMenu(
     val rowDivider = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.32f else 0.42f)
     val destructiveRed = overdueRed(isDark)
 
+    val moveMenu = LocalTaskMoveMenu.current?.takeIf { opensMoveSubmenu }
+    // Move ▸ opens in place: the menu shows the destinations with a back row (Compose has no nested menu).
+    var showingMove by remember { mutableStateOf(false) }
+    LaunchedEffect(expanded) { if (!expanded) showingMove = false }
+    val ink = MaterialTheme.colorScheme.onSurface
+    val iconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
+
+    @Composable
+    fun band() = Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(6.dp)
+            .background(separatorBand),
+    )
+
+    @Composable
+    fun menuRow(label: String, color: Color, onClick: () -> Unit, trailing: (@Composable () -> Unit)?) = Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 9.dp),
+    ) {
+        Text(
+            text = label,
+            fontSize = 15.5.sp,
+            lineHeight = 20.sp,
+            color = color,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (trailing != null) {
+            Spacer(modifier = Modifier.width(12.dp))
+            Box(contentAlignment = Alignment.Center, modifier = Modifier.size(20.dp)) { trailing() }
+        }
+    }
+
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismissRequest,
@@ -1167,63 +1264,96 @@ fun SeptenaContextMenu(
             .semantics { contentDescription = accessibilityLabel },
     ) {
         val shown = groups
-            .map { group -> group.filter { it.appliesTo(task) } }
+            .map { group -> group.filter(appliesTo) }
             .filter { it.isNotEmpty() }
-        shown.forEachIndexed { groupIndex, group ->
-            if (groupIndex > 0) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(6.dp)
-                        .background(separatorBand),
-                )
+        val moveAction = shown.flatten().firstOrNull { it.moveSubmenuTitle != null }
+        if (showingMove && moveMenu != null && moveAction != null) {
+            // The Move submenu (docs/TASK_ROW_MENU_SPEC.md): sections, Inbox, areas and
+            // top-level projects, then Move… for the full picker.
+            menuRow(moveAction.moveSubmenuTitle.orEmpty(), ink, onClick = { showingMove = false }) {
+                ChevronLeftGlyph(tint = iconTint, size = 16.dp)
             }
+            val suggested = task.moveSuggestion?.takeIf { task.filingSuggestion == null }?.moveTarget
+            val placeGroups = listOf(
+                listOfNotNull(suggested),
+                moveMenu.sections,
+                listOfNotNull(moveMenu.inbox.takeUnless { moveMenu.isInInbox(task.id) }) + moveMenu.places,
+            ).filter { it.isNotEmpty() }
+            placeGroups.forEach { targets ->
+                band()
+                targets.forEachIndexed { index, target ->
+                    if (index > 0) HorizontalDivider(thickness = 0.5.dp, color = rowDivider)
+                    menuRow(
+                        if (target === suggested) suggestedMoveLabel(target.title) else target.title,
+                        ink,
+                        onClick = {
+                            onDismissRequest()
+                            moveMenu.onMove(task.id, target)
+                        },
+                        trailing = if (target.glyph == PlaceGlyph.None) null else {
+                            { PlaceGlyphView(glyph = target.glyph, tint = iconTint, size = 16.dp) }
+                        },
+                    )
+                }
+            }
+            band()
+            menuRow(
+                moveAction.title,
+                ink,
+                onClick = {
+                    onDismissRequest()
+                    onAction(moveAction.id)
+                },
+            ) {
+                TaskMenuActionGlyph(icon = moveAction.icon, tint = iconTint, isStarFilled = isStarred, size = 17.dp)
+            }
+            return@DropdownMenu
+        }
+        shown.forEachIndexed { groupIndex, group ->
+            if (groupIndex > 0) band()
             group.forEachIndexed { itemIndex, action ->
                 if (itemIndex > 0) {
                     HorizontalDivider(thickness = 0.5.dp, color = rowDivider)
                 }
-                val label = if (action.selectedTitle != null || action.unselectedTitle != null) {
-                    if (task.isStarred) action.selectedTitle ?: action.title
-                    else action.unselectedTitle ?: action.title
-                } else {
-                    action.title
+                val filing = task.filingSuggestion.takeIf { action.needsFilingSuggestion }
+                val opensMove = action.moveSubmenuTitle != null && moveMenu != null
+                val label = when {
+                    filing != null -> filingSuggestionLabel(filing.title)
+                    opensMove -> action.moveSubmenuTitle.orEmpty()
+                    action.selectedTitle != null || action.unselectedTitle != null ->
+                        if (isStarred) action.selectedTitle ?: action.title
+                        else action.unselectedTitle ?: action.title
+                    else -> action.title
                 }
-                val ink = if (action.isDestructive) destructiveRed else MaterialTheme.colorScheme.onSurface
-                val iconTint = if (action.isDestructive) destructiveRed else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable {
+                val rowInk = if (action.isDestructive) destructiveRed else ink
+                val rowIconTint = if (action.isDestructive) destructiveRed else iconTint
+                menuRow(
+                    label,
+                    rowInk,
+                    onClick = {
+                        if (opensMove) {
+                            showingMove = true
+                        } else {
                             onDismissRequest()
                             onAction(action.id)
                         }
-                        .padding(horizontal = 16.dp, vertical = 9.dp),
-                ) {
-                    Text(
-                        text = label,
-                        fontSize = 15.5.sp,
-                        lineHeight = 20.sp,
-                        color = ink,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (action.icon != TaskMenuActionIcon.None) {
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Box(
-                            contentAlignment = Alignment.Center,
-                            modifier = Modifier.size(20.dp),
-                        ) {
-                            TaskMenuActionGlyph(
-                                icon = action.icon,
-                                tint = iconTint,
-                                isStarFilled = task.isStarred,
-                                size = 17.dp,
-                            )
+                    },
+                    trailing = when {
+                        opensMove -> { { ChevronRightGlyph(tint = rowIconTint, size = 14.dp) } }
+                        filing != null -> { { RegistryIconGlyph(material = filing.arrowMaterial, tint = rowIconTint, size = 15.dp) } }
+                        action.icon != TaskMenuActionIcon.None -> {
+                            {
+                                TaskMenuActionGlyph(
+                                    icon = action.icon,
+                                    tint = rowIconTint,
+                                    isStarFilled = isStarred,
+                                    size = 17.dp,
+                                )
+                            }
                         }
-                    }
-                }
+                        else -> null
+                    },
+                )
             }
         }
     }
@@ -1876,6 +2006,38 @@ fun ProjectChecklistGlyph(
     }
 }
 
+/**
+ * The glyph kind a project draws on every surface (#1061, docs/PROJECT_CHECKLIST_SPEC.md):
+ * the dashed checklist ring for a checklist project, the ring otherwise. Every surface that
+ * draws a project picks its glyph here, never with its own checklist check.
+ */
+fun projectIconKind(isChecklist: Boolean): SeptenaIconKind =
+    if (isChecklist) SeptenaIconKind.ChecklistProject else SeptenaIconKind.Project
+
+/** True for both project glyph kinds ([projectIconKind]). */
+val SeptenaIconKind.isProject: Boolean
+    get() = this == SeptenaIconKind.Project || this == SeptenaIconKind.ChecklistProject
+
+/**
+ * A project's glyph where the ring shows progress (sidebar, place pages, filing pill, Move
+ * menu): the dashed checklist ring for a checklist project, which has no progress
+ * (#1061), else [ProjectProgressRingGlyph] with [progress].
+ */
+@Composable
+fun ProjectGlyph(
+    isChecklist: Boolean,
+    progress: Float,
+    tint: Color,
+    size: Dp = 17.dp,
+    modifier: Modifier = Modifier,
+) {
+    if (isChecklist) {
+        ProjectChecklistGlyph(tint = tint, size = size, modifier = modifier)
+    } else {
+        ProjectProgressRingGlyph(progress = progress, tint = tint, size = size, modifier = modifier)
+    }
+}
+
 /** Muted filled dot for an Area with no custom emoji, matching iOS `AreaIcon`. */
 @Composable
 fun AreaDotGlyph(tint: Color, size: Dp = 18.dp, modifier: Modifier = Modifier) {
@@ -2089,6 +2251,7 @@ fun SeptenaGlyph(
             }
             drawPath(folder, tint, style = Stroke(width = stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
+        SeptenaIconKind.ChecklistProject -> ProjectChecklistGlyph(tint = tint, size = size, modifier = modifier)
         SeptenaIconKind.Project -> Canvas(modifier = modifier.size(size)) {
             val stroke = (this.size.minDimension * 0.11f).coerceAtLeast(1.5.dp.toPx())
             drawCircle(
@@ -2144,7 +2307,7 @@ fun SeptenaGlyph(
 }
 
 /**
- * The one Review row (docs/REVIEW_SPEC.md §2, #854), for every Review group but Faded: the standard
+ * The one Review row (docs/REVIEW_SPEC.md §2, #854), for every Review group but Faded (Tracked adds its issue link): the standard
  * task checkbox, the title (2 lines), the context line ([ReviewRowContent.contextMaxLines] lines),
  * and the meta line "Area › Project · {age}". Checking the box is a plain completion; on Finished
  * work it is Accept. Finished work adds Accept (filled) and Send back (outlined) at the regular
@@ -2221,6 +2384,9 @@ fun ReviewTaskCardRow(
                                 enabled = canComplete && task.leave == null && (!task.isCompleted || task.isSettling),
                                 accessibilityLabel = completeTitle,
                                 isDark = isDark,
+                                dashed = task.isProposal && !task.isCompleted && !task.isCancelled,
+                                proposalId = task.id.takeIf { task.leave == null },
+                                isOpen = !task.isCompleted && !task.isCancelled,
                                 onToggle = {
                                     if (!task.isCompleted || task.isSettling) {
                                         // On Finished work the check is Accept (docs/REVIEW_SPEC.md §4).
@@ -2266,6 +2432,25 @@ fun ReviewTaskCardRow(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         }
+                        // Review ▸ Tracked (ADR 0066): the issue link opens in the browser. A tap
+                        // while selecting picks the row instead.
+                        review.linkUrl?.let { url ->
+                            val uriHandler = LocalUriHandler.current
+                            Text(
+                                text = review.linkTitle?.takeIf(String::isNotBlank) ?: url,
+                                fontSize = 13.sp,
+                                lineHeight = 18.sp,
+                                color = MaterialTheme.colorScheme.primary,
+                                textDecoration = TextDecoration.Underline,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = if (selecting) {
+                                    Modifier
+                                } else {
+                                    Modifier.clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }
+                                },
+                            )
+                        }
                     }
                 }
 
@@ -2288,14 +2473,15 @@ fun ReviewTaskCardRow(
             }
 
             if (rowMenuGroups.isNotEmpty()) {
-                SeptenaContextMenu(
+                TaskRowContextMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
                     isDark = isDark,
-                    groups = rowMenuGroups,
+                    rowMenuGroups = rowMenuGroups,
                     task = task,
+                    selection = selection,
                     accessibilityLabel = rowMenuAccessibilityLabel,
-                    onAction = { actionId -> onTaskAction(task.id, actionId) },
+                    onTaskAction = onTaskAction,
                 )
             }
         }

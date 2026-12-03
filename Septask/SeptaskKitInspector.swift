@@ -1132,8 +1132,8 @@ final class SeptaskKitInspectorController: NSViewController, NSTextViewDelegate,
     listButton.imagePosition = .imageLeading
     if let id = task.project,
        let project = snapshot.projects.first(where: { $0.id == id }) {
-      let progress = LocalCache.projectCompletionRatios(in: context)[project.id] ?? 0
-      listButton.image = KitGlyph.progress(progress, tint: SeptaskKitTheme.inkSecondary, diameter: 12)
+      let glyph = ProjectGlyph(project, ratios: LocalCache.projectCompletionRatios(in: context))
+      listButton.image = KitGlyph.project(glyph, tint: SeptaskKitTheme.inkSecondary, diameter: 12)
       listButton.title = String(localized: "In \(project.title)",
                                 comment: "SeptaskKit: inspector list affiliation")
       return

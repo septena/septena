@@ -89,6 +89,16 @@ What only the person does:
 
 An agent gets {{runBudget}} runs on a task since the person last wrote on it. Then it must ask (`budget`).
 
+## Plans
+
+No plan limits how many agents connect. Plans differ in memory: how far back reads go (ADR 0075).
+
+{{plans}}
+
+- Memory hides finished tasks and projects, change history, conversation turns and note versions older than the window. It never hides an open task, and it deletes nothing: an upgrade shows the items again.
+- A read that hid something adds `hiddenOlder` (the count), `memoryDays` and, below Pro, `memory` (one line to tell the person). `tasks_get` or `tasks_thread_get` on a hidden task is refused with `memory_window`.
+- The daily change count protects the server. It resets at 00:00 UTC. Past it, a write is refused with `plan_limit`, and the message states the number. Reads still work.
+
 ## Errors
 
 A refused call carries one envelope:

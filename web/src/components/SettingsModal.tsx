@@ -49,7 +49,6 @@ import {
 } from "lucide-react";
 import {
   DESIGN_TOKENS,
-  CHANGELOG_URL,
   FIRST_RUN,
   HELP_URL,
   ICONS,
@@ -68,12 +67,13 @@ import {
   parseImportJson,
   type ParsedBackupPreview,
 } from "@/lib/export";
+import { ChangelogModal } from "./ChangelogModal";
 import { SIDEBAR_DESTINATIONS, destinationInfo } from "@/lib/destinations";
 import { fadeSettings } from "@/lib/fade";
 import type { HeaderTextureStyle } from "@/lib/headerWash";
 import type { WebDisplayPrefs } from "@/lib/prefs";
 import { ApiError, type SeptenaApiClient } from "@/lib/api/client";
-import { accountPlan, currentTier, isDeviceNotSyncing, statusLine, tierCard, tiersAbove, upsellMoment, type PlanTier } from "@/lib/plans";
+import { accountPlan, currentTier, isDeviceNotSyncing, planBrandHex, statusLine, tierCard, tiersAbove, upsellMoment, type PlanTier } from "@/lib/plans";
 import type { WebSyncEngine } from "@/lib/sync/engine";
 import type {
   AccessSummary,
@@ -84,7 +84,8 @@ import type {
   StoreSnapshot,
 } from "@/lib/types";
 import { HeaderWashPreview } from "./HeaderWash";
-import { PlanBenefitRow, PlanHead, PlanMark, PlanPriceLine, PlanSheet } from "./PlanLanguage";
+import { PlanBenefitRow, PlanHead, PlanMark, PlanPriceLine, PlanSheet, PlanUpsellCard, PlanWash } from "./PlanLanguage";
+import { previewAccess, previewEntitlement, type PlanPreviewPreset } from "@/lib/planPreview";
 import { SignInMethodsSection } from "./SignInMethodsSection";
 import { AccountAvatar, AvatarEditor, type AccountAvatarController } from "./Avatar";
 import { avatarCopy } from "@/lib/avatar";
@@ -125,6 +126,10 @@ interface SettingsModalProps {
   onTabChange?: (tab: SettingsTab) => void;
   /** The account avatar (#857). */
   accountAvatar: AccountAvatarController;
+  /** Optional local plan preview override (`?previewPlan=...` / `/system`). */
+  planPreview?: PlanPreviewPreset | null;
+  /** Local-only handler for "Sync This Device" while previewing `free_blocked`. */
+  onPreviewSyncThisDevice?: () => void;
 }
 
 interface RegistryItem {
@@ -173,6 +178,7 @@ const TAB_BY_ID = new Map<string, (typeof DESKTOP_TABS)[number]>(DESKTOP_TABS.ma
 const NEW_KEY_PROMPT = SURFACES_CATALOG.prompts.text.find((p) => p.id === "newAgentKey");
 const RENAME_PROMPT = SURFACES_CATALOG.prompts.text.find((p) => p.id === "renameAgent");
 const DISCONNECT_PROMPT = SURFACES_CATALOG.prompts.items.find((p) => p.id === "disconnectAgent");
+const CLEAR_STATS_PROMPT = SURFACES_CATALOG.prompts.items.find((p) => p.id === "clearReflectionStats");
 const AGENTS_COUNT_PHRASE = SURFACES_CATALOG.prompts.countPhrases.find((p) => p.id === "agents");
 const DEVICES_COUNT_PHRASE = SURFACES_CATALOG.prompts.countPhrases.find((p) => p.id === "devices");
 const KEY_CREATED_PROMPT = SURFACES_CATALOG.prompts.items.find((p) => p.id === "agentKeyCreated");
@@ -360,6 +366,8 @@ export function SettingsModal({
   initialTab,
   onTabChange,
   accountAvatar,
+  planPreview = null,
+  onPreviewSyncThisDevice,
 }: SettingsModalProps) {
   const [tab, setTab] = useState<SettingsTab>("general");
   const [avatarEditorOpen, setAvatarEditorOpen] = useState(false);
@@ -388,6 +396,10 @@ export function SettingsModal({
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [deletingAccount, setDeletingAccount] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
+  // Clear reflection stats (#818): confirm open, request running, last failure.
+  const [clearStatsConfirm, setClearStatsConfirm] = useState(false);
+  const [clearingStats, setClearingStats] = useState(false);
+  const [clearStatsFailed, setClearStatsFailed] = useState(false);
 
   const [ical, setIcal] = useState<IcalFeedSettings | null>(null);
   const [icalBusy, setIcalBusy] = useState(false);
@@ -518,10 +530,13 @@ export function SettingsModal({
   if (!open) return null;
 
   const lang = prefs.language;
+  const [changelogOpen, setChangelogOpen] = useState(false);
   const signedIn = Boolean(snapshot.userId);
+  const effectiveEntitlement = previewEntitlement(planPreview, entitlement);
+  const effectiveAccess = previewAccess(planPreview, access);
   const welcomeName =
     typeof snapshot.settings.welcomeName === "string" ? snapshot.settings.welcomeName.trim() : "";
-  const plan = accountPlan(entitlement, signedIn);
+  const plan = accountPlan(effectiveEntitlement, signedIn || Boolean(planPreview));
   const planCurrent = currentTier(plan);
   const planAbove = tiersAbove(plan);
   const planStatus = statusLine(plan);
@@ -531,31 +546,29 @@ export function SettingsModal({
       ? registryText(PLAN_UI.proName, lang)
       : planCurrent === "plus"
         ? registryText(PLAN_UI.shortName, lang)
-        : signedIn
+        : signedIn || Boolean(planPreview)
           ? registryText(PLAN_UI.status.free, lang)
           : null;
   const isPro = planCurrent === "pro";
   const isPlus = planCurrent !== null;
-  const deviceLimit = access?.deviceLimit ?? entitlement?.limits?.devices ?? null;
-  const devicesSyncingCount = (access?.devices ?? []).filter((d) => d.syncing !== false).length;
+  const deviceLimit = effectiveAccess?.deviceLimit ?? effectiveEntitlement?.limits?.devices ?? null;
+  const devicesSyncingCount = (effectiveAccess?.devices ?? []).filter((d) => d.syncing !== false).length;
   const currentDeviceBlocked =
-    (access?.devices ?? []).some((d) => d.current && d.syncing === false) && !isPlus;
-  const deviceBlocked = isDeviceNotSyncing(entitlement) || currentDeviceBlocked;
+    (effectiveAccess?.devices ?? []).some((d) => d.current && d.syncing === false) && !isPlus;
+  const deviceBlocked = isDeviceNotSyncing(effectiveEntitlement) || currentDeviceBlocked;
   const secondDeviceMoment = upsellMoment("second_device");
   const devicesFullMoment = upsellMoment("devices_full");
   const devicesMoment =
-    signedIn && deviceBlocked
+    (signedIn || Boolean(planPreview)) && deviceBlocked
       ? secondDeviceMoment
-      : signedIn && !isPlus && deviceLimit != null && devicesSyncingCount >= deviceLimit
+      : (signedIn || Boolean(planPreview)) && !isPlus && deviceLimit != null && devicesSyncingCount >= deviceLimit
         ? devicesFullMoment
         : null;
-  const agentLimit = access?.agents?.limit ?? null;
-  const agentsFull =
-    access && agentLimit != null && (access.agents?.count ?? access.connections.length) >= agentLimit && planCurrent !== "pro"
-      ? PLAN_UI.upsells.find((u) => u.id === (planCurrent === "plus" ? "agents_full_plus" : "agents_full")) ?? null
-      : null;
   const currentAccent =
     typeof snapshot.settings.accentColor === "string" ? snapshot.settings.accentColor : "colorful";
+  const activeFruit =
+    DESIGN_TOKENS.fruitAccents.find((f) => f.id === currentAccent) ?? DESIGN_TOKENS.fruitAccents[0];
+  const brandHex = planBrandHex(activeFruit, isDark);
   const currentTexture = (
     typeof snapshot.settings.canvasTexture === "string" ? snapshot.settings.canvasTexture : "none"
   ) as HeaderTextureStyle;
@@ -646,6 +659,11 @@ export function SettingsModal({
   };
 
   const handleSyncThisDevice = async () => {
+    if (planPreview) {
+      setSyncDeviceError(null);
+      onPreviewSyncThisDevice?.();
+      return;
+    }
     if (syncDeviceBusy) return;
     setSyncDeviceBusy(true);
     setSyncDeviceError(null);
@@ -703,7 +721,7 @@ export function SettingsModal({
       const upsell = upsellFromApiError(err);
       if (upsell || (err instanceof ApiError && err.status === 402)) {
         setPairStatus(null);
-        setPlanSheet({ upsellId: upsell ?? (planCurrent === "plus" ? "agents_full_plus" : "agents_full"), tier: null });
+        setPlanSheet({ upsellId: upsell, tier: null });
       } else {
         setPairStatus(err instanceof Error ? err.message : "Approval failed");
       }
@@ -771,6 +789,20 @@ export function SettingsModal({
     }
   };
 
+  const handleClearReflectionStats = async () => {
+    if (clearingStats) return;
+    setClearingStats(true);
+    setClearStatsFailed(false);
+    try {
+      await engine.clearReflectionStats();
+      setClearStatsConfirm(false);
+    } catch {
+      setClearStatsFailed(true);
+    } finally {
+      setClearingStats(false);
+    }
+  };
+
   const handleDeleteAccount = async () => {
     if (deletingAccount) return;
     setDeletingAccount(true);
@@ -801,13 +833,13 @@ export function SettingsModal({
         return planStatusText;
       case "agentsStatus": {
         const paused = settingsCopy("access_agents", "paused", lang);
-        const count = access ? `${access.connections.length}` : null;
+        const count = effectiveAccess ? `${effectiveAccess.connections.length}` : null;
         if (agentsPaused) return count ? `${count} · ${paused}` : paused;
         return count;
       }
       case "devicesStatus": {
-        if (!access) return null;
-        const n = access.devices.length;
+        if (!effectiveAccess) return null;
+        const n = effectiveAccess.devices.length;
         return DEVICES_COUNT_PHRASE
           ? n === 1
             ? registryText(DEVICES_COUNT_PHRASE.label.one, lang)
@@ -828,9 +860,9 @@ export function SettingsModal({
   };
 
   // Profile card alert: only show sync state if this device is not syncing.
-  const currentDevice = access?.devices.find((d) => d.current);
+  const currentDevice = effectiveAccess?.devices.find((d) => d.current);
   const profileSyncAlert =
-    signedIn && (deviceBlocked || (currentDevice && currentDevice.syncing === false && !isPlus))
+    (signedIn || Boolean(planPreview)) && (deviceBlocked || (currentDevice && currentDevice.syncing === false && !isPlus))
       ? settingsCopy("sync_account_status", "notSyncing", lang)
       : null;
 
@@ -884,7 +916,7 @@ export function SettingsModal({
               </button>
             </div>
           </div>
-          {pairPreview.kind === "connector" && access && access.connections.length > 0 && replacesPrompt && (
+          {pairPreview.kind === "connector" && effectiveAccess && effectiveAccess.connections.length > 0 && replacesPrompt && (
             <div className="flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2">
               <label htmlFor="pair-replaces-select" className="text-[11px] text-[var(--text-secondary)]">
                 {registryText(replacesPrompt.title ?? "", lang)}
@@ -898,7 +930,7 @@ export function SettingsModal({
                 <option value="">
                   {registryText(replacesPrompt.options?.[0]?.title ?? "Nothing, a new agent", lang)}
                 </option>
-                {access.connections.map((conn) => (
+                {effectiveAccess.connections.map((conn) => (
                   <option key={conn.id} value={conn.id}>
                     {conn.name || conn.clientName || conn.clientId || conn.id}
                   </option>
@@ -998,6 +1030,15 @@ export function SettingsModal({
             detail={detail}
             checked={prefs.inboxZeroMotionEnabled}
             onChange={(v) => onChangePref("inboxZeroMotionEnabled", v)}
+          />
+        );
+      case "tasksFilingSuggestions":
+        return (
+          <ToggleRow
+            label={label}
+            detail={detail}
+            checked={prefs.tasksFilingSuggestions}
+            onChange={(v) => onChangePref("tasksFilingSuggestions", v)}
           />
         );
       case "agentsPaused":
@@ -1178,39 +1219,16 @@ export function SettingsModal({
                   </span>
                 </div>
                 {deviceBlocked && secondDeviceMoment && (
-                  <div className="rounded-xl border border-[var(--border-subtle)] p-3 text-xs">
-                    <div className="flex items-start gap-3">
-                      <PlanMark tier="plus" size={28} />
-                      <div className="min-w-0 flex-1">
-                        <p className="font-semibold text-[var(--text-primary)]">
-                          {registryText(secondDeviceMoment.title, lang)}
-                        </p>
-                        <p className="mt-0.5 text-[11px] text-[var(--text-secondary)]">
-                          {registryText(secondDeviceMoment.detail, lang)}
-                        </p>
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
-                          <button
-                            type="button"
-                            disabled={syncDeviceBusy}
-                            onClick={() => void handleSyncThisDevice().catch(() => {})}
-                            className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
-                          >
-                            {registryText(PLAN_UI.actions.syncThisDevice, lang)}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setPlanSheet({ upsellId: "second_device", tier: null })}
-                            className="text-xs font-semibold text-[var(--accent)] hover:underline"
-                          >
-                            {registryText(PLAN_UI.paywall.seePlus, lang)}
-                          </button>
-                        </div>
-                        {syncDeviceError && (
-                          <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{syncDeviceError}</p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
+                  <PlanUpsellCard
+                    moment={secondDeviceMoment}
+                    lang={lang}
+                    markSize={28}
+                    showSyncAction
+                    syncDeviceBusy={syncDeviceBusy}
+                    syncDeviceError={syncDeviceError}
+                    onSyncThisDevice={() => void handleSyncThisDevice().catch(() => {})}
+                    onSeePlan={() => setPlanSheet({ upsellId: "second_device", tier: null })}
+                  />
                 )}
                 <div>
                   <div className="flex items-center justify-between gap-3">
@@ -1347,14 +1365,14 @@ export function SettingsModal({
               : null;
         return (
           <div className="space-y-2 py-2">
-            {access && (
+            {effectiveAccess && (
               <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
                 <span className="font-medium text-[var(--text-primary)]">{registryText(devicesHeader, lang)}</span>
                 {slotSummary ? <span>{slotSummary}</span> : null}
               </div>
             )}
             {accessError && <p className="text-xs text-[var(--overdue-red)]">{accessError}</p>}
-            {(access?.devices ?? []).map((dev) => (
+            {(effectiveAccess?.devices ?? []).map((dev) => (
               <div
                 key={dev.sid}
                 className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-xs"
@@ -1385,11 +1403,13 @@ export function SettingsModal({
                 {!dev.current && (
                   <button
                     type="button"
+                    disabled={Boolean(planPreview) || dev.sid.startsWith("preview-")}
                     onClick={async () => {
+                      if (planPreview || dev.sid.startsWith("preview-")) return;
                       await api.revokeDevice(dev.sid);
                       void loadAccess();
                     }}
-                    className="rounded px-2 py-1 text-[var(--overdue-red)] hover:bg-[var(--overdue-red)]/10"
+                    className="rounded px-2 py-1 text-[var(--overdue-red)] hover:bg-[var(--overdue-red)]/10 disabled:opacity-40"
                   >
                     Sign out
                   </button>
@@ -1397,39 +1417,15 @@ export function SettingsModal({
               </div>
             ))}
             {devicesMoment && (
-              <div className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] p-3 text-xs">
-                <PlanMark tier="plus" size={30} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">
-                    {registryText(devicesMoment.title, lang)}
-                  </p>
-                  <p className="text-[12px] text-[var(--text-secondary)]">
-                    {registryText(devicesMoment.detail, lang)}
-                  </p>
-                  <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setPlanSheet({ upsellId: devicesMoment.id, tier: null })}
-                      className="text-xs font-semibold text-[var(--accent)] hover:underline"
-                    >
-                      {registryText(PLAN_UI.paywall.seePlus, lang)}
-                    </button>
-                    {devicesMoment.id === "second_device" && deviceBlocked && (
-                      <button
-                        type="button"
-                        disabled={syncDeviceBusy}
-                        onClick={() => void handleSyncThisDevice().catch(() => {})}
-                        className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)] disabled:opacity-50"
-                      >
-                        {registryText(PLAN_UI.actions.syncThisDevice, lang)}
-                      </button>
-                    )}
-                  </div>
-                  {devicesMoment.id === "second_device" && syncDeviceError && (
-                    <p className="mt-1 text-[11px] text-[var(--text-secondary)]">{syncDeviceError}</p>
-                  )}
-                </div>
-              </div>
+              <PlanUpsellCard
+                moment={devicesMoment}
+                lang={lang}
+                showSyncAction={devicesMoment.id === "second_device" && deviceBlocked}
+                syncDeviceBusy={syncDeviceBusy}
+                syncDeviceError={syncDeviceError}
+                onSyncThisDevice={() => void handleSyncThisDevice().catch(() => {})}
+                onSeePlan={() => setPlanSheet({ upsellId: devicesMoment.id, tier: null })}
+              />
             )}
           </div>
         );
@@ -1455,23 +1451,28 @@ export function SettingsModal({
       case "plus_offer":
         return (
           <div className="space-y-4 py-2 text-xs">
-            {planCurrent ? (
-              <PlanHead
-                tier={planCurrent}
-                lang={lang}
-                line={
-                  planStatusText ?? registryText(tierCard(planCurrent)?.detail ?? "", lang)
-                }
-              />
-            ) : (
-              <div>
-                <p className="text-base font-bold text-[var(--text-primary)]">{registryText(PLAN_UI.headline, lang)}</p>
-                <p className="mt-1 text-[13px] text-[var(--text-secondary)]">{registryText(PLAN_UI.subhead, lang)}</p>
-                {planStatusText ? (
-                  <p className="mt-2 text-xs text-[var(--text-secondary)]">{planStatusText}</p>
-                ) : null}
+            <div className="relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
+              <PlanWash tier={planCurrent ?? "plus"} isDark={isDark} brandHex={brandHex} height={150} />
+              <div className="relative z-10">
+                {planCurrent ? (
+                  <PlanHead
+                    tier={planCurrent}
+                    lang={lang}
+                    line={
+                      planStatusText ?? registryText(tierCard(planCurrent)?.detail ?? "", lang)
+                    }
+                  />
+                ) : (
+                  <div>
+                    <p className="text-base font-bold text-[var(--text-primary)]">{registryText(PLAN_UI.headline, lang)}</p>
+                    <p className="mt-1 text-[13px] text-[var(--text-secondary)]">{registryText(PLAN_UI.subhead, lang)}</p>
+                    {planStatusText ? (
+                      <p className="mt-2 text-xs text-[var(--text-secondary)]">{planStatusText}</p>
+                    ) : null}
+                  </div>
+                )}
               </div>
-            )}
+            </div>
             {deviceBlocked && secondDeviceMoment ? (
               <div className="rounded-xl border border-[var(--border-subtle)] p-3">
                 <p className="font-semibold text-[var(--text-primary)]">{registryText(secondDeviceMoment.title, lang)}</p>
@@ -1502,20 +1503,23 @@ export function SettingsModal({
               </div>
             ) : null}
             {planAbove.map((t) => (
-              <div key={t} className="space-y-3 border-t border-[var(--border-subtle)] pt-4">
-                <PlanHead tier={t} lang={lang} markSize={40} line={registryText(tierCard(t)?.detail ?? "", lang)} />
-                {(t === "pro" ? PLAN_UI.benefits.pro : PLAN_UI.benefits.plus).map((b) => (
-                  <PlanBenefitRow key={b.id} benefit={b} lang={lang} />
-                ))}
-                <PlanPriceLine tier={t} lang={lang} />
-                <button
-                  type="button"
-                  onClick={() => setPlanSheet({ upsellId: null, tier: t })}
-                  className="rounded-lg px-3 py-1.5 text-sm font-semibold"
-                  style={{ background: "var(--brand)", color: "var(--brand-ink)" }}
-                >
-                  {registryText(t === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
-                </button>
+              <div key={t} className="relative overflow-hidden rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-card)] p-4">
+                <PlanWash tier={t} isDark={isDark} brandHex={brandHex} height={120} />
+                <div className="relative z-10 space-y-3">
+                  <PlanHead tier={t} lang={lang} markSize={40} line={registryText(tierCard(t)?.detail ?? "", lang)} />
+                  {(t === "pro" ? PLAN_UI.benefits.pro : PLAN_UI.benefits.plus).map((b) => (
+                    <PlanBenefitRow key={b.id} benefit={b} lang={lang} />
+                  ))}
+                  <PlanPriceLine tier={t} lang={lang} />
+                  <button
+                    type="button"
+                    onClick={() => setPlanSheet({ upsellId: null, tier: t })}
+                    className="rounded-lg px-3 py-1.5 text-sm font-semibold"
+                    style={{ background: "var(--brand)", color: "var(--brand-ink)" }}
+                  >
+                    {registryText(t === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
+                  </button>
+                </div>
               </div>
             ))}
             {planAbove.length > 0 ? (
@@ -1821,44 +1825,26 @@ export function SettingsModal({
         );
 
       case "access_agents": {
-        const agentsCount = access?.agents?.count ?? access?.connections.length ?? 0;
+        const agentsCount = effectiveAccess?.agents?.count ?? effectiveAccess?.connections.length ?? 0;
         const agentsHeader = settingsCopy("access_agents", "title", lang);
         const agentsPhraseDef = SURFACES_CATALOG.prompts.countPhrases.find((p) => p.id === "agents");
-        const countLabel =
-          agentLimit != null
-            ? settingsCopy("access_agents", "slotsUsed", lang, { used: String(agentsCount), limit: String(agentLimit) })
-            : agentsPhraseDef
-              ? agentsCount === 1
-                ? registryText(agentsPhraseDef.label.one, lang)
-                : registryText(agentsPhraseDef.label.other, lang, { count: agentsCount })
-              : String(agentsCount);
+        // No plan limits agents (ADR 0075): the row shows the count only.
+        const countLabel = agentsPhraseDef
+          ? agentsCount === 1
+            ? registryText(agentsPhraseDef.label.one, lang)
+            : registryText(agentsPhraseDef.label.other, lang, { count: agentsCount })
+          : String(agentsCount);
         return (
           <div className="space-y-2 py-2 text-xs">
-            {access && (
+            {effectiveAccess && (
               <div className="flex items-center justify-between px-1 text-[12px]">
                 <span className="font-medium text-[var(--text-primary)]">{agentsHeader}</span>
                 <span className="text-[var(--text-secondary)]">{countLabel}</span>
               </div>
             )}
-            {agentsFull ? (
-              <div className="flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] p-3">
-                <PlanMark tier={agentsFull.plan === "pro" ? "pro" : "plus"} size={30} />
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-[var(--text-primary)]">{registryText(agentsFull.title, lang)}</p>
-                  <p className="text-[12px] text-[var(--text-secondary)]">{registryText(agentsFull.detail, lang)}</p>
-                  <button
-                    type="button"
-                    onClick={() => setPlanSheet({ upsellId: agentsFull.id, tier: null })}
-                    className="mt-1.5 text-xs font-semibold text-[var(--accent)] hover:underline"
-                  >
-                    {registryText(agentsFull.plan === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
-                  </button>
-                </div>
-              </div>
-            ) : null}
-            {!access || access.connections.length === 0 ? null : (
+            {!effectiveAccess || effectiveAccess.connections.length === 0 ? null : (
               <div className="space-y-1.5">
-                {access.connections.map((conn) => {
+                {effectiveAccess.connections.map((conn) => {
                   const displayName = conn.name || conn.clientName || conn.clientId || "Agent";
                   const isRenaming = renamingAgentId === conn.id;
                   const isOpen = openAgentId === conn.id;
@@ -1916,6 +1902,7 @@ export function SettingsModal({
                               <select
                                 value={override}
                                 onChange={(e) => {
+                                  if (planPreview || conn.id.startsWith("preview-")) return;
                                   const next = { ...overrides };
                                   if (!e.target.value) delete next[displayName];
                                   else next[displayName] = e.target.value;
@@ -1939,6 +1926,10 @@ export function SettingsModal({
                             <form
                               onSubmit={async (e) => {
                                 e.preventDefault();
+                                if (planPreview || conn.id.startsWith("preview-")) {
+                                  setRenamingAgentId(null);
+                                  return;
+                                }
                                 await api.renameAgent(conn.id, renameDraft.trim() || null);
                                 setRenamingAgentId(null);
                                 void loadAccess();
@@ -1997,6 +1988,7 @@ export function SettingsModal({
                                     onClick={async () => {
                                       setConfirmingDisconnectId(null);
                                       setOpenAgentId(null);
+                                      if (planPreview || conn.id.startsWith("preview-")) return;
                                       await api.disconnectAgent(conn.id);
                                       void loadAccess();
                                     }}
@@ -2062,6 +2054,11 @@ export function SettingsModal({
                     e.preventDefault();
                     const name = keyNameDraft.trim();
                     if (!name) return;
+                    if (planPreview) {
+                      setKeyError(null);
+                      setKeyNameDraft(null);
+                      return;
+                    }
                     try {
                       const created = await api.createAgentKey(name);
                       setKeyError(null);
@@ -2072,10 +2069,7 @@ export function SettingsModal({
                       if (upsell || (err instanceof ApiError && err.status === 402)) {
                         setKeyError(null);
                         setKeyNameDraft(null);
-                        setPlanSheet({
-                          upsellId: upsell ?? (planCurrent === "plus" ? "agents_full_plus" : "agents_full"),
-                          tier: null,
-                        });
+                        setPlanSheet({ upsellId: upsell, tier: null });
                       } else {
                         setKeyError(err instanceof Error ? err.message : String(err));
                       }
@@ -2532,6 +2526,54 @@ export function SettingsModal({
           </div>
         );
 
+      case "clear_reflection_stats": {
+        const prompt = CLEAR_STATS_PROMPT;
+        return (
+          <div className="space-y-2 py-2 text-xs">
+            {!clearStatsConfirm ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setClearStatsConfirm(true);
+                  setClearStatsFailed(false);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-2 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                {registryText(SURFACES_CATALOG.weeklyReflection.clearTitle, lang)}
+              </button>
+            ) : (
+              <div className="space-y-1.5 rounded-lg border border-[var(--border-subtle)] p-3">
+                <p className="font-medium text-[var(--text-primary)]">{registryText(prompt?.title ?? "", lang)}</p>
+                <p className="text-[11px] text-[var(--text-secondary)]">{registryText(prompt?.message ?? "", lang)}</p>
+                <div className="flex gap-2 pt-1">
+                  <button
+                    type="button"
+                    disabled={clearingStats}
+                    onClick={() => void handleClearReflectionStats()}
+                    className="rounded px-2 py-1 font-medium text-[var(--overdue-red)] hover:bg-[var(--overdue-red)]/10 disabled:opacity-50"
+                  >
+                    {registryText(prompt?.confirmTitle ?? "", lang)}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setClearStatsConfirm(false)}
+                    className="rounded px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
+                  >
+                    {registryText(SURFACES_CATALOG.prompts.cancelTitle, lang)}
+                  </button>
+                </div>
+              </div>
+            )}
+            {clearStatsFailed && (
+              <p className="text-[11px] text-[var(--text-secondary)]">
+                {registryText(SURFACES_CATALOG.weeklyReflection.clearFailed, lang)}
+              </p>
+            )}
+          </div>
+        );
+      }
+
       case "device_storage": {
         const liveTasks = snapshot.tasks.filter((t) => !t.deletedAt && t.kind !== "heading").length;
         const liveProjects = snapshot.projects.filter((p) => !p.deletedAt).length;
@@ -2605,16 +2647,14 @@ export function SettingsModal({
 
       case "open_changelog":
         return (
-          <a
-            href={CHANGELOG_URL}
-            target="_blank"
-            rel="noreferrer"
+          <button
+            type="button"
+            onClick={() => setChangelogOpen(true)}
             className="flex w-full items-center gap-2.5 py-2.5 text-left text-xs text-[var(--text-primary)] hover:opacity-80"
           >
             <History className="h-4 w-4 text-[var(--text-secondary)]" />
             <span>{registryText(item.label ?? "Version history", lang)}</span>
-            <ExternalLink className="ml-auto h-3.5 w-3.5 text-[var(--text-secondary)]" />
-          </a>
+          </button>
         );
 
       case "keyboard_shortcuts":
@@ -2835,6 +2875,8 @@ export function SettingsModal({
       : currentTabTitle;
 
   return (
+    <>
+    <ChangelogModal open={changelogOpen} language={lang} onClose={() => setChangelogOpen(false)} />
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
       onClick={onClose}
@@ -3022,29 +3064,6 @@ export function SettingsModal({
               </button>
             </div>
             <div className="overflow-y-auto p-4 text-sm">
-              {openSheet.id === "connect" && agentsFull && (
-                <div className="mb-3 flex items-start gap-3 rounded-xl border border-[var(--border-subtle)] p-3 text-xs">
-                  <PlanMark tier={agentsFull.plan === "pro" ? "pro" : "plus"} size={30} />
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-semibold text-[var(--text-primary)]">
-                      {registryText(agentsFull.title, lang)}
-                    </p>
-                    <p className="text-[12px] text-[var(--text-secondary)]">
-                      {registryText(agentsFull.detail, lang)}
-                    </p>
-                    <p className="mt-1 text-[11px] text-[var(--text-secondary)]">
-                      {settingsCopy("access_agents", "replaceHint", lang)}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setPlanSheet({ upsellId: agentsFull.id, tier: null })}
-                      className="mt-1.5 text-xs font-semibold text-[var(--accent)] hover:underline"
-                    >
-                      {registryText(agentsFull.plan === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
-                    </button>
-                  </div>
-                </div>
-              )}
               <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] px-3.5">
                 {openSheet.items.filter(isItemVisible).map((item, idx) => (
                   <div key={item.key ?? item.page ?? item.surface ?? idx}>{renderItem(item)}</div>
@@ -3066,7 +3085,10 @@ export function SettingsModal({
         lang={lang}
         deviceNotSyncing={deviceBlocked}
         onSyncThisDevice={handleSyncThisDevice}
+        isDark={isDark}
+        brandHex={brandHex}
       />
     </div>
+    </>
   );
 }

@@ -21,8 +21,8 @@ What is Septena's own:
 - `septena.app/changelog` renders `--json` and `--activity`
   (`../site/scripts/sync-changelog.mjs`). A push to `main` that changes
   `changelog/**` rebuilds the site.
-- In the app: Settings › About › Version history opens that page (iPhone,
-  iPad, Mac, Android, web).
+- In the app: Settings › About › Version history. Every platform shows the list inside
+  the app from `septena.app/changelog.json` (same updates as the page).
 - CI (`.github/workflows/changelog.yml`) runs `--check` on every push and
   `--require` on every pull request. `Changelog: none` in the PR description
   opts out for a change nobody sees.

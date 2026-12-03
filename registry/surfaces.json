@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Notices, destructive/fork prompts, toast contracts, and task composer/inspector attribute definitions (ADR 0015, docs/SEPTASK_APPKIT_SURFACES.md).",
+  "description": "Notices, destructive/fork prompts, toast contracts, and task composer/inspector attribute definitions (ADR 0015, docs/SEPTENA_APPKIT_SURFACES.md).",
   "notices": {
     "maxConcurrentExplainers": 1,
     "dismissTitle": "Dismiss",
@@ -502,10 +502,6 @@
         }
       ],
       "emptyStates": [
-        {
-          "id": "emptyAreaProjects",
-          "title": "No projects in this area yet."
-        },
         {
           "id": "emptyAreaTasks",
           "title": "No open tasks in this area yet."
@@ -1024,6 +1020,10 @@
       {
         "id": "body",
         "label": "You signed in with a different account. The tasks on this device belong to the account you used before. They are removed from this device, and this account’s tasks take their place."
+      },
+      {
+        "id": "failedReplace",
+        "label": "The tasks on this device could not be removed, so nothing was replaced. Sign in again to try once more."
       },
       {
         "id": "tasksOne",
@@ -1950,6 +1950,8 @@
     "addItemToGroup": "Add item to {group}",
     "onList": "On list",
     "checked": "Checked",
+    "check": "Check",
+    "uncheck": "Uncheck",
     "chooseGroup": "Choose group",
     "moveToGroup": "Move to group",
     "ungrouped": "Ungrouped",
@@ -2061,7 +2063,7 @@
   "weeklyReflection": {
     "id": "weeklyReflection",
     "featureId": "fade.sweep",
-    "description": "The Weekly Reflection header (docs/USER_STATS_SPEC.md §6, #56): Done and Let go as equal decisions, then at most one note from the core's summarizeStats (`note.id`, `note.params`). Shown at the top of the weekly sweep and in the Logbook's weekly header while the synced setting showReflectionStats is on. Never a streak, a target or a downward comparison. `clearTitle` is the Settings ▸ Privacy & Data row (ST3, #818); its confirm is the prompt clearReflectionStats.",
+    "description": "The Weekly Reflection header (docs/USER_STATS_SPEC.md §6, #56): Done and Let go as equal decisions, then at most one note from the core's summarizeStats (`note.id`, `note.params`). Shown at the top of the weekly sweep and in the Logbook's weekly header while the synced setting showReflectionStats is on. Never a streak, a target or a downward comparison. `clearTitle` is the Settings ▸ Privacy & Data row (ST3, #818, surface clear_reflection_stats); its confirm is the prompt clearReflectionStats, and `clearFailed` shows when the server cannot clear.",
     "doneLabel": "Done",
     "letGoLabel": "Let go",
     "notes": [
@@ -2070,7 +2072,40 @@
       { "id": "lighter_list", "text": "You finished {done} and let go of {letGo}." },
       { "id": "with_agent", "text": "An agent helped with {doneAgent} of the {done} you finished." }
     ],
-    "clearTitle": "Clear reflection stats"
+    "clearTitle": "Clear reflection stats",
+    "clearFailed": "Could not reach Septena. Your stats stay as they are."
+  },
+  "logbookRhythm": {
+    "id": "logbookRhythm",
+    "featureId": "fade.sweep",
+    "description": "Logbook Rhythm (docs/USER_STATS_SPEC.md §6.2, #818): the Logbook's Weekly Reflection card opens on tap to show Foundations, Recent weeks and a Details disclosure. Every number comes from the core's summarizeStats; the shells never do week math. The Done and Let go labels are weeklyReflection.doneLabel and letGoLabel. `marks` names the fruit accent (tokens.json fruitAccents) of each Recent weeks series, with `lightVariant` and `darkVariant` naming which side of the fruit each appearance draws (yuzu dark is too bright beside haskap, so Let go keeps yuzu light in dark mode). Hidden while showReflectionStats is off. Never a streak, a target, an average line, red, or a week-over-week comparison.",
+    "expandTitle": "Show rhythm",
+    "collapseTitle": "Hide rhythm",
+    "foundations": {
+      "title": "Foundations",
+      "footer": "Totals since you started.",
+      "sweepsLabel": "Sweeps",
+      "wrapUpsLabel": "Wrap-ups",
+      "recentSweeps": "Swept in {count} of the last {weeks} weeks"
+    },
+    "recentWeeks": {
+      "title": "Recent weeks",
+      "chartLabel": "Done and let go over the last {count} weeks",
+      "weekLabel": "Week of {date}: {done} done, {letGo} let go",
+      "thisWeek": "This week"
+    },
+    "details": {
+      "title": "Details",
+      "thisWeek": "This week",
+      "thisMonth": "This month",
+      "capturedByYou": "Captured by you",
+      "capturedByAgents": "Captured by agents",
+      "moved": "Moved"
+    },
+    "marks": [
+      { "metric": "done", "fruit": "haskap", "lightVariant": "light", "darkVariant": "dark" },
+      { "metric": "let_go", "fruit": "yuzu", "lightVariant": "light", "darkVariant": "light" }
+    ]
   },
   "taskRow": {
     "id": "taskRow",
@@ -2146,6 +2181,13 @@
         "form": "button",
         "face": "sans",
         "when": "An agent handed the task over for review."
+      },
+      {
+        "id": "taskRow.filingSuggestion",
+        "form": "pill",
+        "face": "sans",
+        "icon": "action.move_to",
+        "when": "An Inbox row on Today with a filing suggestion: the arrow, the list's glyph and its name. One tap moves the task to that list."
       },
       {
         "id": "taskRow.tracked",
@@ -2258,7 +2300,7 @@
   "reviewRow": {
     "id": "reviewRow",
     "featureId": "lists.review",
-    "description": "One row design for every Review group but Tracked and Faded (docs/REVIEW_SPEC.md §2): the group's icon in the checkbox column, the title, a context line of at most contextMaxLines lines, and a meta line \"Area › Project · {age}\". {ago} is the full relative time (\"4 hours ago\", \"yesterday\").",
+    "description": "One row design for every Review group but Faded (docs/REVIEW_SPEC.md §2): the group's icon in the checkbox column, the title, a context line of at most contextMaxLines lines, and a meta line \"Area › Project · {age}\". {ago} is the full relative time (\"4 hours ago\", \"yesterday\").",
     "contextMaxLines": 2,
     "age": {
       "questions": {
@@ -2278,6 +2320,9 @@
       },
       "stopped": {
         "format": "updated {ago}"
+      },
+      "tracked": {
+        "format": "tracked {ago}"
       }
     }
   }

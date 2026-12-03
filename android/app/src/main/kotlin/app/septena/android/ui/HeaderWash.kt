@@ -1,5 +1,6 @@
 package app.septena.android.ui
 
+import app.septena.ui.FruitAccents
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -8,10 +9,13 @@ import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -23,9 +27,11 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
@@ -90,6 +96,45 @@ internal fun BrandWashBackdrop(modifier: Modifier = Modifier, fadeHeight: Dp = 3
         fadeHeight = fadeHeight,
         modifier = modifier,
     )
+}
+
+/**
+ * The procedural topography wash behind destination paid surfaces (`PlusOffer`, `PlusOfferSheet`).
+ * Keeps contextual inline upsells untextured (`docs/PREMIUM_LANGUAGE.md`).
+ */
+@Composable
+internal fun PlanWashBackdrop(
+    isPro: Boolean,
+    modifier: Modifier = Modifier,
+    fadeHeight: Dp = 180.dp,
+) {
+    val dark = LocalSeptenaDarkTheme.current
+    val brand = LocalMagicPlusColors.current.fill
+    val ink = MaterialTheme.colorScheme.onSurface
+    val tint = if (isPro) {
+        Brush.verticalGradient(
+            0f to ink.copy(alpha = if (dark) 0.11f else 0.08f),
+            0.55f to brand.copy(alpha = if (dark) 0.06f else 0.04f),
+            1f to Color.Transparent,
+        )
+    } else {
+        Brush.verticalGradient(
+            0f to brand.copy(alpha = if (dark) 0.16f else 0.10f),
+            1f to Color.Transparent,
+        )
+    }
+    Box(modifier = modifier.fillMaxWidth().clipToBounds()) {
+        Box(modifier = Modifier.fillMaxSize().background(tint))
+        WashCanvas(
+            style = HeaderWashEngine.TOPOGRAPHY,
+            accent = brand,
+            intensity = if (isPro) 48 else 62,
+            seed = 7,
+            drift = true,
+            fadeHeight = fadeHeight,
+            modifier = Modifier.fillMaxSize(),
+        )
+    }
 }
 
 @Composable

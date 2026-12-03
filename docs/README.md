@@ -63,7 +63,7 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 
 | Doc | Status |
 |---|---|
-| [SEPTASK_BACKEND.md](SEPTASK_BACKEND.md) | building (migration track) |
+| [SEPTENA_BACKEND.md](SEPTENA_BACKEND.md) | building (migration track) |
 | [REPO_SPLIT_PLAN.md](REPO_SPLIT_PLAN.md) | done (ADR 0017) — historical |
 | [SYNC_SUBSCRIPTION_SPEC.md](SYNC_SUBSCRIPTION_SPEC.md) | proposed (launch track) |
 | [SIGN_IN_SURFACES_SPEC.md](SIGN_IN_SURFACES_SPEC.md) | accepted (ADR 0047; #137, SI0 to SI6) |
@@ -81,7 +81,7 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 
 | Doc | Status |
 |---|---|
-| [SEPTASK.md](SEPTASK.md) | current (P0–P4 landed) |
+| [SEPTENA.md](SEPTENA.md) | current (P0–P4 landed) |
 | [LINKED_PROJECTS_SPEC.md](LINKED_PROJECTS_SPEC.md) | rewrite for Starlings before work (#12) |
 | [GITHUB_SPEC.md](GITHUB_SPEC.md) | dropped (ADR 0033) |
 | [TASK_REFERENCES_SPEC.md](TASK_REFERENCES_SPEC.md) | building (ADR 0031, ADR 0033; first release #386, #387) |
@@ -140,7 +140,7 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 | [TASK_ROW_LANGUAGE_SPEC.md](TASK_ROW_LANGUAGE_SPEC.md), [TRIAGE_BAND_SPEC.md](TRIAGE_BAND_SPEC.md), [QUICK_ADD_CONTRACT.md](QUICK_ADD_CONTRACT.md) | built |
 | [ORDERING_AND_HEADINGS_PLAN.md](ORDERING_AND_HEADINGS_PLAN.md), [DRAG_AND_DROP.md](DRAG_AND_DROP.md) | shipped — historical |
 | [RECENTLY_DELETED_SPEC.md](RECENTLY_DELETED_SPEC.md), [TASK_LIST_OBSERVATION_PLAN.md](TASK_LIST_OBSERVATION_PLAN.md) | proposal |
-| [APPKIT_PARITY.md](APPKIT_PARITY.md), [SEPTASK_APPKIT_SURFACES.md](SEPTASK_APPKIT_SURFACES.md), [APPKIT_LOCALIZATION_HANDOFF.md](APPKIT_LOCALIZATION_HANDOFF.md) | AppKit shell notes |
+| [APPKIT_PARITY.md](APPKIT_PARITY.md), [SEPTENA_APPKIT_SURFACES.md](SEPTENA_APPKIT_SURFACES.md), [APPKIT_LOCALIZATION_HANDOFF.md](APPKIT_LOCALIZATION_HANDOFF.md) | AppKit shell notes |
 | [RELEASING-MAC.md](RELEASING-MAC.md), [RELEASING-ANDROID.md](RELEASING-ANDROID.md); store copy and panels are in the private `septena/studio` repo | current |
 | Marketing image skills (photo, composite, 3D, bento) | moved to `septena/studio` on 2026-11-27 |
 | [NATIVE_SCENES_SPEC.md](NATIVE_SCENES_SPEC.md) | superseded (ADR 0022 rejected): website scenes draw from the registries |

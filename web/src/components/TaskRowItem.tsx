@@ -79,7 +79,7 @@ import type {
 } from "@/lib/types";
 import { openQuestionTurn as findOpenQuestionTurn, turnAnswers, turnQuestions, answerText } from "@/lib/agentQuestions";
 import { relativeAgo } from "@/lib/reviewRow";
-import { PlanMark } from "./PlanLanguage";
+import { InlinePlanUpsell } from "./PlanLanguage";
 import { QuestionCard } from "./QuestionCard";
 import { DateBoardButton } from "./DateBoard";
 import { RegistryIcon } from "./RegistryIcon";
@@ -176,6 +176,11 @@ export interface TaskRowItemProps {
     paused?: boolean;
   }) => void;
   onMoveTask: (target: { area: string | null; project: string | null }) => void;
+  /**
+   * The Inbox filing pill (surfaces.json `taskRow.filingSuggestion`): the pick's
+   * label ("Move to <list>"), its list glyph and name. One click files the task there.
+   */
+  filingSuggestion?: { title: string; label: string; glyph: React.ReactNode; onApply: () => void } | null;
   onAddChecklistItem: (title: string) => void;
   onToggleChecklistItem: (item: ChecklistItemRow) => void;
   onDeleteChecklistItem: (item: ChecklistItemRow) => void;
@@ -1817,6 +1822,27 @@ export function TaskRowItem(props: TaskRowItemProps) {
         )}
       </>
     ),
+    "taskRow.filingSuggestion": (
+      <>
+        {props.filingSuggestion && !isInactive && (
+          // A flat capsule in the neutral chip fill: arrow, list glyph, list name (truncated).
+          <button
+            type="button"
+            aria-label={props.filingSuggestion.label}
+            title={props.filingSuggestion.label}
+            onClick={(e) => {
+              e.stopPropagation();
+              props.filingSuggestion!.onApply();
+            }}
+            className="inline-flex h-5 min-w-0 max-w-[140px] items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2 text-[11px] font-medium text-[var(--text-secondary)] hover:bg-[var(--bg-selected)]"
+          >
+            <RegistryIcon token="action.move_to" aria-hidden className="h-[9px] w-[9px] shrink-0" strokeWidth={2.75} />
+            <span aria-hidden className="flex shrink-0 items-center">{props.filingSuggestion.glyph}</span>
+            <span aria-hidden className="min-w-0 truncate">{props.filingSuggestion.title}</span>
+          </button>
+        )}
+      </>
+    ),
     "taskRow.tracked": (
       <>
         {rowTrackedNote && (
@@ -2112,46 +2138,25 @@ export function TaskRowItem(props: TaskRowItemProps) {
       </div>
 
       {/* Trailing cluster: registry order (surfaces.json taskRow.trailing, ADR 0068). */}
-      {props.leave?.chip ? (
-        // The destination chip takes the trailing cluster's place for the hold and the exit (§4.1).
-        <LeaveChip chip={props.leave.chip} phase={props.leave.phase} />
-      ) : (
-      <div className="flex shrink-0 items-center gap-1.5 text-[11px] text-[var(--text-secondary)]">
-        {TASK_ROW.trailing.map((item) => (
-          <Fragment key={item.id}>{trailingItems[item.id]}</Fragment>
-        ))}
-          </div>
-      )}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function InlinePlanUpsell({
-  moment,
-  seen,
-  lang,
-  onSeePlus,
-}: {
-  moment: NonNullable<ReturnType<typeof upsellMoment>>;
-  seen: boolean;
-  lang: string;
-  onSeePlus: () => void;
-}) {
-  return (
-    <div className="flex items-start gap-2 rounded-lg border border-[var(--border-subtle)] px-2.5 py-2 text-[11px]">
-      <PlanMark tier={moment.plan === "pro" ? "pro" : "plus"} size={22} />
-      <div className="min-w-0 flex-1 space-y-0.5">
-        <p className="font-medium text-[var(--text-primary)]">{registryText(moment.title, lang)}</p>
-        {!seen && <p className="text-[var(--text-secondary)]">{registryText(moment.detail, lang)}</p>}
-        <button
-          type="button"
-          onClick={onSeePlus}
-          className="font-semibold text-[var(--accent)] hover:underline"
+      {/* The cluster keeps its place in layout while the chip shows, so the title
+          column keeps its width and never rewraps (§4.1). The chip draws over the
+          slot's trailing edge. */}
+      <div className="relative flex shrink-0 items-center">
+        <div
+          className={`flex shrink-0 items-center gap-1.5 text-[11px] text-[var(--text-secondary)]${props.leave?.chip ? " invisible" : ""}`}
+          aria-hidden={props.leave?.chip ? true : undefined}
         >
-          {registryText(moment.plan === "pro" ? PLAN_UI.paywall.seePro : PLAN_UI.paywall.seePlus, lang)}
-        </button>
+          {TASK_ROW.trailing.map((item) => (
+            <Fragment key={item.id}>{trailingItems[item.id]}</Fragment>
+          ))}
+        </div>
+        {props.leave?.chip ? (
+          <div className="absolute inset-y-0 end-0 flex items-center">
+            <LeaveChip chip={props.leave.chip} phase={props.leave.phase} />
+          </div>
+        ) : null}
+      </div>
+        </div>
       </div>
     </div>
   );

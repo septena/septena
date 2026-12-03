@@ -144,6 +144,28 @@
               }
             ],
             "doneItems": []
+          },
+          {
+            "id": "smart:upcoming",
+            "key": "smart:upcoming",
+            "kind": "upcoming",
+            "title": "Upcoming",
+            "symbol": "calendar",
+            "count": 1,
+            "inboxCount": 0,
+            "items": [
+              {
+                "id": "t-hotel",
+                "title": "Book the hotel",
+                "subtitle": "Work",
+                "box": "open",
+                "placeKind": "area",
+                "placeEmoji": "💼",
+                "tagIds": [],
+                "scheduled": "2026-12-04"
+              }
+            ],
+            "doneItems": []
           }
         ]
       }

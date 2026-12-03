@@ -29,6 +29,7 @@ import {
   type RescheduleMode,
 } from "../fixedRepeat";
 import {
+  AccountSwitchReplaceFailedError,
   AccountSwitchRequiredError,
   decideAccountSwitch,
   type AccountSwitchSummary,
@@ -57,7 +58,7 @@ import type {
   WireTurn,
 } from "../types";
 
-// Full WB2 sync engine & mutator boundary (docs/WEB_CLIENT_SPEC.md §6, SEPTASK_BACKEND.md §6).
+// Full WB2 sync engine & mutator boundary (docs/WEB_CLIENT_SPEC.md §6, SEPTENA_BACKEND.md §6).
 // - Mutators are the single write path: optimistic local IndexedDB write + queued outbox op.
 // - Every task rule (dates, recurrence spawning, reminder shifting, reference normalization)
 //   and every sync decision (checkPullPage, planPullRow, planPushResponse) runs through the
@@ -222,7 +223,12 @@ export class WebSyncEngine {
       throw new AccountSwitchRequiredError(decision.summary);
     }
     if (decision.kind !== "keep") {
-      await this.store.clearAll();
+      try {
+        await this.store.clearAll();
+      } catch {
+        this.stopped = true;
+        throw new AccountSwitchReplaceFailedError();
+      }
     }
     await this.store.setUserId(userId);
     const snapshot = await this.store.loadSnapshot();
@@ -288,6 +294,17 @@ export class WebSyncEngine {
       notSynced: [],
       upsell: null,
     });
+  }
+
+  /**
+   * Settings ▸ Privacy & Data ▸ Clear reflection stats (#818): the server
+   * deletes its stat_days rows, then the local mirror empties. Tasks stay.
+   */
+  async clearReflectionStats(): Promise<void> {
+    await this.api.clearStats();
+    await this.store.replaceStatDays([]);
+    await this.reloadFromDisk();
+    this.broadcastChange();
   }
 
   clearNotSynced(): void {

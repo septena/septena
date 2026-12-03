@@ -30,6 +30,7 @@ import { logEvent, randomId } from "../util.js";
 import { REFUSALS, type RefusalCode } from "../errors.js";
 import {
   sendAgentPushes,
+  sendSyncPushes,
   type AgentPush,
   type PushKind,
   type PushPlatform,
@@ -159,8 +160,8 @@ export interface AccessSummary {
   /// The agents: one row per connected app (an MCP token family). `name` is
   /// the name the user gave it, else the name the client registered with.
   connections: { id: string; name: string; clientName: string; scope: string; createdAt: number; lastUsed: number }[];
-  /// The agent count (every row in `connections`) and the plan's limit on it
-  /// (`connectedAgents`, null = no cap).
+  /// The agent count (every row in `connections`). `limit` is always null:
+  /// no plan limits agents (ADR 0075).
   agents: { count: number; limit: number | null };
 }
 
@@ -319,7 +320,7 @@ function clipForLog(v: unknown): unknown {
 }
 
 // TaskStore — one Durable Object per user, the single writer for that user's
-// task data (docs/SEPTASK_BACKEND.md in the app repo, §4–§6).
+// task data (docs/SEPTENA_BACKEND.md in the app repo, §4–§6).
 //
 // The DO serializes every call, so `rev` is a total order with no gaps visible
 // to a reader: a pull never sees rev N+1 committed before rev N. Conflicts are
@@ -1107,7 +1108,14 @@ export class TaskStore extends DurableObject<Env> {
     if (op.op === "appendTurn") return this.appendTurn(op.clientOpId, op.taskId, op.turn, actor, now, agentPushes);
 
     const spec: EntitySpec = ENTITIES[op.entity];
-    const row = this.sql.exec(`SELECT * FROM ${spec.table} WHERE id = ?`, op.id).toArray()[0];
+    let row: Record<string, SqlStorageValue> | undefined = this.sql.exec(`SELECT * FROM ${spec.table} WHERE id = ?`, op.id).toArray()[0];
+    if (row?.deletedAt && this.isOccurrenceRespawn(op)) {
+      // An undo removed this occurrence, and the same completion runs again
+      // (#1132). The series needs its copy, so the new row replaces the
+      // tombstone. Stale writes to other deleted rows stay dropped.
+      this.clearTaskTombstone(op.id);
+      row = undefined;
+    }
     if (op.op === "upsert" && op.entity === "task") {
       const fields = op.fields;
       // A stale offline expiry cannot overwrite a completion or a newer policy.
@@ -1983,6 +1991,26 @@ export class TaskStore extends DurableObject<Env> {
 
   private liveTask(id: string): boolean {
     return this.sql.exec("SELECT 1 FROM tasks WHERE id = ? AND deletedAt IS NULL", id).toArray().length > 0;
+  }
+
+  /// A fresh create of the occurrence a completion spawns: an open task whose
+  /// id is the series and slot id (Recurrence.occurrenceID), with a creation
+  /// stamp. A stale edit never has all of these.
+  private isOccurrenceRespawn(op: Op): boolean {
+    if (op.op !== "upsert" || op.entity !== "task") return false;
+    const f = op.fields;
+    if (f.status !== "open" || typeof f.createdAt !== "string" || typeof f.recurrenceSeriesID !== "string") return false;
+    return [f.scheduled, f.recurrenceAnchorDate].some((slot) => typeof slot === "string" && op.id === occurrenceId(f.recurrenceSeriesID as string, slot));
+  }
+
+  /// Removes a deleted task row and the deleted rows that belong to it, so the
+  /// id can be created again. The daily purge does the same after the TTL.
+  private clearTaskTombstone(taskId: string): void {
+    for (const table of ["checklist_items", "task_refs"]) {
+      this.sql.exec(`DELETE FROM ${table} WHERE taskId = ? AND deletedAt IS NOT NULL`, taskId);
+    }
+    this.sql.exec("DELETE FROM convos WHERE id = ? AND deletedAt IS NOT NULL", taskId);
+    this.sql.exec("DELETE FROM tasks WHERE id = ? AND deletedAt IS NOT NULL", taskId);
   }
 
   private tombstoneConvo(taskId: string, now: string): void {
@@ -3689,7 +3717,7 @@ export class TaskStore extends DurableObject<Env> {
   /// Every place this account is signed in: app sessions (devices) and MCP
   /// connections (agents). A connection unused for its refresh lifetime has
   /// expired and is left out.
-  accessSummary(currentSid: string | null, cap: number | null, now = Date.now(), agentLimit: number | null = null): AccessSummary {
+  accessSummary(currentSid: string | null, cap: number | null, now = Date.now()): AccessSummary {
     const devices = this.deviceSummary(cap, now);
     const firstSeen = new Map(this.sql.exec<{ sid: string; firstSeen: number }>("SELECT sid, firstSeen FROM devices").toArray().map((r) => [r.sid, r.firstSeen]));
     const connections = this.sql.exec<{ familyId: string; name: string; clientName: string; scope: string; createdAt: number; lastUsed: number }>(
@@ -3702,7 +3730,8 @@ export class TaskStore extends DurableObject<Env> {
       })),
       deviceLimit: cap,
       connections: connections.map((r) => ({ id: r.familyId, name: r.name, clientName: r.clientName, scope: r.scope, createdAt: r.createdAt, lastUsed: r.lastUsed })),
-      agents: { count: connections.length, limit: agentLimit },
+      // No plan limits agents (ADR 0075). `limit` stays null for older apps.
+      agents: { count: connections.length, limit: null },
     };
   }
 
@@ -3893,10 +3922,10 @@ export class TaskStore extends DurableObject<Env> {
   /// starts a second trial. Returns whether a trial started.
   startTrialOnce(row: Omit<EntitlementRow, "updatedAt">): boolean {
     return this.sql.exec(
-      `INSERT OR IGNORE INTO entitlements (id, source, productId, expiresAt, originalTransactionId, status, environment, note, signedAt, updatedAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT OR IGNORE INTO entitlements (id, source, productId, expiresAt, originalTransactionId, status, plan, environment, note, signedAt, updatedAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       row.id, row.source, row.productId, row.expiresAt, row.originalTransactionId, row.status,
-      row.environment, row.note, row.signedAt, Date.now(),
+      row.plan ?? null, row.environment, row.note, row.signedAt, Date.now(),
     ).rowsWritten > 0;
   }
 
@@ -4794,27 +4823,38 @@ export class TaskStore extends DurableObject<Env> {
     this.markWidgetPushDue();
   }
 
-  /// Every committed change calls `broadcast`: it marks one widget push due and
+  /// Every committed change calls `broadcast`: it marks one change push due and
   /// pulls the alarm to `now + coalesce`, so a burst of changes sends one push.
-  /// An account with no widget token has nothing to send and sets no alarm.
+  /// The change push is the widget push plus the iPhone app's silent sync push
+  /// (M1.6). An account with no widget token and no iPhone token has nothing to
+  /// send and sets no alarm.
   private markWidgetPushDue(): void {
-    if (this.sql.exec("SELECT 1 FROM push_tokens WHERE kind = 'widget' LIMIT 1").toArray().length === 0) return;
+    const hasTarget = this.sql
+      .exec("SELECT 1 FROM push_tokens WHERE kind = 'widget' OR (kind = 'alert' AND platform = 'ios') LIMIT 1")
+      .toArray().length > 0;
+    if (!hasTarget) return;
     this.setMeta("widgetPushDue", 1);
     const arm = this.scheduleEarlierAlarm(Date.now() + WIDGET_PUSH_COALESCE_SECONDS * 1000);
     if (typeof this.ctx.waitUntil === "function") this.ctx.waitUntil(arm);
     else void arm;
   }
 
-  /// Sends the coalesced widget push and prunes dead tokens. Never throws.
+  /// Sends the coalesced widget push and the iPhone silent sync push, and
+  /// prunes dead tokens. Never throws.
   private async flushWidgetPush(): Promise<void> {
     if (this.meta("widgetPushDue") === 0) return;
     this.setMeta("widgetPushDue", 0);
-    try {
-      const res = await dispatchWidgetPush(this.env, this.listPushTokens("widget"), this.meta("rev"));
-      if (res.pruned.length > 0) this.prunePushTokens(res.pruned);
-    } catch (err) {
-      logEvent("widget_push_error", { error: err instanceof Error ? err.message.slice(0, 120) : "unexpected" });
-    }
+    const iphones = this.listPushTokens("alert").filter((t) => t.platform === "ios");
+    const [widgets, sync] = await Promise.allSettled([
+      dispatchWidgetPush(this.env, this.listPushTokens("widget"), this.meta("rev")),
+      sendSyncPushes(this.env, iphones),
+    ]);
+    const pruned: string[] = [];
+    if (widgets.status === "fulfilled") pruned.push(...widgets.value.pruned);
+    else logEvent("widget_push_error", { error: widgets.reason instanceof Error ? widgets.reason.message.slice(0, 120) : "unexpected" });
+    if (sync.status === "fulfilled") pruned.push(...sync.value.pruned);
+    else logEvent("sync_push_error", { error: sync.reason instanceof Error ? sync.reason.message.slice(0, 120) : "unexpected" });
+    if (pruned.length > 0) this.prunePushTokens(pruned);
   }
 
   // ---- daily housekeeping ----

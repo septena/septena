@@ -1,14 +1,12 @@
-// Septena Plus purchases through the App Store (spec §5, §7.1, ADR 0026).
+// Septena Plus purchases through the App Store (spec §5, §7.1, ADR 0026,
+// ADR 0060).
 //
-// The app never decides access. A purchase only becomes Plus when the server
-// has verified the signed transaction (`POST /v1/entitlement/apple`) and
-// `PlanStatus` reads the new plan back. This store is the one path from
-// StoreKit to that call:
-//
-// - the Plus sheet hands it every purchase result (`handle`),
-// - `start()` listens to `Transaction.updates` from launch, so a renewal, an
-//   Ask to Buy approval or a purchase the server missed lands later,
-// - Restore Purchases repeats the post for every current entitlement.
+// The app never decides access. StoreKit 2 drives purchases natively while
+// RevenueCat SDK v5 observes (`purchasesAreCompletedBy: .myApp`) keyed by the
+// Septena user id (`u_...`). Every verified transaction is verified by our
+// backend (`POST /v1/entitlement/apple`), recorded in RevenueCat
+// (`recordPurchase` / `syncPurchases`), and reconciled via
+// `POST /v1/entitlement/revenuecat/sync` when needed.
 //
 // A transaction is finished only after the server answered for it. A
 // network failure keeps it unfinished, and StoreKit hands it back on the
@@ -16,6 +14,9 @@
 
 import Foundation
 import Observation
+#if REVENUECAT
+import RevenueCat
+#endif
 import StoreKit
 
 @MainActor
@@ -39,6 +40,7 @@ final class PlusStore {
   private(set) var outcome: Outcome?
   private(set) var restoring = false
   private var listener: Task<Void, Never>?
+  private var identifiedRevenueCatUserID: String?
 
   private init() {}
 
@@ -46,13 +48,23 @@ final class PlusStore {
   /// and Pro, from `registry/plans.json` (ADR 0059).
   static var productIDs: [String] { PlanTier.allCases.flatMap(\.productIDs) + [RegistryPlans.pass.productId] }
 
+  /// True when Xcode launched the app with local `Config/Septena.storekit`.
+  static var isLocalStoreKitTest: Bool {
+    ProcessInfo.processInfo.environment["SEPTENA_STOREKIT_TEST"] == "1"
+  }
+
+  /// Public RevenueCat Apple SDK key injected into Info.plist on App Store builds.
+  static var revenueCatAPIKey: String? {
+    Bundle.main.object(forInfoDictionaryKey: "RevenueCatAppleAPIKey") as? String
+  }
+
   /// The sheet offers a purchase when checkout is open on a build the App
   /// Store sold, or in a run Xcode launched with the `Septask` scheme, where
   /// `Config/Septena.storekit` stands in for App Store Connect (the scheme
   /// sets `SEPTENA_STOREKIT_TEST`). The Mac sells through the Mac App Store
   /// like the iPhone (ADR 0026).
   static var checkoutAvailable: Bool {
-    if ProcessInfo.processInfo.environment["SEPTENA_STOREKIT_TEST"] == "1" { return true }
+    if isLocalStoreKitTest { return true }
     return RegistryPlans.checkoutOpen && !isDirectDownload
   }
 
@@ -72,19 +84,58 @@ final class PlusStore {
     #endif
   }
 
+  /// Configures RevenueCat in observer mode for a signed-in user, switches
+  /// user identity, or logs out when signed out (ADR 0060, #726).
+  func identify(userID: String?) async {
+    #if REVENUECAT
+    guard let rawUserID = userID?.trimmingCharacters(in: .whitespacesAndNewlines), !rawUserID.isEmpty else {
+      identifiedRevenueCatUserID = nil
+      if Purchases.isConfigured && !Purchases.shared.isAnonymous {
+        _ = try? await Purchases.shared.logOut()
+      }
+      return
+    }
+    guard PlusRevenueCatPolicy.shouldConfigure(
+      apiKey: Self.revenueCatAPIKey,
+      userID: rawUserID,
+      isDirectDownload: Self.isDirectDownload,
+      isLocalStoreKitTest: Self.isLocalStoreKitTest
+    ), let apiKey = PlusRevenueCatPolicy.validAPIKey(Self.revenueCatAPIKey) else {
+      return
+    }
+    if !Purchases.isConfigured {
+      #if DEBUG
+      Purchases.logLevel = .debug
+      #else
+      Purchases.logLevel = .warn
+      #endif
+      Purchases.configure(
+        with: .builder(withAPIKey: apiKey)
+          .with(appUserID: rawUserID)
+          .with(purchasesAreCompletedBy: .myApp, storeKitVersion: .storeKit2)
+          .build()
+      )
+      identifiedRevenueCatUserID = rawUserID
+    } else if identifiedRevenueCatUserID != rawUserID {
+      _ = try? await Purchases.shared.logIn(rawUserID)
+      identifiedRevenueCatUserID = rawUserID
+    }
+    #endif
+  }
+
   /// Starts the transaction listener once per process. Call at launch.
   func start() {
     guard listener == nil else { return }
     listener = Task { [weak self] in
       // A purchase the server missed on an earlier run, then everything new.
-      for await result in Transaction.unfinished { await self?.deliver(result) }
-      for await result in Transaction.updates { await self?.deliver(result) }
+      for await result in StoreKit.Transaction.unfinished { await self?.deliver(result) }
+      for await result in StoreKit.Transaction.updates { await self?.deliver(result) }
     }
   }
 
   /// The options every purchase carries: the account's token, so the
   /// transaction belongs to the account, not to the device (spec §5).
-  func purchaseOptions() -> Set<Product.PurchaseOption> {
+  func purchaseOptions() -> Set<StoreKit.Product.PurchaseOption> {
     guard let token = PlanStatus.shared.appAccountToken else { return [] }
     return [.appAccountToken(token)]
   }
@@ -92,56 +143,127 @@ final class PlusStore {
   func clearOutcome() { outcome = nil }
 
   /// The result of a purchase the Plus sheet started.
-  func handle(_ result: Result<Product.PurchaseResult, Error>) async {
+  func handle(_ result: Result<StoreKit.Product.PurchaseResult, Error>) async {
     switch result {
-    case .success(.success(let verification)):
-      switch await deliver(verification) {
-      case .recorded: outcome = .success
-      case .retryLater: outcome = .serverRetry
-      case .refused:
-        // If StoreKit holds Plus for another Septena account, leave outcome
-        // clear so the sheet shows the wrong-account message instead of a
-        // generic failure (spec §6.4 finding 7).
-        outcome = PlanStatus.shared.plusOwnedByAnotherAccount ? nil : .failed
+    case .success(let purchaseResult):
+      switch purchaseResult {
+      case .success(let verification):
+        await identify(userID: PlanStatus.shared.userID)
+        let rcRecorded = await recordWithRevenueCatIfAllowed(purchaseResult, verification: verification)
+        switch await deliver(verification, revenueCatRecorded: rcRecorded) {
+        case .recorded: outcome = .success
+        case .retryLater: outcome = .serverRetry
+        case .refused:
+          // If StoreKit holds Plus for another Septena account, leave outcome
+          // clear so the sheet shows the wrong-account message instead of a
+          // generic failure (spec §6.4 finding 7).
+          outcome = PlanStatus.shared.plusOwnedByAnotherAccount ? nil : .failed
+        }
+      case .pending:
+        outcome = .pending
+      case .userCancelled:
+        outcome = nil
+      @unknown default:
+        outcome = nil
       }
-    case .success(.pending):
-      outcome = .pending
-    case .success(.userCancelled):
-      outcome = nil
-    case .success:
-      outcome = nil
     case .failure:
       outcome = .failed
     }
   }
 
   /// Restore Purchases: asks the App Store for the account's transactions,
-  /// then posts each current one to the server.
+  /// posts each current one to the server, and reconciles with RevenueCat.
   func restore() async {
     restoring = true
     defer { restoring = false }
     try? await AppStore.sync()
-    for await result in Transaction.currentEntitlements { await deliver(result) }
+    for await result in StoreKit.Transaction.currentEntitlements { await deliver(result) }
     await PlanStatus.shared.refresh()
+    if TaskBackendClient.hasSession && !PlanStatus.shared.plusOwnedByAnotherAccount {
+      await identify(userID: PlanStatus.shared.userID)
+      await syncRevenueCatPurchasesIfConfigured()
+      _ = try? await TaskBackendClient.shared.syncRevenueCatEntitlement()
+      await PlanStatus.shared.refresh()
+    }
   }
 
   private enum Delivery { case recorded, retryLater, refused }
 
+  private func recordWithRevenueCatIfAllowed(
+    _ purchaseResult: StoreKit.Product.PurchaseResult,
+    verification: StoreKit.VerificationResult<StoreKit.Transaction>
+  ) async -> Bool {
+    #if REVENUECAT
+    guard Purchases.isConfigured, case .verified(let tx) = verification else { return false }
+    guard PlusRevenueCatPolicy.shouldForwardTransaction(
+      productID: tx.productID,
+      plusProductIDs: Self.productIDs,
+      transactionAccountToken: tx.appAccountToken,
+      currentAccountToken: PlanStatus.shared.appAccountToken
+    ) else {
+      return false
+    }
+    do {
+      _ = try await Purchases.shared.recordPurchase(purchaseResult)
+      return true
+    } catch {
+      return false
+    }
+    #else
+    return false
+    #endif
+  }
+
+  @discardableResult
+  private func syncRevenueCatPurchasesIfConfigured() async -> Bool {
+    #if REVENUECAT
+    guard Purchases.isConfigured else { return false }
+    do {
+      _ = try await Purchases.shared.syncPurchases()
+      return true
+    } catch {
+      return false
+    }
+    #else
+    return false
+    #endif
+  }
+
   /// Posts one transaction to the server and finishes it once the server
   /// has answered for good.
   @discardableResult
-  private func deliver(_ result: VerificationResult<Transaction>) async -> Delivery {
+  private func deliver(_ result: StoreKit.VerificationResult<StoreKit.Transaction>, revenueCatRecorded: Bool = false) async -> Delivery {
     // StoreKit could not verify it on the device: never grant, never post.
     guard case .verified(let transaction) = result else { return .refused }
     guard Self.productIDs.contains(transaction.productID) else { return .refused }
     // Signed out: keep it. It is posted after the next sign-in.
     guard TaskBackendClient.hasSession else { return .retryLater }
+
+    var syncedWithRevenueCat = revenueCatRecorded
+    let canForwardToRevenueCat = PlusRevenueCatPolicy.shouldForwardTransaction(
+      productID: transaction.productID,
+      plusProductIDs: Self.productIDs,
+      transactionAccountToken: transaction.appAccountToken,
+      currentAccountToken: PlanStatus.shared.appAccountToken
+    )
+    if canForwardToRevenueCat && !syncedWithRevenueCat {
+      await identify(userID: PlanStatus.shared.userID)
+    }
+
+    var appleStatus: Int?
     do {
       let status = try await TaskBackendClient.shared.postAppleTransaction(signedTransaction: result.jwsRepresentation)
+      appleStatus = status
       switch status {
       case 200:
+        if canForwardToRevenueCat && !syncedWithRevenueCat {
+          syncedWithRevenueCat = await syncRevenueCatPurchasesIfConfigured()
+        }
         await transaction.finish()
         await PlanStatus.shared.refresh()
+        if canForwardToRevenueCat && !syncedWithRevenueCat {
+          await syncRevenueCatPurchasesIfConfigured()
+        }
         return .recorded
       case 403:
         await transaction.finish()
@@ -154,11 +276,20 @@ final class PlusStore {
         await transaction.finish()
         return .refused
       default:
-        return .retryLater
+        break
       }
     } catch {
-      return .retryLater
+      appleStatus = nil
     }
+
+    if PlusRevenueCatPolicy.shouldFallbackToServerSync(appleStatus: appleStatus, revenueCatRecorded: revenueCatRecorded) {
+      if let rcStatus = try? await TaskBackendClient.shared.syncRevenueCatEntitlement(), rcStatus == 200 {
+        await transaction.finish()
+        await PlanStatus.shared.refresh()
+        return .recorded
+      }
+    }
+    return .retryLater
   }
 }
 

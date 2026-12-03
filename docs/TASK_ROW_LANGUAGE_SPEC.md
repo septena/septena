@@ -15,6 +15,18 @@
 > unread dot are registry entries too, and a row draws nothing else. A
 > cancelled task keeps the open box. The fresh "agent cue" has no mark on any
 > platform. `scripts/lint-row-anatomy.mjs` enforces it.
+>
+> **2026-12-01, #1092.** The Inbox sort pill (the "file here" capsule, §3.2)
+> is the trailing item `taskRow.filingSuggestion`, after Accept. Every
+> platform draws it the same way: a flat capsule with no glass, in the
+> neutral chip fill, height 20, inner padding 8, gaps 4, at most 140 wide
+> with the name truncated. It holds the `action.move_to` arrow, the list's
+> glyph (a project's progress ring, a checklist project's dashed ring, an
+> area's emoji or the area glyph) and the list name in secondary text. Its
+> accessible label is "Move to <list>". It shows only on Inbox rows of Today
+> (an agent proposal, or a loose capture with no date and no list), takes no
+> destination tint, and one tap files the task. The web computes the pick on
+> the device (`web/src/lib/filingSuggestions.ts`), like Apple and Android.
 
 Status: **v1 built behind a flag (`taskRowLanguageV2`, on by default); local MCP
 round-trip tested.** This is the bridge from what the Tasks list renders *today*

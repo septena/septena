@@ -1103,8 +1103,8 @@ async function completeTask(ctx: WriteContext, id: string) {
   }
   requireApplied(results[0], id);
   if (occurrenceOp >= 0 && !applied(results[occurrenceOp]) && recurrence.nextOccurrence) {
-    // Dropped: that occurrence was deleted before (for example by an undo in
-    // the app), and a deleted row stays deleted.
+    // Dropped: the store refused the create. A completion after an undo does
+    // not reach here, because the store lets a respawn replace the tombstone.
     recurrence = { recurrenceWarning: recurrenceWarning.createFailed(id, recurrence.nextOccurrence.scheduled) };
   }
   return { id, status: "done", completedAt, ...recurrence };

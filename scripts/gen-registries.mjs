@@ -966,14 +966,14 @@ function validateTaskRow(surfaces, icons, tokens, caps) {
   }
 }
 
-// The Review row (docs/REVIEW_SPEC.md §2): one age format per Review group but Tracked and Faded.
+// The Review row (docs/REVIEW_SPEC.md §2): one age format per Review group but Faded.
 function validateReviewRow(surfaces, dests, caps) {
   const r = surfaces.reviewRow;
   assert(r && r.featureId in caps.capabilities, "surfaces.json: reviewRow needs a known featureId");
   assert(Number.isInteger(r.contextMaxLines) && r.contextMaxLines > 0, "surfaces.json: reviewRow.contextMaxLines is not a positive integer");
   const review = dests.destinations.find((d) => d.id === "review");
-  // Tracked (ADR 0066) and Faded draw their own rows.
-  const groups = (review?.groups ?? []).map((g) => g.id).filter((id) => id !== "faded" && id !== "tracked");
+  // Faded draws its own row.
+  const groups = (review?.groups ?? []).map((g) => g.id).filter((id) => id !== "faded");
   for (const id of groups) {
     const f = r.age?.[id]?.format;
     assert(typeof f === "string" && f.includes("{ago}"), `surfaces.json: reviewRow.age.${id}.format needs {ago}`);
@@ -1267,7 +1267,7 @@ function validateWidgets(w, { icons, caps, dests, tokens, surfaces }) {
 function validateWeeklyReflection(surfaces, stats, caps) {
   const wr = surfaces.weeklyReflection;
   assert(wr && wr.featureId in caps.capabilities, "surfaces.json: weeklyReflection missing or unknown featureId");
-  for (const f of ["doneLabel", "letGoLabel", "clearTitle"]) {
+  for (const f of ["doneLabel", "letGoLabel", "clearTitle", "clearFailed"]) {
     assert(typeof wr[f] === "string" && wr[f].length > 0, `surfaces.json: weeklyReflection.${f} missing`);
   }
   const noteIds = stats.notes.map((n) => n.id);
@@ -1280,6 +1280,36 @@ function validateWeeklyReflection(surfaces, stats, caps) {
       `surfaces.json: weeklyReflection note ${n.id} must use exactly {${want.join("}, {")}}`);
   }
   assert(surfaces.prompts.items.some((p) => p.id === "clearReflectionStats"), "surfaces.json: prompt clearReflectionStats missing");
+}
+
+// Logbook Rhythm (surfaces.json `logbookRhythm`, ST3 #818): copy for the
+// expanded Logbook card, and the fruit accent of each Recent weeks series.
+function validateLogbookRhythm(surfaces, stats, caps, tokens) {
+  const lr = surfaces.logbookRhythm;
+  assert(lr && lr.featureId in caps.capabilities, "surfaces.json: logbookRhythm missing or unknown featureId");
+  const need = {
+    "": ["expandTitle", "collapseTitle"],
+    foundations: ["title", "footer", "sweepsLabel", "wrapUpsLabel", "recentSweeps"],
+    recentWeeks: ["title", "chartLabel", "weekLabel", "thisWeek"],
+    details: ["title", "thisWeek", "thisMonth", "capturedByYou", "capturedByAgents", "moved"],
+  };
+  for (const [group, fields] of Object.entries(need)) {
+    const obj = group ? lr[group] : lr;
+    for (const f of fields) {
+      assert(typeof obj?.[f] === "string" && obj[f].length > 0, `surfaces.json: logbookRhythm.${group ? group + "." : ""}${f} missing`);
+      assert(!obj[f].includes("\u2014"), `surfaces.json: logbookRhythm.${group ? group + "." : ""}${f} has an em dash`);
+    }
+  }
+  const fruits = new Set(tokens.fruitAccents.map((f) => f.id));
+  const metrics = new Set(stats.metrics.filter((m) => m.period).map((m) => m.id));
+  assert(Array.isArray(lr.marks) && lr.marks.map((m) => m.metric).join() === "done,let_go",
+    "surfaces.json: logbookRhythm.marks must list done then let_go");
+  for (const m of lr.marks) {
+    assert(metrics.has(m.metric), `surfaces.json: logbookRhythm mark ${m.metric} is not a period metric`);
+    assert(fruits.has(m.fruit) && m.fruit !== "colorful", `surfaces.json: logbookRhythm mark ${m.metric} needs a fruit accent`);
+    for (const v of [m.lightVariant, m.darkVariant]) assert(v === "light" || v === "dark", `surfaces.json: logbookRhythm mark ${m.metric} variant must be light or dark`);
+  }
+  assert(new Set(lr.marks.map((m) => m.fruit)).size === lr.marks.length, "surfaces.json: logbookRhythm marks need distinct fruits");
 }
 
 // ---- beta.json (ADR 0064) ----
@@ -1319,6 +1349,18 @@ function validatePlans(plans, icons, caps, importSources) {
   assert(plans.trial.kind === "reverse", "plans.json: trial.kind must be reverse (ADR 0010: one server-side trial, no store offer)");
   assert(plans.trial.title.includes(String(plans.trial.days)), "plans.json: trial.title must state trial.days");
 
+  // App Store Connect price points above €100 end in .99 (e.g. 13999, 20999),
+  // while display labels show calm whole euros (€140, €210). Accept either
+  // the exact decimal amount or the rounded whole unit when within 1 minor unit.
+  const hasAmountToken = (text, num) =>
+    new RegExp(`(^|\\D)${String(num).replace(".", "\\.")}(\\D|$)`).test(text);
+  const matchesAmount = (text, amountMinor) => {
+    const exact = amountMinor / 100;
+    if (hasAmountToken(text, exact)) return true;
+    const rounded = Math.round(exact);
+    return Math.abs(amountMinor - rounded * 100) <= 1 && hasAmountToken(text, rounded);
+  };
+
   const priceIds = new Set();
   for (const pr of plans.prices) {
     assert(!priceIds.has(pr.id), `plans.json: duplicate price "${pr.id}"`);
@@ -1327,8 +1369,7 @@ function validatePlans(plans, icons, caps, importSources) {
     assert(Number.isInteger(pr.amountMinor) && pr.amountMinor > 0, `plans.json: price ${pr.id} amountMinor must be a positive integer`);
     assert(pr.currency === "EUR", `plans.json: price ${pr.id} currency must be EUR`);
     assert(["year", "month"].includes(pr.interval), `plans.json: price ${pr.id} unknown interval "${pr.interval}"`);
-    const whole = String(pr.amountMinor / 100);
-    assert(pr.label.includes(whole), `plans.json: price ${pr.id} label must state ${whole}`);
+    assert(matchesAmount(pr.label, pr.amountMinor), `plans.json: price ${pr.id} label must state ${pr.amountMinor / 100}`);
   }
   assert(plans.prices.filter((x) => x.highlighted).length === 1, "plans.json: exactly one price must be highlighted");
   // Benefits (docs/PREMIUM_LANGUAGE.md): each states its plan's value, so the
@@ -1361,9 +1402,8 @@ function validatePlans(plans, icons, caps, importSources) {
     assert(Number.isInteger(pr.amountMinor) && pr.amountMinor > 0, `plans.json: pro price ${pr.id} amountMinor must be a positive integer`);
     assert(pr.currency === "EUR", `plans.json: pro price ${pr.id} currency must be EUR`);
     assert(["year", "month"].includes(pr.interval), `plans.json: pro price ${pr.id} unknown interval "${pr.interval}"`);
-    const whole = String(pr.amountMinor / 100);
-    assert(pr.label.includes(whole), `plans.json: pro price ${pr.id} label must state ${whole}`);
-    assert(proLevel.detail.includes(whole), `plans.json: the pro level detail must state ${whole}`);
+    assert(matchesAmount(pr.label, pr.amountMinor), `plans.json: pro price ${pr.id} label must state ${pr.amountMinor / 100}`);
+    assert(matchesAmount(proLevel.detail, pr.amountMinor), `plans.json: the pro level detail must state ${pr.amountMinor / 100}`);
   }
   assert(Array.isArray(plans.proPrices) && plans.proPrices.length > 0, "plans.json: proPrices missing (ADR 0059)");
 
@@ -1378,7 +1418,7 @@ function validatePlans(plans, icons, caps, importSources) {
   assert(Number.isInteger(pass.amountMinor) && pass.amountMinor > 0, "plans.json: pass.amountMinor must be a positive integer");
   assert(pass.currency === "EUR", "plans.json: pass.currency must be EUR");
   for (const f of ["title", "detail", "label", "rateDetail", "action"]) assert(typeof pass[f] === "string" && pass[f].length > 0, `plans.json: pass.${f} missing`);
-  assert(pass.label.includes(String(pass.amountMinor / 100)), `plans.json: pass.label must state ${pass.amountMinor / 100}`);
+  assert(matchesAmount(pass.label, pass.amountMinor), `plans.json: pass.label must state ${pass.amountMinor / 100}`);
 
   assert(JSON.stringify(plans.levels.map((l) => l.id)) === JSON.stringify(PLAN_LEVELS), `plans.json: levels must be ${PLAN_LEVELS.join(", ")}`);
   assert(JSON.stringify(plans.cards.map((c) => c.id)) === JSON.stringify(PLAN_LEVELS), `plans.json: cards must be ${PLAN_LEVELS.join(", ")}`);
@@ -2731,6 +2771,49 @@ function generateSwift(bundle) {
   lines.push(`  static let fadeSweepTitle: String = ${L(surfaces.fadeSweep.title, surfaces.fadeSweep, "title")}`);
   lines.push("  /// The sweep's closing line after Let the rest go (#711, a permission line).");
   lines.push(`  static let fadeSweepLetGoTitle: String = ${L(surfaces.fadeSweep.letGoTitle, surfaces.fadeSweep, "letGoTitle")}`);
+  const wr = surfaces.weeklyReflection;
+  lines.push("  /// Weekly Reflection copy (`surfaces.json` `weeklyReflection`, #56): the two equal labels.");
+  lines.push(`  static let weeklyReflectionDoneLabel: String = ${L(wr.doneLabel, wr, "doneLabel")}`);
+  lines.push(`  static let weeklyReflectionLetGoLabel: String = ${L(wr.letGoLabel, wr, "letGoLabel")}`);
+  lines.push("  /// The line for a `summarizeStats` note (`note.id`, `note.params`), nil for an unknown id.");
+  lines.push("  static func weeklyReflectionNote(_ id: String, params: [String: Int]) -> String? {");
+  lines.push("    func number(_ key: String) -> String { (params[key] ?? 0).formatted() }");
+  lines.push("    switch id {");
+  for (const n of wr.notes) {
+    const names = L10N.placeholdersOf(n.text);
+    if (names.length === 0) {
+      lines.push(`    case ${swiftStr(n.id)}: return ${L(n.text, n, "text")}`);
+    } else {
+      const t = L10N.swiftTemplate(BY_KEY, tmplKey(n.text, n, "text"));
+      const locals = [...new Set(names)].map((x) => `let ${x} = number(${swiftStr(x)})`).join("; ");
+      lines.push(`    case ${swiftStr(n.id)}: ${locals}; return ${t.body}`);
+    }
+  }
+  lines.push("    default: return nil");
+  lines.push("    }");
+  lines.push("  }");
+  lines.push("  /// Settings ▸ Privacy & Data: the Clear reflection stats row and its failure line (ST3, #818).");
+  lines.push(`  static let weeklyReflectionClearTitle: String = ${L(wr.clearTitle, wr, "clearTitle")}`);
+  lines.push(`  static let weeklyReflectionClearFailed: String = ${L(wr.clearFailed, wr, "clearFailed")}`);
+  // Logbook Rhythm (`surfaces.json` `logbookRhythm`, ST3 #818,
+  // docs/USER_STATS_SPEC.md §6.2): one constant per string, a function per
+  // template, and each series' fruit accent with the side it draws.
+  const lr = surfaces.logbookRhythm;
+  const cap = (x) => x[0].toUpperCase() + x.slice(1);
+  lines.push("  /// Logbook Rhythm copy (`surfaces.json` `logbookRhythm`, ST3 #818).");
+  for (const [group, obj] of [["", lr], ["foundations", lr.foundations], ["recentWeeks", lr.recentWeeks], ["details", lr.details]]) {
+    for (const [k, v] of Object.entries(obj)) {
+      if (typeof v !== "string" || ["id", "featureId", "description"].includes(k)) continue;
+      const name = `logbookRhythm${group ? cap(group) : ""}${cap(k)}`;
+      if (L10N.placeholdersOf(v).length > 0) lines.push(tmplFn(name, tmplKey(v, obj, k)));
+      else lines.push(`  static let ${name}: String = ${L(v, obj, k)}`);
+    }
+  }
+  lines.push("  /// Each Recent weeks series' fruit accent (`tokens.json` `fruitAccents`) by metric,");
+  lines.push("  /// and which side of the fruit (`light` / `dark`) it draws in each appearance.");
+  lines.push(`  static let logbookRhythmMarkFruit: [String: String] = [${lr.marks.map((m) => `${swiftStr(m.metric)}: ${swiftStr(m.fruit)}`).join(", ")}]`);
+  lines.push(`  static let logbookRhythmMarkLightVariant: [String: String] = [${lr.marks.map((m) => `${swiftStr(m.metric)}: ${swiftStr(m.lightVariant)}`).join(", ")}]`);
+  lines.push(`  static let logbookRhythmMarkDarkVariant: [String: String] = [${lr.marks.map((m) => `${swiftStr(m.metric)}: ${swiftStr(m.darkVariant)}`).join(", ")}]`);
   const qf = surfaces.quickFind;
   lines.push("  /// Quick Find copy (`surfaces.json` `quickFind`).");
   lines.push(`  static let quickFindPlaceholder: String = ${L(qf.placeholder, qf, "placeholder")}`);
@@ -2748,7 +2831,9 @@ function generateSwift(bundle) {
   const checklist = surfaces.checklistProjects;
   // A Checklist is the standard project list (#860): Apple reads only the
   // copy of its three differences (check, Checked, add-field suggestions).
-  for (const field of ["addItem", "onList", "checked"]) {
+  // `check` / `uncheck` name the toggle and its undo step for a Checklist
+  // item, where other rows say Complete (#1061).
+  for (const field of ["addItem", "onList", "checked", "check", "uncheck"]) {
     const swiftName = "checklist" + field[0].toUpperCase() + field.slice(1);
     lines.push(`  static let ${swiftName}: String = ${L(checklist[field], checklist, field)}`);
   }
@@ -3512,7 +3597,7 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   const capsForClients = Object.fromEntries(Object.entries(caps.capabilities).map(([id, { docs, ...rest }]) => [id, rest]));
   lines.push(`export const CAPABILITIES = ${JSON.stringify(capsForClients)} as const;`);
   lines.push(`export const ACTIONS_CATALOG = ${JSON.stringify({ actions: actions.actions, contextMenus: actions.contextMenus, menuBar: actions.menuBar, shortcutsSheet: actions.shortcutsSheet })} as const;`);
-  lines.push(`export const SURFACES_CATALOG = ${JSON.stringify({ notices: surfaces.notices, prompts: surfaces.prompts, toasts: surfaces.toasts, taskAttributes: surfaces.taskAttributes, taskDateBoard: surfaces.taskDateBoard, taskPage: surfaces.taskPage, taskReferences: surfaces.taskReferences, waiting: surfaces.waiting, reviewRow: surfaces.reviewRow, taskRow: surfaces.taskRow, sharing: surfaces.sharing, avatar: surfaces.avatar, accountSwitch: surfaces.accountSwitch, deviceSignIn: surfaces.deviceSignIn, quickFind: surfaces.quickFind, checklistProjects: surfaces.checklistProjects, missedRepeat: surfaces.missedRepeat, listSort: surfaces.listSort, topBar: surfaces.topBar, support: surfaces.support, fadeSweep: surfaces.fadeSweep, weeklyReflection: surfaces.weeklyReflection })} as const;`);
+  lines.push(`export const SURFACES_CATALOG = ${JSON.stringify({ notices: surfaces.notices, prompts: surfaces.prompts, toasts: surfaces.toasts, taskAttributes: surfaces.taskAttributes, taskDateBoard: surfaces.taskDateBoard, taskPage: surfaces.taskPage, taskReferences: surfaces.taskReferences, waiting: surfaces.waiting, reviewRow: surfaces.reviewRow, taskRow: surfaces.taskRow, sharing: surfaces.sharing, avatar: surfaces.avatar, accountSwitch: surfaces.accountSwitch, deviceSignIn: surfaces.deviceSignIn, quickFind: surfaces.quickFind, checklistProjects: surfaces.checklistProjects, missedRepeat: surfaces.missedRepeat, listSort: surfaces.listSort, topBar: surfaces.topBar, support: surfaces.support, fadeSweep: surfaces.fadeSweep, weeklyReflection: surfaces.weeklyReflection, logbookRhythm: surfaces.logbookRhythm })} as const;`);
   lines.push(`export const FIRST_RUN = ${JSON.stringify(surfaces.firstRun)} as const;`);
   lines.push("/** Plan limits (registry/plans.json). The server's plan table: every gate reads these, never a plan name. */");
   lines.push(`export const PLAN_LIMITS = ${JSON.stringify(plans.limits)} as const;`);
@@ -4221,6 +4306,7 @@ validateBeta(beta, caps);
 validateStats(stats);
 validateWidgets(widgets, { icons, caps, dests, tokens, surfaces });
 validateWeeklyReflection(surfaces, stats, caps);
+validateLogbookRhythm(surfaces, stats, caps, tokens);
 validateConformance();
 validateCodeMap(readJSON("registry/code-map.json"), caps);
 validateSkills();

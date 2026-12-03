@@ -1,7 +1,7 @@
 import CryptoKit
 import Foundation
 
-// Wire types for the task backend (docs/SEPTASK_BACKEND.md §5, §6), mirrored
+// Wire types for the task backend (docs/SEPTENA_BACKEND.md §5, §6), mirrored
 // from `../septena-mcp-gateway/src/store/columns.ts` and `src/store/ops.ts`.
 // Phase 1 only (the one-shot import). Response decoding is strict: an unknown
 // status or entity fails the decode, and the import stops (fail closed).
@@ -182,6 +182,24 @@ struct BackendPullResponse: Decodable, Sendable {
   let changes: [BackendPullChange]
   let nextSince: Int
   let hasMore: Bool
+  /// Every `stat_days` row of the account (`statDays=1`,
+  /// docs/USER_STATS_SPEC.md §5.1). Present when `since` is 0 or the rows
+  /// changed after `since`; the client then replaces its whole table.
+  let statDays: [StatDayRow]?
+}
+
+/// One `stat_days` row: a content-free count for one local day and metric
+/// (docs/USER_STATS_SPEC.md §2). The same shape on the wire, in the core and
+/// in the JSON backup.
+struct StatDayRow: Codable, Equatable, Sendable {
+  let day: String
+  let metric: String
+  let count: Int
+}
+
+/// `POST /v1/stats/seed` answer.
+struct BackendStatsSeedResult: Decodable, Sendable {
+  let seeded: Bool
 }
 
 // MARK: - Auth

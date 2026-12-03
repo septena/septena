@@ -5,7 +5,7 @@ import AppKit
 // floating panel and filter list in Septena is made here, so chrome (material,
 // corner radius, field face, row height) has a single source of truth and
 // cannot drift between surfaces the way it did before
-// (docs/SEPTASK_APPKIT_SURFACES.md).
+// (docs/SEPTENA_APPKIT_SURFACES.md).
 //
 // THE RULE: scope picks the container, never convenience.
 //

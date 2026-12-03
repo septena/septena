@@ -1030,8 +1030,10 @@ struct MovePickerSheet: View {
     case .project:
       // Pie glyph — same component as sidebar / detail page, driven by the
       // project's real done/open ratio.
-      ProjectProgressIcon(progress: projectId.flatMap { progressByProject[$0] } ?? 0,
-                          tint: Theme.inkSecondary, diameter: 14)
+      ProjectGlyphIcon(glyph: projectId.map {
+                         ProjectGlyph(projectId: $0, projects: projects, ratios: progressByProject)
+                       } ?? .progress(0),
+                       tint: Theme.inkSecondary, diameter: 14)
     }
   }
 }

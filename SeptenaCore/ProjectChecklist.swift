@@ -82,6 +82,18 @@ struct ProjectChecklist: Decodable {
     project?.checklistMode != nil
   }
 
+  /// The check toggle's title for `tasks` (#1061): Check, or Uncheck when
+  /// every row is already checked, if every row is a Checklist item. Nil
+  /// keeps the registry's Complete title. Web says the same words.
+  @MainActor
+  static func toggleTitle(for tasks: [SeptenaTask], mutator: TaskMutator) -> String? {
+    guard !tasks.isEmpty, tasks.allSatisfy({
+      ($0.status == .open || $0.status == .checklistChecked) && mutator.isProjectChecklistItem(id: $0.id)
+    }) else { return nil }
+    return tasks.contains { $0.status == .open }
+      ? RegistrySurfaces.checklistCheck : RegistrySurfaces.checklistUncheck
+  }
+
   /// One add-field suggestion: a checked row to reopen (with its saved group),
   /// or an active row that is already on the list.
   struct Suggestion: Identifiable {

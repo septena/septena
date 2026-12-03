@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-// Pull side of `TaskSyncEngine` (docs/SEPTASK_BACKEND.md §6.2, §6.4, §6.5):
+// Pull side of `TaskSyncEngine` (docs/SEPTENA_BACKEND.md §6.2, §6.4, §6.5):
 // writes backend rows into SwiftData directly. Nothing here calls CKEngine or
 // a mutator, so an applied row queues no echo op. Rules:
 //
@@ -49,6 +49,9 @@ extension TaskSyncEngine {
           // The local save failed and rolled back: keep `since`, read the page again.
           throw TaskBackendError.badResponse("the local store could not save pulled rows")
         }
+        // The account's `stat_days`, when the server sent them: this device
+        // counts nothing while signed in (docs/USER_STATS_SPEC.md §5.1).
+        if let rows = page.statDays { StatDays.shared.replaceAll(with: rows) }
         cursor = page.nextSince
         since = cursor   // only after the page was saved
         pages += 1

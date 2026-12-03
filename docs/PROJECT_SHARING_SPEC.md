@@ -4,7 +4,8 @@
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md),
 [ADR 0004](adr/0004-shared-projects-own-store.md),
 [ADR 0036](adr/0036-plan-ladder-one-agent-then-three.md),
-[ADR 0042](adr/0042-members-keep-replicas-of-a-shared-project.md).
+[ADR 0042](adr/0042-members-keep-replicas-of-a-shared-project.md),
+[ADR 0075](adr/0075-plans-sell-memory-not-agents.md) (people to share with).
 **Supersedes:** `docs/NATIVE_PROJECT_SHARING_SPEC.md` (CloudKit shares).
 **Owner of decisions:** mz. Defaults chosen by the agent are marked
 *(default)*; overrule them in §10.
@@ -132,8 +133,13 @@ therefore valid for its own account only.
 
 ## 7. Limits and abuse
 
-- The Plus gate on create and invite is always on, apart from
-  `ENTITLEMENT_ENFORCE`: sharing is new, so nobody loses anything.
+- The plan gate on create and invite is always on, apart from
+  `ENTITLEMENT_ENFORCE`: sharing is new, so nobody loses anything. Free
+  joins only; Plus shares with 1 person and Pro with 10 (`sharePeople`,
+  ADR 0075). The count is different people across every project the owner
+  shares, plus open invites. After a downgrade every member stays; only new
+  invites stop.
+- One shared project holds at most 10 members on every plan (`MAX_MEMBERS`).
 - A made-up share id creates no storage. The join page is not indexed, not
   cached, sends no referrer and runs no script.
 

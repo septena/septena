@@ -67,6 +67,8 @@ const zItem = z.object({
   tagIds: z.array(z.string()),
   deadline: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   startTime: z.string().regex(/^\d{2}:\d{2}$/).optional(),
+  /// The When day, raw. A client shows it by the `taskRow.scheduled` rule (#1137).
+  scheduled: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
 }).strict();
 
 const zList = z.object({
@@ -195,6 +197,7 @@ export async function widgetHandler(c: Ctx): Promise<Response> {
     if (out.recurrence) item.repeats = true;
     if (out.deadline) item.deadline = out.deadline;
     if (out.startTime) item.startTime = out.startTime;
+    if (out.scheduled) item.scheduled = out.scheduled;
     return item;
   };
 

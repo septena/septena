@@ -6,6 +6,6 @@
     android:viewportWidth="99"
     android:viewportHeight="109.2">
     <path
-        android:fillColor="@color/widget_today_gold"
+        android:fillColor="@android:color/white"
         android:pathData="M49.5,0L99,109.2L49.5,82L0,109.2Z" />
 </vector>

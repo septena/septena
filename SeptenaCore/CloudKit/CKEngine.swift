@@ -137,7 +137,7 @@ init() {
   /// account status; we don't want to pay that cost until we're ready
   /// to actually sync).
 func start() {
-    // Septena is CloudKit-free (docs/SEPTASK_BACKEND.md §9, phase 4): no
+    // Septena is CloudKit-free (docs/SEPTENA_BACKEND.md §9, phase 4): no
     // engine, no zone fetch, no push registration.
     SeptenaLog.info("[CKEngine] start skipped: Septask does not use CloudKit")
     return
@@ -265,7 +265,7 @@ func noteTagDeletion(id: String) { _ = routeToTaskBackend(.tag, id) }
     engine.state.add(pendingRecordZoneChanges: changes)
   }
 
-  // MARK: - Task-store cutover (docs/SEPTASK_BACKEND.md §7, §9 phase 3)
+  // MARK: - Task-store cutover (docs/SEPTENA_BACKEND.md §7, §9 phase 3)
   //
   // In `TaskStoreMode.backend` the four task record types (Task, Area,
   // Project, TaskAttachment) FREEZE here: a local change is routed to the

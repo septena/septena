@@ -161,9 +161,9 @@ export function lastSeen(summary: AccountSummary | null): number | null {
 /// once put their version in the name (`android 0.9.0`), so those match by prefix.
 export function platformName(client: string | null): string {
   const c = client ?? "";
-  if (c === "septask-ios") return "iPhone or iPad";
-  if (c === "septask-mac") return "Mac";
-  if (c === "septask-watch") return "Watch";
+  if (c === "septask-ios" || c === "septena-ios") return "iPhone or iPad";
+  if (c === "septask-mac" || c === "septena-mac") return "Mac";
+  if (c === "septask-watch" || c === "septena-watch") return "Watch";
   if (/orb/i.test(c)) return "Septena Orb";
   if (/android/i.test(c)) return "Android";
   if (/web/i.test(c)) return "Web";

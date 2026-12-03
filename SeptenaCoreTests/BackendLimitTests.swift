@@ -81,7 +81,8 @@ import Testing
       ("history_edge", "changeLogDays", "history_edge", .historyEdge),
       ("connector_cap", "connectorWritesPerDay", "connector_cap", .connectorCap),
       ("share_create", "createShares", "share_create", .shareCreate),
-      ("agent_limit_reached", "connectedAgents", "agents_full", .agentLimitReached),
+      // No agent limit since ADR 0075: the registry has no agents_full upsell
+      // any more. The Apple limit kinds follow in septena/septena#1183.
     ]
     for (error, limit, upsell, expected) in cases {
       let json = """

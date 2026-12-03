@@ -2,7 +2,7 @@ import { z } from "zod";
 import { isValidTz } from "../tz.js";
 import { ENTITY_ENUMS, ENTITY_LIMITS, ENTITY_PATTERNS } from "../generated/registries.js";
 
-// Column specs for the task backend (docs/SEPTASK_BACKEND.md in the app repo,
+// Column specs for the task backend (docs/SEPTENA_BACKEND.md in the app repo,
 // §5). ONE table per entity, and this file is the single source of truth for
 // its columns: the DDL, the push validation and the pull decoding all derive
 // from it, so they cannot drift. Shared limits, patterns, and enums come from

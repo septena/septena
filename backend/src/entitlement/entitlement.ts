@@ -4,12 +4,13 @@ import { storeFor } from "../api/session.js";
 import { PLAN_LIMITS, PLAN_TRIAL_DAYS, PLAN_UPSELLS } from "../generated/registries.js";
 
 // Plan and entitlement (docs/SYNC_SUBSCRIPTION_SPEC.md §5–§6, ADR 0010,
-// ADR 0023).
+// ADR 0023, ADR 0075).
 //
 // Rows live in the user's TaskStore Durable Object (`entitlements` table).
 // One row per source of access: `apple:<originalTransactionId>` for an App
 // Store subscription, `grant:<name>` for a hand-made grant (mz, testers,
-// press), `trial` for the 14-day reverse trial. The user is on Pro when any
+// press), `trial` for the 14-day reverse trial (it gives Pro, ADR 0075). The
+// user is on Pro when any
 // active row gives Pro, else on Plus when any row is active, else on the free
 // account.
 //
@@ -76,8 +77,8 @@ export function isEnforcing(env: Env): boolean {
 // ---- plans and limits ----
 
 /// The plans the server knows. The 14-day reverse trial (spec §3) is a
-/// `trial` entitlement row, so a trial account resolves to `plus` and gets
-/// the Plus limits with no plan of its own.
+/// `trial` entitlement row that gives Pro (ADR 0075), so a trial account
+/// gets the Pro limits with no plan of its own.
 export type PaidPlanId = "plus" | "pro";
 export type PlanId = "free" | PaidPlanId;
 
@@ -90,12 +91,12 @@ export function trialRow(now = Date.now()): Omit<EntitlementRow, "updatedAt"> {
   return {
     id: TRIAL_ROW_ID, source: "trial", productId: null,
     expiresAt: now + PLAN_TRIAL_DAYS * 24 * HOUR_MS, originalTransactionId: null,
-    status: "active", environment: null, note: "reverse trial", signedAt: now,
+    status: "active", plan: "pro", environment: null, note: "reverse trial", signedAt: now,
   };
 }
 
 /// When the reverse trial ends, while it is the account's only active row;
-/// else null. Apps show "Plus trial until {date}" from it.
+/// else null. Apps show "Pro trial until {date}" from it.
 export function trialEndsAt(rows: EntitlementRow[], now = Date.now()): number | null {
   const active = rows.filter((r) => isRowActive(r, now));
   if (active.length !== 1 || active[0].source !== "trial") return null;
@@ -107,22 +108,22 @@ export interface PlanLimits {
   devices: number | null;
   /// The live socket (`/v1/sync/ws`). Without it the app polls.
   liveSync: boolean;
-  /// Change history the reads show (`/v1/changes`, tasks_history,
-  /// tasks_activity). null = everything the store keeps.
-  changeLogDays: number | null;
+  /// Memory (ADR 0075): how far back reads go. It hides finished tasks and
+  /// projects, change history, conversation turns and note revisions older
+  /// than this many days. null = everything the store keeps.
+  memoryDays: number | null;
   /// Recently Deleted window. Read by the apps; the server has no Recently
   /// Deleted read.
   recentlyDeletedDays: number | null;
   /// Server attachment storage (R2). 0 = attachments stay on the device.
   attachmentsGB: number | null;
-  /// Connector write calls per UTC day; null = no cap. An abuse cap, not a
-  /// plan feature (ADR 0036): it is not on the pricing page.
+  /// Agent writes per UTC day; null = no cap. A server guard, not a plan
+  /// feature (ADR 0075): it is not on the pricing page, and the refusal
+  /// states the number and the reset.
   connectorWritesPerDay: number | null;
-  /// Connected agents (MCP connections used in the last 30 days); null = no
-  /// cap. Log-only: a pairing past the limit logs `agent_limit_over` and
-  /// still works.
-  connectedAgents: number | null;
-  createShares: boolean;
+  /// Different people the account shares its projects with, across every
+  /// project it owns; open invites hold a place. 0 = join only (ADR 0075).
+  sharePeople: number;
   linkedProjects: number | null;
 }
 
@@ -134,7 +135,10 @@ export const PLAN_TABLE: Record<PlanId, PlanLimits> = {
 };
 
 export function resolvePlan(rows: EntitlementRow[], now = Date.now()): PlanId {
-  const active = rows.filter((r) => isRowActive(r, now));
+  let active = rows.filter((r) => isRowActive(r, now));
+  // A purchase or a grant ends the Pro trial (ADR 0075): the account gets
+  // the plan it chose, not the trial's Pro, from that moment.
+  if (active.some((r) => r.source !== "trial")) active = active.filter((r) => r.source !== "trial");
   return active.some((r) => r.plan === "pro") ? "pro" : active.length ? "plus" : "free";
 }
 
@@ -219,19 +223,24 @@ export function atCap(used: number, cap: number | null): boolean {
 
 const DAY_MS = 24 * HOUR_MS;
 
-/// The oldest change a read may show, or null for no window. Applied only
-/// when enforcing, so log-only mode reads exactly as before.
-export function historyCutoff(env: Env, limits: PlanLimits | null, now = Date.now()): string | null {
-  if (!limits || limits.changeLogDays === null || !isEnforcing(env)) return null;
-  return new Date(now - limits.changeLogDays * DAY_MS).toISOString();
+/// The memory edge (ADR 0075): the oldest moment the plan remembers, or null
+/// when it remembers everything. Use `memoryCutoff` to filter reads.
+export function memoryEdge(limits: PlanLimits | null, now = Date.now()): string | null {
+  if (!limits || limits.memoryDays === null) return null;
+  return new Date(now - limits.memoryDays * DAY_MS).toISOString();
 }
 
-/// The `history_edge` upsell for a history read (spec §3.2): only on the free
-/// plan, only when the window hid at least one older change. `hidden` is the
-/// count from the last page, or null while more pages follow. Plus also has
-/// a window (365 days) but no upsell: nothing to sell there.
+/// The oldest moment a read may show, or null for no window. Applied only
+/// when enforcing, so log-only mode reads exactly as before.
+export function memoryCutoff(env: Env, limits: PlanLimits | null, now = Date.now()): string | null {
+  return isEnforcing(env) ? memoryEdge(limits, now) : null;
+}
+
+/// The `history_edge` upsell (spec §3.2) when the memory window hid at least
+/// one item. `hidden` is the count, or null while more pages follow. Pro
+/// remembers everything, so it never gets one.
 export function historyEdgeUpsell(state: PlanState | null, hidden: number | null): UpsellId | null {
-  if (!state || state.plan !== "free" || hidden === null || hidden <= 0) return null;
+  if (!state || state.plan === "pro" || hidden === null || hidden <= 0) return null;
   return "history_edge";
 }
 
@@ -342,10 +351,3 @@ export function grantRow(
   };
 }
 
-/// Checks whether adding another agent connection/key would breach the plan's
-/// `connectedAgents` limit (`null` means unlimited).
-export function agentLimitBreach(state: PlanState, currentCount: number): LimitBreach | null {
-  const limit = state.limits.connectedAgents;
-  if (limit === null || currentCount < limit) return null;
-  return { limit: "connectedAgents", upsell: state.plan === "plus" ? "agents_full_plus" : "agents_full" };
-}

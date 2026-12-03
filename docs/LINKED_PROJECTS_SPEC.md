@@ -4,7 +4,7 @@
 **GitHub is out of this spec** since 2026-11-24 (ADR 0033): Septena does not connect to GitHub, and an issue link is a reference ([TASK_REFERENCES_SPEC.md](TASK_REFERENCES_SPEC.md) §6.6). Read every GitHub rule below as historical. **Linear is not planned** (mz, 2026-11-24). **Capture feeds and every provider except Starlings are dropped** (2026-11-25, [ADR 0038](adr/0038-agents-are-the-integrations.md)): an agent reads the source and proposes tasks. The spec still holds for Starlings, which now also builds the shared parts of L0 and L1.
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md),
 [ADR 0003](adr/0003-external-links-run-server-side.md).
-**Depends on:** the task backend (`docs/SEPTASK_BACKEND.md`). This spec
+**Depends on:** the task backend (`docs/SEPTENA_BACKEND.md`). This spec
 assumes the backend is the only store; it has no iCloud path.
 **Owner of decisions:** mz. Defaults chosen by the agent are marked
 *(default)*; overrule them in §11.
@@ -29,7 +29,7 @@ A link that runs on a device works only while the app runs, as
 and races the others, and sync stops when every device sleeps.
 
 Each user has one Durable Object that is the single writer
-(`docs/SEPTASK_BACKEND.md` §4). A link runs next to it, on the server:
+(`docs/SEPTENA_BACKEND.md` §4). A link runs next to it, on the server:
 
 - The Worker holds the provider tokens. No device holds them.
 - One process polls or takes webhooks per link. No race between devices.

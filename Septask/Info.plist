@@ -36,6 +36,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>septask</string>
+				<string>septena</string>
 			</array>
 		</dict>
 	</array>
@@ -55,6 +56,8 @@
 	<string>Septena moves reminders from your Reminders lists into the Inbox and deletes them from Reminders.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>RevenueCatAppleAPIKey</key>
+	<string>$(REVENUECAT_APPLE_API_KEY)</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -93,6 +96,10 @@
 	</array>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

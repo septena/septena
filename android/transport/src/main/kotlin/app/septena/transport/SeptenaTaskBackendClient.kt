@@ -43,7 +43,7 @@ class TaskBackendHttpException(val statusCode: Int, val responseBody: String) : 
 }
 
 /**
- * The task backend's routes that sync does not cover (docs/SEPTASK_BACKEND.md §10):
+ * The task backend's routes that sync does not cover (docs/SEPTENA_BACKEND.md §10):
  * a task's change log, attachment bytes and account deletion.
  * Same bearer and refresh-on-401 rule as [UrlConnectionSyncTransport].
  */
@@ -106,11 +106,19 @@ class SeptenaTaskBackendClient(
     }
 
     /**
-     * Deletes the account (`DELETE /v1/account`, docs/SEPTASK_BACKEND.md §10): the server empties the
+     * Deletes the account (`DELETE /v1/account`, docs/SEPTENA_BACKEND.md §10): the server empties the
      * user's task store and attachment files. Throws when the server did not confirm.
      */
     suspend fun deleteAccount() {
         authed { token -> JsonHttp.send(baseUrl, "/v1/account", "DELETE", null, clientVersion, bearer = token) }
+    }
+
+    /**
+     * Clears the account's reflection stats (`POST /v1/stats/clear`, docs/USER_STATS_SPEC.md §5.1): the
+     * server deletes every `stat_days` row, never a task. Throws when the server did not confirm.
+     */
+    suspend fun clearStats() {
+        authed { token -> JsonHttp.send(baseUrl, "/v1/stats/clear", "POST", "{}", clientVersion, bearer = token) }
     }
 
     private suspend fun authed(request: suspend (String) -> HttpResponse): String {

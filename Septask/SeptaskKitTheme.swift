@@ -35,6 +35,21 @@ enum SeptaskKitTheme {
     .monospacedDigitSystemFont(ofSize: SeptenaTypeScale.size(.footnote), weight: .regular)
   }
 
+  /// Theme.septenaMetaSmall — caption1 rung, monospaced digits.
+  static var metaSmall: NSFont {
+    .monospacedDigitSystemFont(ofSize: SeptenaTypeScale.size(.caption1), weight: .regular)
+  }
+
+  /// Theme.septenaMetaMicro — caption2 rung, monospaced digits.
+  static var metaMicro: NSFont {
+    .monospacedDigitSystemFont(ofSize: SeptenaTypeScale.size(.caption2), weight: .regular)
+  }
+
+  /// Theme.septenaLabel — footnote rung, medium: a small section title.
+  static var label: NSFont {
+    .systemFont(ofSize: SeptenaTypeScale.size(.footnote), weight: .medium)
+  }
+
   /// Theme.taskRowFont — a task row item's text by its registry face
   /// (ADR 0068): mono for a date, a time or a count, sans for a state word.
   static func taskRowFont(_ face: RegistryTaskRowItem.Face) -> NSFont {
@@ -49,6 +64,14 @@ enum SeptaskKitTheme {
     case "overdueRed": return overdueRed
     default: return nil
     }
+  }
+
+  /// Theme.septenaHeroMetric — the large standalone number (SF Rounded
+  /// semibold, tabular), `title2` rung. Only for a figure that stands alone.
+  static var heroMetric: NSFont {
+    let base = NSFont.monospacedDigitSystemFont(ofSize: SeptenaTypeScale.size(.title2), weight: .semibold)
+    guard let rounded = base.fontDescriptor.withDesign(.rounded) else { return base }
+    return NSFont(descriptor: rounded, size: base.pointSize) ?? base
   }
 
   /// Theme.septenaMetaStrong — the title line of an inline notice

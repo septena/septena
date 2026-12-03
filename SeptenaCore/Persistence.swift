@@ -117,7 +117,7 @@ final class TaskEntity {
   var todayPosition: Double?
   /// Task fade fields (docs/TASK_FADE_SPEC.md §3, ADR 0006). All have defaults,
   /// so the migration is lightweight. They sync through the task backend
-  /// (docs/SEPTASK_BACKEND.md §5.2, #117); there is no CloudKit field. Names
+  /// (docs/SEPTENA_BACKEND.md §5.2, #117); there is no CloudKit field. Names
   /// checked: NSManagedObject has none of these selectors.
   ///
   /// Last user gesture on the task. nil on legacy rows: read as `createdAt`
@@ -996,6 +996,7 @@ final class LocalStore {
                          TaskChecklistItemEntity.self,
                          TaskRefEntity.self,
                          DoSessionEntity.self,
+                         StatDayEntity.self,
                          TagEntity.self,
                          ProjectEntity.self,
                          AreaEntity.self,

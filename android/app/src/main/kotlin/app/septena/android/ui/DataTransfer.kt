@@ -31,7 +31,9 @@ import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.SyncRecord
 import app.septena.core.TaskAddedVia
+import app.septena.core.StatRow
 import app.septena.core.TaskStore
+import app.septena.core.UserStats
 import app.septena.core.WireTimestamp
 import app.septena.core.booleanValue
 import app.septena.core.generated.RegistryEntityEnums
@@ -57,6 +59,8 @@ data class ParsedTransferEnvelope(
     val tags: List<Map<String, JsonValue>>,
     val checklistItems: List<Map<String, JsonValue>>,
     val doSessions: List<Map<String, JsonValue>> = emptyList(),
+    /** Table `stat_days` (DATA_EXPORT_SPEC.md §3.1); null when the file has none. */
+    val statDays: List<StatRow>? = null,
     val skippedCount: Int,
 ) {
     val supportedCount: Int
@@ -71,8 +75,15 @@ object TaskDataTransferCodec {
     const val ENVELOPE_VERSION = 1L
     private const val DO_SESSION_TABLE = "do_session"
     private const val DO_SESSION_TASK_KEY = "taskID"
+    private const val STAT_DAYS_TABLE = "stat_days"
 
-    suspend fun exportJson(store: TaskStore, now: Instant, appVersion: String = "0.1.0"): String {
+    /** [statDays]: the device's `stat_days` table (DATA_EXPORT_SPEC.md §3.1), as it is. */
+    suspend fun exportJson(
+        store: TaskStore,
+        now: Instant,
+        appVersion: String = "0.1.0",
+        statDays: List<StatRow> = emptyList(),
+    ): String {
         val areas = store.records(RegistryEntityNames.AREA).filter { it.deletedAt == null }
         val projects = store.records(RegistryEntityNames.PROJECT).filter { it.deletedAt == null }
         val tasks = store.records(RegistryEntityNames.TASK).filter { it.deletedAt == null }
@@ -96,6 +107,7 @@ object TaskDataTransferCodec {
             "task_ref" to JsonValue.ArrayValue(taskRefs.map(::rowObject)),
             DO_SESSION_TABLE to JsonValue.ArrayValue(doSessions.map(::doSessionObject)),
             "tag" to JsonValue.ArrayValue(tags.map(::rowObject)),
+            STAT_DAYS_TABLE to JsonValue.ArrayValue(statDays.map(UserStats::rowJson)),
         )
         return JsonValue.ObjectValue(
             linkedMapOf(
@@ -258,6 +270,7 @@ object TaskDataTransferCodec {
 
         val supportedKeys = setOf(
             "area", "project", "task", "tag", "checklist_item", "task_ref", DO_SESSION_TABLE, "task_attachment",
+            STAT_DAYS_TABLE,
         )
         val skipped = tables.entries
             .filter { it.key !in supportedKeys }
@@ -272,6 +285,7 @@ object TaskDataTransferCodec {
             tags = rowsOf("tag"),
             checklistItems = rowsOf("checklist_item"),
             doSessions = rowsOf(DO_SESSION_TABLE),
+            statDays = tables[STAT_DAYS_TABLE]?.let(UserStats::rows),
             skippedCount = skipped,
         )
     }
@@ -364,6 +378,11 @@ object TaskDataTransferCodec {
             val fields = importedDoSession(row, taskId) ?: continue
             if (graph.doSessions.importEnded(id, fields)) imported += 1
         }
+        // A device without an account takes the file's counts as they are; they replace what the
+        // import's own task writes just counted. A signed-in device never writes them: the server counts.
+        if (envelope.statDays != null && !graph.credentials.signedIn.value) {
+            graph.taskStore.replaceStatDays(envelope.statDays)
+        }
         return imported
     }
 }
@@ -387,7 +406,11 @@ internal fun ExportSection(graph: AndroidAppGraph, languageTag: String) {
             busy = true
             runCatching {
                 val payload = withContext(Dispatchers.IO) {
-                    TaskDataTransferCodec.exportJson(graph.taskStore, graph.clock.now())
+                    TaskDataTransferCodec.exportJson(
+                        graph.taskStore,
+                        graph.clock.now(),
+                        statDays = graph.taskStore.statDays(),
+                    )
                 }
                 withContext(Dispatchers.IO) {
                     context.contentResolver.openOutputStream(uri)?.use { it.write(payload.toByteArray()) }

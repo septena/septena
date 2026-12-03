@@ -26,6 +26,10 @@ test("each group has its context line and its age", () => {
   assert.equal(reviewContext("finished", task(), { ...convo, endStateNote: null }, [], "en"), "Ready for review");
   assert.equal(reviewAge("finished", task(), convo, [], "2026-11-28", NOW, "en"), "handed over 4 hours ago");
 
+  assert.equal(reviewContext("tracked", task(), convo, [], "en"), "Check the draft");
+  assert.equal(reviewContext("tracked", task(), { ...convo, endStateNote: null }, [], "en"), null);
+  assert.equal(reviewAge("tracked", task(), convo, [], "2026-11-28", NOW, "en"), "tracked 4 hours ago");
+
   const waiting = task({ waitingOn: "Anna", waitingSince: "2026-11-23" });
   assert.equal(reviewContext("waiting", waiting, null, [], "en"), "Waiting on Anna");
   assert.equal(reviewAge("waiting", waiting, null, [], "2026-11-28", NOW, "en"), "started waiting 5 days ago");

@@ -1,5 +1,7 @@
 package app.septena.android.ui
 
+import app.septena.ui.buildTaskListItem
+import app.septena.ui.withFade
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.septena.android.AndroidAppGraph
@@ -48,6 +50,8 @@ import app.septena.core.generated.RegistryTaskPageBlockIds
 import app.septena.ui.FilingSuggestionPill
 import app.septena.ui.ReviewRowContent
 import app.septena.ui.SeptenaIconKind
+import app.septena.ui.projectIconKind
+import app.septena.ui.PlaceGlyph
 import app.septena.ui.TaskGroupHeader
 import app.septena.ui.TaskListItem
 import kotlinx.coroutines.Dispatchers
@@ -90,6 +94,17 @@ data class TaskHomeNavigationItem(
     /** True for a checklist project: the sidebar draws the dashed checklist glyph, not a ring. */
     val isChecklist: Boolean = false,
 )
+
+/**
+ * The glyph a place draws in the Move submenu, the move picker and Quick Find: an area's emoji
+ * or dot, a project's progress ring or checklist ring ([PlaceGlyph], #1061). Null for a smart list.
+ */
+val TaskHomeNavigationItem.placeGlyph: PlaceGlyph?
+    get() = when (location) {
+        is TaskHomeLocation.Area -> PlaceGlyph.Area(emoji)
+        is TaskHomeLocation.Project -> PlaceGlyph.Project(isChecklist, progress)
+        is TaskHomeLocation.SmartList -> null
+    }
 
 data class TaskHomeUiState(
     val hasLoaded: Boolean = false,
@@ -361,6 +376,10 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     /** Steps Forward (Ctrl or Cmd with ]); see [historyBack]. */
     fun historyForward(): TaskHomeLocation? =
         history.goForward { historyLocation(it) != null }?.let(::historyLocation)
+
+    /** The list a widget opens: a destination id, or an `area:<id>` / `project:<id>` key. Null while that list is not loaded. */
+    fun launchLocation(key: String): TaskHomeLocation? =
+        if (':' in key) historyLocation(key) else TaskHomeLocation.SmartList(key)
 
     /** The live location for a history key, with its current title; null when it was deleted. */
     private fun historyLocation(key: String): TaskHomeLocation? {
@@ -834,8 +853,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
-                    val order = state.value.visibleTasks.map { it.id }
-                    ids.sortedBy { id -> order.indexOf(id).let { if (it < 0) Int.MAX_VALUE else it } }
+                    inListOrder(ids)
                         .mapNotNull { id ->
                             graph.taskStore.record(EntityNames.TASK, id)
                                 ?.fields?.get(RegistryEntityFields.Task.TITLE).stringValue()
@@ -847,6 +865,12 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 if (text.isNotEmpty()) onReady(text)
             }.onFailure { errorMessage.value = it.message }
         }
+    }
+
+    /** [ids] in the order the list draws them; ids the list does not draw go last. */
+    private fun inListOrder(ids: Collection<String>): List<String> {
+        val order = state.value.visibleTasks.map { it.id }
+        return ids.sortedBy { id -> order.indexOf(id).let { if (it < 0) Int.MAX_VALUE else it } }
     }
 
     /** Selects every row of the list, or clears the selection when all are selected. */
@@ -957,6 +981,13 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
     }
 
     /** Move the whole selection to an area, a project, or (both null) the Inbox. */
+    /** Files one task from the row menu's Move submenu (docs/TASK_ROW_MENU_SPEC.md). Both null = Inbox. */
+    fun moveTask(id: String, areaId: String?, projectId: String?) {
+        noteInboxGesture(listOf(id))
+        // Filing is engagement: an agent proposal is accepted, as with a selection move.
+        editTask(id) { graph.taskMutator.moveToList(id, areaId, projectId).also { graph.taskMutator.acknowledge(id) } }
+    }
+
     fun moveSelection(areaId: String?, projectId: String?) {
         cue(RegistryHaptics.COMMIT)
         noteInboxGesture(selectedIds.value)
@@ -1021,6 +1052,79 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 noteLocalChangeAndSync()
             }.onFailure { errorMessage.value = it.message }
         }
+    }
+
+    /** Star (true) or Unstar on [ids] from a selection's row menu (#1120), as one undo step. */
+    fun setStarred(ids: Set<String>, starred: Boolean) {
+        cue(RegistryHaptics.COMMIT)
+        selectionGesture(ids) { targets ->
+            graph.captureTaskEdits(targets) { id -> graph.taskMutator.setStarred(id, starred) }
+        }
+    }
+
+    /** Duplicate on [ids] from a selection's row menu: one undo step removes every copy. */
+    fun duplicate(ids: Set<String>) {
+        cue(RegistryHaptics.COMMIT)
+        selectionGesture(ids) { targets ->
+            val copies = mutableListOf<SyncRecord>()
+            try {
+                for (id in inListOrder(targets)) {
+                    graph.taskMutator.duplicate(id)?.let { copies.add(it.asSyncRecord()) }
+                }
+            } finally {
+                graph.taskUndoHistory.recordCreated(copies)
+            }
+        }
+    }
+
+    /** Got It Back on the waiting tasks of [ids] from a selection's row menu, as one undo step. */
+    fun gotItBack(ids: Set<String>) {
+        cue(RegistryHaptics.COMMIT)
+        selectionGesture(ids) { targets ->
+            graph.captureTaskEdits(targets) { id -> graph.taskMutator.gotItBack(id) }
+        }
+    }
+
+    /**
+     * Adds [tagId] to every task in [ids], or removes it from every task ([assign] false), as one
+     * undo step (iOS `TagPickerSheet(taskIDs:)`). The selection stays while the picker is open.
+     */
+    fun setTag(ids: Set<String>, tagId: String, assign: Boolean) {
+        cue(RegistryHaptics.COMMIT)
+        runGesture(ids) { targets ->
+            graph.captureTaskEdits(targets) { id -> writeTag(id, tagId, assign) }
+        }
+    }
+
+    /** Finds the tag named [name] or creates it, then adds it to every task in [ids] as one undo step. */
+    fun createTag(ids: Set<String>, name: String) {
+        val trimmed = name.trim().take(app.septena.core.generated.RegistryEntityLimits.TAG_NAME_MAX.toInt())
+        if (trimmed.isEmpty()) return
+        cue(RegistryHaptics.COMMIT)
+        runGesture(ids) { targets ->
+            val tag = graph.taskStore.records(EntityNames.TAG).firstOrNull { record ->
+                record.deletedAt == null &&
+                    record.fields[RegistryEntityFields.Tag.NAME].stringValue()?.equals(trimmed, ignoreCase = true) == true
+            } ?: graph.registryEntityMutator.create(
+                EntityNames.TAG,
+                mapOf(RegistryEntityFields.Tag.NAME to JsonValue.StringValue(trimmed)),
+            )
+            graph.captureTaskEdits(targets) { id -> writeTag(id, tag.id, assign = true) }
+        }
+    }
+
+    private suspend fun writeTag(id: String, tagId: String, assign: Boolean) {
+        val current = (graph.taskStore.record(EntityNames.TASK, id)?.fields?.get(RegistryEntityFields.Task.TAGS) as? JsonValue.ArrayValue)
+            ?.values?.mapNotNull { it.stringValue() }.orEmpty()
+        val next = if (assign) (current + tagId).distinct() else current - tagId
+        if (next != current) graph.taskMutator.setTags(id, next)
+    }
+
+    /** Runs [gesture], which records its own undo step, on [ids] from a selection's row menu, and ends the selection. */
+    private fun selectionGesture(ids: Set<String>, gesture: suspend (Set<String>) -> Unit) {
+        if (ids.isEmpty()) return
+        selectedIds.value = selectedIds.value - ids
+        runGesture(ids, gesture)
     }
 
     private fun batch(write: suspend (String) -> Unit) =
@@ -1368,18 +1472,33 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         }
     }
 
-    fun shareText(id: String, onReady: (String) -> Unit) {
+    fun shareText(id: String, onReady: (String) -> Unit) = shareText(setOf(id), onReady)
+
+    /**
+     * Share text (iOS `TaskShareText`): one task is its title and notes; several tasks are their
+     * titles, one per line in list order. Sharing several tasks ends the selection, as Copy does.
+     */
+    fun shareText(ids: Set<String>, onReady: (String) -> Unit) {
         viewModelScope.launch {
             runCatching {
                 withContext(Dispatchers.IO) {
-                    val task = graph.taskStore.record(EntityNames.TASK, id) ?: error("Task is unavailable")
-                    val title = task.fields[RegistryEntityFields.Task.TITLE].stringValue().orEmpty()
-                    val notes = task.fields[RegistryEntityFields.Task.NOTES].stringValue()
-                        ?.trim()
-                        .orEmpty()
-                    if (notes.isEmpty()) title else "$title\n\n$notes"
+                    val tasks = inListOrder(ids).mapNotNull { graph.taskStore.record(EntityNames.TASK, it) }
+                    if (tasks.isEmpty()) error("Task is unavailable")
+                    val task = tasks.singleOrNull()
+                    if (task == null) {
+                        tasks.joinToString("\n") { it.fields[RegistryEntityFields.Task.TITLE].stringValue().orEmpty() }
+                    } else {
+                        val title = task.fields[RegistryEntityFields.Task.TITLE].stringValue().orEmpty()
+                        val notes = task.fields[RegistryEntityFields.Task.NOTES].stringValue()
+                            ?.trim()
+                            .orEmpty()
+                        if (notes.isEmpty()) title else "$title\n\n$notes"
+                    }
                 }
-            }.onSuccess(onReady).onFailure { errorMessage.value = it.message }
+            }.onSuccess { text ->
+                if (ids.size > 1) selectedIds.value = selectedIds.value - ids
+                onReady(text)
+            }.onFailure { errorMessage.value = it.message }
         }
     }
 
@@ -1502,6 +1621,9 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             val project = item.location as? TaskHomeLocation.Project ?: return@mapNotNull null
             project.id to project.title
         }.toMap()
+        val checklistProjectIds = projectRecords.filter { it.isChecklist }
+            .mapNotNull { (it.location as? TaskHomeLocation.Project)?.id }
+            .toSet()
 
         val baseCatalog = TaskRowMetadataCatalog.load(graph.taskStore)
         val allSnapshots = taskRecords.mapNotNull { record ->
@@ -1889,19 +2011,9 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                     val positioned = PositionedTask(
                         when (resolvedLocation.destinationId) {
                             RegistryDestinationIds.REVIEW -> {
-                                // The one Review row (docs/REVIEW_SPEC.md §2, #854) for every group but Faded.
+                                // The one Review row (docs/REVIEW_SPEC.md §2, #854) for every group but Faded (Tracked adds its issue link).
                                 val groupId = reviewGroups.entries.firstOrNull { it.value == groupHeader }?.key
-                                if (groupId == ReviewGroupIds.TRACKED) {
-                                    // Title, the end-state note as the context line, and the issue link (ADR 0066).
-                                    val link = TaskRefResolver.trackedLink(refsByTask[snapshot.id].orEmpty())
-                                    item.copy(
-                                        group = groupHeader,
-                                        position = rowPosition,
-                                        trackedNote = conversation?.endStateNote?.trim()?.takeIf(String::isNotEmpty),
-                                        trackedLinkTitle = link?.let { (ref, url) -> ref.displayTitle(url) },
-                                        trackedLinkUrl = link?.second,
-                                    )
-                                } else if (groupId == null || groupId == ReviewGroupIds.FADED) {
+                                if (groupId == null || groupId == ReviewGroupIds.FADED) {
                                     item.copy(group = groupHeader, position = rowPosition)
                                 } else {
                                     item.copy(
@@ -1927,6 +2039,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                                             reviewFallback = reviewFallback,
                                             today = today,
                                             now = now,
+                                            refs = refsByTask[snapshot.id].orEmpty(),
                                         ),
                                     )
                                 }
@@ -2120,7 +2233,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 recordsById[id]?.let { (record, snapshot) -> LeaveRow.of(record, snapshot) }
                     ?: graph.taskStore.record(EntityNames.TASK, id)?.let { LeaveRow.of(it) }
             },
-            mark = { item, entry -> item.leaving(entry, today, areaTitles::get, areaEmojis::get, projectTitles::get) },
+            mark = { item, entry -> item.leaving(entry, today, areaTitles::get, areaEmojis::get, projectTitles::get, checklistProjectIds::contains) },
         )
         // The agent-reply dot pop and the hand-back slide (docs/HAPTICS_SPEC.md §3.1).
         val moments = remoteMoments.update(
@@ -2234,7 +2347,8 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
      * The context and meta lines of a Review row (docs/REVIEW_SPEC.md §2). Questions: the open
      * question, "asked {ago}". Finished work: the hand-off note, "handed over {ago}". Waiting:
      * "Waiting on {name}", "started waiting {ago}" in days. Working, Queued, Stopped: the newest
-     * agent turn, "updated {ago}".
+     * agent turn, "updated {ago}". Tracked: the end-state note, "tracked {ago}" from `endStateAt`, and
+     * the issue link (ADR 0066).
      */
     private fun reviewRowContent(
         groupId: String,
@@ -2246,6 +2360,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         reviewFallback: String,
         today: java.time.LocalDate,
         now: java.time.Instant,
+        refs: List<TaskRefRecord>,
     ): ReviewRowContent {
         val languageTag = Locale.getDefault().toLanguageTag()
         val provider = ReviewRowCopy.newestProviderTurn(turns)
@@ -2254,6 +2369,12 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
         when (groupId) {
             ReviewGroupIds.FINISHED -> {
                 context = conversation?.endStateNote?.trim()?.takeIf(String::isNotEmpty) ?: reviewFallback
+                agoText = conversation?.endStateAt
+                    ?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }
+                    ?.let { ReviewRowCopy.relative(it, now) }
+            }
+            ReviewGroupIds.TRACKED -> {
+                context = conversation?.endStateNote?.trim()?.takeIf(String::isNotEmpty)
                 agoText = conversation?.endStateAt
                     ?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }
                     ?.let { ReviewRowCopy.relative(it, now) }
@@ -2268,11 +2389,14 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             }
         }
         val age = agoText?.let { ReviewRowCopy.age(groupId, it, languageTag) }
+        val link = if (groupId == ReviewGroupIds.TRACKED) TaskRefResolver.trackedLink(refs) else null
         return ReviewRowContent(
             context = context,
             meta = listOfNotNull(listLabel.takeIf(String::isNotBlank), age).joinToString(" · "),
             contextMaxLines = ReviewRowCopy.contextMaxLines(),
             showsActions = groupId == ReviewGroupIds.FINISHED,
+            linkUrl = link?.second,
+            linkTitle = link?.let { (ref, url) -> ref.displayTitle(url) },
         )
     }
 
@@ -2374,7 +2498,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
                 val projectHeader = TaskGroupHeader(
                     key = "project:${project.id}",
                     title = project.title,
-                    iconKind = SeptenaIconKind.Project,
+                    iconKind = projectIconKind(projectItem.isChecklist),
                     targetLocationKey = "project:${project.id}",
                 )
                 byProject[project.id].orEmpty().forEach { entry ->
@@ -2391,7 +2515,7 @@ class TaskHomeViewModel(private val graph: AndroidAppGraph) : ViewModel() {
             val projectHeader = TaskGroupHeader(
                 key = "project:${project.id}",
                 title = project.title,
-                iconKind = SeptenaIconKind.Project,
+                iconKind = projectIconKind(projectItem.isChecklist),
                 targetLocationKey = "project:${project.id}",
             )
             byProject[project.id].orEmpty().forEach { entry ->

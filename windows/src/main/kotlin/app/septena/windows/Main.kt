@@ -11,10 +11,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.NavigationDrawerItem
@@ -45,7 +47,6 @@ import app.septena.core.TaskLeaveStore
 import app.septena.core.TaskLeaveTracker
 import app.septena.core.generated.RegistryCheckbox
 import app.septena.core.generated.RegistryCompletionMotion
-import app.septena.core.generated.RegistryInk
 import app.septena.core.generated.RegistryLeaveMotion
 import app.septena.core.generated.RegistryRemoteMomentMotion
 import app.septena.core.generated.RegistrySymbolMotion
@@ -63,6 +64,11 @@ import app.septena.core.generated.RegistrySurfaceIds
 import app.septena.core.generated.RegistryTaskRowIds
 import app.septena.core.stringValue
 import app.septena.ui.CollapsibleTaskGroup
+import app.septena.ui.FruitAccents
+import app.septena.ui.overdueRed
+import app.septena.ui.registryThemeColors
+import app.septena.ui.withRegistryAccent
+import app.septena.ui.withRegistryInk
 import app.septena.ui.CompletionMotionConfig
 import app.septena.ui.LeaveMotionConfig
 import app.septena.ui.RemoteMomentMotionConfig
@@ -112,14 +118,15 @@ fun main() {
                     val taskRowAnatomy = remember { registryTaskRowAnatomy() }
                     val completionMotion = remember { registryCompletionMotion() }
                     val symbolMotion = remember { registrySymbolMotion(reduceMotion = false) }
-                    // Text tones from registry/tokens.json `ink` (the Apple label values), not the Material grays.
-                    val inkColors = remember {
-                        lightColorScheme(
-                            onSurface = Color(RegistryInk.PRIMARY_LIGHT),
-                            onBackground = Color(RegistryInk.PRIMARY_LIGHT),
-                            onSurfaceVariant = Color(RegistryInk.SECONDARY_LIGHT),
-                            error = Color(0xFFDE5B55), // tokens.json overdueRed: the app's one soft red
-                        )
+                    // The Android theme colors, from registry/tokens.json (`app.septena.ui.RegistryTheme`):
+                    // the fruit accent, the Today glyph and the ink tones. Windows has no appearance
+                    // picker yet, so it wears the default fruit (Colorful) and follows the system mode.
+                    val isDark = isSystemInDarkTheme()
+                    val inkColors = remember(isDark) {
+                        (if (isDark) darkColorScheme() else lightColorScheme())
+                            .withRegistryAccent(registryThemeColors(isDark, FruitAccents.all.first().id))
+                            .withRegistryInk(isDark)
+                            .copy(error = overdueRed(isDark)) // tokens.json overdueRed: the app's one soft red
                     }
                     MaterialTheme(colorScheme = inkColors) {
                         CompositionLocalProvider(
@@ -517,6 +524,8 @@ private fun DesktopTasks(
                 inboxBandTitle = RegistryCatalog.destinationTitle(RegistryDestinationIds.INBOX, languageTag).orEmpty(),
                 todayTitle = RegistryCatalog.destinationTitle(RegistryDestinationIds.TODAY, languageTag).orEmpty(),
                 todayTint = MaterialTheme.colorScheme.secondary,
+                showFadedIndicator = true,
+                isDarkTheme = isSystemInDarkTheme(),
                 hasLoaded = loaded,
                 isToday = isToday,
                 isUpcoming = smart?.id == RegistryDestinationIds.UPCOMING,

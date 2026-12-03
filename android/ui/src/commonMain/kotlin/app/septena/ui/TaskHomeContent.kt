@@ -115,20 +115,20 @@ data class TaskListItem(
     val attachmentCount: Int = 0,
     /** On-device filing suggestion: the list a one-tap "Move to" pill names on Inbox rows (#368). */
     val filingSuggestion: FilingSuggestionPill? = null,
+    /**
+     * The row menu's Move ▸ "Suggested: <list>" pick for a row that draws no pill (an area's own
+     * task, ranked among the area's projects; iOS ranks the same way). Null when the row has a
+     * [filingSuggestion]: the menu's top group carries that pick.
+     */
+    val moveSuggestion: FilingSuggestionPill? = null,
     /** The deadline is today, so the row shows the red Today deadline and no Today mark in the box (#854). */
     val deadlineIsToday: Boolean = false,
     /** Cancelled or let go: no Today mark in the box (ADR 0068). */
     val isCancelled: Boolean = false,
     /** An agent proposal the user has not accepted (dashed box): no Today mark in the box (ADR 0068). */
     val isProposal: Boolean = false,
-    /** Set on a Review row of every group but Faded: the row draws as [ReviewTaskCardRow] (docs/REVIEW_SPEC.md §2). */
+    /** Set on a Review row of every group but Faded (Tracked included): the row draws as [ReviewTaskCardRow] (docs/REVIEW_SPEC.md §2). */
     val reviewRow: ReviewRowContent? = null,
-    /** Review ▸ Tracked (ADR 0066): the conversation's `endStateNote`, the row's context line. */
-    val trackedNote: String? = null,
-    /** Review ▸ Tracked: the title of the issue link ([trackedLinkUrl]). */
-    val trackedLinkTitle: String? = null,
-    /** Review ▸ Tracked: the web URL of the issue the work went to; it opens in the browser. */
-    val trackedLinkUrl: String? = null,
     /** Committed, open task with unread agent context: the haloed corner dot on the box (docs/TASK_ROW_LANGUAGE_SPEC.md §3.1). */
     val hasUnreadContext: Boolean = false,
     /** An agent replied while the row was on screen: the corner dot pops (docs/HAPTICS_SPEC.md §3.1). */
@@ -152,6 +152,8 @@ data class FilingSuggestionPill(
     val progress: Float = 0f,
     /** Material name of the registry icon `action.move_to`: the arrow before the list glyph. */
     val arrowMaterial: String? = null,
+    /** The area or project id the pill names; the Move submenu files the task there. */
+    val id: String? = null,
 )
 
 /**
@@ -164,6 +166,10 @@ data class ReviewRowContent(
     val meta: String,
     val contextMaxLines: Int = 2,
     val showsActions: Boolean = false,
+    /** Review ▸ Tracked (ADR 0066): the issue link under the meta line; it opens in the browser. */
+    val linkUrl: String? = null,
+    /** The title of [linkUrl]; the URL itself when null. */
+    val linkTitle: String? = null,
 )
 
 /**
@@ -178,14 +184,36 @@ data class TaskSelection(
     /** Accessibility label of the selection checkbox (registry copy). */
     val toggleLabel: String = "",
     val onToggle: (String) -> Unit = {},
+    /**
+     * The row menu for a selection of two or more rows: registry `availability.selection`
+     * read with a selection count above one, so single-only actions drop out (#1120).
+     * Non-null: in select mode a long-press opens the row menu, as on iOS; null keeps
+     * long-press toggling the row.
+     */
+    val selectionMenuGroups: List<List<TaskRowMenuAction>>? = null,
+    /** The selected rows, for the selection menu's labels and filters (Unstar, Got It Back). */
+    val selectedTasks: List<TaskListItem> = emptyList(),
+    /** Runs a row-menu action on the selection ids it receives. */
+    val onSelectionAction: (Set<String>, String) -> Unit = { _, _ -> },
 ) {
     val isActive: Boolean get() = selectedIds.isNotEmpty()
+
+    /** In select mode a long-press opens the row menu instead of toggling the row. */
+    val longPressOpensMenu: Boolean get() = selectionMenuGroups != null
+
+    /**
+     * What the row menu of [taskId] acts on (iOS `SelectionActionTarget.resolve`): the whole
+     * selection when the row is in a selection of two or more, else null (the row only).
+     */
+    fun menuTarget(taskId: String): Set<String>? =
+        selectedIds.takeIf { selectionMenuGroups != null && taskId in it && it.size > 1 }
 }
 
 /**
  * Tap opens the task (or toggles selection while multi-select is active).
  * Long-press opens the task's context menu, matching iOS (`Select` inside the
- * menu enters multi-select mode).
+ * menu enters multi-select mode). In select mode a long-press opens the menu
+ * too when the host gives a selection menu ([TaskSelection.longPressOpensMenu]).
  */
 @OptIn(ExperimentalFoundationApi::class)
 fun Modifier.selectableTaskRow(
@@ -195,7 +223,9 @@ fun Modifier.selectableTaskRow(
     onMenu: () -> Unit,
 ): Modifier = combinedClickable(
     onClick = { if (selection.isActive) selection.onToggle(taskId) else onOpen(taskId) },
-    onLongClick = { if (selection.isActive) selection.onToggle(taskId) else onMenu() },
+    onLongClick = {
+        if (selection.isActive && !selection.longPressOpensMenu) selection.onToggle(taskId) else onMenu()
+    },
 )
 
 /**
@@ -248,8 +278,16 @@ data class TaskRowMenuAction(
     /** Hidden on a task an agent waits on: an open question or Review (Do, docs/AGENT_QUESTIONS_SPEC.md §2). */
     val hiddenWhileAgentWaits: Boolean = false,
     val icon: TaskMenuActionIcon = TaskMenuActionIcon.None,
+    /** "Move to <list>" ([FILING_SUGGESTION_MENU_ID]): shows only on a row with a filing suggestion. */
+    val needsFilingSuggestion: Boolean = false,
+    /**
+     * Set on Move…: the title of the Move submenu it closes. With a [LocalTaskMoveMenu], the row
+     * reads this title and opens the destinations; Move… is the submenu's last row.
+     */
+    val moveSubmenuTitle: String? = null,
 ) {
     fun appliesTo(task: TaskListItem): Boolean =
+        (task.filingSuggestion != null || !needsFilingSuggestion) &&
         (task.canAssign || !needsAssignees) && (task.isInReview || !needsReview) && (task.isFaded || !needsFaded) &&
             (task.isWaiting || !needsWaiting) &&
             !(hiddenWhileAgentWaits && (task.isInReview || task.hasOpenQuestion))

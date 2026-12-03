@@ -10,11 +10,15 @@ options:
   generateEmptyDirectories: true
   defaultConfig: Release
 
-# Sparkle is linked only by the direct-distribution macOS target below.
+# Sparkle is linked only by the direct-distribution macOS target below;
+# RevenueCat is linked only by the App Store targets (Septask and SeptaskMacStore).
 packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
     from: 2.9.2
+  RevenueCat:
+    url: https://github.com/RevenueCat/purchases-ios-spm
+    from: 5.0.0
   # The shared Rust core (ADR 0025), pinned to a GitHub release by
   # scripts/core-pin.sh. Xcode downloads the prebuilt XCFramework; no build
   # compiles Rust. Not on the watch: Rust's watchOS targets are tier 3.
@@ -80,6 +84,11 @@ targetTemplates:
       - path: SeptenaCore/TasksWidgetSnapshotStore.swift
       - path: SeptenaCore/TasksWidgetIntents.swift
       - path: SeptenaCore/OverdueRed.swift
+      - path: SeptenaCore/WidgetSession.swift
+      - path: SeptenaCore/WidgetBackendClient.swift
+      - path: SeptenaCore/WidgetWriteQueue.swift
+      - path: SeptenaCore/KeychainStore.swift
+      - path: SeptenaCore/Generated/RegistryConstants.swift
     info:
       properties:
         CFBundleDisplayName: Septena
@@ -182,6 +191,7 @@ targetTemplates:
           - CFBundleURLName: com.septena.tasks
             CFBundleURLSchemes:
               - septask
+              - septena
     postBuildScripts:
       # Build number = git commit count, on every build (scripts/stamp-built-plist.sh).
       - name: Stamp build number
@@ -208,7 +218,7 @@ targetTemplates:
 
 
 targets:
-  # The iOS task app, Septena (docs/SEPTASK.md). The target keeps its working
+  # The iOS task app, Septena (docs/SEPTENA.md). The target keeps its working
   # name. Septask.entitlements is hand-maintained.
   # `SEPTASK` is set for every app target and no source branches on its absence:
   # the life OS left in ADR 0017. Do not add new `#if SEPTASK` switches.
@@ -250,6 +260,8 @@ targets:
       - path: Septena/Shell/Intelligence/Components/FlowLayout.swift
     dependencies:
       - package: SeptenaSharedCore
+      - package: RevenueCat
+        product: RevenueCat
       - target: SeptaskShare
         embed: true
         codeSign: true
@@ -282,6 +294,7 @@ targets:
           - pt-BR
           - nl
         ITSAppUsesNonExemptEncryption: false
+        RevenueCatAppleAPIKey: $(REVENUECAT_APPLE_API_KEY)
         # The floating Do (docs/DO_SPEC.md §4.2).
         NSSupportsLiveActivities: true
         # A blank launch screen: only the system background (white / black,
@@ -321,8 +334,10 @@ targets:
           - UIApplicationShortcutItemType: com.septena.app.today
             UIApplicationShortcutItemTitle: Today
             UIApplicationShortcutItemIconType: UIApplicationShortcutIconTypeDate
-        # No UIBackgroundModes: Septena registers for no push (CloudKit-free,
-        # and the backend's silent push is not built yet).
+        # remote-notification: the backend's silent sync push (M1.6, #38)
+        # wakes the app to pull a change while it is not open.
+        UIBackgroundModes:
+          - remote-notification
         # The compiled task UI includes the Reminders inbox and the Today
         # calendar strip (EventKit) — access requests crash without these.
         NSRemindersFullAccessUsageDescription: Septena moves reminders from your Reminders lists into the Inbox and deletes them from Reminders.
@@ -334,6 +349,7 @@ targets:
           - CFBundleURLName: com.septena.tasks
             CFBundleURLSchemes:
               - septask
+              - septena
     postBuildScripts:
       # Build number = git commit count, on every build (scripts/stamp-built-plist.sh).
       - name: Stamp build number
@@ -361,9 +377,9 @@ targets:
         # replaces Xcode's Debug default rather than appending to it, and
         # DemoSeedMode gates on `#if DEBUG`.
         Debug:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG SEPTASK"
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG SEPTASK REVENUECAT"
         Release:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SEPTASK"
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SEPTASK REVENUECAT"
 
   SeptaskShare:
     type: app-extension
@@ -436,6 +452,11 @@ targets:
       - path: SeptenaCore/TasksWidgetIntents.swift
       - path: SeptenaCore/OverdueRed.swift
       - path: SeptenaCore/DoActivityAttributes.swift
+      - path: SeptenaCore/WidgetSession.swift
+      - path: SeptenaCore/WidgetBackendClient.swift
+      - path: SeptenaCore/WidgetWriteQueue.swift
+      - path: SeptenaCore/KeychainStore.swift
+      - path: SeptenaCore/Generated/RegistryConstants.swift
     info:
       path: SeptaskWidgets/Info-iOS.plist
       properties:
@@ -544,8 +565,12 @@ targets:
       - target: SeptaskMacStoreWidgets
         embed: true
         codeSign: true
+      - package: RevenueCat
+        product: RevenueCat
     info:
       path: Septask/Info-MacStore.plist
+      properties:
+        RevenueCatAppleAPIKey: $(REVENUECAT_APPLE_API_KEY)
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: Septask/SeptaskMacStore.entitlements
@@ -554,9 +579,9 @@ targets:
         PROVISIONING_PROFILE_SPECIFIER: $(SEPTENA_MAS_PROFILE_APP)
       configs:
         Debug:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG SEPTASK MAC_APP_STORE"
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG SEPTASK MAC_APP_STORE REVENUECAT"
         Release:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SEPTASK MAC_APP_STORE"
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SEPTASK MAC_APP_STORE REVENUECAT"
   SeptaskWatch:
     type: application
     platform: watchOS
@@ -627,6 +652,12 @@ targets:
       - path: Septena/Localizable.xcstrings
       - path: SeptaskWatch/TasksTodayComplicationData.swift
       - path: SeptaskWidgets/TodayProgressRing.swift
+      - path: SeptenaCore/SeptenaAppGroup.swift
+      - path: SeptenaCore/WidgetSession.swift
+      - path: SeptenaCore/WidgetBackendClient.swift
+      - path: SeptenaCore/WidgetWriteQueue.swift
+      - path: SeptenaCore/KeychainStore.swift
+      - path: SeptenaCore/Generated/RegistryConstants.swift
     info:
       path: SeptaskWatchComplication/Info.plist
       properties:
@@ -689,10 +720,14 @@ targets:
       - path: SeptenaCore/InboxZeroMotion.swift
       - path: SeptenaCore/SharedCoreBridge.swift
       - path: SeptenaCore/TasksWidgetWire.swift
+      - path: SeptenaCore/SeptenaAppGroup.swift
+      - path: SeptenaCore/WidgetBackendClient.swift
+      - path: SeptenaCore/WidgetWriteQueue.swift
       - path: SeptenaCore/TaskBackend/TaskBackendLimits.swift
       - path: SeptenaCore/TaskBackend/TaskBackendWire.swift
       - path: SeptenaCore/TaskBackend/TaskSyncSettings.swift
       - path: SeptenaCore/TaskBackend/PlusAccountOwnership.swift
+      - path: SeptenaCore/TaskBackend/PlusRevenueCatPolicy.swift
       - path: SeptenaCore/TaskBackend/AccountWipePlan.swift
       - path: SeptenaCore/AppSettings.swift
       - path: SeptenaCore/Generated/RegistryConstants.swift

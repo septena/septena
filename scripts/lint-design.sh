@@ -185,7 +185,7 @@ if [ -n "$android_text_back" ]; then
   printf '%s\n' "$OFF"
 fi
 
-# ── AppKit transient surfaces (docs/SEPTASK_APPKIT_SURFACES.md) ─────────────
+# ── AppKit transient surfaces (docs/SEPTENA_APPKIT_SURFACES.md) ─────────────
 # Every popover, floating panel and filter list in the Septena AppKit shell is
 # built in Septask/SeptaskKitSurface.swift, so material, corner radius, field
 # face and row height have one source of truth. They did not before: the shell

@@ -1,12 +1,14 @@
 import { SelectionMarkControl, TaskCheckboxControl, useCompletionPulse } from "./TaskRowItem";
 import { REVIEW_ROW } from "@/lib/reviewRow";
 import { LeaveChip, leaveRowAttrs, type RowLeave } from "./LeaveChip";
+import type { TrackedLink } from "@/lib/tracked";
+import { ExternalLink } from "lucide-react";
 
-// The one Review row (docs/REVIEW_SPEC.md §2, #854), for every Review group
-// but Tracked and Faded: the standard task checkbox, the title, a context
-// line of at most `reviewRow.contextMaxLines` lines, a meta line, and on
-// Finished work Accept and Send back. No group icon, no chips. A click opens
-// the task page.
+// The one Review row (docs/REVIEW_SPEC.md §2, #854, #924), for every Review
+// group but Faded: the standard task checkbox, the title, a context line of
+// at most `reviewRow.contextMaxLines` lines, a meta line, on Finished work
+// Accept and Send back, and on Tracked the issue link. No group icon, no
+// chips. A click opens the task page.
 
 export interface ReviewRowProps {
   title: string;
@@ -21,6 +23,8 @@ export interface ReviewRowProps {
   onToggleDone: () => void;
   context: string | null;
   meta: string;
+  /** Tracked only: the issue the task is filed in (ADR 0066). */
+  trackedLink?: TrackedLink | null;
   opacity: number;
   selected: boolean;
   multiSelected: boolean;
@@ -108,6 +112,19 @@ export function ReviewRow(props: ReviewRowProps) {
               </p>
             )}
             <p className="mt-0.5 truncate text-[12px] leading-tight text-[var(--text-secondary)]">{props.meta}</p>
+            {props.trackedLink && (
+              <a
+                href={props.trackedLink.url}
+                target="_blank"
+                rel="noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => e.stopPropagation()}
+                className="mt-0.5 inline-flex max-w-full items-center gap-1 text-[12px] leading-tight text-[var(--text-secondary)] hover:text-[var(--accent)] hover:underline"
+              >
+                <span className="truncate">{props.trackedLink.label}</span>
+                <ExternalLink className="h-[11px] w-[11px] shrink-0" aria-hidden />
+              </a>
+            )}
             {actions && (
               <div className="mt-2.5 flex items-center gap-2">
                 <button

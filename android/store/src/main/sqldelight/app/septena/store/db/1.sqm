@@ -1,0 +1,7 @@
+-- Version 1 to 2: the user stats table (docs/USER_STATS_SPEC.md §5).
+CREATE TABLE IF NOT EXISTS stat_days (
+  day TEXT NOT NULL,
+  metric TEXT NOT NULL,
+  count INTEGER NOT NULL,
+  PRIMARY KEY (day, metric)
+);

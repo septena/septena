@@ -1,5 +1,7 @@
 package app.septena.android.ui
 
+import app.septena.ui.FruitAccents
+import app.septena.ui.registryColor
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box

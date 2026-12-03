@@ -4,7 +4,7 @@ import os
 import Security
 
 // HTTP client for the task backend at api.septena.app
-// (docs/SEPTASK_BACKEND.md; routes in ../septena-mcp-gateway/src/api/routes.ts).
+// (docs/SEPTENA_BACKEND.md; routes in ../septena-mcp-gateway/src/api/routes.ts).
 //
 // Auth: Sign in with Apple gives an identity token; POST /v1/auth/apple trades
 // it (plus the raw nonce) for a 1-hour access token and a refresh token. The
@@ -283,7 +283,7 @@ actor TaskBackendClient {
 
   /// Deletes the account on the backend (`DELETE /v1/account`): the server
   /// empties the user's task store (tasks, areas, projects, conversations,
-  /// settings) and their attachment files (docs/SEPTASK_BACKEND.md §10).
+  /// settings) and their attachment files (docs/SEPTENA_BACKEND.md §10).
   /// Then drops the local session. Throws, and keeps the session, when the
   /// server did not confirm.
   func deleteAccount() async throws {
@@ -371,7 +371,8 @@ actor TaskBackendClient {
   func pull(since: Int, limit: Int = RegistryEntityLimits.maxPull) async throws -> BackendPullResponse {
     // `settings=1`, `checklists=1`, `tags=1`, `refs=1` & `doSessions=1`: this client syncs those entities.
     // Without them the server omits those rows so older builds decode cleanly.
-    let (data, status) = try await authed(path: "/v1/sync/pull?since=\(since)&limit=\(limit)&settings=1&checklists=1&tags=1&refs=1&doSessions=1&repeatWindows=1",
+    // `statDays=1`: the account's `stat_days` table (docs/USER_STATS_SPEC.md §5.1).
+    let (data, status) = try await authed(path: "/v1/sync/pull?since=\(since)&limit=\(limit)&settings=1&checklists=1&tags=1&refs=1&doSessions=1&repeatWindows=1&statDays=1",
                                           method: "GET", body: nil)
     guard status == 200 else { throw Self.httpError(status, data) }
     return try decode(BackendPullResponse.self, from: data, what: "pull")
@@ -403,7 +404,7 @@ actor TaskBackendClient {
 
   /// The upgrade request for the live-nudge socket (`GET /v1/sync/ws`), with
   /// a fresh bearer token. The caller opens the socket; it carries `{ rev }`
-  /// nudges only (docs/SEPTASK_BACKEND.md §6.3).
+  /// nudges only (docs/SEPTENA_BACKEND.md §6.3).
   func webSocketRequest() async throws -> URLRequest {
     let token = try await validAccessToken(forceRefresh: false)
     guard let https = URL(string: "/v1/sync/ws", relativeTo: Self.baseURL)?.absoluteURL,
@@ -522,6 +523,13 @@ actor TaskBackendClient {
   func postAppleTransaction(signedTransaction: String) async throws -> Int {
     let body = try JSONEncoder().encode(["signedTransaction": signedTransaction])
     let (_, status) = try await authed(path: "/v1/entitlement/apple", method: "POST", body: body)
+    return status
+  }
+
+  /// Reconciles the signed-in account's purchases from RevenueCat onto the
+  /// server's entitlement table (`POST /v1/entitlement/revenuecat/sync`, #726).
+  func syncRevenueCatEntitlement() async throws -> Int {
+    let (_, status) = try await authed(path: "/v1/entitlement/revenuecat/sync", method: "POST", body: Data("{}".utf8))
     return status
   }
 
@@ -833,6 +841,25 @@ actor TaskBackendClient {
   // MARK: - Companion display day blocks (#979)
 
   /// `PUT /v1/companion/day-blocks`: privacy-safe calendar spans for today.
+  /// `POST /v1/stats/seed`: this device's counts from before its first
+  /// sign-in, sent once after the first task push (docs/USER_STATS_SPEC.md
+  /// §5.1). The server takes them only for an account without its own
+  /// history; `seeded: false` is an answer, not an error.
+  func seedStats(rows: [StatDayRow]) async throws -> Bool {
+    struct Payload: Encodable { let rows: [StatDayRow] }
+    let body = try JSONEncoder().encode(Payload(rows: rows))
+    let (data, status) = try await authed(path: "/v1/stats/seed", method: "POST", body: body)
+    guard status == 200 else { throw Self.httpError(status, data) }
+    return try decode(BackendStatsSeedResult.self, from: data, what: "stats seed").seeded
+  }
+
+  /// `POST /v1/stats/clear`: deletes every `stat_days` row of the account,
+  /// never a task (docs/USER_STATS_SPEC.md §5.1). Answers `{cleared: n}`.
+  func clearStats() async throws {
+    let (data, status) = try await authed(path: "/v1/stats/clear", method: "POST", body: Data("{}".utf8))
+    guard status == 200 else { throw Self.httpError(status, data) }
+  }
+
   func putCompanionDayBlocks(day: String, blocks: [CompanionDayBlockPayload]) async throws {
     struct Payload: Encodable {
       let day: String
