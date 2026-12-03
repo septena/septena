@@ -347,8 +347,16 @@ final class TaskEntity {
   /// True when the task waits on a person (docs/REVIEW_SPEC.md §6): either
   /// `waitingOn` is set, or this user assigned a shared task to another member.
   var isWaiting: Bool {
-    TaskWaiting.isWaiting(waitingOn) || SharedProjects.sharedWaiting(
-      share: projectShare,
+    isWaiting(projectShares: nil)
+  }
+
+  func isWaiting(projectShares: [String: ProjectShare]?) -> Bool {
+    if TaskWaiting.isWaiting(waitingOn) { return true }
+    guard let assignedTo, !assignedTo.isEmpty,
+          let assignedBy, !assignedBy.isEmpty else { return false }
+    let share = projectShares != nil ? project.flatMap { projectShares?[$0] } : projectShare
+    return SharedProjects.sharedWaiting(
+      share: share,
       assignedTo: assignedTo,
       assignedBy: assignedBy,
       assignedAt: assignedAt
@@ -382,16 +390,18 @@ final class TaskEntity {
   /// Mirror of `SeptenaTask.isInTriageBand`.
   var isInTriageBand: Bool { listMembership()?.inTriageBand ?? false }
 
+  private static let recurrenceDecoder = OSAllocatedUnfairLock(uncheckedState: JSONDecoder())
+
   var recurrence: Recurrence? {
     get {
       guard let unit = recurrenceUnit.flatMap(Recurrence.Unit.init(rawValue:)) else { return nil }
       let weekdays: [Int]? = recurrenceWeekdaysJSON.flatMap { s in
         guard let d = s.data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode([Int].self, from: d)
+        return Self.recurrenceDecoder.withLockUnchecked { try? $0.decode([Int].self, from: d) }
       }
       let ordinalWeekday: RecurrenceOrdinalWeekday? = recurrenceOrdinalWeekdayJSON.flatMap { s in
         guard let d = s.data(using: .utf8) else { return nil }
-        return try? JSONDecoder().decode(RecurrenceOrdinalWeekday.self, from: d)
+        return Self.recurrenceDecoder.withLockUnchecked { try? $0.decode(RecurrenceOrdinalWeekday.self, from: d) }
       }
       return Recurrence(unit: unit,
                         interval: recurrenceInterval,
@@ -657,11 +667,16 @@ final class SectionEntity {
 
 extension SeptenaTask {
   init(_ e: TaskEntity) {
+    self.init(e, projectShares: nil)
+  }
+
+  init(_ e: TaskEntity, projectShares: [String: ProjectShare]?) {
     // Each of these getters decodes JSON. Read each one once: `recurrence`
     // was read twice per row, and both go through the row-object build on
     // every list repaint.
     let recurrence = e.recurrenceUnit == nil ? nil : e.recurrence
     let conversation = e.conversationJSON == nil ? TaskConvo() : e.conversation
+    let share = projectShares != nil ? e.project.flatMap { projectShares?[$0] } : e.projectShare
     self.init(
       id: e.id,
       title: e.title,
@@ -713,7 +728,7 @@ extension SeptenaTask {
       assignedTo: e.assignedTo,
       assignedBy: e.assignedBy,
       assignedAt: e.assignedAt,
-      projectShare: e.projectShare,
+      projectShare: share,
       kind: e.kind,
       heading: e.heading,
       conversation: conversation
@@ -1277,6 +1292,26 @@ enum LocalCache {
     }
   }
 
+  /// Lightweight training corpus for `SuggestionEngine`: fetches only the five
+  /// columns the classifier reads and builds zero `SeptenaTask` DTOs.
+  @MainActor
+  static func trainingExamples(in context: ModelContext) -> [SuggestionEngine.TrainingExample] {
+    let cancelled = TaskStatus.cancelled.rawValue
+    var descriptor = FetchDescriptor<TaskEntity>(
+      predicate: #Predicate { e in
+        e.deletedAt == nil && !e.pendingDeletion && e.kind != "heading" && e.statusRaw != cancelled
+      },
+      sortBy: [SortDescriptor(\.id)]
+    )
+    descriptor.propertiesToFetch = [\.id, \.title, \.notes, \.area, \.project]
+    return StoreHealth.fetch(context, descriptor).compactMap { entity in
+      guard entity.area != nil || entity.project != nil else { return nil }
+      return SuggestionEngine.TrainingExample(
+        id: entity.id, title: entity.title, notes: entity.notes,
+        area: entity.area, project: entity.project)
+    }
+  }
+
   /// Tasks filed in a project — project progress glyphs without scanning the
   /// full logbook. Excludes heading dividers so they don't count toward a
   /// project's done/total.
@@ -1436,28 +1471,82 @@ enum LocalCache {
     // macOS click latency came from. Filtering first sorts only the rows
     // the view keeps, over plain tuple fields.
     let rows = fetchEntities(for: filter, limit: limit, in: context)
-    return sortedTasks(rows, filter: filter)
+    return sortedTasks(rows, filter: filter, in: context)
   }
 
-  /// Today and its triage band (`.triage`) from ONE fetch of the open rows.
-  /// Both filters start from the same open-row fetch, and the Today repaint
-  /// (iOS and Mac) needs both lists, so reading them apart fetched and
-  /// faulted the whole open table twice.
+  /// Today and its triage band (`.triage`) from ONE fetch and ONE pass over
+  /// the open rows, computing `listMembership` once per open task.
   @MainActor
   static func todayAndTriage(in context: ModelContext) -> (today: [SeptenaTask], triage: [SeptenaTask]) {
     let rows = fetchEntities(for: .today, in: context)
-    return (sortedTasks(rows, filter: .today), sortedTasks(rows, filter: .triage))
+    let today = SeptenaDate.today
+    let now = Date()
+    let nowInstant = SharedCoreValues.instant(now)
+    let dead = DeletedContainerLedger.snapshot()
+    let shares = StructureCache.projectShares(in: context)
+    var todayEntries: [(key: Double, id: String, task: SeptenaTask)] = []
+    var triageEntries: [(key: Double, id: String, task: SeptenaTask)] = []
+    for e in rows {
+      guard !e.pendingDeletion, !e.isHeading, e.deletedAt == nil, !e.isFaded else { continue }
+      guard !DeletedContainerLedger.hides(area: e.area, project: e.project, in: dead) else { continue }
+      guard let m = e.listMembership(today: today, now: now, nowInstant: nowInstant, projectShares: shares) else { continue }
+      if m.inTriageBand {
+        triageEntries.append((TaskOrder.key(e), e.id, SeptenaTask(e, projectShares: shares)))
+      } else if m.isOnToday {
+        todayEntries.append((TaskOrder.todayKey(e), e.id, SeptenaTask(e, projectShares: shares)))
+      }
+    }
+    todayEntries.sort { a, b in a.key != b.key ? a.key < b.key : a.id < b.id }
+    triageEntries.sort { a, b in a.key != b.key ? a.key < b.key : a.id < b.id }
+    return (todayEntries.map(\.task), triageEntries.map(\.task))
+  }
+
+  /// Smart lists that hide while empty (Review, Starred), short-circuiting on
+  /// the first matching entity without building row DTOs or sorting.
+  @MainActor
+  static func nonEmptySmartListIDs(in context: ModelContext) -> Set<RegistryDestinationID> {
+    var nonEmpty = Set<RegistryDestinationID>()
+    let dead = DeletedContainerLedger.snapshot()
+    let now = Date()
+    let shares = StructureCache.projectShares(in: context)
+    for e in fetchEntities(for: .today, in: context) {
+      guard !e.isHeading,
+            !DeletedContainerLedger.hides(area: e.area, project: e.project, in: dead) else { continue }
+      let faded = e.fadedAt != nil
+      if !faded, e.starred {
+        nonEmpty.insert(.starred)
+      }
+      if !nonEmpty.contains(.review) {
+        if faded {
+          nonEmpty.insert(.review)
+        } else {
+          let waiting = e.isWaiting(projectShares: shares)
+          if e.conversationJSON != nil || waiting {
+            let convo = e.conversationJSON == nil ? TaskConvo() : e.conversation
+            if convo.reviewGroup(at: now, waiting: waiting) != nil {
+              nonEmpty.insert(.review)
+            }
+          }
+        }
+      }
+      if nonEmpty.count == 2 { break }
+    }
+    return nonEmpty
   }
 
   /// The filter, row-object build and manual-order sort `tasks(in:filter:)`
   /// applies to fetched rows.
   @MainActor
-  private static func sortedTasks(_ rows: [TaskEntity], filter: TaskFilter) -> [SeptenaTask] {
+  private static func sortedTasks(_ rows: [TaskEntity], filter: TaskFilter, in context: ModelContext) -> [SeptenaTask] {
     let today = SeptenaDate.today
+    let now = Date()
+    let nowInstant = SharedCoreValues.instant(now)
     let dead = DeletedContainerLedger.snapshot()
+    let shares = StructureCache.projectShares(in: context)
     let result = rows
       .compactMap { e -> (key: Double, id: String, task: SeptenaTask)? in
-        guard let task = convert(e, filter: filter, today: today, dead: dead) else { return nil }
+        guard let task = convert(e, filter: filter, today: today, now: now,
+                                 nowInstant: nowInstant, dead: dead, projectShares: shares) else { return nil }
         // Today has its own manual order (#66); every other list uses `position`.
         return (filter == .today ? TaskOrder.todayKey(e) : TaskOrder.key(e), e.id, task)
       }
@@ -1492,10 +1581,14 @@ enum LocalCache {
       let reachedOlder = rows.last.map { ($0.completedAt ?? "") < day } ?? true
       if reachedOlder || rows.count < limit {
         let today = SeptenaDate.today
+        let now = Date()
+        let nowInstant = SharedCoreValues.instant(now)
         let dead = DeletedContainerLedger.snapshot()
+        let shares = StructureCache.projectShares(in: context)
         return rows
           .filter { ($0.completedAt ?? "").hasPrefix(day) }
-          .compactMap { convert($0, filter: .logbook, today: today, dead: dead) }
+          .compactMap { convert($0, filter: .logbook, today: today, now: now,
+                                nowInstant: nowInstant, dead: dead, projectShares: shares) }
       }
       limit *= 4
     }
@@ -1524,12 +1617,18 @@ enum LocalCache {
     descriptor.fetchLimit = 1
     guard let entity = StoreHealth.fetch(context, descriptor).first else { return false }
     let today = SeptenaDate.today
+    let now = Date()
+    let nowInstant = SharedCoreValues.instant(now)
     let dead = DeletedContainerLedger.snapshot()
+    let shares = StructureCache.projectShares(in: context)
     if filter == .today {
-      return convert(entity, filter: .today, today: today, dead: dead) != nil
-        || convert(entity, filter: .triage, today: today, dead: dead) != nil
+      guard !entity.pendingDeletion, !entity.isHeading, entity.deletedAt == nil, !entity.isFaded else { return false }
+      guard !DeletedContainerLedger.hides(area: entity.area, project: entity.project, in: dead) else { return false }
+      let m = entity.listMembership(today: today, now: now, nowInstant: nowInstant, projectShares: shares)
+      return m?.isOnToday == true || m?.inTriageBand == true
     }
-    return convert(entity, filter: filter, today: today, dead: dead) != nil
+    return convert(entity, filter: filter, today: today, now: now,
+                   nowInstant: nowInstant, dead: dead, projectShares: shares) != nil
   }
 
   /// One row through the filter: nil when the row doesn't belong to `filter`,
@@ -1537,7 +1636,9 @@ enum LocalCache {
   /// the (key, id) decoration stays readable.
   @MainActor
   private static func convert(_ e: TaskEntity, filter: TaskFilter, today: String,
-                              dead: (areas: Set<String>, projects: Set<String>)) -> SeptenaTask? {
+                              now: Date, nowInstant: String,
+                              dead: (areas: Set<String>, projects: Set<String>),
+                              projectShares: [String: ProjectShare]) -> SeptenaTask? {
     // Hide rows the user has deleted locally; the outbox drainer will
     // either confirm the deletion (row removed) or resurrect them if
     // the server rejects.
@@ -1551,7 +1652,7 @@ enum LocalCache {
     // Recently Deleted view: show ONLY soft-deleted rows (the inverse of all
     // other filters). Return early before the `deletedAt != nil` guard below.
     if filter == .recentlyDeleted {
-      return e.deletedAt != nil ? SeptenaTask(e) : nil
+      return e.deletedAt != nil ? SeptenaTask(e, projectShares: projectShares) : nil
     }
     // Hide soft-deleted rows (Recently Deleted, docs/RECENTLY_DELETED_SPEC.md).
     // `delete(id:)` stamps `deletedAt` and the spec promises "every read path
@@ -1568,15 +1669,16 @@ enum LocalCache {
     // `.faded` and leave every other list (Today, Inbox, Upcoming, Repeating,
     // Anytime, projects, areas).
     if filter == .faded {
-      return e.isFaded ? SeptenaTask(e) : nil
+      return e.isFaded ? SeptenaTask(e, projectShares: projectShares) : nil
     }
     if filter == .review {
       // What waits on the user and agent work in progress
       // (docs/REVIEW_SPEC.md §1), faded rows included.
       // Only rows that carry conversation JSON decode it.
+      let waiting = e.isWaiting(projectShares: projectShares)
       guard e.status == .open, !e.isHeading,
-            e.isFaded || e.conversationJSON != nil || e.isWaiting else { return nil }
-      let task = SeptenaTask(e)
+            e.isFaded || e.conversationJSON != nil || waiting else { return nil }
+      let task = SeptenaTask(e, projectShares: projectShares)
       return task.reviewGroup == nil ? nil : task
     }
     if e.isFaded { return nil }
@@ -1586,35 +1688,48 @@ enum LocalCache {
       // today belongs in the triage band above Today, not in it — keep the
       // trusted list clean (see `TaskEntity.isInTriageBand`,
       // docs/TRIAGE_BAND_SPEC.md). The band is rendered from `.triage`.
-      return (e.isOnToday && !e.isInTriageBand) ? SeptenaTask(e) : nil
+      guard let m = e.listMembership(today: today, now: now, nowInstant: nowInstant, projectShares: projectShares),
+            m.isOnToday, !m.inTriageBand else { return nil }
+      return SeptenaTask(e, projectShares: projectShares)
     case .triage:
       // Unratified layer above Today — see `TaskEntity.isInTriageBand`.
-      return e.isInTriageBand ? SeptenaTask(e) : nil
+      guard e.listMembership(today: today, now: now, nowInstant: nowInstant, projectShares: projectShares)?.inTriageBand == true else { return nil }
+      return SeptenaTask(e, projectShares: projectShares)
     case .review:
       return nil // handled above, before the faded rows leave
     case .upcoming:
-      return e.isUpcoming ? SeptenaTask(e) : nil
+      guard e.listMembership(today: today, now: now, nowInstant: nowInstant, projectShares: projectShares)?.matchesUpcoming == true else { return nil }
+      return SeptenaTask(e, projectShares: projectShares)
     case .repeating:
-      guard e.status == .open, e.recurrence != nil else { return nil }
-      return SeptenaTask(e)
+      guard e.status == .open, let unit = e.recurrenceUnit, Recurrence.Unit(rawValue: unit) != nil else { return nil }
+      return SeptenaTask(e, projectShares: projectShares)
     case .unscheduled:
-      return e.isAnytime ? SeptenaTask(e) : nil
+      guard e.listMembership(today: today, now: now, nowInstant: nowInstant, projectShares: projectShares)?.matchesAnytime == true else { return nil }
+      return SeptenaTask(e, projectShares: projectShares)
     case .starred:
       guard e.status == .open, e.starred else { return nil }
-      return SeptenaTask(e)
+      return SeptenaTask(e, projectShares: projectShares)
     case .logbook:
       // The Logbook archives finished work — both completed and cancelled
       // tasks. Cancelled rows carry `completedAt` (set by the cancel mutator)
       // so they sort into the same most-recent-first archive as done rows.
       guard e.status == .done || e.status == .cancelled else { return nil }
-      return SeptenaTask(e)
+      return SeptenaTask(e, projectShares: projectShares)
     case .project(let pid):
       // A tracked task (ADR 0066) leaves its area and project lists.
-      guard e.project == pid, !e.isTracked else { return nil }
-      return SeptenaTask(e)
+      guard e.project == pid else { return nil }
+      if e.conversationJSON != nil,
+         e.listMembership(today: today, now: now, nowInstant: nowInstant, projectShares: projectShares)?.isTracked == true {
+        return nil
+      }
+      return SeptenaTask(e, projectShares: projectShares)
     case .area(let aid):
-      guard e.area == aid, !e.isTracked else { return nil }
-      return SeptenaTask(e)
+      guard e.area == aid else { return nil }
+      if e.conversationJSON != nil,
+         e.listMembership(today: today, now: now, nowInstant: nowInstant, projectShares: projectShares)?.isTracked == true {
+        return nil
+      }
+      return SeptenaTask(e, projectShares: projectShares)
     case .faded, .recentlyDeleted:
       // Handled by the early-returns above; unreachable here.
       return nil
@@ -2044,25 +2159,46 @@ extension LocalCache {
 /// shares one ordering without re-sorting at each call site.
 @MainActor
 enum StructureCache {
-  private static var cached: (areas: [Area], projects: [Project])?
+  private static var cached: (areas: [Area], projects: [Project], shares: [String: ProjectShare])?
   private static var observerInstalled = false
 
   static func snapshot(in context: ModelContext) -> (areas: [Area], projects: [Project]) {
+    let entry = load(in: context)
+    return (entry.areas, entry.projects)
+  }
+
+  /// Memoized `[projectID: ProjectShare]` map so loops over tasks resolve
+  /// shared-project metadata in O(1) without querying `ProjectEntity` per row.
+  static func projectShares(in context: ModelContext) -> [String: ProjectShare] {
+    if context === LocalStore.shared.container.mainContext {
+      return load(in: context).shares
+    }
+    return buildShares(from: LocalCache.projects(in: context))
+  }
+
+  private static func load(in context: ModelContext) -> (areas: [Area], projects: [Project], shares: [String: ProjectShare]) {
     installObserverIfNeeded()
     if let cached { return cached }
     let token = StoreHealth.readToken()
-    let snap = (
-      areas: TaskStructureOrder.orderedAreas(LocalCache.areas(in: context)),
-      projects: TaskStructureOrder.orderedProjects(LocalCache.projects(in: context))
-    )
+    let areas = TaskStructureOrder.orderedAreas(LocalCache.areas(in: context))
+    let projects = TaskStructureOrder.orderedProjects(LocalCache.projects(in: context))
+    let entry = (areas: areas, projects: projects, shares: buildShares(from: projects))
     // A failed read looks exactly like an empty store. Memoizing THAT would
     // pin an empty sidebar for the rest of the process, because only a
     // structure change drops the cache — and no structure change is coming.
     // Return the empty snapshot for this render, keep the cache unset, and
     // let the next call try the store again.
-    guard !StoreHealth.readsFailed(since: token) else { return snap }
-    cached = snap
-    return snap
+    guard !StoreHealth.readsFailed(since: token) else { return entry }
+    cached = entry
+    return entry
+  }
+
+  private static func buildShares(from projects: [Project]) -> [String: ProjectShare] {
+    var shares: [String: ProjectShare] = [:]
+    for p in projects where p.deletedAt == nil {
+      if let s = p.share { shares[p.id] = s }
+    }
+    return shares
   }
 
   private static func installObserverIfNeeded() {

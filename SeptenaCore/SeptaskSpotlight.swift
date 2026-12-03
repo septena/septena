@@ -233,18 +233,52 @@ final class SeptaskSpotlightIndexer {
       let tagNames = Dictionary(LocalCache.allTags(in: context).map { ($0.id, $0.name) },
                                 uniquingKeysWith: { first, _ in first })
 
-      for entity in LocalCache.liveAggregateEntities(in: context) {
-        if entity.status != .open && !isRecent(entity.completedAt) { continue }
-        let tags = entity.tagIDsJSON
-          .flatMap { $0.data(using: .utf8) }
-          .flatMap { try? JSONDecoder().decode([String].self, from: $0) } ?? []
+      let openRows = StoreHealth.fetch(context, FetchDescriptor<TaskEntity>(
+        predicate: #Predicate { e in
+          e.deletedAt == nil && !e.pendingDeletion && e.statusRaw == "open"
+        }
+      ))
+      // Only recent logbook tasks are indexed; page newest-first instead of
+      // materializing the full completed archive.
+      var recentFinished: [TaskEntity] = []
+      var limit = 64
+      while true {
+        var desc = FetchDescriptor<TaskEntity>(
+          predicate: #Predicate { e in
+            e.deletedAt == nil && !e.pendingDeletion &&
+            (e.statusRaw == "done" || e.statusRaw == "cancelled")
+          },
+          sortBy: [SortDescriptor(\.completedAt, order: .reverse)]
+        )
+        desc.fetchLimit = limit
+        let page = StoreHealth.fetch(context, desc)
+        let reachedOlder = page.last.map { !isRecent($0.completedAt) } ?? true
+        if reachedOlder || page.count < limit {
+          recentFinished = page.filter { isRecent($0.completedAt) }
+          break
+        }
+        limit *= 4
+      }
+
+      let dead = DeletedContainerLedger.snapshot()
+      let today = SeptenaDate.today
+      let now = Date()
+      let nowInstant = SharedCoreValues.instant(now)
+      let shares = StructureCache.projectShares(in: context)
+
+      for entity in (openRows + recentFinished) {
+        guard !entity.isHeading,
+              !DeletedContainerLedger.hides(area: entity.area, project: entity.project, in: dead) else { continue }
+        let tags = entity.tagIDs
         let words = tags.compactMap { tagNames[$0] }
           + [entity.project.flatMap { out.projectTitles[$0] },
              entity.area.flatMap { out.areaTitles[$0] }].compactMap { $0 }
         out.keywords[entity.id] = words
+        let onToday = entity.status == .open && entity.fadedAt == nil
+          && (entity.listMembership(today: today, now: now, nowInstant: nowInstant, projectShares: shares)?.isOnToday == true)
         var parts: [String?] = [
           entity.title, entity.notes, entity.statusRaw, entity.scheduled,
-          entity.deadline, entity.isOnToday ? "today" : "",
+          entity.deadline, onToday ? "today" : "",
         ]
         parts += words
         parts += out.steps[entity.id] ?? []

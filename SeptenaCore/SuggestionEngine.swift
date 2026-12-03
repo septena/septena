@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 // On-device "where does this task go?" classifier for the Inbox.
 //
@@ -26,6 +27,14 @@ import Foundation
 @MainActor
 @Observable
 final class SuggestionEngine {
+  struct TrainingExample: Sendable {
+    let id: String
+    let title: String
+    let notes: String?
+    let area: String?
+    let project: String?
+  }
+
   /// Narrows which filing targets `classify` / `suggest` may return. Training
   /// stays global; only eligibility at classify time changes.
   enum SuggestionScope: Equatable {
@@ -57,6 +66,24 @@ final class SuggestionEngine {
   /// Fingerprint of the last-built training corpus — skip `buildModel` when
   /// assigned tasks, structure, and rejections haven't changed.
   private var cachedCorpusSignature: UInt64?
+  private var trainedGeneration: Int?
+
+  nonisolated private static let corpusGeneration = OSAllocatedUnfairLock(initialState: 0)
+  nonisolated private static let observerInstalled = OSAllocatedUnfairLock(initialState: false)
+
+  private static func installObserversIfNeeded() {
+    let shouldInstall = observerInstalled.withLock { installed -> Bool in
+      if installed { return false }
+      installed = true
+      return true
+    }
+    guard shouldInstall else { return }
+    for name in [Notification.Name.septenaTasksChanged, .septenaStructureChanged, .septenaDataChanged] {
+      NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
+        corpusGeneration.withLock { $0 &+= 1 }
+      }
+    }
+  }
 
   /// The trained Naive-Bayes classifier — class token counts + the gates'
   /// supporting tallies — shared by Inbox classification and free-text queries.
@@ -86,7 +113,10 @@ final class SuggestionEngine {
   /// upgrade keeps the learning; a clean reinstall loses it.
   private var rejectedTexts: [String: [String]] = [:]
 
-  private init() { loadRejections() }
+  private init() {
+    Self.installObserversIfNeeded()
+    loadRejections()
+  }
 
   // MARK: - Public API
 
@@ -97,7 +127,19 @@ final class SuggestionEngine {
                allTasks: [SeptenaTask],
                projects: [Project],
                areas: [Area]) {
-    ensureModel(allTasks: allTasks, projects: projects, areas: areas)
+    refresh(inbox: inbox, examples: {
+      allTasks.compactMap { t in
+        guard t.status != .cancelled, t.area != nil || t.project != nil else { return nil }
+        return TrainingExample(id: t.id, title: t.title, notes: t.notes, area: t.area, project: t.project)
+      }
+    }, projects: projects, areas: areas)
+  }
+
+  func refresh(inbox: [SeptenaTask],
+               examples: () -> [TrainingExample],
+               projects: [Project],
+               areas: [Area]) {
+    ensureModel(examples: examples, projects: projects, areas: areas)
     guard let model = preparedModel, !model.keys.isEmpty else { suggestions = [:]; return }
 
     var next: [String: [Suggestion]] = [:]
@@ -113,7 +155,16 @@ final class SuggestionEngine {
   /// free-text query can run cheaply afterwards. Call once when a composer
   /// opens; `suggest(forText:)` then reuses the stored model per keystroke.
   func prepare(allTasks: [SeptenaTask], projects: [Project], areas: [Area]) {
-    ensureModel(allTasks: allTasks, projects: projects, areas: areas)
+    prepare(examples: {
+      allTasks.compactMap { t in
+        guard t.status != .cancelled, t.area != nil || t.project != nil else { return nil }
+        return TrainingExample(id: t.id, title: t.title, notes: t.notes, area: t.area, project: t.project)
+      }
+    }, projects: projects, areas: areas)
+  }
+
+  func prepare(examples: () -> [TrainingExample], projects: [Project], areas: [Area]) {
+    ensureModel(examples: examples, projects: projects, areas: areas)
   }
 
   /// Top area/project suggestion for freeform text (e.g. a task being typed),
@@ -137,21 +188,24 @@ final class SuggestionEngine {
 
   /// Assigned tasks only — inbox/logbook rows with no area/project don't
   /// contribute lexical signal to any filing target.
-  private func trainingCorpus(from allTasks: [SeptenaTask]) -> [SeptenaTask] {
-    allTasks.filter { $0.status != .cancelled && ($0.area != nil || $0.project != nil) }
+  private func trainingCorpus(from examples: [TrainingExample]) -> [TrainingExample] {
+    examples.filter { $0.area != nil || $0.project != nil }
   }
 
-  private func ensureModel(allTasks: [SeptenaTask],
+  private func ensureModel(examples: () -> [TrainingExample],
                            projects: [Project],
                            areas: [Area]) {
-    let corpus = trainingCorpus(from: allTasks)
+    let gen = Self.corpusGeneration.withLock { $0 }
+    if trainedGeneration == gen, preparedModel != nil { return }
+    let corpus = trainingCorpus(from: examples())
     let sig = corpusSignature(tasks: corpus, projects: projects, areas: areas)
+    trainedGeneration = gen
     if sig == cachedCorpusSignature, preparedModel != nil { return }
     cachedCorpusSignature = sig
     preparedModel = buildModel(allTasks: corpus, projects: projects, areas: areas)
   }
 
-  private func corpusSignature(tasks: [SeptenaTask],
+  private func corpusSignature(tasks: [TrainingExample],
                                projects: [Project],
                                areas: [Area]) -> UInt64 {
     var hasher = Hasher()
@@ -168,7 +222,7 @@ final class SuggestionEngine {
     return UInt64(bitPattern: Int64(hasher.finalize()))
   }
 
-  private func buildModel(allTasks: [SeptenaTask],
+  private func buildModel(allTasks: [TrainingExample],
                           projects: [Project],
                           areas: [Area]) -> Model {
     // Per-class token counts, class token totals, doc counts.
@@ -200,7 +254,7 @@ final class SuggestionEngine {
       train(key, tokenize(composite(p.title, p.notes)), isDoc: false)
     }
 
-    for t in allTasks where t.status != .cancelled {
+    for t in allTasks {
       let toks = tokenize(composite(t.title, t.notes))
       if let aid = t.area    { train("a:\(aid)", toks, isDoc: true) }
       if let pid = t.project { train("p:\(pid)", toks, isDoc: true) }
@@ -310,6 +364,8 @@ final class SuggestionEngine {
     rejectedTexts[key] = arr
     saveRejections()
     cachedCorpusSignature = nil
+    trainedGeneration = nil
+    Self.corpusGeneration.withLock { $0 &+= 1 }
   }
 
   // MARK: - Tokenize / math

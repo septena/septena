@@ -1,5 +1,6 @@
 #if !WIDGET_EXTENSION
 import Foundation
+import SeptenaSharedCore
 import SwiftData
 import WidgetKit
 #if canImport(UIKit)
@@ -48,7 +49,7 @@ enum TasksWidgetBuilder {
     let kind: TasksWidgetListKind
     let title: String
     let symbol: String
-    let tasks: [SeptenaTask]
+    let entries: [(task: SeptenaTask, membership: SeptenaSharedCore.TaskViewMembership?)]
   }
 
   static func build(
@@ -59,51 +60,106 @@ enum TasksWidgetBuilder {
   ) -> TasksWidgetSnapshot {
     let redacted = isRedacted ?? isAppLockRedacted()
     let structure = StructureCache.snapshot(in: context)
+    let shares = StructureCache.projectShares(in: context)
     let areaByID = Dictionary(uniqueKeysWithValues: structure.areas.map { ($0.id, $0) })
     let projectByID = Dictionary(uniqueKeysWithValues: structure.projects.map { ($0.id, $0) })
     let places = Places(areaByID: areaByID, projectByID: projectByID)
 
-    let (todayTasks, _) = LocalCache.todayAndTriage(in: context)
+    let activeProjects = structure.projects.filter { $0.status == .active }
+    let activeProjectIDs = Set(activeProjects.map(\.id))
+    let areaIDSet = Set(structure.areas.map(\.id))
 
-    // Inbox holds temporary decisions, not the day's work: the Today widget
-    // leaves it out, as the sidebar's Today count does (docs/WIDGETS_V2_SPEC.md §6.1).
-    let combinedToday = todayTasks.filter { !$0.isInTriageBand }
+    let openRows = StoreHealth.fetch(context, FetchDescriptor<TaskEntity>(
+      predicate: #Predicate { e in
+        e.deletedAt == nil && !e.pendingDeletion && e.statusRaw == "open"
+      }
+    ))
+    let dead = DeletedContainerLedger.snapshot()
+    let now = Date()
+    let nowInstant = SharedCoreValues.instant(now)
 
-    func smart(_ id: RegistryDestinationID, _ kind: TasksWidgetListKind, _ tasks: [SeptenaTask]) -> ListSource {
+    struct Entry {
+      let todayKey: Double
+      let orderKey: Double
+      let id: String
+      let task: SeptenaTask
+      let membership: SeptenaSharedCore.TaskViewMembership?
+    }
+
+    var todayEntries: [Entry] = []
+    var upcomingEntries: [Entry] = []
+    var anytimeEntries: [Entry] = []
+    var starredEntries: [Entry] = []
+    var byProject: [String: [Entry]] = [:]
+    var byArea: [String: [Entry]] = [:]
+
+    for e in openRows {
+      guard !e.isHeading, e.fadedAt == nil,
+            !DeletedContainerLedger.hides(area: e.area, project: e.project, in: dead) else { continue }
+      let m = e.listMembership(today: today, now: now, nowInstant: nowInstant, projectShares: shares)
+      let inToday = (m?.isOnToday == true) && (m?.inTriageBand != true)
+      let inUpcoming = m?.matchesUpcoming == true
+      let inAnytime = m?.matchesAnytime == true
+      let inStarred = e.starred
+      let tracked = m?.isTracked == true
+      let projectID: String? = (!tracked && e.project.map { activeProjectIDs.contains($0) } == true) ? e.project : nil
+      let areaID: String? = (!tracked && e.area.map { areaIDSet.contains($0) } == true) ? e.area : nil
+      guard inToday || inUpcoming || inAnytime || inStarred || projectID != nil || areaID != nil else { continue }
+      let task = SeptenaTask(e, projectShares: shares)
+      let entry = Entry(todayKey: TaskOrder.todayKey(e), orderKey: TaskOrder.key(e),
+                        id: e.id, task: task, membership: m)
+      if inToday { todayEntries.append(entry) }
+      if inUpcoming { upcomingEntries.append(entry) }
+      if inAnytime { anytimeEntries.append(entry) }
+      if inStarred { starredEntries.append(entry) }
+      if let projectID { byProject[projectID, default: []].append(entry) }
+      if let areaID { byArea[areaID, default: []].append(entry) }
+    }
+
+    func orderedByPosition(_ entries: [Entry]) -> [(task: SeptenaTask, membership: SeptenaSharedCore.TaskViewMembership?)] {
+      entries
+        .sorted { a, b in a.orderKey != b.orderKey ? a.orderKey < b.orderKey : a.id < b.id }
+        .map { ($0.task, $0.membership) }
+    }
+
+    let orderedToday = todayEntries
+      .sorted { a, b in a.todayKey != b.todayKey ? a.todayKey < b.todayKey : a.id < b.id }
+      .map { ($0.task, $0.membership) }
+
+    func smart(_ id: RegistryDestinationID, _ kind: TasksWidgetListKind,
+               _ rows: [(task: SeptenaTask, membership: SeptenaSharedCore.TaskViewMembership?)]) -> ListSource {
       ListSource(
         id: "smart:\(id.rawValue)", kind: kind,
         title: TasksWidgetListSummary.registryTitle(id), symbol: TasksWidgetListSummary.registrySymbol(id),
-        tasks: tasks)
+        entries: rows)
     }
 
     var sources: [ListSource] = [
-      smart(.today, .today, combinedToday),
-      smart(.upcoming, .upcoming, LocalCache.tasks(in: context, filter: .upcoming)),
-      smart(.anytime, .anytime, LocalCache.tasks(in: context, filter: .unscheduled)),
-      smart(.starred, .starred, LocalCache.tasks(in: context, filter: .starred)),
+      smart(.today, .today, orderedToday),
+      smart(.upcoming, .upcoming, orderedByPosition(upcomingEntries)),
+      smart(.anytime, .anytime, orderedByPosition(anytimeEntries)),
+      smart(.starred, .starred, orderedByPosition(starredEntries)),
     ]
 
-    for project in structure.projects where project.status == .active {
-      let projectTasks = LocalCache.tasks(in: context, filter: .project(project.id))
-        .filter { $0.status == .open && !$0.isHeading && $0.fadedAt == nil }
+    for project in activeProjects {
       sources.append(ListSource(
         id: TasksWidgetListSummary.projectID(project.id), kind: .project, title: project.title,
-        symbol: RegistryIcons.sfSymbol(for: "place.project"), tasks: projectTasks))
+        symbol: RegistryIcons.sfSymbol(for: "place.project"),
+        entries: orderedByPosition(byProject[project.id] ?? [])))
     }
 
     for area in structure.areas {
-      let areaTasks = LocalCache.tasks(in: context, filter: .area(area.id))
-        .filter { $0.status == .open && !$0.isHeading && $0.fadedAt == nil }
       sources.append(ListSource(
         id: TasksWidgetListSummary.areaID(area.id), kind: .area, title: area.title,
-        symbol: RegistryIcons.sfSymbol(for: "place.area"), tasks: areaTasks))
+        symbol: RegistryIcons.sfSymbol(for: "place.area"),
+        entries: orderedByPosition(byArea[area.id] ?? [])))
     }
 
     let doneRows: [SeptenaTask] = (placed.showsCompleted && !redacted) ? doneToday(in: context, today: today) : []
 
     var lists: [TasksWidgetListSummary] = sources.map { source in
       makeSummary(
-        source, key: source.id, tasks: source.tasks, today: today, redacted: redacted, places: places,
+        source, key: source.id, entries: source.entries, today: today, redacted: redacted, places: places,
         doneRows: source.kind == .today ? doneRows : [])
     }
     // One extra list per placed `(list, tag)` pair.
@@ -111,7 +167,7 @@ enum TasksWidgetBuilder {
       guard let source = sources.first(where: { $0.id == pair.listID }) else { continue }
       lists.append(makeSummary(
         source, key: TasksWidgetListSummary.key(listID: source.id, tagID: pair.tagID),
-        tasks: source.tasks.filter { $0.tags.contains(pair.tagID) }, today: today, redacted: redacted,
+        entries: source.entries.filter { $0.task.tags.contains(pair.tagID) }, today: today, redacted: redacted,
         places: places,
         doneRows: source.kind == .today ? doneRows.filter { $0.tags.contains(pair.tagID) } : []))
     }
@@ -155,7 +211,7 @@ enum TasksWidgetBuilder {
   private static func makeSummary(
     _ source: ListSource,
     key: String,
-    tasks: [SeptenaTask],
+    entries: [(task: SeptenaTask, membership: SeptenaSharedCore.TaskViewMembership?)],
     today: String,
     redacted: Bool,
     places: Places,
@@ -163,16 +219,18 @@ enum TasksWidgetBuilder {
   ) -> TasksWidgetListSummary {
     let items: [TasksWidgetTaskItem] = redacted
       ? []
-      : tasks.prefix(RegistryWidgets.maxItemsPerList).map { makeItem($0, today: today, places: places, box: nil) }
+      : entries.prefix(RegistryWidgets.maxItemsPerList).map {
+          makeItem($0.task, membership: $0.membership, today: today, places: places, box: nil)
+        }
     let doneItems: [TasksWidgetTaskItem] = redacted
       ? []
-      : doneRows.map { makeItem($0, today: today, places: places, box: .done) }
+      : doneRows.map { makeItem($0, membership: nil, today: today, places: places, box: .done) }
     return TasksWidgetListSummary(
       id: source.id,
       kind: source.kind,
       title: source.title,
       symbol: source.symbol,
-      count: tasks.count,
+      count: entries.count,
       items: items,
       key: key,
       inboxCount: 0,
@@ -184,6 +242,7 @@ enum TasksWidgetBuilder {
   /// by `TasksWidgetRowRules`, as the app draws its own rows.
   private static func makeItem(
     _ task: SeptenaTask,
+    membership: SeptenaSharedCore.TaskViewMembership?,
     today: String,
     places: Places,
     box: TasksWidgetBox?
@@ -191,7 +250,10 @@ enum TasksWidgetBuilder {
     let project = task.project.flatMap { places.projectByID[$0] }
     let areaID = task.area ?? project?.area
     let area = areaID.flatMap { places.areaByID[$0] }
-    let state = task.deadlineState(today: today)
+    let state = membership.map {
+      TaskListRules.deadlineState($0, hasDeadline: !(task.deadline ?? "").isEmpty)
+    } ?? task.deadlineState(today: today)
+    let onToday = (membership?.isOnToday ?? task.isOnToday) || (box == .done && task.today)
     let placeTitle = project?.title ?? area?.title
     return TasksWidgetTaskItem(
       id: task.id,
@@ -201,7 +263,7 @@ enum TasksWidgetBuilder {
       subtitle: placeTitle,
       timeBadge: formatTimeBadge(startTime: task.startTime, durationMinutes: task.durationMinutes),
       box: box ?? (task.isProposalBox ? .proposal : .open),
-      onToday: task.isOnToday || (box == .done && task.today),
+      onToday: onToday,
       faded: task.isFaded,
       repeats: task.recurrence != nil,
       inInbox: false,

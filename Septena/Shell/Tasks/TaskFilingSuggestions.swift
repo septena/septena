@@ -127,11 +127,11 @@ enum TaskFilingSuggestions {
           filter != .logbook, filter != .faded, filter != .recentlyDeleted else { return }
     if filter == .today || filter == .triage {
       engine.refresh(inbox: LocalCache.tasks(in: context, filter: .triage),
-                     allTasks: LocalCache.trainingTasks(in: context),
+                     examples: { LocalCache.trainingExamples(in: context) },
                      projects: projects,
                      areas: areas)
     } else {
-      engine.prepare(allTasks: LocalCache.trainingTasks(in: context),
+      engine.prepare(examples: { LocalCache.trainingExamples(in: context) },
                      projects: projects,
                      areas: areas)
     }

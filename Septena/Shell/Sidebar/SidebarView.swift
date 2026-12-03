@@ -67,12 +67,7 @@ struct SidebarRootView: View {
     _projects = State(initialValue: structure.projects)
     let agg = SidebarSeed.aggregate ?? {
       let token = StoreHealth.readToken()
-      let stats = TaskReads.dashboardStats(today: SeptenaDate.today,
-                                           now: Date(),
-                                           context: ctx)
-      var agg = Self.aggregate(tasks: LocalCache.liveAggregateEntities(in: ctx), today: SeptenaDate.today)
-      agg.counts = stats.counts
-      agg.doneTodayCount = stats.history.daily.last?.done ?? 0
+      let agg = Self.computeAggregate(in: ctx, today: SeptenaDate.today, now: Date())
       // Only memoize a pass in which every read succeeded — see `load()`. A
       // failed pass paints this frame from empty values, then `load()` fixes
       // it; memoizing it would make the zeros permanent.
@@ -1545,12 +1540,7 @@ struct SidebarRootView: View {
     // the next pass tries again.
     let token = StoreHealth.readToken()
     let structure = StructureCache.snapshot(in: modelContext)
-    let stats = TaskReads.dashboardStats(today: clock.today,
-                                         now: clock.now,
-                                         context: modelContext)
-    var agg = Self.aggregate(tasks: LocalCache.liveAggregateEntities(in: modelContext), today: clock.today)
-    agg.counts = stats.counts
-    agg.doneTodayCount = stats.history.daily.last?.done ?? 0
+    let agg = Self.computeAggregate(in: modelContext, today: clock.today, now: clock.now)
     guard !StoreHealth.readsFailed(since: token) else {
       SeptenaLog.error("[Sidebar] load aborted — a store read failed; keeping the last good counts")
       return
@@ -1575,65 +1565,76 @@ struct SidebarRootView: View {
     var repeatingCount: Int = 0
   }
 
-  /// Single-pass roll-up over the live tasks. Called once per load (and once
-  /// per process by init, when the SidebarSeed memo is still empty). Reads
-  /// entities (`LocalCache.liveAggregateEntities`), not row objects: a count
-  /// never needs the conversation or recurrence JSON a row object decodes.
-  private static func aggregate(tasks: [TaskEntity], today: String) -> Aggregate {
-    // Project progress = done / (done + open). Cancelled doesn't count
-    // toward either side of the ratio.
-    var done: [String: Int] = [:]
-    var total: [String: Int] = [:]
+  /// Single-pass roll-up over open tasks + memoized project ratios + today's
+  /// done count. Skips completed logbook history and evaluates `listMembership`
+  /// at most once per open task.
+  private static func computeAggregate(in context: ModelContext, today: String, now: Date) -> Aggregate {
+    let openRows = StoreHealth.fetch(context, FetchDescriptor<TaskEntity>(
+      predicate: #Predicate { e in
+        e.deletedAt == nil && !e.pendingDeletion && e.statusRaw == "open"
+      }
+    ))
+    let dead = DeletedContainerLedger.snapshot()
+    let nowInstant = SharedCoreValues.instant(now)
+    let shares = StructureCache.projectShares(in: context)
+
     var projOpen: [String: Int] = [:]
     // Area count = direct-in-area tasks ONLY. Nested projects render as
     // their own rows, so rolling them up would double-count.
     var areaDirectOpen: [String: Int] = [:]
     var inbox = 0, triage = 0, todayN = 0, upcoming = 0, unscheduled = 0, open = 0
     var starred = 0, faded = 0, review = 0, agent = 0, repeating = 0
-    let now = Date()
-    for t in tasks {
+
+    for t in openRows {
+      guard !t.isHeading,
+            !DeletedContainerLedger.hides(area: t.area, project: t.project, in: dead) else { continue }
       // Faded open tasks leave every count and project ratio (docs/TASK_FADE_SPEC.md §4).
-      if t.isFaded { faded += 1; continue }
-      if t.status == .open { open += 1 }
-      // A tracked task (ADR 0066) leaves its area and project lists, so it
-      // leaves their counts and the project ring too (as on the Mac sidebar).
-      let tracked = t.status == .open && t.isTracked
-      if let pid = t.project {
-        switch t.status {
-        case .done:                 done[pid, default: 0] += 1; total[pid, default: 0] += 1
-        case .open where tracked:   break
-        case .open:                 total[pid, default: 0] += 1; projOpen[pid, default: 0] += 1
-        case .cancelled, .checklistChecked, .repeatExpired: break
-        }
-      } else if let aid = t.area, t.status == .open, !tracked {
-        areaDirectOpen[aid, default: 0] += 1
-      }
-      guard t.status == .open else { continue }
-      // Smart-list buckets — mirror LocalCache.tasks(in:filter:) semantics.
+      if t.fadedAt != nil { faded += 1; continue }
+      open += 1
       if t.starred { starred += 1 }
-      // Check the raw columns first so only rows that carry JSON decode it.
-      if t.recurrenceUnit != nil, t.recurrence != nil { repeating += 1 }
-      if t.conversationJSON != nil || t.isWaiting {
-        let convo = t.conversation
+      if let unit = t.recurrenceUnit, Recurrence.Unit(rawValue: unit) != nil { repeating += 1 }
+      let waiting = t.isWaiting(projectShares: shares)
+      if t.conversationJSON != nil || waiting {
+        let convo = t.conversationJSON == nil ? TaskConvo() : t.conversation
         // Review shows both; only what waits on the user counts in its badge.
         // Waiting (docs/REVIEW_SPEC.md §6) shows but does not count.
-        if let group = convo.reviewGroup(at: now, waiting: t.isWaiting) {
+        if let group = convo.reviewGroup(at: now, waiting: waiting) {
           if group.countsInBadge { review += 1 } else { agent += 1 }
         }
       }
-      if t.isInInbox { inbox += 1 }
-      // The triage band (unratified) sits above Today and is excluded from it.
-      if t.isInTriageBand { triage += 1 }
-      if !t.isInTriageBand, t.isOnToday { todayN += 1 }
-      if t.isUpcoming { upcoming += 1 }
-      if t.isAnytime { unscheduled += 1 }
+      let m = t.listMembership(today: today, now: now, nowInstant: nowInstant, projectShares: shares)
+      // A tracked task (ADR 0066) leaves its area and project lists, so it
+      // leaves their counts and the project ring too (as on the Mac sidebar).
+      let tracked = m?.isTracked == true
+      if let pid = t.project {
+        if !tracked { projOpen[pid, default: 0] += 1 }
+      } else if let aid = t.area, !tracked {
+        areaDirectOpen[aid, default: 0] += 1
+      }
+      if TaskInbox.isUnfiled(area: t.area, project: t.project), !tracked { inbox += 1 }
+      if let m {
+        if m.inTriageBand {
+          triage += 1
+        } else if m.isOnToday {
+          todayN += 1
+        }
+        if m.matchesUpcoming { upcoming += 1 }
+        if m.matchesAnytime { unscheduled += 1 }
+      }
     }
-    // Lump the today-screen sum into `todayCount` and leave `reviewCount`
-    // at 0 — the sidebar shows the sum, so the tile looks identical
-    // whether the server splits 5/2 or we send 7/0.
-    let progress = total.reduce(into: [String: Double]()) { acc, kv in
-      acc[kv.key] = Double(done[kv.key] ?? 0) / Double(kv.value)
-    }
+
+    let progress = LocalCache.projectCompletionRatios(in: context)
+    let done = TaskStatus.done.rawValue
+    var doneDesc = FetchDescriptor<TaskEntity>(
+      predicate: #Predicate { e in
+        e.deletedAt == nil && !e.pendingDeletion && e.statusRaw == done && e.completedAt?.starts(with: today) == true
+      }
+    )
+    doneDesc.propertiesToFetch = [\.area, \.project, \.kind]
+    let doneTodayCount = StoreHealth.fetch(context, doneDesc).filter { e in
+      !e.isHeading && !DeletedContainerLedger.hides(area: e.area, project: e.project, in: dead)
+    }.count
+
     return Aggregate(
       counts: TasksCounts(today: today,
                           todayCount: todayN, reviewCount: 0,
@@ -1641,6 +1642,7 @@ struct SidebarRootView: View {
                           upcomingCount: upcoming,
                           unscheduledCount: unscheduled,
                           openCount: open),
+      doneTodayCount: doneTodayCount,
       projectProgress: progress,
       projectOpenCount: projOpen,
       areaOpenCount: areaDirectOpen,

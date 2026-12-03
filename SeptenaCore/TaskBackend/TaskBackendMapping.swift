@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 // Maps the local SwiftData mirror to task-backend rows (phase 1 import,
 // docs/SEPTENA_BACKEND.md §5 and §9). One function per entity. Every field the
@@ -41,20 +42,54 @@ struct BackendTurnsPlan: Sendable {
 }
 
 enum TaskBackendMapping {
-  // Computed, not stored: `Regex` is not Sendable. Extended delimiters
-  // because bare `/…/` literals need the Swift 6 language mode.
+  // Computed, not stored: `Regex` is not Sendable. Hot paths use the ASCII
+  // helpers below so fields never recompile a `Regex` per row.
   static var idPattern: Regex<Substring> { #/[A-Za-z0-9._:-]{1,128}/# }
   static var dayPattern: Regex<Substring> { #/[0-9]{4}-[0-9]{2}-[0-9]{2}/# }
   static var stampPattern: Regex<Substring> { #/[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}/# }
   static let notesMax = RegistryEntityLimits.notesMax
   static let maxAttachmentBytes: Int64 = RegistryEntityLimits.maxAttachmentBytes
 
+  private static let stampFormatter = OSAllocatedUnfairLock(uncheckedState: {
+    let f = ISO8601DateFormatter()
+    f.formatOptions = [.withInternetDateTime]
+    return f
+  }())
+
+  static func isValidID(_ s: String) -> Bool {
+    let bytes = s.utf8
+    guard !bytes.isEmpty, bytes.count <= 128 else { return false }
+    for b in bytes {
+      let ok = (b >= 65 && b <= 90) || (b >= 97 && b <= 122) || (b >= 48 && b <= 57)
+        || b == 46 || b == 95 || b == 58 || b == 45
+      if !ok { return false }
+    }
+    return true
+  }
+
+  static func isValidDay(_ s: String) -> Bool {
+    let b = Array(s.utf8)
+    guard b.count == 10 else { return false }
+    return isDigits(b, 0..<4) && b[4] == 45 && isDigits(b, 5..<7) && b[7] == 45 && isDigits(b, 8..<10)
+  }
+
+  static func hasValidStampPrefix(_ s: String) -> Bool {
+    let b = Array(s.utf8)
+    guard b.count >= 19 else { return false }
+    return isDigits(b, 0..<4) && b[4] == 45 && isDigits(b, 5..<7) && b[7] == 45 && isDigits(b, 8..<10)
+      && b[10] == 84 && isDigits(b, 11..<13) && b[13] == 58 && isDigits(b, 14..<16) && b[16] == 58
+      && isDigits(b, 17..<19)
+  }
+
+  private static func isDigits(_ bytes: [UInt8], _ range: Range<Int>) -> Bool {
+    for i in range where bytes[i] < 48 || bytes[i] > 57 { return false }
+    return true
+  }
+
   /// UTC ISO-8601 without fractions, e.g. `2026-11-19T10:00:00Z`. Passes both
   /// the stamp columns and the turn `ts` rule (`datetime({ offset: true })`).
   static func stamp(_ date: Date) -> String {
-    let f = ISO8601DateFormatter()
-    f.formatOptions = [.withInternetDateTime]
-    return f.string(from: date)
+    stampFormatter.withLockUnchecked { $0.string(from: date) }
   }
 
   // MARK: - Field checks
@@ -71,17 +106,17 @@ enum TaskBackendMapping {
     }
     mutating func id(_ name: String, _ v: String?) -> BackendJSON {
       guard let v else { return .null }
-      if v.wholeMatch(of: TaskBackendMapping.idPattern) == nil { problems.append("\(name) is not a valid id") }
+      if !TaskBackendMapping.isValidID(v) { problems.append("\(name) is not a valid id") }
       return .string(v)
     }
     mutating func day(_ name: String, _ v: String?) -> BackendJSON {
       guard let v else { return .null }
-      if v.wholeMatch(of: TaskBackendMapping.dayPattern) == nil { problems.append("\(name) \"\(v)\" is not YYYY-MM-DD") }
+      if !TaskBackendMapping.isValidDay(v) { problems.append("\(name) \"\(v)\" is not YYYY-MM-DD") }
       return .string(v)
     }
     mutating func stamp(_ name: String, _ v: String?) -> BackendJSON {
       guard let v else { return .null }
-      if v.prefixMatch(of: TaskBackendMapping.stampPattern) == nil || v.utf16.count > RegistryEntityLimits.stampMax {
+      if !TaskBackendMapping.hasValidStampPrefix(v) || v.utf16.count > RegistryEntityLimits.stampMax {
         problems.append("\(name) \"\(v)\" is not an ISO time")
       }
       return .string(v)
@@ -91,7 +126,7 @@ enum TaskBackendMapping {
       return .double(v)
     }
     mutating func rowID(_ v: String) {
-      if v.wholeMatch(of: TaskBackendMapping.idPattern) == nil { problems.append("id is not valid") }
+      if !TaskBackendMapping.isValidID(v) { problems.append("id is not valid") }
     }
   }
 
@@ -158,6 +193,8 @@ enum TaskBackendMapping {
   static func task(_ t: TaskEntity) -> Result<BackendRowPlan, TaskBackendIssue> {
     var c = Checker()
     c.rowID(t.id)
+    let tags = t.tagIDs
+    let recurrence = t.recurrenceUnit == nil ? nil : t.recurrence
     let fields: [String: BackendJSON] = [
       "title": c.text("title", t.title),
       "status": c.text("status", t.statusRaw, max: 32),
@@ -177,7 +214,7 @@ enum TaskBackendMapping {
       "waitingSince": c.day("waitingSince", t.waitingSince),
       "today": .bool(t.today),
       "starred": .bool(t.starred),
-      "tags": t.tagIDs.isEmpty ? .null : .array(t.tagIDs.map { .string($0) }),
+      "tags": tags.isEmpty ? .null : .array(tags.map { .string($0) }),
       "todaySetOn": c.day("todaySetOn", t.todaySetOn),
       "completedAt": c.stamp("completedAt", t.completedAt),
       "notes": c.text("notes", t.notes, max: notesMax),
@@ -195,12 +232,12 @@ enum TaskBackendMapping {
       "recurrenceSeriesID": c.text("recurrenceSeriesID", t.recurrenceSeriesID, max: 128),
       "recurrenceAnchorDate": c.day("recurrenceAnchorDate", t.recurrenceAnchorDate),
       "recurrenceWeekdays": {
-        guard let w = t.recurrence?.weekdays, !w.isEmpty else { return .null }
+        guard let w = recurrence?.weekdays, !w.isEmpty else { return .null }
         return .array(w.map { .int(Int64($0)) })
       }(),
       "recurrenceMonthDay": t.recurrenceMonthDay.map { .int(Int64($0)) } ?? .null,
       "recurrenceOrdinalWeekday": {
-        guard let ow = t.recurrence?.ordinalWeekday else { return .null }
+        guard let ow = recurrence?.ordinalWeekday else { return .null }
         return .object(["ordinal": .int(Int64(ow.ordinal)), "weekday": .int(Int64(ow.weekday))])
       }(),
       "reminderAt": c.text("reminderAt", t.reminderAt, max: 32),

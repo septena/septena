@@ -1,4 +1,5 @@
 import Foundation
+import os
 
 // Septena's synced settings (docs/SEPTENA_BACKEND.md §5.2 `settings`). Septena
 // syncs no CloudKit record, so the few account-wide settings it uses ride the
@@ -90,13 +91,13 @@ enum SeptaskSyncedSettings {
     case "agentCommentNotificationsByAgent":
       return s.agentCommentNotificationsByAgent.map { .object($0.mapValues { .string($0) }) } ?? .null
     case "tasksShowAging": return s.tasksShowAging.map { .bool($0) } ?? .null
-    case "fadeSweptAt": return s.fadeSweptAt.map { .string(stampFormatter.string(from: $0)) } ?? .null
+    case "fadeSweptAt": return s.fadeSweptAt.map { d in .string(stampBasicFormatter.withLockUnchecked { $0.string(from: d) }) } ?? .null
     case "fadeSweepDismissedOn": return .from(s.fadeSweepDismissedOn)
     case "getStartedDismissed": return s.getStartedDismissed.map { .bool($0) } ?? .null
     case "getStartedSteps": return s.getStartedSteps.map { .array($0.map { .string($0) }) } ?? .null
     case "upsellsSeen": return s.upsellsSeen.map { .array($0.map { .string($0) }) } ?? .null
     // A `Date` on device, an ISO instant on the wire (registry format "stamp").
-    case "onboardedAt": return s.onboardedAt.map { .string(stampFormatter.string(from: $0)) } ?? .null
+    case "onboardedAt": return s.onboardedAt.map { d in .string(stampBasicFormatter.withLockUnchecked { $0.string(from: d) }) } ?? .null
     case "accentColor": return .from(s.accentColor)
     case "canvasTexture": return .from(s.canvasTexture)
     case "textureIntensity": return s.textureIntensity.map { .int(Int64($0)) } ?? .null
@@ -115,18 +116,19 @@ enum SeptaskSyncedSettings {
     }
   }
 
-  /// Sets one key from a JSON value. False when the value has the wrong
-  /// shape (the field is then left as it was).
-  /// ISO 8601 with a zone, the backend's `stamp` pattern. Built per use:
+  /// ISO 8601 with a zone, the backend's `stamp` pattern. Locked because
   /// `ISO8601DateFormatter` is not `Sendable`.
-  private static var stampFormatter: ISO8601DateFormatter { ISO8601DateFormatter() }
+  private static let stampBasicFormatter = OSAllocatedUnfairLock(uncheckedState: ISO8601DateFormatter())
+  private static let stampFractionalFormatter = OSAllocatedUnfairLock(uncheckedState: {
+    let f = ISO8601DateFormatter()
+    f.formatOptions.insert(.withFractionalSeconds)
+    return f
+  }())
 
   /// The web and Android write fractional seconds; the formatter wants to know.
   private static func stamp(_ raw: String) -> Date? {
-    if let date = stampFormatter.date(from: raw) { return date }
-    let fractional = stampFormatter
-    fractional.formatOptions.insert(.withFractionalSeconds)
-    return fractional.date(from: raw)
+    if let date = stampBasicFormatter.withLockUnchecked({ $0.date(from: raw) }) { return date }
+    return stampFractionalFormatter.withLockUnchecked { $0.date(from: raw) }
   }
 
   @discardableResult

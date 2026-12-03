@@ -418,7 +418,7 @@ enum TaskJSONTransfer {
   /// A backup `stat_days` row, or nil when a field is missing or out of range.
   /// An unknown metric is kept: the core's summary leaves it out.
   private static func statDayRow(_ r: [String: Any]) -> StatDayRow? {
-    guard let day = nonEmptyString(r["day"]), day.wholeMatch(of: TaskBackendMapping.dayPattern) != nil,
+    guard let day = nonEmptyString(r["day"]), TaskBackendMapping.isValidDay(day),
           let metric = nonEmptyString(r["metric"]), metric.count <= 64,
           let count = intValue(r["count"]), count > 0 else { return nil }
     return StatDayRow(day: day, metric: metric, count: count)

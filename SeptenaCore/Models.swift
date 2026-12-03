@@ -1388,6 +1388,10 @@ enum SeptenaDate {
     return f
   }()
 
+  private static let startOfDayCache = OSAllocatedUnfairLock<
+    (day: String, tzSeconds: Int, date: Date)?
+  >(initialState: nil)
+
   static func parse(_ s: String?) -> Date? {
     guard let s, !s.isEmpty else { return nil }
     return formatter.date(from: String(s.prefix(10)))
@@ -1395,7 +1399,15 @@ enum SeptenaDate {
 
   /// Start of the calendar day for an ISO `yyyy-MM-dd` string in the current time zone.
   static func startOfDay(for today: String) -> Date? {
-    parse(today).map { Calendar.current.startOfDay(for: $0) }
+    let tzSeconds = TimeZone.current.secondsFromGMT()
+    if let hit = startOfDayCache.withLock({ $0 }),
+       hit.day == today, hit.tzSeconds == tzSeconds {
+      return hit.date
+    }
+    guard let parsed = parse(today) else { return nil }
+    let start = Calendar.current.startOfDay(for: parsed)
+    startOfDayCache.withLock { $0 = (today, tzSeconds, start) }
+    return start
   }
 
   static func format(_ d: Date?) -> String? {

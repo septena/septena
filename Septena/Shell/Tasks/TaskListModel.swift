@@ -279,6 +279,14 @@ final class TaskListModel {
       if !filingSuggestions.isEmpty { filingSuggestions = [:] }
       return
     }
+    if candidates.isEmpty {
+      if !filingSuggestions.isEmpty { filingSuggestions = [:] }
+      if case .area = filter {
+        // Area lists may still classify newly opened rows via context menu.
+      } else {
+        return
+      }
+    }
     TaskFilingSuggestions.prime(filter: filter, context: context, engine: engine,
                                 projects: projects, areas: areas)
     var fresh: [String: SuggestionEngine.Suggestion] = [:]

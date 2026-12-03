@@ -820,7 +820,7 @@ struct TaskRow: View {
   }
 
   private var todayAnchor: Date {
-    Calendar.current.startOfDay(for: SeptenaDate.parse(clock.today) ?? clock.now)
+    SeptenaDate.startOfDay(for: clock.today) ?? Calendar.current.startOfDay(for: clock.now)
   }
 
   private var isInactive: Bool {
@@ -921,9 +921,10 @@ struct TaskRow: View {
 
   @ViewBuilder private var cluster: some View {
     let task = trailingTask
+    let activeDateItem = dateItemID(task)
     if let accessory { accessory }
     ForEach(RegistryTaskRow.trailing) { item in
-      trailingItem(item, task: task)
+      trailingItem(item, task: task, activeDateItem: activeDateItem)
     }
     if let fromKind {
       Image(systemName: fromKind.sfSymbol)
@@ -937,7 +938,8 @@ struct TaskRow: View {
   /// One trailing item. Type-erased per item so the switch does not nest into
   /// one deep generic view type (the iOS launch stack trap in AGENTS.md).
   /// An item with no Apple equivalent yet draws nothing.
-  private func trailingItem(_ item: RegistryTaskRowItem, task: SeptenaTask) -> AnyView {
+  private func trailingItem(_ item: RegistryTaskRowItem, task: SeptenaTask,
+                            activeDateItem: RegistryTaskRowItemID?) -> AnyView {
     let isLive = task.status == .open && task.deletedAt == nil
     let font = Theme.taskRowFont(item.face)
     let muted = Theme.taskRowColor(item.color) ?? Theme.inkSecondary
@@ -954,7 +956,7 @@ struct TaskRow: View {
       else { return AnyView(EmptyView()) }
       return AnyView(TaskStatusPill(symbol: item.sfSymbol ?? "person", title: name, font: font))
     case .taskRowCompleted, .taskRowCancelled, .taskRowDeadline, .taskRowScheduled:
-      return dateItem(item, task: task)
+      return dateItem(item, task: task, activeDateItem: activeDateItem)
     case .taskRowTime:
       guard isLive, let slot = task.timeSlotLabel else { return AnyView(EmptyView()) }
       return AnyView(metaItem(item, text: slot, color: muted)
@@ -1071,18 +1073,23 @@ struct TaskRow: View {
   /// `cancelled` (`docs/TASK_FADE_SPEC.md` §5), a deadline → `deadline`, a
   /// When date → `scheduled`. Nil shows no date.
   private func dateItemID(_ task: SeptenaTask) -> RegistryTaskRowItemID? {
-    if task.status == .done, task.completedAt.flatMap({ SeptenaDate.parse(String($0.prefix(10))) }) != nil {
+    if task.status == .done, let done = task.completedAt,
+       done.count >= 10, TaskBackendMapping.isValidDay(String(done.prefix(10))) {
       return .taskRowCompleted
     }
     if task.status == .cancelled { return .taskRowCancelled }
-    if task.deadline.flatMap(SeptenaDate.parse) != nil { return .taskRowDeadline }
-    guard let scheduled = task.scheduled.flatMap(SeptenaDate.parse) else { return nil }
-    let schedDay = Calendar.current.startOfDay(for: scheduled)
-    let today = todayAnchor
+    if let due = task.deadline,
+       due.count >= 10, TaskBackendMapping.isValidDay(String(due.prefix(10))) {
+      return .taskRowDeadline
+    }
+    guard let scheduled = task.scheduled, scheduled.count >= 10 else { return nil }
+    let schedDay = String(scheduled.prefix(10))
+    guard TaskBackendMapping.isValidDay(schedDay) else { return nil }
+    let today = clock.today
     // On Today / Next, past/today When dates are noise (the row is already
     // on Today). On other lists, when the box shows the Today sun, a
     // today/past When date beside it says the same thing again.
-    let coveredBySun = TaskRowMarks.showsTodaySun(task, listIsToday: !showsTodayIndicator, today: clock.today)
+    let coveredBySun = TaskRowMarks.showsTodaySun(task, listIsToday: !showsTodayIndicator, today: today)
       && schedDay <= today
     return !coveredBySun && (showsTodayIndicator || schedDay > today) ? .taskRowScheduled : nil
   }
@@ -1091,8 +1098,9 @@ struct TaskRow: View {
   /// `docs/TASK_DATES_SPEC.md` R3 / R4: due today and overdue are both red,
   /// and the label says which. A red deadline is still a date: the flag and
   /// the mono face stay, only the color is the item's `alertColor`.
-  private func dateItem(_ item: RegistryTaskRowItem, task: SeptenaTask) -> AnyView {
-    guard dateItemID(task) == item.id else { return AnyView(EmptyView()) }
+  private func dateItem(_ item: RegistryTaskRowItem, task: SeptenaTask,
+                        activeDateItem: RegistryTaskRowItemID?) -> AnyView {
+    guard activeDateItem == item.id else { return AnyView(EmptyView()) }
     let muted = Theme.taskRowColor(item.color) ?? Theme.inkSecondary
     switch item.id {
     case .taskRowCompleted:
@@ -1108,7 +1116,7 @@ struct TaskRow: View {
     case .taskRowDeadline:
       guard let due = task.deadline.flatMap(SeptenaDate.parse) else { return AnyView(EmptyView()) }
       let red = Theme.taskRowColor(item.alertColor) ?? Theme.overdueRed
-      switch task.deadlineState(today: SeptenaDate.format(todayAnchor) ?? SeptenaDate.today) {
+      switch task.deadlineState(today: clock.today) {
       case .dueToday:
         return AnyView(metaItem(item, text: String(localized: "Today", comment: "Deadline label: due today"),
                                 color: red))

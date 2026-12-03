@@ -521,66 +521,85 @@ final class SeptaskKitSidebarController: NSViewController, NSOutlineViewDataSour
     rebuildDeferredForRename = false
     let snapshot = StructureCache.snapshot(in: context)
 
-    // Counts come from one live-task pass. The filter semantics below mirror
-    // `LocalCache.convert`, but sharing this snapshot avoids refetching the
-    // entire open table for every smart-list badge on every task edit. The
-    // pass reads entities, not row objects: a badge never needs the
-    // conversation or recurrence JSON that building a row object decodes.
-    let all = LocalCache.liveAggregateEntities(in: context)
-    // Faded open tasks leave every list count and project ratio (docs/TASK_FADE_SPEC.md §4).
-    let open = all.filter { $0.status == .open && !$0.isFaded }
-    let fadedCount = all.filter(\.isFaded).count
-    let starredCount = open.filter(\.starred).count
+    // Counts come from one open-task fetch + memoized project ratios +
+    // today's completions, computing `listMembership` at most once per open
+    // task and skipping historical logbook rows.
+    let openRows = StoreHealth.fetch(context, FetchDescriptor<TaskEntity>(
+      predicate: #Predicate { e in
+        e.deletedAt == nil && !e.pendingDeletion && e.statusRaw == "open"
+      }
+    ))
+    let dead = DeletedContainerLedger.snapshot()
     let today = SeptenaDate.today
-    let inboxCount = open.filter { $0.isInTriageBand }.count
-    let todayCount = open.filter { $0.isOnToday && !$0.isInTriageBand }.count
-    // One conversation decode per row that carries JSON. Review shows what
-    // waits on the user and agent work in progress (ADR 0046); only the
-    // first counts in its badge. A claim lease is backend wall-clock time.
     let now = Date()
-    var reviewCount = 0, agentCount = 0
-    for task in open where task.conversationJSON != nil || task.isWaiting {
-      guard let group = task.conversation.reviewGroup(at: now, waiting: task.isWaiting) else { continue }
-      if group.countsInBadge { reviewCount += 1 } else { agentCount += 1 }
-    }
-    let smartCounts: [TaskFilter: Int] = [
-      .review: reviewCount,
-      .upcoming: open.filter(\.isUpcoming).count,
-      .repeating: open.filter { $0.recurrenceUnit != nil && $0.recurrence != nil }.count,
-      .unscheduled: open.filter(\.isAnytime).count,
-      .starred: starredCount,
-    ]
-    // A tracked task (ADR 0066) leaves its area and project lists and their counts.
-    let listed = open.filter { !$0.isTracked }
-    let openByProject = Dictionary(grouping: listed.compactMap(\.project), by: { $0 })
-      .mapValues(\.count)
-    // An area's count is its DIRECT tasks only — the ones loose in the area,
-    // not in any of its projects. Nested projects render as their own rows
-    // with their own counts, so rolling them up would double-count (same
-    // rule the SwiftUI sidebar's `areaDirectOpen` follows).
-    let openByArea = Dictionary(grouping: listed.filter { $0.project == nil }
-                                  .compactMap(\.area), by: { $0 })
-      .mapValues(\.count)
-    // Project completion rings, same ratio the SwiftUI sidebar draws:
-    // done / (done + open), cancelled counted in neither.
-    var doneByProject: [String: Int] = [:]
-    for task in all where task.status == .done {
-      if let project = task.project { doneByProject[project, default: 0] += 1 }
-    }
-    var progressByProject: [String: Double] = [:]
-    for project in Set(openByProject.keys).union(doneByProject.keys) {
-      let done = doneByProject[project] ?? 0
-      let total = done + (openByProject[project] ?? 0)
-      progressByProject[project] = total > 0 ? Double(done) / Double(total) : 0
+    let nowInstant = SharedCoreValues.instant(now)
+    let shares = StructureCache.projectShares(in: context)
+
+    var fadedCount = 0
+    var starredCount = 0
+    var inboxCount = 0
+    var todayCount = 0
+    var upcomingCount = 0
+    var repeatingCount = 0
+    var unscheduledCount = 0
+    var reviewCount = 0
+    var agentCount = 0
+    var openByProject: [String: Int] = [:]
+    var openByArea: [String: Int] = [:]
+
+    for task in openRows {
+      guard !task.isHeading,
+            !DeletedContainerLedger.hides(area: task.area, project: task.project, in: dead) else { continue }
+      if task.fadedAt != nil { fadedCount += 1; continue }
+      if task.starred { starredCount += 1 }
+      if let unit = task.recurrenceUnit, Recurrence.Unit(rawValue: unit) != nil { repeatingCount += 1 }
+      let waiting = task.isWaiting(projectShares: shares)
+      if task.conversationJSON != nil || waiting {
+        let convo = task.conversationJSON == nil ? TaskConvo() : task.conversation
+        if let group = convo.reviewGroup(at: now, waiting: waiting) {
+          if group.countsInBadge { reviewCount += 1 } else { agentCount += 1 }
+        }
+      }
+      let m = task.listMembership(today: today, now: now, nowInstant: nowInstant, projectShares: shares)
+      if let m {
+        if m.inTriageBand {
+          inboxCount += 1
+        } else if m.isOnToday {
+          todayCount += 1
+        }
+        if m.matchesUpcoming { upcomingCount += 1 }
+        if m.matchesAnytime { unscheduledCount += 1 }
+      }
+      // A tracked task (ADR 0066) leaves its area and project lists and their counts.
+      guard m?.isTracked != true else { continue }
+      if let pid = task.project {
+        openByProject[pid, default: 0] += 1
+      } else if let aid = task.area {
+        openByArea[aid, default: 0] += 1
+      }
     }
 
+    let smartCounts: [TaskFilter: Int] = [
+      .review: reviewCount,
+      .upcoming: upcomingCount,
+      .repeating: repeatingCount,
+      .unscheduled: unscheduledCount,
+      .starred: starredCount,
+    ]
+    let progressByProject = LocalCache.projectCompletionRatios(in: context)
+
     // Logbook shows "completed TODAY" (matching the SwiftUI sidebar's
-    // `doneTodayCount`), not the full archive size — the archive can run to
-    // thousands of rows, and that number wouldn't mean anything useful in a
-    // sidebar badge anyway.
-    let doneTodayCount = all.filter {
-      ($0.status == .done || $0.status == .cancelled)
-        && ($0.completedAt ?? "").hasPrefix(today)
+    // `doneTodayCount`), not the full archive size.
+    var doneDesc = FetchDescriptor<TaskEntity>(
+      predicate: #Predicate { e in
+        e.deletedAt == nil && !e.pendingDeletion
+          && (e.statusRaw == "done" || e.statusRaw == "cancelled")
+          && e.completedAt?.starts(with: today) == true
+      }
+    )
+    doneDesc.propertiesToFetch = [\.area, \.project, \.kind]
+    let doneTodayCount = StoreHealth.fetch(context, doneDesc).filter { e in
+      !e.isHeading && !DeletedContainerLedger.hides(area: e.area, project: e.project, in: dead)
     }.count
 
     // Symbols come from `Route.filterIcon`; no separate Inbox row — loose
