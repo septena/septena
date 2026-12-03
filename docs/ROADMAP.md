@@ -5,7 +5,7 @@ milestone has a matching GitHub milestone on `septena/septena`; each phase
 is one issue there. Update this file when the order changes. Rules:
 `docs/README.md`.
 
-**Last updated:** 2026-12-01 (added the `Later` milestone).
+**Last updated:** 2026-12-03 (synced Launch status, Android parity, Admin console, and intake order).
 
 **Public roadmap.** An issue labelled `roadmap` appears on
 `septena.app/roadmap`. Its public copy and feature ID live in the site repo,
@@ -88,12 +88,10 @@ The task app ships as **Septena** (ADR 0007). Needs M1. Runs before M2
 - #49 (mz) trademark search for "Septena" (classes 9 and 42)
 - #3 privacy copy for the iCloud exit
 - #43 P3 Stripe for the web client waits for the web client (M3)
-- User stats & foundations (`docs/USER_STATS_SPEC.md`, ADR 0063): mz moved it
-  ahead of the queue on 2026-12-01, all four `ready-for-agent`: #817 ST0 core +
-  `registry/stats.json` → #820 ST1 `stat_days` store, sync & export → #56 ST2
-  Weekly Reflection → #818 ST3 Logbook Rhythm (open defaults: #819)
-- #118 move septena.app and every Septena worker to a dedicated Cloudflare
-  account (infrastructure, no milestone; must not start during a launch week)
+- User stats & foundations (`docs/USER_STATS_SPEC.md`, ADR 0063): `#817` ST0, `#820` ST1, `#56` ST2 (Weekly Reflection), and `#818` ST3 (Logbook Rhythm) shipped on `main` (2026-12-01–02); `#819` open defaults expire 2026-12-04.
+- Backend scale (`docs/adr/0074-backend-scales-by-sharding-global-objects.md`): `#1170` S1 (`IdentityStore` shards), `#1171` S2 (avatars in `TaskStore`), `#1172` S3 (DO IP limits & per-account budget), `#1173` S4 (scalable sweep), `#1174` S5 (`BACKEND_CAPACITY.md` + load script), `#1175` S6 (observability & alerts), `#1176` S7 (`SupportStore`).
+- Widgets v2 (`docs/WIDGETS_V2_SPEC.md`, ADR 0073): WV0–WV4 and WV8 shipped; remaining in Launch are `#1111` WV5 (Apple widget push/refresh), `#1112` WV6 (Apple Quick Add & Do widgets/controls), `#1113` WV7 (Watch complications), `#1116` WV11 (close-out), and `#1119` WV12 (Devices & Access folding).
+- `#118` done (2026-12-03): dedicated Cloudflare account move complete.
 
 Exit: a sandbox purchase turns on sync with protected annual renewal pricing,
 the stores and the site say "Septena", and the trademark search is clear.
@@ -245,6 +243,18 @@ GitHub milestone: `"M5 Breadth"`.
 - #65 Apple Watch · #51 Capture AI · #72–#74 Polish (drag to create, logbook by
   date, accessibility) · Public web links for projects (S4)
 
+### A — Android parity (`Launch` / `Next`)
+
+GitHub milestone: `"A Android parity"`. Spec: `docs/ENGINEERING_PLAN.md` phase A.
+Keeps Android feature-complete and visually aligned with iPhone; includes
+Widgets v2 `#1114` WV9 and `#1115` WV10 (`ready-for-agent`).
+
+### Admin console (`Launch`, operations)
+
+GitHub milestone: `"Admin console"`. Spec: `docs/ADMIN_CONSOLE_SPEC.md`, ADR
+0058. Tracks growth, funnels, revenue, retention, and service health metrics
+(`#644`–`#649`).
+
 ### Later — not planned yet
 
 GitHub milestone: `"Later"`.
@@ -261,9 +271,12 @@ public roadmap horizon, not this milestone.
 Keep `ready-for-agent` focused on Launch and M2 so automated runs do not pull
 M5 breadth items ahead of Launch and switcher readiness:
 
-1. **Build now (already specced):** user stats `#817` → `#820` → `#56` →
-   `#818` first (mz, 2026-12-01), then `#46`, `#47` (paywall + free mode), `#87`
-   (agents propose done), `#85` (directories, once free-tier agent policy is set).
+1. **Build now (already specced):** User Stats (`#817`–`#818`) are shipped; next
+   in Launch are Backend scale S1–S6 (`#1170`–`#1175`), Widgets v2
+   (`#1111`–`#1113`, `#1116`, `#1119`, plus Android `#1114`–`#1115`), `#889`
+   (Review group explanations), `#947` (Web/Windows registry copy), `#1090` /
+   `#1092` (row anatomy parity), `#87` (agents propose done), and `#85`
+   (directories, once free-tier policy is set). (`#46` is built; hand tests remain.)
 2. **Switcher features, in Lane A rank order:** `#97` (timed reminders) →
    `#126` (richer repeats) → `#76` (checklists) → `#130` (export) → `#132`
    (swipe actions) → `#96` (tags) → `#129` (widgets) → `#127` (star) → `#131`
