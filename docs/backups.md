@@ -100,7 +100,7 @@ before an account move.
 
 | Date | Day restored | Result |
 | --- | --- | --- |
-| (first run pending) | | |
+| 2026-12-03 | 2026-12-03 (first run, started with `backup.mjs run` after the deploy) | Passed. 7 objects restored into throwaway objects, every row count and row checksum equal: TaskStore 4 objects / 36,702 rows, ProjectStore 1 / 225, AccountStore 1 / 40, SupportStore 1 / 2. KV TOKENS 13 keys and CLIENTS 92 keys, checksums equal. Attachments 2 of 2. |
 
 ## Gaps
 
