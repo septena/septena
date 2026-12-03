@@ -548,14 +548,15 @@ export class ProjectStore extends DurableObject<Env> {
 
   /// Writes this object's tables as JSON to `key` in the backup bucket.
   async backupTo(key: string): Promise<BackupResult> {
-    return writeBackup(this.ctx.storage, this.env.BACKUPS, key);
+    return writeBackup(this.ctx.storage, this.env.BACKUPS, key, this.env.BACKUP_PUBLIC_KEY);
   }
 
   /// Replaces this object's tables with a backup. `throwaway` marks it as a
   /// restore test target first; only such an object can be discarded.
-  async restoreFrom(key: string, throwaway: boolean): Promise<RestoreResult> {
+  /// `secretKey` decrypts the file for this call only; it is never stored.
+  async restoreFrom(key: string, throwaway: boolean, secretKey?: string): Promise<RestoreResult> {
     this.migrate();
-    return restoreBackup(this.ctx.storage, this.env.BACKUPS, key, throwaway);
+    return restoreBackup(this.ctx.storage, this.env.BACKUPS, key, throwaway, secretKey);
   }
 
   /// Wipes a restore test target. Refuses any other object.

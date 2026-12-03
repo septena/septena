@@ -148,5 +148,15 @@ export interface Env {
   /// the production bucket. Unset: the backup does not run and the age check
   /// counts the `backup` failure kind.
   BACKUPS?: R2Bucket;
+  /// The backup encryption key (docs/backups.md, "Encryption"):
+  /// `sbk1-public:<x>`. A var, not a secret. Unset: no backup is written.
+  BACKUP_PUBLIC_KEY?: string;
+  /// The off-site copy (src/backups/remote.ts). Three secrets set by mz;
+  /// unset: the copy is skipped and logs `backup_remote_skipped`.
+  BACKUP_REMOTE_ACCOUNT_ID?: string;
+  BACKUP_REMOTE_ACCESS_KEY_ID?: string;
+  BACKUP_REMOTE_SECRET_ACCESS_KEY?: string;
+  /// The off-site bucket; default septena-backups-offsite.
+  BACKUP_REMOTE_BUCKET?: string;
   PAIRING: DurableObjectNamespace<PairingStore>; // one object per pending app-pairing code (src/shadow/)
 }
