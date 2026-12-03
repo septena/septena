@@ -10,8 +10,23 @@ import type { AccountSummary } from "../store/TaskStore.js";
 // the summaries that are older than REFRESH_AFTER_MS.
 
 export const REFRESH_AFTER_MS = 20 * 60 * 60 * 1000;
-export const SWEEP_LIMIT = 400;
+export const SWEEP_MIN_BATCH = 400;
+export const SWEEP_MAX_BATCH = 900;
+export const SWEEP_CRON_RUNS_PER_HOUR = 6;
+export const SWEEP_LIMIT = SWEEP_MIN_BATCH;
 const PARALLEL = 20;
+
+/// Scales the per-tick sweep batch so all accounts refresh within `windowMs`
+/// across `runsPerHour` ticks/hour, bounded within [SWEEP_MIN_BATCH, SWEEP_MAX_BATCH].
+export function sweepBatchSize(
+  accountCount: number,
+  windowMs = REFRESH_AFTER_MS,
+  runsPerHour = SWEEP_CRON_RUNS_PER_HOUR,
+): number {
+  const runsInWindow = Math.max(1, Math.floor((windowMs / (60 * 60 * 1000)) * runsPerHour));
+  const needed = Math.ceil(Math.max(0, accountCount) / runsInWindow);
+  return Math.min(SWEEP_MAX_BATCH, Math.max(SWEEP_MIN_BATCH, needed));
+}
 
 /// Accounts that last signed in before the identity table existed (#168): the
 /// trial marker and the purchase-token index both name them.
@@ -31,7 +46,7 @@ async function knownUserIds(env: Env): Promise<string[]> {
   return [...ids];
 }
 
-export async function refreshAccounts(env: Env, userIds: string[]): Promise<void> {
+export async function refreshAccounts(env: Env, userIds: string[], now = Date.now()): Promise<void> {
   const accounts = accountStoreFor(env);
   if (!accounts) return;
   for (let i = 0; i < userIds.length; i += PARALLEL) {
@@ -42,7 +57,7 @@ export async function refreshAccounts(env: Env, userIds: string[]): Promise<void
       if (r.status === "fulfilled") rows.push({ userId: batch[n], summary: r.value as AccountSummary | null });
       else logEvent("account_summary_failed", { userId: batch[n], error: String(r.reason) });
     });
-    await accounts.saveSummaries(rows);
+    await accounts.saveSummaries(rows, now);
   }
 }
 
@@ -51,9 +66,11 @@ export async function sweepAccounts(env: Env, olderThanMs = REFRESH_AFTER_MS, no
   const accounts = accountStoreFor(env);
   if (!accounts) return 0;
   if (await accounts.needsSeed()) await accounts.seedAccounts(await knownUserIds(env));
-  const ids = await accounts.accountsToRefresh(now - olderThanMs, SWEEP_LIMIT);
-  await refreshAccounts(env, ids);
-  logEvent("account_sweep", { accounts: ids.length });
+  const total = await accounts.accountCount();
+  const limit = sweepBatchSize(total, olderThanMs);
+  const ids = await accounts.accountsToRefresh(now - olderThanMs, limit);
+  await refreshAccounts(env, ids, now);
+  logEvent("account_sweep", { accounts: ids.length, total, limit });
   return ids.length;
 }
 

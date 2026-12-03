@@ -1,16 +1,12 @@
 import { Hono } from "hono";
 import type { Env } from "./env.js";
-import { logEvent } from "./util.js";
 import { MARK_SVG } from "./generated/brand.js";
 import { api } from "./api/routes.js";
 import { plusContinue, plusLanding, plusStart } from "./api/plusLinks.js";
 import { joinLanding } from "./api/shares.js";
 import { admin } from "./admin/routes.js";
-import { sweepAccounts } from "./admin/accounts.js";
-import { recordMetrics } from "./admin/metrics.js";
-import { sweepSupport } from "./support/routes.js";
-import { sweepTestFlight } from "./support/testflight.js";
-import { betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave, sweepBeta } from "./api/beta.js";
+import { runScheduled } from "./scheduled.js";
+import { betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave } from "./api/beta.js";
 import * as oauth from "./shadow/oauth.js";
 import * as agentSignup from "./shadow/agentSignup.js";
 import { previewMcpHandler } from "./shadow/mcp.js";
@@ -146,13 +142,7 @@ app.route("/admin", admin);
 
 export default {
   fetch: app.fetch,
-  async scheduled(_event, env) {
-    if (env.MAINTENANCE !== "true") {
-      await sweepAccounts(env);
-      await recordMetrics(env);
-      await sweepTestFlight(env).catch((e) => logEvent("testflight_feedback", { ok: false, error: String(e) }));
-      await sweepSupport(env);
-      await sweepBeta(env);
-    }
+  async scheduled(event, env) {
+    await runScheduled(event.cron, env);
   },
 } satisfies ExportedHandler<Env>;
