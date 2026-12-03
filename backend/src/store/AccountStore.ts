@@ -182,6 +182,7 @@ export class AccountStore extends DurableObject<Env> {
         refreshedAt INTEGER NOT NULL DEFAULT 0,
         summary     TEXT
       );
+      CREATE INDEX IF NOT EXISTS idx_account_index_refreshed ON account_index(refreshedAt, userId);
       CREATE TABLE IF NOT EXISTS store_meta (key TEXT PRIMARY KEY, value INTEGER NOT NULL);
       CREATE TABLE IF NOT EXISTS email_codes (
         email       TEXT PRIMARY KEY,
@@ -207,6 +208,14 @@ export class AccountStore extends DurableObject<Env> {
         updatedAt INTEGER NOT NULL
       );
     `);
+    if (this.sql.exec("SELECT 1 FROM store_meta WHERE key = 'accountIndexSyncedV1'").toArray().length === 0) {
+      this.ctx.storage.transactionSync(() => {
+        this.sql.exec(
+          "INSERT OR IGNORE INTO account_index (userId, createdAt) SELECT userId, MIN(createdAt) FROM identities GROUP BY userId",
+        );
+        this.sql.exec("INSERT OR REPLACE INTO store_meta (key, value) VALUES ('accountIndexSyncedV1', 1)");
+      });
+    }
     this.links.migrate();
     this.beta.migrate();
   }
@@ -279,6 +288,7 @@ export class AccountStore extends DurableObject<Env> {
         now,
         now,
       );
+      this.sql.exec("INSERT OR IGNORE INTO account_index (userId, createdAt) VALUES (?, ?)", userId, now);
       const row: IdentityRow = { key, provider: p, subject: s, userId, createdAt: now, updatedAt: now };
       return { userId, created: true, row };
     });
@@ -314,6 +324,7 @@ export class AccountStore extends DurableObject<Env> {
         now,
         now,
       );
+      this.sql.exec("INSERT OR IGNORE INTO account_index (userId, createdAt) VALUES (?, ?)", userId, now);
       const row: IdentityRow = { key, provider: p, subject: s, userId, createdAt: now, updatedAt: now };
       return { ok: true as const, created: true, row };
     });
@@ -521,11 +532,12 @@ export class AccountStore extends DurableObject<Env> {
     });
   }
 
+  accountCount(): number {
+    return this.sql.exec<{ n: number }>("SELECT COUNT(*) AS n FROM account_index").one().n;
+  }
+
   /// The accounts whose summary is older than `before`, oldest first.
   accountsToRefresh(before: number, limit: number): string[] {
-    this.sql.exec(
-      "INSERT OR IGNORE INTO account_index (userId, createdAt) SELECT userId, MIN(createdAt) FROM identities GROUP BY userId",
-    );
     return this.sql.exec<{ userId: string }>(
       "SELECT userId FROM account_index WHERE refreshedAt < ? ORDER BY refreshedAt, userId LIMIT ?", before, limit,
     ).toArray().map((r) => r.userId);

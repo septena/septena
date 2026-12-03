@@ -73,7 +73,7 @@ ASC_BETA_GROUP_ID = "d2c1fcf6-eee2-40e8-934c-a1d5b2b873b5"
 
 # Account summaries for the admin page (src/admin/accounts.ts).
 [triggers]
-crons = ["17 * * * *"]
+crons = ["17 * * * *", "*/10 * * * *"]
 
 # The website's signups, read by the admin page. septena-site owns the schema.
 [[d1_databases]]
