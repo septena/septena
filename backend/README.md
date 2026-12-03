@@ -29,6 +29,7 @@ that host gets `410 Gone`. LEARNINGS.md is mostly about that connector.
 | `src/shadow/` | The MCP connector: handler, pairing OAuth, tokens, writes, agent loop. |
 | `src/tools/` | Task tool definitions (`taskTools.ts`), view rules (`taskShared.ts`), pure write logic (`writeTasks.ts`). |
 | `src/rpc.ts`, `src/protocol.ts` | JSON-RPC envelope, dual-era MCP protocol. |
+| `src/backups/` | The daily backup of every Durable Object, the kept KV keys and the attachments to R2 `septena-backups`, and the restore (app repo `docs/backups.md`, `scripts/backup.mjs`). |
 
 ## Production deploy
 

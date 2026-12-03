@@ -71,7 +71,9 @@ EMAIL_SIGNIN = "true"
 ASC_APP_ID = "6836809027"
 ASC_BETA_GROUP_ID = "d2c1fcf6-eee2-40e8-934c-a1d5b2b873b5"
 
-# Account summaries for the admin page (src/admin/accounts.ts).
+# Every 10 minutes: account summaries for the admin page (src/admin/accounts.ts).
+# Hourly: metrics, support and beta sweeps and, from 03:00 UTC, the daily
+# backup (src/backups/run.ts). Dispatch: src/scheduled.ts.
 [triggers]
 crons = ["17 * * * *", "*/10 * * * *"]
 
@@ -152,6 +154,13 @@ name = "EMAIL"
 [[r2_buckets]]
 binding = "ATTACHMENTS"
 bucket_name = "septena-attachments"
+
+# The daily backup (#1197, docs/backups.md, src/backups/). Not the production
+# bucket: created with location hint ENAM (septena-attachments is WEUR). A
+# lifecycle rule on prefix backups/ expires objects after 30 days.
+[[r2_buckets]]
+binding = "BACKUPS"
+bucket_name = "septena-backups"
 
 # ---- Secrets (NOT in this file — set via `wrangler secret put`) ----
 # SESSION_SIGNING_KEY — 32-byte base64 (openssl rand -base64 32); signs the

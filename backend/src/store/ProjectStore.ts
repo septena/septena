@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "../env.js";
+import { discardRestoreTest, restoreBackup, writeBackup, type BackupResult, type RestoreResult } from "../backups/snapshot.js";
 import { logEvent, randomId, sha256Base64Url } from "../util.js";
 import { storeFor } from "../api/session.js";
 import { ENTITY_LIMITS } from "../generated/registries.js";
@@ -541,6 +542,25 @@ export class ProjectStore extends DurableObject<Env> {
       return;
     }
     await this.deliver();
+  }
+
+  // ---- backup and restore (#1197, docs/backups.md, src/backups/) ----
+
+  /// Writes this object's tables as JSON to `key` in the backup bucket.
+  async backupTo(key: string): Promise<BackupResult> {
+    return writeBackup(this.ctx.storage, this.env.BACKUPS, key);
+  }
+
+  /// Replaces this object's tables with a backup. `throwaway` marks it as a
+  /// restore test target first; only such an object can be discarded.
+  async restoreFrom(key: string, throwaway: boolean): Promise<RestoreResult> {
+    this.migrate();
+    return restoreBackup(this.ctx.storage, this.env.BACKUPS, key, throwaway);
+  }
+
+  /// Wipes a restore test target. Refuses any other object.
+  async discardRestoreTest(): Promise<boolean> {
+    return discardRestoreTest(this.ctx.storage);
   }
 }
 

@@ -124,6 +124,7 @@ import { companionRest } from "./companionRest.js";
 import { betaJoin, betaJoinPreflight, betaProgress, betaState, publicTestimonials, zBetaProgressBody, zBetaQuery } from "./beta.js";
 import { ERROR_FORMAT_HEADER, envelopeResponse } from "../errors.js";
 import { WIDGET_PLATFORMS, isValidPushTokenFor, isWidgetPlatform, normalizePushToken } from "./widgetPush.js";
+import { BACKUP_STORES, restoreOne, runBackup, runRestoreTest, type BackupStore } from "../backups/run.js";
 
 // Task backend API, mounted at /v1 (docs/SEPTENA_BACKEND.md in the app repo).
 // Phase 0: no app or MCP tool calls this yet. The live connector is unchanged.
@@ -1553,6 +1554,55 @@ api.post("/admin/copy/:userId/import/end", async (c) => {
   const store = await copyStore(c);
   if (store instanceof Response) return store;
   return c.json({ tables: await store.copyImportEnd() });
+});
+
+// ---- admin: backups (#1197, docs/backups.md) ----
+// Same gate as the grant routes. `run` does one backup tick now, also before
+// 03:00 UTC. `restore-test` restores the newest backup into throwaway objects
+// and compares counts; it writes no production data. `restore` restores one
+// object: into a throwaway object, or over the live one when `confirm`
+// repeats the id (scripts/backup-restore.mjs).
+
+const zBackupDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+api.post("/admin/backups/run", async (c) => {
+  if (!c.env.ADMIN_TOKEN) return c.notFound();
+  if (!(await adminAllowed(c))) return c.json({ error: "forbidden" }, 403);
+  if (!c.env.BACKUPS) return c.json({ error: "not_configured" }, 503);
+  return c.json(await runBackup(c.env, Date.now(), { force: true }));
+});
+
+api.post("/admin/backups/restore-test", async (c) => {
+  if (!c.env.ADMIN_TOKEN) return c.notFound();
+  if (!(await adminAllowed(c))) return c.json({ error: "forbidden" }, 403);
+  const body = await parse(c, z.object({
+    day: zBackupDay.optional(),
+    limit: z.number().int().min(0).max(500).optional(),
+  }).strict());
+  if (body instanceof Response) return body;
+  const report = await runRestoreTest(c.env, body);
+  return report ? c.json(report) : c.json({ error: "no_backup" }, 404);
+});
+
+api.post("/admin/backups/restore", async (c) => {
+  if (!c.env.ADMIN_TOKEN) return c.notFound();
+  if (!(await adminAllowed(c))) return c.json({ error: "forbidden" }, 403);
+  const body = await parse(c, z.object({
+    day: zBackupDay,
+    store: z.enum(BACKUP_STORES as unknown as [BackupStore, ...BackupStore[]]),
+    id: z.string().regex(/^[A-Za-z0-9:_.-]{1,128}$/),
+    target: z.enum(["throwaway", "live"]),
+    confirm: z.string().optional(),
+  }).strict());
+  if (body instanceof Response) return body;
+  if (body.target === "live" && body.confirm !== body.id) return c.json({ error: "confirm_required" }, 400);
+  try {
+    const result = await restoreOne(c.env, body.day, body.store, body.id, body.target);
+    logEvent("backup_restore", { day: body.day, store: body.store, id: body.id, target: body.target, ok: result.ok });
+    return c.json(result);
+  } catch (error) {
+    return c.json({ error: "restore_failed", detail: String(error) }, 409);
+  }
 });
 
 // ---- private read-only iCal feed (docs/TASK_TIMES_AND_ICAL_SPEC.md §3, #166) ----

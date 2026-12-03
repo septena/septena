@@ -240,6 +240,9 @@ export const INTERNAL_ROUTES: Array<{ method: Method | "OPTIONS"; path: string; 
   { method: "POST", path: "/admin/copy/:userId/import/begin", why: "Operator only (account move)." },
   { method: "POST", path: "/admin/copy/:userId/import", why: "Operator only (account move)." },
   { method: "POST", path: "/admin/copy/:userId/import/end", why: "Operator only (account move)." },
+  { method: "POST", path: "/admin/backups/run", why: "Operator only (backups, #1197)." },
+  { method: "POST", path: "/admin/backups/restore-test", why: "Operator only (backups, #1197)." },
+  { method: "POST", path: "/admin/backups/restore", why: "Operator only (backups, #1197)." },
 ];
 
 const SECURITY: Record<Auth, Array<Record<string, string[]>>> = {

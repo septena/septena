@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "../env.js";
+import { discardRestoreTest, restoreBackup, writeBackup, type BackupResult, type RestoreResult } from "../backups/snapshot.js";
 import { randomId, sha256Base64Url } from "../util.js";
 import type { AccountSummary } from "./TaskStore.js";
 import { PlusLinks, type PlusLink, type PlusLinkClaim, type PlusLinkInput, type PlusLinkUse } from "./plusLinks.js";
@@ -802,5 +803,30 @@ export class AccountStore extends DurableObject<Env> {
       const ids = new Set(this.beta.planLinkIds());
       return this.links.uses().filter((u) => ids.has(u.linkId) && u.revokedAt === null).map((u) => ({ linkId: u.linkId, userId: u.userId }));
     });
+  }
+
+  // ---- backup and restore (#1197, docs/backups.md, src/backups/) ----
+
+  /// Writes this object's tables as JSON to `key` in the backup bucket.
+  async backupTo(key: string): Promise<BackupResult> {
+    return writeBackup(this.ctx.storage, this.env.BACKUPS, key);
+  }
+
+  /// Replaces this object's tables with a backup. `throwaway` marks it as a
+  /// restore test target first; only such an object can be discarded.
+  async restoreFrom(key: string, throwaway: boolean): Promise<RestoreResult> {
+    return restoreBackup(this.ctx.storage, this.env.BACKUPS, key, throwaway);
+  }
+
+  /// Wipes a restore test target. Refuses any other object.
+  async discardRestoreTest(): Promise<boolean> {
+    return discardRestoreTest(this.ctx.storage);
+  }
+
+  /// Every account the daily backup covers: the index and the identity table.
+  backupUserIds(): string[] {
+    return this.sql.exec<{ userId: string }>(
+      "SELECT userId FROM account_index UNION SELECT userId FROM identities ORDER BY 1",
+    ).toArray().map((r) => r.userId);
   }
 }

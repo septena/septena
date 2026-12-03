@@ -211,9 +211,21 @@ export function ensureSession(store: Awaited<ReturnType<typeof createTestTaskSto
   if (!store.authorizeSession(sid, null)) store.createSession(`h-${sid}`, Date.now() + 86_400_000, sid);
 }
 
+/// The storage calls a backup restore test makes on a throwaway object
+/// (src/backups/snapshot.ts `discardRestoreTest`).
+function throwawayStorage(db: DatabaseSync) {
+  return {
+    async deleteAlarm() {},
+    async deleteAll() {
+      const tables = db.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[];
+      for (const { name } of tables) db.exec(`DROP TABLE "${name}"`);
+    },
+  };
+}
+
 /// Creates a real `AccountStore` instance backed by an in-memory SQLite
 /// database. Pass `existing` to simulate a Durable Object restart on stored data.
-export async function createTestAccountStore(existing?: DatabaseSync) {
+export async function createTestAccountStore(existing?: DatabaseSync, env: Record<string, unknown> = {}) {
   installWorkerTestHooks();
   const { AccountStore } = await import("../src/store/AccountStore.ts");
   const db = existing ?? new DatabaseSync(":memory:");
@@ -243,12 +255,13 @@ export async function createTestAccountStore(existing?: DatabaseSync) {
     },
   };
 
-  const store = new AccountStore(ctx as never, {} as never);
+  Object.assign(ctx.storage, throwawayStorage(db));
+  const store = new AccountStore(ctx as never, env as never);
   return { store, db };
 }
 
 /// Creates a real `SupportStore` (src/support/store.ts) on in-memory SQLite.
-export async function createTestSupportStore(existing?: DatabaseSync) {
+export async function createTestSupportStore(existing?: DatabaseSync, env: Record<string, unknown> = {}) {
   installWorkerTestHooks();
   const { SupportStore } = await import("../src/support/store.ts");
   const db = existing ?? new DatabaseSync(":memory:");
@@ -258,7 +271,25 @@ export async function createTestSupportStore(existing?: DatabaseSync) {
       return fn();
     },
   };
-  const store = new SupportStore(ctx as never, {} as never);
+  let inTx = false;
+  Object.assign(ctx.storage, throwawayStorage(db), {
+    transactionSync<T>(fn: () => T): T {
+      if (inTx) return fn();
+      inTx = true;
+      db.exec("BEGIN");
+      try {
+        const out = fn();
+        db.exec("COMMIT");
+        return out;
+      } catch (err) {
+        db.exec("ROLLBACK");
+        throw err;
+      } finally {
+        inTx = false;
+      }
+    },
+  });
+  const store = new SupportStore(ctx as never, env as never);
   return { store, db };
 }
 

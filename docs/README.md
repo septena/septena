@@ -127,6 +127,7 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 | [COMPANION_DEVICES_SPEC.md](COMPANION_DEVICES_SPEC.md) | building (ADR 0034, ADR 0035): needs-you views, limited session, live nudge, voice for the watch and the desk orb |
 | [WEB_CLIENT_SPEC.md](WEB_CLIENT_SPEC.md) | proposal (#21); WB2 uses the Rust core's WASM (ADR 0025) |
 | [CLOUDFLARE_ACCOUNT_MOVE.md](CLOUDFLARE_ACCOUNT_MOVE.md) | accepted; ADR 0018 |
+| [backups.md](backups.md) | accepted (#1197): the daily backup of Durable Objects, KV and attachments, the inventory, restore and the restore test |
 | [ANDROID_CLIENT_SPEC.md](ANDROID_CLIENT_SPEC.md) | accepted (#20); shared Kotlin core for Windows; rules move to the Rust core in C1 (ADR 0025) |
 | [WINDOWS_IMPLEMENTATION_PLAN.md](WINDOWS_IMPLEMENTATION_PLAN.md) | building (#136); fixture spike, Win365 acceptance and implementation assignments |
 | [SHARED_CORE_SPEC.md](SHARED_CORE_SPEC.md) | accepted (ADR 0025); C0 and C5 done, C4 in progress (#250): one Rust core for rules and sync decisions |
