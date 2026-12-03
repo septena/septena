@@ -14847,6 +14847,48 @@
         }
       }
     },
+    "Delete from Reminders" : {
+      "comment" : "Generated from registry settings.copy.reminders_inbox.menuDelete.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus Erinnerungen löschen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminar de Recordatorios"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer de Rappels"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina da Promemoria"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verwijder uit Herinneringen"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagar dos Lembretes"
+          }
+        }
+      }
+    },
     "Delete Permanently" : {
       "comment" : "SeptaskKit localization pass 2026-08-09",
       "localizations" : {
@@ -15050,6 +15092,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Apagar tarefas"
+          }
+        }
+      }
+    },
+    "Delete this reminder?" : {
+      "comment" : "Generated from registry surfaces.prompts.items.deleteReminder.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Erinnerung löschen?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Eliminar este recordatorio?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer ce rappel ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eliminare questo promemoria?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze herinnering verwijderen?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apagar este lembrete?"
           }
         }
       }
@@ -21209,6 +21293,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Se o navegador mostrar um código, digite em Ajustes ▸ Agentes. Lá você também pode conectar depois."
+          }
+        }
+      }
+    },
+    "Ignore" : {
+      "comment" : "Generated from registry settings.copy.reminders_inbox.menuIgnore.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorer"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignora"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Negeer"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ignorar"
           }
         }
       }
@@ -33721,6 +33847,48 @@
         }
       }
     },
+    "Reminder ignored" : {
+      "comment" : "Generated from registry surfaces.toasts.templates.ignoredReminder.format. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erinnerung ignoriert"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recordatorio ignorado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rappel ignoré"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Promemoria ignorato"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Herinnering genegeerd"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lembrete ignorado"
+          }
+        }
+      }
+    },
     "Reminder…" : {
       "comment" : "Generated from registry actions.actions.task.reminder.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -44229,6 +44397,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Questo progetto è stato eliminato o non è più disponibile."
+          }
+        }
+      }
+    },
+    "This removes it from Apple Reminders. You can’t undo this." : {
+      "comment" : "Generated from registry surfaces.prompts.items.deleteReminder.message. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sie wird aus Apple Erinnerungen entfernt. Das lässt sich nicht widerrufen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se quitará de Recordatorios de Apple. No se puede deshacer."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il sera retiré de Rappels d’Apple. Cette action est irréversible."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verrà rimosso da Promemoria di Apple. L’operazione non si può annullare."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ze wordt uit Apple Herinneringen verwijderd. Je kunt dit niet ongedaan maken."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ele será removido dos Lembretes da Apple. Não é possível desfazer."
           }
         }
       }

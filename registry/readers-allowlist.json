@@ -217,6 +217,10 @@
       "reason": "Android AreasProjectsScreen deletes projects without using RegistryPromptIds.DELETE_PROJECT yet.",
       "issue": "#367"
     },
+    "RegistryPromptIds.DELETE_REMINDER": {
+      "reason": "Apple-only: Apple Reminders delete confirmation (import.reminders is not_applicable on Android).",
+      "issue": "#180"
+    },
     "RegistrySettingKeys.TELEMETRY_LEVEL": {
       "reason": "Retired setting (#436); no client reads it.",
       "issue": "#436"

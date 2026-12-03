@@ -905,5 +905,10 @@
   "Show Inbox": "Eingang anzeigen",
   "Include unfiled Inbox tasks and agent proposals on companion displays.": "Unsortierte Eingangsaufgaben und Agentenvorschläge auf Begleitdisplays anzeigen.",
   "Show 24-hour day ring": "24-Stunden-Tagesring anzeigen",
-  "Display a solar 24-hour ring with your calendar blocks inside Today.": "Zeigt in Heute einen solaren 24-Stunden-Ring mit deinen Kalenderblöcken."
+  "Display a solar 24-hour ring with your calendar blocks inside Today.": "Zeigt in Heute einen solaren 24-Stunden-Ring mit deinen Kalenderblöcken.",
+  "Ignore": "Ignorieren",
+  "Delete from Reminders": "Aus Erinnerungen löschen",
+  "Delete this reminder?": "Diese Erinnerung löschen?",
+  "This removes it from Apple Reminders. You can’t undo this.": "Sie wird aus Apple Erinnerungen entfernt. Das lässt sich nicht widerrufen.",
+  "Reminder ignored": "Erinnerung ignoriert"
 }

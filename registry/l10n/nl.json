@@ -905,5 +905,10 @@
   "Show Inbox": "Inbox tonen",
   "Include unfiled Inbox tasks and agent proposals on companion displays.": "Neem niet-geordende Inbox-taken en agentvoorstellen op companion-schermen op.",
   "Show 24-hour day ring": "24-uurs dagring tonen",
-  "Display a solar 24-hour ring with your calendar blocks inside Today.": "Toont een 24-uurs zonnering met je agendablokken in Vandaag."
+  "Display a solar 24-hour ring with your calendar blocks inside Today.": "Toont een 24-uurs zonnering met je agendablokken in Vandaag.",
+  "Ignore": "Negeer",
+  "Delete from Reminders": "Verwijder uit Herinneringen",
+  "Delete this reminder?": "Deze herinnering verwijderen?",
+  "This removes it from Apple Reminders. You can’t undo this.": "Ze wordt uit Apple Herinneringen verwijderd. Je kunt dit niet ongedaan maken.",
+  "Reminder ignored": "Herinnering genegeerd"
 }

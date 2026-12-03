@@ -138,8 +138,29 @@ final class RemindersBridge {
       try delete(reminders)
     } else {
       for r in reminders { importedIDs.insert(r.calendarItemIdentifier) }
-      UserDefaults.standard.set(Array(importedIDs), forKey: Self.importedKey)
+      saveImportedIDs()
     }
+  }
+
+  // MARK: - Ignore
+
+  private static let ignoredKey = "septena.reminders.ignoredIDs"
+
+  /// Ids of reminders the user ignored. They stay in Reminders and Septena
+  /// does not show or import them. Per device, like `importedIDs`.
+  @ObservationIgnored private var ignoredIDs: Set<String> =
+    Set(UserDefaults.standard.stringArray(forKey: ignoredKey) ?? [])
+
+  /// Hide a reminder, or show it again (Undo). The change notification makes
+  /// every mounted reminders list read again.
+  func setIgnored(_ ignored: Bool, id: String) {
+    if ignored { ignoredIDs.insert(id) } else { ignoredIDs.remove(id) }
+    UserDefaults.standard.set(Array(ignoredIDs), forKey: Self.ignoredKey)
+    NotificationCenter.default.post(name: .EKEventStoreChanged, object: store)
+  }
+
+  private func saveImportedIDs() {
+    UserDefaults.standard.set(Array(importedIDs), forKey: Self.importedKey)
   }
 
   /// Most recent auto-imports, newest first, capped at `logCap`. Surfaced in
@@ -220,7 +241,7 @@ final class RemindersBridge {
   /// cancel the request rather than leak a suspended task forever.
   private static let fetchTimeout: Duration = .seconds(10)
 
-  /// Incomplete reminders from `calendar` not imported before, in the order Reminders returns them.
+  /// Incomplete reminders from `calendar` not imported or ignored before, in the order Reminders returns them.
   /// Uses `predicateForReminders(in:)` and filters in-process — the
   /// `predicateForIncompleteReminders(withDueDateStarting:ending:…)` variant
   /// inconsistently drops items without a due date across OS versions.
@@ -231,13 +252,13 @@ final class RemindersBridge {
   /// store that never calls back can't strand this continuation.
   func pendingReminders(in calendar: EKCalendar) async -> [EKReminder] {
     let predicate = store.predicateForReminders(in: [calendar])
-    let imported = importedIDs
+    let hidden = importedIDs.union(ignoredIDs)
     return await withCheckedContinuation { cont in
       let resume = ResumeOnce()
       let request = store.fetchReminders(matching: predicate) { results in
         guard resume.claim() else { return }
         cont.resume(returning: (results ?? []).filter {
-          !$0.isCompleted && !imported.contains($0.calendarItemIdentifier)
+          !$0.isCompleted && !hidden.contains($0.calendarItemIdentifier)
         })
       }
       Task { [store, request] in

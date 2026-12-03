@@ -654,6 +654,11 @@ final class SeptaskKitTaskListController: NSViewController {
         self.buildLoggedFooterMenu().popUp(positioning: nil, at: point, in: tableView)
         return
       }
+      // A pending reminder has its own menu: it is not a task yet.
+      if self.rows.indices.contains(row), case .reminder(let item, _) = self.rows[row] {
+        self.buildReminderMenu(item.id).popUp(positioning: nil, at: point, in: tableView)
+        return
+      }
       // Only a TASK row has a task menu. A header, an event, the "New task"
       // line or a reminder used to get the full menu, with every command
       // aimed at whatever happened to be selected elsewhere. On a project
@@ -5906,6 +5911,59 @@ final class SeptaskKitTaskListController: NSViewController {
     }
   }
 
+  /// Import, Ignore, Delete: the SwiftUI reminder row's menu.
+  private func buildReminderMenu(_ id: String) -> NSMenu {
+    let menu = NSMenu()
+    menu.autoenablesItems = false
+    let busy = bulkImportingReminders || importingReminderID != nil
+    func add(_ copyID: String, _ symbol: String, _ action: Selector) {
+      let item = NSMenuItem(title: RegistrySettings.copy("reminders_inbox", copyID),
+                            action: action, keyEquivalent: "")
+      item.target = self
+      item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+      item.representedObject = id
+      item.isEnabled = !busy
+      menu.addItem(item)
+    }
+    add("menuImport", "arrow.down", #selector(menuImportReminder(_:)))
+    add("menuIgnore", "eye.slash", #selector(menuIgnoreReminder(_:)))
+    menu.addItem(.separator())
+    add("menuDelete", "trash", #selector(menuDeleteReminder(_:)))
+    return menu
+  }
+
+  @objc private func menuImportReminder(_ sender: NSMenuItem) {
+    guard let id = sender.representedObject as? String else { return }
+    importReminder(id)
+  }
+
+  @objc private func menuIgnoreReminder(_ sender: NSMenuItem) {
+    guard let id = sender.representedObject as? String else { return }
+    RemindersBridge.shared.setIgnored(true, id: id)
+    reminderPairs.removeAll { $0.view.id == id }
+    reload()
+    toastStore.show(RegistryToasts.ignoredReminder()) { [weak self] in
+      RemindersBridge.shared.setIgnored(false, id: id)
+      self?.refreshReminders()
+    }
+  }
+
+  @objc private func menuDeleteReminder(_ sender: NSMenuItem) {
+    guard let id = sender.representedObject as? String,
+          let pair = reminderPairs.first(where: { $0.view.id == id }) else { return }
+    KitPrompt.confirmDestructive(RegistryPrompts.prompt(.deleteReminder),
+                                 in: view.window) { [weak self] in
+      do {
+        try RemindersBridge.shared.delete([pair.reminder])
+      } catch {
+        SeptenaLog.error("Reminders delete", error)
+        return
+      }
+      self?.reminderPairs.removeAll { $0.view.id == id }
+      self?.reload()
+    }
+  }
+
   /// New Task in Section: a titleless row filed under the selected heading,
   /// open for typing — the same as the SwiftUI page's heading menu.
   private func createTaskUnderSelectedHeading() {
@@ -9378,9 +9436,19 @@ final class KitImportAllRemindersCell: NSTableCellView {
   @objc private func fire() { onTap?() }
 }
 
-/// One pending Apple Reminder. The whole row is the import button — the
-/// SwiftUI row behaves the same way, and there is no second action to
-/// disambiguate from.
+/// A button that leaves Control-click to the row menu instead of firing.
+private final class KitReminderHitButton: NSButton {
+  override func mouseDown(with event: NSEvent) {
+    if event.modifierFlags.contains(.control) {
+      rightMouseDown(with: event)
+    } else {
+      super.mouseDown(with: event)
+    }
+  }
+}
+
+/// One pending Apple Reminder. A click on the row imports it, as in SwiftUI;
+/// the row menu holds the other actions.
 @MainActor
 final class KitReminderCell: NSTableCellView {
   /// Keeps the overlay inside the content column — see `KitContentColumnPin`.
@@ -9388,7 +9456,7 @@ final class KitReminderCell: NSTableCellView {
   private let arrow = NSImageView()
   private let title = NSTextField(labelWithString: "")
   private let due = NSTextField(labelWithString: "")
-  private let hit = NSButton()
+  private let hit = KitReminderHitButton()
   private var leadingConstraint: NSLayoutConstraint!
   private var trailingConstraint: NSLayoutConstraint!
   var onTap: (() -> Void)?
