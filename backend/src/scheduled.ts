@@ -5,10 +5,15 @@ import { recordMetrics } from "./admin/metrics.js";
 import { sweepSupport } from "./support/routes.js";
 import { sweepTestFlight } from "./support/testflight.js";
 import { sweepBeta } from "./api/beta.js";
+import { backupTick } from "./backups/run.js";
 
 export const SWEEP_CRON = "*/10 * * * *";
 
 export async function runScheduled(cron: string, env: Env): Promise<void> {
+  // The daily backup (#1197, docs/backups.md) on the hourly cron: from 03:00
+  // UTC each tick goes on with the day's objects, then the 36-hour age check.
+  // It runs in maintenance too: it only reads production data.
+  if (cron !== SWEEP_CRON) await backupTick(env);
   if (env.MAINTENANCE === "true") return;
   if (cron === SWEEP_CRON) {
     await sweepAccounts(env);

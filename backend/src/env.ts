@@ -144,5 +144,9 @@ export interface Env {
   /// (src/admin/releases.ts): without it GitHub rate-limits Worker IPs.
   GITHUB_TOKEN?: string;
   ATTACHMENTS: R2Bucket;                         // attachment bytes, u/{userId}/att/{id}
+  /// The daily backup (#1197, docs/backups.md): bucket septena-backups, not
+  /// the production bucket. Unset: the backup does not run and the age check
+  /// counts the `backup` failure kind.
+  BACKUPS?: R2Bucket;
   PAIRING: DurableObjectNamespace<PairingStore>; // one object per pending app-pairing code (src/shadow/)
 }

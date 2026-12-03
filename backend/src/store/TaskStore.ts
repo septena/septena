@@ -1,5 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
 import type { Env } from "../env.js";
+import { discardRestoreTest, restoreBackup, writeBackup, type BackupResult, type RestoreResult } from "../backups/snapshot.js";
 import {
   AGENT_COMMENT_NOTIFICATION_MODES,
   ENTITIES,
@@ -4951,5 +4952,28 @@ export class TaskStore extends DurableObject<Env> {
     // Shares and webhook retries pull the alarm earlier if still pending.
     await this.drainShares();
     await this.drainAgentWebhookOutbox();
+  }
+
+  // ---- backup and restore (#1197, docs/backups.md, src/backups/) ----
+
+  /// Writes this object's tables as JSON to `key` in the backup bucket.
+  async backupTo(key: string): Promise<BackupResult> {
+    return writeBackup(this.ctx.storage, this.env.BACKUPS, key);
+  }
+
+  /// Replaces this object's tables with a backup. `throwaway` marks it as a
+  /// restore test target first; only such an object can be discarded.
+  async restoreFrom(key: string, throwaway: boolean): Promise<RestoreResult> {
+    return restoreBackup(this.ctx.storage, this.env.BACKUPS, key, throwaway);
+  }
+
+  /// Wipes a restore test target. Refuses any other object.
+  async discardRestoreTest(): Promise<boolean> {
+    return discardRestoreTest(this.ctx.storage);
+  }
+
+  /// The shared projects this account belongs to: the backup saves them first.
+  backupShareIds(): string[] {
+    return this.sql.exec<{ id: string }>("SELECT id FROM shares ORDER BY id").toArray().map((r) => r.id);
   }
 }
