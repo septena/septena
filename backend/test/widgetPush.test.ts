@@ -179,6 +179,43 @@ describe("coalescing", () => {
   });
 });
 
+describe("iPhone silent sync push (M1.6)", () => {
+  it("a change sends one background push to each iPhone app token, none to the watch", async () => {
+    clearApnsJwtCache();
+    const env = await apnsEnv();
+    const rec = recorder();
+    setApnsFetchForTests(rec.fn);
+    const { store, flushWaitUntil, alarmAt } = await createTestTaskStore(undefined, env);
+    store.upsertPushToken({ token: HEX_A, deviceId: "d1", platform: "ios", sandbox: false });
+    store.upsertPushToken({ token: HEX_B, deviceId: "d2", platform: "watchos", sandbox: false });
+    for (let i = 0; i < 3; i++) {
+      store.push([{ clientOpId: opId(), op: "upsert", entity: "task", id: `s${i}`, fields: { title: `S${i}`, status: "open" } }], HUMAN);
+    }
+    await flushWaitUntil();
+    assert.ok(alarmAt() !== null, "an iPhone token alone arms the coalesced alarm");
+    await store.alarm();
+    assert.equal(rec.calls.length, 1);
+    const c = rec.calls[0];
+    assert.equal(c.url, `https://api.push.apple.com/3/device/${HEX_A}`);
+    assert.equal(c.headers["apns-topic"], "com.septena.tasks");
+    assert.equal(c.headers["apns-push-type"], "background");
+    assert.equal(c.headers["apns-priority"], "5");
+    assert.deepEqual(JSON.parse(c.body), { aps: { "content-available": 1 }, septena: "sync" });
+  });
+
+  it("prunes a dead iPhone token", async () => {
+    clearApnsJwtCache();
+    const env = await apnsEnv();
+    setApnsFetchForTests(recorder(() => new Response("{}", { status: 410 })).fn);
+    const { store, flushWaitUntil } = await createTestTaskStore(undefined, env);
+    store.upsertPushToken({ token: HEX_A, deviceId: "d1", platform: "ios", sandbox: false });
+    store.push([{ clientOpId: opId(), op: "upsert", entity: "task", id: "s1", fields: { title: "S", status: "open" } }], HUMAN);
+    await flushWaitUntil();
+    await store.alarm();
+    assert.equal(store.listPushTokens().length, 0);
+  });
+});
+
 describe("FCM widget push", () => {
   it("signs an RS256 JWT, trades it, and sends a data message with a collapse key", async () => {
     const { env, publicKey } = await fcmEnv();

@@ -97,6 +97,23 @@ final class SeptaskAppDelegate: UIResponder, UIApplicationDelegate {
       SeptaskPushNotifications.shared.didFailToRegisterForRemoteNotifications(error: error)
     }
   }
+
+  /// A silent sync push from the backend (M1.6, #38): pull once, in the
+  /// background, so the list is current before the app comes to the front.
+  func application(
+    _ application: UIApplication,
+    didReceiveRemoteNotification userInfo: [AnyHashable: Any],
+    fetchCompletionHandler completionHandler: @escaping (UIBackgroundFetchResult) -> Void
+  ) {
+    guard SeptaskPushNotifications.isSyncPush(userInfo) else {
+      completionHandler(.noData)
+      return
+    }
+    Task {
+      let ok = await SeptaskPushNotifications.handleSyncPush()
+      completionHandler(ok ? .newData : .failed)
+    }
+  }
 }
 
 final class SeptaskSceneDelegate: NSObject, UIWindowSceneDelegate {

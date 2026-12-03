@@ -238,9 +238,16 @@ they changed after `since` (`docs/USER_STATS_SPEC.md` §5.1).
 - **Foreground:** the app holds a WebSocket to the DO (hibernation API). On
   any commit, the DO sends `{ rev }`. The client pulls. The socket carries no
   data, only the nudge.
-- **Background:** the DO sends a silent APNs push on commit (coalesced). Like
-  today's CloudKit rule, push is a hint, not a guarantee: **foreground pull on
-  launch and on activate stays the reliable path.**
+- **Background (built 2026-12-03, #38):** on commit the DO arms the same
+  coalesced alarm as the widget push (`registry/widgets.json`
+  `push.coalesceSeconds`). The alarm sends one silent APNs push to each
+  iPhone app token (`kind = alert`, `platform = ios`): `apns-push-type:
+  background`, priority 5, payload `{"aps":{"content-available":1},
+  "septena":"sync"}`, no task data. The iPhone app registers for APNs on
+  every launch (a silent push needs no notification permission) and pulls
+  once when the push wakes it (`UIBackgroundModes: remote-notification`).
+  Push is a hint, not a guarantee: iOS throttles background pushes, so
+  **foreground pull on launch and on activate stays the reliable path.**
 - **Watch and widgets:** unchanged. They read the snapshots the phone and Mac
   already publish (`TasksWatchSnapshotPublisher`, `TasksWidgetSnapshotStore`).
 

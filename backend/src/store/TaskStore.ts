@@ -30,6 +30,7 @@ import { logEvent, randomId } from "../util.js";
 import { REFUSALS, type RefusalCode } from "../errors.js";
 import {
   sendAgentPushes,
+  sendSyncPushes,
   type AgentPush,
   type PushKind,
   type PushPlatform,
@@ -4822,27 +4823,38 @@ export class TaskStore extends DurableObject<Env> {
     this.markWidgetPushDue();
   }
 
-  /// Every committed change calls `broadcast`: it marks one widget push due and
+  /// Every committed change calls `broadcast`: it marks one change push due and
   /// pulls the alarm to `now + coalesce`, so a burst of changes sends one push.
-  /// An account with no widget token has nothing to send and sets no alarm.
+  /// The change push is the widget push plus the iPhone app's silent sync push
+  /// (M1.6). An account with no widget token and no iPhone token has nothing to
+  /// send and sets no alarm.
   private markWidgetPushDue(): void {
-    if (this.sql.exec("SELECT 1 FROM push_tokens WHERE kind = 'widget' LIMIT 1").toArray().length === 0) return;
+    const hasTarget = this.sql
+      .exec("SELECT 1 FROM push_tokens WHERE kind = 'widget' OR (kind = 'alert' AND platform = 'ios') LIMIT 1")
+      .toArray().length > 0;
+    if (!hasTarget) return;
     this.setMeta("widgetPushDue", 1);
     const arm = this.scheduleEarlierAlarm(Date.now() + WIDGET_PUSH_COALESCE_SECONDS * 1000);
     if (typeof this.ctx.waitUntil === "function") this.ctx.waitUntil(arm);
     else void arm;
   }
 
-  /// Sends the coalesced widget push and prunes dead tokens. Never throws.
+  /// Sends the coalesced widget push and the iPhone silent sync push, and
+  /// prunes dead tokens. Never throws.
   private async flushWidgetPush(): Promise<void> {
     if (this.meta("widgetPushDue") === 0) return;
     this.setMeta("widgetPushDue", 0);
-    try {
-      const res = await dispatchWidgetPush(this.env, this.listPushTokens("widget"), this.meta("rev"));
-      if (res.pruned.length > 0) this.prunePushTokens(res.pruned);
-    } catch (err) {
-      logEvent("widget_push_error", { error: err instanceof Error ? err.message.slice(0, 120) : "unexpected" });
-    }
+    const iphones = this.listPushTokens("alert").filter((t) => t.platform === "ios");
+    const [widgets, sync] = await Promise.allSettled([
+      dispatchWidgetPush(this.env, this.listPushTokens("widget"), this.meta("rev")),
+      sendSyncPushes(this.env, iphones),
+    ]);
+    const pruned: string[] = [];
+    if (widgets.status === "fulfilled") pruned.push(...widgets.value.pruned);
+    else logEvent("widget_push_error", { error: widgets.reason instanceof Error ? widgets.reason.message.slice(0, 120) : "unexpected" });
+    if (sync.status === "fulfilled") pruned.push(...sync.value.pruned);
+    else logEvent("sync_push_error", { error: sync.reason instanceof Error ? sync.reason.message.slice(0, 120) : "unexpected" });
+    if (pruned.length > 0) this.prunePushTokens(pruned);
   }
 
   // ---- daily housekeeping ----
