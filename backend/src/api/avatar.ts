@@ -31,10 +31,39 @@ export { zAvatarPatchBody };
 
 const noStore = { "Cache-Control": "no-store" };
 
-function accounts(c: Ctx) {
-  const store = accountStoreFor(c.env);
-  if (!store) throw new Error("ACCOUNT_STORE is not bound");
-  return store;
+/// Reads the user's avatar from their TaskStore, falling back once to any
+/// legacy row in AccountStore and migrating it into TaskStore (ADR 0074 §3).
+export async function readAvatar(env: Env, userId: string): Promise<StoredAvatar> {
+  const store = storeFor(env, userId);
+  const stored = await store.getStoredAvatar();
+  if (stored) return stored;
+  const legacy = await accountStoreFor(env)?.getStoredAvatar(userId);
+  if (legacy) {
+    await store.setAvatar(legacy);
+    return legacy;
+  }
+  return defaultAvatar();
+}
+
+/// Copies legacy avatar rows from AccountStore into each account's TaskStore.
+/// Safe to repeat; never overwrites a newer avatar in TaskStore.
+export async function backfillAvatars(
+  env: Env,
+  batchSize = 100,
+  afterUserId = "",
+): Promise<{ migrated: number; lastUserId: string; remaining: boolean }> {
+  const accounts = accountStoreFor(env);
+  if (!accounts) return { migrated: 0, lastUserId: afterUserId, remaining: false };
+  const rows = await accounts.listAvatarRows(afterUserId, batchSize + 1);
+  const remaining = rows.length > batchSize;
+  const batch = remaining ? rows.slice(0, batchSize) : rows;
+  let migrated = 0;
+  for (const { userId, avatar } of batch) {
+    await storeFor(env, userId).setAvatar(avatar);
+    migrated += 1;
+  }
+  const lastUserId = batch.length ? batch[batch.length - 1].userId : afterUserId;
+  return { migrated, lastUserId, remaining };
 }
 
 /// Shows the avatar in every shared project of the account. A failure leaves
@@ -51,7 +80,7 @@ export async function spreadAvatar(env: Env, userId: string, avatar: Avatar): Pr
 /// Saves `next` and cleans up the photo it let go of.
 async function save(c: Ctx, next: StoredAvatar): Promise<Response> {
   const userId = c.get("userId");
-  const result = await accounts(c).setAvatar(userId, next);
+  const result = await storeFor(c.env, userId).setAvatar(next);
   if (result.replacedPhotoKey) await c.env.ATTACHMENTS.delete(result.replacedPhotoKey);
   const avatar = publicAvatar(result.avatar);
   if (result.applied) c.executionCtx.waitUntil(spreadAvatar(c.env, userId, avatar));
@@ -60,7 +89,7 @@ async function save(c: Ctx, next: StoredAvatar): Promise<Response> {
 
 export async function getAccount(c: Ctx) {
   const userId = c.get("userId");
-  const avatar = publicAvatar(await accounts(c).getAvatar(userId));
+  const avatar = publicAvatar(await readAvatar(c.env, userId));
   return c.json({ userId, avatar }, 200, noStore);
 }
 
@@ -70,7 +99,8 @@ export async function patchAvatar(c: Ctx) {
   const parsed = zAvatarPatchBody.safeParse(await c.req.json().catch(() => null));
   if (!parsed.success) return c.json({ error: "invalid_request", issues: parsed.error.issues.slice(0, 5) }, 400);
   const input = parsed.data;
-  const current = await accounts(c).getAvatar(c.get("userId"));
+  const userId = c.get("userId");
+  const current = await readAvatar(c.env, userId);
   const initials = input.initials === undefined ? current.initials : input.initials || undefined;
   const next: StoredAvatar = {
     kind: input.kind,
@@ -96,7 +126,7 @@ export async function putAvatarPhoto(c: Ctx) {
   const userId = c.get("userId");
   const key = avatarPhotoKey(userId, `p${randomId(12)}`);
   await c.env.ATTACHMENTS.put(key, bytes, { httpMetadata: { contentType } });
-  const current = await accounts(c).getAvatar(userId);
+  const current = await readAvatar(c.env, userId);
   const next: StoredAvatar = { kind: "photo", color: current.color, photoKey: key, updatedAt: Date.now() };
   if (current.initials) next.initials = current.initials;
   return save(c, next);
@@ -105,7 +135,7 @@ export async function putAvatarPhoto(c: Ctx) {
 /// Back to initials. The photo object goes.
 export async function deleteAvatar(c: Ctx) {
   const userId = c.get("userId");
-  const current = await accounts(c).getAvatar(userId);
+  const current = await readAvatar(c.env, userId);
   const next: StoredAvatar = { ...defaultAvatar(), color: avatarColor(current.color), updatedAt: Date.now() };
   if (current.initials) next.initials = current.initials;
   return save(c, next);
@@ -113,9 +143,8 @@ export async function deleteAvatar(c: Ctx) {
 
 /// Streams the photo of `userId`, or 404 when the avatar is not a photo.
 export async function avatarPhotoResponse(env: Env, userId: string): Promise<Response> {
-  const store = accountStoreFor(env);
-  const avatar = store ? await store.getAvatar(userId) : null;
-  const obj = avatar?.kind === "photo" && avatar.photoKey ? await env.ATTACHMENTS.get(avatar.photoKey) : null;
+  const avatar = await readAvatar(env, userId);
+  const obj = avatar.kind === "photo" && avatar.photoKey ? await env.ATTACHMENTS.get(avatar.photoKey) : null;
   if (!obj) return Response.json({ error: "not_found" }, { status: 404, headers: noStore });
   return new Response(obj.body, {
     headers: {

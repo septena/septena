@@ -80,6 +80,7 @@ import { mergeNotes } from "./mergeText.js";
 import { StatBook } from "./stats.js";
 import type { StatClock, StatRow, StatTask } from "../core/index.js";
 import type { BetaUsage } from "./betaInvites.js";
+import { defaultAvatar, type StoredAvatar } from "./avatar.js";
 import { AGENT_KEY_CLIENT, AGENT_KEY_CLIENT_NAME, AGENT_KEY_EXPIRES_AT, SESSION_HEADER, SessionBook, type RenewResult, type SessionGrant } from "./sessions.js";
 
 /// Task fields only the app writes (docs/TASK_FADE_SPEC.md §3): the fade
@@ -935,6 +936,11 @@ export class TaskStore extends DurableObject<Env> {
         id INTEGER PRIMARY KEY CHECK (id = 1),
         day TEXT NOT NULL,
         blocksJson TEXT NOT NULL,
+        updatedAt INTEGER NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS avatar (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        data TEXT NOT NULL,
         updatedAt INTEGER NOT NULL
       );
     `);
@@ -4855,6 +4861,41 @@ export class TaskStore extends DurableObject<Env> {
     if (sync.status === "fulfilled") pruned.push(...sync.value.pruned);
     else logEvent("sync_push_error", { error: sync.reason instanceof Error ? sync.reason.message.slice(0, 120) : "unexpected" });
     if (pruned.length > 0) this.prunePushTokens(pruned);
+  }
+
+  // ---- the account's avatar (ADR 0074 §3, #1171) ----
+
+  /// The stored avatar row, or null when this TaskStore has never saved or
+  /// migrated one (so callers can fall back to the legacy AccountStore row).
+  getStoredAvatar(): StoredAvatar | null {
+    const row = this.sql.exec<{ data: string }>("SELECT data FROM avatar WHERE id = 1").toArray()[0];
+    return row ? (JSON.parse(row.data) as StoredAvatar) : null;
+  }
+
+  /// The account's avatar, or the default one when it has none.
+  getAvatar(): StoredAvatar {
+    return this.getStoredAvatar() ?? defaultAvatar();
+  }
+
+  /// Writes the avatar unless a newer one is stored (an edit made offline
+  /// that arrives late). `replacedPhotoKey` is the photo the write let go,
+  /// for the caller to delete from R2; it is never the photo now in use.
+  setAvatar(next: StoredAvatar): { avatar: StoredAvatar; applied: boolean; replacedPhotoKey: string | null } {
+    return this.ctx.storage.transactionSync(() => {
+      const current = this.getAvatar();
+      if (next.updatedAt < current.updatedAt) {
+        // A photo that lost the race is not in use either.
+        const lost = next.photoKey && next.photoKey !== current.photoKey ? next.photoKey : null;
+        return { avatar: current, applied: false, replacedPhotoKey: lost };
+      }
+      this.sql.exec(
+        "INSERT INTO avatar (id, data, updatedAt) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET data = excluded.data, updatedAt = excluded.updatedAt",
+        JSON.stringify(next),
+        next.updatedAt,
+      );
+      const replaced = current.photoKey && current.photoKey !== next.photoKey ? current.photoKey : null;
+      return { avatar: next, applied: true, replacedPhotoKey: replaced };
+    });
   }
 
   // ---- daily housekeeping ----

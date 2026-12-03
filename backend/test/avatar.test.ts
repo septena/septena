@@ -8,6 +8,7 @@ installWorkerTestHooks();
 // who may read a member's photo.
 
 const { api } = await import("../src/api/routes.ts");
+const { backfillAvatars, readAvatar } = await import("../src/api/avatar.ts");
 const { signAccessToken } = await import("../src/api/session.ts");
 const { AVATAR_COLOR_IDS, MAX_AVATAR_PHOTO_BYTES, DEFAULT_AVATAR_COLOR, avatarColor, isOneEmoji, isInitials, zAvatarPatchBody } = await import("../src/store/avatar.ts");
 
@@ -18,13 +19,24 @@ const SHARE = `sp_${"s".repeat(32)}`;
 const JPEG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4]);
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 9]);
 
-async function harness() {
+async function harness(opts: { bindAccountStore?: boolean } = {}) {
   const pending: Promise<unknown>[] = [];
   const ctx = { waitUntil(p: Promise<unknown>) { pending.push(p); }, passThroughOnException() {} } as unknown as ExecutionContext;
   const r2 = new Map<string, { body: Uint8Array; type?: string }>();
   const tasks = new Map<string, Awaited<ReturnType<typeof createTestTaskStore>>>();
   const projects = new Map<string, Awaited<ReturnType<typeof createTestProjectStore>>>();
   const { store: accounts } = await createTestAccountStore();
+  const accountCalls: string[] = [];
+  const accountProxy = new Proxy(accounts, {
+    get(target, prop, receiver) {
+      const value = Reflect.get(target, prop, receiver);
+      if (typeof value !== "function") return value;
+      return (...args: unknown[]) => {
+        accountCalls.push(String(prop));
+        return value.apply(target, args);
+      };
+    },
+  });
   const env: Record<string, unknown> = {
     API_PUBLIC_URL: "https://api.septena.app",
     ENTITLEMENT_ENFORCE: "false",
@@ -40,7 +52,7 @@ async function harness() {
     },
     TASK_STORE: { idFromName: (n: string) => n, get: (n: string) => tasks.get(n)!.store },
     PROJECT_STORE: { idFromName: (n: string) => n, get: (n: string) => projects.get(n)!.store },
-    ACCOUNT_STORE: { idFromName: (n: string) => n, get: () => accounts },
+    ...(opts.bindAccountStore === false ? {} : { ACCOUNT_STORE: { idFromName: (n: string) => n, get: () => accountProxy } }),
   };
   for (const u of [ANN, BEN, CAT]) tasks.set(u, await createTestTaskStore(undefined, env));
   const settle = async () => {
@@ -61,7 +73,7 @@ async function harness() {
     await settle();
     return res;
   };
-  return { env, r2, tasks, projects, accounts, call, settle };
+  return { env, r2, tasks, projects, accounts, accountCalls, call, settle };
 }
 
 describe("avatar validation", () => {
@@ -233,5 +245,87 @@ describe("avatars in shared projects", () => {
     assert.ok(await p.endMembership(BEN, benMember));
     await h.settle();
     assert.equal((await h.call(BEN, "GET", `/shares/${SHARE}/members/${annMember}/avatar`)).status, 404);
+  });
+});
+
+describe("avatar migration out of AccountStore (#1171)", () => {
+  it("reads and writes through TaskStore without touching AccountStore once saved", async () => {
+    const h = await harness();
+    // First GET has no TaskStore row yet so it checks legacy fallback once.
+    assert.equal((await h.call(ANN, "GET", "/account")).status, 200);
+    assert.deepEqual(h.accountCalls, ["getStoredAvatar"]);
+    h.accountCalls.length = 0;
+
+    // Subsequent writes and reads never touch AccountStore again (wait: first PATCH reads default -> checks fallback once before TaskStore has a row, then subsequent reads/writes do 0).
+    // Let's write directly or after first write:
+    assert.equal((await h.call(ANN, "PATCH", "/account/avatar", JSON.stringify({ kind: "emoji", emoji: "🦊" }), "application/json")).status, 200);
+    h.accountCalls.length = 0;
+
+    assert.equal((await h.call(ANN, "GET", "/account")).status, 200);
+    assert.equal((await h.call(ANN, "PATCH", "/account/avatar", JSON.stringify({ kind: "initials", initials: "AN" }), "application/json")).status, 200);
+    assert.equal((await h.call(ANN, "PUT", "/account/avatar", JPEG, "image/jpeg")).status, 200);
+    assert.equal((await h.call(ANN, "GET", "/account/avatar/photo")).status, 200);
+    assert.equal((await h.call(ANN, "DELETE", "/account/avatar")).status, 200);
+    assert.deepEqual(h.accountCalls, [], "AccountStore is untouched once TaskStore holds the avatar");
+  });
+
+  it("falls back to a legacy AccountStore row, migrates it lazily, and preserves LWW order", async () => {
+    const h = await harness();
+    const tNew = Date.now();
+    h.accounts.setAvatar(ANN, { kind: "emoji", emoji: "🦉", color: "haskap", initials: "AN", updatedAt: tNew });
+    assert.equal(h.tasks.get(ANN)!.store.getStoredAvatar(), null);
+
+    // Dual-read fetches from AccountStore and lazily seeds TaskStore.
+    const first = ((await (await h.call(ANN, "GET", "/account")).json()) as any).avatar;
+    assert.equal(first.kind, "emoji");
+    assert.equal(first.emoji, "🦉");
+    assert.equal(h.tasks.get(ANN)!.store.getStoredAvatar()?.emoji, "🦉");
+    assert.deepEqual(h.accountCalls, ["getStoredAvatar"]);
+
+    // Subsequent reads stay off AccountStore.
+    h.accountCalls.length = 0;
+    const second = ((await (await h.call(ANN, "GET", "/account")).json()) as any).avatar;
+    assert.equal(second.emoji, "🦉");
+    assert.deepEqual(h.accountCalls, []);
+
+    // An older offline edit cannot overwrite a newer legacy AccountStore avatar.
+    h.accounts.setAvatar(BEN, { kind: "emoji", emoji: "🦊", color: "persimmon", updatedAt: tNew });
+    const stale = await h.call(BEN, "PATCH", "/account/avatar", JSON.stringify({ kind: "emoji", emoji: "🐢", updatedAt: tNew - 60_000 }), "application/json");
+    const staleBody = (await stale.json()) as any;
+    assert.equal(staleBody.applied, false);
+    assert.equal(staleBody.avatar.emoji, "🦊");
+  });
+
+  it("works when ACCOUNT_STORE is unbound", async () => {
+    const h = await harness({ bindAccountStore: false });
+    assert.equal((await h.call(ANN, "GET", "/account")).status, 200);
+    const patched = await h.call(ANN, "PATCH", "/account/avatar", JSON.stringify({ kind: "emoji", emoji: "🍋" }), "application/json");
+    assert.equal(patched.status, 200);
+    assert.equal(((await patched.json()) as any).avatar.emoji, "🍋");
+    assert.equal((await h.call(ANN, "PUT", "/account/avatar", PNG, "image/png")).status, 200);
+    assert.equal((await h.call(ANN, "GET", "/account/avatar/photo")).status, 200);
+    assert.equal((await h.call(ANN, "DELETE", "/account/avatar")).status, 200);
+  });
+
+  it("backfills legacy AccountStore rows without overwriting newer TaskStore avatars", async () => {
+    const h = await harness();
+    const tOld = 1_700_000_000_000;
+    const tNew = tOld + 60_000;
+    h.accounts.setAvatar(ANN, { kind: "emoji", emoji: "🦉", color: "haskap", updatedAt: tOld });
+    h.accounts.setAvatar(BEN, { kind: "emoji", emoji: "🐢", color: "yuzu", updatedAt: tOld });
+    h.accounts.setAvatar(CAT, { kind: "emoji", emoji: "🐝", color: "persimmon", updatedAt: tOld });
+    // BEN already has a newer avatar in TaskStore.
+    h.tasks.get(BEN)!.store.setAvatar({ kind: "emoji", emoji: "🦊", color: "persimmon", updatedAt: tNew });
+
+    const page1 = await backfillAvatars(h.env as never, 2);
+    assert.equal(page1.migrated, 2);
+    assert.equal(page1.remaining, true);
+    const page2 = await backfillAvatars(h.env as never, 2, page1.lastUserId);
+    assert.equal(page2.migrated, 1);
+    assert.equal(page2.remaining, false);
+
+    assert.equal((await readAvatar(h.env as never, ANN)).emoji, "🦉");
+    assert.equal((await readAvatar(h.env as never, BEN)).emoji, "🦊");
+    assert.equal((await readAvatar(h.env as never, CAT)).emoji, "🐝");
   });
 });

@@ -456,12 +456,32 @@ export class AccountStore extends DurableObject<Env> {
     });
   }
 
-  // ---- the avatar (#857, src/store/avatar.ts, src/api/avatar.ts) ----
+  // ---- the avatar (#857, legacy fallback for ADR 0074 §3 / #1171) ----
+
+  /// Legacy stored avatar row for `userId`, or null when none was written here.
+  getStoredAvatar(userId: string): StoredAvatar | null {
+    const row = this.sql.exec<{ data: string }>("SELECT data FROM avatars WHERE userId = ?", userId).toArray()[0];
+    return row ? (JSON.parse(row.data) as StoredAvatar) : null;
+  }
 
   /// The account's avatar, or the default one when it never set one.
   getAvatar(userId: string): StoredAvatar {
-    const row = this.sql.exec<{ data: string }>("SELECT data FROM avatars WHERE userId = ?", userId).toArray()[0];
-    return row ? JSON.parse(row.data) as StoredAvatar : defaultAvatar();
+    return this.getStoredAvatar(userId) ?? defaultAvatar();
+  }
+
+  /// Lists legacy avatar rows in userId order for backfill (#1171).
+  listAvatarRows(afterUserId = "", limit = 500): { userId: string; avatar: StoredAvatar }[] {
+    const capped = Math.max(1, Math.min(1000, Math.floor(limit)));
+    return this.sql.exec<{ userId: string; data: string }>(
+      "SELECT userId, data FROM avatars WHERE userId > ? ORDER BY userId ASC LIMIT ?",
+      afterUserId,
+      capped,
+    ).toArray().map((r) => ({ userId: String(r.userId), avatar: JSON.parse(r.data) as StoredAvatar }));
+  }
+
+  /// Removes a legacy avatar row after migration (#1171).
+  deleteAvatarRow(userId: string): void {
+    this.sql.exec("DELETE FROM avatars WHERE userId = ?", userId);
   }
 
   /// Writes the avatar unless a newer one is stored (an edit made offline

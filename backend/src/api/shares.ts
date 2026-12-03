@@ -8,9 +8,8 @@ import { projectStoreFor } from "../store/ProjectStore.js";
 import { MEMBER_ID_RE, SHARE_ID_RE, newShareId } from "../store/shares.js";
 import { PAGE_CSS } from "../shadow/oauth.js";
 import { storeFor } from "./session.js";
-import { accountStoreFor } from "../store/AccountStore.js";
 import { publicAvatar } from "../store/avatar.js";
-import { avatarPhotoResponse } from "./avatar.js";
+import { avatarPhotoResponse, readAvatar } from "./avatar.js";
 import { FAVICON_LINK } from "../generated/brand.js";
 
 // Shared projects (docs/PROJECT_SHARING_SPEC.md §5). Mounted at /v1/shares
@@ -174,11 +173,9 @@ const shareOf = (token: string) => TOKEN_RE.exec(token)![1];
 
 /// Shows the account's avatar in a project it just shared or joined (#857).
 async function showAvatar(c: Ctx, shareId: string): Promise<void> {
-  const accounts = accountStoreFor(c.env);
-  if (!accounts) return;
   const userId = c.get("userId");
   try {
-    await projectStoreFor(c.env, shareId).setMemberAvatar(userId, publicAvatar(await accounts.getAvatar(userId)));
+    await projectStoreFor(c.env, shareId).setMemberAvatar(userId, publicAvatar(await readAvatar(c.env, userId)));
   } catch (e) {
     logEvent("avatar_spread_failed", { userId, shareId, error: String(e) });
   }
