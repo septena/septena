@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SwiftData
 
 // Pull side of `TaskSyncEngine` (docs/SEPTENA_BACKEND.md §6.2, §6.4, §6.5):
@@ -67,7 +68,7 @@ extension TaskSyncEngine {
   /// types here, pull from 0, then lay the queued ops back on top.
   private func resetAndRepull(store: TaskSyncStore, resetsSoFar: Int) async throws {
     SeptenaLog.info("[TaskSync] resetRequired: wiping local task data and pulling from 0")
-    reconcile(store: store)
+    await reconcile(store: store)
     let context = main
     for t in (try? context.fetch(FetchDescriptor<TaskEntity>())) ?? [] { context.delete(t) }
     for a in (try? context.fetch(FetchDescriptor<AreaEntity>())) ?? [] { context.delete(a) }
@@ -88,7 +89,7 @@ extension TaskSyncEngine {
     since = 0
     try await pull(store: store, resetsSoFar: resetsSoFar)   // a second reset in one sync fails
     overlayPendingOps(store: store)
-    reconcile(store: store)
+    await reconcile(store: store)
     NotificationCenter.default.post(name: .septenaTasksChanged, object: nil)
     NotificationCenter.default.post(name: .septenaStructureChanged, object: nil)
   }
@@ -896,26 +897,35 @@ extension TaskSyncEngine {
     }
   }
 
+  private static let isoFractionalFormatter = OSAllocatedUnfairLock(uncheckedState: {
+    let f = ISO8601DateFormatter()
+    f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+    return f
+  }())
+  private static let isoBasicFormatter = OSAllocatedUnfairLock(uncheckedState: {
+    let f = ISO8601DateFormatter()
+    f.formatOptions = [.withInternetDateTime]
+    return f
+  }())
+  private static let localStampFormatter = OSAllocatedUnfairLock(uncheckedState: {
+    let f = DateFormatter()
+    f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
+    f.locale = Locale(identifier: "en_US_POSIX")
+    return f
+  }())
+
   /// ISO-8601 with or without fractions, or the app's zone-less
   /// `yyyy-MM-dd'T'HH:mm:ss` (local time).
   static func parseStamp(_ s: String?) -> Date? {
     guard let s else { return nil }
-    let iso = ISO8601DateFormatter()
-    iso.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    if let d = iso.date(from: s) { return d }
-    iso.formatOptions = [.withInternetDateTime]
-    if let d = iso.date(from: s) { return d }
-    let local = DateFormatter()
-    local.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
-    local.locale = Locale(identifier: "en_US_POSIX")
-    return local.date(from: String(s.prefix(19)))
+    if let d = isoFractionalFormatter.withLockUnchecked({ $0.date(from: s) }) { return d }
+    if let d = isoBasicFormatter.withLockUnchecked({ $0.date(from: s) }) { return d }
+    let prefix = String(s.prefix(19))
+    return localStampFormatter.withLockUnchecked { $0.date(from: prefix) }
   }
 
   /// The shape `TasksBackend` writes into `deletedAt`.
   static func localStamp(_ date: Date) -> String {
-    let f = DateFormatter()
-    f.dateFormat = "yyyy-MM-dd'T'HH:mm:ss"
-    f.locale = Locale(identifier: "en_US_POSIX")
-    return f.string(from: date)
+    localStampFormatter.withLockUnchecked { $0.string(from: date) }
   }
 }

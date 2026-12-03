@@ -211,8 +211,7 @@ final class TodaySnapshotWriter {
   private func writeNow() {
     guard let url = TodaySnapshotStore.fileURL else { return }
     let context = LocalStore.shared.container.mainContext
-    let today = LocalCache.tasks(in: context, filter: .today)
-    let inbox = LocalCache.tasks(in: context, filter: .triage)
+    let (today, inbox) = LocalCache.todayAndTriage(in: context)
     // An empty Today has nothing to draw early: the live read is just as fast.
     guard !(today.isEmpty && inbox.isEmpty) else {
       Self.io.async { try? FileManager.default.removeItem(at: url) }

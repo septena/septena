@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SwiftData
 
 // The task-sync client's own persistent state (docs/SEPTENA_BACKEND.md §6.5):
@@ -105,12 +106,15 @@ enum TaskSyncOpKind {
 }
 
 enum TaskSyncJSON {
+  private static let encoder = OSAllocatedUnfairLock(uncheckedState: JSONEncoder())
+  private static let decoder = OSAllocatedUnfairLock(uncheckedState: JSONDecoder())
+
   static func encode(_ object: [String: BackendJSON]) -> Data {
-    (try? JSONEncoder().encode(object)) ?? Data("{}".utf8)
+    encoder.withLockUnchecked { try? $0.encode(object) } ?? Data("{}".utf8)
   }
 
   static func decode(_ data: Data) -> [String: BackendJSON] {
-    (try? JSONDecoder().decode([String: BackendJSON].self, from: data)) ?? [:]
+    decoder.withLockUnchecked { try? $0.decode([String: BackendJSON].self, from: data) } ?? [:]
   }
 }
 

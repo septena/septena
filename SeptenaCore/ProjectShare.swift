@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SwiftData
 
 // Shared projects (docs/PROJECT_SHARING_SPEC.md). The server writes who
@@ -38,9 +39,11 @@ struct ProjectShare: Codable, Hashable, Sendable {
     return members.first { $0.id == memberID }?.name
   }
 
+  private static let decoder = OSAllocatedUnfairLock(uncheckedState: JSONDecoder())
+
   static func decode(_ json: String?) -> ProjectShare? {
     guard let data = json?.data(using: .utf8) else { return nil }
-    return try? JSONDecoder().decode(ProjectShare.self, from: data)
+    return decoder.withLockUnchecked { try? $0.decode(ProjectShare.self, from: data) }
   }
 }
 
@@ -87,6 +90,13 @@ enum SharedProjects {
 
   static func share(ofProject id: String?, in context: ModelContext) -> ProjectShare? {
     guard let id else { return nil }
+    if Thread.isMainThread {
+      let cached: (matched: Bool, share: ProjectShare?) = MainActor.assumeIsolated {
+        guard context === LocalStore.shared.container.mainContext else { return (false, nil) }
+        return (true, StructureCache.projectShares(in: context)[id])
+      }
+      if cached.matched { return cached.share }
+    }
     var descriptor = FetchDescriptor<ProjectEntity>(predicate: #Predicate { $0.id == id })
     descriptor.fetchLimit = 1
     return (try? context.fetch(descriptor).first)?.share

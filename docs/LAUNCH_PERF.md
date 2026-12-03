@@ -169,8 +169,8 @@ conversation and recurrence JSON. The cost grew with the user's history.
   on every parent render. Read in `load()` into `@State`, or through a
   process-wide memo (`StructureCache`, `ProjectProgressCache`,
   `SidebarSeed`).
-- **No `DateFormatter()` per call.** Use a static formatter
-  (`SeptenaDate.monthDay`, `SeptenaDate.today`, which formats once a day).
+- **No `DateFormatter()` or `ISO8601DateFormatter()` per call, and no computed `static var` `Regex` on hot paths.** Use locked static formatters (`OSAllocatedUnfairLock`) and `static let` regexes or ASCII checks (`TaskBackendMapping.isValidID`, `isValidDay`, `hasValidStampPrefix`).
+- **Evaluate `TaskEntity.listMembership` at most once per open task, never on completed logbook tasks.** Each call crosses SwiftData accessors and the UniFFI boundary (`taskViewMembership`). Loops (`LocalCache.todayAndTriage`, `TasksWidgetBuilder.build`, `SidebarRootView`, `SeptaskKitSidebarController`, `TaskReads.dashboardStats`) precompute `nowInstant` and `StructureCache.projectShares(in:)` once outside the loop so shared-project tasks never trigger per-row `ProjectEntity` fetches.
 - **Decoded conversations are cached by JSON text** (`TaskConvoDecodeCache`).
   An edit is a new key, so the cache never returns a stale decode.
 
@@ -181,5 +181,3 @@ conversation and recurrence JSON. The cost grew with the user's history.
   Measure first: add signposts around `TaskListView.performLoad` and
   `SeptaskKitTaskListController.reload`, then compare one Instruments run on
   real data before and after.
-- `TaskReads.dashboardStats` and the sidebar roll-up each scan every live
-  entity once per change. They could share one pass.

@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SwiftData
 import UserNotifications
 #if canImport(UIKit)
@@ -390,12 +391,21 @@ final class TaskReminderScheduler: NSObject, UNUserNotificationCenterDelegate {
     return nil
   }
 
-  nonisolated private static func parseISOInstant(_ value: String) -> Date? {
+  private static let isoFractionalFormatter = OSAllocatedUnfairLock(uncheckedState: {
     let f = ISO8601DateFormatter()
     f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-    if let d = f.date(from: value) { return d }
+    return f
+  }())
+
+  private static let isoBasicFormatter = OSAllocatedUnfairLock(uncheckedState: {
+    let f = ISO8601DateFormatter()
     f.formatOptions = [.withInternetDateTime]
-    return f.date(from: value)
+    return f
+  }())
+
+  nonisolated private static func parseISOInstant(_ value: String) -> Date? {
+    if let d = isoFractionalFormatter.withLockUnchecked({ $0.date(from: value) }) { return d }
+    return isoBasicFormatter.withLockUnchecked { $0.date(from: value) }
   }
 
   private static func tomorrowNineAM(from now: Date = Date(), calendar: Calendar = .current) -> Date? {
@@ -461,6 +471,13 @@ extension TaskReminder {
     return f
   }()
 
+  private static let fixedWireFormatter = OSAllocatedUnfairLock(uncheckedState: {
+    let f = ISO8601DateFormatter()
+    f.formatOptions = [.withInternetDateTime]
+    f.timeZone = TimeZone(secondsFromGMT: 0)
+    return f
+  }())
+
   static func make(date: Date, mode: TaskReminderMode = .floating, calendar: Calendar = .current) -> TaskReminder {
     switch mode {
     case .floating:
@@ -470,10 +487,8 @@ extension TaskReminder {
                         c.hour ?? 9, c.minute ?? 0)
       return TaskReminder(fireAt: wire, mode: .floating)
     case .fixed:
-      let f = ISO8601DateFormatter()
-      f.formatOptions = [.withInternetDateTime]
-      f.timeZone = TimeZone(secondsFromGMT: 0)
-      return TaskReminder(fireAt: f.string(from: date), mode: .fixed)
+      let wire = fixedWireFormatter.withLockUnchecked { $0.string(from: date) }
+      return TaskReminder(fireAt: wire, mode: .fixed)
     }
   }
 

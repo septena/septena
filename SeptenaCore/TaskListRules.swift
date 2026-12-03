@@ -14,7 +14,13 @@ enum TaskListRules {
   /// refuses (an invalid `today`) is in no list.
   static func membership(_ task: SeptenaSharedCore.TaskSnapshot, today: String,
                          now: Date) -> SeptenaSharedCore.TaskViewMembership? {
-    try? taskViewMembership(task: task, today: today, now: SharedCoreValues.instant(now))
+    membership(task, today: today, nowInstant: SharedCoreValues.instant(now))
+  }
+
+  /// Loop-friendly overload that reuses a preformatted `nowInstant`.
+  static func membership(_ task: SeptenaSharedCore.TaskSnapshot, today: String,
+                         nowInstant: String) -> SeptenaSharedCore.TaskViewMembership? {
+    try? taskViewMembership(task: task, today: today, now: nowInstant)
   }
 
   static func deadlineState(_ m: SeptenaSharedCore.TaskViewMembership?, hasDeadline: Bool) -> DeadlineState {
@@ -33,6 +39,24 @@ enum TaskListRules {
                        acknowledgedAt: Date?, starred: Bool, recurrence: Recurrence?,
                        deletedAt: String?, fadedAt: Date?, assignedToOther: Bool = false,
                        endState: String? = nil) -> SeptenaSharedCore.TaskSnapshot {
+    snapshot(
+      id: id, title: title, status: status, kind: kind, area: area, project: project,
+      created: created, createdAt: createdAt, scheduled: scheduled, deadline: deadline,
+      deferredDeadline: deferredDeadline, today: today, todaySetOn: todaySetOn, source: source,
+      acknowledgedAt: acknowledgedAt, starred: starred,
+      recurrenceUnit: recurrence?.unit.rawValue,
+      recurrenceAfterCompletion: recurrence?.afterCompletion,
+      deletedAt: deletedAt, fadedAt: fadedAt,
+      assignedToOther: assignedToOther, endState: endState)
+  }
+
+  static func snapshot(id: String, title: String, status: String, kind: String, area: String?,
+                       project: String?, created: String?, createdAt: Date, scheduled: String?,
+                       deadline: String?, deferredDeadline: String?, today: Bool, todaySetOn: String?, source: String?,
+                       acknowledgedAt: Date?, starred: Bool, recurrenceUnit: String?,
+                       recurrenceAfterCompletion: Bool?,
+                       deletedAt: String?, fadedAt: Date?, assignedToOther: Bool = false,
+                       endState: String? = nil) -> SeptenaSharedCore.TaskSnapshot {
     SeptenaSharedCore.TaskSnapshot(
       id: id, title: title, status: status,
       kind: kind.isEmpty ? nil : kind,
@@ -41,11 +65,11 @@ enum TaskListRules {
       scheduled: scheduled, deadline: deadline, deferredDeadline: deferredDeadline,
       today: today, todaySetOn: todaySetOn,
       source: source, acknowledgedAt: acknowledgedAt.map(SharedCoreValues.instant),
-      starred: starred, recurrenceUnit: recurrence?.unit.rawValue,
+      starred: starred, recurrenceUnit: recurrenceUnit,
       deletedAt: deletedAt, fadedAt: fadedAt.map(SharedCoreValues.instant),
       startTime: nil, durationMinutes: nil, timeZone: nil,
       reminderAt: nil, reminderSnoozedUntil: nil, reminderDismissedAt: nil,
-      recurrenceAfterCompletion: recurrence?.afterCompletion, recurrenceAnchorDate: nil,
+      recurrenceAfterCompletion: recurrenceAfterCompletion, recurrenceAnchorDate: nil,
       assignedToOther: assignedToOther, endState: endState)
   }
 }
@@ -67,14 +91,32 @@ extension SeptenaTask {
 extension TaskEntity {
   func listMembership(today: String = SeptenaDate.today,
                       now: Date = Date()) -> SeptenaSharedCore.TaskViewMembership? {
-    TaskListRules.membership(
-      TaskListRules.snapshot(
-        id: id, title: title, status: statusRaw, kind: kind, area: area, project: project,
-        created: created, createdAt: createdAt, scheduled: scheduled, deadline: deadline,
-        deferredDeadline: deferredDeadline, today: self.today, todaySetOn: todaySetOn, source: source, acknowledgedAt: acknowledgedAt,
-        starred: starred, recurrence: recurrence, deletedAt: deletedAt, fadedAt: fadedAt,
-        assignedToOther: isAssignedToOther, endState: conversationEndState),
-      today: today, now: now)
+    listMembership(today: today, now: now, nowInstant: nil, projectShares: nil)
+  }
+
+  func listMembership(today: String,
+                      now: Date,
+                      nowInstant: String?,
+                      projectShares: [String: ProjectShare]?) -> SeptenaSharedCore.TaskViewMembership? {
+    let assignedOther: Bool
+    if let assignedTo, !assignedTo.isEmpty {
+      let share = projectShares != nil ? project.flatMap { projectShares?[$0] } : projectShare
+      assignedOther = share.map { assignedTo != $0.me } ?? false
+    } else {
+      assignedOther = false
+    }
+    let validUnit = recurrenceUnit.flatMap { Recurrence.Unit(rawValue: $0)?.rawValue }
+    let snapshot = TaskListRules.snapshot(
+      id: id, title: title, status: statusRaw, kind: kind, area: area, project: project,
+      created: created, createdAt: createdAt, scheduled: scheduled, deadline: deadline,
+      deferredDeadline: deferredDeadline, today: self.today, todaySetOn: todaySetOn, source: source,
+      acknowledgedAt: acknowledgedAt, starred: starred,
+      recurrenceUnit: validUnit,
+      recurrenceAfterCompletion: validUnit == nil ? nil : recurrenceAfterCompletion,
+      deletedAt: deletedAt, fadedAt: fadedAt,
+      assignedToOther: assignedOther, endState: conversationEndState)
+    return TaskListRules.membership(snapshot, today: today,
+                                    nowInstant: nowInstant ?? SharedCoreValues.instant(now))
   }
 }
 

@@ -523,7 +523,7 @@ final class TaskSyncEngine {
   /// Diffs every local row against its shadow and queues what differs. Picks
   /// up edits that reached SwiftData without a capture: a crash between the
   /// save and the queue write, or a write from Septena's process.
-  func reconcile(store: TaskSyncStore) {
+  func reconcile(store: TaskSyncStore) async {
     let shadows = store.allShadows()
     let lookup: (String) -> TaskSyncShadow? = { shadows[$0] ?? store.shadow($0) }
     let tasks = (try? main.fetch(FetchDescriptor<TaskEntity>())) ?? []
@@ -538,20 +538,50 @@ final class TaskSyncEngine {
     for p in projects { captureProject(p.id, row: p, store: store, lookup: lookup) }
     for tag in tags { captureTag(tag.id, row: tag, store: store, lookup: lookup) }
     // Headings first, as the importer does, so members never precede them.
-    for t in tasks.sorted(by: { $0.isHeading && !$1.isHeading }) {
+    // Yield cooperatively every chunk so a large store does not hang the main thread.
+    let sortedTasks = tasks.sorted(by: { $0.isHeading && !$1.isHeading })
+    var step = 0
+    for t in sortedTasks {
+      if t.isDeleted || t.modelContext == nil { continue }
       captureTask(t.id, row: t, store: store, reconciling: true, lookup: lookup)
+      step += 1
+      if step % 40 == 0 { await Task.yield() }
     }
-    for a in attachments { captureAttachment(a.id, row: a, store: store, lookup: lookup) }
-    for item in checklistItems { captureChecklistItem(item.id, row: item, store: store, lookup: lookup) }
-    for ref in taskRefs { captureTaskRef(ref.id, row: ref, store: store, lookup: lookup) }
-    for s in doSessions { captureDoSession(s.id, row: s, store: store, lookup: lookup) }
+    for a in attachments {
+      if a.isDeleted || a.modelContext == nil { continue }
+      captureAttachment(a.id, row: a, store: store, lookup: lookup)
+      step += 1
+      if step % 40 == 0 { await Task.yield() }
+    }
+    for item in checklistItems {
+      if item.isDeleted || item.modelContext == nil { continue }
+      captureChecklistItem(item.id, row: item, store: store, lookup: lookup)
+      step += 1
+      if step % 40 == 0 { await Task.yield() }
+    }
+    for ref in taskRefs {
+      if ref.isDeleted || ref.modelContext == nil { continue }
+      captureTaskRef(ref.id, row: ref, store: store, lookup: lookup)
+      step += 1
+      if step % 40 == 0 { await Task.yield() }
+    }
+    for s in doSessions {
+      if s.isDeleted || s.modelContext == nil { continue }
+      captureDoSession(s.id, row: s, store: store, lookup: lookup)
+      step += 1
+      if step % 40 == 0 { await Task.yield() }
+    }
 
     // Rows the backend has that are gone here: hard-deleted without a capture.
     let present: [String: Set<String>] = [
-      "task": Set(tasks.map(\.id)), "area": Set(areas.map(\.id)),
-      "project": Set(projects.map(\.id)), "attachment": Set(attachments.map(\.id)),
-      "checklistItem": Set(checklistItems.map(\.id)), "taskRef": Set(taskRefs.map(\.id)),
-      "doSession": Set(doSessions.map(\.id)), "tag": Set(tags.map(\.id)),
+      "task": Set(tasks.compactMap { $0.isDeleted ? nil : $0.id }),
+      "area": Set(areas.compactMap { $0.isDeleted ? nil : $0.id }),
+      "project": Set(projects.compactMap { $0.isDeleted ? nil : $0.id }),
+      "attachment": Set(attachments.compactMap { $0.isDeleted ? nil : $0.id }),
+      "checklistItem": Set(checklistItems.compactMap { $0.isDeleted ? nil : $0.id }),
+      "taskRef": Set(taskRefs.compactMap { $0.isDeleted ? nil : $0.id }),
+      "doSession": Set(doSessions.compactMap { $0.isDeleted ? nil : $0.id }),
+      "tag": Set(tags.compactMap { $0.isDeleted ? nil : $0.id }),
     ]
     for (key, shadow) in shadows where !shadow.gone {
       guard let colon = key.firstIndex(of: ":") else { continue }
@@ -1028,7 +1058,7 @@ final class TaskSyncEngine {
     // Reconcile needs the shadow: on a first run (since == 0) the pull fills
     // it first, and the reconcile follows.
     if reconcileFirst, since > 0, Date().timeIntervalSince(lastReconcile) > 60 {
-      reconcile(store: store)
+      await reconcile(store: store)
     }
     repeat {
       syncAgain = false
@@ -1054,7 +1084,7 @@ final class TaskSyncEngine {
         if !statDaysReady { try await pullStatDaysOnce() }
         if reconcileSettings(store: store) { syncAgain = true }
         if reconcileFirst, Date().timeIntervalSince(lastReconcile) > 60 {
-          reconcile(store: store)
+          await reconcile(store: store)
           if store.opCount() > 0 { syncAgain = true }
         }
         lastError = nil

@@ -193,31 +193,37 @@ enum TaskReads {
     var madeByDay: [String: Int] = [:]
 
     let dead = DeletedContainerLedger.snapshot()
+    let nowInstant = SharedCoreValues.instant(now)
+    let shares = StructureCache.projectShares(in: context)
     for e in LocalCache.liveEntities(in: context) {
       // Headings are dividers, not tasks — never count toward openCount, the
       // smart-list badges, or the made/done histogram (see `TaskEntity.isHeading`).
       if e.isHeading { continue }
       // Orphaned, awaiting delete (its area / project is gone): counts nowhere.
       if DeletedContainerLedger.hides(area: e.area, project: e.project, in: dead) { continue }
-      if e.status == .open, !e.isFaded { allOpen += 1 }
+      let status = e.status
+      let faded = status == .open && e.fadedAt != nil
+      if status == .open, !faded { allOpen += 1 }
       guard !e.pendingDeletion else { continue }
-      if e.isFaded { continue }
+      if faded { continue }
 
-      if e.isInTriageBand { triage += 1 }
-      if e.isOnToday && !e.isInTriageBand { todayN += 1 }
-      switch e.status {
-      case .open:
-        if e.isInInbox { inbox += 1 }
-        if e.isUpcoming { upcoming += 1 }
-        if e.isAnytime { unscheduled += 1 }
-      default:
-        break
+      if status == .open {
+        if let m = e.listMembership(today: today, now: now, nowInstant: nowInstant, projectShares: shares) {
+          if m.inTriageBand {
+            triage += 1
+          } else if m.isOnToday {
+            todayN += 1
+          }
+          if TaskInbox.isUnfiled(area: e.area, project: e.project), !m.isTracked { inbox += 1 }
+          if m.matchesUpcoming { upcoming += 1 }
+          if m.matchesAnytime { unscheduled += 1 }
+        }
       }
 
       if let stamp = e.completedAt, stamp.count >= 10 {
         let day = String(stamp.prefix(10))
         if day >= historyStartDay {
-          switch e.status {
+          switch status {
           case .done: doneByDay[day, default: 0] += 1
           case .cancelled: cancelledByDay[day, default: 0] += 1
           default: break

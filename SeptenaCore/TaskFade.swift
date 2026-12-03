@@ -1,4 +1,5 @@
 import Foundation
+import os
 import SeptenaSharedCore
 
 // Task fade rules, visual countdown, and weekly sweep schedule
@@ -218,11 +219,16 @@ enum TaskFade {
 
   // MARK: - Helpers
 
-  private static func parseDay(_ raw: String?) -> Date? {
-    guard let raw, raw.count >= 10 else { return nil }
+  private static let dayFormatter = OSAllocatedUnfairLock(uncheckedState: {
     let f = DateFormatter()
     f.dateFormat = "yyyy-MM-dd"
     f.locale = Locale(identifier: "en_US_POSIX")
-    return f.date(from: String(raw.prefix(10)))
+    return f
+  }())
+
+  private static func parseDay(_ raw: String?) -> Date? {
+    guard let raw, raw.count >= 10 else { return nil }
+    let prefix = String(raw.prefix(10))
+    return dayFormatter.withLockUnchecked { $0.date(from: prefix) }
   }
 }
