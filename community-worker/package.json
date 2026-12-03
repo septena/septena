@@ -2,7 +2,7 @@
   "name": "septena-community-worker",
   "version": "0.1.0",
   "private": true,
-  "description": "Cloudflare Worker for Septena support, feature requests, profiles, and community comments.",
+  "description": "Cloudflare Worker for Septena feature requests, profiles, testimonials and community comments.",
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",

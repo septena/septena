@@ -189,6 +189,5 @@ rule 4, because the product left the repo). They are in
 ### Product and identity
 
 [MESSAGING.md](MESSAGING.md) (moved to the Septena Starlings workspace), [MAKER_IDENTITY.md](MAKER_IDENTITY.md),
-[feedback.md](feedback.md),
 [BACKLOG.md](BACKLOG.md) (historical: open items moved to GitHub issues on
 2026-11-20).

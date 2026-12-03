@@ -1,7 +1,7 @@
 # Support spec
 
 **Status:** accepted (2026-11-26). Rests on [ADR 0054](adr/0054-support-lands-in-starlings.md).
-Replaces [feedback.md](feedback.md). Milestone: Launch Septena. Label: `track:launch`.
+Replaces `docs/feedback.md` (deleted 2026-12-03, #1196; in the git history). Milestone: Launch Septena. Label: `track:launch`.
 
 ## 1. Goal
 
