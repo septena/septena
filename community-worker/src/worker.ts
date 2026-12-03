@@ -4,10 +4,8 @@ import { hmacUserHash, requireUser } from "./auth";
 import type { Env } from "./env";
 import { json, notFound, publicJson, readJson } from "./http";
 import { profileResponse, setSupporterTier, updateProfile } from "./profile";
-import { createSupportTicket, getSupportTicket, listSupportTickets, postSupportMessage, setTicketStatus } from "./support";
 import { addComment, createFeature, getFeature, listFeatures, listPublicFeatures, moderateComment, setVote, updateFeature } from "./features";
 import { deleteMyTestimonial, getMyTestimonial, listPublicTestimonials, listTestimonials, moderateTestimonial, putMyTestimonial } from "./testimonials";
-import { ingestTelemetry, ingestWeeklyDiagnostics, weeklyDiagnosticsPulse } from "./telemetry";
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
@@ -58,20 +56,10 @@ async function route(req: Request, env: Env): Promise<Response> {
       return res.ok ? json({ ok: true }) : json({ error: res.reason ?? "attestation_failed" }, 400);
     }
 
-    if (req.method === "POST" && path === "/api/telemetry") {
-      return ingestTelemetry(env, req);
-    }
-
-    if (req.method === "POST" && path === "/api/telemetry/weekly") {
-      return ingestWeeklyDiagnostics(env, req);
-    }
-
-    if (req.method === "OPTIONS" && path === "/api/public/telemetry") {
-      return publicJson({ ok: true });
-    }
-    if (req.method === "GET" && path === "/api/public/telemetry") {
-      return weeklyDiagnosticsPulse(env);
-    }
+    // Retired: usage telemetry (/api/telemetry, /api/telemetry/weekly,
+    // /api/public/telemetry; #436) and the support tickets
+    // (/api/support/tickets; support moved to backend/src/support/, ADR 0054)
+    // answer 404 since #1196. Their D1 tables stay until mz drops them.
 
     // Sign in with Apple → a worker session token. The App-Attest substitute
     // for devices without App Attest (native macOS). Verify the Apple identity
@@ -127,49 +115,6 @@ async function route(req: Request, env: Env): Promise<Response> {
       if (auth.error) return auth.error;
       const result = await setSupporterTier(env, auth.user!, body.data);
       return result.ok ? json(result.body) : json({ error: result.error }, result.status);
-    }
-
-    if (req.method === "GET" && path === "/api/support/tickets") {
-      const auth = await requireUser(env, req, new Uint8Array());
-      if (auth.error) return auth.error;
-      return json(await listSupportTickets(env, auth.user!));
-    }
-
-    if (req.method === "POST" && path === "/api/support/tickets") {
-      const body = await readJson<unknown>(req);
-      if (body.error) return body.error;
-      const auth = await requireUser(env, req, body.bytes);
-      if (auth.error) return auth.error;
-      const result = await createSupportTicket(env, auth.user!, body.data);
-      return result.ok ? json(result.body, 201) : json({ error: result.error }, result.status);
-    }
-
-    const ticketMatch = path.match(/^\/api\/support\/tickets\/([^/]+)$/);
-    if (req.method === "GET" && ticketMatch) {
-      const auth = await requireUser(env, req, new Uint8Array());
-      if (auth.error) return auth.error;
-      const result = await getSupportTicket(env, auth.user!, ticketMatch[1]);
-      return result.ok ? json(result.body) : json({ error: result.error }, result.status);
-    }
-
-    // Maintainer-only: change ticket status (close / reopen).
-    if (req.method === "PATCH" && ticketMatch) {
-      const body = await readJson<unknown>(req);
-      if (body.error) return body.error;
-      const auth = await requireUser(env, req, body.bytes);
-      if (auth.error) return auth.error;
-      const result = await setTicketStatus(env, auth.user!, ticketMatch[1], body.data);
-      return result.ok ? json(result.body) : json({ error: result.error }, result.status);
-    }
-
-    const messageMatch = path.match(/^\/api\/support\/tickets\/([^/]+)\/messages$/);
-    if (req.method === "POST" && messageMatch) {
-      const body = await readJson<unknown>(req);
-      if (body.error) return body.error;
-      const auth = await requireUser(env, req, body.bytes);
-      if (auth.error) return auth.error;
-      const result = await postSupportMessage(env, auth.user!, messageMatch[1], body.data);
-      return result.ok ? json(result.body, 201) : json({ error: result.error }, result.status);
     }
 
     // Public, read-only roadmap for the website — no auth, edge-cached. Mirrors

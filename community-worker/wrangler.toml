@@ -50,7 +50,6 @@ APP_ATTEST_ENV = "production"
 
 # Set as a secret in production:
 #   npx wrangler secret put USER_HASH_SALT
-#   npx wrangler secret put TELEMETRY_HASH_SALT
 #   npx wrangler secret put SESSION_SIGNING_KEY   # signs Sign in with Apple
 #                                                 # sessions; falls back to
 #                                                 # USER_HASH_SALT if unset

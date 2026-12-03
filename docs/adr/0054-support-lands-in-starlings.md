@@ -3,7 +3,7 @@
 - Status: accepted (2026-11-26)
 - Date: 2026-11-26
 - Deciders: mz
-- Supersedes: [docs/feedback.md](../feedback.md) (the iCloud-era feedback design)
+- Supersedes: `docs/feedback.md` (the iCloud-era feedback design)
 - Spec: [SUPPORT_SPEC.md](../SUPPORT_SPEC.md)
 - Starlings: `docs/SUPPORT.md` (the app channel and public forms)
 

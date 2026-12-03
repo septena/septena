@@ -3,7 +3,6 @@ import type { AttestEnv } from "./attest";
 export interface Env extends AttestEnv {
   DB: D1Database;
   USER_HASH_SALT?: string;
-  TELEMETRY_HASH_SALT?: string;
   ATTEST_MODE?: string;
   // Sign in with Apple — the App-Attest substitute for native macOS (see apple.ts).
   // Secret used to HMAC-sign session tokens; falls back to USER_HASH_SALT if unset.
