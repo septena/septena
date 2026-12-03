@@ -79,7 +79,7 @@ public struct MoveTaskToTodayIntent: AppIntent {
     await SeptenaServices.shared.start()
     let current = try liveTask(task.id)
     SeptenaServices.shared.taskMutator.apply(.putOnToday, to: current.id)
-    publishChange()
+    await publishChange()
     return .result(dialog: "“\(current.title)” is on Today.")
   }
 }
@@ -105,7 +105,7 @@ public struct ScheduleTaskIntent: AppIntent {
     await SeptenaServices.shared.start()
     let current = try liveTask(task.id)
     SeptenaServices.shared.taskMutator.apply(.scheduleFor(date), to: current.id)
-    publishChange()
+    await publishChange()
     let day = date.formatted(date: .abbreviated, time: .omitted)
     return .result(dialog: "Scheduled “\(current.title)” for \(day).")
   }
@@ -132,7 +132,7 @@ public struct MoveTaskIntent: AppIntent {
     await SeptenaServices.shared.start()
     let current = try liveTask(task.id)
     SeptenaServices.shared.taskMutator.moveToList(ids: [current.id], area: nil, project: project.id)
-    publishChange()
+    await publishChange()
     return .result(dialog: "Moved “\(current.title)” to \(project.title).")
   }
 }
@@ -161,7 +161,7 @@ public struct AddChecklistStepIntent: AppIntent {
     guard !title.isEmpty else { throw SeptaskIntentError.emptyTitle }
     guard SeptenaServices.shared.taskMutator.addChecklistItem(taskID: current.id, title: title) != nil
     else { throw SeptaskIntentError.notSaved }
-    publishChange()
+    await publishChange()
     return .result(dialog: "Added a step to “\(current.title)”.")
   }
 }
@@ -187,7 +187,7 @@ public struct StartDoIntent: AppIntent {
     await SeptenaServices.shared.start()
     let current = try liveTask(task.id)
     DoStore.shared.begin(taskID: current.id)
-    publishChange()
+    await publishChange()
     guard DoStore.shared.isDoing(current.id) else { throw SeptaskIntentError.notSaved }
     return .result(dialog: "Doing “\(current.title)”.")
   }
@@ -206,7 +206,7 @@ public struct StopDoIntent: AppIntent {
       return .result(dialog: "No Do is open.")
     }
     DoStore.shared.stop(sessionID: current.sessionID)
-    publishChange()
+    await publishChange()
     return .result(dialog: "Stopped.")
   }
 }
@@ -223,8 +223,8 @@ private func liveTask(_ id: String) throws -> SeptenaTask {
 }
 
 @MainActor
-private func publishChange() {
+private func publishChange() async {
   TasksWidgetSnapshotPublisher.shared.publishNow()
-  TaskSyncEngine.shared.scheduleSync(after: 0)
+  await TaskSyncEngine.shared.flushForBackgroundIntent()
 }
 #endif

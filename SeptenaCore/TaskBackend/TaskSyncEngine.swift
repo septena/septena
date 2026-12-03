@@ -93,6 +93,7 @@ final class TaskSyncEngine {
   /// When the pending `syncTimer` fires; nil once its run has started.
   @ObservationIgnored private var syncTimerDeadline: Date?
   @ObservationIgnored private var syncAgain = false
+  @ObservationIgnored private var syncWaiters: [UUID: CheckedContinuation<Void, Never>] = [:]
   @ObservationIgnored private var retryDelay: TimeInterval = 0
   @ObservationIgnored var needsRepairPull = false
   @ObservationIgnored private var appActive = true
@@ -277,6 +278,7 @@ final class TaskSyncEngine {
     pollTask?.cancel()
     pollTask = nil
     disconnectSocket()
+    resumeAllSyncWaiters()
   }
 
   /// Foreground. Reconciles (at most once a minute), syncs, reopens the socket.
@@ -413,6 +415,43 @@ final class TaskSyncEngine {
   func syncNow() async {
     guard isRunning else { return }
     await runSync(reconcileFirst: false)
+  }
+
+  /// Flushes queued edits for background App Intents so an online device pushes
+  /// the task and fires agent wake events before Shortcuts suspends the process.
+  /// Returns cleanly after `timeoutSeconds` if offline or slow.
+  func flushForBackgroundIntent(timeoutSeconds: TimeInterval = 4.0) async {
+    guard isRunning, store() != nil, TaskBackendClient.hasSession else { return }
+    if isSyncing {
+      syncAgain = true
+    } else {
+      syncTimer?.cancel()
+      syncTimer = nil
+      syncTimerDeadline = nil
+      Task { @MainActor [weak self] in
+        await self?.syncNow()
+      }
+    }
+
+    let waiterID = UUID()
+    let timeoutTask = Task { @MainActor [weak self] in
+      try? await Task.sleep(nanoseconds: UInt64(max(0.2, timeoutSeconds) * 1_000_000_000))
+      self?.resumeSyncWaiter(waiterID)
+    }
+    await withCheckedContinuation { (cont: CheckedContinuation<Void, Never>) in
+      syncWaiters[waiterID] = cont
+    }
+    timeoutTask.cancel()
+  }
+
+  private func resumeSyncWaiter(_ id: UUID) {
+    syncWaiters.removeValue(forKey: id)?.resume()
+  }
+
+  private func resumeAllSyncWaiters() {
+    let waiters = syncWaiters
+    syncWaiters.removeAll()
+    for (_, cont) in waiters { cont.resume() }
   }
 
   // MARK: - Capture (called by CKEngine)
@@ -975,7 +1014,11 @@ final class TaskSyncEngine {
     guard isRunning, let store = store() else { return }
     if isSyncing { syncAgain = true; return }
     isSyncing = true
-    defer { isSyncing = false; refreshPendingCount() }
+    defer {
+      isSyncing = false
+      refreshPendingCount()
+      resumeAllSyncWaiters()
+    }
     signedIn = TaskBackendClient.hasSession
     guard signedIn else {
       // Signed out is a first-class free mode, not an error.

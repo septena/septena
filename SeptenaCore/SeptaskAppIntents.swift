@@ -455,7 +455,7 @@ public struct SeptaskProjectEntityQuery: EntityStringQuery {
 public struct AddTaskIntent: AppIntent {
   public static var title: LocalizedStringResource = "Add Task"
   public static var description = IntentDescription(
-    "Creates a new task in Septena, optionally filed in an area or project and scheduled for Today or a specific date."
+    "Creates a new task in Septena, optionally filed in an area or project, scheduled for Today or a specific date, or assigned directly to Claude."
   )
   public static var openAppWhenRun: Bool = false
 
@@ -477,6 +477,12 @@ public struct AddTaskIntent: AppIntent {
   @Parameter(title: "Notes")
   public var notes: String?
 
+  @Parameter(title: "Assign to Claude", default: false)
+  public var assignToClaude: Bool
+
+  @Parameter(title: "Note for Claude")
+  public var agentNote: String?
+
   public static var parameterSummary: some ParameterSummary {
     Summary("Add \(\.$taskTitle)") {
       \.$addToToday
@@ -484,6 +490,8 @@ public struct AddTaskIntent: AppIntent {
       \.$project
       \.$area
       \.$notes
+      \.$assignToClaude
+      \.$agentNote
     }
   }
 
@@ -495,7 +503,9 @@ public struct AddTaskIntent: AppIntent {
     scheduledDate: Date? = nil,
     project: SeptaskProjectEntity? = nil,
     area: SeptaskAreaEntity? = nil,
-    notes: String? = nil
+    notes: String? = nil,
+    assignToClaude: Bool = false,
+    agentNote: String? = nil
   ) {
     self.taskTitle = taskTitle
     self.addToToday = addToToday
@@ -503,20 +513,17 @@ public struct AddTaskIntent: AppIntent {
     self.project = project
     self.area = area
     self.notes = notes
+    self.assignToClaude = assignToClaude
+    self.agentNote = agentNote
   }
 
   @MainActor
   public func perform() async throws -> some IntentResult & ReturnsValue<SeptaskTaskEntity> & ProvidesDialog {
     await SeptenaServices.shared.start()
 
-    let cleanTitle = TaskTitleText.singleLine(taskTitle)
-      .trimmingCharacters(in: .whitespacesAndNewlines)
-    guard !cleanTitle.isEmpty else { throw SeptaskIntentError.emptyTitle }
-
-    let cleanNotes: String? = {
-      let trimmed = notes?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-      return trimmed.isEmpty ? nil : trimmed
-    }()
+    guard let parsed = IntentTaskText.split(rawTitle: taskTitle, rawNotes: notes) else {
+      throw SeptaskIntentError.emptyTitle
+    }
 
     // Invariant I1 (`docs/TASK_DATES_SPEC.md`): a Today pin or a When date
     // on or before today lands on Today with `scheduled = nil`.
@@ -526,31 +533,54 @@ public struct AddTaskIntent: AppIntent {
     let effectiveScheduled: Date? = effectiveToday ? nil : scheduledDate
 
     let created = SeptenaServices.shared.taskMutator.create(
-      title: cleanTitle,
+      title: parsed.title,
       area: area?.id,
       project: project?.id,
       scheduled: effectiveScheduled,
       deadline: nil,
       today: effectiveToday,
-      notes: cleanNotes,
+      notes: parsed.notes,
       addedVia: .shortcut
     )
 
+    let trimmedAgentNote = agentNote?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    let shouldAssign = assignToClaude || !trimmedAgentNote.isEmpty
+    if shouldAssign {
+      if !trimmedAgentNote.isEmpty {
+        SeptenaServices.shared.taskMutator.sendBackConvo(id: created.id, note: trimmedAgentNote)
+      } else {
+        SeptenaServices.shared.taskMutator.setConvoAssignee(id: created.id, .claude)
+      }
+    }
+
     TasksWidgetSnapshotPublisher.shared.publishNow()
-    TaskSyncEngine.shared.scheduleSync(after: 0)
+    await TaskSyncEngine.shared.flushForBackgroundIntent()
 
     let context = LocalStore.shared.container.mainContext
-    let entity = SeptaskTaskEntity.from(task: created, in: context)
+    let saved = LocalCache.liveTasks(ids: [created.id], in: context).first ?? created
+    let entity = SeptaskTaskEntity.from(task: saved, in: context)
 
     let dialog: IntentDialog
-    if let project {
-      dialog = "Added “\(created.title)” to \(project.title)."
-    } else if let area {
-      dialog = "Added “\(created.title)” to \(area.title)."
-    } else if effectiveToday {
-      dialog = "Added “\(created.title)” to Today."
+    if shouldAssign {
+      if let project {
+        dialog = "Added “\(saved.title)” to \(project.title) and assigned it to Claude."
+      } else if let area {
+        dialog = "Added “\(saved.title)” to \(area.title) and assigned it to Claude."
+      } else if effectiveToday {
+        dialog = "Added “\(saved.title)” to Today and assigned it to Claude."
+      } else {
+        dialog = "Added “\(saved.title)” to Septena and assigned it to Claude."
+      }
     } else {
-      dialog = "Added “\(created.title)” to Septena."
+      if let project {
+        dialog = "Added “\(saved.title)” to \(project.title)."
+      } else if let area {
+        dialog = "Added “\(saved.title)” to \(area.title)."
+      } else if effectiveToday {
+        dialog = "Added “\(saved.title)” to Today."
+      } else {
+        dialog = "Added “\(saved.title)” to Septena."
+      }
     }
 
     return .result(value: entity, dialog: dialog)
@@ -592,7 +622,7 @@ public struct CompleteTaskIntent: AppIntent {
 
     SeptenaServices.shared.taskMutator.complete(id: current.id)
     TasksWidgetSnapshotPublisher.shared.publishNow()
-    TaskSyncEngine.shared.scheduleSync(after: 0)
+    await TaskSyncEngine.shared.flushForBackgroundIntent()
 
     let updated = LocalCache.liveTasks(ids: [current.id], in: context).first ?? current
     let entity = SeptaskTaskEntity.from(task: updated, in: context)
@@ -698,7 +728,7 @@ public struct AssignTaskToAgentIntent: AppIntent {
     }
 
     TasksWidgetSnapshotPublisher.shared.publishNow()
-    TaskSyncEngine.shared.scheduleSync(after: 0)
+    await TaskSyncEngine.shared.flushForBackgroundIntent()
 
     let updated = LocalCache.liveTasks(ids: [current.id], in: context).first ?? current
     let entity = SeptaskTaskEntity.from(task: updated, in: context)
