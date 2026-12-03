@@ -2,7 +2,8 @@ import { z } from "zod";
 import { DESIGN_TOKENS, SURFACES_CATALOG } from "../generated/registries.js";
 
 // The account's avatar (#857): a photo, one emoji, or initials on a color.
-// AccountStore keeps one row per account. Without a row the avatar is
+// Each user's TaskStore keeps their avatar row (ADR 0074 §3, #1171; legacy rows
+// in AccountStore fall back on read). Without a row the avatar is
 // initials on the default color (Persimmon, tokens.json `avatarColors`).
 // The colors are the single-color fruit accents, the app's one palette.
 //
