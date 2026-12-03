@@ -472,22 +472,70 @@ export function widgetTopicForPlatform(bundleId: string, platform: WidgetPlatfor
 
 /// Sends the data-free "content changed" push to every Apple widget token.
 /// Returns tokens that APNs rejected as dead. Never throws.
-export async function sendWidgetPushes(
+export function sendWidgetPushes(
   env: Partial<Env>,
   tokens: PushTokenRow[],
   opts: ApnsSendOptions = {},
 ): Promise<ApnsBatchResult> {
+  return sendDataFreePushes(env, tokens, {
+    kind: "widget",
+    pushType: "widgets",
+    payload: WIDGET_PUSH_PAYLOAD,
+    topic: (bundleId, row) => widgetTopicForPlatform(bundleId, row.platform as WidgetPlatform),
+  }, opts);
+}
+
+// ---- Silent sync push (M1.6, docs/SEPTENA_BACKEND.md §6.3) ----
+
+/// A background push wakes the iPhone app to pull once. Apple, "Pushing
+/// background updates to your App": `apns-push-type: background`, priority 5,
+/// `content-available: 1` and no alert. `septena: "sync"` tells the app it is
+/// a sync push. No task data leaves the Worker.
+export const SYNC_PUSH_PAYLOAD = JSON.stringify({ aps: { "content-available": 1 }, septena: "sync" });
+
+/// Sends the silent sync push to the iPhone app tokens (`kind = alert`,
+/// `platform = ios`). Returns tokens that APNs rejected as dead. Never throws.
+export function sendSyncPushes(
+  env: Partial<Env>,
+  tokens: PushTokenRow[],
+  opts: ApnsSendOptions = {},
+): Promise<ApnsBatchResult> {
+  return sendDataFreePushes(env, tokens, {
+    kind: "sync",
+    pushType: "background",
+    payload: SYNC_PUSH_PAYLOAD,
+    topic: (bundleId, row) => topicForPlatform(bundleId, row.platform),
+    collapseId: "septena-sync",
+  }, opts);
+}
+
+interface DataFreePush {
+  kind: "widget" | "sync";
+  pushType: "widgets" | "background";
+  payload: string;
+  topic: (bundleId: string, row: PushTokenRow) => string;
+  collapseId?: string;
+}
+
+/// One data-free push to each token: priority 5, expiration 0 (no store and
+/// forward; the app's poll and the widget fallback refresh cover a lost push).
+async function sendDataFreePushes(
+  env: Partial<Env>,
+  tokens: PushTokenRow[],
+  push: DataFreePush,
+  opts: ApnsSendOptions,
+): Promise<ApnsBatchResult> {
   if (tokens.length === 0) return { attempted: 0, delivered: 0, pruned: [], skipped: "no_tokens" };
   const config = readApnsConfig(env);
   if (!config) {
-    logEvent("apns_skipped", { reason: "missing_secrets", kind: "widget", tokenCount: tokens.length });
+    logEvent("apns_skipped", { reason: "missing_secrets", kind: push.kind, tokenCount: tokens.length });
     return { attempted: 0, delivered: 0, pruned: [], skipped: "missing_secrets" };
   }
   let jwt: string;
   try {
     jwt = await mintApnsJwt(config, opts.nowMs);
   } catch (err) {
-    logEvent("apns_jwt_failed", { kind: "widget", error: err instanceof Error ? err.message.slice(0, 120) : "unknown" });
+    logEvent("apns_jwt_failed", { kind: push.kind, error: err instanceof Error ? err.message.slice(0, 120) : "unknown" });
     return { attempted: 0, delivered: 0, pruned: [] };
   }
   const doFetch = opts.fetchFn ?? testFetchOverride ?? fetch;
@@ -496,19 +544,17 @@ export async function sendWidgetPushes(
   await Promise.all(
     tokens.map(async (row) => {
       const url = `${hostForToken(row, config)}/3/device/${row.token}`;
+      const headers: Record<string, string> = {
+        authorization: `bearer ${jwt}`,
+        "apns-topic": push.topic(config.bundleId, row),
+        "apns-push-type": push.pushType,
+        "apns-priority": "5",
+        "apns-expiration": "0",
+        "content-type": "application/json",
+      };
+      if (push.collapseId) headers["apns-collapse-id"] = push.collapseId;
       try {
-        const res = await doFetch(url, {
-          method: "POST",
-          headers: {
-            authorization: `bearer ${jwt}`,
-            "apns-topic": widgetTopicForPlatform(config.bundleId, row.platform as WidgetPlatform),
-            "apns-push-type": "widgets",
-            "apns-priority": "5",
-            "apns-expiration": "0",
-            "content-type": "application/json",
-          },
-          body: WIDGET_PUSH_PAYLOAD,
-        });
+        const res = await doFetch(url, { method: "POST", headers, body: push.payload });
         if (res.status === 200) {
           delivered++;
           return;
@@ -522,9 +568,9 @@ export async function sendWidgetPushes(
         }
         const dead = shouldPruneResponse(res.status, reason);
         if (dead) pruned.push(row.token);
-        logEvent("apns_widget_send_failed", { status: res.status, reason, platform: row.platform, pruned: dead });
+        logEvent(`apns_${push.kind}_send_failed`, { status: res.status, reason, platform: row.platform, pruned: dead });
       } catch (err) {
-        logEvent("apns_widget_send_error", {
+        logEvent(`apns_${push.kind}_send_error`, {
           platform: row.platform,
           error: err instanceof Error ? err.message.slice(0, 120) : "network_error",
         });

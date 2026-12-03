@@ -334,8 +334,10 @@ targets:
           - UIApplicationShortcutItemType: com.septena.app.today
             UIApplicationShortcutItemTitle: Today
             UIApplicationShortcutItemIconType: UIApplicationShortcutIconTypeDate
-        # No UIBackgroundModes: Septena registers for no push (CloudKit-free,
-        # and the backend's silent push is not built yet).
+        # remote-notification: the backend's silent sync push (M1.6, #38)
+        # wakes the app to pull a change while it is not open.
+        UIBackgroundModes:
+          - remote-notification
         # The compiled task UI includes the Reminders inbox and the Today
         # calendar strip (EventKit) — access requests crash without these.
         NSRemindersFullAccessUsageDescription: Septena moves reminders from your Reminders lists into the Inbox and deletes them from Reminders.

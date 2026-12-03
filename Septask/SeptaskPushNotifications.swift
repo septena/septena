@@ -90,20 +90,39 @@ final class SeptaskPushNotifications {
     uploadPendingTokenIfNeeded()
   }
 
+  /// Registers for APNs on every launch. A silent sync push (M1.6, #38)
+  /// needs a device token but no notification permission, so the token is
+  /// uploaded whatever the alert setting is. iOS shows an agent alert only
+  /// when the person allowed notifications.
   func registerForRemoteNotificationsIfAuthorized() {
     #if os(iOS)
     Task { @MainActor in
-      let settings = await UNUserNotificationCenter.current().notificationSettings()
-      switch settings.authorizationStatus {
-      case .authorized, .provisional, .ephemeral:
-        UIApplication.shared.registerForRemoteNotifications()
-      case .notDetermined, .denied:
-        break
-      @unknown default:
-        break
-      }
+      UIApplication.shared.registerForRemoteNotifications()
     }
     #endif
+  }
+
+  // MARK: - Silent sync push (M1.6, #38)
+
+  /// The backend sends `{"aps":{"content-available":1},"septena":"sync"}`
+  /// with `apns-push-type: background` after a change to the account,
+  /// coalesced (docs/SEPTENA_BACKEND.md §6.3). It carries no task data.
+  nonisolated static let syncPushMarker = "sync"
+
+  nonisolated static func isSyncPush(_ userInfo: [AnyHashable: Any]) -> Bool {
+    (userInfo["septena"] as? String) == syncPushMarker
+  }
+
+  /// Pulls once so a phone that is not open has the change before the person
+  /// opens the app. Returns `false` when the pull failed.
+  nonisolated static func handleSyncPush() async -> Bool {
+    guard TaskBackendClient.hasSession else { return true }
+    await MainActor.run {
+      SeptenaServices.shared.bindWriteBoundary()
+    }
+    await SeptenaServices.shared.start()
+    await TaskSyncEngine.shared.runSync(reconcileFirst: false)
+    return await MainActor.run { TaskSyncEngine.shared.lastError == nil }
   }
 
   /// Called by `SeptaskAppDelegate` when iOS delivers an APNs device token.
