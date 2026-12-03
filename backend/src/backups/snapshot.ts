@@ -9,6 +9,7 @@
 // tables (`_cf_*`) and SQLite's (`sqlite_*`) are left out.
 
 import { z } from "zod";
+import { encryptBackup, readBackupText, sha256Hex } from "./crypto.js";
 
 export const SNAPSHOT_VERSION = 1;
 
@@ -151,11 +152,6 @@ export function importSqlState(storage: DurableObjectStorage, input: unknown): R
   return counts;
 }
 
-async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 /// SHA-256 of a table's rows on `columns`, row and column order ignored.
 async function tableDigest(rows: ReadonlyArray<Record<string, unknown>>, columns: ReadonlySet<string>): Promise<string> {
   const lines = rows.map((row) => JSON.stringify([...columns].sort().map((column) => [column, row[column] ?? null]))).sort();
@@ -185,13 +181,21 @@ export async function compareSnapshots(source: ObjectSnapshot, target: ObjectSna
 
 // ---- the three store methods, shared by every store class ----
 
-/// Export this object and write it to `key` in the backup bucket.
-export async function writeBackup(storage: DurableObjectStorage, bucket: R2Bucket | undefined, key: string): Promise<BackupResult> {
+/// Export this object, encrypt it to `publicKey` (crypto.ts) and write it to
+/// `key` in the backup bucket. Fails closed: no public key, no backup.
+/// `sha256` is the checksum of the stored (encrypted) bytes.
+export async function writeBackup(
+  storage: DurableObjectStorage,
+  bucket: R2Bucket | undefined,
+  key: string,
+  publicKey: string | undefined,
+): Promise<BackupResult> {
   if (!bucket) throw new Error("The backup bucket is not configured.");
+  if (!publicKey) throw new Error("BACKUP_PUBLIC_KEY is not set: the backup is not written in plain text.");
   const snapshot = exportSqlState(storage.sql);
-  const body = JSON.stringify(snapshot);
+  const body = await encryptBackup(publicKey, new TextEncoder().encode(JSON.stringify(snapshot)));
   const sha256 = await sha256Hex(body);
-  await bucket.put(key, body, { httpMetadata: { contentType: "application/json" }, sha256 });
+  await bucket.put(key, body, { httpMetadata: { contentType: "application/octet-stream" }, sha256 });
   return { key, rows: snapshotRows(snapshot), tables: tableCounts(snapshot), bytes: body.length, sha256 };
 }
 
@@ -199,18 +203,21 @@ export async function writeBackup(storage: DurableObjectStorage, bucket: R2Bucke
  * Read `key` from the backup bucket and write it into this object, then
  * export again and compare. `throwaway` marks the object as a restore test
  * target first, so `discardRestoreTest` may wipe it; the live path never
- * sets the marker.
+ * sets the marker. `secretKey` decrypts an sbk1 file; it is used for this
+ * call only and never stored.
  */
 export async function restoreBackup(
   storage: DurableObjectStorage,
   bucket: R2Bucket | undefined,
   key: string,
   throwaway: boolean,
+  secretKey: string | undefined,
 ): Promise<RestoreResult> {
   if (!bucket) throw new Error("The backup bucket is not configured.");
   const object = await bucket.get(key);
   if (!object) throw new Error(`No backup at ${key}.`);
-  const source = objectSnapshotSchema.parse(JSON.parse(await object.text())) as ObjectSnapshot;
+  const text = await readBackupText(new Uint8Array(await object.arrayBuffer()), secretKey);
+  const source = objectSnapshotSchema.parse(JSON.parse(text)) as ObjectSnapshot;
   if (throwaway) {
     storage.sql.exec(`CREATE TABLE IF NOT EXISTS ${RESTORE_TEST_TABLE} (at INTEGER NOT NULL)`);
     storage.sql.exec(`INSERT INTO ${RESTORE_TEST_TABLE} (at) VALUES (?)`, Date.now());

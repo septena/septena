@@ -13,10 +13,17 @@
 // A shared project is backed up before the member's TaskStore that names it:
 // a member is done only when its projects are, so a later tick that finds the
 // member done never misses a project.
+//
+// Every file except progress.json and manifest.json (ids, counts and
+// checksums only) is encrypted to BACKUP_PUBLIC_KEY (crypto.ts, format sbk1).
+// A complete day is then copied to the off-site bucket in a second account
+// when its credentials are set (remote.ts).
 
 import type { Env } from "../env.js";
 import { logEvent } from "../util.js";
 import type { BackupResult, RestoreResult } from "./snapshot.js";
+import { encryptBackup, readBackupText, sha256Hex, type Bytes } from "./crypto.js";
+import { putRemote, remoteConfig } from "./remote.js";
 import { GLOBAL_ACCOUNT_STORE_NAME } from "../store/AccountStore.js";
 import { SUPPORT_STORE_NAME } from "../support/store.js";
 
@@ -58,11 +65,13 @@ export function backupKey(day: string, store: BackupStore, id: string): string {
 export const progressKey = (day: string) => `backups/${day}/progress.json`;
 export const manifestKey = (day: string) => `backups/${day}/manifest.json`;
 export const kvKey = (day: string, binding: string) => `backups/${day}/kv/${binding}.json`;
+/// Written when the day is in the off-site bucket.
+export const remoteKey = (day: string) => `backups/${day}/remote.json`;
 
 /// What a store object answers for a backup or a restore (snapshot.ts).
 export interface BackupObject {
   backupTo(key: string): Promise<BackupResult>;
-  restoreFrom(key: string, throwaway: boolean): Promise<RestoreResult>;
+  restoreFrom(key: string, throwaway: boolean, secretKey?: string): Promise<RestoreResult>;
   discardRestoreTest(): Promise<boolean>;
 }
 
@@ -104,6 +113,9 @@ export interface Progress {
 
 export interface Manifest {
   version: 1;
+  /// "sbk1": every file but progress.json and manifest.json is encrypted.
+  /// Absent on the first, plain day (2026-12-03).
+  encryption?: "sbk1";
   day: string;
   startedAt: number;
   completedAt: number;
@@ -116,6 +128,8 @@ export interface Manifest {
 
 export interface BackupReport {
   day: string | null;
+  /// The off-site copy: done this call, skipped (no credentials), failed.
+  remote?: "copied" | "skipped" | "failed";
   /// Objects this call backed up.
   saved: number;
   /// Objects that failed this call; the next tick tries them again.
@@ -131,11 +145,19 @@ async function readJson<T>(bucket: R2Bucket, key: string): Promise<T | null> {
   return object ? JSON.parse(await object.text()) as T : null;
 }
 
+/// Plain JSON: progress.json, manifest.json and remote.json only.
 async function putJson(bucket: R2Bucket, key: string, value: unknown): Promise<{ bytes: number; sha256: string }> {
   const body = JSON.stringify(value);
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(body));
-  const sha256 = [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  const sha256 = await sha256Hex(body);
   await bucket.put(key, body, { httpMetadata: { contentType: "application/json" }, sha256 });
+  return { bytes: body.length, sha256 };
+}
+
+/// Encrypted JSON (crypto.ts). `sha256` is over the stored bytes.
+async function putSealed(bucket: R2Bucket, key: string, value: unknown, publicKey: string): Promise<{ bytes: number; sha256: string }> {
+  const body = await encryptBackup(publicKey, new TextEncoder().encode(JSON.stringify(value)));
+  const sha256 = await sha256Hex(body);
+  await bucket.put(key, body, { httpMetadata: { contentType: "application/octet-stream" }, sha256 });
   return { bytes: body.length, sha256 };
 }
 
@@ -175,11 +197,12 @@ async function dumpKv(env: Env, day: string, binding: "TOKENS" | "CLIENTS", pref
     } while (cursor);
   }
   const key = kvKey(day, binding);
-  const written = await putJson(env.BACKUPS!, key, { namespace: binding, exportedAt: Date.now(), entries });
+  const written = await putSealed(env.BACKUPS!, key, { namespace: binding, exportedAt: Date.now(), entries }, env.BACKUP_PUBLIC_KEY!);
   return { key, namespace: binding, keys: entries.length, ...written };
 }
 
-/// Copy every attachment object into `backups/<day>/attachments/`.
+/// Copy every attachment object into `backups/<day>/attachments/`, encrypted.
+/// The original content type moves to the `content-type` custom metadata.
 async function copyAttachments(env: Env, day: string): Promise<AttachmentsEntry> {
   const prefix = `backups/${day}/attachments/`;
   let objects = 0;
@@ -195,7 +218,11 @@ async function copyAttachments(env: Env, day: string): Promise<AttachmentsEntry>
       }
       const object = await env.ATTACHMENTS.get(item.key);
       if (!object) continue;
-      await env.BACKUPS!.put(prefix + item.key, object.body, { httpMetadata: object.httpMetadata, customMetadata: object.customMetadata });
+      const sealed = await encryptBackup(env.BACKUP_PUBLIC_KEY!, new Uint8Array(await object.arrayBuffer()));
+      await env.BACKUPS!.put(prefix + item.key, sealed, {
+        httpMetadata: { contentType: "application/octet-stream" },
+        customMetadata: { ...object.customMetadata, "content-type": object.httpMetadata?.contentType ?? "" },
+      });
       objects += 1;
       bytes += item.size;
     }
@@ -214,15 +241,60 @@ export function buildManifest(day: string, progress: Progress, kv: KvEntry[], no
   }
   for (const entry of kv) stores[`KV ${entry.namespace}`] = { keys: entry.keys };
   if (attachments) stores["R2 septena-attachments"] = { objects: attachments.objects };
-  return { version: 1, day, startedAt: progress.startedAt, completedAt: now, stores, objects, kv, attachments };
+  return { version: 1, encryption: "sbk1", day, startedAt: progress.startedAt, completedAt: now, stores, objects, kv, attachments };
+}
+
+/**
+ * Copy a complete day to the off-site bucket: every file of the day, then
+ * manifest.json last, then the remote.json marker in this bucket. Without the
+ * three BACKUP_REMOTE_* secrets it logs the `backup_remote_skipped` kind.
+ */
+export async function copyRemote(env: Env, day: string, now = Date.now()): Promise<"copied" | "skipped" | "failed"> {
+  const bucket = env.BACKUPS!;
+  let cfg;
+  try {
+    cfg = remoteConfig(env);
+  } catch (error) {
+    backupFailure("remote_config_invalid", { day, error: String(error) });
+    return "failed";
+  }
+  if (!cfg) {
+    logEvent("failure", { kind: "backup_remote_skipped", day, reason: "BACKUP_REMOTE_* not set" });
+    return "skipped";
+  }
+  try {
+    const keys: string[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await bucket.list({ prefix: `backups/${day}/`, cursor });
+      keys.push(...page.objects.map((o) => o.key));
+      cursor = page.truncated ? page.cursor : undefined;
+    } while (cursor);
+    const files = keys.filter((k) => k !== manifestKey(day) && k !== remoteKey(day));
+    let bytes = 0;
+    for (const key of [...files, manifestKey(day)]) {
+      const object = await bucket.get(key);
+      if (!object) continue;
+      const body = new Uint8Array(await object.arrayBuffer()) as Bytes;
+      await putRemote(cfg, key, body);
+      bytes += body.length;
+    }
+    await putJson(bucket, remoteKey(day), { day, bucket: cfg.bucket, files: files.length + 1, bytes, copiedAt: now });
+    logEvent("backup_remote_done", { day, files: files.length + 1, bytes });
+    return "copied";
+  } catch (error) {
+    backupFailure("remote_copy_failed", { day, error: String(error) });
+    return "failed";
+  }
 }
 
 /**
  * One tick of the daily backup. `force` runs before 03:00 UTC too (the admin
- * route). Never throws for one object: a failed object is logged, counted and
- * tried again on the next tick.
+ * route). `fresh` starts the day again and overwrites its files (the admin
+ * route, after a format change). Never throws for one object: a failed object
+ * is logged, counted and tried again on the next tick.
  */
-export async function runBackup(env: Env, now = Date.now(), opts: { force?: boolean } = {}): Promise<BackupReport> {
+export async function runBackup(env: Env, now = Date.now(), opts: { force?: boolean; fresh?: boolean } = {}): Promise<BackupReport> {
   const report: BackupReport = { day: null, saved: 0, failed: 0, remaining: 0, done: false };
   const bucket = env.BACKUPS;
   if (!bucket) return report;
@@ -230,13 +302,23 @@ export async function runBackup(env: Env, now = Date.now(), opts: { force?: bool
   if (!opts.force && at.getUTCHours() < BACKUP_HOUR_UTC) return report;
   const day = at.toISOString().slice(0, 10);
   report.day = day;
-
-  if (await bucket.head(manifestKey(day))) {
-    report.done = true;
+  if (!env.BACKUP_PUBLIC_KEY) {
+    // Fail closed: never write a plain backup.
+    backupFailure("no_public_key", { day });
     return report;
   }
 
-  const progress = (await readJson<Progress>(bucket, progressKey(day))) ?? { day, startedAt: now, objects: {} };
+  if (opts.fresh) {
+    await bucket.delete([manifestKey(day), progressKey(day), remoteKey(day)]);
+  } else if (await bucket.head(manifestKey(day))) {
+    report.done = true;
+    // A day whose off-site copy failed (or whose credentials came later) is
+    // copied on the next tick.
+    if (remoteConfig(env) && !(await bucket.head(remoteKey(day)))) report.remote = await copyRemote(env, day, now);
+    return report;
+  }
+
+  const progress = (!opts.fresh && await readJson<Progress>(bucket, progressKey(day))) || { day, startedAt: now, objects: {} };
   const has = (store: BackupStore, id: string) => backupKey(day, store, id) in progress.objects;
 
   const save = async (store: BackupStore, id: string): Promise<boolean> => {
@@ -301,7 +383,9 @@ export async function runBackup(env: Env, now = Date.now(), opts: { force?: bool
     logEvent("backup_done", { day, stores: manifest.stores });
   } catch (error) {
     backupFailure("kv_or_manifest_failed", { day, error: String(error) });
+    return report;
   }
+  report.remote = await copyRemote(env, day, now);
   return report;
 }
 
@@ -372,6 +456,7 @@ export async function restoreOne(
   id: string,
   target: "throwaway" | "live",
   expected?: ObjectEntry,
+  secretKey?: string,
 ): Promise<RestoreCheck> {
   const key = backupKey(day, store, id);
   const name = target === "throwaway" ? throwawayName() : (GLOBAL_ID[store] ?? id);
@@ -380,7 +465,7 @@ export async function restoreOne(
   const problems: string[] = [];
   let restored: RestoreResult;
   try {
-    restored = await object.restoreFrom(key, target === "throwaway");
+    restored = await object.restoreFrom(key, target === "throwaway", secretKey);
   } finally {
     if (target === "throwaway") await object.discardRestoreTest().catch(() => false);
   }
@@ -403,19 +488,19 @@ export interface RestoreTestReport {
   attachments: { ok: boolean; expected: number; found: number } | null;
 }
 
-async function sha256Hex(text: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
-  return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
 /**
  * The restore test (operations standard §3): restore the objects of the
  * newest manifest (or `day`) into throwaway objects and compare counts and
  * rows; check each KV dump's checksum and key count. `limit` caps the
  * TaskStores and ProjectStores it restores; the global objects always go.
- * A failure counts the `restore_test` kind.
+ * A failure counts the `restore_test` kind. `secretKey` decrypts the files
+ * for this call only; it is never stored or logged.
  */
-export async function runRestoreTest(env: Env, opts: { day?: string; limit?: number } = {}, now = Date.now()): Promise<RestoreTestReport | null> {
+export async function runRestoreTest(
+  env: Env,
+  opts: { day?: string; limit?: number; secretKey?: string } = {},
+  now = Date.now(),
+): Promise<RestoreTestReport | null> {
   const bucket = env.BACKUPS;
   if (!bucket) return null;
   const manifest = opts.day
@@ -428,7 +513,7 @@ export async function runRestoreTest(env: Env, opts: { day?: string; limit?: num
   const checked: RestoreCheck[] = [];
   for (const entry of [...globals, ...others]) {
     try {
-      checked.push(await restoreOne(env, manifest.day, entry.store, entry.id, "throwaway", entry));
+      checked.push(await restoreOne(env, manifest.day, entry.store, entry.id, "throwaway", entry, opts.secretKey));
     } catch (error) {
       checked.push({ store: entry.store, id: entry.id, ok: false, expectedRows: entry.rows, restoredRows: 0, problems: [String(error)] });
     }
@@ -440,10 +525,18 @@ export async function runRestoreTest(env: Env, opts: { day?: string; limit?: num
       kv.push({ namespace: entry.namespace, ok: false, keys: 0, problem: "missing" });
       continue;
     }
-    const body = await object.text();
-    const keys = (JSON.parse(body) as { entries: unknown[] }).entries.length;
-    const problem = (await sha256Hex(body)) !== entry.sha256 ? "checksum differs" : keys !== entry.keys ? `keys ${entry.keys} -> ${keys}` : undefined;
-    kv.push({ namespace: entry.namespace, ok: !problem, keys, ...(problem ? { problem } : {}) });
+    const body = new Uint8Array(await object.arrayBuffer()) as Bytes;
+    if ((await sha256Hex(body)) !== entry.sha256) {
+      kv.push({ namespace: entry.namespace, ok: false, keys: 0, problem: "checksum differs" });
+      continue;
+    }
+    try {
+      const keys = (JSON.parse(await readBackupText(body, opts.secretKey)) as { entries: unknown[] }).entries.length;
+      const problem = keys !== entry.keys ? `keys ${entry.keys} -> ${keys}` : undefined;
+      kv.push({ namespace: entry.namespace, ok: !problem, keys, ...(problem ? { problem } : {}) });
+    } catch (error) {
+      kv.push({ namespace: entry.namespace, ok: false, keys: 0, problem: String(error) });
+    }
   }
   let attachments: RestoreTestReport["attachments"] = null;
   if (manifest.attachments) {

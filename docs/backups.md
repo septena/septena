@@ -22,10 +22,18 @@ Status: accepted (#1197, 2026-12-03). Rules: michellzappa/factory
 - Bucket: `septena-backups` (location hint ENAM; the production bucket
   `septena-attachments` is WEUR). Lifecycle rule `expire-30d` deletes objects
   under `backups/` after 30 days.
+- Every file except `progress.json`, `manifest.json` and `remote.json` is
+  encrypted to mz's public key before it is written (see Encryption).
+- After the manifest, the tick copies the day to the off-site bucket in a
+  second Cloudflare account (see Second account). A copy that failed, or a day
+  whose credentials came later, is copied on the next tick.
 - Failure kinds (log line `{"evt":"failure","kind":...}` in Workers
   Observability):
   - `backup`: an object or the KV/manifest step failed in a tick, the bucket is
-    not bound, or no manifest completed in the last 36 hours.
+    not bound, `BACKUP_PUBLIC_KEY` is not set (no plain backup is written),
+    the off-site copy failed, or no manifest completed in the last 36 hours.
+  - `backup_remote_skipped`: the day is complete, but the three
+    `BACKUP_REMOTE_*` secrets are not set, so no off-site copy was made.
   - `restore_test`: a restore test found a difference.
 
 ### Layout of one day
@@ -38,8 +46,65 @@ Status: accepted (#1197, 2026-12-03). Rules: michellzappa/factory
 | `backups/<day>/support/global.json` | The SupportStore |
 | `backups/<day>/kv/TOKENS.json`, `kv/CLIENTS.json` | KV keys and values |
 | `backups/<day>/attachments/<key>` | A copy of each attachment object |
-| `backups/<day>/progress.json` | Objects saved so far |
-| `backups/<day>/manifest.json` | Written last: counts per store |
+| `backups/<day>/progress.json` | Objects saved so far (plain) |
+| `backups/<day>/manifest.json` | Written last: counts per store, ids, checksums (plain) |
+| `backups/<day>/remote.json` | The day is in the off-site bucket (plain) |
+
+## Encryption
+
+Format `sbk1`, in `backend/src/backups/crypto.ts`. Web Crypto only, no
+dependency. `age` was not used: it needs ChaCha20-Poly1305, which Web Crypto
+does not have.
+
+- File: `"SBK1"` (4 bytes) | ephemeral X25519 public key (32) | IV (12) |
+  AES-256-GCM ciphertext with its 16-byte tag.
+- Each file gets a new ephemeral X25519 key pair. The AES key is
+  HKDF-SHA256 over the X25519 shared secret, with salt = ephemeral public key
+  | recipient public key and info = `septena-backup-v1`. The GCM additional
+  data is the first 36 bytes.
+- The manifest's SHA-256 values are over the stored (encrypted) bytes.
+- Keys: `sbk1-public:<x>` and `sbk1-secret:<d>:<x>`, with `x` and `d` the
+  base64url fields of the X25519 JWK.
+- The public key is the Worker var `BACKUP_PUBLIC_KEY` in
+  `backend/wrangler.toml`. The secret key is in mz's login Keychain, service
+  `septena-backup-key`, account `mz` (made 2026-12-03). It is never on
+  Cloudflare. Read it with
+  `security find-generic-password -s septena-backup-key -a mz -w`.
+- `scripts/backup.mjs restore` and `restore-test` read the secret key from
+  the Keychain and send it in the request body. The Worker uses it for that
+  request only and never stores or logs it.
+- `node scripts/backup.mjs decrypt <in> <out>` decrypts one file on the Mac
+  (a KV dump, an attachment copy, a file from the off-site bucket).
+- Lose the secret key and every encrypted backup is lost. Keep a printed copy
+  in a safe place.
+- The files of 2026-12-03 were first written in plain text and then
+  rewritten encrypted (`backup.mjs run --fresh`). The restore path still reads
+  a plain file.
+
+## Second account
+
+`backend/src/backups/remote.ts` copies each complete day to the R2 bucket
+`septena-backups-offsite` in a second Cloudflare account (mz's own account,
+michellzappa@gmail.com), through the S3-compatible R2 API with AWS SigV4
+signing. The files are already encrypted. Until the three secrets below are
+set, each complete day logs `backup_remote_skipped`.
+
+Steps for mz in the new account:
+
+1. R2 > Create bucket: name `septena-backups-offsite`. Optional: a lifecycle
+   rule that deletes objects after 30 days.
+2. R2 > Manage R2 API Tokens > Create API token: permission "Object Read &
+   Write", "Apply to specific buckets only": `septena-backups-offsite`. Keep
+   the Access Key ID and Secret Access Key. The account id is on the R2
+   overview page.
+3. On the laptop, in `backend/` of a Septena checkout, set the three secrets
+   on the production Worker (the account move doc explains the account id
+   export):
+
+   `export CLOUDFLARE_ACCOUNT_ID=1d2ed1f57832a528b7f197b5a9d68d39 && for s in BACKUP_REMOTE_ACCOUNT_ID BACKUP_REMOTE_ACCESS_KEY_ID BACKUP_REMOTE_SECRET_ACCESS_KEY; do npx wrangler secret put $s; done`
+
+   Wrangler asks for each value in turn. The next hourly tick copies today.
+   Check: `node scripts/backup.mjs run` answers `"remote": "copied"` once.
 
 ## Inventory
 
@@ -83,10 +148,15 @@ namespaces have Time Travel only.
   twice): `node scripts/backup.mjs restore <day> TaskStore <userId> --live`.
   An app that synced after the backup pulls the old state; its later edits
   push again.
-- KV: read `backups/<day>/kv/<NAME>.json` and write its `entries` with
-  `wrangler kv bulk put --namespace-id <id> --remote`.
-- Attachments: copy `backups/<day>/attachments/<key>` back to `<key>` in
-  `septena-attachments` with `wrangler r2 object get` / `put`.
+- KV: get `backups/<day>/kv/<NAME>.json` with `wrangler r2 object get`,
+  decrypt it with `node scripts/backup.mjs decrypt`, and write its `entries`
+  with `wrangler kv bulk put --namespace-id <id> --remote`.
+- Attachments: get `backups/<day>/attachments/<key>`, decrypt it, and put it
+  back at `<key>` in `septena-attachments` with the content type from its
+  `content-type` custom metadata.
+- From the off-site bucket: the same files at the same keys. Copy a day back
+  into `septena-backups` (or a new bucket bound as `BACKUPS`), then restore as
+  above.
 
 ## Restore test
 
@@ -104,7 +174,6 @@ before an account move.
 
 ## Gaps
 
-- The backup is not encrypted (the standard asks for `age` with two key
-  holders). The bucket is private to the Septena account.
-- The bucket is in the same Cloudflare account as production. A lost account
-  loses both. The location hint only puts it in another region.
+- One key holder (mz). The standard asks for two. The format is not `age`.
+- The off-site copy waits for mz's second account (see Second account). Until
+  then the backup is in the same Cloudflare account as production.

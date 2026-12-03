@@ -125,6 +125,7 @@ import { betaJoin, betaJoinPreflight, betaProgress, betaState, publicTestimonial
 import { ERROR_FORMAT_HEADER, envelopeResponse } from "../errors.js";
 import { WIDGET_PLATFORMS, isValidPushTokenFor, isWidgetPlatform, normalizePushToken } from "./widgetPush.js";
 import { BACKUP_STORES, restoreOne, runBackup, runRestoreTest, type BackupStore } from "../backups/run.js";
+import { looksLikeSecretKey } from "../backups/crypto.js";
 
 // Task backend API, mounted at /v1 (docs/SEPTENA_BACKEND.md in the app repo).
 // Phase 0: no app or MCP tool calls this yet. The live connector is unchanged.
@@ -1561,15 +1562,21 @@ api.post("/admin/copy/:userId/import/end", async (c) => {
 // 03:00 UTC. `restore-test` restores the newest backup into throwaway objects
 // and compares counts; it writes no production data. `restore` restores one
 // object: into a throwaway object, or over the live one when `confirm`
-// repeats the id (scripts/backup-restore.mjs).
+// repeats the id (scripts/backup.mjs). `secret_key` decrypts the files
+// (docs/backups.md, "Encryption"): scripts/backup.mjs reads it from mz's
+// Keychain; the Worker uses it for the one request and never stores or logs
+// it. `run` with `fresh` starts today's backup again and overwrites its files.
 
 const zBackupDay = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const zBackupSecret = z.string().max(200).refine(looksLikeSecretKey, "not an sbk1 secret key");
 
 api.post("/admin/backups/run", async (c) => {
   if (!c.env.ADMIN_TOKEN) return c.notFound();
   if (!(await adminAllowed(c))) return c.json({ error: "forbidden" }, 403);
   if (!c.env.BACKUPS) return c.json({ error: "not_configured" }, 503);
-  return c.json(await runBackup(c.env, Date.now(), { force: true }));
+  const body = await parse(c, z.object({ fresh: z.boolean().optional() }).strict());
+  if (body instanceof Response) return body;
+  return c.json(await runBackup(c.env, Date.now(), { force: true, fresh: body.fresh === true }));
 });
 
 api.post("/admin/backups/restore-test", async (c) => {
@@ -1578,9 +1585,10 @@ api.post("/admin/backups/restore-test", async (c) => {
   const body = await parse(c, z.object({
     day: zBackupDay.optional(),
     limit: z.number().int().min(0).max(500).optional(),
+    secret_key: zBackupSecret.optional(),
   }).strict());
   if (body instanceof Response) return body;
-  const report = await runRestoreTest(c.env, body);
+  const report = await runRestoreTest(c.env, { day: body.day, limit: body.limit, secretKey: body.secret_key });
   return report ? c.json(report) : c.json({ error: "no_backup" }, 404);
 });
 
@@ -1593,11 +1601,12 @@ api.post("/admin/backups/restore", async (c) => {
     id: z.string().regex(/^[A-Za-z0-9:_.-]{1,128}$/),
     target: z.enum(["throwaway", "live"]),
     confirm: z.string().optional(),
+    secret_key: zBackupSecret.optional(),
   }).strict());
   if (body instanceof Response) return body;
   if (body.target === "live" && body.confirm !== body.id) return c.json({ error: "confirm_required" }, 400);
   try {
-    const result = await restoreOne(c.env, body.day, body.store, body.id, body.target);
+    const result = await restoreOne(c.env, body.day, body.store, body.id, body.target, undefined, body.secret_key);
     logEvent("backup_restore", { day: body.day, store: body.store, id: body.id, target: body.target, ok: result.ok });
     return c.json(result);
   } catch (error) {

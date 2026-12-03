@@ -35,6 +35,13 @@ fallthrough = true
 # Task backend origin: the /v1 API and the task MCP connector (/mcp) with its
 # pairing OAuth (/oauth/*, /.well-known/*); see src/shadow/.
 API_PUBLIC_URL = "https://api.septena.app"
+# The backup encryption public key (docs/backups.md, "Encryption"). A public
+# key, not a secret: the matching secret key is only in mz's Keychain
+# (service septena-backup-key). Unset: no backup is written.
+BACKUP_PUBLIC_KEY = "sbk1-public:sczPMARRI_Xye56AFS7rP2yAJW9tFKeNIhAOGrHnWko"
+# The off-site backup bucket in mz's second Cloudflare account
+# (src/backups/remote.ts). Its three BACKUP_REMOTE_* secrets are listed below.
+BACKUP_REMOTE_BUCKET = "septena-backups-offsite"
 # Bundle ids accepted as the `aud` of a Sign in with Apple identity token.
 APPLE_AUDIENCES = "com.septena.cloud,com.septena.cloud.mac,com.septena.tasks,com.septena.tasks.mac"
 # Sync subscription (docs/SYNC_SUBSCRIPTION_SPEC.md §6). "false": the check
@@ -163,6 +170,10 @@ binding = "BACKUPS"
 bucket_name = "septena-backups"
 
 # ---- Secrets (NOT in this file — set via `wrangler secret put`) ----
+# BACKUP_REMOTE_ACCOUNT_ID, BACKUP_REMOTE_ACCESS_KEY_ID,
+# BACKUP_REMOTE_SECRET_ACCESS_KEY — optional. The R2 API token of the
+#                   off-site backup bucket (docs/backups.md, "Second account").
+#                   Unset: the copy is skipped (`backup_remote_skipped`).
 # SESSION_SIGNING_KEY — 32-byte base64 (openssl rand -base64 32); signs the
 #                   task backend's access tokens.
 # ADMIN_TOKEN     — optional, 32-byte base64. Enables POST/DELETE
