@@ -713,6 +713,7 @@ struct TaskListView: View {
   }
 
   private func actionTarget(for task: SeptenaTask) -> ActionTarget {
+    guard selection.count > 1, selection.contains(task.id) else { return .single(task) }
     if let resolved = SelectionActionTarget.resolve(
       interactedID: task.id,
       scope: selectionScope,

@@ -1292,6 +1292,26 @@ enum LocalCache {
     }
   }
 
+  /// Lightweight training corpus for `SuggestionEngine`: fetches only the five
+  /// columns the classifier reads and builds zero `SeptenaTask` DTOs.
+  @MainActor
+  static func trainingExamples(in context: ModelContext) -> [SuggestionEngine.TrainingExample] {
+    let cancelled = TaskStatus.cancelled.rawValue
+    var descriptor = FetchDescriptor<TaskEntity>(
+      predicate: #Predicate { e in
+        e.deletedAt == nil && !e.pendingDeletion && e.kind != "heading" && e.statusRaw != cancelled
+      },
+      sortBy: [SortDescriptor(\.id)]
+    )
+    descriptor.propertiesToFetch = [\.id, \.title, \.notes, \.area, \.project]
+    return StoreHealth.fetch(context, descriptor).compactMap { entity in
+      guard entity.area != nil || entity.project != nil else { return nil }
+      return SuggestionEngine.TrainingExample(
+        id: entity.id, title: entity.title, notes: entity.notes,
+        area: entity.area, project: entity.project)
+    }
+  }
+
   /// Tasks filed in a project — project progress glyphs without scanning the
   /// full logbook. Excludes heading dividers so they don't count toward a
   /// project's done/total.

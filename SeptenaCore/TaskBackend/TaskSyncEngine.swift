@@ -526,6 +526,19 @@ final class TaskSyncEngine {
   func reconcile(store: TaskSyncStore) async {
     let shadows = store.allShadows()
     let lookup: (String) -> TaskSyncShadow? = { shadows[$0] ?? store.shadow($0) }
+    var cachedOpsEpoch = -1
+    var cachedLastRowOps: [String: TaskSyncOp] = [:]
+    let lastRowOpLookup: (String, String) -> TaskSyncOp? = { entity, rowID in
+      let epoch = store.opsMutationEpoch
+      if epoch != cachedOpsEpoch {
+        cachedOpsEpoch = epoch
+        cachedLastRowOps.removeAll(keepingCapacity: true)
+        for op in store.allOps() where op.kind == TaskSyncOpKind.upsert || op.kind == TaskSyncOpKind.delete {
+          cachedLastRowOps["\(op.opEntity):\(op.rowID)"] = op
+        }
+      }
+      return cachedLastRowOps["\(entity):\(rowID)"]
+    }
     let tasks = (try? main.fetch(FetchDescriptor<TaskEntity>())) ?? []
     let areas = (try? main.fetch(FetchDescriptor<AreaEntity>())) ?? []
     let projects = (try? main.fetch(FetchDescriptor<ProjectEntity>())) ?? []
@@ -543,7 +556,8 @@ final class TaskSyncEngine {
     var step = 0
     for t in sortedTasks {
       if t.isDeleted || t.modelContext == nil { continue }
-      captureTask(t.id, row: t, store: store, reconciling: true, lookup: lookup)
+      captureTask(t.id, row: t, store: store, reconciling: true, lookup: lookup,
+                  lastRowOpLookup: lastRowOpLookup)
       step += 1
       if step % 40 == 0 { await Task.yield() }
     }
@@ -589,7 +603,8 @@ final class TaskSyncEngine {
       let id = String(key[key.index(after: colon)...])
       guard let ids = present[kind], !ids.contains(id) else { continue }
       switch kind {
-      case "task": captureTask(id, row: nil, store: store, reconciling: true, lookup: lookup)
+      case "task": captureTask(id, row: nil, store: store, reconciling: true, lookup: lookup,
+                                 lastRowOpLookup: lastRowOpLookup)
       case "area": captureArea(id, row: nil, store: store, lookup: lookup)
       case "project": captureProject(id, row: nil, store: store, lookup: lookup)
       case "attachment": captureAttachment(id, row: nil, store: store, lookup: lookup)
@@ -608,7 +623,8 @@ final class TaskSyncEngine {
   // MARK: Capture per entity
 
   private func captureTask(_ id: String, row t: TaskEntity?, store: TaskSyncStore, reconciling: Bool,
-                           lookup: (String) -> TaskSyncShadow?) {
+                           lookup: (String) -> TaskSyncShadow?,
+                           lastRowOpLookup: ((String, String) -> TaskSyncOp?)? = nil) {
     let key = "task:\(id)"
     let shadow = lookup(key)
     guard let t else {
@@ -665,7 +681,8 @@ final class TaskSyncEngine {
     // Live here.
     var patch: [String: BackendJSON] = [:]
     var cancelledDelete = false
-    if let last = store.lastRowOp(entity: BackendEntity.task.rawValue, rowID: id),
+    if let last = lastRowOpLookup?(BackendEntity.task.rawValue, id)
+        ?? (lastRowOpLookup == nil ? store.lastRowOp(entity: BackendEntity.task.rawValue, rowID: id) : nil),
        last.kind == TaskSyncOpKind.delete, !last.sent {
       // Restored (or re-created) inside the grace period: the backend never
       // saw the delete.

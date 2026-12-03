@@ -1262,7 +1262,7 @@ struct TaskComposerCard: View {
       // cheaply per keystroke.
       if TaskRowFlags.filingSuggestionsEnabled {
         SuggestionEngine.shared.prepare(
-          allTasks: LocalCache.trainingTasks(in: modelContext),
+          examples: { LocalCache.trainingExamples(in: modelContext) },
           projects: projects, areas: areas
         )
       }
@@ -1300,7 +1300,7 @@ struct TaskComposerCard: View {
       // keyboard-driven "open row with Return, edit immediately" focus.
       if deferredCreate, TaskRowFlags.filingSuggestionsEnabled {
         SuggestionEngine.shared.prepare(
-          allTasks: LocalCache.trainingTasks(in: modelContext),
+          examples: { LocalCache.trainingExamples(in: modelContext) },
           projects: projects, areas: areas
         )
       }
