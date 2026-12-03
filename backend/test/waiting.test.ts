@@ -94,11 +94,11 @@ describe("tasks_set_waiting and view=waiting", () => {
     task(h.store, "newer");
     task(h.store, "older", { waitingOn: "Ben", waitingSince: "2026-11-01" });
     task(h.store, "plain");
-    const res = await h.run("tasks_set_waiting", { id: "newer", waiting_on: "Anna", scheduled: "2026-12-03" });
+    const res = await h.run("tasks_set_waiting", { id: "newer", waiting_on: "Anna", scheduled: "2099-06-01" });
     assert.equal(res.waitingOn, "Anna");
     const row = h.store.readTask("newer")!.task;
     assert.equal(row.waitingOn, "Anna");
-    assert.equal(row.scheduled, "2026-12-03");
+    assert.equal(row.scheduled, "2099-06-01");
     const list = await h.listTasks(h.rpc, "UTC", "waiting", 10);
     assert.deepEqual(list.tasks.map((t) => t.id), ["older", "newer"]);
     assert.equal(list.tasks[0].waitingOn, "Ben");
