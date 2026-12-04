@@ -80,6 +80,12 @@ a few messages a day.
 
 ## Progress
 
+- 2026-12-04, S3 (#1172): IP limits count in 64 `RateLimitStore` shards
+  (migration tag `v7-rate-limit-store`), shard = first 6 bits of SHA-256 over
+  the IP, so the count is exact. The per-account request budget counts in the
+  account's `TaskStore` on `/v1` and `/mcp`: 1,200 requests per 60 seconds,
+  log-only (`limit_would_block`) until `REQUEST_BUDGET_ENFORCE` is "true".
+  Open: read the would-block events, then decide on enforcement.
 - 2026-12-04, S1 phase 1 (#1170): `IdentityStore` (64 shards, migration tag
   `v6-identity-store`), writes to the shard, dual-read with fallback to
   `AccountStore`, delete across both stores, key lists in `TaskStore`, the

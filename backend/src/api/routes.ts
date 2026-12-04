@@ -15,6 +15,7 @@ import { ensureReviewerAccount, prepareReviewerAccount } from "../shadow/reviewe
 import { AppleIdentityError, userIdForAppleSub, verifyAppleIdentityToken } from "./appleIdentity.js";
 import { HANDOFF_TTL_S, accountAlreadyDeleted, authenticate, issueSession, refreshSession, revokeSession, storeFor, withSession } from "./session.js";
 import { SESSION_HEADER } from "../store/sessions.js";
+import { budgetRoute, checkRequestBudget, type RequestCount } from "../limits/requestBudget.js";
 import {
   clearRefreshCookie,
   cookieSessionResponse,
@@ -144,6 +145,9 @@ type Vars = {
   /// Set by `loadPlan`. null when the check failed and failed open (sync paths
   /// or log-only mode): the call then runs with no limits.
   plan: PlanState | null;
+  /// True once the request counted against the account's request budget, so
+  /// two matching middlewares count it once.
+  budgeted: boolean;
 };
 type Ctx = Context<{ Bindings: Env; Variables: Vars }>;
 
@@ -458,10 +462,33 @@ api.post("/agent/signup/poll", async (c) => {
 
 // ---- everything below needs a bearer access token ----
 
+/// Counts the request against the account's request budget (ADR 0074 §6,
+/// src/limits/requestBudget.ts). Returns the 429 to send, or null. `counted`
+/// is the count the session check already made.
+async function requestBudget(c: Ctx, counted?: RequestCount): Promise<Response | null> {
+  if (c.get("budgeted")) return null;
+  c.set("budgeted", true);
+  const userId = c.get("userId");
+  return checkRequestBudget({
+    env: c.env,
+    userId,
+    route: budgetRoute(c.req.method, c.req.url),
+    counted,
+    store: () => storeFor(c.env, userId),
+    background: (work) => {
+      try {
+        c.executionCtx.waitUntil(work);
+      } catch {
+        void work;
+      }
+    },
+  });
+}
+
 async function requireUser(c: Ctx, next: Next) {
   const header = c.req.header("Authorization") ?? "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
-  const claims = token ? await authenticate(c.env, token) : null;
+  const claims = token ? await authenticate(c.env, token, { countRequest: !c.get("budgeted") }) : null;
   if (!claims) return c.json({ error: "unauthorized" }, 401, { "WWW-Authenticate": "Bearer" });
   const client = zClientName.safeParse(c.req.header("X-Septena-Client"));
   c.set("userId", claims.userId);
@@ -469,6 +496,8 @@ async function requireUser(c: Ctx, next: Next) {
   c.set("session", claims.sid);
   c.set("client", client.success ? client.data : null);
   c.set("actor", `app:${client.success ? client.data : "unknown"}`);
+  const refused = await requestBudget(c, claims.requests);
+  if (refused) return refused;
   await next();
 }
 
@@ -481,7 +510,8 @@ async function requireAgentOrUser(c: Ctx, next: Next) {
   if (!token) return c.json({ error: "unauthorized" }, 401, { "WWW-Authenticate": "Bearer" });
 
   if (isMcpAccessToken(token)) {
-    const grant = await verifyMcpAccess(c.env, token);
+    const counted: { requests?: RequestCount } = {};
+    const grant = await verifyMcpAccess(c.env, token, counted);
     if (!grant) return c.json({ error: "unauthorized" }, 401, { "WWW-Authenticate": "Bearer" });
     if (!hasScope(grant, MCP_READ_SCOPE)) {
       return c.json({ error: "insufficient_scope", scope: MCP_READ_SCOPE }, 403);
@@ -491,11 +521,13 @@ async function requireAgentOrUser(c: Ctx, next: Next) {
     c.set("session", grant.familyId ?? "");
     c.set("client", null);
     c.set("actor", `mcp:${grant.clientId}`);
+    const refused = await requestBudget(c, counted.requests);
+    if (refused) return refused;
     await next();
     return;
   }
 
-  const claims = await authenticate(c.env, token);
+  const claims = await authenticate(c.env, token, { countRequest: true });
   if (!claims) return c.json({ error: "unauthorized" }, 401, { "WWW-Authenticate": "Bearer" });
   const client = zClientName.safeParse(c.req.header("X-Septena-Client"));
   c.set("userId", claims.userId);
@@ -503,6 +535,8 @@ async function requireAgentOrUser(c: Ctx, next: Next) {
   c.set("session", claims.sid);
   c.set("client", client.success ? client.data : null);
   c.set("actor", `app:${client.success ? client.data : "unknown"}`);
+  const refused = await requestBudget(c, claims.requests);
+  if (refused) return refused;
   await next();
 }
 
@@ -591,6 +625,8 @@ async function requireSyncUser(c: Ctx, next: Next) {
     c.set("session", claims.sid ?? "");
     c.set("client", claims.client);
     c.set("actor", `app:${claims.client ?? "unknown"}`);
+    const refused = await requestBudget(c);
+    if (refused) return refused;
     await next();
     return;
   }

@@ -48,6 +48,11 @@ APPLE_AUDIENCES = "com.septena.cloud,com.septena.cloud.mac,com.septena.tasks,com
 # runs and logs `entitlement_would_block`, and nothing is refused. Flip to
 # "true" only after mz has a grant row (spec §6, "Grant yourself").
 ENTITLEMENT_ENFORCE = "false"
+# Per-account request budget on /v1 and /mcp (ADR 0074 §6, src/limits/
+# requestBudget.ts). "false": an account over budget logs `limit_would_block`
+# and nothing is refused. "true" answers 429 with Retry-After. Flip only after
+# the would-block numbers are read.
+REQUEST_BUDGET_ENFORCE = "false"
 # ADR 0040 rollout. Step 1 accepts signed tokens, step 2 ("true") issues them.
 SIGNED_SESSIONS = "true"
 # App Store purchases count only from these bundle ids and environments.
@@ -162,6 +167,16 @@ class_name = "IdentityStore"
 [[migrations]]
 tag = "v6-identity-store"
 new_sqlite_classes = ["IdentityStore"]
+
+# 64 shards of the IP rate-limit counters (ADR 0074 §6, #1172). The count is
+# exact under parallel requests. src/limits/ipLimits.ts is the only caller.
+[[durable_objects.bindings]]
+name = "RATE_LIMIT_STORE"
+class_name = "RateLimitStore"
+
+[[migrations]]
+tag = "v7-rate-limit-store"
+new_sqlite_classes = ["RateLimitStore"]
 
 # Sign-in code mail through Cloudflare Email Service (septena.app is onboarded:
 # `wrangler email sending list`).

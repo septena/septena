@@ -134,6 +134,7 @@ Every store in `backend/wrangler.toml`.
 | KV `TOKENS`, every other prefix (`api-refresh:`, `v2:access:`, `v2:refresh:`, `v2:family:`) | Session and OAuth tokens. A lost token means a new sign-in. They are secrets, so they stay out of the bucket. |
 | KV `STATE` | Rate-limit counters, OAuth and OIDC state, web socket tickets, caches. Each expires within hours. |
 | DO `PairingStore` | One object per pending pairing code, live for minutes. |
+| DO `RateLimitStore` (64 shards) | IP rate-limit counters (ADR 0074 §6, #1172). Each counter ends with its window, at most a day. |
 
 ### Not recoverable
 

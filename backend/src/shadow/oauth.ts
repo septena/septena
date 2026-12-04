@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Env } from "../env.js";
 import { getClient, putClient } from "../storage.js";
 import { escapeHtml, logEvent, randomId, readCookie, sha256Base64Url } from "../util.js";
+import { ipLimitAdd, ipLimitCount, ipLimitTake } from "../limits/ipLimits.js";
 import { isValidTz } from "../tz.js";
 import { registerClient } from "../oauth/register.js";
 import { validateRedirectUri } from "../oauth/redirects.js";
@@ -46,25 +47,9 @@ export const DEVICE_START_MAX_PER_IP = 20;
 /// Failed device polls (unknown/wrong secret/wrong purpose) allowed per IP per window.
 export const DEVICE_POLL_MAX_FAILURES_PER_IP = PAIR_MAX_FAILURES;
 
-async function ipRateKey(prefix: string, ip: string): Promise<string> {
-  const bucket = Math.floor(Date.now() / PAIR_TTL_MS);
-  const ipHash = await sha256Base64Url(ip.trim());
-  return `${prefix}:${ipHash}:${bucket}`;
-}
-
-async function ipRateCount(env: Env, prefix: string, ip: string): Promise<number> {
-  const raw = await env.STATE.get(await ipRateKey(prefix, ip));
-  const n = raw ? Number.parseInt(raw, 10) : 0;
-  return Number.isFinite(n) && n > 0 ? n : 0;
-}
-
-async function noteIpRateEvent(env: Env, prefix: string, ip: string): Promise<number> {
-  const key = await ipRateKey(prefix, ip);
-  const prev = await env.STATE.get(key);
-  const next = (prev ? Number.parseInt(prev, 10) || 0 : 0) + 1;
-  await env.STATE.put(key, String(next), { expirationTtl: PAIR_TTL_MS / 1000 });
-  return next;
-}
+/// Per-IP counters in one pairing window (src/limits/ipLimits.ts, ADR 0074 §6).
+const ipRateCount = (env: Env, prefix: string, ip: string) => ipLimitCount(env, prefix, ip, PAIR_TTL_MS);
+const noteIpRateEvent = (env: Env, prefix: string, ip: string) => ipLimitAdd(env, prefix, ip, PAIR_TTL_MS);
 
 // No 0/O, 1/I/L: the code is read off one screen and typed into another.
 const CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -441,10 +426,9 @@ export async function openApprovalCode(
   clientName: string,
   clientIp?: string | null,
 ): Promise<{ ok: true; code: string; secret: string } | { ok: false; reason: "rate_limited" | "unavailable" }> {
-  if (clientIp && (await ipRateCount(env, "rl:devstart", clientIp)) >= DEVICE_START_MAX_PER_IP) {
+  if (clientIp && !(await ipLimitTake(env, "rl:devstart", clientIp, DEVICE_START_MAX_PER_IP, PAIR_TTL_MS))) {
     return { ok: false, reason: "rate_limited" };
   }
-  if (clientIp) await noteIpRateEvent(env, "rl:devstart", clientIp);
 
   const secret = randomId(24);
   const expiresAt = Date.now() + PAIR_TTL_MS;

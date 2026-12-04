@@ -2,6 +2,7 @@ import type { Context } from "hono";
 import { z } from "zod";
 import type { Env } from "../env.js";
 import { base64url, escapeHtml, fromBase64Url, logEvent, randomId, sha256Base64Url } from "../util.js";
+import { ipLimitTake } from "../limits/ipLimits.js";
 import { verifyAppleIdentityToken } from "./appleIdentity.js";
 import { isAllowedWebOrigin, cookieSessionResponse } from "./webAuth.js";
 import { authenticate, issueSession } from "./session.js";
@@ -121,20 +122,6 @@ export function isAllowedReturnTo(env: Env, returnTo: string): boolean {
   }
   if (parsed.protocol !== "https:") return false;
   return isAllowedWebOrigin(env, parsed.origin);
-}
-
-// ---- IP rate limit ----
-
-async function ipCount(env: Env, prefix: string, ip: string): Promise<{ key: string; count: number }> {
-  const bucket = Math.floor(Date.now() / IP_WINDOW_MS);
-  const key = `${prefix}:${await sha256Base64Url(ip.trim())}:${bucket}`;
-  const raw = await env.STATE.get(key);
-  const n = raw ? Number.parseInt(raw, 10) : 0;
-  return { key, count: Number.isFinite(n) && n > 0 ? n : 0 };
-}
-
-async function ipNote(env: Env, key: string, count: number): Promise<void> {
-  await env.STATE.put(key, String(count + 1), { expirationTtl: IP_WINDOW_MS / 1000 });
 }
 
 // ---- JWT & JWKS verification ----
@@ -443,15 +430,13 @@ export async function oidcStart(c: Context<{ Bindings: Env }>): Promise<Response
 
   const clientIp = c.req.header("CF-Connecting-IP");
   if (clientIp) {
-    const { key, count } = await ipCount(c.env, "rl:oidcstart", clientIp);
-    if (count >= OIDC_START_MAX_PER_IP) {
+    if (!(await ipLimitTake(c.env, "rl:oidcstart", clientIp, OIDC_START_MAX_PER_IP, IP_WINDOW_MS))) {
       logEvent("oidc_start", { ok: false, provider, reason: "ip_limited" });
       return c.json({ error: "too_many_requests", retryAfterSeconds: IP_WINDOW_MS / 1000 }, 429, {
         ...noStore,
         "Retry-After": String(IP_WINDOW_MS / 1000),
       });
     }
-    await ipNote(c.env, key, count);
   }
 
   let pairCode: string | undefined;

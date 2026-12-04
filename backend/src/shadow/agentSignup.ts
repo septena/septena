@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { Env } from "../env.js";
 import { escapeHtml, logEvent, randomId, sha256Base64Url } from "../util.js";
 import { isValidTz } from "../tz.js";
+import { ipLimitAdd, ipLimitCount, ipLimitTake } from "../limits/ipLimits.js";
 import { identityDirectoryFor } from "../store/identityDirectory.js";
 import { emailSignInEnabled, resolveOrCreateEmailAccount, zEmailAddress } from "../api/emailSignIn.js";
 import { storeFor } from "../api/session.js";
@@ -53,25 +54,9 @@ function signupStoreFor(env: Env, requestId: string) {
   return env.PAIRING.get(env.PAIRING.idFromName(`agent-signup:${requestId}`));
 }
 
-async function ipRateKey(prefix: string, ip: string): Promise<string> {
-  const bucket = Math.floor(Date.now() / AGENT_SIGNUP_TTL_MS);
-  const ipHash = await sha256Base64Url(ip.trim());
-  return `${prefix}:${ipHash}:${bucket}`;
-}
-
-async function ipRateCount(env: Env, prefix: string, ip: string): Promise<number> {
-  const raw = await env.STATE.get(await ipRateKey(prefix, ip));
-  const n = raw ? Number.parseInt(raw, 10) : 0;
-  return Number.isFinite(n) && n > 0 ? n : 0;
-}
-
-async function noteIpRateEvent(env: Env, prefix: string, ip: string): Promise<number> {
-  const key = await ipRateKey(prefix, ip);
-  const prev = await env.STATE.get(key);
-  const next = (prev ? Number.parseInt(prev, 10) || 0 : 0) + 1;
-  await env.STATE.put(key, String(next), { expirationTtl: AGENT_SIGNUP_TTL_MS / 1000 });
-  return next;
-}
+/// Per-IP counters in one signup window (src/limits/ipLimits.ts, ADR 0074 §6).
+const ipRateCount = (env: Env, prefix: string, ip: string) => ipLimitCount(env, prefix, ip, AGENT_SIGNUP_TTL_MS);
+const noteIpRateEvent = (env: Env, prefix: string, ip: string) => ipLimitAdd(env, prefix, ip, AGENT_SIGNUP_TTL_MS);
 
 function accessLine(access: "read" | "write"): string {
   return access === "write" ? "read and change your tasks" : "read your tasks";
@@ -133,12 +118,10 @@ export async function startAgentSignup(
     return { ok: false, status: 503, error: "email_signin_off" };
   }
   if (clientIp) {
-    const count = await ipRateCount(env, "rl:agentsignupstart", clientIp);
-    if (count >= AGENT_SIGNUP_START_MAX_PER_IP) {
+    if (!(await ipLimitTake(env, "rl:agentsignupstart", clientIp, AGENT_SIGNUP_START_MAX_PER_IP, AGENT_SIGNUP_TTL_MS))) {
       logEvent("agent_signup_start", { ok: false, reason: "ip_limited" });
       return { ok: false, status: 429, error: "too_many_requests", retryAfterSeconds: AGENT_SIGNUP_TTL_MS / 1000 };
     }
-    await noteIpRateEvent(env, "rl:agentsignupstart", clientIp);
   }
   const sendCheck = await accounts.noteAgentSignupSend(body.email);
   if (!sendCheck.ok) {
