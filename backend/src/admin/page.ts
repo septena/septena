@@ -9,11 +9,14 @@ import {
 } from "./metrics.js";
 import type { Row as TrafficRow, TrafficResult } from "./plausible.js";
 import type { MacRelease } from "./releases.js";
-import { BETA_CHECKLIST, DESIGN_TOKENS, SETTINGS_REGISTRY } from "../generated/registries.js";
+import { BETA_CHECKLIST, DESIGN_TOKENS, PLAN_LIMITS, SETTINGS_REGISTRY } from "../generated/registries.js";
 import { BETA_ANSWERS, shownName, type BetaAnswer, type BetaCode, type BetaStory } from "../store/betaInvites.js";
 import type { BetaTesterStats } from "../store/AccountStore.js";
 import { QUEUE_STATUSES, type QueueItem, type QueueStatus } from "../support/store.js";
 import { FAVICON_LINK } from "../generated/brand.js";
+
+/// Devices a free account syncs (registry/plans.json), for labels.
+const FREE_DEVICES = PLAN_LIMITS.account.devices ?? 0;
 
 // The admin pages (docs/ADMIN_CONSOLE_SPEC.md §3). Each page is one HTML
 // document: no script, no external file. Every value goes through `esc`.
@@ -355,7 +358,7 @@ function growthSection(v: AdminView): string {
   <div class="tiles" style="margin-top:8px">
     ${tile(o.activeToday, "active today (DAU)")}${tile(pct(stick), "DAU / MAU")}${tile(pct(ratio(o.activated, o.accounts)), "activated")}
     ${tile(pct(ratio(o.activeThisMonth, o.accounts)), "of accounts active in 30 days")}${tile(pct(ratio(o.trialsConverted, o.trialsStarted)), "trial to paid")}
-    ${tile(o.withAgent, "with an agent")}${tile(o.agentChangesWeek, "agent changes, 7 days")}${tile(o.twoDevices, "with 2+ devices")}
+    ${tile(o.withAgent, "with an agent")}${tile(o.agentChangesWeek, "agent changes, 7 days")}${tile(o.pastFreeDevices, `past the free ${FREE_DEVICES} devices`)}${tile(o.atMemoryEdge, "on Free at the memory edge")}
   </div>
   <p class="dim">Accounts and signups reach back to the first day. Active, activated and paying are kept once a day since ${esc(v.history[0]?.day ?? "today")}, so their change shows after a week. Activated: completed at least one task.${v.excluded?.size ? " The excluded account is out of every number here; daily snapshots taken before 2026-12-04 still count it (accounts, signups and the loop series are rebuilt from the rows and do not)." : ""}</p>`;
 }
@@ -406,8 +409,8 @@ function funnelsSection(v: AdminView): string {
     ${funnel("Product, every account", [
       { name: "Accounts", n: o.accounts },
       { name: "Activated (completed a task)", n: o.activated },
-      { name: "Two or more devices", n: o.twoDevices },
       { name: "Connected an agent", n: o.withAgent },
+      { name: "Reached a Free limit (devices or memory)", n: o.reachedFreeLimit },
       { name: "Started a trial", n: o.trialsStarted },
       { name: "Paying now", n: o.paid },
     ])}
@@ -419,8 +422,8 @@ const signups14 = (byDay: Map<string, number>, now: number) => lastDays(14, now)
 function retentionSection(v: AdminView): string {
   const rows = weeklyCohorts(v.accounts, 8, v.now).map((c) => `<tr><td>${esc(c.week)}</td><td class="n">${c.size}</td>
     <td class="n">${pct(ratio(c.activated, c.size))}</td><td class="n">${pct(ratio(c.activeWeek, c.size))}</td>
-    <td class="n">${pct(ratio(c.twoDevices, c.size))}</td><td class="n">${pct(ratio(c.plan, c.size))}</td></tr>`);
-  return table(["Week started", "Accounts", "Activated", "Active this week", "2+ devices", "Paying"], rows, "No accounts yet.");
+    <td class="n">${pct(ratio(c.pastFreeDevices, c.size))}</td><td class="n">${pct(ratio(c.plan, c.size))}</td></tr>`);
+  return table(["Week started", "Accounts", "Activated", "Active this week", `${FREE_DEVICES + 1}+ devices`, "Paying"], rows, "No accounts yet.");
 }
 
 function clientsSection(v: AdminView): string {

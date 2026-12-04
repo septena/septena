@@ -8,7 +8,7 @@ installWorkerTestHooks();
 // the device and agent totals, and the one exclusion filter.
 
 const { closersSeries, connectedTotals, isCloser, lastDays, loopSeries, loopSnapshot } = await import("../src/admin/metrics.ts");
-const { excludedAccountIds, splitAccounts } = await import("../src/admin/accounts.ts");
+const { atMemoryEdge, excludedAccountIds, pastFreeDevices, splitAccounts } = await import("../src/admin/accounts.ts");
 const { renderAdmin } = await import("../src/admin/page.ts");
 
 const DAY = 86_400_000;
@@ -23,6 +23,21 @@ const summary = (over: Record<string, unknown> = {}) => ({
 });
 const row = (n: number, s: Record<string, unknown> | null = summary()) => ({
   userId: userId(n), createdAt: NOW - 40 * DAY, refreshedAt: NOW, providers: ["apple"], plusLinks: [], summary: s as never,
+});
+
+describe("admin Free limits (ADR 0075)", () => {
+  const dev = { client: "septena-ios", version: "1", firstSeen: NOW, lastSeen: NOW };
+  it("counts devices past the free account's two", () => {
+    assert.equal(pastFreeDevices(summary({ devices: [dev, dev] }) as never), false);
+    assert.equal(pastFreeDevices(summary({ devices: [dev, dev, dev] }) as never), true);
+  });
+  it("a free account older than the memory window with finished work is at the edge", () => {
+    assert.equal(atMemoryEdge(row(1, summary({ closedTasks: 3, firstSeen: NOW - 40 * DAY })), NOW), true);
+    assert.equal(atMemoryEdge(row(2, summary({ closedTasks: 3, firstSeen: NOW - 10 * DAY })), NOW), false, "younger than 30 days");
+    assert.equal(atMemoryEdge(row(3, summary({ closedTasks: 0, firstSeen: NOW - 40 * DAY })), NOW), false, "nothing finished");
+    const paid = { id: "a", source: "apple", productId: "plus.annual", expiresAt: NOW + 9 * DAY, status: "active", plan: "plus", environment: "Production", signedAt: NOW };
+    assert.equal(atMemoryEdge(row(4, summary({ closedTasks: 3, firstSeen: NOW - 40 * DAY, entitlements: [paid] })), NOW), false, "paying");
+  });
 });
 
 describe("admin closing the loop", () => {

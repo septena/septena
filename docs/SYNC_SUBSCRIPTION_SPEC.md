@@ -173,7 +173,7 @@ the trial-end notice. Each step has one job:
 **Measure the funnel on our own server, with counts only.** The backend
 already knows each step: account created, devices per account, trial
 started, entitlement source and product, expiry. A weekly count per step
-(accounts, accounts with 2+ devices, trials, trials that converted,
+(accounts, accounts past a Free limit (devices or memory), trials, trials that converted,
 annual vs monthly, renewals, lapses) needs no client analytics and no third
 party. No per-user tracking, no SDKs.
 
