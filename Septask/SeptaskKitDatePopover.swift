@@ -48,6 +48,17 @@ enum SeptaskKitDatePopover {
   /// from a dated schedule for `.when`.
   typealias Handler = (_ date: Date?, _ today: Bool) -> Void
 
+  /// A row for an attribute that folds into When (registry `foldsInto`,
+  /// docs/TASK_DISCLOSURE_SPEC.md §3) and has no board row of its own:
+  /// Deadline and Remind. It shows the attribute's value; activating it closes
+  /// this board and opens that attribute's own picker.
+  struct FoldedRow {
+    let attribute: RegistryTaskAttribute
+    let value: String?
+    let valueIsRed: Bool
+    let onActivate: () -> Void
+  }
+
   /// Anchor to `rect` in `view` and show. The handler fires on choice, and the
   /// popover closes itself. Chrome, material and radius come from
   /// `KitPopover` — this type owns the board, not the glass.
@@ -59,6 +70,7 @@ enum SeptaskKitDatePopover {
                       onTimeSlotChange: ((String?, Int?) -> Void)? = nil,
                       repeatTitle: String? = nil,
                       onRepeat: (() -> Void)? = nil,
+                      folded: [FoldedRow] = [],
                       handler: @escaping Handler) {
     let handle = KitPopoverHandle()
     // The Repeat row closes this popover first, then opens the Repeat editor
@@ -69,12 +81,20 @@ enum SeptaskKitDatePopover {
         DispatchQueue.main.async { open() }
       }
     }
+    // A folded row closes this board the same way, then opens its own picker.
+    let foldedRows: [FoldedRow] = kind == .when ? folded.map { row in
+      FoldedRow(attribute: row.attribute, value: row.value, valueIsRed: row.valueIsRed) {
+        handle.close()
+        DispatchQueue.main.async { row.onActivate() }
+      }
+    } : []
     let board = KitDateBoard(kind: kind, initial: initial,
                              initialStartTime: initialStartTime,
                              initialDurationMinutes: initialDurationMinutes,
                              onTimeSlotChange: onTimeSlotChange,
                              repeatTitle: kind == .when ? repeatTitle : nil,
-                             onRepeat: kind == .when ? openRepeat : nil) { date, today in
+                             onRepeat: kind == .when ? openRepeat : nil,
+                             folded: foldedRows) { date, today in
       handler(date, today)
       handle.close()
     } onCancel: {
@@ -1423,6 +1443,8 @@ private final class KitDateBoard: NSView {
   /// When only: the Repeat row (docs/TASK_ROW_MENU_SPEC.md). Both nil hides it.
   private let repeatTitle: String?
   private let onRepeat: (() -> Void)?
+  /// When only: Deadline and Remind rows, which close the refine group.
+  private let folded: [SeptaskKitDatePopover.FoldedRow]
   private var startTime: String?
   private var durationMinutes: Int?
   private var timeCell: KitDateCell?
@@ -1487,8 +1509,10 @@ private final class KitDateBoard: NSView {
        onTimeSlotChange: ((String?, Int?) -> Void)? = nil,
        repeatTitle: String? = nil,
        onRepeat: (() -> Void)? = nil,
+       folded: [SeptaskKitDatePopover.FoldedRow] = [],
        onPick: @escaping (Date?, Bool) -> Void, onCancel: @escaping () -> Void) {
     self.kind = kind
+    self.folded = folded
     self.repeatTitle = repeatTitle
     self.onRepeat = onRepeat
     self.startTime = initialStartTime
@@ -1600,18 +1624,38 @@ private final class KitDateBoard: NSView {
     // The strip opens the first group; a divider goes where the group changes.
     var previousGroup = RegistryDateBoardGroup.pick
     var calendarCell: KitDateCell?
-    for row in rows {
-      if row.group != previousGroup {
-        let divider = NSBox()
-        divider.boxType = .separator
-        stack.addArrangedSubview(divider)
-        divider.widthAnchor.constraint(equalToConstant: Self.boardWidth).isActive = true
-        if let before = stack.arrangedSubviews.dropLast().last {
-          stack.setCustomSpacing(6, after: before)
-        }
-        stack.setCustomSpacing(6, after: divider)
-        previousGroup = row.group
+    func enter(_ group: RegistryDateBoardGroup) {
+      guard group != previousGroup else { return }
+      let divider = NSBox()
+      divider.boxType = .separator
+      stack.addArrangedSubview(divider)
+      divider.widthAnchor.constraint(equalToConstant: Self.boardWidth).isActive = true
+      if let before = stack.arrangedSubviews.dropLast().last {
+        stack.setCustomSpacing(6, after: before)
       }
+      stack.setCustomSpacing(6, after: divider)
+      previousGroup = group
+    }
+    // The folded rows close the refine group, before Clear
+    // (docs/TASK_DISCLOSURE_SPEC.md §3). Each shows its value.
+    var foldedPlaced = folded.isEmpty
+    func placeFolded() {
+      guard !foldedPlaced else { return }
+      foldedPlaced = true
+      enter(.refine)
+      for row in folded {
+        let cell = KitDateCell(radius: 8, height: Self.rowHeight, action: row.onActivate)
+        cell.fillRow(symbol: row.attribute.sfSymbol, tint: SeptaskKitTheme.inkSecondary,
+                     title: row.attribute.label, value: row.value,
+                     valueColor: row.valueIsRed ? SeptaskKitTheme.overdueRed : SeptaskKitTheme.inkSecondary)
+        cell.widthAnchor.constraint(equalToConstant: Self.boardWidth).isActive = true
+        stack.addArrangedSubview(cell)
+        rowCells.append(cell)
+      }
+    }
+    for row in rows {
+      if row.group == .remove { placeFolded() }
+      enter(row.group)
       var title = row.label(for: kind)
       let action: () -> Void
       switch row.kind {
@@ -1645,6 +1689,7 @@ private final class KitDateBoard: NSView {
         timeCell = cell
       }
     }
+    placeFolded()
 
     // Progressive-disclosure optional start/end time section (`.when` only,
     // docs/TASK_TIMES_AND_ICAL_SPEC.md §2).
@@ -2095,7 +2140,8 @@ private final class KitDateCell: NSView {
   /// a row the board is showing but cannot offer dims its text to match its
   /// glyph, rather than disappearing and leaving the reader to guess.
   func fillRow(symbol: String, tint: NSColor, title: String,
-               titleColor: NSColor = SeptaskKitTheme.inkPrimary) {
+               titleColor: NSColor = SeptaskKitTheme.inkPrimary,
+               value: String? = nil, valueColor: NSColor = SeptaskKitTheme.inkSecondary) {
     let image = NSImageView()
     image.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
     image.symbolConfiguration = NSImage.SymbolConfiguration(
@@ -2113,10 +2159,20 @@ private final class KitDateCell: NSView {
     stack.orientation = .horizontal
     stack.spacing = 8
     stack.edgeInsets = NSEdgeInsets(top: 0, left: 10, bottom: 0, right: 10)
+    // A folded row (Deadline, Remind) names its value at the trailing edge.
+    if let value {
+      let valueLabel = NSTextField(labelWithString: value)
+      valueLabel.font = .monospacedDigitSystemFont(ofSize: SeptenaTypeScale.size(.body), weight: .regular)
+      valueLabel.textColor = valueColor
+      valueLabel.lineBreakMode = .byTruncatingTail
+      label.setContentHuggingPriority(.defaultLow, for: .horizontal)
+      valueLabel.setContentHuggingPriority(.required, for: .horizontal)
+      stack.addArrangedSubview(valueLabel)
+    }
     embed(stack)
     rowIcon = image
     rowLabel = label
-    setAccessibilityTitle(title)
+    setAccessibilityTitle(value.map { "\(title): \($0)" } ?? title)
   }
 
   /// Re-label a row built by `fillRow`, keeping its one set of subviews.

@@ -6,8 +6,8 @@ import UniformTypeIdentifiers
 
 // The inline composer: a task row that expands in place into an editor —
 // title, then notes (when the task has any, or the Notes pill reveals them),
-// then a rail of elective pills (Today / When / Deadline / List / Repeat /
-// Notes). The AppKit counterpart of `TaskComposerCard` in `.inline` mode +
+// then the rail: a value pill for each set attribute, the add icons and ⋯
+// (docs/TASK_DISCLOSURE_SPEC.md). The AppKit counterpart of `TaskComposerCard` in `.inline` mode +
 // `TaskAttributeBar`, in the SAME top-to-bottom order — title, notes, rail —
 // which is also the open-task anatomy Things and Reminders share: prose hangs
 // off the title, the controls sit under the prose.
@@ -57,10 +57,13 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     case repeatRule(NSView)
     case tags(NSView)
     case toggleComplete
-    /// AI kickoff — starts a conversation on this task. Shown only when there
-    /// is none yet and on-device AI is available, mirroring SwiftUI's
+    /// AI kickoff — starts a conversation on this task. Enabled only when
+    /// there is none yet and on-device AI is available, mirroring SwiftUI's
     /// `TaskAttributeBar.showsDiscuss`.
     case discuss
+    /// The ⋯ button (docs/TASK_DISCLOSURE_SPEC.md §1 rule 4). The controller
+    /// builds the menu: it owns the task actions it lists.
+    case more(NSView)
   }
 
   var onAction: ((Action) -> Void)?
@@ -106,38 +109,33 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   private let pillHost = NSView()
   private let pillScroll = KitNestedScrollView()
 
+  /// The value pills (docs/TASK_DISCLOSURE_SPEC.md §1): each shows only
+  /// while its attribute has a value. The When pill sums up the time group:
+  /// the When day and time, the deadline (red when due), a bell for a
+  /// reminder and the repeat mark.
   private let whenPill = KitPillButton()
-  private let deadlinePill = KitPillButton()
-  private let reminderPill = KitPillButton()
   private let listPill = KitPillButton()
-  private let repeatPill = KitPillButton()
+  private let tagPill = KitPillButton()
+  /// A starred task shows a filled star pill; a tap unstars it.
   private let starPill = KitPillButton()
   /// The task the pills last showed. A pill's symbol motion plays only when
-  /// the same task changes (starred, reminder set), never when the composer
-  /// switches to another task.
+  /// the same task changes (starred), never when the composer switches to
+  /// another task.
   private var pillMotionTaskID: String?
-  private let tagPill = KitPillButton()
-  private let checklistPill = KitPillButton()
-  private let attachPill = KitPillButton()
-  private let discussPill = KitPillButton()
   /// "Paste" on a blank new task when the clipboard holds text (#210). It
-  /// is drawn like the attribute pills and leads the rail, but it has registry
-  /// tier `chip`, so it is outside `taskAttributePills`. Hidden by a paste or
-  /// the first keystroke.
+  /// is drawn like the attribute pills and leads the rail. Hidden by a paste
+  /// or the first keystroke.
   private let pastePill = KitPillButton()
-  /// Registry id → pill. The rail's order, labels and icons come from
-  /// `RegistrySurfaces.taskAttributePills` (ADR 0020), the same list the
-  /// SwiftUI `TaskAttributeBar` renders. Notes is a field, not a pill (#203),
-  /// and Today folds into When, as on SwiftUI.
-  private lazy var pillsByID: [RegistryTaskAttributeID: KitPillButton] = [
-    .when: whenPill, .deadline: deadlinePill, .reminder: reminderPill,
-    .repeat: repeatPill, .star: starPill, .list: listPill, .tags: tagPill,
-    .checklist: checklistPill, .attachments: attachPill, .discuss: discussPill,
-  ]
-  /// The pills in registry rail order.
-  private var orderedPills: [KitPillButton] {
-    RegistrySurfaces.taskAttributePills(on: RegistryPlatform.current).compactMap { pillsByID[$0.id] }
-  }
+  /// The value pills in web order (`TaskRowItem.renderInlineBar`).
+  private var valuePills: [KitPillButton] { [whenPill, listPill, tagPill, starPill] }
+  /// The add icons (`inline == "icon"`, at most four): they stay in place,
+  /// set or not, at the trailing edge of the rail.
+  private var iconButtons: [RegistryTaskAttributeID: KitComposerIconButton] = [:]
+  private let moreButton = KitComposerIconButton()
+  /// Block kinds the person opened in this row (the Checklist icon,
+  /// Attachments in ⋯). With the kinds that have content they make the
+  /// `shownKinds` of `RegistrySurfaces.taskPageBlocks(.inline, …)`.
+  private var revealedKinds: Set<RegistryTaskPageBlockKind> = []
 
   private var leadingConstraint: NSLayoutConstraint!
   private var trailingConstraint: NSLayoutConstraint!
@@ -346,30 +344,44 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     pillRow.translatesAutoresizingMaskIntoConstraints = false
 
     whenPill.onPress = { [weak self] view in self?.onAction?(.when(view)) }
-    deadlinePill.onPress = { [weak self] view in self?.onAction?(.deadline(view)) }
-    reminderPill.onPress = { [weak self] view in self?.onAction?(.reminder(view)) }
     listPill.onPress = { [weak self] view in self?.onAction?(.list(view)) }
-    repeatPill.onPress = { [weak self] view in self?.onAction?(.repeatRule(view)) }
     starPill.onPress = { [weak self] _ in self?.onAction?(.toggleStar) }
     tagPill.onPress = { [weak self] view in self?.onAction?(.tags(view)) }
-    checklistPill.onPress = { [weak self] _ in self?.addChecklistItemAndFocus() }
-    attachPill.onPress = { [weak self] _ in self?.attachmentsView.pickFilesToAttach() }
-    discussPill.onPress = { [weak self] _ in self?.onAction?(.discuss) }
+    whenPill.attribute = RegistrySurfaces.taskAttribute(.when)
+    listPill.attribute = RegistrySurfaces.taskAttribute(.list)
+    tagPill.attribute = RegistrySurfaces.taskAttribute(.tags)
+    starPill.attribute = RegistrySurfaces.taskAttribute(.star)
     pastePill.attribute = RegistrySurfaces.taskAttribute(.paste)
     pastePill.isHidden = true
     pastePill.onPress = { [weak self] _ in self?.pasteFromClipboard() }
-    pillRow.addArrangedSubview(pastePill)
-    for attribute in RegistrySurfaces.taskAttributePills(on: RegistryPlatform.current) {
-      guard let pill = pillsByID[attribute.id] else { continue }
-      pill.attribute = attribute
-      pillRow.addArrangedSubview(pill)
+    pillRow.detachesHiddenViews = true
+    pillRow.addView(pastePill, in: .leading)
+    for pill in valuePills {
+      pill.isHidden = true
+      pillRow.addView(pill, in: .leading)
     }
+    for attribute in RegistrySurfaces.inlineAttributes("icon", on: RegistryPlatform.current) {
+      let button = KitComposerIconButton()
+      button.configure(symbol: attribute.sfSymbol, label: attribute.label)
+      switch attribute.id {
+      case .when: button.onPress = { [weak self] view in self?.onAction?(.when(view)) }
+      case .tags: button.onPress = { [weak self] view in self?.onAction?(.tags(view)) }
+      case .checklist: button.onPress = { [weak self] _ in self?.addChecklistItemAndFocus() }
+      case .discuss: button.onPress = { [weak self] _ in self?.onAction?(.discuss) }
+      default: continue  // No control in this shell for that icon.
+      }
+      iconButtons[attribute.id] = button
+      pillRow.addView(button, in: .trailing)
+    }
+    let more = RegistryActions.menu(.taskRow).first { $0.kind == "submenu" && $0.id == "more" }
+    moreButton.configure(symbol: more?.sfSymbol ?? "ellipsis", label: more?.title ?? "")
+    moreButton.onPress = { [weak self] view in self?.onAction?(.more(view)) }
+    pillRow.addView(moreButton, in: .trailing)
 
     checklistView.translatesAutoresizingMaskIntoConstraints = false
     checklistView.onChanged = { [weak self] in
       guard let self else { return }
       self.syncChecklistHeight(notify: true)
-      self.updateChecklistPill()
     }
     // The steps read as part of the document: ↑ or Shift-Tab off the first
     // step climbs into notes, ↓ or Tab off the last goes on to the rail.
@@ -382,7 +394,6 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     attachmentsView.onChanged = { [weak self] in
       guard let self else { return }
       self.syncAttachmentsHeight(notify: true)
-      self.updateAttachPill()
     }
 
     column.orientation = .vertical
@@ -485,19 +496,29 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
       pillRow.topAnchor.constraint(equalTo: pillScroll.contentView.topAnchor),
       pillRow.leadingAnchor.constraint(equalTo: pillScroll.contentView.leadingAnchor),
       pillRow.heightAnchor.constraint(equalTo: pillScroll.contentView.heightAnchor),
+      // At least the card's width, so the icons and ⋯ sit at the trailing
+      // edge and never move when a value pill comes or goes.
+      pillRow.widthAnchor.constraint(greaterThanOrEqualTo: pillScroll.contentView.widthAnchor),
     ])
 
     // Tab walks title → notes (when shown) → pills, which is the composer's
     // keyboard cursor (the SwiftUI form's `focusOrder`). The title's link is
     // re-pointed as notes show/hide (`updateKeyChain`).
-    let pills = orderedPills
-    notesView.nextKeyView = pills.first ?? titleView
+    let pills = railControls
+    notesView.nextKeyView = pills.first ?? (titleView as NSView)
     for (pill, next) in zip(pills, pills.dropFirst()) { pill.nextKeyView = next }
     pills.last?.nextKeyView = titleView
     updateKeyChain()
   }
 
   required init?(coder: NSCoder) { fatalError("KitComposerCell is code-only") }
+
+  /// Every rail control in key-view order: pills, add icons, ⋯.
+  private var railControls: [NSView] {
+    [pastePill] + valuePills
+      + RegistrySurfaces.inlineAttributes("icon", on: RegistryPlatform.current).compactMap { iconButtons[$0.id] }
+      + [moreButton]
+  }
 
   private static var titleAttributes: [NSAttributedString.Key: Any] {
     [.font: SeptaskKitTheme.taskTitle, .foregroundColor: NSColor.labelColor]
@@ -570,6 +591,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     isFolding = false
     titleView.textContainer?.maximumNumberOfLines = 0
     titleView.textContainer?.lineBreakMode = .byWordWrapping
+    if configuredTaskID != task.id { revealedKinds = [] }
     configuredTaskID = task.id
     committedTitle = task.title
     committedNotes = Self.normalizedNotes(task.notes)
@@ -626,7 +648,6 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
       KitAttachmentPasteHelper.attachFromPasteboard(to: taskID, presentErrorIn: window)
       attachmentsView.reload()
       syncAttachmentsHeight(notify: false)
-      updateAttachPill()
       // An untitled row is purged when it folds. A pasted image alone titles
       // it "Image", selected, so typing replaces it.
       if titleView.string.isEmpty {
@@ -660,12 +681,45 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// Reveal the checklist (if hidden), append a step, and move focus into it.
   /// Driven by the Checklist pill and `⇧⌘C`.
   func addChecklistItemAndFocus() {
+    revealedKinds.insert(.checklist)
     checklistView.appendItemAndFocus()
     syncChecklistHeight(notify: true)
-    updateChecklistPill()
     attachmentsView.reload()
     syncAttachmentsHeight(notify: true)
-    updateAttachPill()
+  }
+
+  /// Attachments in ⋯: open the file picker. The block shows once a file is
+  /// attached (`inlineWhenSet`).
+  func pickAttachments() {
+    revealedKinds.insert(.attachments)
+    attachmentsView.pickFilesToAttach()
+  }
+
+  /// Paste is offered on a blank new task while the clipboard holds
+  /// something (#210): the pill shows, and ⋯ lists it.
+  var offersPaste: Bool { !pastePill.isHidden }
+
+  /// Paste from ⋯: the same as the pill.
+  func pasteOffered() {
+    guard offersPaste else { return }
+    pasteFromClipboard()
+  }
+
+  /// The inline blocks with content, plus the ones the person opened
+  /// (docs/TASK_DISCLOSURE_SPEC.md §2).
+  private var shownKinds: Set<RegistryTaskPageBlockKind> {
+    var kinds = revealedKinds
+    if checklistView.hasItems { kinds.insert(.checklist) }
+    if attachmentsView.attachmentCount > 0 { kinds.insert(.attachments) }
+    if !referencesView.isEmpty { kinds.insert(.references) }
+    return kinds
+  }
+
+  /// Whether the registry shows the `inlineWhenSet` block `kind` at the
+  /// inline depth for this row.
+  private func inlineShows(_ kind: RegistryTaskPageBlockKind) -> Bool {
+    RegistrySurfaces.taskPageBlocks(.inline, on: RegistryPlatform.current, shownKinds: shownKinds)
+      .contains { $0.kind == kind }
   }
 
   private func syncChecklistHeight(notify: Bool) {
@@ -689,8 +743,8 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   func refreshReferences(notify: Bool = true) {
     guard let taskID = configuredTaskID else { return }
     referencesView.reload(taskID: taskID, title: pendingTitle, notes: pendingNotes)
-    referencesView.isHidden = referencesView.isEmpty
-    let h = referencesView.preferredHeight
+    referencesView.isHidden = referencesView.isEmpty || !inlineShows(.references)
+    let h = referencesView.isHidden ? 0 : referencesView.preferredHeight
     if abs(referencesHeightConstraint.constant - h) > 0.5 {
       referencesHeightConstraint.constant = h
       if notify { onContentHeightChanged?() }
@@ -745,18 +799,6 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5, execute: work)
   }
 
-  private func updateAttachPill() {
-    let count = attachmentsView.attachmentCount
-    attachPill.show(value: count > 0 ? RegistrySurfaces.taskAttributeCount(.attachments, count: count) : nil)
-    attachPill.isOn = count > 0
-  }
-
-  private func updateChecklistPill() {
-    let summary = checklistView.summary
-    checklistPill.show(value: summary.total > 0 ? "\(summary.done)/\(summary.total)" : nil)
-    checklistPill.isOn = summary.total > 0
-  }
-
   /// Pills + checkbox cues only — deliberately does NOT touch `titleView` or
   /// `notesView`. Called after a pill writes through the mutator (When,
   /// Deadline, List, Repeat, Today all re-read the task afterward to update
@@ -775,17 +817,30 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     checkbox.tenureFill = TaskRowFlags.agingEnabled ? task.fadeFill() : nil
     checkbox.cornerDot = !done && !isProposal && task.conversation.hasStarted && deriveConvo(task.conversation).badge != nil
 
-    // A pill shows its registry label when empty and its value when set; the
-    // icon carries the attribute, as on the SwiftUI rail. "When" folds in
-    // Today: a task pinned to today with no date reads "Today", and a time
-    // slot rides after the day.
+    // Value pills only for attributes that have a value
+    // (docs/TASK_DISCLOSURE_SPEC.md §1). "When" folds in Today: a task pinned
+    // to today with no date reads "Today", and a time slot rides after the
+    // day. The deadline, a reminder and a repeat ride in the same pill.
     let slot = task.timeSlotLabel
     let whenDay = task.scheduled.map(KitDayFormat.display)
       ?? (task.today ? String(localized: "Today", comment: "Relative date") : nil)
-    whenPill.show(value: whenDay.map { day in slot.map { "\(day) · \($0)" } ?? day } ?? slot)
-    whenPill.isOn = task.scheduled != nil || task.today || task.startTime != nil
-    deadlinePill.show(value: task.deadline.map(KitDayFormat.display))
-    deadlinePill.isOn = task.deadline != nil
+    let whenValue = whenDay.map { day in slot.map { "\(day) · \($0)" } ?? day } ?? slot
+    var segments: [KitPillButton.Segment] = []
+    if let whenValue { segments.append(.init(symbol: nil, text: whenValue)) }
+    if let deadline = task.deadline {
+      segments.append(.init(symbol: RegistrySurfaces.taskAttribute(.deadline).sfSymbol,
+                            text: KitDayFormat.display(deadline), isAlert: task.isOverdue))
+    }
+    if task.reminder != nil {
+      segments.append(.init(symbol: RegistrySurfaces.taskAttribute(.reminder).sfSymbol, text: nil))
+    }
+    if task.recurrence != nil {
+      segments.append(.init(symbol: RegistrySurfaces.taskAttribute(.repeat).sfSymbol, text: nil))
+    }
+    whenPill.show(segments: segments)
+    whenPill.isOn = !segments.isEmpty
+    whenPill.isHidden = segments.isEmpty
+
     let ctx = LocalStore.shared.container.mainContext
     let snapshot = StructureCache.snapshot(in: ctx)
     if let projectID = task.project,
@@ -805,15 +860,15 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     }
     listPill.show(value: listName)
     listPill.isOn = listName != nil
-    repeatPill.show(value: task.recurrence?.shortLabel)
-    repeatPill.isOn = task.recurrence != nil
-    let reminderBadge = task.reminder?.badgeText()?.text
+    listPill.isHidden = listName == nil
+
     let sameTask = pillMotionTaskID == task.id
     pillMotionTaskID = task.id
-    reminderPill.show(value: reminderBadge)
-    reminderPill.setOn(reminderBadge != nil, playing: sameTask ? .reminderSet : nil)
     starPill.show(value: nil)
     starPill.setOn(task.starred, playing: sameTask ? .star : nil)
+    starPill.isHidden = !task.starred
+    starPill.toolTip = RegistryActions.title(.taskToggleStar, .remove)
+
     let resolvedTags = LocalCache.resolvedTags(
       for: task,
       tagsByID: LocalCache.tagsByID(in: ctx)
@@ -822,17 +877,24 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
       : resolvedTags.count == 1 ? resolvedTags[0].name
       : RegistrySurfaces.taskAttributeCount(.tags, count: resolvedTags.count))
     tagPill.isOn = !resolvedTags.isEmpty
-    updateChecklistPill()
+    tagPill.isHidden = resolvedTags.isEmpty
     attachmentsView.reload()
     syncAttachmentsHeight(notify: true)
-    updateAttachPill()
 
-    // Same gate as SwiftUI's `showsDiscuss`: only before a conversation
-    // exists, and only when a local model can actually answer. A pill that
-    // starts nothing would be worse than no pill.
-    discussPill.isHidden = task.conversation.hasStarted || !OnDeviceAI.isAvailable
-    discussPill.isEnabled = !discussWorking
-    discussPill.show(value: discussWorking ? discussPill.attribute?.workingLabel : nil)
+    // Same gate as SwiftUI's `showsDiscuss`: it starts a conversation only
+    // before one exists, and only when a local model can answer. The icon
+    // stays in place (rule 3) and dims when it can start nothing.
+    discussStartable = !task.conversation.hasStarted && OnDeviceAI.isAvailable
+    updateDiscussIcon()
+  }
+
+  private var discussStartable = false
+
+  private func updateDiscussIcon() {
+    guard let button = iconButtons[.discuss] else { return }
+    let attribute = RegistrySurfaces.taskAttribute(.discuss)
+    button.isEnabled = discussStartable && !discussWorking
+    button.toolTip = discussWorking ? attribute.workingLabel ?? attribute.label : attribute.label
   }
 
   /// True while `ConversationEngine.advance` is in flight — the pill says so
@@ -841,8 +903,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
 
   func setDiscussWorking(_ working: Bool) {
     discussWorking = working
-    discussPill.isEnabled = !working
-    discussPill.show(value: working ? discussPill.attribute?.workingLabel : nil)
+    updateDiscussIcon()
   }
 
   // MARK: - Focus
@@ -902,7 +963,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// The first rail pill that will actually accept the keyboard, or nil when
   /// none will (Full Keyboard Access off).
   private var firstFocusablePill: NSView? {
-    pillRow.arrangedSubviews.first { $0.acceptsFirstResponder && !$0.isHidden }
+    railControls.first { $0.acceptsFirstResponder && !$0.isHidden && ($0 as? NSControl)?.isEnabled != false }
   }
 
   /// Put the caret at the end of the notes field. It is always on screen for
@@ -1375,11 +1436,56 @@ final class KitPillButton: NSButton {
   /// "label: value" goes to the tooltip and VoiceOver.
   func show(value: String?) {
     guard let label = attribute?.label else { return }
+    segments = nil
     title = value ?? label
     let summary = value.map { "\(label): \($0)" } ?? label
     toolTip = summary
     setAccessibilityLabel(summary)
   }
+  /// One part of a summed value: a symbol, a text, or both. An alert part
+  /// draws in the overdue red (a due deadline).
+  struct Segment: Equatable {
+    var symbol: String?
+    var text: String?
+    var isAlert = false
+  }
+
+  /// A value made of several parts (the When pill: day and time, deadline,
+  /// reminder bell, repeat mark). Symbols draw in the label's ink, resolved
+  /// for this appearance, so they survive the glass in dark mode.
+  private var segments: [Segment]?
+
+  func show(segments next: [Segment]) {
+    guard let label = attribute?.label else { return }
+    segments = next.isEmpty ? nil : next
+    let plain = next.compactMap(\.text).joined(separator: " ")
+    title = plain.isEmpty ? label : plain
+    let summary = plain.isEmpty ? label : "\(label): \(plain)"
+    toolTip = summary
+    setAccessibilityLabel(summary)
+  }
+
+  private func segmentedTitle(ink: NSColor) -> NSAttributedString {
+    let font = SeptaskKitTheme.chip
+    let out = NSMutableAttributedString()
+    for (index, segment) in (segments ?? []).enumerated() {
+      let color = segment.isAlert ? SeptaskKitTheme.overdueRed : ink
+      if index > 0 { out.append(NSAttributedString(string: "  ", attributes: [.font: font])) }
+      if let name = segment.symbol, let image = symbolImage(name, ink: color, pointSize: font.pointSize - 1) {
+        let attachment = NSTextAttachment()
+        attachment.image = image
+        attachment.bounds = NSRect(x: 0, y: ((font.capHeight - image.size.height) / 2).rounded(),
+                                   width: image.size.width, height: image.size.height)
+        out.append(NSAttributedString(attachment: attachment))
+        if segment.text != nil { out.append(NSAttributedString(string: " ", attributes: [.font: font])) }
+      }
+      if let text = segment.text {
+        out.append(NSAttributedString(string: text, attributes: [.font: font, .foregroundColor: color]))
+      }
+    }
+    return out
+  }
+
   private let glass = KitPassthroughGlassView()
   /// The leading symbol, drawn by our own image view ABOVE the glass, the
   /// way `KitChipView` draws its icon. The button's own `image` stays nil:
@@ -1553,11 +1659,12 @@ final class KitPillButton: NSButton {
   private func restyle() {
     guard !isRestyling else { return }
     isRestyling = true
-    attributedTitle = NSAttributedString(
+    let ink = isOn ? SeptaskKitTheme.inkPrimary : SeptaskKitTheme.inkSecondary
+    attributedTitle = segments != nil ? segmentedTitle(ink: ink) : NSAttributedString(
       string: super.title,
       attributes: [
         .font: SeptaskKitTheme.chip,
-        .foregroundColor: isOn ? SeptaskKitTheme.inkPrimary : SeptaskKitTheme.inkSecondary,
+        .foregroundColor: ink,
       ])
     labelView.attributedStringValue = attributedTitle
     needsLayout = true
@@ -1578,12 +1685,12 @@ final class KitPillButton: NSButton {
   /// template image tinted by `contentTintColor` rendered near-black under
   /// the glass in dark mode (the icons vanished), so the color is baked into
   /// the symbol's palette instead; `viewDidChangeEffectiveAppearance` redraws.
-  private func symbolImage(_ name: String, ink: NSColor) -> NSImage? {
+  private func symbolImage(_ name: String, ink: NSColor, pointSize: CGFloat = 12) -> NSImage? {
     var resolved = ink
     effectiveAppearance.performAsCurrentDrawingAppearance {
       resolved = ink.usingColorSpace(.sRGB) ?? ink
     }
-    let config = NSImage.SymbolConfiguration(pointSize: 12, weight: .semibold)
+    let config = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .semibold)
       .applying(NSImage.SymbolConfiguration(paletteColors: [resolved]))
     let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)?
       .withSymbolConfiguration(config)
@@ -1619,6 +1726,49 @@ final class KitPillButton: NSButton {
 
   fileprivate static let horizontalPadding: CGFloat = 12
   fileprivate static let iconGap: CGFloat = 4
+}
+
+/// An add icon on the composer rail (`inline == "icon"`) or its ⋯ button:
+/// a borderless symbol button with the registry label as its tooltip. No
+/// glass, so the template symbol tints normally in both appearances.
+@MainActor
+final class KitComposerIconButton: NSButton {
+  var onPress: ((NSView) -> Void)?
+  private static let side: CGFloat = 26
+
+  init() {
+    super.init(frame: .zero)
+    isBordered = false
+    bezelStyle = .inline
+    setButtonType(.momentaryChange)
+    imagePosition = .imageOnly
+    imageScaling = .scaleNone
+    title = ""
+    contentTintColor = SeptaskKitTheme.inkSecondary
+    focusRingType = .exterior
+    translatesAutoresizingMaskIntoConstraints = false
+    target = self
+    action = #selector(pressed)
+    NSLayoutConstraint.activate([
+      widthAnchor.constraint(equalToConstant: Self.side),
+      heightAnchor.constraint(equalToConstant: Self.side),
+    ])
+  }
+
+  required init?(coder: NSCoder) { fatalError("KitComposerIconButton is code-only") }
+
+  func configure(symbol: String, label: String) {
+    image = NSImage(systemSymbolName: symbol, accessibilityDescription: label)?
+      .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 13, weight: .regular))
+    toolTip = label
+    setAccessibilityLabel(label)
+  }
+
+  override var isEnabled: Bool {
+    didSet { alphaValue = isEnabled ? 1 : 0.4 }
+  }
+
+  @objc private func pressed() { onPress?(self) }
 }
 
 /// The pill's icon view. Clicks pass through to the button.
