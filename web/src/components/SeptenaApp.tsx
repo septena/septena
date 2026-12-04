@@ -619,8 +619,27 @@ export function SeptenaApp() {
   const supportOpen = supportMode !== null;
   const [supportUnread, setSupportUnread] = useState(0);
   // The beta Today card (docs/BETA_ONBOARDING_SPEC.md §7): testers only, read at sign-in.
-  const { beta, dismissCard: dismissBetaCard } = useBeta(api, bootPhase === "signed_in");
-  const betaTester = beta !== null;
+  const betaController = useBeta(api, bootPhase === "signed_in");
+  const { beta, dismissCard: dismissBetaCard } = betaController;
+  // A failed read keeps the Beta tab, so its page can say why and offer Try again (every new account is
+  // in the beta, ADR 0078).
+  const betaTester = beta !== null || betaController.status === "failed";
+  // Day one (#1260, docs/FIRST_RUN_JOURNEY_SPEC.md A8): for 24 hours after the first run, Today shows one
+  // line that says where new tasks go, above the welcome project's first task.
+  const onboardedAtSetting = syncState.snapshot.settings.onboardedAt;
+  const [dayOne, setDayOne] = useState(false);
+  useEffect(() => {
+    const at = onboardedAtSetting ? Date.parse(String(onboardedAtSetting)) : NaN;
+    if (!Number.isFinite(at)) {
+      setDayOne(false);
+      return;
+    }
+    const left = at + 24 * 60 * 60 * 1000 - Date.now();
+    setDayOne(left > 0);
+    if (left <= 0) return;
+    const timer = setTimeout(() => setDayOne(false), Math.min(left, 2 ** 31 - 1));
+    return () => clearTimeout(timer);
+  }, [onboardedAtSetting]);
   // The account avatar (#857): cached, refreshed after sign-in, edits flushed when online.
   const accountAvatar = useAccountAvatar(api, bootPhase === "signed_in");
   // The dot on Settings, About, Contact Support: read when Settings opens.
@@ -1393,7 +1412,7 @@ export function SeptenaApp() {
   // "Welcome back" for an account that already exists. An account the server does not enroll skips the beta
   // screen and gets the starter project. The beta read is bounded, so a slow answer never holds the account back.
   const autoOnboardCheckedRef = useRef(false);
-  const finishFirstRunRef = useRef<(step: FirstRunStepKind | null, tester: boolean) => Promise<void>>(async () => {});
+  const finishFirstRunRef = useRef<(step: FirstRunStepKind | null) => Promise<void>>(async () => {});
   useEffect(() => {
     if (
       bootPhase !== "signed_in" ||
@@ -1428,13 +1447,13 @@ export function SeptenaApp() {
       else setFirstRunStep("connectAgent");
     })();
   }, [api, bootPhase, syncState.snapshot.lastSyncedAt, syncState.snapshot.settings.onboardedAt, syncState.snapshot.tasks, syncState.syncing]);
-  // Closing what follows sign-in stamps the first run as done. A new account gets the starter project
-  // once (#812), read before the stamp: `onboardedAt` counts as prior use. A beta tester gets the
-  // server's beta checklist project instead, and the beta screen said what the Today card says.
+  // Closing what follows sign-in stamps the first run as done. Every new account gets the starter project
+  // once (#812, ADR 0079), beta members too: their checklist is on the Beta page, never in the list. Read
+  // before the stamp: `onboardedAt` counts as prior use. An older beta account the server already gave
+  // the checklist project holds a project, so it gets no second one.
   useEffect(() => {
-    finishFirstRunRef.current = async (step, tester) => {
+    finishFirstRunRef.current = async (step) => {
       const seedsStarter =
-        !tester &&
         !syncState.snapshot.settings.onboardedAt &&
         !syncState.snapshot.tasks.some((t) => !t.deletedAt) &&
         !syncState.snapshot.projects.some((p) => !p.deletedAt);
@@ -5046,6 +5065,7 @@ export function SeptenaApp() {
       onOpenSupport={() => setSupportMode("support")}
       supportUnread={supportUnread}
       betaTester={betaTester}
+      beta={betaController}
       onOpenBetaFeedback={() => setSupportMode("beta")}
       accountAvatar={accountAvatar}
       planPreview={planPreview}
@@ -6161,8 +6181,15 @@ export function SeptenaApp() {
               <BetaCard
                 beta={beta}
                 onDismiss={dismissBetaCard}
-                onOpenProject={(projectId) => navigateTo({ kind: "project", id: projectId })}
+                onOpenChecklist={() => {
+                  setSettingsTab("beta");
+                  setSettingsOpen(true);
+                }}
               />
+            )}
+
+            {destination.kind === "smart" && destination.id === "today" && dayOne && (
+              <p className="mb-3 text-xs text-[var(--text-secondary)]">{registryText(FIRST_RUN.todayCue, lang)}</p>
             )}
 
             {/* Due Timed Reminder Banner */}
@@ -7362,7 +7389,7 @@ export function SeptenaApp() {
             setFirstRunStep("devices");
             return Promise.resolve();
           }
-          return finishFirstRunRef.current(firstRunStep, beta !== null);
+          return finishFirstRunRef.current(firstRunStep);
         }}
       />
 

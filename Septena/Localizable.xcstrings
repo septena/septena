@@ -10359,7 +10359,7 @@
       }
     },
     "Checklist" : {
-      "comment" : "Generated from registry surfaces.taskAttributes.checklist.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry settings.pages.beta.sections.checklist.items.0.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -27140,6 +27140,10 @@
         }
       }
     },
+    "New tasks wait in the Inbox on Today. Add one with +." : {
+      "comment" : "Generated from registry surfaces.firstRun.todayCue. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "New to Septena? Create an account" : {
       "comment" : "Generated from registry surfaces.firstRun.steps.account.links.0.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -36832,7 +36836,7 @@
       "extractionState" : "manual"
     },
     "Send feedback" : {
-      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.1.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.0.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
       "localizations" : {
         "de" : {
@@ -43395,7 +43399,7 @@
       }
     },
     "The feedback button on every screen sends me a note with a screenshot." : {
-      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "The full task app on one device, with backup and one agent." : {
@@ -43547,6 +43551,10 @@
           }
         }
       }
+    },
+    "The parts of the app the beta asks you to try. Tick each one when you have tried it." : {
+      "comment" : "Generated from registry settings.pages.beta.sections.checklist.items.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "The photo did not upload. Try again." : {
       "comment" : "Generated from registry surfaces.avatar.copy.photoFailed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -49911,7 +49919,11 @@
       }
     },
     "Your checklist" : {
-      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.0.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.1.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Your checklist is in Settings ▸ Beta. Tick each part of the app when you have tried it." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Your data" : {

@@ -617,10 +617,10 @@ export type ActiveDestination =
   | { kind: "area"; id: string }
   | { kind: "project"; id: string };
 
-// GET /v1/beta?platform=web (docs/BETA_ONBOARDING_SPEC.md §7, ADR 0064). The
-// checklist is a normal project the server seeds in the tester's list; the app
-// shows only the one-time Today card. Every word on it comes from `copy`; a
-// non-tester gets `{ member: false }` and the app shows nothing.
+// GET /v1/beta?platform=web&checklist=page (docs/BETA_ONBOARDING_SPEC.md §7,
+// ADR 0079). The checklist shows on the Beta page in Settings; `items` gives
+// each item's state, the words come from registry/beta.json. The Today card's
+// words come from `copy`. A non-member gets `{ member: false }`.
 export const zBetaCopy = z.object({
   cardTitle: z.string(),
   cardBody: z.string(),
@@ -633,9 +633,11 @@ export const zBetaMember = z.object({
   projectId: z.string().nullable(),
   cardDismissedAt: z.number().nullable(),
   copy: zBetaCopy,
+  /** The Beta page's items: when the account first used each part, and the tick. */
+  items: z.array(z.object({ id: z.string(), did: z.number().nullable(), ticked: z.boolean() })).default([]),
 });
 export const zBetaState = z.discriminatedUnion("member", [z.object({ member: z.literal(false) }), zBetaMember]);
 export type BetaMember = z.infer<typeof zBetaMember>;
 export type BetaState = z.infer<typeof zBetaState>;
-/** POST /v1/beta/progress: the only write is closing the Today card. */
-export type BetaProgress = { dismissCard: true };
+/** POST /v1/beta/progress: close the Today card, or tick one checklist item by hand. */
+export type BetaProgress = { dismissCard: true } | { item: string; ticked: boolean };

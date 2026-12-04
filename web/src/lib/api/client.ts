@@ -609,7 +609,7 @@ export class SeptenaApiClient {
 
   /** The tester state behind the Today card (GET /v1/beta, docs/BETA_ONBOARDING_SPEC.md §7). */
   async getBeta(): Promise<BetaState> {
-    const res = await this.authedFetch("/v1/beta?platform=web", { method: "GET" });
+    const res = await this.authedFetch("/v1/beta?platform=web&checklist=page", { method: "GET" });
     if (!res.ok) {
       const raw = await res.text().catch(() => "");
       const err = parseErr(raw);
@@ -618,7 +618,7 @@ export class SeptenaApiClient {
     return zBetaState.parse(await res.json());
   }
 
-  /** Closes the Today card (POST /v1/beta/progress). 404: not a tester. */
+  /** Closes the Today card or ticks an item (POST /v1/beta/progress). 404: not a member. */
   async postBetaProgress(body: BetaProgress): Promise<void> {
     const res = await this.authedFetch("/v1/beta/progress", {
       method: "POST",

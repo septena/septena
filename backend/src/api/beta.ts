@@ -5,7 +5,7 @@ import { escapeHtml, logEvent, randomId, sha256Base64Url } from "../util.js";
 import { BETA_CHECKLIST } from "../generated/registries.js";
 import { accountStoreFor } from "../store/AccountStore.js";
 import { identityDirectoryFor } from "../store/identityDirectory.js";
-import { BETA_ANSWERS, BETA_NAME_STYLES, type BetaAnswer, type BetaNameStyle, type BetaOpen, type BetaStory, type BetaTester, type BetaUsage } from "../store/betaInvites.js";
+import { BETA_ANSWERS, BETA_NAME_STYLES, type BetaAnswer, type BetaNameStyle, type BetaOpen, type BetaStory, type BetaTester, type BetaUsage, parseUsage } from "../store/betaInvites.js";
 import { zPushBody, type Op } from "../store/ops.js";
 import { parseRef, taskRefId } from "../core/index.js";
 import { newTaskId } from "../tools/writeTasks.js";
@@ -248,13 +248,13 @@ export async function setBetaLaunch(env: Env, at: number): Promise<boolean> {
 /// How old a tester's measurement may get before the sweep reads it again.
 const USAGE_REFRESH_MS = 6 * 60 * 60 * 1000;
 
-/// Hourly: the day-4 check-in and the day-7 question, once per tester; the
-/// seed for granted testers who have none yet; and a fresh measurement for
-/// the testers whose reading is oldest.
+/// Hourly: the day-4 check-in and the day-7 question, once per tester, and a
+/// fresh measurement for the testers whose reading is oldest. It seeds no
+/// project (ADR 0079): an app that still shows the project asks for it on
+/// `GET /v1/beta`.
 export async function sweepBeta(env: Env, now = Date.now()): Promise<void> {
   const accounts = accountStoreFor(env);
   if (!accounts) return;
-  for (const t of await accounts.betaUnseeded()) await seedBetaProject(env, t.grantedUserId!);
   for (const t of await accounts.betaStaleUsage(now - USAGE_REFRESH_MS)) {
     await refreshBetaUsage(env, t, now).catch((e) => logEvent("beta_usage_failed", { error: String(e) }));
   }
@@ -351,10 +351,17 @@ export const BETA_ITEM_IDS = BETA_CHECKLIST.items.map((i) => i.id);
 
 /// `platform` is still asked for so older builds keep their URL; the
 /// answer no longer depends on it.
-export const zBetaQuery = z.object({ platform: z.enum(BETA_PLATFORMS) }).strict();
+/// `checklist=page`: the app shows the checklist on its Beta page (ADR 0079).
+/// Without it the server keeps the older behavior for apps that still show
+/// the checklist as a project: it seeds the project once.
+export const zBetaQuery = z.object({ platform: z.enum(BETA_PLATFORMS), checklist: z.literal("page").optional() }).strict();
 
-/// The welcome card on Today was closed for good.
-export const zBetaProgressBody = z.object({ dismissCard: z.literal(true) }).strict();
+/// The welcome card on Today was closed for good, or the tester ticked or
+/// unticked one checklist item by hand on the Beta page (ADR 0079).
+export const zBetaProgressBody = z.union([
+  z.object({ dismissCard: z.literal(true) }).strict(),
+  z.object({ item: z.enum(BETA_ITEM_IDS as [string, ...string[]]), ticked: z.boolean() }).strict(),
+]);
 
 /// The server writes the seed as itself, never as the user or an agent.
 export const BETA_SEED_ACTOR = "system:beta";
@@ -418,11 +425,11 @@ const isCodeOnly = (item: ChecklistItem) => (item as { codeOnly?: boolean }).cod
 export const betaItems = (audience: BetaAudience) =>
   BETA_CHECKLIST.items.map((item, i) => ({ item, i })).filter(({ item }) => audience === "code" || !isCodeOnly(item));
 
-/// Items added to the registry after an account was seeded (spec §7.1):
-/// their tasks go at the end of the seeded project, when it still exists. A
-/// project the person deleted stays gone. Answers the new item map, or null
-/// when nothing changed. Never throws.
-async function topUpSeed(env: Env, userId: string, projectId: string, taskIdsJson: string, audience: BetaAudience, now: Date): Promise<Record<string, string> | null> {
+/// Items added to the registry after an account was seeded went at the end
+/// of the seeded project. Since ADR 0079 (decision 4) new items show on the
+/// Beta page only, so nothing calls this; it stays for the record of §7.1.
+/// Never throws.
+export async function topUpSeed(env: Env, userId: string, projectId: string, taskIdsJson: string, audience: BetaAudience, now: Date): Promise<Record<string, string> | null> {
   const taskIds = JSON.parse(taskIdsJson) as Record<string, string>;
   const missing = betaItems(audience).filter(({ item }) => !(item.id in taskIds));
   if (!missing.length) return null;
@@ -449,7 +456,7 @@ async function topUpSeed(env: Env, userId: string, projectId: string, taskIdsJso
   }
 }
 
-/// A code tester's top-up (spec §7.1). Never throws.
+/// A code tester's top-up (spec §7.1). Unused since ADR 0079. Never throws.
 export async function topUpBetaProject(env: Env, tester: BetaTester, now = new Date()): Promise<BetaTester> {
   if (!tester.grantedUserId || !tester.seedProjectId || !tester.seedTaskIds) return tester;
   const taskIds = await topUpSeed(env, tester.grantedUserId, tester.seedProjectId, tester.seedTaskIds, "code", now);
@@ -487,7 +494,6 @@ export async function refreshBetaUsage(env: Env, tester: BetaTester, now = Date.
   const accounts = accountStoreFor(env);
   const userId = tester.grantedUserId;
   if (!accounts || !userId) return null;
-  tester = await topUpBetaProject(env, tester);
   const usage = await storeFor(env, userId).betaUsage({
     seededTaskIds: tester.seedTaskIds ? JSON.parse(tester.seedTaskIds) as Record<string, string> : {},
     seededProjectId: tester.seedProjectId,
@@ -513,13 +519,22 @@ export const BETA_OPEN_SINCE = Date.parse("2026-12-04T00:00:00Z");
 /// (ADR 0078): only while its first run has not finished and it holds no
 /// project. Never throws. Answers the row, or null when the account is not
 /// enrolled.
-export async function seedOpenBeta(env: Env, userId: string, now = Date.now()): Promise<BetaOpen | null> {
+export async function seedOpenBeta(env: Env, userId: string, now = Date.now(), page = false): Promise<BetaOpen | null> {
   const accounts = accountStoreFor(env);
   if (!accounts) return null;
   let taken = false;
   try {
     if (!(await accounts.betaOpenEligible(userId, BETA_OPEN_SINCE))) return null;
     const store = storeFor(env, userId);
+    // An app with the Beta page (ADR 0079) enrolls the account and seeds
+    // nothing: the app gives it the starter project. Only the first run
+    // must still be open.
+    if (page) {
+      if (!(await store.firstRunOpen())) return null;
+      const row = await accounts.betaOpenTake(userId, BETA_OPEN_SINCE, now);
+      if (row) logEvent("beta_open_enrolled", { userId });
+      return row;
+    }
     if (!(await store.betaFresh())) return null;
     if (!(await accounts.betaOpenTake(userId, BETA_OPEN_SINCE, now))) return null;
     taken = true;
@@ -536,58 +551,92 @@ export async function seedOpenBeta(env: Env, userId: string, now = Date.now()): 
   }
 }
 
-/// The Today card copy, the same for every member.
-function cardCopy() {
-  const { cardTitle, cardBody, cardOpen, cardDismiss } = BETA_CHECKLIST.copy;
-  return { cardTitle, cardBody, cardOpen, cardDismiss };
+/// The Today card copy, the same for every member. An app with the Beta
+/// page (ADR 0079) gets the card that opens the page.
+function cardCopy(page: boolean) {
+  const { cardTitle, cardBody, cardOpen, cardDismiss, cardBodyPage, cardOpenPage } = BETA_CHECKLIST.copy;
+  return page
+    ? { cardTitle, cardBody: cardBodyPage, cardOpen: cardOpenPage, cardDismiss }
+    : { cardTitle, cardBody, cardOpen, cardDismiss };
 }
 
-/// GET /v1/beta. A code tester (ADR 0064) gets the card copy and the seeded
-/// project; the call also seeds (a tester granted before seeding shipped)
-/// and refreshes the measurement. Every new account is in the open beta
-/// (ADR 0078): its first call enrolls it and seeds the same project. Every
-/// other account gets `{ member: false }`, so the app shows nothing.
-export async function betaState(env: Env, userId: string, ctx?: { waitUntil(p: Promise<unknown>): void }) {
+/// One checklist item on the Beta page: when the account first did it
+/// (measured), and whether it is ticked (by hand, or its seeded task done).
+export interface BetaItemState { id: string; did: number | null; ticked: boolean }
+
+function itemStates(audience: BetaAudience, did: Record<string, number | null>, seededTicked: Record<string, boolean>, ticks: Record<string, boolean>): BetaItemState[] {
+  return betaItems(audience).map(({ item }) => ({
+    id: item.id,
+    did: did[item.id] ?? null,
+    ticked: ticks[item.id] ?? seededTicked[item.id] ?? false,
+  }));
+}
+
+/// GET /v1/beta. A code tester (ADR 0064) and every new account (the open
+/// beta, ADR 0078) are members; every other account gets `{ member: false }`,
+/// so the app shows nothing. With `page` (ADR 0079) the answer carries the
+/// checklist items for the Beta page and the server seeds no project: the
+/// first call only enrolls. Without it, an older app gets the seeded project
+/// as before (ADR 0078), so its first run is never empty.
+export async function betaState(env: Env, userId: string, ctx?: { waitUntil(p: Promise<unknown>): void }, page = false) {
   const accounts = accountStoreFor(env);
   if (!accounts) return { member: false as const };
   let tester = await accounts.betaForUser(userId);
-  if (!tester) return openBetaState(env, userId);
+  if (!tester) return openBetaState(env, userId, page);
   if (tester.seededAt === null) {
-    await seedBetaProject(env, userId);
+    // The Beta page takes the place of the project: mark the seed as taken
+    // so an older app on another device never adds the project later.
+    if (page) await accounts.betaTakeSeed(userId);
+    else await seedBetaProject(env, userId);
     tester = (await accounts.betaForUser(userId)) ?? tester;
   }
   const refresh = refreshBetaUsage(env, tester).catch((e) => logEvent("beta_usage_failed", { error: String(e) }));
   if (ctx) ctx.waitUntil(refresh); else await refresh;
-  return {
+  const base = {
     member: true as const,
     projectId: tester.seedProjectId,
     cardDismissedAt: tester.cardDismissedAt,
-    copy: cardCopy(),
+    copy: cardCopy(page),
   };
+  if (!page) return base;
+  // The page reads the last stored measurement; the refresh above renews it.
+  const usage = parseUsage(tester.usage);
+  const ticks = await accounts.betaTicks(userId);
+  return { ...base, items: itemStates("code", usage?.did ?? {}, usage?.ticked ?? {}, ticks) };
 }
 
-async function openBetaState(env: Env, userId: string) {
+async function openBetaState(env: Env, userId: string, page: boolean) {
   const accounts = accountStoreFor(env)!;
-  let open = (await accounts.betaOpenForUser(userId)) ?? (await seedOpenBeta(env, userId));
+  const open = (await accounts.betaOpenForUser(userId)) ?? (await seedOpenBeta(env, userId, Date.now(), page));
   if (!open) return { member: false as const };
-  if (open.seedProjectId && open.seedTaskIds) {
-    const taskIds = await topUpSeed(env, userId, open.seedProjectId, open.seedTaskIds, "open", new Date());
-    if (taskIds) {
-      await accounts.betaOpenFinishSeed(userId, open.seedProjectId, taskIds);
-      open = { ...open, seedTaskIds: JSON.stringify(taskIds) };
-    }
-  }
-  return {
+  const base = {
     member: true as const,
     projectId: open.seedProjectId,
     cardDismissedAt: open.cardDismissedAt,
-    copy: cardCopy(),
+    copy: cardCopy(page),
   };
+  if (!page) return base;
+  // The open beta stores no measurement (spec §7.6): read it now. A new
+  // account holds little, so this stays cheap.
+  const [usage, feedbackAt, ticks] = await Promise.all([
+    storeFor(env, userId).betaUsage({
+      seededTaskIds: open.seedTaskIds ? JSON.parse(open.seedTaskIds) as Record<string, string> : {},
+      seededProjectId: open.seedProjectId,
+      joinedAt: open.enrolledAt,
+    }).catch(() => null),
+    supportStoreFor(env)?.firstInboundAt(`user:${userId}`).catch(() => null) ?? null,
+    accounts.betaTicks(userId),
+  ]);
+  const did = { ...(usage?.did ?? {}), feedback: feedbackAt ?? null };
+  return { ...base, items: itemStates("open", did, usage?.ticked ?? {}, ticks) };
 }
 
 /// POST /v1/beta/progress. False when the account is in neither beta.
-export async function betaProgress(env: Env, userId: string, _body: z.infer<typeof zBetaProgressBody>): Promise<boolean> {
-  return (await accountStoreFor(env)?.betaDismissCard(userId)) ?? false;
+export async function betaProgress(env: Env, userId: string, body: z.infer<typeof zBetaProgressBody>): Promise<boolean> {
+  const accounts = accountStoreFor(env);
+  if (!accounts) return false;
+  if ("dismissCard" in body) return accounts.betaDismissCard(userId);
+  return accounts.betaSetTick(userId, body.item, body.ticked);
 }
 
 // ---- the day-7 question (Sean Ellis) ----

@@ -243,9 +243,12 @@ and the backend measures which parts a code tester really used. Since
 2026-12-04 (ADR 0078) every new account gets the project too (§7.6). No
 badges, no reminders.
 
-> **Changing (ADR 0079, 2026-12-04):** every new account gets the starter
-> project, and the checklist moves to a Beta page in Settings. §7.1 and §7.6
-> describe the build that runs today until that work ships.
+**Since 2026-12-04 (ADR 0079) the checklist is a page, not a project.** An
+app that sends `checklist=page` on `GET /v1/beta` shows the items on the
+Beta page in Settings (§7.7) and gives every new account the starter
+project; the server seeds no project for it. Apps that do not send it yet
+keep the seeded project of §7.1 until they ship the page (web first, then
+the other platforms).
 
 ### 7.1 The seeded project
 
@@ -253,14 +256,11 @@ badges, no reminders.
   second-device, fade, connect-agent, review-stop, discuss, move-in, siri,
   capture, feedback, quote. The last two (2026-11-29) are asks, not app
   parts: `"kind": "ask"` lets an item name no feature.
-- **New items reach testers who were seeded before them.** On `GET /v1/beta`
-  and in the hourly sweep, an item missing from `seedTaskIds` is added to
-  the seeded project at the end, when that project still exists and is not
-  deleted. A project the tester deleted stays gone. The `project` block holds the project's title and notes.
-- **When:** the first time a tester's grant lands on an account
-  (`claimPlusLink`, which the sign-in grant also runs), `GET /v1/beta` for a
-  tester who has none yet (testers granted before seeding shipped), and the
-  hourly sweep. The tester row records `seededAt` when seeding starts, so it
+- **New items no longer reach a seeded project** (ADR 0079 decision 4). They
+  show on the Beta page only. The `project` block holds the project's title and notes.
+- **When:** only on `GET /v1/beta` from an app without the Beta page (no
+  `checklist=page`). Since ADR 0079 the grant and the hourly sweep seed
+  nothing. The tester row records `seededAt` when seeding starts, so it
   runs once per account, even when the tester deletes the project. A seed
   that fails before it writes anything clears `seededAt` and runs again.
   Seeding never fails a sign-in or a claim.
@@ -305,6 +305,36 @@ not tick the checklist's connect-agent and second-device tasks. `POST /v1/beta/p
   ADR 0076 decision 6.
 - Support marks a message from an open-beta account `beta`.
 - Account deletion removes the `beta_open` row.
+
+### 7.7 The Beta page (ADR 0079)
+
+- **Ask:** `GET /v1/beta?platform=<p>&checklist=page`. The first call
+  enrolls (open beta: account made on or after `BETA_OPEN_SINCE`, first run
+  not finished, no code; the account may already hold the starter project)
+  and seeds nothing. A code tester's seed is marked taken (`seededAt`), so an
+  older app on another device never adds the project later.
+- **Answer:** the member shape plus `items`: one `{ id, did, ticked }` per
+  registry item, in registry order (code-only items for code testers only).
+  `did` is when the account first used that part (code testers: the stored
+  measurement; open beta: read on the call). `ticked` is the hand tick, or
+  for an older seeded project its task being done. The card copy is
+  `cardBodyPage` / `cardOpenPage`; Open goes to the Beta page.
+- **Hand tick:** `POST /v1/beta/progress { item, ticked }` writes one row in
+  `beta_progress` (`at = 0` keeps an untick). 404 for a non-member.
+- **The page:** Settings ▸ Beta, surface `beta_checklist` above Send Beta
+  Feedback. Each row: the registry title (links to septena.app), the `try`
+  line, "You used it" when `did` is set. A row reads done when it is ticked
+  or used. Copy: `beta.json` `page`.
+- **No dead ends** (docs/FIRST_RUN_JOURNEY_SPEC.md §2): a read waits at most
+  10 seconds. While it reads the page says `page.loading`; a failed or slow
+  read shows `page.failed` and Try again (`page.retry`), and the Beta tab
+  stays so the person can reach it. A tick the server refuses or does not
+  answer shows `page.tickFailed` and the state is read again.
+- **First-run screen:** the beta step (`surfaces.json` `firstRun`, step
+  `beta`) names the feedback button and says the checklist is in Settings ▸
+  Beta. It names no project.
+- **No top-up:** registry items added later reach the page only; a seeded
+  project keeps the tasks it has.
 
 ### 7.2 What the backend measures
 

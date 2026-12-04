@@ -670,14 +670,14 @@
         "requires": "betaMember",
         "points": [
           {
-            "icon": "action.checklist",
-            "title": "Your checklist",
-            "detail": "The Septena beta project in your list has one task for each part to try."
-          },
-          {
             "icon": "settings.feedback",
             "title": "Send feedback",
             "detail": "The feedback button on every screen sends me a note with a screenshot."
+          },
+          {
+            "icon": "action.checklist",
+            "title": "Your checklist",
+            "detail": "Your checklist is in Settings ▸ Beta. Tick each part of the app when you have tried it."
           }
         ],
         "primary": {
@@ -762,6 +762,7 @@
       }
     ],
     "firstSaveCue": "Your task is in the Inbox on Today. Add another with +.",
+    "todayCue": "New tasks wait in the Inbox on Today. Add one with +.",
     "starterProject": {
       "title": "Welcome to Septena",
       "body": "These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done.",

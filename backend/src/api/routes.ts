@@ -891,7 +891,7 @@ api.get("/beta", async (c) => {
   if (!q.success) return c.json({ error: "invalid_request", issues: q.error.issues.slice(0, 5) }, 400);
   let ctx: { waitUntil(p: Promise<unknown>): void } | undefined;
   try { ctx = c.executionCtx; } catch { /* no execution context: measure inline */ }
-  return c.json(await betaState(c.env, c.get("userId"), ctx), 200, { "Cache-Control": "no-store" });
+  return c.json(await betaState(c.env, c.get("userId"), ctx, q.data.checklist === "page"), 200, { "Cache-Control": "no-store" });
 });
 
 api.post("/beta/progress", async (c) => {

@@ -33,7 +33,7 @@ const FIELDS = {
     "emptyTitleFormat", "singularFormat", "body", "footnote", "returningTitle", "returningBody",
     "label", "countLabel", "workingLabel", "valueLabel", "instructions", "setup", "first", "placeholder", "commandPlaceholder", "untitledName", "selfLabel",
     "askKicker", "reviewKicker", "reviewFallback", "acceptedLabel", "recommendedLabel", "submitTitle", "answeredToast", "editTaskTitle", "menuTitle", "sortedBy", "letGoTitle",
-    "historyStarred", "historyUnstarred", "firstSaveCue",
+    "historyStarred", "historyUnstarred", "firstSaveCue", "todayCue",
   ]),
   importSources: new Set(["detail"]),
   signIn: new Set([

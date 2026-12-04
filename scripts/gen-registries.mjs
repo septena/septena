@@ -713,6 +713,7 @@ function validateFirstRun(surfaces, icons, caps, settings) {
     assert(opens === fr.connectAgent.claudeListed, `surfaces.json: firstRun claude choice must ${fr.connectAgent.claudeListed ? "use openClaudeDirectory" : "copy the connector URL (copyConnectorUrl)"} while firstRun.connectAgent.claudeListed is ${fr.connectAgent.claudeListed}`);
   }
   assert(typeof fr.firstSaveCue === "string" && fr.firstSaveCue.length > 0, "surfaces.json: firstRun.firstSaveCue missing");
+  assert(typeof fr.todayCue === "string" && fr.todayCue.length > 0, "surfaces.json: firstRun.todayCue missing (#1260)");
   // The starter project a new account gets (#812): real, deletable rows.
   const sp = fr.starterProject;
   assert(sp && typeof sp.title === "string" && sp.title.length > 0, "surfaces.json: firstRun.starterProject.title missing");
@@ -1340,6 +1341,7 @@ function validateBeta(beta, caps) {
   for (const k of ["cardTitle", "cardBody", "cardOpen", "cardDismiss"]) assert(beta.copy[k], `beta.json: copy.${k} missing`);
   assert(beta.project && typeof beta.project.title === "string" && beta.project.title.trim(), "beta.json: project.title missing");
   assert(typeof beta.project.notes === "string" && beta.project.notes.trim(), "beta.json: project.notes missing");
+  for (const k of ["title", "intro", "used", "loading", "failed", "retry", "tickFailed"]) assert(typeof beta.page?.[k] === "string" && beta.page[k].trim(), `beta.json: page.${k} missing (ADR 0079)`);
   const ids = new Set();
   for (const item of beta.items) {
     assert(/^[a-z][a-z-]*$/.test(item.id) && !ids.has(item.id), `beta.json: bad or duplicate id "${item.id}"`);
@@ -3678,7 +3680,7 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   lines.push("/** Sign-in methods, order per platform and screen copy (registry/sign-in.json, ADR 0047). Copy is English; localize with registryText(). GET /v1/auth/methods says which methods are on. */");
   lines.push(`export const SIGN_IN = ${JSON.stringify({ platforms: bundle.signIn.platforms, methods: bundle.signIn.methods.map(({ notes, ...m }) => m), order: bundle.signIn.order, copy: bundle.signIn.copy, email: bundle.signIn.email, errors: bundle.signIn.errors, existingAccount: bundle.signIn.existingAccount, manage: bundle.signIn.manage, stage: bundle.signIn.stage, legal: plans.legal })} as const;`);
   lines.push("/** The beta checklist (registry/beta.json, ADR 0064). English. The backend serves it to testers; apps render what GET /v1/beta answers. */");
-  lines.push(`export const BETA_CHECKLIST = ${JSON.stringify({ copy: bundle.beta.copy, project: bundle.beta.project, items: bundle.beta.items })} as const;`);
+  lines.push(`export const BETA_CHECKLIST = ${JSON.stringify({ copy: bundle.beta.copy, page: bundle.beta.page, project: bundle.beta.project, items: bundle.beta.items })} as const;`);
   lines.push("/** The lifecycle mails of a new account (registry/mails.json, ADR 0076 decision 6). English. The backend renders and sends them. */");
   lines.push(`export const LIFECYCLE_MAILS = ${JSON.stringify((({ description, version, ...rest }) => rest)(bundle.mails))} as const;`);
   lines.push("/** User stats metrics, notes and summary rules (registry/stats.json, docs/USER_STATS_SPEC.md). The core counts; this names what it counts. */");
