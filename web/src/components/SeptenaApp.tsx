@@ -225,6 +225,7 @@ import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import { reflectionShown, weeklyReflection, type WeeklyReflection } from "@/lib/reflection";
 import { LogbookRhythmCard } from "./LogbookRhythmCard";
 import { taskPageBlockText } from "@/lib/taskPage";
+import type { InlineReveal } from "./TaskRowItem";
 import { AnswerHold, answerTurnInput, tapAnswers, turnQuestions, type HeldAnswer } from "@/lib/agentQuestions";
 
 interface EvaluatedTask {
@@ -461,6 +462,8 @@ export function SeptenaApp() {
   const [selectedNavRowId, setSelectedNavRowId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [expandedTaskId, setExpandedTaskId] = useState<string | null>(null);
+  // The row menu's Set ▸ / More ▸ items open the quick editor at one control (docs/TASK_DISCLOSURE_SPEC.md).
+  const [inlineReveal, setInlineReveal] = useState<{ taskId: string; reveal: InlineReveal } | null>(null);
   const lastEditorCloseAtRef = useRef<number>(0);
   const collapseInlineTask = useCallback(() => {
     lastEditorCloseAtRef.current = Date.now();
@@ -3793,6 +3796,55 @@ export function SeptenaApp() {
     return items;
   };
 
+  /**
+   * Resolves a registry menu tree (`actions.json` `contextMenus`) into menu
+   * entries. An action renders only when `handlers` has it; a slot renders its
+   * entries; a submenu with an entry in `submenus` uses that entry (null hides
+   * it), any other submenu is resolved from its items and hidden when empty.
+   * Dividers never lead, trail or repeat.
+   */
+  type RegistryMenuNode = (typeof ACTIONS_CATALOG.contextMenus)[keyof typeof ACTIONS_CATALOG.contextMenus][number];
+  const resolveRegistryMenu = (
+    nodes: readonly RegistryMenuNode[],
+    handlers: Partial<Record<keyof typeof ACTIONS_CATALOG.actions, { onSelect: () => void; label?: string }>>,
+    slots: Record<string, ContextMenuEntry[]> = {},
+    submenus: Record<string, ContextMenuEntry | null> = {},
+  ): ContextMenuEntry[] => {
+    const out: ContextMenuEntry[] = [];
+    const push = (entry: ContextMenuEntry) => {
+      if (entry.kind === "divider" && (out.length === 0 || out.at(-1)?.kind === "divider")) return;
+      out.push(entry);
+    };
+    for (const node of nodes) {
+      if (node.kind === "divider") push({ kind: "divider" });
+      else if (node.kind === "slot") for (const entry of slots[node.slot] ?? []) push(entry);
+      else if (node.kind === "action") {
+        const handler = handlers[node.id];
+        if (!handler) continue;
+        const action = ACTIONS_CATALOG.actions[node.id];
+        const sc = "shortcut" in action ? (action.shortcut as { key: string; modifiers: readonly string[] }) : undefined;
+        push({
+          kind: "item",
+          label: handler.label ?? registryText(action.title, lang),
+          icon: action.icon,
+          shortcut: sc ? formatShortcutKeycaps(sc, true).join("") : undefined,
+          destructive: action.role === "destructive",
+          onSelect: handler.onSelect,
+        });
+      } else if (node.kind === "submenu") {
+        if (node.id in submenus) {
+          const entry = submenus[node.id];
+          if (entry) push(entry);
+          continue;
+        }
+        const items = resolveRegistryMenu(node.items as readonly RegistryMenuNode[], handlers, slots, submenus);
+        if (items.length > 0) push({ kind: "submenu", label: registryText(node.title, lang), icon: node.icon, items });
+      }
+    }
+    if (out.at(-1)?.kind === "divider") out.pop();
+    return out;
+  };
+
   const openAreaContextMenu = (e: React.MouseEvent, area: AreaRow) => {
     e.preventDefault();
     const handlers: Partial<Record<keyof typeof ACTIONS_CATALOG.actions, () => void>> = {
@@ -4168,181 +4220,124 @@ export function SeptenaApp() {
           return;
         }
 
-        setContextMenu({
-          x: e.clientX,
-          y: e.clientY,
-          items: [
-            ...(convoState?.needsHumanReview
-              ? [
-                  {
-                    kind: "item" as const,
-                    label: registryText(ACTIONS_CATALOG.actions["task.acceptReview"].title, lang),
-                    icon: actionIcon("task.acceptReview"),
-                    onSelect: () => void acceptReview(task),
+        // The row menu from the registry tree `task.rowGrouped`
+        // (docs/TASK_DISCLOSURE_SPEC.md, docs/TASK_ROW_MENU_SPEC.md): triage on
+        // top, attribute setters in Set ▸, rare actions in More ▸. An action
+        // shows only where it has a handler here.
+        const menuTasks = findTasks(menuTaskIds);
+        const single = menuTaskIds.length === 1;
+        const reveal = (what: InlineReveal) => {
+          setInlineReveal({ taskId: task.id, reveal: what });
+          openTask(task);
+        };
+        const rowHandlers: Partial<Record<keyof typeof ACTIONS_CATALOG.actions, { onSelect: () => void; label?: string }>> = {
+          ...(convoState?.needsHumanReview && single
+            ? {
+                "task.acceptReview": { onSelect: () => void acceptReview(task) },
+                "task.sendBackReview": {
+                  onSelect: () => {
+                    setSendBackTaskId(task.id);
+                    openTask(task, "page");
                   },
-                  { kind: "divider" as const },
-                ]
-              : []),
-            ...(isWaitingTask(task, taskShare)
+                },
+              }
+            : {}),
+          ...(isWaitingTask(task, taskShare) ? { "task.gotItBack": { onSelect: () => void gotItBack(menuTasks) } } : {}),
+          "task.when": { onSelect: () => openDatePicker("when", menuTaskIds, menuAnchor) },
+          "task.deadline": { onSelect: () => openDatePicker("deadline", menuTaskIds, menuAnchor) },
+          ...(single
+            ? {
+                "task.reminder": { onSelect: () => reveal("reminder") },
+                "task.repeat": { onSelect: () => reveal("repeat") },
+                "task.tags": { onSelect: () => reveal("tags") },
+                "task.open": { onSelect: () => openTask(task, "page") },
+                "task.addReference": { onSelect: () => reveal("references") },
+                "task.share": { onSelect: () => void handleShareTask(task) },
+              }
+            : {}),
+          "task.toggleStar": {
+            label: registryText(
+              task.starred ? ACTIONS_CATALOG.actions["task.toggleStar"].removeTitle : ACTIONS_CATALOG.actions["task.toggleStar"].addTitle,
+              lang,
+            ),
+            onSelect: () => {
+              if (single) void engine.toggleTaskStar(task);
+              else void engine.bulkUpdateTasks(menuTasks, { starred: !task.starred });
+            },
+          },
+          "task.duplicate": {
+            onSelect: () => {
+              void Promise.all(menuTasks.map((t) => engine.duplicateTask(t)));
+              showToast(single ? `Duplicated “${task.title}”` : `Duplicated ${menuTasks.length} tasks`);
+            },
+          },
+          // One task completes from its checkbox; the menu offers Complete for two or more.
+          ...(!single ? { "task.toggleComplete": { onSelect: () => void completeMany(menuTasks) } } : {}),
+          "task.delete": {
+            onSelect: () => {
+              noteInboxGesture(menuTaskIds);
+              for (const t of menuTasks) void engine.deleteTask(t);
+            },
+          },
+        };
+        // Registry slot `filingSuggestion`: the row pill's pick, one Inbox task only.
+        const rowSlots: Record<string, ContextMenuEntry[]> = {
+          filingSuggestion:
+            filingPill && single
               ? [
                   {
-                    kind: "item" as const,
-                    label: registryText(ACTIONS_CATALOG.actions["task.gotItBack"].title, lang),
-                    icon: actionIcon("task.gotItBack"),
-                    onSelect: () => void gotItBack(findTasks(menuTaskIds)),
-                  },
-                  { kind: "divider" as const },
-                ]
-              : []),
-            // Registry slot `filingSuggestion`: the row pill's pick, one Inbox task only.
-            ...(filingPill && menuTaskIds.length === 1
-              ? [
-                  {
-                    kind: "item" as const,
+                    kind: "item",
                     label: moveToLabel(filingPill.title),
                     glyph: placeGlyph(filingPill.kind, filingPill.id, 12),
                     onSelect: () => void applyFilingPick(task, filingPill),
                   },
-                  { kind: "divider" as const },
                 ]
-              : []),
-            {
-              kind: "item",
-              label: membership.isOnToday ? "Remove from Today" : "Move to Today",
-              icon: membership.isOnToday ? "action.today_remove" : actionIcon("task.toggleToday"),
-              shortcut: "⌘T",
-              onSelect: () => void requestToggleToday(task, membership.isOnToday),
-            },
-            {
-              kind: "item",
-              label: task.starred ? "Unstar" : "Star",
-              icon: actionIcon("task.toggleStar"),
-              shortcut: "⌘⌥S",
-              onSelect: () => void engine.toggleTaskStar(task),
-            },
-            {
-              kind: "item",
-              label: registryText(ACTIONS_CATALOG.actions["task.when"].title, lang),
-              icon: actionIcon("task.when"),
-              shortcut: "⌘S",
-              onSelect: () => openDatePicker("when", menuTaskIds, menuAnchor),
-            },
-            ...(() => {
-              const move = moveSubmenuFor(item, menuTaskIds, Boolean(filingPill) && menuTaskIds.length === 1);
-              return move ? [move] : [];
-            })(),
-            {
-              kind: "item",
-              label: registryText(ACTIONS_CATALOG.actions["task.deadline"].title, lang),
-              icon: actionIcon("task.deadline"),
-              shortcut: "⇧⌘D",
-              onSelect: () => openDatePicker("deadline", menuTaskIds, menuAnchor),
-            },
-            ...(taskShare && taskShare.members.length > 0
+              : [],
+        };
+        const rowSubmenus: Record<string, ContextMenuEntry | null> = {
+          move: moveSubmenuFor(item, menuTaskIds, Boolean(filingPill) && single),
+          assign:
+            taskShare && taskShare.members.length > 0
               ? (() => {
-                  const assignMenu = ACTIONS_CATALOG.contextMenus["task.row"].find(
+                  const assignMenu = ACTIONS_CATALOG.contextMenus["task.rowGrouped"].find(
                     (i) => "id" in i && i.id === "assign",
                   );
-                  const assignLabel =
-                    assignMenu && "title" in assignMenu
-                      ? registryText(assignMenu.title, lang)
-                      : "Assign To";
                   const orderedMembers = [
                     ...taskShare.members.filter((m) => m.id === taskShare.me),
                     ...taskShare.members.filter((m) => m.id !== taskShare.me),
                   ];
-                  return [
-                    {
-                      kind: "submenu" as const,
-                      label: assignLabel,
-                      icon: assignMenu && "icon" in assignMenu ? assignMenu.icon : undefined,
-                      items: [
-                        ...orderedMembers.map((member) => ({
-                          kind: "item" as const,
-                          label: member.id === taskShare.me ? sharingCopy("you", lang) : member.name,
-                          glyph: <MemberAvatar api={api} share={taskShare} member={member} isDark={isDark} size={14} />,
-                          checked: task.assignedTo === member.id,
-                          onSelect: () => {
-                            for (const t of findTasks(menuTaskIds)) void assignMember(t, member.id);
-                          },
-                        })),
-                        { kind: "divider" as const },
-                        {
-                          kind: "item" as const,
-                          label: sharingCopy("nobody", lang),
-                          checked: !task.assignedTo,
-                          onSelect: () => {
-                            for (const t of findTasks(menuTaskIds)) void assignMember(t, null);
-                          },
+                  return {
+                    kind: "submenu" as const,
+                    label: assignMenu && "title" in assignMenu ? registryText(assignMenu.title, lang) : "Assign To",
+                    icon: assignMenu && "icon" in assignMenu ? assignMenu.icon : undefined,
+                    items: [
+                      ...orderedMembers.map((member) => ({
+                        kind: "item" as const,
+                        label: member.id === taskShare.me ? sharingCopy("you", lang) : member.name,
+                        glyph: <MemberAvatar api={api} share={taskShare} member={member} isDark={isDark} size={14} />,
+                        checked: task.assignedTo === member.id,
+                        onSelect: () => {
+                          for (const t of menuTasks) void assignMember(t, member.id);
                         },
-                      ],
-                    },
-                  ];
+                      })),
+                      { kind: "divider" as const },
+                      {
+                        kind: "item" as const,
+                        label: sharingCopy("nobody", lang),
+                        checked: !task.assignedTo,
+                        onSelect: () => {
+                          for (const t of menuTasks) void assignMember(t, null);
+                        },
+                      },
+                    ],
+                  };
                 })()
-              : []),
-            { kind: "divider" },
-            {
-              kind: "item",
-              label: "Open Task Page",
-              icon: actionIcon("task.open"),
-              shortcut: "⌘⌥I",
-              onSelect: () => openTask(task, "page"),
-            },
-            {
-              kind: "item",
-              label: "Rename / Edit",
-              icon: actionIcon("task.editDetails"),
-              shortcut: "⌘R",
-              onSelect: () => openTask(task),
-            },
-            {
-              kind: "item",
-              label: "Duplicate",
-              icon: actionIcon("task.duplicate"),
-              shortcut: "⌘D",
-              onSelect: () => void engine.duplicateTask(task),
-            },
-            {
-              kind: "item",
-              label: "Copy",
-              icon: actionIcon("task.copy"),
-              shortcut: "⌘C",
-              onSelect: () => void handleCopyTasks([task]),
-            },
-            {
-              kind: "item",
-              label: "Share…",
-              icon: actionIcon("task.share"),
-              onSelect: () => void handleShareTask(task),
-            },
-            { kind: "divider" },
-            {
-              kind: "item",
-              label: task.status === "done" || task.status === "checklistChecked" ? "Mark as Open" : "Mark as Complete",
-              icon: actionIcon("task.toggleComplete"),
-              shortcut: "⌘K",
-              onSelect: () => void toggleDone(task),
-            },
-            {
-              kind: "item",
-              label: "Cancel Task",
-              icon: actionIcon("task.cancel"),
-              shortcut: "⌘⌥K",
-              onSelect: () => void cancelTask(task),
-            },
-            { kind: "divider" },
-            {
-              kind: "item",
-              label: "Delete",
-              icon: actionIcon("task.delete"),
-              shortcut: "⌘⌫",
-              destructive: true,
-              onSelect: () => {
-                noteInboxGesture([task.id]);
-                void engine.deleteTask(task);
-              },
-            },
-          ],
+              : null,
+        };
+        setContextMenu({
+          x: e.clientX,
+          y: e.clientY,
+          items: resolveRegistryMenu(ACTIONS_CATALOG.contextMenus["task.rowGrouped"], rowHandlers, rowSlots, rowSubmenus),
         });
       },
       onDragStart: (e) => {
@@ -4363,6 +4358,8 @@ export function SeptenaApp() {
         void handleDropOnTask(task.id);
       },
       onOpenTaskPage: () => openTask(task, "page"),
+      revealAttribute: inlineReveal?.taskId === task.id ? inlineReveal.reveal : null,
+      onRevealConsumed: () => setInlineReveal(null),
       onCollapse: collapseInlineTask,
       onToggleDone: () => void toggleDone(task),
       onToggleToday: () => void requestToggleToday(task, membership.isOnToday),

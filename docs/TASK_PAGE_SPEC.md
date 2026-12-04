@@ -2,6 +2,10 @@
 
 Status: accepted 2026-11-23 (ADR 0029). Not built.
 
+> **Changed 2026-12-04.** The inline depth no longer shows every attribute
+> as a pill. `docs/TASK_DISCLOSURE_SPEC.md` sets the inline tiers, the
+> `inlineWhenSet` blocks and the folded When picker.
+
 One task page, two depths, one picker per attribute. The registry declares
 the structure; each platform renders it in its standard toolkit (ADR 0028).
 

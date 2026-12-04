@@ -827,7 +827,17 @@ function validateSurfaces(surfaces, icons, caps, plans) {
     if (attr.toggle === true) {
       assert(typeof icons.icons[attr.icon]?.sfSymbolOn === "string", `surfaces.json: toggle attribute ${attr.id} needs an icon with sfSymbolOn`);
     }
+    // Inline disclosure (docs/TASK_DISCLOSURE_SPEC.md): where the attribute sits
+    // in the quick editor when it has no value. A set value always shows as a pill.
+    assert(TASK_ATTRIBUTE_INLINE_TIERS.has(attr.inline), `surfaces.json: attribute ${attr.id} needs inline from ${[...TASK_ATTRIBUTE_INLINE_TIERS].join(", ")}`);
+    assert((attr.inline === "folded") === (attr.foldsInto !== undefined), `surfaces.json: attribute ${attr.id} needs foldsInto exactly when inline is "folded"`);
   }
+  for (const attr of surfaces.taskAttributes) {
+    if (attr.foldsInto === undefined) continue;
+    const host = surfaces.taskAttributes.find((a) => a.id === attr.foldsInto);
+    assert(host?.inline === "icon", `surfaces.json: attribute ${attr.id} folds into "${attr.foldsInto}", which must be an inline icon attribute`);
+  }
+  assert(surfaces.taskAttributes.filter((a) => a.inline === "icon").length <= 4, "surfaces.json: at most four inline icon attributes (docs/TASK_DISCLOSURE_SPEC.md)");
   // The task page (ADR 0029, docs/TASK_PAGE_SPEC.md): ordered blocks from a
   // closed set of kinds. Each platform writes one renderer per kind; the
   // registry holds order, depth and gating, never geometry (ADR 0028).
@@ -844,6 +854,9 @@ function validateSurfaces(surfaces, icons, caps, plans) {
     if (b.attribute !== undefined) assert(attrIds.has(b.attribute), `surfaces.json: taskPage block ${b.id} unknown attribute "${b.attribute}"`);
     if (b.leadsAt !== undefined) {
       assert(Array.isArray(b.leadsAt) && b.leadsAt.every((d) => b.depths.includes(d)), `surfaces.json: taskPage block ${b.id} leadsAt must name depths the block shows at`);
+    }
+    if (b.inlineWhenSet !== undefined) {
+      assert(b.inlineWhenSet === true && b.depths.includes("inline") && b.depths.includes("page"), `surfaces.json: taskPage block ${b.id} inlineWhenSet must be true and needs the inline and page depths`);
     }
     if (b.inlineWhenStarted !== undefined) {
       assert(b.inlineWhenStarted === true && b.depths.includes("inline"), `surfaces.json: taskPage block ${b.id} inlineWhenStarted must be true and needs the inline depth`);
@@ -1112,6 +1125,7 @@ function checkOpensAttribute({ actions, surfaces }) {
 }
 const TASK_PAGE_BLOCK_KINDS = new Set(["header", "notes", "attributes", "checklist", "attachments", "references", "conversation", "provenance", "history"]);
 const TASK_PAGE_DEPTHS = new Set(["inline", "page", "review"]);
+const TASK_ATTRIBUTE_INLINE_TIERS = new Set(["field", "icon", "folded", "more", "page"]);
 
 // ---- plans.json (ADR 0010, ADR 0023) ----
 // Pro is a real plan (ADR 0045, ADR 0052) that sells like Plus (ADR 0059):

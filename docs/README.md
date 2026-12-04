@@ -113,7 +113,8 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 | [TEMPLATES_SPEC.md](TEMPLATES_SPEC.md) | proposal (#621, ADR 0049): shareable templates and a gallery |
 | [CHECKLISTS_SPEC.md](CHECKLISTS_SPEC.md) | proposal (#76) |
 | [DATA_EXPORT_SPEC.md](DATA_EXPORT_SPEC.md) | proposal (#130) |
-| [TASK_ROW_MENU_SPEC.md](TASK_ROW_MENU_SPEC.md) | building (#300): one flat row menu, Repeat in the When picker |
+| [TASK_ROW_MENU_SPEC.md](TASK_ROW_MENU_SPEC.md) | building (#300): Repeat in the When picker; the flat menu rule is replaced by TASK_DISCLOSURE_SPEC |
+| [TASK_DISCLOSURE_SPEC.md](TASK_DISCLOSURE_SPEC.md) | web ships (2026-12-04), other platforms #1286: inline set values + 4 icons + ⋯, folded When picker, grouped row menu |
 | [IOS_SWIPE_ACTIONS_SPEC.md](IOS_SWIPE_ACTIONS_SPEC.md) | superseded 2026-11-23 (swipes dropped) |
 | [MULTI_SELECT_SWIPE_AND_DRAG_SPEC.md](MULTI_SELECT_SWIPE_AND_DRAG_SPEC.md) | partly superseded 2026-11-23 (Select menu item replaces swipe-to-select) |
 | [TAGS_SPEC.md](TAGS_SPEC.md) | proposal (#96) |
