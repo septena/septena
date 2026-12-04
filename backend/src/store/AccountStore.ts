@@ -4,7 +4,7 @@ import { discardRestoreTest, restoreBackup, writeBackup, type BackupResult, type
 import { randomId, sha256Base64Url } from "../util.js";
 import type { AccountSummary } from "./TaskStore.js";
 import { PlusLinks, type PlusLink, type PlusLinkClaim, type PlusLinkInput, type PlusLinkUse } from "./plusLinks.js";
-import { BetaInvites, parseUsage, type BetaAnswer, type BetaCode, type BetaCodeInput, type BetaJoinStart, type BetaStory, type BetaStoryInput, type BetaStoryStatus, type BetaTester, type BetaUsage, type PublicQuote } from "./betaInvites.js";
+import { BetaInvites, parseUsage, type BetaAnswer, type BetaCode, type BetaOpen, type BetaCodeInput, type BetaJoinStart, type BetaStory, type BetaStoryInput, type BetaStoryStatus, type BetaTester, type BetaUsage, type PublicQuote } from "./betaInvites.js";
 import { defaultAvatar, type StoredAvatar } from "./avatar.js";
 import type { AgentSignupLimitRow, EmailCodeRow, LegacyEmailState } from "./IdentityStore.js";
 
@@ -873,6 +873,33 @@ export class AccountStore extends DurableObject<Env> {
 
   betaTakeSeed(userId: string, now = Date.now()): BetaTester | null {
     return this.ctx.storage.transactionSync(() => this.beta.takeSeed(userId, now));
+  }
+
+  // ---- the open beta (ADR 0078) ----
+
+  betaOpenForUser(userId: string): BetaOpen | null {
+    return this.beta.openForUser(userId);
+  }
+
+  /// True when the account may join the open beta: it was made on or after
+  /// `since`, it is no code tester's and it holds no open-beta row yet. The
+  /// caller also checks that the account's first run has not finished.
+  betaOpenEligible(userId: string, since: number): boolean {
+    const r = this.sql.exec<{ createdAt: number }>("SELECT createdAt FROM account_index WHERE userId = ?", userId).toArray()[0];
+    if (!r || r.createdAt < since) return false;
+    return !this.beta.testerForUser(userId) && !this.beta.openForUser(userId);
+  }
+
+  betaOpenTake(userId: string, since: number, now = Date.now()): BetaOpen | null {
+    return this.ctx.storage.transactionSync(() => (this.betaOpenEligible(userId, since) ? this.beta.takeOpen(userId, now) : null));
+  }
+
+  betaOpenFinishSeed(userId: string, projectId: string, taskIds: Record<string, string>): void {
+    this.beta.finishOpenSeed(userId, projectId, taskIds);
+  }
+
+  betaOpenDrop(userId: string): void {
+    this.beta.dropOpen(userId);
   }
 
   betaFinishSeed(email: string, projectId: string, taskIds: Record<string, string>): void {

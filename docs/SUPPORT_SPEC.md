@@ -215,7 +215,7 @@ amendment 1). Status: accepted.
 
 ### 11.2 Beta feedback
 
-For an account that holds a beta tester's grant ([ADR 0064](adr/0064-beta-by-invite-code-tied-to-email.md)):
+For an account in the beta: a code tester's ([ADR 0064](adr/0064-beta-by-invite-code-tied-to-email.md)) or an account in the open beta, which is every account made since 2026-12-04 ([ADR 0078](adr/0078-every-new-account-is-in-the-beta.md)). `GET /v1/beta` answers `member: true` for both:
 
 - **A floating feedback button** on every screen. It opens Contact Support
   with the screenshot of the screen the tester was on. A long press (right
@@ -226,8 +226,8 @@ For an account that holds a beta tester's grant ([ADR 0064](adr/0064-beta-by-inv
 - **Diagnostics are always on and the toggle is hidden** for a tester. The
   privacy policy and the `/beta` page say so. Everybody else keeps the
   toggle, off by default (§4).
-- The backend marks a message `beta` when the sender's account holds a
-  tester grant. It never trusts the client for this.
+- The backend marks a message `beta` when the sender's account is in the
+  beta, by code or open. It never trusts the client for this.
 
 ### 11.3 What diagnostics hold
 

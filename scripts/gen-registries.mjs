@@ -367,7 +367,7 @@ function validateSettings(settings, entities, icons, caps) {
   const validScopes = new Set(["synced", "device"]);
   const validPlatforms = new Set(caps.platforms);
   const validPresentations = new Set(["card", "inline"]);
-  // betaTester: the account holds a beta tester grant (GET /v1/beta member).
+  // betaTester: the account is in the beta, by code or open (GET /v1/beta member, ADR 0078).
   const validVisibilities = new Set(["always", "signedIn", "signedOut", "whenNonEmpty", "minAppleOS27", "debugOnly", "betaTester"]);
 
   for (const [key, def] of Object.entries(settings.keys)) {
@@ -683,7 +683,7 @@ const FIRST_RUN_KINDS = new Set(["intro", "createAccount", "account", "beta", "c
 // `createAccount` and `showSignIn` open the two account steps from the
 // welcome; `importTasks` opens the client's import picker (#814).
 const FIRST_RUN_ACTIONS = new Set(["next", "finish", "signIn", "createAccount", "showSignIn", "importTasks", "importThings", "importReminders", "copySetupPrompt", "openClaudeDirectory", "copyConnectorUrl", "copy", "startLocal"]);
-// `betaMember`: the account holds a beta tester's grant (`GET /v1/beta`).
+// `betaMember`: the account is in the beta, by code or open (`GET /v1/beta`, ADR 0078).
 const FIRST_RUN_CONDITIONS = new Set(["signedIn", "betaMember"]);
 
 function validateFirstRun(surfaces, icons, caps, settings) {
@@ -1352,6 +1352,8 @@ function validateBeta(beta, caps) {
     // An "ask" (send feedback, answer the day-14 questions) is not an app
     // part, so it may name no feature. Every other item names shipping ones.
     assert(item.kind === undefined || item.kind === "ask", `beta.json: ${item.id} kind must be "ask" or absent`);
+    // `codeOnly`: seeded for code testers only, never in the open beta (ADR 0078).
+    assert(item.codeOnly === undefined || item.codeOnly === true, `beta.json: ${item.id} codeOnly must be true or absent`);
     assert(Array.isArray(item.features) && (item.kind === "ask" || item.features.length > 0), `beta.json: ${item.id} needs features`);
     for (const f of item.features) assert(f in caps.capabilities, `beta.json: ${item.id} unknown feature "${f}"`);
     if (item.kind !== "ask") assert(item.features.some((f) => caps.platforms.some((p) => caps.capabilities[f][p] === "ships")), `beta.json: ${item.id} ships on no platform`);

@@ -742,11 +742,6 @@
             "icon": "settings.feedback",
             "title": "Send feedback",
             "detail": "The feedback button on every screen sends me a note with a screenshot."
-          },
-          {
-            "icon": "onboarding.gift",
-            "title": "A year of Pro",
-            "detail": "Everyone in the beta gets a year of Pro from the day Septena launches."
           }
         ],
         "primary": {

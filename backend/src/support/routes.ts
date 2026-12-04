@@ -58,11 +58,13 @@ export function decodeScreenshot(shot: { type: keyof typeof SCREENSHOT_TYPES; da
 
 export const screenshotKey = (id: string, type: keyof typeof SCREENSHOT_TYPES) => `support/${id}.${SCREENSHOT_TYPES[type]}`;
 
-/** `beta` when the account holds a tester's grant: the backend decides, never the app. */
+/** `beta` when the account is in the beta, by code (ADR 0064) or open (ADR 0078): the backend decides, never the app. */
 async function sourceFor(env: Env, userId: string | null): Promise<SupportSource> {
   if (!userId) return "app";
   try {
-    return (await accountStoreFor(env)?.betaForUser(userId)) ? "beta" : "app";
+    const accounts = accountStoreFor(env);
+    if (!accounts) return "app";
+    return (await accounts.betaForUser(userId)) || (await accounts.betaOpenForUser(userId)) ? "beta" : "app";
   } catch {
     return "app";
   }

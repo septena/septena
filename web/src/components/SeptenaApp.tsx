@@ -1388,8 +1388,8 @@ export function SeptenaApp() {
     return () => clearInterval(timer);
   }, [bootPhase, syncState.snapshot.tasks]);
 
-  // What follows sign-in, once the first pull has landed (as on every device): the beta screen for an
-  // invited tester, "Welcome back" for an account that already exists, and for a new account the agent
+  // What follows sign-in, once the first pull has landed (as on every device): the beta screen for a
+  // new account (every new account is in the beta, ADR 0078), "Welcome back" for an account that already exists, and for a new account the agent
   // step, then the starter project and Today. The beta read is bounded, so a slow answer never holds the account back.
   const autoOnboardCheckedRef = useRef(false);
   const finishFirstRunRef = useRef<(step: FirstRunStepKind | null, tester: boolean) => Promise<void>>(async () => {});

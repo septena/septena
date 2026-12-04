@@ -9,8 +9,8 @@ import { qrMatrix } from "@/lib/qrMatrix";
 import { HeaderWash } from "./HeaderWash";
 import { QrCode } from "./QrCode";
 
-// What follows sign-in on the web (registry `firstRun`, as on every device): the beta screen for an
-// invited tester, or "Welcome back" for an account that already exists. The welcome itself, with
+// What follows sign-in on the web (registry `firstRun`, as on every device): the beta screen for a
+// new account (every new account is in the beta, ADR 0078), or "Welcome back" for an account that already exists. The welcome itself, with
 // Create account and Sign in, is the sign-in screen (`SignInScreen`). A new account sees the agent
 // step, then "Your other devices" (ADR 0076: a QR code for `getUrl` on a large screen, the link with Copy
 // on a phone), then Today. The screen wears Persimmon whatever accent the user picked, and every word comes from the

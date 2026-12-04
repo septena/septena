@@ -29,6 +29,17 @@ export interface BetaCode extends BetaCodeInput {
   closedAt: number | null;
 }
 
+/// An account in the open beta (ADR 0078): a new account with no code. It
+/// gets the seeded project and the Today card, never a Pro grant or a mail.
+export interface BetaOpen {
+  userId: string;
+  enrolledAt: number;
+  seedProjectId: string | null;
+  /// JSON: beta item id to the seeded task id.
+  seedTaskIds: string | null;
+  cardDismissedAt: number | null;
+}
+
 export type BetaPlatformChoice = "apple" | "android" | "both";
 
 export interface BetaTester {
@@ -227,6 +238,10 @@ export class BetaInvites {
         shown TEXT, status TEXT NOT NULL DEFAULT 'pending', featured INTEGER NOT NULL DEFAULT 0,
         activeDays INTEGER, submittedAt INTEGER NOT NULL, updatedAt INTEGER NOT NULL, approvedAt INTEGER
       );
+      CREATE TABLE IF NOT EXISTS beta_open (
+        userId TEXT PRIMARY KEY, enrolledAt INTEGER NOT NULL,
+        seedProjectId TEXT, seedTaskIds TEXT, cardDismissedAt INTEGER
+      );
     `);
     const have = new Set(this.sql.exec<{ name: string }>("PRAGMA table_info(beta_testers)").toArray().map((r) => r.name));
     for (const [name, type] of ADDED_TESTER_COLS) if (!have.has(name)) this.sql.exec(`ALTER TABLE beta_testers ADD COLUMN ${name} ${type}`);
@@ -390,6 +405,15 @@ export class BetaInvites {
   takeSeed(userId: string, now: number): BetaTester | null {
     const t = this.testerForUser(userId);
     if (!t || t.seededAt !== null) return null;
+    // An account from the open beta (ADR 0078) that a code reaches later
+    // already holds the project: the tester row takes it over, no second one.
+    const open = this.openForUser(userId);
+    if (open?.seedProjectId) {
+      this.sql.exec("UPDATE beta_testers SET seededAt = ?, seedProjectId = ?, seedTaskIds = ?, cardDismissedAt = COALESCE(cardDismissedAt, ?) WHERE email = ?",
+        now, open.seedProjectId, open.seedTaskIds, open.cardDismissedAt, t.email);
+      this.sql.exec("DELETE FROM beta_open WHERE userId = ?", userId);
+      return null;
+    }
     this.sql.exec("UPDATE beta_testers SET seededAt = ? WHERE email = ? AND seededAt IS NULL", now, t.email);
     return this.tester(t.email);
   }
@@ -411,7 +435,34 @@ export class BetaInvites {
   }
 
   dismissCard(userId: string, now: number): boolean {
-    return this.sql.exec("UPDATE beta_testers SET cardDismissedAt = COALESCE(cardDismissedAt, ?) WHERE grantedUserId = ?", now, userId).rowsWritten > 0;
+    const tester = this.sql.exec("UPDATE beta_testers SET cardDismissedAt = COALESCE(cardDismissedAt, ?) WHERE grantedUserId = ?", now, userId).rowsWritten > 0;
+    const open = this.sql.exec("UPDATE beta_open SET cardDismissedAt = COALESCE(cardDismissedAt, ?) WHERE userId = ?", now, userId).rowsWritten > 0;
+    return tester || open;
+  }
+
+  // ---- the open beta (ADR 0078): every new account, no code ----
+
+  /// The open-beta row of an account, or null.
+  openForUser(userId: string): BetaOpen | null {
+    const r = this.sql.exec("SELECT userId, enrolledAt, seedProjectId, seedTaskIds, cardDismissedAt FROM beta_open WHERE userId = ?", userId).toArray()[0];
+    return r ? { ...r } as unknown as BetaOpen : null;
+  }
+
+  /// Enrolls the account, once. Null when it is a code tester's or holds a
+  /// row already (a project the person deleted does not come back).
+  takeOpen(userId: string, now: number): BetaOpen | null {
+    if (this.testerForUser(userId) || this.openForUser(userId)) return null;
+    this.sql.exec("INSERT INTO beta_open (userId, enrolledAt) VALUES (?, ?)", userId, now);
+    return this.openForUser(userId);
+  }
+
+  finishOpenSeed(userId: string, projectId: string, taskIds: Record<string, string>): void {
+    this.sql.exec("UPDATE beta_open SET seedProjectId = ?, seedTaskIds = ? WHERE userId = ?", projectId, JSON.stringify(taskIds), userId);
+  }
+
+  /// The seed failed before it wrote anything: the account is not enrolled.
+  dropOpen(userId: string): void {
+    this.sql.exec("DELETE FROM beta_open WHERE userId = ? AND seedProjectId IS NULL", userId);
   }
 
   saveUsage(email: string, next: BetaUsage, now: number): BetaUsage {
@@ -541,5 +592,6 @@ export class BetaInvites {
   forgetUser(userId: string): void {
     this.sql.exec(`UPDATE beta_testers SET grantedUserId = NULL, grantedAt = NULL, seededAt = NULL, seedProjectId = NULL,
       seedTaskIds = NULL, cardDismissedAt = NULL, usage = NULL, usageAt = NULL WHERE grantedUserId = ?`, userId);
+    this.sql.exec("DELETE FROM beta_open WHERE userId = ?", userId);
   }
 }

@@ -1,6 +1,6 @@
 # 0076. One front door: the public beta is the launch
 
-- Status: accepted (2026-12-04)
+- Status: accepted (2026-12-04), decisions 1 and 4 amended by [ADR 0078](0078-every-new-account-is-in-the-beta.md) (a new account gets the beta project, not the starter project)
 - Date: 2026-12-04
 - Deciders: mz (product), agent (mechanism)
 - Amends: [ADR 0064](0064-beta-by-invite-code-tied-to-email.md) (decision 1:

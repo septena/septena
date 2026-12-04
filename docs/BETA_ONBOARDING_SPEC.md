@@ -1,13 +1,18 @@
 # Beta onboarding
 
 - Status: accepted (2026-11-28); built in `backend/src/api/beta.ts`, `backend/src/store/betaInvites.ts` and septena/site `app/beta/page.tsx`
-- Decision: [ADR 0064](adr/0064-beta-by-invite-code-tied-to-email.md)
+- Decision: [ADR 0064](adr/0064-beta-by-invite-code-tied-to-email.md), amended by
+  [ADR 0078](adr/0078-every-new-account-is-in-the-beta.md) (every new account is in the beta)
 - Surfaces: septena/site `/beta`, `api.septena.app` (join, grants, mail,
   admin), App Store Connect (TestFlight group)
 
-The beta is a small group by invitation. A person gets a code from mz, types
-it with their email on `septena.app/beta`, and Apple's TestFlight invite
-arrives. A year of Pro follows that email to whatever account they make.
+The beta is open to everyone (ADR 0076, ADR 0078). A person installs from
+`septena.app/beta` or `septena.app/get`, and every new account gets the
+tester onboarding: the beta screen, the "Septena beta" checklist project, the
+Today card and the feedback button (§7). A code from mz is a gift on top: the
+person types it with their email on `septena.app/beta`, Apple's TestFlight
+invite arrives, and a year of Pro follows that email to whatever account they
+make. Sections 1 to 6 and 8 describe the code road; §7 holds for everyone.
 
 All copy below went through the humanizer pass and `/house/language`. It
 names install paths per device on purpose: these are the download actions,
@@ -57,7 +62,7 @@ App Store Connect: `POST /v1/betaTesters` with the email and the group. Apple
 mails the invite itself. Secrets on the backend Worker: `ASC_KEY_P8`,
 `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_BETA_GROUP_ID`. The group is the
 existing external group (“Public beta”, the one `testflight-distribute.mjs`
-fills), with its public link turned off, so no new beta review is needed.
+fills). Its public link is on again since ADR 0076; a code join still adds the email to the group.
 
 Android: the join adds the email to the Google Group that is the Play
 internal testing track's tester list (Cloud Identity Groups API). Settings on
@@ -80,48 +85,44 @@ and the launch date. It lists no emails.
 
 ## 3. The page (`/beta`)
 
-Short. Four blocks, two pictures. The old “New builds” block and the long
-agent test plan are gone: the welcome mail carries the test plan, and nobody
-needs a build schedule.
+A public page (ADR 0078): indexed, in `sitemap.xml` and `llms.txt`, linked
+from `/download` and the "What to expect" guide. No header item. All copy
+went through the humanizer pass.
 
 **Title:** The Septena beta
-**Byline:** A small group, by invitation.
+**Byline:** Open to anyone who wants to try it on real work
 
-**Join with your code** (the form, then a three-step drawing: your code,
-Apple’s invite, Septena on your devices; lines and one accent dot, as the
-list-keeper drawings)
+Blocks, in order:
 
-> Type the email you want to use and the code from your invite. Apple sends
-> you a TestFlight invite, and I send a short note on what to try.
+1. **Hi, I’m Michell** (the letter, with the photo). It ends: “Now I want
+   people to use it on real work and tell me where it falls short. Anyone can
+   join.”
+2. **Get the beta.** “Install Septena on the device you use, or start in your
+   browser. A new account comes with the beta checklist, and the feedback
+   button sits on every screen.” Then the device-routed install
+   (`HeroActions`, `lib/install-links.ts`), then one line: “Have a code from
+   me? Add it here, and you get a year of Pro from launch.” The line opens the
+   join form (§2). An invite link (`/beta?code=…`) opens it at once.
+3. **Who it’s for**, **What the beta tests** (the platforms that install
+   today).
+4. **Give it a real week.**
+5. **What I’d like you to try**: the checklist from `registry/beta.json`
+   without the `codeOnly` items, the same list a new account gets.
+6. **Tell me what you find**: the feedback button, Settings ▸ Beta, the web
+   form.
+7. **If you have a code**: “A code from me adds a year of Pro from the day
+   Septena launches. It belongs to the email you join with, so any account
+   you make with that email gets it, on any device. Two weeks after you join
+   with a code, I mail you four questions about how it went. One asks for a
+   line I could quote on septena.app. You can skip it, and the Pro year is
+   yours either way.”
 
-Fields: Email, Code. Button: **Join the beta**. Under it: “Your email goes to
-Apple for the invite and to Septena for your Pro year. [Privacy](/privacy).”
-
-Success state, in place of the form:
+Join form fields: device, Email, Code. Button: **Join the beta**. Success
+state, in place of the form:
 
 > **You’re in.** Apple’s TestFlight invite and a note from me are on their way
 > to {email}. Open Apple’s mail on your phone or tablet to install. On a Mac,
 > [download Septena](/mac/download).
-
-**Give it a real week** (the `agents` scene, playing)
-
-> Put a real piece of your list in Septena and use it for a few days. Then
-> connect Claude or another agent and give it one task you can check. It asks
-> you in the app when it needs you, and you decide in Review when the work is
-> done.
-
-**Tell me what you find**
-
-> When something breaks, confuses you or just works, send it through Support.
-> Say what you tried and what you expected. If an agent was involved, add the
-> prompt.
-> **Send a note** (to `/support?from=beta&page=%2Fbeta#contact`)
-
-**Your thank-you**
-
-> Everyone in the beta gets a year of Pro from the day Septena launches. It
-> belongs to the email you joined with, so it reaches any account you make
-> with it, on any device.
 
 ## 4. The mails
 
@@ -231,14 +232,15 @@ Decided 2026-11-28 (mz took the defaults; overrule any of them):
 3. Privacy page: a “Beta” block (what is stored, that Apple gets the email).
 4. Site: the page in §3, the join form, the three-step drawing, Codex’s
    Support form changes.
-5. mz: turn off the public TestFlight link, make the first code, send §4.1.
+5. mz: make the first code, send §4.1. (The public link stays on: ADR 0076, ADR 0078.)
 
 ## 7. The checklist in the app
 
 mz, 2026-11-28 (ADR 0064 amendment): the beta asks for feedback on ten
 parts of the app. The checklist is a normal project in the tester's list,
-and the backend measures which parts the tester really used. Only an account
-that holds a tester's Pro grant gets any of this. No badges, no reminders.
+and the backend measures which parts a code tester really used. Since
+2026-12-04 (ADR 0078) every new account gets the project too (§7.6). No
+badges, no reminders.
 
 ### 7.1 The seeded project
 
@@ -269,6 +271,33 @@ that holds a tester's Pro grant gets any of this. No badges, no reminders.
 - **The Today card:** the first time the app sees a tester, one card
   (`cardTitle`, `cardBody`) opens the project (`cardOpen`) or closes for good
   (`cardDismiss`).
+
+### 7.6 The open beta (every new account)
+
+ADR 0078, 2026-12-04. `GET /v1/beta` enrolls an account that is no code
+tester's when all of these hold: its `account_index.createdAt` is on or after
+`BETA_OPEN_SINCE` (2026-12-04 00:00 UTC), its `onboardedAt` setting is unset
+and it holds no live project (`TaskStore.betaFresh`). Enrolment writes one
+`beta_open` row (`userId`, `enrolledAt`, `seedProjectId`, `seedTaskIds`,
+`cardDismissedAt`) in `AccountStore` and seeds the same project as §7.1,
+without the items marked `codeOnly` (today `quote`: its mails go to code
+testers only). A seed that writes nothing deletes the row. The answer is the
+same `member: true` shape as for a code tester, so every app shows the beta
+screen, the Today card and the feedback button, and skips the starter
+project. `POST /v1/beta/progress` closes the card for both.
+
+- New registry items reach an open-beta project on its next `GET /v1/beta`,
+  as in §7.1. There is no hourly sweep and no measurement for it.
+- When a code grant later lands on an open-beta account, the tester row takes
+  over the open project (`seededAt`, `seedProjectId`, `seedTaskIds`,
+  `cardDismissedAt`), the `beta_open` row goes, and the next read adds the
+  code-only items. One project, never two.
+- No account made before the cutoff, and no account that finished its first
+  run, is ever enrolled: no retroactive seed.
+- The open beta sends no beta mail. Its accounts get the lifecycle mails of
+  ADR 0076 decision 6.
+- Support marks a message from an open-beta account `beta`.
+- Account deletion removes the `beta_open` row.
 
 ### 7.2 What the backend measures
 
@@ -369,7 +398,8 @@ counts, loops and answer. No list of emails anywhere.
 
 `GET /v1/beta?platform=ios|ipados|macos|web|android|windows|linux`
 answers `{ member: false }`, or `{ member: true, projectId, cardDismissedAt,
-copy: { cardTitle, cardBody, cardOpen, cardDismiss } }`. `projectId` is null
+copy: { cardTitle, cardBody, cardOpen, cardDismiss } }` for a code tester and
+for an open-beta account (§7.6) alike. `projectId` is null
 only while the seed has not run. `platform` is still required; the answer no
 longer depends on it.
 

@@ -6,7 +6,7 @@ installWorkerTestHooks();
 
 // The beta by invite code (ADR 0064, docs/BETA_ONBOARDING_SPEC.md).
 
-const { betaJoin, grantBetaAtSignIn, setBetaLaunch, sweepBeta, refreshBetaUsage, afterJoin, betaState, betaProgress, betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave, publicTestimonials, zBetaProgressBody, STORY_SUBJECT } = await import("../src/api/beta.ts");
+const { BETA_OPEN_SINCE, betaJoin, grantBetaAtSignIn, setBetaLaunch, sweepBeta, refreshBetaUsage, afterJoin, betaState, betaProgress, betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave, publicTestimonials, zBetaProgressBody, STORY_SUBJECT } = await import("../src/api/beta.ts");
 const { shownName } = await import("../src/store/betaInvites.ts");
 const { BETA_CHECKLIST } = await import("../src/generated/registries.ts");
 const { testerStats } = await import("../src/store/AccountStore.ts");
@@ -617,3 +617,60 @@ describe("addedVia", () => {
 });
 
 void afterJoin;
+
+describe("The open beta (ADR 0078)", () => {
+  const openIds = BETA_CHECKLIST.items.filter((i) => !(i as { codeOnly?: boolean }).codeOnly).map((i) => i.id);
+  const betaProjects = async (h: Awaited<ReturnType<typeof harness>>, n: number) =>
+    (await h.taskStore(userId(n))).readProjects("all", 50).filter((p) => p.title === "Septena beta");
+
+  it("gives every new account the beta project and card, once, without the code-only items", async () => {
+    const h = await harness();
+    h.accounts.seedAccounts([userId(5)]);
+    const s = await betaState(h.env, userId(5));
+    assert.ok(s.member && s.projectId);
+    assert.equal(s.cardDismissedAt, null);
+    assert.match(s.copy.cardBody, /Septena beta project/);
+    const row = h.accounts.betaOpenForUser(userId(5))!;
+    assert.equal(row.seedProjectId, s.projectId);
+    assert.deepEqual(Object.keys(JSON.parse(row.seedTaskIds!)), openIds);
+    assert.ok(!openIds.includes("quote"), "the day-14 questions go to code testers only");
+    await betaState(h.env, userId(5));
+    assert.equal((await betaProjects(h, 5)).length, 1, "once");
+    assert.equal(await betaProgress(h.env, userId(5), { dismissCard: true }), true);
+    const after = await betaState(h.env, userId(5));
+    assert.ok(after.member && after.cardDismissedAt);
+    assert.equal(h.mails.length, 0, "the open beta sends no mail");
+  });
+
+  it("never enrolls an old account, a finished first run or an account with a project", async () => {
+    const h = await harness();
+    h.accounts.seedAccounts([userId(6)], BETA_OPEN_SINCE - DAY);
+    assert.deepEqual(await betaState(h.env, userId(6)), { member: false });
+    h.accounts.seedAccounts([userId(7), userId(8)]);
+    (await h.taskStore(userId(7))).push([{ clientOpId: "ob-1", op: "upsert", entity: "setting", id: "onboardedAt", fields: { value: new Date().toISOString() } }], "app:test");
+    assert.deepEqual(await betaState(h.env, userId(7)), { member: false });
+    (await h.taskStore(userId(8))).push([{ clientOpId: "st-1", op: "upsert", entity: "project", id: "starter-project-1", fields: { title: "Welcome to Septena", status: "active", created: "2026-12-04" } }], "app:test");
+    assert.deepEqual(await betaState(h.env, userId(8)), { member: false });
+    for (const n of [6, 7, 8]) assert.equal((await betaProjects(h, n)).length, 0);
+    assert.deepEqual(await betaState(h.env, userId(9)), { member: false }, "no account index row, no enrollment");
+  });
+
+  it("keeps one project when a code reaches an open-beta account later", async () => {
+    const h = await harness();
+    h.accounts.seedAccounts([userId(1)]);
+    const open = await betaState(h.env, userId(1));
+    assert.ok(open.member && open.projectId);
+    h.accounts.createBetaCode({ code: "FIRSTWAVE", label: "Friends", maxUses: 5, endsAt: null });
+    fakeApple();
+    await h.join({ email: "ana@example.com", code: "FIRSTWAVE" });
+    await grantBetaAtSignIn(h.env, userId(1), "ana@example.com", true);
+    const t = h.accounts.betaTester("ana@example.com")!;
+    assert.equal(t.seedProjectId, open.projectId, "the tester row takes over the open project");
+    assert.equal(h.accounts.betaOpenForUser(userId(1)), null);
+    const s = await betaState(h.env, userId(1));
+    assert.ok(s.member);
+    assert.equal(s.projectId, open.projectId);
+    assert.equal((await betaProjects(h, 1)).length, 1);
+    assert.ok("quote" in JSON.parse(h.accounts.betaTester("ana@example.com")!.seedTaskIds!), "the code adds the code-only items");
+  });
+});
