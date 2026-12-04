@@ -80,6 +80,13 @@ a few messages a day.
 
 ## Progress
 
+- 2026-12-04, S6 (#1175): `head_sampling_rate` stays 1. `logEvent` samples
+  routine info events at `LOG_INFO_SAMPLE_RATE` (now "1"); errors,
+  `*_would_block`, `*_blocked`, `*_conflict`, 5xx and `account_sweep` always
+  log. `account_sweep` now carries `durationMs`, `finishedAt` and
+  `saturated`. Alert rules are in `backend/README.md` "Observability".
+  Open: mz sets the alerts and the notification target in the Cloudflare
+  dashboard; set the rate to "0.1" at volume.
 - 2026-12-04, S3 (#1172): IP limits count in 64 `RateLimitStore` shards
   (migration tag `v7-rate-limit-store`), shard = first 6 bits of SHA-256 over
   the IP, so the count is exact. The per-account request budget counts in the

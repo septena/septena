@@ -124,6 +124,42 @@ Capacity targets, the load script (`scripts/load-test.mjs`) and the run
 results are in `docs/BACKEND_CAPACITY.md` (ADR 0074 §7). The script refuses
 every `*.septena.app` host.
 
+## Observability
+
+ADR 0074 §7 and #1175.
+
+- `head_sampling_rate` stays 1 in `wrangler.toml`. Cloudflare head sampling
+  drops whole invocations at random and cannot keep errors.
+- The app samples routine logs in `logEvent` (`src/util.ts`).
+  `LOG_INFO_SAMPLE_RATE` (0 to 1, "1" now) is the share of routine info
+  events kept. These events always log, at any rate: level `error` or `warn`,
+  `account_sweep`, names ending `_would_block`, `_blocked` or `_conflict`, any event with
+  `ok: false`, an `error` field or `status` 500 or more.
+- Rate to set: keep "1" below about 50 requests per second sustained. Above
+  that, set "0.1" in `wrangler.toml` `[vars]` and deploy. Read the
+  `limit_would_block` numbers and the log bill after the change. This
+  threshold is a starting point, not a measured value.
+- Sweep lag: each 10-minute sweep logs `account_sweep` with `accounts`,
+  `total`, `limit`, `durationMs`, `finishedAt` and `saturated` (the batch is
+  full at `SWEEP_MAX_BATCH`, so the sweep may fall behind).
+
+### Alert rules
+
+mz sets these in the Cloudflare dashboard. The repo cannot create them.
+
+| Name | Signal | Threshold | Window | Why | Where |
+| --- | --- | --- | --- | --- | --- |
+| 5xx rate | Worker invocations with response status 500 or more, divided by all invocations | above 2% | 10 minutes | Users see failures | Workers Observability alert (query on response status), or Notifications "Workers" error rate |
+| Durable Object overload | Logs with an exception message containing `Durable Object is overloaded` | 5 or more | 5 minutes | A shard takes more load than one object can serve (ADR 0074 §7) | Workers Observability alert (query on exception message) |
+| Request budget pressure | Event `limit_would_block` or `limit_blocked` | 20 or more | 10 minutes | An account hits the per-account budget | Workers Observability alert |
+| Sweep stopped | No event `account_sweep` | 0 events | 30 minutes | The 10-minute cron does not run | Workers Observability alert (alert on zero) |
+| Sweep saturated | Event `account_sweep` with `saturated` true | 3 or more | 60 minutes | The sweep cannot keep up with the account count | Workers Observability alert |
+| Sweep slow | Event `account_sweep` with `durationMs` above 120000 | 1 or more | 30 minutes | The sweep nears the Worker time limit | Workers Observability alert |
+
+The notification target (email, Slack or PagerDuty) is set in the same
+dashboard step. `account_sweep` always logs, so these alerts work at any
+`LOG_INFO_SAMPLE_RATE`.
+
 ## Protocol revisions
 
 The gateway is **dual-era** (`src/protocol.ts`), serving both shapes of MCP on

@@ -18,6 +18,9 @@ export interface Env {
   // Per-account request budget on /v1 and /mcp (ADR 0074 §6). "true" answers
   // 429 over budget; anything else only logs `limit_would_block`.
   REQUEST_BUDGET_ENFORCE?: string;
+  // Share of routine info log events to keep, 0 to 1 (ADR 0074 S6, src/util.ts).
+  // Errors, would-block, blocked and conflict events always log. Unset = 1.
+  LOG_INFO_SAMPLE_RATE?: string;
   APPLE_IAP_BUNDLE_IDS: string;    // comma-separated bundle ids whose purchases count
   APPLE_IAP_ENVIRONMENTS: string;  // comma-separated: Production, Sandbox
   /// Comma-separated RevenueCat environments whose purchases count

@@ -10,6 +10,7 @@ import { betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave } from "./
 import * as oauth from "./shadow/oauth.js";
 import * as agentSignup from "./shadow/agentSignup.js";
 import { previewMcpHandler } from "./shadow/mcp.js";
+import { configureLogSampling } from "./util.js";
 import { ONBOARD_MARKDOWN } from "./shadow/prompts.js";
 import SKILL_MARKDOWN from "../skill.md";
 import OPENAPI from "./generated/openapi.json";
@@ -143,8 +144,12 @@ app.route("/v1", api);
 app.route("/admin", admin);
 
 export default {
-  fetch: app.fetch,
+  fetch(req, env, ctx) {
+    configureLogSampling(env);
+    return app.fetch(req, env, ctx);
+  },
   async scheduled(event, env) {
+    configureLogSampling(env);
     await runScheduled(event.cron, env);
   },
 } satisfies ExportedHandler<Env>;
