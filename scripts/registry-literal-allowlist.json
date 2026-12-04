@@ -516,12 +516,6 @@
       "literal": "More",
       "reason": "Selection bar More menu label; the registry string is the row menu's More submenu.",
       "issue": "#1286"
-    },
-    {
-      "file": "android/app/src/main/kotlin/app/septena/android/ui/TaskDateBoard.kt",
-      "literal": "Set",
-      "reason": "Reminder dialog fallback when the registry lookup fails; the registry string is the row menu's Set submenu.",
-      "issue": "#1286"
     }
   ]
 }

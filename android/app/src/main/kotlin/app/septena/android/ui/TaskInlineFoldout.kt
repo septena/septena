@@ -23,6 +23,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -95,6 +97,8 @@ import app.septena.ui.ChevronUpGlyph
 import app.septena.ui.DeadlineFlagGlyph
 import app.septena.ui.OpenTaskPageGlyph
 import app.septena.ui.PlusSmallGlyph
+import app.septena.ui.MoreDotsGlyph
+import app.septena.ui.RegistryIconGlyph
 import app.septena.ui.RepeatSmallGlyph
 import app.septena.ui.PlusGlyph
 import app.septena.ui.SeptenaGlyph
@@ -148,6 +152,16 @@ internal fun TaskInlineFoldout(
     onUserWrite: () -> Unit = {},
     /** The marks the row drew in its box before it opened: the box keeps them (ADR 0068, #1091). */
     boxMarks: TaskBoxMarks? = null,
+    /**
+     * A control the row menu asked for (Set ▸ Reminder, Repeat, Tags; More ▸ Add Reference):
+     * an attribute id or `references`. The foldout opens it once the task has loaded.
+     */
+    revealAttribute: String? = null,
+    onRevealConsumed: () -> Unit = {},
+    /** The task's project is shared: the ⋯ menu offers Assign To. */
+    canAssign: Boolean = false,
+    /** The row menu's handlers, for the task actions in the ⋯ menu (Waiting On, Assign To, Duplicate, Share, Delete). */
+    onTaskAction: ((String) -> Unit)? = null,
 ) {
     val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
     val labels = remember(languageTag) { TaskDetailLabels.fromRegistry(languageTag) }
@@ -160,13 +174,6 @@ internal fun TaskInlineFoldout(
     // The quick view shows the conversation once it has started (registry
     // `inlineWhenStarted`): an agent's question or hand-off reads in place.
     val conversationStarted = data?.conversationStarted == true
-    val inlineBlocks = remember(languageTag, conversationStarted) {
-        RegistryCatalog.taskPageBlocks(
-            TaskPageDepths.INLINE,
-            languageTag = languageTag,
-            conversationStarted = conversationStarted,
-        )
-    }
     var titleDraft by remember(taskId) { mutableStateOf(fallbackTitle) }
     var notesDraft by remember(taskId) { mutableStateOf("") }
     var titleBase by remember(taskId) { mutableStateOf(fallbackTitle) }
@@ -177,8 +184,12 @@ internal fun TaskInlineFoldout(
     var openSheet by remember(taskId) { mutableStateOf<String?>(null) }
     var tagFilterDraft by remember(taskId) { mutableStateOf("") }
     var pendingRescheduleDay by remember(taskId) { mutableStateOf<String?>(null) }
-    var checklistOpened by remember(taskId) { mutableStateOf(false) }
-    var attachmentsOpened by remember(taskId) { mutableStateOf(false) }
+    // Inline disclosure (docs/TASK_DISCLOSURE_SPEC.md): the blocks the person opened
+    // (checklist, attachments, references, conversation), the ⋯ menu, and the Add
+    // Reference dialog that More ▸ Add Reference opens.
+    var revealed by remember(taskId) { mutableStateOf(emptySet<String>()) }
+    var moreMenuOpen by remember(taskId) { mutableStateOf(false) }
+    var addReferenceOpen by remember(taskId) { mutableStateOf(false) }
     val checklistDrafts = remember(taskId) { mutableStateMapOf<String, String>() }
     var focusedChecklistId by remember(taskId) { mutableStateOf<String?>(null) }
 
@@ -474,6 +485,27 @@ internal fun TaskInlineFoldout(
         languageTag = languageTag,
     ).orEmpty()
 
+    // The quick editor's tiers (docs/TASK_DISCLOSURE_SPEC.md §1): the add icons, and the ⋯
+    // menu's folded and `more` attributes this editor has a control for (Paste has none here).
+    val iconAttributes = remember(languageTag) {
+        RegistryCatalog.inlineAttributes("icon", languageTag = languageTag).filter { it.id in INLINE_CONTROLS }
+    }
+    val moreAttributes = remember(languageTag) {
+        (RegistryCatalog.foldedAttributes("when", languageTag = languageTag) +
+            RegistryCatalog.inlineAttributes("more", languageTag = languageTag))
+            .filter { it.id in INLINE_CONTROLS }
+    }
+    val foldedBoardAttributes = remember(languageTag) {
+        RegistryCatalog.foldedAttributes("when", withoutBoardRows = true, languageTag = languageTag)
+            .filter { it.id in INLINE_CONTROLS }
+    }
+    fun attributeLabel(id: String): String = attributes.firstOrNull { it.id == id }?.label.orEmpty()
+    fun actionTitle(id: String): String = RegistryCatalog.actionTitle(id, languageTag = languageTag).orEmpty()
+    val starTitle = RegistryCatalog.actionAddTitle(RegistryActionIds.TASK_TOGGLE_STAR, languageTag).orEmpty()
+    val unstarTitle = RegistryCatalog.actionTitle(RegistryActionIds.TASK_TOGGLE_STAR, field = "removeTitle", languageTag = languageTag).orEmpty()
+    val moreTitle = RegistryCatalog.submenuTitle(TASK_ROW_MENU_ID, MORE_SUBMENU_ID, languageTag).orEmpty()
+    val assignTitle = RegistryCatalog.submenuTitle(TASK_ROW_MENU_ID, ASSIGN_SUBMENU, languageTag).orEmpty()
+
     val accent = MaterialTheme.colorScheme.primary
     val todayGold = MaterialTheme.colorScheme.secondary
     val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant
@@ -707,10 +739,71 @@ internal fun TaskInlineFoldout(
         )
     }
 
-    val blockKinds = remember(inlineBlocks) { inlineBlocks.map { it.kind }.toSet() }
-    val showChecklistBlock = TaskPageBlockKinds.CHECKLIST in blockKinds && (checklistOpened || checklistItems.isNotEmpty())
-    val showAttachmentsBlock = TaskPageBlockKinds.ATTACHMENTS in blockKinds && attachmentsOpened
+    // Inline, a checklist, attachments or references block shows when it has content
+    // or the person opened it (registry `inlineWhenSet`). The embedded references
+    // section hides itself while it has nothing to show.
+    val shownKinds = buildSet {
+        addAll(revealed)
+        if (checklistItems.isNotEmpty()) add(TaskPageBlockKinds.CHECKLIST)
+        if (attachmentCount > 0) add(TaskPageBlockKinds.ATTACHMENTS)
+        add(TaskPageBlockKinds.REFERENCES)
+    }
+    val blockKinds = remember(languageTag, conversationStarted, shownKinds) {
+        RegistryCatalog.taskPageBlocks(
+            TaskPageDepths.INLINE,
+            languageTag = languageTag,
+            conversationStarted = conversationStarted,
+            shownKinds = shownKinds,
+        ).map { it.kind }.toSet()
+    }
+    val showChecklistBlock = TaskPageBlockKinds.CHECKLIST in blockKinds
+    val showAttachmentsBlock = TaskPageBlockKinds.ATTACHMENTS in blockKinds
     val showReferencesBlock = TaskPageBlockKinds.REFERENCES in blockKinds && savedTask != null
+    val isOpenTask = status == RegistryEntityEnums.TaskStatus.OPEN && !deleted
+
+    fun reveal(kind: String) {
+        if (kind !in revealed) revealed = revealed + kind
+    }
+
+    fun cancelTask() {
+        if (!canEdit) return
+        write { graph.taskMutator.cancel(taskId) }
+        onCollapse()
+    }
+
+    /** Opens one attribute's control in the quick editor (web `revealAttribute`). */
+    fun revealControl(id: String) {
+        when (id) {
+            RegistryTaskAttributeIds.WHEN,
+            RegistryTaskAttributeIds.DEADLINE,
+            RegistryTaskAttributeIds.REMINDER,
+            RegistryTaskAttributeIds.LIST,
+            RegistryTaskAttributeIds.TAGS -> openSheet = id
+            RegistryTaskAttributeIds.REPEAT -> {
+                if (repeatUnit == null) setRepeat(RegistryEntityEnums.RecurrenceUnit.WEEK)
+                openSheet = id
+            }
+            RegistryTaskAttributeIds.STAR -> toggleStarred()
+            RegistryTaskAttributeIds.CHECKLIST -> {
+                reveal(TaskPageBlockKinds.CHECKLIST)
+                if (checklistItems.isEmpty()) addChecklistItem()
+            }
+            RegistryTaskAttributeIds.ATTACHMENTS -> reveal(TaskPageBlockKinds.ATTACHMENTS)
+            RegistryTaskAttributeIds.DISCUSS -> reveal(TaskPageBlockKinds.CONVERSATION)
+            TaskPageBlockKinds.REFERENCES -> {
+                reveal(TaskPageBlockKinds.REFERENCES)
+                addReferenceOpen = true
+            }
+        }
+    }
+
+    // The row menu's request opens its control once the task has loaded.
+    LaunchedEffect(revealAttribute, savedTask != null) {
+        val requested = revealAttribute ?: return@LaunchedEffect
+        if (savedTask == null) return@LaunchedEffect
+        revealControl(requested)
+        onRevealConsumed()
+    }
     val canAddMoreChecklist = checklistItems.size.toLong() < RegistryEntityLimits.MAX_CHECKLIST_ITEMS_PER_TASK
 
     TaskCardSlice(
@@ -998,112 +1091,69 @@ internal fun TaskInlineFoldout(
                         canEdit = canEdit,
                         taskTitle = titleDraft,
                         taskNotes = notesDraft,
-                        showAddDialog = false,
-                        onShowAddDialogChange = {},
+                        showAddDialog = addReferenceOpen,
+                        onShowAddDialogChange = { addReferenceOpen = it },
                         onOpenTask = { targetId -> saveThen { onOpenFullPage(targetId) } },
                         embedded = true,
                     )
                 }
 
                 if (TaskPageBlockKinds.ATTRIBUTES in blockKinds) {
+                    // The quick editor's attribute bar (docs/TASK_DISCLOSURE_SPEC.md): a pill
+                    // for each value that is set, then the inline icons and ⋯. A set value
+                    // never hides; an empty one is an icon or a ⋯ item, never a pill.
+                    val hasTimeValue = whenShortValue != null || deadline != null || reminderAt != null || repeatUnit != null
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        attributes.forEach { attribute ->
-                            when (attribute.id) {
-                                RegistryTaskAttributeIds.WHEN -> InlineAttributePill(
-                                    label = whenShortValue ?: attribute.label,
-                                    isSet = whenShortValue != null,
-                                    isActive = openSheet == RegistryTaskAttributeIds.WHEN,
-                                    isDark = isDark,
-                                    enabled = canEdit,
-                                    tint = if (isToday) todayGold else accent,
-                                    icon = { tint ->
-                                        if (isToday) {
-                                            SeptenaGlyph(kind = SeptenaIconKind.Today, tint = tint, size = 13.dp)
-                                        } else {
-                                            CalendarSmallGlyph(tint = tint, size = 13.dp)
-                                        }
-                                    },
-                                    onClick = { openSheet = RegistryTaskAttributeIds.WHEN },
-                                )
-
-                                RegistryTaskAttributeIds.DEADLINE -> InlineAttributePill(
-                                    label = deadlineShortValue ?: attribute.label,
-                                    isSet = deadline != null,
-                                    isActive = openSheet == RegistryTaskAttributeIds.DEADLINE,
-                                    isDark = isDark,
-                                    enabled = canEdit,
-                                    tint = if (deadlineIsOverdue) overdueRed else accent,
-                                    icon = { tint -> DeadlineFlagGlyph(tint = tint, size = 12.dp) },
-                                    onClick = { openSheet = RegistryTaskAttributeIds.DEADLINE },
-                                )
-
-                                RegistryTaskAttributeIds.REMINDER -> InlineAttributePill(
-                                    label = reminderShortValue ?: attribute.label,
-                                    isSet = reminderAt != null,
-                                    isActive = openSheet == RegistryTaskAttributeIds.REMINDER,
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (hasTimeValue) {
+                                WhenSummaryPill(
+                                    label = attributeLabel(RegistryTaskAttributeIds.WHEN),
                                     isDark = isDark,
                                     enabled = canEdit,
                                     tint = accent,
-                                    icon = { tint ->
+                                    onClick = { openSheet = RegistryTaskAttributeIds.WHEN },
+                                ) {
+                                    if (whenShortValue != null) {
+                                        if (isToday) {
+                                            SeptenaGlyph(kind = SeptenaIconKind.Today, tint = todayGold, size = 13.dp)
+                                        } else {
+                                            CalendarSmallGlyph(tint = accent, size = 13.dp)
+                                        }
+                                        PillText(whenShortValue)
+                                    }
+                                    if (deadlineShortValue != null) {
+                                        val flagTint = if (deadlineIsOverdue) overdueRed else accent
+                                        DeadlineFlagGlyph(tint = flagTint, size = 12.dp)
+                                        PillText(deadlineShortValue, color = if (deadlineIsOverdue) overdueRed else null)
+                                    }
+                                    if (reminderAt != null) {
                                         BellSmallGlyph(
-                                            tint = tint,
+                                            tint = accent,
                                             size = 12.dp,
                                             modifier = Modifier.symbolMotion(
                                                 RegistrySymbolMotion.REMINDER_SET.kind,
                                                 RegistrySymbolMotion.REMINDER_SET.trigger,
-                                                value = reminderAt != null,
+                                                value = true,
                                                 whenTrue = true,
                                             ),
                                         )
-                                    },
-                                    onClick = { openSheet = RegistryTaskAttributeIds.REMINDER },
-                                )
-
-                                RegistryTaskAttributeIds.REPEAT -> InlineAttributePill(
-                                    label = repeatSummary ?: attribute.label,
-                                    isSet = repeatUnit != null,
-                                    isActive = openSheet == RegistryTaskAttributeIds.REPEAT,
-                                    isDark = isDark,
-                                    enabled = canEdit,
-                                    tint = accent,
-                                    icon = { tint -> RepeatSmallGlyph(tint = tint, size = 12.dp) },
-                                    onClick = {
-                                        if (repeatUnit == null) setRepeat(RegistryEntityEnums.RecurrenceUnit.WEEK)
-                                        openSheet = RegistryTaskAttributeIds.REPEAT
-                                    },
-                                )
-
-                                RegistryTaskAttributeIds.STAR -> InlineAttributePill(
-                                    label = attribute.label,
-                                    isSet = isStarred,
-                                    isActive = false,
-                                    isDark = isDark,
-                                    enabled = canEdit,
-                                    tint = todayGold,
-                                    icon = { tint ->
-                                        StarGlyph(
-                                            filled = isStarred,
-                                            tint = tint,
-                                            size = 13.dp,
-                                            modifier = Modifier.symbolMotion(
-                                                RegistrySymbolMotion.STAR.kind,
-                                                RegistrySymbolMotion.STAR.trigger,
-                                                value = isStarred,
-                                            ),
-                                        )
-                                    },
-                                    onClick = ::toggleStarred,
-                                )
-
-                                RegistryTaskAttributeIds.LIST -> InlineAttributePill(
-                                    label = listShortValue ?: attribute.label,
-                                    isSet = listShortValue != null,
+                                    }
+                                    if (repeatUnit != null) RepeatSmallGlyph(tint = accent, size = 12.dp)
+                                }
+                            }
+                            if (listShortValue != null) {
+                                InlineAttributePill(
+                                    label = listShortValue,
+                                    isSet = true,
                                     isActive = openSheet == RegistryTaskAttributeIds.LIST,
                                     isDark = isDark,
                                     enabled = canEdit,
@@ -1117,10 +1167,11 @@ internal fun TaskInlineFoldout(
                                     },
                                     onClick = { openSheet = RegistryTaskAttributeIds.LIST },
                                 )
-
-                                RegistryTaskAttributeIds.TAGS -> InlineAttributePill(
-                                    label = tagsShortValue ?: attribute.label,
-                                    isSet = selectedTagNames.isNotEmpty(),
+                            }
+                            selectedTagNames.forEach { tagName ->
+                                InlineAttributePill(
+                                    label = tagName,
+                                    isSet = true,
                                     isActive = openSheet == RegistryTaskAttributeIds.TAGS,
                                     isDark = isDark,
                                     enabled = canEdit,
@@ -1128,52 +1179,117 @@ internal fun TaskInlineFoldout(
                                     icon = { tint -> TagSmallGlyph(tint = tint, size = 12.dp) },
                                     onClick = { openSheet = RegistryTaskAttributeIds.TAGS },
                                 )
-
-                                RegistryTaskAttributeIds.CHECKLIST -> if (TaskPageBlockKinds.CHECKLIST in blockKinds) {
-                                    InlineAttributePill(
-                                        label = checklistSummary ?: attribute.label,
-                                        isSet = checklistItems.isNotEmpty(),
-                                        isActive = showChecklistBlock,
-                                        isDark = isDark,
-                                        enabled = canEdit,
-                                        tint = accent,
-                                        icon = { tint -> ChecklistSmallGlyph(tint = tint, size = 12.dp) },
-                                        onClick = {
-                                            if (showChecklistBlock) {
-                                                addChecklistItem()
-                                            } else {
-                                                checklistOpened = true
-                                                if (checklistItems.isEmpty()) addChecklistItem()
-                                            }
+                            }
+                            if (isStarred) {
+                                IconButton(
+                                    onClick = ::toggleStarred,
+                                    enabled = canEdit,
+                                    modifier = Modifier
+                                        .size(30.dp)
+                                        .semantics { contentDescription = unstarTitle },
+                                ) {
+                                    StarGlyph(
+                                        filled = true,
+                                        tint = todayGold,
+                                        size = 14.dp,
+                                        modifier = Modifier.symbolMotion(
+                                            RegistrySymbolMotion.STAR.kind,
+                                            RegistrySymbolMotion.STAR.trigger,
+                                            value = true,
+                                        ),
+                                    )
+                                }
+                            }
+                        }
+                        iconAttributes.forEach { attribute ->
+                            IconButton(
+                                onClick = { revealControl(attribute.id) },
+                                enabled = canEdit,
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .semantics { contentDescription = attribute.label },
+                            ) {
+                                InlineAttributeGlyph(attribute.id, attribute.icon, tint = mutedInk, size = 15.dp)
+                            }
+                        }
+                        Box {
+                            IconButton(
+                                onClick = { moreMenuOpen = true },
+                                enabled = !saving,
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .semantics { contentDescription = moreTitle },
+                            ) {
+                                MoreDotsGlyph(tint = mutedInk, size = 15.dp)
+                            }
+                            DropdownMenu(
+                                expanded = moreMenuOpen,
+                                onDismissRequest = { moreMenuOpen = false },
+                            ) {
+                                fun pick(then: () -> Unit) {
+                                    moreMenuOpen = false
+                                    then()
+                                }
+                                // The folded and ⋯ attributes, then the task actions the page footer holds.
+                                moreAttributes.forEach { attribute ->
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                if (attribute.id == RegistryTaskAttributeIds.STAR) {
+                                                    if (isStarred) unstarTitle else starTitle
+                                                } else {
+                                                    attribute.label
+                                                },
+                                            )
                                         },
-                                    )
-                                }
-
-                                RegistryTaskAttributeIds.ATTACHMENTS -> if (TaskPageBlockKinds.ATTACHMENTS in blockKinds) {
-                                    InlineAttributePill(
-                                        label = if (attachmentCount > 0) attachmentCount.toString() else attribute.label,
-                                        isSet = attachmentCount > 0,
-                                        isActive = attachmentsOpened,
-                                        isDark = isDark,
+                                        leadingIcon = { InlineAttributeGlyph(attribute.id, attribute.icon, tint = mutedInk, size = 15.dp) },
                                         enabled = canEdit,
-                                        tint = accent,
-                                        icon = { tint -> AttachmentSmallGlyph(tint = tint, size = 12.dp) },
-                                        onClick = { attachmentsOpened = !attachmentsOpened },
+                                        onClick = { pick { revealControl(attribute.id) } },
                                     )
                                 }
-
-                                RegistryTaskAttributeIds.DISCUSS -> InlineAttributePill(
-                                    label = attribute.label,
-                                    isSet = false,
-                                    isActive = false,
-                                    isDark = isDark,
-                                    enabled = !saving,
-                                    tint = accent,
-                                    icon = { tint -> AgentSparkleBubbleGlyph(tint = tint, size = 13.dp) },
-                                    onClick = ::handleOpenFullPage,
+                                val taskAction = onTaskAction
+                                if (taskAction != null) {
+                                    HorizontalDivider()
+                                    if (isOpenTask) {
+                                        DropdownMenuItem(
+                                            text = { Text(actionTitle(RegistryActionIds.TASK_WAITING_ON)) },
+                                            onClick = { pick { saveThen { taskAction(RegistryActionIds.TASK_WAITING_ON) } } },
+                                        )
+                                    }
+                                    if (isOpenTask && canAssign) {
+                                        DropdownMenuItem(
+                                            text = { Text(assignTitle) },
+                                            onClick = { pick { saveThen { taskAction(ASSIGN_SUBMENU) } } },
+                                        )
+                                    }
+                                    DropdownMenuItem(
+                                        text = { Text(actionTitle(RegistryActionIds.TASK_DUPLICATE)) },
+                                        onClick = { pick { saveThen { taskAction(RegistryActionIds.TASK_DUPLICATE) } } },
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text(actionTitle(RegistryActionIds.TASK_SHARE)) },
+                                        onClick = { pick { saveThen { taskAction(RegistryActionIds.TASK_SHARE) } } },
+                                    )
+                                }
+                                HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = { Text(openAction) },
+                                    onClick = { pick(::handleOpenFullPage) },
                                 )
-
-                                else -> Unit
+                                HorizontalDivider()
+                                if (isOpenTask) {
+                                    DropdownMenuItem(
+                                        text = { Text(actionTitle(RegistryActionIds.TASK_CANCEL)) },
+                                        enabled = canEdit,
+                                        onClick = { pick(::cancelTask) },
+                                    )
+                                }
+                                if (taskAction != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(actionTitle(RegistryActionIds.TASK_DELETE), color = overdueRed) },
+                                        onClick = { pick { taskAction(RegistryActionIds.TASK_DELETE) } },
+                                    )
+                                }
                             }
                         }
                     }
@@ -1273,6 +1389,23 @@ internal fun TaskInlineFoldout(
                         startTime = startTime,
                         durationMinutes = durationMinutes,
                         onTimeSlotChange = { start, dur -> setTimeSlot(start, dur) },
+                        onRepeat = { revealControl(RegistryTaskAttributeIds.REPEAT) },
+                        repeatValue = repeatSummary,
+                        // Deadline and Remind fold into When (docs/TASK_DISCLOSURE_SPEC.md §3).
+                        folded = foldedBoardAttributes.map { attribute ->
+                            FoldedBoardRow(
+                                id = attribute.id,
+                                label = attribute.label,
+                                value = when (attribute.id) {
+                                    RegistryTaskAttributeIds.DEADLINE -> deadlineShortValue
+                                    RegistryTaskAttributeIds.REMINDER -> reminderShortValue
+                                    else -> null
+                                },
+                                valueColor = overdueRed.takeIf { attribute.id == RegistryTaskAttributeIds.DEADLINE && deadlineIsOverdue },
+                                icon = { tint -> InlineAttributeGlyph(attribute.id, attribute.icon, tint = tint, size = 14.dp) },
+                                onActivate = { revealControl(attribute.id) },
+                            )
+                        },
                     )
 
                     RegistryTaskAttributeIds.DEADLINE -> TaskDateBoard(
@@ -1494,4 +1627,84 @@ private fun InlineAttributePill(
             )
         }
     }
+}
+
+/** The registry menu whose submenu titles the quick editor reads. */
+private const val TASK_ROW_MENU_ID = "task.row"
+
+/** The `task.row` submenu whose title names the quick editor's ⋯ button. */
+private const val MORE_SUBMENU_ID = "more"
+
+/** The attributes the quick editor has a control for (`revealControl`). */
+private val INLINE_CONTROLS = setOf(
+    RegistryTaskAttributeIds.WHEN,
+    RegistryTaskAttributeIds.DEADLINE,
+    RegistryTaskAttributeIds.REMINDER,
+    RegistryTaskAttributeIds.REPEAT,
+    RegistryTaskAttributeIds.STAR,
+    RegistryTaskAttributeIds.LIST,
+    RegistryTaskAttributeIds.TAGS,
+    RegistryTaskAttributeIds.CHECKLIST,
+    RegistryTaskAttributeIds.ATTACHMENTS,
+    RegistryTaskAttributeIds.DISCUSS,
+)
+
+/** An attribute's glyph: the shell's own glyph where it has one, else the registry icon. */
+@Composable
+internal fun InlineAttributeGlyph(id: String, icon: String, tint: Color, size: androidx.compose.ui.unit.Dp) {
+    when (id) {
+        RegistryTaskAttributeIds.WHEN -> CalendarSmallGlyph(tint = tint, size = size)
+        RegistryTaskAttributeIds.DEADLINE -> DeadlineFlagGlyph(tint = tint, size = size)
+        RegistryTaskAttributeIds.REMINDER -> BellSmallGlyph(tint = tint, size = size)
+        RegistryTaskAttributeIds.REPEAT -> RepeatSmallGlyph(tint = tint, size = size)
+        RegistryTaskAttributeIds.STAR -> StarGlyph(filled = false, tint = tint, size = size)
+        RegistryTaskAttributeIds.LIST -> SeptenaGlyph(kind = SeptenaIconKind.Area, tint = tint, size = size)
+        RegistryTaskAttributeIds.TAGS -> TagSmallGlyph(tint = tint, size = size)
+        RegistryTaskAttributeIds.CHECKLIST -> ChecklistSmallGlyph(tint = tint, size = size)
+        RegistryTaskAttributeIds.ATTACHMENTS -> AttachmentSmallGlyph(tint = tint, size = size)
+        RegistryTaskAttributeIds.DISCUSS -> AgentSparkleBubbleGlyph(tint = tint, size = size)
+        else -> RegistryIconGlyph(material = RegistryCatalog.iconMaterial(icon), tint = tint, size = size)
+    }
+}
+
+/** The When pill: the When day and time, the deadline, a bell and the repeat mark in one capsule. */
+@Composable
+private fun WhenSummaryPill(
+    label: String,
+    isDark: Boolean,
+    enabled: Boolean,
+    tint: Color,
+    onClick: () -> Unit,
+    content: @Composable () -> Unit,
+) {
+    Surface(
+        color = tint.copy(alpha = if (isDark) 0.16f else 0.11f),
+        shape = CircleShape,
+        modifier = Modifier
+            .clip(CircleShape)
+            .border(0.6.dp, tint.copy(alpha = if (isDark) 0.36f else 0.26f), CircleShape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(5.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+        ) {
+            content()
+        }
+    }
+}
+
+@Composable
+private fun PillText(text: String, color: Color? = null) {
+    Text(
+        text = text,
+        fontSize = 12.5.sp,
+        lineHeight = 15.sp,
+        fontWeight = FontWeight.Medium,
+        color = color ?: MaterialTheme.colorScheme.onSurface,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }

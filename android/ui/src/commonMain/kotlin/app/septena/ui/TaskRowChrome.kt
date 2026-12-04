@@ -1215,9 +1215,16 @@ fun SeptenaContextMenu(
     val destructiveRed = overdueRed(isDark)
 
     val moveMenu = LocalTaskMoveMenu.current?.takeIf { opensMoveSubmenu }
-    // Move ▸ opens in place: the menu shows the destinations with a back row (Compose has no nested menu).
+    // Move ▸, Set ▸ and More ▸ open in place: the menu shows the submenu with a back row
+    // (Compose has no nested menu). Null: the first level.
     var showingMove by remember { mutableStateOf(false) }
-    LaunchedEffect(expanded) { if (!expanded) showingMove = false }
+    var openSubmenu by remember { mutableStateOf<TaskRowMenuAction?>(null) }
+    LaunchedEffect(expanded) {
+        if (!expanded) {
+            showingMove = false
+            openSubmenu = null
+        }
+    }
     val ink = MaterialTheme.colorScheme.onSurface
     val iconTint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f)
 
@@ -1249,6 +1256,57 @@ fun SeptenaContextMenu(
         if (trailing != null) {
             Spacer(modifier = Modifier.width(12.dp))
             Box(contentAlignment = Alignment.Center, modifier = Modifier.size(20.dp)) { trailing() }
+        }
+    }
+
+    @Composable
+    fun actionRows(group: List<TaskRowMenuAction>) {
+        group.forEachIndexed { itemIndex, action ->
+            if (itemIndex > 0) {
+                HorizontalDivider(thickness = 0.5.dp, color = rowDivider)
+            }
+            val filing = task.filingSuggestion.takeIf { action.needsFilingSuggestion }
+            val opensMove = action.moveSubmenuTitle != null && moveMenu != null
+            val opensSubmenu = action.submenu != null
+            val label = when {
+                filing != null -> filingSuggestionLabel(filing.title)
+                opensMove -> action.moveSubmenuTitle.orEmpty()
+                action.selectedTitle != null || action.unselectedTitle != null ->
+                    if (isStarred) action.selectedTitle ?: action.title
+                    else action.unselectedTitle ?: action.title
+                else -> action.title
+            }
+            val rowInk = if (action.isDestructive) destructiveRed else ink
+            val rowIconTint = if (action.isDestructive) destructiveRed else iconTint
+            menuRow(
+                label,
+                rowInk,
+                onClick = {
+                    when {
+                        opensMove -> showingMove = true
+                        opensSubmenu -> openSubmenu = action
+                        else -> {
+                            onDismissRequest()
+                            onAction(action.id)
+                        }
+                    }
+                },
+                trailing = when {
+                    opensMove || opensSubmenu -> { { ChevronRightGlyph(tint = rowIconTint, size = 14.dp) } }
+                    filing != null -> { { RegistryIconGlyph(material = filing.arrowMaterial, tint = rowIconTint, size = 15.dp) } }
+                    action.icon != TaskMenuActionIcon.None -> {
+                        {
+                            TaskMenuActionGlyph(
+                                icon = action.icon,
+                                tint = rowIconTint,
+                                isStarFilled = isStarred,
+                                size = 17.dp,
+                            )
+                        }
+                    }
+                    else -> null
+                },
+            )
         }
     }
 
@@ -1309,52 +1367,23 @@ fun SeptenaContextMenu(
             }
             return@DropdownMenu
         }
+        val submenu = openSubmenu
+        if (submenu != null) {
+            menuRow(submenu.title, ink, onClick = { openSubmenu = null }) {
+                ChevronLeftGlyph(tint = iconTint, size = 16.dp)
+            }
+            submenu.submenu.orEmpty()
+                .map { group -> group.filter(appliesTo) }
+                .filter { it.isNotEmpty() }
+                .forEach { group ->
+                    band()
+                    actionRows(group)
+                }
+            return@DropdownMenu
+        }
         shown.forEachIndexed { groupIndex, group ->
             if (groupIndex > 0) band()
-            group.forEachIndexed { itemIndex, action ->
-                if (itemIndex > 0) {
-                    HorizontalDivider(thickness = 0.5.dp, color = rowDivider)
-                }
-                val filing = task.filingSuggestion.takeIf { action.needsFilingSuggestion }
-                val opensMove = action.moveSubmenuTitle != null && moveMenu != null
-                val label = when {
-                    filing != null -> filingSuggestionLabel(filing.title)
-                    opensMove -> action.moveSubmenuTitle.orEmpty()
-                    action.selectedTitle != null || action.unselectedTitle != null ->
-                        if (isStarred) action.selectedTitle ?: action.title
-                        else action.unselectedTitle ?: action.title
-                    else -> action.title
-                }
-                val rowInk = if (action.isDestructive) destructiveRed else ink
-                val rowIconTint = if (action.isDestructive) destructiveRed else iconTint
-                menuRow(
-                    label,
-                    rowInk,
-                    onClick = {
-                        if (opensMove) {
-                            showingMove = true
-                        } else {
-                            onDismissRequest()
-                            onAction(action.id)
-                        }
-                    },
-                    trailing = when {
-                        opensMove -> { { ChevronRightGlyph(tint = rowIconTint, size = 14.dp) } }
-                        filing != null -> { { RegistryIconGlyph(material = filing.arrowMaterial, tint = rowIconTint, size = 15.dp) } }
-                        action.icon != TaskMenuActionIcon.None -> {
-                            {
-                                TaskMenuActionGlyph(
-                                    icon = action.icon,
-                                    tint = rowIconTint,
-                                    isStarFilled = isStarred,
-                                    size = 17.dp,
-                                )
-                            }
-                        }
-                        else -> null
-                    },
-                )
-            }
+            actionRows(group)
         }
     }
 }
@@ -1379,6 +1408,8 @@ private fun TaskMenuActionGlyph(
         TaskMenuActionIcon.Check -> CheckmarkGlyph(tint = tint, size = size)
         TaskMenuActionIcon.Assign -> PersonSmallGlyph(tint = tint, size = size)
         TaskMenuActionIcon.Tags -> TagSmallGlyph(tint = tint, size = size)
+        TaskMenuActionIcon.Reminder -> BellSmallGlyph(tint = tint, size = size)
+        TaskMenuActionIcon.Repeat -> RepeatSmallGlyph(tint = tint, size = size)
         TaskMenuActionIcon.Open -> Canvas(modifier = Modifier.size(size)) {
             val w = this.size.width
             val h = this.size.height
