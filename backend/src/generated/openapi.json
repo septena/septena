@@ -2321,6 +2321,10 @@
                       "body",
                       "cookie"
                     ]
+                  },
+                  "ref": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9:_/-]{1,64}$"
                   }
                 },
                 "required": [
@@ -2678,6 +2682,10 @@
                       "body",
                       "cookie"
                     ]
+                  },
+                  "ref": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9:_/-]{1,64}$"
                   }
                 },
                 "required": [

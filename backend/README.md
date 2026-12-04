@@ -80,6 +80,26 @@ from `notify@septena.app`; the text is `registry/mails.json`.
 - Kill switch: `LIFECYCLE_MAILS` in `wrangler.toml`. Any value but `"true"`
   sends none.
 
+## Sign-ups by source
+
+ADR 0076 decision 7 and #1234. The site appends `ref=<page>:<placement>` to
+every web app create link. The web app keeps it in sessionStorage
+(`web/src/lib/signupRef.ts`) and sends it as `ref` on `POST
+/v1/auth/email/verify` and `POST /v1/auth/oidc/redeem`. The backend keeps it
+on `account_index.ref` only when that call creates the account; the first
+value wins. Format: `[a-z0-9:_/-]`, 1 to 64 characters (`zSignupRef`).
+
+- `src/store/funnel.ts` decides five steps from the account summary: account
+  created, first agent connected, second device synced, trial ended, active
+  on day 7 (seen on day 7 or later). The summary sweep (`saveSummaries`)
+  counts each step once per account (`account_index.funnel` bits) into
+  `funnel_days (day, ref, step, n)`, on the UTC day the step happened.
+- Rows from before the funnel (NULL bits) and rows first swept more than two
+  days after creation get their bits without a count. Excluded accounts
+  (`ADMIN_EXCLUDED_ACCOUNTS`, the reviewer) are never counted.
+- /admin, Website: "Sign-ups by source", the last 14 days per ref and per
+  day. No ref reads "direct / app". Counts only, never per person.
+
 ## Identity shards
 
 ADR 0074 §1, §2, §5 and #1170. Identities (`provider:subject` to `userId`),

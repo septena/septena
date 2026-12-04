@@ -5,6 +5,7 @@ import { storeFor } from "../api/session.js";
 import { USER_ID_RE, accountStoreFor, type AccountIndexRow } from "../store/AccountStore.js";
 import type { AccountSummary } from "../store/TaskStore.js";
 import { PLAN_LIMITS } from "../generated/registries.js";
+import { lastSeen } from "../store/funnel.js";
 
 // The account index behind the admin page (ADR 0043). Each account is its own
 // Durable Object, so the page never opens them all: an hourly cron refreshes
@@ -58,7 +59,7 @@ export async function refreshAccounts(env: Env, userIds: string[], now = Date.no
       if (r.status === "fulfilled") rows.push({ userId: batch[n], summary: r.value as AccountSummary | null });
       else logEvent("account_summary_failed", { userId: batch[n], error: String(r.reason) });
     });
-    await accounts.saveSummaries(rows, now);
+    await accounts.saveSummaries(rows, now, [...excludedAccountIds(env)]);
   }
 }
 
@@ -220,10 +221,8 @@ export function overview(rows: AccountIndexRow[], now = Date.now()) {
 }
 
 /// The last time a device or an agent of the account reached the server.
-export function lastSeen(summary: AccountSummary | null): number | null {
-  const times = [...(summary?.devices ?? []).map((d) => d.lastSeen), ...(summary?.agents ?? []).map((a) => a.lastUsed)];
-  return times.length ? Math.max(...times) : null;
-}
+/// It lives with the funnel (src/store/funnel.ts), which AccountStore reads.
+export { lastSeen };
 
 /// The platform behind an `X-Septena-Client` name, in words. Android and web
 /// once put their version in the name (`android 0.9.0`), so those match by prefix.

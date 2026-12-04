@@ -186,6 +186,7 @@ import { FadeSweepModal } from "./FadeSweepModal";
 import { FirstRunModal, type FirstRunStepKind } from "./FirstRunModal";
 import { seedStarterProject } from "@/lib/starterProject";
 import { phaseWithoutSession, readLocalMode, writeLocalMode } from "@/lib/localMode";
+import { captureSignupRefFromLocation } from "@/lib/signupRef";
 import { HeaderWash } from "./HeaderWash";
 import { KeyboardShortcutsModal, formatShortcutKeycaps } from "./KeyboardShortcutsModal";
 import { SupportModal, supportCopy, supportKey } from "./SupportModal";
@@ -912,6 +913,8 @@ export function SeptenaApp() {
   // Boot: load WASM core, restore cookie session (or offline cached account).
   useEffect(() => {
     let cancelled = false;
+    // The site's `ref` (ADR 0076 decision 7): kept for the account-create call.
+    captureSignupRefFromLocation();
     (async () => {
       await ensureCoreReady();
       if (cancelled) return;

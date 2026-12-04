@@ -7,6 +7,7 @@ import { PlusLinks, type PlusLink, type PlusLinkClaim, type PlusLinkInput, type 
 import { BetaInvites, parseUsage, type BetaAnswer, type BetaCode, type BetaOpen, type BetaCodeInput, type BetaJoinStart, type BetaStory, type BetaStoryInput, type BetaStoryStatus, type BetaTester, type BetaUsage, type PublicQuote } from "./betaInvites.js";
 import { defaultAvatar, type StoredAvatar } from "./avatar.js";
 import type { AgentSignupLimitRow, EmailCodeRow, LegacyEmailState } from "./IdentityStore.js";
+import { NO_REF, SIGNUP_REF_RE, funnelUpdate, type FunnelCount } from "./funnel.js";
 
 // AccountStore — global Durable Object (SQLite) holding the identity table
 // (ADR 0016, issue #168). Maps `provider:subject` (e.g. `apple:<sub>`,
@@ -228,6 +229,13 @@ export class AccountStore extends DurableObject<Env> {
         n    INTEGER NOT NULL,
         PRIMARY KEY (day, kind)
       );
+      CREATE TABLE IF NOT EXISTS funnel_days (
+        day  TEXT NOT NULL,
+        ref  TEXT NOT NULL,
+        step TEXT NOT NULL,
+        n    INTEGER NOT NULL,
+        PRIMARY KEY (day, ref, step)
+      );
       CREATE TABLE IF NOT EXISTS avatars (
         userId    TEXT PRIMARY KEY,
         data      TEXT NOT NULL,
@@ -242,6 +250,11 @@ export class AccountStore extends DurableObject<Env> {
         this.sql.exec("INSERT OR REPLACE INTO store_meta (key, value) VALUES ('accountIndexSyncedV1', 1)");
       });
     }
+    // The funnel (src/store/funnel.ts, #1234): the account's sign-up ref and
+    // its step bits. NULL bits: a row from before the funnel.
+    const cols = new Set(this.sql.exec<{ name: string }>("PRAGMA table_info(account_index)").toArray().map((r) => r.name));
+    if (!cols.has("ref")) this.sql.exec("ALTER TABLE account_index ADD COLUMN ref TEXT");
+    if (!cols.has("funnel")) this.sql.exec("ALTER TABLE account_index ADD COLUMN funnel INTEGER");
     this.links.migrate();
     this.beta.migrate();
   }
@@ -314,7 +327,7 @@ export class AccountStore extends DurableObject<Env> {
         now,
         now,
       );
-      this.sql.exec("INSERT OR IGNORE INTO account_index (userId, createdAt) VALUES (?, ?)", userId, now);
+      this.sql.exec("INSERT OR IGNORE INTO account_index (userId, createdAt, funnel) VALUES (?, ?, 0)", userId, now);
       const row: IdentityRow = { key, provider: p, subject: s, userId, createdAt: now, updatedAt: now };
       return { userId, created: true, row };
     });
@@ -490,7 +503,7 @@ export class AccountStore extends DurableObject<Env> {
         "INSERT INTO identities (key, provider, subject, userId, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)",
         row.key, row.provider, row.subject, row.userId, row.createdAt, row.updatedAt,
       );
-      this.sql.exec("INSERT OR IGNORE INTO account_index (userId, createdAt) VALUES (?, ?)", row.userId, row.createdAt);
+      this.sql.exec("INSERT OR IGNORE INTO account_index (userId, createdAt, funnel) VALUES (?, ?, 0)", row.userId, row.createdAt);
       return { ok: true, userId: row.userId };
     });
   }
@@ -655,7 +668,10 @@ export class AccountStore extends DurableObject<Env> {
   /// An update only: an account deleted while its summary was on the way stays
   /// deleted. A null summary is an empty store; without an identity it is not
   /// an account (any more).
-  saveSummaries(rows: { userId: string; summary: AccountSummary | null }[], now = Date.now()): void {
+  /// `excluded`: accounts left out of the admin counts (mz's own); their
+  /// funnel steps are marked, never counted.
+  saveSummaries(rows: { userId: string; summary: AccountSummary | null }[], now = Date.now(), excluded: string[] = []): void {
+    const skip = new Set(excluded);
     this.ctx.storage.transactionSync(() => {
       for (const { userId, summary } of rows) {
         this.sql.exec(
@@ -668,8 +684,42 @@ export class AccountStore extends DurableObject<Env> {
         }
         const trialEndsAt = summary?.entitlements.find((e) => e.source === "trial")?.expiresAt ?? null;
         if (trialEndsAt !== null) this.scheduleLifecycle(userId, trialEndsAt, now);
+        this.countFunnel(userId, summary, now, !skip.has(userId));
       }
     });
+  }
+
+  // ---- the funnel past the click (ADR 0076 decision 7, src/store/funnel.ts) ----
+
+  /// Keeps the ref the account signed up from. The first value wins: a later
+  /// ref never replaces it. False when the ref is malformed, the account is
+  /// not in the index or it has a ref already.
+  setSignupRef(userId: string, ref: string): boolean {
+    if (!USER_ID_RE.test(userId) || !SIGNUP_REF_RE.test(ref)) return false;
+    return this.sql.exec("UPDATE account_index SET ref = ? WHERE userId = ? AND ref IS NULL", ref, userId).rowsWritten > 0;
+  }
+
+  /// Counts the funnel steps the account reached since the last sweep.
+  private countFunnel(userId: string, summary: AccountSummary | null, now: number, counted: boolean): void {
+    const row = this.sql.exec<{ createdAt: number; ref: string | null; funnel: number | null }>(
+      "SELECT createdAt, ref, funnel FROM account_index WHERE userId = ?", userId,
+    ).toArray()[0];
+    if (!row) return;
+    const next = funnelUpdate({ createdAt: row.createdAt, bits: row.funnel }, summary, now, counted);
+    if (next.bits !== row.funnel) this.sql.exec("UPDATE account_index SET funnel = ? WHERE userId = ?", next.bits, userId);
+    for (const c of next.counts) {
+      this.sql.exec(
+        "INSERT INTO funnel_days (day, ref, step, n) VALUES (?, ?, ?, 1) ON CONFLICT(day, ref, step) DO UPDATE SET n = n + 1",
+        c.day, row.ref ?? NO_REF, c.step,
+      );
+    }
+  }
+
+  /// Funnel counts per day, ref and step, on and after `since`, oldest first.
+  funnelCounts(since: string): FunnelCount[] {
+    return this.sql.exec<{ day: string; ref: string; step: string; n: number }>(
+      "SELECT day, ref, step, n FROM funnel_days WHERE day >= ? ORDER BY day, ref, step", since,
+    ).toArray().map((r) => ({ ...r }));
   }
 
   // ---- lifecycle mails (ADR 0076 decision 6, src/api/lifecycleMails.ts) ----
