@@ -68,7 +68,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0061](0061-seven-year-plus-pass.md) | Offer a 7-year one-time Plus pass at half the annual rate (amends 0023, 0060) | accepted |
 | [0062](0062-native-linux-app-shares-the-desktop-shell.md) | Build the native Linux app on the shared Compose desktop shell (extends 0013, 0025) | accepted |
 | [0063](0063-user-stats-are-content-free-daily-counts.md) | User stats are content-free daily counts, never streaks (extends 0006, 0025, 0043, 0058) | proposed |
-| [0064](0064-beta-by-invite-code-tied-to-email.md) | The beta is by invite code, and the thank-you follows the email (extends 0043, 0045, 0047) | accepted |
+| [0064](0064-beta-by-invite-code-tied-to-email.md) | The beta is by invite code, and the thank-you follows the email (extends 0043, 0045, 0047) | accepted, decision 1 amended by 0076 |
 | [0065](0065-every-capability-names-its-help.md) | Every capability names its help, and the site build checks it (extends 0015, 0020, 0028) | accepted |
 | [0066](0066-tracked-work-is-a-review-group.md) | Work that goes on elsewhere is a Review group: Tracked (amends 0044, 0046) | accepted |
 | [0067](0067-one-translation-source-for-app-and-site.md) | One translation source for the app and septena.app | accepted |
@@ -79,6 +79,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0073](0073-widgets-write-and-refresh-on-their-own.md) | Widgets write and refresh on their own, through their own session and a widget push | accepted |
 | [0074](0074-backend-scales-by-sharding-global-objects.md) | The backend scales by sharding its global objects | accepted |
 | [0075](0075-plans-sell-memory-not-agents.md) | Plans sell memory and people, not agents (supersedes part of 0036; amends 0010, 0045, 0052) | accepted |
+| [0076](0076-one-front-door-the-public-beta-is-the-launch.md) | One front door: the public beta is the launch (amends 0064, 0023) | accepted |
 
 ## Template
 
