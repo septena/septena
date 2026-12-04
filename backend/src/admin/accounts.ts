@@ -4,6 +4,7 @@ import { isRowActive, type PaidPlanId } from "../entitlement/entitlement.js";
 import { storeFor } from "../api/session.js";
 import { USER_ID_RE, accountStoreFor, type AccountIndexRow } from "../store/AccountStore.js";
 import type { AccountSummary } from "../store/TaskStore.js";
+import { PLAN_LIMITS } from "../generated/registries.js";
 
 // The account index behind the admin page (ADR 0043). Each account is its own
 // Durable Object, so the page never opens them all: an hourly cron refreshes
@@ -162,6 +163,23 @@ const WEEK_MS = 7 * DAY_MS;
 /// An account that used Septena for real: it completed a task (ADR 0059).
 export const isActivated = (summary: AccountSummary | null) => (summary?.closedTasks ?? 0) >= 1;
 
+/// The free account's limits (registry/plans.json `limits.account`, ADR 0075).
+const FREE = PLAN_LIMITS.account;
+const ON_FREE: ReadonlySet<PlanWord> = new Set(["free", "trial over", "lapsed"]);
+
+/// More devices than a free account syncs: the first upgrade reason (ADR 0075).
+export const pastFreeDevices = (summary: AccountSummary | null) =>
+  FREE.devices !== null && (summary?.devices.length ?? 0) > FREE.devices;
+
+/// A free account at the memory edge: it is on Free, it has finished work, and
+/// it is older than the memory window, so some finished work can be hidden
+/// from it and its agents. The second upgrade reason (ADR 0075).
+export function atMemoryEdge(row: AccountIndexRow, now = Date.now()): boolean {
+  if (FREE.memoryDays === null || (row.summary?.closedTasks ?? 0) === 0) return false;
+  if (!ON_FREE.has(planView(row.summary, now).word)) return false;
+  return now - (row.summary?.firstSeen ?? row.createdAt) > FREE.memoryDays * DAY_MS;
+}
+
 /// The funnel counts of docs/SYNC_SUBSCRIPTION_SPEC.md §3.3, from server data.
 export function overview(rows: AccountIndexRow[], now = Date.now()) {
   const plans = rows.map((r) => planView(r.summary, now));
@@ -175,7 +193,9 @@ export function overview(rows: AccountIndexRow[], now = Date.now()) {
     activeThisWeek: count((r) => now - (seen(r) ?? 0) < WEEK_MS),
     activeThisMonth: count((r) => now - (seen(r) ?? 0) < 30 * DAY_MS),
     activated: count((r) => isActivated(r.summary)),
-    twoDevices: count((r) => (r.summary?.devices.length ?? 0) >= 2),
+    pastFreeDevices: count((r) => pastFreeDevices(r.summary)),
+    atMemoryEdge: count((r) => atMemoryEdge(r, now)),
+    reachedFreeLimit: count((r) => pastFreeDevices(r.summary) || atMemoryEdge(r, now)),
     withAgent: count((r) => (r.summary?.agents.length ?? 0) > 0),
     agentChangesWeek: rows.reduce((n, r) => n + (r.summary?.agentChangesWeek ?? 0), 0),
     // The last 7 days (ADR 0064 measurement), summed over every account.

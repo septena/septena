@@ -1,7 +1,7 @@
 import type { Env } from "../env.js";
 import { logEvent } from "../util.js";
 import { accountStoreFor, type AccountIndexRow } from "../store/AccountStore.js";
-import { deviceVersion, isActivated, lastSeen, marketingVersion, overview, planView, platformName, splitAccounts } from "./accounts.js";
+import { deviceVersion, isActivated, pastFreeDevices, lastSeen, marketingVersion, overview, planView, platformName, splitAccounts } from "./accounts.js";
 import type { LoopDay } from "../store/TaskStore.js";
 import { signupTotals } from "./signups.js";
 import { SETTINGS_REGISTRY } from "../generated/registries.js";
@@ -88,7 +88,7 @@ export function windowChange(series: number[], n = 7): { now: number; before: nu
 
 // ---- cohorts, clients, agents ----
 
-export interface Cohort { week: string; size: number; activated: number; activeWeek: number; twoDevices: number; plan: number }
+export interface Cohort { week: string; size: number; activated: number; activeWeek: number; pastFreeDevices: number; plan: number }
 
 /// Accounts by the week (Monday, UTC) they started, newest first.
 export function weeklyCohorts(rows: AccountIndexRow[], weeks = 8, now = Date.now()): Cohort[] {
@@ -101,7 +101,7 @@ export function weeklyCohorts(rows: AccountIndexRow[], weeks = 8, now = Date.now
   const out = new Map<string, Cohort>();
   for (let i = 0; i < weeks; i += 1) {
     const w = monday(now - i * 7 * DAY_MS);
-    out.set(w, { week: w, size: 0, activated: 0, activeWeek: 0, twoDevices: 0, plan: 0 });
+    out.set(w, { week: w, size: 0, activated: 0, activeWeek: 0, pastFreeDevices: 0, plan: 0 });
   }
   for (const r of rows) {
     const c = out.get(monday(r.createdAt));
@@ -109,7 +109,7 @@ export function weeklyCohorts(rows: AccountIndexRow[], weeks = 8, now = Date.now
     c.size += 1;
     if (isActivated(r.summary)) c.activated += 1;
     if (now - (lastSeen(r.summary) ?? 0) < 7 * DAY_MS) c.activeWeek += 1;
-    if ((r.summary?.devices.length ?? 0) >= 2) c.twoDevices += 1;
+    if (pastFreeDevices(r.summary)) c.pastFreeDevices += 1;
     if (planView(r.summary, now).word === "paid") c.plan += 1;
   }
   return [...out.values()];
