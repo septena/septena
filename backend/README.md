@@ -59,6 +59,27 @@ Columns added to `src/store/columns.ts` migrate themselves on the next object
 start (`addMissingColumnsSQL`); a new Durable Object class needs a
 `[[migrations]]` entry.
 
+## Lifecycle mails
+
+ADR 0076 decision 6 and #1232. `src/api/lifecycleMails.ts` sends three mails
+from `notify@septena.app`; the text is `registry/mails.json`.
+
+- Day 0, the welcome: once, when an email-code account is created
+  (`resolveOrCreateEmailAccount`).
+- Day 11 and day 14: the trial ends in three days, then the account is on
+  Free. The hourly cron reads the `lifecycle_due` schedule in `AccountStore`
+  (filled from the account summaries, so a moved trial end follows within a
+  day), decides from the account's own rows and stamps `mail.*SentAt` in its
+  `TaskStore` `meta` before it sends. Each mail goes at most once.
+- Only accounts with an email sign-in get mail. Apple, Google and Microsoft
+  sign-in store no readable address. Beta-code members and accounts with any
+  other active plan get none of the trial mails.
+- `/mail/unsubscribe/:token` (a signed `lm1.` token, one year) sets
+  `mail.optOutAt`. The trial mails carry `List-Unsubscribe` for one-click.
+- /admin, Plans: sent per mail per day, without the excluded accounts.
+- Kill switch: `LIFECYCLE_MAILS` in `wrangler.toml`. Any value but `"true"`
+  sends none.
+
 ## Identity shards
 
 ADR 0074 §1, §2, §5 and #1170. Identities (`provider:subject` to `userId`),

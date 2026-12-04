@@ -1,0 +1,243 @@
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { createTestAccountStore, createTestTaskStore, installWorkerTestHooks } from "./taskStoreHarness.ts";
+
+installWorkerTestHooks();
+
+// The lifecycle mails of a new account (ADR 0076 decision 6, #1232).
+
+const { sendWelcomeMail, sweepLifecycleMails, trialMailDue, lifecycleMail, unsubscribeUrl, unsubscribePage, unsubscribeSave } = await import("../src/api/lifecycleMails.ts");
+const { trialRow, grantRow } = await import("../src/entitlement/entitlement.ts");
+const { LIFECYCLE_MAILS, PLAN_LIMITS, PLAN_UI } = await import("../src/generated/registries.ts");
+const { lifecycleMailsSection } = await import("../src/admin/page.ts");
+const { Hono } = await import("hono");
+
+const ORIGIN = "https://api.septena.app";
+const DAY = 86_400_000;
+const HOUR = 3_600_000;
+const NO_STAMPS = { welcome: null, trialEnding: null, trialEnded: null, optOut: null };
+const SIGNING_KEY = Buffer.alloc(32, 9).toString("base64");
+
+async function harness(opts: { on?: string; excluded?: string } = {}) {
+  const { store: accounts } = await createTestAccountStore();
+  const tasks = new Map<string, Awaited<ReturnType<typeof createTestTaskStore>>["store"]>();
+  const map = new Map<string, string>();
+  const kv = { async get(k: string) { return map.get(k) ?? null; }, async put(k: string, v: string) { map.set(k, v); }, async delete(k: string) { map.delete(k); } };
+  const ns = (make: (id: string) => Promise<object>) => ({
+    idFromName: (name: string) => name,
+    get: (id: string) => new Proxy({}, {
+      get: (_t, prop: string) => async (...args: unknown[]) =>
+        ((await make(id)) as Record<string, (...a: unknown[]) => unknown>)[prop](...args),
+    }),
+  });
+  const taskStore = async (id: string) => {
+    if (!tasks.has(id)) tasks.set(id, (await createTestTaskStore()).store);
+    return tasks.get(id)!;
+  };
+  const mails: { to: string; subject: string; text: string; html: string; headers?: Record<string, string> }[] = [];
+  const env = {
+    API_PUBLIC_URL: ORIGIN, STATE: kv, TOKENS: kv, CLIENTS: kv, SESSION_SIGNING_KEY: SIGNING_KEY,
+    LIFECYCLE_MAILS: opts.on ?? "true", ADMIN_EXCLUDED_ACCOUNTS: opts.excluded,
+    TASK_STORE: ns(taskStore), ACCOUNT_STORE: ns(async () => accounts),
+    EMAIL: { async send(m: (typeof mails)[number]) { mails.push(m); } },
+  } as never;
+  /// An email-code account whose trial started at `startedAt`.
+  const account = async (email: string, startedAt: number) => {
+    const { userId } = await accounts.resolveOrCreateIdentity("email", email);
+    (await taskStore(userId)).startTrialOnce(trialRow(startedAt));
+    return userId;
+  };
+  return { env, accounts, taskStore, mails, account };
+}
+
+describe("lifecycle mail text", () => {
+  it("fills the plan limits from the registry and writes no dashes", () => {
+    const ending = lifecycleMail("trialEnding", { trialEndsAt: Date.UTC(2026, 11, 18), unsubscribeUrl: `${ORIGIN}/mail/unsubscribe/x` });
+    assert.match(ending.text, new RegExp(`${PLAN_LIMITS.account.memoryDays} days of memory`));
+    assert.match(ending.text, /one device/);
+    assert.match(ending.text, /18 December/);
+    assert.match(ending.text, /unsubscribe \(https:\/\/api\.septena\.app\/mail\/unsubscribe\/x\)/);
+    for (const kind of ["welcome", "trialEnding", "trialEnded"] as const) {
+      const m = lifecycleMail(kind, { trialEndsAt: Date.now(), unsubscribeUrl: "https://x" });
+      assert.doesNotMatch(m.text + m.subject, /[–—]|\{\w+\}|@/, kind);
+    }
+  });
+
+  it("puts the checkout notice in the day-14 mail while checkout is closed", () => {
+    const ended = lifecycleMail("trialEnded", { unsubscribeUrl: "https://x" });
+    assert.equal(ended.text.includes(PLAN_UI.checkout.notice), !PLAN_UI.checkout.open);
+    assert.match(ended.text, /septena\.app\/pricing/);
+  });
+
+  it("gives the welcome no unsubscribe line: it is transactional", () => {
+    assert.equal(LIFECYCLE_MAILS.mails.welcome.transactional, true);
+    const w = lifecycleMail("welcome");
+    assert.match(w.text, /septena\.app\/get/);
+    assert.match(w.text, /septena\.app\/agents/);
+    assert.match(w.text, /septena\.app\/help/);
+    assert.doesNotMatch(w.text, /unsubscribe/);
+  });
+});
+
+describe("trialMailDue", () => {
+  const now = Date.UTC(2026, 11, 20, 12);
+  const trialEndingAt = (end: number) => [{ ...trialRow(end - 14 * DAY), updatedAt: 0 }];
+
+  it("picks the day-11 mail from three days before the end, and the day-14 mail after it", () => {
+    assert.deepEqual(trialMailDue(trialEndingAt(now + 4 * DAY), NO_STAMPS, now).kind, null);
+    assert.equal(trialMailDue(trialEndingAt(now + 4 * DAY), NO_STAMPS, now).stage, 0);
+    assert.equal(trialMailDue(trialEndingAt(now + 2 * DAY), NO_STAMPS, now).kind, "trialEnding");
+    assert.equal(trialMailDue(trialEndingAt(now - HOUR), NO_STAMPS, now).kind, "trialEnded");
+    assert.equal(trialMailDue(trialEndingAt(now - 4 * DAY), NO_STAMPS, now).kind, null, "too late for the day-14 mail");
+  });
+
+  it("follows a moved trialEndsAt and skips a stamped mail", () => {
+    const moved = trialEndingAt(now - HOUR);
+    assert.equal(trialMailDue(moved, { ...NO_STAMPS, trialEnded: now - 1 }, now).kind, null);
+    assert.equal(trialMailDue(moved, { ...NO_STAMPS, trialEnding: null }, now).kind, "trialEnded", "a missed day-11 mail is not sent late");
+  });
+
+  it("sends nothing to an account with another active plan or an opt-out", () => {
+    const rows = [...trialEndingAt(now + DAY), { ...grantRow("grant:x", "pro", null, "beta", now), updatedAt: 0 }];
+    assert.deepEqual(trialMailDue(rows, NO_STAMPS, now), { kind: null, stage: 2, trialEndsAt: now + DAY });
+    assert.equal(trialMailDue(trialEndingAt(now + DAY), { ...NO_STAMPS, optOut: 1 }, now).kind, null);
+  });
+});
+
+describe("the welcome", () => {
+  it("goes once per account", async () => {
+    const h = await harness();
+    const id = await h.account("new@x.io", Date.now());
+    assert.equal(await sendWelcomeMail(h.env, id, "new@x.io"), true);
+    assert.equal(await sendWelcomeMail(h.env, id, "new@x.io"), false);
+    assert.equal(h.mails.length, 1);
+    assert.equal(h.mails[0].to, "new@x.io");
+    assert.equal(h.mails[0].subject, LIFECYCLE_MAILS.mails.welcome.subject);
+    assert.equal(h.mails[0].headers, undefined, "no unsubscribe header on the welcome");
+  });
+
+  it("goes to no beta-code member", async () => {
+    const h = await harness();
+    const id = await h.account("tester@x.io", Date.now());
+    const code = h.accounts.createBetaCode({ code: "FIRSTWAVE", label: "x", maxUses: 9, endsAt: null })!;
+    h.accounts.betaStartJoin("tester@x.io", "FIRSTWAVE");
+    h.accounts.betaFinishJoin("tester@x.io", code.id, "invited", "t1");
+    h.accounts.betaSetPlanLink("tester@x.io", "link-1", "hash-1");
+    h.accounts.betaLinkClaimed("link-1", id);
+    assert.equal(await sendWelcomeMail(h.env, id, "tester@x.io"), false);
+    assert.equal(h.mails.length, 0);
+  });
+
+  it("goes nowhere with the kill switch off", async () => {
+    const h = await harness({ on: "false" });
+    const id = await h.account("off@x.io", Date.now());
+    assert.equal(await sendWelcomeMail(h.env, id, "off@x.io"), false);
+    assert.equal(h.mails.length, 0);
+  });
+
+  it("counts per day for /admin, without the owner's account", async () => {
+    const h = await harness();
+    const a = await h.account("a@x.io", Date.now());
+    const owner = await h.account("owner@x.io", Date.now());
+    const h2 = { ...h, env: { ...(h.env as object), ADMIN_EXCLUDED_ACCOUNTS: owner } as never };
+    await sendWelcomeMail(h2.env, a, "a@x.io");
+    await sendWelcomeMail(h2.env, owner, "owner@x.io");
+    assert.equal(h.mails.length, 2);
+    const counts = h.accounts.lifecycleCounts("2000-01-01");
+    assert.deepEqual(counts.map((c) => [c.kind, c.n]), [["welcome", 1]]);
+    assert.match(lifecycleMailsSection(counts), /<td>1<\/td>/);
+    assert.doesNotMatch(lifecycleMailsSection(counts), /@/);
+  });
+});
+
+describe("the trial mails on the hourly cron", () => {
+  it("sends day 11 and day 14 once each as trialEndsAt moves back", async () => {
+    const h = await harness();
+    const now = Date.now();
+    const id = await h.account("trial@x.io", now - 12 * DAY);
+    h.accounts.scheduleLifecycle(id, now + 2 * DAY, now);
+    assert.equal(await sweepLifecycleMails(h.env, now), 1);
+    assert.equal(h.mails[0].subject, LIFECYCLE_MAILS.mails.trialEnding.subject);
+    assert.match(String(h.mails[0].headers?.["List-Unsubscribe"]), /^<https:\/\/api\.septena\.app\/mail\/unsubscribe\/lm1\./);
+    assert.equal(await sweepLifecycleMails(h.env, now + HOUR), 0, "once only");
+
+    // The test account's trial is moved back past its end.
+    (await h.taskStore(id)).putEntitlement({ ...trialRow(now - 14 * DAY - HOUR) }, "admin");
+    h.accounts.scheduleLifecycle(id, now - HOUR, now);
+    assert.equal(await sweepLifecycleMails(h.env, now), 1);
+    assert.equal(h.mails[1].subject, LIFECYCLE_MAILS.mails.trialEnded.subject);
+    assert.equal(await sweepLifecycleMails(h.env, now + HOUR), 0, "once only");
+    assert.equal(h.accounts.lifecycleStage(id)?.stage, 2);
+  });
+
+  it("finds a moved trialEndsAt through the account summary sweep", async () => {
+    const h = await harness();
+    const now = Date.now();
+    const id = await h.account("summary@x.io", now - 12 * DAY);
+    const summary = (await h.taskStore(id)).accountSummary(now);
+    h.accounts.saveSummaries([{ userId: id, summary }], now);
+    assert.equal(h.accounts.lifecycleStage(id)?.stage, 0);
+    assert.equal(await sweepLifecycleMails(h.env, now), 1);
+  });
+
+  it("skips accounts whose trial ended long ago, beta members and accounts with no address", async () => {
+    const h = await harness();
+    const now = Date.now();
+    const old = await h.account("old@x.io", now - 60 * DAY);
+    h.accounts.scheduleLifecycle(old, now - 46 * DAY, now);
+    assert.equal(h.accounts.lifecycleStage(old)?.stage, 2);
+
+    const tester = await h.account("tester@x.io", now - 12 * DAY);
+    const code = h.accounts.createBetaCode({ code: "FIRSTWAVE", label: "x", maxUses: 9, endsAt: null })!;
+    h.accounts.betaStartJoin("tester@x.io", "FIRSTWAVE");
+    h.accounts.betaFinishJoin("tester@x.io", code.id, "invited", "t1");
+    h.accounts.betaSetPlanLink("tester@x.io", "link-1", "hash-1");
+    h.accounts.betaLinkClaimed("link-1", tester);
+    h.accounts.scheduleLifecycle(tester, now + 2 * DAY, now);
+
+    const apple = (await h.accounts.resolveOrCreateIdentity("apple", "sub-1", "u_" + "a".repeat(43))).userId;
+    (await h.taskStore(apple)).startTrialOnce(trialRow(now - 12 * DAY));
+    h.accounts.scheduleLifecycle(apple, now + 2 * DAY, now);
+
+    assert.equal(await sweepLifecycleMails(h.env, now), 0);
+    assert.equal(h.mails.length, 0);
+  });
+
+  it("an account deleted before day 11 gets nothing", async () => {
+    const h = await harness();
+    const now = Date.now();
+    const id = await h.account("gone@x.io", now - 12 * DAY);
+    h.accounts.scheduleLifecycle(id, now + 2 * DAY, now);
+    h.accounts.deleteIdentitiesForUser(id);
+    assert.equal(h.accounts.lifecycleStage(id), null);
+    assert.equal(await sweepLifecycleMails(h.env, now), 0);
+  });
+});
+
+describe("the one-line unsubscribe", () => {
+  it("shows a button on GET, stores the opt-out on POST, and stops the trial mails", async () => {
+    const h = await harness();
+    const now = Date.now();
+    const id = await h.account("bye@x.io", now - 12 * DAY);
+    const url = await unsubscribeUrl(h.env, id, now);
+    const app = new Hono();
+    app.get("/mail/unsubscribe/:token", unsubscribePage as never);
+    app.post("/mail/unsubscribe/:token", unsubscribeSave as never);
+
+    const page = await app.fetch(new Request(url), h.env);
+    assert.equal(page.status, 200);
+    assert.match(await page.text(), new RegExp(LIFECYCLE_MAILS.unsubscribe.askButton));
+    assert.equal((await h.taskStore(id)).lifecycleState().stamps.optOut, null, "GET changes nothing");
+
+    const done = await app.fetch(new Request(url, { method: "POST", body: "List-Unsubscribe=One-Click", headers: { "Content-Type": "application/x-www-form-urlencoded" } }), h.env);
+    assert.equal(done.status, 200);
+    assert.notEqual((await h.taskStore(id)).lifecycleState().stamps.optOut, null);
+
+    h.accounts.scheduleLifecycle(id, now + 2 * DAY, now);
+    assert.equal(await sweepLifecycleMails(h.env, now), 0);
+    assert.deepEqual(h.accounts.lifecycleCounts("2000-01-01").map((c) => c.kind), ["unsubscribed"]);
+
+    const bad = await app.fetch(new Request(`${ORIGIN}/mail/unsubscribe/lm1.forged.sig`), h.env);
+    assert.equal(bad.status, 404);
+  });
+});

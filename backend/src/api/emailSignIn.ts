@@ -149,6 +149,10 @@ export async function resolveOrCreateEmailAccount(
     }
   }
   await grantBetaAtSignIn(env, userId, normalized, true);
+  // The day-0 welcome (ADR 0076). After the beta grant, so a tester gets
+  // none. A dynamic import, like the beta grant's, to keep the sign-in
+  // module out of an import loop.
+  if (created) await (await import("./lifecycleMails.js")).sendWelcomeMail(env, userId, normalized);
   return { userId, created };
 }
 

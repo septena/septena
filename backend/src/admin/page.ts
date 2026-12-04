@@ -76,6 +76,9 @@ export interface AdminView {
     /// The day-14 answers, with a masked address (spec §8).
     stories?: (BetaStory & { mask: string; answer: BetaAnswer | null })[];
   };
+  /// Lifecycle mails sent per UTC day and kind (ADR 0076 decision 6), on
+  /// the Plans page. Counts only; the owner's account is never counted.
+  lifecycleMails?: { day: string; kind: string; n: number }[];
   /// The one support queue (docs/SUPPORT_SPEC.md §11.5).
   feedback?: { items: QueueItem[]; counts: Record<QueueStatus, number>; status: QueueStatus | null };
 }
@@ -506,7 +509,20 @@ function plansPage(v: AdminView): string {
   <button class="primary">Make a link</button>
 </form>
 <div style="margin-top:14px">${table(["Label", "Plan", "Lasts", "Used", "State", "Made", "Accounts", ""], v.links.filter((l) => !l.label.startsWith(BETA_LINK_PREFIX)).map((l) => linkRow(l, v.uses)), "No links yet.")}</div>`,
-    "Close stops new people and keeps the plan for those who have it. Take back ends it. Beta testers’ own links are counted under Beta.");
+    "Close stops new people and keeps the plan for those who have it. Take back ends it. Beta testers’ own links are counted under Beta.")
+    + card("Lifecycle mails", lifecycleMailsSection(v.lifecycleMails ?? []),
+      "Mails sent to new accounts per day (UTC), the last 14 days. Only accounts with an email sign-in get them; beta testers get none.");
+}
+
+const LIFECYCLE_COLUMNS: [string, string][] = [["welcome", "Welcome"], ["trialEnding", "Trial ends in 3 days"], ["trialEnded", "On Free now"], ["unsubscribed", "Unsubscribed"]];
+
+export function lifecycleMailsSection(rows: { day: string; kind: string; n: number }[]): string {
+  const byDay = new Map<string, Record<string, number>>();
+  for (const r of rows) byDay.set(r.day, { ...(byDay.get(r.day) ?? {}), [r.kind]: r.n });
+  const days = [...byDay.keys()].sort().reverse();
+  return table(["Day", ...LIFECYCLE_COLUMNS.map(([, label]) => label)],
+    days.map((d) => `<tr><td>${esc(d)}</td>${LIFECYCLE_COLUMNS.map(([k]) => `<td>${byDay.get(d)![k] ?? 0}</td>`).join("")}</tr>`),
+    "No mails sent yet.");
 }
 
 /// The beta (ADR 0064): codes, the testers' activation and checklist, the
