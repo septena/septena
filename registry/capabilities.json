@@ -1013,10 +1013,13 @@
     "account.sign-in-google": {
       "title": "Sign in with Google (creates an account)",
       "agent": "none",
+      "docs": [
+        "web"
+      ],
       "ios": "planned",
       "ipados": "planned",
       "macos": "planned",
-      "web": "planned",
+      "web": "ships",
       "android": "planned",
       "windows": "planned",
       "linux": "planned",
