@@ -708,7 +708,7 @@
         "featureId": "agents.connector",
         "requires": "signedIn",
         "title": "Connect your agent",
-        "body": "Septena works with the agent you already use. You decide what it works on, and only you mark it done.",
+        "body": "Your agent can read your areas, projects and tasks, and work on the ones you hand it. New tasks it adds wait in your Inbox, and only you accept its finished work.",
         "choices": [
           {
             "id": "claude",
@@ -716,6 +716,13 @@
             "title": "Claude",
             "detail": "Find Septena in the Claude directory and add it.",
             "action": "openClaudeDirectory"
+          },
+          {
+            "id": "chatgpt",
+            "icon": "onboarding.agent",
+            "title": "ChatGPT",
+            "detail": "Copy the server address. In ChatGPT, add it as a custom connector in Settings.",
+            "action": "copyConnectorUrl"
           },
           {
             "id": "geminiCli",

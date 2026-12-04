@@ -1333,8 +1333,8 @@
         "label": "Set up your areas, projects, and tasks"
       },
       {
-        "id": "directoryDetail",
-        "label": "Find Septena in the {name} directory and add it."
+        "id": "connectDirectory",
+        "label": "Connect {name}"
       },
       {
         "id": "otherAgents",
@@ -2318,7 +2318,6 @@
         {
           "id": "directories",
           "header": "Connect your agent",
-          "footer": "Your agent can read your areas, projects and tasks, add new tasks, and work on the ones you hand it. New tasks wait in your Inbox. Finished work waits in Review until you accept it.",
           "visibility": "signedIn",
           "platforms": [
             "web"
