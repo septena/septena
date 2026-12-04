@@ -61,6 +61,8 @@ data class TaskPageBlock(
     val status: String?,
     /** At the inline depth the block shows only once the task's conversation has started. */
     val inlineWhenStarted: Boolean = false,
+    /** At the inline depth the block shows only when it has content or the person opened it (docs/TASK_DISCLOSURE_SPEC.md). */
+    val inlineWhenSet: Boolean = false,
     /**
      * The depths at which the block comes right after the header (`leadsAt`, ADR 0071):
      * at the review depth the conversation leads, so the question comes first.
@@ -83,6 +85,12 @@ data class TaskAttribute(
     val label: String,
     val featureId: String,
     val editOnly: Boolean,
+    /** Where it sits in the quick editor when it has no value: field, icon, folded, more or page (docs/TASK_DISCLOSURE_SPEC.md). */
+    val inline: String = "page",
+    /** The attribute whose picker holds this one (Deadline and Remind fold into When), or null. */
+    val foldsInto: String? = null,
+    /** The registry icon id. */
+    val icon: String = "",
 )
 
 /**
@@ -116,6 +124,17 @@ data class TaskRowSpec(
 
 /** One contiguous action group from a generated context menu. */
 data class RegistryMenuActionGroup(val actionIds: List<String>)
+
+/**
+ * One node of a registry context menu, nesting kept (docs/TASK_DISCLOSURE_SPEC.md §4):
+ * an action, a slot, a divider, or a submenu with its localized title and its own nodes.
+ */
+sealed interface RegistryMenuNode {
+    data class Action(val id: String) : RegistryMenuNode
+    data class Slot(val slot: String) : RegistryMenuNode
+    data object Divider : RegistryMenuNode
+    data class Submenu(val id: String, val title: String, val icon: String?, val items: List<RegistryMenuNode>) : RegistryMenuNode
+}
 
 /** Runtime view over the complete generated registries. No Android-only copy of product contracts. */
 object RegistryCatalog {
@@ -213,6 +232,30 @@ object RegistryCatalog {
         }
         if (current.isNotEmpty()) groups += RegistryMenuActionGroup(current.toList())
         return groups
+    }
+
+    /** The nodes of a registry context menu in declared order, submenus nested, titles localized. */
+    fun menuTree(id: String, languageTag: String = "en"): List<RegistryMenuNode> {
+        fun nodes(raw: List<JsonValue>): List<RegistryMenuNode> = raw.mapNotNull { value ->
+            val entry = value as? JsonValue.ObjectValue ?: return@mapNotNull null
+            when (entry.stringAt("kind")) {
+                "action" -> entry.stringAt("id")?.let { RegistryMenuNode.Action(it) }
+                "slot" -> entry.stringAt("slot")?.let { RegistryMenuNode.Slot(it) }
+                "divider" -> RegistryMenuNode.Divider
+                "submenu" -> {
+                    val submenuId = entry.stringAt("id") ?: return@mapNotNull null
+                    val title = entry.stringAt("title").orEmpty()
+                    RegistryMenuNode.Submenu(
+                        id = submenuId,
+                        title = localizedString(title, languageTag) ?: title,
+                        icon = entry.stringAt("icon"),
+                        items = nodes(entry.arrayAt("items").orEmpty()),
+                    )
+                }
+                else -> null
+            }
+        }
+        return nodes(document("actions").objectAt("contextMenus")?.arrayAt(id).orEmpty())
     }
 
     /** The title of a submenu in a registry context menu, localized. */
@@ -366,8 +409,41 @@ object RegistryCatalog {
                 label = localizedString(label, languageTag) ?: label,
                 featureId = fields.stringAt("featureId").orEmpty(),
                 editOnly = (fields.fields["editOnly"] as? JsonValue.BooleanValue)?.value == true,
+                inline = fields.stringAt("inline") ?: "page",
+                foldsInto = fields.stringAt("foldsInto"),
+                icon = fields.stringAt("icon").orEmpty(),
             )
         }
+
+    /**
+     * The attributes of one inline tier on [platform], in registry order
+     * (docs/TASK_DISCLOSURE_SPEC.md): `icon` attributes are the quick editor's
+     * add icons, `more` attributes sit in its ⋯ menu.
+     */
+    fun inlineAttributes(
+        tier: String,
+        platform: String = RegistryPlatformIds.ANDROID,
+        languageTag: String = "en",
+    ): List<TaskAttribute> =
+        taskAttributes(languageTag).filter { it.inline == tier && capabilityStatus(it.featureId, platform) != CAPABILITY_NOT_APPLICABLE }
+
+    /**
+     * The attributes folded into [host], in registry order. [withoutBoardRows]
+     * leaves out those the When picker already has a `taskDateBoard` row for (Repeat).
+     */
+    fun foldedAttributes(
+        host: String,
+        withoutBoardRows: Boolean = false,
+        platform: String = RegistryPlatformIds.ANDROID,
+        languageTag: String = "en",
+    ): List<TaskAttribute> {
+        val owned = dateBoardRowObjects().mapNotNull { row -> row.stringAt("action")?.let { actionOpensAttribute(it) } }.toSet()
+        return taskAttributes(languageTag).filter {
+            it.foldsInto == host &&
+                capabilityStatus(it.featureId, platform) != CAPABILITY_NOT_APPLICABLE &&
+                (!withoutBoardRows || it.id !in owned)
+        }
+    }
 
     /**
      * The rows under the day strip of [attribute]'s date board, in registry
@@ -423,6 +499,7 @@ object RegistryCatalog {
         platform: String = RegistryPlatformIds.ANDROID,
         languageTag: String = "en",
         conversationStarted: Boolean = false,
+        shownKinds: Set<String>? = null,
     ): List<TaskPageBlock> {
         val page = document("surfaces").objectAt(TASK_PAGE_KEY) ?: return emptyList()
         return page.arrayAt("blocks").orEmpty().mapNotNull { raw ->
@@ -435,7 +512,11 @@ object RegistryCatalog {
             val status = capabilityStatus(featureId, platform)
             if (status == CAPABILITY_NOT_APPLICABLE) return@mapNotNull null
             val inlineWhenStarted = (fields.fields["inlineWhenStarted"] as? JsonValue.BooleanValue)?.value == true
-            if (depth == TaskPageDepths.INLINE && inlineWhenStarted && !conversationStarted) return@mapNotNull null
+            if (depth == TaskPageDepths.INLINE && inlineWhenStarted && !conversationStarted && shownKinds?.contains(kind) != true) return@mapNotNull null
+            // docs/TASK_DISCLOSURE_SPEC.md: inline, an `inlineWhenSet` block shows only
+            // when it has content or the person opened it ([shownKinds]; null: no filter).
+            val inlineWhenSet = (fields.fields["inlineWhenSet"] as? JsonValue.BooleanValue)?.value == true
+            if (depth == TaskPageDepths.INLINE && inlineWhenSet && shownKinds != null && kind !in shownKinds) return@mapNotNull null
             TaskPageBlock(
                 id = id,
                 kind = kind,
@@ -446,6 +527,7 @@ object RegistryCatalog {
                 editOnly = (fields.fields["editOnly"] as? JsonValue.BooleanValue)?.value == true,
                 status = status,
                 inlineWhenStarted = inlineWhenStarted,
+                inlineWhenSet = inlineWhenSet,
                 leadsAt = fields.arrayAt("leadsAt").orEmpty().mapNotNull { it.stringValue() },
             )
         }

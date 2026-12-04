@@ -62,6 +62,19 @@ struct TaskAttributeBar: View {
   /// Off on the Do screen: the attribute cards go, and the checklist,
   /// attachments and references stay. Empty attachments and references hide.
   var showsAttributes: Bool = true
+  /// The block kinds this depth offers before the quick editor hides the
+  /// empty ones (docs/TASK_DISCLOSURE_SPEC.md §2). The quick editor's icons
+  /// and ⋯ items exist for these. nil: the same as the `shows…` flags.
+  var offeredKinds: Set<RegistryTaskPageBlockKind>? = nil
+  /// The `inlineWhenSet` blocks the person opened in the quick editor
+  /// (Checklist icon, Attachments in ⋯, Discuss). The composer passes them,
+  /// with `contentKinds`, to `taskPageBlocks(shownKinds:)`.
+  @Binding var revealedKinds: Set<RegistryTaskPageBlockKind>
+  /// The blocks that have content (steps, attachments, references), written
+  /// by the bar whenever it reads the task.
+  @Binding var contentKinds: Set<RegistryTaskPageBlockKind>
+  /// The task actions of the quick editor's ⋯ menu (the host's handlers).
+  var quickActions: TaskQuickActions? = nil
 
   /// The electives. Order, label and icon come from the registry
   /// (`registry/surfaces.json` `taskAttributes`, ADR 0020) so the AppKit
@@ -76,6 +89,24 @@ struct TaskAttributeBar: View {
     /// The change log: opens `TaskHistoryPanel` under the rail. Read-only.
     case history
     var id: Self { self }
+
+    /// The quick editor's add icons (`inline: "icon"`), in registry order.
+    static let inlineIcons: [Attribute] = RegistrySurfaces.inlineAttributes("icon", on: RegistryPlatform.current)
+      .compactMap { Attribute(rawValue: $0.id.rawValue) }
+    /// The quick editor's ⋯ attributes: the ones folded into When, then the
+    /// `more` tier. An attribute with no control here (Paste) has no case.
+    static let moreItems: [Attribute] = (RegistrySurfaces.foldedAttributes(into: .when, on: RegistryPlatform.current)
+      + RegistrySurfaces.inlineAttributes("more", on: RegistryPlatform.current))
+      .compactMap { Attribute(rawValue: $0.id.rawValue) }
+    /// The When picker's folded rows: Deadline and Remind (Repeat has a board row).
+    static let whenFolded: [Attribute] = RegistrySurfaces
+      .foldedAttributes(into: .when, withoutBoardRows: true, on: RegistryPlatform.current)
+      .compactMap { Attribute(rawValue: $0.id.rawValue) }
+
+    /// The action whose shortcut the ⋯ item shows (`opensAttribute`, Star).
+    var shortcutAction: RegistryActionID? {
+      self == .star ? .taskToggleStar : RegistryActions.action(opening: registryID)
+    }
 
     var registryID: RegistryTaskAttributeID {
       switch self {
@@ -142,6 +173,8 @@ struct TaskAttributeBar: View {
     }
   }
 
+  @Environment(DayClock.self) private var clock
+
   /// The currently expanded inline pill. On the rail never a picker pill (that
   /// presents a sheet); on the page, the picker open in its card.
   @State private var expanded: Attribute?
@@ -174,7 +207,11 @@ struct TaskAttributeBar: View {
        moveFocus: ((Bool) -> Void)? = nil,
        showsChecklist: Bool = true, showsAttachments: Bool = true,
        showsReferences: Bool = false, showsHistory: Bool = false, showsConversation: Bool = false,
-       leading: AnyView? = nil, layout: Layout = .rail, showsAttributes: Bool = true) {
+       leading: AnyView? = nil, layout: Layout = .rail, showsAttributes: Bool = true,
+       offeredKinds: Set<RegistryTaskPageBlockKind>? = nil,
+       revealedKinds: Binding<Set<RegistryTaskPageBlockKind>> = .constant([]),
+       contentKinds: Binding<Set<RegistryTaskPageBlockKind>> = .constant([]),
+       quickActions: TaskQuickActions? = nil) {
     _draft = draft
     self.areas = areas
     self.projects = projects
@@ -193,6 +230,10 @@ struct TaskAttributeBar: View {
     self.leading = leading
     self.layout = layout
     self.showsAttributes = showsAttributes
+    self.offeredKinds = offeredKinds
+    _revealedKinds = revealedKinds
+    _contentKinds = contentKinds
+    self.quickActions = quickActions
     _discussStarted = State(initialValue: discussTask?.conversation.hasStarted ?? true)
   }
 
@@ -208,10 +249,12 @@ struct TaskAttributeBar: View {
     .onAppear {
       reloadDiscussState()
       reloadSuggestions()
+      publishContentKinds()
     }
     .onReceive(NotificationCenter.default.publisher(for: .septenaTasksChanged)) { _ in
       reloadDiscussState()
       reloadSuggestions()
+      publishContentKinds()
       editRevision += 1
     }
     // A half-typed link is not a suggestion: wait for a pause.
@@ -348,7 +391,7 @@ struct TaskAttributeBar: View {
   }
 
   private func reloadSuggestions() {
-    guard showsReferences, let task = discussTask, task.deletedAt == nil else {
+    guard offers(.references), let task = discussTask, task.deletedAt == nil else {
       suggestions = []
       alsoIn = []
       return
@@ -374,67 +417,280 @@ struct TaskAttributeBar: View {
 
   private func railBody(edit: EditOnlyState?) -> some View {
     VStack(alignment: .leading, spacing: 10) {
-      // Steps sit open under the notes whenever the task has any, so opening a
-      // task shows its checklist without a tap. The pill only starts one.
-      if showsChecklist, let task = discussTask, checklistOpened || (edit?.stepsTotal ?? 0) > 0 {
+      // An `inlineWhenSet` block shows when it has content or the person
+      // opened it (docs/TASK_DISCLOSURE_SPEC.md §2). Steps sit open under the
+      // notes whenever the task has any, so opening a task shows its
+      // checklist without a tap. The Checklist icon starts one.
+      if inlineShows(.checklist, edit: edit), let task = discussTask {
         TaskChecklistPanel(taskID: task.id, addRequest: checklistAddRequest,
                            focus: $focus, moveFocus: moveFocus)
           .transition(.opacity.combined(with: .move(edge: .top)))
       }
 
-      if showsReferences, let task = discussTask, edit?.hasReferences == true {
-        TaskReferencesPanel(taskID: task.id)
+      if inlineShows(.attachments, edit: edit), let task = discussTask {
+        TaskAttachmentsPanel(taskID: task.id)
+          .transition(.opacity.combined(with: .move(edge: .top)))
       }
-      if showsReferences, let task = discussTask { suggestionChips(for: task) }
 
-      // Horizontal rail of icon + label capsules — scrolls sideways inside its
-      // bounded slot so the rail never widens its card past the screen. "Today"
-      // lives inside the When control rather than duplicating the rail.
-      ScrollView(.horizontal, showsIndicators: false) {
-        HStack(spacing: 8) {
-          if let leading { leading }
-          ForEach(Attribute.rail) { attr in
+      if inlineShows(.references, edit: edit), let task = discussTask {
+        TaskReferencesPanel(taskID: task.id,
+                            onAdd: TaskRefActions.canAdd && task.deletedAt == nil
+                              ? { addingReference = true } : nil)
+      }
+      if offers(.references), let task = discussTask { suggestionChips(for: task) }
+
+      // Set values as pills, then the add icons and ⋯ at the trailing edge
+      // (docs/TASK_DISCLOSURE_SPEC.md §1). The pills scroll sideways inside
+      // their slot so they never widen the card past the screen; the icons
+      // stay in the same place, set or not.
+      HStack(spacing: 8) {
+        ScrollView(.horizontal, showsIndicators: false) {
+          HStack(spacing: 8) {
+            if let leading { leading }
+            valuePills(edit: edit)
+          }
+          // Small inset so the capsule glass edge and focus ring don't clip
+          // against the scroll viewport's bounds.
+          .padding(.vertical, 2)
+          .padding(.horizontal, 1)
+        }
+        .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+
+        HStack(spacing: 2) {
+          ForEach(Attribute.inlineIcons) { attr in
             if shows(attr) {
-              AttributePill(icon: attr.icon(on: isSet(attr, edit: edit)),
-                            symbolMoment: attr.symbolMoment,
-                            leadingIcon: attr == .list ? listPillIcon : nil,
-                            label: attr.label,
-                            value: value(for: attr, edit: edit), isSet: isSet(attr, edit: edit),
-                            isActive: attr != .discuss && expanded == attr,
-                            isLoading: attr == .discuss && discussWorking,
-                            isFocused: focus == .pill(attr),
-                            accent: accent, neutral: neutral) { select(attr) }
+              RailIconButton(icon: attr.icon(on: iconIsOn(attr)), label: attr.label,
+                             isOn: iconIsOn(attr),
+                             isLoading: attr == .discuss && discussWorking,
+                             isFocused: focus == .pill(attr),
+                             accent: accent, neutral: neutral) { select(attr) }
                 .focused($focus, equals: .pill(attr))
                 .disabled(attr == .discuss && discussWorking)
             }
           }
+          moreMenu(edit: edit)
         }
-        // Small inset so the capsule glass edge and focus ring don't clip
-        // against the scroll viewport's bounds.
-        .padding(.vertical, 2)
-        .padding(.horizontal, 1)
       }
-      .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-      .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
 
       inlineEditor
     }
   }
 
+  /// The pills of the values that are set. An empty value is an icon or a ⋯
+  /// item, never a pill (docs/TASK_DISCLOSURE_SPEC.md §1 rule 1).
+  @ViewBuilder
+  private func valuePills(edit: EditOnlyState?) -> some View {
+    if whenGroupIsSet {
+      RailPill(isFocused: false, accent: accent, neutral: neutral,
+               accessibility: whenGroupSummary, action: { select(.when) }) {
+        whenGroupLabel
+      }
+    }
+    if isSet(.list, edit: edit), let name = value(for: .list, edit: edit) {
+      RailPill(isFocused: false, accent: accent, neutral: neutral,
+               accessibility: "\(Attribute.list.label): \(name)", action: { select(.list) }) {
+        HStack(spacing: 5) {
+          if let icon = listPillIcon { icon } else {
+            Image(systemName: Attribute.list.icon(on: true))
+              .font(.system(size: 13, weight: .semibold))
+          }
+          Text(railTruncated(name))
+        }
+      }
+    }
+    if shows(.tags), isSet(.tags, edit: edit), let names = value(for: .tags, edit: edit) {
+      RailPill(isFocused: false, accent: accent, neutral: neutral,
+               accessibility: "\(Attribute.tags.label): \(names)", action: { select(.tags) }) {
+        HStack(spacing: 5) {
+          Image(systemName: Attribute.tags.icon(on: true))
+            .font(.system(size: 13, weight: .semibold))
+          Text(railTruncated(names))
+        }
+      }
+    }
+    // Star left the header: a starred task shows a filled star pill (§1 rule 5).
+    if draft.starred {
+      RailPill(isFocused: false, accent: accent, neutral: neutral,
+               accessibility: RegistryActions.title(.taskToggleStar, .remove), action: { select(.star) }) {
+        Image(systemName: Attribute.star.icon(on: true))
+          .font(.system(size: 13, weight: .semibold))
+          .symbolMotion(.star, toggle: draft.starred)
+      }
+    }
+  }
+
+  /// When, Deadline, Remind or Repeat has a value: one pill sums them up.
+  private var whenGroupIsSet: Bool {
+    draft.scheduled != nil || draft.onToday || draft.startTime != nil
+      || draft.deadline != nil || draft.reminder != nil || draft.recurrence != nil
+  }
+
+  /// A deadline of today or earlier: the pill and the When picker row draw
+  /// it in the overdue red, as the row does.
+  private var deadlineIsDue: Bool {
+    guard let deadline = draft.deadline else { return false }
+    let today = Calendar.current.startOfDay(for: SeptenaDate.parse(clock.today) ?? clock.now)
+    return Calendar.current.startOfDay(for: deadline) <= today
+  }
+
+  /// The When pill: the When day and time, the deadline flag and date, a bell
+  /// for a reminder and the repeat mark (§1 rule 2).
+  private var whenGroupLabel: some View {
+    HStack(spacing: 5) {
+      if let when = value(for: .when, edit: nil) {
+        Image(systemName: Attribute.when.icon(on: true))
+          .font(.system(size: 13, weight: .semibold))
+        Text(when)
+      }
+      if let deadline = draft.deadline {
+        Image(systemName: Attribute.deadline.icon(on: true))
+          .font(.system(size: 13, weight: .semibold))
+          .foregroundStyle(deadlineIsDue ? Theme.overdueRed : Theme.inkPrimary)
+        Text(Self.dateLabel(deadline))
+          .foregroundStyle(deadlineIsDue ? Theme.overdueRed : Theme.inkPrimary)
+      }
+      if draft.reminder != nil {
+        Image(systemName: Attribute.reminder.icon(on: true))
+          .font(.system(size: 13, weight: .semibold))
+      }
+      if draft.recurrence != nil {
+        Image(systemName: Attribute.repeatRule.icon(on: true))
+          .font(.system(size: 13, weight: .semibold))
+      }
+    }
+  }
+
+  /// The When pill's spoken summary: each set attribute's label and value.
+  private var whenGroupSummary: String {
+    [Attribute.when, .deadline, .reminder, .repeatRule].compactMap { attr -> String? in
+      guard isSet(attr, edit: nil) else { return nil }
+      return value(for: attr, edit: nil).map { "\(attr.label): \($0)" } ?? attr.label
+    }.joined(separator: ", ")
+  }
+
+  /// An add icon draws filled while its block or value is there.
+  private func iconIsOn(_ attr: Attribute) -> Bool {
+    switch attr {
+    case .discuss: return revealedKinds.contains(.conversation) || discussStarted
+    case .checklist: return checklistOpened || (contentKinds.contains(.checklist))
+    default: return false
+    }
+  }
+
+  /// The quick editor's ⋯ menu: the folded and ⋯ attributes with their
+  /// shortcuts, then the task actions the page footer holds (§1 rule 4).
+  private func moreMenu(edit: EditOnlyState?) -> some View {
+    Menu {
+      RegistryMenuContent(nodes: moreMenuNodes(edit: edit))
+    } label: {
+      Image(systemName: "ellipsis")
+        .font(.system(size: 15, weight: .semibold))
+        .foregroundStyle(Theme.inkSecondary)
+        .frame(width: 34, height: 34)
+        .contentShape(Rectangle())
+    }
+    .menuIndicator(.hidden)
+    .buttonStyle(.plain)
+    .accessibilityLabel(RegistryActions.moreTitle)
+    .help(RegistryActions.moreTitle)
+  }
+
+  private func moreMenuNodes(edit: EditOnlyState?) -> [RegistryMenuNode] {
+    var nodes: [RegistryMenuNode] = []
+    for attr in Attribute.moreItems where shows(attr) {
+      let title = attr == .star
+        ? RegistryActions.title(.taskToggleStar, draft.starred ? .remove : .add)
+        : attr.label
+      nodes.append(.item(RegistryMenuEntry(
+        id: "attribute.\(attr.rawValue)", title: title, sfSymbol: attr.icon,
+        shortcut: attr.shortcutAction.flatMap(RegistryActions.shortcut(for:)),
+        perform: { select(attr) })))
+    }
+    if let task = discussTask, let actions = quickActions {
+      nodes.append(.divider(id: "more.actions"))
+      nodes += RegistryMenuResolver.resolve(
+        Self.quickActionItems,
+        bind: { id in actions.binding(id, task: task) },
+        slot: { id in id == "assignees" && task.status == .open ? SeptaskSharing.assigneeNodes([task]) : [] })
+    }
+    return RegistryMenuResolver.tidy(nodes)
+  }
+
+  /// The task actions of the ⋯ menu, in the order the page footer held them.
+  /// Titles, symbols, shortcuts and roles come from the registry actions;
+  /// Assign To is the row menu's own submenu (shared projects only).
+  private static let quickActionItems: [RegistryMenuItem] = {
+    func action(_ id: RegistryActionID) -> RegistryMenuItem {
+      RegistryMenuItem(kind: "action", id: id.rawValue, actionId: id, title: nil,
+                       sfSymbol: RegistryActions.sfSymbols[id], items: [])
+    }
+    func divider(_ id: String) -> RegistryMenuItem {
+      RegistryMenuItem(kind: "divider", id: id, actionId: nil, title: nil, sfSymbol: nil, items: [])
+    }
+    var items = [action(.taskWaitingOn)]
+    if let assign = RegistryActions.submenu("assign", in: .taskRow) { items.append(assign) }
+    items += [action(.taskDuplicate), action(.taskShare), divider("quick.open"),
+              action(.taskOpen), divider("quick.close"), action(.taskCancel), action(.taskDelete)]
+    return items
+  }()
+
   private var showsDiscuss: Bool {
     discussTask != nil && !discussStarted && OnDeviceAI.isAvailable
+  }
+
+  /// The block `kind` exists at this depth (before the quick editor hides
+  /// the empty ones).
+  private func offers(_ kind: RegistryTaskPageBlockKind) -> Bool {
+    if let offeredKinds { return offeredKinds.contains(kind) }
+    switch kind {
+    case .checklist: return showsChecklist
+    case .attachments: return showsAttachments
+    case .references: return showsReferences
+    default: return false
+    }
+  }
+
+  /// The quick editor draws an `inlineWhenSet` block: it has content, or the
+  /// person opened it. Read from the live task as well as the composer's
+  /// `shownKinds`, so a task with steps shows them on the first frame.
+  private func inlineShows(_ kind: RegistryTaskPageBlockKind, edit: EditOnlyState?) -> Bool {
+    guard offers(kind), discussTask != nil else { return false }
+    if revealedKinds.contains(kind) { return true }
+    switch kind {
+    case .checklist: return checklistOpened || (edit?.stepsTotal ?? 0) > 0
+    case .attachments: return (edit?.attachments ?? 0) > 0
+    case .references: return edit?.hasReferences == true
+    default: return false
+    }
+  }
+
+  /// Writes the blocks with content into `contentKinds` for the composer.
+  private func publishContentKinds() {
+    guard layout == .rail else { return }
+    var kinds: Set<RegistryTaskPageBlockKind> = []
+    if let task = discussTask {
+      let edit = EditOnlyState(task: task)
+      if edit.stepsTotal > 0 { kinds.insert(.checklist) }
+      if edit.attachments > 0 { kinds.insert(.attachments) }
+      if edit.hasReferences { kinds.insert(.references) }
+    }
+    if kinds != contentKinds { contentKinds = kinds }
   }
 
   /// Whether a pill is on the rail: edit-only pills need a saved task, and
   /// Discuss only shows before a conversation exists.
   private func shows(_ attr: Attribute) -> Bool {
     if attr == .discuss {
+      // The quick editor's Discuss icon stays in place: it opens the
+      // conversation, and starts it where the device can.
+      if layout == .rail { return discussTask != nil }
       // On the page the Discuss card stays once a thread exists: it holds it.
       if layout == .rows && showsConversation && discussTask != nil && discussStarted { return true }
       return showsDiscuss
     }
-    if attr == .checklist && !showsChecklist { return false }
-    if attr == .attachments && !showsAttachments { return false }
+    if attr == .checklist && !offers(.checklist) { return false }
+    if attr == .attachments && !offers(.attachments) { return false }
     if attr == .history && !(showsHistory && TaskHistory.isAvailable) { return false }
     return !attr.editOnly || discussTask != nil
   }
@@ -529,12 +785,8 @@ struct TaskAttributeBar: View {
 
   @ViewBuilder
   private var inlineEditor: some View {
-    // Attachments and History expand a panel under the rail. The checklist
-    // renders above the rail; the pickers open as sheets.
-    if expanded == .attachments, let task = discussTask {
-      TaskAttachmentsPanel(taskID: task.id)
-        .transition(.opacity.combined(with: .move(edge: .top)))
-    }
+    // History expands a panel under the rail. The checklist, attachments
+    // and references render above the rail; the pickers open as sheets.
     if expanded == .history, let task = discussTask {
       TaskHistoryPanel(taskID: task.id)
         .transition(.opacity.combined(with: .move(edge: .top)))
@@ -550,7 +802,8 @@ struct TaskAttributeBar: View {
 
   private func pickerDetents(_ attr: Attribute) -> Set<PresentationDetent> {
     switch attr {
-    case .when: DatePickerSheet.detents(showsRepeat: true, showsTime: true)
+    case .when: DatePickerSheet.detents(showsRepeat: true, showsTime: true,
+                                        foldedRows: Attribute.whenFolded.count)
     case .deadline: DatePickerSheet.detents(showsRepeat: false, showsTime: false)
     case .list: TaskPickerDetents.move
     default: TaskPickerDetents.standard
@@ -586,6 +839,21 @@ struct TaskAttributeBar: View {
             a11yAnimate(.snappy(duration: 0.22)) { expanded = .repeatRule }
           } else {
             pendingPicker = .repeatRule
+          }
+        },
+        // Deadline and Remind fold into When (docs/TASK_DISCLOSURE_SPEC.md §3):
+        // each row hands over to its own picker, as the Repeat row does.
+        folded: Attribute.whenFolded.map { attr in
+          TaskDateBoardFoldedRow(
+            id: attr.rawValue, symbol: attr.icon(on: isSet(attr, edit: nil)), title: attr.label,
+            value: value(for: attr, edit: nil),
+            isAlert: attr == .deadline && deadlineIsDue
+          ) {
+            if embedded {
+              a11yAnimate(.snappy(duration: 0.22)) { expanded = attr }
+            } else {
+              pendingPicker = attr
+            }
           }
         }
       ) { date in
@@ -634,7 +902,17 @@ struct TaskAttributeBar: View {
   /// a default) lives in each panel's `onAppear`, so this stays uniform.
   private func select(_ attr: Attribute) {
     if attr == .discuss {
+      // The quick editor opens the conversation block (`shownKinds`), and
+      // the device starts it where it can, as the Discuss pill did.
+      if layout == .rail {
+        a11yAnimate(.snappy(duration: 0.22)) { _ = revealedKinds.insert(.conversation) }
+      }
       startDiscuss()
+      return
+    }
+    // Attachments in ⋯: the block opens; its own control adds a file.
+    if attr == .attachments && layout == .rail {
+      a11yAnimate(.snappy(duration: 0.22)) { _ = revealedKinds.insert(.attachments) }
       return
     }
     if attr == .star {
@@ -650,6 +928,7 @@ struct TaskAttributeBar: View {
         || discussTask.map { EditOnlyState(task: $0).stepsTotal > 0 } == true
       a11yAnimate(.snappy(duration: 0.22)) {
         expanded = nil
+        revealedKinds.insert(.checklist)
         if showing { checklistAddRequest += 1 } else { checklistOpened = true }
       }
       return
@@ -685,7 +964,7 @@ struct TaskAttributeBar: View {
       return
     }
     discussStarted = SeptenaServices.shared.taskMutator.conversation(id: id)?.hasStarted ?? false
-    discussVisible = showsDiscuss
+    discussVisible = shows(.discuss)
   }
 
   /// "Today" / "Tomorrow" / "May 14" for a pill value.
@@ -754,91 +1033,120 @@ private struct AttributeRow: View {
   }
 }
 
-// MARK: - Pill
+// MARK: - Quick editor pills and icons
 
-private struct AttributePill: View {
-  let icon: String
-  var symbolMoment: SymbolMoment? = nil
-  var leadingIcon: AnyView? = nil
-  let label: String
-  let value: String?
-  let isSet: Bool
-  let isActive: Bool
-  var isLoading: Bool = false
-  /// The keyboard cursor is on this pill — draw the focus ring (the system ring
-  /// never shows with macOS keyboard navigation off).
+/// The host's task actions for the quick editor's ⋯ menu (Waiting On…,
+/// Duplicate, Share…, Open, Cancel, Delete). A nil handler leaves its item out.
+struct TaskQuickActions {
+  var waitingOn: ((SeptenaTask) -> Void)?
+  var duplicate: ((SeptenaTask) -> Void)?
+  var share: ((SeptenaTask) -> Void)?
+  var open: ((SeptenaTask) -> Void)?
+  var cancel: ((SeptenaTask) -> Void)?
+  var delete: ((SeptenaTask) -> Void)?
+
+  /// The registry binding for one ⋯ action on `task`. Waiting On… and
+  /// Cancel need an open task.
+  func binding(_ id: RegistryActionID, task: SeptenaTask) -> RegistryActionBinding? {
+    let isOpen = task.status == .open && task.deletedAt == nil
+    let handler: ((SeptenaTask) -> Void)?
+    switch id {
+    case .taskWaitingOn: handler = isOpen ? waitingOn : nil
+    case .taskDuplicate: handler = duplicate
+    case .taskShare: handler = share
+    case .taskOpen: handler = open
+    case .taskCancel: handler = isOpen ? cancel : nil
+    case .taskDelete: handler = delete
+    default: handler = nil
+    }
+    guard let handler else { return nil }
+    return RegistryActionBinding { handler(task) }
+  }
+}
+
+/// A long pill value (a list name, a tag) truncates at this many characters
+/// instead of making one pill eat the rail. The rail's horizontal scroll
+/// proposes no width, so a frame cap would not truncate; cut the string.
+private func railTruncated(_ text: String, max: Int = 24) -> String {
+  text.count > max ? String(text.prefix(max - 1)) + "…" : text
+}
+
+/// A value pill of the quick editor: the set value in a capsule. A tap opens
+/// its control.
+private struct RailPill<Content: View>: View {
   var isFocused: Bool = false
   let accent: Color
-  /// Monochrome rail (inline editor): filled/active circles wear a neutral gray
-  /// tint and the focus ring goes gray, so no section accent leaks into the
-  /// open editor. See `TaskAttributeBar.neutral`.
+  /// Monochrome rail (inline editor): see `TaskAttributeBar.neutral`.
   var neutral: Bool = false
+  let accessibility: String
   let action: () -> Void
+  @ViewBuilder let content: () -> Content
   @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
-  private static let height: CGFloat = 34
-  /// A long value (a list name, a tag) truncates at this many characters
-  /// instead of making one pill eat the rail. The rail's horizontal scroll
-  /// proposes no width, so a frame cap would not truncate; cut the string.
-  private static let maxChars = 24
-  private var shownText: String {
-    let text = value ?? label
-    return text.count > Self.maxChars ? String(text.prefix(Self.maxChars - 1)) + "…" : text
-  }
-
-  /// Capsule fill — flat surface, no floating-glass elevation shadow.
-  private var circleFill: Color {
-    guard isSet || isActive else { return Theme.mutedSurface }
-    if neutral {
-      return Theme.inkPrimary.opacity(isActive ? 0.16 : 0.11)
-    }
-    return accent.opacity(isActive ? 0.42 : 0.30)
-  }
-  private var ringColor: Color { neutral ? Theme.selectionNeutral : accent }
-
-  private var accessibleSummary: String {
-    if let value { return "\(label): \(value)" }
-    return label
-  }
+  private static var height: CGFloat { 34 }
+  private var tint: Color { neutral ? Theme.inkPrimary.opacity(0.12) : accent.opacity(0.22) }
+  private var fill: Color { neutral ? Theme.inkPrimary.opacity(0.11) : accent.opacity(0.30) }
 
   var body: some View {
     Button(action: action) {
-      // Icon + short label (the set value when there is one). An icon alone
-      // was too obscure; the rail scrolls, so pills keep their natural width.
-      HStack(spacing: 5) {
-        if isLoading {
-          ProgressView()
-            .controlSize(.mini)
-        } else if let leadingIcon {
-          leadingIcon
-        } else {
-          Image(systemName: icon)
-            .font(.system(size: 13, weight: .semibold))
-            .symbolMotion(symbolMoment, toggle: isSet)
-        }
-        Text(shownText)
-          .font(.subheadline.weight(.medium))
-          .lineLimit(1)
-      }
-      .foregroundStyle((isSet || isActive) ? Theme.inkPrimary : Theme.inkSecondary)
-      .padding(.horizontal, 12)
-      .frame(height: Self.height)
-      .contentShape(Capsule())
+      content()
+        .font(.subheadline.weight(.medium))
+        .lineLimit(1)
+        .foregroundStyle(Theme.inkPrimary)
+        .padding(.horizontal, 12)
+        .frame(height: Self.height)
+        .contentShape(Capsule())
     }
     .buttonStyle(.plain)
-    .modifier(AttributePillGlassBackground(
-      circleFill: circleFill,
-      tint: (isSet || isActive) ? (neutral ? Theme.inkPrimary.opacity(isActive ? 0.20 : 0.12) : accent.opacity(isActive ? 0.36 : 0.22)) : nil,
-      reduceTransparency: reduceTransparency
-    ))
+    .modifier(AttributePillGlassBackground(circleFill: fill, tint: tint,
+                                           reduceTransparency: reduceTransparency))
     .overlay {
       Capsule()
-        .strokeBorder(ringColor, lineWidth: 2)
+        .strokeBorder(neutral ? Theme.selectionNeutral : accent, lineWidth: 2)
         .opacity(isFocused ? 1 : 0)
         .allowsHitTesting(false)
     }
-    .accessibilityLabel(accessibleSummary)
-    .help(accessibleSummary)
+    .accessibilityLabel(accessibility)
+    .help(accessibility)
+  }
+}
+
+/// An add icon of the quick editor (`inline: "icon"`): the attribute's
+/// symbol, its label for assistive tech and as the tooltip.
+private struct RailIconButton: View {
+  let icon: String
+  let label: String
+  var isOn: Bool = false
+  var isLoading: Bool = false
+  /// The keyboard cursor is on this icon — draw the focus ring.
+  var isFocused: Bool = false
+  let accent: Color
+  var neutral: Bool = false
+  let action: () -> Void
+
+  var body: some View {
+    Button(action: action) {
+      Group {
+        if isLoading {
+          ProgressView().controlSize(.mini)
+        } else {
+          Image(systemName: icon)
+            .font(.system(size: 15, weight: .semibold))
+        }
+      }
+      .foregroundStyle(isOn ? Theme.inkPrimary : Theme.inkSecondary)
+      .frame(width: 34, height: 34)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .overlay {
+      Circle()
+        .strokeBorder(neutral ? Theme.selectionNeutral : accent, lineWidth: 2)
+        .opacity(isFocused ? 1 : 0)
+        .allowsHitTesting(false)
+    }
+    .accessibilityLabel(label)
+    .help(label)
   }
 }
 

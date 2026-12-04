@@ -25431,7 +25431,7 @@
       }
     },
     "More" : {
-      "comment" : "Generated from registry actions.contextMenus.task.rowGrouped.more.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry actions.contextMenus.task.row.more.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Most answers are in Help." : {
@@ -37760,7 +37760,7 @@
       }
     },
     "Set" : {
-      "comment" : "Generated from registry actions.contextMenus.task.rowGrouped.set.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry actions.contextMenus.task.row.set.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Set up my Septena areas, projects, and tasks by following https://api.septena.app/onboard.md" : {

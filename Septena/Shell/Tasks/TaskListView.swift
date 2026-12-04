@@ -2039,7 +2039,7 @@ struct TaskListView: View {
           Label(RegistryActions.title(.taskCancel, .plural), systemImage: "xmark.circle")
         }
       } label: {
-        Label("More", systemImage: "ellipsis.circle")
+        Label(RegistryActions.moreTitle, systemImage: "ellipsis.circle")
           .labelStyle(.iconOnly)
           .frame(width: 40, height: 38)
           .contentShape(Rectangle())
@@ -4771,7 +4771,19 @@ struct TaskListView: View {
         guard draftEditIds.contains(task.id) else { return }
         draftEditIds.remove(task.id)
         purgeDraftIfEmpty(id: task.id)
-      }
+      },
+      // The quick editor's ⋯ task actions: the row menu's handlers
+      // (docs/TASK_DISCLOSURE_SPEC.md §1 rule 4).
+      quickActions: TaskQuickActions(
+        waitingOn: { task in waitingTargetId = task.id },
+        duplicate: { task in duplicate([task.id]) },
+        share: { task in TaskSharePresenter.present([task]) },
+        open: { task in openPage(task) },
+        cancel: { task in applyCancel(task.id) },
+        delete: { task in
+          Haptics.warning()
+          applyDelete(task.id)
+        })
     )
     .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
     // No own card or screen margin: the surrounding `TaskCardChrome` slice paints

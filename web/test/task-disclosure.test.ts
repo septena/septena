@@ -33,7 +33,7 @@ test("inline, checklist, attachments and references show only when set or opened
 });
 
 test("the grouped row menu has few top items and nests setters and rare actions", () => {
-  const tree = ACTIONS_CATALOG.contextMenus["task.rowGrouped"];
+  const tree = ACTIONS_CATALOG.contextMenus["task.row"];
   const top = tree.filter((i) => i.kind !== "divider" && i.kind !== "slot");
   // Review rows (Accept, Send Back, Got It Back) are conditional; the rest is the menu.
   const always = top.filter((i) => !("id" in i) || !["task.acceptReview", "task.sendBackReview", "task.gotItBack"].includes(i.id));

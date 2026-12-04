@@ -1578,7 +1578,6 @@ enum RegistryActionID: String, CaseIterable, Hashable, Sendable {
 /// Canonical context-menu IDs (`registry/actions.json` `contextMenus`).
 enum RegistryContextMenuID: String, CaseIterable, Hashable, Sendable {
   case taskRow = "task.row"
-  case taskRowGrouped = "task.rowGrouped"
   case taskReference = "task.reference"
   case taskRecentlyDeleted = "task.recentlyDeleted"
   case taskFaded = "task.faded"
@@ -2077,30 +2076,6 @@ enum RegistryActions {
       RegistryMenuItem(kind: "action", id: "task.when", actionId: .taskWhen, title: RegistryL10n.t("When…"), sfSymbol: "calendar", items: []),
       RegistryMenuItem(kind: "submenu", id: "move", actionId: nil, title: RegistryL10n.t("Move"), sfSymbol: "folder", items: [RegistryMenuItem(kind: "slot", id: "sectionDestinations", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "divider", id: "divider.1", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "slot", id: "moveDestinations", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "divider", id: "divider.3", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "action", id: "task.move", actionId: .taskMove, title: RegistryL10n.t("Move…"), sfSymbol: "folder", items: [])]),
       RegistryMenuItem(kind: "submenu", id: "assign", actionId: nil, title: RegistryL10n.t("Assign To"), sfSymbol: "person", items: [RegistryMenuItem(kind: "slot", id: "assignees", actionId: nil, title: nil, sfSymbol: nil, items: [])]),
-      RegistryMenuItem(kind: "action", id: "task.tags", actionId: .taskTags, title: RegistryL10n.t("Tags…"), sfSymbol: "tag", items: []),
-      RegistryMenuItem(kind: "action", id: "task.deadline", actionId: .taskDeadline, title: RegistryL10n.t("Deadline…"), sfSymbol: "flag", items: []),
-      RegistryMenuItem(kind: "action", id: "task.toggleStar", actionId: .taskToggleStar, title: RegistryL10n.t("Toggle Star"), sfSymbol: "star", items: []),
-      RegistryMenuItem(kind: "divider", id: "divider.12", actionId: nil, title: nil, sfSymbol: nil, items: []),
-      RegistryMenuItem(kind: "action", id: "task.open", actionId: .taskOpen, title: RegistryL10n.t("Open"), sfSymbol: "arrow.up.left.and.arrow.down.right", items: []),
-      RegistryMenuItem(kind: "action", id: "task.addReference", actionId: .taskAddReference, title: RegistryL10n.t("Add Reference…"), sfSymbol: "link.badge.plus", items: []),
-      RegistryMenuItem(kind: "action", id: "task.duplicate", actionId: .taskDuplicate, title: RegistryL10n.t("Duplicate"), sfSymbol: "plus.square.on.square", items: []),
-      RegistryMenuItem(kind: "action", id: "task.share", actionId: .taskShare, title: RegistryL10n.t("Share…"), sfSymbol: "square.and.arrow.up", items: []),
-      RegistryMenuItem(kind: "action", id: "task.select", actionId: .taskSelect, title: RegistryL10n.t("Select"), sfSymbol: "checklist", items: []),
-      RegistryMenuItem(kind: "divider", id: "divider.18", actionId: nil, title: nil, sfSymbol: nil, items: []),
-      RegistryMenuItem(kind: "action", id: "task.toggleComplete", actionId: .taskToggleComplete, title: RegistryL10n.t("Mark as Complete"), sfSymbol: "checkmark.circle", items: []),
-      RegistryMenuItem(kind: "divider", id: "divider.20", actionId: nil, title: nil, sfSymbol: nil, items: []),
-      RegistryMenuItem(kind: "action", id: "task.delete", actionId: .taskDelete, title: RegistryL10n.t("Delete"), sfSymbol: "trash", items: []),
-    ],
-    .taskRowGrouped: [
-      RegistryMenuItem(kind: "action", id: "task.acceptReview", actionId: .taskAcceptReview, title: RegistryL10n.t("Accept"), sfSymbol: "checkmark.seal", items: []),
-      RegistryMenuItem(kind: "action", id: "task.sendBackReview", actionId: .taskSendBackReview, title: RegistryL10n.t("Send Back…"), sfSymbol: "arrowshape.turn.up.backward", items: []),
-      RegistryMenuItem(kind: "action", id: "task.gotItBack", actionId: .taskGotItBack, title: RegistryL10n.t("Got It Back"), sfSymbol: "arrow.uturn.backward.circle", items: []),
-      RegistryMenuItem(kind: "slot", id: "filingSuggestion", actionId: nil, title: nil, sfSymbol: nil, items: []),
-      RegistryMenuItem(kind: "divider", id: "divider.4", actionId: nil, title: nil, sfSymbol: nil, items: []),
-      RegistryMenuItem(kind: "action", id: "task.do", actionId: .taskDo, title: RegistryL10n.t("Do"), sfSymbol: "play.circle", items: []),
-      RegistryMenuItem(kind: "action", id: "task.when", actionId: .taskWhen, title: RegistryL10n.t("When…"), sfSymbol: "calendar", items: []),
-      RegistryMenuItem(kind: "submenu", id: "move", actionId: nil, title: RegistryL10n.t("Move"), sfSymbol: "folder", items: [RegistryMenuItem(kind: "slot", id: "sectionDestinations", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "divider", id: "divider.1", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "slot", id: "moveDestinations", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "divider", id: "divider.3", actionId: nil, title: nil, sfSymbol: nil, items: []), RegistryMenuItem(kind: "action", id: "task.move", actionId: .taskMove, title: RegistryL10n.t("Move…"), sfSymbol: "folder", items: [])]),
-      RegistryMenuItem(kind: "submenu", id: "assign", actionId: nil, title: RegistryL10n.t("Assign To"), sfSymbol: "person", items: [RegistryMenuItem(kind: "slot", id: "assignees", actionId: nil, title: nil, sfSymbol: nil, items: [])]),
       RegistryMenuItem(kind: "submenu", id: "set", actionId: nil, title: RegistryL10n.t("Set"), sfSymbol: "info.circle", items: [RegistryMenuItem(kind: "action", id: "task.deadline", actionId: .taskDeadline, title: RegistryL10n.t("Deadline…"), sfSymbol: "flag", items: []), RegistryMenuItem(kind: "action", id: "task.reminder", actionId: .taskReminder, title: RegistryL10n.t("Reminder…"), sfSymbol: "bell", items: []), RegistryMenuItem(kind: "action", id: "task.repeat", actionId: .taskRepeat, title: RegistryL10n.t("Repeat…"), sfSymbol: "arrow.clockwise", items: []), RegistryMenuItem(kind: "action", id: "task.tags", actionId: .taskTags, title: RegistryL10n.t("Tags…"), sfSymbol: "tag", items: []), RegistryMenuItem(kind: "action", id: "task.toggleStar", actionId: .taskToggleStar, title: RegistryL10n.t("Toggle Star"), sfSymbol: "star", items: [])]),
       RegistryMenuItem(kind: "divider", id: "divider.10", actionId: nil, title: nil, sfSymbol: nil, items: []),
       RegistryMenuItem(kind: "action", id: "task.open", actionId: .taskOpen, title: RegistryL10n.t("Open"), sfSymbol: "arrow.up.left.and.arrow.down.right", items: []),
@@ -2518,6 +2493,11 @@ struct RegistryTaskAttribute: Sendable, Hashable, Identifiable {
   let editOnly: Bool
   /// Pill text while the attribute's work runs (Discuss).
   let workingLabel: String?
+  /// Where the attribute sits in the quick editor when it has no value
+  /// (docs/TASK_DISCLOSURE_SPEC.md): field, icon, folded, more or page.
+  let inline: String
+  /// The attribute whose picker holds this one (Deadline and Remind fold into When).
+  let foldsInto: RegistryTaskAttributeID?
   var isPill: Bool { surfaceTier == "inline" || surfaceTier == "popover" }
   /// The attribute's symbol in its state: the filled variant while set or on.
   func sfSymbol(on: Bool) -> String { RegistryIcons.sfSymbol(for: iconId, on: on) }
@@ -2527,24 +2507,35 @@ struct RegistryTaskAttribute: Sendable, Hashable, Identifiable {
 
 enum RegistrySurfaces {
   static let taskAttributes: [RegistryTaskAttribute] = [
-    RegistryTaskAttribute(id: .paste, label: RegistryL10n.t("Paste"), iconId: "action.paste", sfSymbol: "doc.on.clipboard", commitContract: "pickCommits", surfaceTier: "chip", featureId: "capture.quick-entry", editOnly: false, workingLabel: nil),
-    RegistryTaskAttribute(id: .notes, label: RegistryL10n.t("Notes"), iconId: "action.notes", sfSymbol: "text.alignleft", commitContract: "closeCommits", surfaceTier: "field", featureId: "task.notes", editOnly: false, workingLabel: nil),
-    RegistryTaskAttribute(id: .when, label: RegistryL10n.t("When"), iconId: "action.when", sfSymbol: "calendar", commitContract: "pickCommits", surfaceTier: "popover", featureId: "task.when-deadline", editOnly: false, workingLabel: nil),
-    RegistryTaskAttribute(id: .deadline, label: RegistryL10n.t("Deadline"), iconId: "action.deadline", sfSymbol: "flag", commitContract: "pickCommits", surfaceTier: "popover", featureId: "task.when-deadline", editOnly: false, workingLabel: nil),
-    RegistryTaskAttribute(id: .reminder, label: RegistryL10n.t("Remind"), iconId: "action.reminder", sfSymbol: "bell", commitContract: "pickCommits", surfaceTier: "popover", featureId: "task.alerts", editOnly: false, workingLabel: nil),
-    RegistryTaskAttribute(id: .repeat, label: RegistryL10n.t("Repeat"), iconId: "action.repeat", sfSymbol: "arrow.clockwise", commitContract: "closeCommits", surfaceTier: "popover", featureId: "task.repeat", editOnly: false, workingLabel: nil),
-    RegistryTaskAttribute(id: .star, label: RegistryL10n.t("Star"), iconId: "action.star", sfSymbol: "star", commitContract: "pickCommits", surfaceTier: "inline", featureId: "lists.starred", editOnly: false, workingLabel: nil),
-    RegistryTaskAttribute(id: .list, label: RegistryL10n.t("List"), iconId: "action.move", sfSymbol: "folder", commitContract: "pickCommits", surfaceTier: "popover", featureId: "places.projects", editOnly: false, workingLabel: nil),
-    RegistryTaskAttribute(id: .tags, label: RegistryL10n.t("Tags"), iconId: "action.tag", sfSymbol: "tag", commitContract: "pickCommits", surfaceTier: "popover", featureId: "task.tags", editOnly: true, workingLabel: nil),
-    RegistryTaskAttribute(id: .checklist, label: RegistryL10n.t("Checklist"), iconId: "action.checklist", sfSymbol: "checklist", commitContract: "pickCommits", surfaceTier: "inline", featureId: "task.checklists", editOnly: true, workingLabel: nil),
-    RegistryTaskAttribute(id: .attachments, label: RegistryL10n.t("Attachments"), iconId: "action.attachment", sfSymbol: "paperclip", commitContract: "pickCommits", surfaceTier: "inline", featureId: "task.attachments", editOnly: true, workingLabel: nil),
-    RegistryTaskAttribute(id: .discuss, label: RegistryL10n.t("Discuss"), iconId: "action.discuss", sfSymbol: "bubble.left.and.bubble.right", commitContract: "closeCommits", surfaceTier: "inline", featureId: "ai.discuss", editOnly: true, workingLabel: RegistryL10n.t("Thinking…")),
-    RegistryTaskAttribute(id: .history, label: RegistryL10n.t("History"), iconId: "action.history", sfSymbol: "clock.arrow.circlepath", commitContract: "pickCommits", surfaceTier: "inline", featureId: "task.history", editOnly: true, workingLabel: nil),
+    RegistryTaskAttribute(id: .paste, label: RegistryL10n.t("Paste"), iconId: "action.paste", sfSymbol: "doc.on.clipboard", commitContract: "pickCommits", surfaceTier: "chip", featureId: "capture.quick-entry", editOnly: false, workingLabel: nil, inline: "more", foldsInto: nil),
+    RegistryTaskAttribute(id: .notes, label: RegistryL10n.t("Notes"), iconId: "action.notes", sfSymbol: "text.alignleft", commitContract: "closeCommits", surfaceTier: "field", featureId: "task.notes", editOnly: false, workingLabel: nil, inline: "field", foldsInto: nil),
+    RegistryTaskAttribute(id: .when, label: RegistryL10n.t("When"), iconId: "action.when", sfSymbol: "calendar", commitContract: "pickCommits", surfaceTier: "popover", featureId: "task.when-deadline", editOnly: false, workingLabel: nil, inline: "icon", foldsInto: nil),
+    RegistryTaskAttribute(id: .deadline, label: RegistryL10n.t("Deadline"), iconId: "action.deadline", sfSymbol: "flag", commitContract: "pickCommits", surfaceTier: "popover", featureId: "task.when-deadline", editOnly: false, workingLabel: nil, inline: "folded", foldsInto: .when),
+    RegistryTaskAttribute(id: .reminder, label: RegistryL10n.t("Remind"), iconId: "action.reminder", sfSymbol: "bell", commitContract: "pickCommits", surfaceTier: "popover", featureId: "task.alerts", editOnly: false, workingLabel: nil, inline: "folded", foldsInto: .when),
+    RegistryTaskAttribute(id: .repeat, label: RegistryL10n.t("Repeat"), iconId: "action.repeat", sfSymbol: "arrow.clockwise", commitContract: "closeCommits", surfaceTier: "popover", featureId: "task.repeat", editOnly: false, workingLabel: nil, inline: "folded", foldsInto: .when),
+    RegistryTaskAttribute(id: .star, label: RegistryL10n.t("Star"), iconId: "action.star", sfSymbol: "star", commitContract: "pickCommits", surfaceTier: "inline", featureId: "lists.starred", editOnly: false, workingLabel: nil, inline: "more", foldsInto: nil),
+    RegistryTaskAttribute(id: .list, label: RegistryL10n.t("List"), iconId: "action.move", sfSymbol: "folder", commitContract: "pickCommits", surfaceTier: "popover", featureId: "places.projects", editOnly: false, workingLabel: nil, inline: "more", foldsInto: nil),
+    RegistryTaskAttribute(id: .tags, label: RegistryL10n.t("Tags"), iconId: "action.tag", sfSymbol: "tag", commitContract: "pickCommits", surfaceTier: "popover", featureId: "task.tags", editOnly: true, workingLabel: nil, inline: "icon", foldsInto: nil),
+    RegistryTaskAttribute(id: .checklist, label: RegistryL10n.t("Checklist"), iconId: "action.checklist", sfSymbol: "checklist", commitContract: "pickCommits", surfaceTier: "inline", featureId: "task.checklists", editOnly: true, workingLabel: nil, inline: "icon", foldsInto: nil),
+    RegistryTaskAttribute(id: .attachments, label: RegistryL10n.t("Attachments"), iconId: "action.attachment", sfSymbol: "paperclip", commitContract: "pickCommits", surfaceTier: "inline", featureId: "task.attachments", editOnly: true, workingLabel: nil, inline: "more", foldsInto: nil),
+    RegistryTaskAttribute(id: .discuss, label: RegistryL10n.t("Discuss"), iconId: "action.discuss", sfSymbol: "bubble.left.and.bubble.right", commitContract: "closeCommits", surfaceTier: "inline", featureId: "ai.discuss", editOnly: true, workingLabel: RegistryL10n.t("Thinking…"), inline: "icon", foldsInto: nil),
+    RegistryTaskAttribute(id: .history, label: RegistryL10n.t("History"), iconId: "action.history", sfSymbol: "clock.arrow.circlepath", commitContract: "pickCommits", surfaceTier: "inline", featureId: "task.history", editOnly: true, workingLabel: nil, inline: "page", foldsInto: nil),
   ]
   /// The pills that show on `platform`, in rail order (every attribute except
   /// fields and chips, whose capability ships there).
   static func taskAttributePills(on platform: String) -> [RegistryTaskAttribute] {
     taskAttributes.filter { $0.isPill && $0.applies(to: platform) }
+  }
+  /// The attributes of one inline tier on `platform`, in registry order (docs/TASK_DISCLOSURE_SPEC.md).
+  static func inlineAttributes(_ tier: String, on platform: String) -> [RegistryTaskAttribute] {
+    taskAttributes.filter { $0.inline == tier && $0.applies(to: platform) }
+  }
+  /// The attributes that already have a When picker row of their own (`taskDateBoard`).
+  static let dateBoardOwnedAttributes: Set<RegistryTaskAttributeID> = [.repeat]
+  /// The attributes folded into `host`, in registry order. `withoutBoardRows`:
+  /// leave out those the When picker already has a row for (Repeat).
+  static func foldedAttributes(into host: RegistryTaskAttributeID, withoutBoardRows: Bool = false, on platform: String) -> [RegistryTaskAttribute] {
+    taskAttributes.filter { $0.foldsInto == host && $0.applies(to: platform) && (!withoutBoardRows || !dateBoardOwnedAttributes.contains($0.id)) }
   }
   /// The attribute with `id`.
   static func taskAttribute(_ id: RegistryTaskAttributeID) -> RegistryTaskAttribute {
@@ -2561,24 +2552,28 @@ enum RegistrySurfaces {
   }
   /// The task page (`surfaces.json` `taskPage`, ADR 0029) in block order.
   static let taskPageBlocks: [RegistryTaskPageBlock] = [
-    RegistryTaskPageBlock(id: "taskPage.header", kind: .header, depths: [.inline, .page, .review], label: nil, attributeId: nil, featureId: "lists.today", editOnly: false, inlineWhenStarted: false, leadsAt: []),
-    RegistryTaskPageBlock(id: "taskPage.notes", kind: .notes, depths: [.inline, .page, .review], label: RegistryL10n.t("Notes"), attributeId: .notes, featureId: "task.notes", editOnly: false, inlineWhenStarted: false, leadsAt: []),
-    RegistryTaskPageBlock(id: "taskPage.attributes", kind: .attributes, depths: [.inline, .page], label: nil, attributeId: nil, featureId: "lists.today", editOnly: false, inlineWhenStarted: false, leadsAt: []),
-    RegistryTaskPageBlock(id: "taskPage.checklist", kind: .checklist, depths: [.inline, .page], label: RegistryL10n.t("Checklist"), attributeId: .checklist, featureId: "task.checklists", editOnly: true, inlineWhenStarted: false, leadsAt: []),
-    RegistryTaskPageBlock(id: "taskPage.attachments", kind: .attachments, depths: [.inline, .page], label: RegistryL10n.t("Attachments"), attributeId: .attachments, featureId: "task.attachments", editOnly: true, inlineWhenStarted: false, leadsAt: []),
-    RegistryTaskPageBlock(id: "taskPage.references", kind: .references, depths: [.inline, .page], label: RegistryL10n.t("References"), attributeId: nil, featureId: "task.references", editOnly: true, inlineWhenStarted: false, leadsAt: []),
-    RegistryTaskPageBlock(id: "taskPage.conversation", kind: .conversation, depths: [.inline, .page, .review], label: RegistryL10n.t("Conversation"), attributeId: nil, featureId: "ai.discuss", editOnly: true, inlineWhenStarted: true, leadsAt: [.review]),
-    RegistryTaskPageBlock(id: "taskPage.provenance", kind: .provenance, depths: [.page, .review], label: RegistryL10n.t("Added by"), attributeId: nil, featureId: "task.provenance", editOnly: true, inlineWhenStarted: false, leadsAt: []),
-    RegistryTaskPageBlock(id: "taskPage.history", kind: .history, depths: [.page], label: RegistryL10n.t("History"), attributeId: .history, featureId: "task.history", editOnly: true, inlineWhenStarted: false, leadsAt: []),
+    RegistryTaskPageBlock(id: "taskPage.header", kind: .header, depths: [.inline, .page, .review], label: nil, attributeId: nil, featureId: "lists.today", editOnly: false, inlineWhenStarted: false, inlineWhenSet: false, leadsAt: []),
+    RegistryTaskPageBlock(id: "taskPage.notes", kind: .notes, depths: [.inline, .page, .review], label: RegistryL10n.t("Notes"), attributeId: .notes, featureId: "task.notes", editOnly: false, inlineWhenStarted: false, inlineWhenSet: false, leadsAt: []),
+    RegistryTaskPageBlock(id: "taskPage.attributes", kind: .attributes, depths: [.inline, .page], label: nil, attributeId: nil, featureId: "lists.today", editOnly: false, inlineWhenStarted: false, inlineWhenSet: false, leadsAt: []),
+    RegistryTaskPageBlock(id: "taskPage.checklist", kind: .checklist, depths: [.inline, .page], label: RegistryL10n.t("Checklist"), attributeId: .checklist, featureId: "task.checklists", editOnly: true, inlineWhenStarted: false, inlineWhenSet: true, leadsAt: []),
+    RegistryTaskPageBlock(id: "taskPage.attachments", kind: .attachments, depths: [.inline, .page], label: RegistryL10n.t("Attachments"), attributeId: .attachments, featureId: "task.attachments", editOnly: true, inlineWhenStarted: false, inlineWhenSet: true, leadsAt: []),
+    RegistryTaskPageBlock(id: "taskPage.references", kind: .references, depths: [.inline, .page], label: RegistryL10n.t("References"), attributeId: nil, featureId: "task.references", editOnly: true, inlineWhenStarted: false, inlineWhenSet: true, leadsAt: []),
+    RegistryTaskPageBlock(id: "taskPage.conversation", kind: .conversation, depths: [.inline, .page, .review], label: RegistryL10n.t("Conversation"), attributeId: nil, featureId: "ai.discuss", editOnly: true, inlineWhenStarted: true, inlineWhenSet: false, leadsAt: [.review]),
+    RegistryTaskPageBlock(id: "taskPage.provenance", kind: .provenance, depths: [.page, .review], label: RegistryL10n.t("Added by"), attributeId: nil, featureId: "task.provenance", editOnly: true, inlineWhenStarted: false, inlineWhenSet: false, leadsAt: []),
+    RegistryTaskPageBlock(id: "taskPage.history", kind: .history, depths: [.page], label: RegistryL10n.t("History"), attributeId: .history, featureId: "task.history", editOnly: true, inlineWhenStarted: false, inlineWhenSet: false, leadsAt: []),
   ]
   /// The blocks a host renders at `depth` on `platform`, in order. A create
   /// (no saved task yet) passes `isEditing: false` to drop `editOnly` blocks. At the
   /// inline depth an `inlineWhenStarted` block shows only once the task's
-  /// conversation has started (`conversationStarted`).
-  static func taskPageBlocks(_ depth: RegistryTaskPageDepth, on platform: String, isEditing: Bool = true, conversationStarted: Bool = false) -> [RegistryTaskPageBlock] {
+  /// conversation has started (`conversationStarted`) or the person opened it.
+  /// `shownKinds` (docs/TASK_DISCLOSURE_SPEC.md): at the inline depth an
+  /// `inlineWhenSet` block shows only when its kind is in the set (it has content
+  /// or the person opened it). nil: no filter.
+  static func taskPageBlocks(_ depth: RegistryTaskPageDepth, on platform: String, isEditing: Bool = true, conversationStarted: Bool = false, shownKinds: Set<RegistryTaskPageBlockKind>? = nil) -> [RegistryTaskPageBlock] {
     let shown = taskPageBlocks.filter {
       $0.depths.contains(depth) && $0.applies(to: platform) && (isEditing || !$0.editOnly)
-        && (depth != .inline || !$0.inlineWhenStarted || conversationStarted)
+        && (depth != .inline || !$0.inlineWhenStarted || conversationStarted || shownKinds?.contains($0.kind) == true)
+        && (depth != .inline || !$0.inlineWhenSet || shownKinds == nil || shownKinds?.contains($0.kind) == true)
     }
     // A block that `leadsAt` this depth moves up, right after the header
     // (docs/AGENT_QUESTIONS_SPEC.md §2: the question comes first).
@@ -2781,6 +2776,8 @@ struct RegistryTaskPageBlock: Sendable, Hashable, Identifiable {
   let editOnly: Bool
   /// At the inline depth, the block shows only once the conversation has started.
   let inlineWhenStarted: Bool
+  /// At the inline depth, the block shows only when it has content or the person opened it.
+  let inlineWhenSet: Bool
   /// At these depths the block comes right after the header.
   let leadsAt: [RegistryTaskPageDepth]
   /// The block shows on `platform` when its capability ships there (ADR 0015).

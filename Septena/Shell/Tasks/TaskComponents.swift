@@ -1370,6 +1370,10 @@ struct TaskDateBoard: View {
   var onRepeat: (() -> Void)? = nil
   /// When only: opens the time controls. The row hides when nil.
   var onAddTime: (() -> Void)? = nil
+  /// When only: one row per attribute folded into When that has no board row
+  /// of its own (Deadline, Remind; docs/TASK_DISCLOSURE_SPEC.md §3). They
+  /// close the refine group, before Clear.
+  var folded: [TaskDateBoardFoldedRow] = []
   let onToday: () -> Void
   let onPick: (Date) -> Void
   let onClear: () -> Void
@@ -1399,18 +1403,59 @@ struct TaskDateBoard: View {
       .padding(.bottom, 6)
 
       VStack(spacing: 0) {
-        ForEach(Array(visibleRows.enumerated()), id: \.element.id) { index, row in
+        let entries = boardEntries
+        ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
           // The strip opens the first group, so a divider goes only where
           // the group changes.
-          let previous = index == 0 ? RegistryDateBoardGroup.pick : visibleRows[index - 1].group
-          if row.group != previous {
+          let previous = index == 0 ? RegistryDateBoardGroup.pick : entries[index - 1].group
+          if entry.group != previous {
             Hairline(leadingInset: 0)
               .padding(.vertical, 4)
           }
-          boardRow(row)
+          switch entry {
+          case .registry(let row):
+            boardRow(row)
+          case .folded(let row):
+            TaskDateBoardRow(symbol: row.symbol, title: row.title,
+                             value: row.value, valueIsAlert: row.isAlert) {
+              Haptics.press()
+              row.action()
+            }
+          }
         }
       }
     }
+  }
+
+  /// One line of the board under the strip: a registry row or a folded
+  /// attribute's row.
+  private enum BoardEntry: Identifiable {
+    case registry(RegistryDateBoardRow)
+    case folded(TaskDateBoardFoldedRow)
+
+    var id: String {
+      switch self {
+      case .registry(let row): return row.id
+      case .folded(let row): return "folded.\(row.id)"
+      }
+    }
+
+    var group: RegistryDateBoardGroup {
+      switch self {
+      case .registry(let row): return row.group
+      case .folded: return .refine
+      }
+    }
+  }
+
+  /// The visible registry rows with the folded rows at the end of the refine
+  /// group, before the remove group (Clear).
+  private var boardEntries: [BoardEntry] {
+    var entries = visibleRows.map(BoardEntry.registry)
+    guard !folded.isEmpty else { return entries }
+    let at = entries.firstIndex { $0.group == .remove } ?? entries.endIndex
+    entries.insert(contentsOf: folded.map(BoardEntry.folded), at: at)
+    return entries
   }
 
   /// The registry rows this board can act on. A group with no rows draws no
@@ -1533,6 +1578,10 @@ struct TaskDateBoardRow: View {
 
   let symbol: String
   let title: String
+  /// A folded attribute's current value, drawn at the trailing edge.
+  var value: String? = nil
+  /// The value is due (a deadline of today or earlier): the overdue red.
+  var valueIsAlert: Bool = false
   var active: Bool = false
   let action: () -> Void
 
@@ -1540,7 +1589,13 @@ struct TaskDateBoardRow: View {
     Button(action: action) {
       HStack(spacing: 0) {
         TaskDateBoardRowLabel(symbol: symbol, title: title)
-        Spacer(minLength: 0)
+        Spacer(minLength: 8)
+        if let value {
+          Text(value)
+            .scaledFont(size: 15)
+            .foregroundStyle(valueIsAlert ? Theme.overdueRed : Theme.inkSecondary)
+            .lineLimit(1)
+        }
       }
       .padding(.horizontal, Self.horizontalPadding)
       .padding(.vertical, Self.verticalPadding)
@@ -1550,6 +1605,18 @@ struct TaskDateBoardRow: View {
     .buttonStyle(.plain)
     .accessibilityAddTraits(active ? .isSelected : [])
   }
+}
+
+/// A row of the When picker for an attribute folded into When (Deadline,
+/// Remind; `RegistrySurfaces.foldedAttributes(into: .when, withoutBoardRows: true)`).
+/// Activating it hands over to the attribute's own picker.
+struct TaskDateBoardFoldedRow: Identifiable {
+  let id: String
+  let symbol: String
+  let title: String
+  let value: String?
+  var isAlert: Bool = false
+  let action: () -> Void
 }
 
 /// A row's symbol and title, shared with the open time controls.

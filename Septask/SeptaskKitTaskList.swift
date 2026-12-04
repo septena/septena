@@ -4253,7 +4253,10 @@ final class SeptaskKitTaskListController: NSViewController {
       // under the Repeat row instead (the iOS task page does the same).
       onRepeat: kind == .when && tasks == nil ? { [weak self] in
         self?.presentRecurrencePanel(anchor: anchor?.inlineSibling(attribute: .repeat) ?? anchor)
-      } : nil
+      } : nil,
+      folded: kind == .when && tasks == nil
+        ? foldedWhenRows(selection: selection, anchor: anchor, marksCurrent: marksCurrent)
+        : []
     ) { [weak self] date, today in
       guard let self else { return }
       // Read the rows again from the store: a time-slot change in the same
@@ -4299,6 +4302,35 @@ final class SeptaskKitTaskListController: NSViewController {
       // The inspector shows the new date when it opened this picker.
       self.onStoreChanged?()
     }
+  }
+
+  /// The When picker's rows for the attributes that fold into it and have no
+  /// board row of their own (registry `foldsInto`, docs/TASK_DISCLOSURE_SPEC.md
+  /// §3): Deadline and Remind. Each opens its own picker, so one attribute
+  /// keeps one picker. A value shows only when every selected row agrees.
+  private func foldedWhenRows(selection: [SeptenaTask], anchor: KitSurfaceAnchor?,
+                              marksCurrent: Bool) -> [SeptaskKitDatePopover.FoldedRow] {
+    RegistrySurfaces.foldedAttributes(into: .when, withoutBoardRows: true, on: RegistryPlatform.current)
+      .compactMap { attribute in
+        let sibling = anchor?.inlineSibling(attribute: attribute.id) ?? anchor
+        switch attribute.id {
+        case .deadline:
+          let agreed = Set(selection.map(\.deadline)).count == 1 ? selection.first?.deadline : nil
+          return .init(attribute: attribute, value: agreed.map(KitDayFormat.display),
+                       valueIsRed: agreed != nil && selection.allSatisfy(\.isOverdue)) { [weak self] in
+            self?.presentDatePopover(kind: .deadline, anchor: sibling, marksCurrent: marksCurrent)
+          }
+        case .reminder:
+          // The reminder picker edits one task.
+          guard selection.count == 1 else { return nil }
+          return .init(attribute: attribute, value: selection[0].reminder?.badgeText()?.text,
+                       valueIsRed: false) { [weak self] in
+            self?.presentReminderPopover(anchor: sibling)
+          }
+        default:
+          return nil
+        }
+      }
   }
 
   // MARK: - One picker per attribute (ADR 0029)
@@ -5448,8 +5480,106 @@ final class SeptaskKitTaskListController: NSViewController {
       case .repeatRule(let anchor):
         self.openPicker(attribute: .repeat, anchor: .rect(anchor.bounds, anchor))
         self.refreshComposerRow(taskId: task.id)
+
+      case .more(let anchor):
+        self.presentComposerMoreMenu(cell: cell, taskID: task.id, anchor: anchor)
       }
     }
+  }
+
+  /// The quick editor's ⋯ menu (docs/TASK_DISCLOSURE_SPEC.md §1 rule 4): the
+  /// attributes folded into When, then the `more` attributes, each with its
+  /// shortcut, then the task actions the page footer holds. Same list as the
+  /// web `openMoreMenu`. An attribute this shell has no control for is left
+  /// out. The composer's row is the selection, so the selection actions act
+  /// on it.
+  private func presentComposerMoreMenu(cell: KitComposerCell, taskID: String, anchor: NSView) {
+    commitComposerTextIfOpen()
+    guard let task = LocalCache.task(id: taskID, in: context) else { return }
+    let platform = RegistryPlatform.current
+    let pickerAnchor: KitSurfaceAnchor = .rect(anchor.bounds, anchor)
+    var nodes: [RegistryMenuNode] = []
+
+    let attributes = RegistrySurfaces.foldedAttributes(into: .when, on: platform)
+      + RegistrySurfaces.inlineAttributes("more", on: platform)
+    for attribute in attributes {
+      var title = attribute.label
+      var shortcutAction = RegistryActions.action(opening: attribute.id)
+      let perform: () -> Void
+      switch attribute.id {
+      case .deadline, .reminder, .repeat, .list:
+        perform = { [weak self] in
+          self?.openPicker(attribute: attribute.id, anchor: pickerAnchor)
+          self?.refreshComposerRow(taskId: taskID)
+        }
+      case .star:
+        shortcutAction = .taskToggleStar
+        title = RegistryActions.title(.taskToggleStar, task.starred ? .remove : .add)
+        perform = { [weak self] in self?.toggleStarSelection() }
+      case .attachments:
+        perform = { [weak cell] in cell?.pickAttachments() }
+      case .paste:
+        guard cell.offersPaste else { continue }
+        perform = { [weak cell] in cell?.pasteOffered() }
+      default:
+        continue
+      }
+      nodes.append(.item(RegistryMenuEntry(
+        id: "attribute.\(attribute.id.rawValue)", title: title, sfSymbol: attribute.sfSymbol,
+        shortcut: shortcutAction.flatMap { RegistryActions.shortcut(for: $0) },
+        perform: perform)))
+    }
+
+    func action(_ id: RegistryActionID, variant: RegistryTitleVariant = .base,
+                perform: @escaping () -> Void) -> RegistryMenuNode? {
+      guard RegistryActions.isAvailableOnPlatform(id) else { return nil }
+      return .item(RegistryMenuEntry(
+        id: id.rawValue, title: RegistryActions.title(id, variant),
+        sfSymbol: RegistryActions.sfSymbols[id],
+        shortcut: RegistryActions.shortcut(for: id),
+        isDestructive: RegistryActions.destructive.contains(id),
+        perform: perform))
+    }
+
+    let open = task.status == .open
+    nodes.append(.divider(id: "more.attributes"))
+    if open, hasSingleOpenSelection,
+       let node = action(.taskWaitingOn, perform: { [weak self] in
+         self?.presentWaitingPopover(anchor: pickerAnchor)
+       }) {
+      nodes.append(node)
+    }
+    let assignees = open ? SeptaskSharing.assigneeNodes([task]) : []
+    if !assignees.isEmpty,
+       let assign = RegistryActions.menu(.taskRow).first(where: { $0.kind == "submenu" && $0.id == "assign" }) {
+      nodes.append(.submenu(id: assign.id, title: assign.title ?? assign.id,
+                            sfSymbol: assign.sfSymbol, children: assignees))
+    }
+    if let node = action(.taskDuplicate, perform: { [weak self] in
+      self?.commitComposerTextIfOpen()
+      self?.duplicateSelection()
+    }) { nodes.append(node) }
+    if let node = action(.taskShare, perform: { [weak self] in self?.shareSelection() }) {
+      nodes.append(node)
+    }
+    if onOpenInspector != nil {
+      nodes.append(.divider(id: "more.open"))
+      if let node = action(.taskOpen, perform: { [weak self] in self?.onOpenInspector?() }) {
+        nodes.append(node)
+      }
+    }
+    nodes.append(.divider(id: "more.close"))
+    if open, let node = action(.taskCancel, perform: { [weak self] in self?.cancelSelection() }) {
+      nodes.append(node)
+    }
+    if let node = action(.taskDelete, perform: { [weak self] in self?.deleteSelection() }) {
+      nodes.append(node)
+    }
+
+    let menu = KitRegistryMenu.build(RegistryMenuResolver.tidy(nodes))
+    menu.popUp(positioning: nil,
+               at: NSPoint(x: 0, y: anchor.isFlipped ? anchor.bounds.maxY + 4 : -4),
+               in: anchor)
   }
 
   // MARK: - Context menus (registry `task.row`, `task.recentlyDeleted`, `task.faded`)

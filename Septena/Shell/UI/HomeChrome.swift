@@ -28,7 +28,7 @@ struct OverflowMenu<Content: View>: View {
       // toolbar circle without doubling the ring on iOS 26.
       Image(systemName: systemImage)
     }
-    .accessibilityLabel("More")
+    .accessibilityLabel(RegistryActions.moreTitle)
     // Chrome glyphs are always ink — the tab bar owns the accent, not the
     // nav-bar actions. Toolbar buttons inherit tint from the TabView, not the
     // content, so pin it here at the button (see SectionTheme.accent).

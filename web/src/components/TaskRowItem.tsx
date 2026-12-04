@@ -1079,7 +1079,7 @@ export function TaskDetailEditor({
       items.push({
         kind: "submenu",
         label: registryText(
-          (ACTIONS_CATALOG.contextMenus["task.rowGrouped"] as unknown as readonly { id?: string; title?: string }[]).find(
+          (ACTIONS_CATALOG.contextMenus["task.row"] as unknown as readonly { id?: string; title?: string }[]).find(
             (i) => i.id === "assign",
           )?.title ?? "Assign To",
           lang,

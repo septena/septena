@@ -84,6 +84,25 @@ extension RegistryActions {
     contextMenus[id] ?? []
   }
 
+  /// The submenu `id` of the context menu `menu`, at any depth. Its title is
+  /// the registry word for that group (More, Assign To) where another control
+  /// needs the same word.
+  static func submenu(_ id: String, in menu: RegistryContextMenuID) -> RegistryMenuItem? {
+    func find(_ items: [RegistryMenuItem]) -> RegistryMenuItem? {
+      for item in items {
+        if item.kind == "submenu", item.id == id { return item }
+        if let found = find(item.items) { return found }
+      }
+      return nil
+    }
+    return find(self.menu(menu))
+  }
+
+  /// The row menu's More ▸ title, for every ⋯ control (`task.row` `more`).
+  static var moreTitle: String {
+    submenu("more", in: .taskRow)?.title ?? title(.taskOpen)
+  }
+
   static func menuBarMenu(_ id: RegistryMenuBarID) -> RegistryMenu? {
     menuBar.first { $0.id == id }
   }

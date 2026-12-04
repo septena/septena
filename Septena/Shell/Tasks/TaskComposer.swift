@@ -115,6 +115,9 @@ struct TaskComposerCard: View {
   /// — but only once the save has definitely had its chance, so a just-typed
   /// title can never be purged out from under the (animation-delayed) autosave.
   var onVanish: (() -> Void)? = nil
+  /// The quick editor's ⋯ task actions (docs/TASK_DISCLOSURE_SPEC.md §1),
+  /// from the host list. Inline only.
+  var quickActions: TaskQuickActions? = nil
 
   @Environment(TaskMutator.self) private var mutator
   @Environment(\.modelContext) private var modelContext
@@ -226,6 +229,10 @@ struct TaskComposerCard: View {
   /// The add-field suggestions for the typed title; read on a title change,
   /// never in `body`.
   @State private var checklistSuggestions: [ProjectChecklist.Suggestion] = []
+  /// The quick editor's `inlineWhenSet` blocks the person opened, and those
+  /// with content (docs/TASK_DISCLOSURE_SPEC.md §2): `taskPageBlocks(shownKinds:)`.
+  @State private var revealedKinds: Set<RegistryTaskPageBlockKind> = []
+  @State private var contentKinds: Set<RegistryTaskPageBlockKind> = []
 
   init(mode: Mode, areas: [Area], projects: [Project], accent: Color,
        presentation: Presentation = .drawer, deferredCreate: Bool = false,
@@ -237,7 +244,8 @@ struct TaskComposerCard: View {
        heroMatchNS: Namespace.ID? = nil, heroMatchIsSource: Bool = true,
        showsTodayIndicator: Bool = true,
        onDone: @escaping () -> Void,
-       onVanish: (() -> Void)? = nil) {
+       onVanish: (() -> Void)? = nil,
+       quickActions: TaskQuickActions? = nil) {
     self.mode = mode
     self.areas = areas
     self.projects = projects
@@ -255,6 +263,7 @@ struct TaskComposerCard: View {
     self.showsTodayIndicator = showsTodayIndicator
     self.onDone = onDone
     self.onVanish = onVanish
+    self.quickActions = quickActions
     if case .edit(let task) = mode {
       // Seed the initial draft synchronously before the first render pass so
       // inline editing never flashes an empty 1-line title before `.onAppear`
@@ -522,15 +531,48 @@ struct TaskComposerCard: View {
   private var pageBlocks: [RegistryTaskPageBlock] {
     // The quick edit shows the conversation once it has started (registry
     // `inlineWhenStarted`): an agent's question or hand-off reads in place.
+    // The quick edit also hides an empty checklist, attachments and
+    // references until the person opens one (`inlineWhenSet`).
     let blocks = RegistrySurfaces.taskPageBlocks(pageDepth, on: RegistryPlatform.current,
                                                  isEditing: editingTask != nil && !deferredCreate,
-                                                 conversationStarted: editingTask?.conversation.hasStarted == true)
+                                                 conversationStarted: editingTask?.conversation.hasStarted == true,
+                                                 shownKinds: pageDepth == .inline ? revealedKinds.union(contentKinds) : nil)
     guard presentation == .doing else { return blocks }
     // The attribute block stays as the host of the checklist, attachments and
     // references; its rows do not show (`showsAttributes`).
     return blocks.filter {
       [.header, .notes, .attributes, .checklist, .attachments, .references].contains($0.kind)
     }
+  }
+
+  /// The block kinds this depth offers before the quick editor hides the
+  /// empty ones: where its icons and ⋯ items exist.
+  private var offeredBlockKinds: Set<RegistryTaskPageBlockKind> {
+    Set(RegistrySurfaces.taskPageBlocks(pageDepth, on: RegistryPlatform.current,
+                                        isEditing: editingTask != nil && !deferredCreate,
+                                        conversationStarted: true).map(\.kind))
+  }
+
+  /// The ⋯ task actions, each saving the draft first. Open folds the quick
+  /// editor before the page opens.
+  private var wrappedQuickActions: TaskQuickActions? {
+    guard presentation == .inline, let actions = quickActions else { return nil }
+    func saving(_ handler: ((SeptenaTask) -> Void)?, closes: Bool = false) -> ((SeptenaTask) -> Void)? {
+      handler.map { run in
+        { task in
+          persistOnce()
+          if closes { close() }
+          run(task)
+        }
+      }
+    }
+    return TaskQuickActions(
+      waitingOn: saving(actions.waitingOn),
+      duplicate: saving(actions.duplicate),
+      share: saving(actions.share),
+      open: saving(actions.open, closes: true),
+      cancel: saving(actions.cancel),
+      delete: saving(actions.delete))
   }
 
   /// One renderer per block kind. Each branch is type-erased: a large
@@ -573,7 +615,11 @@ struct TaskComposerCard: View {
         // The quick edit keeps the pill rail; the page lays the attributes
         // out as a column of rows with checklist and attachments as sections.
         layout: pageDepth == .page ? .rows : .rail,
-        showsAttributes: presentation != .doing
+        showsAttributes: presentation != .doing,
+        offeredKinds: pageDepth == .inline ? offeredBlockKinds : nil,
+        revealedKinds: $revealedKinds,
+        contentKinds: $contentKinds,
+        quickActions: wrappedQuickActions
       ))
     case .checklist, .attachments, .references:
       return AnyView(EmptyView()) // rendered by the attribute bar, see `.attributes`
@@ -1254,6 +1300,7 @@ struct TaskComposerCard: View {
     convertedToHeading = false
     keyboardCloseInFlight = false
     recordedCreateUndo = false
+    revealedKinds = []
     switch mode {
     case .create(let filter):
       draft = TaskDraft(filter: filter)
@@ -1512,6 +1559,15 @@ struct TaskComposerCard: View {
     // The Do screen has no rail, and its title is a field only after a tap.
     if presentation == .doing {
       return titleEditing ? order : order.filter { $0 != .title }
+    }
+    // The quick edit: its add icons (docs/TASK_DISCLOSURE_SPEC.md §1). The
+    // value pills and ⋯ take a tap.
+    if pageDepth == .inline {
+      for attr in TaskAttributeBar.Attribute.inlineIcons where !attr.editOnly || isEditing {
+        if attr == .checklist, !offeredBlockKinds.contains(.checklist) { continue }
+        order.append(.pill(attr))
+      }
+      return order
     }
     // Rail order from the registry; edit-only pills join once a task exists.
     for attr in TaskAttributeBar.Attribute.rail {
