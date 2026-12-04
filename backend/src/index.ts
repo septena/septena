@@ -104,6 +104,7 @@ app.post("/oauth/register", oauth.register);
 app.get("/oauth/authorize", oauth.authorize);
 app.get("/oauth/pair/status", oauth.pairStatus);
 app.get("/oauth/pair/continue", oauth.pairContinue);
+app.post("/oauth/pair/allow", oauth.pairAllow);
 app.post("/oauth/pair/email", oauth.pairEmail);
 app.get("/oauth/pair/oidc/:provider", oauth.pairOidc);
 app.post("/oauth/pair/reviewer", oauth.pairReviewer);

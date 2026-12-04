@@ -221,7 +221,9 @@ export async function pairStatus(c: Context<{ Bindings: Env }>) {
     return c.json({ state: "gone" }, 200, headers);
   }
   const s = await pairingFor(c.env, own.code).status(own.pendingId, "connector");
-  return c.json({ state: s.status === "pending" ? "pending" : "done" }, 200, headers);
+  // "gone": expired or never there. Anything decided goes to /continue,
+  // which shows the consent step, the decline, or finishes.
+  return c.json({ state: s.status === "pending" ? "pending" : s.status === "gone" ? "gone" : "done" }, 200, headers);
 }
 
 export async function pairContinue(c: Context<{ Bindings: Env }>) {
@@ -229,7 +231,7 @@ export async function pairContinue(c: Context<{ Bindings: Env }>) {
   if (!own || !/^[A-Za-z0-9_-]{20,64}$/.test(own.pendingId)) {
     return messagePage(
       c,
-      "This sign-in has no pairing code. Your browser may block cookies for this page, or you opened Connect again in another tab. Go back to Claude and connect once.",
+      "This sign-in has no pairing code. Your browser may block cookies for this page, or you opened Connect again in another tab. Go back to your agent and connect once.",
       400,
     );
   }
@@ -237,11 +239,11 @@ export async function pairContinue(c: Context<{ Bindings: Env }>) {
   const pairing = pairingFor(c.env, code);
   const s = await pairing.status(pendingId, "connector");
   if (s.status === "gone") {
-    return messagePage(c, "This code expired. Go back to Claude and connect again.", 400, true);
+    return messagePage(c, "This sign-in expired. Go back to your agent and connect again.", 400, true);
   }
   if (s.status === "denied") {
     await pairing.consumeDenied(pendingId, "connector");
-    return messagePage(c, "This sign-in was declined. Go back to Claude and connect again.", 400, true);
+    return messagePage(c, "This sign-in was declined. Go back to your agent and connect again.", 400, true);
   }
   if (s.status === "pending") {
     return pairPage(c, {
@@ -250,9 +252,54 @@ export async function pairContinue(c: Context<{ Bindings: Env }>) {
       redirectHost: s.redirectUri ? new URL(s.redirectUri).host : "",
     });
   }
+  // Signed in on this page (email or Apple/Google): the person has proved the
+  // account but not yet agreed to the connection. Ask once, with the client's
+  // name and where it goes back to. An approval from the signed-in app was its
+  // own consent ("Connect <client>?" in the app), so it finishes here.
+  if (s.approvedVia === "email" || s.approvedVia === "oidc") {
+    return consentPage(c, {
+      code,
+      clientName: s.clientName ?? "Claude",
+      redirectHost: s.redirectUri ? new URL(s.redirectUri).host : "",
+    });
+  }
+  return finishPairing(c, code, pendingId);
+}
 
+/// POST /oauth/pair/allow: the consent form after a sign-in on the authorize
+/// page. Same-origin only; the pairing cookie proves this browser opened the
+/// code, and the pairing must already be approved by that sign-in.
+export async function pairAllow(c: Context<{ Bindings: Env }>) {
+  if (c.req.header("Origin") !== c.env.API_PUBLIC_URL) {
+    return messagePage(c, "This request did not come from the Septena sign-in page. Go back to your agent and connect again.", 403);
+  }
+  const own = readPairCookie(c.req.raw, c.req.query("code"));
+  if (!own || !/^[A-Za-z0-9_-]{20,64}$/.test(own.pendingId)) {
+    return messagePage(c, "This sign-in expired. Go back to your agent and connect again.", 400);
+  }
+  const { code, pendingId } = own;
+  const pairing = pairingFor(c.env, code);
+  const s = await pairing.status(pendingId, "connector");
+  if (s.status !== "approved") {
+    return messagePage(c, "This sign-in expired. Go back to your agent and connect again.", 400, true);
+  }
+  let decision: unknown;
+  try { decision = (await c.req.parseBody()).decision; } catch { decision = undefined; }
+  if (decision === "cancel") {
+    await pairing.take(pendingId, "connector");
+    logEvent("preview_pair_cancelled", { via: s.approvedVia ?? "unknown" });
+    return messagePage(c, "Nothing was connected. You can close this page.", 200, true);
+  }
+  if (decision !== "allow") return messagePage(c, "Something went wrong. Go back to your agent and connect again.", 400);
+  return finishPairing(c, code, pendingId);
+}
+
+/// Takes the approved pairing, stores a one-time auth code and sends the
+/// browser back to the client. Used once per pairing.
+async function finishPairing(c: Context<{ Bindings: Env }>, code: string, pendingId: string) {
+  const pairing = pairingFor(c.env, code);
   const taken = await pairing.take(pendingId, "connector");
-  if (!taken) return messagePage(c, "This code expired. Go back to Claude and connect again.", 400, true);
+  if (!taken) return messagePage(c, "This sign-in expired. Go back to your agent and connect again.", 400, true);
   const { pending, approval } = taken;
 
   const authCode = randomId(32);
@@ -770,13 +817,20 @@ const EMAIL_FORM_CSS = `
     background: #1a1a1a; color: #fff; cursor: pointer; }
   .alt button:disabled { opacity: 0.5; cursor: default; }
   .alt .err { color: #c0392b; }
+  details.alt summary { cursor: pointer; font-size: 15px; font-weight: 600; margin: 0 0 12px; }
+  details.alt:not([open]) summary { margin: 0; }
+  .actions { display: flex; flex-direction: column; gap: 8px; margin: 18px 0 14px; }
+  .actions button { font: inherit; font-size: 16px; font-weight: 600; padding: 12px 14px; border-radius: 10px; cursor: pointer; }
+  .actions .allow { border: 0; background: #1a1a1a; color: #fff; }
+  .actions .cancel { border: 1px solid #d0d0d0; background: transparent; color: inherit; }
   .providers { display: flex; flex-direction: column; gap: 8px; margin: 0 0 12px; }
   .providers a { display: block; text-align: center; text-decoration: none; font: inherit; font-size: 15px; font-weight: 600;
     padding: 10px 14px; border-radius: 9px; border: 1px solid #d0d0d0; color: inherit; }
   @media (prefers-color-scheme: dark) {
     .alt { border-color: #2a2a2a; }
     .alt input, .providers a { border-color: #3a3a3a; }
-    .alt button { background: #f5f5f5; color: #111; }
+    .alt button, .actions .allow { background: #f5f5f5; color: #111; }
+    .actions .cancel { border-color: #3a3a3a; }
   }`;
 
 function oidcProvidersHtml(env: Env, code: string): string {
@@ -787,7 +841,7 @@ function oidcProvidersHtml(env: Env, code: string): string {
     const title = method?.title ?? `Continue with ${id}`;
     return `<a href="/oauth/pair/oidc/${id}?code=${code}">${escapeHtml(title)}</a>`;
   }).join("");
-  return `<section class="alt" id="oidc-providers"><p>${escapeHtml(SIGN_IN.copy.subheading)}</p><div class="providers">${buttons}</div></section>`;
+  return `<section class="alt" id="oidc-providers"><div class="providers">${buttons}</div><p class="small">${escapeHtml(SIGN_IN.copy.subheading)}</p></section>`;
 }
 
 // Email sign-in on the connector page (ADR 0047, issue #636). A person with
@@ -795,7 +849,7 @@ function oidcProvidersHtml(env: Env, code: string): string {
 // new account. Copy comes from registry/sign-in.json.
 const EMAIL_METHOD = SIGN_IN.methods.find((m) => m.id === "email")!;
 const EMAIL_FORM_HTML = `<section class="alt" id="email">
-      <p><b>${escapeHtml(EMAIL_METHOD.title)}</b>. ${escapeHtml(SIGN_IN.copy.subheading)}</p>
+      <p><b>${escapeHtml(EMAIL_METHOD.title)}</b></p>
       <form id="email-start"><input id="email-address" type="email" autocomplete="email" placeholder="${escapeHtml(SIGN_IN.email.emailPlaceholder)}" required aria-label="${escapeHtml(SIGN_IN.email.emailLabel)}"><button type="submit">${escapeHtml(SIGN_IN.email.sendCode)}</button></form>
       <form id="email-verify" hidden><input id="email-code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required aria-label="${escapeHtml(SIGN_IN.email.codeLabel)}"><button type="submit">${escapeHtml(SIGN_IN.email.signIn)}</button></form>
       <p class="small" id="email-note" role="status"></p>
@@ -835,11 +889,20 @@ const PAIR_PAGE_JS = `(() => {
   const code = encodeURIComponent(document.querySelector("main").dataset.code || "");
   const go = () => { location.href = "/oauth/pair/continue?code=" + code; };
   let busy = false;
-  setInterval(async () => {
+  const expire = () => {
+    clearInterval(timer);
+    for (const el of document.querySelectorAll("form button, form input")) el.disabled = true;
+    const box = document.getElementById("expired");
+    if (box) box.hidden = false;
+  };
+  const timer = setInterval(async () => {
     if (busy) return;
     try {
       const r = await fetch("/oauth/pair/status?code=" + code, { credentials: "same-origin" });
-      if (r.ok && (await r.json()).state !== "pending") go();
+      if (!r.ok) return;
+      const state = (await r.json()).state;
+      if (state === "gone") expire();
+      else if (state !== "pending") go();
     } catch {}
   }, 3000);
   const start = document.getElementById("email-start");
@@ -890,7 +953,7 @@ function pairPage(
   const shown = `${opts.code.slice(0, 4)}-${opts.code.slice(4)}`;
   const client = escapeHtml(opts.clientName);
   const back = opts.redirectHost
-    ? `<p class="small">After you approve, this page sends you back to <b>${escapeHtml(opts.redirectHost)}</b>. If you did not start this from ${client}, close this page.</p>`
+    ? `<p class="small">When you are done, this page sends you back to <b>${escapeHtml(opts.redirectHost)}</b>. If you did not start this from ${client}, close this page.</p>`
     : `<p class="small">If you did not start this from ${client}, close this page.</p>`;
   // The Settings page that takes the code (registry/settings.json page `agents`).
   const appPath = "Septena &#9656; Settings &#9656; Agents";
@@ -905,16 +968,20 @@ function pairPage(
 </head>
 <body>
   <main class="card" data-code="${opts.code}">
-    <h1>Connect ${client} to your Septena tasks</h1>
-    <p>On a device where you are signed in, open ${appPath}, tap Scan Code and point the camera at this QR code:</p>
-    <div class="qr">${pairQrSvg(pairApproveUrl(c.env.API_PUBLIC_URL, opts.code), `Sign-in code ${shown}`)}</div>
-    <p>Or enter this code there by hand:</p>
-    <div class="code">${escapeHtml(shown)}</div>
-    <p>${client} will be able to read and change your tasks.</p>
-    <p class="small">The code works for 10 minutes. This page checks for your approval every few seconds.</p>
+    <h1>Connect ${client} to Septena</h1>
+    <p>Sign in to pick the Septena account ${client} will use. Then you decide whether to allow it.</p>
     ${oidcProvidersHtml(c.env, opts.code)}
     ${emailSignInEnabled(c.env) ? EMAIL_FORM_HTML : ""}
+    <details class="alt" id="pair-code"${oidcProvidersHtml(c.env, opts.code) || emailSignInEnabled(c.env) ? "" : " open"}>
+      <summary>Signed in on your phone? Use a code instead</summary>
+      <p>In Septena, open ${appPath}, tap Scan Code and point the camera at this QR code:</p>
+      <div class="qr">${pairQrSvg(pairApproveUrl(c.env.API_PUBLIC_URL, opts.code), `Sign-in code ${shown}`)}</div>
+      <p>Or type this code there:</p>
+      <div class="code">${escapeHtml(shown)}</div>
+      <p class="small">The code works for 10 minutes. This page continues on its own after you approve.</p>
+    </details>
     ${reviewerMode(c.env) ? REVIEWER_FORM_HTML : ""}
+    <p class="small" id="expired" role="alert" hidden>This sign-in expired. Go back to ${client} and connect again.</p>
     ${back}
   </main>
   <script>${PAIR_PAGE_JS}</script>
@@ -928,6 +995,48 @@ function pairPage(
   const res = new Response(html, { status: 200, headers });
   for (const line of opts.setCookie ?? []) res.headers.append("Set-Cookie", line);
   return res;
+}
+
+/// The consent step after a sign-in on the authorize page (issue #1280): one
+/// Allow that names the client and says what it may do. The form posts to
+/// /oauth/pair/allow; the page may not be framed.
+function consentPage(
+  c: Context<{ Bindings: Env }>,
+  opts: { code: string; clientName: string; redirectHost: string },
+) {
+  const client = escapeHtml(opts.clientName);
+  const back = opts.redirectHost
+    ? `<p class="small">After you allow, this page sends you back to <b>${escapeHtml(opts.redirectHost)}</b>. If you did not start this from ${client}, choose Cancel.</p>`
+    : `<p class="small">If you did not start this from ${client}, choose Cancel.</p>`;
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Allow ${client}?</title>${FAVICON_LINK}
+<style>${PAGE_CSS}${EMAIL_FORM_CSS}</style>
+</head>
+<body>
+  <main class="card">
+    <h1>Allow ${client} to use your Septena tasks?</h1>
+    <p>${client} will be able to read, add and change your tasks, projects and notes. You can disconnect it any time in Settings &#9656; Agents.</p>
+    <form method="post" action="/oauth/pair/allow?code=${opts.code}" class="actions">
+      <button type="submit" name="decision" value="allow" class="allow" autofocus>Allow ${client}</button>
+      <button type="submit" name="decision" value="cancel" class="cancel">Cancel</button>
+    </form>
+    ${back}
+  </main>
+</body>
+</html>`;
+  return new Response(html, {
+    status: 200,
+    headers: {
+      "Content-Type": "text/html; charset=utf-8",
+      "Cache-Control": "no-store",
+      "X-Frame-Options": "DENY",
+      "Content-Security-Policy": "frame-ancestors 'none'",
+    },
+  });
 }
 
 /// GET /pair/:code — where a sign-in QR lands when a phone's system camera

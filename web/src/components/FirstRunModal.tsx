@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import type { AccessSummary } from "@/lib/types";
 import { CircleCheck, FlaskConical, MessagesSquare, MonitorSmartphone } from "lucide-react";
 import { DESIGN_TOKENS, FIRST_RUN, SETTINGS_REGISTRY, registryText } from "@/lib/generated/registries";
 import { hexWithAlpha } from "@/lib/headerWash";
@@ -32,6 +33,20 @@ interface FirstRunModalProps {
   language: string;
   isDark: boolean;
   onFinish: () => Promise<void>;
+  /** Reads the account's connections. While the agent step shows, the modal polls it and turns
+   * into "<agent> is connected" when a new agent appears (issue #1281). No poll without it. */
+  loadAccess?: () => Promise<AccessSummary>;
+}
+
+/** How often the agent step asks whether an agent connected. */
+const CONNECT_POLL_MS = 3000;
+
+/** The agent that connected after the step opened, or null. */
+function newAgent(before: ReadonlySet<string>, now: AccessSummary): string | null {
+  const added = now.connections.filter((c) => c.active !== false && !before.has(c.id));
+  if (added.length === 0) return null;
+  const latest = added.reduce((a, b) => ((b.createdAt ?? 0) > (a.createdAt ?? 0) ? b : a));
+  return latest.name?.trim() || latest.clientName?.trim() || "Your agent";
 }
 
 interface Step {
@@ -46,19 +61,53 @@ interface Step {
   qr?: { detail: string };
   primary?: { title: string; action: string };
   afterDone?: { title: string; action: string };
+  connected?: { title: string; body: string };
 }
 const STEPS: readonly Step[] = FIRST_RUN.steps;
 
-export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstRunModalProps) {
+export function FirstRunModal({ step: kind, language, isDark, onFinish, loadAccess }: FirstRunModalProps) {
   useEscapeToClose(kind !== null, () => void onFinish());
   const [copied, setCopied] = useState<string | null>(null);
   const [interacted, setInteracted] = useState(false);
   // A refused clipboard write shows a line instead of a false "Copied" (#1251).
   const [copyFailed, setCopyFailed] = useState(false);
+  const [connectedAgent, setConnectedAgent] = useState<string | null>(null);
   useEffect(() => {
     setCopied(null);
     setInteracted(false);
+    setConnectedAgent(null);
   }, [kind]);
+  // The agent step watches for a new connection: the agents the account had when the step opened
+  // are the baseline, and the first one after that flips the step to "connected". It stops then.
+  useEffect(() => {
+    if (kind !== "connectAgent" || !loadAccess) return;
+    let stopped = false;
+    let before: Set<string> | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const tick = async () => {
+      try {
+        const now = await loadAccess();
+        if (stopped) return;
+        if (!before) {
+          before = new Set(now.connections.map((c) => c.id));
+        } else {
+          const name = newAgent(before, now);
+          if (name) {
+            setConnectedAgent(name);
+            return;
+          }
+        }
+      } catch {
+        // Offline or signed out for a moment: the next tick tries again.
+      }
+      if (!stopped) timer = setTimeout(() => void tick(), CONNECT_POLL_MS);
+    };
+    void tick();
+    return () => {
+      stopped = true;
+      if (timer) clearTimeout(timer);
+    };
+  }, [kind, loadAccess]);
   const getQr = useMemo(() => qrMatrix(FIRST_RUN.getUrl), []);
   const step = kind ? STEPS.find((s) => s.kind === kind) : undefined;
   if (!kind || !step) return null;
@@ -121,7 +170,24 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
             {registryText(title, language)}
           </h2>
           {body && <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">{registryText(body, language)}</p>}
-          {kind === "connectAgent" && (
+          {kind === "connectAgent" && connectedAgent && step.connected && (
+            <div className="mt-6 rounded-xl bg-[var(--bg-sidebar)] p-5" role="status">
+              <p className="flex items-center gap-2 text-sm font-semibold text-[var(--text-primary)]">
+                <CircleCheck className="h-4 w-4 shrink-0" style={{ color: brand }} aria-hidden="true" />
+                {registryText(step.connected.title, language, { agent: connectedAgent })}
+              </p>
+              <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                {registryText(step.connected.body, language, { agent: connectedAgent })}
+              </p>
+              <div className="mt-3 flex items-start justify-between gap-3 rounded-lg border border-[var(--border-subtle)] p-3">
+                <p className="min-w-0 text-sm text-[var(--text-primary)]">{FIRST_RUN.prompts.first}</p>
+                <button type="button" className={rowButton} onClick={() => copyValue("firstPrompt", FIRST_RUN.prompts.first)}>
+                  {connectorCopy(copied === "firstPrompt" ? "copied" : "copy", language)}
+                </button>
+              </div>
+            </div>
+          )}
+          {kind === "connectAgent" && !(connectedAgent && step.connected) && (
             <div className="mt-6 space-y-4">
               {/* One Connect button per agent whose directory lists Septena, then Other agents
                   (FIRST_RUN_JOURNEY_SPEC §4.1 B1, §4.2). The step body above is the explainer. */}
@@ -180,7 +246,7 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
               {connectorCopy("copyFailed", language)}
             </p>
           )}
-          {step.footnote && <p className="mt-3 text-xs text-[var(--text-secondary)]">{registryText(step.footnote, language)}</p>}
+          {step.footnote && !connectedAgent && <p className="mt-3 text-xs text-[var(--text-secondary)]">{registryText(step.footnote, language)}</p>}
           {kind === "beta" && (step.points ?? []).length > 0 && (
             <ul className="mt-6 space-y-4 rounded-xl bg-[var(--bg-sidebar)] p-5">
               {(step.points ?? []).map((pt) => (
@@ -203,7 +269,7 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
             className="inline-flex w-full items-center justify-center rounded-xl px-4 py-3 text-[15px] font-semibold shadow-sm hover:opacity-95"
             style={{ backgroundColor: brand, color: brandInk }}
           >
-            {registryText(((kind === "connectAgent" || kind === "devices") && interacted ? step.afterDone?.title : undefined) ?? step.primary?.title ?? "", language)}
+            {registryText(((kind === "connectAgent" || kind === "devices") && (interacted || connectedAgent) ? step.afterDone?.title : undefined) ?? step.primary?.title ?? "", language)}
           </button>
         </div>
       </div>

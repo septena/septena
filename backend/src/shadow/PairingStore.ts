@@ -171,14 +171,15 @@ export class PairingStore extends DurableObject<Env> {
   async status(
     pendingId: string,
     purpose: PairPurpose = "connector",
-  ): Promise<{ status: PairStatus; clientName?: string; redirectUri?: string }> {
+  ): Promise<{ status: PairStatus; clientName?: string; redirectUri?: string; approvedVia?: PairApproval["approvedVia"] }> {
     const p = await this.live();
     if (!p || !constantTimeEqual(p.pendingId, pendingId) || (p.purpose ?? "connector") !== purpose) {
       return { status: "gone" };
     }
     const { approved, denied } = await this.isDecided();
     if (denied) return { status: "denied", clientName: p.clientName, redirectUri: p.redirectUri };
-    return { status: approved ? "approved" : "pending", clientName: p.clientName, redirectUri: p.redirectUri };
+    if (approved) return { status: "approved", clientName: p.clientName, redirectUri: p.redirectUri, approvedVia: approved.approvedVia };
+    return { status: "pending", clientName: p.clientName, redirectUri: p.redirectUri };
   }
 
   /// One-shot: consumes a denied authorization and wipes the object.

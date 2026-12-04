@@ -87,6 +87,7 @@ async function makeHarness(opts: { enabled?: boolean; failSend?: boolean } = {})
   app.get("/oauth/authorize", oauth.authorize);
   app.get("/oauth/pair/status", oauth.pairStatus);
   app.get("/oauth/pair/continue", oauth.pairContinue);
+  app.post("/oauth/pair/allow", oauth.pairAllow);
   app.post("/oauth/pair/email", oauth.pairEmail);
   app.post("/oauth/token", oauth.token);
   app.route("/v1", api);
@@ -102,7 +103,18 @@ async function makeHarness(opts: { enabled?: boolean; failSend?: boolean } = {})
     return { html: await res.text(), cookie: (res.headers.get("Set-Cookie") ?? "").split(";")[0], setCookies: res.headers.getSetCookie() };
   }
   const page = (path: string, init: RequestInit = {}) => app.fetch(new Request(`https://api.septena.app${path}`, init), env, EXEC_CTX);
-  return { env, sent, call, lastCode, accountStore, ensureTaskStore, openConnector, page, pkceVerifier };
+  /// A sign-in on the page leads to the consent step; this answers it.
+  const consent = async (query: string, headers: Record<string, string>, decision = "allow") => {
+    const shown = await page(`/oauth/pair/continue${query}`, { headers });
+    assert.equal(shown.status, 200);
+    assert.match(await shown.text(), /Allow Claude/);
+    return page(`/oauth/pair/allow${query}`, {
+      method: "POST",
+      headers: { ...headers, Origin: "https://api.septena.app", "Content-Type": "application/x-www-form-urlencoded" },
+      body: `decision=${decision}`,
+    });
+  };
+  return { env, sent, call, lastCode, accountStore, ensureTaskStore, openConnector, page, consent, pkceVerifier };
 }
 
 describe("email sign-in", () => {
@@ -236,7 +248,7 @@ describe("email sign-in", () => {
     assert.equal(ok.status, 200);
     assert.deepEqual(await (await h.page(`/oauth/pair/status?code=${older}`, { headers })).json(), { state: "done" });
     assert.deepEqual(await (await h.page(`/oauth/pair/status?code=${newer}`, { headers })).json(), { state: "pending" });
-    const done = await h.page(`/oauth/pair/continue?code=${older}`, { headers });
+    const done = await h.consent(`?code=${older}`, headers);
     assert.equal(done.status, 302);
     assert.ok(new URL(done.headers.get("Location")!).searchParams.get("code"));
   });
@@ -257,7 +269,7 @@ describe("email sign-in", () => {
     assert.deepEqual(await polled.json(), { state: "done" });
     const polledAgain = await h.page("/oauth/pair/status", { headers: { Cookie: cookie } });
     assert.deepEqual(await polledAgain.json(), { state: "done" });
-    const done = await h.page("/oauth/pair/continue", { headers: { Cookie: cookie } });
+    const done = await h.consent("", { Cookie: cookie });
     assert.equal(done.status, 302);
     const loc = new URL(done.headers.get("Location") ?? "");
     assert.equal(`${loc.origin}${loc.pathname}`, "https://claude.ai/api/mcp/auth_callback");
@@ -296,7 +308,7 @@ describe("email sign-in", () => {
       headers: { "Content-Type": "application/json", Cookie: cookie, Origin: "https://api.septena.app" },
       body: JSON.stringify({ email: "gone@example.com", code: h.lastCode() }),
     });
-    const done = await h.page("/oauth/pair/continue", { headers: { Cookie: cookie } });
+    const done = await h.consent("", { Cookie: cookie });
     const authCode = new URL(done.headers.get("Location") ?? "").searchParams.get("code")!;
     const identity = await h.accountStore.resolveIdentity("email", "gone@example.com");
     assert.ok(identity);
@@ -323,5 +335,52 @@ describe("email sign-in", () => {
 
   it("makes six-digit codes", () => {
     for (let i = 0; i < 200; i++) assert.match(newEmailCode(), /^\d{6}$/);
+  });
+  it("asks once after an email sign-in: Cancel connects nothing, a foreign origin is refused", async () => {
+    const h = await makeHarness();
+    const { html, cookie } = await h.openConnector();
+    // Sign-in leads; the code is the second option.
+    assert.ok(html.indexOf('id="email-start"') < html.indexOf('id="pair-code"'));
+    assert.match(html, /Signed in on your phone\? Use a code instead/);
+    await h.page("/v1/auth/email/start", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email: "cancel@example.com" }) });
+    const ok = await h.page("/oauth/pair/email", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Cookie: cookie, Origin: "https://api.septena.app" },
+      body: JSON.stringify({ email: "cancel@example.com", code: h.lastCode() }),
+    });
+    assert.equal(ok.status, 200);
+    const shown = await h.page("/oauth/pair/continue", { headers: { Cookie: cookie } });
+    assert.equal(shown.status, 200);
+    assert.equal(shown.headers.get("X-Frame-Options"), "DENY");
+    const foreign = await h.page("/oauth/pair/allow", {
+      method: "POST",
+      headers: { Cookie: cookie, Origin: "https://evil.example", "Content-Type": "application/x-www-form-urlencoded" },
+      body: "decision=allow",
+    });
+    assert.equal(foreign.status, 403);
+    const cancelled = await h.page("/oauth/pair/allow", {
+      method: "POST",
+      headers: { Cookie: cookie, Origin: "https://api.septena.app", "Content-Type": "application/x-www-form-urlencoded" },
+      body: "decision=cancel",
+    });
+    assert.equal(cancelled.status, 200);
+    assert.match(await cancelled.text(), /Nothing was connected/);
+    const after = await h.page("/oauth/pair/status", { headers: { Cookie: cookie } });
+    assert.deepEqual(await after.json(), { state: "gone" });
+    const late = await h.consent("", { Cookie: cookie }).catch((e) => e);
+    assert.ok(late instanceof Error, "no consent page after cancel");
+  });
+
+  it("refuses Allow before any sign-in on the page", async () => {
+    const h = await makeHarness();
+    const { cookie } = await h.openConnector();
+    const early = await h.page("/oauth/pair/allow", {
+      method: "POST",
+      headers: { Cookie: cookie, Origin: "https://api.septena.app", "Content-Type": "application/x-www-form-urlencoded" },
+      body: "decision=allow",
+    });
+    assert.equal(early.status, 400);
+    const still = await h.page("/oauth/pair/status", { headers: { Cookie: cookie } });
+    assert.deepEqual(await still.json(), { state: "pending" });
   });
 });

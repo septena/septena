@@ -4634,6 +4634,15 @@
       "surfaces.firstRun.steps.beta.points.0.title"
     ]
   },
+  "Send {agent} this first message. It sets up your areas, projects and tasks with you.": {
+    "text": "Send {agent} this first message. It sets up your areas, projects and tasks with you.",
+    "placeholders": [
+      "agent"
+    ],
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.connected.body"
+    ]
+  },
   "Sending…": {
     "text": "Sending…",
     "paths": [
@@ -6848,6 +6857,15 @@
     "text": "you@example.com",
     "paths": [
       "signIn.email.emailPlaceholder"
+    ]
+  },
+  "{agent} is connected": {
+    "text": "{agent} is connected",
+    "placeholders": [
+      "agent"
+    ],
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.connected.title"
     ]
   },
   "{app}’s servers never run AI on your tasks. AI runs on your device, or in your own Claude when you connect it. Turn AI off and the app works the same, without conversations.": {

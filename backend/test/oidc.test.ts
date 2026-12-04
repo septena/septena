@@ -102,6 +102,7 @@ async function makeHarness(overrides: Record<string, unknown> = {}) {
   const app = new Hono();
   app.get("/oauth/authorize", oauth.authorize);
   app.get("/oauth/pair/continue", oauth.pairContinue);
+  app.post("/oauth/pair/allow", oauth.pairAllow);
   app.get("/oauth/pair/oidc/:provider", oauth.pairOidc);
   app.post("/oauth/token", oauth.token);
   app.route("/v1", api);
@@ -522,7 +523,14 @@ describe("OIDC providers (ADR 0047, #637)", () => {
       assert.equal(pairCb.status, 302);
       assert.match(pairCb.headers.get("Location")!, /^\/oauth\/pair\/continue\?code=[A-Z0-9]{8}$/);
 
-      const cont = await h.req("/oauth/pair/continue", { headers: { Cookie: cookie } });
+      const ask = await h.req("/oauth/pair/continue", { headers: { Cookie: cookie } });
+      assert.equal(ask.status, 200);
+      assert.match(await ask.text(), /Allow Claude/);
+      const cont = await h.req("/oauth/pair/allow", {
+        method: "POST",
+        headers: { Cookie: cookie, Origin: "https://api.septena.app", "Content-Type": "application/x-www-form-urlencoded" },
+        body: "decision=allow",
+      });
       assert.equal(cont.status, 302);
       const authCode = new URL(cont.headers.get("Location")!).searchParams.get("code")!;
 
