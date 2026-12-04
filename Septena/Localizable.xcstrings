@@ -89,6 +89,10 @@
         }
       }
     },
+    "%@ is connected" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.connected.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "1 person" : {
       "comment" : "Generated from registry plans.outcomes.agents.rows.people.cells.plus. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -36682,6 +36686,10 @@
           }
         }
       }
+    },
+    "Send %@ this first message. It sets up your areas, projects and tasks with you." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.connected.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Send a new code" : {
       "comment" : "Generated from registry signIn.email.resend. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

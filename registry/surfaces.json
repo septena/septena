@@ -741,6 +741,10 @@
           }
         ],
         "footnote": "You can connect now, or skip and find it later as a task in your list.",
+        "connected": {
+          "title": "{agent} is connected",
+          "body": "Send {agent} this first message. It sets up your areas, projects and tasks with you."
+        },
         "primary": {
           "title": "Skip for now",
           "action": "finish"

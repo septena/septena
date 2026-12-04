@@ -368,6 +368,8 @@ export function SeptenaApp() {
   const api = apiRef.current;
   const engine = engineRef.current;
   const undoStack = undoRef.current;
+  // Stable, so the first-run agent step keeps its baseline while it polls (#1281).
+  const loadAccess = useCallback(() => api.getAccessSummary(), [api]);
   const settle = settleRef.current;
   const leave = leaveRef.current;
 
@@ -7376,6 +7378,7 @@ export function SeptenaApp() {
         step={firstRunStep}
         language={lang}
         isDark={isDark}
+        loadAccess={loadAccess}
         onFinish={() => {
           // A new account goes from the beta screen to the agent step (its Continue is `next` in the
           // registry), then to "Your other devices" before Today (ADR 0076, ADR 0078). Only the web
