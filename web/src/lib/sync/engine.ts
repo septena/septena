@@ -34,6 +34,7 @@ import {
   decideAccountSwitch,
   type AccountSwitchSummary,
 } from "./accountSwitch";
+import { clearStarterMark, readStarterMark, starterToDrop } from "./starterOnSignIn";
 import { LocalStore, pendingFieldsFor, turnSyntheticId, type LocalMutation } from "../store/db";
 import type { ParsedBackupPreview } from "../export";
 import type {
@@ -263,6 +264,7 @@ export class WebSyncEngine {
     if (decision.kind !== "keep") {
       try {
         await this.store.clearAll();
+        clearStarterMark();
       } catch {
         this.stopped = true;
         throw new AccountSwitchReplaceFailedError();
@@ -304,6 +306,7 @@ export class WebSyncEngine {
     this.stop();
     await this.api.signOut();
     await this.store.clearAll();
+    clearStarterMark();
     if (typeof navigator !== "undefined" && navigator.serviceWorker?.controller) {
       navigator.serviceWorker.controller.postMessage({ type: "CLEAR_SHELL_CACHE" });
     }
@@ -321,6 +324,7 @@ export class WebSyncEngine {
     this.stop();
     await this.api.deleteAccount();
     await this.store.clearAll();
+    clearStarterMark();
     if (typeof navigator !== "undefined" && navigator.serviceWorker?.controller) {
       navigator.serviceWorker.controller.postMessage({ type: "CLEAR_SHELL_CACHE" });
     }
@@ -2071,6 +2075,7 @@ export class WebSyncEngine {
       this.running = true;
       this.emit({ syncing: true, lastError: null });
       try {
+        await this.settleStarterOnSignIn();
         await this.drainOutbox();
         await this.pullAllPages();
         if (this.state.upsell) this.emit({ upsell: null });
@@ -2187,7 +2192,43 @@ export class WebSyncEngine {
     }
   }
 
-  private async pullAllPages(): Promise<void> {
+  /**
+   * The first sync after a sign-in from local mode (#943). Local mode seeded
+   * the starter project before the device knew an account. Pull the account
+   * before the outbox drains: when its first run already finished (a pulled
+   * `onboardedAt`), drop an untouched starter project so it never reaches the
+   * account. A touched one goes up with every other local row. The mark is
+   * settled once: dropped or kept, it is removed.
+   */
+  private async settleStarterOnSignIn(): Promise<void> {
+    const mark = readStarterMark();
+    if (!mark) return;
+    const before = await this.store.loadSnapshot();
+    if (!before.userId) return; // Still local mode: nothing to settle yet.
+    if (before.cursor > 0) {
+      // An earlier pull of this account stopped part way, so this pull cannot
+      // see the whole account. Keep the starter project (the old behavior).
+      clearStarterMark();
+      return;
+    }
+    const { accountOnboarded } = await this.pullAllPages();
+    const snap = await this.store.loadSnapshot();
+    const drop = starterToDrop(snap, mark, accountOnboarded);
+    if (drop) {
+      const mutations: LocalMutation[] = [
+        { entity: "project", action: "delete", id: drop.projectId },
+        ...drop.taskIds.map((id): LocalMutation => ({ entity: "task", action: "delete", id })),
+        ...drop.turnIds.map((id): LocalMutation => ({ entity: "turn", action: "delete", id })),
+      ];
+      await this.store.discardLocal(mutations, drop.clientOpIds);
+      this.emit({ snapshot: await this.store.loadSnapshot() });
+    }
+    clearStarterMark();
+  }
+
+  /** `accountOnboarded`: a pulled `onboardedAt` setting row (meaningful for a pull from cursor 0). */
+  private async pullAllPages(): Promise<{ accountOnboarded: boolean }> {
+    let accountOnboarded = false;
     let resets = 0;
     let snap = await this.store.loadSnapshot();
     let cursor = snap.cursor;
@@ -2229,6 +2270,14 @@ export class WebSyncEngine {
 
       for (const change of page.changes) {
         const entity = change.entity;
+        if (
+          entity === "setting" &&
+          change.row.id === "onboardedAt" &&
+          change.row.value != null &&
+          change.row.deletedAt == null
+        ) {
+          accountOnboarded = true;
+        }
         if (entity === "turn") {
           const plan = planPullRow({
             entity: "turn",
@@ -2302,6 +2351,7 @@ export class WebSyncEngine {
 
       if (check.decision === "apply") break;
     }
+    return { accountOnboarded };
   }
 
   /**
