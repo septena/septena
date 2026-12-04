@@ -8,6 +8,7 @@ import {
   ChevronRight,
   CircleDashed,
   CloudOff,
+  HardDrive,
   Folder,
   FolderPlus,
   Keyboard,
@@ -183,6 +184,7 @@ import { InboxZeroIcon, type InboxZeroIconPhase } from "./InboxZeroIcon";
 import { FadeSweepModal } from "./FadeSweepModal";
 import { FirstRunModal, type FirstRunStepKind } from "./FirstRunModal";
 import { seedStarterProject } from "@/lib/starterProject";
+import { phaseWithoutSession, readLocalMode, writeLocalMode } from "@/lib/localMode";
 import { HeaderWash } from "./HeaderWash";
 import { KeyboardShortcutsModal, formatShortcutKeycaps } from "./KeyboardShortcutsModal";
 import { SupportModal, supportCopy, supportKey } from "./SupportModal";
@@ -364,7 +366,10 @@ export function SeptenaApp() {
   const settle = settleRef.current;
   const leave = leaveRef.current;
 
-  const [bootPhase, setBootPhase] = useState<"loading" | "signed_out" | "signed_in">("loading");
+  const [bootPhase, setBootPhase] = useState<"loading" | "signed_out" | "signed_in" | "local">("loading");
+  // The list is open: signed in, or local mode with no account (ADR 0077). Server
+  // work (entitlement, beta, avatar, the first-run after sign-in) still asks for "signed_in".
+  const appOpen = bootPhase === "signed_in" || bootPhase === "local";
   // Day-cleared burst: bumps once per completion that empties Today.
   const [dayClearedTrigger, setDayClearedTrigger] = useState(0);
   // Inbox zero motion (docs/INBOX_ZERO_MOTION_SPEC.md). The tracker holds the
@@ -639,6 +644,10 @@ export function SeptenaApp() {
   const firstRunOpen = firstRunStep !== null;
   /** The session began on the sign-in screen in this tab, not from a stored session. */
   const signedInHereRef = useRef(false);
+  /** The sign-in began in local mode: the device's tasks move into the account (ADR 0077). */
+  const fromLocalRef = useRef(false);
+  /** Local mode: the account step open over the list ("createAccount" or "account"). Null: closed. */
+  const [localSignIn, setLocalSignIn] = useState<"createAccount" | "account" | null>(null);
   const [infoToast, setInfoToast] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState | null>(null);
   const [datePicker, setDatePicker] = useState<{
@@ -758,7 +767,7 @@ export function SeptenaApp() {
   // Never overwrite the URL while loading/signed out or while OIDC / Web Share params await handling.
   useEffect(() => {
     if (typeof window === "undefined" || !routeReady) return;
-    if (!systemPreview && bootPhase !== "signed_in") return;
+    if (!systemPreview && !appOpen) return;
     if (hasPendingAuthOrShareParams(window.location.search)) return;
     const nextUrl = buildWebUrl({
       destination,
@@ -800,7 +809,7 @@ export function SeptenaApp() {
 
   // Handle PWA Web Share Target query params (?share_title=&share_text=&share_url=).
   useEffect(() => {
-    if (typeof window === "undefined" || bootPhase !== "signed_in") return;
+    if (typeof window === "undefined" || !appOpen) return;
     const params = new URLSearchParams(window.location.search);
     const shareTitle = params.get("share_title") ?? "";
     const shareText = params.get("share_text") ?? "";
@@ -826,11 +835,13 @@ export function SeptenaApp() {
 
   // Reconcile calendar repeats on return and while the list stays open.
   useEffect(() => {
-    if (bootPhase !== "signed_in") return;
+    if (!appOpen) return;
     const checkRollover = () => {
       const current = localTodayYMD();
       setTodayYMD((prev) => (prev === current ? prev : current));
       void engine.reconcileRepeatWindows().catch((error) => console.error("Repeat reconciliation failed", error));
+      // Local mode never syncs, so the daily fade pass runs here (ADR 0077).
+      void engine.runLocalDailyPasses().catch((error) => console.error("Fade pass failed", error));
     };
     checkRollover();
     const interval = setInterval(checkRollover, 60_000);
@@ -878,6 +889,7 @@ export function SeptenaApp() {
       setCoreVersion(getCoreVersion());
       const disk = await engine.loadFromDisk();
 
+      let reached = true;
       try {
         const session = await api.restoreSession();
         if (cancelled) return;
@@ -886,20 +898,24 @@ export function SeptenaApp() {
           return;
         }
       } catch {
-        if (!cancelled && disk.userId) {
-          setBootPhase("signed_in");
-          await engine.start(disk.userId);
-          return;
-        }
+        // The server did not answer: a stored account opens from its cache.
+        reached = false;
       }
 
-      if (!cancelled) {
-        if (!navigator.onLine && disk.userId) {
-          setBootPhase("signed_in");
-          await engine.start(disk.userId);
-        } else {
-          setBootPhase("signed_out");
-        }
+      if (cancelled) return;
+      const phase = phaseWithoutSession({
+        diskUserId: disk.userId,
+        online: reached && navigator.onLine,
+        localMode: readLocalMode(),
+      });
+      if (phase === "signed_in" && disk.userId) {
+        setBootPhase("signed_in");
+        await engine.start(disk.userId);
+      } else if (phase === "local") {
+        await engine.startLocal();
+        setBootPhase("local");
+      } else {
+        setBootPhase("signed_out");
       }
     })();
 
@@ -967,8 +983,12 @@ export function SeptenaApp() {
     async (session: SessionResponse) => {
       setAccountSwitchReplaceFailed(false);
       signedInHereRef.current = true;
+      fromLocalRef.current = engine.isLocal;
       try {
         await beginSession(session.userId);
+        // The local tasks now belong to the account: the device leaves local mode.
+        writeLocalMode(false);
+        setLocalSignIn(null);
       } catch (error) {
         if (!(error instanceof AccountSwitchReplaceFailedError)) throw error;
         signedInHereRef.current = false;
@@ -981,8 +1001,31 @@ export function SeptenaApp() {
         setBootPhase("signed_out");
       }
     },
-    [api, beginSession],
+    [api, beginSession, engine],
   );
+
+  // "Start without an account" (ADR 0077): local mode. A new device gets the
+  // starter project once, as a new account does, and the first run is done.
+  const handleStartLocal = useCallback(async () => {
+    try {
+      await engine.startLocal();
+    } catch {
+      // This device holds an account's tasks: it stays on the sign-in screen.
+      return;
+    }
+    writeLocalMode(true);
+    setBootPhase("local");
+    const snap = engine.getState().snapshot;
+    const fresh =
+      !snap.settings.onboardedAt &&
+      !snap.tasks.some((t) => !t.deletedAt) &&
+      !snap.projects.some((p) => !p.deletedAt);
+    if (fresh) {
+      await seedStarterProject(engine, prefs.language, { includeAgentTask: true }).catch(() => undefined);
+      await engine.setSetting("onboardedAt", new Date().toISOString());
+    }
+    setDestination({ kind: "smart", id: "today" });
+  }, [engine, prefs.language]);
 
   // Finish an OIDC provider-link redirect returning to `/?oidc_link=1&oidc_code=...`
   // while signed in (Settings ▸ Account ▸ Sign-in methods, #643).
@@ -1196,7 +1239,7 @@ export function SeptenaApp() {
     [convoByTask, fade.enabled, nowIso, settleSnap, shareForTask, todayYMD, turnsByTask, utcOffsetSeconds],
   );
   const evaluatedTasks = useMemo((): EvaluatedTask[] => {
-    if (bootPhase !== "signed_in") return [];
+    if (!appOpen) return [];
     return syncState.snapshot.tasks.filter((t) => t.kind !== "heading").map(evaluateTask);
   }, [bootPhase, evaluateTask, syncState.snapshot.tasks]);
 
@@ -1299,7 +1342,7 @@ export function SeptenaApp() {
 
   // Timed reminder watcher using Rust WASM `shouldArmReminder`.
   useEffect(() => {
-    if (bootPhase !== "signed_in") return;
+    if (!appOpen) return;
     const checkReminders = () => {
       const nowMs = Date.now();
       let found: TaskRow | null = null;
@@ -1372,7 +1415,8 @@ export function SeptenaApp() {
         // No answer: no beta screen.
       }
       if (member && (signedInHere || !onboarded)) setFirstRunStep("beta");
-      else if (established) setFirstRunStep("finish");
+      // From local mode the device's tasks just moved in: agents are what the account adds.
+      else if (established && !fromLocalRef.current) setFirstRunStep("finish");
       else setFirstRunStep("connectAgent");
     })();
   }, [api, bootPhase, syncState.snapshot.lastSyncedAt, syncState.snapshot.settings.onboardedAt, syncState.snapshot.tasks, syncState.syncing]);
@@ -1940,7 +1984,7 @@ export function SeptenaApp() {
   // A layout effect, so the rows wait below their place before the first paint.
   useLayoutEffect(() => {
     const gate = settleInGateRef.current;
-    if (!gate?.isArmed || bootPhase !== "signed_in" || !routeReady) return;
+    if (!gate?.isArmed || !appOpen || !routeReady) return;
     let reduceMotion = false;
     let store: Storage | null = null;
     try {
@@ -2904,7 +2948,7 @@ export function SeptenaApp() {
   // Full registry keyboard shortcuts (registry/actions.json + registry/destinations.json).
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (bootPhase !== "signed_in") return;
+      if (!appOpen) return;
       const primary = e.metaKey || e.ctrlKey;
       const key = e.key.toLowerCase();
       const target = e.target as HTMLElement | null;
@@ -3373,7 +3417,7 @@ export function SeptenaApp() {
     const prev = leaveBaselineRef.current;
     leaveBaselineRef.current = { key: leaveListKey, rows };
     // §5.3: a change that lands while the page is hidden does not replay on return.
-    if (!prev || prev.key !== leaveListKey || bootPhase !== "signed_in") return;
+    if (!prev || prev.key !== leaveListKey || !appOpen) return;
     if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
 
     const vanished: { id: string; before: TaskRow; proposal: boolean }[] = [];
@@ -3440,7 +3484,7 @@ export function SeptenaApp() {
     }
     const prev = momentBaselineRef.current;
     momentBaselineRef.current = { key: leaveListKey, rows };
-    if (!prev || prev.key !== leaveListKey || bootPhase !== "signed_in") return;
+    if (!prev || prev.key !== leaveListKey || !appOpen) return;
     if (syncState.snapshotOrigin !== "sync") return;
     if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
     const dots = agentRepliedIds(prev.rows, rows.values());
@@ -4935,7 +4979,7 @@ export function SeptenaApp() {
   // Keep browser tab title aligned with the active view, task page, or settings tab.
   useEffect(() => {
     if (typeof document === "undefined" || systemPreview) return;
-    if (bootPhase !== "signed_in") {
+    if (!appOpen) {
       document.title = "Septena";
       return;
     }
@@ -4998,6 +5042,11 @@ export function SeptenaApp() {
       accountAvatar={accountAvatar}
       planPreview={planPreview}
       onPreviewSyncThisDevice={() => selectPlanPreview("free")}
+      localMode={bootPhase === "local"}
+      onOpenAccount={(card) => {
+        setSettingsOpen(false);
+        setLocalSignIn(card);
+      }}
     />
     </>
   );
@@ -5023,7 +5072,7 @@ export function SeptenaApp() {
         initialPlan={planPreview ?? "free"}
         onBackToApp={() => {
           setSystemPreview(false);
-          if (bootPhase !== "signed_in" && typeof window !== "undefined") {
+          if (!appOpen && typeof window !== "undefined") {
             window.history.replaceState({}, "", "/");
           }
         }}
@@ -5041,7 +5090,7 @@ export function SeptenaApp() {
             setSettingsTab(mappedTab);
             setSettingsOpen(true);
           }
-          if (bootPhase !== "signed_in" && typeof window !== "undefined") {
+          if (!appOpen && typeof window !== "undefined") {
             window.history.replaceState({}, "", "/");
           }
         }}
@@ -5065,9 +5114,27 @@ export function SeptenaApp() {
           dayISO={todayYMD}
           accountSwitchError={accountSwitchReplaceFailed ? registryText(ACCOUNT_SWITCH_FAILED_REPLACE, prefs.language) : null}
           onSignedIn={(s) => void handleSignedIn(s)}
+          onStartLocal={syncState.snapshot.userId ? undefined : () => void handleStartLocal()}
         />
         {settingsModal}
       </>
+    );
+  }
+
+  if (bootPhase === "local" && localSignIn) {
+    // Local mode asked for an account (ADR 0077): the account step over the list. Back returns to it;
+    // a sign-in moves this device's tasks into the account.
+    return (
+      <SignInScreen
+        key={localSignIn}
+        api={api}
+        language={prefs.language}
+        isDark={isDark}
+        dayISO={todayYMD}
+        initialCard={localSignIn}
+        onClose={() => setLocalSignIn(null)}
+        onSignedIn={(s) => void handleSignedIn(s)}
+      />
     );
   }
 
@@ -5741,6 +5808,22 @@ export function SeptenaApp() {
       </nav>
 
       <div className="border-t border-[var(--border-subtle)] p-3 text-xs">
+        {bootPhase === "local" ? (
+        // Local mode (ADR 0077): nothing syncs, so the footer says where the tasks are and offers sign-in.
+        <div className="mb-1 flex items-center justify-between gap-2 text-[var(--text-secondary)]">
+          <span className="inline-flex items-center gap-1.5 truncate">
+            <HardDrive className="h-3.5 w-3.5" />
+            <span>{registryText(PLAN_UI.status.device, prefs.language)}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => setLocalSignIn("account")}
+            className="rounded px-1.5 py-0.5 font-medium text-[var(--accent)] hover:bg-[var(--bg-hover)]"
+          >
+            {registryText(PLAN_UI.noAccount.signIn, prefs.language)}
+          </button>
+        </div>
+        ) : (
         <div className="mb-1 flex items-center justify-between gap-2 text-[var(--text-secondary)]">
           <span className="inline-flex items-center gap-1.5 truncate">
             {!syncState.online ? (
@@ -5778,6 +5861,7 @@ export function SeptenaApp() {
             Sync
           </button>
         </div>
+        )}
         <div className="font-mono-tabular flex items-center justify-between text-[11px] text-[var(--text-secondary)]">
           <span>rev {syncState.snapshot.cursor}</span>
           <span>core {coreVersion}</span>

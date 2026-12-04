@@ -159,6 +159,8 @@ export class WebSyncEngine {
   private stopped = false;
   /** The account and app day the fade pass last ran for in this tab. */
   private lastFadePass: string | null = null;
+  /** Local mode (ADR 0077): no account. Writes go to the store and the outbox; nothing syncs. */
+  private localOnly = false;
 
   constructor(api: SeptenaApiClient, store = new LocalStore()) {
     this.api = api;
@@ -212,8 +214,44 @@ export class WebSyncEngine {
     return decision.kind === "ask" ? decision.summary : null;
   }
 
+  /** True in local mode: the device has no account and never syncs (ADR 0077). */
+  get isLocal(): boolean {
+    return this.localOnly;
+  }
+
+  /**
+   * Local mode (ADR 0077): the full task app on this device with no account.
+   * Every write lands in the store and queues in the outbox as on a signed-in
+   * device, but the engine never syncs. The device stores no account id, so
+   * the first `start(userId)` keeps every row and sends the outbox to the
+   * account (`decideAccountSwitch` "keep"). Fails closed on a device that
+   * holds an account's data: those rows belong to that account.
+   */
+  async startLocal(): Promise<void> {
+    this.stop();
+    await ensureCoreReady();
+    const existing = await this.store.loadSnapshot();
+    if (existing.userId) throw new Error("This device holds an account's tasks; local mode needs an empty account id.");
+    this.localOnly = true;
+    this.emit({ snapshot: existing, lastError: null, syncing: false, liveConnected: false, upsell: null });
+    if (typeof window !== "undefined" && "BroadcastChannel" in window && !this.channel) {
+      this.channel = new BroadcastChannel("septena-web");
+      this.channel.onmessage = () => {
+        void this.reloadFromDisk("local");
+      };
+    }
+    await this.runFadePassIfDue();
+  }
+
+  /** The daily passes that a sync runs, for local mode, which never syncs (day rollover). */
+  async runLocalDailyPasses(): Promise<void> {
+    if (!this.localOnly) return;
+    await this.runFadePassIfDue();
+  }
+
   async start(userId: string, options: { replaceOtherAccount?: boolean } = {}): Promise<void> {
     this.stopped = false;
+    this.localOnly = false;
     await ensureCoreReady();
     const existing = await this.store.loadSnapshot();
     const decision = decideAccountSwitch(existing, userId);
@@ -2274,7 +2312,7 @@ export class WebSyncEngine {
    * not on the undo stack.
    */
   private async runFadePassIfDue(): Promise<void> {
-    if (this.stopped) return;
+    if (this.stopped && !this.localOnly) return;
     const snap = await this.store.loadSnapshot();
     if (!fadeSettings(snap.settings).enabled) return;
     const clock: FadeClock = {

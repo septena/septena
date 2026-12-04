@@ -949,6 +949,22 @@
       "linux": "planned",
       "watchos": "planned"
     },
+    "account.local-mode": {
+      "title": "Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077)",
+      "agent": "none",
+      "docs": [
+        "getting-started",
+        "sync"
+      ],
+      "ios": "planned",
+      "ipados": "planned",
+      "macos": "planned",
+      "web": "ships",
+      "android": "planned",
+      "windows": "planned",
+      "linux": "planned",
+      "watchos": "not_applicable"
+    },
     "account.delete": {
       "title": "Delete account",
       "agent": "none",
