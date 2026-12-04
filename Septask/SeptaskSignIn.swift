@@ -344,12 +344,33 @@ struct SeptaskSignInMethodList: View {
 
   private func methodButton(_ method: RegistrySignInMethod, action: @escaping () -> Void) -> some View {
     Button(action: action) {
-      Label(method.title, systemImage: RegistryIcons.sfSymbols[method.icon] ?? "person.crop.circle")
+      Label { Text(method.title) } icon: { SeptaskSignInMethodIcon(token: method.icon) }
         .frame(maxWidth: compact ? nil : 400)
     }
     .buttonStyle(.bordered)
     .controlSize(compact ? .regular : .large)
     .disabled(working)
+  }
+}
+
+/// A sign-in method's icon: the provider's own mark (`icons.json` `signInMarks`)
+/// when it has one, else the token's SF Symbol. Apple's mark draws in the text
+/// color (black in light mode, white in dark); Google and Microsoft keep their
+/// colors. The same marks draw on every platform.
+struct SeptaskSignInMethodIcon: View {
+  let token: String?
+
+  var body: some View {
+    if let token, let mark = RegistrySignInMarks.mark(for: token) {
+      Image(mark.asset)
+        .resizable()
+        .scaledToFit()
+        .frame(width: 18, height: 18)
+        .foregroundStyle(.primary)
+        .accessibilityHidden(true)
+    } else {
+      Image(systemName: token.flatMap { RegistryIcons.sfSymbols[$0] } ?? "person.crop.circle")
+    }
   }
 }
 
@@ -989,7 +1010,7 @@ struct SeptaskSignInMethodsSection: View {
           ForEach(linked.identities) { item in
             HStack {
               let iconKey = RegistrySignInMethodId(rawValue: item.provider).flatMap { RegistrySignIn.method($0)?.icon }
-              Label(item.label, systemImage: iconKey.flatMap { RegistryIcons.sfSymbols[$0] } ?? "person.crop.circle")
+              Label { Text(item.label) } icon: { SeptaskSignInMethodIcon(token: iconKey) }
               Spacer()
               if linked.canRemove {
                 Button(RegistrySignIn.Manage.remove, role: .destructive) {
@@ -1009,21 +1030,21 @@ struct SeptaskSignInMethodsSection: View {
               }
             } label: {
               let name = RegistrySignIn.method(.apple)?.name ?? "Apple"
-              Label(RegistrySignIn.Manage.addProvider(provider: name), systemImage: RegistryIcons.sfSymbols["auth.apple"] ?? "apple.logo")
+              Label { Text(RegistrySignIn.Manage.addProvider(provider: name)) } icon: { SeptaskSignInMethodIcon(token: "auth.apple") }
             }
             .disabled(model.busy)
           }
           if canAddOidc(.google) {
             Button { model.addOidc(provider: "google") } label: {
               let name = RegistrySignIn.method(.google)?.name ?? "Google"
-              Label(RegistrySignIn.Manage.addProvider(provider: name), systemImage: RegistryIcons.sfSymbols["auth.google"] ?? "g.circle")
+              Label { Text(RegistrySignIn.Manage.addProvider(provider: name)) } icon: { SeptaskSignInMethodIcon(token: "auth.google") }
             }
             .disabled(model.busy)
           }
           if canAddOidc(.microsoft) {
             Button { model.addOidc(provider: "microsoft") } label: {
               let name = RegistrySignIn.method(.microsoft)?.name ?? "Microsoft"
-              Label(RegistrySignIn.Manage.addProvider(provider: name), systemImage: RegistryIcons.sfSymbols["auth.microsoft"] ?? "square.grid.2x2")
+              Label { Text(RegistrySignIn.Manage.addProvider(provider: name)) } icon: { SeptaskSignInMethodIcon(token: "auth.microsoft") }
             }
             .disabled(model.busy)
           }

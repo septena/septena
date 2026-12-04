@@ -22,8 +22,8 @@
       "icon": "auth.google",
       "createsAccount": true,
       "featureId": "account.sign-in-google",
-      "flows": { "ios": "web", "ipados": "web", "macos": "web", "web": "web", "android": "native", "windows": "web", "linux": "web" },
-      "notes": "android uses Credential Manager and POST /v1/auth/google/native. Clients draw Google's own mark where its branding rules ask for it; the icon is the fallback glyph."
+      "flows": { "ios": "web", "ipados": "web", "macos": "web", "web": "web", "android": "web", "windows": "web", "linux": "web" },
+      "notes": "Every client runs the same web flow through api.septena.app in the system browser sheet. POST /v1/auth/google/native stays on the server for a later native flow; no client calls it. Rows draw Google's mark from icons.json signInMarks."
     },
     {
       "id": "microsoft",
@@ -34,7 +34,7 @@
       "createsAccount": true,
       "featureId": "account.sign-in-microsoft",
       "flows": { "ios": "web", "ipados": "web", "macos": "web", "web": "web", "android": "web", "windows": "web", "linux": "web" },
-      "notes": "Personal and work accounts (the common tenant). Clients draw Microsoft's own mark where its branding rules ask for it; the icon is the fallback glyph."
+      "notes": "Personal and work accounts (the common tenant). Rows draw Microsoft's mark from icons.json signInMarks."
     },
     {
       "id": "email",

@@ -1,9 +1,12 @@
 package app.septena.android.ui
 
-import app.septena.ui.registryPlural
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
@@ -23,6 +26,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
@@ -41,12 +49,14 @@ import app.septena.android.auth.AccountSwitchChoice
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistryPlatformIds
+import app.septena.core.generated.RegistrySignInMarks
 import app.septena.core.generated.RegistrySignInMethodIds
 import app.septena.core.stringValue
 import app.septena.transport.AuthMethodEntry
 import app.septena.transport.EmailStartResult
 import app.septena.transport.EmailVerifyResult
 import app.septena.transport.OidcRedeemResult
+import app.septena.ui.registryPlural
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
@@ -238,6 +248,8 @@ internal fun SignInMethodsPanel(
                         },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
+                        SignInProviderMark(id)
+                        Spacer(Modifier.width(8.dp))
                         Text(signInMethodTitle(id, languageTag))
                     }
                 }
@@ -257,6 +269,31 @@ internal fun SignInMethodsPanel(
         if (hasPrimary) SignInTermsLine(languageTag)
     }
     question?.let { asked -> AccountSwitchDialog(asked, languageTag) }
+}
+
+/** The icon token of [methodId] when that token has a sign-in mark (`icons.json` `signInMarks`). */
+internal fun signInMarkToken(methodId: String): String? =
+    signInMethod(methodId)?.fields?.get("icon").stringValue()?.takeIf { RegistrySignInMarks.markFor(it) != null }
+
+/**
+ * A sign-in provider's own mark (`icons.json` `signInMarks`), as on iOS (`SeptaskSignInMethodIcon`)
+ * and the web: Apple in the text color, Google and Microsoft in their own colors. Draws nothing for a
+ * method without a mark (email, device approval).
+ */
+@Composable
+internal fun SignInProviderMark(methodId: String, modifier: Modifier = Modifier) {
+    val token = signInMarkToken(methodId) ?: return
+    val mark = RegistrySignInMarks.markFor(token) ?: return
+    val ink = MaterialTheme.colorScheme.onSurface
+    val vector = remember(token, ink) {
+        val builder = ImageVector.Builder(name = token, defaultWidth = 18.dp, defaultHeight = 18.dp, viewportWidth = 24f, viewportHeight = 24f)
+        for (layer in mark.layers) {
+            val fill = layer.argb?.let { Color(it.toInt()) } ?: ink
+            builder.addPath(pathData = addPathNodes(layer.path), fill = SolidColor(fill))
+        }
+        builder.build()
+    }
+    Image(painter = rememberVectorPainter(vector), contentDescription = null, modifier = modifier.size(18.dp))
 }
 
 /** No-silent-linking collision step (ADR 0047 decision 5). */

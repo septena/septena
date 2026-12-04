@@ -3,8 +3,10 @@ package app.septena.android.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -125,6 +127,11 @@ internal fun SignInMethodsSettingsSection(
         linked?.identities.orEmpty().forEach { item ->
             ListItem(
                 headlineContent = { Text(item.label) },
+                leadingContent = if (signInMarkToken(item.provider) != null) {
+                    { SignInProviderMark(item.provider) }
+                } else {
+                    null
+                },
                 trailingContent = if (linked?.canRemove == true) {
                     {
                         TextButton(
@@ -187,6 +194,8 @@ internal fun SignInMethodsSettingsSection(
                             }
                         },
                     ) {
+                        SignInProviderMark(id)
+                        Spacer(Modifier.width(8.dp))
                         Text(signInText(languageTag, "manage", "addProvider").replace("{provider}", name))
                     }
                 }
