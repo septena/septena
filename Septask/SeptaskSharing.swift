@@ -72,7 +72,9 @@ enum SeptaskSharing {
       .first(where: { $0.activationState == .foregroundActive })
       ?? UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first,
       var top = scene.keyWindow?.rootViewController else { return }
-    while let presented = top.presentedViewController { top = presented }
+    // Never present on a controller that is closing (a popover or menu the
+    // tap came from): the new sheet would close with it (#1249).
+    while let presented = top.presentedViewController, !presented.isBeingDismissed { top = presented }
     weak var presenter = top
     let host = UIHostingController(rootView: content { presenter?.dismiss(animated: true) })
     host.modalPresentationStyle = .formSheet
