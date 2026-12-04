@@ -63,8 +63,9 @@ import kotlinx.coroutines.withContext
 
 // The first run on Android, as on iOS and the Mac (`SeptaskFirstRunView`, reworked 2026-11-29): a welcome
 // with two ways in, Create account and Sign in, each opening its account step with the sign-in methods in
-// place. Septena needs an account, so the welcome has no skip. After sign-in an invited beta tester sees the
-// beta screen, an account that already exists sees "Welcome back", and a new account goes to Today. The flow
+// place. Septena needs an account, so the welcome has no skip. After sign-in a new account sees the beta
+// screen (every new account is in the beta, ADR 0078), an account that already exists sees "Welcome back",
+// and an account the server does not enroll goes to Today. The flow
 // wears Persimmon whatever accent the user picked. Every step, its copy, its platforms and what each button
 // does come from registry/surfaces.json `firstRun`. This file renders a step by its `kind` and runs the
 // closed set of button actions the registry may name; it holds no copy of its own (ADR 0015).
@@ -284,9 +285,11 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
         runCatching { withTimeoutOrNull(SIGN_IN_PULL_WAIT_MS) { withContext(Dispatchers.IO) { graph.sync.syncAndWait() } } }
         val member = graph.beta.refreshAndWait(signedIn = true) != null
         val established = withContext(Dispatchers.IO) { graph.firstRun.accountIsEstablished() }
+        val onboarded = withContext(Dispatchers.IO) { graph.firstRun.accountIsOnboarded() }
         checkingAccount = false
         returning = established
-        val betaStep = steps.firstOrNull { it.kind == "beta" }?.takeIf { it.applies(true, member) }
+        // The beta screen is for the account's first run only: an onboarded account gets "Welcome back" (as on web).
+        val betaStep = steps.firstOrNull { it.kind == "beta" }?.takeIf { !onboarded && it.applies(true, member) }
         val agentStep = steps.firstOrNull { it.id == RegistryFirstRunStepIds.CONNECT_AGENT }?.takeIf { it.applies(true, member) }
         when {
             betaStep != null -> show(betaStep.id)

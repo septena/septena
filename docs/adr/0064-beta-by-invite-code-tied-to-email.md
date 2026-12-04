@@ -1,6 +1,6 @@
 # 0064. The beta is by invite code, and the thank-you follows the email
 
-- Status: accepted (2026-11-28), amended 2026-11-28 (seeded project, measured use; the day-14 questions and quotes), amended 2026-12-04 (the beta screen stays)
+- Status: accepted (2026-11-28), amended 2026-11-28 (seeded project, measured use; the day-14 questions and quotes), amended 2026-12-04 (the beta screen stays); decision 1 and the seeded-project rule amended by [ADR 0078](0078-every-new-account-is-in-the-beta.md) (every new account is in the beta, the code is a gift)
 - Date: 2026-11-28
 - Deciders: mz (product), agent (mechanism)
 - Extends: [ADR 0043](0043-plus-links-and-a-counts-only-admin-page.md) (plan links, admin page),
@@ -159,3 +159,12 @@ claim stay on the web only.
 20. **Keep the beta screen.** It shows once, in the first run of a tester's
     account. An account that finished its first run and signs in on another
     device gets "Welcome back" instead (#1233).
+
+## Amendment 6 (2026-12-04): every new account is in the beta
+
+[ADR 0078](0078-every-new-account-is-in-the-beta.md) opens the tester
+experience to every account made since 2026-12-04: the beta screen, the
+"Septena beta" project, the Today card and the feedback button. `/beta` is a
+public page with the code as one optional line. A code adds the year of
+Pro, the beta mails and the day-14 questions. The beta screen no longer
+names the year of Pro.

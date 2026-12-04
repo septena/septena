@@ -78,6 +78,9 @@ class FirstRunState(
         }
     }
 
+    /** True when the first run finished on any device (the synced `onboardedAt`). */
+    suspend fun accountIsOnboarded(): Boolean = onboardedAt() != null
+
     /** Stamps the first run as done here and, the first time on any device, in the synced setting. */
     suspend fun markComplete(graph: AndroidAppGraph) {
         preferences.edit().putBoolean(KEY_COMPLETED, true).putBoolean(KEY_FORCE, false).commit()

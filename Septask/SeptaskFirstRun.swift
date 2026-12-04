@@ -9,8 +9,9 @@ import UIKit
 // sign-in method in place. ADR 0077 (2026-12-04) reverses the 11-29 rule
 // "Septena needs an account; the welcome has no skip": the welcome gets a
 // third way in, "Start without an account" (`startLocal`). It ships on web
-// first; this platform adds it after mz approves the web version (#1227). After sign-in an invited beta tester sees the beta screen, an account
-// that already exists sees "Welcome back", and a new account goes to Today.
+// first; this platform adds it after mz approves the web version (#1227). After sign-in a new account sees the beta screen (every new account is in
+// the beta, ADR 0078), an account that already exists sees "Welcome back", and
+// an account the server does not enroll goes to the agent step or Today.
 // Every step, its copy, its icons, its platforms and what each button does
 // come from `registry/surfaces.json` (`firstRun`, generated as
 // `RegistryFirstRun`). This file renders a step by its `kind` and runs the
@@ -567,7 +568,10 @@ struct SeptaskFirstRunView: View {
     let established = settings.serverSettings?.onboardedAt != nil
       || SettingsMirror.accountHasExistingContent(context: modelContext)
     returning = established
-    if let beta = RegistryFirstRun.steps.first(where: { $0.kind == "beta" }), applies(beta) {
+    // The beta screen is for the account's first run only: an account that
+    // finished it on another device gets "Welcome back" (as on web).
+    let onboarded = settings.serverSettings?.onboardedAt != nil
+    if !onboarded, let beta = RegistryFirstRun.steps.first(where: { $0.kind == "beta" }), applies(beta) {
       show(beta.id)
     } else if established, let last = RegistryFirstRun.steps.last {
       show(last.id)

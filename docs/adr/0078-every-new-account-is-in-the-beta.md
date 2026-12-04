@@ -1,0 +1,97 @@
+# 0078. Every new account is in the beta; the code is a gift
+
+- Status: accepted (2026-12-04)
+- Date: 2026-12-04
+- Deciders: mz (product), agent (mechanism)
+- Amends: [ADR 0064](0064-beta-by-invite-code-tied-to-email.md) (decision 1
+  and amendment 1, decision 7: who gets the checklist project),
+  [ADR 0076](0076-one-front-door-the-public-beta-is-the-launch.md) (decision 1:
+  "a public-link tester is an ordinary new account"; decision 4: the starter
+  project)
+- Keeps: [ADR 0077](0077-start-without-an-account.md) (local mode)
+- Spec: [BETA_ONBOARDING_SPEC.md](../BETA_ONBOARDING_SPEC.md)
+
+## Context
+
+ADR 0076 opened the beta to everyone: the TestFlight public link is on, and
+`septena.app/get` sends each device to its install. But the tester
+experience stayed with the code holders. A code tester got the "You're in
+the beta" screen, the "Septena beta" checklist project, the Today card and
+the feedback button. A person from the public link got the starter project
+and none of these. Two people in the same beta had two different first
+runs, and `septena.app/beta` still said it was for people with a code.
+
+On 2026-12-04 mz decided that every new person gets the tester experience,
+and that the code only adds a gift.
+
+## Decision
+
+1. **The public link stays on.** ADR 0064 decision 1 ("code only", public
+   link off) no longer holds. ADR 0076 already turned the link on; this ADR
+   records that the beta page agrees.
+2. **`septena.app/beta` is a public page.** It is indexed, in the sitemap and
+   in `llms.txt`. Its main action is the device-routed install (the same
+   component and links as the home page). It keeps mz's letter, the "give it
+   a real week" ask and the checklist. The join form stays, behind one line
+   for people who have a code.
+3. **Every new account is in the beta (the open beta).** The backend enrolls
+   an account at its first `GET /v1/beta` when all of these are true:
+   - the account was made on or after 2026-12-04 00:00 UTC
+     (`BETA_OPEN_SINCE`, read from the account index);
+   - its first run has not finished (no `onboardedAt` setting);
+   - it holds no project (so it never got the starter project);
+   - it is no code tester's.
+   Enrolment writes a `beta_open` row and seeds the same "Septena beta"
+   project, once. `GET /v1/beta` then answers `member: true` with the same
+   card copy, so every app shows the beta screen, the Today card and the
+   feedback button, and does not seed the starter project.
+4. **No retroactive seed.** An account made before the cutoff, or one that
+   finished its first run, is never enrolled. Seeding into an existing
+   account would give it a second welcome project next to its starter
+   project, and existing accounts did not ask for a checklist. The rule is
+   idempotent (one row per account, a deleted project does not come back),
+   but it is not harmless for existing accounts, so it does not run for them.
+5. **The code is a gift.** A code adds the year of Pro (ADR 0064 decisions
+   4 and 5), the beta mails (welcome, day 4, day 7, day 14, launch) and the
+   day-14 questions. Items that only make sense with those mails carry
+   `codeOnly` in `registry/beta.json` (today: `quote`) and are seeded for
+   code testers only. When a code reaches an open-beta account later, the
+   tester row takes over the open project, and the next read adds the
+   code-only items. The account never gets a second project.
+6. **The apps say nothing about the code or Pro.** The beta screen loses its
+   "A year of Pro" point: it is not true for every account, and App Review
+   3.1.1 keeps the code and the claim on the web. The apps change nothing
+   else: they already render what `GET /v1/beta` answers.
+7. **The open beta sends no beta mail.** The backend stores no readable
+   email for most sign-ins (ADR 0043). Open-beta accounts get the lifecycle
+   mails of ADR 0076 decision 6, as every new account does. Code testers
+   still get their own mails and no lifecycle mails.
+
+## Consequences
+
+- A new account's first run on every platform: account, then the beta
+  screen, then Today with the "Septena beta" project. The connect-an-agent
+  and other-devices steps do not show for it, as for code testers before:
+  the checklist has a task for each.
+- An account whose first `GET /v1/beta` fails or times out gets the starter
+  project. It is then not fresh, so it is never enrolled: one welcome
+  project.
+- Local mode (ADR 0077) has no server, so it shows the starter project as
+  before. Signing in moves that project into the account, so the account is
+  not fresh and is not enrolled.
+- Feedback from an open-beta account is marked `beta` in the support queue,
+  and its diagnostics are always on, as for code testers (SUPPORT_SPEC
+  §11.2).
+- The admin page measures code testers only (ADR 0064 amendment 1). The
+  open beta has no admin readings yet; the account metrics of ADR 0076
+  decision 7 cover new accounts.
+- Apple and Android now show the beta screen only to an account whose first
+  run has not finished, as the web already did (#1233). An account that
+  signs in on a second device gets "Welcome back".
+
+## Links
+
+`backend/src/api/beta.ts` (`seedOpenBeta`, `betaState`),
+`backend/src/store/betaInvites.ts` (`beta_open`), `registry/beta.json`,
+`registry/surfaces.json` (`firstRun` step `beta`), septena/site
+`app/beta/page.tsx`.

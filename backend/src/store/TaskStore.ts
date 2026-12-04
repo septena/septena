@@ -2981,6 +2981,13 @@ export class TaskStore extends DurableObject<Env> {
     ).toArray().map((r) => decodeRow(ENTITIES.area, r) as Row);
   }
 
+  /// True while the account's first run has not finished and it holds no
+  /// project: the open beta (ADR 0078) seeds its project only then, so an
+  /// account that already got the starter project never gets a second one.
+  betaFresh(): boolean {
+    return this.readSetting("onboardedAt") == null && this.sql.exec("SELECT 1 FROM projects WHERE deletedAt IS NULL LIMIT 1").toArray().length === 0;
+  }
+
   /// True when the project exists and is not deleted (the beta top-up).
   projectLive(id: string): boolean {
     return this.sql.exec("SELECT 1 FROM projects WHERE id = ? AND deletedAt IS NULL", id).toArray().length > 0;

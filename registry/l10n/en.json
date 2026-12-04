@@ -152,12 +152,6 @@
       "settings.pages.beta.sections.feedback.items.1.detail"
     ]
   },
-  "A year of Pro": {
-    "text": "A year of Pro",
-    "paths": [
-      "surfaces.firstRun.steps.beta.points.2.title"
-    ]
-  },
   "A year of memory": {
     "text": "A year of memory",
     "paths": [
@@ -2021,12 +2015,6 @@
     "text": "Every plan has the full task app",
     "paths": [
       "plans.fullApp.title"
-    ]
-  },
-  "Everyone in the beta gets a year of Pro from the day Septena launches.": {
-    "text": "Everyone in the beta gets a year of Pro from the day Septena launches.",
-    "paths": [
-      "surfaces.firstRun.steps.beta.points.2.detail"
     ]
   },
   "Everything": {
