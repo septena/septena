@@ -48713,6 +48713,10 @@
         }
       }
     },
+    "You can connect now, or skip and find it later as a task in your list." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.footnote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "You can connect now, or skip and pick it up later in your Welcome to Septena project." : {
       "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.footnote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"

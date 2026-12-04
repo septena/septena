@@ -10,8 +10,9 @@ import UIKit
 // "Septena needs an account; the welcome has no skip": the welcome gets a
 // third way in, "Start without an account" (`startLocal`). It ships on web
 // first; this platform adds it after mz approves the web version (#1227). After sign-in a new account sees the beta screen (every new account is in
-// the beta, ADR 0078), an account that already exists sees "Welcome back", and
-// an account the server does not enroll goes to the agent step or Today.
+// the beta, ADR 0078), then the agent step, then Today. An account that
+// already exists sees "Welcome back", and an account the server does not
+// enroll goes to the agent step or Today.
 // Every step, its copy, its icons, its platforms and what each button does
 // come from `registry/surfaces.json` (`firstRun`, generated as
 // `RegistryFirstRun`). This file renders a step by its `kind` and runs the
@@ -74,8 +75,8 @@ enum SeptaskFirstRunGate {
 ///
 /// The welcome offers two ways in, Create account and Sign in. Each opens its
 /// account step with the sign-in methods in place. After sign-in the flow
-/// pulls the account, then shows the beta screen to an invited tester,
-/// "Welcome back" to an account that already exists, or Today to a new one.
+/// pulls the account, then shows the beta screen and the agent step to a
+/// new account, "Welcome back" to an account that already exists, or Today.
 /// The whole flow wears Persimmon (`onboardingSwiftUIColor`), whatever
 /// accent the user picked.
 struct SeptaskFirstRunView: View {
@@ -532,12 +533,16 @@ struct SeptaskFirstRunView: View {
     }
   }
 
-  /// The next step that applies on this device in the current state.
+  /// The next step that applies on this device in the current state. A new
+  /// account never lands on "Welcome back" (the `finish` step): when no
+  /// other step is left, the first run ends.
   private func advance(from step: RegistryFirstRunStep) {
     let steps = RegistryFirstRun.steps
     guard let index = steps.firstIndex(where: { $0.id == step.id }) else { return }
-    let next = steps[(index + 1)...].first(where: applies) ?? steps.last
-    guard let next, next.id != step.id else { return }
+    guard let next = steps[(index + 1)...].first(where: applies), next.kind != "finish" else {
+      finish()
+      return
+    }
     show(next.id)
   }
 
@@ -555,9 +560,10 @@ struct SeptaskFirstRunView: View {
   }
 
   /// Signed in: pull the account and read the beta state, each bounded so
-  /// the step never waits forever. Then the beta screen for an invited
-  /// tester, "Welcome back" for an account that already finished its first
-  /// run (on another device) or already holds tasks, else Today.
+  /// the step never waits forever. Then the beta screen (its Continue leads
+  /// on to the agent step), "Welcome back" for an account that already
+  /// finished its first run (on another device) or already holds tasks, else
+  /// the agent step or Today.
   private func continueSignedIn() async {
     guard !checkingAccount else { return }
     checkingAccount = true

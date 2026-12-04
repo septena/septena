@@ -81,7 +81,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0075](0075-plans-sell-memory-not-agents.md) | Plans sell memory and people, not agents (supersedes part of 0036; amends 0010, 0045, 0052) | accepted, free device count amended by 0077 |
 | [0076](0076-one-front-door-the-public-beta-is-the-launch.md) | One front door: the public beta is the launch (amends 0064, 0023) | accepted, decision 4 (no local-only start) amended by 0077, amended by 0078 (beta for every new account) |
 | [0077](0077-start-without-an-account.md) | Start without an account; a free account syncs two devices (amends 0023, 0047, 0075, 0076) | accepted |
-| [0078](0078-every-new-account-is-in-the-beta.md) | Every new account is in the beta; the code is a gift (amends 0064, 0076) | accepted |
+| [0078](0078-every-new-account-is-in-the-beta.md) | Every new account is in the beta; the code is a gift (amends 0064, 0076) | accepted, amended 2026-12-04 (the agent step follows the beta screen) |
 
 ## Template
 
