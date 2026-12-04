@@ -133,7 +133,7 @@ const MEMORY_READS = new Set<string>(["tasks_list", "tasks_search", "tasks_get",
 function forgottenRefusal(read: MemoryRead): Refusal {
   const days = read.memory.state?.limits.memoryDays;
   const plan = read.memory.state?.plan;
-  const more = plan === "free" ? " Plus remembers a year, and Pro remembers everything." : plan === "plus" ? " Pro remembers everything." : "";
+  const more = plan === "free" ? " On Plus you and your agents see a year, and on Pro everything. An upgrade brings it back at once." : plan === "plus" ? " On Pro you and your agents see everything. An upgrade brings it back at once." : "";
   return new Refusal("memory_window", `This task was finished more than ${days} days ago, before this plan's memory window. It is hidden, not deleted.${more}`);
 }
 

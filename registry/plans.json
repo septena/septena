@@ -6,7 +6,7 @@
   "shortName": "Plus",
   "proName": "Pro",
   "headline": "Free on two devices. Plus on all of them.",
-  "subhead": "Start on one device without an account. A free account syncs two devices and adds every agent, backup and 30 days of memory. Plus covers all your devices, a year of memory, synced files and sharing with one person.",
+  "subhead": "Start on one device without an account. A free account syncs two devices, connects every agent and keeps a backup. You and your agents see the last 30 days of finished work. Plus covers all your devices, a year of memory, synced files and sharing with one person.",
   "checkout": {
     "open": false,
     "notice": "Subscriptions open at App Store launch."
@@ -80,7 +80,7 @@
     { "id": "plus", "title": "Plus", "detail": "€70 a year or €7 a month" },
     { "id": "pro", "title": "Pro", "detail": "€140 a year or €14 a month" }
   ],
-  "ladderHeadline": "Free remembers a month. Plus remembers a year. Pro remembers everything.",
+  "ladderHeadline": "Memory is how far back you and your agents can look: 30 days on Free, a year on Plus, everything on Pro.",
   "cardRows": ["devices", "memory", "people", "files"],
   "compareURL": "https://septena.app/pricing",
   "benefits": {
@@ -131,7 +131,7 @@
       "title": "Free",
       "icon": "plans.free",
       "priceLabel": "€0",
-      "detail": "The full task app on two devices, with backup, every agent and 30 days of memory."
+      "detail": "The full task app on two devices, with backup and every agent. You and your agents see the last 30 days of finished work."
     },
     {
       "id": "plus",
@@ -168,7 +168,7 @@
       "id": "nothing_lost",
       "icon": "plans.history",
       "title": "Memory",
-      "detail": "How far back your list goes, for you and your agents. Older items are hidden, never deleted.",
+      "detail": "How far back you and your agents can look in your finished work. Older items are hidden from both of you, never deleted. An upgrade brings them back at once.",
       "rows": [
         { "id": "memory", "label": "Memory", "limit": "memoryDays", "featureId": "task.history", "cells": { "free": "30 days", "plus": "365 days", "pro": "Everything" } },
         { "id": "deleted", "label": "Recently Deleted", "limit": "recentlyDeletedDays", "featureId": "lists.recently-deleted", "cells": { "free": "30 days", "plus": "30 days", "pro": "30 days" } },
@@ -228,7 +228,7 @@
   "upsells": [
     { "id": "second_device", "plan": "plus", "title": "This device is not syncing", "detail": "A free account syncs two devices. Plus syncs all of them. You can also move one of your free slots to this device." },
     { "id": "devices_full", "plan": "plus", "title": "Both free sync slots are in use", "detail": "A free account syncs two devices. Plus syncs all of them, with a year of memory and 10 GB of files." },
-    { "id": "history_edge", "plan": "plus", "title": "Older items are hidden", "detail": "A free account remembers 30 days. Plus remembers a year, and Pro remembers everything. Nothing was deleted." },
+    { "id": "history_edge", "plan": "plus", "title": "Older work is hidden", "detail": "On a free account, you and your agents see the last 30 days of finished work. Older items are hidden, not deleted. Plus shows a year, Pro shows everything, and an upgrade brings it all back at once." },
     { "id": "file_elsewhere", "plan": "plus", "title": "This file is on another device", "detail": "Plus syncs files and images to all your devices." },
     { "id": "connector_cap", "plan": "plus", "title": "Daily agent change limit reached", "detail": "Agents on this account reached today's change limit. They can make changes again after midnight UTC." },
     { "id": "share_create", "plan": "plus", "title": "Sharing a project needs Plus", "detail": "Anyone can join a shared project for free. Plus lets you share with one person, and Pro with 10." },

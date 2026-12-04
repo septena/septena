@@ -22,7 +22,7 @@ ready for the user to sign in later on iPhone, iPad, Mac, Android, or
 
 In both paths:
 - The account is a normal `email:<normalized>` identity in `AccountStore` with
-  the standard one-time 14-day Plus trial per email address.
+  the standard one-time 14-day Pro trial per email address.
 - The agent never receives an `sa1`/`sr2` app session. It cannot mint keys,
   manage devices, delete the account, or bypass Stop/Pause.
 - The agent appears in Settings ▸ Agents under its name and can be
