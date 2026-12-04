@@ -129,6 +129,7 @@ describe("OIDC providers (ADR 0047, #637)", () => {
       MICROSOFT_CLIENT_ID: "m-web", MICROSOFT_CLIENT_SECRET: "m-sec",
       APPLE_WEB_CLIENT_ID: "app.septena.signin", APPLE_SIGNIN_KEY_ID: "KEY1234567",
       APPLE_SIGNIN_TEAM_ID: "TEAM123456", APPLE_SIGNIN_KEY: ec.pem,
+      GOOGLE_SIGNIN_APPS: "true",
     });
     const fullBody = await (await full.req("/v1/auth/methods")).json() as { methods: { id: string; web?: boolean; native?: boolean }[] };
     assert.deepEqual(fullBody.methods, [
@@ -138,6 +139,19 @@ describe("OIDC providers (ADR 0047, #637)", () => {
       { id: "email" },
       { id: "device" },
     ]);
+  });
+
+  it("lists Google only for the web origin until GOOGLE_SIGNIN_APPS is true", async () => {
+    const h = await makeHarness({
+      EMAIL_SIGNIN: "false",
+      GOOGLE_CLIENT_ID: "g-web", GOOGLE_CLIENT_SECRET: "g-sec", GOOGLE_ANDROID_CLIENT_ID: "g-android",
+      WEB_ALLOWED_ORIGINS: "https://web.septena.app",
+    });
+    const ids = async (headers: Record<string, string>) =>
+      ((await (await h.req("/v1/auth/methods", { headers })).json()) as { methods: { id: string; web?: boolean; native?: boolean }[] }).methods;
+    assert.deepEqual(await ids({}), [{ id: "apple" }, { id: "device" }]);
+    assert.deepEqual(await ids({ Origin: "https://evil.example" }), [{ id: "apple" }, { id: "device" }]);
+    assert.deepEqual(await ids({ Origin: "https://web.septena.app" }), [{ id: "apple" }, { id: "google", web: true }, { id: "device" }]);
   });
 
   it("enforces return_to allowlist and IP rate limits on /v1/auth/oidc/:provider/start", async () => {
