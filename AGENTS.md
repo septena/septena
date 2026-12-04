@@ -6,6 +6,16 @@ agents read the same rules: edit them here. For prose-level architecture see
 `README.md`; this file is the agent cheat-sheet: commands, invariants, and the
 non-obvious traps.
 
+## Factory runs
+
+The unattended factory run on this repo follows the house rules in
+[michellzappa/factory](https://github.com/michellzappa/factory).
+[RUN.md](https://github.com/michellzappa/factory/blob/main/RUN.md) is the
+procedure, for any harness.
+[targets/septena.md](https://github.com/michellzappa/factory/blob/main/targets/septena.md)
+is the playbook for this repo. A rule that is wrong is a PR on the factory
+repo, not an edit here.
+
 ## What this is
 
 Septena: a private, local-first task app for Apple platforms (iOS / macOS /
