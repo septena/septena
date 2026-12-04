@@ -92,6 +92,7 @@ import { SignInMethodsSection } from "./SignInMethodsSection";
 import { AccountAvatar, AvatarEditor, type AccountAvatarController } from "./Avatar";
 import { avatarCopy } from "@/lib/avatar";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
+import { copyToClipboard } from "@/lib/clipboard";
 import { reflectionShown } from "@/lib/reflection";
 
 export type SettingsTab = (typeof SETTINGS_REGISTRY.desktopTabs)[number]["id"];
@@ -413,9 +414,11 @@ export function SettingsModal({
   const [icalBusy, setIcalBusy] = useState(false);
   const [icalError, setIcalError] = useState<string | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copyFailedId, setCopyFailedId] = useState<string | null>(null);
   const [confirmRotateIcal, setConfirmRotateIcal] = useState(false);
 
   const [skillText, setSkillText] = useState<string | null>(null);
+  const [skillFailed, setSkillFailed] = useState(false);
   const [showSkill, setShowSkill] = useState(false);
   const [showAiExplainer, setShowAiExplainer] = useState(false);
 
@@ -648,14 +651,14 @@ export function SettingsModal({
     await engine.setSetting("smartListPlacement", {});
   };
 
+  // Every Copy button goes through `copyToClipboard`: a refused write shows
+  // `copyFailed` instead of doing nothing (#1251).
   const copyText = async (id: string, value: string) => {
-    try {
-      await navigator.clipboard.writeText(value);
-      setCopiedId(id);
-      setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 2000);
-    } catch {
-      // Clipboard blocked.
-    }
+    const ok = await copyToClipboard(value);
+    setCopyFailedId(ok ? null : id);
+    if (!ok) return;
+    setCopiedId(id);
+    setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 2000);
   };
 
   const upsellFromApiError = (err: unknown): string | null => {
@@ -792,10 +795,17 @@ export function SettingsModal({
     const next = !showSkill;
     setShowSkill(next);
     if (next && skillText === null) {
+      // A failed load never becomes the text that Copy Skill copies (#1251).
       try {
-        setSkillText(await api.fetchSkillMarkdown());
+        const text = await api.fetchSkillMarkdown();
+        if (text.trim()) {
+          setSkillText(text);
+          setSkillFailed(false);
+        } else {
+          setSkillFailed(true);
+        }
       } catch {
-        setSkillText(settingsCopy("mcp_skills", "loadFailed", lang));
+        setSkillFailed(true);
       }
     }
   };
@@ -2261,7 +2271,7 @@ export function SettingsModal({
                   )}
                 </div>
                 <pre className="max-h-48 overflow-auto whitespace-pre-wrap text-[11px] text-[var(--text-secondary)]">
-                  {skillText ?? "Loading…"}
+                  {skillText ?? (skillFailed ? settingsCopy("mcp_skills", "loadFailed", lang) : "Loading…")}
                 </pre>
               </div>
             )}
@@ -3052,6 +3062,11 @@ export function SettingsModal({
           </div>
 
           <div className="flex-1 overflow-y-auto p-5 text-sm">
+            {copyFailedId && (
+              <p role="alert" className="mb-3 rounded-lg bg-[var(--bg-sidebar)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+                {settingsCopy("claude_connector", "copyFailed", lang)}
+              </p>
+            )}
             {/* Each desktop tab is the depth-1 page with its id (registry/settings.json). */}
             {renderPageContent(activePageId ?? shownTab)}
           </div>
@@ -3090,6 +3105,11 @@ export function SettingsModal({
               </button>
             </div>
             <div className="overflow-y-auto p-4 text-sm">
+              {copyFailedId && (
+                <p role="alert" className="mb-3 rounded-lg bg-[var(--bg-sidebar)] px-3 py-2 text-xs text-[var(--text-secondary)]">
+                  {settingsCopy("claude_connector", "copyFailed", lang)}
+                </p>
+              )}
               <div className="divide-y divide-[var(--border-subtle)] rounded-xl border border-[var(--border-subtle)] px-3.5">
                 {openSheet.items.filter(isItemVisible).map((item, idx) => (
                   <div key={item.key ?? item.page ?? item.surface ?? idx}>{renderItem(item)}</div>

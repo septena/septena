@@ -6,6 +6,7 @@ import { DESIGN_TOKENS, FIRST_RUN, SETTINGS_REGISTRY, registryText } from "@/lib
 import { hexWithAlpha } from "@/lib/headerWash";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import { qrMatrix } from "@/lib/qrMatrix";
+import { copyToClipboard } from "@/lib/clipboard";
 import { HeaderWash } from "./HeaderWash";
 import { QrCode } from "./QrCode";
 
@@ -51,6 +52,8 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
   useEscapeToClose(kind !== null, () => void onFinish());
   const [copied, setCopied] = useState<string | null>(null);
   const [interacted, setInteracted] = useState(false);
+  // A refused clipboard write shows a line instead of a false "Copied" (#1251).
+  const [copyFailed, setCopyFailed] = useState(false);
   useEffect(() => {
     setCopied(null);
     setInteracted(false);
@@ -70,11 +73,13 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
     kind === "beta" ? FlaskConical : kind === "connectAgent" ? MessagesSquare : kind === "devices" ? MonitorSmartphone : CircleCheck;
   // The link as a person types it: no scheme.
   const getLink = FIRST_RUN.getUrl.replace(/^https:\/\//, "");
-  const copyGetLink = () =>
-    void navigator.clipboard.writeText(FIRST_RUN.getUrl).then(() => {
-      setCopied("getUrl");
-      setInteracted(true);
+  const copyValue = (id: string, value: string) =>
+    void copyToClipboard(value).then((ok) => {
+      setCopyFailed(!ok);
+      setCopied(ok ? id : null);
+      if (ok) setInteracted(true);
     });
+  const copyGetLink = () => copyValue("getUrl", FIRST_RUN.getUrl);
   const rowButton =
     "inline-flex shrink-0 items-center rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]";
 
@@ -140,14 +145,7 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
                     <button
                       type="button"
                       className={rowButton}
-                      onClick={() =>
-                        void navigator.clipboard
-                          .writeText(choice.value ?? FIRST_RUN.connectorUrl)
-                          .then(() => {
-                            setCopied(choice.id);
-                            setInteracted(true);
-                          })
-                      }
+                      onClick={() => copyValue(choice.id, choice.value ?? FIRST_RUN.connectorUrl)}
                     >
                       {connectorCopy(copied === choice.id ? "copied" : "copy", language)}
                     </button>
@@ -172,6 +170,11 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
                 </button>
               </div>
             </div>
+          )}
+          {copyFailed && (
+            <p role="alert" className="mt-3 text-xs text-[var(--text-secondary)]">
+              {connectorCopy("copyFailed", language)}
+            </p>
           )}
           {step.footnote && <p className="mt-3 text-xs text-[var(--text-secondary)]">{registryText(step.footnote, language)}</p>}
           {kind === "beta" && (step.points ?? []).length > 0 && (

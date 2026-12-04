@@ -1381,6 +1381,12 @@
       "settings.copy.calendar_detail.copyUrl.label"
     ]
   },
+  "Copy did not work. Select the text and copy it by hand.": {
+    "text": "Copy did not work. Select the text and copy it by hand.",
+    "paths": [
+      "settings.copy.claude_connector.copyFailed.label"
+    ]
+  },
   "Copy the command and run it, then run /mcp auth septena.": {
     "text": "Copy the command and run it, then run /mcp auth septena.",
     "paths": [

@@ -1260,6 +1260,7 @@ enum RegistrySettings {
     "sign_in_approval.codeUsed": RegistryL10n.t("That code was already used."),
     "sign_in_approval.tooManyAttempts": RegistryL10n.t("Too many wrong codes. Try again in 10 minutes."),
     "sign_in_approval.doneConnector": RegistryL10n.t("Agent connected. Go back to your browser to finish."),
+    "claude_connector.copyFailed": RegistryL10n.t("Copy did not work. Select the text and copy it by hand."),
     "claude_connector.signInHeader": RegistryL10n.t("Sign in to connect an agent"),
     "claude_connector.signInBody": RegistryL10n.t("Sign in so your agent can connect to your tasks through your private Septena account."),
     "claude_connector.setupPrompt": RegistryL10n.t("Setup prompt"),
