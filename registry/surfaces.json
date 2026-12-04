@@ -591,8 +591,24 @@
     "claudeDirectoryUrl": "https://claude.ai/directory/connectors/septena",
     "getUrl": "https://septena.app/get",
     "connectAgent": {
-      "description": "claudeListed: whether Septena is live in the Claude connector directory (ADR 0076). While false, the claude choice copies connectorUrl and its detail gives the custom connector steps; when true, it uses the openClaudeDirectory action. gen-registries checks that the choice matches the flag.",
-      "claudeListed": false
+      "description": "claudeListed: whether Septena is live in the Claude connector directory (ADR 0076). While false, the claude choice copies connectorUrl and its detail gives the custom connector steps; when true, it uses the openClaudeDirectory action. gen-registries checks that the choice matches the flag. directories: the agents whose own connector directory lists Septena, in the order Settings, Agents shows them (#1259). An entry with listed false has no url and shows nowhere. The claude entry must match claudeListed and claudeDirectoryUrl.",
+      "claudeListed": true,
+      "directories": [
+        {
+          "id": "claude",
+          "name": "Claude",
+          "logo": "claude",
+          "url": "https://claude.ai/directory/connectors/septena",
+          "listed": true
+        },
+        {
+          "id": "chatgpt",
+          "name": "ChatGPT",
+          "logo": "openai",
+          "url": null,
+          "listed": false
+        }
+      ]
     },
     "chrome": [
       {
@@ -698,8 +714,8 @@
             "id": "claude",
             "icon": "onboarding.agent",
             "title": "Claude",
-            "detail": "Copy the server address. In Claude, open Settings ▸ Connectors, choose Add custom connector and paste it.",
-            "action": "copyConnectorUrl"
+            "detail": "Find Septena in the Claude directory and add it.",
+            "action": "openClaudeDirectory"
           },
           {
             "id": "geminiCli",

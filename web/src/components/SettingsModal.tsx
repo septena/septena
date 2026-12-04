@@ -55,6 +55,7 @@ import {
   FIRST_RUN,
   HELP_URL,
   ICONS,
+  AGENT_LOGOS,
   agentMarkFor,
   deviceMarkFor,
   PLAN_UI,
@@ -2143,32 +2144,54 @@ export function SettingsModal({
         );
       }
 
+      case "agent_directories":
+        // One button per agent whose own directory lists Septena (registry
+        // `firstRun.connectAgent.directories`, #1259). Built from the registry, never a hand list.
+        return (
+          <div className="divide-y divide-[var(--border-subtle)] text-xs">
+            {FIRST_RUN.connectAgent.directories
+              .filter((dir): dir is typeof dir & { url: string } => dir.listed && typeof dir.url === "string")
+              .map((dir) => (
+                <div key={dir.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <RegistrySvgMark
+                      mark={AGENT_LOGOS.logos.find((logo) => logo.id === dir.logo) ?? AGENT_LOGOS.fallback}
+                    />
+                    <div className="min-w-0">
+                      <p className="font-medium text-[var(--text-primary)]">{dir.name}</p>
+                      <p className="text-[11px] text-[var(--text-secondary)]">
+                        {settingsCopy("claude_connector", "directoryDetail", lang, { name: dir.name })}
+                      </p>
+                    </div>
+                  </div>
+                  <a
+                    href={dir.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[var(--accent)] px-2.5 py-1 font-medium"
+                    style={{ color: "var(--accent-check)" }}
+                  >
+                    {settingsCopy("claude_connector", "open", lang)}
+                  </a>
+                </div>
+              ))}
+          </div>
+        );
+
       case "claude_connector":
         return (
           <div className="space-y-4 py-2 text-xs">
             <div className="divide-y divide-[var(--border-subtle)]">
-              {/* The Claude directory row shows only once the listing is live; until then Claude adds the
-                  MCP server URL below as a custom connector (`firstRun.connectAgent.claudeListed`). */}
-              {FIRST_RUN.connectAgent.claudeListed && (
-              <div className="flex items-center justify-between gap-3 py-2 first:pt-0">
-                <div className="min-w-0">
-                  <p className="font-medium text-[var(--text-primary)]">
-                    {settingsCopy("claude_connector", "claudeDirectory", lang)}
-                  </p>
-                  <p className="text-[11px] text-[var(--text-secondary)]">
-                    {settingsCopy("claude_connector", "claudeDirectoryDetail", lang)}
-                  </p>
-                </div>
-                <a
-                  href={FIRST_RUN.claudeDirectoryUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2.5 py-1 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-                >
-                  {settingsCopy("claude_connector", "open", lang)}
-                </a>
+              {/* The listed directories sit at the top of the Agents page (`agent_directories`, #1259);
+                  this sheet holds every other way in. */}
+              <div className="py-2 first:pt-0">
+                <p className="font-medium text-[var(--text-primary)]">
+                  {settingsCopy("claude_connector", "otherAgents", lang)}
+                </p>
+                <p className="text-[11px] text-[var(--text-secondary)]">
+                  {settingsCopy("claude_connector", "otherAgentsDetail", lang)}
+                </p>
               </div>
-              )}
 
               <div className="flex items-center justify-between gap-3 py-2 first:pt-0">
                 <div className="min-w-0">

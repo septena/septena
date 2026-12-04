@@ -1253,6 +1253,7 @@
   "Connect your agent": {
     "text": "Connect your agent",
     "paths": [
+      "settings.pages.agents.sections.directories.header",
       "surfaces.notices.items.getStarted.steps.connectAI.title",
       "surfaces.firstRun.steps.connectAgent.title",
       "surfaces.firstRun.starterProject.tasks.4.title"
@@ -1400,10 +1401,10 @@
       "surfaces.firstRun.steps.connectAgent.choices.other.detail"
     ]
   },
-  "Copy the server address. In Claude, open Settings ▸ Connectors, choose Add custom connector and paste it.": {
-    "text": "Copy the server address. In Claude, open Settings ▸ Connectors, choose Add custom connector and paste it.",
+  "Copy the server address into any MCP client, or paste the setup prompt into your agent.": {
+    "text": "Copy the server address into any MCP client, or paste the setup prompt into your agent.",
     "paths": [
-      "surfaces.firstRun.steps.connectAgent.choices.claude.detail"
+      "settings.copy.claude_connector.otherAgentsDetail.label"
     ]
   },
   "Could not add sign-in method.": {
@@ -2185,6 +2186,21 @@
     "text": "Files are still syncing between your devices.",
     "paths": [
       "plans.status.filesSyncing"
+    ]
+  },
+  "Find Septena in the Claude directory and add it.": {
+    "text": "Find Septena in the Claude directory and add it.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.claude.detail"
+    ]
+  },
+  "Find Septena in the {name} directory and add it.": {
+    "text": "Find Septena in the {name} directory and add it.",
+    "placeholders": [
+      "name"
+    ],
+    "paths": [
+      "settings.copy.claude_connector.directoryDetail.label"
     ]
   },
   "Find any task, project, or area.": {
@@ -3713,6 +3729,12 @@
     "text": "Ordinal",
     "paths": [
       "surfaces.taskDetail.monthlyRules.2.title"
+    ]
+  },
+  "Other agents": {
+    "text": "Other agents",
+    "paths": [
+      "settings.copy.claude_connector.otherAgents.label"
     ]
   },
   "Other…": {
@@ -6592,6 +6614,12 @@
     "text": "Your agent asks",
     "paths": [
       "surfaces.taskPage.blocks.taskPage.conversation.askKicker"
+    ]
+  },
+  "Your agent can read your areas, projects and tasks, add new tasks, and work on the ones you hand it. New tasks wait in your Inbox. Finished work waits in Review until you accept it.": {
+    "text": "Your agent can read your areas, projects and tasks, add new tasks, and work on the ones you hand it. New tasks wait in your Inbox. Finished work waits in Review until you accept it.",
+    "paths": [
+      "settings.pages.agents.sections.directories.footer"
     ]
   },
   "Your agent key": {

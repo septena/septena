@@ -712,6 +712,22 @@ function validateFirstRun(surfaces, icons, caps, settings) {
     const opens = claudeChoice.action === "openClaudeDirectory";
     assert(opens === fr.connectAgent.claudeListed, `surfaces.json: firstRun claude choice must ${fr.connectAgent.claudeListed ? "use openClaudeDirectory" : "copy the connector URL (copyConnectorUrl)"} while firstRun.connectAgent.claudeListed is ${fr.connectAgent.claudeListed}`);
   }
+  // The agents whose own directory lists Septena (#1259). Settings, Agents
+  // shows a button for each listed one; the claude entry follows claudeListed.
+  const dirs = fr.connectAgent.directories;
+  assert(Array.isArray(dirs) && dirs.length > 0, "surfaces.json: firstRun.connectAgent.directories missing");
+  const dirIds = new Set();
+  const logoIds = new Set((icons.agentLogos?.logos ?? []).map((l) => l.id));
+  for (const d of dirs) {
+    assert(typeof d.id === "string" && !dirIds.has(d.id), `surfaces.json: firstRun.connectAgent.directories id "${d.id}" missing or repeated`);
+    dirIds.add(d.id);
+    assert(typeof d.name === "string" && d.name.length > 0, `surfaces.json: directories.${d.id} needs a name`);
+    assert(logoIds.has(d.logo), `surfaces.json: directories.${d.id} logo "${d.logo}" is not in icons.json agentLogos`);
+    assert(typeof d.listed === "boolean", `surfaces.json: directories.${d.id} listed must be true or false`);
+    assert(d.listed ? typeof d.url === "string" && d.url.startsWith("https://") : d.url === null, `surfaces.json: directories.${d.id} needs an https url when listed and null when not`);
+  }
+  const claudeDir = dirs.find((d) => d.id === "claude");
+  assert(claudeDir && claudeDir.listed === fr.connectAgent.claudeListed && (!claudeDir.listed || claudeDir.url === fr.claudeDirectoryUrl), "surfaces.json: directories.claude must match claudeListed and claudeDirectoryUrl");
   assert(typeof fr.firstSaveCue === "string" && fr.firstSaveCue.length > 0, "surfaces.json: firstRun.firstSaveCue missing");
   assert(typeof fr.todayCue === "string" && fr.todayCue.length > 0, "surfaces.json: firstRun.todayCue missing (#1260)");
   // The starter project a new account gets (#812): real, deletable rows.
