@@ -536,10 +536,12 @@ export function SettingsModal({
     else onClose();
   });
 
+  // Every hook runs before this return: a hook after it changes the hook count
+  // when `open` flips and React throws #310 (the whole app goes blank).
+  const [changelogOpen, setChangelogOpen] = useState(false);
   if (!open) return null;
 
   const lang = prefs.language;
-  const [changelogOpen, setChangelogOpen] = useState(false);
   const signedIn = Boolean(snapshot.userId);
   const effectiveEntitlement = previewEntitlement(planPreview, entitlement);
   const effectiveAccess = previewAccess(planPreview, access);
