@@ -53,6 +53,11 @@ export interface Env {
   ACCESS_TEAM_DOMAIN?: string;
   ACCESS_AUD?: string;
   ADMIN_EMAILS?: string;
+  /// Optional. Comma-separated account ids (`u_…`) that the admin page leaves
+  /// out of every count, series and snapshot (src/admin/accounts.ts
+  /// `splitAccounts`). The accounts table still lists them, marked. A
+  /// secret, not a var: the repo is public. Never an email address.
+  ADMIN_EXCLUDED_ACCOUNTS?: string;
   /// "true" issues the signed tokens of ADR 0040 (src/api/session.ts). Anything
   /// else still issues the KV tokens, and accepts both.
   SIGNED_SESSIONS?: string;

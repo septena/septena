@@ -210,6 +210,9 @@ bucket_name = "septena-backups"
 #                   task backend's access tokens.
 # ADMIN_TOKEN     — optional, 32-byte base64. Enables POST/DELETE
 #                   /v1/admin/grants (entitlement grant rows). Unset = 404.
+# ADMIN_EXCLUDED_ACCOUNTS — optional. Comma-separated account ids (`u_…`)
+#                   the admin page leaves out of every count (mz's own
+#                   account). A secret because the repo is public.
 # REVENUECAT_WEBHOOK_AUTH — optional. Exact Authorization header value
 #                   configured on the RevenueCat webhook integration. Unset = 404.
 # REVENUECAT_SECRET_KEY — optional. RevenueCat REST API secret key (`sk_...`)

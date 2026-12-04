@@ -1,7 +1,8 @@
 import type { Env } from "../env.js";
 import { logEvent } from "../util.js";
 import { accountStoreFor, type AccountIndexRow } from "../store/AccountStore.js";
-import { deviceVersion, isActivated, lastSeen, marketingVersion, overview, planView, platformName } from "./accounts.js";
+import { deviceVersion, isActivated, lastSeen, marketingVersion, overview, planView, platformName, splitAccounts } from "./accounts.js";
+import type { LoopDay } from "../store/TaskStore.js";
 import { signupTotals } from "./signups.js";
 import { SETTINGS_REGISTRY } from "../generated/registries.js";
 
@@ -23,9 +24,11 @@ export type Snapshot = ReturnType<typeof overview> & { signups: number; signupsW
 export async function recordMetrics(env: Env, now = Date.now()): Promise<void> {
   const accounts = accountStoreFor(env);
   if (!accounts) return;
-  const [rows, signups] = await Promise.all([accounts.listAccounts(), signupTotals(env, now)]);
+  const [listed, signups] = await Promise.all([accounts.listAccounts(), signupTotals(env, now)]);
+  const rows = splitAccounts(env, listed).counted;
   const snapshot: Snapshot = {
     ...overview(rows, now), signups: signups?.total ?? 0, signupsWeek: signups?.week ?? 0,
+    ...loopSnapshot(rows, now),
     ...appearanceSnapshot(appearanceMix(rows, now)),
   };
   await accounts.saveMetricDay(dayKey(now), snapshot);
@@ -209,4 +212,70 @@ export function appearanceSnapshot(mix: AppearanceMix): Record<string, number> {
     for (const t of mix[key]) out[`appearance.${key}.${t.name}`] = t.n;
   }
   return out;
+}
+
+// ---- closing the loop ----
+//
+// From each account's `loopDays` (AccountSummary, the `stat_days` counts of
+// ADR 0063). A day there is the account's local day; the page lines it up
+// with the UTC day keys of its series as is. Counts only.
+
+/// A closer needs finished tasks on this many distinct days of the window.
+export const CLOSER_MIN_DAYS = 3;
+export const CLOSER_WINDOW_DAYS = 7;
+
+/// A closer: an account that, in the 7 days ending `endDay`, finished tasks
+/// (`done`) on 3 or more distinct days, OR finished at least one agent task
+/// (`done_agent`: agent work the person accepted in Review).
+export function isCloser(loop: LoopDay[] | undefined, endDay: string): boolean {
+  const window = new Set(lastDays(CLOSER_WINDOW_DAYS, Date.parse(`${endDay}T12:00:00Z`)));
+  const inWindow = (loop ?? []).filter((d) => window.has(d.day));
+  return inWindow.filter((d) => d.done > 0).length >= CLOSER_MIN_DAYS || inWindow.some((d) => d.doneAgent > 0);
+}
+
+/// The loop numbers per day of `days`, summed over the accounts: tasks
+/// created by people and by agents, and the accounts that finished a task
+/// that day.
+export function loopSeries(rows: AccountIndexRow[], days: string[]) {
+  const index = rows.map((r) => new Map((r.summary?.loopDays ?? []).map((d) => [d.day, d])));
+  const sum = (f: "created" | "createdAgent" | "done" | "doneAgent") => days.map((d) => index.reduce((n, m) => n + (m.get(d)?.[f] ?? 0), 0));
+  return {
+    created: sum("created"),
+    createdAgent: sum("createdAgent"),
+    done: sum("done"),
+    closersDay: days.map((d) => index.filter((m) => (m.get(d)?.done ?? 0) > 0).length),
+  };
+}
+
+/// Closers (`isCloser`) for the 7-day window that ends on each of `days`.
+/// The rows reach back LOOP_DAYS days, so a 30-day series rebuilds in full.
+export function closersSeries(rows: AccountIndexRow[], days: string[]): number[] {
+  return days.map((d) => rows.filter((r) => isCloser(r.summary?.loopDays, d)).length);
+}
+
+/// Every device and agent connected to every account, and how many of them
+/// reached the server lately (devices: 30 days, agents: 7 days).
+export function connectedTotals(rows: AccountIndexRow[], now = Date.now()) {
+  const devices = rows.flatMap((r) => r.summary?.devices ?? []);
+  const agents = rows.flatMap((r) => r.summary?.agents ?? []);
+  return {
+    devices: devices.length,
+    devicesSeen30d: devices.filter((d) => now - d.lastSeen < 30 * DAY_MS).length,
+    agents: agents.length,
+    agentsUsed7d: agents.filter((a) => now - a.lastUsed < 7 * DAY_MS).length,
+  };
+}
+
+/// The loop numbers of one day as snapshot fields.
+export function loopSnapshot(rows: AccountIndexRow[], now = Date.now()): Record<string, number> {
+  const today = dayKey(now);
+  const week = loopSeries(rows, lastDays(CLOSER_WINDOW_DAYS, now));
+  const total = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
+  return {
+    closersWeek: closersSeries(rows, [today])[0],
+    closersToday: week.closersDay[week.closersDay.length - 1],
+    created7d: total(week.created),
+    createdAgent7d: total(week.createdAgent),
+    ...connectedTotals(rows, now),
+  };
 }
