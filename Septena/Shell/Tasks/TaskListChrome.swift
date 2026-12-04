@@ -959,6 +959,9 @@ struct MagicPlusOrb: View {
   /// New Task was picked in the menu. The task starts when the popover is gone:
   /// a popover that closes takes the keyboard away from the new title field.
   @State private var newTaskAfterMenu = false
+  /// Join a Shared Project was picked in the menu. It opens when the popover
+  /// is gone: a sheet presented on the closing popover closes with it (#1249).
+  @State private var joinAfterMenu = false
   /// Finger-down state: the orb sinks while touched, so the press reads as
   /// received before the tap even ends.
   @GestureState private var isPressed = false
@@ -1070,6 +1073,10 @@ struct MagicPlusOrb: View {
       quickMenu
         .presentationCompactAdaptation(.popover)
         .onDisappear {
+          if joinAfterMenu {
+            joinAfterMenu = false
+            onJoinShared?()
+          }
           guard newTaskAfterMenu else { return }
           newTaskAfterMenu = false
           onNewTask()
@@ -1104,11 +1111,11 @@ struct MagicPlusOrb: View {
           showingMenu = false
           onNewArea()
         }
-        if let onJoinShared {
+        if onJoinShared != nil {
           menuRow(title: RegistryActions.title(.sidebarJoinShared),
                   icon: RegistryIcons.sfSymbol(for: "action.share_project")) {
+            joinAfterMenu = true
             showingMenu = false
-            onJoinShared()
           }
         }
       } else {
