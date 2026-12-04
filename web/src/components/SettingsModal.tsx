@@ -55,7 +55,6 @@ import {
   FIRST_RUN,
   HELP_URL,
   ICONS,
-  AGENT_LOGOS,
   agentMarkFor,
   deviceMarkFor,
   PLAN_UI,
@@ -95,6 +94,7 @@ import { AccountAvatar, AvatarEditor, type AccountAvatarController } from "./Ava
 import { avatarCopy } from "@/lib/avatar";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import { copyToClipboard } from "@/lib/clipboard";
+import { CONNECT_EXPLAINER, DirectoryButton, LISTED_DIRECTORIES, OTHER_AGENT_CHOICES, choiceCopyValue } from "./AgentConnect";
 import { reflectionShown } from "@/lib/reflection";
 
 export type SettingsTab = (typeof SETTINGS_REGISTRY.desktopTabs)[number]["id"];
@@ -2145,36 +2145,20 @@ export function SettingsModal({
       }
 
       case "agent_directories":
-        // One button per agent whose own directory lists Septena (registry
-        // `firstRun.connectAgent.directories`, #1259). Built from the registry, never a hand list.
+        // Connect your agent (FIRST_RUN_JOURNEY_SPEC §4.1 B1): the same explainer and
+        // Connect buttons as the first-run step, from the registry (#1259).
         return (
-          <div className="divide-y divide-[var(--border-subtle)] text-xs">
-            {FIRST_RUN.connectAgent.directories
-              .filter((dir): dir is typeof dir & { url: string } => dir.listed && typeof dir.url === "string")
-              .map((dir) => (
-                <div key={dir.id} className="flex items-center justify-between gap-3 py-2.5">
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <RegistrySvgMark
-                      mark={AGENT_LOGOS.logos.find((logo) => logo.id === dir.logo) ?? AGENT_LOGOS.fallback}
-                    />
-                    <div className="min-w-0">
-                      <p className="font-medium text-[var(--text-primary)]">{dir.name}</p>
-                      <p className="text-[11px] text-[var(--text-secondary)]">
-                        {settingsCopy("claude_connector", "directoryDetail", lang, { name: dir.name })}
-                      </p>
-                    </div>
-                  </div>
-                  <a
-                    href={dir.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex shrink-0 items-center gap-1 rounded-md bg-[var(--accent)] px-2.5 py-1 font-medium"
-                    style={{ color: "var(--accent-check)" }}
-                  >
-                    {settingsCopy("claude_connector", "open", lang)}
-                  </a>
-                </div>
-              ))}
+          <div className="space-y-3 py-3 text-xs">
+            {CONNECT_EXPLAINER && (
+              <p className="text-[var(--text-secondary)]">{registryText(CONNECT_EXPLAINER, lang)}</p>
+            )}
+            {LISTED_DIRECTORIES.map((dir) => (
+              <DirectoryButton
+                key={dir.id}
+                dir={dir}
+                label={settingsCopy("claude_connector", "connectDirectory", lang, { name: dir.name })}
+              />
+            ))}
           </div>
         );
 
@@ -2188,29 +2172,27 @@ export function SettingsModal({
                 <p className="font-medium text-[var(--text-primary)]">
                   {settingsCopy("claude_connector", "otherAgents", lang)}
                 </p>
-                <p className="text-[11px] text-[var(--text-secondary)]">
-                  {settingsCopy("claude_connector", "otherAgentsDetail", lang)}
-                </p>
               </div>
 
-              <div className="flex items-center justify-between gap-3 py-2 first:pt-0">
-                <div className="min-w-0">
-                  <p className="font-medium text-[var(--text-primary)]">
-                    {settingsCopy("claude_connector", "connectorUrl", lang)}
-                  </p>
-                  <p className="font-mono-tabular truncate text-[11px] text-[var(--text-secondary)]">
-                    {CONNECTOR_URL}
-                  </p>
+              {OTHER_AGENT_CHOICES.map((choice) => (
+                <div key={choice.id} className="flex items-center justify-between gap-3 py-2">
+                  <div className="min-w-0">
+                    <p className="font-medium text-[var(--text-primary)]">{registryText(choice.title, lang)}</p>
+                    <p className="text-[11px] text-[var(--text-secondary)]">{registryText(choice.detail, lang)}</p>
+                    {choice.action === "copyConnectorUrl" && (
+                      <p className="font-mono-tabular truncate text-[11px] text-[var(--text-secondary)]">{CONNECTOR_URL}</p>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => void copyText(`choice_${choice.id}`, choiceCopyValue(choice))}
+                    className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2.5 py-1 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                  >
+                    {copiedId === `choice_${choice.id}` ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                    {settingsCopy("claude_connector", copiedId === `choice_${choice.id}` ? "copied" : "copy", lang)}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => void copyText("mcp_url", CONNECTOR_URL)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-md border border-[var(--border-subtle)] px-2.5 py-1 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
-                >
-                  {copiedId === "mcp_url" ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
-                  {settingsCopy("claude_connector", copiedId === "mcp_url" ? "copied" : "copy", lang)}
-                </button>
-              </div>
+              ))}
 
               <div className="flex items-center justify-between gap-3 py-2">
                 <div className="min-w-0">

@@ -1341,10 +1341,6 @@
         "label": "Other agents"
       },
       {
-        "id": "otherAgentsDetail",
-        "label": "Copy the server address into any MCP client, or paste the setup prompt into your agent."
-      },
-      {
         "id": "claudeDirectory",
         "label": "Claude"
       },
@@ -1390,7 +1386,7 @@
       },
       {
         "id": "footer",
-        "label": "Add the MCP server URL to any MCP client, or paste the setup prompt into your agent. When your browser shows an 8-character code, enter it above. Only enter a code from a window you opened yourself."
+        "label": "When your browser shows an 8-character code, enter it above. Only enter a code from a window you opened yourself."
       }
     ],
     "aiMode": [

@@ -10220,6 +10220,10 @@
         }
       }
     },
+    "ChatGPT" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.choices.chatgpt.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Check" : {
       "comment" : "Generated from registry surfaces.checklistProjects.check. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -11800,6 +11804,10 @@
         }
       }
     },
+    "Connect %@" : {
+      "comment" : "Generated from registry settings.copy.claude_connector.connectDirectory.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Connect %@ to your tasks?" : {
       "comment" : "Generated from registry settings.copy.sign_in_approval.confirmConnector.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -12945,6 +12953,10 @@
     },
     "Copy the server address into any MCP client, or paste the setup prompt into your agent." : {
       "comment" : "Generated from registry settings.copy.claude_connector.otherAgentsDetail.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Copy the server address. In ChatGPT, add it as a custom connector in Settings." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.choices.chatgpt.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Copy the server address. In Claude, open Settings ▸ Connectors, choose Add custom connector and paste it." : {
@@ -48119,6 +48131,10 @@
       "comment" : "Generated from registry settings.copy.access_agents.replaceHint.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "When your browser shows an 8-character code, enter it above. Only enter a code from a window you opened yourself." : {
+      "comment" : "Generated from registry settings.copy.claude_connector.footer.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "When: %@" : {
       "comment" : "SeptaskKit localization pass 2026-08-09",
       "localizations" : {
@@ -49508,6 +49524,10 @@
     },
     "Your agent can read your areas, projects and tasks, add new tasks, and work on the ones you hand it. New tasks wait in your Inbox. Finished work waits in Review until you accept it." : {
       "comment" : "Generated from registry settings.pages.agents.sections.directories.footer. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Your agent can read your areas, projects and tasks, and work on the ones you hand it. New tasks it adds wait in your Inbox, and only you accept its finished work." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Your agent key" : {

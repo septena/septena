@@ -7,6 +7,7 @@ import { hexWithAlpha } from "@/lib/headerWash";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import { qrMatrix } from "@/lib/qrMatrix";
 import { copyToClipboard } from "@/lib/clipboard";
+import { DirectoryButton, LISTED_DIRECTORIES, OTHER_AGENT_CHOICES, choiceCopyValue } from "./AgentConnect";
 import { HeaderWash } from "./HeaderWash";
 import { QrCode } from "./QrCode";
 
@@ -121,38 +122,41 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
           </h2>
           {body && <p className="mt-1.5 text-sm leading-relaxed text-[var(--text-secondary)]">{registryText(body, language)}</p>}
           {kind === "connectAgent" && (
-            <ul className="mt-6 space-y-4 rounded-xl bg-[var(--bg-sidebar)] p-5">
-              {(step.choices ?? []).map((choice) => (
-                <li key={choice.id} className="flex items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm font-semibold text-[var(--text-primary)]">{registryText(choice.title, language)}</p>
-                    <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{registryText(choice.detail, language)}</p>
-                    {choice.action === "copyConnectorUrl" && (
-                      <p className="mt-1 truncate font-mono-tabular text-xs text-[var(--text-secondary)]">{FIRST_RUN.connectorUrl}</p>
-                    )}
-                  </div>
-                  {choice.action === "openClaudeDirectory" ? (
-                    <a
-                      href={FIRST_RUN.claudeDirectoryUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      onClick={() => setInteracted(true)}
-                      className={rowButton}
-                    >
-                      {connectorCopy("open", language)}
-                    </a>
-                  ) : (
-                    <button
-                      type="button"
-                      className={rowButton}
-                      onClick={() => copyValue(choice.id, choice.value ?? FIRST_RUN.connectorUrl)}
-                    >
-                      {connectorCopy(copied === choice.id ? "copied" : "copy", language)}
-                    </button>
-                  )}
-                </li>
+            <div className="mt-6 space-y-4">
+              {/* One Connect button per agent whose directory lists Septena, then Other agents
+                  (FIRST_RUN_JOURNEY_SPEC §4.1 B1, §4.2). The step body above is the explainer. */}
+              {LISTED_DIRECTORIES.map((dir) => (
+                <DirectoryButton
+                  key={dir.id}
+                  dir={dir}
+                  label={connectorCopy("connectDirectory", language).replace("{name}", dir.name)}
+                  onOpen={() => setInteracted(true)}
+                />
               ))}
-            </ul>
+              {OTHER_AGENT_CHOICES.length > 0 && (
+                <div className="rounded-xl bg-[var(--bg-sidebar)] p-5">
+                  <p className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
+                    {connectorCopy("otherAgents", language)}
+                  </p>
+                  <ul className="mt-3 space-y-4">
+                    {OTHER_AGENT_CHOICES.map((choice) => (
+                      <li key={choice.id} className="flex items-center justify-between gap-3">
+                        <div className="min-w-0">
+                          <p className="text-sm font-semibold text-[var(--text-primary)]">{registryText(choice.title, language)}</p>
+                          <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{registryText(choice.detail, language)}</p>
+                          {choice.action === "copyConnectorUrl" && (
+                            <p className="mt-1 truncate font-mono-tabular text-xs text-[var(--text-secondary)]">{FIRST_RUN.connectorUrl}</p>
+                          )}
+                        </div>
+                        <button type="button" className={rowButton} onClick={() => copyValue(choice.id, choiceCopyValue(choice))}>
+                          {connectorCopy(copied === choice.id ? "copied" : "copy", language)}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
           )}
           {kind === "devices" && (
             <div className="mt-6 rounded-xl bg-[var(--bg-sidebar)] p-5">
