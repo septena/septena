@@ -1,6 +1,6 @@
 # 0075. Plans sell memory and people, not agents
 
-- Status: accepted (2026-12-02)
+- Status: accepted (2026-12-02); free device count amended by [ADR 0077](0077-start-without-an-account.md) (1 to 2)
 - Date: 2026-12-02
 - Deciders: mz
 - Supersedes: the agent rows, the Logbook rule and the trial plan of

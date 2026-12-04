@@ -1,6 +1,6 @@
 # Sync subscription — spec
 
-**Status:** built (proposed 2026-11-19; updated 2026-11-26). §10 says what
+**Status:** built (proposed 2026-11-19; updated 2026-12-04, ADR 0077). §10 says what
 ships. The server still runs its limits in log-only mode
 (`ENTITLEMENT_ENFORCE=false`). Defaults marked *(default)* stand until mz
 overrules them in §11.
@@ -13,7 +13,8 @@ device; changes §1, §3, §3.2, §4 on 2026-11-22),
 [ADR 0059](adr/0059-pro-sells-like-plus.md) (Pro sells like Plus on 2026-11-26),
 [ADR 0060](adr/0060-revenuecat-subscriptions-and-pinned-currencies.md) (RevenueCat across stores and pinned EUR/USD/GBP currencies on 2026-11-26),
 [ADR 0075](adr/0075-plans-sell-memory-not-agents.md) (memory and people instead of agents, Pro trial; changes §1, §3, §3.1, §3.2, §6, §7.1 on 2026-12-02),
-[ADR 0061](adr/0061-seven-year-plus-pass.md) (7-Year Plus Pass at half the annual rate on 2026-11-27).
+[ADR 0061](adr/0061-seven-year-plus-pass.md) (7-Year Plus Pass at half the annual rate on 2026-11-27),
+[ADR 0077](adr/0077-start-without-an-account.md) (start without an account; a free account syncs two devices; changes §1, §3, §3.2, §3.3, §7, §7.1 on 2026-12-04).
 **Builds on:** the backend (`docs/SEPTENA_BACKEND.md`, auth in §7), the
 existing tip jar (`Septena/Shell/Settings/SupportStore.swift`,
 `SeptenaPlus.swift`, `Config/Septena.storekit`).
@@ -22,12 +23,15 @@ repo (`septena-site/docs/PRODUCT_DIRECTION.md`), not here.
 
 ## 1. Goal
 
-Septena (the task app) is free and complete on one device. A free account
-adds the server with limits for that one device and 30 days of memory
-(ADR 0023, ADR 0075). One subscription lifts the limits: sync on every
-device, a year of memory, synced files and sharing (ADR 0010). No plan
-limits agents (ADR 0075). The rule in one line: **the device is free, the server is free
-with limits, paid lifts the limits.**
+Septena (the task app) is free and complete on one device, with no
+account (ADR 0077). A free account adds the server: sync on two devices,
+every agent, backup and 30 days of memory (ADR 0075, ADR 0077). One
+subscription lifts the limits: sync on every device, a year of memory,
+synced files and sharing (ADR 0010). No plan limits agents (ADR 0075). The
+rule in one line: **the device is free, the server is free with limits,
+paid lifts the limits.** Each step has one reason to take it: no account
+for the app alone, a free account for sync and agents, Plus for more of
+the server.
 
 ## 2. What exists and what is missing
 
@@ -60,24 +64,28 @@ with limits, paid lifts the limits.**
 
 ## 3. Free and paid
 
-Three levels: Free, Plus and Pro (ADR 0010, ADR 0023, ADR 0036, ADR 0045,
-ADR 0052, ADR 0059, ADR 0075). Plans differ in devices, memory and people;
+Three plans, Free, Plus and Pro, and a start with no account (ADR 0010,
+ADR 0023, ADR 0036, ADR 0045, ADR 0052, ADR 0059, ADR 0075, ADR 0077). Plans differ in devices, memory and people;
 every plan connects any number of agents (ADR 0075). Pro sells like Plus, one level above it in the same
 subscription group (ADR 0059). An account
-adds the server; Plus adds more than one. The earlier rule "the server is paid" is
-replaced. The public rule: **free on one device, Plus on all of them.** The
+adds the server on two devices; Plus adds the rest. The earlier rule "the server is paid" is
+replaced. The public rule: **free on two devices, Plus on all of them.** The
 paid plan is named **Septena Plus** on every surface.
 
-| Free, no account | Free account | Septena Plus (€7 / €70 / €210 7-yr) |
+| No account (local mode) | Free account | Septena Plus (€7 / €70 / €210 7-yr) |
 |---|---|---|
 | Every task feature: lists, projects, areas, Today, Next, recurrence, fade, the composer, quick entry, widgets | Everything in the left column | Everything in the left column |
-| Watch app paired to the phone (syncs through the phone) | Server sync for 1 device (backup; moving to a new device is free, the old one stops syncing) | Server sync on all devices, including the watch through the server |
-| | Live sync of that device | Live sync on every device |
-| Import and export (plain JSON) | Memory: 30 days | Memory: 1 year (Pro: everything), account restore *(pending a Cloudflare check)* |
+| One device, offline. Nothing leaves the device. Watch app paired to the phone (syncs through the phone) | Server sync for 2 devices (backup; moving a slot to a new device is free, the device used least recently stops syncing) | Server sync on all devices, including the watch through the server |
+| No sync, no backup on the server | Live sync of those devices | Live sync on every device |
+| Import and export (plain JSON). No memory window: the device shows all it holds | Memory: 30 days | Memory: 1 year (Pro: everything), account restore *(pending a Cloudflare check)* |
 | Attachments on the device that added them | Recently Deleted: 30 days | Recently Deleted: 30 days (90 when #446 ships) |
 | | Attachments stay on the device that added them (no R2) | Attachments synced, 10 GB |
-| | Agents: no limit | Agents: no limit |
-| | Join shared projects | Share with 1 person (Pro: 10) |
+| No agents (an agent reaches the list through the server) | Agents: no limit | Agents: no limit |
+| No sharing | Join shared projects | Share with 1 person (Pro: 10) |
+
+A web app session is a device like any other and takes one of the free
+account's 2 slots. The watch and the orb are companion devices and take
+none (ADR 0077 §5).
 
 GitHub is in no plan (ADR 0033). `linkedProjects` stays in the plan
 table unused and is not a promise.
@@ -91,9 +99,13 @@ differs from its limit.
 
 Rules:
 
-- A free user never needs an account. The app works from first launch with
-  no sign-in. The account starts when the user wants a backup, a shared
-  project or the connector. A second device needs Plus.
+- A free user never needs an account. The welcome offers "Start without an
+  account" next to Create account and Sign in (ADR 0077). The account starts
+  when the user wants sync, a backup, an agent or a shared project. A third
+  device needs Plus.
+- Signing in moves the local tasks into the account. The device in local
+  mode stores no account id and queues every change in its outbox, so the
+  first sign-in keeps the rows and sends them (ADR 0077 §2). Nothing is lost.
 - Nothing free today becomes paid later without a new ADR.
 - No limit touches the core task app. Tasks, lists, projects and areas have
   no caps on any level.
@@ -128,7 +140,10 @@ it names what the user gets. All copy goes through the humanizer skill.
 
 | Moment | What the user sees |
 |---|---|
-| Second device signs in | The device works locally; one line says Plus syncs every device. Moving the slot to this device is offered too. |
+| No account: the person connects an agent | One line: agents need a free account, and the tasks on the device move into it (`noAccount.upsells.local_agent`). It opens the account step, not the paywall. |
+| No account: the person adds another device or opens the web app | A free account syncs two devices (`local_device`). |
+| No account: the person shares a project | Sharing starts with a free account; Plus shares your own (`local_share`). |
+| Third device signs in on a free account | The device works locally; one line says Plus syncs every device. Moving a slot to this device is offered too (`second_device`). |
 | The Logbook, history or a conversation reaches the memory edge | A count of older items, with one tap to the next plan. Free and Plus only. |
 | A task with a file opens on another device | On a plan without file sync: "This file is on another device." Plus syncs files to all devices. On Plus or Pro, while the file is on its way: "Files are still syncing between your devices.", with no upsell. |
 | A free member shares a project | Joining is free; sharing is the upsell. |
@@ -146,14 +161,14 @@ the trial-end notice. Each step has one job:
 
 | Step | What happens | What moves the user on |
 |---|---|---|
-| 1. Site | /pricing and the home page say "Free on one device. Plus on all of them." The main button is the download, not checkout. | The download. |
-| 2. Install | The full app on one device, with no account and no card. | Real use. Nothing asks for money. |
-| 3. Account | The app asks for Sign in with Apple only when the user wants an account feature: a backup, the connector, agents, a shared project, or a second device. Every new account starts the 14-day reverse trial. | One quiet entry point per feature (§7). |
-| 4. Second device | During the trial the second device syncs like Plus. | The user sees sync everywhere before paying. |
+| 1. Site | /pricing and the home page say "Free on two devices. Plus on all of them." The main button is the download, not checkout. | The download. |
+| 2. Install | The welcome offers Create account, Sign in and "Start without an account". Without an account: the full app on one device, no card. | Real use. Nothing asks for money. |
+| 3. Account | The app asks for an account only when the user wants an account feature: sync, a backup, an agent, a shared project, or a second device (§3.2). Signing in moves the local tasks into the account. Every new account starts the 14-day reverse trial. | One quiet entry point per feature (§7). |
+| 4. Third device | During the trial every device syncs like Pro. After it, two devices sync free. | The user sees sync everywhere before paying. |
 | 5. Trial end | One notice lists what changes (`trial_end` upsell). The account becomes a free account. | The notice's "See Plus" opens the paywall. |
 | 6. Limit | At each limit, the moment's upsell (§3.2), once per account. | "See Plus" opens the paywall. |
 | 7. Purchase | The paywall (§7.1), in the store of the platform the user is on (ADR 0026). | |
-| 8. Lapse | Free limits, data kept, one device syncs (§7). | "Subscribe again" in Settings ▸ Septena Plus. |
+| 8. Lapse | Free limits, data kept, two devices sync (§7). | "Subscribe again" in Settings ▸ Septena Plus. |
 
 **Measure the funnel on our own server, with counts only.** The backend
 already knows each step: account created, devices per account, trial
@@ -514,12 +529,16 @@ grants for testers; a week of `entitlement_would_block` logs; then
 ## 7. App behavior
 
 - **Active:** sync runs, the connector works, agents run.
-- **No account:** the app is the full free app on one device. Server
-  features show one quiet entry point each, never a modal on launch.
+- **No account (local mode, ADR 0077):** the app is the full free app on
+  one device. It stores no account id, writes every change to the local
+  store and queues it in the outbox, and never syncs. Server features
+  (agents, another device, sharing) show one quiet entry point each, with the
+  `noAccount` copy, never a modal on launch. Signing in keeps the local
+  rows and sends the outbox to the account.
 - **Free account:** sync runs within the free limits (§3). At a limit the app
   shows the upsell for that moment (§3.2) and nothing else.
-- **Lapsed:** the account falls back to the free limits. The most recently
-  used device keeps syncing; the others keep their local data and stop
+- **Lapsed:** the account falls back to the free limits. The two most recently
+  used devices keep syncing; the others keep their local data and stop
   syncing (ADR 0023). Local data stays on every device and stays fully editable. Lapsing never deletes tasks: after 12 months the server
   deletes only attachment bytes and change-log rows past the free window,
   after a warning mail (§6.4, finding 3). Re-subscribing resumes sync with the server
@@ -610,7 +629,7 @@ the memory edge, the file row, the people row), never as a new prompt.
 
 | State | Main action | Notes |
 |---|---|---|
-| No account | "Try Plus free for 14 days" (Sign in) | The pitch and the picked plan's prices show as information. Signing in starts the reverse trial. |
+| No account | "Try Pro free for 14 days" (Sign in) | The pitch and the picked plan's prices show as information. Signing in starts the reverse trial and moves the local tasks into the account. |
 | Trial | Subscribe | "Plus is on until {date}"; a purchase now starts billing today, and the sheet says so. |
 | Free account | Subscribe | The standard sheet. |
 | Lapsed (was Plus) | Subscribe | The title reads "Welcome back". |
@@ -688,7 +707,7 @@ on every device.
 |---|---|---|
 | P0 | Entitlement row, Apple JWS verify, webhook, `grant` rows, middleware on `/v1` and the gateway. mz has a `grant`. | A user without a row gets 402 on sync; mz syncs. |
 | P1 | Products in App Store Connect, StoreKit purchase + restore in the task app, account link, the Plus sheet (§7.1) with its registry `paywall` copy, the reverse trial, lapsed state. Remove the tip jar from the task app. | A sandbox purchase turns on sync; a sandbox expiry stops it, and local data stays. |
-| P1.5 | Server side built 2026-11-22 (§6.3), except the reverse trial. Plan table and free-account limits (ADR 0010): device count, poll-only sync, history windows, local-only attachments, connector and agent caps, reverse trial, upsell moments (§3.2). | A free account syncs 1 device; a second device stays local and shows the upsell; a paid account lifts every limit. |
+| P1.5 | Server side built 2026-11-22 (§6.3), except the reverse trial. Plan table and free-account limits (ADR 0010): device count, poll-only sync, history windows, local-only attachments, connector and agent caps, reverse trial, upsell moments (§3.2). | A free account syncs 2 devices (ADR 0077); a third device stays local and shows the upsell; a paid account lifts every limit. |
 | P2 | Free-mode audit: every free feature works with no account and no network. | Fresh install, airplane mode, every free feature works. |
 | P3 | Stripe for the web client and Windows (ADR 0026): Checkout, customer portal, webhooks, Stripe Tax. | A web purchase turns on sync on iPhone. |
 | P4 | Google Play Billing with the Android app (ADR 0026): `google` source, Play Developer API, real-time developer notifications. | A Play purchase turns on sync on Mac. |
@@ -739,5 +758,7 @@ before any public release that uses the backend.
 | Free server tier | Decided 2026-11-20: yes, a free account with limits (ADR 0010) |
 | Attachments on the free account | Decided 2026-11-20: none on the server; files stay on the device that added them |
 | Recently Deleted on Plus vs the 90-day tombstone window (§3.1) | Decided 2026-11-22: Plus keeps Recently Deleted 90 days |
-| A free account's second device: take the slot at sign-in (ADR 0023) or stay local and offer the move (§3.2) | Default 2026-11-22: stay local, offer the move (§6.3) |
+| A free account's third device (second before ADR 0077): take a slot at sign-in (ADR 0023) or stay local and offer the move (§3.2) | Default 2026-11-22: stay local, offer the move (§6.3) |
+| Does a web app session count as one of the free account's 2 devices? | Default 2026-12-04 (ADR 0077): yes, like any device. The watch and the orb do not count. |
+| Is the device limit enforced? | Default 2026-12-04 (ADR 0077): it keeps the state of every other limit (log only today). Switching enforcement on is mz's call. |
 | Limit values ("a few" connector writes, agent runs, hosted-AI allowance) | Decided 2026-11-24 (ADR 0036): 1 connected agent on a free account, 3 on Plus, and a 500-writes-a-day abuse cap on a free account. No hosted AI (decided 2026-11-22: users bring their own Claude). The values live in `registry/plans.json` `limits` (generated to `PLAN_LIMITS` for the backend) |

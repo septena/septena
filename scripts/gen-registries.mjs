@@ -680,7 +680,7 @@ function validateActions(actions, icons, caps, destIds) {
 const FIRST_RUN_KINDS = new Set(["intro", "createAccount", "account", "beta", "choices", "connectAgent", "finish"]);
 // `createAccount` and `showSignIn` open the two account steps from the
 // welcome; `importTasks` opens the client's import picker (#814).
-const FIRST_RUN_ACTIONS = new Set(["next", "finish", "signIn", "createAccount", "showSignIn", "importTasks", "importThings", "importReminders", "copySetupPrompt", "openClaudeDirectory", "copyConnectorUrl", "copy"]);
+const FIRST_RUN_ACTIONS = new Set(["next", "finish", "signIn", "createAccount", "showSignIn", "importTasks", "importThings", "importReminders", "copySetupPrompt", "openClaudeDirectory", "copyConnectorUrl", "copy", "startLocal"]);
 // `betaMember`: the account holds a beta tester's grant (`GET /v1/beta`).
 const FIRST_RUN_CONDITIONS = new Set(["signedIn", "betaMember"]);
 
@@ -715,6 +715,8 @@ function validateFirstRun(surfaces, icons, caps, settings) {
     if (b === undefined) return;
     assert(typeof b.title === "string" && b.title.length > 0, `surfaces.json: firstRun ${ctx} button missing title`);
     assert(FIRST_RUN_ACTIONS.has(b.action), `surfaces.json: firstRun ${ctx} unknown action "${b.action}"`);
+    // A link may name the platforms that run its action (ADR 0077: `startLocal` ships on web first).
+    for (const p of b.platforms ?? []) assert(platforms.has(p), `surfaces.json: firstRun ${ctx} unknown platform "${p}"`);
   };
   for (const st of fr.steps) {
     assert(!ids.has(st.id), `surfaces.json: firstRun duplicate step "${st.id}"`);
@@ -1472,6 +1474,18 @@ function validatePlans(plans, icons, caps, importSources) {
   // The site adds the importers to this line from import-sources.json. No plan copy names one.
   assert(plans.fullApp.points.some((p) => p.id === "import"), "plans.json: fullApp needs the import point");
   for (const [p, v] of stringsOf(plans, "plans")) for (const s of importSources.sources) assert(!v.includes(s.name), `plans.json: ${p} names ${s.name}; importers are listed only in import-sources.json`);
+  // ADR 0077: local mode. Its moments answer with a free account, so they name no plan.
+  const na = plans.noAccount;
+  assert(na && typeof na === "object", "plans.json: noAccount missing (ADR 0077)");
+  for (const f of ["title", "detail", "missing", "moveNote", "action", "signIn"]) assert(typeof na[f] === "string" && na[f].length > 0, `plans.json: noAccount.${f} missing`);
+  assert(Array.isArray(na.upsells) && na.upsells.length > 0, "plans.json: noAccount.upsells missing");
+  const naIds = new Set();
+  for (const u of na.upsells) {
+    assert(/^local_[a-z_]+$/.test(u.id ?? "") && !naIds.has(u.id), `plans.json: noAccount upsell "${u.id}" must start local_ and be unique`);
+    naIds.add(u.id);
+    assert(u.plan === undefined, `plans.json: noAccount upsell ${u.id} names no plan (ADR 0077: it offers a free account)`);
+    assert(u.title && u.detail, `plans.json: noAccount upsell ${u.id} needs title and detail`);
+  }
   for (const list of ["promises", "upsells"]) {
     const ids = new Set();
     for (const n of plans[list]) {
@@ -3249,7 +3263,7 @@ function generateSwift(bundle) {
   for (const st of fr.steps) {
     const points = (st.points ?? []).map((pt) => `RegistryFirstRunPoint(icon: ${swiftStr(pt.icon)}, title: ${L(pt.title, pt, "title")}, detail: ${L(pt.detail, pt, "detail")})`).join(", ");
     const choices = (st.choices ?? []).map((ch) => `RegistryFirstRunChoice(id: ${swiftStr(ch.id)}, icon: ${swiftStr(ch.icon)}, title: ${L(ch.title, ch, "title")}, detail: ${L(ch.detail, ch, "detail")}, action: ${swiftCaseRef(ch.action)}, value: ${swiftOptStr(ch.value)}, platforms: [${(ch.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ");
-    lines.push(`    RegistryFirstRunStep(id: ${swiftCaseRef(st.id)}, kind: ${swiftStr(st.kind)}, icon: ${swiftStr(st.icon)}, title: ${L(st.title, st, "title")}, body: ${st.body === undefined ? '""' : L(st.body, st, "body")}, footnote: ${LOpt(st.footnote, st, "footnote")}, returningTitle: ${LOpt(st.returningTitle, st, "returningTitle")}, returningBody: ${LOpt(st.returningBody, st, "returningBody")}, skipWhen: ${swiftOptStr(st.skipWhen)}, requires: ${swiftOptStr(st.requires)}, completesGetStartedStep: ${swiftOptStr(st.completesGetStartedStep)}, platforms: [${(st.platforms ?? []).map(swiftStr).join(", ")}], featureId: ${swiftOptStr(st.featureId)}, points: [${points}], choices: [${choices}], primary: ${frButton(st.primary)}, secondary: ${frButton(st.secondary)}, afterDone: ${frButton(st.afterDone)}, links: [${(st.links ?? []).map(frButton).join(", ")}], hints: [${(st.hints ?? []).map((h) => `RegistryFirstRunHint(text: ${L(h.detail, h, "detail")}, platforms: [${(h.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ")}]),`);
+    lines.push(`    RegistryFirstRunStep(id: ${swiftCaseRef(st.id)}, kind: ${swiftStr(st.kind)}, icon: ${swiftStr(st.icon)}, title: ${L(st.title, st, "title")}, body: ${st.body === undefined ? '""' : L(st.body, st, "body")}, footnote: ${LOpt(st.footnote, st, "footnote")}, returningTitle: ${LOpt(st.returningTitle, st, "returningTitle")}, returningBody: ${LOpt(st.returningBody, st, "returningBody")}, skipWhen: ${swiftOptStr(st.skipWhen)}, requires: ${swiftOptStr(st.requires)}, completesGetStartedStep: ${swiftOptStr(st.completesGetStartedStep)}, platforms: [${(st.platforms ?? []).map(swiftStr).join(", ")}], featureId: ${swiftOptStr(st.featureId)}, points: [${points}], choices: [${choices}], primary: ${frButton(st.primary)}, secondary: ${frButton(st.secondary)}, afterDone: ${frButton(st.afterDone)}, links: [${(st.links ?? []).filter((b) => !b.platforms || b.platforms.some((p) => ["ios", "ipados", "macos"].includes(p))).map(frButton).join(", ")}], hints: [${(st.hints ?? []).map((h) => `RegistryFirstRunHint(text: ${L(h.detail, h, "detail")}, platforms: [${(h.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ")}]),`);
   }
   lines.push("  ]");
   lines.push("}");
@@ -3608,7 +3622,7 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   lines.push("/** Fixed-duration non-renewing pass products (ADR 0061). Apple omits expiresDate on these; the server computes expiry from purchaseDate + years. */");
   lines.push(`export const PLAN_PASS_PRODUCTS = ${JSON.stringify({ [plans.pass.productId]: { plan: plans.pass.plan, years: plans.pass.years } })} as const;`);
   lines.push("/** The plan page and the plan sheet's words, prices and benefits (registry/plans.json, docs/PREMIUM_LANGUAGE.md). English; localize with registryText(). */");
-  lines.push(`export const PLAN_UI = ${JSON.stringify({ name: plans.name, shortName: plans.shortName, proName: plans.proName, headline: plans.headline, subhead: plans.subhead, checkout: plans.checkout, trial: { title: plans.trial.title, detail: plans.trial.detail }, priceFootnote: plans.priceFootnote, prices: plans.prices, proPrices: plans.proPrices, pass: plans.pass, cards: plans.cards, benefits: { plus: plans.benefits.plus, pro: plans.benefits.pro }, upsells: plans.upsells, actions: plans.actions, promises: plans.promises, paywall: plans.paywall, status: plans.status, compareURL: plans.compareURL })} as const;`);
+  lines.push(`export const PLAN_UI = ${JSON.stringify({ name: plans.name, shortName: plans.shortName, proName: plans.proName, headline: plans.headline, subhead: plans.subhead, checkout: plans.checkout, trial: { title: plans.trial.title, detail: plans.trial.detail }, priceFootnote: plans.priceFootnote, prices: plans.prices, proPrices: plans.proPrices, pass: plans.pass, cards: plans.cards, benefits: { plus: plans.benefits.plus, pro: plans.benefits.pro }, upsells: plans.upsells, noAccount: plans.noAccount, actions: plans.actions, promises: plans.promises, paywall: plans.paywall, status: plans.status, compareURL: plans.compareURL })} as const;`);
   lines.push("/** Upsell copy by moment id (registry/plans.json `upsells`). Server refusals quote it, so the words match the app. */");
   lines.push(`export const PLAN_UPSELLS = ${JSON.stringify(Object.fromEntries(plans.upsells.map((u) => [u.id, { title: u.title, detail: u.detail }])))} as const;`);
   lines.push("/** Sign-in methods, order per platform and screen copy (registry/sign-in.json, ADR 0047). Copy is English; localize with registryText(). GET /v1/auth/methods says which methods are on. */");

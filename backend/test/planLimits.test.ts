@@ -205,7 +205,7 @@ describe("plan table", () => {
   it("reads its values from registry/plans.json", () => {
     assert.deepEqual(ent.PLAN_TABLE.free, PLAN_LIMITS.account);
     assert.deepEqual(ent.PLAN_TABLE.plus, PLAN_LIMITS.plus);
-    assert.equal(ent.PLAN_TABLE.free.devices, 1);
+    assert.equal(ent.PLAN_TABLE.free.devices, 2);
     assert.equal(ent.PLAN_TABLE.free.connectorWritesPerDay, 500);
     assert.equal(ent.PLAN_TABLE.free.memoryDays, 30);
     assert.equal(ent.PLAN_TABLE.free.liveSync, true);
@@ -491,10 +491,14 @@ describe("free-limit hardening (spec §6.4)", () => {
     const userId = "u_move_rate_limit_http_12345";
     const phoneSid = "55555555-5555-4555-8555-555555555555";
     const macSid = "66666666-6666-4666-8666-666666666666";
+    // A free account syncs two devices (ADR 0077): the phone and the tablet hold both slots.
+    const tabletSid = "77777777-7777-4777-8777-777777777777";
     const store = await h.ensureStore(userId);
     store.createSession("h-phone", Date.now() + DAY, phoneSid);
+    store.createSession("h-tablet", Date.now() + DAY, tabletSid);
     store.createSession("h-mac", Date.now() + DAY, macSid);
-    store.deviceAccess(phoneSid, "ios", 1);
+    store.deviceAccess(phoneSid, "ios", 2);
+    store.deviceAccess(tabletSid, "ios", 2);
 
     // Move 1: phone -> mac succeeds.
     const first = await api.fetch(new Request("https://api.septena.app/entitlement/device", {
@@ -521,8 +525,10 @@ describe("free-limit hardening (spec §6.4)", () => {
     const hLog = await makeRouteHarness({ enforce: false });
     const logStore = await hLog.ensureStore(userId);
     logStore.createSession("h-phone", Date.now() + DAY, phoneSid);
+    logStore.createSession("h-tablet", Date.now() + DAY, tabletSid);
     logStore.createSession("h-mac", Date.now() + DAY, macSid);
-    logStore.deviceAccess(phoneSid, "ios", 1);
+    logStore.deviceAccess(phoneSid, "ios", 2);
+    logStore.deviceAccess(tabletSid, "ios", 2);
     assert.equal((await api.fetch(new Request("https://api.septena.app/entitlement/device", {
       method: "POST",
       headers: { Authorization: await hLog.authHeader(userId, macSid), "X-Septena-Client": "macos" },
@@ -729,7 +735,7 @@ describe("agents have no plan limit (ADR 0075) & access summary", () => {
     }
   });
 
-  it("reports deviceLimit in GET /access (1 on Free, null on Plus/Pro)", async () => {
+  it("reports deviceLimit in GET /access (2 on Free, null on Plus/Pro)", async () => {
     const h = await makeRouteHarness({ enforce: true });
     const userId = "u_access_device_limit_12345";
     const sid = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -738,7 +744,7 @@ describe("agents have no plan limit (ADR 0075) & access summary", () => {
     const freeAccess = await (await api.fetch(new Request("https://api.septena.app/access", {
       headers: { Authorization: auth },
     }), h.env, EXEC_CTX)).json() as { deviceLimit: number | null; agents: { limit: number | null } };
-    assert.equal(freeAccess.deviceLimit, 1);
+    assert.equal(freeAccess.deviceLimit, 2);
     assert.equal(freeAccess.agents.limit, null);
 
     const store = await h.ensureStore(userId);

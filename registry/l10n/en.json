@@ -1,6 +1,6 @@
 {
-  "1": {
-    "text": "1",
+  "2": {
+    "text": "2",
     "paths": [
       "plans.outcomes.everywhere.rows.devices.cells.free"
     ]
@@ -110,22 +110,34 @@
       "surfaces.prompts.items.changeNotSaved.title"
     ]
   },
+  "A free account lets you join projects other people share. Plus lets you share your own.": {
+    "text": "A free account lets you join projects other people share. Plus lets you share your own.",
+    "paths": [
+      "plans.noAccount.upsells.local_share.detail"
+    ]
+  },
   "A free account remembers 30 days. Plus remembers a year, and Pro remembers everything. Nothing was deleted.": {
     "text": "A free account remembers 30 days. Plus remembers a year, and Pro remembers everything. Nothing was deleted.",
     "paths": [
       "plans.upsells.history_edge.detail"
     ]
   },
-  "A free account syncs one device. Plus syncs all of them, with a year of memory and 10 GB of files.": {
-    "text": "A free account syncs one device. Plus syncs all of them, with a year of memory and 10 GB of files.",
+  "A free account syncs two devices. Plus syncs all of them, with a year of memory and 10 GB of files.": {
+    "text": "A free account syncs two devices. Plus syncs all of them, with a year of memory and 10 GB of files.",
     "paths": [
       "plans.upsells.devices_full.detail"
     ]
   },
-  "A free account syncs one device. Plus syncs all of them. You can also move your free account to this device.": {
-    "text": "A free account syncs one device. Plus syncs all of them. You can also move your free account to this device.",
+  "A free account syncs two devices. Plus syncs all of them. You can also move one of your free slots to this device.": {
+    "text": "A free account syncs two devices. Plus syncs all of them. You can also move one of your free slots to this device.",
     "paths": [
       "plans.upsells.second_device.detail"
+    ]
+  },
+  "A free account syncs your list on two devices. When you sign in, the tasks on this device move into it.": {
+    "text": "A free account syncs your list on two devices. When you sign in, the tasks on this device move into it.",
+    "paths": [
+      "plans.noAccount.upsells.local_device.detail"
     ]
   },
   "A quiet week on your list.": {
@@ -498,6 +510,12 @@
       "plans.upsells.connector_cap.detail"
     ]
   },
+  "Agents work through a free account": {
+    "text": "Agents work through a free account",
+    "paths": [
+      "plans.noAccount.upsells.local_agent.title"
+    ]
+  },
   "All dated tasks": {
     "text": "All dated tasks",
     "paths": [
@@ -588,6 +606,12 @@
     "text": "An agent is on these right now.",
     "paths": [
       "destinations.destinations.review.groups.working.detail"
+    ]
+  },
+  "An agent reads and changes your list through the Septena server, so it needs an account. A free account connects every agent you use, and the tasks on this device move into it.": {
+    "text": "An agent reads and changes your list through the Septena server, so it needs an account. A free account connects every agent you use, and the tasks on this device move into it.",
+    "paths": [
+      "plans.noAccount.upsells.local_agent.detail"
     ]
   },
   "An agent says this is done. Accept it or send it back.": {
@@ -827,6 +851,12 @@
     "text": "Blocked by",
     "paths": [
       "surfaces.taskReferences.roles.blocked_by.label"
+    ]
+  },
+  "Both free sync slots are in use": {
+    "text": "Both free sync slots are in use",
+    "paths": [
+      "plans.upsells.devices_full.title"
     ]
   },
   "Bring Back": {
@@ -1444,6 +1474,12 @@
       "actions.actions.task.createNextCopy.title"
     ]
   },
+  "Create a free account": {
+    "text": "Create a free account",
+    "paths": [
+      "plans.noAccount.action"
+    ]
+  },
   "Create account": {
     "text": "Create account",
     "paths": [
@@ -1988,12 +2024,6 @@
       "plans.fullApp.title"
     ]
   },
-  "Every task feature and every agent is free with an account on one device, with backup and 30 days of memory. Plus covers all your devices, a year of memory, synced files and sharing with one person.": {
-    "text": "Every task feature and every agent is free with an account on one device, with backup and 30 days of memory. Plus covers all your devices, a year of memory, synced files and sharing with one person.",
-    "paths": [
-      "plans.subhead"
-    ]
-  },
   "Everyone in the beta gets a year of Pro from the day Septena launches.": {
     "text": "Everyone in the beta gets a year of Pro from the day Septena launches.",
     "paths": [
@@ -2234,16 +2264,16 @@
       "plans.status.free"
     ]
   },
-  "Free on one device. Plus on all of them.": {
-    "text": "Free on one device. Plus on all of them.",
-    "paths": [
-      "plans.headline"
-    ]
-  },
-  "Free on one device. Starts with 14 days of Plus across all your devices, no card needed.": {
-    "text": "Free on one device. Starts with 14 days of Plus across all your devices, no card needed.",
+  "Free on two devices. Every new account starts with 14 days of Pro, and you do not need a card.": {
+    "text": "Free on two devices. Every new account starts with 14 days of Pro, and you do not need a card.",
     "paths": [
       "surfaces.firstRun.steps.create.body"
+    ]
+  },
+  "Free on two devices. Plus on all of them.": {
+    "text": "Free on two devices. Plus on all of them.",
+    "paths": [
+      "plans.headline"
     ]
   },
   "Friday": {
@@ -4765,6 +4795,12 @@
       "plans.upsells.share_create.title"
     ]
   },
+  "Sharing starts with a free account": {
+    "text": "Sharing starts with a free account",
+    "paths": [
+      "plans.noAccount.upsells.local_share.title"
+    ]
+  },
   "Show / Hide Sidebar": {
     "text": "Show / Hide Sidebar",
     "paths": [
@@ -4923,8 +4959,8 @@
       "signIn.email.signIn"
     ]
   },
-  "Sign in on another device during your 14-day Plus trial to see your list stay in sync everywhere.": {
-    "text": "Sign in on another device during your 14-day Plus trial to see your list stay in sync everywhere.",
+  "Sign in on another device and watch your list stay in sync. A free account covers two devices.": {
+    "text": "Sign in on another device and watch your list stay in sync. A free account covers two devices.",
     "paths": [
       "surfaces.firstRun.starterProject.tasks.2.detail"
     ]
@@ -5128,6 +5164,12 @@
       "surfaces.missedRepeat.options.startFresh.title"
     ]
   },
+  "Start on one device without an account. A free account syncs two devices and adds every agent, backup and 30 days of memory. Plus covers all your devices, a year of memory, synced files and sharing with one person.": {
+    "text": "Start on one device without an account. A free account syncs two devices and adds every agent, backup and 30 days of memory. Plus covers all your devices, a year of memory, synced files and sharing with one person.",
+    "paths": [
+      "plans.subhead"
+    ]
+  },
   "Start over": {
     "text": "Start over",
     "paths": [
@@ -5138,6 +5180,12 @@
     "text": "Start testing",
     "paths": [
       "surfaces.firstRun.steps.beta.primary.title"
+    ]
+  },
+  "Start without an account": {
+    "text": "Start without an account",
+    "paths": [
+      "surfaces.firstRun.steps.welcome.links.0.title"
     ]
   },
   "Starter prompt": {
@@ -5537,8 +5585,14 @@
       "surfaces.firstRun.steps.beta.points.1.detail"
     ]
   },
-  "The full task app on one device, with backup, every agent and 30 days of memory.": {
-    "text": "The full task app on one device, with backup, every agent and 30 days of memory.",
+  "The full task app on this device. It works offline, and your tasks never leave the device.": {
+    "text": "The full task app on this device. It works offline, and your tasks never leave the device.",
+    "paths": [
+      "plans.noAccount.detail"
+    ]
+  },
+  "The full task app on two devices, with backup, every agent and 30 days of memory.": {
+    "text": "The full task app on two devices, with backup, every agent and 30 days of memory.",
     "paths": [
       "plans.cards.free.detail"
     ]
@@ -6336,6 +6390,12 @@
       "plans.paywall.youGet"
     ]
   },
+  "Without an account": {
+    "text": "Without an account",
+    "paths": [
+      "plans.noAccount.title"
+    ]
+  },
   "Work": {
     "text": "Work",
     "paths": [
@@ -6404,8 +6464,8 @@
       "surfaces.firstRun.steps.connectAgent.footnote"
     ]
   },
-  "You can sign in on another device at any time. A free account syncs one device at a time.": {
-    "text": "You can sign in on another device at any time. A free account syncs one device at a time.",
+  "You can sign in on another device at any time. A free account syncs two devices at a time.": {
+    "text": "You can sign in on another device at any time. A free account syncs two devices at a time.",
     "paths": [
       "settings.copy.access_devices.addDeviceFreeFooter.label"
     ]
@@ -6507,8 +6567,8 @@
       "plans.promises.cancel.detail"
     ]
   },
-  "Your account is now a free account. One device keeps syncing. Your tasks on every device stay where they are.": {
-    "text": "Your account is now a free account. One device keeps syncing. Your tasks on every device stay where they are.",
+  "Your account is now a free account. Two devices keep syncing. Your tasks on every device stay where they are.": {
+    "text": "Your account is now a free account. Two devices keep syncing. Your tasks on every device stay where they are.",
     "paths": [
       "plans.upsells.trial_end.detail"
     ]
@@ -6573,16 +6633,10 @@
       "settings.pages.privacy.sections.data_locality.header"
     ]
   },
-  "Your free account backs up one device. Plus syncs all of your devices.": {
-    "text": "Your free account backs up one device. Plus syncs all of your devices.",
+  "Your free account syncs two devices. Plus syncs all of your devices.": {
+    "text": "Your free account syncs two devices. Plus syncs all of your devices.",
     "paths": [
       "settings.copy.sync_account_status.freeSyncFooter.label"
-    ]
-  },
-  "Your free sync slot is in use": {
-    "text": "Your free sync slot is in use",
-    "paths": [
-      "plans.upsells.devices_full.title"
     ]
   },
   "Your list everywhere": {
@@ -6595,6 +6649,12 @@
     "text": "Your list on all your devices, updated as you type.",
     "paths": [
       "plans.benefits.plus.devices.detail"
+    ]
+  },
+  "Your list on another device": {
+    "text": "Your list on another device",
+    "paths": [
+      "plans.noAccount.upsells.local_device.title"
     ]
   },
   "Your list on every device, updated live.": {
