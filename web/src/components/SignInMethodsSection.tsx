@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { Plus, RefreshCw, Shield, Trash2 } from "lucide-react";
 import { ApiError, SeptenaApiClient } from "@/lib/api/client";
-import { SIGN_IN, registryText } from "@/lib/generated/registries";
+import { SIGN_IN, SIGN_IN_MARKS, registryText } from "@/lib/generated/registries";
 import type { AuthMethodEntry, LinkedIdentitiesResponse } from "@/lib/types";
 import { RegistryIcon } from "./RegistryIcon";
 
@@ -167,7 +167,7 @@ export function SignInMethodsSection({ api, language }: SignInMethodsSectionProp
                 className="flex items-center justify-between rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-xs"
               >
                 <div className="flex min-w-0 items-center gap-2">
-                  <RegistryIcon token={icon} className="h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
+                  <RegistryIcon token={icon} className={`h-3.5 w-3.5 shrink-0 ${SIGN_IN_MARKS[icon] ? "text-[var(--text-primary)]" : "text-[var(--text-secondary)]"}`} />
                   <span className="truncate font-medium text-[var(--text-primary)]">{item.label}</span>
                 </div>
                 {data?.canRemove && (

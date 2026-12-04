@@ -364,8 +364,9 @@ api.get("/auth/methods", (c) => {
   const methods: Array<{ id: string; web?: boolean; native?: boolean }> = [
     { id: "apple", ...(isOidcWebEnabled(c.env, "apple") ? { web: true } : {}) },
   ];
-  // Google ships on web first: until GOOGLE_SIGNIN_APPS is "true", only a
-  // browser on an allowed web origin sees it. The apps send no Origin header.
+  // GOOGLE_SIGNIN_APPS gates Google for the apps (on since 2026-12-04, #1293).
+  // When it is not "true", only a browser on an allowed web origin sees it:
+  // the apps send no Origin header.
   const googleShown = googleSignInShownTo(c.env, c.req.header("Origin"));
   const googleWeb = googleShown && isOidcWebEnabled(c.env, "google");
   const googleNative = googleShown && c.env.GOOGLE_SIGNIN_APPS === "true" && isGoogleNativeEnabled(c.env);

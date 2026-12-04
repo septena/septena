@@ -107,10 +107,10 @@ export function isGoogleNativeEnabled(env: Env): boolean {
   return googleNativeAudiences(env).length > 0;
 }
 
-/// Google ships on web first (mz, 2026-12-04): the apps already draw every
-/// provider that GET /v1/auth/methods lists, so the list hides Google from
-/// them until GOOGLE_SIGNIN_APPS is "true". A browser on an allowed web origin
-/// (web.septena.app) always sees it.
+/// Google shipped on web first (mz, 2026-12-04): the apps draw every provider
+/// that GET /v1/auth/methods lists, so the list hides Google from them when
+/// GOOGLE_SIGNIN_APPS is not "true" (it is "true" since 2026-12-04, #1293). A
+/// browser on an allowed web origin (web.septena.app) always sees it.
 export function googleSignInShownTo(env: Env, origin: string | undefined | null): boolean {
   return env.GOOGLE_SIGNIN_APPS === "true" || isAllowedWebOrigin(env, origin);
 }

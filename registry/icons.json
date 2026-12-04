@@ -199,5 +199,25 @@
       { "id": "linux", "name": "Linux", "match": ["linux"], "path": "M5 4H19A2.5 2.5 0 0 1 21.5 6.5V17.5A2.5 2.5 0 0 1 19 20H5A2.5 2.5 0 0 1 2.5 17.5V6.5A2.5 2.5 0 0 1 5 4ZM5.2 5.7A1 1 0 0 0 4.2 6.7V17.3A1 1 0 0 0 5.2 18.3H18.8A1 1 0 0 0 19.8 17.3V6.7A1 1 0 0 0 18.8 5.7ZM7.2 9.4L8.4 8.2L12.2 12L8.4 15.8L7.2 14.6L9.8 12ZM13 14.2H17.2V15.8H13Z" },
       { "id": "web", "name": "Browser", "match": ["web", "browser"], "path": "M12 2A10 10 0 1 1 12 22A10 10 0 1 1 12 2ZM12 3.8A3.2 8.2 0 0 0 8.82 11.2H15.18A3.2 8.2 0 0 0 12 3.8ZM12 20.2A3.2 8.2 0 0 1 8.82 12.8H15.18A3.2 8.2 0 0 1 12 20.2ZM3.84 11.2A8.2 8.2 0 0 1 8.47 4.6H9.93A4.8 8.2 0 0 0 7.22 11.2ZM20.16 11.2A8.2 8.2 0 0 0 15.53 4.6H14.07A4.8 8.2 0 0 1 16.78 11.2ZM3.84 12.8A8.2 8.2 0 0 0 8.47 19.4H9.93A4.8 8.2 0 0 1 7.22 12.8ZM20.16 12.8A8.2 8.2 0 0 1 15.53 19.4H14.07A4.8 8.2 0 0 0 16.78 12.8Z" }
     ]
+  },
+  "signInMarks": {
+    "description": "The provider's own mark on its sign-in rows: the sign-in button and the method's rows in Settings, Sign-in methods. Keyed by the method's icon token (sign-in.json `methods[].icon`). Every provider method has one, and every platform draws it in place of the token's glyph. A mark is layers on a 24 by 24 grid, drawn in order. `fill` is `ink`, the row's text color (black in light mode, white in dark, as Apple's Sign in with Apple guidelines ask), or the owner's fixed brand color: Google's G and Microsoft's four squares keep their colors in both modes. The Apple path is from Simple Icons (CC0). Each mark belongs to its owner and identifies the sign-in provider only.",
+    "marks": {
+      "auth.apple": { "name": "Apple", "layers": [
+        { "fill": "ink", "path": "M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701z" }
+      ] },
+      "auth.google": { "name": "Google", "layers": [
+        { "fill": "#4285F4", "path": "M23.49 12.275c0 -0.785 -0.075 -1.545 -0.19 -2.275H12v4.51h6.47c-0.29 1.48 -1.13 2.74 -2.39 3.59l3.865 3c2.255 -2.09 3.545 -5.18 3.545 -8.825z" },
+        { "fill": "#34A853", "path": "M12 24c3.24 0 5.965 -1.065 7.945 -2.905l-3.865 -3c-1.075 0.725 -2.46 1.15 -4.08 1.15 -3.13 0 -5.785 -2.11 -6.735 -4.955l-3.99 3.095C3.255 21.31 7.31 24 12 24z" },
+        { "fill": "#FBBC05", "path": "M5.265 14.295c-0.24 -0.725 -0.38 -1.495 -0.38 -2.295s0.135 -1.57 0.38 -2.295l-3.99 -3.095C0.46 8.23 0 10.06 0 12c0 1.94 0.46 3.77 1.28 5.39l3.985 -3.095z" },
+        { "fill": "#EA4335", "path": "M12 4.75c1.77 0 3.355 0.61 4.605 1.8l3.425 -3.425C17.95 1.19 15.235 0 12 0 7.31 0 3.255 2.69 1.28 6.61l3.99 3.095C6.215 6.86 8.87 4.75 12 4.75z" }
+      ] },
+      "auth.microsoft": { "name": "Microsoft", "layers": [
+        { "fill": "#F25022", "path": "M1 1H11.5V11.5H1Z" },
+        { "fill": "#7FBA00", "path": "M12.5 1H23V11.5H12.5Z" },
+        { "fill": "#00A4EF", "path": "M1 12.5H11.5V23H1Z" },
+        { "fill": "#FFB900", "path": "M12.5 12.5H23V23H12.5Z" }
+      ] }
+    }
   }
 }

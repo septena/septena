@@ -18,11 +18,11 @@ Android Custom Tabs, a top-level redirect on the web).
 
 | Surface | Apple | Google | Microsoft | Email code | Device approval | Today |
 |---|---|---|---|---|---|---|
-| iPhone, iPad (App Store) | native | web | web | yes | yes | Apple, email, device |
-| Mac (App Store) | native | web | web | yes | yes | Apple, email, device |
-| Mac (Developer ID) | web | web | web | yes | yes | email, device |
-| Android | web | native (Credential Manager) | web | yes | yes | email, device |
-| Web app | web | web | web | yes | yes | email, device |
+| iPhone, iPad (App Store) | native | web | web | yes | yes | Apple, Google, email, device |
+| Mac (App Store) | native | web | web | yes | yes | Apple, Google, email, device |
+| Mac (Developer ID) | web | web | web | yes | yes | Google, email, device |
+| Android | web | web | web | yes | yes | Google, email, device |
+| Web app | web | web | web | yes | yes | Google, email, device |
 | Claude connector authorize page | web | web | web | yes | yes (today's code) | email, device |
 | Windows | web | web | web | yes | yes | not built (#136) |
 | Apple Watch | through the phone | | | | | through the phone |
@@ -103,7 +103,10 @@ Each client renders the registry list and calls the routes above.
   and Microsoft through `ASWebAuthenticationSession`. The first-run screen,
   the "Not signed in" notice and Settings ▸ Account all open it.
 - **Android**: the sign-in screen gains the providers and email next to
-  device approval. Google through Credential Manager.
+  device approval. Google through the same web flow in the browser
+  (2026-12-04, #1293): one flow on every platform. The backend keeps
+  `POST /v1/auth/google/native` for a Credential Manager flow; no client
+  calls it.
 - **Web app**: the sign-in screen gains the providers and email. Since
   #815 it is a split stage: the brand side (Persimmon wash, mark, headline,
   a playable task question) and the sign-in card with the 14-day Pro trial

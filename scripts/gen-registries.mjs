@@ -160,6 +160,20 @@ function validateIcons(icons) {
   };
   validateLogoSet(icons.agentLogos, "agentLogos");
   validateLogoSet(icons.deviceLogos, "deviceLogos");
+  // Sign-in provider marks: layers on a 24 by 24 grid, keyed by icon token.
+  // `ink` is the row's text color; any other fill is the owner's fixed color.
+  assert(icons.signInMarks?.marks && typeof icons.signInMarks.marks === "object", "icons.json: missing signInMarks.marks");
+  for (const [token, mark] of Object.entries(icons.signInMarks.marks)) {
+    assert(token in icons.icons, `icons.json: signInMarks "${token}" is not an icon token`);
+    assert(/^auth\.[a-z]+$/.test(token), `icons.json: signInMarks "${token}" must be an auth.* token`);
+    assert(typeof mark.name === "string" && mark.name.length > 0, `icons.json: signInMarks ${token} needs a name`);
+    assert(Array.isArray(mark.layers) && mark.layers.length > 0, `icons.json: signInMarks ${token} needs layers`);
+    for (const layer of mark.layers) {
+      assert(layer.fill === "ink" || /^#[0-9A-F]{6}$/.test(layer.fill ?? ""), `icons.json: signInMarks ${token} fill must be "ink" or #RRGGBB (upper case)`);
+      // No arcs: the Apple asset and Compose path parsers draw them, but one grammar keeps every platform the same.
+      assert(typeof layer.path === "string" && /^[MmLlHhVvCcSsQqTtZz0-9.,\s-]+$/.test(layer.path) && /^[Mm]/.test(layer.path), `icons.json: signInMarks ${token} path must be SVG path data without arcs`);
+    }
+  }
 }
 
 function validateTokens(tokens) {
@@ -1599,6 +1613,8 @@ function validateSignIn(signIn, icons, caps, plans) {
     assert(m.kind !== "provider" || (typeof m.name === "string" && m.name.length > 0), `sign-in.json: provider ${m.id} needs a name`);
     assert(typeof m.title === "string" && m.title.length > 0, `sign-in.json: method ${m.id} needs a title`);
     assert(m.icon in icons.icons, `sign-in.json: method ${m.id} icon "${m.icon}" is not in icons.json`);
+    // Every provider row draws the provider's own mark (icons.json `signInMarks`).
+    assert(m.kind !== "provider" || m.icon in icons.signInMarks.marks, `sign-in.json: provider ${m.id} icon "${m.icon}" has no icons.json signInMarks entry`);
     assert(typeof m.createsAccount === "boolean", `sign-in.json: method ${m.id} createsAccount must be a boolean`);
     // ADR 0047: device approval needs a signed-in device; every other method creates an account.
     assert(m.createsAccount === (m.kind !== "device"), `sign-in.json: method ${m.id} createsAccount must be ${m.kind !== "device"}`);
@@ -1932,6 +1948,27 @@ function generateSwift(bundle) {
   lines.push("    let name = (clientName ?? \"\").lowercased()");
   lines.push("    return logos.first { logo in logo.match.contains { name.contains($0) } } ?? fallback");
   lines.push("  }");
+  lines.push("}");
+  lines.push("");
+  lines.push("/// A sign-in provider's own mark (`icons.json` `signInMarks`), keyed by icon token.");
+  lines.push("/// The vector is the image `asset` in Septask/Assets.xcassets, generated with this");
+  lines.push("/// file: a template image when every layer is `ink`, else the original colors.");
+  lines.push("struct RegistrySignInMark: Sendable, Hashable {");
+  lines.push("  let token: String");
+  lines.push("  let name: String");
+  lines.push("  let asset: String");
+  lines.push("  /// True when the mark draws in the text color (every layer is `ink`).");
+  lines.push("  let isTemplate: Bool");
+  lines.push("}");
+  lines.push("");
+  lines.push("enum RegistrySignInMarks {");
+  lines.push("  static let marks: [String: RegistrySignInMark] = [");
+  for (const [token, mark] of Object.entries(icons.signInMarks.marks)) {
+    lines.push(`    ${swiftStr(token)}: RegistrySignInMark(token: ${swiftStr(token)}, name: ${swiftStr(mark.name)}, asset: ${swiftStr(signInMarkAsset(token))}, isTemplate: ${mark.layers.every((l) => l.fill === "ink")}),`);
+  }
+  lines.push("  ]");
+  lines.push("  /// The mark for an icon token such as `auth.google`, or nil when it has none.");
+  lines.push("  static func mark(for token: String) -> RegistrySignInMark? { marks[token] }");
   lines.push("}");
   lines.push("");
 
@@ -3716,6 +3753,8 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   lines.push("  const name = (clientName ?? \"\").toLowerCase();");
   lines.push("  return DEVICE_LOGOS.logos.find((logo) => logo.match.some((term) => name.includes(term))) ?? DEVICE_LOGOS.fallback;");
   lines.push("}");
+  lines.push("/** Sign-in providers' own marks (`icons.json` `signInMarks`), keyed by icon token: layers on a 24 by 24 grid; `ink` is the text color. */");
+  lines.push(`export const SIGN_IN_MARKS: Record<string, { readonly name: string; readonly layers: readonly { readonly fill: string; readonly path: string }[] } | undefined> = ${JSON.stringify(icons.signInMarks.marks)};`);
   lines.push(`export const DESIGN_TOKENS = ${JSON.stringify({ accentPolicy: tokens.accentPolicy, fruitAccents: tokens.fruitAccents ?? [], textures: tokens.textures ?? [], selection: tokens.selection, colors: tokens.colors, multicolorGlyphs: tokens.multicolorGlyphs?.glyphs ?? {}, accentPalette: tokens.accentPalette, avatarColors: avatarColorList(tokens), avatarDefaultColor: tokens.avatarColors.default, tagColorLegacy: tokens.tagColors.legacy, checkbox: { proposalDash: tokens.checkbox.proposalDash, proposalGap: tokens.checkbox.proposalGap, acceptCloseMs: tokens.checkbox.acceptCloseMs, acceptCloseCurve: tokens.checkbox.acceptCloseCurve }, radii: tokens.radii, spacing: tokens.spacing, desktopColumn: tokens.desktopColumn, textScale: tokens.textScale, motion: tokens.motion, haptics: tokens.haptics })} as const;`);
   // `docs` names site guides (ADR 0065): the site reads it from the registry; the clients do not.
   const capsForClients = Object.fromEntries(Object.entries(caps.capabilities).map(([id, { docs, ...rest }]) => [id, rest]));
@@ -4138,6 +4177,23 @@ function generateKotlinCore(bundle) {
   lines.push("    }");
   lines.push("}");
   lines.push("");
+  lines.push("/** One layer of a sign-in mark: SVG path data on a 24 by 24 grid; [argb] null means the text color (`ink`). */");
+  lines.push("data class RegistrySignInMarkLayer(val path: String, val argb: Long?)");
+  lines.push("");
+  lines.push("/** A sign-in provider's own mark (`icons.json` `signInMarks`), drawn layer by layer. */");
+  lines.push("data class RegistrySignInMark(val token: String, val name: String, val layers: List<RegistrySignInMarkLayer>)");
+  lines.push("");
+  lines.push("object RegistrySignInMarks {");
+  lines.push("    val MARKS: Map<String, RegistrySignInMark> = mapOf(");
+  for (const [token, mark] of Object.entries(icons.signInMarks.marks)) {
+    const layers = mark.layers.map((l) => `RegistrySignInMarkLayer(${kotlinStr(l.path)}, ${l.fill === "ink" ? "null" : `0xFF${l.fill.slice(1)}L`})`).join(", ");
+    lines.push(`        ${kotlinStr(token)} to RegistrySignInMark(${kotlinStr(token)}, ${kotlinStr(mark.name)}, listOf(${layers})),`);
+  }
+  lines.push("    )");
+  lines.push("    /** The mark for an icon token such as `auth.google`, or null when it has none. */");
+  lines.push("    fun markFor(token: String): RegistrySignInMark? = MARKS[token]");
+  lines.push("}");
+  lines.push("");
   emitIdObject("RegistryPlatformIds", caps.platforms);
   emitIdObject("RegistrySignInMethodIds", bundle.signIn.methods.map((m) => m.id));
 
@@ -4529,6 +4585,30 @@ function logoAssets(logoSet, folder) {
   return out;
 }
 
+/** The Apple asset name of a sign-in mark: `auth.google` draws `SignInMarks/google`. */
+function signInMarkAsset(token) {
+  return `SignInMarks/${token.replace(/^auth\./, "")}`;
+}
+
+/** SVG image sets for the sign-in provider marks (`icons.json` `signInMarks`). */
+function signInMarkAssets(marks) {
+  const dir = "Septask/Assets.xcassets/SignInMarks";
+  const json = (o) => `${JSON.stringify(o, null, 2)}\n`;
+  const out = [[`${dir}/Contents.json`, json({ info: { author: "xcode", version: 1 }, properties: { "provides-namespace": true } })]];
+  for (const [token, mark] of Object.entries(marks)) {
+    const id = token.replace(/^auth\./, "");
+    const template = mark.layers.every((l) => l.fill === "ink");
+    out.push([`${dir}/${id}.imageset/Contents.json`, json({
+      images: [{ filename: `${id}.svg`, idiom: "universal" }],
+      info: { author: "xcode", version: 1 },
+      properties: { "preserves-vector-representation": true, "template-rendering-intent": template ? "template" : "original" },
+    })]);
+    const paths = mark.layers.map((l) => `<path fill="${l.fill === "ink" ? "#000" : l.fill}" d="${l.path}"/>`).join("");
+    out.push([`${dir}/${id}.imageset/${id}.svg`, `<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24">${paths}</svg>\n`]);
+  }
+  return out;
+}
+
 /** Web text tones (`registry/tokens.json` `ink`), imported by web/src/app/globals.css. */
 function generateInkCSS({ tokens }) {
   const vars = (mode, indent) => ["primary", "secondary", "tertiary"].map((tone) => `${indent}--text-${tone}: ${tokens.ink[tone][mode].toLowerCase()};`);
@@ -4565,6 +4645,7 @@ const outputs = [
   ["registry/l10n/en.json", L10N.englishFile(BY_KEY)],
   ...logoAssets(icons.agentLogos, "AgentLogos"),
   ...logoAssets(icons.deviceLogos, "DeviceLogos"),
+  ...signInMarkAssets(icons.signInMarks.marks),
 ];
 // The catalog is shared with Xcode, which rewrites extraction state and
 // comments on build. `--check` compares only what the registry owns.
