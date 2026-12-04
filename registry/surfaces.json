@@ -693,7 +693,14 @@
           {
             "icon": "action.checklist",
             "title": "Your checklist",
-            "detail": "Your checklist is in Settings ▸ Beta. Tick each part of the app when you have tried it."
+            "detail": "Your checklist is in Settings ▸ Beta. Tick each part of the app when you have tried it.",
+            "platforms": ["web"]
+          },
+          {
+            "icon": "action.checklist",
+            "title": "Your checklist",
+            "detail": "The Septena beta project in your list has one task for each part to try.",
+            "platforms": ["ios", "ipados", "macos", "android", "windows", "linux"]
           }
         ],
         "primary": {

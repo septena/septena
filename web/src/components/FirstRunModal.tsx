@@ -55,7 +55,7 @@ interface Step {
   body?: string;
   returningTitle?: string;
   returningBody?: string;
-  points?: readonly { icon: string; title: string; detail: string }[];
+  points?: readonly { icon: string; title: string; detail: string; platforms?: readonly string[] }[];
   footnote?: string;
   choices?: readonly { id: string; title: string; detail: string; action: string; value?: string }[];
   qr?: { detail: string };
@@ -111,6 +111,8 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish, loadAcce
   const getQr = useMemo(() => qrMatrix(FIRST_RUN.getUrl), []);
   const step = kind ? STEPS.find((s) => s.kind === kind) : undefined;
   if (!kind || !step) return null;
+  // A point with `platforms` shows only there (the beta checklist point, ADR 0079).
+  const webPoints = (step.points ?? []).filter((pt) => !pt.platforms || pt.platforms.includes("web"));
 
   const persimmon = DESIGN_TOKENS.fruitAccents.find((f) => f.id === "persimmon") ?? DESIGN_TOKENS.fruitAccents[0];
   const brand = isDark ? persimmon.dark : persimmon.light;
@@ -247,9 +249,9 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish, loadAcce
             </p>
           )}
           {step.footnote && !connectedAgent && <p className="mt-3 text-xs text-[var(--text-secondary)]">{registryText(step.footnote, language)}</p>}
-          {kind === "beta" && (step.points ?? []).length > 0 && (
+          {kind === "beta" && webPoints.length > 0 && (
             <ul className="mt-6 space-y-4 rounded-xl bg-[var(--bg-sidebar)] p-5">
-              {(step.points ?? []).map((pt) => (
+              {webPoints.map((pt) => (
                 <li key={pt.title} className="flex gap-3">
                   <span aria-hidden="true" className="mt-[7px] h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: brand }} />
                   <div>

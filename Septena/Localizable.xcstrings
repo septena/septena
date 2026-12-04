@@ -43865,7 +43865,7 @@
       }
     },
     "The Septena beta project in your list has one task for each part to try." : {
-      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.2.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "The Shortcuts app lists every Septena action. Add them to your own shortcuts." : {
