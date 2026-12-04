@@ -506,18 +506,6 @@
       "issue": "#260"
     },
     {
-      "file": "Septena/Shell/UI/HomeChrome.swift",
-      "literal": "More",
-      "reason": "Top bar More button label; the registry string is the row menu's More submenu (docs/TASK_DISCLOSURE_SPEC.md).",
-      "issue": "#1286"
-    },
-    {
-      "file": "Septena/Shell/Tasks/TaskListView.swift",
-      "literal": "More",
-      "reason": "Selection bar More menu label; the registry string is the row menu's More submenu.",
-      "issue": "#1286"
-    },
-    {
       "file": "android/app/src/main/kotlin/app/septena/android/ui/TaskDateBoard.kt",
       "literal": "Set",
       "reason": "Reminder dialog fallback when the registry lookup fails; the registry string is the row menu's Set submenu.",

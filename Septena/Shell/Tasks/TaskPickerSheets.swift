@@ -80,6 +80,9 @@ struct DatePickerSheet: View {
   /// When only: the time slot editor under the board. A time change applies
   /// at once and does not close the sheet. Nil hides the time controls (Deadline).
   let onTimeSlotChange: ((String?, Int?) -> Void)?
+  /// When only: the rows of the attributes folded into When (Deadline,
+  /// Remind). Each closes this picker, then hands over to its own control.
+  let folded: [TaskDateBoardFoldedRow]
   let onPick: (Date?) -> Void
   @Environment(\.dismiss) private var dismiss
   @Environment(\.taskPickerEmbedding) private var embedding
@@ -93,6 +96,7 @@ struct DatePickerSheet: View {
        initialStartTime: String? = nil, initialDurationMinutes: Int? = nil,
        onTimeSlotChange: ((String?, Int?) -> Void)? = nil,
        repeatLabel: String? = nil, onRepeat: (() -> Void)? = nil,
+       folded: [TaskDateBoardFoldedRow] = [],
        onPick: @escaping (Date?) -> Void) {
     self.title = title
     self.attribute = attribute
@@ -101,6 +105,7 @@ struct DatePickerSheet: View {
     self.onTimeSlotChange = onTimeSlotChange
     self.repeatLabel = repeatLabel
     self.onRepeat = onRepeat
+    self.folded = folded
     self.onPick = onPick
     _startTime = State(initialValue: initialStartTime)
     _durationMinutes = State(initialValue: initialDurationMinutes)
@@ -121,13 +126,14 @@ struct DatePickerSheet: View {
   static let timeRowHeight: CGFloat = 96
 
   /// The fitted height for this sheet, Repeat row and time row included.
-  static func fittedHeight(showsRepeat: Bool, showsTime: Bool = false) -> CGFloat {
+  static func fittedHeight(showsRepeat: Bool, showsTime: Bool = false, foldedRows: Int = 0) -> CGFloat {
     sheetHeight + (showsRepeat ? repeatRowHeight : 0) + (showsTime ? timeRowHeight : 0)
+      + CGFloat(foldedRows) * repeatRowHeight
   }
 
   /// The detents every host uses for this sheet (ADR 0029: one picker, one presentation).
-  static func detents(showsRepeat: Bool, showsTime: Bool) -> Set<PresentationDetent> {
-    [.height(fittedHeight(showsRepeat: showsRepeat, showsTime: showsTime)), .large]
+  static func detents(showsRepeat: Bool, showsTime: Bool, foldedRows: Int = 0) -> Set<PresentationDetent> {
+    [.height(fittedHeight(showsRepeat: showsRepeat, showsTime: showsTime, foldedRows: foldedRows)), .large]
   }
 
   var body: some View {
@@ -146,7 +152,8 @@ struct DatePickerSheet: View {
           }
       }
       .macSheetFrame(width: 420, height: Self.fittedHeight(showsRepeat: onRepeat != nil,
-                                                           showsTime: onTimeSlotChange != nil) + 60)
+                                                           showsTime: onTimeSlotChange != nil,
+                                                           foldedRows: folded.count) + 60)
     }
   }
 
@@ -160,6 +167,10 @@ struct DatePickerSheet: View {
         repeatLabel: onRepeat == nil ? nil : repeatLabel,
         onRepeat: onRepeat.map { open in { close(); open() } },
         onAddTime: onTimeSlotChange == nil || timeControlsOpen ? nil : { openTimeControls() },
+        folded: folded.map { row in
+          TaskDateBoardFoldedRow(id: row.id, symbol: row.symbol, title: row.title,
+                                 value: row.value, isAlert: row.isAlert) { close(); row.action() }
+        },
         onToday: { commit(anchorDay) },
         onPick: { commit($0) },
         onClear: { commit(nil) })
