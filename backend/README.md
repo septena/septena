@@ -120,6 +120,10 @@ ADR 0074 §6 and #1172.
   `too_many_requests` with `Retry-After` (seconds to the window end) and logs
   `limit_blocked`. Read the would-block events before you flip it.
 
+Capacity targets, the load script (`scripts/load-test.mjs`) and the run
+results are in `docs/BACKEND_CAPACITY.md` (ADR 0074 §7). The script refuses
+every `*.septena.app` host.
+
 ## Protocol revisions
 
 The gateway is **dual-era** (`src/protocol.ts`), serving both shapes of MCP on

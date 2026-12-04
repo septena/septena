@@ -64,6 +64,7 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 | Doc | Status |
 |---|---|
 | [SEPTENA_BACKEND.md](SEPTENA_BACKEND.md) | building (migration track) |
+| [BACKEND_CAPACITY.md](BACKEND_CAPACITY.md) | current (ADR 0074 §7; no run recorded yet) |
 | [REPO_SPLIT_PLAN.md](REPO_SPLIT_PLAN.md) | done (ADR 0017) — historical |
 | [SYNC_SUBSCRIPTION_SPEC.md](SYNC_SUBSCRIPTION_SPEC.md) | proposed (launch track) |
 | [SIGN_IN_SURFACES_SPEC.md](SIGN_IN_SURFACES_SPEC.md) | accepted (ADR 0047; #137, SI0 to SI6) |
