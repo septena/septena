@@ -1,5 +1,6 @@
 import Foundation
 import os
+import SwiftData
 
 // On-device "where does this task go?" classifier for the Inbox.
 //
@@ -43,8 +44,8 @@ final class SuggestionEngine {
     case projects(Set<String>)
   }
 
-  struct Suggestion: Hashable {
-    enum Kind: Hashable { case area, project }
+  struct Suggestion: Hashable, Sendable {
+    enum Kind: Hashable, Sendable { case area, project }
     let kind: Kind
     let id: String
     let title: String
@@ -53,6 +54,9 @@ final class SuggestionEngine {
   }
 
   static let shared = SuggestionEngine()
+
+  /// Minimum interval between task-edit retrains once a model already exists.
+  private static let taskRetrainCooldown: TimeInterval = 30
 
   /// task.id → ranked suggestions (best first). The top entry is only present
   /// when it clears the evidence + margin gate; up to two softer runners-up
@@ -66,9 +70,19 @@ final class SuggestionEngine {
   /// Fingerprint of the last-built training corpus — skip `buildModel` when
   /// assigned tasks, structure, and rejections haven't changed.
   private var cachedCorpusSignature: UInt64?
-  private var trainedGeneration: Int?
+  private var trainedStructureGen: Int?
+  private var trainedTaskGen: Int?
+  private var lastTrainedAt: Date = .distantPast
+  private var inFlightGen: (Int, Int)?
 
-  nonisolated private static let corpusGeneration = OSAllocatedUnfairLock(initialState: 0)
+  var hasPreparedModel: Bool { preparedModel != nil }
+
+  private struct GenerationState {
+    var structure = 0
+    var task = 0
+  }
+
+  nonisolated private static let generationState = OSAllocatedUnfairLock(initialState: GenerationState())
   nonisolated private static let observerInstalled = OSAllocatedUnfairLock(initialState: false)
 
   private static func installObserversIfNeeded() {
@@ -78,16 +92,19 @@ final class SuggestionEngine {
       return true
     }
     guard shouldInstall else { return }
-    for name in [Notification.Name.septenaTasksChanged, .septenaStructureChanged, .septenaDataChanged] {
+    for name in [Notification.Name.septenaStructureChanged, .septenaDataChanged] {
       NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { _ in
-        corpusGeneration.withLock { $0 &+= 1 }
+        generationState.withLock { $0.structure &+= 1 }
       }
+    }
+    NotificationCenter.default.addObserver(forName: .septenaTasksChanged, object: nil, queue: nil) { _ in
+      generationState.withLock { $0.task &+= 1 }
     }
   }
 
   /// The trained Naive-Bayes classifier — class token counts + the gates'
   /// supporting tallies — shared by Inbox classification and free-text queries.
-  private struct Model {
+  private struct Model: Sendable {
     var tokenCount: [String: [String: Int]]
     var classTokens: [String: Int]
     var docCount: [String: Int]
@@ -140,15 +157,77 @@ final class SuggestionEngine {
                projects: [Project],
                areas: [Area]) {
     ensureModel(examples: examples, projects: projects, areas: areas)
-    guard let model = preparedModel, !model.keys.isEmpty else { suggestions = [:]; return }
+    refreshUsingPreparedModel(inbox: inbox)
+  }
 
+  /// Re-score `inbox` using the current `preparedModel` without touching SwiftData.
+  func refreshUsingPreparedModel(inbox: [SeptenaTask]) {
+    guard let model = preparedModel, !model.keys.isEmpty else { suggestions = [:]; return }
     var next: [String: [Suggestion]] = [:]
     for t in inbox where t.project == nil {
-      let out = classify(taskTokens: tokenize(composite(t.title, t.notes)),
+      let out = classify(taskTokens: Self.tokenize(Self.composite(t.title, t.notes)),
                          model: model, scope: .all)
       if !out.isEmpty { next[t.id] = out }
     }
     suggestions = next
+  }
+
+  /// Kick off a background model build from a detached `ModelContext` when
+  /// the classifier is uninitialized, structure/rejections changed, or
+  /// tasks changed and the 30s retrain cooldown has elapsed.
+  func scheduleTrainingIfNeeded(container: ModelContainer,
+                                projects: [Project],
+                                areas: [Area]) {
+    let gens = Self.generationState.withLock { $0 }
+    let needsInitial = preparedModel == nil
+    let structureDirty = trainedStructureGen != gens.structure
+    let taskDirty = trainedTaskGen != gens.task
+      && Date().timeIntervalSince(lastTrainedAt) >= Self.taskRetrainCooldown
+    guard needsInitial || structureDirty || taskDirty else { return }
+    if let active = inFlightGen, active == (gens.structure, gens.task) { return }
+
+    inFlightGen = (gens.structure, gens.task)
+    let targetGens = (gens.structure, gens.task)
+    let prevSig = cachedCorpusSignature
+    let rejected = rejectedTexts
+
+    Task.detached(priority: .utility) {
+      let bg = ModelContext(container)
+      bg.autosaveEnabled = false
+      let cancelled = TaskStatus.cancelled.rawValue
+      var descriptor = FetchDescriptor<TaskEntity>(
+        predicate: #Predicate { e in
+          e.deletedAt == nil && !e.pendingDeletion && e.kind != "heading" && e.statusRaw != cancelled
+        },
+        sortBy: [SortDescriptor(\.id)]
+      )
+      descriptor.propertiesToFetch = [\.id, \.title, \.notes, \.area, \.project]
+      let rows = (try? bg.fetch(descriptor)) ?? []
+      let corpus: [TrainingExample] = rows.compactMap { entity in
+        guard entity.area != nil || entity.project != nil else { return nil }
+        return TrainingExample(id: entity.id, title: entity.title, notes: entity.notes,
+                               area: entity.area, project: entity.project)
+      }
+      let sig = Self.corpusSignature(tasks: corpus, projects: projects, areas: areas, rejectedTexts: rejected)
+      let model: Model? = (sig == prevSig && !needsInitial)
+        ? nil
+        : Self.buildModel(allTasks: corpus, projects: projects, areas: areas, rejectedTexts: rejected)
+
+      await MainActor.run {
+        let engine = SuggestionEngine.shared
+        if let active = engine.inFlightGen, active == targetGens {
+          engine.inFlightGen = nil
+        }
+        engine.trainedStructureGen = targetGens.0
+        engine.trainedTaskGen = targetGens.1
+        engine.lastTrainedAt = Date()
+        if let model {
+          engine.cachedCorpusSignature = sig
+          engine.preparedModel = model
+          NotificationCenter.default.post(name: .septenaSuggestionsReady, object: nil)
+        }
+      }
+    }
   }
 
   /// Train (or retrain) the classifier without classifying an inbox — so a
@@ -173,7 +252,7 @@ final class SuggestionEngine {
   /// until `prepare`/`refresh` has run.
   func suggest(forText text: String, scope: SuggestionScope = .all) -> Suggestion? {
     guard let model = preparedModel, !model.keys.isEmpty else { return nil }
-    return classify(taskTokens: tokenize(text), model: model, scope: scope).first
+    return classify(taskTokens: Self.tokenize(text), model: model, scope: scope).first
   }
 
   /// Ranked suggestions for freeform text — up to three gated targets (same as
@@ -181,7 +260,7 @@ final class SuggestionEngine {
   func rankedSuggestions(forText text: String,
                          scope: SuggestionScope = .all) -> [Suggestion] {
     guard let model = preparedModel, !model.keys.isEmpty else { return [] }
-    return classify(taskTokens: tokenize(text), model: model, scope: scope)
+    return classify(taskTokens: Self.tokenize(text), model: model, scope: scope)
   }
 
   // MARK: - Train / classify
@@ -195,19 +274,22 @@ final class SuggestionEngine {
   private func ensureModel(examples: () -> [TrainingExample],
                            projects: [Project],
                            areas: [Area]) {
-    let gen = Self.corpusGeneration.withLock { $0 }
-    if trainedGeneration == gen, preparedModel != nil { return }
+    let gens = Self.generationState.withLock { $0 }
+    if trainedStructureGen == gens.structure, trainedTaskGen == gens.task, preparedModel != nil { return }
     let corpus = trainingCorpus(from: examples())
-    let sig = corpusSignature(tasks: corpus, projects: projects, areas: areas)
-    trainedGeneration = gen
+    let sig = Self.corpusSignature(tasks: corpus, projects: projects, areas: areas, rejectedTexts: rejectedTexts)
+    trainedStructureGen = gens.structure
+    trainedTaskGen = gens.task
+    lastTrainedAt = Date()
     if sig == cachedCorpusSignature, preparedModel != nil { return }
     cachedCorpusSignature = sig
-    preparedModel = buildModel(allTasks: corpus, projects: projects, areas: areas)
+    preparedModel = Self.buildModel(allTasks: corpus, projects: projects, areas: areas, rejectedTexts: rejectedTexts)
   }
 
-  private func corpusSignature(tasks: [TrainingExample],
-                               projects: [Project],
-                               areas: [Area]) -> UInt64 {
+  nonisolated private static func corpusSignature(tasks: [TrainingExample],
+                                                  projects: [Project],
+                                                  areas: [Area],
+                                                  rejectedTexts: [String: [String]]) -> UInt64 {
     var hasher = Hasher()
     hasher.combine(areas.map(\.id).sorted().joined())
     hasher.combine(projects.filter { $0.status == .active }.map(\.id).sorted().joined())
@@ -222,9 +304,10 @@ final class SuggestionEngine {
     return UInt64(bitPattern: Int64(hasher.finalize()))
   }
 
-  private func buildModel(allTasks: [TrainingExample],
-                          projects: [Project],
-                          areas: [Area]) -> Model {
+  nonisolated private static func buildModel(allTasks: [TrainingExample],
+                                             projects: [Project],
+                                             areas: [Area],
+                                             rejectedTexts: [String: [String]]) -> Model {
     // Per-class token counts, class token totals, doc counts.
     var tokenCount: [String: [String: Int]] = [:]  // classKey → token → n
     var classTokens: [String: Int] = [:]           // classKey → Σ token n
@@ -364,25 +447,25 @@ final class SuggestionEngine {
     rejectedTexts[key] = arr
     saveRejections()
     cachedCorpusSignature = nil
-    trainedGeneration = nil
-    Self.corpusGeneration.withLock { $0 &+= 1 }
+    trainedStructureGen = nil
+    Self.generationState.withLock { $0.structure &+= 1 }
   }
 
   // MARK: - Tokenize / math
 
-  private static let stopwords: Set<String> = [
+  nonisolated private static let stopwords: Set<String> = [
     "the", "a", "an", "to", "of", "and", "or", "for", "in", "on", "at",
     "with", "my", "me", "is", "be", "do", "this", "that", "it",
   ]
 
-  private func tokenize(_ s: String) -> [String] {
+  nonisolated private static func tokenize(_ s: String) -> [String] {
     s.lowercased()
       .split { !$0.isLetter && !$0.isNumber }
       .map(String.init)
-      .filter { $0.count > 1 && !Self.stopwords.contains($0) }
+      .filter { $0.count > 1 && !stopwords.contains($0) }
   }
 
-  private func composite(_ title: String, _ notes: String?) -> String {
+  nonisolated private static func composite(_ title: String, _ notes: String?) -> String {
     let n = notes?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     return n.isEmpty ? title : "\(title). \(n)"
   }

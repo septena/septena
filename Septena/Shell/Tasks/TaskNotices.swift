@@ -405,13 +405,30 @@ enum TaskNotices {
   }
 
   private static func weeklySweep(context: ModelContext) -> TaskNotice? {
-    let candidates = sweepCandidates(context: context)
-    let dates = candidates.compactMap(\.fadedAt)
-    guard TaskFade.isSweepDue(now: DayClock.appNow,
-                              lastSweepAt: TaskFade.lastSweepAt,
-                              dismissedWeek: TaskFade.dismissedSweepWeek,
-                              fadedDates: dates) else { return nil }
-    let count = candidates.count
+    let now = DayClock.appNow
+    let lastSweep = TaskFade.lastSweepAt
+    let dismissed = TaskFade.dismissedSweepWeek
+    guard TaskFade.isSweepWindowOpen(now: now, lastSweepAt: lastSweep, dismissedWeek: dismissed) else {
+      return nil
+    }
+    let open = TaskStatus.open.rawValue
+    var descriptor = FetchDescriptor<TaskEntity>(
+      predicate: #Predicate { e in
+        e.deletedAt == nil && !e.pendingDeletion && e.statusRaw == open
+          && e.kind != "heading" && e.fadedAt != nil
+      }
+    )
+    descriptor.propertiesToFetch = [\.fadedAt, \.area, \.project]
+    let dead = DeletedContainerLedger.snapshot()
+    var count = 0
+    for entity in StoreHealth.fetch(context, descriptor) {
+      guard !DeletedContainerLedger.hides(area: entity.area, project: entity.project, in: dead),
+            TaskFade.isInCurrentSweep(fadedAt: entity.fadedAt, lastSweepAt: lastSweep) else {
+        continue
+      }
+      count += 1
+    }
+    guard count > 0 else { return nil }
     return notice(.weeklySweep, title: RegistryNotices.weeklySweepTitle(count: count))
   }
 

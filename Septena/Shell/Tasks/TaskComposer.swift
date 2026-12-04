@@ -1308,8 +1308,8 @@ struct TaskComposerCard: View {
       // Train the list classifier once so the "Suggested" chip can query it
       // cheaply per keystroke.
       if TaskRowFlags.filingSuggestionsEnabled {
-        SuggestionEngine.shared.prepare(
-          examples: { LocalCache.trainingExamples(in: modelContext) },
+        SuggestionEngine.shared.scheduleTrainingIfNeeded(
+          container: LocalStore.shared.container,
           projects: projects, areas: areas
         )
       }

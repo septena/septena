@@ -77,6 +77,45 @@ enum BackendJSON: Codable, Hashable, Sendable {
     return String(data: data, encoding: .utf8)
   }
 
+  /// Zero-allocation check matching `self.canonical == other.canonical`.
+  func isCanonicallyEqual(to other: BackendJSON) -> Bool {
+    if let a = canonicalInt, let b = other.canonicalInt { return a == b }
+    switch (self, other) {
+    case (.null, .null):
+      return true
+    case (.bool(let a), .bool(let b)):
+      return a == b
+    case (.string(let a), .string(let b)):
+      return a == b
+    case (.double(let a), .double(let b)):
+      return (a.isNaN && b.isNaN) || a == b
+    case (.array(let a), .array(let b)):
+      guard a.count == b.count else { return false }
+      for i in a.indices where !a[i].isCanonicallyEqual(to: b[i]) { return false }
+      return true
+    case (.object(let a), .object(let b)):
+      guard a.count == b.count else { return false }
+      for (k, va) in a {
+        guard let vb = b[k], va.isCanonicallyEqual(to: vb) else { return false }
+      }
+      return true
+    default:
+      return false
+    }
+  }
+
+  private var canonicalInt: Int64? {
+    switch self {
+    case .int(let v):
+      return v
+    case .double(let v):
+      guard v.isFinite, v == v.rounded(), abs(v) < 9_007_199_254_740_992 else { return nil }
+      return Int64(v)
+    default:
+      return nil
+    }
+  }
+
   /// A stable text form: object keys sorted, and a number prints the same
   /// whether it arrived as `1` or `1.0`. Two values with equal canonical text
   /// are equal for the import's purposes.

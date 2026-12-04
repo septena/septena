@@ -192,21 +192,31 @@ final class SeptenaServices {
 
   @MainActor
   func reconcileProjectGraph(context: ModelContext) async {
-    let tasks = (try? context.fetch(FetchDescriptor<TaskEntity>(
-      predicate: #Predicate { $0.deletedAt == nil }
-    ))) ?? []
-    let projects = (try? context.fetch(FetchDescriptor<ProjectEntity>())) ?? []
-    let projectIds = Set(projects.map { $0.id })
-    let referenced = Set(tasks.compactMap { $0.project })
     let deleted = Set(DeletedContainerLedger.ids(.project))
-    let orphans = referenced.subtracting(projectIds).subtracting(deleted).sorted()
+    let container = LocalStore.shared.container
+    let (orphans, removedSeed) = await Task.detached(priority: .utility) {
+      let bg = ModelContext(container)
+      bg.autosaveEnabled = false
+      var taskDesc = FetchDescriptor<TaskEntity>(
+        predicate: #Predicate { $0.deletedAt == nil && $0.project != nil }
+      )
+      taskDesc.propertiesToFetch = [\.project]
+      var projectDesc = FetchDescriptor<ProjectEntity>()
+      projectDesc.propertiesToFetch = [\.id]
+      let tasks = (try? bg.fetch(taskDesc)) ?? []
+      let projects = (try? bg.fetch(projectDesc)) ?? []
+      let projectIds = Set(projects.map(\.id))
+      let referenced = Set(tasks.compactMap(\.project))
+      let orphans = referenced.subtracting(projectIds).subtracting(deleted).sorted()
+      let removedSeed = projectIds.contains("seed-project") && !referenced.contains("seed-project")
+      return (orphans, removedSeed)
+    }.value
 
     for id in orphans {
       _ = try? await projectsMutator.createWithExplicitID(
         id: id, title: Self.humanizeProjectSlug(id))
     }
 
-    let removedSeed = projectIds.contains("seed-project") && !referenced.contains("seed-project")
     if removedSeed {
       try? await projectsMutator.delete(id: "seed-project")
     }

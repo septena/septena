@@ -272,6 +272,7 @@ final class TaskListModel {
     projects: [Project],
     areas: [Area],
     candidates: [SeptenaTask],
+    inbox: [SeptenaTask]? = nil,
     rankedTop: (SeptenaTask) -> SuggestionEngine.Suggestion?
   ) {
     guard TaskRowFlags.filingSuggestionsEnabled,
@@ -288,7 +289,7 @@ final class TaskListModel {
       }
     }
     TaskFilingSuggestions.prime(filter: filter, context: context, engine: engine,
-                                projects: projects, areas: areas)
+                                projects: projects, areas: areas, inbox: inbox)
     var fresh: [String: SuggestionEngine.Suggestion] = [:]
     for task in candidates {
       if let top = rankedTop(task) { fresh[task.id] = top }

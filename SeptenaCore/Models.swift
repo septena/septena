@@ -1002,18 +1002,18 @@ enum RecurrenceRescheduleMode: Hashable {
 
 // MARK: - Project (Septena)
 
-enum ProjectStatus: String, Codable, Hashable {
+enum ProjectStatus: String, Codable, Hashable, Sendable {
   case active
   case done
   case cancelled
 }
 
-enum ProjectChecklistMode: String, Codable, Hashable {
+enum ProjectChecklistMode: String, Codable, Hashable, Sendable {
   case plain
   case groceries
 }
 
-struct Project: Identifiable, Codable, Hashable {
+struct Project: Identifiable, Codable, Hashable, Sendable {
   let id: String
   var title: String
   var status: ProjectStatus
@@ -1088,7 +1088,7 @@ struct Project: Identifiable, Codable, Hashable {
 
 // MARK: - Area (Septena)
 
-struct Area: Identifiable, Codable, Hashable {
+struct Area: Identifiable, Codable, Hashable, Sendable {
   let id: String
   var title: String
   var context: String?

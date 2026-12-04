@@ -43,4 +43,32 @@ import Testing
     let back = try JSONDecoder().decode(AppSettings.self, from: blob)
     #expect(SeptaskSyncedSettings.value(key, in: back).canonical == sample.canonical)
   }
+
+  @Test func backendJSONCanonicalEqualityMatchesCanonicalString() {
+    let values: [BackendJSON] = [
+      .null,
+      .bool(true),
+      .bool(false),
+      .int(0),
+      .int(1),
+      .int(9_007_199_254_740_993),
+      .double(-0.0),
+      .double(1.0),
+      .double(1.5),
+      .double(.nan),
+      .double(.infinity),
+      .double(9_007_199_254_740_992.0),
+      .string(""),
+      .string("abc"),
+      .array([.int(1), .string("a"), .object(["b": .double(2.0), "a": .bool(false)])]),
+      .array([.double(1.0), .string("a"), .object(["a": .bool(false), "b": .int(2)])]),
+      .object(["z": .null, "a": .int(1)]),
+      .object(["a": .double(1.0), "z": .null]),
+    ]
+    for a in values {
+      for b in values {
+        #expect(a.isCanonicallyEqual(to: b) == (a.canonical == b.canonical))
+      }
+    }
+  }
 }

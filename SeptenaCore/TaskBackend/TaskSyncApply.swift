@@ -195,7 +195,14 @@ extension TaskSyncEngine {
       default: break
       }
     }
-    let shadows = store.allShadows()
+    let shadowKeys = changes.compactMap { change -> String? in
+      guard change.entity != .turn, let id = change.row["id"]?.stringValue else { return nil }
+      return "\(change.entity.rawValue):\(id)"
+    }
+    let uniqueShadowKeys = Array(Set(shadowKeys))
+    let shadows = uniqueShadowKeys.count <= 64
+      ? store.shadows(keys: uniqueShadowKeys)
+      : store.allShadows()
     var touchedTasks = false
     var touchedStructure = false
     var turnsByTask: [String: [[String: BackendJSON]]] = [:]
