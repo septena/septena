@@ -168,6 +168,8 @@ private fun firstRunSteps(languageTag: String): List<FirstRunStep> {
             },
             points = (f["points"] as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull { point ->
                 val p = (point as? JsonValue.ObjectValue)?.fields ?: return@mapNotNull null
+                val on = strings(p["platforms"])
+                if (on.isNotEmpty() && RegistryPlatformIds.ANDROID !in on) return@mapNotNull null
                 FirstRunPoint(text(p["title"]), text(p["detail"]))
             },
         )

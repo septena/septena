@@ -5597,6 +5597,12 @@
       "signIn.manage.alreadyLinked"
     ]
   },
+  "The Septena beta project in your list has one task for each part to try.": {
+    "text": "The Septena beta project in your list has one task for each part to try.",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.2.detail"
+    ]
+  },
   "The Shortcuts app lists every Septena action. Add them to your own shortcuts.": {
     "text": "The Shortcuts app lists every Septena action. Add them to your own shortcuts.",
     "paths": [
@@ -6690,7 +6696,8 @@
   "Your checklist": {
     "text": "Your checklist",
     "paths": [
-      "surfaces.firstRun.steps.beta.points.1.title"
+      "surfaces.firstRun.steps.beta.points.1.title",
+      "surfaces.firstRun.steps.beta.points.2.title"
     ]
   },
   "Your checklist is in Settings ▸ Beta. Tick each part of the app when you have tried it.": {
