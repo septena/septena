@@ -1,6 +1,6 @@
 # 0047. Every way into Septena creates an account and offers every sign-in method it can
 
-- Status: accepted (2026-11-26); amended by [ADR 0077](0077-start-without-an-account.md) (start without an account)
+- Status: accepted (2026-11-26); amended by [ADR 0077](0077-start-without-an-account.md) (start without an account) and [ADR 0080](0080-guests-follow-a-shared-project-without-an-account.md) (guests)
 - Date: 2026-11-26
 - Deciders: mz (product), agent (mechanism)
 - Amends: [ADR 0016](0016-sign-in-beyond-apple.md) (decision 4, "not now"

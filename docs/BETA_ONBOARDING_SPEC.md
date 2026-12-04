@@ -243,6 +243,10 @@ and the backend measures which parts a code tester really used. Since
 2026-12-04 (ADR 0078) every new account gets the project too (§7.6). No
 badges, no reminders.
 
+> **Changing (ADR 0079, 2026-12-04):** every new account gets the starter
+> project, and the checklist moves to a Beta page in Settings. §7.1 and §7.6
+> describe the build that runs today until that work ships.
+
 ### 7.1 The seeded project
 
 - **The items** live in `registry/beta.json`: inbox-today, do,

@@ -1,6 +1,6 @@
 # 0064. The beta is by invite code, and the thank-you follows the email
 
-- Status: accepted (2026-11-28), amended 2026-11-28 (seeded project, measured use; the day-14 questions and quotes), amended 2026-12-04 (the beta screen stays); decision 1 and the seeded-project rule amended by [ADR 0078](0078-every-new-account-is-in-the-beta.md) (every new account is in the beta, the code is a gift)
+- Status: accepted (2026-11-28), amended 2026-11-28 (seeded project, measured use; the day-14 questions and quotes); decision 7 (the checklist is a project) superseded by [ADR 0079](0079-welcome-first-the-beta-checklist-is-not-a-project.md), amended 2026-12-04 (the beta screen stays); decision 1 and the seeded-project rule amended by [ADR 0078](0078-every-new-account-is-in-the-beta.md) (every new account is in the beta, the code is a gift)
 - Date: 2026-11-28
 - Deciders: mz (product), agent (mechanism)
 - Extends: [ADR 0043](0043-plus-links-and-a-counts-only-admin-page.md) (plan links, admin page),
