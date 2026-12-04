@@ -6,4 +6,4 @@ platforms: [ios, ipad, mac, web, android]
 feature: account.sign-in-google
 ---
 
-**Each sign-in button shows its logo.** The sign-in buttons and the rows in Settings, Sign-in methods show each provider's own mark. The Apple logo is black in light mode and white in dark mode.
+**Sign-in buttons show the provider's logo.** You see the Apple, Google or Microsoft logo on its sign-in button and on its row in Settings, Sign-in methods. The Apple logo is black in light mode and white in dark mode.
