@@ -106,7 +106,7 @@ Each client renders the registry list and calls the routes above.
   device approval. Google through Credential Manager.
 - **Web app**: the sign-in screen gains the providers and email. Since
   #815 it is a split stage: the brand side (Persimmon wash, mark, headline,
-  a playable task question) and the sign-in card with the 14-day Plus trial
+  a playable task question) and the sign-in card with the 14-day Pro trial
   line and a "Get Septena on every device" link. The copy is
   `sign-in.json` `stage`.
 - **Connector authorize page**: shows the methods above the pairing code. A

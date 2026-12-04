@@ -116,12 +116,6 @@
       "plans.noAccount.upsells.local_share.detail"
     ]
   },
-  "A free account remembers 30 days. Plus remembers a year, and Pro remembers everything. Nothing was deleted.": {
-    "text": "A free account remembers 30 days. Plus remembers a year, and Pro remembers everything. Nothing was deleted.",
-    "paths": [
-      "plans.upsells.history_edge.detail"
-    ]
-  },
   "A free account syncs two devices. Plus syncs all of them, with a year of memory and 10 GB of files.": {
     "text": "A free account syncs two devices. Plus syncs all of them, with a year of memory and 10 GB of files.",
     "paths": [
@@ -2490,8 +2484,8 @@
       "settings.copy.ai_explainer.flowHeader.label"
     ]
   },
-  "How far back your list goes, for you and your agents. Older items are hidden, never deleted.": {
-    "text": "How far back your list goes, for you and your agents. Older items are hidden, never deleted.",
+  "How far back you and your agents can look in your finished work. Older items are hidden from both of you, never deleted. An upgrade brings them back at once.": {
+    "text": "How far back you and your agents can look in your finished work. Older items are hidden from both of you, never deleted. An upgrade brings them back at once.",
     "paths": [
       "plans.outcomes.nothing_lost.detail"
     ]
@@ -3518,8 +3512,8 @@
       "settings.copy.syncStatus.offline.label"
     ]
   },
-  "Older items are hidden": {
-    "text": "Older items are hidden",
+  "Older work is hidden": {
+    "text": "Older work is hidden",
     "paths": [
       "plans.upsells.history_edge.title"
     ]
@@ -3528,6 +3522,12 @@
     "text": "On Automatic, every step runs on your device first. It reaches further only for steps your device can’t do (↗).",
     "paths": [
       "settings.copy.ai_explainer.flowFooter.label"
+    ]
+  },
+  "On a free account, you and your agents see the last 30 days of finished work. Older items are hidden, not deleted. Plus shows a year, Pro shows everything, and an upgrade brings it all back at once.": {
+    "text": "On a free account, you and your agents see the last 30 days of finished work. Older items are hidden, not deleted. Plus shows a year, Pro shows everything, and an upgrade brings it all back at once.",
+    "paths": [
+      "plans.upsells.history_edge.detail"
     ]
   },
   "On another device where you are signed in, open Septena and go to Settings ▸ Account ▸ Approve a sign-in. Tap Scan Code and point the camera at this screen, or enter this code:": {
@@ -5183,8 +5183,8 @@
       "surfaces.missedRepeat.options.startFresh.title"
     ]
   },
-  "Start on one device without an account. A free account syncs two devices and adds every agent, backup and 30 days of memory. Plus covers all your devices, a year of memory, synced files and sharing with one person.": {
-    "text": "Start on one device without an account. A free account syncs two devices and adds every agent, backup and 30 days of memory. Plus covers all your devices, a year of memory, synced files and sharing with one person.",
+  "Start on one device without an account. A free account syncs two devices, connects every agent and keeps a backup. You and your agents see the last 30 days of finished work. Plus covers all your devices, a year of memory, synced files and sharing with one person.": {
+    "text": "Start on one device without an account. A free account syncs two devices, connects every agent and keeps a backup. You and your agents see the last 30 days of finished work. Plus covers all your devices, a year of memory, synced files and sharing with one person.",
     "paths": [
       "plans.subhead"
     ]
@@ -5610,8 +5610,8 @@
       "plans.noAccount.detail"
     ]
   },
-  "The full task app on two devices, with backup, every agent and 30 days of memory.": {
-    "text": "The full task app on two devices, with backup, every agent and 30 days of memory.",
+  "The full task app on two devices, with backup and every agent. You and your agents see the last 30 days of finished work.": {
+    "text": "The full task app on two devices, with backup and every agent. You and your agents see the last 30 days of finished work.",
     "paths": [
       "plans.cards.free.detail"
     ]

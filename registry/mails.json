@@ -38,7 +38,7 @@
       "subject": "Your account is on Free now",
       "blocks": [
         { "p": "Your Pro trial is over, so your account is on Free. All your tasks are still there." },
-        { "p": "Free covers {devices} and {memory} of memory. Pro had every device and kept everything you finished. Your agents work the same as before." },
+        { "p": "Free covers {devices}. You and your agents now see the last {memory} of finished work. Older work is hidden, never deleted, and an upgrade brings it back. Your agents connect the same as before." },
         { "button": "Compare the plans", "href": "https://septena.app/pricing" },
         { "p": "{checkoutNotice}" },
         { "p": "Michell" }

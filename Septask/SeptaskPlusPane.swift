@@ -117,7 +117,7 @@ struct SeptaskPlusPane: View {
   }
 
   /// The line under the account's wordmark: its date ("Pro through …",
-  /// "Plus trial until …"), or the plan's card line when the status would
+  /// "Pro trial until …"), or the plan's card line when the status would
   /// only repeat the plan's name.
   private func headLine(_ tier: PlanTier) -> String? {
     guard let line = status.statusLine, line != tier.title else { return tier.card?.detail }

@@ -3296,7 +3296,7 @@ enum RegistryPlans {
   static var shortName: String { RegistryL10n.t("Plus") }
   static var proName: String { RegistryL10n.t("Pro") }
   static var headline: String { RegistryL10n.t("Free on two devices. Plus on all of them.") }
-  static var subhead: String { RegistryL10n.t("Start on one device without an account. A free account syncs two devices and adds every agent, backup and 30 days of memory. Plus covers all your devices, a year of memory, synced files and sharing with one person.") }
+  static var subhead: String { RegistryL10n.t("Start on one device without an account. A free account syncs two devices, connects every agent and keeps a backup. You and your agents see the last 30 days of finished work. Plus covers all your devices, a year of memory, synced files and sharing with one person.") }
   static let checkoutOpen = false
   static var checkoutNotice: String { RegistryL10n.t("Subscriptions open at App Store launch.") }
   static let trialDays = 14
@@ -3331,7 +3331,7 @@ enum RegistryPlans {
   /// The rows every plan card lists (`cardRows`), in order.
   static let cardRowIDs: [String] = ["devices", "memory", "people", "files"]
   static var cards: [RegistryPlanCard] { [
-    RegistryPlanCard(id: "free", title: RegistryL10n.t("Free"), icon: "plans.free", detail: RegistryL10n.t("The full task app on two devices, with backup, every agent and 30 days of memory."), footnote: nil, highlighted: false),
+    RegistryPlanCard(id: "free", title: RegistryL10n.t("Free"), icon: "plans.free", detail: RegistryL10n.t("The full task app on two devices, with backup and every agent. You and your agents see the last 30 days of finished work."), footnote: nil, highlighted: false),
     RegistryPlanCard(id: "plus", title: RegistryL10n.t("Septena Plus"), icon: "settings.plus", detail: RegistryL10n.t("Your list on every device, updated live."), footnote: RegistryL10n.t("Everything in Free is included."), highlighted: true),
     RegistryPlanCard(id: "pro", title: RegistryL10n.t("Septena Pro"), icon: "plans.pro", detail: RegistryL10n.t("For teams, with memory that keeps everything."), footnote: RegistryL10n.t("Everything in Plus is included."), highlighted: false),
   ] }
@@ -3344,7 +3344,7 @@ enum RegistryPlans {
       RegistryPlanRow(id: "new_device", label: RegistryL10n.t("Move to a new device"), planned: false, free: .included, plus: .included, pro: .included),
       RegistryPlanRow(id: "beta", label: RegistryL10n.t("Early builds on TestFlight"), planned: false, free: .notIncluded, plus: .included, pro: .included),
     ]),
-    RegistryPlanOutcome(id: "nothing_lost", icon: "plans.history", title: RegistryL10n.t("Memory"), detail: RegistryL10n.t("How far back your list goes, for you and your agents. Older items are hidden, never deleted."), rows: [
+    RegistryPlanOutcome(id: "nothing_lost", icon: "plans.history", title: RegistryL10n.t("Memory"), detail: RegistryL10n.t("How far back you and your agents can look in your finished work. Older items are hidden from both of you, never deleted. An upgrade brings them back at once."), rows: [
       RegistryPlanRow(id: "memory", label: RegistryL10n.t("Memory"), planned: false, free: .text(RegistryL10n.t("30 days")), plus: .text(RegistryL10n.t("365 days")), pro: .text(RegistryL10n.t("Everything"))),
       RegistryPlanRow(id: "deleted", label: RegistryL10n.t("Recently Deleted"), planned: false, free: .text(RegistryL10n.t("30 days")), plus: .text(RegistryL10n.t("30 days")), pro: .text(RegistryL10n.t("30 days"))),
       RegistryPlanRow(id: "files", label: RegistryL10n.t("Files"), planned: false, free: .text(RegistryL10n.t("On your device")), plus: .text(RegistryL10n.t("10 GB synced")), pro: .text(RegistryL10n.t("50 GB synced"))),
@@ -3364,7 +3364,7 @@ enum RegistryPlans {
   static var upsells: [RegistryPlanNote] { [
     RegistryPlanNote(id: "second_device", title: RegistryL10n.t("This device is not syncing"), detail: RegistryL10n.t("A free account syncs two devices. Plus syncs all of them. You can also move one of your free slots to this device."), plan: "plus"),
     RegistryPlanNote(id: "devices_full", title: RegistryL10n.t("Both free sync slots are in use"), detail: RegistryL10n.t("A free account syncs two devices. Plus syncs all of them, with a year of memory and 10 GB of files."), plan: "plus"),
-    RegistryPlanNote(id: "history_edge", title: RegistryL10n.t("Older items are hidden"), detail: RegistryL10n.t("A free account remembers 30 days. Plus remembers a year, and Pro remembers everything. Nothing was deleted."), plan: "plus"),
+    RegistryPlanNote(id: "history_edge", title: RegistryL10n.t("Older work is hidden"), detail: RegistryL10n.t("On a free account, you and your agents see the last 30 days of finished work. Older items are hidden, not deleted. Plus shows a year, Pro shows everything, and an upgrade brings it all back at once."), plan: "plus"),
     RegistryPlanNote(id: "file_elsewhere", title: RegistryL10n.t("This file is on another device"), detail: RegistryL10n.t("Plus syncs files and images to all your devices."), plan: "plus"),
     RegistryPlanNote(id: "connector_cap", title: RegistryL10n.t("Daily agent change limit reached"), detail: RegistryL10n.t("Agents on this account reached today's change limit. They can make changes again after midnight UTC."), plan: "plus"),
     RegistryPlanNote(id: "share_create", title: RegistryL10n.t("Sharing a project needs Plus"), detail: RegistryL10n.t("Anyone can join a shared project for free. Plus lets you share with one person, and Pro with 10."), plan: "plus"),

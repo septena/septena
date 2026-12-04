@@ -496,8 +496,8 @@ failed plan read returns 503 on sync for everyone. That is fail closed, as
 §6 says, but a Durable Object hiccup then stops sync for Plus accounts.
 *Default:* keep fail closed for writes that cost money (attachments,
 agent claims), and let sync through on a failed plan read, logged as
-`plan_check_failed`. Sync of one device is free anyway; the device check
-needs the plan only to block a second device.
+`plan_check_failed`. Sync of two devices is free anyway; the device check
+needs the plan only to block a third device.
 
 **7. A purchase on the wrong account is silent.** An Apple ID that bought
 Plus while signed in to Septena account A, then used with account B, gets
