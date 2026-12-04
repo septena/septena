@@ -12939,6 +12939,10 @@
         }
       }
     },
+    "Copy the server address. In Claude, open Settings ▸ Connectors, choose Add custom connector and paste it." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.choices.claude.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Copy the setup prompt and paste it into Claude." : {
       "comment" : "Generated from registry surfaces.firstRun.steps.connectClaude.instructions.0. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -19085,6 +19089,10 @@
         }
       }
     },
+    "Free on one device. Every new account starts with 14 days of Pro on all your devices. You do not need a card." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.create.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Free on one device. Plus on all of them." : {
       "comment" : "Generated from registry plans.headline. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -19442,6 +19450,10 @@
           }
         }
       }
+    },
+    "Get Septena on your phone or computer and sign in with this account. Your list syncs to every device." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.otherDevices.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Get Started" : {
       "localizations" : {
@@ -30417,6 +30429,14 @@
       "comment" : "Generated from registry widgets.copy.signedOut. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Open septena.app/get on another device and sign in with this account. During your 14 days of Pro, your list syncs to every device." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.2.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Open septena.app/get on another device and sign in. Your list stays in sync, and a free account covers two devices." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.2.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Open Shortcuts" : {
       "comment" : "Generated from registry settings.pages.shortcuts.sections.actions.items.0.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -36064,6 +36084,10 @@
           }
         }
       }
+    },
+    "Scan this code with your phone camera." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.otherDevices.qr.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Schedule" : {
       "comment" : "Generated from registry actions.actions.task.when.shortTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -50095,6 +50119,10 @@
           }
         }
       }
+    },
+    "Your other devices" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.otherDevices.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Your plan" : {
       "comment" : "Generated from registry plans.labels.yourPlan. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

@@ -128,7 +128,7 @@ export async function verifyEmailSignIn(
 }
 
 /// Resolves or creates the account for a verified email address, starting the
-/// 14-day Plus trial once per address (spec §6.4 finding 4). Callers must have
+/// 14-day Pro trial (ADR 0075) once per address (spec §6.4 finding 4). Callers must have
 /// already proved control of `email` (6-digit code or signed confirmation link).
 export async function resolveOrCreateEmailAccount(
   env: Env,

@@ -72,7 +72,7 @@ final class PlanStatus {
     /// Signed in, no active entitlement: the free account. `lapsed` when
     /// the account paid before (any expired row that is not the trial).
     case free(lapsed: Bool)
-    /// The 14-day reverse trial (spec §3): Plus limits, nothing paid.
+    /// The 14-day reverse trial (spec §3): Pro limits, nothing paid (ADR 0075).
     case trial(endsAt: Date)
     /// An active entitlement. `paidThrough` is nil for a grant with no
     /// expiry. The server does not report auto-renew, so the app says

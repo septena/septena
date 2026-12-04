@@ -1,6 +1,6 @@
 # 0064. The beta is by invite code, and the thank-you follows the email
 
-- Status: accepted (2026-11-28), amended 2026-11-28 (seeded project, measured use; the day-14 questions and quotes)
+- Status: accepted (2026-11-28), amended 2026-11-28 (seeded project, measured use; the day-14 questions and quotes), amended 2026-12-04 (the beta screen stays)
 - Date: 2026-11-28
 - Deciders: mz (product), agent (mechanism)
 - Extends: [ADR 0043](0043-plus-links-and-a-counts-only-admin-page.md) (plan links, admin page),
@@ -146,3 +146,16 @@ mz decided on 2026-11-29:
     seeded before get them added to their project.
 15. **Testers get a floating feedback button** and a top Settings row, with
     diagnostics always on (ADR 0054 amendment 1, `docs/SUPPORT_SPEC.md` §11).
+
+## Amendment 5 (2026-12-04): the beta screen stays
+
+Decision 6 said the app has no beta screen. The first run has one: the
+registry step `firstRun` `beta` ("You're in the beta"), shown after sign-in to
+an account that holds a beta grant (`GET /v1/beta`). It names the checklist
+project, the feedback button and the year of Pro. It takes no code and sells
+nothing, so App Review 3.1.1 does not apply to it. The code field and the
+claim stay on the web only.
+
+20. **Keep the beta screen.** It shows once, in the first run of a tester's
+    account. An account that finished its first run and signs in on another
+    device gets "Welcome back" instead (#1233).

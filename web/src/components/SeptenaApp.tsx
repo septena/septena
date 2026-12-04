@@ -73,6 +73,7 @@ import {
   ACTIONS_CATALOG,
   DESIGN_TOKENS,
   DESTINATIONS,
+  FIRST_RUN,
   GENERIC_EMPTY_STATE,
   SETTINGS_REGISTRY,
   SURFACES_CATALOG,
@@ -239,6 +240,10 @@ function sumRows(groups: Array<{ items: unknown[] }>): number {
 }
 
 const NOTICES = SURFACES_CATALOG.notices.items;
+/** The first run's "Your other devices" step, when it shows on the web (registry `firstRun`, ADR 0076). */
+const WEB_DEVICES_STEP = (FIRST_RUN.steps as ReadonlyArray<{ kind: string; platforms?: readonly string[] }>).find(
+  (s) => s.kind === "devices" && (!s.platforms || s.platforms.includes("web")),
+);
 /** Task fields whose change can take a row out of the Inbox (file, schedule, close). */
 const INBOX_FILING_FIELDS = ["area", "project", "scheduled", "today", "status", "deletedAt"] as const;
 
@@ -1414,7 +1419,9 @@ export function SeptenaApp() {
       } catch {
         // No answer: no beta screen.
       }
-      if (member && (signedInHere || !onboarded)) setFirstRunStep("beta");
+      // The beta screen is for a tester's first run only: an onboarded account that signs in here gets
+      // "Welcome back" like any other (#1233).
+      if (member && !onboarded) setFirstRunStep("beta");
       // From local mode the device's tasks just moved in: agents are what the account adds.
       else if (established && !fromLocalRef.current) setFirstRunStep("finish");
       else setFirstRunStep("connectAgent");
@@ -7341,7 +7348,16 @@ export function SeptenaApp() {
         step={firstRunStep}
         language={lang}
         isDark={isDark}
-        onFinish={() => finishFirstRunRef.current(firstRunStep, beta !== null)}
+        onFinish={() => {
+          // A new account goes from the agent step to "Your other devices" before Today (ADR 0076). Only
+          // the web renders that step so far (#1238): the registry's connectAgent buttons still say finish
+          // for the platforms that end the first run there.
+          if (firstRunStep === "connectAgent" && WEB_DEVICES_STEP) {
+            setFirstRunStep("devices");
+            return Promise.resolve();
+          }
+          return finishFirstRunRef.current(firstRunStep, beta !== null);
+        }}
       />
 
       {pendingReschedule && (() => {

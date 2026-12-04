@@ -676,8 +676,10 @@ function validateActions(actions, icons, caps, destIds) {
 // renders. `kind` picks the view; `action` is the only behavior a button may
 // name, so a client implements a closed set and the registry stays data.
 // `createAccount` and `account` are the two ways in from the welcome (new
-// account, existing account); `beta` thanks an invited tester after sign-in.
-const FIRST_RUN_KINDS = new Set(["intro", "createAccount", "account", "beta", "choices", "connectAgent", "finish"]);
+// account, existing account); `beta` thanks an invited tester after sign-in;
+// `devices` points a new account at `getUrl` (QR on a large screen, the link
+// on a phone, ADR 0076).
+const FIRST_RUN_KINDS = new Set(["intro", "createAccount", "account", "beta", "choices", "connectAgent", "devices", "finish"]);
 // `createAccount` and `showSignIn` open the two account steps from the
 // welcome; `importTasks` opens the client's import picker (#814).
 const FIRST_RUN_ACTIONS = new Set(["next", "finish", "signIn", "createAccount", "showSignIn", "importTasks", "importThings", "importReminders", "copySetupPrompt", "openClaudeDirectory", "copyConnectorUrl", "copy", "startLocal"]);
@@ -693,6 +695,23 @@ function validateFirstRun(surfaces, icons, caps, settings) {
   assert(typeof fr.connectorUrl === "string" && fr.connectorUrl.startsWith("https://"), "surfaces.json: firstRun.connectorUrl must be an https URL");
   assert(typeof fr.claudeDirectoryUrl === "string" && fr.claudeDirectoryUrl.startsWith("https://"), "surfaces.json: firstRun.claudeDirectoryUrl must be an https URL");
   assert(typeof fr.prompts?.setup === "string" && typeof fr.prompts?.first === "string", "surfaces.json: firstRun.prompts needs setup and first");
+  // The one link to every app (ADR 0076): the devices step and the starter
+  // devices task both point at it.
+  assert(typeof fr.getUrl === "string" && fr.getUrl.startsWith("https://"), "surfaces.json: firstRun.getUrl must be an https URL");
+  const getLink = fr.getUrl.replace(/^https:\/\//, "");
+  const devicesTask = (fr.starterProject?.tasks ?? []).find((t) => t.key === "devices");
+  assert(!devicesTask || (devicesTask.detail ?? "").includes(getLink), `surfaces.json: firstRun.starterProject.devices detail must name ${getLink} (firstRun.getUrl)`);
+  for (const st of fr.steps.filter((x) => x.kind === "devices")) {
+    assert(typeof st.qr?.detail === "string" && st.qr.detail.length > 0, `surfaces.json: firstRun ${st.id} needs qr.detail`);
+  }
+  // While Septena is not live in the Claude directory, the Claude choice
+  // copies the connector URL instead of opening a listing that does not exist.
+  assert(typeof fr.connectAgent?.claudeListed === "boolean", "surfaces.json: firstRun.connectAgent.claudeListed must be true or false");
+  const claudeChoice = fr.steps.flatMap((x) => x.choices ?? []).find((c) => c.id === "claude");
+  if (claudeChoice) {
+    const opens = claudeChoice.action === "openClaudeDirectory";
+    assert(opens === fr.connectAgent.claudeListed, `surfaces.json: firstRun claude choice must ${fr.connectAgent.claudeListed ? "use openClaudeDirectory" : "copy the connector URL (copyConnectorUrl)"} while firstRun.connectAgent.claudeListed is ${fr.connectAgent.claudeListed}`);
+  }
   assert(typeof fr.firstSaveCue === "string" && fr.firstSaveCue.length > 0, "surfaces.json: firstRun.firstSaveCue missing");
   // The starter project a new account gets (#812): real, deletable rows.
   const sp = fr.starterProject;

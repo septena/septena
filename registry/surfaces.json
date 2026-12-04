@@ -589,6 +589,11 @@
     "completionSetting": "onboardedAt",
     "connectorUrl": "https://api.septena.app/mcp",
     "claudeDirectoryUrl": "https://claude.ai/directory/connectors/septena",
+    "getUrl": "https://septena.app/get",
+    "connectAgent": {
+      "description": "claudeListed: whether Septena is live in the Claude connector directory (ADR 0076). While false, the claude choice copies connectorUrl and its detail gives the custom connector steps; when true, it uses the openClaudeDirectory action. gen-registries checks that the choice matches the flag.",
+      "claudeListed": false
+    },
     "chrome": [
       {
         "id": "close",
@@ -669,8 +674,8 @@
             "id": "claude",
             "icon": "onboarding.agent",
             "title": "Claude",
-            "detail": "Add Septena from the Claude directory.",
-            "action": "openClaudeDirectory"
+            "detail": "Copy the server address. In Claude, open Settings ▸ Connectors, choose Add custom connector and paste it.",
+            "action": "copyConnectorUrl"
           },
           {
             "id": "geminiCli",
@@ -689,6 +694,28 @@
           }
         ],
         "footnote": "You can connect now, or skip and pick it up later in your Welcome to Septena project.",
+        "primary": {
+          "title": "Skip for now",
+          "action": "finish"
+        },
+        "afterDone": {
+          "title": "Open Today",
+          "action": "finish"
+        }
+      },
+      {
+        "id": "otherDevices",
+        "kind": "devices",
+        "icon": "onboarding.devices",
+        "requires": "signedIn",
+        "platforms": [
+          "web"
+        ],
+        "title": "Your other devices",
+        "body": "Get Septena on your phone or computer and sign in with this account. Your list syncs to every device.",
+        "qr": {
+          "detail": "Scan this code with your phone camera."
+        },
         "primary": {
           "title": "Skip for now",
           "action": "finish"
@@ -769,7 +796,7 @@
         {
           "key": "devices",
           "title": "Try Septena on a second device",
-          "detail": "Sign in on another device and watch your list stay in sync. A free account covers two devices."
+          "detail": "Open septena.app/get on another device and sign in. Your list stays in sync, and a free account covers two devices."
         },
         {
           "key": "import",
