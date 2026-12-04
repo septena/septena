@@ -1340,6 +1340,7 @@ function validateBeta(beta, caps) {
   for (const k of ["cardTitle", "cardBody", "cardOpen", "cardDismiss"]) assert(beta.copy[k], `beta.json: copy.${k} missing`);
   assert(beta.project && typeof beta.project.title === "string" && beta.project.title.trim(), "beta.json: project.title missing");
   assert(typeof beta.project.notes === "string" && beta.project.notes.trim(), "beta.json: project.notes missing");
+  for (const k of ["title", "intro", "used"]) assert(typeof beta.page?.[k] === "string" && beta.page[k].trim(), `beta.json: page.${k} missing (ADR 0079)`);
   const ids = new Set();
   for (const item of beta.items) {
     assert(/^[a-z][a-z-]*$/.test(item.id) && !ids.has(item.id), `beta.json: bad or duplicate id "${item.id}"`);
@@ -3678,7 +3679,7 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   lines.push("/** Sign-in methods, order per platform and screen copy (registry/sign-in.json, ADR 0047). Copy is English; localize with registryText(). GET /v1/auth/methods says which methods are on. */");
   lines.push(`export const SIGN_IN = ${JSON.stringify({ platforms: bundle.signIn.platforms, methods: bundle.signIn.methods.map(({ notes, ...m }) => m), order: bundle.signIn.order, copy: bundle.signIn.copy, email: bundle.signIn.email, errors: bundle.signIn.errors, existingAccount: bundle.signIn.existingAccount, manage: bundle.signIn.manage, stage: bundle.signIn.stage, legal: plans.legal })} as const;`);
   lines.push("/** The beta checklist (registry/beta.json, ADR 0064). English. The backend serves it to testers; apps render what GET /v1/beta answers. */");
-  lines.push(`export const BETA_CHECKLIST = ${JSON.stringify({ copy: bundle.beta.copy, project: bundle.beta.project, items: bundle.beta.items })} as const;`);
+  lines.push(`export const BETA_CHECKLIST = ${JSON.stringify({ copy: bundle.beta.copy, page: bundle.beta.page, project: bundle.beta.project, items: bundle.beta.items })} as const;`);
   lines.push("/** The lifecycle mails of a new account (registry/mails.json, ADR 0076 decision 6). English. The backend renders and sends them. */");
   lines.push(`export const LIFECYCLE_MAILS = ${JSON.stringify((({ description, version, ...rest }) => rest)(bundle.mails))} as const;`);
   lines.push("/** User stats metrics, notes and summary rules (registry/stats.json, docs/USER_STATS_SPEC.md). The core counts; this names what it counts. */");
