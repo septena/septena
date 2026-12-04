@@ -1305,6 +1305,10 @@
     ],
     "claude_connector": [
       {
+        "id": "copyFailed",
+        "label": "Copy did not work. Select the text and copy it by hand."
+      },
+      {
         "id": "signInHeader",
         "label": "Sign in to connect an agent"
       },

@@ -12645,6 +12645,10 @@
         }
       }
     },
+    "Copy did not work. Select the text and copy it by hand." : {
+      "comment" : "Generated from registry settings.copy.claude_connector.copyFailed.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Copy first prompt" : {
       "comment" : "Generated from registry surfaces.firstRun.steps.connectClaude.tertiary.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
