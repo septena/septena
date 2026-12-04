@@ -1305,6 +1305,10 @@
     ],
     "claude_connector": [
       {
+        "id": "copyFailed",
+        "label": "Copy did not work. Select the text and copy it by hand."
+      },
+      {
         "id": "signInHeader",
         "label": "Sign in to connect an agent"
       },
@@ -1327,6 +1331,14 @@
       {
         "id": "firstPromptDetail",
         "label": "Set up your areas, projects, and tasks"
+      },
+      {
+        "id": "connectDirectory",
+        "label": "Connect {name}"
+      },
+      {
+        "id": "otherAgents",
+        "label": "Other agents"
       },
       {
         "id": "claudeDirectory",
@@ -1374,7 +1386,7 @@
       },
       {
         "id": "footer",
-        "label": "Add the MCP server URL to any MCP client, or paste the setup prompt into your agent. When your browser shows an 8-character code, enter it above. Only enter a code from a window you opened yourself."
+        "label": "When your browser shows an 8-character code, enter it above. Only enter a code from a window you opened yourself."
       }
     ],
     "aiMode": [
@@ -2299,6 +2311,23 @@
       "depth": 1,
       "featureId": "agents.connector",
       "sections": [
+        {
+          "id": "directories",
+          "header": "Connect your agent",
+          "visibility": "signedIn",
+          "platforms": [
+            "web"
+          ],
+          "platformsReason": "new UI ships here first (#1259); the other apps follow in #1271 once mz approves it",
+          "items": [
+            {
+              "kind": "customSurface",
+              "surface": "agent_directories",
+              "visibility": "signedIn",
+              "featureId": "agents.connector"
+            }
+          ]
+        },
         {
           "id": "pause",
           "footer": "While paused, no agent can pick up or work on a task. Stop one task from its conversation instead. Agents never close assigned tasks on their own; finished work lands in Review for you to accept or send back.",
