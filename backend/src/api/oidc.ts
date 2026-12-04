@@ -9,6 +9,8 @@ import { authenticate, issueSession } from "./session.js";
 import { linkProviderToAccount, mintOidcLinkToken, resolveProviderLogin, verifyOidcLinkToken, type FederatedProvider } from "./authLink.js";
 import { PAGE_CSS, pairingFor, readPairCookie } from "../shadow/oauth.js";
 import { FAVICON_LINK } from "../generated/brand.js";
+import { accountStoreFor } from "../store/AccountStore.js";
+import { zSignupRef } from "../store/funnel.js";
 
 // OIDC sign-in for Google, Microsoft and web Sign in with Apple
 // (ADR 0047, docs/SIGN_IN_SURFACES_SPEC.md §4, issue #637).
@@ -716,6 +718,9 @@ export async function oidcCallback(c: Context<{ Bindings: Env }>): Promise<Respo
 export const zOidcRedeemBody = z.object({
   code: z.string().min(20).max(128),
   sessionMode: z.enum(["body", "cookie"]).optional(),
+  /// The site placement that sent a new account (ADR 0076 decision 7). Kept
+  /// only when this sign-in creates the account.
+  ref: zSignupRef.optional(),
 }).strict();
 
 export async function oidcRedeem(c: Context<{ Bindings: Env }>): Promise<Response> {
@@ -767,6 +772,7 @@ export async function oidcRedeem(c: Context<{ Bindings: Env }>): Promise<Respons
   if (login.outcome === "needs_link_email_off") {
     return c.json({ error: "account_exists", email: login.email, provider: login.provider }, 409, noStore);
   }
+  if (login.created && parsed.data.ref) await accountStoreFor(c.env)?.setSignupRef(login.userId, parsed.data.ref);
   const session = await issueSession(c.env, login.userId);
   logEvent("oidc_signin", { ok: true, provider: rec.provider, created: login.created });
   return cookieMode ? cookieSessionResponse(c.env, session) : c.json(session, 200, noStore);

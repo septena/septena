@@ -6,6 +6,8 @@ import { identityDirectoryFor } from "../store/identityDirectory.js";
 import { hasUsedTrial, markTrialUsed, startTrialOnce } from "../entitlement/entitlement.js";
 import { issueSession, type IssuedSession } from "./session.js";
 import { grantBetaAtSignIn } from "./betaGrant.js";
+import { accountStoreFor } from "../store/AccountStore.js";
+import { zSignupRef } from "../store/funnel.js";
 
 // Sign-in S2: email one-time code (ADR 0016 decision 2, ADR 0047, issue #169).
 //
@@ -34,6 +36,9 @@ export const zEmailVerifyBody = z.object({
   code: z.string().trim().regex(/^\d{6}$/),
   /// Web clients ask for `"cookie"` (docs/WEB_CLIENT_SPEC.md §4).
   sessionMode: z.enum(["body", "cookie"]).optional(),
+  /// The site placement that sent a new account (`<page>:<placement>`,
+  /// ADR 0076 decision 7). Kept only when this call creates the account.
+  ref: zSignupRef.optional(),
 }).strict();
 
 /// Email sign-in is on when the send binding exists and the switch is on.
@@ -124,6 +129,7 @@ export async function verifyEmailSignIn(
 ): Promise<EmailVerifyOutcome> {
   const res = await verifyEmailAccount(env, body, clientIp);
   if (!res.ok) return res;
+  if (res.created && body.ref) await accountStoreFor(env)?.setSignupRef(res.userId, body.ref);
   return { ok: true, session: await issueSession(env, res.userId), created: res.created };
 }
 

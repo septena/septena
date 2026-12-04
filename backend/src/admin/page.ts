@@ -14,6 +14,7 @@ import { BETA_ANSWERS, shownName, type BetaAnswer, type BetaCode, type BetaStory
 import type { BetaTesterStats } from "../store/AccountStore.js";
 import { QUEUE_STATUSES, type QueueItem, type QueueStatus } from "../support/store.js";
 import { FAVICON_LINK } from "../generated/brand.js";
+import { FUNNEL_STEPS, NO_REF, funnelByRef, type FunnelCount, type FunnelStep } from "../store/funnel.js";
 
 /// Devices a free account syncs (registry/plans.json), for labels.
 const FREE_DEVICES = PLAN_LIMITS.account.devices ?? 0;
@@ -82,6 +83,10 @@ export interface AdminView {
   /// Lifecycle mails sent per UTC day and kind (ADR 0076 decision 6), on
   /// the Plans page. Counts only; the owner's account is never counted.
   lifecycleMails?: { day: string; kind: string; n: number }[];
+  /// Sign-ups by source (ADR 0076 decision 7): funnel steps per UTC day, ref
+  /// and step, the last 14 days, on the Website page. Counts only; the
+  /// owner's account is never counted.
+  funnel?: FunnelCount[];
   /// The one support queue (docs/SUPPORT_SPEC.md §11.5).
   feedback?: { items: QueueItem[]; counts: Record<QueueStatus, number>; status: QueueStatus | null };
 }
@@ -485,7 +490,28 @@ function overviewPage(v: AdminView): string {
 }
 
 function websitePage(v: AdminView): string {
-  return card("Website", websiteSection(v.traffic, new Map((v.signups?.byDay ?? []).map((d) => [d.name, d.n]))), "septena.app, last 30 days, from Plausible.");
+  return card("Website", websiteSection(v.traffic, new Map((v.signups?.byDay ?? []).map((d) => [d.name, d.n]))), "septena.app, last 30 days, from Plausible.")
+    + card("Sign-ups by source", signupsBySourceSection(v.funnel ?? []),
+      "New accounts by the site link that sent them (page:placement), the last 14 days (UTC). Each step counts on the day it happened. Active on day 7: the account was seen on day 7 or later. Counts refresh with the hourly sweep.");
+}
+
+const FUNNEL_COLUMNS: Record<FunnelStep, string> = {
+  created: "Accounts", agent: "First agent", secondDevice: "Second device", trialEnded: "Trial ended", activeDay7: "Active on day 7",
+};
+
+export function signupsBySourceSection(rows: FunnelCount[]): string {
+  const head = ["Source", ...FUNNEL_STEPS.map((s) => FUNNEL_COLUMNS[s])];
+  const cells = (c: Record<FunnelStep, number>) => FUNNEL_STEPS.map((s) => `<td class="n">${c[s]}</td>`).join("");
+  const bySource = table(head, funnelByRef(rows).map((r) =>
+    `<tr><td>${r.ref === NO_REF ? `<span class="dim">direct / app</span>` : `<code>${esc(r.ref)}</code>`}</td>${cells(r.counts)}</tr>`), "No accounts in the last 14 days.");
+  const byDay = new Map<string, FunnelCount[]>();
+  for (const r of rows) byDay.set(r.day, [...(byDay.get(r.day) ?? []), r]);
+  const days = [...byDay.keys()].sort().reverse();
+  const perDay = days.length ? `<h3>Per day</h3>${table(["Day", ...FUNNEL_STEPS.map((s) => FUNNEL_COLUMNS[s])], days.map((d) => {
+    const total = funnelByRef(byDay.get(d)!.map((r) => ({ ...r, ref: "" })))[0].counts;
+    return `<tr><td>${esc(d)}</td>${cells(total)}</tr>`;
+  }), "")}` : "";
+  return bySource + perDay;
 }
 
 function productPage(v: AdminView): string {

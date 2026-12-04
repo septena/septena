@@ -32,6 +32,13 @@ import {
   type Avatar,
 } from "../types";
 import { normalizeAvatar } from "../avatar";
+import { signupRef } from "../signupRef";
+
+/** The site's ref for the account-create calls (ADR 0076 decision 7), when one is kept. */
+function refField(): { ref?: string } {
+  const ref = signupRef();
+  return ref ? { ref } : {};
+}
 
 // API client for api.septena.app (docs/WEB_CLIENT_SPEC.md §4–§5).
 // - Access token stays in memory only (never localStorage/sessionStorage).
@@ -245,7 +252,7 @@ export class SeptenaApiClient {
         "Content-Type": "application/json",
         ...CLIENT_HEADERS,
       },
-      body: JSON.stringify({ code, sessionMode: "cookie" }),
+      body: JSON.stringify({ code, sessionMode: "cookie", ...refField() }),
       signal,
     });
     if (res.status === 409) {
@@ -414,7 +421,7 @@ export class SeptenaApiClient {
         "Content-Type": "application/json",
         ...CLIENT_HEADERS,
       },
-      body: JSON.stringify({ email, code, sessionMode: "cookie" }),
+      body: JSON.stringify({ email, code, sessionMode: "cookie", ...refField() }),
       signal,
     });
     if (!res.ok) {
