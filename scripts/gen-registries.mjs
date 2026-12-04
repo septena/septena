@@ -713,6 +713,7 @@ function validateFirstRun(surfaces, icons, caps, settings) {
     assert(opens === fr.connectAgent.claudeListed, `surfaces.json: firstRun claude choice must ${fr.connectAgent.claudeListed ? "use openClaudeDirectory" : "copy the connector URL (copyConnectorUrl)"} while firstRun.connectAgent.claudeListed is ${fr.connectAgent.claudeListed}`);
   }
   assert(typeof fr.firstSaveCue === "string" && fr.firstSaveCue.length > 0, "surfaces.json: firstRun.firstSaveCue missing");
+  assert(typeof fr.todayCue === "string" && fr.todayCue.length > 0, "surfaces.json: firstRun.todayCue missing (#1260)");
   // The starter project a new account gets (#812): real, deletable rows.
   const sp = fr.starterProject;
   assert(sp && typeof sp.title === "string" && sp.title.length > 0, "surfaces.json: firstRun.starterProject.title missing");
@@ -1340,7 +1341,7 @@ function validateBeta(beta, caps) {
   for (const k of ["cardTitle", "cardBody", "cardOpen", "cardDismiss"]) assert(beta.copy[k], `beta.json: copy.${k} missing`);
   assert(beta.project && typeof beta.project.title === "string" && beta.project.title.trim(), "beta.json: project.title missing");
   assert(typeof beta.project.notes === "string" && beta.project.notes.trim(), "beta.json: project.notes missing");
-  for (const k of ["title", "intro", "used"]) assert(typeof beta.page?.[k] === "string" && beta.page[k].trim(), `beta.json: page.${k} missing (ADR 0079)`);
+  for (const k of ["title", "intro", "used", "loading", "failed", "retry", "tickFailed"]) assert(typeof beta.page?.[k] === "string" && beta.page[k].trim(), `beta.json: page.${k} missing (ADR 0079)`);
   const ids = new Set();
   for (const item of beta.items) {
     assert(/^[a-z][a-z-]*$/.test(item.id) && !ids.has(item.id), `beta.json: bad or duplicate id "${item.id}"`);

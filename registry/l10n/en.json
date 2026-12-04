@@ -3256,6 +3256,12 @@
       "destinations.destinations.inbox.emptyState.detail"
     ]
   },
+  "New tasks wait in the Inbox on Today. Add one with +.": {
+    "text": "New tasks wait in the Inbox on Today. Add one with +.",
+    "paths": [
+      "surfaces.firstRun.todayCue"
+    ]
+  },
   "New to Septena? Create an account": {
     "text": "New to Septena? Create an account",
     "paths": [
@@ -4597,7 +4603,7 @@
   "Send feedback": {
     "text": "Send feedback",
     "paths": [
-      "surfaces.firstRun.steps.beta.points.1.title"
+      "surfaces.firstRun.steps.beta.points.0.title"
     ]
   },
   "Sending…": {
@@ -5546,12 +5552,6 @@
       "signIn.manage.alreadyLinked"
     ]
   },
-  "The Septena beta project in your list has one task for each part to try.": {
-    "text": "The Septena beta project in your list has one task for each part to try.",
-    "paths": [
-      "surfaces.firstRun.steps.beta.points.0.detail"
-    ]
-  },
   "The Shortcuts app lists every Septena action. Add them to your own shortcuts.": {
     "text": "The Shortcuts app lists every Septena action. Add them to your own shortcuts.",
     "paths": [
@@ -5585,7 +5585,7 @@
   "The feedback button on every screen sends me a note with a screenshot.": {
     "text": "The feedback button on every screen sends me a note with a screenshot.",
     "paths": [
-      "surfaces.firstRun.steps.beta.points.1.detail"
+      "surfaces.firstRun.steps.beta.points.0.detail"
     ]
   },
   "The full task app on this device. It works offline, and your tasks never leave the device.": {
@@ -6633,7 +6633,13 @@
   "Your checklist": {
     "text": "Your checklist",
     "paths": [
-      "surfaces.firstRun.steps.beta.points.0.title"
+      "surfaces.firstRun.steps.beta.points.1.title"
+    ]
+  },
+  "Your checklist is in Settings ▸ Beta. Tick each part of the app when you have tried it.": {
+    "text": "Your checklist is in Settings ▸ Beta. Tick each part of the app when you have tried it.",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.1.detail"
     ]
   },
   "Your data": {

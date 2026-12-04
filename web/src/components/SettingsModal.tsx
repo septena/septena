@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { LocalModeCard } from "./LocalModeCard";
-import { BetaChecklist } from "./BetaCard";
+import { BetaChecklist, type BetaController } from "./BetaCard";
 import { localMoment, localMomentForSettingsPage } from "@/lib/localMode";
 import {
   Activity,
@@ -80,7 +80,6 @@ import { accountPlan, currentTier, isDeviceNotSyncing, planBrandHex, statusLine,
 import type { WebSyncEngine } from "@/lib/sync/engine";
 import type {
   AccessSummary,
-  BetaMember,
   Entitlement,
   IcalFeedSettings,
   NotSyncedItem,
@@ -122,10 +121,8 @@ interface SettingsModalProps {
   supportUnread: number;
   /** The account holds a beta tester's grant: shows the Beta tab (SUPPORT_SPEC §11.2). */
   betaTester: boolean;
-  /** The beta state behind the Beta page's checklist (ADR 0079), or null. */
-  beta: BetaMember | null;
-  /** Ticks one checklist item by hand. */
-  onBetaTick: (item: string, ticked: boolean) => void;
+  /** The beta state, load status and tick action behind the Beta page's checklist (ADR 0079). */
+  beta: BetaController;
   /** Opens Contact Support in beta mode (the `beta_feedback` surface). */
   onOpenBetaFeedback: () => void;
   /** The tab to show when the modal opens. Without it, the last tab stays. */
@@ -375,7 +372,6 @@ export function SettingsModal({
   supportUnread,
   betaTester,
   beta,
-  onBetaTick,
   onOpenBetaFeedback,
   initialTab,
   onTabChange,
@@ -2712,7 +2708,7 @@ export function SettingsModal({
         );
 
       case "beta_checklist":
-        return <BetaChecklist beta={beta} onTick={onBetaTick} />;
+        return <BetaChecklist controller={beta} />;
 
       case "beta_feedback":
         return (

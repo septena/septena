@@ -5,14 +5,18 @@
     "cardTitle": "You’re in the beta",
     "cardBody": "Thanks for testing Septena. Your checklist is the Septena beta project in your list.",
     "cardOpen": "Open the project",
-    "cardBodyPage": "Thanks for testing Septena. Your checklist is on the Beta page in Settings.",
+    "cardBodyPage": "Thanks for testing Septena. Your checklist is in Settings ▸ Beta.",
     "cardOpenPage": "Open the checklist",
     "cardDismiss": "Not now"
   },
   "page": {
     "title": "Checklist",
     "intro": "Each item is one part of the app I want your notes on. Try it, then tick it. The beta notes which parts you used and when, never what you wrote.",
-    "used": "You used it"
+    "used": "You used it",
+    "loading": "Loading the checklist",
+    "failed": "The checklist did not load. Check your connection.",
+    "retry": "Try again",
+    "tickFailed": "Your tick was not saved. Check your connection and tick it again."
   },
   "project": {
     "title": "Septena beta",

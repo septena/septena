@@ -685,7 +685,7 @@ describe("The Beta page (ADR 0079)", () => {
     assert.ok(s.member && "items" in s);
     assert.equal(s.projectId, null);
     assert.equal(await projectCount(h, 5), 0, "the server seeds nothing");
-    assert.match(s.copy.cardBody, /Beta page/);
+    assert.match(s.copy.cardBody, /Settings ▸ Beta/);
     assert.equal(s.copy.cardOpen, BETA_CHECKLIST.copy.cardOpenPage);
     assert.deepEqual(s.items.map((i) => i.id), openIds);
     assert.ok(s.items.every((i) => i.did === null && i.ticked === false));

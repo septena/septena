@@ -325,6 +325,14 @@ not tick the checklist's connect-agent and second-device tasks. `POST /v1/beta/p
   Feedback. Each row: the registry title (links to septena.app), the `try`
   line, "You used it" when `did` is set. A row reads done when it is ticked
   or used. Copy: `beta.json` `page`.
+- **No dead ends** (docs/FIRST_RUN_JOURNEY_SPEC.md §2): a read waits at most
+  10 seconds. While it reads the page says `page.loading`; a failed or slow
+  read shows `page.failed` and Try again (`page.retry`), and the Beta tab
+  stays so the person can reach it. A tick the server refuses or does not
+  answer shows `page.tickFailed` and the state is read again.
+- **First-run screen:** the beta step (`surfaces.json` `firstRun`, step
+  `beta`) names the feedback button and says the checklist is in Settings ▸
+  Beta. It names no project.
 - **No top-up:** registry items added later reach the page only; a seeded
   project keeps the tasks it has.
 
