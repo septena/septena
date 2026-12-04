@@ -310,6 +310,24 @@ export class LocalStore {
     await this.commitLocalAndQueue([mutation], [op]);
   }
 
+  /**
+   * Removes local rows and the queued changes that would send them, in one
+   * transaction, with no new outbox op: the server never saw these rows
+   * (the starter project on a sign-in from local mode, #943).
+   */
+  async discardLocal(mutations: LocalMutation[], clientOpIds: string[]): Promise<void> {
+    const db = await this.db();
+    const touched = new Set<StoreName>([STORES.outbox]);
+    for (const m of mutations) touched.add(storeNameForEntity(m.entity));
+    const tx = db.transaction(Array.from(touched), "readwrite");
+    for (const m of mutations) {
+      if (m.action === "delete") tx.objectStore(storeNameForEntity(m.entity)).delete(m.id);
+    }
+    const outbox = tx.objectStore(STORES.outbox);
+    for (const id of clientOpIds) outbox.delete(id);
+    await txDone(tx);
+  }
+
   async removeOutboxOps(clientOpIds: string[]): Promise<void> {
     if (!clientOpIds.length) return;
     const db = await this.db();

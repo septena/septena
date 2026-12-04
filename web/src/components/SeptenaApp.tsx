@@ -184,7 +184,8 @@ import { DayClearedBurst } from "./DayClearedBurst";
 import { InboxZeroIcon, type InboxZeroIconPhase } from "./InboxZeroIcon";
 import { FadeSweepModal } from "./FadeSweepModal";
 import { FirstRunModal, type FirstRunStepKind } from "./FirstRunModal";
-import { seedStarterProject } from "@/lib/starterProject";
+import { seedStarterProject, starterMarkFor } from "@/lib/starterProject";
+import { writeStarterMark } from "@/lib/sync/starterOnSignIn";
 import { phaseWithoutSession, readLocalMode, writeLocalMode } from "@/lib/localMode";
 import { captureSignupRefFromLocation } from "@/lib/signupRef";
 import { HeaderWash } from "./HeaderWash";
@@ -1053,7 +1054,10 @@ export function SeptenaApp() {
       !snap.tasks.some((t) => !t.deletedAt) &&
       !snap.projects.some((p) => !p.deletedAt);
     if (fresh) {
-      await seedStarterProject(engine, prefs.language, { includeAgentTask: true }).catch(() => undefined);
+      const seeded = await seedStarterProject(engine, prefs.language, { includeAgentTask: true }).catch(() => null);
+      // The first sign-in drops this project untouched from an account that already had its welcome (#943).
+      const mark = seeded ? starterMarkFor(engine, seeded) : null;
+      if (mark) writeStarterMark(mark);
       await engine.setSetting("onboardedAt", new Date().toISOString());
     }
     setDestination({ kind: "smart", id: "today" });

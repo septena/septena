@@ -1,5 +1,6 @@
 import { FIRST_RUN, registryText } from "@/lib/generated/registries";
 import type { WebSyncEngine } from "@/lib/sync/engine";
+import type { StarterMark } from "@/lib/sync/starterOnSignIn";
 
 /**
  * The "Welcome to Septena" starter project (#812, registry/surfaces.json `firstRun.starterProject`), as on
@@ -8,6 +9,8 @@ import type { WebSyncEngine } from "@/lib/sync/engine";
  *
  * The caller seeds it once per account: when a new user finishes the first run and the account shows no
  * prior use (no `onboardedAt`, no tasks). The same finish stamps `onboardedAt`, so it never seeds again.
+ * Local mode seeds it before the device knows an account; `starterMarkFor` records what it seeded, so the
+ * first sign-in can drop it untouched from an account that already had its welcome (#943).
  */
 interface StarterTask {
   key: string;
@@ -21,13 +24,14 @@ export async function seedStarterProject(
   engine: WebSyncEngine,
   language: string,
   options?: { includeAgentTask?: boolean },
-): Promise<void> {
+): Promise<{ projectId: string; taskIds: string[] }> {
   const includeAgentTask = options?.includeAgentTask ?? true;
   const starter = FIRST_RUN.starterProject;
   const t = (s: string) => registryText(s, language);
   const project = await engine.createProject(t(starter.title));
   await engine.updateProject(project, { notes: t(starter.body) });
   const tasks: readonly StarterTask[] = starter.tasks;
+  const taskIds: string[] = [];
   for (const item of tasks) {
     if (item.key === "agent" && !includeAgentTask) continue;
     const task = await engine.createTask({
@@ -36,8 +40,23 @@ export async function seedStarterProject(
       today: item.today === true,
       project: project.id,
     });
+    taskIds.push(task.id);
     if (item.discuss && item.discuss.options.length > 0) {
       await engine.appendProviderQuestion(task.id, t(item.discuss.body), item.discuss.options.map((o) => t(o.label)));
     }
   }
+  return { projectId: project.id, taskIds };
+}
+
+/** The mark local mode keeps for the starter project it seeded (`sync/starterOnSignIn.ts`, #943). */
+export function starterMarkFor(engine: WebSyncEngine, seeded: { projectId: string; taskIds: string[] }): StarterMark | null {
+  const project = engine.getState().snapshot.projects.find((p) => p.id === seeded.projectId);
+  if (!project) return null;
+  return {
+    projectId: seeded.projectId,
+    taskIds: seeded.taskIds,
+    title: project.title,
+    notes: project.notes ?? null,
+    seededAt: new Date().toISOString(),
+  };
 }

@@ -78,6 +78,19 @@ not change.
   stores no account id. The account-switch rule (#575) already keeps local
   data when the device has no stored account, so `start(userId)` keeps the
   rows and drains the outbox. No new import path.
+- One exception, the starter project (#943). Local mode seeds the Welcome
+  to Septena project before the device knows an account. When the account
+  already finished its first run (`onboardedAt` is set), the device drops
+  that project if the person never touched it: no task completed, edited,
+  answered, added, deleted or moved out, and the project not renamed,
+  filed or completed. A touched starter project moves in like every other
+  row. Mechanism (web, `web/src/lib/sync/starterOnSignIn.ts`): local mode
+  keeps a device mark with the seeded ids and the seed time. The first sync
+  after sign-in pulls before it pushes, reads the pulled `onboardedAt`,
+  and removes the untouched rows and their queued changes before the
+  outbox drains. Then it removes the mark. Apple and Android seed the
+  starter project only when signed in until they get local mode (#1227,
+  #1228); those ports carry the same rule.
 - After a sign-out the device does not return to local mode with the
   account's tasks: sign-out still wipes the device (#575). The welcome shows
   again.
