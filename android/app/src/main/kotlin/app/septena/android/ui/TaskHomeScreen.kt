@@ -105,6 +105,8 @@ import app.septena.core.RegistryActionContext
 import app.septena.core.RegistryActionResolver
 import app.septena.core.ListSortCopy
 import app.septena.core.RegistryCatalog
+import app.septena.core.RegistryMenuNode
+import app.septena.core.TaskPageBlockKinds
 import app.septena.core.QuickFindTarget
 import app.septena.core.formatUpcomingDayHeader
 import app.septena.core.generated.RegistryActionIds
@@ -175,8 +177,11 @@ fun TaskHomeScreen(
     var openedTaskSendBack by rememberSaveable { mutableStateOf(false) }
     /** Task expanded in place in the list (Things-style inline foldout, ADR 0029). */
     var expandedTaskId by rememberSaveable { mutableStateOf<String?>(null) }
-    /** The task whose Add Reference dialog is open (row menu). */
-    var referenceTaskId by rememberSaveable { mutableStateOf<String?>(null) }
+    /**
+     * The row menu's Set ▸ and More ▸ items open the quick editor at one control
+     * (docs/TASK_DISCLOSURE_SPEC.md): the task id and the attribute (or `references`).
+     */
+    var inlineReveal by remember { mutableStateOf<Pair<String, String>?>(null) }
     // When or Deadline from the row menu: the task id and the attribute.
     var menuDateTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
     var menuFixedReschedule by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -340,6 +345,18 @@ fun TaskHomeScreen(
                 menuDateTarget = id to RegistryTaskAttributeIds.WHEN
             actionId == RegistryActionIds.TASK_DEADLINE ->
                 menuDateTarget = id to RegistryTaskAttributeIds.DEADLINE
+            // Set ▸ Reminder, Repeat and Tags, and More ▸ Add Reference open the quick
+            // editor at that control, as on web (docs/TASK_DISCLOSURE_SPEC.md §5).
+            actionId == RegistryActionIds.TASK_REMINDER ||
+                actionId == RegistryActionIds.TASK_REPEAT ||
+                actionId == RegistryActionIds.TASK_TAGS -> {
+                expandedTaskId = id
+                inlineReveal = id to RegistryCatalog.actionOpensAttribute(actionId).orEmpty()
+            }
+            actionId == RegistryActionIds.TASK_ADD_REFERENCE -> {
+                expandedTaskId = id
+                inlineReveal = id to TaskPageBlockKinds.REFERENCES
+            }
             RegistryCatalog.actionOpensAttribute(actionId) != null ->
                 openTaskWithAttribute(id, RegistryCatalog.actionOpensAttribute(actionId))
             actionId == RegistryActionIds.TASK_DO -> {
@@ -347,7 +364,6 @@ fun TaskHomeScreen(
                 graph.doing.begin(id)
             }
             actionId == RegistryActionIds.TASK_TOGGLE_STAR -> homeViewModel.toggleStar(id)
-            actionId == RegistryActionIds.TASK_ADD_REFERENCE -> referenceTaskId = id
             actionId == ASSIGN_SUBMENU -> assignTaskId = id
             actionId == RegistryActionIds.TASK_DUPLICATE -> homeViewModel.duplicate(id)
             actionId == RegistryActionIds.TASK_SHARE -> homeViewModel.shareText(id) { shareText ->
@@ -511,10 +527,6 @@ fun TaskHomeScreen(
 
     val isDark = LocalSeptenaDarkTheme.current
     val appearance = LocalAppearance.current
-
-    referenceTaskId?.let { id ->
-        AddReferenceDialog(graph = graph, taskId = id, onDismiss = { referenceTaskId = null })
-    }
 
     menuDateTarget?.let { (id, attribute) ->
         TaskWhenSheet(
@@ -916,6 +928,8 @@ fun TaskHomeScreen(
                         expandedTaskId = expandedTaskId,
                         onToggleExpandTask = toggleExpandTask,
                         onCollapseExpandedTask = { expandedTaskId = null },
+                        inlineReveal = inlineReveal,
+                        onInlineRevealConsumed = { inlineReveal = null },
                         inlineDraftIds = inlineDraftIds,
                         onStartInlineDraft = startInlineDraft,
                         onNewTaskHere = newTaskFromHere,
@@ -1021,6 +1035,8 @@ fun TaskHomeScreen(
                     expandedTaskId = expandedTaskId,
                     onToggleExpandTask = toggleExpandTask,
                     onCollapseExpandedTask = { expandedTaskId = null },
+                    inlineReveal = inlineReveal,
+                    onInlineRevealConsumed = { inlineReveal = null },
                     inlineDraftIds = inlineDraftIds,
                     onStartInlineDraft = startInlineDraft,
                     onNewTaskHere = newTaskFromHere,
@@ -1385,6 +1401,9 @@ private fun TaskHomeScaffold(
     expandedTaskId: String?,
     onToggleExpandTask: (String) -> Unit,
     onCollapseExpandedTask: () -> Unit,
+    /** The control the row menu asked the quick editor to open: task id and attribute. */
+    inlineReveal: Pair<String, String>? = null,
+    onInlineRevealConsumed: () -> Unit = {},
     onComplete: (String) -> Unit,
     onOpenFullPage: (String) -> Unit,
     onSendBackReview: (String) -> Unit,
@@ -2039,6 +2058,10 @@ private fun TaskHomeScaffold(
                             isDraft = task.id in inlineDraftIds,
                             isStillOpen = { currentExpandedTaskId == task.id },
                             onUserWrite = { homeViewModel.noteInboxGesture(listOf(task.id)) },
+                            revealAttribute = inlineReveal?.takeIf { it.first == task.id }?.second,
+                            onRevealConsumed = onInlineRevealConsumed,
+                            canAssign = task.canAssign,
+                            onTaskAction = { actionId -> onTaskAction(task.id, actionId) },
                             boxMarks = task.taskBoxMarks(
                                 showTodayIndicator = !onTodayList,
                                 showFadedIndicator = true,
@@ -2555,6 +2578,9 @@ private fun taskRowMenuGroups(
             RegistryActionIds.TASK_MOVE,
             RegistryActionIds.TASK_TAGS,
             RegistryActionIds.TASK_DEADLINE,
+            // Reminder and Repeat open the quick editor at their control: one task only.
+            RegistryActionIds.TASK_REMINDER.takeUnless { forSelection },
+            RegistryActionIds.TASK_REPEAT.takeUnless { forSelection },
             RegistryActionIds.TASK_TOGGLE_STAR,
             RegistryActionIds.TASK_ADD_REFERENCE,
             RegistryActionIds.TASK_DUPLICATE,
@@ -2571,51 +2597,75 @@ private fun taskRowMenuGroups(
     )
     val available = RegistryActionResolver.availableActionIds(context).toSet() +
         listOfNotNull(FILING_SUGGESTION_MENU_ID.takeUnless { forSelection })
-    val moveSubmenuTitle = RegistryCatalog.submenuTitle(menuId, MOVE_SUBMENU, languageTag)
-    return RegistryCatalog.menuActionGroups(menuId, includeSlots = true).mapNotNull { group ->
-        group.actionIds.mapNotNull { id ->
-            if (id !in supportedActions || id !in available) return@mapNotNull null
-            // The filing slot's title is the row's suggestion ("Move to <list>"); the menu names it.
-            // A selection names Duplicate and Delete in the plural, as iOS does.
-            val pluralTitle = if (forSelection && id in SELECTION_PLURAL_TITLES) {
-                RegistryCatalog.actionTitle(id, field = "pluralTitle", languageTag = languageTag)
-            } else null
-            val title = pluralTitle ?: RegistryCatalog.actionTitle(id, languageTag = languageTag).orEmpty()
-            TaskRowMenuAction(
-                id = id,
-                title = title,
-                isDestructive = RegistryCatalog.actionRole(id) == "destructive",
-                selectedTitle = if (id == RegistryActionIds.TASK_TOGGLE_STAR) {
-                    RegistryCatalog.actionTitle(id, field = "removeTitle", languageTag = languageTag)
-                } else null,
-                unselectedTitle = if (id == RegistryActionIds.TASK_TOGGLE_STAR) {
-                    RegistryCatalog.actionAddTitle(id, languageTag)
-                } else null,
-                needsReview = id == RegistryActionIds.TASK_ACCEPT_REVIEW,
-                needsFaded = id == RegistryActionIds.TASK_KEEP_FADED || id == RegistryActionIds.TASK_LET_GO_FADED,
-                needsWaiting = id == RegistryActionIds.TASK_GOT_IT_BACK,
-                hiddenWhileAgentWaits = id == RegistryActionIds.TASK_DO,
-                icon = actionMenuIcon(id),
-                needsFilingSuggestion = id == FILING_SUGGESTION_MENU_ID,
-                // A selection's Move opens the list picker: the submenu files one task.
-                moveSubmenuTitle = moveSubmenuTitle.takeIf { id == RegistryActionIds.TASK_MOVE && !forSelection },
-            )
-        }.let { if (forSelection) it else it.withAssign(menuId, languageTag) }.takeIf { it.isNotEmpty() }
-    }
-}
 
-/** Assign To follows Move, as in the registry menu; a row shows it only in a shared project. */
-private fun List<TaskRowMenuAction>.withAssign(menuId: String, languageTag: String): List<TaskRowMenuAction> {
-    val move = indexOfFirst { it.id == RegistryActionIds.TASK_MOVE }
-    val title = RegistryCatalog.submenuTitle(menuId, ASSIGN_SUBMENU, languageTag)
-    if (move < 0 || title == null) return this
-    val assign = TaskRowMenuAction(
-        id = ASSIGN_SUBMENU,
-        title = title,
-        icon = TaskMenuActionIcon.Assign,
-        needsAssignees = true,
-    )
-    return take(move + 1) + assign + drop(move + 1)
+    fun menuAction(id: String): TaskRowMenuAction? {
+        if (id !in supportedActions || id !in available) return null
+        // The filing slot's title is the row's suggestion ("Move to <list>"); the menu names it.
+        // A selection names Duplicate and Delete in the plural, as iOS does.
+        val pluralTitle = if (forSelection && id in SELECTION_PLURAL_TITLES) {
+            RegistryCatalog.actionTitle(id, field = "pluralTitle", languageTag = languageTag)
+        } else null
+        val title = pluralTitle ?: RegistryCatalog.actionTitle(id, languageTag = languageTag).orEmpty()
+        return TaskRowMenuAction(
+            id = id,
+            title = title,
+            isDestructive = RegistryCatalog.actionRole(id) == "destructive",
+            selectedTitle = if (id == RegistryActionIds.TASK_TOGGLE_STAR) {
+                RegistryCatalog.actionTitle(id, field = "removeTitle", languageTag = languageTag)
+            } else null,
+            unselectedTitle = if (id == RegistryActionIds.TASK_TOGGLE_STAR) {
+                RegistryCatalog.actionAddTitle(id, languageTag)
+            } else null,
+            needsReview = id == RegistryActionIds.TASK_ACCEPT_REVIEW,
+            needsFaded = id == RegistryActionIds.TASK_KEEP_FADED || id == RegistryActionIds.TASK_LET_GO_FADED,
+            needsWaiting = id == RegistryActionIds.TASK_GOT_IT_BACK,
+            hiddenWhileAgentWaits = id == RegistryActionIds.TASK_DO,
+            icon = actionMenuIcon(id),
+            needsFilingSuggestion = id == FILING_SUGGESTION_MENU_ID,
+        )
+    }
+
+    /** The nodes of one menu level as groups; a divider starts a new group, an empty group drops. */
+    fun groups(nodes: List<RegistryMenuNode>): List<List<TaskRowMenuAction>> {
+        val result = mutableListOf<List<TaskRowMenuAction>>()
+        var current = mutableListOf<TaskRowMenuAction>()
+        nodes.forEach { node ->
+            when (node) {
+                RegistryMenuNode.Divider -> if (current.isNotEmpty()) {
+                    result += current.toList()
+                    current = mutableListOf()
+                }
+                is RegistryMenuNode.Action -> menuAction(node.id)?.let(current::add)
+                is RegistryMenuNode.Slot -> if ("slot:${node.slot}" == FILING_SUGGESTION_MENU_ID) {
+                    menuAction(FILING_SUGGESTION_MENU_ID)?.let(current::add)
+                }
+                is RegistryMenuNode.Submenu -> when (node.id) {
+                    // Move ▸ draws its destinations from LocalTaskMoveMenu; its Move… action
+                    // closes it. A selection's Move opens the list picker: the submenu files one task.
+                    MOVE_SUBMENU -> node.items.filterIsInstance<RegistryMenuNode.Action>()
+                        .firstNotNullOfOrNull { menuAction(it.id) }
+                        ?.let { move -> current += move.copy(moveSubmenuTitle = node.title.takeUnless { forSelection }) }
+                    // Assign To lists the members in a dialog; a row shows it only in a shared project.
+                    ASSIGN_SUBMENU -> if (!forSelection) {
+                        current += TaskRowMenuAction(
+                            id = ASSIGN_SUBMENU,
+                            title = node.title,
+                            icon = TaskMenuActionIcon.Assign,
+                            needsAssignees = true,
+                        )
+                    }
+                    // Set ▸ and More ▸ (docs/TASK_DISCLOSURE_SPEC.md §4): hidden when nothing in them resolves.
+                    else -> groups(node.items).takeIf { it.isNotEmpty() }?.let { items ->
+                        current += TaskRowMenuAction(id = node.id, title = node.title, submenu = items)
+                    }
+                }
+            }
+        }
+        if (current.isNotEmpty()) result += current.toList()
+        return result
+    }
+
+    return groups(RegistryCatalog.menuTree(menuId, languageTag))
 }
 
 private const val TASK_ROW_MENU = "task.row"
@@ -2627,7 +2677,7 @@ private val SELECTION_PLURAL_TITLES = setOf(RegistryActionIds.TASK_DUPLICATE, Re
 private const val TRACKED_ROW_MENU = "task.tracked"
 
 /** The `task.row` submenu that opens the member list. */
-private const val ASSIGN_SUBMENU = "assign"
+internal const val ASSIGN_SUBMENU = "assign"
 
 /** The `task.row` submenu that lists move destinations (docs/TASK_ROW_MENU_SPEC.md). */
 private const val MOVE_SUBMENU = "move"
@@ -2637,6 +2687,8 @@ private fun actionMenuIcon(actionId: String): TaskMenuActionIcon = when (actionI
     RegistryActionIds.TASK_WHEN -> TaskMenuActionIcon.When
     RegistryActionIds.TASK_MOVE -> TaskMenuActionIcon.Move
     RegistryActionIds.TASK_TAGS -> TaskMenuActionIcon.Tags
+    RegistryActionIds.TASK_REMINDER -> TaskMenuActionIcon.Reminder
+    RegistryActionIds.TASK_REPEAT -> TaskMenuActionIcon.Repeat
     RegistryActionIds.TASK_DEADLINE -> TaskMenuActionIcon.Deadline
     RegistryActionIds.TASK_TOGGLE_STAR -> TaskMenuActionIcon.Star
     RegistryActionIds.TASK_OPEN -> TaskMenuActionIcon.Open

@@ -504,12 +504,6 @@
       "literal": "Copied",
       "reason": "Copy-button feedback word that settings.json copy claude_connector now owns (#353); this pane does not read it yet.",
       "issue": "#260"
-    },
-    {
-      "file": "android/app/src/main/kotlin/app/septena/android/ui/TaskDateBoard.kt",
-      "literal": "Set",
-      "reason": "Reminder dialog fallback when the registry lookup fails; the registry string is the row menu's Set submenu.",
-      "issue": "#1286"
     }
   ]
 }

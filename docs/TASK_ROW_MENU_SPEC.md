@@ -2,10 +2,10 @@
 
 Status: building (#300). Decided with mz on 2026-11-23.
 
-> **Changed 2026-12-04.** Corollary 1 (one flat menu) is replaced by
-> `docs/TASK_DISCLOSURE_SPEC.md` §4: Set ▸ and More ▸ submenus
-> (`contextMenus["task.rowGrouped"]`). Web renders it; the other platforms
-> follow in #1286. The rest of this spec stands.
+> **Changed 2026-12-04.** Corollary 1 (one flat menu) and the menu table
+> below are replaced by `docs/TASK_DISCLOSURE_SPEC.md` §4: `task.row` has
+> Set ▸ and More ▸ submenus on every platform (#1286). The rest of this spec
+> stands.
 
 This spec sets which actions the task row context menu shows, in which
 order, and where every other task action lives. The registry menu

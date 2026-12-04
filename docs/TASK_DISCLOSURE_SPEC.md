@@ -1,7 +1,7 @@
 # Task disclosure
 
-Status: web ships (2026-12-04). Apple, Android and Windows follow after mz
-approves the web version (#1286). Decided with mz on 2026-12-04.
+Status: ships on every platform (web 2026-12-04, #1287; Apple, Android and
+Windows #1286 after mz approved web). Decided with mz on 2026-12-04.
 
 This spec sets what the task surfaces show at once and what they hide. It
 changes two specs: the attribute row of `docs/TASK_PAGE_SPEC.md` and the flat
@@ -68,7 +68,7 @@ one). The rows close the refine group, before Clear.
 
 The shortcuts (⇧⌘D for Deadline, ⌥⌘R for Reminder) keep their own pickers.
 
-## 4. The row menu (`actions.json` `contextMenus["task.rowGrouped"]`)
+## 4. The row menu (`actions.json` `contextMenus["task.row"]`)
 
 | Group | Rows |
 |---|---|
@@ -84,9 +84,8 @@ Assign To stays a top item: it lists people, and it shows only in shared
 projects. A shell shows an action only where it has a handler, and hides a
 submenu that resolves empty.
 
-`task.rowGrouped` lives next to `task.row` while the other platforms still
-render the flat menu. When every platform renders it (#1286), it becomes
-`task.row` and the old tree goes.
+Web shipped this tree first as `task.rowGrouped`. With #1286 every platform
+renders it, so it is `task.row` and the flat tree is gone.
 
 ## 5. Web (2026-12-04)
 
@@ -96,7 +95,16 @@ render the flat menu. When every platform renders it (#1286), it becomes
   rows, page attribute rows. The quick editor's footer keeps Got It Back and
   Done; the rest moved into ⋯.
 - `DateBoard.tsx`: `folded` rows.
-- `SeptenaApp.tsx`: the row menu resolves `task.rowGrouped`. Set ▸ Reminder,
+- `SeptenaApp.tsx`: the row menu resolves `task.row`. Set ▸ Reminder,
   Repeat and Tags, and More ▸ Add Reference open the quick editor at that
   control.
 - Web has no Do and no Select yet, so the web menu leaves them out.
+
+## 6. Apple, Android and Windows (#1286)
+
+The generated Swift (`RegistrySurfaces.inlineAttributes`, `foldedAttributes`,
+`taskPageBlocks(shownKinds:)`) and the Kotlin catalog
+(`RegistryCatalog.inlineAttributes`, `foldedAttributes`,
+`taskPageBlocks(shownKinds =)`) carry the same rules as web. Each shell draws
+the quick editor, the folded When picker rows, the page rows and the grouped
+row menu from them.

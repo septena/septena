@@ -125,6 +125,17 @@ data class TaskRowSpec(
 /** One contiguous action group from a generated context menu. */
 data class RegistryMenuActionGroup(val actionIds: List<String>)
 
+/**
+ * One node of a registry context menu, nesting kept (docs/TASK_DISCLOSURE_SPEC.md §4):
+ * an action, a slot, a divider, or a submenu with its localized title and its own nodes.
+ */
+sealed interface RegistryMenuNode {
+    data class Action(val id: String) : RegistryMenuNode
+    data class Slot(val slot: String) : RegistryMenuNode
+    data object Divider : RegistryMenuNode
+    data class Submenu(val id: String, val title: String, val icon: String?, val items: List<RegistryMenuNode>) : RegistryMenuNode
+}
+
 /** Runtime view over the complete generated registries. No Android-only copy of product contracts. */
 object RegistryCatalog {
     private val rawDocuments: Map<String, () -> String> = linkedMapOf(
@@ -221,6 +232,30 @@ object RegistryCatalog {
         }
         if (current.isNotEmpty()) groups += RegistryMenuActionGroup(current.toList())
         return groups
+    }
+
+    /** The nodes of a registry context menu in declared order, submenus nested, titles localized. */
+    fun menuTree(id: String, languageTag: String = "en"): List<RegistryMenuNode> {
+        fun nodes(raw: List<JsonValue>): List<RegistryMenuNode> = raw.mapNotNull { value ->
+            val entry = value as? JsonValue.ObjectValue ?: return@mapNotNull null
+            when (entry.stringAt("kind")) {
+                "action" -> entry.stringAt("id")?.let { RegistryMenuNode.Action(it) }
+                "slot" -> entry.stringAt("slot")?.let { RegistryMenuNode.Slot(it) }
+                "divider" -> RegistryMenuNode.Divider
+                "submenu" -> {
+                    val submenuId = entry.stringAt("id") ?: return@mapNotNull null
+                    val title = entry.stringAt("title").orEmpty()
+                    RegistryMenuNode.Submenu(
+                        id = submenuId,
+                        title = localizedString(title, languageTag) ?: title,
+                        icon = entry.stringAt("icon"),
+                        items = nodes(entry.arrayAt("items").orEmpty()),
+                    )
+                }
+                else -> null
+            }
+        }
+        return nodes(document("actions").objectAt("contextMenus")?.arrayAt(id).orEmpty())
     }
 
     /** The title of a submenu in a registry context menu, localized. */

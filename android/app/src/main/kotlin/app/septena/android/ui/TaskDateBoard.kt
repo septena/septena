@@ -57,6 +57,7 @@ import app.septena.sharedcore.RescheduleMode
 import app.septena.ui.CalendarSmallGlyph
 import app.septena.ui.ClockSmallGlyph
 import app.septena.ui.CloseSmallGlyph
+import app.septena.ui.RepeatSmallGlyph
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
@@ -134,6 +135,21 @@ private fun rescheduleFixedRepeatCopy(languageTag: String): ReschedulePromptCopy
     )
 }
 
+/**
+ * One attribute folded into the When picker that has no `taskDateBoard` row of its own
+ * (Deadline, Remind; registry `foldsInto`, docs/TASK_DISCLOSURE_SPEC.md §3). Activating
+ * it hands over to that attribute's own control.
+ */
+internal class FoldedBoardRow(
+    val id: String,
+    val label: String,
+    val value: String?,
+    /** The value's color: the overdue red for a due deadline; null draws it muted. */
+    val valueColor: Color?,
+    val icon: @Composable (Color) -> Unit,
+    val onActivate: () -> Unit,
+)
+
 /** Today and the next six days: the same window as the Apple strips. */
 private const val STRIP_DAYS = 7L
 
@@ -157,15 +173,20 @@ internal fun TaskDateBoard(
     startTime: String? = null,
     durationMinutes: Int? = null,
     onTimeSlotChange: ((String?, Int?) -> Unit)? = null,
+    /** When only: the Repeat row hides without a handler (the task page has its own Repeat row). */
+    onRepeat: (() -> Unit)? = null,
+    repeatValue: String? = null,
+    /** When only, in the quick editor: the folded rows, which close the refine group. */
+    folded: List<FoldedBoardRow> = emptyList(),
 ) {
     val current = remember(initialDay) { initialDay?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() } }
     // Repeat is its own attribute row on the task page, and Add time needs a
     // time handler. The filter runs before the dividers, so an empty group
     // draws none.
-    val rows = remember(attribute, languageTag, onTimeSlotChange != null) {
+    val rows = remember(attribute, languageTag, onTimeSlotChange != null, onRepeat != null) {
         RegistryCatalog.dateBoardRows(attribute, languageTag = languageTag).filter { row ->
             when (row.kind) {
-                DateBoardRowKinds.REPEAT_RULE -> false
+                DateBoardRowKinds.REPEAT_RULE -> onRepeat != null
                 DateBoardRowKinds.TIME -> onTimeSlotChange != null
                 else -> true
             }
@@ -189,7 +210,34 @@ internal fun TaskDateBoard(
     )
     // The strip opens the first group; a divider goes where the group changes.
     var previousGroup = DateBoardGroups.PICK
+    var foldedDrawn = folded.isEmpty()
+
+    @Composable
+    fun foldedRows() {
+        if (previousGroup != DateBoardGroups.REFINE) {
+            HorizontalDivider(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                thickness = 0.5.dp,
+                color = dividerColor,
+            )
+            previousGroup = DateBoardGroups.REFINE
+        }
+        folded.forEach { row ->
+            BoardRow(
+                label = row.label,
+                enabled = enabled,
+                icon = { row.icon(mutedInk) },
+                onClick = row.onActivate,
+                value = row.value,
+                valueColor = row.valueColor,
+            )
+        }
+        foldedDrawn = true
+    }
+
     rows.forEach { row ->
+        // The folded rows close the refine group, before the remove group.
+        if (!foldedDrawn && row.group == DateBoardGroups.REMOVE) foldedRows()
         if (row.group != previousGroup) {
             HorizontalDivider(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
@@ -243,6 +291,15 @@ internal fun TaskDateBoard(
                     )
                 }
             }
+            DateBoardRowKinds.REPEAT_RULE -> if (onRepeat != null) {
+                BoardRow(
+                    label = row.label,
+                    enabled = enabled,
+                    icon = { RepeatSmallGlyph(tint = mutedInk, size = 14.dp) },
+                    onClick = onRepeat,
+                    value = repeatValue,
+                )
+            }
             DateBoardRowKinds.CLEAR -> BoardRow(
                 label = row.label,
                 enabled = enabled,
@@ -252,6 +309,7 @@ internal fun TaskDateBoard(
             else -> Unit
         }
     }
+    if (!foldedDrawn) foldedRows()
 
     if (timePickerOpen && onTimeSlotChange != null) {
         TimeSlotPickerDialog(
@@ -272,6 +330,8 @@ private fun BoardRow(
     enabled: Boolean,
     icon: @Composable () -> Unit,
     onClick: () -> Unit,
+    value: String? = null,
+    valueColor: Color? = null,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -296,6 +356,16 @@ private fun BoardRow(
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
+        if (value != null) {
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = value,
+                fontSize = 13.sp,
+                lineHeight = 18.sp,
+                color = valueColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+            )
+        }
     }
 }
 
@@ -422,7 +492,7 @@ private fun TimeSlotPickerDialog(
         val raw = (surface?.fields?.get("controls") as? app.septena.core.JsonValue.ObjectValue)
             ?.fields?.get(RegistryTaskDetail.Controls.REMINDER_SET)
             ?.let { (it as? app.septena.core.JsonValue.StringValue)?.value }
-        raw?.let { RegistryCatalog.localizedString(it, languageTag) ?: it } ?: "Set"
+        raw?.let { RegistryCatalog.localizedString(it, languageTag) ?: it }.orEmpty()
     }
     AlertDialog(
         onDismissRequest = onDismiss,

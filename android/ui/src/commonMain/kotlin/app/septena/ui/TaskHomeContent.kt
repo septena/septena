@@ -259,6 +259,8 @@ enum class TaskMenuActionIcon {
     Check,
     Cancel,
     Assign,
+    Reminder,
+    Repeat,
 }
 
 data class TaskRowMenuAction(
@@ -285,8 +287,14 @@ data class TaskRowMenuAction(
      * reads this title and opens the destinations; Move… is the submenu's last row.
      */
     val moveSubmenuTitle: String? = null,
+    /**
+     * A registry submenu (Set ▸, More ▸; docs/TASK_DISCLOSURE_SPEC.md §4): its groups. The menu
+     * opens it in place with a back row. It shows only while one of its actions applies.
+     */
+    val submenu: List<List<TaskRowMenuAction>>? = null,
 ) {
     fun appliesTo(task: TaskListItem): Boolean =
+        (submenu == null || submenu.any { group -> group.any { it.appliesTo(task) } }) &&
         (task.filingSuggestion != null || !needsFilingSuggestion) &&
         (task.canAssign || !needsAssignees) && (task.isInReview || !needsReview) && (task.isFaded || !needsFaded) &&
             (task.isWaiting || !needsWaiting) &&
@@ -976,7 +984,8 @@ fun TaskRowActionsMenu(
         DropdownMenu(expanded = expanded, onDismissRequest = { onExpandedChange(false) }) {
             groups.forEachIndexed { index, group ->
                 if (index > 0) HorizontalDivider()
-                group.forEach { action ->
+                // A submenu's actions list in place: this plain menu has no second level.
+                group.flatMap { it.submenu?.flatten() ?: listOf(it) }.forEach { action ->
                     DropdownMenuItem(
                         text = {
                             Text(

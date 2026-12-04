@@ -293,20 +293,12 @@
       "reason": "Desktop inspector toggle action (macOS/iPadOS/Web).",
       "issue": "#180"
     },
-    "RegistryActionIds.TASK_REMINDER": {
-      "reason": "Android edits reminders inside Task Detail rather than a task row menu action.",
-      "issue": "#367"
-    },
     "RegistryActionIds.TASK_MOVE_SUGGESTED": {
       "reason": "Filing suggestion quick-move menu action not yet wired on Android.",
       "issue": "#367"
     },
     "RegistryActionIds.TASK_CLEAR_SCHEDULE": {
       "reason": "Android clears schedule inside the Date Board rather than a standalone menu action.",
-      "issue": "#367"
-    },
-    "RegistryActionIds.TASK_REPEAT": {
-      "reason": "Android edits recurrence inside Task Detail rather than a row menu action.",
       "issue": "#367"
     },
     "RegistryActionIds.TASK_CREATE_NEXT_COPY": {
