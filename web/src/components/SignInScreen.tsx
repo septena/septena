@@ -18,6 +18,15 @@ interface SignInScreenProps {
   dayISO: string;
   accountSwitchError?: string | null;
   onSignedIn: (session: SessionResponse) => void;
+  /**
+   * "Start without an account" (ADR 0077, the welcome's `startLocal` link). Absent: the link is hidden,
+   * as on a device that holds an account's tasks.
+   */
+  onStartLocal?: () => void;
+  /** Local mode opens the account step over the list: the card to show first. */
+  initialCard?: "createAccount" | "account";
+  /** Local mode: back to the list without signing in. Replaces Back on the account card. */
+  onClose?: () => void;
 }
 
 type OidcProviderId = "apple" | "google" | "microsoft";
@@ -102,6 +111,7 @@ type WelcomeMode = "choose" | "createAccount" | "account";
 interface WelcomeButton {
   title: string;
   action: string;
+  platforms?: readonly string[];
 }
 interface WelcomeStep {
   id: string;
@@ -150,8 +160,8 @@ function readStartMode(): WelcomeMode {
   return "choose";
 }
 
-export function SignInScreen({ api, language, isDark, dayISO, accountSwitchError, onSignedIn }: SignInScreenProps) {
-  const [mode, setMode] = useState<WelcomeMode>(initialMode);
+export function SignInScreen({ api, language, isDark, dayISO, accountSwitchError, onSignedIn, onStartLocal, initialCard, onClose }: SignInScreenProps) {
+  const [mode, setMode] = useState<WelcomeMode>(() => initialCard ?? initialMode());
   // The link's card applies to this page load only: after a sign-out the welcome opens.
   useEffect(() => {
     firstMode = "choose";
@@ -333,7 +343,7 @@ export function SignInScreen({ api, language, isDark, dayISO, accountSwitchError
               </p>
             )}
             {mode === "choose" ? (
-              <WelcomeChoice language={language} onChoose={setMode} />
+              <WelcomeChoice language={language} onChoose={setMode} onStartLocal={onStartLocal} />
             ) : (
               <>
                 {!collision && !deviceActive && (
@@ -341,7 +351,8 @@ export function SignInScreen({ api, language, isDark, dayISO, accountSwitchError
                     type="button"
                     onClick={() => {
                       setOidcError(null);
-                      setMode("choose");
+                      if (onClose) onClose();
+                      else setMode("choose");
                     }}
                     className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                   >
@@ -477,7 +488,15 @@ export function SignInScreen({ api, language, isDark, dayISO, accountSwitchError
 
 // ── The welcome: Create account or Sign in ────────────────────────────────
 
-function WelcomeChoice({ language, onChoose }: { language: string; onChoose: (mode: WelcomeMode) => void }) {
+function WelcomeChoice({
+  language,
+  onChoose,
+  onStartLocal,
+}: {
+  language: string;
+  onChoose: (mode: WelcomeMode) => void;
+  onStartLocal?: () => void;
+}) {
   const step = welcomeStep("intro");
   if (!step) return null;
   const button = (b: WelcomeButton | undefined, primary: boolean) => {
@@ -508,6 +527,21 @@ function WelcomeChoice({ language, onChoose }: { language: string; onChoose: (mo
         {button(step.primary, true)}
         {button(step.secondary, false)}
       </div>
+      {/* The quiet third way in (ADR 0077): local mode, never the main button. */}
+      {onStartLocal &&
+        (step.links ?? [])
+          .filter((link) => link.action === "startLocal" && (!link.platforms || link.platforms.includes("web")))
+          .map((link) => (
+            <p key={link.title} className="mt-5 text-center text-sm">
+              <button
+                type="button"
+                onClick={onStartLocal}
+                className="font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+              >
+                {registryText(link.title, language)}
+              </button>
+            </p>
+          ))}
     </div>
   );
 }

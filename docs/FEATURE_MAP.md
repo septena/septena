@@ -8,10 +8,10 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 
 | Status | iPhone | iPad | Mac | Web | Android | Windows | linux | Watch |
 |---|---|---|---|---|---|---|---|---|
-| ships | 68 | 69 | 69 | 59 | 62 | 0 | 0 | 1 |
+| ships | 68 | 69 | 69 | 60 | 62 | 0 | 0 | 1 |
 | partial | 1 | 1 | 1 | 1 | 2 | 0 | 0 | 3 |
-| planned | 5 | 5 | 5 | 7 | 8 | 73 | 73 | 4 |
-| - | 4 | 3 | 3 | 11 | 6 | 5 | 5 | 70 |
+| planned | 6 | 6 | 6 | 7 | 9 | 74 | 74 | 4 |
+| - | 4 | 3 | 3 | 11 | 6 | 5 | 5 | 71 |
 
 **Agent** lists the MCP tools at `api.septena.app/mcp` that reach the feature; **none** means an agent cannot reach it.
 
@@ -73,6 +73,7 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | `onboarding.first-run` | First run: a welcome with Create account and Sign in, the beta screen for invited testers, the connect-an-agent step for a new account, then Today | ships | ships | ships | ships | ships | planned | planned | - | none | `getting-started` |
 | `agents.stop-pause` | Stop one task, pause all agents | ships | ships | ships | ships | ships | planned | planned | - | `tasks_agent_events` | `agent-delegation` |
 | `sync.backend` | Sync through api.septena.app | ships | ships | ships | ships | ships | planned | planned | planned | none | `what-to-expect` |
+| `account.local-mode` | Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077) | planned | planned | planned | ships | planned | planned | planned | - | none | `getting-started`, `sync` |
 | `account.delete` | Delete account | ships | ships | ships | ships | ships | planned | planned | - | none | `sync` |
 | `account.avatar` | Edit your avatar: a photo, an emoji, or initials with a color | ships | ships | ships | ships | ships | planned | planned | - | none | `sync` |
 | `account.sign-in-apple` | Sign in with Apple (creates an account) | ships | ships | ships | planned | planned | planned | planned | - | none | `sync` |

@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
+import { LocalModeCard } from "./LocalModeCard";
+import { localMoment, localMomentForSettingsPage } from "@/lib/localMode";
 import {
   Activity,
   ArrowDown,
@@ -130,6 +132,10 @@ interface SettingsModalProps {
   planPreview?: PlanPreviewPreset | null;
   /** Local-only handler for "Sync This Device" while previewing `free_blocked`. */
   onPreviewSyncThisDevice?: () => void;
+  /** Local mode (ADR 0077): no account. Server pages show the free-account card instead. */
+  localMode?: boolean;
+  /** Local mode: open the account step ("createAccount" or "account"). */
+  onOpenAccount?: (card: "createAccount" | "account") => void;
 }
 
 interface RegistryItem {
@@ -368,6 +374,8 @@ export function SettingsModal({
   accountAvatar,
   planPreview = null,
   onPreviewSyncThisDevice,
+  localMode = false,
+  onOpenAccount,
 }: SettingsModalProps) {
   const [tab, setTab] = useState<SettingsTab>("general");
   const [avatarEditorOpen, setAvatarEditorOpen] = useState(false);
@@ -501,7 +509,8 @@ export function SettingsModal({
   const activePageId = pageStack[pageStack.length - 1] ?? null;
 
   useEffect(() => {
-    if (!open) return;
+    // Local mode has no account: nothing to read from the server (ADR 0077).
+    if (!open || localMode) return;
     void loadEntitlement();
     if (tab === "account" || tab === "agents" || tab === "devices_access" || activePageId === "devices_access" || activePageId === "agents") {
       void loadAccess();
@@ -510,7 +519,7 @@ export function SettingsModal({
     if (tab === "connections" || activePageId === "calendar") {
       void loadIcal();
     }
-  }, [accountAvatar.store, activePageId, loadAccess, loadEntitlement, loadIcal, open, tab]);
+  }, [accountAvatar.store, activePageId, loadAccess, loadEntitlement, loadIcal, localMode, open, tab]);
 
   // Escape closes an open confirmation first, then Settings. The avatar editor
   // and the plan sheet register their own layer on top.
@@ -2818,10 +2827,21 @@ export function SettingsModal({
   const renderPageContent = (pageId: string) => {
     const page = PAGE_BY_ID.get(pageId);
     if (!page) return null;
+    // Local mode (ADR 0077): agents and devices need the server, so their page is the moment that
+    // offers a free account. The account page leads with what local mode is and how to leave it.
+    const localPageMoment = localMode ? localMomentForSettingsPage(pageId) : null;
+    if (localMode && localPageMoment) {
+      return <LocalModeCard moment={localMoment(localPageMoment)} lang={lang} onOpenAccount={(card) => onOpenAccount?.(card)} />;
+    }
     return (
       <div className="space-y-5">
+        {localMode && pageId === "account" && (
+          <LocalModeCard moment={null} lang={lang} onOpenAccount={(card) => onOpenAccount?.(card)} />
+        )}
         {page.sections
           .filter((sec) => appliesToWeb(sec.platforms) && sec.presentation !== "sheet")
+          // The sync status and sign-out belong to an account.
+          .filter((sec) => !(localMode && sec.items.some((i) => i.surface === "sync_account_status")))
           .map((sec) => {
             const visibleItems = sec.items.filter(isItemVisible);
             if (visibleItems.length === 0) return null;
