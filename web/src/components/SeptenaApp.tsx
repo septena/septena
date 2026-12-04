@@ -6303,7 +6303,8 @@ export function SeptenaApp() {
               </div>
             )}
 
-            {showTrialEndBanner && trialEndMoment && (
+            {/* Today only, as on Apple (TaskNotices) and Android (TodayPlanNoticeCard). */}
+            {showTrialEndBanner && trialEndMoment && destination.kind === "smart" && destination.id === "today" && (
               <PlanUpsellBanner
                 moment={trialEndMoment}
                 lang={lang}

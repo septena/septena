@@ -32,7 +32,7 @@ This brief stays the full set of rules. When a skill and this brief disagree, th
   1. `POST https://api.septena.app/v1/agent/signup/start` with `{"email": "<user email>", "agentName": "<your name>", "access": "write", "timeZone": "<IANA tz>"}` (`access` defaults to `"write"`, `"read"` for read-only).
   2. Tell the user to open the confirmation link Septena emailed them (valid 10 minutes) and approve.
   3. Poll `POST https://api.septena.app/v1/agent/signup/poll` with `{"requestId": "...", "pollSecret": "..."}` every ~3 seconds (`202` while pending, `410` if declined or expired).
-  4. On `200`, store the returned `key` (`sk1.…`) securely and send it as `Authorization: Bearer sk1.…` to `https://api.septena.app/mcp`. Then run the onboarding flow (`https://api.septena.app/onboard.md`) if `created: true`, and tell the user they can sign in with that email on any of their devices or at `https://web.septena.app`.
+  4. On `200`, store the returned `key` (`sk1.…`) securely and send it as `Authorization: Bearer sk1.…` to `https://api.septena.app/mcp`. Then run the onboarding flow (`https://api.septena.app/onboard.md`) if `created: true`. Tell the user to get Septena on their other devices at `https://septena.app/get` and sign in with that email. A new account starts with 14 days of Pro, and after that a free account syncs two devices.
 - **Pre-created agent key:** an agent that already has a key from Septena Settings ▸ Agents sends it as `Authorization: Bearer sk1.…`.
 
 ## Conventions

@@ -75,4 +75,5 @@ Finish with a single concise summary:
 - Areas created (with emoji)
 - Projects created (and any whose brief is still empty)
 - Tasks added (and where they landed)
+- If the account is new, one line that they can get Septena on their other devices at https://septena.app/get and sign in with the same account.
 - One line explaining how they can assign a task or start a conversation with you in Septena whenever they want help moving something forward, and that you ask your questions in the task, where they answer with a tap.
