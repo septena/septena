@@ -10,6 +10,7 @@ import { MAX_SEED_ROWS, STAT_METRICS } from "../store/stats.js";
 import { zPushBody, type Op } from "../store/ops.js";
 import type { ChangeEntry } from "../store/TaskStore.js";
 import { USER_ID_RE, accountStoreFor } from "../store/AccountStore.js";
+import { backfillIdentityShards, identityDirectoryFor } from "../store/identityDirectory.js";
 import { ensureReviewerAccount, prepareReviewerAccount } from "../shadow/reviewer.js";
 import { AppleIdentityError, userIdForAppleSub, verifyAppleIdentityToken } from "./appleIdentity.js";
 import { HANDOFF_TTL_S, accountAlreadyDeleted, authenticate, issueSession, refreshSession, revokeSession, storeFor, withSession } from "./session.js";
@@ -1557,6 +1558,29 @@ api.post("/admin/copy/:userId/import/end", async (c) => {
   return c.json({ tables: await store.copyImportEnd() });
 });
 
+// ---- admin: identity shard backfill (ADR 0074 §5, #1170) ----
+// Same gate as the grant routes. Copies one page of AccountStore identities,
+// email codes and agent-signup limits into the IdentityStore shards. Existing
+// shard rows win, so a repeat is safe. scripts/identity-backfill.mjs calls it
+// until both cursors are null (backend/README.md, "Identity shards").
+
+const zBackfillCursor = z.string().max(400);
+
+api.post("/admin/identity-shards/backfill", async (c) => {
+  if (!c.env.ADMIN_TOKEN) return c.notFound();
+  if (!(await adminAllowed(c))) return c.json({ error: "forbidden" }, 403);
+  if (!c.env.IDENTITY_STORE || !c.env.ACCOUNT_STORE) return c.json({ error: "not_configured" }, 503);
+  const body = await parse(c, z.object({
+    after_key: zBackfillCursor.optional(),
+    after_email: zBackfillCursor.optional(),
+    limit: z.number().int().min(1).max(500).optional(),
+  }).strict());
+  if (body instanceof Response) return body;
+  const page = await backfillIdentityShards(c.env, { afterKey: body.after_key, afterEmail: body.after_email, limit: body.limit });
+  logEvent("identity_backfill_page", { ...page, nextKey: page.nextKey !== null, nextEmail: page.nextEmail !== null });
+  return c.json(page);
+});
+
 // ---- admin: backups (#1197, docs/backups.md) ----
 // Same gate as the grant routes. `run` does one backup tick now, also before
 // 03:00 UTC. `restore-test` restores the newest backup into throwaway objects
@@ -1833,8 +1857,8 @@ api.delete("/account", async (c) => {
   if (entitlements.some((r) => r.id === TRIAL_ROW_ID)) await markTrialUsed(c.env, userId);
   // The store goes last: it holds the session, so a failure above it can be
   // retried with the same token. Every step repeats safely.
-  const accounts = accountStoreFor(c.env);
-  if (accounts) await accounts.deleteIdentitiesForUser(userId);
+  const identities = identityDirectoryFor(c.env);
+  if (identities) await identities.deleteIdentitiesForUser(userId);
   await emptyAttachments(c.env, userId);
   await store.deleteAccount();
   // An upload from another device may have landed in between.

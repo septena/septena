@@ -12,7 +12,8 @@
 //       Restore one object. Without --live it goes into a throwaway object
 //       and is wiped after the check. With --live it OVERWRITES the object
 //       named <id>. <store>: TaskStore | ProjectStore | AccountStore |
-//       SupportStore (the two global stores take the id "global").
+//       SupportStore (the two global stores take the id "global") |
+//       IdentityStore (ids shard-00 to shard-63).
 //   node scripts/backup.mjs decrypt <in-file> <out-file>
 //       Decrypt one sbk1 file on this Mac (a KV dump, an attachment copy, a
 //       file from the off-site bucket). Uses src/backups/crypto.ts.

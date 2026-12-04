@@ -78,6 +78,17 @@ a few messages a day.
 - The per-account budget can refuse real traffic. It stays log-only until the
   numbers are read.
 
+## Progress
+
+- 2026-12-04, S1 phase 1 (#1170): `IdentityStore` (64 shards, migration tag
+  `v6-identity-store`), writes to the shard, dual-read with fallback to
+  `AccountStore`, delete across both stores, key lists in `TaskStore`, the
+  backfill route and script. New identity rows are also copied to
+  `AccountStore` until the fallback goes, so a rollback finds every account.
+  Open: run the backfill in production, then remove the fallback and the copy.
+- 2026-12-03, S2 (#1171): avatars in `TaskStore`.
+- 2026-12-03, S4 (#1173): the account index sweep scales with the account count.
+
 ## Links
 
 ADR 0002, 0004, 0010, 0011, 0016, 0058; `backend/src/store/AccountStore.ts`,

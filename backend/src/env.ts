@@ -3,6 +3,7 @@
 import type { TaskStore } from "./store/TaskStore.js";
 import type { ProjectStore } from "./store/ProjectStore.js";
 import type { AccountStore } from "./store/AccountStore.js";
+import type { IdentityStore } from "./store/IdentityStore.js";
 import type { PairingStore } from "./shadow/PairingStore.js";
 import type { SupportStore } from "./support/store.js";
 
@@ -125,6 +126,10 @@ export interface Env {
   /// Global identity table (`provider:subject` -> `userId`, ADR 0016 #168).
   /// Bound in wrangler.toml; optional on Env so isolated unit tests need not wire it.
   ACCOUNT_STORE?: DurableObjectNamespace<AccountStore>;
+  /// 64 shards of identities, email codes and agent-signup limits (ADR 0074,
+  /// #1170, src/store/identityDirectory.ts). Unbound: the identity path uses
+  /// ACCOUNT_STORE alone, as before the shards.
+  IDENTITY_STORE?: DurableObjectNamespace<IdentityStore>;
   /// One object per shared project (ADR 0004). Optional so isolated unit tests
   /// need not wire it.
   PROJECT_STORE?: DurableObjectNamespace<ProjectStore>;

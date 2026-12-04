@@ -44,6 +44,7 @@ Status: accepted (#1197, 2026-12-03). Rules: michellzappa/factory
 | `backups/<day>/projects/<shareId>.json` | One ProjectStore (shared project) |
 | `backups/<day>/accounts/global.json` | The AccountStore |
 | `backups/<day>/support/global.json` | The SupportStore |
+| `backups/<day>/identities/shard-NN.json` | One of the 64 IdentityStore shards (`shard-00` to `shard-63`, ADR 0074) |
 | `backups/<day>/kv/TOKENS.json`, `kv/CLIENTS.json` | KV keys and values |
 | `backups/<day>/attachments/<key>` | A copy of each attachment object |
 | `backups/<day>/progress.json` | Objects saved so far (plain) |
@@ -119,7 +120,8 @@ Every store in `backend/wrangler.toml`.
 | --- | --- |
 | DO `TaskStore` (one per user) | Tasks, areas, projects, conversations, settings, sessions, entitlements, the change log |
 | DO `ProjectStore` (one per shared project) | The shared rows and the members |
-| DO `AccountStore` (one) | Identities (provider to userId), the account index, Plus links, beta invites, avatars, metric days |
+| DO `AccountStore` (one) | Identities written before the shards and a copy of each newer one (provider to userId), the account index, Plus links, beta invites, avatars, metric days |
+| DO `IdentityStore` (64 shards) | Identities (provider to userId), email sign-in codes, agent-signup limits (ADR 0074, #1170) |
 | DO `SupportStore` (one) | Support conversations and the queue to Starlings |
 | KV `TOKENS`, prefixes `trial-used:`, `ent-aat:`, `ical:` | Trial markers, App Store purchase token to userId, calendar feed token hash to userId |
 | KV `CLIENTS` | OAuth client registrations of the MCP connector |
@@ -164,8 +166,9 @@ namespaces have Time Travel only.
 ## Restore test
 
 `node scripts/backup.mjs restore-test [--day YYYY-MM-DD] [--limit N]` restores
-the newest manifest's global objects and the first N (default 25) TaskStores
-and ProjectStores into throwaway objects (`restore-test:<uuid>`), compares the
+the newest manifest's global objects, every IdentityStore shard that holds
+rows, and the first N (default 25) TaskStores and ProjectStores into throwaway
+objects (`restore-test:<uuid>`), compares the
 row counts per table and the row checksums with the manifest, and wipes each
 throwaway object. It also checks each KV dump's SHA-256 and key count and the
 number of attachment copies. Run it every quarter, after a major upgrade and

@@ -152,6 +152,17 @@ class_name = "SupportStore"
 tag = "v5-support-store"
 new_sqlite_classes = ["SupportStore"]
 
+# 64 shards of the identity path (ADR 0074 §1, #1170): identities, email
+# sign-in codes and agent-signup limits. src/store/identityDirectory.ts reads
+# the shard first and falls back to ACCOUNT_STORE until the backfill is done.
+[[durable_objects.bindings]]
+name = "IDENTITY_STORE"
+class_name = "IdentityStore"
+
+[[migrations]]
+tag = "v6-identity-store"
+new_sqlite_classes = ["IdentityStore"]
+
 # Sign-in code mail through Cloudflare Email Service (septena.app is onboarded:
 # `wrangler email sending list`).
 [[send_email]]

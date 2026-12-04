@@ -260,6 +260,40 @@ export async function createTestAccountStore(existing?: DatabaseSync, env: Recor
   return { store, db };
 }
 
+/// Creates a real `IdentityStore` shard (ADR 0074, #1170) on in-memory SQLite.
+export async function createTestIdentityStore(existing?: DatabaseSync, env: Record<string, unknown> = {}) {
+  installWorkerTestHooks();
+  const { IdentityStore } = await import("../src/store/IdentityStore.ts");
+  const db = existing ?? new DatabaseSync(":memory:");
+  let inTx = false;
+  const ctx = {
+    storage: {
+      sql: makeSqlStorage(db),
+      transactionSync<T>(fn: () => T): T {
+        if (inTx) return fn();
+        inTx = true;
+        db.exec("BEGIN");
+        try {
+          const out = fn();
+          db.exec("COMMIT");
+          return out;
+        } catch (err) {
+          db.exec("ROLLBACK");
+          throw err;
+        } finally {
+          inTx = false;
+        }
+      },
+    },
+    blockConcurrencyWhile<T>(fn: () => Promise<T>): Promise<T> {
+      return fn();
+    },
+  };
+  Object.assign(ctx.storage, throwawayStorage(db));
+  const store = new IdentityStore(ctx as never, env as never);
+  return { store, db };
+}
+
 /// Creates a real `SupportStore` (src/support/store.ts) on in-memory SQLite.
 export async function createTestSupportStore(existing?: DatabaseSync, env: Record<string, unknown> = {}) {
   installWorkerTestHooks();

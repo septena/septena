@@ -23,6 +23,7 @@ initCore(coreWasm);
 export { TaskStore } from "./store/TaskStore.js";
 export { ProjectStore } from "./store/ProjectStore.js";
 export { AccountStore } from "./store/AccountStore.js";
+export { IdentityStore } from "./store/IdentityStore.js";
 export { PairingStore } from "./shadow/PairingStore.js";
 export { SupportStore } from "./support/store.js";
 

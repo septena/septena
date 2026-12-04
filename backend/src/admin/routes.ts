@@ -4,6 +4,7 @@ import type { Env } from "../env.js";
 import { logEvent } from "../util.js";
 import { createPlusLink, revokePlusLink } from "../api/plusLinks.js";
 import { USER_ID_RE, accountStoreFor, maskEmail, testerStats, type BetaTesterStats } from "../store/AccountStore.js";
+import { identityDirectoryFor } from "../store/identityDirectory.js";
 import { storeFor } from "../api/session.js";
 import { grantRow } from "../entitlement/entitlement.js";
 import { PLUS_LINK_MAX_MONTHS, PLUS_LINK_MAX_USES, addMonths } from "../store/plusLinks.js";
@@ -79,7 +80,7 @@ async function renderPage(c: Ctx, page: AdminPage, opts: { query?: string; newUr
     need.links ? accounts.listPlusLinks() : { links: [], uses: [] },
     need.signups ? signupView(c.env) : null,
     isEmail ? signupsByEmail(c.env, query) : [],
-    isEmail ? accounts.resolveIdentity("email", query) : null,
+    isEmail ? identityDirectoryFor(c.env)?.resolveIdentity("email", query) ?? null : null,
     need.history ? accounts.listMetricDays(dayKey(now - (SERIES_DAYS + 7) * 86_400_000)) : [],
     need.traffic ? trafficView(c.env) : { state: "off" as const },
     need.releases ? macReleases(c.env) : [],
