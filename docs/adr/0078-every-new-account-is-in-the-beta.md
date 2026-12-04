@@ -1,6 +1,6 @@
 # 0078. Every new account is in the beta; the code is a gift
 
-- Status: accepted (2026-12-04), amended 2026-12-04 (the agent and devices steps follow the beta screen)
+- Status: accepted (2026-12-04), amended 2026-12-04 (the agent and devices steps follow the beta screen); decision 3 amended by [ADR 0079](0079-welcome-first-the-beta-checklist-is-not-a-project.md) (welcome first, no beta project)
 - Date: 2026-12-04
 - Deciders: mz (product), agent (mechanism)
 - Amends: [ADR 0064](0064-beta-by-invite-code-tied-to-email.md) (decision 1
