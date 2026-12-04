@@ -247,14 +247,15 @@ export class BetaInvites {
     for (const [name, type] of ADDED_TESTER_COLS) if (!have.has(name)) this.sql.exec(`ALTER TABLE beta_testers ADD COLUMN ${name} ${type}`);
     this.sql.exec("CREATE INDEX IF NOT EXISTS beta_testers_answer ON beta_testers(answerTokenHash)");
     this.sql.exec("CREATE INDEX IF NOT EXISTS beta_testers_story ON beta_testers(storyTokenHash)");
-    // The in-app checklist screen is gone (the seeded project replaced it).
-    // Its one value that still matters, the closed welcome card, moves to
-    // the tester row; the ticks and "I used it" go.
+    // The first in-app checklist screen went (the seeded project replaced
+    // it). Its one value that still mattered, the closed welcome card, moved
+    // to the tester row; its old rows went once. Since ADR 0079 the table
+    // holds the hand ticks of the Beta page (key = item id).
     if (!have.has("cardDismissedAt")) {
       this.sql.exec(`UPDATE beta_testers SET cardDismissedAt = (SELECT at FROM beta_progress p WHERE p.userId = beta_testers.grantedUserId AND p.key = '_card')
         WHERE grantedUserId IS NOT NULL`);
+      this.sql.exec("DELETE FROM beta_progress");
     }
-    this.sql.exec("DELETE FROM beta_progress");
   }
 
   private codeRow(column: "id" | "code", value: string): BetaCode | null {
@@ -408,7 +409,7 @@ export class BetaInvites {
     // An account from the open beta (ADR 0078) that a code reaches later
     // already holds the project: the tester row takes it over, no second one.
     const open = this.openForUser(userId);
-    if (open?.seedProjectId) {
+    if (open) {
       this.sql.exec("UPDATE beta_testers SET seededAt = ?, seedProjectId = ?, seedTaskIds = ?, cardDismissedAt = COALESCE(cardDismissedAt, ?) WHERE email = ?",
         now, open.seedProjectId, open.seedTaskIds, open.cardDismissedAt, t.email);
       this.sql.exec("DELETE FROM beta_open WHERE userId = ?", userId);
@@ -432,6 +433,22 @@ export class BetaInvites {
   unseeded(limit: number): BetaTester[] {
     return this.sql.exec(`SELECT ${TESTER_COLS} FROM beta_testers WHERE grantedUserId IS NOT NULL AND seededAt IS NULL ORDER BY grantedAt LIMIT ?`, limit)
       .toArray().map((r) => ({ ...r }) as unknown as BetaTester);
+  }
+
+  /// The hand ticks of the Beta page (ADR 0079): item id to ticked.
+  ticks(userId: string): Record<string, boolean> {
+    const out: Record<string, boolean> = {};
+    for (const r of this.sql.exec<{ key: string; at: number }>("SELECT key, at FROM beta_progress WHERE userId = ?", userId).toArray()) out[r.key] = r.at > 0;
+    return out;
+  }
+
+  /// A tick or an untick by hand. A row with `at = 0` keeps an untick, so a
+  /// done seeded task does not tick the item again. False when the account
+  /// is in neither beta.
+  setTick(userId: string, item: string, ticked: boolean, now: number): boolean {
+    if (!this.testerForUser(userId) && !this.openForUser(userId)) return false;
+    this.sql.exec("INSERT INTO beta_progress (userId, key, at) VALUES (?, ?, ?) ON CONFLICT (userId, key) DO UPDATE SET at = excluded.at", userId, item, ticked ? now : 0);
+    return true;
   }
 
   dismissCard(userId: string, now: number): boolean {
@@ -593,5 +610,6 @@ export class BetaInvites {
     this.sql.exec(`UPDATE beta_testers SET grantedUserId = NULL, grantedAt = NULL, seededAt = NULL, seedProjectId = NULL,
       seedTaskIds = NULL, cardDismissedAt = NULL, usage = NULL, usageAt = NULL WHERE grantedUserId = ?`, userId);
     this.sql.exec("DELETE FROM beta_open WHERE userId = ?", userId);
+    this.sql.exec("DELETE FROM beta_progress WHERE userId = ?", userId);
   }
 }

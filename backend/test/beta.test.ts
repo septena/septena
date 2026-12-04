@@ -240,10 +240,13 @@ describe("The checklist in the app", () => {
     fakeApple();
     await h.join({ email: "ana@example.com", code: "FIRSTWAVE" });
     await grantBetaAtSignIn(h.env, userId(1), "ana@example.com", true);
+    assert.equal(h.accounts.betaTester("ana@example.com")!.seededAt, null, "the grant seeds nothing (ADR 0079)");
+    // An app that still shows the checklist as a project asks for it.
+    await betaState(h.env, userId(1));
     return { ...h, store: await h.taskStore(userId(1)) };
   }
 
-  it("seeds the Septena beta project once, when the grant lands", async () => {
+  it("seeds the Septena beta project once, on the first GET of an older app", async () => {
     const h = await tester();
     const t = h.accounts.betaTester("ana@example.com")!;
     assert.ok(t.seededAt && t.seedProjectId);
@@ -278,7 +281,7 @@ describe("The checklist in the app", () => {
     assert.equal(h.accounts.betaTester("ana@example.com")!.seedProjectId, t.seedProjectId);
   });
 
-  it("adds new checklist items to a tester seeded before them, and never to a deleted project", async () => {
+  it("adds no new checklist items to a seeded project (ADR 0079)", async () => {
     const h = await tester();
     const t = h.accounts.betaTester("ana@example.com")!;
     const map = JSON.parse(t.seedTaskIds!) as Record<string, string>;
@@ -287,15 +290,9 @@ describe("The checklist in the app", () => {
     h.store.push([feedback, quote].map((id, i) => ({ clientOpId: `del-ask-${i}`, op: "delete" as const, entity: "task" as const, id })), "app:septask-ios");
     h.accounts.betaFinishSeed("ana@example.com", t.seedProjectId!, older);
     await refreshBetaUsage(h.env, h.accounts.betaTester("ana@example.com")!);
+    await betaState(h.env, userId(1));
     const now = JSON.parse(h.accounts.betaTester("ana@example.com")!.seedTaskIds!) as Record<string, string>;
-    assert.deepEqual(Object.keys(now).sort(), BETA_CHECKLIST.items.map((i) => i.id).sort());
-    assert.equal(h.store.readTask(now.feedback)!.task.title, "Send feedback from any screen");
-    assert.equal(h.store.readTask(now.quote)!.task.project, t.seedProjectId);
-
-    h.accounts.betaFinishSeed("ana@example.com", t.seedProjectId!, older);
-    h.store.push([{ clientOpId: "del-project-2", op: "delete", entity: "project", id: t.seedProjectId! }], "app:septask-ios");
-    await refreshBetaUsage(h.env, h.accounts.betaTester("ana@example.com")!);
-    assert.ok(!("feedback" in JSON.parse(h.accounts.betaTester("ana@example.com")!.seedTaskIds!)), "a deleted project stays as it was");
+    assert.deepEqual(Object.keys(now).sort(), Object.keys(older).sort(), "new items show on the Beta page only");
   });
 
   it("seeds a tester granted before seeding shipped, on their next GET", async () => {
@@ -664,6 +661,7 @@ describe("The open beta (ADR 0078)", () => {
     fakeApple();
     await h.join({ email: "ana@example.com", code: "FIRSTWAVE" });
     await grantBetaAtSignIn(h.env, userId(1), "ana@example.com", true);
+    await betaState(h.env, userId(1));
     const t = h.accounts.betaTester("ana@example.com")!;
     assert.equal(t.seedProjectId, open.projectId, "the tester row takes over the open project");
     assert.equal(h.accounts.betaOpenForUser(userId(1)), null);
@@ -671,6 +669,70 @@ describe("The open beta (ADR 0078)", () => {
     assert.ok(s.member);
     assert.equal(s.projectId, open.projectId);
     assert.equal((await betaProjects(h, 1)).length, 1);
-    assert.ok("quote" in JSON.parse(h.accounts.betaTester("ana@example.com")!.seedTaskIds!), "the code adds the code-only items");
+    assert.ok(!("quote" in JSON.parse(h.accounts.betaTester("ana@example.com")!.seedTaskIds!)), "no item reaches the project later (ADR 0079)");
+  });
+});
+
+describe("The Beta page (ADR 0079)", () => {
+  const openIds = BETA_CHECKLIST.items.filter((i) => !(i as { codeOnly?: boolean }).codeOnly).map((i) => i.id);
+  const projectCount = async (h: Awaited<ReturnType<typeof harness>>, n: number) =>
+    (await h.taskStore(userId(n))).readProjects("all", 50).length;
+
+  it("enrolls a new account with no project and lists the items", async () => {
+    const h = await harness();
+    h.accounts.seedAccounts([userId(5)]);
+    const s = await betaState(h.env, userId(5), undefined, true);
+    assert.ok(s.member && "items" in s);
+    assert.equal(s.projectId, null);
+    assert.equal(await projectCount(h, 5), 0, "the server seeds nothing");
+    assert.match(s.copy.cardBody, /Beta page/);
+    assert.equal(s.copy.cardOpen, BETA_CHECKLIST.copy.cardOpenPage);
+    assert.deepEqual(s.items.map((i) => i.id), openIds);
+    assert.ok(s.items.every((i) => i.did === null && i.ticked === false));
+    // An older app on another device never adds the project later.
+    await betaState(h.env, userId(5));
+    assert.equal(await projectCount(h, 5), 0);
+  });
+
+  it("enrolls while the first run is open, even after the starter project", async () => {
+    const h = await harness();
+    h.accounts.seedAccounts([userId(8)]);
+    (await h.taskStore(userId(8))).push([{ clientOpId: "st-2", op: "upsert", entity: "project", id: "starter-project-2", fields: { title: "Welcome to Septena", status: "active", created: "2026-12-04" } }], "app:test");
+    const s = await betaState(h.env, userId(8), undefined, true);
+    assert.ok(s.member);
+    h.accounts.seedAccounts([userId(7)]);
+    (await h.taskStore(userId(7))).push([{ clientOpId: "ob-2", op: "upsert", entity: "setting", id: "onboardedAt", fields: { value: new Date().toISOString() } }], "app:test");
+    assert.deepEqual(await betaState(h.env, userId(7), undefined, true), { member: false });
+  });
+
+  it("keeps hand ticks and unticks, and refuses a non-member or an unknown item", async () => {
+    const h = await harness();
+    h.accounts.seedAccounts([userId(5)]);
+    await betaState(h.env, userId(5), undefined, true);
+    assert.equal(await betaProgress(h.env, userId(5), { item: "do", ticked: true }), true);
+    let s = await betaState(h.env, userId(5), undefined, true);
+    assert.ok(s.member && "items" in s);
+    assert.equal(s.items.find((i) => i.id === "do")!.ticked, true);
+    await betaProgress(h.env, userId(5), { item: "do", ticked: false });
+    s = await betaState(h.env, userId(5), undefined, true);
+    assert.ok(s.member && "items" in s);
+    assert.equal(s.items.find((i) => i.id === "do")!.ticked, false);
+    assert.equal(await betaProgress(h.env, userId(9), { item: "do", ticked: true }), false);
+    assert.equal(zBetaProgressBody.safeParse({ item: "nope", ticked: true }).success, false);
+    assert.equal(zBetaProgressBody.safeParse({ dismissCard: true }).success, true);
+  });
+
+  it("gives a code tester the items, the code-only ones too, and no project", async () => {
+    const h = await harness();
+    h.accounts.createBetaCode({ code: "FIRSTWAVE", label: "Friends", maxUses: 5, endsAt: null });
+    fakeApple();
+    await h.join({ email: "ana@example.com", code: "FIRSTWAVE" });
+    await grantBetaAtSignIn(h.env, userId(1), "ana@example.com", true);
+    const s = await betaState(h.env, userId(1), undefined, true);
+    assert.ok(s.member && "items" in s);
+    assert.ok(s.items.some((i) => i.id === "quote"));
+    assert.equal(await projectCount(h, 1), 0);
+    await betaState(h.env, userId(1));
+    assert.equal(await projectCount(h, 1), 0, "the seed counts as taken");
   });
 });

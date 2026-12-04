@@ -1145,6 +1145,9 @@ enum RegistrySettings {
       ]),
     ]),
     RegistrySettingsPage(id: "beta", title: RegistryL10n.t("Beta"), iconId: "settings.beta", sfSymbol: "flask", depth: 1, platforms: nil, featureId: "support.contact", sections: [
+      RegistrySettingsSection(id: "checklist", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
+        RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "beta_checklist", label: RegistryL10n.t("Checklist"), detail: RegistryL10n.t("The parts of the app the beta asks you to try. Tick each one when you have tried it."), iconId: "settings.beta", sfSymbol: "flask", statusKey: nil, visibility: "always", platforms: nil, featureId: "support.contact"),
+      ]),
       RegistrySettingsSection(id: "feedback", header: nil, footer: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "beta_feedback", label: RegistryL10n.t("Send Beta Feedback"), detail: RegistryL10n.t("Sends your note with a screenshot of the screen you were on."), iconId: "settings.feedback", sfSymbol: "paperplane", statusKey: nil, visibility: "always", platforms: nil, featureId: "support.contact"),
         RegistrySettingsItem(kind: "setting", key: "betaFeedbackButton", page: nil, surface: nil, label: RegistryL10n.t("Show the feedback button"), detail: RegistryL10n.t("A small button on every screen that opens beta feedback."), iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "support.contact"),

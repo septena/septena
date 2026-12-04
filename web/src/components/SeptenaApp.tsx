@@ -619,7 +619,7 @@ export function SeptenaApp() {
   const supportOpen = supportMode !== null;
   const [supportUnread, setSupportUnread] = useState(0);
   // The beta Today card (docs/BETA_ONBOARDING_SPEC.md §7): testers only, read at sign-in.
-  const { beta, dismissCard: dismissBetaCard } = useBeta(api, bootPhase === "signed_in");
+  const { beta, dismissCard: dismissBetaCard, setTick: setBetaTick } = useBeta(api, bootPhase === "signed_in");
   const betaTester = beta !== null;
   // The account avatar (#857): cached, refreshed after sign-in, edits flushed when online.
   const accountAvatar = useAccountAvatar(api, bootPhase === "signed_in");
@@ -1393,7 +1393,7 @@ export function SeptenaApp() {
   // "Welcome back" for an account that already exists. An account the server does not enroll skips the beta
   // screen and gets the starter project. The beta read is bounded, so a slow answer never holds the account back.
   const autoOnboardCheckedRef = useRef(false);
-  const finishFirstRunRef = useRef<(step: FirstRunStepKind | null, tester: boolean) => Promise<void>>(async () => {});
+  const finishFirstRunRef = useRef<(step: FirstRunStepKind | null) => Promise<void>>(async () => {});
   useEffect(() => {
     if (
       bootPhase !== "signed_in" ||
@@ -1428,13 +1428,13 @@ export function SeptenaApp() {
       else setFirstRunStep("connectAgent");
     })();
   }, [api, bootPhase, syncState.snapshot.lastSyncedAt, syncState.snapshot.settings.onboardedAt, syncState.snapshot.tasks, syncState.syncing]);
-  // Closing what follows sign-in stamps the first run as done. A new account gets the starter project
-  // once (#812), read before the stamp: `onboardedAt` counts as prior use. A beta tester gets the
-  // server's beta checklist project instead, and the beta screen said what the Today card says.
+  // Closing what follows sign-in stamps the first run as done. Every new account gets the starter project
+  // once (#812, ADR 0079), beta members too: their checklist is on the Beta page, never in the list. Read
+  // before the stamp: `onboardedAt` counts as prior use. An older beta account the server already gave
+  // the checklist project holds a project, so it gets no second one.
   useEffect(() => {
-    finishFirstRunRef.current = async (step, tester) => {
+    finishFirstRunRef.current = async (step) => {
       const seedsStarter =
-        !tester &&
         !syncState.snapshot.settings.onboardedAt &&
         !syncState.snapshot.tasks.some((t) => !t.deletedAt) &&
         !syncState.snapshot.projects.some((p) => !p.deletedAt);
@@ -5046,6 +5046,8 @@ export function SeptenaApp() {
       onOpenSupport={() => setSupportMode("support")}
       supportUnread={supportUnread}
       betaTester={betaTester}
+      beta={beta}
+      onBetaTick={setBetaTick}
       onOpenBetaFeedback={() => setSupportMode("beta")}
       accountAvatar={accountAvatar}
       planPreview={planPreview}
@@ -6161,7 +6163,10 @@ export function SeptenaApp() {
               <BetaCard
                 beta={beta}
                 onDismiss={dismissBetaCard}
-                onOpenProject={(projectId) => navigateTo({ kind: "project", id: projectId })}
+                onOpenChecklist={() => {
+                  setSettingsTab("beta");
+                  setSettingsOpen(true);
+                }}
               />
             )}
 
@@ -7362,7 +7367,7 @@ export function SeptenaApp() {
             setFirstRunStep("devices");
             return Promise.resolve();
           }
-          return finishFirstRunRef.current(firstRunStep, beta !== null);
+          return finishFirstRunRef.current(firstRunStep);
         }}
       />
 

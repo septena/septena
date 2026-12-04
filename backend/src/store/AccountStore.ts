@@ -871,6 +871,16 @@ export class AccountStore extends DurableObject<Env> {
     return this.beta.dismissCard(userId, now);
   }
 
+  /// The Beta page's hand ticks (ADR 0079): item id to ticked.
+  betaTicks(userId: string): Record<string, boolean> {
+    return this.beta.ticks(userId);
+  }
+
+  /// False when the account is in neither beta.
+  betaSetTick(userId: string, item: string, ticked: boolean, now = Date.now()): boolean {
+    return this.beta.setTick(userId, item, ticked, now);
+  }
+
   betaTakeSeed(userId: string, now = Date.now()): BetaTester | null {
     return this.ctx.storage.transactionSync(() => this.beta.takeSeed(userId, now));
   }

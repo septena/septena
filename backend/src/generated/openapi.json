@@ -2833,6 +2833,14 @@
             }
           },
           {
+            "name": "checklist",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "const": "page"
+            }
+          },
+          {
             "$ref": "#/components/parameters/ErrorFormat"
           }
         ],
@@ -2902,16 +2910,50 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "dismissCard": {
-                    "const": true
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "dismissCard": {
+                        "const": true
+                      }
+                    },
+                    "required": [
+                      "dismissCard"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "item": {
+                        "type": "string",
+                        "enum": [
+                          "inbox-today",
+                          "do",
+                          "second-device",
+                          "fade",
+                          "connect-agent",
+                          "review-stop",
+                          "discuss",
+                          "move-in",
+                          "siri",
+                          "capture",
+                          "feedback",
+                          "quote"
+                        ]
+                      },
+                      "ticked": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "item",
+                      "ticked"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "dismissCard"
-                ],
-                "additionalProperties": false
+                ]
               }
             }
           }

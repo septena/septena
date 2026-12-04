@@ -1,11 +1,18 @@
 {
   "version": 1,
-  "description": "The beta checklist (ADR 0064, ADR 0078, docs/BETA_ONBOARDING_SPEC.md §7). The backend seeds it once into each code tester's account and into every new account (the open beta); an item with `codeOnly` goes to code testers only as a normal project (`project`, one open task per item) and measures from the account's own data which items the tester used. GET /v1/beta answers only the Today card copy. The site's /beta page and the welcome mail read the same items. English only: the beta is English. A title links its key words to the septena.app page that explains them, as Markdown links ([Do](/workflows/do)); the seeded task gets the plain words and one reference per link, the site and the welcome mail draw the links.",
+  "description": "The beta checklist (ADR 0064, ADR 0078, docs/BETA_ONBOARDING_SPEC.md §7). The backend seeds it once into each code tester's account and into every new account (the open beta); an item with `codeOnly` goes to code testers only as a normal project (`project`, one open task per item) and measures from the account's own data which items the tester used. Since ADR 0079 an app with the Beta page (GET /v1/beta?checklist=page) shows the items there, with `page` copy and the card keys ending in Page, and no project is seeded; older apps still get the project and the plain card copy. The site's /beta page and the welcome mail read the same items. English only: the beta is English. A title links its key words to the septena.app page that explains them, as Markdown links ([Do](/workflows/do)); the seeded task gets the plain words and one reference per link, the site and the welcome mail draw the links.",
   "copy": {
     "cardTitle": "You’re in the beta",
     "cardBody": "Thanks for testing Septena. Your checklist is the Septena beta project in your list.",
     "cardOpen": "Open the project",
+    "cardBodyPage": "Thanks for testing Septena. Your checklist is on the Beta page in Settings.",
+    "cardOpenPage": "Open the checklist",
     "cardDismiss": "Not now"
+  },
+  "page": {
+    "title": "Checklist",
+    "intro": "Each item is one part of the app I want your notes on. Try it, then tick it. The beta notes which parts you used and when, never what you wrote.",
+    "used": "You used it"
   },
   "project": {
     "title": "Septena beta",

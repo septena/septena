@@ -2765,6 +2765,19 @@
       "featureId": "support.contact",
       "sections": [
         {
+          "id": "checklist",
+          "items": [
+            {
+              "kind": "customSurface",
+              "surface": "beta_checklist",
+              "label": "Checklist",
+              "icon": "settings.beta",
+              "featureId": "support.contact",
+              "detail": "The parts of the app the beta asks you to try. Tick each one when you have tried it."
+            }
+          ]
+        },
+        {
           "id": "feedback",
           "items": [
             {

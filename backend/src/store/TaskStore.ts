@@ -2988,6 +2988,12 @@ export class TaskStore extends DurableObject<Env> {
     return this.readSetting("onboardedAt") == null && this.sql.exec("SELECT 1 FROM projects WHERE deletedAt IS NULL LIMIT 1").toArray().length === 0;
   }
 
+  /// True while the account's first run has not finished: the open beta
+  /// enrolls only then (ADR 0079, an app with the Beta page).
+  firstRunOpen(): boolean {
+    return this.readSetting("onboardedAt") == null;
+  }
+
   /// True when the project exists and is not deleted (the beta top-up).
   projectLive(id: string): boolean {
     return this.sql.exec("SELECT 1 FROM projects WHERE id = ? AND deletedAt IS NULL", id).toArray().length > 0;

@@ -1032,6 +1032,7 @@
   "Checklist": {
     "text": "Checklist",
     "paths": [
+      "settings.pages.beta.sections.checklist.items.0.label",
       "surfaces.taskAttributes.checklist.label",
       "surfaces.checklistProjects.checklist"
     ]
@@ -5615,6 +5616,12 @@
     "text": "The other members lose this project. You keep it and its tasks.",
     "paths": [
       "surfaces.sharing.copy.stopDetail.label"
+    ]
+  },
+  "The parts of the app the beta asks you to try. Tick each one when you have tried it.": {
+    "text": "The parts of the app the beta asks you to try. Tick each one when you have tried it.",
+    "paths": [
+      "settings.pages.beta.sections.checklist.items.0.detail"
     ]
   },
   "The photo did not upload. Try again.": {
