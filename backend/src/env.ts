@@ -97,6 +97,9 @@ export interface Env {
   GOOGLE_CLIENT_SECRET?: string;
   GOOGLE_ANDROID_CLIENT_ID?: string;
   GOOGLE_IOS_CLIENT_ID?: string;
+  /// "true" lists Google in GET /v1/auth/methods for the apps too. Anything
+  /// else lists it only for the web client (web first, then the apps).
+  GOOGLE_SIGNIN_APPS?: string;
   MICROSOFT_CLIENT_ID?: string;
   MICROSOFT_CLIENT_SECRET?: string;
   APPLE_WEB_CLIENT_ID?: string;

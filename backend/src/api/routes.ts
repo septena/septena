@@ -39,6 +39,7 @@ import {
 import {
   OidcTokenError,
   acceptedAppleAudiences,
+  googleSignInShownTo,
   isGoogleNativeEnabled,
   isOidcWebEnabled,
   oidcCallback,
@@ -363,8 +364,11 @@ api.get("/auth/methods", (c) => {
   const methods: Array<{ id: string; web?: boolean; native?: boolean }> = [
     { id: "apple", ...(isOidcWebEnabled(c.env, "apple") ? { web: true } : {}) },
   ];
-  const googleWeb = isOidcWebEnabled(c.env, "google");
-  const googleNative = isGoogleNativeEnabled(c.env);
+  // Google ships on web first: until GOOGLE_SIGNIN_APPS is "true", only a
+  // browser on an allowed web origin sees it. The apps send no Origin header.
+  const googleShown = googleSignInShownTo(c.env, c.req.header("Origin"));
+  const googleWeb = googleShown && isOidcWebEnabled(c.env, "google");
+  const googleNative = googleShown && c.env.GOOGLE_SIGNIN_APPS === "true" && isGoogleNativeEnabled(c.env);
   if (googleWeb || googleNative) {
     methods.push({ id: "google", ...(googleWeb ? { web: true } : {}), ...(googleNative ? { native: true } : {}) });
   }
@@ -374,7 +378,7 @@ api.get("/auth/methods", (c) => {
   for (const id of enabledSignInMethods(c.env)) {
     if (id !== "apple") methods.push({ id });
   }
-  return c.json({ methods }, 200, { "Cache-Control": "no-store" });
+  return c.json({ methods }, 200, { "Cache-Control": "no-store", Vary: "Origin" });
 });
 
 // Email one-time code (ADR 0016, issue #169): see ./emailSignIn.ts.

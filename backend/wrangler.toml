@@ -83,6 +83,10 @@ ACCESS_AUD = "5154cf50dab7e60f4e49494cd5cafab0e5cd1ebec1f44fdf99fcc0445236a83a"
 # of Use and the privacy copy shipped (#564). "false" hides email on every
 # client (GET /v1/auth/methods) and refuses the email routes with 503.
 EMAIL_SIGNIN = "true"
+# Sign in with Google ships on web first (2026-12-04). The apps already draw
+# every provider GET /v1/auth/methods lists, so this stays "false" until mz
+# approves the web version: then "true" shows Google in the apps as well.
+GOOGLE_SIGNIN_APPS = "false"
 # The lifecycle mails of a new account (ADR 0076 decision 6, #1232): the
 # welcome, the trial end in three days, the move to Free. The kill switch:
 # any value but "true" sends none (src/api/lifecycleMails.ts).
