@@ -1,0 +1,58 @@
+{
+  "version": 1,
+  "description": "The lifecycle mails every new account gets (ADR 0076 decision 6, #1232): the welcome on day 0, the trial end in three days on day 11, the move to Free on day 14. English. The backend renders them (backend/src/api/lifecycleMails.ts). A block is { p } (a paragraph), { ul } (a list) or { button, href }. `[label](url)` is a link. Placeholders: {trialDays} and {endDate} from the trial; {devices} and {memory} from plans.json limits.account, written out by the backend; {checkoutNotice} is plans.json checkout.notice while checkout.open is false, else the block is left out. Beta-code members get none of these (they have their own mails). Text went through the humanizer: no dashes, no platform names, no address, no price.",
+  "fromName": "Michell from Septena",
+  "mails": {
+    "welcome": {
+      "transactional": true,
+      "subject": "Welcome to Septena",
+      "blocks": [
+        { "p": "Thanks for making a Septena account. You have Pro for the next {trialDays} days, and you don't need a card for it." },
+        { "p": "A few places to start:" },
+        { "ul": [
+          "[Get Septena on your other devices](https://septena.app/get). While the trial runs, your list is the same on all of them.",
+          "[Connect your agent](https://septena.app/agents) so it can read your list and suggest tasks.",
+          "[The help pages](https://septena.app/help) explain how each part works."
+        ] },
+        { "p": "If something breaks or makes no sense, [send me a note](https://septena.app/support)." },
+        { "p": "Michell" }
+      ]
+    },
+    "trialEnding": {
+      "transactional": false,
+      "subject": "Your Pro trial ends in three days",
+      "blocks": [
+        { "p": "Your {trialDays} days of Pro end on {endDate}. After that your account is on Free, and your tasks stay where they are." },
+        { "p": "On Free you keep:" },
+        { "ul": [
+          "the full task app on {devices}",
+          "every agent you connect",
+          "{memory} of memory for you and your agents",
+          "a backup on our server"
+        ] },
+        { "p": "Michell" }
+      ]
+    },
+    "trialEnded": {
+      "transactional": false,
+      "subject": "Your account is on Free now",
+      "blocks": [
+        { "p": "Your Pro trial is over, so your account is on Free. All your tasks are still there." },
+        { "p": "Free covers {devices} and {memory} of memory. Pro had every device and kept everything you finished. Your agents work the same as before." },
+        { "button": "Compare the plans", "href": "https://septena.app/pricing" },
+        { "p": "{checkoutNotice}" },
+        { "p": "Michell" }
+      ]
+    }
+  },
+  "unsubscribe": {
+    "line": "To stop mails about your plan, [unsubscribe]({url}).",
+    "askTitle": "Stop mails about your plan?",
+    "askBody": "Mails you need to sign in still come.",
+    "askButton": "Unsubscribe",
+    "doneTitle": "You're unsubscribed",
+    "doneBody": "Septena won't send you more mails about your plan.",
+    "goneTitle": "This link no longer works",
+    "goneBody": "It may be from an older mail."
+  }
+}

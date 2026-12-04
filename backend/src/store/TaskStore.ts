@@ -92,6 +92,17 @@ const APP_ONLY_TASK_FIELDS = ["touchedAt", "deferCount", "fadedAt", "dropReason"
 /// Per changed field: [before, after]. `null` means absent / cleared.
 export type ChangeDiff = Record<string, [unknown, unknown]>;
 
+/// The `meta` keys of the lifecycle mails (ADR 0076 decision 6): sent-at
+/// stamps per mail and the opt-out, in ms.
+export const LIFECYCLE_META = {
+  welcome: "mail.welcomeSentAt",
+  trialEnding: "mail.trialEndingSentAt",
+  trialEnded: "mail.trialEndedSentAt",
+  optOut: "mail.optOutAt",
+} as const;
+
+export interface LifecycleStamps { welcome: number | null; trialEnding: number | null; trialEnded: number | null; optOut: number | null }
+
 /// What the admin page knows about one account (ADR 0043): counts, dates and
 /// plan rows, never content.
 export interface AccountSummary {
@@ -3974,6 +3985,38 @@ export class TaskStore extends DurableObject<Env> {
 
   deleteEntitlement(id: string): boolean {
     return this.sql.exec("DELETE FROM entitlements WHERE id = ?", id).rowsWritten > 0;
+  }
+
+  // ---- lifecycle mails (ADR 0076 decision 6, src/api/lifecycleMails.ts) ----
+  // The sent-at stamps and the opt-out live with the account, in `meta`.
+
+  /// The entitlement rows and the mail stamps: what the
+  /// cron decides from. A stamp is null when the mail was never sent.
+  lifecycleState(): { entitlements: EntitlementRow[]; stamps: LifecycleStamps } {
+    const at = (key: string) => {
+      const row = this.sql.exec<{ value: number }>("SELECT value FROM meta WHERE key = ?", key).toArray()[0];
+      return row ? row.value : null;
+    };
+    return {
+      entitlements: this.entitlements(),
+      stamps: {
+        welcome: at(LIFECYCLE_META.welcome),
+        trialEnding: at(LIFECYCLE_META.trialEnding),
+        trialEnded: at(LIFECYCLE_META.trialEnded),
+        optOut: at(LIFECYCLE_META.optOut),
+      },
+    };
+  }
+
+  /// Stamps one mail as sent. False when it was stamped before: the caller
+  /// sends only on true, so each mail goes at most once per account.
+  takeLifecycleMail(kind: keyof typeof LIFECYCLE_META, now = Date.now()): boolean {
+    return this.sql.exec("INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)", LIFECYCLE_META[kind], now).rowsWritten > 0;
+  }
+
+  /// The one-line unsubscribe: no more trial mails for this account.
+  optOutOfLifecycleMails(now = Date.now()): void {
+    this.sql.exec("INSERT OR IGNORE INTO meta (key, value) VALUES (?, ?)", LIFECYCLE_META.optOut, now);
   }
 
   // ---- admin summary (ADR 0043, src/admin/accounts.ts) ----

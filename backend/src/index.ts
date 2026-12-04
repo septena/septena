@@ -7,6 +7,7 @@ import { joinLanding } from "./api/shares.js";
 import { admin } from "./admin/routes.js";
 import { runScheduled } from "./scheduled.js";
 import { betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave } from "./api/beta.js";
+import { unsubscribePage, unsubscribeSave } from "./api/lifecycleMails.js";
 import * as oauth from "./shadow/oauth.js";
 import * as agentSignup from "./shadow/agentSignup.js";
 import { previewMcpHandler } from "./shadow/mcp.js";
@@ -123,6 +124,9 @@ app.post("/beta/answer/:token", betaAnswerSave);
 // The day-14 beta questions (src/api/beta.ts): GET shows the form, POST saves.
 app.get("/beta/story/:token", betaStoryPage);
 app.post("/beta/story/:token", betaStorySave);
+// The one-line unsubscribe of the lifecycle mails (ADR 0076 decision 6).
+app.get("/mail/unsubscribe/:token", unsubscribePage);
+app.post("/mail/unsubscribe/:token", unsubscribeSave);
 app.post("/oauth/token", oauth.token);
 app.post("/oauth/revoke", oauth.revoke);
 

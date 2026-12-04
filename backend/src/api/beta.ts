@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import { z } from "zod";
 import type { Env } from "../env.js";
 import { escapeHtml, logEvent, randomId, sha256Base64Url } from "../util.js";
-import { BETA_CHECKLIST, DESIGN_TOKENS } from "../generated/registries.js";
+import { BETA_CHECKLIST } from "../generated/registries.js";
 import { accountStoreFor } from "../store/AccountStore.js";
 import { identityDirectoryFor } from "../store/identityDirectory.js";
 import { BETA_ANSWERS, BETA_NAME_STYLES, type BetaAnswer, type BetaNameStyle, type BetaStory, type BetaTester, type BetaUsage } from "../store/betaInvites.js";
@@ -17,6 +17,7 @@ import { plusLinkGrantId } from "../store/plusLinks.js";
 import { betaGrantEnd, createPlusLink } from "./plusLinks.js";
 import { storeFor } from "./session.js";
 import { FAVICON_LINK } from "../generated/brand.js";
+import { MAIL_BRAND, renderMail, type Mail } from "./mailRender.js";
 
 // The beta by invite code (ADR 0064, docs/BETA_ONBOARDING_SPEC.md).
 //
@@ -30,7 +31,8 @@ type Ctx = Context<{ Bindings: Env }>;
 
 const SITE = "https://septena.app";
 const FROM = { email: "notify@septena.app", name: "Michell from Septena" };
-const BRAND = DESIGN_TOKENS.fruitAccents.find((a) => a.id === "persimmon") ?? { light: "#E05212", dark: "#FF7738" };
+const BRAND = MAIL_BRAND;
+const render = renderMail;
 const ORIGINS = new Set([SITE, "https://www.septena.app"]);
 const DEV_ORIGIN = /^http:\/\/localhost:\d{2,5}$/;
 const CHECKIN_AFTER_MS = 4 * 86_400_000;
@@ -269,8 +271,6 @@ export async function sweepBeta(env: Env, now = Date.now()): Promise<void> {
 
 // ---- the mails ----
 
-interface Mail { subject: string; text: string; html: string }
-
 async function sendMail(env: Env, to: string, mail: Mail): Promise<void> {
   if (!env.EMAIL) return;
   try {
@@ -285,30 +285,6 @@ const MAC = `${SITE}/mac/download`;
 const AGENTS = `${SITE}/agents`;
 
 const date = (ms: number) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(ms);
-
-/// One block of a mail: plain text and its HTML. `[label](url)` becomes a
-/// link; `**x**` becomes bold.
-type Block = { p: string } | { ol: string[] } | { button: string; href: string };
-
-function render(subject: string, blocks: Block[]): Mail {
-  const inline = (s: string) => escapeHtml(s)
-    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_m, label, href) => `<a href="${href}" style="color:${BRAND.light}">${label}</a>`)
-    .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
-  const plain = (s: string) => s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1 ($2)").replace(/\*\*([^*]+)\*\*/g, "$1");
-  const text = blocks.map((b) =>
-    "p" in b ? plain(b.p) : "ol" in b ? b.ol.map((x, i) => `${i + 1}. ${plain(x)}`).join("\n") : `${b.button}: ${b.href}`,
-  ).join("\n\n");
-  const body = blocks.map((b) =>
-    "p" in b ? `<p style="margin:0 0 16px">${inline(b.p)}</p>`
-      : "ol" in b ? `<ol style="margin:0 0 16px;padding-left:20px">${b.ol.map((x) => `<li style="margin:0 0 8px">${inline(x)}</li>`).join("")}</ol>`
-        : `<p style="margin:4px 0 20px"><a href="${b.href}" style="display:inline-block;background:${BRAND.light};color:#fff;text-decoration:none;font-weight:600;padding:11px 20px;border-radius:999px">${escapeHtml(b.button)}</a></p>`,
-  ).join("");
-  const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light dark"><title>${escapeHtml(subject)}</title></head>
-<body style="margin:0;padding:0;background:#fbfaf8"><div style="max-width:520px;margin:0 auto;padding:32px 20px;font:16px/1.55 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;color:#1d1b19">
-<p style="margin:0 0 24px"><img src="${SITE}/icon.svg" width="28" height="28" alt="Septena"></p>
-${body}</div></body></html>`;
-  return { subject, text, html };
-}
 
 /// How a tester installs. Apple mails the TestFlight invite itself. Google
 /// sends nothing: the tester opens the Play opt-in link with the Google
@@ -567,7 +543,7 @@ async function sendQuestions(env: Env, now: number): Promise<void> {
   }
 }
 
-function answerPage(title: string, main: string, status = 200, extraCss = ""): Response {
+export function answerPage(title: string, main: string, status = 200, extraCss = ""): Response {
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><title>${escapeHtml(title)}</title>${FAVICON_LINK}
 <style>${PAGE_CSS}

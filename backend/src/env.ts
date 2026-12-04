@@ -79,6 +79,9 @@ export interface Env {
   EMAIL_SIGNIN?: string;
   /// Cloudflare Email Service send binding (septena.app is onboarded).
   EMAIL?: SendEmail;
+  /// The lifecycle mails of a new account (ADR 0076 decision 6,
+  /// src/api/lifecycleMails.ts). "true" sends them; anything else sends none.
+  LIFECYCLE_MAILS?: string;
 
   /// Contact Support (ADR 0054, src/support/). APP_INTAKE_KEY is a secret: 64
   /// hex, shared with the Starlings septena workspace (SEPTENA_APP_INTAKE_KEY

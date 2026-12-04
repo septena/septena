@@ -83,6 +83,10 @@ ACCESS_AUD = "5154cf50dab7e60f4e49494cd5cafab0e5cd1ebec1f44fdf99fcc0445236a83a"
 # of Use and the privacy copy shipped (#564). "false" hides email on every
 # client (GET /v1/auth/methods) and refuses the email routes with 503.
 EMAIL_SIGNIN = "true"
+# The lifecycle mails of a new account (ADR 0076 decision 6, #1232): the
+# welcome, the trial end in three days, the move to Free. The kill switch:
+# any value but "true" sends none (src/api/lifecycleMails.ts).
+LIFECYCLE_MAILS = "true"
 # The beta by invite code (ADR 0064). The app and its external TestFlight
 # group ("Public beta"). The key is three secrets: ASC_KEY_P8, ASC_KEY_ID,
 # ASC_ISSUER_ID (scripts/setup-beta-secrets.sh).

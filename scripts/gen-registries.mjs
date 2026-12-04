@@ -1359,6 +1359,35 @@ function validateBeta(beta, caps) {
   for (const [p, v] of stringsOf(beta, "beta")) assert(!/[–—]/.test(v), `beta.json: ${p} contains an em or en dash`);
 }
 
+// ---- mails.json (ADR 0076 decision 6, #1232) ----
+const MAIL_IDS = ["welcome", "trialEnding", "trialEnded"];
+const MAIL_PLACEHOLDERS = new Set(["trialDays", "endDate", "devices", "memory", "checkoutNotice", "url"]);
+function validateMails(mails) {
+  assert(mails.version === 1, "mails.json: version must be 1");
+  assert(typeof mails.fromName === "string" && mails.fromName.trim(), "mails.json: fromName missing");
+  assert(JSON.stringify(Object.keys(mails.mails)) === JSON.stringify(MAIL_IDS), `mails.json: mails must be ${MAIL_IDS.join(", ")}`);
+  for (const id of MAIL_IDS) {
+    const m = mails.mails[id];
+    assert(typeof m.transactional === "boolean", `mails.json: ${id}.transactional must be a boolean`);
+    assert(typeof m.subject === "string" && m.subject.trim(), `mails.json: ${id}.subject missing`);
+    assert(Array.isArray(m.blocks) && m.blocks.length > 0, `mails.json: ${id}.blocks missing`);
+    for (const b of m.blocks) {
+      const keys = Object.keys(b).sort().join(",");
+      assert(["p", "ul", "button,href"].includes(keys), `mails.json: ${id} has a block that is not { p }, { ul } or { button, href }`);
+      if (b.href) assert(/^https:\/\/septena\.app\//.test(b.href), `mails.json: ${id} button must link to septena.app`);
+      if (b.ul) assert(Array.isArray(b.ul) && b.ul.length > 0, `mails.json: ${id} has an empty list`);
+    }
+  }
+  for (const k of ["line", "askTitle", "askBody", "askButton", "doneTitle", "doneBody", "goneTitle", "goneBody"]) {
+    assert(typeof mails.unsubscribe?.[k] === "string" && mails.unsubscribe[k].trim(), `mails.json: unsubscribe.${k} missing`);
+  }
+  assert(mails.unsubscribe.line.includes("{url}"), "mails.json: unsubscribe.line needs {url}");
+  for (const [p, v] of stringsOf(mails, "mails")) {
+    assert(!/[–—]/.test(v), `mails.json: ${p} contains an em or en dash`);
+    for (const [, name] of v.matchAll(/\{(\w+)\}/g)) assert(MAIL_PLACEHOLDERS.has(name), `mails.json: ${p} has unknown placeholder {${name}}`);
+  }
+}
+
 function validatePlans(plans, icons, caps, importSources) {
   assert(plans.version === 1, "plans.json: version must be 1");
   assert(plans.featureId in caps.capabilities, `plans.json: unknown featureId "${plans.featureId}"`);
@@ -3569,7 +3598,7 @@ function generateSwift(bundle) {
 function generateTS({ entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans }) {
   const lines = [];
   lines.push("// GENERATED FILE — DO NOT EDIT BY HAND.");
-  lines.push("// Sources: registry/{entities,rules,icons,tokens,capabilities,settings,destinations,actions,surfaces,plans,beta}.json");
+  lines.push("// Sources: registry/{entities,rules,icons,tokens,capabilities,settings,destinations,actions,surfaces,plans,beta,mails}.json");
   lines.push("// Regenerate: node scripts/gen-registries.mjs");
   lines.push("");
   lines.push("export const ENTITY_PATTERNS = {");
@@ -3648,6 +3677,8 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   lines.push(`export const SIGN_IN = ${JSON.stringify({ platforms: bundle.signIn.platforms, methods: bundle.signIn.methods.map(({ notes, ...m }) => m), order: bundle.signIn.order, copy: bundle.signIn.copy, email: bundle.signIn.email, errors: bundle.signIn.errors, existingAccount: bundle.signIn.existingAccount, manage: bundle.signIn.manage, stage: bundle.signIn.stage, legal: plans.legal })} as const;`);
   lines.push("/** The beta checklist (registry/beta.json, ADR 0064). English. The backend serves it to testers; apps render what GET /v1/beta answers. */");
   lines.push(`export const BETA_CHECKLIST = ${JSON.stringify({ copy: bundle.beta.copy, project: bundle.beta.project, items: bundle.beta.items })} as const;`);
+  lines.push("/** The lifecycle mails of a new account (registry/mails.json, ADR 0076 decision 6). English. The backend renders and sends them. */");
+  lines.push(`export const LIFECYCLE_MAILS = ${JSON.stringify((({ description, version, ...rest }) => rest)(bundle.mails))} as const;`);
   lines.push("/** User stats metrics, notes and summary rules (registry/stats.json, docs/USER_STATS_SPEC.md). The core counts; this names what it counts. */");
   lines.push(`export const STATS_CATALOG = ${JSON.stringify({ metrics: bundle.stats.metrics, roles: bundle.stats.roles, notes: bundle.stats.notes.map(({ when, ...n }) => n), rules: bundle.stats.rules })} as const;`);
   lines.push("/** Widgets, controls and their options (registry/widgets.json, docs/WIDGETS_V2_SPEC.md, ADR 0073). English copy; localize with registryText(). The widget view and the snapshot limits read this. */");
@@ -4307,6 +4338,7 @@ const plans = readJSON("registry/plans.json");
 const importSources = readJSON("registry/import-sources.json");
 const signIn = readJSON("registry/sign-in.json");
 const beta = readJSON("registry/beta.json");
+const mails = readJSON("registry/mails.json");
 const stats = readJSON("registry/stats.json");
 const widgets = readJSON("registry/widgets.json");
 
@@ -4336,6 +4368,7 @@ validateClients(readJSON("registry/clients.json"), caps);
 validatePlans(plans, icons, caps, importSources);
 validateSignIn(signIn, icons, caps, plans);
 validateBeta(beta, caps);
+validateMails(mails);
 validateStats(stats);
 validateWidgets(widgets, { icons, caps, dests, tokens, surfaces });
 validateWeeklyReflection(surfaces, stats, caps);
@@ -4374,7 +4407,7 @@ const conformance = Object.fromEntries(
     .map((name) => [name.replace(/\.json$/, ""), readJSON(`registry/conformance/${name}`)]),
 );
 const bundle = {
-  entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans, importSources, signIn, conformance, beta, stats, widgets,
+  entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans, importSources, signIn, conformance, beta, mails, stats, widgets,
   translations: { en: JSON.parse(L10N.englishFile(BY_KEY)), ...TRANSLATIONS },
 };
 /**

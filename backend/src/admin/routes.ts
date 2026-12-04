@@ -50,11 +50,11 @@ async function requireAdmin(c: Ctx, next: Next) {
 admin.use("*", requireAdmin);
 
 /// Each page loads only what it shows.
-const NEEDS: Record<AdminPage, { accounts?: true; links?: true; beta?: true; signups?: true; history?: true; traffic?: true; releases?: true }> = {
+const NEEDS: Record<AdminPage, { accounts?: true; links?: true; beta?: true; signups?: true; history?: true; traffic?: true; releases?: true; mails?: true }> = {
   overview: { accounts: true, signups: true, history: true, traffic: true },
   website: { signups: true, traffic: true },
   product: { accounts: true, releases: true },
-  plans: { accounts: true, links: true },
+  plans: { accounts: true, links: true, mails: true },
   beta: { beta: true },
   accounts: { accounts: true },
   signups: { signups: true },
@@ -85,13 +85,14 @@ async function renderPage(c: Ctx, page: AdminPage, opts: { query?: string; newUr
     need.traffic ? trafficView(c.env) : { state: "off" as const },
     need.releases ? macReleases(c.env) : [],
   ]);
+  const lifecycleMails = need.mails ? await accounts.lifecycleCounts(dayKey(now - 13 * 86_400_000)) : undefined;
   const beta = need.beta ? { ...(await accounts.listBetaCodes()), stories: await accounts.betaStories(), newCode: opts.newCode, lookup: opts.betaLookup } : undefined;
   // The one filter (splitAccounts): every number reads `counted`; only the
   // accounts table reads `all`.
   const split = splitAccounts(c.env, list);
   const view: AdminView = {
     admin: c.get("email"), accounts: split.counted, allAccounts: split.all, excluded: split.excluded, links: plus.links, uses: plus.uses, signups, query, history, traffic, releases,
-    emailSignups: found, emailUserId: identity?.userId ?? null, newUrl: opts.newUrl, error: opts.error, now, beta,
+    emailSignups: found, emailUserId: identity?.userId ?? null, newUrl: opts.newUrl, error: opts.error, now, beta, lifecycleMails,
     feedback: page === "feedback" ? await feedbackView(c.env, zQueueStatus.safeParse(c.req.query("status")).data ?? null) : undefined,
   };
   return new Response(renderAdmin(page, view), { status: opts.error ? 400 : 200, headers: PAGE_HEADERS });
