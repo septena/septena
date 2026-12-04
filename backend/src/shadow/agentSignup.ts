@@ -3,7 +3,7 @@ import { z } from "zod";
 import type { Env } from "../env.js";
 import { escapeHtml, logEvent, randomId, sha256Base64Url } from "../util.js";
 import { isValidTz } from "../tz.js";
-import { accountStoreFor } from "../store/AccountStore.js";
+import { identityDirectoryFor } from "../store/identityDirectory.js";
 import { emailSignInEnabled, resolveOrCreateEmailAccount, zEmailAddress } from "../api/emailSignIn.js";
 import { storeFor } from "../api/session.js";
 import { refreshAccounts } from "../admin/accounts.js";
@@ -128,7 +128,7 @@ export async function startAgentSignup(
   body: z.infer<typeof zAgentSignupStartBody>,
   clientIp?: string | null,
 ): Promise<AgentSignupStartOutcome> {
-  const accounts = accountStoreFor(env);
+  const accounts = identityDirectoryFor(env);
   if (!emailSignInEnabled(env) || !accounts || !env.EMAIL) {
     return { ok: false, status: 503, error: "email_signin_off" };
   }
@@ -255,7 +255,7 @@ export async function pollAgentSignup(
   const { pending, approval } = taken;
 
   // Refuse if the account was deleted between confirmation and poll.
-  const accounts = accountStoreFor(env);
+  const accounts = identityDirectoryFor(env);
   const userStore = storeFor(env, approval.userId);
   const [identities, deletedAt] = await Promise.all([
     accounts ? accounts.listIdentitiesForUser(approval.userId) : Promise.resolve([{ userId: approval.userId }]),
@@ -377,7 +377,7 @@ export async function confirmPage(c: Context<{ Bindings: Env }>): Promise<Respon
   if (peek.outcome === "already_decided") return alreadyHandledPage(peek.status);
 
   const { pending } = peek;
-  const accounts = accountStoreFor(c.env);
+  const accounts = identityDirectoryFor(c.env);
   const existing = accounts ? await accounts.resolveIdentity("email", pending.email) : null;
   const name = escapeHtml(pending.agentName);
   const email = escapeHtml(pending.email);

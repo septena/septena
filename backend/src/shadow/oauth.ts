@@ -7,7 +7,7 @@ import { isValidTz } from "../tz.js";
 import { registerClient } from "../oauth/register.js";
 import { validateRedirectUri } from "../oauth/redirects.js";
 import { storeFor } from "../api/session.js";
-import { accountStoreFor } from "../store/AccountStore.js";
+import { identityDirectoryFor } from "../store/identityDirectory.js";
 import { emailSignInEnabled, verifyEmailAccount, zEmailAddress } from "../api/emailSignIn.js";
 import { enabledOidcWebProviders, pairOidcStart } from "../api/oidc.js";
 import { SIGN_IN } from "../generated/registries.js";
@@ -715,7 +715,7 @@ export async function token(c: Context<{ Bindings: Env }>) {
     // Email or OIDC approval on the authorize page can create an agent-first
     // account with no app session yet (ADR 0047, ADR 0056). Refuse only if the
     // account was deleted after approval or no longer has an identity.
-    const accounts = accountStoreFor(c.env);
+    const accounts = identityDirectoryFor(c.env);
     const [identities, deletedAt] = await Promise.all([
       accounts ? accounts.listIdentitiesForUser(stored.userId) : Promise.resolve([{ userId: stored.userId }]),
       store.deletedAt(),

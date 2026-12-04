@@ -26,6 +26,7 @@ import { encryptBackup, readBackupText, sha256Hex, type Bytes } from "./crypto.j
 import { putRemote, remoteConfig } from "./remote.js";
 import { GLOBAL_ACCOUNT_STORE_NAME } from "../store/AccountStore.js";
 import { SUPPORT_STORE_NAME } from "../support/store.js";
+import { identityShardNames } from "../store/IdentityStore.js";
 
 /// The UTC hour before which the daily backup does not start.
 export const BACKUP_HOUR_UTC = 3;
@@ -36,14 +37,16 @@ export const MAX_PER_RUN = 300;
 const PARALLEL = 8;
 const KV_GET_BATCH = 100;
 
-export type BackupStore = "TaskStore" | "ProjectStore" | "AccountStore" | "SupportStore";
-export const BACKUP_STORES: readonly BackupStore[] = ["TaskStore", "ProjectStore", "AccountStore", "SupportStore"];
+export type BackupStore = "TaskStore" | "ProjectStore" | "AccountStore" | "SupportStore" | "IdentityStore";
+export const BACKUP_STORES: readonly BackupStore[] = ["TaskStore", "ProjectStore", "AccountStore", "SupportStore", "IdentityStore"];
 
 const FOLDER: Record<BackupStore, string> = {
   TaskStore: "tasks",
   ProjectStore: "projects",
   AccountStore: "accounts",
   SupportStore: "support",
+  /// The 64 identity shards (ADR 0074, #1170): `shard-00` … `shard-63`.
+  IdentityStore: "identities",
 };
 
 /// The one-object stores and the names they live under.
@@ -76,7 +79,7 @@ export interface BackupObject {
 }
 
 export function backupObject(env: Env, store: BackupStore, name: string): BackupObject | null {
-  const ns = { TaskStore: env.TASK_STORE, ProjectStore: env.PROJECT_STORE, AccountStore: env.ACCOUNT_STORE, SupportStore: env.SUPPORT_STORE }[store];
+  const ns = { TaskStore: env.TASK_STORE, ProjectStore: env.PROJECT_STORE, AccountStore: env.ACCOUNT_STORE, SupportStore: env.SUPPORT_STORE, IdentityStore: env.IDENTITY_STORE }[store];
   if (!ns) return null;
   return ns.get(ns.idFromName(name)) as unknown as BackupObject;
 }
@@ -341,6 +344,11 @@ export async function runBackup(env: Env, now = Date.now(), opts: { force?: bool
   for (const store of ["AccountStore", "SupportStore"] as const) {
     if (!has(store, "global")) work.push(() => save(store, "global"));
   }
+  if (env.IDENTITY_STORE) {
+    for (const shard of identityShardNames()) {
+      if (!has("IdentityStore", shard)) work.push(() => save("IdentityStore", shard));
+    }
+  }
   const pendingUsers = (await userIds(env)).filter((id) => !has("TaskStore", id));
   for (const userId of pendingUsers) {
     work.push(async () => {
@@ -501,7 +509,8 @@ const dec4 = (bytes: Uint8Array) => new TextDecoder().decode(bytes.subarray(0, 4
  * The restore test (operations standard §3): restore the objects of the
  * newest manifest (or `day`) into throwaway objects and compare counts and
  * rows; check each KV dump's checksum and key count. `limit` caps the
- * TaskStores and ProjectStores it restores; the global objects always go.
+ * TaskStores and ProjectStores it restores; the global objects and the
+ * identity shards that hold rows always go.
  * A failure counts the `restore_test` kind. `secretKey` decrypts the files
  * for this call only; it is never stored or logged.
  */
@@ -518,9 +527,12 @@ export async function runRestoreTest(
   if (!manifest) return null;
   const limit = opts.limit ?? 25;
   const globals = manifest.objects.filter((o) => GLOBAL_ID[o.store]);
-  const others = manifest.objects.filter((o) => !GLOBAL_ID[o.store]).slice(0, limit);
+  // Every identity shard that holds rows goes too: the shards sort before the
+  // TaskStores and would otherwise use up `limit`.
+  const shards = manifest.objects.filter((o) => o.store === "IdentityStore" && o.rows > 0);
+  const others = manifest.objects.filter((o) => !GLOBAL_ID[o.store] && o.store !== "IdentityStore").slice(0, limit);
   const checked: RestoreCheck[] = [];
-  for (const entry of [...globals, ...others]) {
+  for (const entry of [...globals, ...shards, ...others]) {
     try {
       const check = await restoreOne(env, manifest.day, entry.store, entry.id, "throwaway", entry, opts.secretKey);
       // An encrypted day must hold no plain file. A Durable Object that still

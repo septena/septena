@@ -1,7 +1,8 @@
 import { z } from "zod";
 import type { Env } from "../env.js";
 import { logEvent, sha256Base64Url } from "../util.js";
-import { accountStoreFor, type IdentityRow } from "../store/AccountStore.js";
+import type { IdentityRow } from "../store/AccountStore.js";
+import { identityDirectoryFor } from "../store/identityDirectory.js";
 import { hasUsedTrial, markTrialUsed, startTrialOnce } from "../entitlement/entitlement.js";
 import { emailSignInEnabled, startEmailSignIn, verifyEmailCodeOnly, zEmailAddress, type EmailFailure } from "./emailSignIn.js";
 import { grantBetaAtSignIn } from "./betaGrant.js";
@@ -57,7 +58,7 @@ export function formatIdentities(rows: IdentityRow[]): LinkedIdentitiesPayload {
 }
 
 export async function listUserIdentities(env: Env, userId: string): Promise<LinkedIdentitiesPayload> {
-  const accounts = accountStoreFor(env);
+  const accounts = identityDirectoryFor(env);
   if (!accounts) return { identities: [], canRemove: false };
   const rows = await accounts.listIdentitiesForUser(userId);
   return formatIdentities(rows);
@@ -84,7 +85,7 @@ export async function resolveProviderLogin(
   env: Env,
   input: ProviderLoginInput,
 ): Promise<ProviderLoginOutcome> {
-  const accounts = accountStoreFor(env);
+  const accounts = identityDirectoryFor(env);
   if (!accounts) {
     if (!input.preferredUserId) throw new Error("ACCOUNT_STORE binding missing");
     const trialStarted = await startTrialOnce(env, input.preferredUserId);
@@ -174,7 +175,7 @@ export async function completeCollisionLink(
   body: { linkToken: string; code: string },
   clientIp?: string | null,
 ): Promise<CompleteCollisionOutcome> {
-  const accounts = accountStoreFor(env);
+  const accounts = identityDirectoryFor(env);
   if (!accounts) return { ok: false, status: 503, error: "unavailable" };
 
   const claims = await verifyClaims(env, COLLISION_LINK_PREFIX, body.linkToken);
@@ -223,7 +224,7 @@ export async function linkEmailToAccount(
   body: { email: string; code: string },
   clientIp?: string | null,
 ): Promise<LinkMutationOutcome> {
-  const accounts = accountStoreFor(env);
+  const accounts = identityDirectoryFor(env);
   if (!accounts) return { ok: false, status: 503, error: "unavailable" };
   const checked = await verifyEmailCodeOnly(env, body, clientIp);
   if (!checked.ok) return checked;
@@ -236,7 +237,7 @@ export async function linkProviderToAccount(
   provider: string,
   subject: string,
 ): Promise<LinkMutationOutcome> {
-  const accounts = accountStoreFor(env);
+  const accounts = identityDirectoryFor(env);
   if (!accounts) return { ok: false, status: 503, error: "unavailable" };
   const res = await accounts.linkIdentity(provider, subject, userId);
   if (!res.ok) {
@@ -256,7 +257,7 @@ export async function unlinkIdentityFromAccount(
   | { ok: true; identities: LinkedIdentityView[]; canRemove: boolean }
   | { ok: false; status: 404 | 409 | 503; error: string }
 > {
-  const accounts = accountStoreFor(env);
+  const accounts = identityDirectoryFor(env);
   if (!accounts) return { ok: false, status: 503, error: "unavailable" };
   const res = await accounts.unlinkIdentity(userId, id);
   if (!res.ok) {

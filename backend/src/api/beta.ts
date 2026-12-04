@@ -4,6 +4,7 @@ import type { Env } from "../env.js";
 import { escapeHtml, logEvent, randomId, sha256Base64Url } from "../util.js";
 import { BETA_CHECKLIST, DESIGN_TOKENS } from "../generated/registries.js";
 import { accountStoreFor } from "../store/AccountStore.js";
+import { identityDirectoryFor } from "../store/identityDirectory.js";
 import { BETA_ANSWERS, BETA_NAME_STYLES, type BetaAnswer, type BetaNameStyle, type BetaStory, type BetaTester, type BetaUsage } from "../store/betaInvites.js";
 import { zPushBody, type Op } from "../store/ops.js";
 import { parseRef, taskRefId } from "../core/index.js";
@@ -210,7 +211,7 @@ export async function afterJoin(env: Env, tester: BetaTester, codeLabel: string)
   }
   // An account made with an email code keeps the address, so it gets the
   // grant now. Every other account gets it at its next sign-in or by link.
-  const owner = await accounts.resolveIdentity("email", tester.email);
+  const owner = await identityDirectoryFor(env)?.resolveIdentity("email", tester.email);
   if (owner) await grantBetaAtSignIn(env, owner.userId, tester.email, true);
   if (linkUrl && !tester.welcomeSentAt) {
     await sendMail(env, tester.email, welcomeMail(tester.email, linkUrl, tester.platform, env.PLAY_OPTIN_URL));

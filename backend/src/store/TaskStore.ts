@@ -944,6 +944,10 @@ export class TaskStore extends DurableObject<Env> {
         data TEXT NOT NULL,
         updatedAt INTEGER NOT NULL
       );
+      CREATE TABLE IF NOT EXISTS identity_keys (
+        key TEXT PRIMARY KEY,
+        createdAt INTEGER NOT NULL
+      );
     `);
     this.sessions.migrate();
     this.shares.migrate();
@@ -4897,6 +4901,22 @@ export class TaskStore extends DurableObject<Env> {
       const replaced = current.photoKey && current.photoKey !== next.photoKey ? current.photoKey : null;
       return { avatar: next, applied: true, replacedPhotoKey: replaced };
     });
+  }
+
+  // ---- the account's identity keys (ADR 0074 §2, #1170) ----
+  // The IdentityStore shards map a key to a user. This list is the way back:
+  // listing, unlinking and deleting the account's sign-in methods read it.
+
+  recordIdentityKey(key: string, now = Date.now()): void {
+    this.sql.exec("INSERT OR IGNORE INTO identity_keys (key, createdAt) VALUES (?, ?)", key, now);
+  }
+
+  forgetIdentityKey(key: string): void {
+    this.sql.exec("DELETE FROM identity_keys WHERE key = ?", key);
+  }
+
+  listIdentityKeys(): string[] {
+    return this.sql.exec<{ key: string }>("SELECT key FROM identity_keys ORDER BY createdAt, key").toArray().map((r) => String(r.key));
   }
 
   // ---- daily housekeeping ----

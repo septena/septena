@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { Env } from "../env.js";
 import { logEvent, sha256Base64Url } from "../util.js";
-import { accountStoreFor } from "../store/AccountStore.js";
+import { identityDirectoryFor } from "../store/identityDirectory.js";
 import { hasUsedTrial, markTrialUsed, startTrialOnce } from "../entitlement/entitlement.js";
 import { issueSession, type IssuedSession } from "./session.js";
 import { grantBetaAtSignIn } from "./betaGrant.js";
@@ -97,7 +97,7 @@ export async function startEmailSignIn(
   body: z.infer<typeof zEmailStartBody>,
   clientIp?: string | null,
 ): Promise<EmailStartOutcome> {
-  const accounts = accountStoreFor(env);
+  const accounts = identityDirectoryFor(env);
   if (!emailSignInEnabled(env) || !accounts || !env.EMAIL) {
     return { ok: false, status: 503, error: "email_signin_off" };
   }
@@ -147,7 +147,7 @@ export async function resolveOrCreateEmailAccount(
   env: Env,
   email: string,
 ): Promise<{ userId: string; created: boolean }> {
-  const accounts = accountStoreFor(env);
+  const accounts = identityDirectoryFor(env);
   if (!accounts) throw new Error("ACCOUNT_STORE binding missing");
   const normalized = email.trim().toLowerCase();
   const { userId, created } = await accounts.resolveOrCreateIdentity("email", normalized);
@@ -172,7 +172,7 @@ export async function verifyEmailCodeOnly(
   body: { email: string; code: string },
   clientIp?: string | null,
 ): Promise<{ ok: true } | EmailFailure> {
-  const accounts = accountStoreFor(env);
+  const accounts = identityDirectoryFor(env);
   if (!emailSignInEnabled(env) || !accounts) return { ok: false, status: 503, error: "email_signin_off" };
   let ip: { key: string; count: number } | null = null;
   if (clientIp) {

@@ -243,6 +243,7 @@ export const INTERNAL_ROUTES: Array<{ method: Method | "OPTIONS"; path: string; 
   { method: "POST", path: "/admin/backups/run", why: "Operator only (backups, #1197)." },
   { method: "POST", path: "/admin/backups/restore-test", why: "Operator only (backups, #1197)." },
   { method: "POST", path: "/admin/backups/restore", why: "Operator only (backups, #1197)." },
+  { method: "POST", path: "/admin/identity-shards/backfill", why: "Operator only (identity shard backfill, ADR 0074, #1170)." },
 ];
 
 const SECURITY: Record<Auth, Array<Record<string, string[]>>> = {

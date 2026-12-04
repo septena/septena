@@ -35,7 +35,7 @@ that host gets `410 Gone`. LEARNINGS.md is mostly about that connector.
 
 `wrangler.toml` has no `[env.production]` block: its top-level config IS
 production (custom domain `api.septena.app`, the KV namespaces, the
-`TaskStore`, `PairingStore`, `AccountStore` and `ProjectStore` Durable Objects). Deploy with:
+`TaskStore`, `PairingStore`, `AccountStore`, `ProjectStore`, `SupportStore` and `IdentityStore` Durable Objects). Deploy with:
 
 ```sh
 pnpm run deploy
@@ -57,6 +57,45 @@ widget pushes and everything else keep working.
 Columns added to `src/store/columns.ts` migrate themselves on the next object
 start (`addMissingColumnsSQL`); a new Durable Object class needs a
 `[[migrations]]` entry.
+
+## Identity shards
+
+ADR 0074 §1, §2, §5 and #1170. Identities (`provider:subject` to `userId`),
+email sign-in codes and agent-signup limits move from the one global
+`AccountStore` to 64 `IdentityStore` objects (`shard-00` to `shard-63`). The
+shard is the first 6 bits of SHA-256 over the stored identity key
+(`email:<normalized>`, `apple:h_<hash>`), or over the normalized address for
+codes and limits. Each user's `TaskStore` keeps the user's identity keys
+(`identity_keys`), so listing, unlinking and account delete find every shard.
+All callers go through `identityDirectoryFor` (`src/store/identityDirectory.ts`).
+
+Phase 1 (now):
+
+- Reads try the shard first, then `AccountStore`.
+- A new identity goes to the shard, then the user's `TaskStore`, then a copy
+  in `AccountStore`. The copy keeps a rollback safe and the admin account
+  index whole.
+- Codes and limits live in the shard. The first time a shard sees an address
+  it imports that address's rows from `AccountStore`.
+- Unlink and account delete remove the rows from both stores.
+- Without the `IDENTITY_STORE` binding, every call goes to `AccountStore`.
+
+The backfill copies the rows written before the shards. Run it once after the
+deploy that adds `IdentityStore` (`v6-identity-store`), from `backend/`:
+
+```sh
+node scripts/identity-backfill.mjs
+```
+
+It calls `POST /v1/admin/identity-shards/backfill` (the `ADMIN_TOKEN` gate)
+one page at a time. A shard row that exists wins, so a second run is safe. A
+stopped run prints the flag to resume with. `conflicts` greater than 0 means a
+shard holds a key for another user than `AccountStore` does: read the
+`identity_backfill_conflict` log events before the next phase.
+
+Later phases: remove the fallback reads and the `AccountStore` copy, then
+drop the identity tables from `AccountStore`. Do not remove the fallback
+before the backfill reports 0 conflicts.
 
 ## Protocol revisions
 

@@ -57,7 +57,10 @@ without it) is hidden. The backend says which are on in
 
 ## 4. Backend
 
-All flows end in `issueSession()` and an `AccountStore` identity row.
+All flows end in `issueSession()` and an identity row. Since #1170 (ADR 0074)
+the row lives in one of 64 `IdentityStore` shards, with a copy in
+`AccountStore` until the fallback is removed (`backend/README.md`,
+"Identity shards").
 
 | Route | Does |
 |---|---|
@@ -86,7 +89,8 @@ Rules:
 Email limits: 3 codes per address per 10 minutes; 5 wrong codes lock the
 address until the window ends (a new code does not unlock it); 20 starts and
 30 failed verifies per IP per 10 minutes. Codes are stored hashed in
-`AccountStore` and spent on first use. The switch is `EMAIL_SIGNIN` in
+the `IdentityStore` shard of the address (ADR 0074, #1170; before that in
+`AccountStore`) and spent on first use. The switch is `EMAIL_SIGNIN` in
 `backend/wrangler.toml`; it is `"true"` since 2026-11-27 (#564 shipped), and the
 `EMAIL` send binding uses Cloudflare Email Service on `septena.app`.
 

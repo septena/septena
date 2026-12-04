@@ -6,10 +6,17 @@ import type { AccountSummary } from "./TaskStore.js";
 import { PlusLinks, type PlusLink, type PlusLinkClaim, type PlusLinkInput, type PlusLinkUse } from "./plusLinks.js";
 import { BetaInvites, parseUsage, type BetaAnswer, type BetaCode, type BetaCodeInput, type BetaJoinStart, type BetaStory, type BetaStoryInput, type BetaStoryStatus, type BetaTester, type BetaUsage, type PublicQuote } from "./betaInvites.js";
 import { defaultAvatar, type StoredAvatar } from "./avatar.js";
+import type { AgentSignupLimitRow, EmailCodeRow, LegacyEmailState } from "./IdentityStore.js";
 
 // AccountStore — global Durable Object (SQLite) holding the identity table
 // (ADR 0016, issue #168). Maps `provider:subject` (e.g. `apple:<sub>`,
 // `email:<normalized>`) to the account's `userId` (`u_…`).
+//
+// ADR 0074 (#1170) moves identities, email codes and agent-signup limits to
+// 64 `IdentityStore` shards. During the move this table is the fallback the
+// shards read through, and a mirror of every new identity row. Callers use
+// `identityDirectoryFor` (src/store/identityDirectory.ts), never the identity
+// methods here directly.
 //
 // Existing Apple accounts keep their derived `u_` id (`userIdForAppleSub`);
 // `/v1/auth/apple` records `apple:<sub>` here on sign-in. Accounts created
@@ -435,6 +442,88 @@ export class AccountStore extends DurableObject<Env> {
       );
       return { ok: true as const, expiresAt: now + EMAIL_CODE_TTL_MS };
     });
+  }
+
+  // ---- the move to IdentityStore shards (ADR 0074 §5, #1170) ----
+  // src/store/identityDirectory.ts reads the shard first and falls back here.
+  // New identity rows are mirrored here until the fallback is removed, so a
+  // rollback to the code before the shards finds every account.
+
+  /// The email code and agent-signup limit rows of one address, as stored.
+  emailState(email: string): LegacyEmailState {
+    const e = normalizeSubject("email", email);
+    const code = this.sql.exec<EmailCodeRow>(
+      "SELECT email, codeHash, expiresAt, attempts, sends, windowStart, lockedUntil FROM email_codes WHERE email = ?", e,
+    ).toArray()[0] ?? null;
+    const limit = this.sql.exec<AgentSignupLimitRow>(
+      "SELECT email, sends, windowStart FROM agent_signup_limits WHERE email = ?", e,
+    ).toArray()[0] ?? null;
+    return { code: code && { ...code }, limit: limit && { ...limit } };
+  }
+
+  /// Writes a copy of a row the shard holds, with its account index entry.
+  /// An existing row wins. `ok` is false when the key here names another user.
+  mirrorIdentity(row: IdentityRow): { ok: boolean; userId: string } {
+    if (!USER_ID_RE.test(row.userId)) throw new Error("invalid userId");
+    return this.ctx.storage.transactionSync(() => {
+      const existing = this.selectByKey(row.key);
+      if (existing) return { ok: existing.userId === row.userId, userId: existing.userId };
+      this.sql.exec(
+        "INSERT INTO identities (key, provider, subject, userId, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)",
+        row.key, row.provider, row.subject, row.userId, row.createdAt, row.updatedAt,
+      );
+      this.sql.exec("INSERT OR IGNORE INTO account_index (userId, createdAt) VALUES (?, ?)", row.userId, row.createdAt);
+      return { ok: true, userId: row.userId };
+    });
+  }
+
+  /// Removes one identity of `userId` with its email state, without the
+  /// last-method check (the caller made it over every store).
+  forgetIdentity(userId: string, key: string): number {
+    return this.ctx.storage.transactionSync(() => {
+      const target = this.selectByKey(key);
+      if (!target || target.userId !== userId) return 0;
+      this.sql.exec("DELETE FROM identities WHERE key = ? AND userId = ?", key, userId);
+      if (target.provider === "email") {
+        this.sql.exec("DELETE FROM email_codes WHERE email = ?", target.subject);
+        this.sql.exec("DELETE FROM agent_signup_limits WHERE email = ?", target.subject);
+      }
+      return 1;
+    });
+  }
+
+  /// Removes the email state of one address (an identity row the shard held).
+  forgetEmailState(email: string): void {
+    const e = normalizeSubject("email", email);
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec("DELETE FROM email_codes WHERE email = ?", e);
+      this.sql.exec("DELETE FROM agent_signup_limits WHERE email = ?", e);
+    });
+  }
+
+  /// Identity rows in key order, for the backfill.
+  listIdentityRows(afterKey = "", limit = 200): IdentityRow[] {
+    const capped = Math.max(1, Math.min(1000, Math.floor(limit)));
+    return this.sql.exec(
+      "SELECT key, provider, subject, userId, createdAt, updatedAt FROM identities WHERE key > ? ORDER BY key ASC LIMIT ?",
+      afterKey, capped,
+    ).toArray().map((r) => ({
+      key: String(r.key),
+      provider: String(r.provider),
+      subject: String(r.subject),
+      userId: String(r.userId),
+      createdAt: Number(r.createdAt),
+      updatedAt: Number(r.updatedAt),
+    }));
+  }
+
+  /// Addresses with a code or an agent-signup limit row, in order, for the backfill.
+  listEmailStateAddresses(afterEmail = "", limit = 200): string[] {
+    const capped = Math.max(1, Math.min(1000, Math.floor(limit)));
+    return this.sql.exec<{ email: string }>(
+      "SELECT email FROM email_codes WHERE email > ? UNION SELECT email FROM agent_signup_limits WHERE email > ? ORDER BY 1 LIMIT ?",
+      afterEmail, afterEmail, capped,
+    ).toArray().map((r) => String(r.email));
   }
 
   /// All identities currently mapped to `userId`.
