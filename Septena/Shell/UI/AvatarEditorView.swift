@@ -17,6 +17,10 @@ struct AvatarEditorSheet: View {
   @State private var initials: String
   @State private var emoji: String
   @State private var pickedItem: PhotosPickerItem?
+  /// The photo picker is presented from the sheet's root, not from a Form
+  /// row (#1250): a pick swaps the form for the crop view, and a picker
+  /// anchored in the removed form took the whole Avatar sheet down with it.
+  @State private var choosingPhoto = false
   /// The picked image while the crop step is on screen.
   @State private var cropSource: CGImage?
   /// The cropped photo, ready to save.
@@ -64,6 +68,7 @@ struct AvatarEditorSheet: View {
     #if os(macOS)
     .frame(minWidth: 440, minHeight: 560)
     #endif
+    .photosPicker(isPresented: $choosingPhoto, selection: $pickedItem, matching: .images)
     .onChange(of: pickedItem) { _, item in
       guard let item else { return }
       Task { await loadPicked(item) }
@@ -108,9 +113,7 @@ struct AvatarEditorSheet: View {
 
   private var photoSection: some View {
     Section {
-      PhotosPicker(selection: $pickedItem, matching: .images) {
-        Text(RegistryAvatar.choosePhoto)
-      }
+      Button(RegistryAvatar.choosePhoto) { choosingPhoto = true }
       if showsRemove {
         Button(RegistryAvatar.removePhoto, role: .destructive) {
           a11yAnimate {
