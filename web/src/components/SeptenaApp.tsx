@@ -4220,7 +4220,7 @@ export function SeptenaApp() {
           return;
         }
 
-        // The row menu from the registry tree `task.rowGrouped`
+        // The row menu from the registry tree `task.row`
         // (docs/TASK_DISCLOSURE_SPEC.md, docs/TASK_ROW_MENU_SPEC.md): triage on
         // top, attribute setters in Set ▸, rare actions in More ▸. An action
         // shows only where it has a handler here.
@@ -4299,7 +4299,7 @@ export function SeptenaApp() {
           assign:
             taskShare && taskShare.members.length > 0
               ? (() => {
-                  const assignMenu = ACTIONS_CATALOG.contextMenus["task.rowGrouped"].find(
+                  const assignMenu = ACTIONS_CATALOG.contextMenus["task.row"].find(
                     (i) => "id" in i && i.id === "assign",
                   );
                   const orderedMembers = [
@@ -4337,7 +4337,7 @@ export function SeptenaApp() {
         setContextMenu({
           x: e.clientX,
           y: e.clientY,
-          items: resolveRegistryMenu(ACTIONS_CATALOG.contextMenus["task.rowGrouped"], rowHandlers, rowSlots, rowSubmenus),
+          items: resolveRegistryMenu(ACTIONS_CATALOG.contextMenus["task.row"], rowHandlers, rowSlots, rowSubmenus),
         });
       },
       onDragStart: (e) => {

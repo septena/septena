@@ -2775,6 +2775,11 @@ function generateSwift(bundle) {
   lines.push("  let editOnly: Bool");
   lines.push("  /// Pill text while the attribute's work runs (Discuss).");
   lines.push("  let workingLabel: String?");
+  lines.push("  /// Where the attribute sits in the quick editor when it has no value");
+  lines.push("  /// (docs/TASK_DISCLOSURE_SPEC.md): field, icon, folded, more or page.");
+  lines.push("  let inline: String");
+  lines.push("  /// The attribute whose picker holds this one (Deadline and Remind fold into When).");
+  lines.push("  let foldsInto: RegistryTaskAttributeID?");
   lines.push("  var isPill: Bool { surfaceTier == \"inline\" || surfaceTier == \"popover\" }");
   lines.push("  /// The attribute's symbol in its state: the filled variant while set or on.");
   lines.push("  func sfSymbol(on: Bool) -> String { RegistryIcons.sfSymbol(for: iconId, on: on) }");
@@ -2785,13 +2790,26 @@ function generateSwift(bundle) {
   lines.push("enum RegistrySurfaces {");
   lines.push("  static let taskAttributes: [RegistryTaskAttribute] = [");
   for (const a of surfaces.taskAttributes) {
-    lines.push(`    RegistryTaskAttribute(id: ${swiftCaseRef(a.id)}, label: ${L(a.label, a, "label")}, iconId: ${swiftStr(a.icon)}, sfSymbol: ${swiftStr(icons.icons[a.icon].sfSymbol)}, commitContract: ${swiftStr(a.commitContract)}, surfaceTier: ${swiftStr(a.surfaceTier)}, featureId: ${swiftStr(a.featureId)}, editOnly: ${a.editOnly === true}, workingLabel: ${LOpt(a.workingLabel, a, "workingLabel")}),`);
+    lines.push(`    RegistryTaskAttribute(id: ${swiftCaseRef(a.id)}, label: ${L(a.label, a, "label")}, iconId: ${swiftStr(a.icon)}, sfSymbol: ${swiftStr(icons.icons[a.icon].sfSymbol)}, commitContract: ${swiftStr(a.commitContract)}, surfaceTier: ${swiftStr(a.surfaceTier)}, featureId: ${swiftStr(a.featureId)}, editOnly: ${a.editOnly === true}, workingLabel: ${LOpt(a.workingLabel, a, "workingLabel")}, inline: ${swiftStr(a.inline)}, foldsInto: ${a.foldsInto === undefined ? "nil" : swiftCaseRef(a.foldsInto)}),`);
   }
   lines.push("  ]");
   lines.push("  /// The pills that show on `platform`, in rail order (every attribute except");
   lines.push("  /// fields and chips, whose capability ships there).");
   lines.push("  static func taskAttributePills(on platform: String) -> [RegistryTaskAttribute] {");
   lines.push("    taskAttributes.filter { $0.isPill && $0.applies(to: platform) }");
+  lines.push("  }");
+  // Inline disclosure (docs/TASK_DISCLOSURE_SPEC.md).
+  const boardOwned = [...new Set(surfaces.taskDateBoard.rows.map((r) => actions.actions[r.action]?.opensAttribute).filter(Boolean))];
+  lines.push("  /// The attributes of one inline tier on `platform`, in registry order (docs/TASK_DISCLOSURE_SPEC.md).");
+  lines.push("  static func inlineAttributes(_ tier: String, on platform: String) -> [RegistryTaskAttribute] {");
+  lines.push("    taskAttributes.filter { $0.inline == tier && $0.applies(to: platform) }");
+  lines.push("  }");
+  lines.push("  /// The attributes that already have a When picker row of their own (`taskDateBoard`).");
+  lines.push(`  static let dateBoardOwnedAttributes: Set<RegistryTaskAttributeID> = [${boardOwned.map(swiftCaseRef).join(", ")}]`);
+  lines.push("  /// The attributes folded into `host`, in registry order. `withoutBoardRows`:");
+  lines.push("  /// leave out those the When picker already has a row for (Repeat).");
+  lines.push("  static func foldedAttributes(into host: RegistryTaskAttributeID, withoutBoardRows: Bool = false, on platform: String) -> [RegistryTaskAttribute] {");
+  lines.push("    taskAttributes.filter { $0.foldsInto == host && $0.applies(to: platform) && (!withoutBoardRows || !dateBoardOwnedAttributes.contains($0.id)) }");
   lines.push("  }");
   lines.push("  /// The attribute with `id`.");
   lines.push("  static func taskAttribute(_ id: RegistryTaskAttributeID) -> RegistryTaskAttribute {");
@@ -2814,17 +2832,21 @@ function generateSwift(bundle) {
   lines.push("  static let taskPageBlocks: [RegistryTaskPageBlock] = [");
   for (const b of surfaces.taskPage.blocks) {
     const label = b.label !== undefined ? L(b.label, b, "label") : b.attribute !== undefined ? attrLabel.get(b.attribute) : "nil";
-    lines.push(`    RegistryTaskPageBlock(id: ${swiftStr(b.id)}, kind: .${b.kind}, depths: [${b.depths.map((d) => "." + d).join(", ")}], label: ${label}, attributeId: ${b.attribute === undefined ? "nil" : swiftCaseRef(b.attribute)}, featureId: ${swiftStr(b.featureId)}, editOnly: ${b.editOnly === true}, inlineWhenStarted: ${b.inlineWhenStarted === true}, leadsAt: [${(b.leadsAt ?? []).map((d) => "." + d).join(", ")}]),`);
+    lines.push(`    RegistryTaskPageBlock(id: ${swiftStr(b.id)}, kind: .${b.kind}, depths: [${b.depths.map((d) => "." + d).join(", ")}], label: ${label}, attributeId: ${b.attribute === undefined ? "nil" : swiftCaseRef(b.attribute)}, featureId: ${swiftStr(b.featureId)}, editOnly: ${b.editOnly === true}, inlineWhenStarted: ${b.inlineWhenStarted === true}, inlineWhenSet: ${b.inlineWhenSet === true}, leadsAt: [${(b.leadsAt ?? []).map((d) => "." + d).join(", ")}]),`);
   }
   lines.push("  ]");
   lines.push("  /// The blocks a host renders at `depth` on `platform`, in order. A create");
   lines.push("  /// (no saved task yet) passes `isEditing: false` to drop `editOnly` blocks. At the");
   lines.push("  /// inline depth an `inlineWhenStarted` block shows only once the task's");
-  lines.push("  /// conversation has started (`conversationStarted`).");
-  lines.push("  static func taskPageBlocks(_ depth: RegistryTaskPageDepth, on platform: String, isEditing: Bool = true, conversationStarted: Bool = false) -> [RegistryTaskPageBlock] {");
+  lines.push("  /// conversation has started (`conversationStarted`) or the person opened it.");
+  lines.push("  /// `shownKinds` (docs/TASK_DISCLOSURE_SPEC.md): at the inline depth an");
+  lines.push("  /// `inlineWhenSet` block shows only when its kind is in the set (it has content");
+  lines.push("  /// or the person opened it). nil: no filter.");
+  lines.push("  static func taskPageBlocks(_ depth: RegistryTaskPageDepth, on platform: String, isEditing: Bool = true, conversationStarted: Bool = false, shownKinds: Set<RegistryTaskPageBlockKind>? = nil) -> [RegistryTaskPageBlock] {");
   lines.push("    let shown = taskPageBlocks.filter {");
   lines.push("      $0.depths.contains(depth) && $0.applies(to: platform) && (isEditing || !$0.editOnly)");
-  lines.push("        && (depth != .inline || !$0.inlineWhenStarted || conversationStarted)");
+  lines.push("        && (depth != .inline || !$0.inlineWhenStarted || conversationStarted || shownKinds?.contains($0.kind) == true)");
+  lines.push("        && (depth != .inline || !$0.inlineWhenSet || shownKinds == nil || shownKinds?.contains($0.kind) == true)");
   lines.push("    }");
   lines.push("    // A block that `leadsAt` this depth moves up, right after the header");
   lines.push("    // (docs/AGENT_QUESTIONS_SPEC.md §2: the question comes first).");
@@ -3019,6 +3041,8 @@ function generateSwift(bundle) {
   lines.push("  let editOnly: Bool");
   lines.push("  /// At the inline depth, the block shows only once the conversation has started.");
   lines.push("  let inlineWhenStarted: Bool");
+  lines.push("  /// At the inline depth, the block shows only when it has content or the person opened it.");
+  lines.push("  let inlineWhenSet: Bool");
   lines.push("  /// At these depths the block comes right after the header.");
   lines.push("  let leadsAt: [RegistryTaskPageDepth]");
   lines.push("  /// The block shows on `platform` when its capability ships there (ADR 0015).");

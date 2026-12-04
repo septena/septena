@@ -728,8 +728,7 @@
   "Assign To": {
     "text": "Assign To",
     "paths": [
-      "actions.contextMenus.task.row.assign.title",
-      "actions.contextMenus.task.rowGrouped.assign.title"
+      "actions.contextMenus.task.row.assign.title"
     ]
   },
   "Attach a file once and it opens on every device.": {
@@ -3056,7 +3055,7 @@
   "More": {
     "text": "More",
     "paths": [
-      "actions.contextMenus.task.rowGrouped.more.title"
+      "actions.contextMenus.task.row.more.title"
     ]
   },
   "Most answers are in Help.": {
@@ -3070,8 +3069,7 @@
     "paths": [
       "actions.actions.task.move.shortTitle",
       "actions.actions.project.move.shortTitle",
-      "actions.contextMenus.task.row.move.title",
-      "actions.contextMenus.task.rowGrouped.move.title"
+      "actions.contextMenus.task.row.move.title"
     ]
   },
   "Move Down": {
@@ -4760,7 +4758,7 @@
   "Set": {
     "text": "Set",
     "paths": [
-      "actions.contextMenus.task.rowGrouped.set.title"
+      "actions.contextMenus.task.row.set.title"
     ]
   },
   "Set up Septena for me using https://septena.app/agents.md": {
