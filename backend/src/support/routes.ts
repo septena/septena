@@ -11,6 +11,7 @@ import { z } from "zod";
 import type { Env } from "../env.js";
 import { authenticate } from "../api/session.js";
 import { logEvent, sha256Base64Url } from "../util.js";
+import { ipLimitTake } from "../limits/ipLimits.js";
 import { accountStoreFor } from "../store/AccountStore.js";
 import { supportStoreFor, SUPPORT_RETENTION_MS, type SupportStore } from "./store.js";
 import { SIGNATURE_HEADER, TIMESTAMP_HEADER, forward, intakeKey, verify, zDiagnostics, zReply, type SupportSource } from "./starlings.js";
@@ -97,12 +98,7 @@ function store(c: Ctx): DurableObjectStub<SupportStore> | Response {
 
 async function ipOverLimit(env: Env, ip: string | undefined): Promise<boolean> {
   if (!ip) return false;
-  const day = Math.floor(Date.now() / 86_400_000);
-  const key = `rl:support:${await sha256Base64Url(ip.trim())}:${day}`;
-  const n = Number.parseInt((await env.STATE.get(key)) ?? "0", 10) || 0;
-  if (n >= MAX_PER_IP_DAY) return true;
-  await env.STATE.put(key, String(n + 1), { expirationTtl: 86_400 });
-  return false;
+  return !(await ipLimitTake(env, "rl:support", ip, MAX_PER_IP_DAY, 86_400_000));
 }
 
 function background(c: Ctx, work: Promise<unknown>): void {

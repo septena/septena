@@ -4,6 +4,7 @@ import type { TaskStore } from "./store/TaskStore.js";
 import type { ProjectStore } from "./store/ProjectStore.js";
 import type { AccountStore } from "./store/AccountStore.js";
 import type { IdentityStore } from "./store/IdentityStore.js";
+import type { RateLimitStore } from "./store/RateLimitStore.js";
 import type { PairingStore } from "./shadow/PairingStore.js";
 import type { SupportStore } from "./support/store.js";
 
@@ -14,6 +15,9 @@ export interface Env {
   // Sync subscription (docs/SYNC_SUBSCRIPTION_SPEC.md §6). "true" blocks
   // unentitled sync with 402; anything else only logs what it would block.
   ENTITLEMENT_ENFORCE: string;
+  // Per-account request budget on /v1 and /mcp (ADR 0074 §6). "true" answers
+  // 429 over budget; anything else only logs `limit_would_block`.
+  REQUEST_BUDGET_ENFORCE?: string;
   APPLE_IAP_BUNDLE_IDS: string;    // comma-separated bundle ids whose purchases count
   APPLE_IAP_ENVIRONMENTS: string;  // comma-separated: Production, Sandbox
   /// Comma-separated RevenueCat environments whose purchases count
@@ -130,6 +134,9 @@ export interface Env {
   /// #1170, src/store/identityDirectory.ts). Unbound: the identity path uses
   /// ACCOUNT_STORE alone, as before the shards.
   IDENTITY_STORE?: DurableObjectNamespace<IdentityStore>;
+  /// 64 shards of the IP rate-limit counters (ADR 0074 §6, #1172,
+  /// src/limits/ipLimits.ts). Unbound: the counters stay in KV (`STATE`).
+  RATE_LIMIT_STORE?: DurableObjectNamespace<RateLimitStore>;
   /// One object per shared project (ADR 0004). Optional so isolated unit tests
   /// need not wire it.
   PROJECT_STORE?: DurableObjectNamespace<ProjectStore>;

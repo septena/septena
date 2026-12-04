@@ -1,6 +1,7 @@
 import { z } from "zod";
 import type { Env } from "../env.js";
 import { logEvent, sha256Base64Url } from "../util.js";
+import { ipLimitAdd, ipLimitCount, ipLimitTake } from "../limits/ipLimits.js";
 import { identityDirectoryFor } from "../store/identityDirectory.js";
 import { hasUsedTrial, markTrialUsed, startTrialOnce } from "../entitlement/entitlement.js";
 import { issueSession, type IssuedSession } from "./session.js";
@@ -65,18 +66,6 @@ export async function emailCodeHash(email: string, code: string): Promise<string
   return sha256Base64Url(`email-code:${email}:${code}`);
 }
 
-async function ipCount(env: Env, prefix: string, ip: string): Promise<{ key: string; count: number }> {
-  const bucket = Math.floor(Date.now() / IP_WINDOW_MS);
-  const key = `${prefix}:${await sha256Base64Url(ip.trim())}:${bucket}`;
-  const raw = await env.STATE.get(key);
-  const n = raw ? Number.parseInt(raw, 10) : 0;
-  return { key, count: Number.isFinite(n) && n > 0 ? n : 0 };
-}
-
-async function ipNote(env: Env, key: string, count: number): Promise<void> {
-  await env.STATE.put(key, String(count + 1), { expirationTtl: IP_WINDOW_MS / 1000 });
-}
-
 export function emailMessage(code: string): { subject: string; text: string; html: string } {
   const subject = `Your Septena code: ${code}`;
   const text = [
@@ -102,12 +91,10 @@ export async function startEmailSignIn(
     return { ok: false, status: 503, error: "email_signin_off" };
   }
   if (clientIp) {
-    const { key, count } = await ipCount(env, "rl:emailstart", clientIp);
-    if (count >= IP_MAX_STARTS) {
+    if (!(await ipLimitTake(env, "rl:emailstart", clientIp, IP_MAX_STARTS, IP_WINDOW_MS))) {
       logEvent("email_signin_start", { ok: false, reason: "ip_limited" });
       return { ok: false, status: 429, error: "too_many_requests", retryAfterSeconds: IP_WINDOW_MS / 1000 };
     }
-    await ipNote(env, key, count);
   }
   const code = newEmailCode();
   const issued = await accounts.issueEmailCode(body.email, await emailCodeHash(body.email, code));
@@ -174,17 +161,15 @@ export async function verifyEmailCodeOnly(
 ): Promise<{ ok: true } | EmailFailure> {
   const accounts = identityDirectoryFor(env);
   if (!emailSignInEnabled(env) || !accounts) return { ok: false, status: 503, error: "email_signin_off" };
-  let ip: { key: string; count: number } | null = null;
   if (clientIp) {
-    ip = await ipCount(env, "rl:emailverify", clientIp);
-    if (ip.count >= IP_MAX_VERIFY_FAILURES) {
+    if ((await ipLimitCount(env, "rl:emailverify", clientIp, IP_WINDOW_MS)) >= IP_MAX_VERIFY_FAILURES) {
       logEvent("email_signin_verify", { ok: false, reason: "ip_limited" });
       return { ok: false, status: 429, error: "too_many_attempts" };
     }
   }
   const checked = await accounts.checkEmailCode(body.email, await emailCodeHash(body.email, body.code));
   if (checked.status !== "ok") {
-    if (ip) await ipNote(env, ip.key, ip.count);
+    if (clientIp) await ipLimitAdd(env, "rl:emailverify", clientIp, IP_WINDOW_MS);
     logEvent("email_signin_verify", { ok: false, reason: checked.status });
     if (checked.status === "invalid") return { ok: false, status: 401, error: "invalid_code", attemptsLeft: checked.attemptsLeft };
     if (checked.status === "locked") return { ok: false, status: 429, error: "too_many_attempts" };

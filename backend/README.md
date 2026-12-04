@@ -29,13 +29,14 @@ that host gets `410 Gone`. LEARNINGS.md is mostly about that connector.
 | `src/shadow/` | The MCP connector: handler, pairing OAuth, tokens, writes, agent loop. |
 | `src/tools/` | Task tool definitions (`taskTools.ts`), view rules (`taskShared.ts`), pure write logic (`writeTasks.ts`). |
 | `src/rpc.ts`, `src/protocol.ts` | JSON-RPC envelope, dual-era MCP protocol. |
+| `src/limits/` | IP rate limits (`ipLimits.ts`, counted in `RateLimitStore`) and the per-account request budget (`requestBudget.ts`). |
 | `src/backups/` | The daily backup of every Durable Object, the kept KV keys and the attachments to R2 `septena-backups`, and the restore (app repo `docs/backups.md`, `scripts/backup.mjs`). |
 
 ## Production deploy
 
 `wrangler.toml` has no `[env.production]` block: its top-level config IS
 production (custom domain `api.septena.app`, the KV namespaces, the
-`TaskStore`, `PairingStore`, `AccountStore`, `ProjectStore`, `SupportStore` and `IdentityStore` Durable Objects). Deploy with:
+`TaskStore`, `PairingStore`, `AccountStore`, `ProjectStore`, `SupportStore`, `IdentityStore` and `RateLimitStore` Durable Objects). Deploy with:
 
 ```sh
 pnpm run deploy
@@ -96,6 +97,28 @@ shard holds a key for another user than `AccountStore` does: read the
 Later phases: remove the fallback reads and the `AccountStore` copy, then
 drop the identity tables from `AccountStore`. Do not remove the fallback
 before the backfill reports 0 conflicts.
+
+## Rate limits and the request budget
+
+ADR 0074 §6 and #1172.
+
+- **IP limits** (device sign-in, connector reviewer, email sign-in, OIDC
+  start, agent signup, support intake) count in 64 `RateLimitStore` objects
+  (`v7-rate-limit-store`). The shard is the first 6 bits of SHA-256 over the
+  IP. One call reads and writes a counter, so the count is exact under
+  parallel requests. The limits and the answers did not change. Without the
+  `RATE_LIMIT_STORE` binding the counters stay in KV `STATE`, as before. The
+  counters end with their window, so the objects are not in the backup.
+- **Request budget**: 1,200 requests per account per 60-second window, on
+  `/v1` (every route behind a bearer token) and `/mcp`. The count lives in
+  memory in the account's `TaskStore` and rides on the session check each
+  request already makes. Agent keys and KV tokens count with one extra call,
+  after the response while the budget is log-only.
+- `REQUEST_BUDGET_ENFORCE = "false"` (now): an account over budget logs one
+  `limit_would_block` event per window (`userId`, `route`, `count`) and
+  nothing is refused. `"true"`: over budget answers 429
+  `too_many_requests` with `Retry-After` (seconds to the window end) and logs
+  `limit_blocked`. Read the would-block events before you flip it.
 
 ## Protocol revisions
 

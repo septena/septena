@@ -2,6 +2,8 @@ import type { Context } from "hono";
 import { z } from "zod";
 import type { Env } from "../env.js";
 import { logEvent } from "../util.js";
+import { checkRequestBudget, type RequestCount } from "../limits/requestBudget.js";
+import { storeFor } from "../api/session.js";
 import { TOOLS_LIST_TTL_MS, type Era } from "../protocol.js";
 import {
   type JsonRpcRequest,
@@ -231,11 +233,28 @@ export async function previewMcpHandler(c: Context<{ Bindings: Env }>) {
   const auth = c.req.header("Authorization") ?? "";
   const m = auth.match(/^Bearer\s+(.+)$/);
   if (!m) return unauthorized("preview: missing Bearer header", RESOURCE_METADATA(c.env));
-  const grant = await verifyMcpAccess(c.env, m[1]);
+  const counted: { requests?: RequestCount } = {};
+  const grant = await verifyMcpAccess(c.env, m[1], counted);
   if (!grant) return unauthorized("preview: access_token not found", RESOURCE_METADATA(c.env));
   if (!hasScope(grant, MCP_READ_SCOPE)) {
     return unauthorized("preview: scope", RESOURCE_METADATA(c.env));
   }
+  // The per-account request budget (ADR 0074 §6, src/limits/requestBudget.ts).
+  const refused = await checkRequestBudget({
+    env: c.env,
+    userId: grant.userId,
+    route: "POST /mcp",
+    counted: counted.requests,
+    store: () => storeFor(c.env, grant.userId),
+    background: (work) => {
+      try {
+        c.executionCtx.waitUntil(work);
+      } catch {
+        void work;
+      }
+    },
+  });
+  if (refused) return refused;
 
   const parsed = await readRpcRequest(c);
   if (parsed instanceof Response) return parsed;

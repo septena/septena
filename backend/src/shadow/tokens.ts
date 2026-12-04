@@ -4,6 +4,7 @@ import { AGENT_KEY_CLIENT } from "../store/sessions.js";
 import { getClient } from "../storage.js";
 import { issuesSignedTokens, logRenewal, mintRefresh, readRefresh, signAccessToken, storeFor, verifyAccessToken, type MintedRefresh } from "../api/session.js";
 import type { SessionGrant } from "../store/sessions.js";
+import type { RequestCount } from "../limits/requestBudget.js";
 
 // OAuth tokens for the task connector on api.septena.app.
 //
@@ -206,14 +207,19 @@ export async function issueMcpTokens(env: Env, grant: McpGrant, familyId = rando
 
 /// The grant behind an access token, or null. Fails closed on any wrong
 /// prefix, signature, expiry or ended session.
-export async function verifyMcpAccess(env: Env, raw: string): Promise<McpGrant | null> {
+/// With `counted`, a signed token's store call also counts the request
+/// against the account's budget and puts the count in `counted.requests`
+/// (src/limits/requestBudget.ts). Agent keys and KV tokens leave it unset.
+export async function verifyMcpAccess(env: Env, raw: string, counted?: { requests?: RequestCount }): Promise<McpGrant | null> {
   if (raw.length > MAX_TOKEN_LENGTH) return null;
   if (isAgentKey(raw)) return verifyAgentKey(env, raw);
   if (raw.startsWith(LEGACY_ACCESS_PREFIX)) return verifyLegacyAccess(env, raw);
   const claims = await verifyAccessToken(env, raw, ACCESS_PREFIX);
   if (!claims?.rt) return null;
-  const session = await storeFor(env, claims.userId).authorizeSession(claims.sid, claims.rt);
-  return session?.grant ? { ...session.grant, userId: claims.userId, familyId: claims.sid } : null;
+  const session = await storeFor(env, claims.userId).authorizeSession(claims.sid, claims.rt, Date.now(), counted !== undefined);
+  if (!session?.grant) return null;
+  if (counted && session.requests) counted.requests = session.requests;
+  return { ...session.grant, userId: claims.userId, familyId: claims.sid };
 }
 
 async function verifyLegacyAccess(env: Env, raw: string): Promise<McpGrant | null> {

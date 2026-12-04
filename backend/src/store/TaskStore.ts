@@ -28,6 +28,7 @@ import type { IcalTask } from "../ical.js";
 import { DOMAIN_RULES, ENTITY_ENUMS, ENTITY_LIMITS, SETTINGS_REGISTRY, TURN_FIELDS } from "../generated/registries.js";
 import { MCP_REFRESH_TTL_S } from "../shadow/tokens.js";
 import { logEvent, randomId } from "../util.js";
+import { RequestWindow, type RequestCount } from "../limits/requestBudget.js";
 import { REFUSALS, type RefusalCode } from "../errors.js";
 import {
   sendAgentPushes,
@@ -468,6 +469,10 @@ export class TaskStore extends DurableObject<Env> {
     sid: string | null;
   }>();
   private sseHeartbeatMs = SSE_HEARTBEAT_MS;
+  /// The account's request budget window (ADR 0074 §6,
+  /// src/limits/requestBudget.ts). In memory on purpose: a restart only
+  /// starts the window again.
+  private requests = new RequestWindow();
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -3329,8 +3334,23 @@ export class TaskStore extends DurableObject<Env> {
 
   /// The check behind every access token: is the session alive, and what may
   /// it do? Null = refuse.
-  authorizeSession(sid: string, hash: string | null, now = Date.now()): { grant: SessionGrant | null } | null {
-    return this.ctx.storage.transactionSync(() => this.sessions.authorize(sid, hash, now));
+  /// With `countRequest`, an authorized call also counts one request against
+  /// the account's budget and returns the count (src/limits/requestBudget.ts).
+  authorizeSession(
+    sid: string,
+    hash: string | null,
+    now = Date.now(),
+    countRequest = false,
+  ): { grant: SessionGrant | null; requests?: RequestCount } | null {
+    const res = this.ctx.storage.transactionSync(() => this.sessions.authorize(sid, hash, now));
+    if (!res || !countRequest) return res;
+    return { ...res, requests: this.requests.note(now) };
+  }
+
+  /// Counts one request against the account's budget, for a token that does
+  /// not call `authorizeSession` (agent keys, KV tokens).
+  noteRequest(now = Date.now()): RequestCount {
+    return this.requests.note(now);
   }
 
   revokeSessionAccess(sid: string, hash: string): boolean {

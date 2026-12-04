@@ -1,6 +1,7 @@
 import type { Env } from "../env.js";
 import { base64url, fromBase64Url, logEvent, randomId, sha256Base64Url } from "../util.js";
 import type { RenewResult, SessionGrant } from "../store/sessions.js";
+import type { RequestCount } from "../limits/requestBudget.js";
 
 // Sessions of the task backend (docs/SEPTENA_BACKEND.md §10, ADR 0040), for
 // app sign-ins here and for connected agents (src/shadow/tokens.ts).
@@ -111,11 +112,18 @@ export async function verifyAccessToken(env: Env, token: string, prefix = ACCESS
 
 /// The app session behind an access token, or null. A store error throws: the
 /// caller answers 5xx, and the client keeps its session and retries.
-export async function authenticate(env: Env, token: string): Promise<AccessClaims | null> {
+/// With `countRequest`, the same store call counts the request against the
+/// account's budget and the claims carry the count (src/limits/requestBudget.ts).
+export async function authenticate(
+  env: Env,
+  token: string,
+  opts: { countRequest?: boolean } = {},
+): Promise<(AccessClaims & { requests?: RequestCount }) | null> {
   const claims = await verifyAccessToken(env, token);
   if (!claims) return null;
-  const session = await storeFor(env, claims.userId).authorizeSession(claims.sid, claims.rt);
-  return session && session.grant === null ? claims : null;
+  const session = await storeFor(env, claims.userId).authorizeSession(claims.sid, claims.rt, Date.now(), opts.countRequest === true);
+  if (!session || session.grant !== null) return null;
+  return session.requests ? { ...claims, requests: session.requests } : claims;
 }
 
 export function storeFor(env: Env, userId: string) {
