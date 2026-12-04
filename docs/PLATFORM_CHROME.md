@@ -24,9 +24,13 @@ built once, from one source, and never improvised on a surface.
 2. **Two layers, never mixed.** *System chrome* belongs to the OS: status bar,
    home indicator or gesture bar, window title bar, caption buttons, system
    fonts. *App UI* belongs to Septena: lists, rows, checkboxes, the composer.
-   The app UI follows what the real app on that platform draws (SwiftUI on
-   iPhone and iPad, AppKit on Mac, Compose in `android/`, Compose Desktop on
-   Windows per ADR 0013), not what the iPhone draws.
+   **The app UI is the same on every platform (mz, 2026-12-04).** Septena
+   looks the same everywhere: rows, checkboxes, the composer, the add button,
+   app glyphs and the app font come from `registry/` and `docs/DesignSpec.md`,
+   never from a platform's design kit. Only the system chrome changes per
+   device. A marketing screen draws the one app UI inside each device's
+   chrome. Where a real app drifts from that look (for example Material list
+   items on Android), the app is the bug: fix it to match, or file it.
 3. **Copy the OS from its official kit, never from memory.** Each OS below
    names its reference. Exact glyphs, sizes and fonts come from there. This
    page records what to check, not the pixel values.
@@ -85,18 +89,15 @@ Reference: Apple Design Resources, macOS 27 UI kit.
 
 ### Android phone: Android 17
 
-Reference: Material 3 design kit (Figma), Android system UI as shipped on
-Pixel; the app's own Compose screens in `android/app/.../ui/`.
+Reference: Android system UI as shipped on Pixel, for the system chrome only.
+The app UI inside is the shared Septena UI (rule 2).
 
 | Element | What Android draws | Scene builder today | Status |
 |---|---|---|---|
 | Status bar | Time at the left, then notification icons; Wi-Fi, mobile signal and battery at the right, in Android's own glyph shapes | Time plus Lucide Signal, Wifi and BatteryFull | approx |
 | Cutout | Centred punch-hole camera | From `device-frames.json` (`punchHole`) | ok |
 | Gesture bar | Short, thin handle at the bottom | Drawn with an Android variant | approx |
-| App bar and actions | Material top app bar; primary action as a Material FAB | iOS toolbar and the iOS Magic Plus button | missing |
-| Rows and checkboxes | What `TaskHomeScreen.kt` draws (Material 3 list items) | iOS rows | missing |
-| Font | Roboto Flex (system), or what the Compose theme sets | System font stack | missing |
-| App glyphs | Material Symbols (`icons.json` `material`) | Lucide | missing |
+| App UI (bars, rows, checkboxes, add button, glyphs, font) | The shared Septena UI (rule 2), not Material | The shared scene UI | ok |
 
 ### Windows: Windows 11
 
@@ -106,8 +107,8 @@ Compose Desktop client (ADR 0013) once it exists.
 | Element | What Windows draws | Scene builder today | Status |
 |---|---|---|---|
 | Window | Title bar with minimize, maximize and close at the top right; 8 px rounded window corners; Mica backdrop | Caption buttons only on the web layout's browser bar | missing |
-| App UI | The Compose Desktop client (Material, per ADR 0013) | Nothing | missing |
-| Font | Segoe UI Variable for system chrome; the app's Compose theme inside | System font stack | missing |
+| App UI | The shared Septena UI (rule 2) | Nothing | missing |
+| Font | Segoe UI Variable for system chrome only; the app font inside is the shared one | System font stack | missing |
 | Frame | `device-frames.json` `windowsLaptop` | Shape exists | ok |
 
 ### Web
@@ -125,8 +126,8 @@ The web preview is a browser window with neutral chrome. It claims no OS.
    view, then the App Store iPad set from it (#227). (site #17)
 4. Mac: macOS 27 window chrome and the translucent sidebar, then the App
    Store Mac set from the mac layout (#227, #266). (site #18)
-5. Android: Android status bar glyphs, gesture bar, and the app UI from the
-   Compose screens with Material Symbols. (site #19)
+5. Android: Android status bar glyphs and gesture bar around the shared app
+   UI (done for the Play screenshots on 2026-12-04, site#263). (site #19)
 6. Windows: a `windows` capture layout once the Compose Desktop client has a
    UI to copy (ADR 0013, W1). (site #20)
 
