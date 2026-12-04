@@ -89,14 +89,18 @@ export async function sweepAccounts(env: Env, olderThanMs = REFRESH_AFTER_MS, no
 
 /// The account ids in ADMIN_EXCLUDED_ACCOUNTS (mz's own account). Only well
 /// formed ids count; anything else in the value is ignored.
-export function excludedAccountIds(env: Pick<Env, "ADMIN_EXCLUDED_ACCOUNTS">): Set<string> {
-  return new Set((env.ADMIN_EXCLUDED_ACCOUNTS ?? "").split(",").map((s) => s.trim()).filter((s) => USER_ID_RE.test(s)));
+/// The accounts left out of every count: the ones in ADMIN_EXCLUDED_ACCOUNTS
+/// (mz's own) and the directory reviewer demo account (REVIEWER_ACCOUNT_ID,
+/// ADR 0055), whose seeded tasks and reviewer activity are not real use.
+export function excludedAccountIds(env: Pick<Env, "ADMIN_EXCLUDED_ACCOUNTS" | "REVIEWER_ACCOUNT_ID">): Set<string> {
+  const ids = [...(env.ADMIN_EXCLUDED_ACCOUNTS ?? "").split(","), env.REVIEWER_ACCOUNT_ID ?? ""];
+  return new Set(ids.map((s) => s.trim()).filter((s) => USER_ID_RE.test(s)));
 }
 
 /// The one filter of the admin numbers. `counted` feeds every count, series,
 /// cohort, mix and daily snapshot; `all` is only for the accounts table, which
 /// still lists an excluded account (its plan can still be given) and marks it.
-export function splitAccounts(env: Pick<Env, "ADMIN_EXCLUDED_ACCOUNTS">, rows: AccountIndexRow[]) {
+export function splitAccounts(env: Pick<Env, "ADMIN_EXCLUDED_ACCOUNTS" | "REVIEWER_ACCOUNT_ID">, rows: AccountIndexRow[]) {
   const excluded = excludedAccountIds(env);
   return { all: rows, counted: rows.filter((r) => !excluded.has(r.userId)), excluded };
 }

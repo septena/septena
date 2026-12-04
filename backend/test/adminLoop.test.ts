@@ -70,6 +70,7 @@ describe("admin closing the loop", () => {
     const env = { ADMIN_EXCLUDED_ACCOUNTS: ` ${userId(1)}, not-an-id ,` };
     assert.deepEqual([...excludedAccountIds(env)], [userId(1)]);
     assert.equal(excludedAccountIds({}).size, 0);
+    assert.deepEqual([...excludedAccountIds({ ...env, REVIEWER_ACCOUNT_ID: userId(3) })].sort(), [userId(1), userId(3)].sort());
     const rows = [row(1, summary({ loopDays: [loop(0, { created: 5 })] })), row(2)];
     const split = splitAccounts(env, rows as never);
     assert.deepEqual(split.counted.map((r) => r.userId), [userId(2)]);
