@@ -2,7 +2,7 @@ import type { Env } from "../env.js";
 import { logEvent } from "../util.js";
 import { isRowActive, type PaidPlanId } from "../entitlement/entitlement.js";
 import { storeFor } from "../api/session.js";
-import { accountStoreFor, type AccountIndexRow } from "../store/AccountStore.js";
+import { USER_ID_RE, accountStoreFor, type AccountIndexRow } from "../store/AccountStore.js";
 import type { AccountSummary } from "../store/TaskStore.js";
 
 // The account index behind the admin page (ADR 0043). Each account is its own
@@ -83,6 +83,22 @@ export async function sweepAccounts(env: Env, olderThanMs = REFRESH_AFTER_MS, no
     saturated: limit >= SWEEP_MAX_BATCH && ids.length >= limit,
   });
   return ids.length;
+}
+
+// ---- accounts left out of the counts ----
+
+/// The account ids in ADMIN_EXCLUDED_ACCOUNTS (mz's own account). Only well
+/// formed ids count; anything else in the value is ignored.
+export function excludedAccountIds(env: Pick<Env, "ADMIN_EXCLUDED_ACCOUNTS">): Set<string> {
+  return new Set((env.ADMIN_EXCLUDED_ACCOUNTS ?? "").split(",").map((s) => s.trim()).filter((s) => USER_ID_RE.test(s)));
+}
+
+/// The one filter of the admin numbers. `counted` feeds every count, series,
+/// cohort, mix and daily snapshot; `all` is only for the accounts table, which
+/// still lists an excluded account (its plan can still be given) and marks it.
+export function splitAccounts(env: Pick<Env, "ADMIN_EXCLUDED_ACCOUNTS">, rows: AccountIndexRow[]) {
+  const excluded = excludedAccountIds(env);
+  return { all: rows, counted: rows.filter((r) => !excluded.has(r.userId)), excluded };
 }
 
 // ---- what the page says about an account ----

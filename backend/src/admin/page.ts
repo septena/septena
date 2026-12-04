@@ -4,7 +4,7 @@ import type { PlusLink, PlusLinkUse } from "../store/plusLinks.js";
 import { deviceLabel, lastSeen, overview, planView } from "./accounts.js";
 import type { SignupRow, SignupView } from "./signups.js";
 import {
-  SERIES_DAYS, agentMix, appearanceMix, change, clientMix, releaseAdoption, cumulative, lastDays, perDay, providerMix, snapshotSeries, weeklyCohorts, windowChange,
+  CLOSER_MIN_DAYS, SERIES_DAYS, agentMix, appearanceMix, change, clientMix, closersSeries, connectedTotals, loopSeries, releaseAdoption, cumulative, lastDays, perDay, providerMix, snapshotSeries, weeklyCohorts, windowChange,
   type MetricDay, type Tally,
 } from "./metrics.js";
 import type { Row as TrafficRow, TrafficResult } from "./plausible.js";
@@ -45,7 +45,13 @@ export const PAGE_HEADERS = {
 
 export interface AdminView {
   admin: string;
+  /// The counted accounts: every number on every page reads these. The
+  /// excluded accounts (ADMIN_EXCLUDED_ACCOUNTS) are not in it.
   accounts: AccountIndexRow[];
+  /// Every account, for the accounts table only. Defaults to `accounts`.
+  allAccounts?: AccountIndexRow[];
+  /// The ids left out of the counts; the accounts table marks them.
+  excluded?: Set<string>;
   links: PlusLink[];
   uses: PlusLinkUse[];
   signups: SignupView | null;
@@ -176,7 +182,7 @@ function matches(r: AccountIndexRow, v: AdminView): boolean {
     || r.plusLinks.some((l) => l.label.toLowerCase().includes(q));
 }
 
-function accountRow(r: AccountIndexRow, now: number): string {
+function accountRow(r: AccountIndexRow, now: number, excluded = false): string {
   const s = r.summary;
   const plan = planView(s, now);
   const seen = lastSeen(s);
@@ -188,7 +194,7 @@ function accountRow(r: AccountIndexRow, now: number): string {
   const planText = `${plan.plan ? `${PLAN[plan.plan]}, ` : ""}${plan.word}${plan.period ? `, ${plan.period}` : ""}`;
   const until = plan.word === "paid" || plan.word === "granted" || plan.word === "trial" ? `<div class="dim">${plan.until === null ? "no end" : `until ${day(plan.until)}`}</div>` : "";
   return `<tr>
-    <td><details><summary><code>${esc(short(r.userId))}</code></summary><code>${esc(r.userId)}</code></details>${r.plusLinks.map((l) => `<div class="dim">${esc(l.label)}</div>`).join("")}</td>
+    <td><details><summary><code>${esc(short(r.userId))}</code></summary><code>${esc(r.userId)}</code></details>${excluded ? `<div class="warn">Excluded from counts</div>` : ""}${r.plusLinks.map((l) => `<div class="dim">${esc(l.label)}</div>`).join("")}</td>
     <td>${esc(r.providers.join(", ") || "not seen yet")}</td>
     <td><span class="${plan.word === "paid" ? "ok" : plan.word === "lapsed" ? "warn" : ""}">${esc(planText)}</span>${until}${give}</td>
     <td>${esc(when(r.createdAt, now))}</td>
@@ -348,7 +354,41 @@ function growthSection(v: AdminView): string {
     ${tile(pct(ratio(o.activeThisMonth, o.accounts)), "of accounts active in 30 days")}${tile(pct(ratio(o.trialsConverted, o.trialsStarted)), "trial to paid")}
     ${tile(o.withAgent, "with an agent")}${tile(o.agentChangesWeek, "agent changes, 7 days")}${tile(o.twoDevices, "with 2+ devices")}
   </div>
-  <p class="dim">Accounts and signups reach back to the first day. Active, activated and paying are kept once a day since ${esc(v.history[0]?.day ?? "today")}, so their change shows after a week. Activated: completed at least one task.</p>`;
+  <p class="dim">Accounts and signups reach back to the first day. Active, activated and paying are kept once a day since ${esc(v.history[0]?.day ?? "today")}, so their change shows after a week. Activated: completed at least one task.${v.excluded?.size ? " The excluded account is out of every number here; daily snapshots taken before 2026-12-04 still count it (accounts, signups and the loop series are rebuilt from the rows and do not)." : ""}</p>`;
+}
+
+/// Closing the loop: tasks created per day (people and agents), accounts
+/// that finished a task per day, the weekly closers, and every device and
+/// agent connected. From each account's loopDays (stat_days, ADR 0063).
+function loopSection(v: AdminView): string {
+  const days = lastDays(SERIES_DAYS, v.now);
+  const last14 = lastDays(14, v.now);
+  const s = loopSeries(v.accounts, days);
+  const w = loopSeries(v.accounts, last14);
+  const people = windowChange(w.created);
+  const agents = windowChange(w.createdAgent);
+  const closers = closersSeries(v.accounts, days);
+  const closersNow = closers[closers.length - 1];
+  const closersBefore = closers[closers.length - 8] ?? null;
+  const c = connectedTotals(v.accounts, v.now);
+  const today = (xs: number[]) => xs[xs.length - 1] ?? 0;
+  return `<div class="kpis">
+    ${kpi("Closers, 7 days", closersNow, closers, days, closersBefore === null ? undefined : { abs: closersNow - closersBefore, rel: closersBefore === 0 ? null : (closersNow - closersBefore) / closersBefore, label: "vs 7 days ago" })}
+    ${kpi("Created by people, 7 days", people.now, s.created, days, { abs: people.now - people.before, rel: people.pct, label: "vs the 7 days before" })}
+    ${kpi("Created by agents, 7 days", agents.now, s.createdAgent, days, { abs: agents.now - agents.before, rel: agents.pct, label: "vs the 7 days before" })}
+    ${kpi("Finished a task today", today(s.closersDay), s.closersDay, days)}
+  </div>
+  <div class="tiles" style="margin-top:8px">
+    ${tile(today(s.created), "created by people today")}${tile(today(s.createdAgent), "created by agents today")}
+    ${tile(c.devices, `devices connected (${c.devicesSeen30d} seen in 30 days)`)}${tile(c.agents, `agents connected (${c.agentsUsed7d} used in 7 days)`)}
+  </div>
+  <div class="grid2" style="margin-top:12px">
+    <div class="chart"><b>Tasks created by people per day</b>${bars(s.created, days, "tasks")}</div>
+    <div class="chart"><b>Tasks created by agents per day</b>${bars(s.createdAgent, days, "tasks")}</div>
+    <div class="chart"><b>Accounts that finished a task, per day</b>${bars(s.closersDay, days, "accounts")}</div>
+    <div class="chart"><b>Closers, 7 days ending each day</b>${bars(closers, days, "accounts")}</div>
+  </div>
+  <p class="dim">Closer: an account that, in the last 7 days, finished tasks on ${CLOSER_MIN_DAYS} or more different days, or finished at least one agent task (agent work it accepted in Review). Days are each account’s own day; each account’s counts are up to a day old, so today is partial. Created leaves out headings; agents’ tasks count apart.</p>`;
 }
 
 function funnelsSection(v: AdminView): string {
@@ -434,6 +474,7 @@ ${body}
 
 function overviewPage(v: AdminView): string {
   return card("Growth", growthSection(v), "Each card: the number now, its change against 7 days before, and the last 30 days.")
+    + card("Closing the loop", loopSection(v), "Tasks created and finished, every counted account, the last 30 days.")
     + card("Funnels", funnelsSection(v));
 }
 
@@ -634,11 +675,12 @@ function betaLookup(l: NonNullable<NonNullable<AdminView["beta"]>["lookup"]>, no
 }
 
 function accountsPage(v: AdminView): string {
-  const shown = v.accounts.filter((r) => matches(r, v));
+  const all = v.allAccounts ?? v.accounts;
+  const shown = all.filter((r) => matches(r, v));
   const search = `<div class="bar"><form method="post" action="/admin/search"><label>Account id, link label, plan, sign-in or email<input name="q" value="${esc(v.query)}" maxlength="200"></label><button class="primary">Search</button>${v.query ? ` <a href="/admin/accounts">Show all</a>` : ""}</form>
-  <span class="dim">${shown.length} of ${v.accounts.length}</span></div>`;
-  return card("Accounts", `${search}<div style="margin-top:14px">${table(["Account", "Sign-in", "Plan", "Since", "Last seen", "Tasks", "Files", "Devices", "Agents", "Counted"], shown.map((r) => accountRow(r, v.now)), v.query ? "No account matches." : "No accounts counted yet. Press Refresh counts.")}</div>`,
-    "An account has no email unless its owner signed in with one.")
+  <span class="dim">${shown.length} of ${all.length}</span></div>`;
+  return card("Accounts", `${search}<div style="margin-top:14px">${table(["Account", "Sign-in", "Plan", "Since", "Last seen", "Tasks", "Files", "Devices", "Agents", "Counted"], shown.map((r) => accountRow(r, v.now, v.excluded?.has(r.userId) ?? false)), v.query ? "No account matches." : "No accounts counted yet. Press Refresh counts.")}</div>`,
+    `An account has no email unless its owner signed in with one.${v.excluded?.size ? ` ${v.excluded.size === 1 ? "One account is" : `${v.excluded.size} accounts are`} excluded from every count on these pages (ADMIN_EXCLUDED_ACCOUNTS).` : ""}`)
     + (v.query.includes("@") ? card("Signups with this email", signupTable(v.emailSignups)) : "");
 }
 

@@ -16,6 +16,7 @@ millions of accounts. It never shows what a user wrote (ADR 0043).
 | Section | Shows | Source |
 |---|---|---|
 | Growth | Accounts, new accounts (7 d), WAU, MAU, activated, paying, signups, each with the change against 7 days before and a 30-day line. DAU, DAU/MAU, activation %, trial to paid. | Account index + `metric_days` |
+| Closing the loop | Closers (7 d, with change and a 30-day line), tasks created by people and by agents (today, 7 d with change against the 7 days before, per day for 30 d), accounts that finished a task per day, devices connected (and seen in 30 d), agents connected (and used in 7 d). Kept in the daily snapshot as `closersWeek`, `closersToday`, `created7d`, `createdAgent7d`, `devices`, `devicesSeen30d`, `agents`, `agentsUsed7d`. | Account index (`loopDays` in `accountSummary`: the last 37 days of `stat_days` `done`, `done_agent`, `created`, `created_agent`, ADR 0063) + `metric_days` |
 | Funnels | Website: visitors → left an email → clicked a download (30 d). Product: accounts → activated → 2+ devices → agent → trial → paying. | Plausible, account index |
 | Website | Visitors (7 d with change, 30 d), bounce, visit length, visitors and signups per day, CTA goals with conversion, sources, pages, countries, download clicks by platform, list-keeper CTA by placement. Lists site events with no Plausible goal. | Plausible Stats API v2 (`PLAUSIBLE_API_KEY`; the site is in the Envisioning Plausible account, ADR 0058). Without a key: a shared dashboard, embedded (`PLAUSIBLE_SHARED_LINK`). |
 | Retention by week | Per start week: size, activated, active this week, 2+ devices, paying. | Account index |
@@ -34,7 +35,7 @@ every account row.
 
 | Page | Path | Shows |
 |---|---|---|
-| Overview | `/admin` | The morning read: growth cards (number, change against 7 days before, 30-day line), the ratio row, the website and product funnels. |
+| Overview | `/admin` | The morning read: growth cards (number, change against 7 days before, 30-day line), the ratio row, closing the loop, the website and product funnels. |
 | Website | `/admin/website` | Traffic cards, visitors and signups per day, calls to action with conversion, where visitors come from. |
 | Product | `/admin/product` | Retention by start week, devices and versions, agents, sign-in methods, Mac downloads, appearance mix, usage counts. |
 | Plans | `/admin/plans` | Plan counts, then plan links: make, close, take back. |
@@ -71,6 +72,19 @@ it. The pages work at phone width.
   signed-in account. A setting with no row counts as its registry default. A
   value outside the registry enum or range counts as "other". Intensity is
   counted as the default, below it, or above it.
+- **Closer**: an account that, in the last 7 days, finished tasks (`done`)
+  on 3 or more distinct days, or finished at least one agent task
+  (`done_agent`: agent work the person accepted in Review). Code:
+  `isCloser` in `backend/src/admin/metrics.ts`. A day is the account's own
+  local day (`stat_days`); each account's counts are up to a day old.
+- **Excluded accounts**: the account ids in the `ADMIN_EXCLUDED_ACCOUNTS`
+  secret (mz's own account) are out of every count, series, cohort, mix and
+  daily snapshot. One filter does it: `splitAccounts` in
+  `backend/src/admin/accounts.ts`, called by the page and by the snapshot
+  cron. The accounts table still lists them, marked "Excluded from counts",
+  so a plan can still be given. Snapshots taken before 2026-12-04 still
+  count the account; series rebuilt from the rows (accounts, the loop
+  series) do not.
 - **Change**: today's value against the snapshot 7 days before; for daily
   counts, the last 7 days against the 7 before.
 

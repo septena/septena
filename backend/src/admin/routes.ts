@@ -9,7 +9,7 @@ import { storeFor } from "../api/session.js";
 import { grantRow } from "../entitlement/entitlement.js";
 import { PLUS_LINK_MAX_MONTHS, PLUS_LINK_MAX_USES, addMonths } from "../store/plusLinks.js";
 import { verifyAccessJwt } from "./access.js";
-import { ADMIN_GRANT_ID, refreshAccounts, sweepAccounts } from "./accounts.js";
+import { ADMIN_GRANT_ID, refreshAccounts, splitAccounts, sweepAccounts } from "./accounts.js";
 import { ADMIN_PAGES, PAGE_HEADERS, renderAdmin, type AdminPage, type AdminView } from "./page.js";
 import { signupView, signupsByEmail, signupsCsv } from "./signups.js";
 import { SERIES_DAYS, dayKey, recordMetrics } from "./metrics.js";
@@ -86,8 +86,11 @@ async function renderPage(c: Ctx, page: AdminPage, opts: { query?: string; newUr
     need.releases ? macReleases(c.env) : [],
   ]);
   const beta = need.beta ? { ...(await accounts.listBetaCodes()), stories: await accounts.betaStories(), newCode: opts.newCode, lookup: opts.betaLookup } : undefined;
+  // The one filter (splitAccounts): every number reads `counted`; only the
+  // accounts table reads `all`.
+  const split = splitAccounts(c.env, list);
   const view: AdminView = {
-    admin: c.get("email"), accounts: list, links: plus.links, uses: plus.uses, signups, query, history, traffic, releases,
+    admin: c.get("email"), accounts: split.counted, allAccounts: split.all, excluded: split.excluded, links: plus.links, uses: plus.uses, signups, query, history, traffic, releases,
     emailSignups: found, emailUserId: identity?.userId ?? null, newUrl: opts.newUrl, error: opts.error, now, beta,
     feedback: page === "feedback" ? await feedbackView(c.env, zQueueStatus.safeParse(c.req.query("status")).data ?? null) : undefined,
   };

@@ -52,3 +52,15 @@ page load, which stops working long before a million accounts.
   website block from the API. Funnels still need the Business plan (#685).
   The embed of a shared dashboard (`PLAUSIBLE_SHARED_LINK`) stays in the
   code as the fallback for an account without API access; it is not set.
+
+## Amendment 1 (2026-12-04): the loop, connected totals, excluded accounts
+
+- The account summary carries `loopDays`: per day of the last 37, the
+  account's `stat_days` counts of `done`, `done_agent`, `created` and
+  `created_agent` (ADR 0063, counts only). The page rebuilds the 30-day loop
+  series from these rows, the weekly closers included, so they do not wait
+  for snapshots. The snapshot also keeps the closers and the device and
+  agent totals each day. Definitions: docs/ADMIN_CONSOLE_SPEC.md §4.
+- `ADMIN_EXCLUDED_ACCOUNTS` (a secret: the repo is public) names account
+  ids left out of every number. Snapshots from before this amendment still
+  count them.

@@ -121,11 +121,23 @@ export interface AccountSummary {
   userTasksAdded7d?: number;
   userTasksDone7d?: number;
   userMovedToday7d?: number;
+  /// The loop counts per day (admin "Closing the loop"): `stat_days` rows of
+  /// the last LOOP_DAYS days for `done`, `done_agent`, `created` and
+  /// `created_agent` (ADR 0063), one entry per day with any of them. The day
+  /// is the account's local day. Optional: summaries from before it lack it.
+  loopDays?: LoopDay[];
   /// The synced appearance settings (#859): a choice from a fixed list, never
   /// text the user typed. Only for a signed-in account. Optional: summaries
   /// from before it lack it.
   appearance?: Appearance;
 }
+
+/// One day of an account's loop counts (AccountSummary.loopDays).
+export interface LoopDay { day: string; done: number; doneAgent: number; created: number; createdAgent: number }
+
+/// How many days of loop counts a summary carries: 30 days of series and
+/// the 7 days before the first one, so a 7-day window ends on each of them.
+export const LOOP_DAYS = 37;
 
 /// The appearance settings the admin page counts (#859), from
 /// `registry/settings.json`. "other" is a value outside the registry.
@@ -4015,6 +4027,7 @@ export class TaskStore extends DurableObject<Env> {
       failingWebhooks: count("SELECT COUNT(*) AS n FROM agent_webhooks WHERE enabled = 1 AND failureCount > 0"),
       entitlements,
       ...this.weekCounts(now),
+      loopDays: this.stats.loopDays(new Date(now - (LOOP_DAYS + 1) * DAY_MS).toISOString().slice(0, 10)),
       ...(signedIn ? { appearance: appearanceFromSettings((key) => this.readSetting(key)) } : {}),
     };
   }

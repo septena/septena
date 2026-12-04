@@ -93,6 +93,24 @@ export class StatBook {
     ).toArray().map((r) => ({ day: r.day, metric: r.metric, count: Number(r.count) }));
   }
 
+  /// The admin loop counts (AccountSummary.loopDays) from `sinceDay` on, one
+  /// entry per day with a count. Counts only.
+  loopDays(sinceDay: string): { day: string; done: number; doneAgent: number; created: number; createdAgent: number }[] {
+    const field: Record<string, "done" | "doneAgent" | "created" | "createdAgent"> = {
+      done: "done", done_agent: "doneAgent", created: "created", created_agent: "createdAgent",
+    };
+    const out = new Map<string, { day: string; done: number; doneAgent: number; created: number; createdAgent: number }>();
+    for (const r of this.sql.exec<{ day: string; metric: string; count: number }>(
+      "SELECT day, metric, count FROM stat_days WHERE day >= ? AND metric IN ('done', 'done_agent', 'created', 'created_agent') AND count > 0 ORDER BY day",
+      sinceDay,
+    ).toArray()) {
+      const d = out.get(r.day) ?? { day: r.day, done: 0, doneAgent: 0, created: 0, createdAgent: 0 };
+      d[field[r.metric]] = Number(r.count);
+      out.set(r.day, d);
+    }
+    return [...out.values()];
+  }
+
   /// The store rev of the last change to `stat_days` (0: never changed).
   rev(): number {
     return this.meta.get(STATS_REV);
