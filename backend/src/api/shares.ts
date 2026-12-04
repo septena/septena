@@ -11,6 +11,7 @@ import { storeFor } from "./session.js";
 import { publicAvatar } from "../store/avatar.js";
 import { avatarPhotoResponse, readAvatar } from "./avatar.js";
 import { FAVICON_LINK } from "../generated/brand.js";
+import { FIRST_RUN } from "../generated/registries.js";
 
 // Shared projects (docs/PROJECT_SHARING_SPEC.md §5). Mounted at /v1/shares
 // behind requireUser, so only an app session reaches it, never an agent.
@@ -190,7 +191,7 @@ export async function joinLanding(c: Context<{ Bindings: Env }>) {
     ? `<h1>${escapeHtml(found.from)} invited you to “${escapeHtml(found.title)}”</h1>
   <p>Join to see its tasks in Septena and work on them together. A free account is enough.</p>
   <p><a class="button" href="septask://join/${token.data}">Open in Septena</a></p>
-  <p class="small">No Septena yet? <a href="https://septena.app">Get the app</a>, then open this link again. You can also copy the link and choose Join a Shared Project in Septena.</p>`
+  <p class="small">No Septena yet? <a href="${FIRST_RUN.getUrl}">Get the app</a>, then open this link again. You can also copy the link and choose Join a Shared Project in Septena.</p>`
     : `<h1>This invite no longer works</h1>
   <p>It was used, it expired, or the owner took it back. Ask for a new link.</p>`;
   const html = `<!doctype html>

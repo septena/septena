@@ -176,8 +176,8 @@ New synced entity `chapterNote`, one per account per chapter:
 - Writes merge as notes do (`mergeText.ts`, revision `base`).
 - The data export includes every note. The admin stats never see it
   (ADR 0063).
-- Free plan: the journal works on one device. Sync follows the plan rules
-  (ADR 0023). No journal limit.
+- Free plan: the journal syncs like every list, on the free account's two
+  devices (ADR 0023, ADR 0077). No journal limit.
 
 ### 7.2 In the review
 

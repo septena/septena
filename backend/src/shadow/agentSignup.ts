@@ -8,7 +8,7 @@ import { identityDirectoryFor } from "../store/identityDirectory.js";
 import { emailSignInEnabled, resolveOrCreateEmailAccount, zEmailAddress } from "../api/emailSignIn.js";
 import { storeFor } from "../api/session.js";
 import { refreshAccounts } from "../admin/accounts.js";
-import { SIGN_IN } from "../generated/registries.js";
+import { FIRST_RUN, PLAN_LIMITS, SIGN_IN } from "../generated/registries.js";
 import { PAGE_CSS, PAIR_MAX_FAILURES, PAIR_TTL_MS, zAgentName } from "./oauth.js";
 import { MCP_READ_SCOPE, MCP_WRITE_SCOPE, createAgentKey } from "./tokens.js";
 import { FAVICON_LINK } from "../generated/brand.js";
@@ -372,7 +372,7 @@ export async function confirmPage(c: Context<{ Bindings: Env }>): Promise<Respon
       `Connect ${pending.agentName} to Septena`,
       `<h1>Connect ${name} to Septena</h1>
       <p><strong>${name}</strong> wants to connect to your existing Septena account (<strong>${email}</strong>). It will be able to ${verb}.</p>
-      <p class="small">You can pause, rename or disconnect this agent anytime in Septena &#9656; Settings &#9656; AI &amp; Agents.</p>
+      <p class="small">You can pause, rename or disconnect this agent anytime in Settings &#9656; Agents.</p>
       <form method="post" action="${actionUrl}"><input type="hidden" name="decision" value="approve"><button class="primary" type="submit">Approve connection</button></form>
       <form method="post" action="${actionUrl}"><input type="hidden" name="decision" value="decline"><button class="secondary" type="submit">Decline</button></form>
       <p class="small">If you did not ask ${name} to connect, tap Decline or close this page.</p>`,
@@ -383,7 +383,7 @@ export async function confirmPage(c: Context<{ Bindings: Env }>): Promise<Respon
     "Create your Septena account",
     `<h1>Create your Septena account</h1>
     <p><strong>${name}</strong> wants to create a Septena account for <strong>${email}</strong> and connect to it. It will be able to ${verb}.</p>
-    <p class="small">You can sign in to this account anytime with <strong>${email}</strong> on iPhone, iPad, Mac, Android or web.septena.app, and pause or disconnect ${name} in Settings &#9656; AI &amp; Agents.</p>
+    <p class="small">You can sign in to this account anytime with <strong>${email}</strong> on any device, and pause or disconnect ${name} in Settings &#9656; Agents.</p>
     <p class="small">${legalHtml()}</p>
     <form method="post" action="${actionUrl}"><input type="hidden" name="decision" value="approve"><button class="primary" type="submit">Create account &amp; connect ${name}</button></form>
     <form method="post" action="${actionUrl}"><input type="hidden" name="decision" value="decline"><button class="secondary" type="submit">Decline</button></form>
@@ -450,8 +450,8 @@ export async function confirmSubmit(c: Context<{ Bindings: Env }>): Promise<Resp
     created ? "Your Septena account is ready" : `${pending.agentName} is connected`,
     `<h1>${created ? "Your Septena account is ready" : `${name} is connected`}</h1>
     <p><strong>${name}</strong> is now connected to <strong>${email}</strong>. You can go back to your agent.</p>
-    <p>To see your tasks in Septena, sign in with <strong>${email}</strong> on iPhone, iPad, Mac, Android or <a href="https://web.septena.app">web.septena.app</a>.</p>
-    <p class="small">You can pause, rename or disconnect ${name} anytime in Settings &#9656; AI &amp; Agents.</p>`,
+    <p>To see your tasks, get Septena at <a href="${FIRST_RUN.getUrl}">${FIRST_RUN.getUrl.replace(/^https:\/\//, "")}</a> and sign in with <strong>${email}</strong>. A free account syncs ${PLAN_LIMITS.account.devices} devices.</p>
+    <p class="small">You can pause, rename or disconnect ${name} anytime in Settings &#9656; Agents.</p>`,
   );
 }
 
