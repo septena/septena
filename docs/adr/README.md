@@ -28,7 +28,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0020](0020-registry-owns-copy-and-translations.md) | The registry owns shared copy and its translations; shells render it | accepted |
 | [0021](0021-one-import-engine-with-source-adapters.md) | One import engine, with source adapters behind a versioned bundle | accepted |
 | [0022](0022-marketing-scenes-come-from-the-native-app.md) | Marketing scenes come from the native app | rejected |
-| [0023](0023-sync-across-devices-is-plus.md) | Make sync across devices the paid line (amends 0010) | accepted, amended by 0036 (agents) |
+| [0023](0023-sync-across-devices-is-plus.md) | Make sync across devices the paid line (amends 0010) | accepted, amended by 0036 (agents) and 0077 (device count) |
 | [0024](0024-no-iphone-tab-bar.md) | No tab bar on iPhone: the list is the root of one navigation stack | accepted |
 | [0025](0025-shared-rust-core.md) | Put task rules and sync decisions in one shared Rust core | accepted (amends 0013 W0, 0015), native budget amended by 0072 |
 | [0026](0026-plus-on-any-store-stripe-for-web.md) | Sell Plus on any store, one account entitlement, Stripe for web | accepted, amended by 0060 |
@@ -47,11 +47,11 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0040](0040-sessions-survive-lost-replies-and-end-on-reuse.md) | Sessions survive lost replies and end on reuse | accepted |
 | [0041](0041-do-is-one-task-now-on-every-screen.md) | Do is one task now, and every screen shows it (extends 0034) | accepted |
 | [0042](0042-members-keep-replicas-of-a-shared-project.md) | Members keep replicas of a shared project (amends 0004) | accepted |
-| [0043](0043-plus-links-and-a-counts-only-admin-page.md) | Plus is given by link, and the admin page sees counts only (amends 0016) | accepted |
+| [0043](0043-plus-links-and-a-counts-only-admin-page.md) | Plus is given by link, and the admin page sees counts only (amends 0016) | accepted, amended by 0077 (start without an account) |
 | [0044](0044-review-is-one-place.md) | Review is the one place for everything that waits on you (amends 0006, 0008) | accepted |
 | [0045](0045-pro-is-a-real-plan-that-is-only-given.md) | Pro is a real plan that is only given, never sold yet (amends 0037, 0043) | accepted |
 | [0046](0046-agent-work-is-a-review-group.md) | Agent work in progress is a group of Review, not its own list (amends 0044) | accepted |
-| [0047](0047-every-way-in-creates-an-account.md) | Every way into Septena creates an account and offers every sign-in method it can (amends 0016) | accepted |
+| [0047](0047-every-way-in-creates-an-account.md) | Every way into Septena creates an account and offers every sign-in method it can (amends 0016) | accepted, amended by 0077 (start without an account) |
 | [0048](0048-decisions-and-questions-are-typed-log-entries.md) | Decisions and open questions are typed entries in the notes log | proposed |
 | [0049](0049-templates-are-a-versioned-json-file.md) | A template is a versioned JSON file of structure and briefs, never of private data | proposed |
 | [0050](0050-septena-publishes-its-agent-contract.md) | Septena publishes its agent contract: Markdown twins, a versioned spec, one error envelope, idempotency, OpenAPI, skills | accepted |
@@ -78,8 +78,9 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0072](0072-native-core-budget-1-125-mib.md) | The native core budget is 1.125 MiB (amends 0025) | accepted |
 | [0073](0073-widgets-write-and-refresh-on-their-own.md) | Widgets write and refresh on their own, through their own session and a widget push | accepted |
 | [0074](0074-backend-scales-by-sharding-global-objects.md) | The backend scales by sharding its global objects | accepted |
-| [0075](0075-plans-sell-memory-not-agents.md) | Plans sell memory and people, not agents (supersedes part of 0036; amends 0010, 0045, 0052) | accepted |
-| [0076](0076-one-front-door-the-public-beta-is-the-launch.md) | One front door: the public beta is the launch (amends 0064, 0023) | accepted |
+| [0075](0075-plans-sell-memory-not-agents.md) | Plans sell memory and people, not agents (supersedes part of 0036; amends 0010, 0045, 0052) | accepted, free device count amended by 0077 |
+| [0076](0076-one-front-door-the-public-beta-is-the-launch.md) | One front door: the public beta is the launch (amends 0064, 0023) | accepted, decision 4 (no local-only start) amended by 0077 |
+| [0077](0077-start-without-an-account.md) | Start without an account; a free account syncs two devices (amends 0023, 0047, 0075, 0076) | accepted |
 
 ## Template
 

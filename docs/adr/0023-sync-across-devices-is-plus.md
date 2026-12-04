@@ -1,6 +1,6 @@
 # 0023. Make sync across devices the paid line
 
-- Status: accepted (2026-11-22)
+- Status: accepted (2026-11-22); device count amended by [ADR 0077](0077-start-without-an-account.md)
 - Date: 2026-11-22
 - Deciders: mz
 - Amends: [ADR 0010](0010-free-server-tier-with-limits.md) (the device

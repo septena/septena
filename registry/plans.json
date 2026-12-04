@@ -1,12 +1,12 @@
 {
   "version": 1,
-  "description": "Plans and pricing for Septena, the task app (ADR 0010, ADR 0023, ADR 0036, ADR 0037, ADR 0045, ADR 0052, ADR 0059, ADR 0075). One source for the pricing page, the in-app Septena Plus page and the upsell moments. `limits` holds the machine values per plan; the server plan table reads the same values. `cells` is the copy for each level, and the generator checks that every numeric limit appears in its cell. `prices` sell Plus and `proPrices` sell Pro (ADR 0059): both sit in one store subscription group, with Pro the higher level.",
+  "description": "Plans and pricing for Septena, the task app (ADR 0010, ADR 0023, ADR 0036, ADR 0037, ADR 0045, ADR 0052, ADR 0059, ADR 0075, ADR 0077). One source for the pricing page, the in-app Septena Plus page and the upsell moments. `limits` holds the machine values per plan; the server plan table reads the same values. `cells` is the copy for each level, and the generator checks that every numeric limit appears in its cell. `prices` sell Plus and `proPrices` sell Pro (ADR 0059): both sit in one store subscription group, with Pro the higher level.",
   "featureId": "sync.backend",
   "name": "Septena Plus",
   "shortName": "Plus",
   "proName": "Pro",
-  "headline": "Free on one device. Plus on all of them.",
-  "subhead": "Every task feature and every agent is free with an account on one device, with backup and 30 days of memory. Plus covers all your devices, a year of memory, synced files and sharing with one person.",
+  "headline": "Free on two devices. Plus on all of them.",
+  "subhead": "Start on one device without an account. A free account syncs two devices and adds every agent, backup and 30 days of memory. Plus covers all your devices, a year of memory, synced files and sharing with one person.",
   "checkout": {
     "open": false,
     "notice": "Subscriptions open at App Store launch."
@@ -100,6 +100,20 @@
   },
   "accountNote": "Every new account starts with 14 days of Pro, with no card needed.",
   "agentNote": "An agent is an AI you connect to your list, such as Claude.",
+  "noAccount": {
+    "description": "Local mode (ADR 0077): the full task app on one device with no account. Its upsell moments answer with a free account, not a plan, so they live here and open the account step, never the paywall.",
+    "title": "Without an account",
+    "detail": "The full task app on this device. It works offline, and your tasks never leave the device.",
+    "missing": "Sync, backup, agents and sharing need a free account.",
+    "moveNote": "When you sign in, the tasks on this device move into your account.",
+    "action": "Create a free account",
+    "signIn": "Sign in",
+    "upsells": [
+      { "id": "local_agent", "title": "Agents work through a free account", "detail": "An agent reads and changes your list through the Septena server, so it needs an account. A free account connects every agent you use, and the tasks on this device move into it." },
+      { "id": "local_device", "title": "Your list on another device", "detail": "A free account syncs your list on two devices. When you sign in, the tasks on this device move into it." },
+      { "id": "local_share", "title": "Sharing starts with a free account", "detail": "A free account lets you join projects other people share. Plus lets you share your own." }
+    ]
+  },
   "fullApp": {
     "title": "Every plan has the full task app",
     "points": [
@@ -117,7 +131,7 @@
       "title": "Free",
       "icon": "plans.free",
       "priceLabel": "€0",
-      "detail": "The full task app on one device, with backup, every agent and 30 days of memory."
+      "detail": "The full task app on two devices, with backup, every agent and 30 days of memory."
     },
     {
       "id": "plus",
@@ -144,7 +158,7 @@
       "title": "Your list everywhere",
       "detail": "The same tasks on every device, updated as you type.",
       "rows": [
-        { "id": "devices", "label": "Devices", "limit": "devices", "featureId": "sync.backend", "cells": { "free": "1", "plus": "All your devices", "pro": "All your devices" } },
+        { "id": "devices", "label": "Devices", "limit": "devices", "featureId": "sync.backend", "cells": { "free": "2", "plus": "All your devices", "pro": "All your devices" } },
         { "id": "backup", "label": "Backup on our server", "featureId": "sync.backend", "cells": { "free": true, "plus": true, "pro": true } },
         { "id": "new_device", "label": "Move to a new device", "featureId": "sync.backend", "cells": { "free": true, "plus": true, "pro": true } },
         { "id": "beta", "label": "Early builds on TestFlight", "cells": { "free": false, "plus": true, "pro": true } }
@@ -175,7 +189,7 @@
   ],
   "limits": {
     "account": {
-      "devices": 1,
+      "devices": 2,
       "liveSync": true,
       "memoryDays": 30,
       "recentlyDeletedDays": 30,
@@ -212,14 +226,14 @@
     { "id": "own_ai", "title": "You pay your AI provider, not us", "detail": "Septena runs the sync server and the connector. When you connect Claude or another agent, its bill stays with that provider." }
   ],
   "upsells": [
-    { "id": "second_device", "plan": "plus", "title": "This device is not syncing", "detail": "A free account syncs one device. Plus syncs all of them. You can also move your free account to this device." },
-    { "id": "devices_full", "plan": "plus", "title": "Your free sync slot is in use", "detail": "A free account syncs one device. Plus syncs all of them, with a year of memory and 10 GB of files." },
+    { "id": "second_device", "plan": "plus", "title": "This device is not syncing", "detail": "A free account syncs two devices. Plus syncs all of them. You can also move one of your free slots to this device." },
+    { "id": "devices_full", "plan": "plus", "title": "Both free sync slots are in use", "detail": "A free account syncs two devices. Plus syncs all of them, with a year of memory and 10 GB of files." },
     { "id": "history_edge", "plan": "plus", "title": "Older items are hidden", "detail": "A free account remembers 30 days. Plus remembers a year, and Pro remembers everything. Nothing was deleted." },
     { "id": "file_elsewhere", "plan": "plus", "title": "This file is on another device", "detail": "Plus syncs files and images to all your devices." },
     { "id": "connector_cap", "plan": "plus", "title": "Daily agent change limit reached", "detail": "Agents on this account reached today's change limit. They can make changes again after midnight UTC." },
     { "id": "share_create", "plan": "plus", "title": "Sharing a project needs Plus", "detail": "Anyone can join a shared project for free. Plus lets you share with one person, and Pro with 10." },
     { "id": "share_people", "plan": "pro", "title": "You already share with one person", "detail": "Plus shares your projects with one person. Pro shares them with up to 10." },
-    { "id": "trial_end", "plan": "plus", "title": "Your 14 days of Pro have ended", "detail": "Your account is now a free account. One device keeps syncing. Your tasks on every device stay where they are." }
+    { "id": "trial_end", "plan": "plus", "title": "Your 14 days of Pro have ended", "detail": "Your account is now a free account. Two devices keep syncing. Your tasks on every device stay where they are." }
   ],
   "actions": {
     "subscribe": "Subscribe",

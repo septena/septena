@@ -43,6 +43,10 @@
         }
       }
     },
+    "2" : {
+      "comment" : "Generated from registry plans.outcomes.everywhere.rows.devices.cells.free. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "3" : {
       "comment" : "Generated from registry plans.outcomes.agents.rows.connected.cells.plus. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -4344,6 +4348,10 @@
       "comment" : "Generated from registry plans.upsells.agents_full.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "A free account lets you join projects other people share. Plus lets you share your own." : {
+      "comment" : "Generated from registry plans.noAccount.upsells.local_share.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "A free account remembers 30 days. Plus remembers a year, and Pro remembers everything. Nothing was deleted." : {
       "comment" : "Generated from registry plans.upsells.history_edge.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -4439,6 +4447,18 @@
           }
         }
       }
+    },
+    "A free account syncs two devices. Plus syncs all of them, with a year of memory and 10 GB of files." : {
+      "comment" : "Generated from registry plans.upsells.devices_full.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "A free account syncs two devices. Plus syncs all of them. You can also move one of your free slots to this device." : {
+      "comment" : "Generated from registry plans.upsells.second_device.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "A free account syncs your list on two devices. When you sign in, the tasks on this device move into it." : {
+      "comment" : "Generated from registry plans.noAccount.upsells.local_device.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "A quiet week on your list." : {
       "comment" : "Generated from registry surfaces.weeklyReflection.notes.quiet_week.text. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -6383,6 +6403,10 @@
       "comment" : "Generated from registry plans.upsells.connector_cap.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Agents work through a free account" : {
+      "comment" : "Generated from registry plans.noAccount.upsells.local_agent.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "AI & Agents" : {
       "comment" : "Generated from registry settings.desktopTabs.ai_agents.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -7336,6 +7360,10 @@
           }
         }
       }
+    },
+    "An agent reads and changes your list through the Septena server, so it needs an account. A free account connects every agent you use, and the tasks on this device move into it." : {
+      "comment" : "Generated from registry plans.noAccount.upsells.local_agent.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "An agent says this is done. Accept it or send it back." : {
       "comment" : "Generated from registry destinations.destinations.review.groups.finished.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -9377,6 +9405,10 @@
           }
         }
       }
+    },
+    "Both free sync slots are in use" : {
+      "comment" : "Generated from registry plans.upsells.devices_full.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Bring Back" : {
       "comment" : "Generated from registry actions.actions.task.bringBack.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -13287,6 +13319,10 @@
           }
         }
       }
+    },
+    "Create a free account" : {
+      "comment" : "Generated from registry plans.noAccount.action. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Create account" : {
       "comment" : "Generated from registry surfaces.firstRun.steps.welcome.primary.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -19093,6 +19129,14 @@
     },
     "Free on one device. Starts with 14 days of Plus across all your devices, no card needed." : {
       "comment" : "Generated from registry surfaces.firstRun.steps.create.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Free on two devices. Every new account starts with 14 days of Pro, and you do not need a card." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.create.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Free on two devices. Plus on all of them." : {
+      "comment" : "Generated from registry plans.headline. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Friday" : {
@@ -38318,6 +38362,10 @@
         }
       }
     },
+    "Sharing starts with a free account" : {
+      "comment" : "Generated from registry plans.noAccount.upsells.local_share.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Sharp" : {
       "localizations" : {
         "nl" : {
@@ -39280,6 +39328,10 @@
           }
         }
       }
+    },
+    "Sign in on another device and watch your list stay in sync. A free account covers two devices." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.2.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Sign in on another device during your 14-day Plus trial to see your list stay in sync everywhere." : {
       "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.2.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -40690,12 +40742,20 @@
         }
       }
     },
+    "Start on one device without an account. A free account syncs two devices and adds every agent, backup and 30 days of memory. Plus covers all your devices, a year of memory, synced files and sharing with one person." : {
+      "comment" : "Generated from registry plans.subhead. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Start over" : {
       "comment" : "Generated from registry settings.copy.import_sources.startOver.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Start testing" : {
       "comment" : "Generated from registry surfaces.firstRun.steps.beta.primary.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Start without an account" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.welcome.links.0.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "started waiting %@" : {
@@ -43347,6 +43407,14 @@
           }
         }
       }
+    },
+    "The full task app on this device. It works offline, and your tasks never leave the device." : {
+      "comment" : "Generated from registry plans.noAccount.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "The full task app on two devices, with backup, every agent and 30 days of memory." : {
+      "comment" : "Generated from registry plans.cards.free.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "The image must be 5 MB or smaller." : {
       "comment" : "Generated from registry surfaces.support.copy.screenshotTooLarge.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -48229,6 +48297,10 @@
       "comment" : "Generated from registry plans.paywall.youGet. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Without an account" : {
+      "comment" : "Generated from registry plans.noAccount.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Work" : {
       "comment" : "Generated from registry settings.copy.ai_explainer.workTitle.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -48602,6 +48674,10 @@
       "extractionState" : "manual"
     },
     "You can sign in on another device at any time. A free account syncs one device at a time." : {
+      "comment" : "Generated from registry settings.copy.access_devices.addDeviceFreeFooter.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "You can sign in on another device at any time. A free account syncs two devices at a time." : {
       "comment" : "Generated from registry settings.copy.access_devices.addDeviceFreeFooter.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
@@ -49308,6 +49384,10 @@
         }
       }
     },
+    "Your account is now a free account. Two devices keep syncing. Your tasks on every device stay where they are." : {
+      "comment" : "Generated from registry plans.upsells.trial_end.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Your agent asks" : {
       "comment" : "Generated from registry surfaces.taskPage.blocks.taskPage.conversation.askKicker. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -49832,6 +49912,10 @@
       "comment" : "Generated from registry settings.copy.sync_account_status.freeSyncFooter.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Your free account syncs two devices. Plus syncs all of your devices." : {
+      "comment" : "Generated from registry settings.copy.sync_account_status.freeSyncFooter.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Your free sync slot is in use" : {
       "comment" : "Generated from registry plans.upsells.devices_full.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -49880,6 +49964,10 @@
     },
     "Your list on all your devices, updated as you type." : {
       "comment" : "Generated from registry plans.benefits.plus.devices.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Your list on another device" : {
+      "comment" : "Generated from registry plans.noAccount.upsells.local_device.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Your list on every device, updated live." : {

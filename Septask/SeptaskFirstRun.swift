@@ -6,8 +6,10 @@ import UIKit
 
 // The first run (#814, reworked 2026-11-29): a welcome with two ways in,
 // Create account and Sign in, each opening its account step with every
-// sign-in method in place. Septena needs an account, so the welcome has no
-// skip. After sign-in an invited beta tester sees the beta screen, an account
+// sign-in method in place. ADR 0077 (2026-12-04) reverses the 11-29 rule
+// "Septena needs an account; the welcome has no skip": the welcome gets a
+// third way in, "Start without an account" (`startLocal`). It ships on web
+// first; this platform adds it after mz approves the web version (#1227). After sign-in an invited beta tester sees the beta screen, an account
 // that already exists sees "Welcome back", and a new account goes to Today.
 // Every step, its copy, its icons, its platforms and what each button does
 // come from `registry/surfaces.json` (`firstRun`, generated as
@@ -496,6 +498,10 @@ struct SeptaskFirstRunView: View {
       copiedAction = action
     case .copy:
       // Only a choice row carries the text to copy (`run(_:)`).
+      break
+    case .startLocal:
+      // Local mode (ADR 0077) ships on web first. The generator leaves the
+      // link out of the Apple registry until this platform runs it (#1227).
       break
     }
   }

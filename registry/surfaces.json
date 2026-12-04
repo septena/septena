@@ -617,14 +617,23 @@
         "secondary": {
           "title": "Sign in",
           "action": "showSignIn"
-        }
+        },
+        "links": [
+          {
+            "title": "Start without an account",
+            "action": "startLocal",
+            "platforms": [
+              "web"
+            ]
+          }
+        ]
       },
       {
         "id": "create",
         "kind": "createAccount",
         "icon": "onboarding.account",
         "title": "Create your account",
-        "body": "Free on one device. Starts with 14 days of Plus across all your devices, no card needed.",
+        "body": "Free on two devices. Every new account starts with 14 days of Pro, and you do not need a card.",
         "skipWhen": "signedIn",
         "links": [
           {
@@ -760,7 +769,7 @@
         {
           "key": "devices",
           "title": "Try Septena on a second device",
-          "detail": "Sign in on another device during your 14-day Plus trial to see your list stay in sync everywhere."
+          "detail": "Sign in on another device and watch your list stay in sync. A free account covers two devices."
         },
         {
           "key": "import",
