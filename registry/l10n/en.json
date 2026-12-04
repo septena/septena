@@ -728,7 +728,8 @@
   "Assign To": {
     "text": "Assign To",
     "paths": [
-      "actions.contextMenus.task.row.assign.title"
+      "actions.contextMenus.task.row.assign.title",
+      "actions.contextMenus.task.rowGrouped.assign.title"
     ]
   },
   "Attach a file once and it opens on every device.": {
@@ -3052,6 +3053,12 @@
       "surfaces.taskDetail.repeatUnits.2.title"
     ]
   },
+  "More": {
+    "text": "More",
+    "paths": [
+      "actions.contextMenus.task.rowGrouped.more.title"
+    ]
+  },
   "Most answers are in Help.": {
     "text": "Most answers are in Help.",
     "paths": [
@@ -3063,7 +3070,8 @@
     "paths": [
       "actions.actions.task.move.shortTitle",
       "actions.actions.project.move.shortTitle",
-      "actions.contextMenus.task.row.move.title"
+      "actions.contextMenus.task.row.move.title",
+      "actions.contextMenus.task.rowGrouped.move.title"
     ]
   },
   "Move Down": {
@@ -4747,6 +4755,12 @@
     "text": "Septena works with Siri and the Shortcuts app. Ask Siri to add a task, or build a shortcut that adds, completes or shows your tasks.",
     "paths": [
       "settings.pages.shortcuts.sections.actions.items.0.detail"
+    ]
+  },
+  "Set": {
+    "text": "Set",
+    "paths": [
+      "actions.contextMenus.task.rowGrouped.set.title"
     ]
   },
   "Set up Septena for me using https://septena.app/agents.md": {

@@ -5,7 +5,7 @@
 // return. It writes no section order of its own. Apple and Android read the
 // same lists (`RegistrySurfaces.taskPageBlocks`, `RegistryCatalog.taskPageBlocks`).
 
-import { CAPABILITIES, SURFACES_CATALOG, registryText } from "./generated/registries.ts";
+import { ACTIONS_CATALOG, CAPABILITIES, SURFACES_CATALOG, registryText } from "./generated/registries.ts";
 import type { TaskRefRow } from "./types.ts";
 
 export type TaskPageDepth = "inline" | "page" | "review";
@@ -57,6 +57,23 @@ export const WEB_TASK_ATTRIBUTE_IDS: readonly TaskAttributeId[] = [
   "tags",
 ];
 
+/**
+ * The attributes the web quick editor has a control for (docs/TASK_DISCLOSURE_SPEC.md):
+ * icons, folded rows and ⋯ items. Paste is a composer chip; History is page only.
+ */
+export const WEB_INLINE_ATTRIBUTE_IDS: readonly TaskAttributeId[] = [
+  "when",
+  "deadline",
+  "reminder",
+  "repeat",
+  "star",
+  "list",
+  "tags",
+  "checklist",
+  "attachments",
+  "discuss",
+];
+
 const PLATFORM = "web";
 
 function capabilityStatus(featureId: string, platform: string): string | undefined {
@@ -76,10 +93,14 @@ export function taskPageBlocks(
   renders: readonly TaskPageBlockKind[] = WEB_TASK_PAGE_KINDS,
   platform = PLATFORM,
   conversationStarted = false,
+  shownKinds: ReadonlySet<TaskPageBlockKind> | null = null,
 ): TaskPageBlock[] {
   const shown = SURFACES_CATALOG.taskPage.blocks
     .filter((b) => (b.depths as readonly string[]).includes(depth))
-    .filter((b) => depth !== "inline" || !("inlineWhenStarted" in b && b.inlineWhenStarted === true) || conversationStarted)
+    .filter((b) => depth !== "inline" || !("inlineWhenStarted" in b && b.inlineWhenStarted === true) || conversationStarted || shownKinds?.has(b.kind))
+    // docs/TASK_DISCLOSURE_SPEC.md: inline, an `inlineWhenSet` block shows only
+    // when it has content or the person opened it (`shownKinds`). null: no filter.
+    .filter((b) => depth !== "inline" || !("inlineWhenSet" in b && b.inlineWhenSet === true) || shownKinds === null || shownKinds.has(b.kind))
     .filter((b) => capabilityStatus(b.featureId, platform) !== "not_applicable")
     .filter((b) => renders.includes(b.kind))
     .map((b) => {
@@ -116,6 +137,63 @@ export function taskPageAttributes(
 ): TaskPageAttribute[] {
   return SURFACES_CATALOG.taskAttributes
     .filter((a) => renders.includes(a.id))
+    .filter((a) => capabilityStatus(a.featureId, platform) !== "not_applicable")
+    .map((a) => ({ id: a.id, label: registryText(a.label, lang), icon: a.icon, featureId: a.featureId }));
+}
+
+export type TaskAttributeInlineTier = "field" | "icon" | "folded" | "more" | "page";
+
+function attributeEntry(id: TaskAttributeId): Record<string, unknown> | undefined {
+  return SURFACES_CATALOG.taskAttributes.find((a) => a.id === id) as Record<string, unknown> | undefined;
+}
+
+/** Where an attribute sits in the quick editor when it has no value (docs/TASK_DISCLOSURE_SPEC.md). */
+export function inlineTier(id: TaskAttributeId): TaskAttributeInlineTier {
+  return (attributeEntry(id)?.inline as TaskAttributeInlineTier | undefined) ?? "page";
+}
+
+/** The attribute whose picker holds this one (Deadline and Remind fold into When), or null. */
+export function foldsInto(id: TaskAttributeId): TaskAttributeId | null {
+  return (attributeEntry(id)?.foldsInto as TaskAttributeId | undefined) ?? null;
+}
+
+/**
+ * The attributes of one inline tier, in registry order, that this platform
+ * renders (`renders`) and that ship here. Labels localized.
+ */
+export function inlineAttributes(
+  tier: TaskAttributeInlineTier,
+  lang = "en",
+  renders: readonly TaskAttributeId[] = WEB_INLINE_ATTRIBUTE_IDS,
+  platform = PLATFORM,
+): TaskPageAttribute[] {
+  return SURFACES_CATALOG.taskAttributes
+    .filter((a) => inlineTier(a.id) === tier && renders.includes(a.id))
+    .filter((a) => capabilityStatus(a.featureId, platform) !== "not_applicable")
+    .map((a) => ({ id: a.id, label: registryText(a.label, lang), icon: a.icon, featureId: a.featureId }));
+}
+
+/**
+ * The attributes folded into `host`, in registry order. Labels localized.
+ * `withoutBoardRows`: leave out the ones the When picker already has a
+ * `taskDateBoard` row for (Repeat), so the picker adds rows only for the rest.
+ */
+export function foldedAttributes(
+  host: TaskAttributeId,
+  lang = "en",
+  withoutBoardRows = false,
+  renders: readonly TaskAttributeId[] = WEB_INLINE_ATTRIBUTE_IDS,
+  platform = PLATFORM,
+): TaskPageAttribute[] {
+  const actions = ACTIONS_CATALOG.actions as unknown as Record<string, { opensAttribute?: string }>;
+  const boardOwned = new Set(
+    (SURFACES_CATALOG.taskDateBoard.rows as unknown as readonly { action?: string }[])
+      .map((r) => (r.action ? actions[r.action]?.opensAttribute : undefined))
+      .filter((id): id is string => typeof id === "string"),
+  );
+  return SURFACES_CATALOG.taskAttributes
+    .filter((a) => foldsInto(a.id) === host && renders.includes(a.id))
+    .filter((a) => !withoutBoardRows || !boardOwned.has(a.id))
     .filter((a) => capabilityStatus(a.featureId, platform) !== "not_applicable")
     .map((a) => ({ id: a.id, label: registryText(a.label, lang), icon: a.icon, featureId: a.featureId }));
 }

@@ -37,7 +37,7 @@ import {
   Upload,
   X,
 } from "lucide-react";
-import { attributeLabel } from "@/lib/dateBoard";
+import { attributeLabel, dayValueLabel } from "@/lib/dateBoard";
 import { PROPOSAL_ACCEPT, isProposalBox, observeProposalBox } from "@/lib/proposalAccept";
 import { ACTIONS_CATALOG, DESIGN_TOKENS, PLAN_UI, registryText } from "@/lib/generated/registries";
 import { ApiError } from "@/lib/api/client";
@@ -51,6 +51,8 @@ import {
 import { agentStageTitle } from "@/lib/destinations";
 import { COMPLETION_MOTION } from "@/lib/settle";
 import {
+  foldedAttributes,
+  inlineAttributes,
   orderTaskRefs,
   referencePlaceholder,
   taskAttributeLabel,
@@ -58,8 +60,10 @@ import {
   taskPageBlockText,
   taskPageBlocks,
   taskPageDepth,
+  type TaskAttributeId,
   type TaskPageAttribute,
   type TaskPageBlock,
+  type TaskPageBlockKind,
 } from "@/lib/taskPage";
 import { trackedLink } from "@/lib/tracked";
 import { assigneeLabel, sharedWaitingTarget, sharingCopy, waitingLabel, waitingName } from "@/lib/waiting";
@@ -81,7 +85,9 @@ import { openQuestionTurn as findOpenQuestionTurn, turnAnswers, turnQuestions, a
 import { relativeAgo } from "@/lib/reviewRow";
 import { InlinePlanUpsell } from "./PlanLanguage";
 import { QuestionCard } from "./QuestionCard";
-import { DateBoardButton } from "./DateBoard";
+import { DateBoardButton, DateBoardPopover, anchorOf, type DateBoardAnchor, type FoldedBoardRow } from "./DateBoard";
+import { ContextMenu, type ContextMenuEntry, type ContextMenuState } from "./ContextMenu";
+import { formatShortcutKeycaps } from "./KeyboardShortcutsModal";
 import { RegistryIcon } from "./RegistryIcon";
 import { LeaveChip, leaveRowAttrs, type RowLeave } from "./LeaveChip";
 import { SymbolMotion } from "@/components/SymbolMotion";
@@ -221,6 +227,28 @@ export interface TaskRowItemProps {
   onRestoreDeleted?: () => void;
   onCancelTask: () => void;
   onDelete: () => void;
+  /**
+   * The row menu's Set ▸ and More ▸ items open the quick editor at one control
+   * (docs/TASK_DISCLOSURE_SPEC.md): an attribute, or the references block.
+   */
+  revealAttribute?: InlineReveal | null;
+  onRevealConsumed?: () => void;
+}
+
+/** What the quick editor can open on request: an attribute's control, or the references block. */
+export type InlineReveal = TaskAttributeId | "references";
+
+/** A registry shortcut as Mac keycaps ("⇧⌘D"), the form the web menus show. */
+function actionShortcut(actionId: string): string | undefined {
+  const sc = (ACTIONS_CATALOG.actions as unknown as Record<string, { shortcut?: { key: string; modifiers: readonly string[] } }>)[actionId]?.shortcut;
+  return sc ? formatShortcutKeycaps(sc, true).join("") : undefined;
+}
+
+/** The action that opens an attribute (`opensAttribute`), or Toggle Star for Star. */
+function attributeAction(id: TaskAttributeId): string | undefined {
+  if (id === "star") return "task.toggleStar";
+  const actions = ACTIONS_CATALOG.actions as unknown as Record<string, { opensAttribute?: string }>;
+  return Object.keys(actions).find((key) => actions[key].opensAttribute === id);
 }
 
 function formatBytes(n: number): string {
@@ -559,6 +587,15 @@ export function TaskDetailEditor({
   const [answerMenuOpen, setAnswerMenuOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const repeatSelectRef = useRef<HTMLSelectElement | null>(null);
+  const checklistInputRef = useRef<HTMLInputElement | null>(null);
+  // Inline disclosure (docs/TASK_DISCLOSURE_SPEC.md): blocks the person opened,
+  // the one attribute control open under the bar, the When or Deadline picker,
+  // and the ⋯ menu.
+  const [revealed, setRevealed] = useState<ReadonlySet<TaskPageBlockKind>>(new Set());
+  const [openPanel, setOpenPanel] = useState<TaskAttributeId | null>(null);
+  const [board, setBoard] = useState<{ attribute: "when" | "deadline"; anchor: DateBoardAnchor } | null>(null);
+  const [moreMenu, setMoreMenu] = useState<ContextMenuState | null>(null);
+  const [pending, setPending] = useState<"checklist" | "file" | "repeat" | null>(null);
 
   useEffect(() => {
     setTitleDraft(task.title);
@@ -572,7 +609,69 @@ export function TaskDetailEditor({
   useEffect(() => {
     setEditRequested(false);
     setAnswerMenuOpen(false);
+    setRevealed(new Set());
+    setOpenPanel(null);
+    setBoard(null);
+    setMoreMenu(null);
   }, [task.id]);
+
+  // A control the person asked for draws on the next render; focus or open it then.
+  useEffect(() => {
+    if (pending === "checklist") checklistInputRef.current?.focus();
+    else if (pending === "file") fileInputRef.current?.click();
+    else if (pending === "repeat") openRepeatSelect(repeatSelectRef.current);
+    if (pending) setPending(null);
+  }, [pending]);
+
+  const revealBlock = (kind: TaskPageBlockKind) =>
+    setRevealed((prev) => (prev.has(kind) ? prev : new Set([...prev, kind])));
+
+  /** Opens one attribute's control in the quick editor. `anchor`: where a picker hangs from. */
+  const revealAttribute = (id: InlineReveal, anchor?: DateBoardAnchor) => {
+    switch (id) {
+      case "when":
+      case "deadline":
+        if (anchor) setBoard({ attribute: id, anchor });
+        break;
+      case "checklist":
+        revealBlock("checklist");
+        setPending("checklist");
+        break;
+      case "attachments":
+        revealBlock("attachments");
+        setPending("file");
+        break;
+      case "discuss":
+        revealBlock("conversation");
+        break;
+      case "references":
+        revealBlock("references");
+        break;
+      case "star":
+        props.onToggleStar();
+        break;
+      case "repeat":
+        setOpenPanel("repeat");
+        setPending("repeat");
+        break;
+      case "tags":
+      case "list":
+      case "reminder":
+        setOpenPanel((open) => (open === id ? null : id));
+        break;
+      default:
+        break;
+    }
+  };
+
+  // The row menu's Set ▸ and More ▸ items (SeptenaApp) open the editor at a control.
+  const requestedReveal = props.revealAttribute ?? null;
+  useEffect(() => {
+    if (!requestedReveal) return;
+    revealAttribute(requestedReveal);
+    props.onRevealConsumed?.();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requestedReveal]);
 
   useEffect(() => {
     if (isPageMode && showHistory && historyPage === null) {
@@ -670,7 +769,13 @@ export function TaskDetailEditor({
   const threadTurns = openQuestionTurn ? turns.filter((t) => t.seq !== openQuestionTurn.seq) : turns;
   // The quick view shows the conversation once it has started (registry
   // `inlineWhenStarted`), so an agent's question or hand-off reads in place.
-  const blocks = taskPageBlocks(depth, lang, undefined, undefined, Boolean(convoState?.hasStarted));
+  // Inline, a checklist, attachments or references block shows when it has
+  // content or the person opened it (registry `inlineWhenSet`).
+  const shownKinds = new Set<TaskPageBlockKind>(revealed);
+  if (checklistItems.length > 0) shownKinds.add("checklist");
+  if (attachments.length > 0 || uploading || uploadError || fileUpsellId) shownKinds.add("attachments");
+  if (taskRefs.length > 0) shownKinds.add("references");
+  const blocks = taskPageBlocks(depth, lang, undefined, undefined, Boolean(convoState?.hasStarted), depth === "inline" ? shownKinds : null);
   const attributes = taskPageAttributes(lang);
   const hasHistoryBlock = blocks.some((b) => b.kind === "history");
   const orderedRefs = orderTaskRefs(taskRefs);
@@ -864,7 +969,7 @@ export function TaskDetailEditor({
         );
       case "tags":
         return (
-          <div title={attribute.label} className="flex w-full flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
+          <div title={attribute.label} className="flex w-full flex-wrap items-center gap-1.5 text-xs">
             <Tag className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
             {allTags.map((t) => {
               const active = taskTagIds.includes(t.id);
@@ -905,6 +1010,259 @@ export function TaskDetailEditor({
       default:
         return null;
     }
+  };
+
+  const isInline = depth === "inline";
+  const pillClass =
+    "inline-flex items-center gap-1 rounded-lg bg-[var(--bg-hover)] px-2 py-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]";
+  const iconButtonClass =
+    "rounded-md p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]";
+
+  /** The When picker's rows for Deadline and Remind (registry `foldsInto: "when"`). */
+  const foldedRows = (anchor: DateBoardAnchor): FoldedBoardRow[] =>
+    foldedAttributes("when", lang, true).map((attribute) => {
+      if (attribute.id === "deadline") {
+        return {
+          id: attribute.id,
+          icon: attribute.icon,
+          label: attribute.label,
+          value: task.deadline ? dayValueLabel(task.deadline, props.todayYMD, lang) : null,
+          red: membership.deadlineRed,
+          onActivate: () => setBoard({ attribute: "deadline", anchor }),
+        };
+      }
+      return {
+        id: attribute.id,
+        icon: attribute.icon,
+        label: attribute.label,
+        value:
+          attribute.id === "reminder" && task.reminderAt
+            ? new Date(task.reminderAt).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" })
+            : null,
+        onActivate: () => {
+          setBoard(null);
+          revealAttribute(attribute.id);
+        },
+      };
+    });
+
+  /** The quick editor's ⋯ menu: folded and ⋯ attributes, then the task actions the page footer holds. */
+  const openMoreMenu = (button: HTMLElement) => {
+    const anchor = anchorOf(button);
+    const rect = button.getBoundingClientRect();
+    const star = ACTIONS_CATALOG.actions["task.toggleStar"];
+    const items: ContextMenuEntry[] = [...foldedAttributes("when", lang), ...inlineAttributes("more", lang)].map((attribute) => {
+      const actionId = attributeAction(attribute.id);
+      return {
+        kind: "item" as const,
+        label:
+          attribute.id === "star"
+            ? registryText(task.starred ? star.removeTitle : star.addTitle, lang)
+            : attribute.label,
+        icon: attribute.icon,
+        shortcut: actionId ? actionShortcut(actionId) : undefined,
+        onSelect: () => revealAttribute(attribute.id, anchor),
+      };
+    });
+    const open = !isDone && !isCancelled;
+    items.push({ kind: "divider" });
+    if (open && props.onWaitingOn && (!editorWaitingLabel || Boolean(waitingName(task)))) {
+      items.push({
+        kind: "item",
+        label: registryText(ACTIONS_CATALOG.actions["task.waitingOn"].title, lang),
+        icon: "action.waiting",
+        onSelect: props.onWaitingOn,
+      });
+    }
+    if (open && props.projectShare && props.onAssignMember) {
+      const share = props.projectShare;
+      items.push({
+        kind: "submenu",
+        label: registryText(
+          (ACTIONS_CATALOG.contextMenus["task.rowGrouped"] as unknown as readonly { id?: string; title?: string }[]).find(
+            (i) => i.id === "assign",
+          )?.title ?? "Assign To",
+          lang,
+        ),
+        icon: "action.assign",
+        items: [
+          ...share.members.map((m) => ({
+            kind: "item" as const,
+            label: m.id === share.me ? sharingCopy("you", lang) : m.name,
+            checked: task.assignedTo === m.id,
+            onSelect: () => props.onAssignMember?.(m.id),
+          })),
+          { kind: "divider" as const },
+          {
+            kind: "item" as const,
+            label: sharingCopy("nobody", lang),
+            checked: !task.assignedTo,
+            onSelect: () => props.onAssignMember?.(null),
+          },
+        ],
+      });
+    }
+    items.push(
+      {
+        kind: "item",
+        label: registryText(ACTIONS_CATALOG.actions["task.duplicate"].title, lang),
+        icon: "action.duplicate",
+        shortcut: actionShortcut("task.duplicate"),
+        onSelect: props.onDuplicate,
+      },
+      {
+        kind: "item",
+        label: registryText(ACTIONS_CATALOG.actions["task.share"].title, lang),
+        icon: "action.share",
+        onSelect: props.onShare,
+      },
+    );
+    if (props.onOpenTaskPage) {
+      items.push(
+        { kind: "divider" },
+        {
+          kind: "item",
+          label: registryText(ACTIONS_CATALOG.actions["task.open"].title, lang),
+          icon: "action.open",
+          onSelect: props.onOpenTaskPage,
+        },
+      );
+    }
+    items.push({ kind: "divider" });
+    if (open) {
+      items.push({
+        kind: "item",
+        label: registryText(ACTIONS_CATALOG.actions["task.cancel"].title, lang),
+        icon: "action.cancel",
+        shortcut: actionShortcut("task.cancel"),
+        onSelect: props.onCancelTask,
+      });
+    }
+    items.push({
+      kind: "item",
+      label: registryText(ACTIONS_CATALOG.actions["task.delete"].title, lang),
+      icon: "action.delete",
+      shortcut: actionShortcut("task.delete"),
+      destructive: true,
+      onSelect: props.onDelete,
+    });
+    setMoreMenu({ x: rect.left, y: rect.bottom + 4, items });
+  };
+
+  /**
+   * The quick editor's attribute bar (docs/TASK_DISCLOSURE_SPEC.md): a pill for
+   * each value that is set, then the inline icons and ⋯. A set value never
+   * hides; an empty one is an icon or a ⋯ item, never a pill.
+   */
+  const renderInlineBar = () => {
+    const whenValue = whenDay(task, props.todayYMD);
+    const hasTimeValue = Boolean(whenValue || task.deadline || task.reminderAt || task.recurrenceUnit);
+    const container = task.project
+      ? projects.find((p) => p.id === task.project)?.title
+      : task.area
+        ? areas.find((a) => a.id === task.area)?.title
+        : null;
+    const taskTags = allTags.filter((t) => taskTagIds.includes(t.id));
+    const panel = openPanel ? attributes.find((a) => a.id === openPanel) : undefined;
+    return (
+      <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3 text-xs">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {hasTimeValue && (
+            <button
+              type="button"
+              title={attributeLabel("when", lang)}
+              aria-haspopup="dialog"
+              onClick={(e) => setBoard({ attribute: "when", anchor: anchorOf(e.currentTarget) })}
+              className={pillClass}
+            >
+              {whenValue && (
+                <>
+                  {isToday ? (
+                    <Sun className="h-3.5 w-3.5" style={{ color: todayColor }} />
+                  ) : (
+                    <RegistryIcon token="action.when" className="h-3.5 w-3.5" />
+                  )}
+                  <span className="text-[var(--text-primary)]">{dayValueLabel(whenValue, props.todayYMD, lang)}</span>
+                </>
+              )}
+              {task.startTime && <span className="font-mono-tabular text-[var(--text-primary)]">{task.startTime}</span>}
+              {task.deadline && (
+                <>
+                  <Flag className={`h-3.5 w-3.5 ${whenValue ? "ml-1" : ""}`} />
+                  <span
+                    className={`font-mono-tabular ${membership.deadlineRed ? "text-[var(--overdue-red)]" : "text-[var(--text-primary)]"}`}
+                  >
+                    {dayValueLabel(task.deadline, props.todayYMD, lang)}
+                  </span>
+                </>
+              )}
+              {task.reminderAt && <Bell className="ml-1 h-3.5 w-3.5" aria-label={attributeLabel("reminder", lang)} />}
+              {task.recurrenceUnit && <Repeat className="ml-1 h-3.5 w-3.5" aria-label={attributeLabel("repeat", lang)} />}
+            </button>
+          )}
+          {container && (
+            <button type="button" title={attributeLabel("list", lang)} onClick={() => revealAttribute("list")} className={pillClass}>
+              <RegistryIcon token="action.move" className="h-3.5 w-3.5" />
+              <span className="max-w-[160px] truncate text-[var(--text-primary)]">{container}</span>
+            </button>
+          )}
+          {taskTags.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              title={attributeLabel("tags", lang)}
+              onClick={() => revealAttribute("tags")}
+              className="rounded-full bg-[var(--bg-hover)] px-2 py-0.5 text-[var(--text-primary)] hover:bg-[var(--bg-selected)]"
+            >
+              {t.name}
+            </button>
+          ))}
+          {task.starred && (
+            <button
+              type="button"
+              title={registryText(ACTIONS_CATALOG.actions["task.toggleStar"].removeTitle, lang)}
+              onClick={props.onToggleStar}
+              className={iconButtonClass}
+            >
+              <SymbolMotion moment="star" value>
+                <Star className="h-3.5 w-3.5" style={{ color: "var(--today-gold)", fill: "var(--today-gold)" }} />
+              </SymbolMotion>
+            </button>
+          )}
+          <span className="ml-auto flex items-center gap-0.5">
+            {inlineAttributes("icon", lang).map((attribute) => (
+              <button
+                key={attribute.id}
+                type="button"
+                title={attribute.label}
+                aria-label={attribute.label}
+                aria-pressed={
+                  attribute.id === "tags" ? openPanel === "tags" : attribute.id === "discuss" ? revealed.has("conversation") : undefined
+                }
+                onClick={(e) => revealAttribute(attribute.id, anchorOf(e.currentTarget))}
+                className={iconButtonClass}
+              >
+                <RegistryIcon token={attribute.icon} className="h-3.5 w-3.5" />
+              </button>
+            ))}
+            <button
+              type="button"
+              title={registryText("More", lang)}
+              aria-label={registryText("More", lang)}
+              aria-haspopup="menu"
+              onClick={(e) => {
+                e.stopPropagation();
+                openMoreMenu(e.currentTarget);
+              }}
+              className={iconButtonClass}
+            >
+              <MoreHorizontal className="h-3.5 w-3.5" />
+            </button>
+          </span>
+        </div>
+        {panel && <div className="flex flex-wrap items-center gap-2">{renderAttribute(panel)}</div>}
+      </div>
+    );
   };
 
   const renderBlock = (block: TaskPageBlock) => {
@@ -974,6 +1332,7 @@ export function TaskDetailEditor({
               className="min-w-0 flex-1 bg-transparent text-[15px] font-medium text-[var(--text-primary)] outline-none"
               placeholder="Task title"
             />
+            {!isInline && (
             <button
               type="button"
               onClick={props.onToggleStar}
@@ -987,6 +1346,7 @@ export function TaskDetailEditor({
                 />
               </SymbolMotion>
             </button>
+            )}
             {!isPageMode && props.onOpenTaskPage && (
               <button
                 type="button"
@@ -1027,10 +1387,16 @@ export function TaskDetailEditor({
           />
         );
       case "attributes":
+        if (isInline) return renderInlineBar();
+        // The page lists every attribute as a row, set or not: it is where the
+        // quick editor's hidden attributes are found (docs/TASK_DISCLOSURE_SPEC.md).
         return (
-          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--border-subtle)] pt-3 text-xs">
+          <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3 text-xs">
             {attributes.map((attribute) => (
-              <Fragment key={attribute.id}>{renderAttribute(attribute)}</Fragment>
+              <div key={attribute.id} className="flex items-start gap-3">
+                <span className="w-20 shrink-0 pt-1 text-[var(--text-secondary)]">{attribute.label}</span>
+                <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">{renderAttribute(attribute)}</div>
+              </div>
             ))}
           </div>
         );
@@ -1078,6 +1444,7 @@ export function TaskDetailEditor({
             >
               <Plus className="h-3.5 w-3.5 text-[var(--text-secondary)]" />
               <input
+                ref={checklistInputRef}
                 type="text"
                 value={newCheckItem}
                 onChange={(e) => setNewCheckItem(e.target.value)}
@@ -1558,6 +1925,31 @@ export function TaskDetailEditor({
             <Fragment key={block.id}>{renderBlock(block)}</Fragment>
           ))}
 
+          {board && (
+            <DateBoardPopover
+              key={board.attribute}
+              attribute={board.attribute}
+              anchor={board.anchor}
+              value={board.attribute === "when" ? whenDay(task, props.todayYMD) : (task.deadline ?? null)}
+              today={props.todayYMD}
+              lang={lang}
+              {...(board.attribute === "when"
+                ? {
+                    startTime: task.startTime,
+                    durationMinutes: task.durationMinutes,
+                    repeatTitle: repeatTitle(task, lang),
+                    onTimeSlotChange: props.onSetTimeSlot,
+                    onRepeat: () => revealAttribute("repeat"),
+                    folded: foldedRows(board.anchor),
+                  }
+                : {})}
+              onPick={board.attribute === "when" ? props.onSetScheduled : props.onSetDeadline}
+              onClear={() => (board.attribute === "when" ? props.onSetScheduled(null) : props.onSetDeadline(null))}
+              onClose={() => setBoard(null)}
+            />
+          )}
+          <ContextMenu menu={moreMenu} onClose={() => setMoreMenu(null)} />
+
           {/* Footer actions: none on the Answer page (ADR 0071 §2). */}
           <div hidden={isAnswerPage} className="flex flex-wrap items-center gap-1.5 border-t border-[var(--border-subtle)] pt-2.5 text-xs">
             {hasHistoryBlock && (
@@ -1576,6 +1968,9 @@ export function TaskDetailEditor({
                 {taskAttributeLabel("history", lang)}
               </button>
             )}
+            {/* The quick editor keeps these in its ⋯ menu (docs/TASK_DISCLOSURE_SPEC.md). */}
+            {!isInline && (
+            <>
             <button
               type="button"
               onClick={props.onDuplicate}
@@ -1605,6 +2000,8 @@ export function TaskDetailEditor({
                 </span>
               </button>
             )}
+            </>
+            )}
             {!isDone && !isCancelled && editorWaitingLabel && props.onGotItBack && (
               <button
                 type="button"
@@ -1614,7 +2011,7 @@ export function TaskDetailEditor({
                 {registryText(ACTIONS_CATALOG.actions["task.gotItBack"].title, props.lang)}
               </button>
             )}
-            {!isDone && !isCancelled && props.projectShare && props.onAssignMember && (
+            {!isInline && !isDone && !isCancelled && props.projectShare && props.onAssignMember && (
               <label className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]">
                 <RegistryIcon token="action.assign" className="h-3.5 w-3.5 shrink-0" />
                 <select
@@ -1634,7 +2031,7 @@ export function TaskDetailEditor({
             )}
 
             <div className="ml-auto flex items-center gap-1.5">
-              {!isCancelled && !isDone && (
+              {!isInline && !isCancelled && !isDone && (
                 <button
                   type="button"
                   onClick={props.onCancelTask}
@@ -1643,6 +2040,7 @@ export function TaskDetailEditor({
                   Cancel task
                 </button>
               )}
+              {!isInline && (
               <button
                 type="button"
                 onClick={props.onDelete}
@@ -1651,6 +2049,7 @@ export function TaskDetailEditor({
                 <Trash2 className="h-3.5 w-3.5" />
                 Delete
               </button>
+              )}
               {!isPageMode && props.onCollapse && (
                 <button
                   type="button"

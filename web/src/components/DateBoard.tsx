@@ -36,6 +36,7 @@ import {
 } from "@/lib/dateBoard";
 import { registryText } from "@/lib/generated/registries";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
+import { RegistryIcon } from "./RegistryIcon";
 
 /** The Lucide names that the date rows and pills use in `registry/icons.json`. */
 const LUCIDE: Record<string, LucideIcon> = {
@@ -72,7 +73,27 @@ export interface DateBoardProps {
   onRepeat?: () => void;
   /** When only. The Add time row hides without a handler. */
   onTimeSlotChange?: (startTime: string | null, durationMinutes: number | null) => void;
+  /**
+   * When only: the attributes folded into the When picker that have no
+   * `taskDateBoard` row of their own (Deadline, Remind; registry `foldsInto`,
+   * docs/TASK_DISCLOSURE_SPEC.md). Each is one row in the refine group.
+   */
+  folded?: readonly FoldedBoardRow[];
 }
+
+/** One folded attribute's row: its registry icon, label and value. Activating it hands over to its own control. */
+export interface FoldedBoardRow {
+  id: string;
+  icon: string;
+  label: string;
+  value?: string | null;
+  red?: boolean;
+  onActivate: () => void;
+}
+
+type BoardRow =
+  | (ReturnType<typeof dateBoardRows>[number] & { folded?: undefined })
+  | { id: string; kind: "folded"; group: "refine"; label: string; lucide: ""; folded: FoldedBoardRow };
 
 interface DateBoardPopoverProps extends DateBoardProps {
   anchor: DateBoardAnchor;
@@ -97,15 +118,26 @@ export function DateBoardPopover(props: DateBoardPopoverProps) {
   // Escape closes the month calendar first, then the board.
   useEscapeToClose(true, () => (calendarDay ? setCalendarDay(null) : onClose()));
 
-  const rows = useMemo(
-    () =>
-      dateBoardRows(attribute, lang).filter((row) => {
-        if (row.kind === "repeatRule") return Boolean(onRepeat);
-        if (row.kind === "time") return Boolean(onTimeSlotChange);
-        return true;
-      }),
-    [attribute, lang, onRepeat, onTimeSlotChange],
-  );
+  const folded = props.folded;
+  const rows = useMemo((): BoardRow[] => {
+    const registry: BoardRow[] = dateBoardRows(attribute, lang).filter((row) => {
+      if (row.kind === "repeatRule") return Boolean(onRepeat);
+      if (row.kind === "time") return Boolean(onTimeSlotChange);
+      return true;
+    });
+    if (!folded?.length) return registry;
+    // The folded rows close the refine group, before the remove group.
+    const at = registry.findIndex((row) => row.group === "remove");
+    const extra: BoardRow[] = folded.map((f) => ({
+      id: `folded.${f.id}`,
+      kind: "folded",
+      group: "refine",
+      label: f.label,
+      lucide: "",
+      folded: f,
+    }));
+    return at < 0 ? [...registry, ...extra] : [...registry.slice(0, at), ...extra, ...registry.slice(at)];
+  }, [attribute, lang, onRepeat, onTimeSlotChange, folded]);
   // The open time controls replace the Add time row, so it takes no focus.
   const focusRows = rows.filter((row) => !(row.kind === "time" && timeOpen));
   const cellCount = days.length + focusRows.length;
@@ -170,6 +202,9 @@ export function DateBoardPopover(props: DateBoardPopoverProps) {
       case "time":
         setTimeOpen(true);
         onTimeSlotChange?.(DEFAULT_START_TIME, props.durationMinutes ?? null);
+        break;
+      case "folded":
+        row.folded?.onActivate();
         break;
     }
   };
@@ -314,8 +349,23 @@ export function DateBoardPopover(props: DateBoardPopoverProps) {
                   named,
                 )}`}
               >
-                <RowIcon lucide={row.lucide} />
+                {row.folded ? (
+                  <span className="flex w-[22px] shrink-0 justify-center text-[var(--text-secondary)]">
+                    <RegistryIcon token={row.folded.icon} className="h-4 w-4" />
+                  </span>
+                ) : (
+                  <RowIcon lucide={row.lucide} />
+                )}
                 <span className="min-w-0 flex-1 truncate text-[var(--text-primary)]">{label}</span>
+                {row.folded?.value && (
+                  <span
+                    className={`font-mono-tabular shrink-0 text-xs ${
+                      row.folded.red ? "text-[var(--overdue-red)]" : "text-[var(--text-secondary)]"
+                    }`}
+                  >
+                    {row.folded.value}
+                  </span>
+                )}
               </button>
               {row.kind === "calendar" && calendarDay && (
                 <MonthCalendar
