@@ -1296,7 +1296,8 @@
   "Continue": {
     "text": "Continue",
     "paths": [
-      "settings.copy.sign_in_approval.continue.label"
+      "settings.copy.sign_in_approval.continue.label",
+      "surfaces.firstRun.steps.beta.primary.title"
     ]
   },
   "Continue with Apple": {
@@ -5183,12 +5184,6 @@
       "settings.copy.import_sources.startOver.label"
     ]
   },
-  "Start testing": {
-    "text": "Start testing",
-    "paths": [
-      "surfaces.firstRun.steps.beta.primary.title"
-    ]
-  },
   "Start without an account": {
     "text": "Start without an account",
     "paths": [
@@ -6465,8 +6460,8 @@
       "plans.paywall.cancelNote"
     ]
   },
-  "You can connect now, or skip and pick it up later in your Welcome to Septena project.": {
-    "text": "You can connect now, or skip and pick it up later in your Welcome to Septena project.",
+  "You can connect now, or skip and find it later as a task in your list.": {
+    "text": "You can connect now, or skip and find it later as a task in your list.",
     "paths": [
       "surfaces.firstRun.steps.connectAgent.footnote"
     ]

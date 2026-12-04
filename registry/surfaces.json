@@ -662,6 +662,30 @@
         ]
       },
       {
+        "id": "beta",
+        "kind": "beta",
+        "icon": "onboarding.beta",
+        "title": "You’re in the beta",
+        "body": "Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way.",
+        "requires": "betaMember",
+        "points": [
+          {
+            "icon": "action.checklist",
+            "title": "Your checklist",
+            "detail": "The Septena beta project in your list has one task for each part to try."
+          },
+          {
+            "icon": "settings.feedback",
+            "title": "Send feedback",
+            "detail": "The feedback button on every screen sends me a note with a screenshot."
+          }
+        ],
+        "primary": {
+          "title": "Continue",
+          "action": "next"
+        }
+      },
+      {
         "id": "connectAgent",
         "kind": "connectAgent",
         "icon": "onboarding.agent",
@@ -693,7 +717,7 @@
             "action": "copyConnectorUrl"
           }
         ],
-        "footnote": "You can connect now, or skip and pick it up later in your Welcome to Septena project.",
+        "footnote": "You can connect now, or skip and find it later as a task in your list.",
         "primary": {
           "title": "Skip for now",
           "action": "finish"
@@ -722,30 +746,6 @@
         },
         "afterDone": {
           "title": "Open Today",
-          "action": "finish"
-        }
-      },
-      {
-        "id": "beta",
-        "kind": "beta",
-        "icon": "onboarding.beta",
-        "title": "You’re in the beta",
-        "body": "Thanks for testing Septena. Use it on your real list for a week, then tell me what got in your way.",
-        "requires": "betaMember",
-        "points": [
-          {
-            "icon": "action.checklist",
-            "title": "Your checklist",
-            "detail": "The Septena beta project in your list has one task for each part to try."
-          },
-          {
-            "icon": "settings.feedback",
-            "title": "Send feedback",
-            "detail": "The feedback button on every screen sends me a note with a screenshot."
-          }
-        ],
-        "primary": {
-          "title": "Start testing",
           "action": "finish"
         }
       },
@@ -1416,7 +1416,9 @@
         "submitTitle": "Submit",
         "answeredToast": "Answered",
         "editTaskTitle": "Edit Task",
-        "leadsAt": ["review"],
+        "leadsAt": [
+          "review"
+        ],
         "depths": [
           "inline",
           "page",
@@ -2098,10 +2100,22 @@
     "doneLabel": "Done",
     "letGoLabel": "Let go",
     "notes": [
-      { "id": "welcome_back", "text": "Welcome back. Your list waited for you." },
-      { "id": "quiet_week", "text": "A quiet week on your list." },
-      { "id": "lighter_list", "text": "You finished {done} and let go of {letGo}." },
-      { "id": "with_agent", "text": "An agent helped with {doneAgent} of the {done} you finished." }
+      {
+        "id": "welcome_back",
+        "text": "Welcome back. Your list waited for you."
+      },
+      {
+        "id": "quiet_week",
+        "text": "A quiet week on your list."
+      },
+      {
+        "id": "lighter_list",
+        "text": "You finished {done} and let go of {letGo}."
+      },
+      {
+        "id": "with_agent",
+        "text": "An agent helped with {doneAgent} of the {done} you finished."
+      }
     ],
     "clearTitle": "Clear reflection stats",
     "clearFailed": "Could not reach Septena. Your stats stay as they are."
@@ -2134,8 +2148,18 @@
       "moved": "Moved"
     },
     "marks": [
-      { "metric": "done", "fruit": "haskap", "lightVariant": "light", "darkVariant": "dark" },
-      { "metric": "let_go", "fruit": "yuzu", "lightVariant": "light", "darkVariant": "light" }
+      {
+        "metric": "done",
+        "fruit": "haskap",
+        "lightVariant": "light",
+        "darkVariant": "dark"
+      },
+      {
+        "metric": "let_go",
+        "fruit": "yuzu",
+        "lightVariant": "light",
+        "darkVariant": "light"
+      }
     ]
   },
   "taskRow": {

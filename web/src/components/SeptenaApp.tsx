@@ -1388,9 +1388,10 @@ export function SeptenaApp() {
     return () => clearInterval(timer);
   }, [bootPhase, syncState.snapshot.tasks]);
 
-  // What follows sign-in, once the first pull has landed (as on every device): the beta screen for a
-  // new account (every new account is in the beta, ADR 0078), "Welcome back" for an account that already exists, and for a new account the agent
-  // step, then the starter project and Today. The beta read is bounded, so a slow answer never holds the account back.
+  // What follows sign-in, once the first pull has landed (as on every device): for a new account the beta
+  // screen (every new account is in the beta, ADR 0078), then the agent step, "Your other devices" and Today;
+  // "Welcome back" for an account that already exists. An account the server does not enroll skips the beta
+  // screen and gets the starter project. The beta read is bounded, so a slow answer never holds the account back.
   const autoOnboardCheckedRef = useRef(false);
   const finishFirstRunRef = useRef<(step: FirstRunStepKind | null, tester: boolean) => Promise<void>>(async () => {});
   useEffect(() => {
@@ -7349,9 +7350,14 @@ export function SeptenaApp() {
         language={lang}
         isDark={isDark}
         onFinish={() => {
-          // A new account goes from the agent step to "Your other devices" before Today (ADR 0076). Only
-          // the web renders that step so far (#1238): the registry's connectAgent buttons still say finish
-          // for the platforms that end the first run there.
+          // A new account goes from the beta screen to the agent step (its Continue is `next` in the
+          // registry), then to "Your other devices" before Today (ADR 0076, ADR 0078). Only the web
+          // renders that step so far (#1238): the registry's connectAgent buttons still say finish for
+          // the platforms that end the first run there.
+          if (firstRunStep === "beta") {
+            setFirstRunStep("connectAgent");
+            return Promise.resolve();
+          }
           if (firstRunStep === "connectAgent" && WEB_DEVICES_STEP) {
             setFirstRunStep("devices");
             return Promise.resolve();

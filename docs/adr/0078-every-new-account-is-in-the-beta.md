@@ -1,6 +1,6 @@
 # 0078. Every new account is in the beta; the code is a gift
 
-- Status: accepted (2026-12-04)
+- Status: accepted (2026-12-04), amended 2026-12-04 (the agent and devices steps follow the beta screen)
 - Date: 2026-12-04
 - Deciders: mz (product), agent (mechanism)
 - Amends: [ADR 0064](0064-beta-by-invite-code-tied-to-email.md) (decision 1
@@ -70,9 +70,9 @@ and that the code only adds a gift.
 ## Consequences
 
 - A new account's first run on every platform: account, then the beta
-  screen, then Today with the "Septena beta" project. The connect-an-agent
-  and other-devices steps do not show for it, as for code testers before:
-  the checklist has a task for each.
+  screen, then connect your agent, then your other devices, then Today with
+  the "Septena beta" project (amendment 1). The checklist keeps its task for
+  each of the two steps.
 - An account whose first `GET /v1/beta` fails or times out gets the starter
   project. It is then not fresh, so it is never enrolled: one welcome
   project.
@@ -88,6 +88,27 @@ and that the code only adds a gift.
 - Apple and Android now show the beta screen only to an account whose first
   run has not finished, as the web already did (#1233). An account that
   signs in on a second device gets "Welcome back".
+
+## Amendment 1 (2026-12-04): the agent step follows the beta screen
+
+mz, 2026-12-04: "yes put the connect agent and other devices after beta".
+The first version of this ADR let the beta screen replace the
+connect-your-agent and other-devices steps. The agent step is the activation
+step for weekly loop closers, so it comes back:
+
+8. **Beta screen, then the agent step, then other devices, then Today.** The
+   beta screen's button is Continue (registry action `next`) and the
+   `firstRun` steps list it before `connectAgent`. A code tester gets the same
+   order. An account the server does not enroll keeps its flow: the agent
+   step, then other devices, then Today with the starter project. `next`
+   never lands a new account on "Welcome back": with no step left, the first
+   run ends. The other-devices step shows where the platform renders it
+   (#1238).
+9. **The checklist does not tick itself.** The "Connect your agent" and
+   "Use a second device" tasks stay open after the first run. Copying the
+   connector address does not prove a connection, and the open beta has no
+   usage measurement (BETA_ONBOARDING_SPEC §7.6). The person ticks them, as
+   every checklist task.
 
 ## Links
 

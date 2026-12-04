@@ -9,7 +9,8 @@
 The beta is open to everyone (ADR 0076, ADR 0078). A person installs from
 `septena.app/beta` or `septena.app/get`, and every new account gets the
 tester onboarding: the beta screen, the "Septena beta" checklist project, the
-Today card and the feedback button (§7). A code from mz is a gift on top: the
+Today card and the feedback button (§7). The first run goes account, beta
+screen, connect your agent, your other devices, Today (ADR 0078 amendment 1). A code from mz is a gift on top: the
 person types it with their email on `septena.app/beta`, Apple's TestFlight
 invite arrives, and a year of Pro follows that email to whatever account they
 make. Sections 1 to 6 and 8 describe the code road; §7 holds for everyone.
@@ -284,7 +285,9 @@ without the items marked `codeOnly` (today `quote`: its mails go to code
 testers only). A seed that writes nothing deletes the row. The answer is the
 same `member: true` shape as for a code tester, so every app shows the beta
 screen, the Today card and the feedback button, and skips the starter
-project. `POST /v1/beta/progress` closes the card for both.
+project. After the beta screen the first run shows the connect-your-agent
+and other-devices steps, then Today (ADR 0078 amendment 1). Those steps do
+not tick the checklist's connect-agent and second-device tasks. `POST /v1/beta/progress` closes the card for both.
 
 - New registry items reach an open-beta project on its next `GET /v1/beta`,
   as in §7.1. There is no hourly sweep and no measurement for it.

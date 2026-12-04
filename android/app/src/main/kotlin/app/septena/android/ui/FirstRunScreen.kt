@@ -64,8 +64,9 @@ import kotlinx.coroutines.withContext
 // The first run on Android, as on iOS and the Mac (`SeptaskFirstRunView`, reworked 2026-11-29): a welcome
 // with two ways in, Create account and Sign in, each opening its account step with the sign-in methods in
 // place. Septena needs an account, so the welcome has no skip. After sign-in a new account sees the beta
-// screen (every new account is in the beta, ADR 0078), an account that already exists sees "Welcome back",
-// and an account the server does not enroll goes to Today. The flow
+// screen (every new account is in the beta, ADR 0078), then the agent step, then Today. An account that
+// already exists sees "Welcome back", and an account the server does not enroll goes to the agent step or
+// Today. The flow
 // wears Persimmon whatever accent the user picked. Every step, its copy, its platforms and what each button
 // does come from registry/surfaces.json `firstRun`. This file renders a step by its `kind` and runs the
 // closed set of button actions the registry may name; it holds no copy of its own (ADR 0015).
@@ -248,14 +249,6 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
         currentId = id
     }
 
-    fun advance() {
-        val index = steps.indexOfFirst { it.id == currentId }
-        if (index < 0) return
-        val next = steps.drop(index + 1).firstOrNull { it.applies(graph.credentials.signedIn.value, beta != null) }
-            ?: steps.last()
-        show(next.id)
-    }
-
     fun finish() {
         // A new user gets one line after the first task saved on Today.
         val newUser = !returning
@@ -277,8 +270,18 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
         }
     }
 
-    // Signed in: pull and read the beta state, each bounded, then the beta screen for an invited tester,
-    // "Welcome back" for an account that already exists, else Today.
+    // The next step that applies in the current state. A new account never lands on "Welcome back" (the
+    // `finish` step): when no other step is left, the first run ends.
+    fun advance() {
+        val index = steps.indexOfFirst { it.id == currentId }
+        if (index < 0) return
+        val next = steps.drop(index + 1).firstOrNull { it.applies(graph.credentials.signedIn.value, beta != null) }
+        if (next == null || next.kind == "finish") finish() else show(next.id)
+    }
+
+    // Signed in: pull and read the beta state, each bounded, then the beta screen for a new account (its
+    // Continue leads on to the agent step), "Welcome back" for an account that already exists, else the
+    // agent step or Today.
     suspend fun continueSignedIn() {
         if (checkingAccount) return
         checkingAccount = true
