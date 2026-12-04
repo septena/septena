@@ -54,7 +54,7 @@ describe("lifecycle mail text", () => {
   it("fills the plan limits from the registry and writes no dashes", () => {
     const ending = lifecycleMail("trialEnding", { trialEndsAt: Date.UTC(2026, 11, 18), unsubscribeUrl: `${ORIGIN}/mail/unsubscribe/x` });
     assert.match(ending.text, new RegExp(`${PLAN_LIMITS.account.memoryDays} days of memory`));
-    assert.match(ending.text, /one device/);
+    assert.match(ending.text, PLAN_LIMITS.account.devices === 1 ? /one device/ : new RegExp(`${PLAN_LIMITS.account.devices} devices`));
     assert.match(ending.text, /18 December/);
     assert.match(ending.text, /unsubscribe \(https:\/\/api\.septena\.app\/mail\/unsubscribe\/x\)/);
     for (const kind of ["welcome", "trialEnding", "trialEnded"] as const) {
