@@ -1,19 +1,22 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties } from "react";
-import { CircleCheck, FlaskConical, MessagesSquare } from "lucide-react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { CircleCheck, FlaskConical, MessagesSquare, MonitorSmartphone } from "lucide-react";
 import { DESIGN_TOKENS, FIRST_RUN, SETTINGS_REGISTRY, registryText } from "@/lib/generated/registries";
 import { hexWithAlpha } from "@/lib/headerWash";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
+import { qrMatrix } from "@/lib/qrMatrix";
 import { HeaderWash } from "./HeaderWash";
+import { QrCode } from "./QrCode";
 
 // What follows sign-in on the web (registry `firstRun`, as on every device): the beta screen for an
 // invited tester, or "Welcome back" for an account that already exists. The welcome itself, with
 // Create account and Sign in, is the sign-in screen (`SignInScreen`). A new account sees the agent
-// step before Today. The screen wears Persimmon whatever accent the user picked, and every word comes from the
+// step, then "Your other devices" (ADR 0076: a QR code for `getUrl` on a large screen, the link with Copy
+// on a phone), then Today. The screen wears Persimmon whatever accent the user picked, and every word comes from the
 // registry.
 
-export type FirstRunStepKind = "connectAgent" | "beta" | "finish";
+export type FirstRunStepKind = "connectAgent" | "devices" | "beta" | "finish";
 
 /** A word of the Settings ▸ Agents connect section (`settings.json` `claude_connector`). */
 function connectorCopy(id: string, lang: string): string {
@@ -38,6 +41,7 @@ interface Step {
   points?: readonly { icon: string; title: string; detail: string }[];
   footnote?: string;
   choices?: readonly { id: string; title: string; detail: string; action: string; value?: string }[];
+  qr?: { detail: string };
   primary?: { title: string; action: string };
   afterDone?: { title: string; action: string };
 }
@@ -51,6 +55,7 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
     setCopied(null);
     setInteracted(false);
   }, [kind]);
+  const getQr = useMemo(() => qrMatrix(FIRST_RUN.getUrl), []);
   const step = kind ? STEPS.find((s) => s.kind === kind) : undefined;
   if (!kind || !step) return null;
 
@@ -61,7 +66,15 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
   // "Welcome back" is the finish step's returning copy.
   const title = kind === "finish" ? step.returningTitle ?? step.title : step.title;
   const body = kind === "finish" ? step.returningBody ?? step.body : step.body;
-  const Icon = kind === "beta" ? FlaskConical : kind === "connectAgent" ? MessagesSquare : CircleCheck;
+  const Icon =
+    kind === "beta" ? FlaskConical : kind === "connectAgent" ? MessagesSquare : kind === "devices" ? MonitorSmartphone : CircleCheck;
+  // The link as a person types it: no scheme.
+  const getLink = FIRST_RUN.getUrl.replace(/^https:\/\//, "");
+  const copyGetLink = () =>
+    void navigator.clipboard.writeText(FIRST_RUN.getUrl).then(() => {
+      setCopied("getUrl");
+      setInteracted(true);
+    });
   const rowButton =
     "inline-flex shrink-0 items-center rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]";
 
@@ -109,6 +122,9 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
                   <div className="min-w-0">
                     <p className="text-sm font-semibold text-[var(--text-primary)]">{registryText(choice.title, language)}</p>
                     <p className="mt-0.5 text-sm text-[var(--text-secondary)]">{registryText(choice.detail, language)}</p>
+                    {choice.action === "copyConnectorUrl" && (
+                      <p className="mt-1 truncate font-mono-tabular text-xs text-[var(--text-secondary)]">{FIRST_RUN.connectorUrl}</p>
+                    )}
                   </div>
                   {choice.action === "openClaudeDirectory" ? (
                     <a
@@ -140,6 +156,23 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
               ))}
             </ul>
           )}
+          {kind === "devices" && (
+            <div className="mt-6 rounded-xl bg-[var(--bg-sidebar)] p-5">
+              {/* A large screen shows the QR code for a phone camera; a phone shows only the link. */}
+              <div className="hidden flex-col items-center sm:flex">
+                <div className="h-40 w-40 overflow-hidden rounded-lg">
+                  <QrCode size={getQr.size} modules={getQr.modules} label={getLink} />
+                </div>
+                {step.qr && <p className="mt-3 text-sm text-[var(--text-secondary)]">{registryText(step.qr.detail, language)}</p>}
+              </div>
+              <div className="flex items-center justify-between gap-3 sm:mt-4 sm:border-t sm:border-[var(--border-subtle)] sm:pt-4">
+                <p className="min-w-0 truncate font-mono-tabular text-sm font-semibold text-[var(--text-primary)]">{getLink}</p>
+                <button type="button" className={rowButton} onClick={copyGetLink}>
+                  {connectorCopy(copied === "getUrl" ? "copied" : "copy", language)}
+                </button>
+              </div>
+            </div>
+          )}
           {step.footnote && <p className="mt-3 text-xs text-[var(--text-secondary)]">{registryText(step.footnote, language)}</p>}
           {kind === "beta" && (step.points ?? []).length > 0 && (
             <ul className="mt-6 space-y-4 rounded-xl bg-[var(--bg-sidebar)] p-5">
@@ -163,7 +196,7 @@ export function FirstRunModal({ step: kind, language, isDark, onFinish }: FirstR
             className="inline-flex w-full items-center justify-center rounded-xl px-4 py-3 text-[15px] font-semibold shadow-sm hover:opacity-95"
             style={{ backgroundColor: brand, color: brandInk }}
           >
-            {registryText((kind === "connectAgent" && interacted ? step.afterDone?.title : undefined) ?? step.primary?.title ?? "", language)}
+            {registryText(((kind === "connectAgent" || kind === "devices") && interacted ? step.afterDone?.title : undefined) ?? step.primary?.title ?? "", language)}
           </button>
         </div>
       </div>

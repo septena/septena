@@ -5,6 +5,10 @@
 - Deciders: mz
 - Amends: [ADR 0010](0010-free-server-tier-with-limits.md) (the device
   count of the free account only; the rest of 0010 stands)
+- See also: [ADR 0076](0076-one-front-door-the-public-beta-is-the-launch.md)
+  removed "Free, no account" for new users on 2026-12-04;
+  [ADR 0077](0077-start-without-an-account.md) brought it back the same day
+  as local mode. "Free, no account" below stands.
 
 ## Context
 

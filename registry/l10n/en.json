@@ -326,8 +326,7 @@
   "Add Septena from the Claude directory.": {
     "text": "Add Septena from the Claude directory.",
     "paths": [
-      "settings.copy.claude_connector.claudeDirectoryDetail.label",
-      "surfaces.firstRun.steps.connectAgent.choices.claude.detail"
+      "settings.copy.claude_connector.claudeDirectoryDetail.label"
     ]
   },
   "Add a device": {
@@ -1405,6 +1404,12 @@
       "surfaces.firstRun.steps.connectAgent.choices.other.detail"
     ]
   },
+  "Copy the server address. In Claude, open Settings ▸ Connectors, choose Add custom connector and paste it.": {
+    "text": "Copy the server address. In Claude, open Settings ▸ Connectors, choose Add custom connector and paste it.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.choices.claude.detail"
+    ]
+  },
   "Could not add sign-in method.": {
     "text": "Could not add sign-in method.",
     "paths": [
@@ -2320,6 +2325,12 @@
     "text": "Get Septena on every device",
     "paths": [
       "signIn.stage.getApps"
+    ]
+  },
+  "Get Septena on your phone or computer and sign in with this account. Your list syncs to every device.": {
+    "text": "Get Septena on your phone or computer and sign in with this account. Your list syncs to every device.",
+    "paths": [
+      "surfaces.firstRun.steps.otherDevices.body"
     ]
   },
   "Get a new code": {
@@ -3635,6 +3646,7 @@
     "text": "Open Today",
     "paths": [
       "surfaces.firstRun.steps.connectAgent.afterDone.title",
+      "surfaces.firstRun.steps.otherDevices.afterDone.title",
       "surfaces.firstRun.steps.done.primary.title"
     ]
   },
@@ -3654,6 +3666,12 @@
     "text": "Open in Calendar",
     "paths": [
       "settings.copy.calendar_detail.openInCalendar.label"
+    ]
+  },
+  "Open septena.app/get on another device and sign in. Your list stays in sync, and a free account covers two devices.": {
+    "text": "Open septena.app/get on another device and sign in. Your list stays in sync, and a free account covers two devices.",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.2.detail"
     ]
   },
   "Open source": {
@@ -4453,6 +4471,12 @@
       "surfaces.prompts.items.scanSignInCode.title"
     ]
   },
+  "Scan this code with your phone camera.": {
+    "text": "Scan this code with your phone camera.",
+    "paths": [
+      "surfaces.firstRun.steps.otherDevices.qr.detail"
+    ]
+  },
   "Schedule": {
     "text": "Schedule",
     "paths": [
@@ -4959,12 +4983,6 @@
       "signIn.email.signIn"
     ]
   },
-  "Sign in on another device and watch your list stay in sync. A free account covers two devices.": {
-    "text": "Sign in on another device and watch your list stay in sync. A free account covers two devices.",
-    "paths": [
-      "surfaces.firstRun.starterProject.tasks.2.detail"
-    ]
-  },
   "Sign in on {client}?": {
     "text": "Sign in on {client}?",
     "placeholders": [
@@ -5071,7 +5089,8 @@
   "Skip for now": {
     "text": "Skip for now",
     "paths": [
-      "surfaces.firstRun.steps.connectAgent.primary.title"
+      "surfaces.firstRun.steps.connectAgent.primary.title",
+      "surfaces.firstRun.steps.otherDevices.primary.title"
     ]
   },
   "Slow drift": {
@@ -6674,6 +6693,12 @@
     "text": "Your name stays on this device, and syncs when you sign in.",
     "paths": [
       "settings.pages.account.sections.profile.footer"
+    ]
+  },
+  "Your other devices": {
+    "text": "Your other devices",
+    "paths": [
+      "surfaces.firstRun.steps.otherDevices.title"
     ]
   },
   "Your plan": {
