@@ -22,6 +22,8 @@ routes = [
 # Query in the dashboard (Workers → Observability) or via the API.
 [observability]
 enabled = true
+# Stays 1: head sampling drops whole invocations at random and cannot keep
+# errors. Routine logs are sampled in the app instead (LOG_INFO_SAMPLE_RATE).
 head_sampling_rate = 1
 
 # Allow importing .md files as text modules. Used by src/index.ts to serve
@@ -53,6 +55,10 @@ ENTITLEMENT_ENFORCE = "false"
 # and nothing is refused. "true" answers 429 with Retry-After. Flip only after
 # the would-block numbers are read.
 REQUEST_BUDGET_ENFORCE = "false"
+# Share of routine info log events to keep (0 to 1, src/util.ts). "1" keeps
+# all. Errors, `*_would_block`, `*_blocked`, `*_conflict` and 5xx always log.
+# Set to "0.1" above the request volume in README.md "Observability".
+LOG_INFO_SAMPLE_RATE = "1"
 # ADR 0040 rollout. Step 1 accepts signed tokens, step 2 ("true") issues them.
 SIGNED_SESSIONS = "true"
 # App Store purchases count only from these bundle ids and environments.

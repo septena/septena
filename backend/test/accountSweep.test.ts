@@ -224,4 +224,26 @@ describe("Account sweep scaling (#1173)", () => {
     await runScheduled(SWEEP_CRON, { ...env, MAINTENANCE: "true" } as never);
     assert.deepEqual(calledMethods, [], "MAINTENANCE mode skips scheduled sweeps");
   });
+
+  it("logs one account_sweep event with the lag signal", async () => {
+    const { store: accountStore } = await createTestAccountStore();
+    const logs: string[] = [];
+    const orig = console.log;
+    console.log = (m: unknown) => { logs.push(String(m)); };
+    try {
+      await sweepAccounts({
+        TOKENS: makeMemoryKvWithList(),
+        ACCOUNT_STORE: wrapAccountStore(accountStore),
+        TASK_STORE: { idFromName(n: string) { return n; }, get() { return { accountSummary: async () => null }; } },
+      } as never);
+    } finally {
+      console.log = orig;
+    }
+    const evt = logs.map((l) => JSON.parse(l)).find((e) => e.evt === "account_sweep");
+    assert.ok(evt, "account_sweep logged");
+    assert.equal(typeof evt.durationMs, "number");
+    assert.ok(!Number.isNaN(Date.parse(evt.finishedAt)));
+    assert.equal(evt.saturated, false);
+    for (const k of ["accounts", "total", "limit"]) assert.equal(typeof evt[k], "number");
+  });
 });

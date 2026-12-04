@@ -66,11 +66,22 @@ export async function sweepAccounts(env: Env, olderThanMs = REFRESH_AFTER_MS, no
   const accounts = accountStoreFor(env);
   if (!accounts) return 0;
   if (await accounts.needsSeed()) await accounts.seedAccounts(await knownUserIds(env));
+  const startedAt = Date.now();
   const total = await accounts.accountCount();
   const limit = sweepBatchSize(total, olderThanMs);
   const ids = await accounts.accountsToRefresh(now - olderThanMs, limit);
   await refreshAccounts(env, ids, now);
-  logEvent("account_sweep", { accounts: ids.length, total, limit });
+  // The lag signal (ADR 0074 S6). `saturated`: the batch is full at the
+  // largest size, so the sweep may fall behind. No event for 30 minutes means
+  // the cron does not run.
+  logEvent("account_sweep", {
+    accounts: ids.length,
+    total,
+    limit,
+    durationMs: Date.now() - startedAt,
+    finishedAt: new Date().toISOString(),
+    saturated: limit >= SWEEP_MAX_BATCH && ids.length >= limit,
+  });
   return ids.length;
 }
 

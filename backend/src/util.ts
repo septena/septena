@@ -25,8 +25,53 @@ export async function sha256Base64Url(input: string): Promise<string> {
 // Structured single-line log. One JSON object per event so `wrangler tail`
 // (and any log drain) can be grep'd/filtered by `evt`. Kept deliberately
 // terse — never log token values, only their shape/age.
+//
+// Sampling (ADR 0074 S6): routine info events log at LOG_INFO_SAMPLE_RATE
+// (0 to 1, default 1 = all). Problem events always log: see `isAlwaysLogged`.
+// Cloudflare head sampling drops whole invocations and cannot keep errors,
+// so the sampler lives here and `head_sampling_rate` stays 1.
+let infoSampleRate = 1;
+
+/// Reads LOG_INFO_SAMPLE_RATE from the env. A missing or bad value means 1.
+export function parseSampleRate(raw: unknown): number {
+  if (raw === undefined || raw === null || raw === "") return 1;
+  const n = Number(raw);
+  return Number.isFinite(n) && n >= 0 && n <= 1 ? n : 1;
+}
+
+/// Sets the info sample rate for this isolate. Called at each entry point.
+export function configureLogSampling(env: { LOG_INFO_SAMPLE_RATE?: string }): void {
+  infoSampleRate = parseSampleRate(env.LOG_INFO_SAMPLE_RATE);
+}
+
+/// True for an event that must never be dropped: an error or warning level,
+/// the sweep event, a refusal or conflict event, a failure (`ok: false` or an `error` field)
+/// or a 5xx status.
+export function isAlwaysLogged(evt: string, fields: Record<string, unknown> = {}): boolean {
+  if (fields.level === "error" || fields.level === "warn") return true;
+  if (evt === "account_sweep") return true; // the sweep lag alert needs every run
+  if (evt.endsWith("_would_block") || evt.endsWith("_blocked") || evt.endsWith("_conflict")) return true;
+  if (fields.ok === false || fields.error !== undefined || fields.logError !== undefined) return true;
+  const status = fields.status;
+  return typeof status === "number" && status >= 500;
+}
+
+/// The sampling decision. `rand` is injectable for tests.
+export function shouldLogEvent(
+  evt: string,
+  fields: Record<string, unknown> = {},
+  rate = infoSampleRate,
+  rand: () => number = Math.random,
+): boolean {
+  if (isAlwaysLogged(evt, fields)) return true;
+  if (rate >= 1) return true;
+  if (rate <= 0) return false;
+  return rand() < rate;
+}
+
 export function logEvent(evt: string, fields: Record<string, unknown> = {}): void {
   try {
+    if (!shouldLogEvent(evt, fields)) return;
     console.log(JSON.stringify({ evt, ...fields }));
   } catch {
     console.log(JSON.stringify({ evt, logError: "unserializable fields" }));
