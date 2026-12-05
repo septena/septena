@@ -1255,9 +1255,9 @@
     "data.open-formats": {
       "title": "Export as JSCalendar, iCalendar (.ics) or todo.txt, with no account",
       "agent": "none",
-      "docs": [
-        "import-and-export"
-      ],
+      "docs": {
+        "pending": "https://github.com/septena/site/issues/288"
+      },
       "ios": "planned",
       "ipados": "planned",
       "macos": "planned",
