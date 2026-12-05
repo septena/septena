@@ -181,6 +181,7 @@ class SeptenaAccessClient(
     private val credentials: SyncCredentials,
     private val clientVersion: String,
     private val baseUrl: String = JsonHttp.DEFAULT_BASE_URL,
+    private val identity: ClientIdentity = ClientIdentity.ANDROID,
 ) {
     suspend fun access(): AccountAccess {
         val json = JsonValue.parse(request("/v1/access", "GET", body = null)) as? JsonValue.ObjectValue
@@ -429,10 +430,10 @@ class SeptenaAccessClient(
     /** Also the transport of [SeptenaShareClient]. */
     internal suspend fun request(path: String, method: String, body: String?): String {
         val firstToken = credentials.accessToken() ?: throw SyncAuthenticationException()
-        val first = JsonHttp.send(baseUrl, path, method, body, clientVersion, bearer = firstToken)
+        val first = JsonHttp.send(baseUrl, path, method, body, clientVersion, bearer = firstToken, identity = identity)
         val final = if (first.statusCode == HttpURLConnection.HTTP_UNAUTHORIZED) {
             val renewed = credentials.refreshAfterUnauthorized() ?: throw SyncAuthenticationException()
-            JsonHttp.send(baseUrl, path, method, body, clientVersion, bearer = renewed)
+            JsonHttp.send(baseUrl, path, method, body, clientVersion, bearer = renewed, identity = identity)
         } else {
             first
         }

@@ -1,5 +1,7 @@
 package app.septena.desktop.workspace
 
+import app.septena.desktop.syncThisDeviceFailure
+import app.septena.transport.AccessHttpException
 import app.septena.transport.ClientIdentity
 import app.septena.transport.SyncAuthenticationException
 import app.septena.transport.SyncCredentials
@@ -100,5 +102,22 @@ class LiveSyncLinkTest {
         } catch (_: SyncAuthenticationException) {
         }
         assertEquals(0, seen.size)
+    }
+
+    @Test fun syncThisDeviceMovesTheFreeSlotWithTheHostIdentity() = runBlocking {
+        val link = LiveSyncLink.create(FakeCredentials(), identity, "0.9.9 (1)", baseUrl)
+
+        link.claimSyncDevice!!.invoke()
+
+        assertEquals(listOf("/v1/entitlement/device"), seen.map { it.path })
+        assertEquals(listOf("septena-windows"), seen.map { it.client })
+        assertEquals(listOf("Bearer token-1"), seen.map { it.authorization })
+    }
+
+    @Test fun aRefusedClaimShowsTheServersMessageOrTheRegistryLine() = runBlocking {
+        val refused = AccessHttpException(409, """{"error":"slot_taken","message":"Both slots are in use."}""")
+        assertEquals("Both slots are in use.", syncThisDeviceFailure(refused, "en"))
+        val unreachable = syncThisDeviceFailure(java.io.IOException("offline"), "en")
+        assertEquals("Septena could not reach the server. Try again in a moment.", unreachable)
     }
 }
