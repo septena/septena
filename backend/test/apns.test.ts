@@ -12,11 +12,11 @@ const {
   buildAgentQuestionPayload,
   clearApnsJwtCache,
   mintApnsJwt,
-  parsePkcs8Pem,
   readApnsConfig,
   sendAgentPushes,
   setApnsFetchForTests,
 } = await import("../src/api/apns.ts");
+const { pkcs8FromPem: parsePkcs8Pem } = await import("../src/vendor/factory/service-jwt.ts");
 
 const { fromBase64Url } = await import("../src/util.ts");
 const { api } = await import("../src/api/routes.ts");
