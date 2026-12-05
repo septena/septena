@@ -3782,32 +3782,31 @@ export function SeptenaApp() {
 
   /**
    * Builds a sidebar context menu from the registry tree (`sidebar.area`,
-   * `sidebar.project`). An action renders only when it has a handler here, so
-   * actions the registry keeps for other platforms (Move Up / Move Down) drop out.
+   * `sidebar.project`), submenus included (Move ▸). An action renders only
+   * when it has a handler here.
    */
   const registryMenuItems = (
     menuId: "sidebar.area" | "sidebar.project",
     handlers: Partial<Record<keyof typeof ACTIONS_CATALOG.actions, () => void>>,
-  ): ContextMenuEntry[] => {
-    const items: ContextMenuEntry[] = [];
-    for (const entry of ACTIONS_CATALOG.contextMenus[menuId]) {
-      if (entry.kind === "divider") {
-        if (items.length && items.at(-1)?.kind !== "divider") items.push({ kind: "divider" });
-      } else if (entry.kind === "action") {
-        const onSelect = handlers[entry.id];
-        if (!onSelect) continue;
-        const action = ACTIONS_CATALOG.actions[entry.id];
-        items.push({
-          kind: "item",
-          label: registryText(action.title, lang),
-          icon: action.icon,
-          destructive: action.role === "destructive",
-          onSelect,
-        });
-      }
-    }
-    if (items.at(-1)?.kind === "divider") items.pop();
-    return items;
+  ): ContextMenuEntry[] =>
+    resolveRegistryMenu(
+      ACTIONS_CATALOG.contextMenus[menuId] as readonly RegistryMenuNode[],
+      Object.fromEntries(Object.entries(handlers).map(([id, onSelect]) => [id, { onSelect: onSelect! }])),
+    );
+
+  /**
+   * Move ▸ Move Up / Move Down (`sidebar.area`, `sidebar.project`): one place
+   * among the siblings, written as 1..N positions. No handler at either end.
+   */
+  const stepInList = <T extends { id: string }>(list: T[], id: string, delta: number, write: (ordered: T[]) => Promise<void>) => {
+    const from = list.findIndex((x) => x.id === id);
+    const to = from + delta;
+    if (from < 0 || to < 0 || to >= list.length) return undefined;
+    return () => {
+      const next = [...list];
+      [next[from], next[to]] = [next[to], next[from]];
+      void write(next);
+    };
   };
 
   const openAreaContextMenu = (e: React.MouseEvent, area: AreaRow) => {
@@ -3828,6 +3827,8 @@ export function SeptenaApp() {
         const next = window.prompt(registryText("Area emoji (leave blank to clear)", lang), area.emoji ?? "");
         if (next !== null) void engine.updateArea(area, { emoji: next.trim() || null });
       },
+      "area.moveUp": stepInList(activeAreas, area.id, -1, reorderAreaList),
+      "area.moveDown": stepInList(activeAreas, area.id, 1, reorderAreaList),
       "area.delete": () => {
         if (window.confirm(registryText("Delete “{name}”?", lang, { name: area.title }))) {
           void engine.deleteArea(area);
@@ -3842,6 +3843,7 @@ export function SeptenaApp() {
 
   const openProjectContextMenu = (e: React.MouseEvent, proj: ProjectRow) => {
     e.preventDefault();
+    const siblingProjects = activeProjects.filter((p) => (p.area ?? null) === (proj.area ?? null));
     const finishProject = (status: "done" | "cancelled") => {
       void engine.updateProject(proj, { status, completedAt: new Date().toISOString() });
       if (destination.kind === "project" && destination.id === proj.id) {
@@ -3854,6 +3856,8 @@ export function SeptenaApp() {
         if (next && next !== proj.title) void engine.updateProject(proj, { title: next });
       },
       "project.move": () => setMovingProjectId(proj.id),
+      "project.moveUp": stepInList(siblingProjects, proj.id, -1, reorderProjectList),
+      "project.moveDown": stepInList(siblingProjects, proj.id, 1, reorderProjectList),
       // Conversion sets checklistMode only: id, name, area, position, headings and rows stay.
       "project.useAsChecklist": isChecklistProject(proj)
         ? undefined

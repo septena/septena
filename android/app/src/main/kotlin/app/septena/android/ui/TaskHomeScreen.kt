@@ -881,6 +881,8 @@ fun TaskHomeScreen(
                             onDeleteProject = homeViewModel::deleteProject,
                             onReorderAreas = homeViewModel::reorderAreas,
                             onReorderProjects = homeViewModel::reorderProjects,
+                            onUseProjectAsChecklist = homeViewModel::useProjectAsChecklist,
+                            onSetProjectStatus = homeViewModel::setProjectStatus,
                             onShareProject = { shareProjectId = it },
                             onJoinShared = {
                                 joinToken = null
@@ -1002,6 +1004,8 @@ fun TaskHomeScreen(
                     onDeleteProject = homeViewModel::deleteProject,
                     onReorderAreas = homeViewModel::reorderAreas,
                     onReorderProjects = homeViewModel::reorderProjects,
+                    onUseProjectAsChecklist = homeViewModel::useProjectAsChecklist,
+                    onSetProjectStatus = homeViewModel::setProjectStatus,
                     onJoinShared = {
                         joinToken = null
                         joinOpen = true

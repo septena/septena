@@ -1,5 +1,11 @@
 package app.septena.android.ui
 
+import app.septena.core.RegistryActionContext
+import app.septena.core.RegistryActionResolver
+import app.septena.core.RegistryMenuNode
+import app.septena.core.generated.RegistryPlatformIds
+import app.septena.ui.SeptenaContextMenu
+import app.septena.ui.TaskRowMenuAction
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -33,7 +39,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -72,13 +77,10 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import app.septena.core.TopBar
 import app.septena.core.JsonValue
-import app.septena.core.RegistryActionContext
-import app.septena.core.RegistryActionResolver
 import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistryActionIds
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryDestinationIds
-import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistryPromptIds
 import app.septena.core.stringValue
 import app.septena.ui.AreaDotGlyph
@@ -105,6 +107,27 @@ private val SIDEBAR_ROW_HEIGHT = 42.dp
 private val TILE_GUTTER = 10.dp
 private val PROJECT_LINE_INSET = 28.dp
 private const val AREA_CARD_GAP_DP = 14f
+private const val SIDEBAR_AREA_MENU = "sidebar.area"
+private const val SIDEBAR_PROJECT_MENU = "sidebar.project"
+
+/**
+ * Move Up (`offset` -1) or Move Down (+1) for the item at [index] of [orderedIds]; null at
+ * either end or when the screen cannot reorder, so the menu hides it.
+ */
+private fun stepHandler(
+    orderedIds: List<String>,
+    index: Int,
+    offset: Int,
+    onReorder: ((List<String>) -> Unit)?,
+): (() -> Unit)? {
+    val target = index + offset
+    if (onReorder == null || index !in orderedIds.indices || target !in orderedIds.indices) return null
+    return {
+        val reordered = orderedIds.toMutableList()
+        reordered.add(target, reordered.removeAt(index))
+        onReorder(reordered)
+    }
+}
 
 internal sealed interface HomeMagicDraft {
     data class Area(val index: Int) : HomeMagicDraft
@@ -141,6 +164,8 @@ internal fun ListsHomePage(
     onDeleteProject: (String) -> Unit = {},
     onReorderAreas: (List<String>) -> Unit = {},
     onReorderProjects: (List<String>) -> Unit = {},
+    onUseProjectAsChecklist: (String) -> Unit = {},
+    onSetProjectStatus: (String, String) -> Unit = { _, _ -> },
     onJoinShared: () -> Unit,
     onShareProject: (String) -> Unit,
     onRefresh: (suspend () -> Unit)? = null,
@@ -265,6 +290,8 @@ internal fun ListsHomePage(
                         onDeleteProject = onDeleteProject,
                         onReorderAreas = onReorderAreas,
                         onReorderProjects = onReorderProjects,
+                        onUseProjectAsChecklist = onUseProjectAsChecklist,
+                        onSetProjectStatus = onSetProjectStatus,
                         onOpenSettings = onOpenSettings,
                         onShareProject = onShareProject,
                         onJoinShared = onJoinShared,
@@ -376,6 +403,8 @@ internal fun TabletSidebarPane(
     onDeleteProject: (String) -> Unit,
     onReorderAreas: (List<String>) -> Unit,
     onReorderProjects: (List<String>) -> Unit,
+    onUseProjectAsChecklist: (String) -> Unit,
+    onSetProjectStatus: (String, String) -> Unit,
     onShareProject: (String) -> Unit,
     onJoinShared: () -> Unit,
 ) {
@@ -440,6 +469,8 @@ internal fun TabletSidebarPane(
                 onDeleteProject = onDeleteProject,
                 onReorderAreas = onReorderAreas,
                 onReorderProjects = onReorderProjects,
+                onUseProjectAsChecklist = onUseProjectAsChecklist,
+                onSetProjectStatus = onSetProjectStatus,
                 onOpenSettings = onOpenSettings,
                 onShareProject = onShareProject,
                 onJoinShared = onJoinShared,
@@ -557,6 +588,9 @@ internal fun ListsHomeContent(
     onDeleteProject: ((String) -> Unit)? = null,
     onReorderAreas: ((List<String>) -> Unit)? = null,
     onReorderProjects: ((List<String>) -> Unit)? = null,
+    onUseProjectAsChecklist: ((String) -> Unit)? = null,
+    /** Sets a project's status: [RegistryEntityEnums.ProjectStatus] DONE or CANCELLED. */
+    onSetProjectStatus: ((String, String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val todayTint = MaterialTheme.colorScheme.secondary
@@ -587,24 +621,40 @@ internal fun ListsHomeContent(
     val topTilePairs = remember(state.topSmartLists) {
         state.topSmartLists.chunked(2)
     }
-    val changeEmojiAvailable = remember {
-        val menuActions = RegistryCatalog.menuActionIds("sidebar.area")
-        RegistryActionIds.AREA_CHANGE_EMOJI in menuActions &&
-            RegistryActionResolver.isAvailable(
-                RegistryActionIds.AREA_CHANGE_EMOJI,
-                RegistryActionContext(RegistryPlatformIds.ANDROID, null, selectedCount = 1),
-            )
-    }
     val newAreaLabel = remember(languageTag) {
         RegistryCatalog.actionTitle(RegistryActionIds.SIDEBAR_NEW_AREA, languageTag = languageTag).orEmpty()
     }
     val newProjectLabel = remember(languageTag) {
         RegistryCatalog.actionTitle(RegistryActionIds.SIDEBAR_NEW_PROJECT, languageTag = languageTag).orEmpty()
     }
-    val changeEmojiTitle = remember(languageTag) {
-        RegistryCatalog.actionTitle(RegistryActionIds.AREA_CHANGE_EMOJI, languageTag = languageTag).orEmpty()
-    }
     val magicEnabled = onOpenMagicDraft != null
+
+    // Registry `sidebar.project` handlers for one project row; null hides the action.
+    fun projectMenuHandlers(
+        item: TaskHomeNavigationItem,
+        projectId: String,
+        areaId: String?,
+        siblingIds: List<String>,
+        index: Int,
+    ): Map<String, (() -> Unit)?> = mapOf(
+        RegistryActionIds.PROJECT_RENAME to { renameTarget = Triple(false, projectId, item.title.orEmpty()) },
+        RegistryActionIds.PROJECT_MOVE_UP to stepHandler(siblingIds, index, -1, onReorderProjects),
+        RegistryActionIds.PROJECT_MOVE_DOWN to stepHandler(siblingIds, index, 1, onReorderProjects),
+        RegistryActionIds.PROJECT_MOVE to { moveTargetProject = projectId to areaId },
+        RegistryActionIds.PROJECT_SHARE to { onShareProject(projectId) },
+        // A Checklist project offers no conversion (web and Apple hide it too).
+        RegistryActionIds.PROJECT_USE_AS_CHECKLIST to onUseProjectAsChecklist
+            ?.takeUnless { item.isChecklist }
+            ?.let { fn -> { fn(projectId) } },
+        RegistryActionIds.PROJECT_MARK_DONE to onSetProjectStatus
+            ?.let { fn -> { fn(projectId, RegistryEntityEnums.ProjectStatus.DONE) } },
+        RegistryActionIds.PROJECT_CANCEL to onSetProjectStatus
+            ?.let { fn -> { fn(projectId, RegistryEntityEnums.ProjectStatus.CANCELLED) } },
+        // A shared project ends from its Share screen.
+        RegistryActionIds.PROJECT_DELETE to onDeleteProject
+            ?.takeIf { item.share == null }
+            ?.let { fn -> { fn(projectId) } },
+    )
     val hasAreas = state.areas.isNotEmpty()
 
     LazyColumn(
@@ -715,29 +765,8 @@ internal fun ListsHomeContent(
                                 isSelected = highlightSelection && state.location == item.location,
                                 isDark = isDark,
                                 hasActiveTexture = hasActiveTexture,
-                                canMoveUp = onReorderProjects != null && itemIdx > 0,
-                                canMoveDown = onReorderProjects != null && itemIdx < standaloneProjects.lastIndex,
                                 onClick = { onSelect(item.location) },
-                                onRename = { renameTarget = Triple(false, proj.id, item.title.orEmpty()) },
-                                onMoveToArea = { moveTargetProject = proj.id to null },
-                                onMoveUp = {
-                                    val reordered = looseIds.toMutableList()
-                                    val moved = reordered.removeAt(itemIdx)
-                                    reordered.add(itemIdx - 1, moved)
-                                    onReorderProjects?.invoke(reordered)
-                                },
-                                onMoveDown = {
-                                    val reordered = looseIds.toMutableList()
-                                    val moved = reordered.removeAt(itemIdx)
-                                    reordered.add(itemIdx + 1, moved)
-                                    onReorderProjects?.invoke(reordered)
-                                },
-                                onShare = { onShareProject(proj.id) },
-                                onDelete = if (item.share == null && onDeleteProject != null) {
-                                    { onDeleteProject(proj.id) }
-                                } else {
-                                    null
-                                },
+                                menuHandlers = projectMenuHandlers(item, proj.id, null, looseIds, itemIdx),
                                 languageTag = languageTag,
                             )
                             if (topTargeted) {
@@ -848,31 +877,19 @@ internal fun ListsHomeContent(
                         hasActiveTexture = hasActiveTexture,
                         hasProjects = childProjects.isNotEmpty(),
                         collapsed = collapsed,
-                        canChangeEmoji = changeEmojiAvailable,
-                        changeEmojiTitle = changeEmojiTitle,
-                        canMoveUp = onReorderAreas != null && areaIndex > 0,
-                        canMoveDown = onReorderAreas != null && areaIndex < state.areas.lastIndex,
                         languageTag = languageTag,
                         onClick = { onSelect(area) },
                         onToggleCollapse = {
                             collapsedAreaIds = if (collapsed) collapsedAreaIds - area.id else collapsedAreaIds + area.id
                         },
-                        onNewProjectHere = onNewProjectInArea?.let { fn -> { fn(area.id) } },
-                        onRename = { renameTarget = Triple(true, area.id, areaTitle) },
-                        onOpenEmojiPicker = { emojiTargetArea = area.id to areaItem.emoji },
-                        onMoveUp = {
-                            val reordered = orderedAreaIds.toMutableList()
-                            val moved = reordered.removeAt(areaIndex)
-                            reordered.add(areaIndex - 1, moved)
-                            onReorderAreas?.invoke(reordered)
-                        },
-                        onMoveDown = {
-                            val reordered = orderedAreaIds.toMutableList()
-                            val moved = reordered.removeAt(areaIndex)
-                            reordered.add(areaIndex + 1, moved)
-                            onReorderAreas?.invoke(reordered)
-                        },
-                        onDelete = onDeleteArea?.let { fn -> { fn(area.id) } },
+                        menuHandlers = mapOf(
+                            RegistryActionIds.AREA_NEW_PROJECT to onNewProjectInArea?.let { fn -> { fn(area.id) } },
+                            RegistryActionIds.AREA_RENAME to { renameTarget = Triple(true, area.id, areaTitle) },
+                            RegistryActionIds.AREA_CHANGE_EMOJI to { emojiTargetArea = area.id to areaItem.emoji },
+                            RegistryActionIds.AREA_MOVE_UP to stepHandler(orderedAreaIds, areaIndex, -1, onReorderAreas),
+                            RegistryActionIds.AREA_MOVE_DOWN to stepHandler(orderedAreaIds, areaIndex, 1, onReorderAreas),
+                            RegistryActionIds.AREA_DELETE to onDeleteArea?.let { fn -> { fn(area.id) } },
+                        ),
                     )
                     if (topTargeted) {
                         MagicPlusInsertBar(
@@ -948,29 +965,8 @@ internal fun ListsHomeContent(
                                 isSelected = highlightSelection && state.location == projectItem.location,
                                 isDark = isDark,
                                 hasActiveTexture = hasActiveTexture,
-                                canMoveUp = onReorderProjects != null && childIdx > 0,
-                                canMoveDown = onReorderProjects != null && childIdx < childProjects.lastIndex,
                                 onClick = { onSelect(projectItem.location) },
-                                onRename = { renameTarget = Triple(false, proj.id, projectItem.title.orEmpty()) },
-                                onMoveToArea = { moveTargetProject = proj.id to area.id },
-                                onMoveUp = {
-                                    val reordered = childIds.toMutableList()
-                                    val moved = reordered.removeAt(childIdx)
-                                    reordered.add(childIdx - 1, moved)
-                                    onReorderProjects?.invoke(reordered)
-                                },
-                                onMoveDown = {
-                                    val reordered = childIds.toMutableList()
-                                    val moved = reordered.removeAt(childIdx)
-                                    reordered.add(childIdx + 1, moved)
-                                    onReorderProjects?.invoke(reordered)
-                                },
-                                onShare = { onShareProject(proj.id) },
-                                onDelete = if (projectItem.share == null && onDeleteProject != null) {
-                                    { onDeleteProject(proj.id) }
-                                } else {
-                                    null
-                                },
+                                menuHandlers = projectMenuHandlers(projectItem, proj.id, area.id, childIds, childIdx),
                                 languageTag = languageTag,
                             )
                             if (bottomTargeted) {
@@ -1354,19 +1350,11 @@ private fun CompactSidebarAreaRow(
     hasActiveTexture: Boolean,
     hasProjects: Boolean,
     collapsed: Boolean,
-    canChangeEmoji: Boolean,
-    changeEmojiTitle: String,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
     languageTag: String,
     onClick: () -> Unit,
     onToggleCollapse: () -> Unit,
-    onNewProjectHere: (() -> Unit)?,
-    onRename: () -> Unit,
-    onOpenEmojiPicker: () -> Unit,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-    onDelete: (() -> Unit)?,
+    /** Registry `sidebar.area` action id to its handler; null hides the action. */
+    menuHandlers: Map<String, (() -> Unit)?>,
     modifier: Modifier = Modifier,
 ) {
     var menuExpanded by remember { mutableStateOf(false) }
@@ -1432,77 +1420,15 @@ private fun CompactSidebarAreaRow(
                 SidebarCountText(item.count)
             }
 
-            DropdownMenu(
+            RegistryActionMenu(
                 expanded = menuExpanded,
                 onDismissRequest = { menuExpanded = false },
-            ) {
-                if (onNewProjectHere != null) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(RegistryCatalog.actionTitle(RegistryActionIds.AREA_NEW_PROJECT, languageTag = languageTag).orEmpty())
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            onNewProjectHere()
-                        },
-                    )
-                }
-                DropdownMenuItem(
-                    text = {
-                        Text(RegistryCatalog.actionTitle(RegistryActionIds.AREA_RENAME, languageTag = languageTag).orEmpty())
-                    },
-                    onClick = {
-                        menuExpanded = false
-                        onRename()
-                    },
-                )
-                if (canChangeEmoji) {
-                    DropdownMenuItem(
-                        text = { Text(changeEmojiTitle) },
-                        onClick = {
-                            menuExpanded = false
-                            onOpenEmojiPicker()
-                        },
-                    )
-                }
-                if (canMoveUp) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(RegistryCatalog.actionTitle(RegistryActionIds.AREA_MOVE_UP, languageTag = languageTag).orEmpty())
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            onMoveUp()
-                        },
-                    )
-                }
-                if (canMoveDown) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(RegistryCatalog.actionTitle(RegistryActionIds.AREA_MOVE_DOWN, languageTag = languageTag).orEmpty())
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            onMoveDown()
-                        },
-                    )
-                }
-                if (onDelete != null) {
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = RegistryCatalog.actionTitle(RegistryActionIds.AREA_DELETE, languageTag = languageTag).orEmpty(),
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            onDelete()
-                        },
-                    )
-                }
-            }
+                isDark = isDark,
+                menuId = SIDEBAR_AREA_MENU,
+                languageTag = languageTag,
+                accessibilityLabel = item.title.orEmpty(),
+                handlers = menuHandlers,
+            )
         }
     }
 }
@@ -1515,15 +1441,9 @@ private fun CompactSidebarProjectRow(
     isSelected: Boolean,
     isDark: Boolean,
     hasActiveTexture: Boolean,
-    canMoveUp: Boolean,
-    canMoveDown: Boolean,
     onClick: () -> Unit,
-    onRename: () -> Unit,
-    onMoveToArea: () -> Unit,
-    onMoveUp: () -> Unit,
-    onMoveDown: () -> Unit,
-    onShare: () -> Unit,
-    onDelete: (() -> Unit)?,
+    /** Registry `sidebar.project` action id to its handler; null hides the action. */
+    menuHandlers: Map<String, (() -> Unit)?>,
     languageTag: String,
     modifier: Modifier = Modifier,
 ) {
@@ -1572,70 +1492,15 @@ private fun CompactSidebarProjectRow(
                 }
                 SidebarCountText(item.count)
             }
-            DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                DropdownMenuItem(
-                    text = {
-                        Text(RegistryCatalog.actionTitle(RegistryActionIds.PROJECT_RENAME, languageTag = languageTag).orEmpty())
-                    },
-                    onClick = {
-                        menuExpanded = false
-                        onRename()
-                    },
-                )
-                DropdownMenuItem(
-                    text = {
-                        Text(RegistryCatalog.actionTitle(RegistryActionIds.PROJECT_MOVE, languageTag = languageTag).orEmpty())
-                    },
-                    onClick = {
-                        menuExpanded = false
-                        onMoveToArea()
-                    },
-                )
-                if (canMoveUp) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(RegistryCatalog.actionTitle(RegistryActionIds.PROJECT_MOVE_UP, languageTag = languageTag).orEmpty())
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            onMoveUp()
-                        },
-                    )
-                }
-                if (canMoveDown) {
-                    DropdownMenuItem(
-                        text = {
-                            Text(RegistryCatalog.actionTitle(RegistryActionIds.PROJECT_MOVE_DOWN, languageTag = languageTag).orEmpty())
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            onMoveDown()
-                        },
-                    )
-                }
-                DropdownMenuItem(
-                    text = { Text(RegistryCatalog.actionTitle(RegistryActionIds.PROJECT_SHARE, languageTag = languageTag).orEmpty()) },
-                    onClick = {
-                        menuExpanded = false
-                        onShare()
-                    },
-                )
-                if (onDelete != null) {
-                    HorizontalDivider()
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                text = RegistryCatalog.actionTitle(RegistryActionIds.PROJECT_DELETE, languageTag = languageTag).orEmpty(),
-                                color = MaterialTheme.colorScheme.error,
-                            )
-                        },
-                        onClick = {
-                            menuExpanded = false
-                            onDelete()
-                        },
-                    )
-                }
-            }
+            RegistryActionMenu(
+                expanded = menuExpanded,
+                onDismissRequest = { menuExpanded = false },
+                isDark = isDark,
+                menuId = SIDEBAR_PROJECT_MENU,
+                languageTag = languageTag,
+                accessibilityLabel = item.title.orEmpty(),
+                handlers = menuHandlers,
+            )
         }
     }
 }
@@ -1958,4 +1823,82 @@ private fun AreaPickerOptionRow(
             CheckmarkGlyph(tint = MaterialTheme.colorScheme.primary, size = 15.dp)
         }
     }
+}
+
+/**
+ * The groups of registry context menu [menuId] (actions.json `contextMenus`) for a menu that
+ * targets one item, not a task. An action shows when [handlers] binds it and the registry makes
+ * it available on Android. A divider starts a new group, so dividers never lead, trail or
+ * repeat. A submenu with no visible action hides.
+ */
+private fun registryActionMenuGroups(
+    menuId: String,
+    languageTag: String,
+    handlers: Map<String, (() -> Unit)?>,
+): List<List<TaskRowMenuAction>> {
+    val available = RegistryActionResolver
+        .availableActionIds(RegistryActionContext(RegistryPlatformIds.ANDROID, null, selectedCount = 1))
+        .toSet()
+
+    fun action(id: String): TaskRowMenuAction? {
+        if (handlers[id] == null || id !in available) return null
+        return TaskRowMenuAction(
+            id = id,
+            title = RegistryCatalog.actionTitle(id, languageTag = languageTag).orEmpty(),
+            isDestructive = RegistryCatalog.actionRole(id) == "destructive",
+        )
+    }
+
+    fun groups(nodes: List<RegistryMenuNode>): List<List<TaskRowMenuAction>> {
+        val result = mutableListOf<List<TaskRowMenuAction>>()
+        var current = mutableListOf<TaskRowMenuAction>()
+        nodes.forEach { node ->
+            when (node) {
+                RegistryMenuNode.Divider -> if (current.isNotEmpty()) {
+                    result += current.toList()
+                    current = mutableListOf()
+                }
+                is RegistryMenuNode.Action -> action(node.id)?.let(current::add)
+                is RegistryMenuNode.Submenu -> groups(node.items).takeIf { it.isNotEmpty() }?.let { items ->
+                    current += TaskRowMenuAction(id = node.id, title = node.title, submenu = items)
+                }
+                // No sidebar menu declares a slot.
+                is RegistryMenuNode.Slot -> Unit
+            }
+        }
+        if (current.isNotEmpty()) result += current.toList()
+        return result
+    }
+
+    return groups(RegistryCatalog.menuTree(menuId, languageTag))
+}
+
+/**
+ * Long-press menu of a sidebar area or project, drawn from registry menu [menuId] with the task
+ * row's menu (Move ▸ opens in place with a back row). [handlers] maps an action id to its
+ * handler; a missing or null handler hides the action.
+ */
+@Composable
+private fun RegistryActionMenu(
+    expanded: Boolean,
+    onDismissRequest: () -> Unit,
+    isDark: Boolean,
+    menuId: String,
+    languageTag: String,
+    accessibilityLabel: String,
+    handlers: Map<String, (() -> Unit)?>,
+) {
+    val visibleIds = handlers.filterValues { it != null }.keys
+    val groups = remember(menuId, languageTag, visibleIds) {
+        registryActionMenuGroups(menuId, languageTag, handlers)
+    }
+    SeptenaContextMenu(
+        expanded = expanded,
+        onDismissRequest = onDismissRequest,
+        isDark = isDark,
+        groups = groups,
+        task = null,
+        accessibilityLabel = accessibilityLabel,
+        onAction = { id -> handlers[id]?.invoke() },
+    )
 }

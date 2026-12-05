@@ -1123,6 +1123,38 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
       redo: { apply(targetArea, forward) })
   }
 
+  /// Move ▸ Move Up / Move Down on an area (`sidebar.area`): the same reorder
+  /// and undo step as a drag, one place up or down. Disabled at either end.
+  private func areaStep(_ node: Node?, by delta: Int) -> RegistryActionBinding? {
+    guard case .area(let area)? = node?.content else { return nil }
+    let before = StructureCache.snapshot(in: context).areas.map(\.id)
+    guard let from = before.firstIndex(of: area.id) else { return nil }
+    let to = from + delta
+    guard before.indices.contains(to) else { return .init(perform: nil) }
+    var ids = before
+    ids.swapAt(from, to)
+    return .init { [weak self] in
+      guard let self else { return }
+      self.reorderAreas(ids)
+      self.recordStructure(name: String(localized: "Reorder Areas", comment: "SeptaskKit: undo action"),
+                           undo: { [weak self] in self?.reorderAreas(before) },
+                           redo: { [weak self] in self?.reorderAreas(ids) })
+    }
+  }
+
+  /// Move ▸ Move Up / Move Down on a project (`sidebar.project`): one place
+  /// among its active siblings, through `moveProject` (same undo as a drag).
+  private func projectStep(_ project: Project, by delta: Int) -> RegistryActionBinding? {
+    let snapshot = StructureCache.snapshot(in: context)
+    let siblings = projectOrder(inArea: project.area, snapshot: snapshot)
+    guard let from = siblings.firstIndex(of: project.id) else { return nil }
+    let to = from + delta
+    guard siblings.indices.contains(to) else { return .init(perform: nil) }
+    return .init { [weak self] in
+      self?.moveProject(project, toArea: project.area, at: to, snapshot: snapshot)
+    }
+  }
+
   private func reorderAreas(_ ids: [String]) {
     let mutator = areasMutator
     Task { try? await mutator.reorder(orderedIDs: ids) }
@@ -1507,6 +1539,8 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
         case .areaNewProject: return .init { self.newProjectInSelectedArea() }
         case .areaRename: return .init { self.renameSelected() }
         case .areaChangeEmoji: return .init { self.changeEmojiOfSelectedArea() }
+        case .areaMoveUp: return self.areaStep(node, by: -1)
+        case .areaMoveDown: return self.areaStep(node, by: 1)
         case .areaDelete: return .init { self.deleteSelected() }
         default: return nil
         }
@@ -1516,6 +1550,8 @@ final class SeptenaKitSidebarController: NSViewController, NSOutlineViewDataSour
         guard let self else { return nil }
         switch id {
         case .projectRename: return .init { self.renameSelected() }
+        case .projectMoveUp: return self.projectStep(project, by: -1)
+        case .projectMoveDown: return self.projectStep(project, by: 1)
         case .projectUseAsChecklist:
           return project.checklistMode == nil ? .init {
             Task { try await self.projectsMutator.useAsChecklist(id: project.id) }
