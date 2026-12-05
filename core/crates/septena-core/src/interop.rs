@@ -13,7 +13,7 @@
 //!
 //! JSON functions (see `JSON_FUNCTIONS`): `taskToJscalendar`,
 //! `taskFromJscalendar`, `taskToVtodo`, `taskFromVtodo`, `roundTripJscalendar`,
-//! `roundTripVtodo`.
+//! `roundTripVtodo`, and the export-only `taskToTodotxt`.
 //!
 //! Known limits: a VTODO that names a `TZID` is written without a `VTIMEZONE`;
 //! JSCalendar `keywords` have no order; a stamp with a UTC offset is written in
@@ -1817,6 +1817,109 @@ pub(crate) fn task_from_vtodo(input: &Value) -> Result<Value, CoreError> {
         .and_then(Value::as_str)
         .ok_or_else(|| bad("vtodo must be text"))?;
     Ok(read_result(vtodo_read(text)?, "vtodo", input))
+}
+
+// ---------------------------------------------------------------------------
+// todo.txt (export only)
+// ---------------------------------------------------------------------------
+
+/// One word of a todo.txt line: no space and no colon.
+fn todotxt_word(s: &str) -> String {
+    s.split_whitespace().collect::<Vec<&str>>().join("_").replace(':', "_")
+}
+
+fn todotxt_day(stamp: &str) -> String {
+    stamp.chars().take(10).collect()
+}
+
+/// Writes one task as one todo.txt line (`registry/interop.json`, column
+/// `todotxt`). The host passes the titles that the line names in `names`
+/// (`project`, `area`, `heading`), because a task row holds IDs. A field with
+/// no todo.txt home and no extension in the registry (notes, reminder) is not
+/// written. The repeat keeps its unit and interval only.
+pub(crate) fn task_to_todotxt(input: &Value) -> Result<Value, CoreError> {
+    let n = neutral_from_task(input)?;
+    let names = input.get("names").and_then(Value::as_object);
+    let name = |key: &str| -> Option<String> {
+        names
+            .and_then(|m| obj_str(m, key))
+            .map(|s| todotxt_word(&s))
+            .filter(|s| !s.is_empty())
+    };
+    let done = n.status != task_status::OPEN;
+    let mut parts: Vec<String> = Vec::new();
+    if done {
+        parts.push("x".to_string());
+        if let Some(at) = &n.completed_at {
+            parts.push(todotxt_day(at));
+            if let Some(created) = &n.created_at {
+                parts.push(todotxt_day(created));
+            }
+        }
+    } else {
+        if n.starred {
+            parts.push("(A)".to_string());
+        }
+        if let Some(created) = &n.created_at {
+            parts.push(todotxt_day(created));
+        }
+    }
+    let title = n.title.as_deref().unwrap_or("").split_whitespace().collect::<Vec<&str>>().join(" ");
+    parts.push(if title.is_empty() { "Untitled".to_string() } else { title });
+    if let Some(project) = name("project") {
+        parts.push(format!("+{project}"));
+    }
+    for tag in &n.tags {
+        let word = todotxt_word(tag);
+        if !word.is_empty() {
+            parts.push(format!("@{word}"));
+        }
+    }
+    if let Some(day) = &n.scheduled {
+        parts.push(format!("t:{day}"));
+    }
+    if let Some(day) = &n.deadline {
+        parts.push(format!("due:{day}"));
+    }
+    if let Some((rule, _)) = &n.repeat {
+        let letter = match rule.unit.as_str() {
+            recurrence_unit::DAY => "d",
+            recurrence_unit::WEEK => "w",
+            recurrence_unit::MONTH => "m",
+            _ => "y",
+        };
+        let strict = if rule.after_completion { "" } else { "+" };
+        parts.push(format!("rec:{strict}{}{letter}", rule.interval));
+    }
+    if done && n.starred {
+        parts.push("pri:A".to_string());
+    }
+    if n.status == task_status::CANCELLED {
+        parts.push("status:cancelled".to_string());
+    }
+    if let Some(area) = name("area") {
+        parts.push(format!("{}:{area}", ext("list")));
+    }
+    if let Some(heading) = name("heading") {
+        parts.push(format!("{}:{heading}", ext("heading")));
+    }
+    if let Some(position) = n.position {
+        parts.push(format!("{}:{position}", ext("order")));
+    }
+    if let Some(minutes) = n.duration {
+        parts.push(format!("{}:{minutes}", ext("duration")));
+    }
+    if let Some((Some(on), _)) = &n.waiting {
+        let word = todotxt_word(on);
+        if !word.is_empty() {
+            parts.push(format!("{}:{word}", ext("waiting")));
+        }
+    }
+    if let Some(items) = &n.checklist {
+        parts.push(format!("{}:{}", ext("checklist"), json_to_b64(&json!(items))));
+    }
+    parts.push(format!("id:{}", todotxt_word(&n.id)));
+    Ok(json!({ "todotxt": parts.join(" ") }))
 }
 
 /// Reads a JSCalendar object and writes it back. Unknown properties survive.

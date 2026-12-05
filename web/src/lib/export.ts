@@ -8,7 +8,7 @@ import type {
   TaskRow,
 } from "./types";
 
-function triggerDownload(filename: string, mimeType: string, content: string): void {
+function triggerDownload(filename: string, mimeType: string, content: BlobPart): void {
   const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -18,6 +18,11 @@ function triggerDownload(filename: string, mimeType: string, content: string): v
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+/** Saves a file that `buildOpenExport` made (lib/openExport.ts). */
+export function downloadOpenExport(file: { filename: string; mimeType: string; data: string | Uint8Array }): void {
+  triggerDownload(file.filename, file.mimeType, file.data as BlobPart);
 }
 
 export function exportAsJson(snapshot: StoreSnapshot): void {

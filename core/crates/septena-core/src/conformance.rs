@@ -153,6 +153,7 @@ pub fn run_conformance(fixture: String, json: String) -> Result<ConformanceRepor
                 ("fromVtodo", "taskFromVtodo"),
                 ("roundTripJscalendar", "roundTripJscalendar"),
                 ("roundTripVtodo", "roundTripVtodo"),
+                ("toTodotxt", "taskToTodotxt"),
             ] {
                 for case in cases(&doc, section) {
                     run.check(section, case, function, case["input"].clone(), false);

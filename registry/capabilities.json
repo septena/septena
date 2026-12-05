@@ -1252,6 +1252,21 @@
       "linux": "planned",
       "watchos": "not_applicable"
     },
+    "data.open-formats": {
+      "title": "Export as JSCalendar, iCalendar (.ics) or todo.txt, with no account",
+      "agent": "none",
+      "docs": [
+        "import-and-export"
+      ],
+      "ios": "planned",
+      "ipados": "planned",
+      "macos": "planned",
+      "web": "partial",
+      "android": "planned",
+      "windows": "planned",
+      "linux": "planned",
+      "watchos": "not_applicable"
+    },
     "agents.list": {
       "title": "Connected agents: list, name, disconnect",
       "agent": "none",

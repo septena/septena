@@ -1571,6 +1571,30 @@
         "label": "Spreadsheet-friendly table of tasks"
       },
       {
+        "id": "exportJscalendarTitle",
+        "label": "Export JSCalendar"
+      },
+      {
+        "id": "exportJscalendarDetail",
+        "label": "Open task format with one group per project"
+      },
+      {
+        "id": "exportIcsTitle",
+        "label": "Export iCalendar (.ics)"
+      },
+      {
+        "id": "exportIcsDetail",
+        "label": "Open calendar file, one list per project"
+      },
+      {
+        "id": "exportTodotxtTitle",
+        "label": "Export todo.txt"
+      },
+      {
+        "id": "exportTodotxtDetail",
+        "label": "Plain text, one task per line"
+      },
+      {
         "id": "exportedJson",
         "label": "Exported JSON backup."
       },
@@ -1585,6 +1609,22 @@
       {
         "id": "exportFailed",
         "label": "Export failed."
+      },
+      {
+        "id": "openFormatsNote",
+        "label": "Open formats work in other apps. No account needed."
+      },
+      {
+        "id": "openExportNoList",
+        "label": "No project"
+      },
+      {
+        "id": "openExportSkipped",
+        "label": "{count} tasks could not be exported."
+      },
+      {
+        "id": "openExportUnavailable",
+        "label": "This export needs an update. Reload and try again."
       }
     ],
     "backup_import": [

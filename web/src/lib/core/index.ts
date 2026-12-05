@@ -1,7 +1,7 @@
 // Browser & Node wrapper for the pinned shared Rust core WASM (ADR 0025, C2 #248).
 // Every task rule and sync decision calls the core directly — never re-implemented in TypeScript.
 
-import init, { coreVersion as wasmCoreVersion, initSync, invoke } from "./wasm/septena_core_wasm.js";
+import init, { coreFunctions as wasmCoreFunctions, coreVersion as wasmCoreVersion, initSync, invoke } from "./wasm/septena_core_wasm.js";
 import type { OrdinalWeekday, StatRow, TaskRow } from "../types";
 
 let readyPromise: Promise<void> | null = null;
@@ -504,4 +504,25 @@ export function completedLocalDay(stamp: string | null | undefined): string | nu
 
 export function localUtcOffsetSeconds(date = new Date()): number {
   return -date.getTimezoneOffset() * 60;
+}
+
+// ---- Open formats (ADR 0081) ----
+
+let functionNames: Set<string> | null = null;
+
+/**
+ * True when the loaded core package has `name`. The open-format converters sit behind the
+ * `interop` cargo feature, so a package built without it (or an older pin) lacks them.
+ */
+export function coreHasFunction(name: string): boolean {
+  if (!ready) return false;
+  if (!functionNames) {
+    try {
+      const names = JSON.parse(wasmCoreFunctions()) as unknown;
+      functionNames = new Set(Array.isArray(names) ? names.filter((n): n is string => typeof n === "string") : []);
+    } catch {
+      functionNames = new Set();
+    }
+  }
+  return functionNames.has(name);
 }
