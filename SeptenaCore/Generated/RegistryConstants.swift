@@ -2882,7 +2882,6 @@ enum RegistryTaskRowItemID: String, CaseIterable, Hashable, Sendable {
   case taskRowBoxToday = "taskRow.box.today"
   case taskRowBoxFaded = "taskRow.box.faded"
   case taskRowNotes = "taskRow.notes"
-  case taskRowAddedByAgent = "taskRow.addedByAgent"
   case taskRowRestore = "taskRow.restore"
   case taskRowFadedActions = "taskRow.fadedActions"
   case taskRowAccept = "taskRow.accept"
@@ -2933,7 +2932,6 @@ enum RegistryTaskRow {
   /// Glyphs drawn inline right after the title text, never at the right edge.
   static let titleEnd: [RegistryTaskRowItem] = [
     RegistryTaskRowItem(id: .taskRowNotes, form: .glyph, face: .sans, sfSymbol: "text.alignleft", color: nil, alertColor: nil, opacity: 1, titleIsSecondary: false, boxOpacity: 1),
-    RegistryTaskRowItem(id: .taskRowAddedByAgent, form: .glyph, face: .sans, sfSymbol: "text.bubble.badge.sparkles", color: nil, alertColor: nil, opacity: 1, titleIsSecondary: false, boxOpacity: 1),
   ]
   static let trailing: [RegistryTaskRowItem] = [
     RegistryTaskRowItem(id: .taskRowRestore, form: .button, face: .sans, sfSymbol: "arrow.uturn.backward", color: nil, alertColor: nil, opacity: 1, titleIsSecondary: false, boxOpacity: 1),

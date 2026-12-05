@@ -268,8 +268,8 @@ struct CheckableRow<Leading: View, Trailing: View>: View {
   /// Whether the row's accessibility label mentions notes.
   var showsNotesGlyph: Bool = false
   /// SF Symbols drawn inline right after the title text, at the end of its
-  /// last line (`RegistryTaskRow.titleEnd`: notes, added by an agent). Small
-  /// and muted, never at the right edge.
+  /// last line (`RegistryTaskRow.titleEnd`: notes). Small and muted, never
+  /// at the right edge.
   var titleEndSymbols: [String] = []
   /// Who added the task, for the row's accessibility label (agent rows).
   var addedBy: String? = nil
@@ -677,13 +677,11 @@ enum TaskRowMarks {
   }
 
   /// `RegistryTaskRow.titleEnd`, in registry order: the SF Symbols drawn right
-  /// after the title text. An agent-authored row carries its notes as the
-  /// agent's write-up, so it shows the agent glyph and not the notes glyph.
+  /// after the title text (the notes glyph, including on agent-authored rows).
   static func titleEndSymbols(_ task: SeptenaTask, hasNotes: Bool) -> [String] {
     RegistryTaskRow.titleEnd.compactMap { item in
       switch item.id {
-      case .taskRowNotes: return hasNotes && !task.isAgentAuthored ? item.sfSymbol : nil
-      case .taskRowAddedByAgent: return task.isAgentAuthored ? item.sfSymbol : nil
+      case .taskRowNotes: return hasNotes ? item.sfSymbol : nil
       default: return nil
       }
     }

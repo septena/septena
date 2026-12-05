@@ -260,7 +260,6 @@ private fun taskRowPartKind(id: String): TaskRowPartKind = when (id) {
     RegistryTaskRowIds.TASK_ROW_BOX_TODAY -> TaskRowPartKind.BoxToday
     RegistryTaskRowIds.TASK_ROW_BOX_FADED -> TaskRowPartKind.BoxFaded
     RegistryTaskRowIds.TASK_ROW_NOTES -> TaskRowPartKind.Notes
-    RegistryTaskRowIds.TASK_ROW_ADDED_BY_AGENT -> TaskRowPartKind.AddedByAgent
     RegistryTaskRowIds.TASK_ROW_RESTORE -> TaskRowPartKind.Restore
     RegistryTaskRowIds.TASK_ROW_FADED_ACTIONS -> TaskRowPartKind.FadedActions
     RegistryTaskRowIds.TASK_ROW_ACCEPT -> TaskRowPartKind.Accept

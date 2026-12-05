@@ -7554,8 +7554,8 @@ final class SeptaskKitTaskCell: NSTableCellView, NSTextFieldDelegate {
   }
 
   private let checkbox = KitCheckboxView()
-  /// The title, with the title-end glyphs (`RegistryTaskRow.titleEnd`: notes,
-  /// added by an agent) inline right after its text.
+  /// The title, with the title-end glyphs (`RegistryTaskRow.titleEnd`: notes)
+  /// inline right after its text.
   private let title = NSTextField(labelWithString: "")
   /// Where the task lives (project, else area), in secondary meta ink under
   /// the title: the same line as the SwiftUI `TaskRow` subtitle on iPhone,

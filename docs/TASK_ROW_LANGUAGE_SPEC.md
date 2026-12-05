@@ -27,6 +27,11 @@
 > (an agent proposal, or a loose capture with no date and no list), takes no
 > destination tint, and one tap files the task. The web computes the pick on
 > the device (`web/src/lib/filingSuggestions.ts`), like Apple and Android.
+>
+> **2026-12-05.** `taskRow.addedByAgent` was removed from `taskRow.titleEnd` to
+> keep list rows quiet. Provenance stays inside the task page under `Added by`
+> (`taskPage.provenance`), and agent-created tasks now show the regular notes
+> glyph (`taskRow.notes`) when they have notes.
 
 Status: **v1 built behind a flag (`taskRowLanguageV2`, on by default); local MCP
 round-trip tested.** This is the bridge from what the Tasks list renders *today*

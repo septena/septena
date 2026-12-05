@@ -50,9 +50,8 @@ data class CalendarAgendaRow(
 
 /**
  * Portable view model for a task row (iOS `TaskRow` parity).
- * [agentName] is set when an agent added the task (`task.provenance`); the row
- * draws the dialogue-with-sparkles icon (`AgentSparkleBubbleGlyph`) instead of
- * plain text, keeping the agent's name as accessibility copy.
+ * [agentName] is set when an agent added the task (`task.provenance`), kept for
+ * row accessibility and provenance metadata (no row glyph is drawn since 2026-12-05).
  */
 data class TaskListItem(
     val id: String,
