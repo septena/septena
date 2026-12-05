@@ -240,6 +240,15 @@
       "surfaces.taskPage.blocks.taskPage.conversation.acceptedLabel"
     ]
   },
+  "Accepted “{title}”": {
+    "text": "Accepted “{title}”",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.webMessages.accepted.label"
+    ]
+  },
   "Account": {
     "text": "Account",
     "paths": [
@@ -497,10 +506,22 @@
       "plans.upsells.connector_cap.detail"
     ]
   },
+  "Agents paused": {
+    "text": "Agents paused",
+    "paths": [
+      "surfaces.webMessages.agentsPaused.label"
+    ]
+  },
   "Agents work through a free account": {
     "text": "Agents work through a free account",
     "paths": [
       "plans.noAccount.upsells.local_agent.title"
+    ]
+  },
+  "All agents are paused. Connected agents cannot claim or edit tasks.": {
+    "text": "All agents are paused. Connected agents cannot claim or edit tasks.",
+    "paths": [
+      "surfaces.webMessages.agentsPausedBanner.label"
     ]
   },
   "All dated tasks": {
@@ -712,11 +733,23 @@
       "surfaces.prompts.items.deleteArea.untitledName"
     ]
   },
+  "Area emoji (leave blank to clear)": {
+    "text": "Area emoji (leave blank to clear)",
+    "paths": [
+      "surfaces.webMessages.areaEmojiPrompt.label"
+    ]
+  },
   "Area name": {
     "text": "Area name",
     "paths": [
       "surfaces.prompts.text.newArea.placeholder",
       "surfaces.prompts.text.renameArea.placeholder"
+    ]
+  },
+  "Area notes": {
+    "text": "Area notes",
+    "paths": [
+      "surfaces.webMessages.areaNotes.label"
     ]
   },
   "Areas": {
@@ -957,6 +990,15 @@
       "plans.proPrices.pro_monthly.detail"
     ]
   },
+  "Cancelled “{title}”": {
+    "text": "Cancelled “{title}”",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.webMessages.cancelled.label"
+    ]
+  },
   "Capture": {
     "text": "Capture",
     "paths": [
@@ -1027,6 +1069,15 @@
     "text": "Checked",
     "paths": [
       "surfaces.checklistProjects.checked"
+    ]
+  },
+  "Checked “{title}”": {
+    "text": "Checked “{title}”",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.webMessages.checked.label"
     ]
   },
   "Checking the code…": {
@@ -1172,6 +1223,12 @@
       "destinations.genericEmptyState.pointerDetail"
     ]
   },
+  "Click for a new project. Drag onto an area or a gap for a new area or project.": {
+    "text": "Click for a new project. Drag onto an area or a gap for a new area or project.",
+    "paths": [
+      "surfaces.webMessages.magicPlusHint.label"
+    ]
+  },
   "Close": {
     "text": "Close",
     "paths": [
@@ -1230,6 +1287,27 @@
     "text": "Completed",
     "paths": [
       "surfaces.quickFind.completed.label"
+    ]
+  },
+  "Completed {count} tasks": {
+    "forms": {
+      "one": "Completed 1 task",
+      "other": "Completed {count} tasks"
+    },
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.webMessages.completedBulk.label"
+    ]
+  },
+  "Completed “{title}”": {
+    "text": "Completed “{title}”",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.webMessages.completed.label"
     ]
   },
   "Completion animations": {
@@ -1354,6 +1432,24 @@
       "settings.copy.claude_connector.copied.label"
     ]
   },
+  "Copied task to clipboard": {
+    "text": "Copied task to clipboard",
+    "paths": [
+      "surfaces.webMessages.copiedToClipboard.label"
+    ]
+  },
+  "Copied {count} tasks": {
+    "forms": {
+      "one": "Copied task",
+      "other": "Copied {count} tasks"
+    },
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.webMessages.copiedBulk.label"
+    ]
+  },
   "Copies your areas, projects and tasks. Things stays as it is.": {
     "text": "Copies your areas, projects and tasks. Things stays as it is.",
     "paths": [
@@ -1426,6 +1522,12 @@
     "text": "Could not add sign-in method.",
     "paths": [
       "signIn.manage.addFailed"
+    ]
+  },
+  "Could not copy task": {
+    "text": "Could not copy task",
+    "paths": [
+      "surfaces.webMessages.copyFailed.label"
     ]
   },
   "Could not load sign-in methods.": {
@@ -1892,6 +1994,27 @@
     "text": "Duplicate Tasks",
     "paths": [
       "actions.actions.task.duplicate.pluralTitle"
+    ]
+  },
+  "Duplicated {count} tasks": {
+    "forms": {
+      "one": "Duplicated task",
+      "other": "Duplicated {count} tasks"
+    },
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.webMessages.duplicatedBulk.label"
+    ]
+  },
+  "Duplicated “{title}”": {
+    "text": "Duplicated “{title}”",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.webMessages.duplicatedTitle.label"
     ]
   },
   "Each agent you connected to your tasks, with the name you gave it. An agent counts while it was used in the last 30 days. Your phones, tablets and computers are under Devices.": {
@@ -2490,6 +2613,18 @@
       "surfaces.logbookRhythm.collapseTitle"
     ]
   },
+  "Hide {count} logged items": {
+    "forms": {
+      "one": "Hide 1 logged item",
+      "other": "Hide {count} logged items"
+    },
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.webMessages.hideLogged.label"
+    ]
+  },
   "History": {
     "text": "History",
     "paths": [
@@ -2802,6 +2937,15 @@
       "surfaces.missedRepeat.options.keepOneOpen.title"
     ]
   },
+  "Kept “{title}”": {
+    "text": "Kept “{title}”",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.webMessages.kept.label"
+    ]
+  },
   "Keyboard Shortcuts": {
     "text": "Keyboard Shortcuts",
     "paths": [
@@ -2841,6 +2985,12 @@
     ],
     "paths": [
       "settings.copy.access_agents.lastUsed.label"
+    ]
+  },
+  "Later": {
+    "text": "Later",
+    "paths": [
+      "surfaces.webMessages.later.label"
     ]
   },
   "Later…": {
@@ -2883,6 +3033,18 @@
     "text": "Let your agent work from your list",
     "paths": [
       "surfaces.notices.items.getStarted.steps.connectAI.detail"
+    ]
+  },
+  "Let {count} faded tasks go": {
+    "forms": {
+      "one": "Let 1 faded task go",
+      "other": "Let {count} faded tasks go"
+    },
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.webMessages.letGoFaded.label"
     ]
   },
   "Light": {
@@ -2946,6 +3108,18 @@
     "text": "Logbook is empty",
     "paths": [
       "destinations.destinations.logbook.emptyState.title"
+    ]
+  },
+  "Logged items": {
+    "text": "Logged items",
+    "paths": [
+      "surfaces.webMessages.loggedItems.label"
+    ]
+  },
+  "Logged today": {
+    "text": "Logged today",
+    "paths": [
+      "surfaces.webMessages.loggedToday.label"
     ]
   },
   "Look up": {
@@ -3201,6 +3375,18 @@
       "surfaces.toasts.templates.moved.format"
     ]
   },
+  "Moved {count} tasks": {
+    "forms": {
+      "one": "Moved 1 task",
+      "other": "Moved {count} tasks"
+    },
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.webMessages.movedBulk.label"
+    ]
+  },
   "Moved {count} tasks to {destination}": {
     "forms": {
       "one": "Moved to {destination}",
@@ -3212,6 +3398,25 @@
     ],
     "paths": [
       "surfaces.toasts.templates.movedBulk.format"
+    ]
+  },
+  "Moved “{title}”": {
+    "text": "Moved “{title}”",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.webMessages.movedTitle.label"
+    ]
+  },
+  "Moved “{title}” to {destination}": {
+    "text": "Moved “{title}” to {destination}",
+    "placeholders": [
+      "title",
+      "destination"
+    ],
+    "paths": [
+      "surfaces.webMessages.movedTitleTo.label"
     ]
   },
   "Move…": {
@@ -3265,6 +3470,15 @@
       "actions.actions.area.newProject.title"
     ]
   },
+  "New Project in {area}": {
+    "text": "New Project in {area}",
+    "placeholders": [
+      "area"
+    ],
+    "paths": [
+      "surfaces.webMessages.newProjectIn.label"
+    ]
+  },
   "New Section": {
     "text": "New Section",
     "paths": [
@@ -3294,6 +3508,24 @@
     "text": "New reply",
     "paths": [
       "surfaces.support.copy.unreadReply.label"
+    ]
+  },
+  "New task in {name}…": {
+    "text": "New task in {name}…",
+    "placeholders": [
+      "name"
+    ],
+    "paths": [
+      "surfaces.webMessages.newTaskIn.label"
+    ]
+  },
+  "New task in {name}… (press N)": {
+    "text": "New task in {name}… (press N)",
+    "placeholders": [
+      "name"
+    ],
+    "paths": [
+      "surfaces.webMessages.newTaskInHint.label"
     ]
   },
   "New tasks wait at the top of Today until you file them.": {
@@ -4076,6 +4308,12 @@
       "surfaces.prompts.text.renameProject.placeholder"
     ]
   },
+  "Project notes and agent brief": {
+    "text": "Project notes and agent brief",
+    "paths": [
+      "surfaces.webMessages.projectNotes.label"
+    ]
+  },
   "Project type": {
     "text": "Project type",
     "paths": [
@@ -4282,6 +4520,21 @@
       "settings.copy.open_changelog.removed.label"
     ]
   },
+  "Removed from Today": {
+    "text": "Removed from Today",
+    "paths": [
+      "surfaces.webMessages.removedFromToday.label"
+    ]
+  },
+  "Removed “{title}” from Today": {
+    "text": "Removed “{title}” from Today",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.webMessages.removedTitleFromToday.label"
+    ]
+  },
   "Rename": {
     "text": "Rename",
     "paths": [
@@ -4317,6 +4570,15 @@
     "text": "Rename Section",
     "paths": [
       "surfaces.prompts.text.renameSection.title"
+    ]
+  },
+  "Reopened “{title}”": {
+    "text": "Reopened “{title}”",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.webMessages.reopened.label"
     ]
   },
   "Repeat": {
@@ -4543,6 +4805,15 @@
       "actions.actions.task.when.shortTitle"
     ]
   },
+  "Scheduled “{title}” for tomorrow": {
+    "text": "Scheduled “{title}” for tomorrow",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.webMessages.scheduledTomorrow.label"
+    ]
+  },
   "Search Tasks": {
     "text": "Search Tasks",
     "paths": [
@@ -4566,6 +4837,12 @@
     "paths": [
       "surfaces.prompts.text.newSection.placeholder",
       "surfaces.prompts.text.renameSection.placeholder"
+    ]
+  },
+  "Section title…": {
+    "text": "Section title…",
+    "paths": [
+      "surfaces.webMessages.sectionPlaceholder.label"
     ]
   },
   "Sections": {
@@ -4691,6 +4968,15 @@
       "settings.pages.beta.sections.feedback.items.0.detail"
     ]
   },
+  "Sent back “{title}”": {
+    "text": "Sent back “{title}”",
+    "placeholders": [
+      "title"
+    ],
+    "paths": [
+      "surfaces.webMessages.sentBack.label"
+    ]
+  },
   "Sent. The reply shows here.": {
     "text": "Sent. The reply shows here.",
     "paths": [
@@ -4807,6 +5093,12 @@
     "text": "Set up your areas, projects, and tasks",
     "paths": [
       "settings.copy.claude_connector.firstPromptDetail.label"
+    ]
+  },
+  "Settings": {
+    "text": "Settings",
+    "paths": [
+      "surfaces.webMessages.settings.label"
     ]
   },
   "Settings ▸ Agents connects the agent you already use. You decide what it works on, and only you mark it done.": {
@@ -5024,6 +5316,18 @@
     "text": "Show weekly reflection",
     "paths": [
       "settings.pages.general.sections.lists.items.5.label"
+    ]
+  },
+  "Show {count} logged items": {
+    "forms": {
+      "one": "Show 1 logged item",
+      "other": "Show {count} logged items"
+    },
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.webMessages.showLogged.label"
     ]
   },
   "Shown when non-empty": {
@@ -5499,6 +5803,12 @@
     "text": "Task list",
     "paths": [
       "actions.shortcutsSheet.taskList.title"
+    ]
+  },
+  "Task reminder": {
+    "text": "Task reminder",
+    "paths": [
+      "surfaces.webMessages.taskReminder.label"
     ]
   },
   "Tasks": {
@@ -6512,6 +6822,12 @@
     "text": "Wrap-ups",
     "paths": [
       "surfaces.logbookRhythm.foundations.wrapUpsLabel"
+    ]
+  },
+  "Write context, decisions, or goals for this list…": {
+    "text": "Write context, decisions, or goals for this list…",
+    "paths": [
+      "surfaces.webMessages.notesPlaceholder.label"
     ]
   },
   "Year": {

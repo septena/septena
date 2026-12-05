@@ -504,6 +504,42 @@
       "literal": "Copied",
       "reason": "Copy-button feedback word that settings.json copy claude_connector now owns (#353); this pane does not read it yet.",
       "issue": "#260"
+    },
+    {
+      "file": "Septena/Shell/UI/HomeChrome.swift",
+      "literal": "Settings",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/UI/SeptenaPage.swift",
+      "literal": "Settings",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septask/SeptaskApp.swift",
+      "literal": "Settings",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septask/SeptaskKitContainerNotes.swift",
+      "literal": "Area notes",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septask/SeptaskKitSettings.swift",
+      "literal": "Settings",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septask/SeptaskSettingsView.swift",
+      "literal": "Settings",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
     }
   ]
 }

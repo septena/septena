@@ -891,5 +891,64 @@
   "{count} changes sent": "{count} modifiche inviate",
   "Could not save changes.": "Impossibile salvare le modifiche.",
   "Can't reach Septena. Check your connection and try again.": "Impossibile raggiungere Septena. Controlla la connessione e riprova.",
-  "Task is no longer available.": "L’attività non è più disponibile."
+  "Task is no longer available.": "L’attività non è più disponibile.",
+  "Task reminder": "Promemoria attività",
+  "Later": "Più tardi",
+  "Completed “{title}”": "«{title}» completata",
+  "Reopened “{title}”": "«{title}» riaperta",
+  "Checked “{title}”": "«{title}» spuntata",
+  "Accepted “{title}”": "«{title}» accettata",
+  "Cancelled “{title}”": "«{title}» annullata",
+  "Completed {count} tasks": {
+    "one": "1 attività completata",
+    "other": "{count} attività completate"
+  },
+  "Sent back “{title}”": "«{title}» rimandata indietro",
+  "Kept “{title}”": "«{title}» mantenuta",
+  "Let {count} faded tasks go": {
+    "one": "1 attività sbiadita lasciata andare",
+    "other": "{count} attività sbiadite lasciate andare"
+  },
+  "Copied task to clipboard": "Attività copiata negli appunti",
+  "Could not copy task": "Impossibile copiare l’attività",
+  "Copied {count} tasks": {
+    "one": "Attività copiata",
+    "other": "{count} attività copiate"
+  },
+  "Moved “{title}”": "«{title}» spostata",
+  "Moved {count} tasks": {
+    "one": "1 attività spostata",
+    "other": "{count} attività spostate"
+  },
+  "Moved “{title}” to {destination}": "«{title}» spostata in {destination}",
+  "Scheduled “{title}” for tomorrow": "«{title}» pianificata per domani",
+  "Removed from Today": "Rimossa da Oggi",
+  "Removed “{title}” from Today": "«{title}» rimossa da Oggi",
+  "Duplicated “{title}”": "«{title}» duplicata",
+  "Duplicated {count} tasks": {
+    "one": "Attività duplicata",
+    "other": "{count} attività duplicate"
+  },
+  "Area emoji (leave blank to clear)": "Emoji dell’area (lascia vuoto per rimuoverla)",
+  "Settings": "Impostazioni",
+  "New Project in {area}": "Nuovo progetto in {area}",
+  "Click for a new project. Drag onto an area or a gap for a new area or project.": "Fai clic per un nuovo progetto. Trascina su un’area o uno spazio per una nuova area o un nuovo progetto.",
+  "Agents paused": "Agenti in pausa",
+  "All agents are paused. Connected agents cannot claim or edit tasks.": "Tutti gli agenti sono in pausa. Gli agenti collegati non possono prendere in carico né modificare attività.",
+  "Project notes and agent brief": "Note del progetto e istruzioni per l’agente",
+  "Area notes": "Note dell’area",
+  "Write context, decisions, or goals for this list…": "Scrivi contesto, decisioni od obiettivi per questa lista…",
+  "Section title…": "Titolo della sezione…",
+  "New task in {name}…": "Nuova attività in {name}…",
+  "New task in {name}… (press N)": "Nuova attività in {name}… (premi N)",
+  "Logged today": "Registrate oggi",
+  "Logged items": "Elementi registrati",
+  "Show {count} logged items": {
+    "one": "Mostra 1 elemento registrato",
+    "other": "Mostra {count} elementi registrati"
+  },
+  "Hide {count} logged items": {
+    "one": "Nascondi 1 elemento registrato",
+    "other": "Nascondi {count} elementi registrati"
+  }
 }

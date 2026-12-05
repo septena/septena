@@ -34,6 +34,16 @@
       "file": "windows/src/main/kotlin/app/septena/windows/SpikeWorkspace.kt",
       "literal": "Example section",
       "reason": "Sample data in the Windows spike, not shown as app copy."
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Preview:",
+      "reason": "Developer plan preview bar, shown only after ?previewPlan= in the URL. Not shipped copy, like SystemPreview.tsx."
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Plan preview preset",
+      "reason": "Developer plan preview bar, shown only after ?previewPlan= in the URL. Not shipped copy, like SystemPreview.tsx."
     }
   ]
 }
