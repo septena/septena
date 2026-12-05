@@ -63,13 +63,16 @@ import {
   SURFACES_CATALOG,
   registryText,
 } from "@/lib/generated/registries";
+import { callCore, coreHasFunction, ensureCoreReady } from "@/lib/core";
 import {
+  downloadOpenExport,
   exportAsCsv,
   exportAsJson,
   exportAsMarkdown,
   parseImportJson,
   type ParsedBackupPreview,
 } from "@/lib/export";
+import { OPEN_EXPORT_FUNCTIONS, buildOpenExport, type OpenFormat } from "@/lib/openExport";
 import { ChangelogModal } from "./ChangelogModal";
 import { SIDEBAR_DESTINATIONS, destinationInfo } from "@/lib/destinations";
 import { fadeSettings } from "@/lib/fade";
@@ -435,6 +438,9 @@ export function SettingsModal({
   const [importStatus, setImportStatus] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  // Open-format export (ADR 0081) shows once the loaded core package can write the formats.
+  const [openFormatsReady, setOpenFormatsReady] = useState(false);
+  const [openExportMessage, setOpenExportMessage] = useState<string | null>(null);
 
   const [notifPerm, setNotifPerm] = useState<NotificationPermission | "unsupported">(() => {
     if (typeof window === "undefined" || !("Notification" in window)) return "unsupported";
@@ -490,6 +496,45 @@ export function SettingsModal({
       setImportStatus(null);
     }
   }, [open, snapshot.settings.welcomeName]);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void ensureCoreReady()
+      .then(() => {
+        if (!cancelled) {
+          setOpenFormatsReady(Object.values(OPEN_EXPORT_FUNCTIONS).every((fn) => coreHasFunction(fn)));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setOpenFormatsReady(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
+
+  const handleOpenExport = async (format: OpenFormat) => {
+    setOpenExportMessage(null);
+    try {
+      await ensureCoreReady();
+      if (!coreHasFunction(OPEN_EXPORT_FUNCTIONS[format])) {
+        setOpenExportMessage(settingsCopy("export_formats", "openExportUnavailable", lang));
+        return;
+      }
+      const result = buildOpenExport(snapshot, format, callCore, {
+        noListTitle: settingsCopy("export_formats", "openExportNoList", lang),
+      });
+      downloadOpenExport(result.file);
+      if (result.skipped > 0) {
+        setOpenExportMessage(
+          settingsCopy("export_formats", "openExportSkipped", lang, { count: String(result.skipped) }),
+        );
+      }
+    } catch {
+      setOpenExportMessage(settingsCopy("export_formats", "exportFailed", lang));
+    }
+  };
 
   const loadAccess = useCallback(async () => {
     setAccessError(null);
@@ -2533,6 +2578,41 @@ export function SettingsModal({
                 </button>
               </div>
             </div>
+
+            {openFormatsReady && (
+              <div className="space-y-2">
+                <p className="text-[11px] text-[var(--text-secondary)]">
+                  {settingsCopy("export_formats", "openFormatsNote", lang)}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void handleOpenExport("jscalendar")}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-2 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      {settingsCopy("export_formats", "exportJscalendarTitle", lang)}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleOpenExport("ics")}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-2 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      {settingsCopy("export_formats", "exportIcsTitle", lang)}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => void handleOpenExport("todotxt")}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-2 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                      {settingsCopy("export_formats", "exportTodotxtTitle", lang)}
+                    </button>
+                </div>
+                {openExportMessage && <p className="text-[var(--overdue-red)]">{openExportMessage}</p>}
+              </div>
+            )}
 
           </div>
         );

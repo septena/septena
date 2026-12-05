@@ -77,11 +77,31 @@ Rules:
 Added to the export picker of DATA_EXPORT_SPEC §1, free on every level and with
 no account:
 
-- **JSCalendar**: one JSON file, a `Group` per project holding `Task`
-  objects, all `septena:` extensions present.
-- **`.ics`**: one `VCALENDAR` per project with VTODO components, zipped when
-  there is more than one project.
-- **todo.txt**: one file, open tasks first, then done.
+- **JSCalendar**: one JSON file, an array of `Group` objects, one per list
+  (project; a task with no project goes in its area's list; a task with
+  neither goes in a last list), each holding `Task` objects, all `septena:`
+  extensions present.
+- **`.ics`**: one `VCALENDAR` per list with VTODO components and
+  `X-WR-CALNAME` set to the list name. One list is one `.ics` file. More than
+  one list is one `.zip` with one `.ics` per list. *Why:* Tasks.org and
+  Thunderbird import one `.ics` into one list or calendar. One calendar for
+  everything would put every task in one list and lose the projects. The list
+  rule is the same as for CalDAV (`lists-are-collections`).
+- **todo.txt**: one file, open tasks first, then done (a cancelled task is
+  done with `status:cancelled`). One line per task, written by the core
+  function `taskToTodotxt`. The project is `+Project`, a tag is `@tag`
+  (spaces and colons become `_`). `t:` is the start day, `due:` the deadline,
+  `rec:` the repeat (`+` marks a repeat that does not follow completion), a
+  starred task has priority `(A)` (`pri:A` once done). The area travels as
+  `list:`, and the extensions `heading:`, `position:`, `duration:`,
+  `waiting-on:` and `checklist:` (encoded as in VTODO) use the names of
+  `registry/interop.json`. `id:` ends the line. Notes and the reminder have no
+  todo.txt home and no extension, so the line does not hold them.
+
+Web ships these first (#1344). The converters run in the core (the WASM
+package, cargo feature `interop`); the web app shows the three buttons when the
+pinned core has them. The other platforms follow in OS2b (#1354) after web is
+approved.
 
 The lossless Septena JSON stays the restore format.
 

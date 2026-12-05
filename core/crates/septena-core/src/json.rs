@@ -9,7 +9,8 @@ use crate::do_session::{do_end_wins, resolve_do_sessions};
 use crate::error::CoreError;
 #[cfg(feature = "interop")]
 use crate::interop::{
-    round_trip_jscalendar, round_trip_vtodo, task_from_jscalendar, task_from_vtodo, task_to_jscalendar, task_to_vtodo,
+    round_trip_jscalendar, round_trip_vtodo, task_from_jscalendar, task_from_vtodo, task_to_jscalendar,
+    task_to_todotxt, task_to_vtodo,
 };
 use crate::project_checklist::{checklist_check_patch, checklist_heading, project_checklist};
 use crate::recurrence::recurrence_window;
@@ -78,6 +79,8 @@ pub const JSON_FUNCTIONS: &[&str] = &[
     "roundTripJscalendar",
     #[cfg(feature = "interop")]
     "roundTripVtodo",
+    #[cfg(feature = "interop")]
+    "taskToTodotxt",
 ];
 
 /// Calls one core function by name with a JSON object and returns its result
@@ -131,6 +134,8 @@ pub(crate) fn invoke_value(function: &str, input: Value) -> Result<Value, CoreEr
         "roundTripJscalendar" => round_trip_jscalendar(&input),
         #[cfg(feature = "interop")]
         "roundTripVtodo" => round_trip_vtodo(&input),
+        #[cfg(feature = "interop")]
+        "taskToTodotxt" => task_to_todotxt(&input),
         "projectChecklist" => project_checklist(&input),
         "checklistCheckPatch" => {
             let checked = input["checked"]

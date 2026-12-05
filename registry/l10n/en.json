@@ -2416,6 +2416,12 @@
       "settings.copy.export_formats.exportCsvTitle.label"
     ]
   },
+  "Export JSCalendar": {
+    "text": "Export JSCalendar",
+    "paths": [
+      "settings.copy.export_formats.exportJscalendarTitle.label"
+    ]
+  },
   "Export JSON backup": {
     "text": "Export JSON backup",
     "paths": [
@@ -2450,6 +2456,18 @@
     "text": "Export failed.",
     "paths": [
       "settings.copy.export_formats.exportFailed.label"
+    ]
+  },
+  "Export iCalendar (.ics)": {
+    "text": "Export iCalendar (.ics)",
+    "paths": [
+      "settings.copy.export_formats.exportIcsTitle.label"
+    ]
+  },
+  "Export todo.txt": {
+    "text": "Export todo.txt",
+    "paths": [
+      "settings.copy.export_formats.exportTodotxtTitle.label"
     ]
   },
   "Export works on every plan. Memory hides older items. It never deletes them, and an upgrade shows them again.": {
@@ -3936,6 +3954,12 @@
       "surfaces.prompts.placesScreen.emptyStates.emptySectionTasks.title"
     ]
   },
+  "No project": {
+    "text": "No project",
+    "paths": [
+      "settings.copy.export_formats.openExportNoList.label"
+    ]
+  },
   "No recorded history.": {
     "text": "No recorded history.",
     "paths": [
@@ -4288,6 +4312,18 @@
       "surfaces.notices.items.fadedPile.detail"
     ]
   },
+  "Open calendar file, one list per project": {
+    "text": "Open calendar file, one list per project",
+    "paths": [
+      "settings.copy.export_formats.exportIcsDetail.label"
+    ]
+  },
+  "Open formats work in other apps. No account needed.": {
+    "text": "Open formats work in other apps. No account needed.",
+    "paths": [
+      "settings.copy.export_formats.openFormatsNote.label"
+    ]
+  },
   "Open in Calendar": {
     "text": "Open in Calendar",
     "paths": [
@@ -4304,6 +4340,12 @@
     "text": "Open source",
     "paths": [
       "settings.pages.about.sections.open_source.items.0.label"
+    ]
+  },
+  "Open task format with one group per project": {
+    "text": "Open task format with one group per project",
+    "paths": [
+      "settings.copy.export_formats.exportJscalendarDetail.label"
     ]
   },
   "Open tasks without a date live here.": {
@@ -4480,6 +4522,12 @@
     "text": "Pitaya",
     "paths": [
       "tokens.fruitAccents.pitaya.name"
+    ]
+  },
+  "Plain text, one task per line": {
+    "text": "Plain text, one task per line",
+    "paths": [
+      "settings.copy.export_formats.exportTodotxtDetail.label"
     ]
   },
   "Planned": {
@@ -6623,6 +6671,12 @@
       "signIn.existingAccount.title"
     ]
   },
+  "This export needs an update. Reload and try again.": {
+    "text": "This export needs an update. Reload and try again.",
+    "paths": [
+      "settings.copy.export_formats.openExportUnavailable.label"
+    ]
+  },
   "This file is on another device": {
     "text": "This file is on another device",
     "paths": [
@@ -7968,6 +8022,15 @@
     ],
     "paths": [
       "surfaces.accountSwitch.copy.tasksOther.label"
+    ]
+  },
+  "{count} tasks could not be exported.": {
+    "text": "{count} tasks could not be exported.",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "settings.copy.export_formats.openExportSkipped.label"
     ]
   },
   "{count} tasks deleted": {

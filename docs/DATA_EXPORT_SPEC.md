@@ -6,7 +6,7 @@
 **Tracking issue:** [#130](https://github.com/septena/septena/issues/130).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
-> **Extended 2026-12-05 (ADR 0081):** JSCalendar, `.ics` (VTODO) and todo.txt join the formats. Mapping and rules: [OPEN_STANDARDS_SPEC.md](OPEN_STANDARDS_SPEC.md) §3–§4.
+> **Extended 2026-12-05 (ADR 0081):** JSCalendar, `.ics` (VTODO) and todo.txt join the formats. Mapping and rules: [OPEN_STANDARDS_SPEC.md](OPEN_STANDARDS_SPEC.md) §3–§4. Web (#1344): `web/src/lib/openExport.ts` groups tasks by list and joins the core's output (`taskToJscalendar`, `taskToVtodo`, `taskToTodotxt`); `web/src/lib/zip.ts` zips the `.ics` files; the Settings ▸ Export row shows once the pinned core has the functions. Free on every level, no account. Capability `data.open-formats`.
 
 ## 1. Goal
 

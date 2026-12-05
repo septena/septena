@@ -89,6 +89,10 @@
         }
       }
     },
+    "%lld tasks could not be exported." : {
+      "comment" : "Generated from registry settings.copy.export_formats.openExportSkipped.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "%@ days without activity" : {
       "comment" : "Generated from registry surfaces.fadeSweep.daysWithoutActivity. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -20367,6 +20371,14 @@
         }
       }
     },
+    "Export iCalendar (.ics)" : {
+      "comment" : "Generated from registry settings.copy.export_formats.exportIcsTitle.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Export JSCalendar" : {
+      "comment" : "Generated from registry settings.copy.export_formats.exportJscalendarTitle.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Export JSON backup" : {
       "comment" : "Generated from registry settings.copy.export_formats.exportJsonTitle.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -20450,6 +20462,10 @@
           }
         }
       }
+    },
+    "Export todo.txt" : {
+      "comment" : "Generated from registry settings.copy.export_formats.exportTodotxtTitle.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Export works on every plan. A limit hides older items. It never deletes them, and Plus shows them again." : {
       "comment" : "Generated from registry plans.promises.no_hostage.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -31259,28 +31275,10 @@
     "No list" : {
       "comment" : "SeptaskKit localization pass 2026-08-09",
       "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Sem lista"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Geen lijst"
-          }
-        },
         "de" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Keine Liste"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Aucune liste"
           }
         },
         "es" : {
@@ -31289,10 +31287,28 @@
             "value" : "Sin lista"
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucune liste"
+          }
+        },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
             "value" : "Nessun elenco"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Geen lijst"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sem lista"
           }
         }
       }
@@ -31510,6 +31526,10 @@
           }
         }
       }
+    },
+    "No project" : {
+      "comment" : "Generated from registry settings.copy.export_formats.openExportNoList.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "No projects in this area yet." : {
       "comment" : "Generated from registry surfaces.prompts.placesScreen.emptyStates.emptyAreaProjects.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -34321,8 +34341,16 @@
         }
       }
     },
+    "Open calendar file, one list per project" : {
+      "comment" : "Generated from registry settings.copy.export_formats.exportIcsDetail.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Open Discuss on this task" : {
       "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.0.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Open formats work in other apps. No account needed." : {
+      "comment" : "Generated from registry settings.copy.export_formats.openFormatsNote.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Open Help" : {
@@ -34504,6 +34532,10 @@
           }
         }
       }
+    },
+    "Open task format with one group per project" : {
+      "comment" : "Generated from registry settings.copy.export_formats.exportJscalendarDetail.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Open Task Page" : {
       "comment" : "Generated from registry surfaces.webMessages.openTaskPage.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -35690,6 +35722,10 @@
           }
         }
       }
+    },
+    "Plain text, one task per line" : {
+      "comment" : "Generated from registry settings.copy.export_formats.exportTodotxtDetail.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Plan the team offsite" : {
       "comment" : "Generated from registry signIn.stage.task. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -49569,6 +49605,10 @@
     },
     "This email already has a Septena account" : {
       "comment" : "Generated from registry signIn.existingAccount.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "This export needs an update. Reload and try again." : {
+      "comment" : "Generated from registry settings.copy.export_formats.openExportUnavailable.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "This file is on another device" : {

@@ -142,7 +142,7 @@ scan whole-store-id-lookup error \
 scan vocab-task-not-todo error \
   '"[^"]*[Tt]o-?[Dd]os?\b[^"]*"' \
   'Say "task", never "to-do", in user-facing copy and prompts (DesignSpec §6.6).' \
-  'Microsoft To Do|[Tt]odoist|TODO|newTodos|"todos? [^"]*", "every '
+  'Microsoft To Do|[Tt]odoist|TODO|newTodos|"todos? [^"]*", "every |todo\.txt|[Vv]todo|Todotxt'
 
 # Enforce the same "task, not to-do" vocabulary across Android and Web shells.
 cross_vocab=$(
@@ -150,7 +150,7 @@ cross_vocab=$(
     grep -rnE '"[^"]*[Tt]o-?[Dd]os?\b[^"]*"' --include="*.kt" android/app/src/main android/ui/src 2>/dev/null
     grep -rnE '"[^"]*[Tt]o-?[Dd]os?\b[^"]*"' --include="*.ts" --include="*.tsx" web/src 2>/dev/null | grep -v '/generated/'
   } | grep -v "septena-lint:allow vocab-task-not-todo" \
-    | grep -vE 'Microsoft To Do|[Tt]odoist|TODO|newTodos'
+    | grep -vE 'Microsoft To Do|[Tt]odoist|TODO|newTodos|todo\.txt|[Vv]todo|Todotxt'
 )
 if [ -n "$cross_vocab" ]; then
   count=$(printf '%s\n' "$cross_vocab" | wc -l | tr -d ' ')
