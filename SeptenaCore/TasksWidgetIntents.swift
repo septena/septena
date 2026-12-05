@@ -299,6 +299,7 @@ enum WidgetCheckOff {
     // The snapshot answers the tap at once.
     switch op {
     case .reopen: TasksWidgetSnapshotStore.markReopenedOptimistically(taskID: taskID)
+    case .stopDo: TasksWidgetSnapshotStore.markDoStoppedOptimistically(sessionID: taskID)
     default: TasksWidgetSnapshotStore.markCompletedOptimistically(taskID: taskID)
     }
 
