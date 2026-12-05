@@ -87,6 +87,24 @@ import app.septena.ui.TaskHomeContent
 import app.septena.ui.TaskMenuActionIcon
 import app.septena.ui.TaskRowMenuAction
 import app.septena.windows.platform.DesktopHost
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.runtime.key
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.window.ApplicationScope
+import app.septena.transport.SeptenaAuthClient
+import app.septena.windows.account.AccountSession
+import app.septena.windows.account.DeviceApproval
+import app.septena.windows.account.EmailSignIn
+import app.septena.windows.account.desktopAuthClient
+import app.septena.windows.account.loadDesktopSignInMethods
+import app.septena.windows.account.signInText
+import app.septena.windows.workspace.AccountWorkspace
+import app.septena.windows.workspace.DesktopWorkspaces
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -95,57 +113,189 @@ import java.io.IOException
 import java.nio.file.Files
 import java.util.Locale
 
-fun main() {
+/** Starts the window on the in-process test server instead of the live account (SpikeSmoke, CI and demos). */
+internal const val FIXTURE_FLAG = "--fixture"
+
+fun main(args: Array<String>) {
     val host = DesktopHost.current()
+    if (FIXTURE_FLAG in args) runFixture(host) else runLive(host)
+}
+
+/**
+ * The live app (#805): the saved account opens its own database and syncs with api.septena.app; signed
+ * out, the window shows the sign-in screen. Quitting closes the workspace and keeps the session.
+ */
+private fun runLive(host: DesktopHost) {
+    val clientVersion = desktopClientVersion()
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val auth = desktopAuthClient(host, clientVersion)
+    val session = AccountSession.create(host, auth)
+    val shell = DesktopAccountShell(session, DesktopWorkspaces.live(host, session, clientVersion, scope), scope)
+    shell.start()
+    try {
+        application(exitProcessOnExit = false) {
+            DesktopWindow(onExit = { exitApplication() }) { findRequests, onBusyChange ->
+                LiveDesktop(host, auth, session, shell, findRequests, onBusyChange)
+            }
+        }
+    } finally {
+        runBlocking { shell.close() }
+        scope.cancel()
+    }
+}
+
+/** The fixture window: a temporary database on the in-process test server, removed on exit. */
+private fun runFixture(host: DesktopHost) {
     val directory = Files.createTempDirectory("septena-spike-")
     val clock = SystemDayClock()
     val transport = FixtureTransport(clock)
     try {
         SpikeWorkspace(directory.resolve("tasks.db"), transport, clock, host.identity).use { workspace ->
             application(exitProcessOnExit = false) {
-                var busy by remember { mutableStateOf(false) }
-                var findRequests by remember { mutableStateOf(0) }
-                Window(
-                    onCloseRequest = { if (!busy) exitApplication() },
-                    title = "Septena",
-                    onPreviewKeyEvent = { event ->
-                        if (!busy && event.opensQuickFind()) {
-                            findRequests++
-                            true
-                        } else false
-                    },
-                ) {
-                    // The task row anatomy (surfaces.json `taskRow`, ADR 0068), read once.
-                    val taskRowAnatomy = remember { registryTaskRowAnatomy() }
-                    val completionMotion = remember { registryCompletionMotion() }
-                    val symbolMotion = remember { registrySymbolMotion(reduceMotion = false) }
-                    // The Android theme colors, from registry/tokens.json (`app.septena.ui.RegistryTheme`):
-                    // the fruit accent, the Today glyph and the ink tones. Windows has no appearance
-                    // picker yet, so it wears the default fruit (Colorful) and follows the system mode.
-                    val isDark = isSystemInDarkTheme()
-                    val inkColors = remember(isDark) {
-                        (if (isDark) darkColorScheme() else lightColorScheme())
-                            .withRegistryAccent(registryThemeColors(isDark, FruitAccents.all.first().id))
-                            .withRegistryInk(isDark)
-                            .copy(error = overdueRed(isDark)) // tokens.json overdueRed: the app's one soft red
-                    }
-                    MaterialTheme(colorScheme = inkColors) {
-                        CompositionLocalProvider(
-                            LocalTaskRowAnatomy provides taskRowAnatomy,
-                            LocalCompletionMotion provides completionMotion,
-                            LocalSymbolMotion provides symbolMotion,
-                        ) {
-                            Surface(Modifier.fillMaxSize()) {
-                                DesktopTasks(workspace, transport, findRequests, onBusyChange = { busy = it })
-                            }
-                        }
-                    }
+                DesktopWindow(onExit = { exitApplication() }) { findRequests, onBusyChange ->
+                    DesktopTasks(workspace, DesktopSyncMode.Fixture(transport, workspace), findRequests, onBusyChange)
                 }
             }
         }
     } finally {
         directory.toFile().deleteRecursively()
     }
+}
+
+/**
+ * The client version the backend sees (`X-Septena-Client-Version`): the repo `VERSION`, which the build
+ * passes as the `septena.version` system property (windows/build.gradle.kts).
+ */
+internal fun desktopClientVersion(): String =
+    System.getProperty("septena.version")?.trim()?.takeIf { it.isNotEmpty() } ?: "0.0.0"
+
+/** The computer name the approving device shows next to the host label, when the system has one. */
+private fun computerName(): String? =
+    System.getenv("COMPUTERNAME")?.takeIf { it.isNotBlank() }
+        ?: System.getenv("HOSTNAME")?.takeIf { it.isNotBlank() }
+        ?: runCatching { java.net.InetAddress.getLocalHost().hostName }.getOrNull()
+
+/** The app window with the theme, the task row anatomy and the Quick Find shortcut. */
+@Composable
+private fun ApplicationScope.DesktopWindow(
+    onExit: () -> Unit,
+    content: @Composable (findRequests: Int, onBusyChange: (Boolean) -> Unit) -> Unit,
+) {
+    var busy by remember { mutableStateOf(false) }
+    var findRequests by remember { mutableStateOf(0) }
+    Window(
+        onCloseRequest = { if (!busy) onExit() },
+        title = "Septena",
+        onPreviewKeyEvent = { event ->
+            if (!busy && event.opensQuickFind()) {
+                findRequests++
+                true
+            } else false
+        },
+    ) {
+        // The task row anatomy (surfaces.json `taskRow`, ADR 0068), read once.
+        val taskRowAnatomy = remember { registryTaskRowAnatomy() }
+        val completionMotion = remember { registryCompletionMotion() }
+        val symbolMotion = remember { registrySymbolMotion(reduceMotion = false) }
+        // The Android theme colors, from registry/tokens.json (`app.septena.ui.RegistryTheme`):
+        // the fruit accent, the Today glyph and the ink tones. The desktop has no appearance
+        // picker yet, so it wears the default fruit (Colorful) and follows the system mode.
+        val isDark = isSystemInDarkTheme()
+        val inkColors = remember(isDark) {
+            (if (isDark) darkColorScheme() else lightColorScheme())
+                .withRegistryAccent(registryThemeColors(isDark, FruitAccents.all.first().id))
+                .withRegistryInk(isDark)
+                .copy(error = overdueRed(isDark)) // tokens.json overdueRed: the app's one soft red
+        }
+        MaterialTheme(colorScheme = inkColors) {
+            CompositionLocalProvider(
+                LocalTaskRowAnatomy provides taskRowAnatomy,
+                LocalCompletionMotion provides completionMotion,
+                LocalSymbolMotion provides symbolMotion,
+            ) {
+                Surface(Modifier.fillMaxSize()) {
+                    content(findRequests) { busy = it }
+                }
+            }
+        }
+    }
+}
+
+/** The live window: the sign-in screen, the account-switch question, or the signed-in account's tasks. */
+@Composable
+private fun LiveDesktop(
+    host: DesktopHost,
+    auth: SeptenaAuthClient,
+    session: AccountSession,
+    shell: DesktopAccountShell,
+    findRequests: Int,
+    onBusyChange: (Boolean) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val languageTag = remember { Locale.getDefault().toLanguageTag() }
+    val state by shell.state.collectAsState()
+    when (val current = state) {
+        ShellState.Starting -> Column(
+            Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            CircularProgressIndicator()
+            Text(signInText(languageTag, "copy", "loading"), Modifier.padding(top = 12.dp))
+        }
+        is ShellState.SignIn, is ShellState.Switching -> {
+            val methods by produceState<List<String>?>(null) {
+                value = loadDesktopSignInMethods(auth, host.identity.platformId)
+            }
+            val device = remember { DeviceApproval(auth, session, DeviceApproval.clientName(host.identity, computerName())) }
+            val email = remember { EmailSignIn(auth, session) }
+            val failure = (current as? ShellState.SignIn)?.failure
+            Column(Modifier.fillMaxSize()) {
+                if (failure == ShellFailure.OpenFailed) {
+                    TextButton(onClick = { scope.launch { shell.retryOpen() } }, modifier = Modifier.padding(16.dp)) {
+                        Text(localized("Try again", languageTag))
+                    }
+                }
+                DesktopSignInScreen(
+                    methods = methods,
+                    device = device,
+                    email = email,
+                    failure = failure?.let { shellFailureText(it, languageTag) },
+                    languageTag = languageTag,
+                    openUrl = host.system::openExternalUrl,
+                ) { adopted -> scope.launch { shell.signedIn(adopted) } }
+            }
+            if (current is ShellState.Switching) {
+                AccountSwitchDialog(current.summary, languageTag) { replace -> scope.launch { shell.answerSwitch(replace) } }
+            }
+        }
+        is ShellState.Open -> key(current.workspace) {
+            val account = current.workspace
+            val tasks = remember(account) {
+                DesktopTaskWorkspace(account.store, { account.withStore { it.activeTasks() } }, account.clock, host.identity)
+            }
+            DesktopTasks(
+                tasks,
+                DesktopSyncMode.Live(account, signOut = { scope.launch { shell.signOut() } }),
+                findRequests,
+                onBusyChange,
+            )
+        }
+    }
+}
+
+/** The line above the sign-in screen after a failed switch or open. */
+private fun shellFailureText(failure: ShellFailure, languageTag: String): String = when (failure) {
+    ShellFailure.ReplaceFailed -> accountSwitchCopy("failedReplace", languageTag)
+    ShellFailure.OpenFailed -> desktopSyncText("openFailed", languageTag)
+}
+
+/** The sync side of the task window: the in-process test server, or the signed-in account. */
+internal sealed interface DesktopSyncMode {
+    class Fixture(val transport: FixtureTransport, val workspace: SpikeWorkspace) : DesktopSyncMode
+
+    /** [signOut] is Sign Out, and the re-approval a sync that needs sign-in (401) asks for. */
+    class Live(val account: AccountWorkspace, val signOut: () -> Unit) : DesktopSyncMode
 }
 
 /** Symbol motion from `RegistrySymbolMotion` (`tokens.json` `motion.symbols`, docs/DesignSpec.md §9). */
@@ -291,9 +441,9 @@ private data class NameEditor(
 )
 
 @Composable
-private fun DesktopTasks(
-    workspace: SpikeWorkspace,
-    transport: FixtureTransport,
+internal fun DesktopTasks(
+    workspace: DesktopTaskWorkspace,
+    mode: DesktopSyncMode,
     findRequests: Int,
     onBusyChange: (Boolean) -> Unit,
 ) {
@@ -316,6 +466,11 @@ private fun DesktopTasks(
     // A Checklist's Checked group starts expanded (#860).
     var checkedExpanded by remember { mutableStateOf(true) }
     val undo by workspace.undoState.collectAsState()
+    val live = mode as? DesktopSyncMode.Live
+    // The live account's sync (Android `SyncController`): its state for the sync line and notices, and a
+    // version that moves after every sync and local write, so pulled changes show without a click.
+    val liveSync = live?.account?.syncState?.collectAsState()
+    val liveData = live?.account?.sync?.dataVersion?.collectAsState()
     // The completion settle and the leave motion (docs/TASK_LEAVE_MOTION_SPEC.md): rows that left the
     // list since the last draw stay pinned at their slot while they leave.
     val leaveStore = remember { TaskLeaveStore(scope) }
@@ -323,7 +478,11 @@ private fun DesktopTasks(
     val leaveTracker = remember { TaskLeaveTracker<TaskListItem>(TaskListItem::id) }
     var shown by remember { mutableStateOf<Pair<DesktopLocation, List<List<TaskListItem>>>?>(null) }
 
-    fun <T> work(action: suspend () -> T, refresh: Boolean = true, onSuccess: (T) -> Unit = {}) {
+    /**
+     * Runs [action] off the window thread, then reloads the lists when [refresh]. On the live account a
+     * [writes] action is a local change: it goes into the outbox and up with the next sync.
+     */
+    fun <T> work(action: suspend () -> T, refresh: Boolean = true, writes: Boolean = refresh, onSuccess: (T) -> Unit = {}) {
         if (busy) return
         busy = true
         onBusyChange(true)
@@ -332,6 +491,7 @@ private fun DesktopTasks(
             try {
                 val (result, rows) = withContext(Dispatchers.IO) {
                     val result = action()
+                    if (writes) live?.account?.noteLocalChange()
                     result to if (refresh) workspace.lists(languageTag) else null
                 }
                 if (rows != null) {
@@ -375,7 +535,24 @@ private fun DesktopTasks(
     }
 
     LaunchedEffect(Unit) {
-        work({ workspace.sync() }) { status = localized("Synced", languageTag) }
+        when (mode) {
+            is DesktopSyncMode.Fixture -> work({ mode.workspace.sync() }) { status = localized("Synced", languageTag) }
+            // The workspace already asked for a sync when it opened; the lists come from the database now.
+            is DesktopSyncMode.Live -> work({ Unit }, writes = false)
+        }
+    }
+    // A sync pulled rows or a write landed: read the lists again. Never blocks the controls.
+    LaunchedEffect(liveData?.value) {
+        if (live == null || !loaded) return@LaunchedEffect
+        try {
+            val rows = withContext(Dispatchers.IO) { workspace.lists(languageTag) }
+            lists = rows
+            if (destination !is DesktopLocation.Smart && rows.places.place(destination) == null) destination = today
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // The workspace closed (sign-out, revocation): the window leaves this screen.
+        }
     }
     // Switching lists ends every leave at once (spec §5.4).
     LaunchedEffect(destination) { leaveStore.clearAll() }
@@ -492,20 +669,34 @@ private fun DesktopTasks(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(enabled = !busy, onClick = {
-                    online = !online
-                    transport.online = online
-                    error = null
-                    status = localized(if (online) "Online" else "Offline", languageTag)
-                }) { Text(localized(if (online) "Go Offline" else "Go Online", languageTag)) }
-                TextButton(enabled = !busy, onClick = {
-                    work({ workspace.sync() }) { status = sentStatus(it.pushedOperations, languageTag) }
-                }) { Text(localized("Sync", languageTag)) }
+                when (mode) {
+                    is DesktopSyncMode.Fixture -> {
+                        TextButton(enabled = !busy, onClick = {
+                            online = !online
+                            mode.transport.online = online
+                            error = null
+                            status = localized(if (online) "Online" else "Offline", languageTag)
+                        }) { Text(localized(if (online) "Go Offline" else "Go Online", languageTag)) }
+                        TextButton(enabled = !busy, onClick = {
+                            work({ mode.workspace.sync() }, writes = false) { status = sentStatus(it.pushedOperations, languageTag) }
+                        }) { Text(localized("Sync", languageTag)) }
+                    }
+                    // Offline writes stay in the outbox; the poll and the socket send them on reconnect.
+                    is DesktopSyncMode.Live -> TextButton(enabled = !busy, onClick = {
+                        error = null
+                        mode.account.sync.requestSync()
+                    }) { Text(localized("Sync", languageTag)) }
+                }
                 TextButton(enabled = !busy && undo.canUndo, onClick = {
                     work({ workspace.undo() }) { changed ->
                         if (changed) status = savedStatus
                     }
                 }) { Text(actionTitle(RegistryActionIds.APP_UNDO, languageTag)) }
+                if (live != null) {
+                    TextButton(enabled = !busy, onClick = live.signOut) {
+                        Text(actionTitle(RegistryActionIds.ACCOUNT_SIGN_OUT, languageTag), color = MaterialTheme.colorScheme.error)
+                    }
+                }
             }
             if (loaded) {
                 val pauseLabel = RegistryCatalog.actionTitle(
@@ -518,7 +709,12 @@ private fun DesktopTasks(
                     work({ workspace.setAgentsPaused(pause) })
                 }) { Text(pauseLabel) }
             }
-            Text(status, style = MaterialTheme.typography.bodySmall)
+            val syncState = liveSync?.value
+            if (live == null || syncState == null) {
+                Text(status, style = MaterialTheme.typography.bodySmall)
+            } else {
+                LiveSyncNotice(syncState, languageTag, onSignIn = live.signOut)
+            }
             TaskHomeContent(
                 completeTitle = actionTitle(RegistryActionIds.TASK_TOGGLE_COMPLETE, languageTag),
                 emptyTitle = emptyTitleFor(destination, languageTag),

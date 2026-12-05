@@ -33,7 +33,10 @@ jobs:
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
+      # The exact head commit, not the PR merge commit, so the tester image matches source-commit.txt.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -44,10 +47,10 @@ jobs:
       - name: Run the core, store and offline sync checks
         run: android\gradlew.bat -p windows --no-daemon :core:test :store:test :transport:test :test smokeTest
 
-      - name: Build the self-contained desktop image
+      - name: Build the self-contained live desktop image
         run: android\gradlew.bat -p windows --no-daemon createDistributable
 
-      - name: Record the source and bundle the image
+      - name: Record the source and core version and bundle the image
         run: |
           $image = "windows/build/compose/binaries/main/app/SeptenaSpike"
           if (!(Test-Path "$image/SeptenaSpike.exe")) { throw "Desktop launcher missing" }
@@ -58,13 +61,21 @@ jobs:
           if ($LASTEXITCODE -ne 0 -or $entries -notcontains "win32-x86-64/septena_core.dll") {
             throw "Windows x64 shared core DLL missing from the app image"
           }
-          git rev-parse HEAD | Set-Content -Encoding ascii "$image/source-commit.txt"
-          "Fixture-only Windows x64 build. Extract the whole artifact, then open SeptenaSpike.exe." |
-            Set-Content -Encoding ascii "$image/README.txt"
+          $commit = git rev-parse HEAD
+          if ($commit -ne "${{ github.event.pull_request.head.sha || github.sha }}") { throw "Checked out $commit, not the head commit" }
+          $commit | Set-Content -Encoding ascii "$image/source-commit.txt"
+          $core = (Get-Content core/release/release.json -Raw | ConvertFrom-Json).version
+          if (!$core) { throw "Core version missing from core/release/release.json" }
+          $core | Set-Content -Encoding ascii "$image/core-version.txt"
+          @(
+            "Septena live tester build, Windows x64. Commit $commit, shared core $core.",
+            "Extract the whole artifact, then open SeptenaSpike.exe. It signs in to api.septena.app.",
+            "To try the offline test server instead, run: SeptenaSpike.exe --fixture"
+          ) | Set-Content -Encoding ascii "$image/README.txt"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: septena-windows-spike-x64
+          name: septena-windows-x64-live
           path: windows/build/compose/binaries/main/app/SeptenaSpike
           if-no-files-found: error
           include-hidden-files: true
@@ -75,7 +86,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # The exact head commit, not the PR merge commit, so the tester image matches source-commit.txt.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -97,3 +111,31 @@ jobs:
           core_jar="$(find "$image/lib/app" -maxdepth 1 -name '*septena-core-jvm-natives*.jar' -type f)"
           test "$(printf '%s\n' "$core_jar" | grep -c .)" -eq 1 || { echo "Expected one bundled shared core natives JAR"; exit 1; }
           jar tf "$core_jar" | grep -qx 'linux-x86-64/libseptena_core.so' || { echo "Linux x64 shared core .so missing from app image"; exit 1; }
+
+      - name: Record the source and core version and pack the image
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          image="windows/build/compose/binaries/main/app/SeptenaSpike"
+          commit="$(git rev-parse HEAD)"
+          test "$commit" = "$HEAD_SHA" || { echo "Checked out $commit, not the head commit"; exit 1; }
+          core="$(jq -r .version core/release/release.json)"
+          test -n "$core" && test "$core" != null || { echo "Core version missing from core/release/release.json"; exit 1; }
+          printf '%s\n' "$commit" > "$image/source-commit.txt"
+          printf '%s\n' "$core" > "$image/core-version.txt"
+          {
+            echo "Septena live tester build, Linux x64. Commit $commit, shared core $core."
+            echo "Extract with: tar -xzf septena-linux-x64.tar.gz, then run SeptenaSpike/bin/SeptenaSpike. It signs in to api.septena.app."
+            echo "To try the offline test server instead, run: SeptenaSpike/bin/SeptenaSpike --fixture"
+          } > "$image/README.txt"
+          # A tar keeps the launcher's execute bit, which a zipped artifact loses.
+          mkdir -p windows/build/tester
+          tar -C "$(dirname "$image")" -czf windows/build/tester/septena-linux-x64.tar.gz SeptenaSpike
+          cp "$image/README.txt" "$image/source-commit.txt" "$image/core-version.txt" windows/build/tester/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: septena-linux-x64-live
+          path: windows/build/tester
+          if-no-files-found: error
+          retention-days: 14

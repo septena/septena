@@ -1677,6 +1677,12 @@
       "signIn.manage.loadFailed"
     ]
   },
+  "Could not open the tasks on this device.": {
+    "text": "Could not open the tasks on this device.",
+    "paths": [
+      "surfaces.desktopSync.openFailed.label"
+    ]
+  },
   "Could not reach Septena.": {
     "text": "Could not reach Septena.",
     "paths": [
