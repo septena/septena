@@ -50,11 +50,19 @@ and the swipe.
   plainer than the stack's custom transitions.
 - A tap on the empty area below the rows no longer reaches the canvas behind
   the iOS list; the list footer is the tap target.
-- Mac (AppKit `NSTableView` row actions), web and Windows have no swipe yet:
-  `edit.swipe-actions` is `planned` there.
+- Web and Windows have no swipe yet: `edit.swipe-actions` is `planned` there.
+- **Mac ships, 2026-12-05.** The AppKit task list returns the registry slots
+  from `NSTableViewDelegate.tableView(_:rowActionsForRow:edge:)` as
+  `NSTableViewRowAction`s, so the trackpad swipe and the full swipe are
+  `NSTableView`'s own. Select toggles the row in the table selection, as
+  ⌘-click does (the Mac has no separate touch-select mode), and reads
+  Deselect on a selected row. Delete runs the ⌘⌫ path (Undo toast) on that
+  row only. The same gating applies, plus a row with an open title editor
+  and a row in a drag.
 
 ## Links
 
 - Prototype branch: `proto/native-list-swipe`
 - `Septena/Shell/UI/SelectableScrollList.swift`, `Septena/Shell/Tasks/TaskListChrome.swift`
 - `android/ui/src/commonMain/kotlin/app/septena/ui/TaskRowSwipe.kt`
+- `Septask/SeptenaKitTaskList.swift` (`tableView(_:rowActionsForRow:edge:)`)
