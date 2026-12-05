@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-02
+verified: 2026-12-05
 owns:
   - Septena/Shell/UI/PlanLanguage.swift
   - android/app/src/main/kotlin/app/septena/android/ui/PlanLanguage.kt
@@ -82,7 +82,11 @@ untextured so contextual notices remain quiet.
   shows as a quiet line where it is, never as a badge).
 - A plan-only "not yet" line, or copy that asks the reader to write in
   (ADR 0059).
-- A custom store UI. StoreKit draws prices and the purchase button.
+- A custom store UI on the App Store builds. StoreKit draws prices and the
+  purchase button there. Where StoreKit cannot sell (web, the Mac download,
+  Android), each registry price is one button under the benefits, in the
+  registry label, and the store or the hosted checkout page draws the rest
+  (#43, #176). Terms of Use and Privacy Policy links sit under the buttons.
 
 ## Onboarding
 

@@ -306,7 +306,7 @@ private struct PlusInfoView: View {
             Text(RegistryPlans.trialDetail).font(.subheadline).foregroundStyle(.secondary)
             SeptaskSignInButton()
           } else if RegistryPlans.checkoutOpen, PlusStore.isDirectDownload {
-            Text(RegistryPlans.Paywall.buyElsewhere).font(.subheadline).foregroundStyle(.secondary)
+            WebCheckoutButtons(tier: selection)
           } else {
             Text(RegistryPlans.checkoutNotice).font(.subheadline).foregroundStyle(.secondary)
           }
@@ -316,6 +316,82 @@ private struct PlusInfoView: View {
         .padding(.horizontal)
       }
       .padding(.bottom)
+    }
+  }
+}
+
+/// The Mac download build sells through web checkout (#683, #43): each
+/// price opens the server's checkout link in the browser. StoreKit cannot
+/// buy outside the Mac App Store, and Apple's rules do not apply to a build
+/// outside the store. The plan turns on through the RevenueCat webhook; on
+/// return to the app the plan is pulled again.
+private struct WebCheckoutButtons: View {
+  let tier: PlanTier
+  @Environment(\.openURL) private var openURL
+  @State private var busy: String?
+  @State private var note: String?
+
+  private var options: [(id: String, label: String, detail: String, highlighted: Bool)] {
+    var list = tier.prices.map { (id: $0.id, label: $0.label, detail: $0.detail, highlighted: $0.highlighted) }
+    if tier == .plus {
+      list.append((id: RegistryPlans.pass.id, label: RegistryPlans.pass.action, detail: RegistryPlans.pass.label, highlighted: false))
+    }
+    return list
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      ForEach(options, id: \.id) { option in
+        Button {
+          Task { await buy(option.id) }
+        } label: {
+          VStack(alignment: .leading, spacing: 2) {
+            Text(option.label).font(.body.weight(.semibold))
+            Text(option.detail).font(.subheadline)
+          }
+          .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(.bordered)
+        .tint(option.highlighted ? .accentColor : nil)
+        .disabled(busy != nil)
+      }
+      if let note {
+        Text(note).font(.subheadline).foregroundStyle(.secondary)
+      }
+      Text(RegistryPlans.priceFootnote).font(.footnote).foregroundStyle(.secondary)
+      HStack(spacing: 12) {
+        Link(RegistrySignIn.Copy.termsLabel, destination: RegistryPlans.termsURL)
+        Link(RegistrySignIn.Copy.privacyLabel, destination: RegistryPlans.privacyURL)
+      }
+      .font(.footnote)
+    }
+    #if os(macOS)
+    .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+      Task {
+        _ = try? await TaskBackendClient.shared.syncRevenueCatEntitlement()
+        await PlanStatus.shared.refresh()
+      }
+    }
+    #endif
+  }
+
+  @MainActor
+  private func buy(_ priceID: String) async {
+    busy = priceID
+    note = nil
+    defer { busy = nil }
+    do {
+      openURL(try await TaskBackendClient.shared.webCheckoutURL(price: priceID))
+    } catch TaskBackendError.http(_, "owned_elsewhere") {
+      note = RegistryPlans.Paywall.upgradeElsewhere
+    } catch TaskBackendError.http(_, "owned_web") {
+      if let portal = try? await TaskBackendClient.shared.webManageURL() {
+        openURL(portal)
+      } else {
+        note = RegistryPlans.Paywall.failed
+      }
+    } catch {
+      note = RegistryPlans.Paywall.failed
     }
   }
 }

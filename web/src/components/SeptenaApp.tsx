@@ -197,6 +197,7 @@ import { QuickFindModal, type CommandBarItem } from "./QuickFindModal";
 import { RegistryIcon } from "./RegistryIcon";
 import { SettingsModal, type SettingsTab } from "./SettingsModal";
 import { PlanSheet, PlanUpsellBanner } from "./PlanLanguage";
+import { finishWebCheckout, startWebCheckout } from "@/lib/webCheckout";
 import { SystemPreview, type LivePreviewTarget } from "./SystemPreview";
 import {
   PLAN_PREVIEW_PRESETS,
@@ -553,11 +554,12 @@ export function SeptenaApp() {
   }, [api, bootPhase]);
   useEffect(() => {
     if (bootPhase === "signed_in") {
-      void refreshEntitlement();
+      // Back from web checkout (#43): pull the purchase onto the server first.
+      void finishWebCheckout(api).then(() => refreshEntitlement());
     } else {
       setEntitlement(null);
     }
-  }, [bootPhase, refreshEntitlement]);
+  }, [api, bootPhase, refreshEntitlement]);
   const handleSyncThisDevice = useCallback(async () => {
     if (planPreview) {
       selectPlanPreview("free");
@@ -5053,6 +5055,7 @@ export function SeptenaApp() {
       lang={prefs.language}
       deviceNotSyncing={isDeviceNotSyncing(effectiveEntitlement) || effectiveSyncUpsell === "second_device"}
       onSyncThisDevice={handleSyncThisDevice}
+      onCheckout={planPreview ? undefined : (priceId) => startWebCheckout(api, priceId)}
       isDark={isDark}
       brandHex={planBrandHex(activeFruit, isDark)}
     />

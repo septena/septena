@@ -599,6 +599,49 @@ export class SeptenaApiClient {
     return zEntitlement.parse(await res.json());
   }
 
+  /** The web checkout link for one registry price (`POST /v1/entitlement/web-checkout`, #43). */
+  async webCheckout(price: string): Promise<{ url: string }> {
+    const res = await this.authedFetch("/v1/entitlement/web-checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ price }),
+    });
+    if (!res.ok) {
+      const raw = await res.text().catch(() => "");
+      const err = parseErr(raw);
+      throw new ApiError(res.status, err.error ?? "web_checkout_failed", err.message, raw);
+    }
+    const body = (await res.json()) as { url?: unknown };
+    if (typeof body.url !== "string" || !body.url.startsWith("https://")) throw new ApiError(502, "web_checkout_failed");
+    return { url: body.url };
+  }
+
+  /** The customer portal for a plan bought on the web, or null (`GET /v1/entitlement/manage`). */
+  async webManageUrl(): Promise<string | null> {
+    const res = await this.authedFetch("/v1/entitlement/manage", { method: "GET" });
+    if (!res.ok) {
+      const raw = await res.text().catch(() => "");
+      const err = parseErr(raw);
+      throw new ApiError(res.status, err.error ?? "manage_failed", err.message, raw);
+    }
+    const body = (await res.json()) as { url?: unknown };
+    return typeof body.url === "string" && body.url.startsWith("https://") ? body.url : null;
+  }
+
+  /** Pulls this account's RevenueCat purchases onto the server after a checkout (ADR 0060). */
+  async syncPurchases(): Promise<void> {
+    const res = await this.authedFetch("/v1/entitlement/revenuecat/sync", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    if (!res.ok) {
+      const raw = await res.text().catch(() => "");
+      const err = parseErr(raw);
+      throw new ApiError(res.status, err.error ?? "purchase_sync_failed", err.message, raw);
+    }
+  }
+
   /** Moves the free account's sync slot to this browser (`POST /v1/entitlement/device`). */
   async claimSyncDevice(): Promise<{ syncing: boolean }> {
     const res = await this.authedFetch("/v1/entitlement/device", {

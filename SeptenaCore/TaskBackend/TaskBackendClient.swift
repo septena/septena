@@ -533,6 +533,31 @@ actor TaskBackendClient {
     return status
   }
 
+  /// The web checkout link for one registry price id
+  /// (`POST /v1/entitlement/web-checkout`, #43). The Developer ID Mac
+  /// download sells through it (#683): it opens in the browser. Throws
+  /// `.http(409, "owned_elsewhere")` when a store subscription is active.
+  func webCheckoutURL(price: String) async throws -> URL {
+    let body = try JSONEncoder().encode(["price": price])
+    let (data, status) = try await authed(path: "/v1/entitlement/web-checkout", method: "POST", body: body)
+    guard status == 200 else { throw Self.httpError(status, data) }
+    struct Link: Decodable { let url: String }
+    let link = try decode(Link.self, from: data, what: "checkout link")
+    guard let url = URL(string: link.url), url.scheme == "https" else { throw TaskBackendError.badResponse("checkout link") }
+    return url
+  }
+
+  /// The customer portal for a plan bought on the web, or nil
+  /// (`GET /v1/entitlement/manage`, #43).
+  func webManageURL() async throws -> URL? {
+    let (data, status) = try await authed(path: "/v1/entitlement/manage", method: "GET", body: nil)
+    guard status == 200 else { throw Self.httpError(status, data) }
+    struct Link: Decodable { let url: String? }
+    let link = try decode(Link.self, from: data, what: "portal link")
+    guard let raw = link.url, let url = URL(string: raw), url.scheme == "https" else { return nil }
+    return url
+  }
+
   // MARK: - Devices and agents
 
   /// Longest agent name the server takes (backend `AGENT_NAME_MAX`).

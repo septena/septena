@@ -8,7 +8,8 @@
 
 import { useEffect, useState } from "react";
 import { X } from "lucide-react";
-import { DESIGN_TOKENS, PLAN_UI, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
+import { DESIGN_TOKENS, PLAN_UI, SIGN_IN, SURFACES_CATALOG, registryText } from "@/lib/generated/registries";
+import type { WebCheckoutResult } from "@/lib/webCheckout";
 import { hexWithAlpha } from "@/lib/headerWash";
 import {
   type AccountPlan,
@@ -182,8 +183,9 @@ export function PlanWash({
 
 /**
  * The plan sheet (spec §7.1): why it opened, which plan, what that plan gives,
- * then the price. The web does not sell yet (web checkout is #43), so under
- * the price it says where to buy, or that checkout opens at launch.
+ * then the price. While checkout is closed, under the price it says that
+ * checkout opens at launch. Once it opens, each price is a button that goes
+ * to web checkout (#43) through `onCheckout`.
  */
 export function PlanSheet({
   open,
@@ -196,9 +198,11 @@ export function PlanSheet({
   onSyncThisDevice,
   isDark,
   brandHex,
+  onCheckout,
 }: {
   open: boolean;
   onClose: () => void;
+  onCheckout?: (priceId: string) => Promise<WebCheckoutResult>;
   plan: AccountPlan | null;
   upsellId: string | null;
   initialTier?: PlanTier | null;
@@ -213,10 +217,14 @@ export function PlanSheet({
   const [picked, setPicked] = useState<PlanTier | null>(null);
   const [syncingDevice, setSyncingDevice] = useState(false);
   const [syncDeviceError, setSyncDeviceError] = useState<string | null>(null);
+  const [buying, setBuying] = useState<string | null>(null);
+  const [buyNote, setBuyNote] = useState<string | null>(null);
   useEffect(() => {
     if (open) {
       setPicked(null);
       setSyncDeviceError(null);
+      setBuying(null);
+      setBuyNote(null);
     }
   }, [open, upsellId, initialTier]);
   useEscapeToClose(open && tiers.length > 0, onClose);
@@ -224,7 +232,25 @@ export function PlanSheet({
   const chosen = picked ?? fallback;
   const tier = tiers.includes(chosen) ? chosen : tiers[0];
   const moment = upsellMoment(upsellId);
-  const notice = PLAN_UI.checkout.open ? PLAN_UI.paywall.buyElsewhere : PLAN_UI.checkout.notice;
+  const sells = PLAN_UI.checkout.open && onCheckout !== undefined;
+  const notice = sells ? PLAN_UI.priceFootnote : PLAN_UI.checkout.open ? PLAN_UI.paywall.buyElsewhere : PLAN_UI.checkout.notice;
+  const buy = async (priceId: string) => {
+    if (!onCheckout || buying) return;
+    setBuying(priceId);
+    setBuyNote(null);
+    const result = await onCheckout(priceId);
+    // "opened" leaves the page; keep the button busy until it does.
+    if (result !== "opened") {
+      setBuying(null);
+      setBuyNote(result === "owned_elsewhere" ? PLAN_UI.paywall.upgradeElsewhere : PLAN_UI.paywall.failed);
+    }
+  };
+  const buyOptions: { id: string; label: string; detail?: string; highlighted: boolean }[] = sells
+    ? [
+        ...tierPrices(tier).map((p) => ({ id: p.id, label: p.label, detail: p.detail, highlighted: p.highlighted })),
+        ...(tier === "plus" ? [{ id: PLAN_UI.pass.id, label: PLAN_UI.pass.action, detail: PLAN_UI.pass.label, highlighted: false }] : []),
+      ]
+    : [];
   const cancel = PLAN_UI.promises.find((p) => p.id === "cancel");
   const hostage = PLAN_UI.promises.find((p) => p.id === "no_hostage");
 
@@ -326,7 +352,32 @@ export function PlanSheet({
           </div>
 
           <div className="rounded-xl border border-[var(--border-subtle)] p-4">
-            <PlanPriceLine tier={tier} lang={lang} />
+            {sells ? (
+              <div className="space-y-2">
+                {buyOptions.map((o) => (
+                  <button
+                    key={o.id}
+                    type="button"
+                    disabled={buying !== null}
+                    onClick={() => void buy(o.id)}
+                    className={`w-full rounded-lg px-3 py-2 text-left disabled:opacity-60 ${
+                      o.highlighted ? "" : "border border-[var(--border-subtle)] hover:bg-[var(--bg-hover)]"
+                    }`}
+                    style={o.highlighted ? { background: "var(--brand)", color: "var(--brand-ink)" } : undefined}
+                  >
+                    <span className="block text-sm font-semibold">{registryText(o.label, lang)}</span>
+                    {o.detail ? (
+                      <span className={`block text-xs ${o.highlighted ? "opacity-80" : "text-[var(--text-secondary)]"}`}>
+                        {registryText(o.detail, lang)}
+                      </span>
+                    ) : null}
+                  </button>
+                ))}
+                {buyNote ? <p className="text-[13px] text-[var(--text-secondary)]">{registryText(buyNote, lang)}</p> : null}
+              </div>
+            ) : (
+              <PlanPriceLine tier={tier} lang={lang} />
+            )}
             <p className="mt-3 text-[13px] text-[var(--text-secondary)]">{registryText(notice, lang)}</p>
           </div>
 
@@ -336,6 +387,16 @@ export function PlanSheet({
             <a href={PLAN_UI.compareURL} target="_blank" rel="noreferrer" className="inline-block pt-1 text-[var(--accent)] hover:underline">
               {registryText(PLAN_UI.paywall.compareAll, lang)}
             </a>
+            {sells ? (
+              <p className="flex justify-center gap-3 pt-1">
+                <a href={SIGN_IN.legal.terms} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">
+                  {registryText(SIGN_IN.copy.termsLabel, lang)}
+                </a>
+                <a href={SIGN_IN.legal.privacy} target="_blank" rel="noreferrer" className="underline underline-offset-2 hover:text-[var(--text-primary)]">
+                  {registryText(SIGN_IN.copy.privacyLabel, lang)}
+                </a>
+              </p>
+            ) : null}
           </div>
           </div>
         </div>
