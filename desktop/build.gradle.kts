@@ -104,9 +104,10 @@ fun linuxPackageTask(taskName: String, type: String, packageDeps: String, extra:
         val jpackage = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) }
             .map { it.metadata.installationPath.file("bin/jpackage").asFile.absolutePath }
         inputs.dir(resources)
-        outputs.dir(dest)
+        outputs.files(dest.map { d -> d.asFileTree.matching { include("*.$type") } })
         doFirst {
-            dest.get().asFile.let { it.deleteRecursively(); it.mkdirs() }
+            // Both package tasks share the folder: remove only this type's old package, or the .rpm task deletes the .deb.
+            dest.get().asFile.let { dir -> dir.mkdirs(); dir.listFiles { f -> f.name.endsWith(".$type") }?.forEach { it.delete() } }
             executable = jpackage.get()
             args(
                 listOf(
