@@ -72,7 +72,7 @@ export const snapshotFits = (v: RefSnapshot) =>
   new TextEncoder().encode(JSON.stringify(v)).length <= ENTITY_LIMITS.refSnapshotMax;
 export const zRefSnapshot = zRefSnapshotFields.refine(snapshotFits, "snapshot too large");
 
-// Synced app settings (Septask), one row per key in the `settings` table:
+// Synced app settings (Septena), one row per key in the `settings` table:
 // `id` = the key, `value` = its JSON value (null = not set). Only these keys
 // are accepted, each with its own schema, so validation stays as strict as a
 // typed column. A new setting is a new line here: no table change. Settings
@@ -121,7 +121,7 @@ export const SETTING_VALUES = {
   fadeSweptAt: z.string().regex(new RegExp(ENTITY_PATTERNS.stamp), "expected ISO time").max(ENTITY_LIMITS.stampMax),
   /// The sweep day whose prompt the user dismissed, on any device.
   fadeSweepDismissedOn: z.string().regex(new RegExp(ENTITY_PATTERNS.day), "expected YYYY-MM-DD"),
-  /// "Get started" checklist (Septask): true once dismissed or all steps finished.
+  /// "Get started" checklist (Septena): true once dismissed or all steps finished.
   getStartedDismissed: z.boolean(),
   /// "Get started" checklist steps completed (step raw IDs).
   getStartedSteps: z.array(z.string().max(64)).max(32),
