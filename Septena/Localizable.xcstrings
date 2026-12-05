@@ -18829,6 +18829,10 @@
         }
       }
     },
+    "Each list you turn on stays in step with a Septena project, both ways. When you delete a reminder, its task goes to the trash. Turning a list off deletes nothing." : {
+      "comment" : "Generated from registry settings.copy.reminders_sync.footer.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Each project has notes, so you and Claude know what it’s for." : {
       "comment" : "Generated from registry surfaces.firstRun.steps.welcome.points.2.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -35461,6 +35465,10 @@
         }
       }
     },
+    "Paused because the list or its project is gone." : {
+      "comment" : "Generated from registry settings.copy.reminders_sync.paused.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Pay once for seven years of Plus" : {
       "comment" : "Generated from registry plans.pass.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -46800,6 +46808,10 @@
           }
         }
       }
+    },
+    "Sync lists" : {
+      "comment" : "Generated from registry settings.copy.reminders_sync.header.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Sync This Device" : {
       "comment" : "Generated from registry plans.actions.syncThisDevice. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

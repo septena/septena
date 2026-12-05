@@ -109,6 +109,7 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 | [AGENT_PROMPT_SPEC.md](AGENT_PROMPT_SPEC.md) | building (#396; Android Review rows #412) |
 | [TIMED_REMINDERS_SPEC.md](TIMED_REMINDERS_SPEC.md) | proposal (#97) |
 | [RECURRENCE_V2_SPEC.md](RECURRENCE_V2_SPEC.md) | proposal (#126) |
+| [REMINDERS_SYNC_SPEC.md](REMINDERS_SYNC_SPEC.md) | building (#1352, ADR 0081, 0082): two-way sync with Apple Reminders lists |
 | [MOVING_IN_SPEC.md](MOVING_IN_SPEC.md) | building (#99, ADR 0021): one import engine, source adapters |
 | [TEMPLATES_SPEC.md](TEMPLATES_SPEC.md) | proposal (#621, ADR 0049): shareable templates and a gallery |
 | [CHECKLISTS_SPEC.md](CHECKLISTS_SPEC.md) | proposal (#76) |

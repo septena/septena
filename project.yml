@@ -739,6 +739,7 @@ targets:
       - path: SeptenaCore/TaskLeave.swift
       - path: SeptenaCore/Import/Adapters/TodoistRepeatParser.swift
       - path: SeptenaCore/Import/ImportFill.swift
+      - path: SeptenaCore/RemindersSyncPlan.swift
       - path: SeptenaCore/Import/Adapters/MicrosoftToDoTime.swift
     dependencies:
       - package: SeptenaSharedCore

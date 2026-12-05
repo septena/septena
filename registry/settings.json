@@ -1693,6 +1693,28 @@
         "label": "Microsoft sign-in is not set up in this build, so Septena cannot read Microsoft To Do yet."
       }
     ],
+    "reminders_sync": [
+      {
+        "id": "header",
+        "label": "Sync lists"
+      },
+      {
+        "id": "footer",
+        "label": "Each list you turn on stays in step with a Septena project, both ways. When you delete a reminder, its task goes to the trash. Turning a list off deletes nothing."
+      },
+      {
+        "id": "project",
+        "label": "Project"
+      },
+      {
+        "id": "inbox",
+        "label": "Inbox"
+      },
+      {
+        "id": "paused",
+        "label": "Paused because the list or its project is gone."
+      }
+    ],
     "reminders_inbox": [
       {
         "id": "intro",
@@ -2518,6 +2540,16 @@
         {
           "id": "reminders",
           "items": [
+            {
+              "kind": "customSurface",
+              "surface": "reminders_sync",
+              "platforms": [
+                "ios",
+                "ipados",
+                "macos"
+              ],
+              "featureId": "sync.reminders"
+            },
             {
               "kind": "customSurface",
               "surface": "reminders_inbox",

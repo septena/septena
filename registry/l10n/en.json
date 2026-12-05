@@ -2223,6 +2223,12 @@
       "surfaces.sharing.copy.inviteNote.label"
     ]
   },
+  "Each list you turn on stays in step with a Septena project, both ways. When you delete a reminder, its task goes to the trash. Turning a list off deletes nothing.": {
+    "text": "Each list you turn on stays in step with a Septena project, both ways. When you delete a reminder, its task goes to the trash. Turning a list off deletes nothing.",
+    "paths": [
+      "settings.copy.reminders_sync.footer.label"
+    ]
+  },
   "Early builds on TestFlight": {
     "text": "Early builds on TestFlight",
     "paths": [
@@ -3002,6 +3008,7 @@
   "Inbox": {
     "text": "Inbox",
     "paths": [
+      "settings.copy.reminders_sync.inbox.label",
       "destinations.destinations.inbox.title"
     ]
   },
@@ -4418,6 +4425,12 @@
       "settings.copy.access_agents.paused.label"
     ]
   },
+  "Paused because the list or its project is gone.": {
+    "text": "Paused because the list or its project is gone.",
+    "paths": [
+      "settings.copy.reminders_sync.paused.label"
+    ]
+  },
   "Pay once for seven years of Plus": {
     "text": "Pay once for seven years of Plus",
     "paths": [
@@ -4651,6 +4664,7 @@
   "Project": {
     "text": "Project",
     "paths": [
+      "settings.copy.reminders_sync.project.label",
       "surfaces.prompts.items.deleteProject.untitledName",
       "surfaces.checklistProjects.project"
     ]
@@ -6150,6 +6164,12 @@
     "text": "Sync issues",
     "paths": [
       "settings.copy.sync_diagnostics.issues.label"
+    ]
+  },
+  "Sync lists": {
+    "text": "Sync lists",
+    "paths": [
+      "settings.copy.reminders_sync.header.label"
     ]
   },
   "Synced": {

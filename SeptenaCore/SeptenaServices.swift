@@ -162,6 +162,9 @@ final class SeptenaServices {
     runFadePassIfDue()
     purgeExpiredTasksIfDue()
     SettingsMirror.publishDeviceTimezone(context: context, engine: ckEngine)
+    // After the pull, so a reminder another device linked finds its task by
+    // key instead of being imported twice (#1352).
+    RemindersSync.shared.start()
   }
 
   /// The app calendar day the fade pass last ran in this process.
