@@ -1368,6 +1368,7 @@ enum RegistrySettings {
     "device_storage.attachments": RegistryL10n.t("Attachments"),
     "import_sources.accountHeader": RegistryL10n.t("API token"),
     "import_sources.startOver": RegistryL10n.t("Start over"),
+    "import_sources.fillIn": RegistryL10n.t("Fill in"),
     "import_sources.todoistTokenHelp": RegistryL10n.t("In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is."),
     "import_sources.todoistTokenLink": RegistryL10n.t("Open Todoist integrations"),
     "reminders_inbox.intro": RegistryL10n.t("Choose a Reminders list. Its open reminders appear in your Inbox, ready to import."),

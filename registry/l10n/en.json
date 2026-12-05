@@ -2501,6 +2501,12 @@
       "plans.status.filesSyncing"
     ]
   },
+  "Fill in": {
+    "text": "Fill in",
+    "paths": [
+      "settings.copy.import_sources.fillIn.label"
+    ]
+  },
   "Find Septena in the Claude directory and add it.": {
     "text": "Find Septena in the Claude directory and add it.",
     "paths": [

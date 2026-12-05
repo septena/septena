@@ -20931,6 +20931,10 @@
         }
       }
     },
+    "Fill in" : {
+      "comment" : "Generated from registry settings.copy.import_sources.fillIn.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Find any task, project, or area." : {
       "localizations" : {
         "de" : {

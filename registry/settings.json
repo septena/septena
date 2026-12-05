@@ -1661,6 +1661,10 @@
         "label": "Start over"
       },
       {
+        "id": "fillIn",
+        "label": "Fill in"
+      },
+      {
         "id": "todoistTokenHelp",
         "label": "In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is."
       },

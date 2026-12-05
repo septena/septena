@@ -63,4 +63,45 @@ import Foundation
     #expect(snapshot.tasks.count == 1)   // the type=2 row is NOT a task
     #expect(snapshot.tasks[0].headingID == "head-1")
   }
+
+  // MARK: I5: mapped fields and Fill in
+
+  @Test func checklistTagsAndStarAreTheMappedFields() {
+    #expect(ImportFill.mappedFields == ["checklist", "tags", "starred"])
+  }
+
+  @Test func fillSetsEmptyFields() {
+    let source = ImportFill.Source(checklistCount: 2, tagCount: 1, starred: true)
+    let d = ImportFill.decide(source: source, current: .init(), alreadyWritten: [])
+    #expect(d.checklist && d.tags && d.star)
+  }
+
+  @Test func fillDoesNotOverwriteWhatTheUserSet() {
+    let source = ImportFill.Source(checklistCount: 2, tagCount: 1, starred: true)
+    let current = ImportFill.Current(hasChecklist: false, hasTags: true, starred: true)
+    let d = ImportFill.decide(source: source, current: current, alreadyWritten: [])
+    #expect(d.checklist)
+    #expect(!d.tags)
+    #expect(!d.star)
+  }
+
+  @Test func fillSkipsDeletedTasks() {
+    let source = ImportFill.Source(checklistCount: 1, tagCount: 1, starred: true)
+    #expect(!ImportFill.decide(source: source, current: nil, alreadyWritten: []).any)
+  }
+
+  @Test func fillSkipsFieldsTheBatchAlreadyWrote() {
+    let source = ImportFill.Source(checklistCount: 1, tagCount: 1, starred: true)
+    let d = ImportFill.decide(source: source, current: .init(), alreadyWritten: ["tags", "starred"])
+    #expect(d.checklist)
+    #expect(!d.tags && !d.star)
+  }
+
+  @Test func fillRecordRoundTrips() throws {
+    let record = ImportFillRecord(date: Date(timeIntervalSince1970: 0), checklists: 12, tags: 30, stars: 4)
+    let back = try JSONDecoder().decode(ImportFillRecord.self, from: JSONEncoder().encode(record))
+    #expect(back == record)
+    #expect(!back.isEmpty)
+    #expect(ImportFillRecord(date: Date()).isEmpty)
+  }
 }

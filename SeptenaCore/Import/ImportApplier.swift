@@ -119,6 +119,8 @@ enum ImportApplier {
           taskMutator.addTaskRef(taskID: created.id, input: ref.key, role: ref.role ?? .about,
                                  snapshot: ref.snapshot ?? TaskRefSnapshot())
         }
+        writeMapped(taskID: created.id, checklist: task.checklist, tags: task.tags,
+                    starred: task.starred, context: context, taskMutator: taskMutator)
         switch task.status {
         case .open: break
         case .done: taskMutator.complete(id: created.id)
@@ -143,6 +145,109 @@ enum ImportApplier {
     batch.finishedAt = Date()
     try ImportLedger.save(batch)
     return batch
+  }
+
+  // MARK: - Mapped fields and Fill in (I5)
+
+  /// Writes checklist, tags and star onto a task: checklist items in order
+  /// (a done item is then checked), tags matched by name (case-insensitive,
+  /// trimmed) or created, the star when set.
+  static func writeMapped(
+    taskID: String, checklist: [ImportChecklistItem]?, tags: [String]?, starred: Bool,
+    context: ModelContext, taskMutator: TaskMutator
+  ) {
+    for (index, item) in (checklist ?? []).enumerated() {
+      guard let added = taskMutator.addChecklistItem(taskID: taskID, title: item.title, position: Double(index))
+      else { continue }
+      if item.done { taskMutator.updateChecklistItem(id: added.id, checked: true) }
+    }
+    var tagIDs: [String] = []
+    for name in tags ?? [] {
+      let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+      guard !trimmed.isEmpty else { continue }
+      let tag = LocalCache.tag(named: trimmed, in: context) ?? taskMutator.createTag(name: trimmed)
+      if let tag, !tagIDs.contains(tag.id) { tagIDs.append(tag.id) }
+    }
+    if !tagIDs.isEmpty { taskMutator.setTaskTags(id: taskID, tagIDs: tagIDs) }
+    if starred { taskMutator.setStarred(id: taskID, starred: true) }
+  }
+
+  /// What a fill would set, per task. A field is a candidate only when the
+  /// bundle has a value, the batch did not already write it (`mapped` in its
+  /// report), and the task has nothing there now. Tasks that are gone or in
+  /// Recently Deleted are skipped.
+  struct FillTarget: Sendable, Hashable {
+    var taskID: String
+    var checklist: [ImportChecklistItem] = []
+    var tags: [String] = []
+    var starred = false
+  }
+
+  static func fillTargets(batch: ImportLedgerBatch, context: ModelContext) -> [FillTarget] {
+    guard !batch.isLegacy, batch.state == .applied || batch.state == .partial,
+          batch.fills?.isEmpty != false else { return [] }
+    let written = Set(batch.report.fields.filter { $0.disposition == .mapped }.map(\.field))
+    let bundleTasks = Dictionary(batch.bundle.tasks.map { ($0.sourceId, $0) }, uniquingKeysWith: { a, _ in a })
+    let checklistCounts = LocalCache.checklistSummaryByTask(in: context)
+    var out: [FillTarget] = []
+    for item in batch.items where item.entity == .task && item.action == .create {
+      guard let source = bundleTasks[item.sourceId] else { continue }
+      let id = item.septenaID
+      let rows = (try? context.fetch(FetchDescriptor<TaskEntity>(predicate: #Predicate { $0.id == id }))) ?? []
+      var current: ImportFill.Current?
+      if let row = rows.first, row.deletedAt == nil, !row.pendingDeletion {
+        current = ImportFill.Current(
+          hasChecklist: checklistCounts[id] != nil, hasTags: !row.tagIDs.isEmpty, starred: row.starred)
+      }
+      let decision = ImportFill.decide(
+        source: ImportFill.Source(
+          checklistCount: source.checklist?.count ?? 0, tagCount: source.tags?.count ?? 0,
+          starred: source.starred == true),
+        current: current, alreadyWritten: written)
+      guard decision.any else { continue }
+      out.append(FillTarget(
+        taskID: id,
+        checklist: decision.checklist ? source.checklist ?? [] : [],
+        tags: decision.tags ? source.tags ?? [] : [],
+        starred: decision.star))
+    }
+    return out
+  }
+
+  /// Counts the fill would change, for the "Fill in" button. Zero everywhere
+  /// means no button.
+  static func fillPreview(batch: ImportLedgerBatch, context: ModelContext) -> ImportFillRecord {
+    count(fillTargets(batch: batch, context: context), date: Date())
+  }
+
+  private static func count(_ targets: [FillTarget], date: Date) -> ImportFillRecord {
+    ImportFillRecord(
+      date: date,
+      checklists: targets.filter { !$0.checklist.isEmpty }.count,
+      tags: targets.filter { !$0.tags.isEmpty }.count,
+      stars: targets.filter(\.starred).count)
+  }
+
+  /// "Fill in": writes the kept bundle values onto the batch's tasks that
+  /// still have that field empty, records what it did on the batch and saves
+  /// the ledger. A field the user set stays as the user set it.
+  @discardableResult
+  static func fillMapped(
+    batchID: String, context: ModelContext, taskMutator: TaskMutator
+  ) throws -> ImportFillRecord {
+    var batch: ImportLedgerBatch
+    do { batch = try ImportLedger.load(batchID) } catch { throw ImportError.batchNotFound }
+    let targets = fillTargets(batch: batch, context: context)
+    for target in targets {
+      writeMapped(taskID: target.taskID, checklist: target.checklist, tags: target.tags,
+                  starred: target.starred, context: context, taskMutator: taskMutator)
+    }
+    let record = count(targets, date: Date())
+    if !record.isEmpty {
+      batch.fills = (batch.fills ?? []) + [record]
+      try ImportLedger.save(batch)
+    }
+    return record
   }
 
   /// Deletes (to Recently Deleted) what the batch created and the user has
