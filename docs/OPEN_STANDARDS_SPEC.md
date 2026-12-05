@@ -90,8 +90,8 @@ The lossless Septena JSON stays the restore format.
 - **Address:** `https://api.septena.app/dav/` with `/.well-known/caldav`
   redirect. Self-hosted backends serve the same paths.
 - **Collections:** one VTODO-only calendar collection per project, one for
-  each area's tasks without a project, and one for tasks with no list
-  ("Inbox"). `supported-calendar-component-set` is VTODO.
+  each area's tasks without a project, and one for tasks with no area
+  (it is a CalDAV collection only; Septena shows those tasks where it does today). `supported-calendar-component-set` is VTODO.
 - **Methods:** `OPTIONS`, `PROPFIND`, `REPORT` (`calendar-query`,
   `calendar-multiget`, `sync-collection` per RFC 6578), `GET`, `PUT` with
   `If-Match`, `DELETE`, `MKCALENDAR` (creates a project) *(default)*.
