@@ -64,10 +64,12 @@ android {
         // count, from the house tool (vendor/factory/version.mjs --gradle).
         versionCode = factoryVersion.getValue("versionCode").toInt()
         versionName = factoryVersion.getValue("versionName")
-        // The public RevenueCat Google Play SDK key (`goog_...`, #176). Public
-        // like the Apple key in Config/Base.xcconfig. Empty = no Play Billing:
-        // the plan sheet sells through web checkout (#43) or shows the notice.
-        val revenueCatGoogleKey = (findProperty("septenaRevenueCatGoogleKey") as String?) ?: ""
+        // The public RevenueCat Google Play SDK key (`goog_...`, #176), from the
+        // RevenueCat app "Septena (Play Store)". Public like the Apple key in
+        // Config/Base.xcconfig. The Gradle property overrides it; an empty
+        // value turns Play Billing off (the plan sheet then sells through web
+        // checkout, #43, or shows the notice).
+        val revenueCatGoogleKey = (findProperty("septenaRevenueCatGoogleKey") as String?) ?: "goog_hsQbgWKfeABrUoQRvYJVOxPqSXo"
         buildConfigField("String", "REVENUECAT_GOOGLE_API_KEY", "\"$revenueCatGoogleKey\"")
     }
 
