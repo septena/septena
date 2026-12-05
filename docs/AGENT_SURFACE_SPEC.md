@@ -86,7 +86,7 @@ Each phase is one issue. Phases in one group can run in parallel.
   `skills/` at build time (`scripts/sync-registry.mjs`).
 - **AS7 (#628) Agent door per capability.** Each entry in
   `registry/capabilities.json` gets an `agent` field: the MCP tools that
-  reach it, or `none`. The generator writes it into `docs/FEATURE_MAP.md`.
+  reach it, or `none`. It stays in the ledger; `features.json` has no agent column.
   The site's parity page and `llms-full.txt` show it as a column.
   *Shipped.* `scripts/lib/mcp-tools.mjs` reads the tool names from the
   backend source; `backend/test/agentErrors.test.ts` checks that list against

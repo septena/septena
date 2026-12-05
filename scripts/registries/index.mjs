@@ -25,7 +25,8 @@ import { validateClients } from "./clients.mjs";
 import { validateCodeMap } from "./code-map.mjs";
 import { validateConformance } from "./conformance.mjs";
 import { validateDestinations } from "./destinations.mjs";
-import { generateFeatureMap, generateInkCSS, logoAssets, signInMarkAssets } from "./emit/assets.mjs";
+import { generateFeaturesJson } from "./emit/features.mjs";
+import { generateInkCSS, logoAssets, signInMarkAssets } from "./emit/assets.mjs";
 import { generateKotlinCore } from "./emit/kotlin.mjs";
 import { generateRustCore } from "./emit/rust.mjs";
 import { generateTS } from "./emit/ts.mjs";
@@ -150,7 +151,7 @@ const outputs = [
   ["web/src/app/generated/ink.css", generateInkCSS(bundle)],
   ["android/core/src/main/kotlin/app/septena/core/generated/RegistryConstants.kt", generateKotlinCore(bundle)],
   ["core/crates/septena-core/src/generated/registry.rs", generateRustCore(bundle)],
-  ["docs/FEATURE_MAP.md", generateFeatureMap(bundle)],
+  ["features.json", generateFeaturesJson(bundle)],
   ["docs/analytics-events.md", generateAnalyticsDoc(analytics)],
   ["registry/l10n/en.json", L10N.englishFile(BY_KEY)],
   ...logoAssets(icons.agentLogos, "AgentLogos"),

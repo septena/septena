@@ -171,7 +171,7 @@ agents and CI all call it. A workflow never repeats its steps.
   has a commit after `verified`. Read the doc against the code, then change the
   doc or move the date. Never move the date without the read. A stale doc
   warns today. `SEPTENA_DOCS_STRICT=1` makes it fail. Plans, proposals and
-  historical docs carry no front matter. `docs/FEATURE_MAP.md` is generated:
+  historical docs carry no front matter. `FEATURES.md` is generated:
   never add front matter to it.
 
 ## Versioning & changelog
@@ -825,8 +825,12 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   platform, and how features connect. Read it before you write copy, specs,
   issues or agent briefs. When you ship, remove or rename a user-facing feature,
   update its row in the same session. Code wins over the map. Status per
-  platform is generated from `registry/capabilities.json` into
-  `docs/FEATURE_MAP.md`; edit the JSON, then run the generator.
+  platform lives only in `registry/capabilities.json`. The generator writes
+  `features.json` from it, and `node vendor/factory/features.mjs --write`
+  renders `FEATURES.md`. Never edit those two by hand. Edit the JSON, then run
+  `node scripts/gen-registries.mjs`. **A PR that adds, removes or changes a
+  feature on a surface updates its row in the same PR** (factory feature-map
+  standard). A `partial` or `planned` cell names an open issue in `refs`.
   (`/strategy/feature-catalog` is the older Septena Life catalog.)
 - **Help follows the feature (ADR 0065, mz 2026-11-28).** A PR that ships,
   changes, renames or removes something a user sees also updates its help.

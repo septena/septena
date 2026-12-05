@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Canonical capability parity ledger keyed by Feature ID (Starlings /product/feature-map-septena-task-app, ADR 0013, ADR 0015). Every registry entry references an ID here. `agent` lists the MCP tools at api.septena.app/mcp that reach the capability, or \"none\" (ADR 0050, AS7). scripts/gen-registries.mjs checks each name against the tools the backend registers. `docs` names the septena.app guide slugs that explain the capability, or {\"pending\": \"<septena/site issue URL>\"} while the help is not written; every capability that ships or is partial on a platform needs it (ADR 0065).",
+  "description": "Canonical capability parity ledger keyed by Feature ID (Starlings /product/feature-map-septena-task-app, ADR 0013, ADR 0015). Every registry entry references an ID here. `agent` lists the MCP tools at api.septena.app/mcp that reach the capability, or \"none\" (ADR 0050, AS7). scripts/gen-registries.mjs checks each name against the tools the backend registers. `docs` names the septena.app guide slugs that explain the capability, or {\"pending\": \"<septena/site issue URL>\"} while the help is not written; every capability that ships or is partial on a platform needs it (ADR 0065). `surfaces` names each platform for features.json: its id, name, job and the code paths of its shell (the factory feature-map standard). `areas` maps the ID prefix to the group in FEATURES.md. `refs` lists the open issues behind every partial or planned cell. features.json and FEATURES.md are generated from this file; never edit them.",
   "platforms": [
     "ios",
     "ipados",
@@ -11,6 +11,108 @@
     "linux",
     "watchos"
   ],
+  "surfaces": {
+    "ios": {
+      "id": "ios",
+      "name": "iPhone",
+      "job": "Run the app in a pocket. Capture, Today, Review and every task action, with widgets and the share sheet.",
+      "paths": [
+        "Septask/**",
+        "Septena/**",
+        "ShareExtension/**",
+        "SeptaskWidgets/**"
+      ]
+    },
+    "ipados": {
+      "id": "ipad",
+      "name": "iPad",
+      "job": "Run the full app on a larger screen, with the same screens as the phone.",
+      "paths": [
+        "Septask/**",
+        "Septena/**",
+        "ShareExtension/**",
+        "SeptaskWidgets/**"
+      ]
+    },
+    "macos": {
+      "id": "mac",
+      "name": "Mac",
+      "job": "Run the full app at a desk. Keyboard first, with the Quick Entry panel and in-app updates.",
+      "paths": [
+        "Septask/**",
+        "Septena/**",
+        "SeptaskWidgets/**"
+      ]
+    },
+    "web": {
+      "id": "web",
+      "name": "Web",
+      "job": "Run the full app in a browser with no install. Every list, setting and account step.",
+      "paths": [
+        "web/src/**"
+      ]
+    },
+    "android": {
+      "id": "android",
+      "name": "Android",
+      "job": "Run the full app on Android, with widgets and the share sheet.",
+      "paths": [
+        "android/*/src/**"
+      ]
+    },
+    "windows": {
+      "id": "windows",
+      "name": "Windows",
+      "job": "Run the full app on Windows, from the shared desktop client.",
+      "paths": [
+        "desktop/src/**"
+      ]
+    },
+    "linux": {
+      "id": "linux",
+      "name": "Linux",
+      "job": "Run the full app on Linux, from the shared desktop client.",
+      "paths": [
+        "desktop/src/**"
+      ]
+    },
+    "watchos": {
+      "id": "watch",
+      "name": "Watch",
+      "job": "Look at Today and check off a task from the wrist. Nothing else.",
+      "paths": [
+        "SeptaskWatch/**",
+        "SeptaskWatchComplication/**",
+        "SeptenaWatchComplication/**"
+      ]
+    }
+  },
+  "areas": {
+    "lists": "Lists",
+    "review": "Review",
+    "places": "Areas and projects",
+    "task": "Tasks",
+    "fade": "Fade",
+    "capture": "Capture",
+    "sharing": "Sharing",
+    "edit": "Editing",
+    "find": "Find",
+    "mac": "Mac",
+    "calendar": "Calendar",
+    "import": "Import",
+    "sync": "Sync",
+    "ai": "AI",
+    "agents": "Agents",
+    "onboarding": "Onboarding",
+    "account": "Account",
+    "widgets": "Widgets",
+    "system": "System",
+    "watch": "Watch",
+    "data": "Data",
+    "settings": "Settings",
+    "support": "Support",
+    "appearance": "Appearance"
+  },
   "statuses": [
     "ships",
     "partial",
@@ -33,7 +135,12 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "partial"
+      "watchos": "partial",
+      "refs": [
+        "septena#1385",
+        "septena#136",
+        "septena#773"
+      ]
     },
     "lists.today": {
       "title": "Today",
@@ -51,7 +158,12 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "partial"
+      "watchos": "partial",
+      "refs": [
+        "septena#1385",
+        "septena#136",
+        "septena#773"
+      ]
     },
     "lists.review": {
       "title": "Review (questions, finished work, agent work in progress, faded tasks)",
@@ -69,7 +181,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "review.waiting": {
       "title": "Waiting: work handed to a person, in Review",
@@ -88,7 +204,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "review.tracked": {
       "title": "Tracked: tasks whose work goes on elsewhere, in Review",
@@ -106,7 +226,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "lists.agent": {
       "title": "Agent work by stage (Working, Queued, Stopped groups in Review)",
@@ -128,7 +252,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "lists.upcoming": {
       "title": "Upcoming",
@@ -146,7 +274,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "lists.anytime": {
       "title": "Anytime",
@@ -163,7 +295,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "lists.sort": {
       "title": "Sort By",
@@ -179,7 +315,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "lists.repeating": {
       "title": "Repeating",
@@ -194,7 +334,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "lists.logbook": {
       "title": "Logbook",
@@ -212,7 +356,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "lists.faded": {
       "title": "Faded group of Review",
@@ -229,7 +377,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "lists.starred": {
       "title": "Starred list",
@@ -247,7 +399,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "lists.recently-deleted": {
       "title": "Recently Deleted (30 days)",
@@ -263,7 +419,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "places.areas": {
       "title": "Areas",
@@ -284,7 +444,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "places.projects": {
       "title": "Projects",
@@ -308,7 +472,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "places.sections": {
       "title": "Sections (headings)",
@@ -326,7 +494,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "task.when-deadline": {
       "title": "When and Deadline as separate dates",
@@ -345,7 +517,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "task.repeat": {
       "title": "Repeat from schedule or after completion, pause",
@@ -365,7 +541,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "task.notes": {
       "title": "Notes",
@@ -384,7 +564,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "task.attachments": {
       "title": "Attachments",
@@ -402,7 +586,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "task.do": {
       "title": "Do: one task now, on every screen",
@@ -417,7 +605,14 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "planned"
+      "watchos": "planned",
+      "refs": [
+        "septena#522",
+        "septena#518",
+        "septena#1385",
+        "septena#136",
+        "septena#773"
+      ]
     },
     "task.references": {
       "title": "References: the email, link, issue or task that a task is about",
@@ -436,7 +631,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "task.history": {
       "title": "Per-task change history",
@@ -454,7 +653,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "task.provenance": {
       "title": "Who added a task: you or a named agent, on the row and the task page",
@@ -473,7 +676,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "task.aging": {
       "title": "Aging fade across open lists",
@@ -489,7 +696,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "task.checklists": {
       "title": "Checklists inside a task",
@@ -508,7 +719,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "task.tags": {
       "title": "Tags",
@@ -527,7 +742,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "task.share": {
       "title": "Share a task (title and notes) through the system share sheet",
@@ -542,7 +761,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "task.alerts": {
       "title": "Timed reminders",
@@ -560,7 +783,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "fade.sweep": {
       "title": "Fade pass, Faded pile and weekly sweep",
@@ -575,7 +802,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "capture.quick-add": {
       "title": "Quick Add sheet",
@@ -606,7 +837,12 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#1383",
+        "septena#136",
+        "septena#773"
+      ]
     },
     "capture.share-target": {
       "title": "Share into Inbox",
@@ -621,7 +857,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "capture.quick-entry": {
       "title": "Quick Entry global panel",
@@ -636,7 +876,11 @@
       "android": "not_applicable",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "edit.filing-suggestion": {
       "title": "On-device filing suggestion",
@@ -651,7 +895,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "edit.undo": {
       "title": "Shared undo history",
@@ -666,7 +914,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "edit.multi-select": {
       "title": "Select multiple tasks",
@@ -681,7 +933,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "edit.swipe-actions": {
       "title": "Swipe a task to select or delete it",
@@ -696,7 +952,12 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "ships"
+      "watchos": "ships",
+      "refs": [
+        "septena#1382",
+        "septena#136",
+        "septena#773"
+      ]
     },
     "find.quick-find": {
       "title": "Quick Find",
@@ -713,7 +974,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "task.page": {
       "title": "Task page (ADR 0029)",
@@ -731,7 +996,12 @@
       "android": "partial",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "partial"
+      "watchos": "partial",
+      "refs": [
+        "septena#1381",
+        "septena#136",
+        "septena#773"
+      ]
     },
     "mac.keyboard": {
       "title": "Keyboard-first shortcuts",
@@ -747,7 +1017,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "mac.updates": {
       "title": "In-app updates (Sparkle)",
@@ -762,7 +1036,11 @@
       "android": "not_applicable",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "calendar.events": {
       "title": "Calendar events in Today and Upcoming",
@@ -777,7 +1055,12 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#253",
+        "septena#136",
+        "septena#773"
+      ]
     },
     "import.reminders": {
       "title": "Apple Reminders into Inbox",
@@ -808,7 +1091,10 @@
       "android": "not_applicable",
       "windows": "not_applicable",
       "linux": "not_applicable",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#588"
+      ]
     },
     "import.things": {
       "title": "One-time Things import",
@@ -839,7 +1125,12 @@
       "android": "planned",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#1034",
+        "septena#136",
+        "septena#773"
+      ]
     },
     "ai.discuss": {
       "title": "Discuss: conversation on one task",
@@ -860,7 +1151,12 @@
       "android": "partial",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#1384",
+        "septena#136",
+        "septena#773"
+      ]
     },
     "ai.reach-dial": {
       "title": "Where AI runs",
@@ -875,7 +1171,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "agents.connector": {
       "title": "Official MCP connector at api.septena.app/mcp",
@@ -893,7 +1193,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "agents.context": {
       "title": "Agents read your area and project notes before they act",
@@ -912,7 +1216,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "agents.sources": {
       "title": "Source skills: your agent proposes tasks from the apps you use",
@@ -930,7 +1238,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "onboarding.first-run": {
       "title": "First run: a welcome with Create account and Sign in, for a new account the beta screen, connect your agent and your other devices with the checklist project, Welcome back for an existing one, then Today",
@@ -945,7 +1257,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "agents.stop-pause": {
       "title": "Stop one task, pause all agents",
@@ -962,7 +1278,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "sync.backend": {
       "title": "Sync through api.septena.app",
@@ -977,7 +1297,12 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "planned"
+      "watchos": "planned",
+      "refs": [
+        "septena#1385",
+        "septena#136",
+        "septena#773"
+      ]
     },
     "account.local-mode": {
       "title": "Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077)",
@@ -993,7 +1318,14 @@
       "android": "planned",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#1227",
+        "septena#1228",
+        "septena#1229",
+        "septena#136",
+        "septena#773"
+      ]
     },
     "account.delete": {
       "title": "Delete account",
@@ -1008,7 +1340,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "account.avatar": {
       "title": "Edit your avatar: a photo, an emoji, or initials with a color",
@@ -1023,7 +1359,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "account.sign-in-apple": {
       "title": "Sign in with Apple (creates an account)",
@@ -1117,7 +1457,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "calendar.feed": {
       "title": "Private read-only calendar feed (.ics)",
@@ -1132,7 +1476,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "widgets.tasks": {
       "title": "Widgets for any list",
@@ -1147,7 +1495,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "widgets.controls": {
       "title": "Controls for Quick Add, Today and Do",
@@ -1162,7 +1514,13 @@
       "android": "planned",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "planned"
+      "watchos": "planned",
+      "refs": [
+        "septena#1113",
+        "septena#1116",
+        "septena#136",
+        "septena#773"
+      ]
     },
     "widgets.quickAdd": {
       "title": "Quick Add widget",
@@ -1177,7 +1535,13 @@
       "android": "planned",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "planned"
+      "watchos": "planned",
+      "refs": [
+        "septena#1114",
+        "septena#1116",
+        "septena#136",
+        "septena#773"
+      ]
     },
     "widgets.do": {
       "title": "Do widget",
@@ -1192,7 +1556,13 @@
       "android": "planned",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#1114",
+        "septena#1116",
+        "septena#136",
+        "septena#773"
+      ]
     },
     "system.shortcuts": {
       "title": "Siri and Shortcuts actions",
@@ -1222,7 +1592,12 @@
       "android": "planned",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#1014",
+        "septena#136",
+        "septena#773"
+      ]
     },
     "watch.app": {
       "title": "Apple Watch app",
@@ -1253,7 +1628,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "data.open-formats": {
       "title": "Export as JSCalendar, iCalendar (.ics) or todo.txt, with no account",
@@ -1268,7 +1647,12 @@
       "android": "planned",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#1354",
+        "septena#136",
+        "septena#773"
+      ]
     },
     "agents.list": {
       "title": "Connected agents: list, name, disconnect",
@@ -1283,7 +1667,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "settings.display": {
       "title": "Display, badge and privacy preferences",
@@ -1298,7 +1686,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "support.contact": {
       "title": "Contact Support: a native form, with replies in the app",
@@ -1313,7 +1705,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "appearance.accents": {
       "title": "Accent colors (Colorful and the fruit accents)",
@@ -1328,7 +1724,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "appearance.textures": {
       "title": "Header textures with intensity and slow drift",
@@ -1343,7 +1743,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "appearance.mode": {
       "title": "Light, dark or system appearance",
@@ -1358,7 +1762,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     },
     "appearance.text-size": {
       "title": "Text size",
@@ -1373,7 +1781,11 @@
       "android": "ships",
       "windows": "planned",
       "linux": "planned",
-      "watchos": "not_applicable"
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#136",
+        "septena#773"
+      ]
     }
   }
 }
