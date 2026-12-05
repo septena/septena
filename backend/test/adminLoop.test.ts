@@ -10,6 +10,7 @@ installWorkerTestHooks();
 const { closersSeries, connectedTotals, isCloser, lastDays, loopSeries, loopSnapshot } = await import("../src/admin/metrics.ts");
 const { atMemoryEdge, excludedAccountIds, pastFreeDevices, splitAccounts } = await import("../src/admin/accounts.ts");
 const { renderAdmin } = await import("../src/admin/page.ts");
+const { STORE_REVIEWER_ACCOUNT_ID } = await import("../src/api/storeReviewer.ts");
 
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 11, 4, 12);
@@ -83,9 +84,10 @@ describe("admin closing the loop", () => {
 
   it("leaves the excluded account out of the counts and keeps it in the table, marked", () => {
     const env = { ADMIN_EXCLUDED_ACCOUNTS: ` ${userId(1)}, not-an-id ,` };
-    assert.deepEqual([...excludedAccountIds(env)], [userId(1)]);
-    assert.equal(excludedAccountIds({}).size, 0);
-    assert.deepEqual([...excludedAccountIds({ ...env, REVIEWER_ACCOUNT_ID: userId(3) })].sort(), [userId(1), userId(3)].sort());
+    // The store reviewer demo account (ADR 0055) is always left out.
+    assert.deepEqual([...excludedAccountIds(env)], [userId(1), STORE_REVIEWER_ACCOUNT_ID]);
+    assert.deepEqual([...excludedAccountIds({})], [STORE_REVIEWER_ACCOUNT_ID]);
+    assert.deepEqual([...excludedAccountIds({ ...env, REVIEWER_ACCOUNT_ID: userId(3) })].sort(), [userId(1), userId(3), STORE_REVIEWER_ACCOUNT_ID].sort());
     const rows = [row(1, summary({ loopDays: [loop(0, { created: 5 })] })), row(2)];
     const split = splitAccounts(env, rows as never);
     assert.deepEqual(split.counted.map((r) => r.userId), [userId(2)]);

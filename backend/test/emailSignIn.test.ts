@@ -27,7 +27,7 @@ function makeMemoryKv() {
   };
 }
 
-async function makeHarness(opts: { enabled?: boolean; failSend?: boolean } = {}) {
+async function makeHarness(opts: { enabled?: boolean; failSend?: boolean; storeReviewer?: Record<string, string> } = {}) {
   const taskStores = new Map<string, Awaited<ReturnType<typeof createTestTaskStore>>["store"]>();
   const ensureTaskStore = async (userId: string) => {
     let s = taskStores.get(userId);
@@ -61,6 +61,7 @@ async function makeHarness(opts: { enabled?: boolean; failSend?: boolean } = {})
     SESSION_SIGNING_KEY: TEST_SIGNING_KEY,
     SIGNED_SESSIONS: "true",
     EMAIL_SIGNIN: opts.enabled === false ? "false" : "true",
+    ...(opts.storeReviewer ?? {}),
     EMAIL: {
       async send(m: { to: string; subject: string; text: string }) {
         if (opts.failSend) throw new Error("boom");
@@ -382,5 +383,58 @@ describe("email sign-in", () => {
     assert.equal(early.status, 400);
     const still = await h.page("/oauth/pair/status", { headers: { Cookie: cookie } });
     assert.deepEqual(await still.json(), { state: "pending" });
+  });
+});
+
+// Store reviewer sign-in (ADR 0055, "Store reviewers").
+const { STORE_REVIEWER_ACCOUNT_ID, STORE_REVIEWER_MAX_FAILURES } = await import("../src/api/storeReviewer.ts");
+describe("store reviewer sign-in", () => {
+  const REVIEWER = { STORE_REVIEWER_EMAIL: "review@example.com", STORE_REVIEWER_CODE: "482913" };
+
+  it("sends no mail and signs in to the seeded demo account with the fixed code", async () => {
+    const h = await makeHarness({ storeReviewer: REVIEWER });
+    const start = await h.call("/auth/email/start", { email: "Review@Example.com" });
+    assert.equal(start.status, 202);
+    assert.equal(h.sent.length, 0);
+    const res = await h.call("/auth/email/verify", { email: "review@example.com", code: "482913" });
+    assert.equal(res.status, 200);
+    const claims = await verifyAccessToken(h.env, ((await res.json()) as { accessToken: string }).accessToken);
+    assert.equal(claims?.userId, STORE_REVIEWER_ACCOUNT_ID);
+    const store = await h.ensureTaskStore(STORE_REVIEWER_ACCOUNT_ID);
+    const projects = store.readProjects("all", 50);
+    assert.equal(projects.length, 2);
+    assert.equal(h.sent.length, 0);
+
+    // A second sign-in reuses the code and writes no second copy.
+    assert.equal((await h.call("/auth/email/verify", { email: "review@example.com", code: "482913" })).status, 200);
+    assert.equal(store.readProjects("all", 50).length, 2);
+  });
+
+  it("refuses a wrong code and locks the address after five", async () => {
+    const h = await makeHarness({ storeReviewer: REVIEWER });
+    for (let i = 1; i < STORE_REVIEWER_MAX_FAILURES; i++) {
+      const res = await h.call("/auth/email/verify", { email: "review@example.com", code: "000000" });
+      assert.equal(res.status, 401);
+    }
+    assert.equal((await h.call("/auth/email/verify", { email: "review@example.com", code: "000000" })).status, 429);
+    assert.equal((await h.call("/auth/email/verify", { email: "review@example.com", code: "482913" })).status, 429);
+  });
+
+  it("is off without the code: the address gets an ordinary mailed code", async () => {
+    const h = await makeHarness({ storeReviewer: { STORE_REVIEWER_EMAIL: "review@example.com" } });
+    await h.call("/auth/email/start", { email: "review@example.com" });
+    assert.equal(h.sent.length, 1);
+    const res = await h.call("/auth/email/verify", { email: "review@example.com", code: h.lastCode() });
+    const claims = await verifyAccessToken(h.env, ((await res.json()) as { accessToken: string }).accessToken);
+    assert.notEqual(claims?.userId, STORE_REVIEWER_ACCOUNT_ID);
+  });
+
+  it("never accepts the code for another address", async () => {
+    const h = await makeHarness({ storeReviewer: REVIEWER });
+    await h.call("/auth/email/start", { email: "other@example.com" });
+    assert.equal(h.sent.length, 1);
+    if (h.lastCode() !== "482913") {
+      assert.notEqual((await h.call("/auth/email/verify", { email: "other@example.com", code: "482913" })).status, 200);
+    }
   });
 });

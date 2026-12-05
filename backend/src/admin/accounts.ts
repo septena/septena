@@ -6,6 +6,7 @@ import { USER_ID_RE, accountStoreFor, type AccountIndexRow } from "../store/Acco
 import type { AccountSummary } from "../store/TaskStore.js";
 import { PLAN_LIMITS } from "../generated/registries.js";
 import { lastSeen } from "../store/funnel.js";
+import { STORE_REVIEWER_ACCOUNT_ID } from "../api/storeReviewer.js";
 
 // The account index behind the admin page (ADR 0043). Each account is its own
 // Durable Object, so the page never opens them all: an hourly cron refreshes
@@ -93,9 +94,10 @@ export async function sweepAccounts(env: Env, olderThanMs = REFRESH_AFTER_MS, no
 /// formed ids count; anything else in the value is ignored.
 /// The accounts left out of every count: the ones in ADMIN_EXCLUDED_ACCOUNTS
 /// (mz's own) and the directory reviewer demo account (REVIEWER_ACCOUNT_ID,
-/// ADR 0055), whose seeded tasks and reviewer activity are not real use.
+/// ADR 0055) and the store reviewer demo account (a fixed id, ADR 0055), whose
+/// seeded tasks and reviewer activity are not real use.
 export function excludedAccountIds(env: Pick<Env, "ADMIN_EXCLUDED_ACCOUNTS" | "REVIEWER_ACCOUNT_ID">): Set<string> {
-  const ids = [...(env.ADMIN_EXCLUDED_ACCOUNTS ?? "").split(","), env.REVIEWER_ACCOUNT_ID ?? ""];
+  const ids = [...(env.ADMIN_EXCLUDED_ACCOUNTS ?? "").split(","), env.REVIEWER_ACCOUNT_ID ?? "", STORE_REVIEWER_ACCOUNT_ID];
   return new Set(ids.map((s) => s.trim()).filter((s) => USER_ID_RE.test(s)));
 }
 

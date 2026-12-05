@@ -241,6 +241,11 @@ bucket_name = "septena-backups"
 #                   reviewer access (ADR 0055): with the first two set, the
 #                   pairing page offers the demo account for the reviewer code.
 #                   Setup: docs/CONNECTOR_DIRECTORY_SUBMISSION.md section 5.
+# STORE_REVIEWER_EMAIL, STORE_REVIEWER_CODE — optional. Store reviewer sign-in
+#                   (ADR 0055, "Store reviewers"): the email code flow accepts
+#                   the fixed 6-digit code for that one address, sends it no
+#                   mail, and signs in to the demo account
+#                   u_store-reviewer-demo-account. Delete the code to turn it off.
 # OPENAI_APPS_CHALLENGE — optional. The token platform.openai.com/apps-manage
 #                   gives for domain verification, served at
 #                   /.well-known/openai-apps-challenge.

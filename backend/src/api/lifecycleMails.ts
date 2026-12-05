@@ -99,6 +99,8 @@ async function count(env: Env, userId: string, kind: (typeof LIFECYCLE_COUNT_KIN
 }
 
 async function send(env: Env, to: string, mail: Mail, unsubscribeUrl?: string): Promise<boolean> {
+  // The store reviewer address has no mailbox (ADR 0055): never mail it.
+  if (to.trim().toLowerCase() === env.STORE_REVIEWER_EMAIL?.trim().toLowerCase()) return false;
   try {
     await env.EMAIL!.send({
       from: FROM, to, subject: mail.subject, text: mail.text, html: mail.html,
