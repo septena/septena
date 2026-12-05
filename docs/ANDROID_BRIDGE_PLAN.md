@@ -119,9 +119,10 @@ deployable; nothing here touches the Apple apps.
 
 - **App session:** Sign in with Apple *web* flow (needs a Services ID +
   redirect URI on the worker; unlike the native flow in
-  `community-worker/src/apple.ts`, the web flow needs an ES256 client
-  secret). Verify identity token → mint a long-lived HMAC session, exactly
-  the `apple.ts` pattern (`X-Septena-Session` equivalent).
+  `backend/src/api/appleIdentity.ts`, the web flow needs an ES256 client
+  secret). Verify identity token → mint a long-lived HMAC session
+  (`X-Septena-Session` equivalent). The community worker that first had this
+  pattern was retired in 2026-12 (#1208).
 - **CloudKit connection:** `GET /android/connect` starts the CloudKit
   web-auth redirect (Apple-hosted sign-in + 2FA — renders fine in a Chrome
   Custom Tab); the callback stores the `ckWebAuthToken` bound to the session

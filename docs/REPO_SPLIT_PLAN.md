@@ -230,8 +230,8 @@ Rule: these become per-repo files. septena-life is a full-history copy
 | `Septask/`, `SeptaskWatch/`, `SeptaskWatchComplication/`, `SeptaskUITests/`, `SeptaskMacUITests/`, `ShareExtension/` | stays |
 | `SeptenaCoreTests/` | life tests (Fasting, IntakeModel, Gut, Exercise, Training*, WakingDay, ConsumableContainer, SuggestionBlocks) go; ThingsImport tests stay as `SeptaskCoreTests`; DateParser and Logging tests move to `SeptenaKitTests` |
 | `Septena/Resources/changelog.json` | septena-life (only the life app bundles it). The task app gets its own changelog later. |
-| `reports-worker/` | septena-life (practitioner reports are life) *(default)* |
-| `community-worker/` | stays (both apps call it through `SeptenaCore/Community`) *(default)* |
+| `reports-worker/` | septena-life (practitioner reports are life) *(default)*. Never moved; deleted 2026-12 (#1207). |
+| `community-worker/` | stays (both apps call it through `SeptenaCore/Community`) *(default)*. Retired and deleted 2026-12 (#1208). |
 | `backend/` (landed in #83) | stays. It also serves life's tools on `mcp.septena.app`. |
 | `appstore/metadata`, `metadata-mac`, `panels.config.mjs`, `capture.sh` life paths | septena-life |
 | `appstore/metadata-septask*`, `panels.septask.mjs`, `raw-septask`, `screenshots-septask` | stays |
@@ -405,7 +405,7 @@ Silence means the default stands.
 | Q5 | Task widgets for the task app (Today widget, Add Task control)? | Separate follow-up issue. It needs a new bundle id `com.septena.tasks.widgets` that mz registers. |
 | Q6 | App group | Both apps keep `group.com.septena.cloud`. |
 | Q7 | Life issues and factory | Transfer open life issues to septena-life; no factory there. |
-| Q8 | `reports-worker`, `community-worker` | `reports-worker` to septena-life; `community-worker` stays here (both apps use it). |
+| Q8 | `reports-worker`, `community-worker` | `reports-worker` to septena-life; `community-worker` stays here (both apps use it). Both deleted 2026-12 (#1207, #1208). |
 | Q9 | Store split data | Fresh pull from the backend; no copy of task rows from `Septena.store`. |
 | Q10 | When | After the task cutover (P1), as §11 said. |
 | Q11 | Rename `Septask*` code identifiers to `Septena*` here? | Not in this split. A separate rename spec (ADR 0007). |

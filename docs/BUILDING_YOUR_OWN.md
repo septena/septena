@@ -1,9 +1,3 @@
----
-verified: 2026-11-24
-owns:
-  - reports-worker/wrangler.toml
----
-
 # Building Your Own Copy
 
 > iCloud-era. The app now syncs with the backend in `backend/` and needs no
@@ -76,11 +70,3 @@ The app builds without these:
   gateway.
 - Oura, GitHub, and Readwise tokens are entered in the app and stored locally.
 
-## Report Worker
-
-`reports-worker/wrangler.toml` is an open-source template. Replace the
-Cloudflare account, route, KV namespace IDs, and App Attest app IDs before
-deploying.
-
-Keep `ATTEST_MODE = "enforce"` for production. Use `"audit"` only on a private
-staging worker while validating App Attest with non-sensitive payloads.

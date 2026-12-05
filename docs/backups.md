@@ -152,8 +152,15 @@ Every store in `backend/wrangler.toml`.
 | --- | --- |
 | D1 `SIGNUPS` (`septena-signups`, owned by `septena/site`) | Website signups. D1 Time Travel covers 30 days in this account, but not the loss of the account. No export to R2 yet. |
 
-Outside `backend/`: the community worker's D1 `septena-community` and its KV
-namespaces have Time Travel only.
+Retired stores. The community worker (`septena-community`) retired on
+2026-12-06 (#1208). Before the delete, its D1 `septena-community` was exported
+with `wrangler d1 export --remote`, encrypted to the `sbk1` public key and
+stored at `retired/community-worker/2026-12-06.sql.sbk1` in `septena-backups`
+(outside `backups/`, so the 30-day rule does not delete it). Rows: 2 feature
+requests, 2 feature votes, 1 testimonial, 1 identity, 1 profile, 10 migration
+rows. Its KV namespaces (`ATTEST`, `CHALLENGES`, `RL`) held only challenges,
+attestation keys and rate-limit counters and were not exported. Read the file
+with `node scripts/backup.mjs decrypt <in> <out>`.
 
 ## Restore
 
