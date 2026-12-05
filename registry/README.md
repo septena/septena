@@ -28,7 +28,7 @@ iOS, iPadOS, macOS, Backend/MCP, Web, Android, and Windows. See
 | `registry/widgets.json` | Widgets, controls and their options: kinds, option list, list choices, density, relevance rules, push timing and widget copy (docs/WIDGETS_V2_SPEC.md, ADR 0073). Swift, TypeScript and Kotlin read the generated constants; the Rust core does not | WV0 (`#1105`) |
 | `registry/capabilities.json` | Capability parity ledger keyed by Feature ID (ADR 0013) | R4 (`#145`) |
 | `registry/device-frames.json` | Canonical device shapes for marketing visuals (website scenes, App Store panels), and the OS each screen must look like (docs/PLATFORM_CHROME.md) | — |
-| `registry/cast/*.json` | The people whose lists marketing screens show (ADR 0030): content only, checked by `scripts/registry-cast.mjs`, no generated bindings | — |
+| `registry/cast/*.json` | The people whose lists marketing screens show (ADR 0030): content only, checked by `scripts/registries/cast.mjs`, no generated bindings | — |
 | `registry/l10n/en.json` | Generated: every user-facing registry string, its placeholders and source paths | L1 (`#214`) |
 | `registry/l10n/<lang>.json` | Translations of registry copy, keyed by the English text | L1 (`#214`) |
 
@@ -46,6 +46,21 @@ generated files are up to date (also run automatically by `scripts/lint-design.s
 ```bash
 node scripts/gen-registries.mjs --check
 ```
+
+Generator layout (#1210): `scripts/gen-registries.mjs` is a shim for
+`scripts/registries/index.mjs`, which holds the CLI (`--check`,
+`--seed-l10n <lang>`). Each registry has one module in `scripts/registries/`
+with its validator and its Swift section (`plans.mjs`, `stats.mjs`,
+`widgets.mjs`, `beta.mjs`, `sign-in.mjs`, `tokens.mjs`, and so on).
+`scripts/registries/emit/` holds the emitters that cut across registries:
+`swift.mjs` (runs the Swift sections in order), `kotlin.mjs`, `rust.mjs`,
+`ts.mjs` and `assets.mjs` (the feature map, the ink CSS and the logo sets).
+`scripts/registries/lib/` holds the shared helpers. `l10n.mjs`, `readers.mjs`
+and `cast.mjs` sit next to the registry modules. To change one registry, edit
+its module and its `<registry>.test.mjs`. Run the tests with
+`node --test scripts/registries/*.test.mjs` (`scripts/verify --only lint`
+runs them too). CI path filters for the Android, web, core, backend and
+desktop workflows list `scripts/registries/**`.
 
 Generated outputs (checked in, never hand-edited):
 
@@ -70,7 +85,7 @@ Generated outputs (checked in, never hand-edited):
   on that platform. A settings item without its own `featureId` takes its
   setting key's, then the page it opens, then the page it sits on.
 - **Readers.** `--check` fails when a generated Swift member, TS export or
-  Kotlin member has no reader (`scripts/registry-readers.mjs`). Kotlin
+  Kotlin member has no reader (`scripts/registries/readers.mjs`). Kotlin
   allowlist entries may be `Object.*`: Android reads ID catalogs member by
   member as features ship, and the wildcard fails once every member is read. Read it, stop generating it (the
   server-only rules in `SERVER_ONLY` are left out of Swift), or list it in

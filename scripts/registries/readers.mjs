@@ -294,9 +294,9 @@ function checkShipsClaims(repo, allowed) {
   return problems;
 }
 
-// `node scripts/registry-readers.mjs` prints the unread members (for triage).
+// `node scripts/registries/readers.mjs` prints the unread members (for triage).
 if (import.meta.url === `file://${process.argv[1]}`) {
-  const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+  const repo = path.resolve(path.dirname(new URL(import.meta.url).pathname), "../..");
   const { problems, unread } = checkReaders(repo);
   console.log(JSON.stringify(unread, null, 2));
   if (problems.length) {

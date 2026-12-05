@@ -4,7 +4,7 @@ owns:
   - Septena/Localizable.xcstrings
   - registry/l10n
   - registry/readers-allowlist.json
-  - scripts/registry-cast.mjs
+  - scripts/registries/cast.mjs
   - android/app
 ---
 
@@ -95,7 +95,7 @@ Each phase goes to closure: PR, green CI, merge, deploy, report.
    - App gaps closed on every shell.
    - Site pages translated (D3), machine only (D5).
    - A pt-BR cast person written natively that passes
-     `scripts/registry-cast.mjs` (#385).
+     `scripts/registries/cast.mjs` (#385).
    - Scenes captured for the pt-BR person. The share cards follow.
 5. **Phase 3: the other languages** (#930): de, es, fr, it and nl. One PR
    per language, with the Phase 2 checklist each time.

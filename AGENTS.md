@@ -328,6 +328,9 @@ commit on the branch first (or let the cron do it).
   golden fixture in `registry/conformance/`, never re-implemented per shell.
   `.github/workflows/parity.yml` gates every PR on `gen-registries.mjs --check`
   (covering Apple, Android, and Web) and `scripts/lint-design.sh`.
+  The generator is one module per registry in `scripts/registries/` (layout in
+  `registry/README.md`); `scripts/gen-registries.mjs` is a shim. Change a
+  registry in its module, and run `node --test scripts/registries/*.test.mjs`.
 - **Task-row swipes are the platform's own component, or nothing (ADR 0083).**
   On iPhone and iPad the task rows live in the system `List` and carry SwiftUI
   `.swipeActions`; on Android they sit in Material 3 `SwipeToDismissBox`; the

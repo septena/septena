@@ -12,6 +12,7 @@
 #
 # Areas:
 #   lint       lint-design.sh (nine lints, registry literals, gen-registries --check),
+#              the registry module tests (scripts/registries/*.test.mjs),
 #              English copy, changelog --check, docs freshness
 #   changelog  changelog --check, and --require when SEPTENA_CHANGELOG_BASE is set (a PR)
 #   docs       docs freshness (scripts/check-docs.mjs)
@@ -92,6 +93,7 @@ staged_files() { git diff --cached --name-only --diff-filter=ACMR; }
 area_lint() {
   step "lint-design" "./scripts/lint-design.sh" "./scripts/lint-design.sh"
   step "english-copy" "python3 scripts/lint-english-copy.py --strict" "python3 scripts/lint-english-copy.py --strict"
+  step "registry-tests" "node --test scripts/registries/*.test.mjs" "node --test scripts/registries/*.test.mjs"
   step "changelog-format" "node vendor/factory/changelog.mjs --check" "node vendor/factory/changelog.mjs --check"
   area_docs
 }
@@ -254,10 +256,10 @@ run_changed() {
   if [ -z "$CHANGED" ]; then echo "verify --changed: no changed files"; fi
   local code_changed=0
   printf '%s\n' "$CHANGED" | grep -vE '\.md$|^docs/|^changelog/|^$' | grep -q . && code_changed=1
-  reach '^(backend/|registry/|scripts/gen-registries\.mjs|docs/agent-spec/|scripts/lib/mcp-tools\.mjs)' && plan+=(backend)
-  reach '^(web/|registry/|scripts/gen-registries\.mjs)' && plan+=(web)
+  reach '^(backend/|registry/|scripts/(gen-registries\.mjs|registries/)|docs/agent-spec/|scripts/lib/mcp-tools\.mjs)' && plan+=(backend)
+  reach '^(web/|registry/|scripts/(gen-registries\.mjs|registries/))' && plan+=(web)
   reach '^((Septask|Septena|SeptenaCore|SeptenaCoreTests|SeptaskWidgets|SeptaskWatch|SeptaskWatchComplication|ShareExtension)/|project\.yml$|Config/|registry/|vendor/factory/|scripts/build\.sh)' && plan+=(apple)
-  reach '^(android/|registry/|core/release/|scripts/gen-registries\.mjs)' && plan+=(android)
+  reach '^(android/|registry/|core/release/|scripts/(gen-registries\.mjs|registries/))' && plan+=(android)
   reach '^(core/|registry/conformance/)' && plan+=(core)
   if [ "$list" = 1 ]; then
     echo "changed files:"; printf '%s\n' "$CHANGED" | sed 's/^/  /'

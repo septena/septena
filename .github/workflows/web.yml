@@ -10,12 +10,14 @@ on:
       - "web/**"
       - "registry/**"
       - "scripts/gen-registries.mjs"
+      - "scripts/registries/**"
       - ".github/workflows/web.yml"
   pull_request:
     paths:
       - "web/**"
       - "registry/**"
       - "scripts/gen-registries.mjs"
+      - "scripts/registries/**"
       - ".github/workflows/web.yml"
   workflow_dispatch:
 
