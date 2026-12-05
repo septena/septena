@@ -1519,6 +1519,14 @@ function validatePlans(plans, icons, caps, importSources) {
   assert(Number.isInteger(pass.years) && pass.years > 0, "plans.json: pass.years must be a positive integer");
   assert(Number.isInteger(pass.amountMinor) && pass.amountMinor > 0, "plans.json: pass.amountMinor must be a positive integer");
   assert(pass.currency === "EUR", "plans.json: pass.currency must be EUR");
+  // Web checkout (#43): each price names its package in the RevenueCat
+  // offering, which the Web Purchase Link pre-selects (`package_id`).
+  const webPackages = new Set();
+  for (const pr of [...plans.prices, ...plans.proPrices, pass]) {
+    assert(typeof pr.webPackage === "string" && /^\$?[a-z0-9_]+$/.test(pr.webPackage), `plans.json: price ${pr.id} needs a webPackage (RevenueCat package id)`);
+    assert(!webPackages.has(pr.webPackage), `plans.json: duplicate webPackage "${pr.webPackage}"`);
+    webPackages.add(pr.webPackage);
+  }
   for (const f of ["title", "detail", "label", "rateDetail", "action"]) assert(typeof pass[f] === "string" && pass[f].length > 0, `plans.json: pass.${f} missing`);
   assert(matchesAmount(pass.label, pass.amountMinor), `plans.json: pass.label must state ${pass.amountMinor / 100}`);
 

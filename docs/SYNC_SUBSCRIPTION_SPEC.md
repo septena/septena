@@ -687,8 +687,21 @@ on every device.
   sales tax; App Store Connect and Google Play auto-equalize every other
   storefront from the EUR base.
   - **Web & Windows:** EUR and 1:1 USD via RevenueCat / Stripe; Stripe Tax
-    calculates VAT and Envisioning Technology files EU VAT through the One Stop
+    calculates VAT and Centaur Labs OÜ files EU VAT through the One Stop
     Shop.
+  - **Web checkout rail (#43, built 2026-12-05):** web, Windows and the
+    Developer ID Mac download (#683) buy through one hosted RevenueCat Web
+    Purchase Link, so no client links a billing SDK. The client calls
+    `POST /v1/entitlement/web-checkout` with a registry price id; the server
+    answers the link (`REVENUECAT_WEB_PURCHASE_URL` + `/<user id>?package_id=`
+    with the price's `webPackage` from `registry/plans.json`) and refuses while
+    `checkout.open` is false, when the link is not set, and when a store
+    subscription (`owned_elsewhere`) or a web subscription (`owned_web`) is
+    active. The pass sells on top of a subscription (ADR 0061). The RevenueCat
+    webhook writes the `stripe` row. `GET /v1/entitlement/manage` answers the
+    customer portal link for a web purchase (RevenueCat
+    `subscriber.management_url`), or null. The Worker var holds only the
+    production link: the sandbox link would let anyone buy with a test card.
   - **Pricing page (`/pricing` and home plan cards):** Minimal inline currency
     dropdown above the plan cards showing only `EUR`, `USD`, plus the visitor's
     own local currency auto-detected via `/api/geo` (`CF-IPCountry` + daily
