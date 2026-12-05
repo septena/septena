@@ -37,6 +37,7 @@ jobs:
       # scripts/verify is the one gate (#1144). The lint area runs, in order:
       # lint-design.sh (which runs gen-registries.mjs --check), the English
       # copy lint (#1225: `--strict` fails on a new English literal beyond
-      # scripts/english-copy-baseline.json), changelog --check and docs freshness.
+      # scripts/english-copy-baseline.json), the registry module tests
+      # (scripts/registries/*.test.mjs, #1210), changelog --check and docs freshness.
       - name: Lint (design, registries, copy, changelog format, docs)
         run: scripts/verify --only lint

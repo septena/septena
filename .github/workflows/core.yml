@@ -14,12 +14,14 @@ on:
       - "core/**"
       - "registry/**"
       - "scripts/gen-registries.mjs"
+      - "scripts/registries/**"
       - ".github/workflows/core.yml"
   pull_request:
     paths:
       - "core/**"
       - "registry/**"
       - "scripts/gen-registries.mjs"
+      - "scripts/registries/**"
       - ".github/workflows/core.yml"
   workflow_dispatch:
   # core-release.yml builds the release assets with these jobs (C5, #251).

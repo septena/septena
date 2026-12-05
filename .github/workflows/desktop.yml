@@ -16,7 +16,7 @@ on:
       - "core/release/release.json"
       - "registry/**"
       - "scripts/gen-registries.mjs"
-      - "scripts/registry-readers.mjs"
+      - "scripts/registries/**"
       - ".github/workflows/desktop.yml"
   workflow_dispatch:
 
