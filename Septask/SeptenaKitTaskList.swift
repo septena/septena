@@ -4475,7 +4475,12 @@ final class SeptenaKitTaskListController: NSViewController {
     // A deleted row must not stay pinned open as a composer (`reload` keeps
     // the composing row on screen), so save and fold it first.
     commitOpenEdits()
-    let victims = actionableSelection
+    deleteTasks(actionableSelection)
+  }
+
+  /// Delete `victims` with the Undo toast (in the trash: purge after the
+  /// confirm). The one delete path for ⌘⌫, the row menu and the row swipe.
+  private func deleteTasks(_ victims: [SeptenaTask]) {
     guard !victims.isEmpty else { return }
     let ids = victims.map(\.id)
     if showingRecentlyDeleted {
@@ -6323,6 +6328,60 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     // A standalone notice is a row too: ↑/↓ reach it, ⌘K dismisses it.
     if rows[row].standaloneNotice != nil || rows[row].doNotice != nil { return true }
     return rows[row].task != nil
+  }
+
+  /// The system row swipe (ADR 0083): a trackpad swipe on a task row shows
+  /// the registry slots `swipeActions` (leading = Select, trailing = Delete).
+  /// `NSTableView` runs the gesture and its full-swipe; no hand-built swipe.
+  /// Select on the Mac toggles the row in the table selection (as ⌘-click
+  /// does) and reads Deselect on a selected row. Delete runs the same
+  /// undoable path as ⌘⌫, on this row only. Gated like iOS: no swipe on
+  /// headings, taskless rows, the trash, a leaving or dragged row, or a row
+  /// with an open composer or title editor.
+  func tableView(_ tableView: NSTableView, rowActionsForRow row: Int,
+                 edge: NSTableView.RowActionEdge) -> [NSTableViewRowAction] {
+    guard rows.indices.contains(row), let task = rows[row].task, !task.isHeading,
+          !showingRecentlyDeleted, !isDragActive, leavingRows[task.id] == nil,
+          composingTaskId != task.id, editingTaskId != task.id else { return [] }
+    let ids = edge == .leading ? RegistryActions.swipeLeading : RegistryActions.swipeTrailing
+    let isSelected = tableView.selectedRowIndexes.contains(row)
+    return ids.compactMap { id in
+      let destructive = RegistryActions.destructive.contains(id)
+      let deselects = id == .taskSelect && isSelected
+      let action = NSTableViewRowAction(
+        style: destructive ? .destructive : .regular,
+        title: RegistryActions.title(id, deselects ? .remove : .base)
+      ) { [weak self] _, _ in
+        self?.performSwipe(id, onTaskId: task.id)
+      }
+      action.image = RegistryActions.sfSymbols[id].flatMap {
+        NSImage(systemSymbolName: $0, accessibilityDescription: nil)
+      }
+      action.backgroundColor = destructive
+        ? SeptenaKitTheme.overdueRed : AppearancePreferences.shared.accentNSColor
+      return action
+    }
+  }
+
+  /// Run a swipe slot on the task `taskId`. The row is found again by id: a
+  /// reload can move it between the swipe and the tap.
+  private func performSwipe(_ action: RegistryActionID, onTaskId taskId: String) {
+    tableView.rowActionsVisible = false
+    guard let row = rows.firstIndex(where: { $0.task?.id == taskId }),
+          let task = rows[row].task else { return }
+    switch action {
+    case .taskSelect:
+      if tableView.selectedRowIndexes.contains(row) {
+        tableView.deselectRow(row)
+      } else {
+        tableView.selectRowIndexes([row], byExtendingSelection: true)
+      }
+    case .taskDelete:
+      commitOpenEdits()
+      deleteTasks([task])
+    default:
+      break
+    }
   }
 
   func tableViewSelectionDidChange(_ notification: Notification) {
