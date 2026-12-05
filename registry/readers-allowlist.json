@@ -309,14 +309,6 @@
       "reason": "Android edits recurrence inside Task Detail rather than a standalone menu action.",
       "issue": "#367"
     },
-    "RegistryActionIds.PROJECT_MARK_DONE": {
-      "reason": "Android project completion does not reference RegistryActionIds.PROJECT_MARK_DONE constant yet.",
-      "issue": "#367"
-    },
-    "RegistryActionIds.PROJECT_CANCEL": {
-      "reason": "Android project cancellation does not reference RegistryActionIds.PROJECT_CANCEL constant yet.",
-      "issue": "#367"
-    },
     "RegistryActionIds.LOGGED_CLEAR": {
       "reason": "Clear Logbook action is not yet wired on Android.",
       "issue": "#367"

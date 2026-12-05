@@ -1194,6 +1194,8 @@ private fun TaskRowContextMenu(
  * iOS-style floating context menu (`UIContextMenu`): wider (`248.dp`), compact
  * `38.dp` rows, `14.dp` rounded glass-ish container, recessed `6.dp` section
  * separators, hairline inner dividers, and trailing icons on every action.
+ * [task] null: a menu that targets no task (the sidebar's area and project menus);
+ * every action shows and Move ▸ opens like any other submenu.
  */
 @Composable
 fun SeptenaContextMenu(
@@ -1201,13 +1203,13 @@ fun SeptenaContextMenu(
     onDismissRequest: () -> Unit,
     isDark: Boolean,
     groups: List<List<TaskRowMenuAction>>,
-    task: TaskListItem,
+    task: TaskListItem?,
     accessibilityLabel: String,
     onAction: (String) -> Unit,
     /** Which actions show; the default reads [task] alone. */
-    appliesTo: (TaskRowMenuAction) -> Boolean = { it.appliesTo(task) },
+    appliesTo: (TaskRowMenuAction) -> Boolean = { task == null || it.appliesTo(task) },
     /** Star or Unstar, and the filled star glyph. */
-    isStarred: Boolean = task.isStarred,
+    isStarred: Boolean = task?.isStarred == true,
     /** False: Move… runs its action instead of opening the destinations submenu. */
     opensMoveSubmenu: Boolean = true,
 ) {
@@ -1224,7 +1226,7 @@ fun SeptenaContextMenu(
     val rowDivider = MaterialTheme.colorScheme.outlineVariant.copy(alpha = if (isDark) 0.32f else 0.42f)
     val destructiveRed = overdueRed(isDark)
 
-    val moveMenu = LocalTaskMoveMenu.current?.takeIf { opensMoveSubmenu }
+    val moveMenu = LocalTaskMoveMenu.current?.takeIf { opensMoveSubmenu && task != null }
     // Move ▸, Set ▸ and More ▸ open in place: the menu shows the submenu with a back row
     // (Compose has no nested menu). Null: the first level.
     var showingMove by remember { mutableStateOf(false) }
@@ -1275,7 +1277,7 @@ fun SeptenaContextMenu(
             if (itemIndex > 0) {
                 HorizontalDivider(thickness = 0.5.dp, color = rowDivider)
             }
-            val filing = task.filingSuggestion.takeIf { action.needsFilingSuggestion }
+            val filing = task?.filingSuggestion?.takeIf { action.needsFilingSuggestion }
             val opensMove = action.moveSubmenuTitle != null && moveMenu != null
             val opensSubmenu = action.submenu != null
             val label = when {
@@ -1335,7 +1337,7 @@ fun SeptenaContextMenu(
             .map { group -> group.filter(appliesTo) }
             .filter { it.isNotEmpty() }
         val moveAction = shown.flatten().firstOrNull { it.moveSubmenuTitle != null }
-        if (showingMove && moveMenu != null && moveAction != null) {
+        if (showingMove && moveMenu != null && moveAction != null && task != null) {
             // The Move submenu (docs/TASK_ROW_MENU_SPEC.md): sections, Inbox, areas and
             // top-level projects, then Move… for the full picker.
             menuRow(moveAction.moveSubmenuTitle.orEmpty(), ink, onClick = { showingMove = false }) {
