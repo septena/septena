@@ -72,6 +72,7 @@ import app.septena.core.RecurrenceRule
 import app.septena.core.OrdinalWeekday
 import app.septena.core.NotesBase
 import app.septena.core.RegistryCatalog
+import app.septena.core.RegistryMenuNode
 import app.septena.core.TaskPageBlockKinds
 import app.septena.core.TaskPageDepths
 import app.septena.core.TaskTimeSlot
@@ -97,6 +98,8 @@ import app.septena.ui.ChevronUpGlyph
 import app.septena.ui.DeadlineFlagGlyph
 import app.septena.ui.OpenTaskPageGlyph
 import app.septena.ui.PlusSmallGlyph
+import app.septena.ui.ChevronLeftGlyph
+import app.septena.ui.ChevronRightGlyph
 import app.septena.ui.MoreDotsGlyph
 import app.septena.ui.RegistryIconGlyph
 import app.septena.ui.RepeatSmallGlyph
@@ -189,6 +192,8 @@ internal fun TaskInlineFoldout(
     // Reference dialog that More ▸ Add Reference opens.
     var revealed by remember(taskId) { mutableStateOf(emptySet<String>()) }
     var moreMenuOpen by remember(taskId) { mutableStateOf(false) }
+    // The ⋯ submenu open in place (Set ▸, More ▸), or null for the first level.
+    var moreSubmenu by remember(taskId) { mutableStateOf<String?>(null) }
     var addReferenceOpen by remember(taskId) { mutableStateOf(false) }
     val checklistDrafts = remember(taskId) { mutableStateMapOf<String, String>() }
     var focusedChecklistId by remember(taskId) { mutableStateOf<String?>(null) }
@@ -503,8 +508,20 @@ internal fun TaskInlineFoldout(
     fun actionTitle(id: String): String = RegistryCatalog.actionTitle(id, languageTag = languageTag).orEmpty()
     val starTitle = RegistryCatalog.actionAddTitle(RegistryActionIds.TASK_TOGGLE_STAR, languageTag).orEmpty()
     val unstarTitle = RegistryCatalog.actionTitle(RegistryActionIds.TASK_TOGGLE_STAR, field = "removeTitle", languageTag = languageTag).orEmpty()
+    val editorMoreMenu = remember(languageTag) { RegistryCatalog.menuTree(EDITOR_MORE_MENU_ID, languageTag) }
+    // The attributes an action of the ⋯ tree opens; the editorAttributes slot holds the rest.
+    val editorOpenedAttributes = remember(editorMoreMenu) {
+        fun walk(nodes: List<RegistryMenuNode>): List<String> = nodes.flatMap { node ->
+            when (node) {
+                is RegistryMenuNode.Action -> listOfNotNull(RegistryCatalog.actionOpensAttribute(node.id))
+                is RegistryMenuNode.Submenu -> walk(node.items)
+                else -> emptyList()
+            }
+        }
+        walk(editorMoreMenu).toSet()
+    }
+    fun attributeHasAction(id: String): Boolean = id in editorOpenedAttributes
     val moreTitle = RegistryCatalog.submenuTitle(TASK_ROW_MENU_ID, MORE_SUBMENU_ID, languageTag).orEmpty()
-    val assignTitle = RegistryCatalog.submenuTitle(TASK_ROW_MENU_ID, ASSIGN_SUBMENU, languageTag).orEmpty()
 
     val accent = MaterialTheme.colorScheme.primary
     val todayGold = MaterialTheme.colorScheme.secondary
@@ -1224,71 +1241,122 @@ internal fun TaskInlineFoldout(
                             }
                             DropdownMenu(
                                 expanded = moreMenuOpen,
-                                onDismissRequest = { moreMenuOpen = false },
+                                onDismissRequest = {
+                                    moreMenuOpen = false
+                                    moreSubmenu = null
+                                },
                             ) {
                                 fun pick(then: () -> Unit) {
                                     moreMenuOpen = false
+                                    moreSubmenu = null
                                     then()
                                 }
-                                // The folded and ⋯ attributes, then the task actions the page footer holds.
-                                moreAttributes.forEach { attribute ->
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                if (attribute.id == RegistryTaskAttributeIds.STAR) {
-                                                    if (isStarred) unstarTitle else starTitle
-                                                } else {
-                                                    attribute.label
-                                                },
-                                            )
-                                        },
-                                        leadingIcon = { InlineAttributeGlyph(attribute.id, attribute.icon, tint = mutedInk, size = 15.dp) },
-                                        enabled = canEdit,
-                                        onClick = { pick { revealControl(attribute.id) } },
-                                    )
-                                }
                                 val taskAction = onTaskAction
-                                if (taskAction != null) {
+
+                                // One ⋯ action's handler; null leaves the item out.
+                                fun handler(id: String): (() -> Unit)? {
+                                    RegistryCatalog.actionOpensAttribute(id)
+                                        ?.takeIf { it in INLINE_CONTROLS && canEdit }
+                                        ?.let { attribute -> return { revealControl(attribute) } }
+                                    return when (id) {
+                                        RegistryActionIds.TASK_TOGGLE_STAR ->
+                                            if (canEdit) ({ revealControl(RegistryTaskAttributeIds.STAR) }) else null
+                                        RegistryActionIds.TASK_ADD_REFERENCE ->
+                                            if (canEdit) ({ revealControl(TaskPageBlockKinds.REFERENCES) }) else null
+                                        RegistryActionIds.TASK_OPEN -> ::handleOpenFullPage
+                                        RegistryActionIds.TASK_CANCEL -> if (isOpenTask && canEdit) ::cancelTask else null
+                                        RegistryActionIds.TASK_WAITING_ON ->
+                                            if (isOpenTask && taskAction != null) ({ saveThen { taskAction(id) } }) else null
+                                        RegistryActionIds.TASK_DUPLICATE, RegistryActionIds.TASK_SHARE ->
+                                            taskAction?.let { action -> { saveThen { action(id) } } }
+                                        RegistryActionIds.TASK_DELETE -> taskAction?.let { action -> { action(id) } }
+                                        else -> null
+                                    }
+                                }
+
+                                fun title(id: String): String = when (id) {
+                                    RegistryActionIds.TASK_TOGGLE_STAR -> if (isStarred) unstarTitle else starTitle
+                                    else -> actionTitle(id)
+                                }
+
+                                // The registry tree resolved to one level's rows (docs/TASK_DISCLOSURE_SPEC.md
+                                // §1 rule 4). A submenu opens in place with a back row (Compose has no nested menu).
+                                fun rows(nodes: List<RegistryMenuNode>): List<EditorMenuRow> {
+                                    val out = mutableListOf<EditorMenuRow>()
+                                    fun divider() {
+                                        if (out.isNotEmpty() && out.last() !is EditorMenuRow.Divider) out += EditorMenuRow.Divider
+                                    }
+                                    nodes.forEach { node ->
+                                        when (node) {
+                                            RegistryMenuNode.Divider -> divider()
+                                            is RegistryMenuNode.Action -> handler(node.id)?.let { run ->
+                                                out += EditorMenuRow.Item(
+                                                    title = title(node.id),
+                                                    attributeId = RegistryCatalog.actionOpensAttribute(node.id)
+                                                        ?: RegistryTaskAttributeIds.STAR.takeIf { node.id == RegistryActionIds.TASK_TOGGLE_STAR },
+                                                    isDestructive = RegistryCatalog.actionRole(node.id) == "destructive",
+                                                    onClick = run,
+                                                )
+                                            }
+                                            is RegistryMenuNode.Slot -> if (node.slot == EDITOR_ATTRIBUTES_SLOT) {
+                                                // The ⋯ attributes no registry action opens (Attachments).
+                                                moreAttributes
+                                                    .filter { it.id != RegistryTaskAttributeIds.STAR && !attributeHasAction(it.id) && canEdit }
+                                                    .forEach { attribute ->
+                                                        out += EditorMenuRow.Item(
+                                                            title = attribute.label,
+                                                            attributeId = attribute.id,
+                                                            icon = attribute.icon,
+                                                            onClick = { revealControl(attribute.id) },
+                                                        )
+                                                    }
+                                            }
+                                            is RegistryMenuNode.Submenu -> when {
+                                                // Assign To lists the members in a dialog.
+                                                node.id == ASSIGN_SUBMENU -> if (isOpenTask && canAssign && taskAction != null) {
+                                                    out += EditorMenuRow.Item(
+                                                        title = node.title,
+                                                        onClick = { saveThen { taskAction(ASSIGN_SUBMENU) } },
+                                                    )
+                                                }
+                                                rows(node.items).any { it is EditorMenuRow.Item } ->
+                                                    out += EditorMenuRow.Submenu(node.id, node.title)
+                                            }
+                                        }
+                                    }
+                                    while (out.lastOrNull() is EditorMenuRow.Divider) out.removeAt(out.lastIndex)
+                                    return out
+                                }
+
+                                val openSub = moreSubmenu?.let { id ->
+                                    editorMoreMenu.filterIsInstance<RegistryMenuNode.Submenu>().firstOrNull { it.id == id }
+                                }
+                                if (openSub != null) {
+                                    DropdownMenuItem(
+                                        text = { Text(openSub.title) },
+                                        leadingIcon = { ChevronLeftGlyph(tint = mutedInk, size = 15.dp) },
+                                        onClick = { moreSubmenu = null },
+                                    )
                                     HorizontalDivider()
-                                    if (isOpenTask) {
-                                        DropdownMenuItem(
-                                            text = { Text(actionTitle(RegistryActionIds.TASK_WAITING_ON)) },
-                                            onClick = { pick { saveThen { taskAction(RegistryActionIds.TASK_WAITING_ON) } } },
+                                }
+                                rows(openSub?.items ?: editorMoreMenu).forEach { row ->
+                                    when (row) {
+                                        EditorMenuRow.Divider -> HorizontalDivider()
+                                        is EditorMenuRow.Submenu -> DropdownMenuItem(
+                                            text = { Text(row.title) },
+                                            trailingIcon = { ChevronRightGlyph(tint = mutedInk, size = 14.dp) },
+                                            onClick = { moreSubmenu = row.id },
+                                        )
+                                        is EditorMenuRow.Item -> DropdownMenuItem(
+                                            text = {
+                                                Text(row.title, color = if (row.isDestructive) overdueRed else Color.Unspecified)
+                                            },
+                                            leadingIcon = row.attributeId?.let { id ->
+                                                { InlineAttributeGlyph(id, row.icon, tint = mutedInk, size = 15.dp) }
+                                            },
+                                            onClick = { pick(row.onClick) },
                                         )
                                     }
-                                    if (isOpenTask && canAssign) {
-                                        DropdownMenuItem(
-                                            text = { Text(assignTitle) },
-                                            onClick = { pick { saveThen { taskAction(ASSIGN_SUBMENU) } } },
-                                        )
-                                    }
-                                    DropdownMenuItem(
-                                        text = { Text(actionTitle(RegistryActionIds.TASK_DUPLICATE)) },
-                                        onClick = { pick { saveThen { taskAction(RegistryActionIds.TASK_DUPLICATE) } } },
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text(actionTitle(RegistryActionIds.TASK_SHARE)) },
-                                        onClick = { pick { saveThen { taskAction(RegistryActionIds.TASK_SHARE) } } },
-                                    )
-                                }
-                                HorizontalDivider()
-                                DropdownMenuItem(
-                                    text = { Text(openAction) },
-                                    onClick = { pick(::handleOpenFullPage) },
-                                )
-                                HorizontalDivider()
-                                if (isOpenTask) {
-                                    DropdownMenuItem(
-                                        text = { Text(actionTitle(RegistryActionIds.TASK_CANCEL)) },
-                                        enabled = canEdit,
-                                        onClick = { pick(::cancelTask) },
-                                    )
-                                }
-                                if (taskAction != null) {
-                                    DropdownMenuItem(
-                                        text = { Text(actionTitle(RegistryActionIds.TASK_DELETE), color = overdueRed) },
-                                        onClick = { pick { taskAction(RegistryActionIds.TASK_DELETE) } },
-                                    )
                                 }
                             }
                         }
@@ -1627,6 +1695,25 @@ private fun InlineAttributePill(
             )
         }
     }
+}
+
+/** The quick editor's ⋯ menu (`actions.json` `contextMenus["task.editorMore"]`). */
+private const val EDITOR_MORE_MENU_ID = "task.editorMore"
+
+/** The ⋯ menu slot the editor fills with the attributes no registry action opens. */
+private const val EDITOR_ATTRIBUTES_SLOT = "editorAttributes"
+
+/** One row of the ⋯ menu at the level shown. */
+private sealed interface EditorMenuRow {
+    data class Item(
+        val title: String,
+        val attributeId: String? = null,
+        val icon: String = "",
+        val isDestructive: Boolean = false,
+        val onClick: () -> Unit,
+    ) : EditorMenuRow
+    data class Submenu(val id: String, val title: String) : EditorMenuRow
+    data object Divider : EditorMenuRow
 }
 
 /** The registry menu whose submenu titles the quick editor reads. */

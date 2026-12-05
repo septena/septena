@@ -1578,6 +1578,105 @@
         "id": "task.delete"
       }
     ],
+    "task.editorMore": [
+      {
+        "kind": "action",
+        "id": "task.move"
+      },
+      {
+        "kind": "action",
+        "id": "task.waitingOn"
+      },
+      {
+        "kind": "submenu",
+        "id": "assign",
+        "title": "Assign To",
+        "icon": "action.assign",
+        "items": [
+          {
+            "kind": "slot",
+            "slot": "assignees"
+          }
+        ]
+      },
+      {
+        "kind": "submenu",
+        "id": "set",
+        "title": "Set",
+        "icon": "action.edit_details",
+        "items": [
+          {
+            "kind": "action",
+            "id": "task.deadline"
+          },
+          {
+            "kind": "action",
+            "id": "task.reminder"
+          },
+          {
+            "kind": "action",
+            "id": "task.repeat"
+          },
+          {
+            "kind": "action",
+            "id": "task.tags"
+          },
+          {
+            "kind": "action",
+            "id": "task.toggleStar"
+          }
+        ]
+      },
+      {
+        "kind": "divider"
+      },
+      {
+        "kind": "action",
+        "id": "task.open"
+      },
+      {
+        "kind": "submenu",
+        "id": "more",
+        "title": "More",
+        "icon": "action.more",
+        "items": [
+          {
+            "kind": "slot",
+            "slot": "editorAttributes"
+          },
+          {
+            "kind": "divider"
+          },
+          {
+            "kind": "action",
+            "id": "task.addReference"
+          },
+          {
+            "kind": "action",
+            "id": "task.duplicate"
+          },
+          {
+            "kind": "action",
+            "id": "task.share"
+          },
+          {
+            "kind": "action",
+            "id": "task.select"
+          }
+        ]
+      },
+      {
+        "kind": "divider"
+      },
+      {
+        "kind": "action",
+        "id": "task.cancel"
+      },
+      {
+        "kind": "action",
+        "id": "task.delete"
+      }
+    ],
     "task.reference": [
       {
         "kind": "action",

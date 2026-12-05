@@ -5497,96 +5497,81 @@ final class SeptenaKitTaskListController: NSViewController {
     }
   }
 
-  /// The quick editor's ⋯ menu (docs/TASK_DISCLOSURE_SPEC.md §1 rule 4): the
-  /// attributes folded into When, then the `more` attributes, each with its
-  /// shortcut, then the task actions the page footer holds. Same list as the
-  /// web `openMoreMenu`. An attribute this shell has no control for is left
-  /// out. The composer's row is the selection, so the selection actions act
-  /// on it.
+  /// The quick editor's ⋯ menu (`contextMenus["task.editorMore"]`,
+  /// docs/TASK_DISCLOSURE_SPEC.md §1 rule 4): grouped like the row menu, the
+  /// same tree the SwiftUI quick editor and the web `openMoreMenu` render.
+  /// Attribute items open their picker at the ⋯ button. An item this shell
+  /// has no control for is left out. The composer's row is the selection, so
+  /// the selection actions act on it.
   private func presentComposerMoreMenu(cell: KitComposerCell, taskID: String, anchor: NSView) {
     commitComposerTextIfOpen()
     guard let task = LocalCache.task(id: taskID, in: context) else { return }
-    let platform = RegistryPlatform.current
     let pickerAnchor: KitSurfaceAnchor = .rect(anchor.bounds, anchor)
-    var nodes: [RegistryMenuNode] = []
-
-    let attributes = RegistrySurfaces.foldedAttributes(into: .when, on: platform)
-      + RegistrySurfaces.inlineAttributes("more", on: platform)
-    for attribute in attributes {
-      var title = attribute.label
-      var shortcutAction = RegistryActions.action(opening: attribute.id)
-      let perform: () -> Void
-      switch attribute.id {
-      case .deadline, .reminder, .repeat, .list:
-        perform = { [weak self] in
-          self?.openPicker(attribute: attribute.id, anchor: pickerAnchor)
-          self?.refreshComposerRow(taskId: taskID)
-        }
-      case .star:
-        shortcutAction = .taskToggleStar
-        title = RegistryActions.title(.taskToggleStar, task.starred ? .remove : .add)
-        perform = { [weak self] in self?.toggleStarSelection() }
-      case .attachments:
-        perform = { [weak cell] in cell?.pickAttachments() }
-      case .paste:
-        guard cell.offersPaste else { continue }
-        perform = { [weak cell] in cell?.pasteOffered() }
-      default:
-        continue
-      }
-      nodes.append(.item(RegistryMenuEntry(
-        id: "attribute.\(attribute.id.rawValue)", title: title, sfSymbol: attribute.sfSymbol,
-        shortcut: shortcutAction.flatMap { RegistryActions.shortcut(for: $0) },
-        perform: perform)))
-    }
-
-    func action(_ id: RegistryActionID, variant: RegistryTitleVariant = .base,
-                perform: @escaping () -> Void) -> RegistryMenuNode? {
-      guard RegistryActions.isAvailableOnPlatform(id) else { return nil }
-      return .item(RegistryMenuEntry(
-        id: id.rawValue, title: RegistryActions.title(id, variant),
-        sfSymbol: RegistryActions.sfSymbols[id],
-        shortcut: RegistryActions.shortcut(for: id),
-        isDestructive: RegistryActions.destructive.contains(id),
-        perform: perform))
-    }
-
     let open = task.status == .open
-    nodes.append(.divider(id: "more.attributes"))
-    if open, hasSingleOpenSelection,
-       let node = action(.taskWaitingOn, perform: { [weak self] in
-         self?.presentWaitingPopover(anchor: pickerAnchor)
-       }) {
-      nodes.append(node)
-    }
-    let assignees = open ? SeptenaSharing.assigneeNodes([task]) : []
-    if !assignees.isEmpty,
-       let assign = RegistryActions.menu(.taskRow).first(where: { $0.kind == "submenu" && $0.id == "assign" }) {
-      nodes.append(.submenu(id: assign.id, title: assign.title ?? assign.id,
-                            sfSymbol: assign.sfSymbol, children: assignees))
-    }
-    if let node = action(.taskDuplicate, perform: { [weak self] in
-      self?.commitComposerTextIfOpen()
-      self?.duplicateSelection()
-    }) { nodes.append(node) }
-    if let node = action(.taskShare, perform: { [weak self] in self?.shareSelection() }) {
-      nodes.append(node)
-    }
-    if onOpenInspector != nil {
-      nodes.append(.divider(id: "more.open"))
-      if let node = action(.taskOpen, perform: { [weak self] in self?.onOpenInspector?() }) {
-        nodes.append(node)
+
+    func openPicker(_ attribute: RegistryTaskAttributeID) -> RegistryActionBinding {
+      .init { [weak self] in
+        self?.openPicker(attribute: attribute, anchor: pickerAnchor)
+        self?.refreshComposerRow(taskId: taskID)
       }
     }
-    nodes.append(.divider(id: "more.close"))
-    if open, let node = action(.taskCancel, perform: { [weak self] in self?.cancelSelection() }) {
-      nodes.append(node)
-    }
-    if let node = action(.taskDelete, perform: { [weak self] in self?.deleteSelection() }) {
-      nodes.append(node)
-    }
 
-    let menu = KitRegistryMenu.build(RegistryMenuResolver.tidy(nodes))
+    let menu = KitRegistryMenu.build(RegistryActions.menu(.taskEditorMore), bind: { [weak self] id in
+      guard let self else { return nil }
+      switch id {
+      case .taskMove: return openPicker(.list)
+      case .taskDeadline: return openPicker(.deadline)
+      case .taskReminder: return openPicker(.reminder)
+      case .taskRepeat: return openPicker(.repeat)
+      case .taskTags: return openPicker(.tags)
+      case .taskToggleStar:
+        return .init(variant: task.starred ? .remove : .add) { [weak self] in self?.toggleStarSelection() }
+      case .taskWaitingOn:
+        guard open, self.hasSingleOpenSelection else { return nil }
+        return .init { [weak self] in self?.presentWaitingPopover(anchor: pickerAnchor) }
+      case .taskAddReference:
+        guard TaskRefActions.canAdd else { return nil }
+        return .init { [weak self] in self?.presentAddReference() }
+      case .taskDuplicate:
+        return .init { [weak self] in
+          self?.commitComposerTextIfOpen()
+          self?.duplicateSelection()
+        }
+      case .taskShare: return .init { [weak self] in self?.shareSelection() }
+      case .taskOpen:
+        guard self.onOpenInspector != nil else { return nil }
+        return .init { [weak self] in self?.onOpenInspector?() }
+      case .taskCancel:
+        guard open else { return nil }
+        return .init { [weak self] in self?.cancelSelection() }
+      case .taskDelete: return .init { [weak self] in self?.deleteSelection() }
+      default: return nil
+      }
+    }, slot: { id in
+      switch id {
+      case "assignees": return open ? SeptenaSharing.assigneeNodes([task]) : []
+      case "editorAttributes":
+        // The ⋯ attributes no registry action opens: Attachments, and Paste
+        // when the clipboard holds something to paste.
+        var nodes: [RegistryMenuNode] = []
+        for attribute in RegistrySurfaces.inlineAttributes("more", on: RegistryPlatform.current)
+        where attribute.id != .star && RegistryActions.action(opening: attribute.id) == nil {
+          let perform: () -> Void
+          switch attribute.id {
+          case .attachments: perform = { [weak cell] in cell?.pickAttachments() }
+          case .paste:
+            guard cell.offersPaste else { continue }
+            perform = { [weak cell] in cell?.pasteOffered() }
+          default: continue
+          }
+          nodes.append(.item(RegistryMenuEntry(
+            id: "attribute.\(attribute.id.rawValue)", title: attribute.label,
+            sfSymbol: attribute.sfSymbol, perform: perform)))
+        }
+        return nodes
+      default: return []
+      }
+    })
     menu.popUp(positioning: nil,
                at: NSPoint(x: 0, y: anchor.isFlipped ? anchor.bounds.maxY + 4 : -4),
                in: anchor)
