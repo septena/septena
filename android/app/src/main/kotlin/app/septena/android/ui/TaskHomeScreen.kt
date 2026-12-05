@@ -146,6 +146,7 @@ import app.septena.ui.DayClearedBurst
 import app.septena.ui.TaskHomeContent
 import app.septena.ui.TaskMenuActionIcon
 import app.septena.ui.TaskRowMenuAction
+import app.septena.ui.TaskRowSwipe
 import app.septena.ui.TaskSelection
 import app.septena.ui.InlineEditDim
 import app.septena.ui.LocalInlineEditDim
@@ -2681,6 +2682,25 @@ internal const val ASSIGN_SUBMENU = "assign"
 
 /** The `task.row` submenu that lists move destinations (docs/TASK_ROW_MENU_SPEC.md). */
 private const val MOVE_SUBMENU = "move"
+
+/**
+ * The task-row swipe slots (actions.json `swipeActions`, ADR 0083) as row actions: title,
+ * destructive role and glyph from the registry. Select also carries its remove title
+ * (Deselect) for a row that is already selected.
+ */
+internal fun registryTaskRowSwipe(languageTag: String): TaskRowSwipe {
+    fun swipeAction(id: String) = TaskRowMenuAction(
+        id = id,
+        title = RegistryCatalog.actionTitle(id, languageTag = languageTag).orEmpty(),
+        isDestructive = RegistryCatalog.actionRole(id) == "destructive",
+        selectedTitle = RegistryCatalog.actionTitle(id, field = "removeTitle", languageTag = languageTag),
+        icon = actionMenuIcon(id),
+    )
+    return TaskRowSwipe(
+        leading = RegistryCatalog.swipeActionIds("leading").map(::swipeAction),
+        trailing = RegistryCatalog.swipeActionIds("trailing").map(::swipeAction),
+    )
+}
 
 private fun actionMenuIcon(actionId: String): TaskMenuActionIcon = when (actionId) {
     RegistryActionIds.TASK_DO -> TaskMenuActionIcon.Do
