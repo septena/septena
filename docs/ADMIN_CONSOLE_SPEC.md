@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-04
+verified: 2026-12-05
 owns:
   - backend/src/admin
   - registry/tokens.json
@@ -88,8 +88,9 @@ it. The pages work at phone width.
   `isCloser` in `backend/src/admin/metrics.ts`. A day is the account's own
   local day (`stat_days`); each account's counts are up to a day old.
 - **Excluded accounts**: the account ids in the `ADMIN_EXCLUDED_ACCOUNTS`
-  secret (mz's own account) and the directory reviewer demo account
-  (`REVIEWER_ACCOUNT_ID`, ADR 0055) are out of every count, series, cohort,
+  secret (mz's own account), the directory reviewer demo account
+  (`REVIEWER_ACCOUNT_ID`, ADR 0055) and the store reviewer demo account
+  (the fixed id `u_store-reviewer-demo-account`, ADR 0055) are out of every count, series, cohort,
   mix and daily snapshot. One filter does it: `splitAccounts` in
   `backend/src/admin/accounts.ts`, called by the page and by the snapshot
   cron. The accounts table still lists them, marked "Excluded from counts",

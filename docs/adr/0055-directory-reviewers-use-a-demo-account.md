@@ -55,3 +55,32 @@ disconnected; they only ever see the sample data.
   Pause all agents apply to it as to any account.
 - When a directory asks for a re-review, rerun the seed script on a fresh
   account id, or reuse the account as it is.
+
+## Store reviewers (added 2026-12-05)
+
+mz approved on 2026-12-05: App Store and Google Play reviewers get the same
+kind of demo account, through the normal email-code sign-in on every
+platform. Code: `backend/src/api/storeReviewer.ts`.
+
+1. **One address, one fixed code.** The secrets `STORE_REVIEWER_EMAIL` and
+   `STORE_REVIEWER_CODE` (six digits, the length every app's code field
+   takes) turn it on. Either one missing or malformed turns it off. The
+   address and the code go only into the store review forms (App Store
+   Connect App Review Information, Play Console App access). They never
+   appear in public copy or in this repo.
+2. **No mail.** A code request for the address answers like any other and
+   sends nothing. Lifecycle mails skip the address too.
+3. **Same limits as any code.** The server compares the code in constant
+   time and never logs it. A wrong code counts against the caller's IP like
+   any email code, and five wrong codes in the ten-minute window lock the
+   address. Account linking never accepts the reviewer code.
+4. **One demo account with a fixed id** (`u_store-reviewer-demo-account`).
+   The admin page leaves it out of every count without a lookup. It gets
+   the trial and plan rules of any new account, so reviewers see the real
+   paywall.
+5. **Sample data on first sign-in.** When the account holds no project, the
+   sign-in writes two areas, two projects and ten tasks (invented) as
+   `system:store-reviewer`. A later sign-in writes nothing.
+
+To turn it off: `wrangler secret delete STORE_REVIEWER_CODE`. To rotate the
+code, put a new one and update both store forms.

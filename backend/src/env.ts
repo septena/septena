@@ -134,6 +134,12 @@ export interface Env {
   PLAY_OPTIN_URL?: string;
   REVIEWER_ACCOUNT_ID?: string;
   REVIEWER_MODE_UNTIL?: string;
+  /// Store reviewer sign-in (ADR 0055, src/api/storeReviewer.ts). The email
+  /// code flow accepts the fixed 6-digit STORE_REVIEWER_CODE for the one
+  /// address STORE_REVIEWER_EMAIL, sends no mail for it, and signs in to the
+  /// demo account. Both are secrets; either unset or malformed turns it off.
+  STORE_REVIEWER_EMAIL?: string;
+  STORE_REVIEWER_CODE?: string;
   /// The OpenAI apps directory's domain verification token, served as plain
   /// text at /.well-known/openai-apps-challenge. Unset: that path is 404.
   OPENAI_APPS_CHALLENGE?: string;

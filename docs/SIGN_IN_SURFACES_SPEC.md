@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-04
+verified: 2026-12-05
 owns:
   - registry/sign-in.json
   - scripts/gen-registries.mjs
@@ -94,6 +94,10 @@ Rules:
 - Existing Apple users keep their derived id (ADR 0016).
 - Rate limits per IP on every start route, as for device start.
 - Account deletion deletes every identity row.
+- Store reviewers (ADR 0055, "Store reviewers"): while the secrets
+  `STORE_REVIEWER_EMAIL` and `STORE_REVIEWER_CODE` are set, the email code
+  route accepts the fixed code for that one address, sends it no mail, and
+  signs in to a demo account with sample data. Linking never accepts it.
 - Secrets (client secrets, the Apple key) are Worker secrets only.
 
 Email limits: 3 codes per address per 10 minutes; 5 wrong codes lock the

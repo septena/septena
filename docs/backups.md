@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-04
+verified: 2026-12-05
 owns:
   - backend/src/backups
   - backend/scripts/backup.mjs

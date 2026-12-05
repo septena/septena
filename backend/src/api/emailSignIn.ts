@@ -9,6 +9,7 @@ import { grantBetaAtSignIn } from "./betaGrant.js";
 import { accountStoreFor } from "../store/AccountStore.js";
 import { zSignupRef } from "../store/funnel.js";
 import { MAIL_SITE, renderMail, type Mail } from "./mailRender.js";
+import { STORE_REVIEWER_ACCOUNT_ID, checkStoreReviewerCode, isStoreReviewerEmail, seedStoreReviewerAccount } from "./storeReviewer.js";
 
 // Sign-in S2: email one-time code (ADR 0016 decision 2, ADR 0047, issue #169).
 //
@@ -104,6 +105,12 @@ export async function startEmailSignIn(
       return { ok: false, status: 429, error: "too_many_requests", retryAfterSeconds: IP_WINDOW_MS / 1000 };
     }
   }
+  // The store reviewer address (ADR 0055, ./storeReviewer.ts): no code is
+  // made and no mail is sent. The reviewer types the fixed code.
+  if (isStoreReviewerEmail(env, body.email)) {
+    logEvent("store_reviewer_start", { ok: true });
+    return { ok: true, expiresInSeconds: 600 };
+  }
   const code = newEmailCode();
   const issued = await accounts.issueEmailCode(body.email, await emailCodeHash(body.email, code));
   if (!issued.ok) {
@@ -142,11 +149,12 @@ export async function verifyEmailSignIn(
 export async function resolveOrCreateEmailAccount(
   env: Env,
   email: string,
+  preferredUserId?: string,
 ): Promise<{ userId: string; created: boolean }> {
   const accounts = identityDirectoryFor(env);
   if (!accounts) throw new Error("ACCOUNT_STORE binding missing");
   const normalized = email.trim().toLowerCase();
-  const { userId, created } = await accounts.resolveOrCreateIdentity("email", normalized);
+  const { userId, created } = await accounts.resolveOrCreateIdentity("email", normalized, preferredUserId);
   if (created) {
     // A new account starts with the trial, once per address: deleting the
     // account and signing up again with the same address does not give a
@@ -199,9 +207,35 @@ export async function verifyEmailAccount(
   body: { email: string; code: string },
   clientIp?: string | null,
 ): Promise<EmailAccountOutcome> {
+  if (isStoreReviewerEmail(env, body.email)) return verifyStoreReviewer(env, body, clientIp);
   const checked = await verifyEmailCodeOnly(env, body, clientIp);
   if (!checked.ok) return checked;
   const { userId, created } = await resolveOrCreateEmailAccount(env, body.email);
   logEvent("email_signin_verify", { ok: true, created });
+  return { ok: true, userId, created };
+}
+
+/// The store reviewer's sign-in (ADR 0055, ./storeReviewer.ts): the fixed code,
+/// the per-IP limit of every email code, the demo account (a fixed id, left
+/// out of the admin counts and the lifecycle mails), and the sample data when
+/// the account holds no project. Only the sign-in paths come here: account
+/// linking never accepts the reviewer code.
+async function verifyStoreReviewer(
+  env: Env,
+  body: { email: string; code: string },
+  clientIp?: string | null,
+): Promise<EmailAccountOutcome> {
+  if (!emailSignInEnabled(env) || !identityDirectoryFor(env)) return { ok: false, status: 503, error: "email_signin_off" };
+  if (clientIp && (await ipLimitCount(env, "rl:emailverify", clientIp, IP_WINDOW_MS)) >= IP_MAX_VERIFY_FAILURES) {
+    logEvent("email_signin_verify", { ok: false, reason: "ip_limited" });
+    return { ok: false, status: 429, error: "too_many_attempts" };
+  }
+  const checked = await checkStoreReviewerCode(env, body.code);
+  if (!checked.ok) {
+    if (clientIp) await ipLimitAdd(env, "rl:emailverify", clientIp, IP_WINDOW_MS);
+    return checked;
+  }
+  const { userId, created } = await resolveOrCreateEmailAccount(env, body.email, STORE_REVIEWER_ACCOUNT_ID);
+  await seedStoreReviewerAccount(env, userId);
   return { ok: true, userId, created };
 }
