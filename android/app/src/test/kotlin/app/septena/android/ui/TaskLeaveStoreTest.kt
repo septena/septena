@@ -73,7 +73,8 @@ class TaskLeaveStoreTest {
         assertFalse(entry.exiting)
         delay(80L)
         assertTrue(store.state.value.leaving("t1")!!.exiting)
-        delay(80L)
+        // The exit (60) plus its collapse from 0.6 of the exit on: 96 ms after the hold.
+        delay(120L)
         assertNull(store.state.value.leaving("t1"))
     }
 

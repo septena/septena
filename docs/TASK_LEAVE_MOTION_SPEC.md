@@ -213,7 +213,7 @@ read the store row for each vanished id and run `leaveCause`.
 | `exitMs` | 360 | slide, lift and collapse duration |
 | `slideDistance` | 32 | forward or back travel, points / dp / CSS px |
 | `liftScale` | 0.96 | end scale of a lift |
-| `collapseOverlap` | 0.6 | share of the exit that plays before the list closes the gap (Apple) |
+| `collapseOverlap` | 0.6 | share of the exit that plays before the list closes the gap; the collapse then runs for the exit's length on a smooth curve (Apple, Android, Windows) |
 | `deleteExitMs` | 220 | delete fade and collapse |
 | `dissolveMs` | 700 | faded dissolve before the collapse |
 | `batchCap` | 4 | more rows than this in one change: no marks, no hold |

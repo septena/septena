@@ -4114,6 +4114,7 @@ function generateKotlinCore(bundle) {
     lines.push(`    const val ${k.replace(/([A-Z])/g, "_$1").toUpperCase()}: Int = ${tokens.motion.leave[k]}`);
   }
   lines.push(`    const val LIFT_SCALE: Float = ${Number(tokens.motion.leave.liftScale)}f`);
+  lines.push(`    const val COLLAPSE_OVERLAP: Float = ${Number(tokens.motion.leave.collapseOverlap)}f`);
   lines.push("}");
   lines.push("");
   lines.push("/** Remote moments (`registry/tokens.json` `motion.remoteMoment`, docs/HAPTICS_SPEC.md §3.1). */");

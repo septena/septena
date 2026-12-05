@@ -177,12 +177,19 @@ data class LeaveTimings(
     val deleteExitMs: Long = RegistryLeaveMotion.DELETE_EXIT_MS.toLong(),
     val dissolveMs: Long = RegistryLeaveMotion.DISSOLVE_MS.toLong(),
     val batchCap: Int = RegistryLeaveMotion.BATCH_CAP,
+    val collapseOverlap: Float = RegistryLeaveMotion.COLLAPSE_OVERLAP,
 ) {
-    /** How long the exit runs (spec §4): delete is short, a fade dissolves first, Reduce Motion is a plain fade. */
+    /**
+     * How long the exit runs (spec §4): delete is short, a fade dissolves first, Reduce Motion is a
+     * plain fade. A slide, lift or delete collapses its slot from [collapseOverlap] of the exit on,
+     * over the exit's own length, so the row stays in the list until that collapse ends.
+     */
     fun exitDuration(cause: LeaveCause, reduceMotion: Boolean): Long = when {
         reduceMotion -> exitMs
-        cause == LeaveCause.DELETED -> deleteExitMs
+        cause == LeaveCause.DELETED -> withCollapse(deleteExitMs)
         cause == LeaveCause.FADED || cause == LeaveCause.DISMISSED -> dissolveMs + exitMs
-        else -> exitMs
+        else -> withCollapse(exitMs)
     }
+
+    private fun withCollapse(exit: Long): Long = (exit * collapseOverlap).toLong() + exit
 }
