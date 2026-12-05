@@ -1,23 +1,16 @@
-// The Starlings app channel (Starlings docs/SUPPORT.md §App channel,
-// packages/contracts/src/app-intake.ts). Both directions carry
-// `x-starlings-timestamp` (Unix ms) and `x-starlings-signature`, the hex
-// HMAC-SHA256 of `<direction>.<timestamp>.<rawBody>`. The key is
-// APP_INTAKE_KEY, 64 hex characters, decoded to its 32 bytes (never the hex
-// text). The wire is fixed with Starlings: a change here is a change there.
+// The Starlings app channel. The wire (headers, signature, key, reply check)
+// is the factory's lib/app-intake.ts, vendored in ../vendor/factory. This file
+// holds what is Septena's own: the diagnostics, the body of a stored message,
+// and the forward with its retry.
 
 import { z } from "zod";
 import type { Env } from "../env.js";
 import { logEvent } from "../util.js";
+import { APP_INTAKE_PATH, APP_INTAKE_PLATFORMS, appIntakeHeaders, appIntakeKey } from "../vendor/factory/app-intake.js";
 import type { PendingMessage } from "./store.js";
 
-export const TIMESTAMP_HEADER = "x-starlings-timestamp";
-export const SIGNATURE_HEADER = "x-starlings-signature";
-/** A signature older or newer than this is refused (Starlings uses the same window). */
-export const SIGNATURE_WINDOW_MS = 5 * 60 * 1000;
-export const DEFAULT_INTAKE_URL = "https://septena.starlings.work/api/support/app-intake";
+export const DEFAULT_INTAKE_URL = `https://septena.starlings.work${APP_INTAKE_PATH}`;
 const FORWARD_TIMEOUT_MS = 10_000;
-
-export type Direction = "intake" | "reply";
 
 export const SUPPORT_PLATFORMS = ["ios", "ipados", "macos", "android", "web", "windows", "linux"] as const;
 export const SUPPORT_SOURCES = ["app", "beta", "testflight"] as const;
@@ -56,48 +49,6 @@ export const zDiagnostics = z.object({
 }).strict();
 export type Diagnostics = z.infer<typeof zDiagnostics>;
 
-/// Starlings → backend: a member's reply (appIntakeReplySchema).
-export const zReply = z.object({
-  message_id: z.string().min(1).max(255),
-  reporter_ref: z.string().min(1).max(255),
-  text: z.string().min(1).max(20_000),
-  author: z.object({ name: z.string().max(200) }).strict(),
-}).strict();
-export type Reply = z.infer<typeof zReply>;
-
-/** The 32 bytes APP_INTAKE_KEY decodes to, or null when it is missing or malformed. */
-export function intakeKey(env: Env): Uint8Array<ArrayBuffer> | null {
-  const hex = (env.APP_INTAKE_KEY ?? "").trim();
-  if (!/^[0-9a-f]{64}$/i.test(hex)) return null;
-  return Uint8Array.from(hex.match(/../g)!, (pair) => parseInt(pair, 16));
-}
-
-async function hmacKey(raw: Uint8Array<ArrayBuffer>, usage: "sign" | "verify"): Promise<CryptoKey> {
-  return crypto.subtle.importKey("raw", raw, { name: "HMAC", hash: "SHA-256" }, false, [usage]);
-}
-
-export function signedString(direction: Direction, timestamp: string, rawBody: string): string {
-  return `${direction}.${timestamp}.${rawBody}`;
-}
-
-export async function sign(key: Uint8Array<ArrayBuffer>, direction: Direction, timestamp: string, rawBody: string): Promise<string> {
-  const mac = await crypto.subtle.sign("HMAC", await hmacKey(key, "sign"), new TextEncoder().encode(signedString(direction, timestamp, rawBody)));
-  return [...new Uint8Array(mac)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-/** Checks a signature in constant time (crypto.subtle.verify) and the timestamp window. */
-export async function verify(
-  key: Uint8Array<ArrayBuffer>,
-  direction: Direction,
-  input: { timestamp: string; signature: string; rawBody: string; now: number },
-): Promise<boolean> {
-  if (!/^\d{1,16}$/.test(input.timestamp)) return false;
-  if (Math.abs(input.now - Number(input.timestamp)) > SIGNATURE_WINDOW_MS) return false;
-  if (!/^[0-9a-f]{64}$/i.test(input.signature)) return false;
-  const mac = Uint8Array.from(input.signature.match(/../g)!, (pair) => parseInt(pair, 16));
-  return crypto.subtle.verify("HMAC", await hmacKey(key, "verify"), mac, new TextEncoder().encode(signedString(direction, input.timestamp, input.rawBody)));
-}
-
 /** The admin link to a message's screenshot (spec §11.1): behind Access. */
 export function screenshotLink(env: Pick<Env, "API_PUBLIC_URL">, id: string): string {
   return `${new URL(env.API_PUBLIC_URL || "https://api.septena.app").origin}/admin/feedback/${encodeURIComponent(id)}/screenshot`;
@@ -119,7 +70,7 @@ export function intakeBody(message: PendingMessage, env: Pick<Env, "API_PUBLIC_U
   if (message.screenshot) lines.push(`Screenshot: ${screenshotLink(env, message.id)}`);
   if (diagnostics) lines.push(diagnosticsLine(diagnostics));
   const body: Record<string, unknown> = { message_id: message.id, kind: diagnostics ? "report" : "message", reporter, text: lines.join("\n\n") };
-  if (diagnostics && SUPPORT_PLATFORMS.slice(0, 5).includes(diagnostics.platform)) {
+  if (diagnostics && (APP_INTAKE_PLATFORMS as readonly string[]).includes(diagnostics.platform)) {
     body.report = {
       platform: diagnostics.platform,
       ...(diagnostics.appVersion ? { app_version: diagnostics.appVersion } : {}),
@@ -156,21 +107,16 @@ export function diagnosticsLine(d: Diagnostics): string {
 
 /** Sends one stored message to Starlings. True when Starlings took it. */
 export async function forward(env: Env, message: PendingMessage, fetcher: typeof fetch = fetch): Promise<boolean> {
-  const key = intakeKey(env);
+  const key = appIntakeKey(env.APP_INTAKE_KEY);
   if (!key) {
     logEvent("support_forward", { ok: false, reason: "not_configured" });
     return false;
   }
   const raw = JSON.stringify(intakeBody(message, env));
-  const timestamp = String(Date.now());
   try {
     const res = await fetcher(env.STARLINGS_INTAKE_URL || DEFAULT_INTAKE_URL, {
       method: "POST",
-      headers: {
-        "content-type": "application/json",
-        [TIMESTAMP_HEADER]: timestamp,
-        [SIGNATURE_HEADER]: await sign(key, "intake", timestamp, raw),
-      },
+      headers: await appIntakeHeaders(key, "intake", raw),
       body: raw,
       signal: AbortSignal.timeout(FORWARD_TIMEOUT_MS),
     });

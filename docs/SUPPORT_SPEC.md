@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-04
+verified: 2026-12-06
 owns:
   - Septask/SeptenaSettingsView.swift
   - web/src/components/SettingsModal.tsx
@@ -137,7 +137,9 @@ lands on the account.
 - **Forwarding:** `kind: "report"` when diagnostics are on, else
   `"message"`. `report.platform` is `ios`, `ipados`, `macos`, `android` or
   `web`. The signature is HMAC-SHA256 of `intake.<timestamp>.<rawBody>` with
-  `APP_INTAKE_KEY` (a wrangler secret, 64 hex, decoded to 32 bytes).
+  `APP_INTAKE_KEY` (a wrangler secret, 64 hex, decoded to 32 bytes). The sign,
+  verify and reply check are the factory's `lib/app-intake.ts`, vendored in
+  `backend/src/vendor/factory/`.
 - **Starlings down:** the row stays `pending`. The hourly cron sends pending
   rows again, oldest first. The app shows the message as sent: it is stored.
 - **Reply notice:** when the sender has an email, the backend mails it

@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-02
+verified: 2026-12-06
 owns:
   - SeptenaCore/CloudKit
   - backend/src/errors.ts
