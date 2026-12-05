@@ -1,0 +1,252 @@
+{
+  "version": 1,
+  "description": "The open task model (ADR 0081, docs/OPEN_STANDARDS_SPEC.md §3, #1343). One row per concept of a Septena task, with its home in each open standard. The CalDAV server, the exports, the importers and the open MCP profile read this file; nobody writes a second mapping. `septena` names entities.json columns (`entity.column`, task when no entity is given). A null standard field means the standard has no home for the concept: the value then travels as the extension in `extension`. The site renders this table on the open-source page.",
+  "standards": {
+    "jscalendar": {
+      "name": "JSCalendar",
+      "ref": "RFC 8984",
+      "url": "https://www.rfc-editor.org/rfc/rfc8984",
+      "extensionPrefix": "septena:"
+    },
+    "vtodo": {
+      "name": "iCalendar VTODO",
+      "ref": "RFC 5545",
+      "url": "https://www.rfc-editor.org/rfc/rfc5545",
+      "extensionPrefix": "X-SEPTENA-"
+    },
+    "caldav": {
+      "name": "CalDAV",
+      "ref": "RFC 4791",
+      "url": "https://www.rfc-editor.org/rfc/rfc4791"
+    },
+    "todotxt": {
+      "name": "todo.txt",
+      "ref": "todo.txt format",
+      "url": "https://github.com/todotxt/todo.txt"
+    }
+  },
+  "rules": [
+    {
+      "id": "keep-unknown",
+      "text": "Septena keeps every property it does not understand, including other apps' X- properties, and writes it back unchanged."
+    },
+    {
+      "id": "extensions",
+      "text": "A Septena field with no home in a standard becomes an extension: septena: in JSCalendar, X-SEPTENA- in VTODO. Other apps keep it without showing it."
+    },
+    {
+      "id": "lists-are-collections",
+      "text": "Each project is one CalDAV task list. A task with no project goes in its area's list, and a task with no area goes in one more list."
+    },
+    {
+      "id": "recurrence-kept",
+      "text": "When another app writes a repeat rule Septena cannot show, Septena keeps the rule as written, marks the task as repeating, and leaves the rule alone."
+    },
+    {
+      "id": "delete-is-trash",
+      "text": "When another app deletes a task, Septena moves it to the trash. Another app cannot erase a task for good."
+    }
+  ],
+  "fields": [
+    {
+      "id": "identity",
+      "label": "Identity",
+      "septena": [
+        "id"
+      ],
+      "jscalendar": "uid",
+      "vtodo": "UID",
+      "todotxt": "id:"
+    },
+    {
+      "id": "title",
+      "label": "Title",
+      "septena": [
+        "title"
+      ],
+      "jscalendar": "title",
+      "vtodo": "SUMMARY",
+      "todotxt": "line text"
+    },
+    {
+      "id": "notes",
+      "label": "Notes",
+      "septena": [
+        "notes"
+      ],
+      "jscalendar": "description",
+      "vtodo": "DESCRIPTION",
+      "todotxt": null
+    },
+    {
+      "id": "status",
+      "label": "Open, done or cancelled",
+      "septena": [
+        "status"
+      ],
+      "jscalendar": "progress",
+      "vtodo": "STATUS",
+      "todotxt": "x"
+    },
+    {
+      "id": "completed",
+      "label": "When it was done",
+      "septena": [
+        "completedAt"
+      ],
+      "jscalendar": "progressUpdated",
+      "vtodo": "COMPLETED",
+      "todotxt": "completion date"
+    },
+    {
+      "id": "start",
+      "label": "When to start",
+      "septena": [
+        "scheduled",
+        "startTime",
+        "timeZone"
+      ],
+      "jscalendar": "start",
+      "vtodo": "DTSTART",
+      "todotxt": "t:"
+    },
+    {
+      "id": "deadline",
+      "label": "Deadline",
+      "septena": [
+        "deadline"
+      ],
+      "jscalendar": "due",
+      "vtodo": "DUE",
+      "todotxt": "due:"
+    },
+    {
+      "id": "duration",
+      "label": "How long it takes",
+      "septena": [
+        "durationMinutes"
+      ],
+      "jscalendar": "estimatedDuration",
+      "vtodo": "DURATION",
+      "todotxt": null
+    },
+    {
+      "id": "tags",
+      "label": "Tags",
+      "septena": [
+        "tags"
+      ],
+      "jscalendar": "keywords",
+      "vtodo": "CATEGORIES",
+      "todotxt": "@context"
+    },
+    {
+      "id": "starred",
+      "label": "Starred",
+      "septena": [
+        "starred"
+      ],
+      "jscalendar": "priority",
+      "vtodo": "PRIORITY",
+      "todotxt": "(A)"
+    },
+    {
+      "id": "list",
+      "label": "Project and area",
+      "septena": [
+        "project",
+        "area"
+      ],
+      "jscalendar": null,
+      "vtodo": null,
+      "todotxt": "+project",
+      "extension": "list",
+      "note": "In CalDAV the project is the task list itself."
+    },
+    {
+      "id": "heading",
+      "label": "Heading in a project",
+      "septena": [
+        "heading"
+      ],
+      "jscalendar": null,
+      "vtodo": null,
+      "todotxt": null,
+      "extension": "heading"
+    },
+    {
+      "id": "order",
+      "label": "Order in the list",
+      "septena": [
+        "position"
+      ],
+      "jscalendar": null,
+      "vtodo": "X-APPLE-SORT-ORDER",
+      "todotxt": null,
+      "extension": "position"
+    },
+    {
+      "id": "repeat",
+      "label": "Repeat",
+      "septena": [
+        "recurrenceUnit",
+        "recurrenceInterval",
+        "recurrenceWeekdays",
+        "recurrenceMonthDay",
+        "recurrenceOrdinalWeekday",
+        "recurrenceAfterCompletion",
+        "recurrenceAnchorDate"
+      ],
+      "jscalendar": "recurrenceRules",
+      "vtodo": "RRULE",
+      "todotxt": "rec:"
+    },
+    {
+      "id": "reminder",
+      "label": "Reminder",
+      "septena": [
+        "reminderAt"
+      ],
+      "jscalendar": "alerts",
+      "vtodo": "VALARM",
+      "todotxt": null
+    },
+    {
+      "id": "checklist",
+      "label": "Checklist",
+      "septena": [
+        "checklistItem.title",
+        "checklistItem.checked",
+        "checklistItem.position"
+      ],
+      "jscalendar": null,
+      "vtodo": null,
+      "todotxt": null,
+      "extension": "checklist",
+      "note": "A subtask another app links with RELATED-TO becomes a checklist item when it has no dates or tags of its own."
+    },
+    {
+      "id": "waiting",
+      "label": "Waiting on someone",
+      "septena": [
+        "waitingOn",
+        "waitingSince"
+      ],
+      "jscalendar": null,
+      "vtodo": null,
+      "todotxt": null,
+      "extension": "waiting-on"
+    },
+    {
+      "id": "created",
+      "label": "Created and changed",
+      "septena": [
+        "createdAt",
+        "touchedAt"
+      ],
+      "jscalendar": "created",
+      "vtodo": "CREATED",
+      "todotxt": "creation date"
+    }
+  ]
+}
