@@ -40,7 +40,7 @@ Rules that must behave the same in every app, such as repeating tasks and list o
 | Apple apps | `Septena/`, `SeptenaCore/`, `Septask*/` | Xcode, [XcodeGen](https://github.com/yonaskolb/XcodeGen) |
 | Android app | `android/` | Gradle, JDK 17 |
 | Web app | `web/` | Node, pnpm |
-| Windows app | `windows/` | Gradle |
+| Windows app | `desktop/` | Gradle |
 | Sync server and MCP | `backend/` | Node, pnpm, Wrangler |
 | Shared core | `core/` | Rust (CI builds it) |
 
@@ -66,7 +66,7 @@ To sign a build with your own developer account, copy `Config/Secrets.example.xc
 | `Septena/Shell/` | the shared task screens, sidebar and settings |
 | `Septask/` | app entry, launch and the desktop window shell |
 | `SeptaskWatch/`, `SeptaskWidgets/`, `ShareExtension/` | watch app, widgets and share extension |
-| `android/`, `web/`, `windows/` | the other apps |
+| `android/`, `web/`, `desktop/` | the other apps |
 | `backend/` | the sync server, REST API and MCP server |
 | `core/` | the shared Rust core |
 | `registry/` | copy, actions, settings and design tokens shared by every app |

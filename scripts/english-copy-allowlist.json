@@ -16,22 +16,22 @@
       "reason": "Product name, the same in every language."
     },
     {
-      "file": "windows/src/main/kotlin/app/septena/windows/Main.kt",
+      "file": "desktop/src/main/kotlin/app/septena/desktop/Main.kt",
       "literal": "Septena",
       "reason": "Product name in the window title, the same in every language."
     },
     {
-      "file": "windows/src/main/kotlin/app/septena/windows/SpikeWorkspace.kt",
+      "file": "desktop/src/main/kotlin/app/septena/desktop/SpikeWorkspace.kt",
       "literal": "Example task from sync",
       "reason": "Sample data in the Windows spike, not shown as app copy."
     },
     {
-      "file": "windows/src/main/kotlin/app/septena/windows/SpikeWorkspace.kt",
+      "file": "desktop/src/main/kotlin/app/septena/desktop/SpikeWorkspace.kt",
       "literal": "Example scheduled task",
       "reason": "Sample data in the Windows spike, not shown as app copy."
     },
     {
-      "file": "windows/src/main/kotlin/app/septena/windows/SpikeWorkspace.kt",
+      "file": "desktop/src/main/kotlin/app/septena/desktop/SpikeWorkspace.kt",
       "literal": "Example section",
       "reason": "Sample data in the Windows spike, not shown as app copy."
     },

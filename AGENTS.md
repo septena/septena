@@ -694,7 +694,7 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   reason. Enforced by `scripts/lint-contact-email.sh` (run from
   `lint-design.sh`, so CI fails on a new address).
 - **No new English literal in web or Windows components (#1225, #947).**
-  Text people read in `web/src/components` and `windows/src` comes from
+  Text people read in `web/src/components` and `desktop/src` comes from
   `registryText(...)` or `localized(...)`. `scripts/lint-english-copy.py`
   fails on a new capitalized literal in JSX text, `aria-label`,
   `placeholder`, `title`, toast and confirm calls, and Kotlin `Text(...)`.

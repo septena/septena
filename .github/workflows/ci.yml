@@ -18,7 +18,7 @@ on:
       - "android/**"
       - "web/**"
       - "backend/**"
-      - "windows/**"
+      - "desktop/**"
       - "community-worker/**"
       - "reports-worker/**"
       - "changelog/**"

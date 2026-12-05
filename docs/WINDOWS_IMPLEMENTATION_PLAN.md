@@ -24,7 +24,7 @@ Source checkpoints are Septena [ADR 0013](https://github.com/septena/septena/blo
 
 ## Checkpoint 1 — fixture spike
 
-The standalone `windows/` build uses the Android Gradle wrapper and version catalogue, the existing Kotlin mutator and SQLDelight store, and the checksum-verified released Rust core. It runs without the Android SDK. The Compose window uses an in-process fixture with a sample task and an online/offline control. The headless check proves initial pull, offline creation, a failed send, SQLite close/reopen, outbox retry after reconnect, a second database pulling the new task, and file cleanup. The fixture database is temporary and the window resets it on exit.
+The standalone `desktop/` build uses the Android Gradle wrapper and version catalogue, the existing Kotlin mutator and SQLDelight store, and the checksum-verified released Rust core. It runs without the Android SDK. The Compose window uses an in-process fixture with a sample task and an online/offline control. The headless check proves initial pull, offline creation, a failed send, SQLite close/reopen, outbox retry after reconnect, a second database pulling the new task, and file cleanup. The fixture database is temporary and the window resets it on exit.
 
 Windows x64 CI runs the shared core/store conformance vectors and the spike's headless smoke check. It packages a Windows app image with its runtime. The artifact is `septena-windows-spike-x64`. Extract the entire artifact on Win365 and open `SeptenaSpike.exe`. Choose **Go offline**, add a task with **New Task**, then choose **Sync** and check that the offline error leaves the task visible. Choose **Go online** and **Sync** twice. The first sync should send one write and the second zero. This is the first manual check of the bundle and window. The next checkpoint uses a dedicated test account and the real backend. [Compose app-image documentation](https://kotlinlang.org/docs/multiplatform/compose-native-distribution.html#basic-tasks)
 
@@ -72,12 +72,12 @@ Introduce one `platform/` boundary before wiring live DPAPI or `%LOCALAPPDATA%` 
 Rules for Windows lanes:
 1. Never call Win32/DPAPI JNA or read `LOCALAPPDATA` outside `platform/windows/`.
 2. Keep `android/transport` client identity parameterized by `ClientIdentity`, not hardcoded to Windows.
-3. Keep `.github/workflows/windows-spike.yml` green on **both** `windows-2025` and `ubuntu-latest` on every PR. (If DPAPI tests require Windows, guard them to Windows or put them behind a `SecretVault` contract test suite run on both OSes with an in-memory vault plus Windows-only DPAPI integration tests.)
-4. Keep the Gradle project directory at `windows/` through W1 to avoid churn; rename to `desktop/` in one mechanical PR once W1 lands.
+3. Keep `.github/workflows/desktop.yml` green on **both** `windows-2025` and `ubuntu-latest` on every PR. (If DPAPI tests require Windows, guard them to Windows or put them behind a `SecretVault` contract test suite run on both OSes with an in-memory vault plus Windows-only DPAPI integration tests.)
+4. The Gradle project directory is `desktop/` (renamed from `windows/` in #807 after W1 landed).
 
 ## Implementation assignments
 
-Use GPT-6 Luna at x-high for each implementation lane. Give each worker its row, the accepted spike commit, the shared interfaces, and the relevant verification commands. Use one worktree and a `wt/windows-*` branch per lane so pushes trigger the Windows workflow. The coordinator owns the integration branch, reviews boundaries, queues CI, and records Win365 acceptance. The Windows source packages in the table are relative to `windows/src/main/kotlin/app/septena/windows/`.
+Use GPT-6 Luna at x-high for each implementation lane. Give each worker its row, the accepted spike commit, the shared interfaces, and the relevant verification commands. Use one worktree and a `wt/windows-*` branch per lane so pushes trigger the Windows workflow. The coordinator owns the integration branch, reviews boundaries, queues CI, and records Win365 acceptance. The Windows source packages in the table are relative to `desktop/src/main/kotlin/app/septena/desktop/`.
 
 | Lane | Owns | Delivers and verifies |
 | --- | --- | --- |
