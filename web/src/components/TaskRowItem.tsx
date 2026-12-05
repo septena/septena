@@ -2109,7 +2109,6 @@ export function TaskRowItem(props: TaskRowItemProps) {
   const isToday = membership.isOnToday;
   const isProposal = isProposalBox(task, membership);
   const hasCornerDot = !isProposal && !isInactive && convoProjection?.badge != null;
-  const isAgentAuthored = task.source === "mcp";
   const hasNotes = Boolean(task.notes && task.notes.trim().length > 0);
   const tagMap = new Map(allTags.map((t) => [t.id, t]));
   const resolvedTags = (Array.isArray(task.tags) ? task.tags : [])
@@ -2494,17 +2493,10 @@ export function TaskRowItem(props: TaskRowItemProps) {
           >
             {task.title}
             {/* Title-end glyphs (surfaces.json taskRow.titleEnd): inline after the text, not at the right edge. */}
-          {hasNotes && !isAgentAuthored && (
+          {hasNotes && (
             <AlignLeft
               className="ml-1.5 inline-block h-[12px] w-[12px] align-[-1px] text-[var(--text-secondary)]"
               aria-label="Has notes"
-            />
-          )}
-          {isAgentAuthored && (
-            <RegistryIcon
-              token="task.added_by_agent"
-              className="ml-1.5 inline-block h-[12px] w-[12px] align-[-1px] text-[var(--text-secondary)]"
-              aria-label={`Added by ${task.sourceClient || "agent"}`}
             />
           )}
           </span>

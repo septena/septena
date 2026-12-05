@@ -288,7 +288,7 @@ class RegistryConformanceTest {
         assertTrue(row.trailing.none { it.id == "taskRow.faded" }, "no Faded pill in the trailing items")
         assertEquals("wb_sunny", sun.material, "box Today mark icon")
         assertEquals("todayAccent", sun.color, "box Today mark color")
-        assertEquals(listOf("taskRow.notes", "taskRow.addedByAgent"), row.titleEnd.map(TaskRowItem::id), "title-end glyphs")
+        assertEquals(listOf("taskRow.notes"), row.titleEnd.map(TaskRowItem::id), "title-end glyphs")
         val deadline = row.trailing.single { it.id == "taskRow.deadline" }
         assertEquals("mono", deadline.face, "deadline face")
         assertEquals("flag", deadline.material, "deadline icon")

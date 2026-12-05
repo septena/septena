@@ -16,7 +16,8 @@
   "retired": [
     { "pattern": "\\bagentCue\\b", "reason": "The fresh-agent cue ring around the Mac checkbox (removed 2026-12-01). A proposal is the dashed box; nothing else marks an agent task in the box." },
     { "pattern": "\\bhasPendingOp\\b", "reason": "The amber unsynced dot after the web title (removed 2026-12-01). No platform marks unsynced rows." },
-    { "pattern": "isCancelled && <X\\b", "reason": "The web cancelled box with an X (removed 2026-12-01). A cancelled task keeps the open box." }
+    { "pattern": "isCancelled && <X\\b", "reason": "The web cancelled box with an X (removed 2026-12-01). A cancelled task keeps the open box." },
+    { "pattern": "taskRow\\.addedByAgent", "reason": "The added-by-agent glyph on the task row (removed 2026-12-05). Provenance stays inside the task page; the notes glyph now shows on agent-created tasks too." }
   ],
   "rawColor": {
     ".swift": "Color\\(red:|NSColor\\(red|NSColor\\(srgbRed|NSColor\\.system(Orange|Yellow|Red|Green|Blue|Purple|Pink|Teal|Mint)\\b|(?<![A-Za-z])\\.(orange|yellow|red|green|blue|purple|pink|teal|mint)\\b",

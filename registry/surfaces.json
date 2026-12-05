@@ -2261,14 +2261,7 @@
         "form": "glyph",
         "face": "sans",
         "icon": "action.notes",
-        "when": "Has notes and was not added by an agent."
-      },
-      {
-        "id": "taskRow.addedByAgent",
-        "form": "glyph",
-        "face": "sans",
-        "icon": "task.added_by_agent",
-        "when": "An agent added the task."
+        "when": "Has notes."
       }
     ],
     "trailing": [

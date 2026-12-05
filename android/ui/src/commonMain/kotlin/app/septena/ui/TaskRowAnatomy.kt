@@ -82,7 +82,6 @@ enum class TaskRowPartKind {
     BoxToday,
     BoxFaded,
     Notes,
-    AddedByAgent,
     Restore,
     FadedActions,
     Accept,

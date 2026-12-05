@@ -805,20 +805,18 @@ fun TaskCardRow(
                         Spacer(modifier = Modifier.width(TaskCardMetrics.IconTextGap))
                     }
 
-                    // Notes and added-by-agent glyphs sit inline at the end of the title's
-                    // last line (`taskRow.titleEnd`), never at the right edge.
+                    // Notes glyph sits inline at the end of the title's last line
+                    // (`taskRow.titleEnd`), never at the right edge.
                     val titleEnd = anatomy.titleEnd.filter { part ->
                         when (part.kind) {
-                            TaskRowPartKind.Notes -> task.hasNotes && task.agentName == null
-                            TaskRowPartKind.AddedByAgent -> task.agentName != null
+                            TaskRowPartKind.Notes -> task.hasNotes
                             else -> false
                         }
                     }
                     val titleText = buildAnnotatedString {
                         append(task.title)
                         titleEnd.forEach { part ->
-                            val description = if (part.kind == TaskRowPartKind.AddedByAgent) task.agentName else null
-                            appendInlineContent(part.kind.name, alternateText = description?.takeIf(String::isNotBlank) ?: " ")
+                            appendInlineContent(part.kind.name, alternateText = " ")
                         }
                     }
                     val titleInline = titleEnd.associate { part ->
@@ -833,7 +831,7 @@ fun TaskCardRow(
                                 RegistryIconGlyph(
                                     material = part.material,
                                     tint = ink.token(part.color),
-                                    size = if (part.kind == TaskRowPartKind.AddedByAgent) 13.dp else 11.dp,
+                                    size = 11.dp,
                                 )
                             }
                         }

@@ -1,10 +1,11 @@
 # Agent Provenance & Freshness Cue — Spec + Plan
 
-**Status:** Superseded in part · 2026-11-24. This spec describes the CloudKit gateway era.
-Provenance is now permanent and always visible, not only a freshness cue: a task an agent added
-carries a row glyph (registry icon `task.added_by_agent`) on every platform, and the task page shows
-an "Added by" block (`taskPage.provenance`, feature `task.provenance`) with the agent's name and the
-date. The backend stamps `sourceClient` from the connector's registered client name
+**Status:** Superseded in part · 2026-11-24 (and updated 2026-12-05). This spec describes the CloudKit gateway era.
+Provenance is permanent inside the task page: the task page shows an "Added by" block
+(`taskPage.provenance`, feature `task.provenance`, with registry icon `task.added_by_agent`)
+showing the agent's name and the date. The row-level `taskRow.addedByAgent` glyph was removed on
+2026-12-05 so task rows stay quiet and agent-created tasks show the regular notes glyph when they
+have notes. The backend stamps `sourceClient` from the connector's registered client name
 (`backend/src/shadow/writes.ts` `agentSourceClient`). The freshness cue below still exists.
 Originally: Draft · 2026-06-02
 **Goal:** Items created (later: edited/completed) by the MCP gateway ("Claude") are visibly marked in the Septena UX, with a calm freshness cue that clears when the user engages and decays on its own.
