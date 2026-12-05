@@ -5,8 +5,7 @@
 // docs/DEVICE_BUILDS.md) needs no review.
 //
 // Runs in .github/workflows/testflight-ios.yml after the upload job, on
-// Linux, with no dependencies (scripts/lib/app-store-connect.mjs signs the
-// ES256 token with Node's own crypto).
+// Linux, with no dependencies (Node's own crypto signs the ES256 token).
 //
 // Steps:
 //   1. Wait until App Store Connect has processed the build (state VALID).
@@ -21,7 +20,7 @@
 //      TESTFLIGHT_GROUP (default "Public beta"),
 //      DEVICE_NOTE (branch of a device build; the group must then be internal).
 
-import { appStoreToken } from "./lib/app-store-connect.mjs";
+import { createPrivateKey, sign } from "node:crypto";
 
 const env = (name, fallback) => {
   const v = process.env[name] ?? fallback;
@@ -29,6 +28,9 @@ const env = (name, fallback) => {
   return v;
 };
 
+const KEY = createPrivateKey(env("APPLE_API_KEY"));
+const KEY_ID = env("APPLE_API_KEY_ID");
+const ISSUER = env("APPLE_API_ISSUER_ID");
 const APP_ID = env("ASC_APP_ID");
 const BUILD_NUMBER = env("BUILD_NUMBER");
 const MARKETING_VERSION = env("MARKETING_VERSION");
@@ -52,10 +54,20 @@ const PROCESS_TIMEOUT_MS = 45 * 60 * 1000;
 const POLL_MS = 30 * 1000;
 const ADD_ATTEMPTS = 10;
 
+const b64url = (buf) => Buffer.from(buf).toString("base64url");
+
+function token() {
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64url(JSON.stringify({ alg: "ES256", kid: KEY_ID, typ: "JWT" }));
+  const body = b64url(JSON.stringify({ iss: ISSUER, iat: now, exp: now + 15 * 60, aud: "appstoreconnect-v1" }));
+  const sig = sign("sha256", Buffer.from(`${head}.${body}`), { key: KEY, dsaEncoding: "ieee-p1363" });
+  return `${head}.${body}.${b64url(sig)}`;
+}
+
 async function asc(method, path, body) {
   const res = await fetch(`https://api.appstoreconnect.apple.com${path}`, {
     method,
-    headers: { Authorization: `Bearer ${appStoreToken()}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${token()}`, "Content-Type": "application/json" },
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await res.text();

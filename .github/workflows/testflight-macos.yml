@@ -266,9 +266,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: |
-            scripts/testflight-distribute.mjs
-            scripts/lib/app-store-connect.mjs
+          sparse-checkout: scripts/testflight-distribute.mjs
           sparse-checkout-cone-mode: false
 
       - uses: actions/setup-node@v4
