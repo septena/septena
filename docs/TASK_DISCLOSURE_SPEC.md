@@ -1,3 +1,9 @@
+---
+verified: 2026-12-04
+owns:
+  - web/src/lib/taskPage.ts
+---
+
 # Task disclosure
 
 Status: ships on every platform (web 2026-12-04, #1287; Apple, Android and

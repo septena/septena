@@ -1,3 +1,11 @@
+---
+verified: 2026-11-28
+owns:
+  - SeptenaCore/TaskConvo.swift
+  - scripts/task-runner.sh
+  - scripts/task-runner-wake.mjs
+---
+
 # Task factory — spec
 
 **Status:** accepted. F0 claims, stop and pause built 2026-11-19 (§5, ADR 0008). Agent smart list and manual runner built 2026-11-22 (§3, §4.1). F1a multi-user wake transport (SSE/WebSocket stream + signed webhooks) and scheduled/waking runner built 2026-11-24 (§4.2, §8, `#5`). Written and accepted 2026-11-19. Open questions keep their defaults until mz overrules them.

@@ -1,3 +1,13 @@
+---
+verified: 2026-12-02
+owns:
+  - scripts/gen-registries.mjs
+  - backend/src/tools/taskShared.ts
+  - backend/src/recurrence.ts
+  - registry/actions.json
+  - registry/entities.json
+---
+
 # Web client spec
 
 **Status:** WB0, WB1, WB2, and WB3 core shipped on `web.septena.app` (2026-11-25). Issue #21, milestone M3.

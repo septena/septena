@@ -1,3 +1,13 @@
+---
+verified: 2026-12-01
+owns:
+  - registry/capabilities.json
+  - registry/plans.json
+  - backend/src/shadow
+  - backend/skill.md
+  - backend/src/errors.ts
+---
+
 # Agent surface spec
 
 Status: accepted (2026-11-26). Rests on [ADR 0050](adr/0050-septena-publishes-its-agent-contract.md),

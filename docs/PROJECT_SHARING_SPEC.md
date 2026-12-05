@@ -1,3 +1,11 @@
+---
+verified: 2026-12-02
+owns:
+  - backend/src/store/ProjectStore.ts
+  - registry/surfaces.json
+  - backend/test/shares.test.ts
+---
+
 # Project sharing — spec
 
 **Status:** MVP built 2026-11-25 (S0 and S1). S2 to S4 follow.

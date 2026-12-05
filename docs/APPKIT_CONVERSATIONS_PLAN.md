@@ -1,3 +1,13 @@
+---
+verified: 2026-12-02
+owns:
+  - Septask/SeptaskKitConversation.swift
+  - SeptenaCore/TaskConvo.swift
+  - Septena/Shell/Tasks/ConversationCard.swift
+  - SeptenaCore/Models.swift
+  - SeptenaCore/Outbox.swift
+---
+
 # Task Conversations in the AppKit shell — plan
 
 **BUILT (2026-08-21).** All six steps landed; see the §2 entry in

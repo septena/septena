@@ -1,3 +1,13 @@
+---
+verified: 2026-12-05
+owns:
+  - Config/Base.xcconfig
+  - scripts/build.sh
+  - scripts/stamp-built-plist.sh
+  - scripts/check-version-wiring.sh
+  - android/app/build.gradle.kts
+---
+
 # Versioning & changelog
 
 How Septena numbers its releases and where its release notes come from. The

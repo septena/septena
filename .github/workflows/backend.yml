@@ -57,19 +57,14 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Type check
-        run: pnpm run typecheck
-
-      - name: Tests
-        run: pnpm test
-
-      # ADR 0050: openapi.json, the agent spec and its JSON Schema are
-      # generated. A change to a route validator, registry/entities.json,
-      # the refusal table or spec.src.md must regenerate them.
-      - name: Generated contract files are current
-        run: pnpm run gen:contract --check
-      - name: Generated brand mark is current
-        run: pnpm run gen:brand --check
+      # scripts/verify --only backend (#1144): type check, tests, and the
+      # generated files. ADR 0050: openapi.json, the agent spec and its JSON
+      # Schema are generated. A change to a route validator,
+      # registry/entities.json, the refusal table or spec.src.md must
+      # regenerate them (`gen:contract --check`, `gen:brand --check`).
+      - name: Type check, tests and generated files
+        working-directory: .
+        run: scripts/verify --only backend
 
   # F2 (#343): a backend change on main goes live from CI, then /health
   # must answer. Without the CLOUDFLARE_API_TOKEN secret the job skips

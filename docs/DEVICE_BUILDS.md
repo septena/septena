@@ -1,3 +1,10 @@
+---
+verified: 2026-11-27
+owns:
+  - scripts/testflight-distribute.mjs
+  - scripts/release-macos.sh
+---
+
 # Device builds: a branch on mz's phone, with no Mac
 
 Any machine that can push a branch can put it on mz's iPhone. No Mac is

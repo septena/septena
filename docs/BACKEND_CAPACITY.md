@@ -1,3 +1,9 @@
+---
+verified: 2026-12-04
+owns:
+  - backend/scripts/load-test.mjs
+---
+
 # Backend capacity
 
 Status: current. Source: [ADR 0074](adr/0074-backend-scales-by-sharding-global-objects.md) section 7 (#1174).

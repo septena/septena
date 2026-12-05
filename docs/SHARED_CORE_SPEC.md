@@ -1,3 +1,13 @@
+---
+verified: 2026-11-30
+owns:
+  - backend/src/core
+  - scripts/core-pin.sh
+  - core/Cargo.toml
+  - core/rust-toolchain.toml
+  - core/crates/septena-core
+---
+
 # Shared core spec
 
 **Status:** accepted (2026-11-22). C0 passed (#246, PR #258). C5 done (#251,

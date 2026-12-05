@@ -1,3 +1,10 @@
+---
+verified: 2026-12-02
+owns:
+  - Septask/SeptaskKitSurface.swift
+  - scripts/lint-design.sh
+---
+
 # Septena AppKit shell — transient surfaces
 
 How the AppKit shell shows a popover, a panel, or an alert, and why there is

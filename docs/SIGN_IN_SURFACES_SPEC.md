@@ -1,3 +1,13 @@
+---
+verified: 2026-12-04
+owns:
+  - registry/sign-in.json
+  - scripts/gen-registries.mjs
+  - registry/capabilities.json
+  - backend/README.md
+  - backend/wrangler.toml
+---
+
 # Sign-in surfaces spec
 
 **Status:** accepted (2026-11-26). Rests on [ADR 0047](adr/0047-every-way-in-creates-an-account.md),

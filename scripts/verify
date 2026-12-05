@@ -1,0 +1,296 @@
+#!/usr/bin/env bash
+#
+# The one gate (factory standards/gates.md). A hook, an agent and CI all call
+# this script. A workflow never repeats its steps.
+#
+#   scripts/verify                  full: every area (CI on main, a release)
+#   scripts/verify --staged         pre-commit: cheap checks on the staged files, no build
+#   scripts/verify --changed        pre-push, and before an agent ships: every cheap check,
+#                                   then the heavy areas that the changed paths reach
+#   scripts/verify --only <area>[,<area>]   one named part (CI jobs use this)
+#   scripts/verify --list           print the changed files and the plan, run nothing
+#
+# Areas:
+#   lint       lint-design.sh (nine lints, registry literals, gen-registries --check),
+#              English copy, changelog --check, docs freshness
+#   changelog  changelog --check, and --require when SEPTENA_CHANGELOG_BASE is set (a PR)
+#   docs       docs freshness (scripts/check-docs.mjs)
+#   secrets    gitleaks
+#   backend    typecheck, tests, generated contract and brand files (backend/)
+#   web        typecheck, tests, static build (web/)
+#   apple      CI: xcodegen and every Apple scheme plus the SeptenaCore tests.
+#              Elsewhere: scripts/build.sh SeptaskMac through remote-build (the mini).
+#   android    Gradle build and tests. CI only; "skipped" without an Android SDK.
+#   core       cargo test in core/. CI only; "skipped" without cargo.
+#
+# Exit codes: 0 every check passed (a skipped area is not a failure), 1 a check
+# failed, 2 a usage error. Each failure prints one line that names the check
+# and the fix command. The gate fails closed: a missing tool (gitleaks, pnpm)
+# is a failure. Only an area whose toolchain the standard keeps off this
+# machine (android, core, the Apple build) prints "skipped, CI runs it".
+#
+# Environment:
+#   SEPTENA_VERIFY_HEAVY=0   skip the heavy parts (Apple build, web build). The pre-push
+#                            hook sets it, so a push does not wait on the mini.
+#   SEPTENA_DOCS_STRICT=1    a stale doc fails the gate. Default: it warns (rollout, #1144).
+#   SEPTENA_GITLEAKS_RANGE   git log range for the secrets scan, for example <before>..HEAD
+#   SEPTENA_CHANGELOG_BASE   base commit for changelog --require (a PR)
+#   SIGNING                  build settings for the Apple CI build (the workflow sets it)
+
+set -uo pipefail
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT" || exit 2
+
+mode=full
+only=""
+list=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --staged) mode=staged ;;
+    --changed) mode=changed ;;
+    --list) list=1; [ "$mode" = full ] && mode=changed ;;
+    --only) shift; only="${1:-}"; [ -n "$only" ] || { echo "verify: --only needs an area" >&2; exit 2; } ;;
+    --only=*) only="${1#--only=}" ;;
+    -h|--help) sed -n '2,38p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    *) echo "verify: unknown option $1 (see scripts/verify --help)" >&2; exit 2 ;;
+  esac
+  shift
+done
+
+IN_CI=0; [ "${GITHUB_ACTIONS:-}" = true ] && IN_CI=1
+HEAVY="${SEPTENA_VERIFY_HEAVY:-1}"
+FAILS=()
+SKIPS=()
+RAN=0
+
+begin() { RAN=$((RAN + 1)); if [ "$IN_CI" = 1 ]; then echo "::group::$1"; else echo "== $1"; fi; }
+finish() { [ "$IN_CI" = 1 ] && echo "::endgroup::"; return 0; }
+
+# step <name> <fix command> <shell command>
+step() {
+  local name="$1" fix="$2" cmd="$3"
+  begin "$name"
+  if bash -ec "$cmd"; then finish; else finish; FAILS+=("$name|$fix"); fi
+}
+
+skipped() { SKIPS+=("$1: skipped, $2"); echo "-- $1: skipped, $2"; }
+
+need() { # <tool> <fix>: a missing tool is a failure
+  command -v "$1" >/dev/null 2>&1 && return 0
+  FAILS+=("missing tool $1|$2"); return 1
+}
+
+# ── changed files ───────────────────────────────────────────────────────────
+changed_files() {
+  local base
+  base="$(git merge-base origin/main HEAD 2>/dev/null || git merge-base main HEAD 2>/dev/null || echo HEAD)"
+  { git diff --name-only "$base" -- 2>/dev/null; git ls-files --others --exclude-standard; } | sort -u | grep -v '^$'
+}
+staged_files() { git diff --cached --name-only --diff-filter=ACMR; }
+
+# ── areas ───────────────────────────────────────────────────────────────────
+area_lint() {
+  step "lint-design" "./scripts/lint-design.sh" "./scripts/lint-design.sh"
+  step "english-copy" "python3 scripts/lint-english-copy.py --strict" "python3 scripts/lint-english-copy.py --strict"
+  step "changelog-format" "node vendor/factory/changelog.mjs --check" "node vendor/factory/changelog.mjs --check"
+  area_docs
+}
+
+area_changelog() {
+  step "changelog-format" "node vendor/factory/changelog.mjs --check" "node vendor/factory/changelog.mjs --check"
+  if [ -n "${SEPTENA_CHANGELOG_BASE:-}" ]; then
+    step "changelog-coverage" "add a file to changelog/updates/ or say 'Changelog: none' in the PR description" \
+      "node vendor/factory/changelog.mjs --require \"$SEPTENA_CHANGELOG_BASE\""
+  fi
+}
+
+area_docs() {
+  local flag=""; [ "${SEPTENA_DOCS_STRICT:-0}" = 1 ] && flag="--strict"
+  step "docs-freshness" "read the stale doc against its owns paths, then change the doc or move verified (scripts/check-docs.mjs)" \
+    "node scripts/check-docs.mjs $flag"
+}
+
+area_secrets() {
+  need gitleaks "brew install gitleaks" || return 0
+  if [ "$mode" = staged ]; then
+    step "secrets-staged" "remove the secret, rotate it, and file an issue for mz (gates.md section 4)" \
+      "gitleaks git --pre-commit --staged --redact --no-banner"
+    return 0
+  fi
+  local range="${SEPTENA_GITLEAKS_RANGE:-}"
+  if [ -z "$range" ]; then
+    local base; base="$(git merge-base origin/main HEAD 2>/dev/null || true)"
+    if [ -n "$base" ] && [ "$base" != "$(git rev-parse HEAD)" ]; then range="$base..HEAD"; fi
+  fi
+  case "$range" in 0000000000000000000000000000000000000000..*) range="" ;; esac
+  if [ -n "$range" ]; then
+    step "secrets-commits" "remove the secret, rotate it, and file an issue for mz (gates.md section 4)" \
+      "gitleaks git --redact --no-banner --log-opts='$range' ."
+  elif [ "$IN_CI" = 1 ]; then
+    step "secrets-history" "remove the secret, rotate it, and file an issue for mz (gates.md section 4)" \
+      "gitleaks git --redact --no-banner ."
+  else
+    echo "-- secrets: no commits ahead of origin/main to scan"
+  fi
+  if [ "$IN_CI" != 1 ]; then
+    step "secrets-uncommitted" "remove the secret before you commit" \
+      "gitleaks git --pre-commit --redact --no-banner"
+  fi
+}
+
+# JS area runner: <dir> <name> <commands...>; local runs need node_modules.
+js_ready() { # <dir>
+  if [ "$IN_CI" = 1 ]; then return 0; fi
+  if [ ! -d "$1/node_modules" ]; then
+    skipped "$1" "no node_modules (run: cd $1 && pnpm install --frozen-lockfile); CI runs it"; return 1
+  fi
+  need pnpm "install pnpm (corepack enable)" || return 1
+}
+
+area_backend() {
+  js_ready backend || return 0
+  step "backend-typecheck" "cd backend && pnpm run typecheck" "cd backend && pnpm run typecheck"
+  step "backend-tests" "cd backend && pnpm test" "cd backend && pnpm test"
+  step "backend-contract" "cd backend && pnpm run gen:contract" "cd backend && pnpm run gen:contract --check"
+  step "backend-brand" "cd backend && pnpm run gen:brand" "cd backend && pnpm run gen:brand --check"
+}
+
+area_web() {
+  js_ready web || return 0
+  step "web-typecheck" "cd web && pnpm run typecheck" "cd web && pnpm run typecheck"
+  step "web-tests" "cd web && pnpm test" "cd web && pnpm test"
+  if [ "$HEAVY" = 0 ]; then
+    skipped "web build" "SEPTENA_VERIFY_HEAVY=0; CI runs it"
+  else
+    step "web-build" "cd web && pnpm run build" "cd web && pnpm run build"
+  fi
+}
+
+area_apple() {
+  if [ "$IN_CI" = 1 ]; then
+    local signing="${SIGNING:-CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=}"
+    step "apple-generate" "xcodegen generate" "xcodegen generate"
+    step "apple-version" "node vendor/factory/version.mjs --xcconfig Config/Version.xcconfig" \
+      "node vendor/factory/version.mjs --xcconfig Config/Version.xcconfig"
+    step "apple-ios" "xcodebuild -scheme Septask -destination generic/platform=iOS build" \
+      "xcodebuild -scheme Septask -destination 'generic/platform=iOS' -configuration Debug $signing build"
+    step "apple-mac" "xcodebuild -scheme SeptaskMac -destination platform=macOS build" \
+      "xcodebuild -scheme SeptaskMac -destination 'platform=macOS' -configuration Debug $signing build"
+    step "apple-mac-store" "xcodebuild -scheme SeptaskMacStore -destination platform=macOS build" \
+      "xcodebuild -scheme SeptaskMacStore -destination 'platform=macOS' -configuration Debug $signing build"
+    step "apple-watch" "xcodebuild -scheme SeptaskWatch -destination generic/platform=watchOS build" \
+      "xcodebuild -scheme SeptaskWatch -destination 'generic/platform=watchOS' -configuration Debug $signing build"
+    step "apple-core-tests" "xcodebuild test -scheme SeptenaCoreTests -destination platform=macOS" \
+      "xcodebuild test -scheme SeptenaCoreTests -destination 'platform=macOS' $signing"
+    return 0
+  fi
+  if [ "$HEAVY" = 0 ]; then skipped "apple" "SEPTENA_VERIFY_HEAVY=0; CI runs it"; return 0; fi
+  need remote-build "install remote-build (~/.local/bin); heavy builds run on the mini" || return 0
+  step "apple-mac-build" "remote-build 'SEPTENA_NO_SIGNING=1 scripts/build.sh SeptaskMac platform=macOS Debug'" \
+    "remote-build 'SEPTENA_NO_SIGNING=1 scripts/build.sh SeptaskMac platform=macOS Debug'"
+}
+
+area_android() {
+  if [ "$IN_CI" != 1 ] && [ -z "${ANDROID_HOME:-}${ANDROID_SDK_ROOT:-}" ]; then
+    skipped "android" "no Android SDK on this machine; CI runs it"; return 0
+  fi
+  # SIGN comes from the workflow's tester-key step (GITHUB_ENV); empty elsewhere.
+  step "android-assemble" "cd android && ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease" \
+    "cd android && ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease \${SIGN:-}"
+  step "android-core-vectors" "cd android && ./gradlew --no-daemon :core:test" "cd android && ./gradlew --no-daemon :core:test"
+  step "android-store-vectors" "cd android && ./gradlew --no-daemon :store:test" "cd android && ./gradlew --no-daemon :store:test"
+  step "android-app-tests" "cd android && ./gradlew --no-daemon :app:testDebugUnitTest" \
+    "cd android && ./gradlew --no-daemon :app:testDebugUnitTest"
+}
+
+area_core() {
+  if ! command -v cargo >/dev/null 2>&1; then
+    skipped "core" "no Rust toolchain on this machine; CI runs it (.github/workflows/core.yml)"; return 0
+  fi
+  step "core-tests" "cd core && cargo test --workspace" "cd core && cargo test --workspace"
+}
+
+run_area() {
+  case "$1" in
+    lint) area_lint ;; changelog) area_changelog ;; docs) area_docs ;; secrets) area_secrets ;;
+    backend) area_backend ;; web) area_web ;; apple) area_apple ;; android) area_android ;; core) area_core ;;
+    *) echo "verify: unknown area '$1' (lint changelog docs secrets backend web apple android core)" >&2; exit 2 ;;
+  esac
+}
+
+# ── modes ───────────────────────────────────────────────────────────────────
+run_staged() {
+  local files; files="$(staged_files)"
+  [ -n "$files" ] || { echo "verify --staged: nothing staged"; return 0; }
+  mode=staged
+  area_secrets
+  if printf '%s\n' "$files" | grep -q '^changelog/'; then
+    step "changelog-format" "node vendor/factory/changelog.mjs --check" "node vendor/factory/changelog.mjs --check"
+  fi
+  if printf '%s\n' "$files" | grep -qE '\.(swift|kt)$|^registry/|^scripts/|^android/|^web/src/|^windows/|^vendor/'; then
+    step "lint-design" "./scripts/lint-design.sh" "./scripts/lint-design.sh"
+  fi
+  if printf '%s\n' "$files" | grep -qE '^(web|windows)/|^registry/|^scripts/english-copy'; then
+    step "english-copy" "python3 scripts/lint-english-copy.py --strict" "python3 scripts/lint-english-copy.py --strict"
+  fi
+  local flag=""; [ "${SEPTENA_DOCS_STRICT:-0}" = 1 ] && flag="--strict"
+  step "docs-staged" "read the doc against its owns paths, then set verified in it (scripts/check-docs.mjs --staged)" \
+    "node scripts/check-docs.mjs --staged $flag"
+}
+
+reach() { # <regex>: does a changed path match
+  printf '%s\n' "$CHANGED" | grep -qE "$1"
+}
+
+run_changed() {
+  CHANGED="$(changed_files)"
+  local plan=()
+  if [ -z "$CHANGED" ]; then echo "verify --changed: no changed files"; fi
+  local code_changed=0
+  printf '%s\n' "$CHANGED" | grep -vE '\.md$|^docs/|^changelog/|^$' | grep -q . && code_changed=1
+  reach '^(backend/|registry/|scripts/gen-registries\.mjs|docs/agent-spec/|scripts/lib/mcp-tools\.mjs)' && plan+=(backend)
+  reach '^(web/|registry/|scripts/gen-registries\.mjs)' && plan+=(web)
+  reach '^((Septask|Septena|SeptenaCore|SeptenaCoreTests|SeptaskWidgets|SeptaskWatch|SeptaskWatchComplication|ShareExtension)/|project\.yml$|Config/|registry/|vendor/factory/|scripts/build\.sh)' && plan+=(apple)
+  reach '^(android/|registry/|core/release/|scripts/gen-registries\.mjs)' && plan+=(android)
+  reach '^(core/|registry/conformance/)' && plan+=(core)
+  if [ "$list" = 1 ]; then
+    echo "changed files:"; printf '%s\n' "$CHANGED" | sed 's/^/  /'
+    echo "pass 1: lint changelog docs secrets"
+    echo "pass 2: ${plan[*]:-(none)}$([ "$code_changed" = 0 ] && echo ' (markdown and changelog only: skipped)')"
+    exit 0
+  fi
+  # Pass 1: every cheap check, all of them to the end.
+  area_lint; area_secrets
+  if [ ${#FAILS[@]} -gt 0 ]; then
+    echo "verify: pass 1 failed; pass 2 (heavy checks) does not start."
+    return 0
+  fi
+  [ "$code_changed" = 1 ] || { echo "verify: only Markdown or changelog changed; pass 2 skipped."; return 0; }
+  for a in "${plan[@]:-}"; do [ -n "$a" ] && run_area "$a"; done
+}
+
+run_full() {
+  area_lint; area_secrets
+  area_backend; area_web; area_apple; area_android; area_core
+}
+
+if [ -n "$only" ]; then
+  IFS=',' read -r -a areas <<< "$only"
+  for a in "${areas[@]}"; do run_area "$a"; done
+else
+  case "$mode" in
+    staged) run_staged ;;
+    changed) run_changed ;;
+    full) run_full ;;
+  esac
+fi
+
+echo
+for s in "${SKIPS[@]:-}"; do [ -n "$s" ] && echo "verify: $s"; done
+if [ ${#FAILS[@]} -gt 0 ]; then
+  for f in "${FAILS[@]}"; do
+    echo "verify: FAIL ${f%%|*}. Fix: ${f#*|}" >&2
+  done
+  exit 1
+fi
+echo "verify: OK ($RAN check$([ "$RAN" = 1 ] || echo s) ran)"

@@ -1,3 +1,13 @@
+---
+verified: 2026-12-04
+owns:
+  - backend/src/api/beta.ts
+  - backend/src/store/betaInvites.ts
+  - registry/beta.json
+  - scripts/testflight-distribute.mjs
+  - backend/scripts/setup-beta-secrets.sh
+---
+
 # Beta onboarding
 
 - Status: accepted (2026-11-28); built in `backend/src/api/beta.ts`, `backend/src/store/betaInvites.ts` and septena/site `app/beta/page.tsx`

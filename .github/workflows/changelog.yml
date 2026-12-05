@@ -34,13 +34,12 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Format
-        run: node vendor/factory/changelog.mjs --check
-
-      - name: Coverage
-        if: github.event_name == 'pull_request'
+      # scripts/verify --only changelog runs the format check, and the
+      # coverage check (--require) when SEPTENA_CHANGELOG_BASE is set, which is
+      # on pull requests only.
+      - name: Format and coverage
         env:
           PR_TITLE: ${{ github.event.pull_request.title }}
           PR_BODY: ${{ github.event.pull_request.body }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-        run: node vendor/factory/changelog.mjs --require "$BASE_SHA"
+          SEPTENA_CHANGELOG_BASE: ${{ github.event.pull_request.base.sha }}
+        run: scripts/verify --only changelog

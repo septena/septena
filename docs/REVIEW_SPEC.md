@@ -1,3 +1,10 @@
+---
+verified: 2026-12-02
+owns:
+  - registry/actions.json
+  - registry/surfaces.json
+---
+
 # Review — spec
 
 **Status:** accepted 2026-11-25 ([ADR 0044](adr/0044-review-is-one-place.md)),

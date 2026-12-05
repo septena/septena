@@ -1,3 +1,13 @@
+---
+verified: 2026-12-02
+owns:
+  - web/src/app/globals.css
+  - registry/destinations.json
+  - web/src/lib/destinations.ts
+  - web/src/components/SeptenaApp.tsx
+  - Septask/SeptaskApp.swift
+---
+
 # Task Drag &amp; Drop — Design Note
 
 Scope: **tasks first** — dragging tasks to reorder, to re-home into areas /

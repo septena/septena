@@ -1,3 +1,11 @@
+---
+verified: 2026-12-01
+owns:
+  - .github/workflows/testflight-macos.yml
+  - scripts/ci-appstore-profiles.mjs
+  - scripts/testflight-distribute.mjs
+---
+
 # Mac App Store build and Mac TestFlight
 
 Status: **building** (2026-11-29: phases 1 to 4 done. Build 0.9.0 (3584) is in Public beta and waits for Apple beta review). Issue #266. Rests on ADR 0007 (one bundle

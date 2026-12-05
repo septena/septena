@@ -1,3 +1,13 @@
+---
+verified: 2026-12-04
+owns:
+  - registry/actions.json
+  - Septena/Shell/Tasks/TaskListContextMenu.swift
+  - Septask/SeptaskKitTaskList.swift
+  - web/src/components/SeptenaApp.tsx
+  - SeptenaCore/Models.swift
+---
+
 # Task row menu
 
 Status: building (#300). Decided with mz on 2026-11-23.

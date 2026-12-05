@@ -1,3 +1,11 @@
+---
+verified: 2026-12-01
+owns:
+  - registry/tokens.json
+  - SeptenaCore/TodaySettleIn.swift
+  - web/src/lib/todaySettleIn.ts
+---
+
 # Today settle-in
 
 The first time the app opens on a calendar day (local day), the Today rows

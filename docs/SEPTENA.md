@@ -1,3 +1,13 @@
+---
+verified: 2026-12-02
+owns:
+  - Septask/SeptaskSignIn.swift
+  - registry/actions.json
+  - Septena/Shell/UI/RegistryMenu.swift
+  - Septask/SeptaskKitRegistryMenu.swift
+  - scripts/dial-svg.mjs
+---
+
 # Septena task app: plan and build notes
 
 **Status:** P0–P4 landed, plus the app icon. Septena ships on iOS/iPad +

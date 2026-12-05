@@ -65,28 +65,21 @@ jobs:
             echo "::warning::No tester key: this APK has the runner's debug key and cannot update an installed app."
           fi
 
-      - name: Assemble debug and release APKs
+      # scripts/verify --only android (#1144) runs, in order: the debug and
+      # release APK assemble (with $SIGN from the key step), the core
+      # conformance vectors on the JVM through the core's Linux natives (F3,
+      # #344, `:core:test`), the SQLDelight store's pull merge and outbox
+      # against sync-engine.json (`:store:test`), and the JVM unit tests of the
+      # app, the theme launch guard among them (#344).
+      - name: Assemble APKs, run conformance vectors and unit tests
+        working-directory: .
         env:
           ORG_GRADLE_PROJECT_septenaTesterStorePassword: ${{ secrets.ANDROID_TESTER_KEYSTORE_PASSWORD }}
-        run: |
-          ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease ${SIGN:-}
+        run: scripts/verify --only android
 
       - name: Clean up tester signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/tester.p12"
-
-      # The shared conformance vectors on the JVM, through the core's Linux
-      # natives (F3, #344). :core:test runs them.
-      - name: Core conformance vectors
-        run: ./gradlew --no-daemon :core:test
-
-      # The SQLDelight store's pull merge and outbox against sync-engine.json.
-      - name: Store conformance vectors
-        run: ./gradlew --no-daemon :store:test
-
-      # JVM unit tests of the app, the theme launch guard among them (#344).
-      - name: App unit tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4

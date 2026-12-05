@@ -1,3 +1,11 @@
+---
+verified: 2026-12-02
+owns:
+  - SeptenaCore/CloudKit
+  - backend/src/errors.ts
+  - backend/src/support
+---
+
 # Identifiers — design note
 
 How Septena identifies user-named entities (areas, projects, chores, habits,

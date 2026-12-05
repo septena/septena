@@ -1,3 +1,13 @@
+---
+verified: 2026-12-01
+owns:
+  - registry/shell-conformance/leave-cause.json
+  - SeptenaCore/TaskLeave.swift
+  - android/core
+  - web/src/lib/leave.ts
+  - registry/tokens.json
+---
+
 # Task leave motion
 
 **Status:** building (2026-11-30). Asked by mz on 2026-11-30: "when we move a

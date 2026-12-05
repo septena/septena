@@ -1,3 +1,13 @@
+---
+verified: 2026-12-04
+owns:
+  - backend/src/backups
+  - backend/scripts/backup.mjs
+  - backend/src/backups/crypto.ts
+  - backend/wrangler.toml
+  - backend/src/backups/remote.ts
+---
+
 # Backups
 
 Status: accepted (#1197, 2026-12-03). Rules: michellzappa/factory

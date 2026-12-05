@@ -1,3 +1,9 @@
+---
+verified: 2026-11-24
+owns:
+  - scripts/gen-registries.mjs
+---
+
 # Engineering plan
 
 **Status:** active. **Owner:** Claude (engineering lead since 2026-11-24, by

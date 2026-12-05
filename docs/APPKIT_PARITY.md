@@ -1,3 +1,9 @@
+---
+verified: 2026-12-02
+owns:
+  - scripts/lint-design.sh
+---
+
 # Septena AppKit shell — parity backlog
 
 What the AppKit shell (`Septask/SeptaskKit*.swift`) still lacks versus the

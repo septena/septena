@@ -1,3 +1,13 @@
+---
+verified: 2026-11-27
+owns:
+  - android/core
+  - android/store
+  - android/transport
+  - core/release/release.json
+  - android/ui/src/commonMain
+---
+
 # Septena for Windows
 
 Status: building (ADR 0013, #136)

@@ -1,3 +1,13 @@
+---
+verified: 2026-12-01
+owns:
+  - registry/entities.json
+  - core/crates/septena-core/src/project_checklist.rs
+  - registry/conformance/project-checklist.json
+  - registry/surfaces.json
+  - registry/l10n
+---
+
 # Checklist projects
 
 **Status** · Accepted (#860, 2026-11-28)

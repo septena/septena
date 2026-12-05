@@ -1,3 +1,9 @@
+---
+verified: 2026-11-30
+owns:
+  - registry/surfaces.json
+---
+
 # Agent prompt: one pattern for every agent exchange
 
 Status: building (2026-11-24). Shipped on iPhone, iPad and Mac (#396). Android has

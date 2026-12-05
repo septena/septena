@@ -1,3 +1,12 @@
+---
+verified: 2026-12-04
+owns:
+  - SeptenaCore/Logging.swift
+  - Septask/SeptaskLaunch.swift
+  - Septask/Assets.xcassets
+  - SeptenaCore/TodaySnapshot.swift
+---
+
 # Launch performance (Septena task app, iOS)
 
 Status: active. Issues #80 (measure), #81 (draw Today first), #82 (launch

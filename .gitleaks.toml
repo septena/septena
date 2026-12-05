@@ -1,0 +1,29 @@
+# Secret scan (factory standards/gates.md section 4). scripts/verify runs it:
+#   --staged   gitleaks git --pre-commit --staged --redact
+#   full       gitleaks git --redact --log-opts=<base>..HEAD
+# The first run over the whole history (2026-12-05, 3300 commits) found 13
+# hits. Every hit was a name or a public value, listed below with the reason.
+# A real secret is a rotation, not a new allowlist line.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Invented values in tests and public values that look like keys"
+paths = [
+  # Invented secrets and keys in backend tests (agentLoop, support, agentSignup, agentWake).
+  '''(^|/)backend/test/''',
+  '''(^|/)(fixtures|vectors)/''',
+  '''\.test\.[a-z]+$''',
+  '''(^|/)vectors\.json$''',
+]
+regexTarget = "line"
+regexes = [
+  # Public Cloudflare Access audience tag in backend/wrangler.toml. It is not a credential.
+  '''ACCESS_AUD\s*=\s*"[0-9a-f]{64}"''',
+  # Public Sparkle EdDSA key in scripts/release-macos.sh. The private key is in the keychain.
+  '''SPARKLE_PUBLIC_ED_KEY\s*=''',
+  # UserDefaults and SharedPreferences key names, not values.
+  '''(rejectionsKey|rejectionsDefaultsKey|KEY_REJECTIONS)\s*=\s*"[A-Za-z0-9._-]+"''',
+  # Cloudflare KV namespace ids in backend/scripts/account-move.mjs (also in wrangler.toml). Ids, not credentials.
+  '''^\s*\["[A-Za-z ]+",\s*"[0-9a-f]{32}",\s*"[0-9a-f]{32}"\]''',
+]

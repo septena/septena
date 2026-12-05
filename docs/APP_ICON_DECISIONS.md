@@ -1,3 +1,13 @@
+---
+verified: 2026-11-27
+owns:
+  - registry/entities.json
+  - registry/settings.json
+  - scripts/generate-app-icons.mjs
+  - scripts/dial-svg.mjs
+  - Septask/AppIcon.icns
+---
+
 # Septena App Icon & Appearance Decisions
 
 Locked on 2026-11-21 and shipped to `main` in `septena/septena`.

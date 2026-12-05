@@ -1,3 +1,13 @@
+---
+verified: 2026-12-01
+owns:
+  - SeptenaCore/SectionTheme.swift
+  - Septena/Shell/UI/EmojiPicker.swift
+  - registry/icons.json
+  - registry/surfaces.json
+  - registry/tokens.json
+---
+
 # Septena Design Spec
 
 The de-facto design system, written down. Derived from what the app already does — not aspirational. When something here conflicts with code, the code is wrong, not the spec.

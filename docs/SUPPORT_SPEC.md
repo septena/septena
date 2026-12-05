@@ -1,3 +1,12 @@
+---
+verified: 2026-12-04
+owns:
+  - Septask/SeptaskSettingsView.swift
+  - web/src/components/SettingsModal.tsx
+  - registry/actions.json
+  - backend/src/support
+---
+
 # Support spec
 
 **Status:** accepted (2026-11-26). Rests on [ADR 0054](adr/0054-support-lands-in-starlings.md).
