@@ -81,6 +81,16 @@ public enum TasksWidgetSnapshotStore {
     }
   }
 
+  /// Stop for now from the Do widget: the Do leaves the cached snapshot at
+  /// once. The write goes the same way as a check-off.
+  public static func markDoStoppedOptimistically(sessionID: String) {
+    if let current = load() {
+      save(current.stoppingDo(sessionID: sessionID), reloadTimelines: true)
+    } else {
+      reloadWidgetTimelines()
+    }
+  }
+
   public static func reloadWidgetTimelines() {
     #if canImport(WidgetKit)
     WidgetCenter.shared.reloadTimelines(ofKind: TasksWidgetKind.tasks)

@@ -53,10 +53,6 @@
       "reason": "The fade grace period is read by the shared Rust core (ADR 0025); Swift calls the core for fadeFill.",
       "issue": "#250"
     },
-    "RegistryRules.doStaleHours": {
-      "reason": "The shared core applies it (resolve_do_sessions).",
-      "issue": "#517"
-    },
     "RegistryRules.doLapseHours": {
       "reason": "The shared core applies it (resolve_do_sessions).",
       "issue": "#517"
@@ -80,10 +76,6 @@
     "RegistryWidgets.pushStaleAfterMinutes": {
       "reason": "Widgets v2 WV5: the widget timeline reads the stale limit.",
       "issue": "#1111"
-    },
-    "RegistryWidgets.nothingInDo": {
-      "reason": "Widgets v2 WV6: the Do widget reads the empty-state copy.",
-      "issue": "#1112"
     }
   },
   "ts": {

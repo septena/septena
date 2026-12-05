@@ -356,6 +356,8 @@ public struct TasksWidgetSnapshot: Codable, Equatable, Sendable {
     if todayList.items.contains(where: { $0.id == taskID }) {
       copy.doneToday = (doneToday ?? 0) + 1
     }
+    // A done task ends its Do (DO_SPEC §2.1 rule 5).
+    if doing?.taskId == taskID { copy.doing = nil }
     copy.lists = lists.map { summary in
       var next = summary
       let before = next.items.count
@@ -366,6 +368,16 @@ public struct TasksWidgetSnapshot: Codable, Equatable, Sendable {
       }
       return next
     }
+    return copy
+  }
+
+  /// The optimistic answer to Stop for now: the Do leaves the snapshot. The
+  /// task stays where it is.
+  public func stoppingDo(sessionID: String) -> TasksWidgetSnapshot {
+    guard doing?.sessionId == sessionID else { return self }
+    var copy = self
+    copy.updatedAt = Date()
+    copy.doing = nil
     return copy
   }
 
@@ -523,7 +535,13 @@ enum TasksWidgetRelevanceRules {
     var out: [TasksWidgetRelevanceWindow] = []
     for rule in RegistryWidgets.relevance where rule.kinds.contains(kind) {
       if let list = rule.list, listID != "smart:\(list)" { continue }
-      if rule.when == "timedTask" {
+      if rule.when == "doOpen" {
+        // From the start of the Do to the hour it goes stale.
+        guard let doing = snapshot.doing else { continue }
+        let end = doing.startedAt.addingTimeInterval(TimeInterval(RegistryRules.doStaleHours * 3600))
+        guard end > now else { continue }
+        out.append(TasksWidgetRelevanceWindow(ruleID: rule.id.rawValue, start: min(doing.startedAt, now), end: end, score: rule.score))
+      } else if rule.when == "timedTask" {
         guard let listID, let summary = snapshot.list(for: listID),
               let dayStart = date(ymd: snapshot.day, calendar: calendar) else { continue }
         let lead = TimeInterval((rule.leadMinutes ?? 0) * 60)

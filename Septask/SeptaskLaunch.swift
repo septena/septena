@@ -462,7 +462,7 @@ enum SeptaskDeepLinkRouter {
       navigation.presentAddInfo()
       #endif
     case .doScreen:
-      // WV6 (#1112) opens the Do screen. Until then the link opens Today.
+      if showOpenDo() { break }
       navigation.go(to: route(forListID: TasksWidgetListSummary.todayID))
     case .list(let id):
       navigation.go(to: route(forListID: id))
@@ -471,6 +471,16 @@ enum SeptaskDeepLinkRouter {
     case .join(let token):
       SeptaskSharing.presentJoin(link: token)
     }
+  }
+
+  /// `septask://do` (widget and control, DO_SPEC §4): a Do that runs makes this
+  /// device show the Do screen (Do Here). False when no Do is open, so the
+  /// caller opens Today.
+  @discardableResult
+  private static func showOpenDo() -> Bool {
+    guard DoFlow.isAvailable, let doing = DoStore.shared.current, !doing.isStale else { return false }
+    DoStore.shared.showHere()
+    return true
   }
 
   /// Show a task in the list that owns it. `opensPage` also opens its task
@@ -500,7 +510,7 @@ enum SeptaskDeepLinkRouter {
       shell.go(to: .today)
       shell.newTask()
     case .doScreen:
-      // WV6 (#1112) opens the Do screen. Until then the link opens Today.
+      if showOpenDo() { break }
       shell.go(to: .today)
     case .list(let id):
       shell.go(to: filter(forListID: id))
