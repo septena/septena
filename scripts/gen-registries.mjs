@@ -2241,6 +2241,8 @@ function generateSwift(bundle) {
   lines.push("  let id: String");
   lines.push("  let header: String?");
   lines.push("  let footer: String?");
+  lines.push("  /// The footer while signed in, when it differs (`footerSignedIn`, #1256).");
+  lines.push("  let footerSignedIn: String?");
   lines.push("  let platforms: [String]?");
   lines.push("  /// `sheet`: the page shows an add button (`addLabel`, `addSFSymbol`) that opens this section.");
   lines.push("  let presentation: String?");
@@ -2248,6 +2250,7 @@ function generateSwift(bundle) {
   lines.push("  let addSFSymbol: String?");
   lines.push("  let items: [RegistrySettingsItem]");
   lines.push("  func applies(to platform: String) -> Bool { platforms?.contains(platform) ?? true }");
+  lines.push("  func footer(signedIn: Bool) -> String? { signedIn ? (footerSignedIn ?? footer) : footer }");
   lines.push("}");
   lines.push("");
   lines.push("/// One depth-1 or depth-2 Settings page (`registry/settings.json`).");
@@ -2329,7 +2332,7 @@ function generateSwift(bundle) {
   for (const page of settings.pages) {
     lines.push(`    RegistrySettingsPage(id: ${swiftStr(page.id)}, title: ${L(page.title, page, "title")}, iconId: ${swiftStr(page.icon)}, sfSymbol: ${swiftStr(icons.icons[page.icon].sfSymbol)}, depth: ${page.depth}, platforms: ${optArr(page.platforms)}, featureId: ${swiftStr(page.featureId)}, sections: [`);
     for (const sec of page.sections) {
-      lines.push(`      RegistrySettingsSection(id: ${swiftStr(sec.id)}, header: ${LOpt(sec.header, sec, "header")}, footer: ${LOpt(sec.footer, sec, "footer")}, platforms: ${optArr(sec.platforms)}, presentation: ${sec.presentation ? swiftStr(sec.presentation) : "nil"}, addLabel: ${LOpt(sec.addLabel, sec, "addLabel")}, addSFSymbol: ${sec.addIcon ? swiftStr(icons.icons[sec.addIcon].sfSymbol) : "nil"}, items: [`);
+      lines.push(`      RegistrySettingsSection(id: ${swiftStr(sec.id)}, header: ${LOpt(sec.header, sec, "header")}, footer: ${LOpt(sec.footer, sec, "footer")}, footerSignedIn: ${LOpt(sec.footerSignedIn, sec, "footerSignedIn")}, platforms: ${optArr(sec.platforms)}, presentation: ${sec.presentation ? swiftStr(sec.presentation) : "nil"}, addLabel: ${LOpt(sec.addLabel, sec, "addLabel")}, addSFSymbol: ${sec.addIcon ? swiftStr(icons.icons[sec.addIcon].sfSymbol) : "nil"}, items: [`);
       for (const item of sec.items) {
         lines.push(`        ${emitItem(item, page)},`);
       }

@@ -395,7 +395,7 @@
   "Offline": "Desconectado",
   "Older changes are hidden": "Alterações mais antigas estão ocultas",
   "On Automatic, every step runs on your device first. It reaches further only for steps your device can’t do (↗).": "No modo Automático, cada etapa é executada primeiro no seu dispositivo. Só recorre a outros recursos quando o dispositivo não consegue realizar uma etapa (↗).",
-  "On another device where you are signed in, open Septena and go to Settings ▸ Account ▸ Approve a sign-in. Tap Scan Code and point the camera at this screen, or enter this code:": "Em outro dispositivo em que você já entrou, abra o Septena e acesse Ajustes ▸ Conta ▸ Aprovar acesso. Toque em Ler código e aponte a câmera para esta tela, ou digite este código:",
+  "On a device where you are already signed in, open Septena and go to Settings ▸ Account ▸ Approve a device sign-in. If that device has Scan Code, point its camera at this screen. Otherwise type this code there:": "Em um dispositivo onde você já entrou, abra o Septena e vá em Ajustes ▸ Conta ▸ Aprovar uma entrada. Se esse dispositivo tiver Ler código, aponte a câmera dele para esta tela. Caso contrário, digite este código lá:",
   "On day": "No dia",
   "On this device": "Neste dispositivo",
   "On this device · Sign in to sync": "Neste dispositivo · Entre para sincronizar",
@@ -669,7 +669,8 @@
   "Timed tasks only": "Somente tarefas com horário",
   "Title": "Título",
   "Title lines": "Linhas do título",
-  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or enter that code here.": "Para entrar em um novo celular, tablet ou computador, toque em Obter código de acesso nesse dispositivo. Depois, escaneie ou digite o código aqui.",
+  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or type that code here.": "Para entrar em um novo celular, tablet ou computador, toque em Obter um código de acesso nele. Depois escaneie ou digite esse código aqui.",
+  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then type that code here.": "Para entrar em um novo celular, tablet ou computador, toque em Obter um código de acesso nele. Depois digite esse código aqui.",
   "Today": "Hoje",
   "Toggle Checklist Item": "Alternar item da checklist",
   "Toggle Star": "Alternar estrela",
@@ -954,5 +955,6 @@
   "Hide {count} logged items": {
     "one": "Ocultar 1 item registrado",
     "other": "Ocultar {count} itens registrados"
-  }
+  },
+  "Your name and photo sync to every device where you are signed in.": "Seu nome e sua foto sincronizam com todos os dispositivos em que você entrou."
 }

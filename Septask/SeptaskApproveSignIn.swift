@@ -346,10 +346,12 @@ struct SeptaskSignInApprovalSection: View {
           Text(header)
         }
       } footer: {
+        // The footer names Scan Code only where this device shows it (#1255).
+        let footer = RegistrySettings.copy("sign_in_approval", SignInCodeCamera.hasCamera ? "footer" : "footerNoCamera")
         if PlanStatus.shared.isPlus {
-          Text(RegistrySettings.copy("sign_in_approval", "footer"))
+          Text(footer)
         } else {
-          Text("\(RegistrySettings.copy("sign_in_approval", "footer"))\n\(RegistrySettings.copy("access_devices", "addDeviceFreeFooter"))")
+          Text("\(footer)\n\(RegistrySettings.copy("access_devices", "addDeviceFreeFooter"))")
         }
       }
     }

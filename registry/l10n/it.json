@@ -395,7 +395,7 @@
   "Offline": "Non in linea",
   "Older changes are hidden": "Le modifiche meno recenti sono nascoste",
   "On Automatic, every step runs on your device first. It reaches further only for steps your device can’t do (↗).": "Con Automatico, ogni passaggio viene eseguito prima sul tuo dispositivo. Si ricorre ad altro solo per le operazioni che il dispositivo non può svolgere (↗).",
-  "On another device where you are signed in, open Septena and go to Settings ▸ Account ▸ Approve a sign-in. Tap Scan Code and point the camera at this screen, or enter this code:": "Su un altro dispositivo in cui hai effettuato l’accesso, apri Septena e vai in Impostazioni ▸ Account ▸ Approva un accesso. Tocca Scansiona codice e inquadra questa schermata, oppure inserisci questo codice:",
+  "On a device where you are already signed in, open Septena and go to Settings ▸ Account ▸ Approve a device sign-in. If that device has Scan Code, point its camera at this screen. Otherwise type this code there:": "Su un dispositivo dove hai già effettuato l’accesso, apri Septena e vai in Impostazioni ▸ Account ▸ Approva un accesso. Se quel dispositivo ha Scansiona codice, punta la sua fotocamera su questo schermo. Altrimenti digita lì questo codice:",
   "On day": "Il giorno",
   "On this device": "Su questo dispositivo",
   "On this device · Sign in to sync": "Su questo dispositivo · Accedi per sincronizzare",
@@ -669,7 +669,8 @@
   "Timed tasks only": "Solo attività con orario",
   "Title": "Titolo",
   "Title lines": "Righe del titolo",
-  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or enter that code here.": "Per accedere da un nuovo telefono, tablet o computer, tocca Ottieni un codice di accesso su quel dispositivo. Poi scansiona o inserisci qui il codice.",
+  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or type that code here.": "Per accedere su un nuovo telefono, tablet o computer, tocca Ottieni un codice di accesso su quel dispositivo. Poi scansiona o digita quel codice qui.",
+  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then type that code here.": "Per accedere su un nuovo telefono, tablet o computer, tocca Ottieni un codice di accesso su quel dispositivo. Poi digita quel codice qui.",
   "Today": "Oggi",
   "Toggle Checklist Item": "Attiva/disattiva elemento della checklist",
   "Toggle Star": "Attiva/disattiva stella",
@@ -950,5 +951,6 @@
   "Hide {count} logged items": {
     "one": "Nascondi 1 elemento registrato",
     "other": "Nascondi {count} elementi registrati"
-  }
+  },
+  "Your name and photo sync to every device where you are signed in.": "Il tuo nome e la tua foto si sincronizzano su ogni dispositivo dove hai effettuato l’accesso."
 }

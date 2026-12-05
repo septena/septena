@@ -600,9 +600,10 @@ struct SeptaskEmailSignInForm: View {
         .controlSize(.large)
         .keyboardShortcut(.defaultAction)
         .disabled(working || code.count != codeLength)
-        HStack {
+        // One line each, so neither wraps beside the other at large text
+        // sizes (#1254).
+        VStack(alignment: .leading, spacing: 10) {
           Button(RegistrySignIn.Email.resend) { send(to: sentTo) }
-          Spacer()
           Button(RegistrySignIn.Email.differentEmail, action: useDifferentEmail)
         }
         .buttonStyle(.borderless)
@@ -668,6 +669,7 @@ struct SeptaskEmailSignInForm: View {
       .font(.title3.monospacedDigit())
       .textFieldStyle(.roundedBorder)
       .focused($focus, equals: .code)
+      .task(id: working) { if !working { focus = .code } }
       .onSubmit(verify)
       .onChange(of: code) { _, value in
         let digits = String(value.filter { ("0"..."9").contains($0) }.prefix(codeLength))
@@ -702,7 +704,10 @@ struct SeptaskEmailSignInForm: View {
         code = ""
         sentTo = address
         expiresAt = Date().addingTimeInterval(TimeInterval(sent.expiresInSeconds))
-        focus = .code
+        // The code field focuses itself once it is drawn and enabled
+        // (`codeField`'s `.task(id: working)`). Focus set here landed on a
+        // field that was not drawn yet and still disabled, so the
+        // keyboard's code suggestion from Mail showed and went away (#1254).
       } catch BackendEmailSignInError.invalidRequest {
         self.error = RegistrySignIn.Errors.invalidEmail
       } catch {
@@ -1224,6 +1229,7 @@ private struct SeptaskLinkEmailSheet: View {
             .autocorrectionDisabled()
             .font(.title3.monospacedDigit())
             .focused($focus, equals: .code)
+            .task(id: working) { if !working { focus = .code } }
             .onSubmit(primary)
             .onChange(of: code) { _, value in
               let digits = String(value.filter { ("0"..."9").contains($0) }.prefix(codeLength))
@@ -1289,7 +1295,7 @@ private struct SeptaskLinkEmailSheet: View {
         codeLength = sent.codeLength
         sentTo = address
         code = ""
-        focus = .code
+        // The code field focuses itself once drawn and enabled (#1254).
       } catch BackendEmailSignInError.invalidRequest {
         error = RegistrySignIn.Errors.invalidEmail
       } catch BackendEmailSignInError.rateLimited {

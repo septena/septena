@@ -170,28 +170,20 @@ enum AppIconCatalog {
   }
   #elseif os(macOS)
   /// Applies the selected Septena Upright Compass icon to the running macOS
-  /// app (`NSApp.applicationIconImage` + Dock tile) and, when installed under
-  /// `/Applications` or `~/Applications`, persists it on the bundle via
-  /// `NSWorkspace.setIcon(_:forFile:)` so Finder & pinned Dock tiles keep it
-  /// after quit.
+  /// app (`NSApp.applicationIconImage` + Dock tile). It never writes the icon
+  /// into the app bundle (#598): `NSWorkspace.setIcon(_:forFile:)` raised an
+  /// IconServices fault at launch and left an `Icon\r` resource fork and
+  /// `com.apple.FinderInfo` at the bundle root, which fail
+  /// `codesign --verify --strict`. Both Mac channels now behave the same: the
+  /// App Store bundle is read-only to the app anyway. Finder and a pinned Dock
+  /// tile show the default icon while the app is not running.
   @MainActor
   static func applyMacIcon(finish: AppIconFinish, color: AppIconColor, isDarkOS: Bool) {
     guard let app = NSApp else { return }
     let eff = effectiveFinish(finish: finish, color: color)
-    let isDefaultLight = (eff == .obsidian && color == .persimmon && !isDarkOS)
     let image = renderMacAppIcon(finish: eff, color: color, isDarkOS: isDarkOS)
     app.applicationIconImage = image
     app.dockTile.display()
-
-    // The store-installed bundle is read-only to the app (sandbox, owned by
-    // root), so the Mac App Store build changes the running Dock icon only.
-    #if !MAC_APP_STORE
-    let bundlePath = Bundle.main.bundlePath
-    let homeApps = (NSHomeDirectory() as NSString).appendingPathComponent("Applications/")
-    if bundlePath.hasPrefix("/Applications/") || bundlePath.hasPrefix(homeApps) {
-      NSWorkspace.shared.setIcon(isDefaultLight ? nil : image, forFile: bundlePath, options: [])
-    }
-    #endif
   }
 
   /// Renders the canonical Septena Upright Compass icon into a 1024×1024

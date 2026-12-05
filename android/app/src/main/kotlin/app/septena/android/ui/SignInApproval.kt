@@ -74,10 +74,14 @@ internal fun SignInApprovalSection(
         headlineContent = { Text(approvalCopy("title", languageTag), color = MaterialTheme.colorScheme.primary) },
         modifier = Modifier.fillMaxWidth().clickable { open = true },
     )
+    // The footer names Scan Code only where this device shows it (#1255).
+    val context = LocalContext.current
+    val hasCamera = context.packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_ANY)
+    val approvalFooter = approvalCopy(if (hasCamera) "footer" else "footerNoCamera", languageTag)
     val footer = if (isFreeAccount) {
-        "${approvalCopy("footer", languageTag)}\n${settingsCopy("access_devices", "addDeviceFreeFooter", languageTag)}"
+        "$approvalFooter\n${settingsCopy("access_devices", "addDeviceFreeFooter", languageTag)}"
     } else {
-        approvalCopy("footer", languageTag)
+        approvalFooter
     }
     SectionFooter(footer)
     if (open) {

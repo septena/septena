@@ -1043,7 +1043,7 @@
       },
       {
         "id": "approve",
-        "label": "On another device where you are signed in, open Septena and go to Settings ▸ Account ▸ Approve a sign-in. Tap Scan Code and point the camera at this screen, or enter this code:"
+        "label": "On a device where you are already signed in, open Septena and go to Settings ▸ Account ▸ Approve a device sign-in. If that device has Scan Code, point its camera at this screen. Otherwise type this code there:"
       },
       {
         "id": "lifetime",

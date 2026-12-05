@@ -395,7 +395,7 @@
   "Offline": "Sin conexión",
   "Older changes are hidden": "Los cambios antiguos están ocultos",
   "On Automatic, every step runs on your device first. It reaches further only for steps your device can’t do (↗).": "En modo automático, cada paso se ejecuta primero en tu dispositivo. Solo recurre a otros servicios para los pasos que tu dispositivo no puede hacer (↗).",
-  "On another device where you are signed in, open Septena and go to Settings ▸ Account ▸ Approve a sign-in. Tap Scan Code and point the camera at this screen, or enter this code:": "En otro dispositivo donde hayas iniciado sesión, abre Septena y ve a Ajustes ▸ Cuenta ▸ Aprobar inicio de sesión. Pulsa Escanear código y apunta la cámara a esta pantalla, o introduce este código:",
+  "On a device where you are already signed in, open Septena and go to Settings ▸ Account ▸ Approve a device sign-in. If that device has Scan Code, point its camera at this screen. Otherwise type this code there:": "En un dispositivo donde ya hayas iniciado sesión, abre Septena y ve a Ajustes ▸ Cuenta ▸ Aprobar un inicio de sesión. Si ese dispositivo tiene Escanear código, apunta su cámara a esta pantalla. Si no, escribe allí este código:",
   "On day": "El día",
   "On this device": "En este dispositivo",
   "On this device · Sign in to sync": "En este dispositivo · Inicia sesión para sincronizar",
@@ -669,7 +669,8 @@
   "Timed tasks only": "Solo tareas con hora",
   "Title": "Título",
   "Title lines": "Líneas del título",
-  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or enter that code here.": "Para iniciar sesión en un teléfono, tableta u ordenador nuevos, pulsa Obtener código de inicio de sesión en ese dispositivo. Después, escanea o introduce aquí el código.",
+  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or type that code here.": "Para iniciar sesión en un teléfono, tableta u ordenador nuevo, toca Obtener un código de inicio de sesión en él. Luego escanea o escribe ese código aquí.",
+  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then type that code here.": "Para iniciar sesión en un teléfono, tableta u ordenador nuevo, toca Obtener un código de inicio de sesión en él. Luego escribe ese código aquí.",
   "Today": "Hoy",
   "Toggle Checklist Item": "Marcar o desmarcar elemento de la lista",
   "Toggle Star": "Alternar estrella",
@@ -954,5 +955,6 @@
   "Hide {count} logged items": {
     "one": "Ocultar 1 elemento completado",
     "other": "Ocultar {count} elementos completados"
-  }
+  },
+  "Your name and photo sync to every device where you are signed in.": "Tu nombre y tu foto se sincronizan con cada dispositivo donde hayas iniciado sesión."
 }
