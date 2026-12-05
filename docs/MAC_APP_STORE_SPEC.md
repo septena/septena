@@ -61,8 +61,8 @@ callers and the launch-time updater start compile inside
 `#if os(macOS) && !MAC_APP_STORE`. The store build shows no "Check for
 Updates" item. `PlusStore.isDirectDownload` already reads `SUFeedURL`, which
 the store build does not carry, so it sells through StoreKit with no change.
-The same flag picks the shared defaults suite (`SeptenaAppGroup`) and skips
-the bundle icon write (`AppIconCatalog`).
+The same flag picks the shared defaults suite (`SeptenaAppGroup`). Neither
+channel writes the icon into the bundle (`AppIconCatalog`, #598).
 
 ## Sandbox audit
 
@@ -81,7 +81,7 @@ needs:
 | Shared defaults `com.septena.shared` (`SeptenaAppGroup`) | The temporary shared-preference exception would draw App Review questions | Store build uses the real app group `group.com.septena.cloud`: the App Data prompt that drove the Mac off the group applies only to unsandboxed apps |
 | Desktop widgets `SeptaskMacWidgets` | Already sandboxed, with the temporary exception | Store variant of the widget (same template pattern) with the app group in place of the exception |
 | Widget check-off writes through (WV3, `docs/WIDGETS_V2_SPEC.md` §4) | The store widget has the app group, so the app and the widget share the widget session Keychain item (access group `group.com.septena.cloud`) and `network.client` | Store build writes through. **Gap:** the Developer ID widget (`SeptaskMacWidgets`) has no app group, so it cannot share the item. It compiles the queue-only path (`WidgetSession.canShareKeychain` is false) and the queue stays in the `com.septena.shared` preference domain. A build gap, not a product rule: it ends when that profile carries a Keychain access group both targets share |
-| Custom app icon on the bundle (`AppIconCatalog.applyMacIcon`) | `NSWorkspace.setIcon(_:forFile:)` on a read-only bundle fails | Skip the bundle write in the sandbox. The Dock icon still changes while the app runs |
+| Custom app icon on the bundle (`AppIconCatalog.applyMacIcon`) | `NSWorkspace.setIcon(_:forFile:)` on a read-only bundle fails | No Mac build writes the bundle (#598). The Dock icon still changes while the app runs |
 | Support diagnostics (`SupportDiagnostics`, `NSHomeDirectory()`) | Returns the container | Check that the report still reads the right files |
 | The in-app MCP server | Removed on 2026-11-21 | None |
 
