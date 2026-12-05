@@ -1,3 +1,13 @@
+---
+verified: 2026-11-30
+owns:
+  - registry/destinations.json
+  - registry/entities.json
+  - core/crates/septena-core/src/sort.rs
+  - registry/conformance/list-sort.json
+  - registry/settings.json
+---
+
 # List Sort — Spec
 
 > **Status:** building (#779). Decided by mz on 2026-11-27: sort is a view

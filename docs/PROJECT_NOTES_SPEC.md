@@ -1,3 +1,13 @@
+---
+verified: 2026-11-28
+owns:
+  - backend/src/shadow/agent.ts
+  - SeptenaCore/ThingsImport
+  - backend/src/store/columns.ts
+  - backend/skill.md
+  - backend/src/index.ts
+---
+
 # Project notes — spec
 
 **Status:** building. Accepted 2026-11-21 with every default in §10. N0 (#120) and N1 (#121) built 2026-11-21, not deployed.

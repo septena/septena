@@ -1,3 +1,12 @@
+---
+verified: 2026-12-04
+owns:
+  - registry/surfaces.json
+  - web/src/lib/taskPage.ts
+  - web/test/task-page.test.ts
+  - registry/actions.json
+---
+
 # Task page spec
 
 Status: accepted 2026-11-23 (ADR 0029). Not built.

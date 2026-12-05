@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+#
+# pre-push — scripts/verify --changed (standards/gates.md section 6). The hook
+# holds no check of its own. It sets SEPTENA_VERIFY_HEAVY=0, so a push does not
+# wait on the Apple build on the mini or on the web build; CI runs those. To run
+# them before you push, call scripts/verify --changed yourself.
+# Turn the hooks on once per clone:
+#
+#     git config core.hooksPath .githooks
+set -euo pipefail
+SEPTENA_VERIFY_HEAVY=0 exec "$(git rev-parse --show-toplevel)/scripts/verify" --changed

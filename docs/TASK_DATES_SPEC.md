@@ -1,3 +1,11 @@
+---
+verified: 2026-11-27
+owns:
+  - registry/conformance/task-dates.json
+  - backend/test/conformance.test.ts
+  - backend/src/shadow/writes.ts
+---
+
 # Task dates spec
 
 **Status:** accepted (2026-11-23) · **ADR:** [0027](adr/0027-task-date-rules-are-core-actions.md),

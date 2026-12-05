@@ -1,3 +1,11 @@
+---
+verified: 2026-11-30
+owns:
+  - SeptenaCore/Import
+  - Septena/Shell/Tasks/ImportFlowView.swift
+  - registry/import-sources.json
+---
+
 # Moving in: one import engine with source adapters
 
 Status: **building** (I0 landed 2026-11-21, I1 2026-11-22, Todoist half of I4 2026-11-30)

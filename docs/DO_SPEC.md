@@ -1,3 +1,13 @@
+---
+verified: 2026-11-25
+owns:
+  - registry/entities.json
+  - core/crates/septena-core
+  - registry/conformance/do-session.json
+  - registry/rules.json
+  - registry/actions.json
+---
+
 # Do: one task now
 
 Status: building (2026-11-25; D0 to D2 and the float of §4.2 are on `main`. Open: D3 to D8, see §10).

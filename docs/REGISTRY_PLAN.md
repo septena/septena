@@ -1,3 +1,11 @@
+---
+verified: 2026-11-22
+owns:
+  - registry/l10n/en.json
+  - registry/README.md
+  - scripts/wt-new
+---
+
 # Registry cleanup and localization — plan
 
 **Status:** accepted 2026-11-21. **Decisions:** [ADR 0020](adr/0020-registry-owns-copy-and-translations.md),

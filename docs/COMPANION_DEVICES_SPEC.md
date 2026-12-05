@@ -1,3 +1,9 @@
+---
+verified: 2026-12-01
+owns:
+  - backend/src/api/tasksRest.ts
+---
+
 # Companion devices
 
 Status: building (2026-11-24; CD0, CD1 and CD3 built). Rests on ADR 0034 and ADR 0035 (both accepted 2026-11-25). CD2 and CD4 are for later.

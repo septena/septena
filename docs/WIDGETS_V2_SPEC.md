@@ -1,3 +1,13 @@
+---
+verified: 2026-12-02
+owns:
+  - SeptenaCore/TasksWidgetWire.swift
+  - backend/src/api/tasksRest.ts
+  - backend/src/api/apns.ts
+  - SeptenaCore/WidgetBackendClient.swift
+  - SeptenaCore/WidgetWriteQueue.swift
+---
+
 # Widgets v2: live, configurable, in the design language — spec
 
 **Status:** accepted (2026-12-01). Supersedes `docs/TASK_WIDGETS_SPEC.md`.

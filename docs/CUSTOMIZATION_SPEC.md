@@ -1,3 +1,13 @@
+---
+verified: 2026-11-30
+owns:
+  - registry/tokens.json
+  - registry/settings.json
+  - registry/destinations.json
+  - registry/entities.json
+  - registry/rules.json
+---
+
 # Customization: Generative Canvas Textures & Exotic-Fruit Accents — Spec
 
 **Status:** building ([#196](https://github.com/septena/septena/issues/196))

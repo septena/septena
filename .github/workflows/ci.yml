@@ -64,30 +64,12 @@ jobs:
       - name: Install XcodeGen
         run: command -v xcodegen >/dev/null || brew install xcodegen
 
-      # project.yml is the source of truth — always regenerate, then build from
-      # the fresh project. (We deliberately don't diff-check the committed
-      # .xcodeproj: XcodeGen output isn't byte-stable across versions/runs, so
-      # that check produces false failures. The build steps are the real gate.)
-      - name: Generate project
-        run: xcodegen generate
-
-      # Config/Version.xcconfig is gitignored; Base.xcconfig includes it.
-      - name: Write the version xcconfig
-        run: node vendor/factory/version.mjs --xcconfig Config/Version.xcconfig
-
-      - name: Build Septask (iOS)
-        run: xcodebuild -scheme Septask -destination 'generic/platform=iOS' -configuration Debug $SIGNING build
-
-      - name: Build SeptaskMac (macOS)
-        run: xcodebuild -scheme SeptaskMac -destination 'platform=macOS' -configuration Debug $SIGNING build
-
-      - name: Build SeptaskMacStore (macOS, App Store build)
-        run: xcodebuild -scheme SeptaskMacStore -destination 'platform=macOS' -configuration Debug $SIGNING build
-
-      - name: Build SeptaskWatch (watchOS)
-        run: xcodebuild -scheme SeptaskWatch -destination 'generic/platform=watchOS' -configuration Debug $SIGNING build
-
-      # Hermetic unit tests for pure SeptenaCore logic — standalone macOS bundle,
-      # no host app, runs in well under a second.
-      - name: Test SeptenaCore logic
-        run: xcodebuild test -scheme SeptenaCoreTests -destination 'platform=macOS' $SIGNING
+      # scripts/verify --only apple (#1144) runs, in order: xcodegen generate
+      # (project.yml is the source of truth; the committed .xcodeproj is not
+      # diff-checked because XcodeGen output is not byte-stable), the version
+      # xcconfig (Config/Version.xcconfig is gitignored; Base.xcconfig includes
+      # it), the Septask, SeptaskMac, SeptaskMacStore and SeptaskWatch builds,
+      # and the hermetic SeptenaCore unit tests (a standalone macOS bundle, no
+      # host app). $SIGNING comes from the job env above.
+      - name: Generate, build all schemes, test SeptenaCore
+        run: scripts/verify --only apple

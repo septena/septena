@@ -52,14 +52,11 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
-      - name: Typecheck
-        run: pnpm run typecheck
-
-      - name: Unit & conformance tests
-        run: pnpm test
-
-      - name: Static export build
-        run: pnpm run build
+      # scripts/verify --only web: typecheck, unit and conformance tests,
+      # static export build (#1144). It changes into web/ itself.
+      - name: Typecheck, tests and static export build
+        working-directory: .
+        run: scripts/verify --only web
 
   deploy:
     name: Deploy web.septena.app

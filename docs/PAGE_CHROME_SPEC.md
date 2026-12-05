@@ -1,3 +1,10 @@
+---
+verified: 2026-11-28
+owns:
+  - registry/surfaces.json
+  - Septena/Shell/UI/SeptenaPage.swift
+---
+
 # Page Chrome & Tab Bar — Unified Model
 
 Canonical spec for how the 4 tabs, the page chrome (global / page / add slots),

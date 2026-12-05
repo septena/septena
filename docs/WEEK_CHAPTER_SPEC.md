@@ -1,3 +1,13 @@
+---
+verified: 2026-12-04
+owns:
+  - registry/rules.json
+  - SeptenaCore/TaskFade.swift
+  - web/src/lib/fade.ts
+  - registry/surfaces.json
+  - SeptenaCore/LaunchMigrators.swift
+---
+
 # Week chapters: spec
 
 **Status:** accepted (ADR 0070, 2026-11-30). Details marked *(default)* are

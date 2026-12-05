@@ -1,3 +1,13 @@
+---
+verified: 2026-12-01
+owns:
+  - SeptenaCore/Haptics.swift
+  - registry/tokens.json
+  - Septask/SeptaskKitHaptics.swift
+  - SeptaskWatch/WatchStore.swift
+  - scripts/lint-design.sh
+---
+
 # Haptics
 
 Status: **building** (H1–H4 landed 2026-11-23; H5 open). Rests on no ADR.

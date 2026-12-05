@@ -1,3 +1,13 @@
+---
+verified: 2026-12-02
+owns:
+  - android/core
+  - android/store
+  - android/ui
+  - android/app
+  - scripts/gen-registries.mjs
+---
+
 # Android client spec
 
 **Status:** accepted (2026-11-21), defaults accepted by mz. Replaces the architecture of

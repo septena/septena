@@ -145,6 +145,35 @@ There's no `.env`. Signing and update keys come from the optional
 `Config/Secrets.xcconfig` (gitignored; template `Config/Secrets.example.xcconfig`).
 The app builds fine without it.
 
+## The gate: `scripts/verify`
+
+One entry point for every check (factory `standards/gates.md`, #1144). Hooks,
+agents and CI all call it. A workflow never repeats its steps.
+
+- Turn the hooks on once per clone (a worktree shares the setting):
+  `git config core.hooksPath .githooks`. `pre-commit` keeps the `VERSION` guard
+  and runs `scripts/verify --staged`. `pre-push` runs `scripts/verify --changed`
+  with `SEPTENA_VERIFY_HEAVY=0`, so a push never waits on the Apple or web
+  build. A hook holds no check of its own.
+- `scripts/verify --staged`: gitleaks, lint, changelog format and docs
+  freshness on the staged files. No build.
+- `scripts/verify --changed`: every cheap check; then, if pass 1 is green, the
+  heavy areas that the changed paths reach (backend, web, Apple through
+  `remote-build`). `--list` prints the plan and runs nothing.
+- `scripts/verify`: every area. `scripts/verify --only <area>` runs one part:
+  `lint`, `changelog`, `docs`, `secrets`, `backend`, `web`, `apple`, `android`,
+  `core`. CI jobs call `--only`. On a machine without an Android SDK or Rust,
+  `android` and `core` print "skipped, CI runs it". Never install them.
+- Secrets: `.gitleaks.toml`, with a reason for every allowlist entry. A found
+  secret is a rotation: file an issue for mz with the step.
+- Docs freshness: a doc under `docs/` that describes code has front matter
+  `verified: YYYY-MM-DD` and `owns: [paths]`. A doc is stale when an owned path
+  has a commit after `verified`. Read the doc against the code, then change the
+  doc or move the date. Never move the date without the read. A stale doc
+  warns today. `SEPTENA_DOCS_STRICT=1` makes it fail. Plans, proposals and
+  historical docs carry no front matter. `docs/FEATURE_MAP.md` is generated:
+  never add front matter to it.
+
 ## Versioning & changelog
 
 Full guide: `docs/VERSIONING.md`. The rules that bite:
@@ -162,8 +191,8 @@ Full guide: `docs/VERSIONING.md`. The rules that bite:
   Store validation. `scripts/check-version-wiring.sh` guards this.
 - **Sessions never change the version.** Do not edit `VERSION`, do not write
   `version:` in an update, never tag. Only `scripts/cut-release.sh` changes
-  `VERSION`, in the commit `chore: release X.Y.Z`. Turn on the hook that
-  refuses it: `git config core.hooksPath .githooks` (once per clone).
+  `VERSION`, in the commit `chore: release X.Y.Z`. Turn on the hooks
+  (see "The gate" above): `git config core.hooksPath .githooks` (once per clone).
 - **Release.** `scripts/cut-release.sh` is the one cut: stamp, green check,
   Mac (`scripts/release-macos.sh`, `docs/RELEASING-MAC.md`), Android
   (`docs/RELEASING-ANDROID.md`), TestFlight, under one tag `vX.Y.Z`. It

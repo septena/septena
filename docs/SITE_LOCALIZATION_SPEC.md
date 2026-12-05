@@ -1,3 +1,13 @@
+---
+verified: 2026-11-29
+owns:
+  - Septena/Localizable.xcstrings
+  - registry/l10n
+  - registry/readers-allowlist.json
+  - scripts/registry-cast.mjs
+  - android/app
+---
+
 # Site localization spec: language parity between the app and septena.app
 
 **Status:** accepted (2026-11-28). mz answered §4 on 2026-11-28.

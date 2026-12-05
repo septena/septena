@@ -1,3 +1,12 @@
+---
+verified: 2026-12-05
+owns:
+  - scripts/build.sh
+  - vendor/factory/version.mjs
+  - scripts/cut-release.sh
+  - backend/wrangler.toml
+---
+
 # Production Cutover — Go-to-Prod Checklist
 
 **Goal for this pass:** ship the first **Production** build to TestFlight.

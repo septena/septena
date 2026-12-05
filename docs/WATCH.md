@@ -1,3 +1,12 @@
+---
+verified: 2026-12-01
+owns:
+  - backend/src/api/tasksRest.ts
+  - Septask/WatchBridge.swift
+  - SeptenaCore/TasksWatchWire.swift
+  - SeptaskWidgets/TodayProgressRing.swift
+---
+
 # Septena for Apple Watch
 
 The watch app (`SeptaskWatch` + `SeptaskWatchComplication`, ships as

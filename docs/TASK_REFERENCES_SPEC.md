@@ -1,3 +1,13 @@
+---
+verified: 2026-11-30
+owns:
+  - registry/entities.json
+  - registry/surfaces.json
+  - core/crates/septena-core
+  - backend/src/store/TaskStore.ts
+  - backend/src/shadow/mcp.ts
+---
+
 # Task references — spec
 
 **Status:** building (R0 #386, R1 #387 and the `tasks_create` duplicate check #496 shipped). mz accepted the defaults of #296.

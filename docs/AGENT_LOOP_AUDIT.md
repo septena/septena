@@ -1,3 +1,11 @@
+---
+verified: 2026-11-27
+owns:
+  - backend/test/agentLoop.test.ts
+  - backend/test/agentWake.test.ts
+  - scripts/task-runner-wake.mjs
+---
+
 # Agent comment loop: audit
 
 Status: current, 2026-11-27 (#619). Rules: ADR 0008. Wake transport:

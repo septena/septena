@@ -1,3 +1,13 @@
+---
+verified: 2026-12-03
+owns:
+  - backend/src/shadow/attachments.ts
+  - SeptenaCore/TaskConvo.swift
+  - backend/src/store/turnQuestions.ts
+  - SeptenaCore/TaskBackend/TaskSyncSettings.swift
+  - backend/src/store/columns.ts
+---
+
 # Septena backend — spec
 
 **Status (2026-11-19):** live at `api.septena.app` (Cloudflare account

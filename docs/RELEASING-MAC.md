@@ -1,3 +1,10 @@
+---
+verified: 2026-12-05
+owns:
+  - scripts/cut-release.sh
+  - scripts/release-macos.sh
+---
+
 # Mac releases
 
 The Mac app ships on two channels (ADR 0026):

@@ -1,3 +1,13 @@
+---
+verified: 2026-11-21
+owns:
+  - Septena/Shell
+  - registry/README.md
+  - scripts/gen-registries.mjs
+  - SeptenaCore/Generated/RegistryConstants.swift
+  - Septask/SeptaskSettingsView.swift
+---
+
 # Registry audit: hard-coded structure and copy (2026-11-21)
 
 - Status: audit, no code moved

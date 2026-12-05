@@ -1,3 +1,13 @@
+---
+verified: 2026-12-04
+owns:
+  - backend/src/admin
+  - registry/tokens.json
+  - registry/settings.json
+  - backend/src/admin/metrics.ts
+  - backend/src/admin/accounts.ts
+---
+
 # Admin console spec
 
 - Status: building (ADR 0043, ADR 0058). Phase 1 shipped 2026-11-26.

@@ -1,3 +1,9 @@
+---
+verified: 2026-12-03
+owns:
+  - backend/scripts/account-move.mjs
+---
+
 # Cloudflare account move
 
 **Status:** accepted (2026-11-21). Decision: ADR 0018.

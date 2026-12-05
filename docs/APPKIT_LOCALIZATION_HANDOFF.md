@@ -1,3 +1,10 @@
+---
+verified: 2026-12-02
+owns:
+  - Septena/Localizable.xcstrings
+  - Septena/Shell/Tasks
+---
+
 # Septena AppKit shell — localization handoff
 
 **Done, kept for the method.** Date: 2026-08-08. Scope: wrap every user-facing

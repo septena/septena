@@ -1,3 +1,9 @@
+---
+verified: 2026-12-02
+owns:
+  - scripts/build.sh
+---
+
 # Maker identity & voice
 
 The single source of truth for how Michell ("mz") shows up across Septena — the

@@ -1,3 +1,10 @@
+---
+verified: 2026-11-30
+owns:
+  - registry/rules.json
+  - SeptenaCore/SeptaskSpotlight.swift
+---
+
 # Spotlight and Siri for Septena
 
 Status: building (2026-11-30). Supersedes

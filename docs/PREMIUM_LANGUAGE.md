@@ -1,3 +1,13 @@
+---
+verified: 2026-12-02
+owns:
+  - Septena/Shell/UI/PlanLanguage.swift
+  - android/app/src/main/kotlin/app/septena/android/ui/PlanLanguage.kt
+  - android/app/src/main/kotlin/app/septena/android/ui/HeaderWash.kt
+  - web/src/components/PlanLanguage.tsx
+  - web/src/lib/plans.ts
+---
+
 # The premium language
 
 Status: current (2026-11-27). Owner: mz. Applies to every surface that names a

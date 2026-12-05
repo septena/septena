@@ -1,3 +1,13 @@
+---
+verified: 2026-12-05
+owns:
+  - .github/workflows/android.yml
+  - scripts/android-tester-keystore.sh
+  - scripts/android-release-keystore.sh
+  - .github/workflows/android-release.yml
+  - scripts/check-android-16kb.sh
+---
+
 # Android releases & distribution
 
 Septena Android (`app.septena.android`), published by **CENTAUR LABS OÜ**, ships

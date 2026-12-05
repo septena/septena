@@ -1,3 +1,9 @@
+---
+verified: 2026-11-24
+owns:
+  - reports-worker/wrangler.toml
+---
+
 # Building Your Own Copy
 
 > iCloud-era. The app now syncs with the backend in `backend/` and needs no
