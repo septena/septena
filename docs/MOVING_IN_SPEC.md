@@ -8,7 +8,7 @@ owns:
 
 # Moving in: one import engine with source adapters
 
-Status: **building** (I0 landed 2026-11-21, I1 2026-11-22, Todoist half of I4 2026-11-30, I5 2026-12-05)
+Status: **building** (I0 landed 2026-11-21, I1 2026-11-22, Todoist half of I4 2026-11-30, I5 2026-12-05; I3 Microsoft To Do adapter written 2026-12-05, a beta in the app, not tested against a real account, registry status stays `planned`)
 
 Rests on [ADR 0021](adr/0021-one-import-engine-with-source-adapters.md).
 Issues: #98 (coverage tracker), #99 (engine), #52 (Microsoft To Do), #100
@@ -39,6 +39,9 @@ Code: `SeptenaCore/Import/`.
 | `ImportLegacyThingsLineage.swift` | Reads the pre-engine Things id table once into a `legacy` ledger batch (lineage only, never undone). |
 | `Adapters/ThingsImportSource.swift` | Things database → bundle. |
 | `Adapters/TodoistImportSource.swift` | Todoist API v1 full sync → bundle. |
+| `Adapters/MicrosoftToDoImportSource.swift` | Microsoft To Do (Graph v1.0) → bundle: the adapter, the Graph client (paging, 429 `Retry-After`), the sign-in config. |
+| `Adapters/MicrosoftToDoMapping.swift` | Graph JSON → bundle. Pure. It needs `Models.swift`, so `SeptenaCoreTests` cannot compile it; the app build compiles it. |
+| `Adapters/MicrosoftToDoTime.swift` | Graph `dateTimeTimeZone` and `patternedRecurrence` → Septena times and repeats, plus retry and HTML helpers. Foundation only, tested in `SeptenaCoreTests` against doc-derived fixtures. |
 | `Adapters/TodoistRepeatParser.swift` | Todoist's typed repeat text (`due.string`) → a Septena repeat. Foundation only, tested in `SeptenaCoreTests`. |
 
 UI: `Septena/Shell/Tasks/ImportFlowView.swift` (source picker, preview,
@@ -189,7 +192,7 @@ task the batch did not create. The ledger state becomes `undone`.
 | **I0** | Bundle v1, adapter protocol, catalog, planner, applier, ledger, undo. Things adapter produces a bundle. No UI change. | #99 |
 | I1 | Moving-in UI on the engine: source picker, preview with dispositions, apply with progress, batch list with undo. The Things screen moves onto it; the old Things mapper, apply loop and `ThingsImportMapping` go (their id table is read once into a ledger so earlier imports keep their lineage). | #99 |
 | I2 | Reminders adapter (EventKit): lists, sections, notes, dates, alarms, flags, subtasks, recurrence. Source stays untouched. | #99 |
-| I3 | Microsoft To Do adapter (Graph v1.0, `Tasks.Read`, personal accounts): lists, tasks, steps, notes, due and reminder times, importance, recurrence, linked resources, attachments up to 25 MB. My Day, list groups, manual order and collaborators are `unsupported` and declared. Then the step-by-step section on `septena.app/moving-in/microsoft-to-do`. | #52 |
+| I3 | Microsoft To Do adapter (Graph v1.0, `Tasks.Read`, personal accounts): lists, tasks, steps, notes, due and reminder times, importance, recurrence, linked resources. **Written 2026-12-05 (§8), awaiting a real-account test (#1355).** Attachments, My Day, list groups, manual order and collaborators are `unsupported` and declared. Then the step-by-step section on `septena.app/moving-in/microsoft-to-do`. | #52 |
 | I4 | Todoist (API v1 full sync, personal token: **landed 2026-11-30**, §7) and TickTick (Open API v1) adapters. | #100 |
 | I5 | Re-run a batch to fill fields that became `mapped` (checklists, tags, star). Landed 2026-12-05. | #99 |
 | I6 | Registry fixtures: bundle JSON Schema and planner golden cases in `registry/conformance/import-*.json`, for the TypeScript port the web client needs. | #99, #21 |
@@ -233,3 +236,52 @@ Deleted and archived rows are left out.
 
 The web and Android clients have no import engine yet; the TypeScript and
 Kotlin ports follow I6.
+
+## 8. Microsoft To Do mapping (I3)
+
+Status: written from Microsoft's published Graph v1.0 reference. No real
+account has been read yet, so the registry keeps `microsoft-todo` at
+`planned` (no "beta" status exists). The app opens the import screen for it
+anyway, labelled Beta, in debug builds and in builds that have a client id.
+Real-account fixtures (#1355) replace the doc-derived ones in
+`SeptenaCoreTests/MicrosoftToDoFixtures.swift`.
+
+Sign-in: OAuth 2.0 authorization code with PKCE, a public client, the
+`consumers` authority (personal accounts), scope `Tasks.Read` only, through
+`ASWebAuthenticationSession`. No `offline_access`: the access token lasts for
+one read and is dropped. Septena's server is not involved. The client id comes
+from the build setting `MICROSOFT_IMPORT_CLIENT_ID` (Info.plist key
+`SeptenaMicrosoftImportClientID`). It is not a secret. Empty means "not set
+up": the screen says so and release builds hide the row. The app registration
+needs the redirect URI `septena-msimport://auth` (public client) and the
+delegated `Tasks.Read` permission. The server's web sign-in registration
+(`MICROSOFT_CLIENT_ID` on the Worker) is a confidential web client with an
+https redirect, so it cannot serve this flow unless that URI is added to it.
+
+Reads: `GET /me/todo/lists`, then per list `GET .../tasks?$expand=checklistItems,linkedResources`
+(falls back to one call per task for steps and links when Graph does not
+expand), all followed through `@odata.nextLink` on `graph.microsoft.com` only.
+`429`, `502`, `503` and `504` wait for `Retry-After` and retry. At most four
+requests run at once, the per-mailbox limit.
+
+| Graph | Septena |
+|---|---|
+| Default list (`wellknownListName` `defaultList`) | Not created. Its tasks go to the Inbox. |
+| Other list, shared and "Flagged email" included | A project. |
+| `title`, `body` | Title, notes. HTML bodies become plain text. |
+| `dueDateTime` | Deadline (the day it is owed). |
+| `startDateTime` | Scheduled day. |
+| `reminderDateTime` with `isReminderOn` | Reminder. A zone Foundation knows gives a fixed moment. An unknown zone keeps the clock time, floating, and is declared. |
+| `recurrence` daily, weekly, `absoluteMonthly`, `relativeMonthly` (one weekday) | A repeat, counted from the due date (Graph has no "after completion"). |
+| `recurrence` `absoluteYearly` | A yearly repeat when its month and day are the due date's. |
+| Other recurrence, and any recurrence on a completed task | Imports once, declared. |
+| Recurrence range with an end | The repeat imports without an end, declared. |
+| `importance` high | Starred. |
+| `categories` | Tags. |
+| `status`, `completedDateTime` | Done with the completion time. Waiting on others and deferred import as open, declared. |
+| `checklistItems` | Checklist, in creation order. |
+| `linkedResources` with a web address | A reference (`about`). The rest stays in the original. |
+| `createdDateTime` | Created time. |
+| Attachments | Not imported, counted (`hasAttachments`). |
+| List groups, My Day, manual order | Not exposed by Graph. Declared. Tasks keep the order Graph returns. |
+| Shared-list members, assignees | Not exposed. Declared. |

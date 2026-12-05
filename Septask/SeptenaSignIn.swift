@@ -138,6 +138,11 @@ final class SeptenaOidcBrowser: NSObject, ASWebAuthenticationPresentationContext
   }
 
   func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+    Self.anchor()
+  }
+
+  /// The window a browser sheet attaches to. Also used by the import sign-in.
+  static func anchor() -> ASPresentationAnchor {
     #if os(macOS)
     return NSApp.keyWindow ?? NSApp.mainWindow ?? NSApp.windows.first ?? NSWindow()
     #else
