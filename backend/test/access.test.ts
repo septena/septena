@@ -90,3 +90,71 @@ describe("signing out", () => {
     assert.equal(store.accessSummary(null, null).connections.length, 0);
   });
 });
+
+// #1119: a widget session sits under the device that minted it, and ends
+// with it.
+describe("widget sessions under their device", () => {
+  async function phoneWithWidgets(kind: "widgets" | null, widgetClient: string) {
+    const store = await freshStore();
+    const now = Date.now();
+    store.createSession("h-phone", now + DAY, "sid-phone");
+    store.createSession("h-mac", now + DAY, "sid-mac");
+    store.createSession("h-widgets", now + DAY, "sid-widgets", null, { parentSid: "sid-phone", kind });
+    store.deviceAccess("sid-phone", "septask-ios", null, now);
+    store.deviceAccess("sid-mac", "septask-mac", null, now);
+    store.touchCompanionDevice("sid-widgets", widgetClient, now + 100);
+    return { store, now };
+  }
+
+  it("records the parent at mint and lists the widgets under it", async () => {
+    const { store, now } = await phoneWithWidgets("widgets", "septask-ios-widgets");
+    const s = store.accessSummary("sid-mac", null, now + 200);
+    assert.deepEqual(s.devices.map((d) => d.sid).sort(), ["sid-mac", "sid-phone"], "no row of its own");
+    const phone = s.devices.find((d) => d.sid === "sid-phone");
+    assert.deepEqual(phone?.widgets.map((w) => w.sid), ["sid-widgets"]);
+    assert.equal(phone?.widgets[0].client, "septask-ios-widgets");
+    assert.deepEqual(s.devices.find((d) => d.sid === "sid-mac")?.widgets, []);
+  });
+
+  it("nests a widget client from before the kind field by its client name", async () => {
+    const { store, now } = await phoneWithWidgets(null, "septask-ios-widgets");
+    const s = store.accessSummary("sid-mac", null, now + 200);
+    assert.deepEqual(s.devices.find((d) => d.sid === "sid-phone")?.widgets.map((w) => w.sid), ["sid-widgets"]);
+  });
+
+  it("keeps a watch minted by the phone as its own row", async () => {
+    const { store, now } = await phoneWithWidgets(null, "septask-watch");
+    const s = store.accessSummary("sid-mac", null, now + 200);
+    assert.ok(s.devices.some((d) => d.sid === "sid-widgets"));
+    assert.deepEqual(s.devices.find((d) => d.sid === "sid-phone")?.widgets, []);
+  });
+
+  it("ending the parent ends its widget sessions", async () => {
+    const { store, now } = await phoneWithWidgets("widgets", "septask-ios-widgets");
+    const hashes = store.revokeDevice("sid-phone");
+    assert.deepEqual(hashes.sort(), ["h-phone", "h-widgets"]);
+    assert.equal(store.authorizeSession("sid-widgets", "h-widgets"), null, "the widget token is dead");
+    assert.equal(store.renewSession("h-widgets", "h-widgets2", now + DAY, "sid-widgets").ok, false);
+    assert.deepEqual(store.accessSummary("sid-mac", null, now + 300).devices.map((d) => d.sid), ["sid-mac"]);
+  });
+
+  it("a sign-out with the parent's refresh token ends its widget sessions too", async () => {
+    const { store } = await phoneWithWidgets("widgets", "septask-ios-widgets");
+    store.revokeSession("h-phone", "sid-phone");
+    assert.equal(store.authorizeSession("sid-widgets", "h-widgets"), null);
+  });
+
+  it("signs out the widgets alone and keeps the device", async () => {
+    const { store, now } = await phoneWithWidgets("widgets", "septask-ios-widgets");
+    assert.deepEqual(store.revokeDevice("sid-widgets"), ["h-widgets"]);
+    assert.notEqual(store.authorizeSession("sid-phone", "h-phone"), null, "the phone stays signed in");
+    const phone = store.accessSummary("sid-mac", null, now + 300).devices.find((d) => d.sid === "sid-phone");
+    assert.deepEqual(phone?.widgets, []);
+  });
+
+  it("does not end a watch session when the phone signs out", async () => {
+    const { store } = await phoneWithWidgets(null, "septask-watch");
+    store.revokeDevice("sid-phone");
+    assert.notEqual(store.authorizeSession("sid-widgets", "h-widgets"), null);
+  });
+});

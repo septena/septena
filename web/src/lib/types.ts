@@ -123,6 +123,18 @@ export const zAccessSummary = z.object({
       current: z.boolean().optional(),
       syncing: z.boolean().optional(),
       companion: z.boolean().optional(),
+      // The device's widget sessions (#1119). Each signs out alone with
+      // DELETE /v1/access/devices/:sid; signing out the device ends them.
+      widgets: z
+        .array(
+          z.object({
+            sid: z.string(),
+            client: z.string().nullable().optional(),
+            firstSeen: z.number().optional(),
+            lastSeen: z.number().optional(),
+          }),
+        )
+        .optional(),
     }),
   ),
   deviceLimit: z.number().nullable().optional(),

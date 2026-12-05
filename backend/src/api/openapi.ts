@@ -32,6 +32,7 @@ import {
   zChangesQuery,
   zCreateKeyBody,
   zCreateWebhookBody,
+  zDeviceSessionBody,
   zEntitlementAppleBody,
   zWebCheckoutBody,
   zFamilyId,
@@ -147,7 +148,7 @@ export const ROUTES: RouteDoc[] = [
   { method: "POST", path: "/auth/email/verify", tag: "auth", auth: "none", summary: "Sign in with the emailed code.", body: zEmailVerifyBody, ok: { 200: "A session." } },
   { method: "POST", path: "/auth/device/start", tag: "auth", auth: "none", summary: "Start a device sign-in that a signed-in app approves.", body: zDeviceStartBody, ok: { 200: "The code to show and the poll secret." } },
   { method: "POST", path: "/auth/device/poll", tag: "auth", auth: "none", summary: "Poll a device sign-in.", body: zDevicePollBody, ok: { 200: "Approved: a session.", 202: "Still pending." } },
-  { method: "POST", path: "/auth/device", tag: "auth", auth: "app", summary: "Make a separate session for a companion device.", ok: { 200: "A session." } },
+  { method: "POST", path: "/auth/device", tag: "auth", auth: "app", summary: "Make a separate session for a companion device. `kind: \"widgets\"` marks it as this device's widgets: Devices & Access lists it under this device, and it ends when this device signs out.", body: zDeviceSessionBody, ok: { 200: "A session." } },
   { method: "POST", path: "/auth/google/native", tag: "auth", auth: "none", summary: "Sign in with a Google identity token from the device's own account picker.", body: zGoogleNativeBody, ok: { 200: "A session." } },
   { method: "POST", path: "/auth/oidc/redeem", tag: "auth", auth: "none", summary: "Swap the one-use code from a web sign-in redirect for a session.", body: zOidcRedeemBody, ok: { 200: "A session." } },
   { method: "POST", path: "/auth/link/complete", tag: "auth", auth: "none", summary: "Finish adding a sign-in method to an existing account with the emailed code.", body: zLinkCompleteBody, ok: { 200: "A session." } },
@@ -179,8 +180,8 @@ export const ROUTES: RouteDoc[] = [
   { method: "GET", path: "/attachments/:id", tag: "sync", auth: "app", summary: "Download the bytes of an attachment.", params: { id: zId }, stream: "bytes", ok: { 200: "The file." } },
 
   // ---- account ----
-  { method: "GET", path: "/access", tag: "account", auth: "app", summary: "The devices, agent connections and keys that can reach the account.", ok: { 200: "The access summary." } },
-  { method: "DELETE", path: "/access/devices/:sid", tag: "account", auth: "app", summary: "Sign out another device.", params: { sid: zSid }, ok: { 204: "Signed out." } },
+  { method: "GET", path: "/access", tag: "account", auth: "app", summary: "The devices, agent connections and keys that can reach the account. One row per device: a device's widget sessions are in its `widgets` list.", ok: { 200: "The access summary." } },
+  { method: "DELETE", path: "/access/devices/:sid", tag: "account", auth: "app", summary: "Sign out another device, or one device's widgets (a sid from a `widgets` list). Signing out a device also signs out its widgets.", params: { sid: zSid }, ok: { 204: "Signed out." } },
   { method: "DELETE", path: "/access/connections/:id", tag: "account", auth: "app", summary: "Disconnect an agent.", params: { id: zFamilyId }, ok: { 204: "Disconnected." } },
   { method: "PATCH", path: "/access/connections/:id", tag: "account", auth: "app", summary: "Rename an agent connection.", params: { id: zFamilyId }, body: zRenameConnectionBody, ok: { 204: "Renamed." } },
   { method: "POST", path: "/access/keys", tag: "account", auth: "app", summary: "Make an agent key with read or write access.", body: zCreateKeyBody, ok: { 201: "The key. It is shown once." } },

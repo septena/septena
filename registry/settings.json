@@ -1037,6 +1037,14 @@
         "label": "Unknown device"
       },
       {
+        "id": "widgets",
+        "label": "Widgets"
+      },
+      {
+        "id": "signOutWidgets",
+        "label": "Sign out widgets"
+      },
+      {
         "id": "slotsUsed",
         "label": "{used} of {limit} syncing"
       },

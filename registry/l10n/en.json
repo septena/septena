@@ -5814,6 +5814,12 @@
       "surfaces.webMessages.signOutAndClear.label"
     ]
   },
+  "Sign out widgets": {
+    "text": "Sign out widgets",
+    "paths": [
+      "settings.copy.access_devices.signOutWidgets.label"
+    ]
+  },
   "Sign out {name}?": {
     "text": "Sign out {name}?",
     "placeholders": [
@@ -7223,6 +7229,12 @@
     "text": "Whose turn?",
     "paths": [
       "settings.copy.ai_explainer.turnHeader.label"
+    ]
+  },
+  "Widgets": {
+    "text": "Widgets",
+    "paths": [
+      "settings.copy.access_devices.widgets.label"
     ]
   },
   "With {plan}": {

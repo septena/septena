@@ -125,3 +125,53 @@ describe("companion devices: review", () => {
     assert.equal(store.readTask("r1")!.turns.length, 1);
   });
 });
+
+// #1119: POST /v1/auth/device records the calling session as the parent.
+describe("companion devices: widget session mint", () => {
+  async function mint(body: string | undefined, widgetClient: string) {
+    const { store } = await createTestTaskStore();
+    const env = {
+      API_PUBLIC_URL: "https://api.septena.app",
+      ENTITLEMENT_ENFORCE: "false",
+      SESSION_SIGNING_KEY: btoa(String.fromCharCode(...new Uint8Array(32).fill(7))),
+      STATE: kv(), TOKENS: kv(), CLIENTS: kv(),
+      TASK_STORE: { idFromName: (name: string) => name, get: () => store },
+      ATTACHMENTS: {},
+    } as never;
+    const phone = await issueSession(env, "u_widget_mint_test_1234567890");
+    const phoneSid = JSON.parse(atob(phone.accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sid as string;
+    const res = await api.request("https://api.septena.app/auth/device", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${phone.accessToken}`, "Content-Type": "application/json", "X-Septena-Client": "septask-ios" },
+      body,
+    }, env);
+    const status = res.status;
+    if (status !== 200) return { status, store, phoneSid, childSid: null };
+    const child = await res.json() as { accessToken: string };
+    const childSid = JSON.parse(atob(child.accessToken.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).sid as string;
+    store.deviceAccess(phoneSid, "septask-ios", null);
+    store.touchCompanionDevice(childSid, widgetClient);
+    return { status, store, phoneSid, childSid };
+  }
+
+  it("records the parent with kind widgets and nests the session", async () => {
+    const { status, store, phoneSid, childSid } = await mint(JSON.stringify({ kind: "widgets" }), "septask-ios");
+    assert.equal(status, 200);
+    const s = store.accessSummary(null, null);
+    assert.deepEqual(s.devices.map((d) => d.sid), [phoneSid]);
+    assert.deepEqual(s.devices[0].widgets.map((w) => w.sid), [childSid]);
+  });
+
+  it("accepts the empty body of older apps", async () => {
+    for (const body of [undefined, "{}"]) {
+      const { status, store, phoneSid } = await mint(body, "septask-ios-widgets");
+      assert.equal(status, 200);
+      assert.equal(store.accessSummary(null, null).devices.find((d) => d.sid === phoneSid)?.widgets.length, 1);
+    }
+  });
+
+  it("refuses an unknown kind", async () => {
+    const { status } = await mint(JSON.stringify({ kind: "toaster" }), "septask-ios");
+    assert.equal(status, 400);
+  });
+});

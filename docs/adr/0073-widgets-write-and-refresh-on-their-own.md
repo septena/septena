@@ -37,8 +37,8 @@ It sends no push to Android.
    stores the refresh token in a Keychain item that the app and its
    extensions share (the app group as the access group). Only the extension
    renews it. The app never reads it for its own calls. The session shows in
-   Devices & Access as "<device> widgets" *(default)* and signs out alone.
-   It takes no sync device slot. It gets the companion scope when the scope
+   Devices & Access under the device that minted it, as "Widgets" in that
+   device's row (amended 2026-12-01, see below). It takes no sync device slot. It gets the companion scope when the scope
    is enforced (CD2, #358).
 2. **Write through.** A widget or control write calls a `/v1/tasks` verb
    directly, with an idempotency key. When the call fails (no network, no
@@ -88,3 +88,21 @@ It sends no push to Android.
 
 `docs/WIDGETS_V2_SPEC.md`, `docs/TASK_WIDGETS_SPEC.md` (superseded),
 `docs/COMPANION_DEVICES_SPEC.md`, `backend/src/api/apns.ts`, #358, #535.
+
+## Amendment (2026-12-01, mz decision, #1119)
+
+A widget session has no row of its own in Devices & Access. It shows under
+the device that minted it. This replaces "<device> widgets" in decision 1.
+
+- `POST /v1/auth/device` records the calling session as the parent of the new
+  session. The app sends `{"kind": "widgets"}` for a widget session. A session
+  minted with an empty body counts as widgets when its client name ends in
+  `-widgets`. The watch keeps its own row.
+- `GET /v1/access` lists one row per device. A device's widget sessions are
+  in its `widgets` list. Old apps ignore the new field and show one row per
+  device.
+- Ending the parent session (sign-out, sign-out from another device, a reused
+  token) also ends its widget sessions. A widget session alone signs out with
+  `DELETE /v1/access/devices/:sid`, from the device row's detail.
+- The link lives in the user's Durable Object (`session_parents`), made on the
+  next object start. No D1 migration.

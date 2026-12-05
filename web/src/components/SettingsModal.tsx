@@ -1408,45 +1408,78 @@ export function SettingsModal({
             {(effectiveAccess?.devices ?? []).map((dev) => (
               <div
                 key={dev.sid}
-                className="flex items-center justify-between gap-2 rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-xs"
+                className="rounded-lg border border-[var(--border-subtle)] px-3 py-2 text-xs"
               >
-                <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                  <DeviceMark client={dev.client} />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-[var(--text-primary)]">
-                      {deviceName(dev.client, lang)}
-                      {dev.current && (
-                        <span className="ml-2 rounded bg-[var(--bg-selected)] px-1.5 py-0.5 text-[10px]">
-                          {settingsCopy("access_devices", "currentDevice", lang)}
-                        </span>
-                      )}
-                    </p>
-                    {(dev.lastSeen ?? dev.lastUsedAt) && (
-                      <p className="text-[11px] text-[var(--text-secondary)]">
-                        {settingsCopy(
-                          "access_devices",
-                          dev.syncing === false ? "activeNotSyncing" : "active",
-                          lang,
-                          { time: new Date((dev.lastSeen ?? dev.lastUsedAt)!).toLocaleDateString() },
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                    <DeviceMark client={dev.client} />
+                    <div className="min-w-0 flex-1">
+                      <p className="font-medium text-[var(--text-primary)]">
+                        {deviceName(dev.client, lang)}
+                        {dev.current && (
+                          <span className="ml-2 rounded bg-[var(--bg-selected)] px-1.5 py-0.5 text-[10px]">
+                            {settingsCopy("access_devices", "currentDevice", lang)}
+                          </span>
                         )}
                       </p>
-                    )}
+                      {(dev.lastSeen ?? dev.lastUsedAt) && (
+                        <p className="text-[11px] text-[var(--text-secondary)]">
+                          {settingsCopy(
+                            "access_devices",
+                            dev.syncing === false ? "activeNotSyncing" : "active",
+                            lang,
+                            { time: new Date((dev.lastSeen ?? dev.lastUsedAt)!).toLocaleDateString() },
+                          )}
+                        </p>
+                      )}
+                    </div>
                   </div>
+                  {!dev.current && (
+                    <button
+                      type="button"
+                      disabled={Boolean(planPreview) || dev.sid.startsWith("preview-")}
+                      onClick={async () => {
+                        if (planPreview || dev.sid.startsWith("preview-")) return;
+                        await api.revokeDevice(dev.sid);
+                        void loadAccess();
+                      }}
+                      className="rounded px-2 py-1 text-[var(--overdue-red)] hover:bg-[var(--overdue-red)]/10 disabled:opacity-40"
+                    >
+                      {registryText("Sign out", lang)}
+                    </button>
+                  )}
                 </div>
-                {!dev.current && (
-                  <button
-                    type="button"
-                    disabled={Boolean(planPreview) || dev.sid.startsWith("preview-")}
-                    onClick={async () => {
-                      if (planPreview || dev.sid.startsWith("preview-")) return;
-                      await api.revokeDevice(dev.sid);
-                      void loadAccess();
-                    }}
-                    className="rounded px-2 py-1 text-[var(--overdue-red)] hover:bg-[var(--overdue-red)]/10 disabled:opacity-40"
+                {/* A device's widgets are a part of it, not a row of their own (#1119). */}
+                {(dev.widgets ?? []).map((w) => (
+                  <div
+                    key={w.sid}
+                    className="mt-2 flex items-center justify-between gap-2 border-t border-[var(--border-subtle)] pt-2 pl-[calc(1rem+0.625rem)]"
                   >
-                    {registryText("Sign out", lang)}
-                  </button>
-                )}
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[var(--text-primary)]">{settingsCopy("access_devices", "widgets", lang)}</p>
+                      {w.lastSeen != null && (
+                        <p className="text-[11px] text-[var(--text-secondary)]">
+                          {settingsCopy("access_devices", "active", lang, {
+                            time: new Date(w.lastSeen).toLocaleDateString(),
+                          })}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={settingsCopy("access_devices", "signOutWidgets", lang)}
+                      disabled={Boolean(planPreview) || w.sid.startsWith("preview-")}
+                      onClick={async () => {
+                        if (planPreview || w.sid.startsWith("preview-")) return;
+                        await api.revokeDevice(w.sid);
+                        void loadAccess();
+                      }}
+                      className="rounded px-2 py-1 text-[var(--overdue-red)] hover:bg-[var(--overdue-red)]/10 disabled:opacity-40"
+                    >
+                      {registryText("Sign out", lang)}
+                    </button>
+                  </div>
+                ))}
               </div>
             ))}
             {devicesMoment && (

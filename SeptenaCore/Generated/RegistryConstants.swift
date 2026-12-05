@@ -1230,6 +1230,8 @@ enum RegistrySettings {
     "access_devices.deviceAndroid": RegistryL10n.t("Android"),
     "access_devices.deviceBrowser": RegistryL10n.t("Browser"),
     "access_devices.deviceUnknown": RegistryL10n.t("Unknown device"),
+    "access_devices.widgets": RegistryL10n.t("Widgets"),
+    "access_devices.signOutWidgets": RegistryL10n.t("Sign out widgets"),
     "access_devices.slotsUnlimited": RegistryL10n.t("All devices syncing"),
     "access_devices.addDeviceFreeFooter": RegistryL10n.t("You can sign in on another device at any time. A free account syncs two devices at a time."),
     "access_agents.paused": RegistryL10n.t("Paused"),

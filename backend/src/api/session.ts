@@ -1,6 +1,6 @@
 import type { Env } from "../env.js";
 import { base64url, fromBase64Url, logEvent, randomId, sha256Base64Url } from "../util.js";
-import type { RenewResult, SessionGrant } from "../store/sessions.js";
+import type { CompanionKind, RenewResult, SessionGrant } from "../store/sessions.js";
 import type { RequestCount } from "../limits/requestBudget.js";
 
 // Sessions of the task backend (docs/SEPTENA_BACKEND.md §10, ADR 0040), for
@@ -179,10 +179,16 @@ async function issued(env: Env, userId: string, sid: string, refresh: MintedRefr
   return { accessToken: await signAccessToken(env, userId, sid, refresh.hash), refreshToken: refresh.token, expiresIn: ACCESS_TTL_S, userId };
 }
 
-export async function issueSession(env: Env, userId: string, refreshTtlSeconds = REFRESH_TTL_S): Promise<IssuedSession> {
+/// `companionOf`: the session that mints a companion session (#1119).
+export async function issueSession(
+  env: Env,
+  userId: string,
+  refreshTtlSeconds = REFRESH_TTL_S,
+  companionOf: { parentSid: string; kind: CompanionKind | null } | null = null,
+): Promise<IssuedSession> {
   const sid = crypto.randomUUID();
   const refresh = await mintAppRefresh(env, userId, sid, refreshTtlSeconds);
-  await storeFor(env, userId).createSession(refresh.hash, refresh.expiresAt, sid);
+  await storeFor(env, userId).createSession(refresh.hash, refresh.expiresAt, sid, null, companionOf);
   return issued(env, userId, sid, refresh);
 }
 
