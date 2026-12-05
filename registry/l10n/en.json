@@ -17,6 +17,12 @@
       "widgets.copy.more"
     ]
   },
+  "1 change sent": {
+    "text": "1 change sent",
+    "paths": [
+      "surfaces.desktopSync.sentOne.label"
+    ]
+  },
   "1 change was not sent yet and will be lost.": {
     "text": "1 change was not sent yet and will be lost.",
     "paths": [
@@ -2381,6 +2387,18 @@
       "actions.menuBar.go.title"
     ]
   },
+  "Go Offline": {
+    "text": "Go Offline",
+    "paths": [
+      "surfaces.desktopSync.goOffline.label"
+    ]
+  },
+  "Go Online": {
+    "text": "Go Online",
+    "paths": [
+      "surfaces.desktopSync.goOnline.label"
+    ]
+  },
   "Got It Back": {
     "text": "Got It Back",
     "paths": [
@@ -3621,6 +3639,12 @@
       "surfaces.prompts.items.changeNotSaved.message"
     ]
   },
+  "Online": {
+    "text": "Online",
+    "paths": [
+      "surfaces.desktopSync.online.label"
+    ]
+  },
   "Only This Task": {
     "text": "Only This Task",
     "paths": [
@@ -4487,6 +4511,12 @@
     "text": "Save Notes",
     "paths": [
       "actions.actions.place.saveNotes.title"
+    ]
+  },
+  "Saved on this device": {
+    "text": "Saved on this device",
+    "paths": [
+      "surfaces.desktopSync.savedOnDevice.label"
     ]
   },
   "Scan Code": {
@@ -6933,6 +6963,15 @@
     ],
     "paths": [
       "surfaces.prompts.countPhrases.agents.label"
+    ]
+  },
+  "{count} changes sent": {
+    "text": "{count} changes sent",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.desktopSync.sentOther.label"
     ]
   },
   "{count} changes were not sent yet and will be lost.": {

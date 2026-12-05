@@ -91,6 +91,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.IOException
 import java.nio.file.Files
 import java.util.Locale
 
@@ -106,7 +107,7 @@ fun main() {
                 var findRequests by remember { mutableStateOf(0) }
                 Window(
                     onCloseRequest = { if (!busy) exitApplication() },
-                    title = "Septena Spike",
+                    title = "Septena",
                     onPreviewKeyEvent = { event ->
                         if (!busy && event.opensQuickFind()) {
                             findRequests++
@@ -305,7 +306,9 @@ private fun DesktopTasks(
     var editingTask by remember { mutableStateOf<Pair<TaskRecord, DesktopConversation>?>(null) }
     var movingTask by remember { mutableStateOf<String?>(null) }
     var quickFind by remember { mutableStateOf<QuickFindSearch?>(null) }
-    var status by remember { mutableStateOf("Loading fixture") }
+    // The sync line reads the registry (surfaces.json `desktopSync`, settings `syncStatus`, #1222).
+    val savedStatus = localized("Saved on this device", languageTag)
+    var status by remember { mutableStateOf(localized("Syncing…", languageTag)) }
     var error by remember { mutableStateOf<String?>(null) }
     var online by remember { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
@@ -342,7 +345,7 @@ private fun DesktopTasks(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                error = failure.message ?: localized("Could not save changes.", languageTag)
+                error = failureText(failure, languageTag)
             } finally {
                 busy = false
                 onBusyChange(false)
@@ -357,9 +360,9 @@ private fun DesktopTasks(
 
     fun openTask(id: String, hit: QuickFindTarget.Task? = null) {
         work({
-            checkNotNull(workspace.task(id)?.takeIf { it.deletedAt == null }) {
-                localized("Task is no longer available.", languageTag)
-            }.asTaskRecord() to workspace.conversation(id)
+            val task = workspace.task(id)?.takeIf { it.deletedAt == null }
+                ?: throw ShownFailure(localized("Task is no longer available.", languageTag))
+            task.asTaskRecord() to workspace.conversation(id)
         }, refresh = false) { selected ->
             hit?.let { target -> quickFindTaskLocation(target, selected.first, lists)?.let { destination = it } }
             editingTask = selected
@@ -372,7 +375,7 @@ private fun DesktopTasks(
     }
 
     LaunchedEffect(Unit) {
-        work({ workspace.sync() }) { status = "Fixture connected" }
+        work({ workspace.sync() }) { status = localized("Synced", languageTag) }
     }
     // Switching lists ends every leave at once (spec §5.4).
     LaunchedEffect(destination) { leaveStore.clearAll() }
@@ -493,14 +496,14 @@ private fun DesktopTasks(
                     online = !online
                     transport.online = online
                     error = null
-                    status = if (online) "Fixture online" else "Fixture offline"
-                }) { Text(if (online) "Go offline" else "Go online") }
+                    status = localized(if (online) "Online" else "Offline", languageTag)
+                }) { Text(localized(if (online) "Go Offline" else "Go Online", languageTag)) }
                 TextButton(enabled = !busy, onClick = {
-                    work({ workspace.sync() }) { status = "Writes sent: ${it.pushedOperations}" }
-                }) { Text("Sync") }
+                    work({ workspace.sync() }) { status = sentStatus(it.pushedOperations, languageTag) }
+                }) { Text(localized("Sync", languageTag)) }
                 TextButton(enabled = !busy && undo.canUndo, onClick = {
                     work({ workspace.undo() }) { changed ->
-                        if (changed) status = "Undo saved to the outbox"
+                        if (changed) status = savedStatus
                     }
                 }) { Text(actionTitle(RegistryActionIds.APP_UNDO, languageTag)) }
             }
@@ -542,12 +545,12 @@ private fun DesktopTasks(
                     if (leaveStore.isSettling(id)) {
                         // A second tap during the settle keeps the row (DesignSpec §9).
                         leaveStore.cancel(id)
-                        work({ workspace.reopen(id) }) { status = "Task saved to the outbox" }
+                        work({ workspace.reopen(id) }) { status = savedStatus }
                     } else {
                         work({
                             if (!workspace.isChecklistRow(id)) leaveStore.settle(id)
-                            checkNotNull(workspace.complete(id)) { localized("Task is no longer available.", languageTag) }
-                        }) { status = "Task saved to the outbox" }
+                            workspace.complete(id) ?: throw ShownFailure(localized("Task is no longer available.", languageTag))
+                        }) { status = savedStatus }
                     }
                 },
                 onOpenTask = { id -> openTask(id) },
@@ -593,7 +596,7 @@ private fun DesktopTasks(
             work({ edit.save(value) }) { next ->
                 if (next != null) destination = next
                 editor = null
-                status = "Saved to the outbox"
+                status = savedStatus
             }
         }
     }
@@ -616,7 +619,7 @@ private fun DesktopTasks(
                 updated to workspace.conversation(task.id)
             }) { updated ->
                 editingTask = updated
-                status = "Task saved to the outbox"
+                status = savedStatus
                 done()
             }
         }
@@ -626,7 +629,7 @@ private fun DesktopTasks(
             leaveStore.noteLocal(listOf(id))
             work({ workspace.move(id, target) }) {
                 movingTask = null
-                status = "Task saved to the outbox"
+                status = savedStatus
             }
         }
     }
@@ -741,6 +744,23 @@ private fun actionTitle(id: String, languageTag: String): String =
 
 private fun localized(label: String, languageTag: String): String =
     RegistryCatalog.localizedString(label, languageTag) ?: label
+
+/** A failure whose message is already registry text in the person's language. */
+private class ShownFailure(message: String) : IllegalStateException(message)
+
+/** The error line for a failed change: registry text only, never a raw exception message (#1222). */
+private fun failureText(failure: Exception, languageTag: String): String = when (failure) {
+    is ShownFailure -> failure.message.orEmpty()
+    is IOException -> localized("Can't reach Septena. Check your connection and try again.", languageTag)
+    else -> localized("Could not save changes.", languageTag)
+}
+
+/** The sync line after a manual sync (surfaces.json `desktopSync.sentOne` and `sentOther`). */
+private fun sentStatus(count: Int, languageTag: String): String = when (count) {
+    0 -> localized("Synced", languageTag)
+    1 -> localized("1 change sent", languageTag)
+    else -> localized("{count} changes sent", languageTag).replace("{count}", count.toString())
+}
 
 /** The Checked group title (registry `checklistProjects.checked`). */
 private fun checklistChecked(languageTag: String): String {

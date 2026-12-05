@@ -886,5 +886,14 @@
   "Delete from Reminders": "Eliminar de Recordatorios",
   "Delete this reminder?": "¿Eliminar este recordatorio?",
   "This removes it from Apple Reminders. You can’t undo this.": "Se quitará de Recordatorios de Apple. No se puede deshacer.",
-  "Reminder ignored": "Recordatorio ignorado"
+  "Reminder ignored": "Recordatorio ignorado",
+  "Online": "Conectado",
+  "Go Offline": "Desconectar",
+  "Go Online": "Conectar",
+  "Saved on this device": "Guardado en este dispositivo",
+  "1 change sent": "1 cambio enviado",
+  "{count} changes sent": "{count} cambios enviados",
+  "Could not save changes.": "No se pudieron guardar los cambios.",
+  "Can't reach Septena. Check your connection and try again.": "No se puede conectar con Septena. Revisa tu conexión e inténtalo de nuevo.",
+  "Task is no longer available.": "La tarea ya no está disponible."
 }

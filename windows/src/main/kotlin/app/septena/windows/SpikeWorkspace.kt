@@ -129,6 +129,7 @@ internal class SpikeWorkspace(
      * carries `answers` when the question has `questions`, and the legacy `chosen` and `otherText`.
      */
     private suspend fun answer(id: String, current: DesktopConversation, sequence: Long, answers: List<AgentAnswer>) {
+        // These messages are diagnostics. The window shows registry text instead (failureText in Main.kt, #1222).
         val question = checkNotNull(current.question()) { "This question has already been answered." }
         require(question.sequence == sequence) { "The agent has asked a different question." }
         val asked = AgentQuestions.questions(question.fields)

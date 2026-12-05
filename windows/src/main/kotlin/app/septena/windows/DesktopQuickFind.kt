@@ -88,7 +88,8 @@ internal fun DesktopQuickFind(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: Exception) {
-            FindResponse(request, error = failure.message ?: (RegistryCatalog.localizedString("Error", languageTag) ?: "Error"))
+            // Registry text only, never a raw exception message (#1222).
+            FindResponse(request, error = RegistryCatalog.localizedString("Error", languageTag).orEmpty())
         }
     }
     LaunchedEffect(hits, selected) {
