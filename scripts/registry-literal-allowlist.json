@@ -540,6 +540,132 @@
       "literal": "Settings",
       "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
       "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/UI/KeyboardShortcutsView.swift",
+      "literal": "Navigation",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/UI/KeyboardShortcutsView.swift",
+      "literal": "Move selection",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/UI/KeyboardShortcutsView.swift",
+      "literal": "Open / edit",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/Tasks/RemindersInboxSection.swift",
+      "literal": "Importing…",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "Has notes",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskA11y.swift",
+      "literal": "On Today",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskComponents.swift",
+      "literal": "Cancelled",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskFadeSweepSheet.swift",
+      "literal": "Choose Keep for anything you still need. The rest move to your Logbook as let go, never deleted.",
+      "reason": "Same text as surfaces.json fadeSweep, which #1224 now collects for translation. The Apple sheet still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskFadeSweepSheet.swift",
+      "literal": "You kept everything.",
+      "reason": "Same text as surfaces.json fadeSweep, which #1224 now collects for translation. The Apple sheet still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskFadeSweepSheet.swift",
+      "literal": "No faded tasks to check.",
+      "reason": "Same text as surfaces.json fadeSweep, which #1224 now collects for translation. The Apple sheet still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskFadeSweepSheet.swift",
+      "literal": "Kept tasks are back in their lists.",
+      "reason": "Same text as surfaces.json fadeSweep, which #1224 now collects for translation. The Apple sheet still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskFadeSweepSheet.swift",
+      "literal": "Let the rest go",
+      "reason": "Same text as surfaces.json fadeSweep, which #1224 now collects for translation. The Apple sheet still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Daily",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Weekly",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Monthly",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskPickerSheets.swift",
+      "literal": "Yearly",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septena/Shell/Tasks/TaskSkeletonRows.swift",
+      "literal": "Task title",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septask/SeptaskKitHistory.swift",
+      "literal": "Loading…",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septask/SeptaskKitInspector.swift",
+      "literal": "No repeat",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septask/SeptaskKitTaskList.swift",
+      "literal": "Cancelled",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
+    },
+    {
+      "file": "Septask/SeptaskKitTaskList.swift",
+      "literal": "Importing…",
+      "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
+      "issue": "#946"
     }
   ]
 }

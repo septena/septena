@@ -149,7 +149,7 @@ object FadeSweepRules {
             parts += fmt.replace("{days}", days.toString())
         }
         parts += if (!scheduled.isNullOrBlank()) {
-            fadeSweepText("pastDate", languageTag).ifBlank { "Past date" }
+            fadeSweepText("pastDate", languageTag)
         } else {
             fadeSweepText("noDate", languageTag)
         }

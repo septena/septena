@@ -128,13 +128,13 @@ export function QuickAddModal({
       >
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-4 py-3">
           <span className="text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
-            Quick Add
+            {registryText("Quick Add", lang)}
           </span>
           <button
             type="button"
             onClick={onClose}
             className="rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-            aria-label="Close quick add"
+            aria-label={registryText("Close", lang)}
           >
             <X className="h-4 w-4" />
           </button>
@@ -146,7 +146,7 @@ export function QuickAddModal({
             type="text"
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="New task title"
+            placeholder={registryText("Task title", lang)}
             className="w-full bg-transparent text-base font-medium text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
           />
 
@@ -165,7 +165,7 @@ export function QuickAddModal({
                 type="text"
                 value={referenceUrl}
                 onChange={(e) => setReferenceUrl(e.target.value)}
-                placeholder="Reference link"
+                placeholder={registryText("Paste a link", lang)}
                 className="min-w-0 flex-1 bg-transparent text-[var(--text-primary)] outline-none"
               />
               <button
@@ -195,7 +195,7 @@ export function QuickAddModal({
                 className="h-3.5 w-3.5"
                 style={today ? { color: "var(--today-gold)" } : undefined}
               />
-              Today
+              {registryText("Today", lang)}
             </button>
 
             <DateBoardButton
@@ -232,7 +232,7 @@ export function QuickAddModal({
                 onChange={(e) => setMoveValue(e.target.value)}
                 className="bg-transparent text-[var(--text-primary)] outline-none"
               >
-                <option value="inbox">Inbox (top of Today)</option>
+                <option value="inbox">{registryText("Inbox (top of Today)", lang)}</option>
                 {areas.map((a) => (
                   <option key={a.id} value={`area:${a.id}`}>
                     {a.emoji ? `${a.emoji} ` : ""}{a.title}
@@ -267,8 +267,8 @@ export function QuickAddModal({
         <div className="flex items-center justify-between border-t border-[var(--border-subtle)] px-4 py-3 text-xs">
           <span className="text-[var(--text-secondary)]">
             {moveValue === "inbox" && !today && !scheduled
-              ? "Lands in Inbox at the top of Today"
-              : "Press ⌘Return to add"}
+              ? registryText("Lands in Inbox at the top of Today", lang)
+              : registryText("Press {shortcut} to add", lang, { shortcut: "⌘Return" })}
           </span>
           <div className="flex items-center gap-2">
             <button
@@ -276,7 +276,7 @@ export function QuickAddModal({
               onClick={onClose}
               className="rounded-lg bg-[var(--bg-hover)] px-3 py-1.5 font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
             >
-              Cancel
+              {registryText("Cancel", lang)}
             </button>
             <button
               type="submit"
@@ -284,7 +284,7 @@ export function QuickAddModal({
               className="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 font-medium disabled:opacity-40"
               style={{ color: "var(--accent-check)" }}
             >
-              Add
+              {registryText("Add", lang)}
             </button>
           </div>
         </div>

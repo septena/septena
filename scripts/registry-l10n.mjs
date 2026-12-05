@@ -97,7 +97,10 @@ function collectFile(fileId, json) {
       const rhythmCopy = (p === "surfaces.logbookRhythm" || p.startsWith("surfaces.logbookRhythm."))
         && !p.startsWith("surfaces.logbookRhythm.marks") && typeof v === "string"
         && !["id", "featureId", "description"].includes(k);
-      if ((fields.has(k) || checklistCopy || reflectionCopy || rhythmCopy) && !SKIP_PATHS.some((re) => re.test(here))) {
+      // The weekly fade sweep sheet (#1224): every string but its ids. Web and
+      // Android read these fields by name, so they need their translations.
+      const fadeSweepCopy = p === "surfaces.fadeSweep" && typeof v === "string" && !["id", "featureId"].includes(k);
+      if ((fields.has(k) || checklistCopy || reflectionCopy || rhythmCopy || fadeSweepCopy)&& !SKIP_PATHS.some((re) => re.test(here))) {
         const key = node.l10nKeys?.[k];
         if (typeof v === "string") {
           out.push({ key: key ?? v, english: v, path: here });
