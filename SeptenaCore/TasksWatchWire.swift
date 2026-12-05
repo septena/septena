@@ -24,12 +24,19 @@ struct WatchTask: Codable, Identifiable, Equatable, Hashable, Sendable {
   var inbox: Bool?
   var repeats: Bool?
   var starred: Bool?
+  /// On Today (a pin, or a date that has arrived): the sun in the box on any
+  /// list but Today (`taskRow.box.today`).
+  var onToday: Bool?
+  /// An agent proposal in the Inbox band: the dashed box (`taskRow.box.proposal`).
+  var proposal: Bool?
   var daysOnToday: Int?
   var checklistCount: Int?
   var checklistDoneCount: Int?
 
   var isInbox: Bool { inbox == true }
   var isRepeating: Bool { repeats == true }
+  var isOnToday: Bool { onToday == true }
+  var isProposal: Bool { proposal == true }
   /// Where the row lives, for the meta line: project beats area.
   var container: String? { project ?? area }
 

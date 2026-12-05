@@ -10,7 +10,8 @@
     "widgets": ["SeptaskWidgets/SeptaskTasksWidgetViews.swift", "SeptaskWidgets/WidgetStyle.swift"]
   },
   "gaps": [
-    { "platform": "watch", "ids": ["taskRow.box.open", "taskRow.box.proposal", "taskRow.box.done", "taskRow.box.unread", "taskRow.box.today", "taskRow.box.faded"], "issue": "https://github.com/septena/septena/issues/1090" },
+    { "platform": "watch", "ids": ["taskRow.box.unread"], "notApplicable": "The watch wire carries no read state, so a row has no unread-context dot." },
+    { "platform": "watch", "ids": ["taskRow.box.faded"], "notApplicable": "The watch has no Faded list, so a row is never faded." },
     { "platform": "widgets", "ids": ["taskRow.box.unread"], "notApplicable": "The widget snapshot carries no read state, so a row has no unread-context dot." }
   ],
   "retired": [

@@ -590,8 +590,10 @@ targets:
           - "**/*.entitlements"
       # The watch wire (docs/WATCH.md). Foundation only: the watch is a thin
       # client of the backend's /v1/tasks views and compiles no task model.
+      # The registry constants draw the row (`taskRow`, ADR 0068), like the widgets.
       - path: SeptenaCore/TasksWatchWire.swift
       - path: SeptenaCore/OverdueRed.swift
+      - path: SeptenaCore/Generated/RegistryConstants.swift
       - path: Septena/Localizable.xcstrings
     dependencies:
       - target: SeptaskWatchComplication
