@@ -5810,6 +5810,10 @@ struct TaskListView: View {
                         // rows keep the selection fill.
                         isSelected: isExpanded ? false : selection.contains(task.id),
                         isEditing: isExpanded)
+        // The leave exit plays on the whole card slice, card included, before
+        // the row leaves the rows (docs/TASK_LEAVE_MOTION_SPEC.md §9).
+        .taskLeaveExitInPlace(model.leave.entry(for: task.id),
+                              trailingSign: layoutDirection == .rightToLeft ? -1 : 1)
         // After the chrome, so the iOS lift preview includes the card
         // background, clipped to this row's slice of the card.
         .taskCardContextMenu(position) { taskContextMenu(for: task) }

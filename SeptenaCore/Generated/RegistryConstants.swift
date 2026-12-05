@@ -641,6 +641,8 @@ enum RegistryTokens {
     static let dissolveMs: Int = 700
     static let batchCap: Int = 4
     static let liftScale: Double = 0.96
+    /// The share of the exit that plays on the row before the list collapses its slot.
+    static let collapseOverlap: Double = 0.6
   }
   /// Remote moments (`motion.remoteMoment`, docs/HAPTICS_SPEC.md §3.1): the corner dot pop of an agent reply and the hand-back slide into Review.
   enum RemoteMomentMotion {

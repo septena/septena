@@ -350,6 +350,39 @@ struct TaskListRowExit: Transition {
   }
 }
 
+/// The leave exit drawn on the pinned row while it is still in the list
+/// (`LeaveStore.Entry.leaving`): forward and back slide `slideDistance`
+/// toward their edge, lift scales to `liftScale`, and every one of them
+/// fades. The row then leaves the rows already invisible, so the list only
+/// collapses the slot. `trailingSign` is +1 left-to-right, -1 right-to-left.
+struct TaskLeaveExitInPlace: ViewModifier {
+  let entry: LeaveStore.Entry?
+  var trailingSign: CGFloat = 1
+
+  func body(content: Content) -> some View {
+    let leaving = entry?.leaving == true
+    let exit = entry?.leave.exit
+    content
+      .scaleEffect(leaving && exit == .lift ? TaskLeaveTiming.liftScale : 1)
+      .offset(x: leaving ? slide(exit) : 0)
+      .opacity(leaving ? 0 : 1)
+  }
+
+  private func slide(_ exit: TaskLeaveExit?) -> CGFloat {
+    switch exit {
+    case .some(.forward): return TaskLeaveTiming.slideDistance * trailingSign
+    case .some(.back): return -TaskLeaveTiming.slideDistance * trailingSign
+    default: return 0
+    }
+  }
+}
+
+extension View {
+  func taskLeaveExitInPlace(_ entry: LeaveStore.Entry?, trailingSign: CGFloat) -> some View {
+    modifier(TaskLeaveExitInPlace(entry: entry, trailingSign: trailingSign))
+  }
+}
+
 /// How a Review row an agent handed back arrives in Finished work
 /// (`motion.remoteMoment`, docs/HAPTICS_SPEC.md §3.1): it slides in from the
 /// leading edge by `handBackDistance` and fades in. Other rows, and every row
