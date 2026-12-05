@@ -111,10 +111,12 @@ class AuthHttpException(val statusCode: Int, val responseBody: String) : IOExcep
 class SeptenaAuthClient(
     private val clientVersion: String,
     private val baseUrl: String = JsonHttp.DEFAULT_BASE_URL,
+    /** The calling shell's client label; the desktop hosts pass their own (`DesktopHost.identity`). */
+    private val identity: ClientIdentity = ClientIdentity.ANDROID,
 ) {
     /** The sign-in methods this server has turned on, with web/native capability flags (ADR 0047). */
     suspend fun signInMethodEntries(): List<AuthMethodEntry> {
-        val response = JsonHttp.send(baseUrl, "/v1/auth/methods", "GET", null, clientVersion)
+        val response = JsonHttp.send(baseUrl, "/v1/auth/methods", "GET", null, clientVersion, identity = identity)
         if (response.statusCode != 200) throw AuthHttpException(response.statusCode, response.body)
         val methods = parseObject(response.body)["methods"] as? JsonValue.ArrayValue
             ?: error("Methods response is missing methods")
@@ -274,7 +276,7 @@ class SeptenaAuthClient(
     }
 
     private suspend fun post(path: String, body: JsonValue.ObjectValue): HttpResponse =
-        JsonHttp.send(baseUrl, path, "POST", body.canonicalJson(), clientVersion)
+        JsonHttp.send(baseUrl, path, "POST", body.canonicalJson(), clientVersion, identity = identity)
 
     private fun parseSession(body: String): SessionTokens {
         val json = parseObject(body)

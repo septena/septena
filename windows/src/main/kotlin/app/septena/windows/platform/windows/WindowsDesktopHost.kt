@@ -6,6 +6,7 @@ import app.septena.windows.platform.ClientIdentity
 import app.septena.windows.platform.DesktopPaths
 import app.septena.windows.platform.SecretVault
 import app.septena.windows.platform.AwtSystemBridge
+import app.septena.windows.platform.SystemBridge
 import com.sun.jna.Memory
 import com.sun.jna.Native
 import com.sun.jna.Pointer
@@ -29,7 +30,7 @@ internal object WindowsDesktopHost {
             },
             vault = DpapiSecretVault(),
             identity = ClientIdentity(RegistryPlatformIds.WINDOWS, "septena-windows", "Septena Windows"),
-            system = AwtSystemBridge,
+            system = WindowsSystemBridge,
         )
     }
 
@@ -80,6 +81,39 @@ internal class DpapiSecretVault : SecretVault {
 }
 
 private const val CRYPTPROTECT_UI_FORBIDDEN = 0x1
+
+/**
+ * Windows' side of [SystemBridge]. `openExternalUrl` is the shared desktop call; the URL protocol
+ * is this platform's own registry (`HKCU\Software\Classes\<scheme>`), written for the current user
+ * so it needs no administrator rights.
+ */
+internal object WindowsSystemBridge : SystemBridge {
+    override fun openExternalUrl(url: String) = AwtSystemBridge.openExternalUrl(url)
+
+    override fun registerAppUrlScheme(scheme: String): Boolean {
+        if (!SCHEME.matches(scheme)) return false
+        val executable = ProcessHandle.current().info().command().orElse(null) ?: return false
+        // A developer run (`gradle run`) starts a JVM, not the packaged launcher: there is no
+        // executable to hand the browser, so nothing is registered.
+        val name = Path.of(executable).fileName.toString().lowercase()
+        if (name.startsWith("java")) return false
+        val command = "\"$executable\" \"%1\""
+        return listOf(
+            listOf("add", "HKCU\\Software\\Classes\\$scheme", "/ve", "/t", "REG_SZ", "/d", "URL:Septena", "/f"),
+            listOf("add", "HKCU\\Software\\Classes\\$scheme", "/v", "URL Protocol", "/t", "REG_SZ", "/d", "", "/f"),
+            listOf("add", "HKCU\\Software\\Classes\\$scheme\\shell\\open\\command", "/ve", "/t", "REG_SZ", "/d", command, "/f"),
+        ).all { arguments ->
+            runCatching {
+                ProcessBuilder(listOf("reg.exe") + arguments)
+                    .redirectErrorStream(true)
+                    .start()
+                    .waitFor() == 0
+            }.getOrDefault(false)
+        }
+    }
+
+    private val SCHEME = Regex("^[a-z]{2,20}$")
+}
 
 internal interface Crypt32 : StdCallLibrary {
     fun CryptProtectData(input: DataBlob, description: WString?, entropy: DataBlob?, reserved: Pointer?, prompt: Pointer?, flags: Int, output: DataBlob): Boolean

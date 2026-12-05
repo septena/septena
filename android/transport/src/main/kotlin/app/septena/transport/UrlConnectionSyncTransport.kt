@@ -38,6 +38,8 @@ class UrlConnectionSyncTransport(
     private val clientVersion: String,
     private val baseUrl: String = DEFAULT_BASE_URL,
     private val executor: ExecutorService = JsonHttp.executor,
+    /** The calling shell's client label; the desktop hosts pass their own (`DesktopHost.identity`). */
+    private val identity: ClientIdentity = ClientIdentity.ANDROID,
 ) : SyncTransport {
     override suspend fun push(operations: List<SyncOperation>): SyncPushResponse {
         val body = SyncWireCodec.encodePushBody(operations)
@@ -98,7 +100,7 @@ class UrlConnectionSyncTransport(
     }
 
     private suspend fun perform(path: String, method: String, body: String?, token: String): HttpResponse =
-        JsonHttp.send(baseUrl, path, method, body, clientVersion, bearer = token, pool = executor)
+        JsonHttp.send(baseUrl, path, method, body, clientVersion, bearer = token, pool = executor, identity = identity)
 
     private fun Boolean.flag(): Int = if (this) 1 else 0
 

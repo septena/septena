@@ -91,6 +91,13 @@ data class DesktopHost(
 
 interface SystemBridge {
     fun openExternalUrl(url: String)
+
+    /**
+     * Registers `scheme://` for this app's own executable under the current user, so the browser
+     * can hand a sign-in callback back to the app. False when the platform has no such registry or
+     * the executable cannot be named; sign-in by device approval and email code do not need it.
+     */
+    fun registerAppUrlScheme(scheme: String): Boolean
 }
 
 private object FallbackDesktopHost {
@@ -127,4 +134,6 @@ internal object AwtSystemBridge : SystemBridge {
         require(URI(url).scheme in setOf("https", "http")) { "Only HTTP(S) URLs can be opened" }
         if (Desktop.isDesktopSupported()) Desktop.getDesktop().browse(URI(url))
     }
+
+    override fun registerAppUrlScheme(scheme: String): Boolean = false
 }

@@ -181,6 +181,8 @@ class SeptenaAccessClient(
     private val credentials: SyncCredentials,
     private val clientVersion: String,
     private val baseUrl: String = JsonHttp.DEFAULT_BASE_URL,
+    /** The calling shell's client label; the desktop hosts pass their own (`DesktopHost.identity`). */
+    private val identity: ClientIdentity = ClientIdentity.ANDROID,
 ) {
     suspend fun access(): AccountAccess {
         val json = JsonValue.parse(request("/v1/access", "GET", body = null)) as? JsonValue.ObjectValue
@@ -327,6 +329,15 @@ class SeptenaAccessClient(
         request("/v1/entitlement/revenuecat/sync", "POST", "{}")
     }
 
+    /**
+     * The customer portal link for a plan bought on the web (`GET /v1/entitlement/manage`, #43), or
+     * null when the account has no web purchase: a store manages its own.
+     */
+    suspend fun manageUrl(): String? {
+        val json = JsonValue.parse(request("/v1/entitlement/manage", "GET", body = null)) as? JsonValue.ObjectValue
+        return json?.fields?.get("url").stringValue()?.takeIf { it.startsWith("https://") }
+    }
+
     suspend fun icalFeed(): IcalFeed = parseIcal(request("/v1/ical/settings", "GET", body = null))
 
     /** Turns the feed on or off, changes its scope, or rotates its link. Null fields stay as they are. */
@@ -412,7 +423,7 @@ class SeptenaAccessClient(
 
     /** The agent brief for the task tools (`GET /skill.md`, public, markdown). */
     suspend fun skillBrief(): String {
-        val response = JsonHttp.send(baseUrl, "/skill.md", "GET", body = null, clientVersion = clientVersion)
+        val response = JsonHttp.send(baseUrl, "/skill.md", "GET", body = null, clientVersion = clientVersion, identity = identity)
         if (response.statusCode !in 200..299) throw AccessHttpException(response.statusCode, response.body)
         return response.body
     }
@@ -429,10 +440,10 @@ class SeptenaAccessClient(
     /** Also the transport of [SeptenaShareClient]. */
     internal suspend fun request(path: String, method: String, body: String?): String {
         val firstToken = credentials.accessToken() ?: throw SyncAuthenticationException()
-        val first = JsonHttp.send(baseUrl, path, method, body, clientVersion, bearer = firstToken)
+        val first = JsonHttp.send(baseUrl, path, method, body, clientVersion, bearer = firstToken, identity = identity)
         val final = if (first.statusCode == HttpURLConnection.HTTP_UNAUTHORIZED) {
             val renewed = credentials.refreshAfterUnauthorized() ?: throw SyncAuthenticationException()
-            JsonHttp.send(baseUrl, path, method, body, clientVersion, bearer = renewed)
+            JsonHttp.send(baseUrl, path, method, body, clientVersion, bearer = renewed, identity = identity)
         } else {
             first
         }
