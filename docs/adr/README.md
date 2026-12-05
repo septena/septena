@@ -86,6 +86,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0080](0080-guests-follow-a-shared-project-without-an-account.md) | Guests follow a shared project without an account (amends 0047) | accepted, build after launch |
 | [0081](0081-open-standards-first.md) | Open standards first: Septena works with the apps people already use (amends 0021) | accepted, work filed as issues |
 | [0082](0082-connectors-are-allowed.md) | Connectors are allowed; agents stay one way in (supersedes 0038, amends 0033, 0003) | accepted |
+| [0083](0083-system-list-and-swipe-on-task-rows.md) | Task lists use the system list on iPhone and iPad; task rows swipe to select or delete | accepted |
 
 ## Template
 

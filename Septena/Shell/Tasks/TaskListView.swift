@@ -5443,6 +5443,20 @@ struct TaskListView: View {
     selection = [id]
   }
 
+  /// A task-row swipe action (ADR 0083). Select enters touch multi-select,
+  /// or toggles the row while selecting; Delete deletes with the Undo toast.
+  private func performSwipe(_ action: RegistryActionID, on task: SeptenaTask) {
+    switch action {
+    case .taskSelect:
+      if touchSelectionActive { toggleTouchSelection(task.id) }
+      else { beginTouchSelection(task.id) }
+    case .taskDelete:
+      applyDelete(task.id)
+    default:
+      break
+    }
+  }
+
   /// Select (a row's context menu): enters touch multi-select with exactly
   /// `id` selected. A pointer selection from an iPad trackpad click is
   /// replaced, not extended, so the mode always starts from the row the user
@@ -5825,6 +5839,11 @@ struct TaskListView: View {
         ))
         .zIndex(isExpanded ? 1 : 0)
         .inlineEditDimmed(isInlineEditing && !isExpanded, onDismiss: collapseEdit)
+        // The system swipe actions (ADR 0083); the registry owns the slots.
+        .taskRowSwipeActions(
+          enabled: !isExpanded && !showingRecentlyDeleted,
+          isSelected: touchSelectionActive && selection.contains(task.id)
+        ) { action in performSwipe(action, on: task) }
         .modifier(TodaySettleInRow(index: settleInOrder[task.id] ?? TodaySettleIn.maxRows,
                                    phase: settleInPhase)))
         .transition(rowTransition(task, position))
@@ -6874,3 +6893,4 @@ private final class PreHydrationReads {
 enum TodaySettleInLaunch {
   static var pending = true
 }
+

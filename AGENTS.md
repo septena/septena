@@ -328,14 +328,15 @@ commit on the branch first (or let the cron do it).
   golden fixture in `registry/conformance/`, never re-implemented per shell.
   `.github/workflows/parity.yml` gates every PR on `gen-registries.mjs --check`
   (covering Apple, Android, and Web) and `scripts/lint-design.sh`.
-- **No task-row swipe actions on phones, tablets, or desktop.** Task-row swipes
-  were dropped on 2026-11-23 (`f3861931`, `docs/IOS_SWIPE_ACTIONS_SPEC.md`)
-  because horizontal pan gestures fought vertical scrolling, drag-reorder, and
-  edge back-swipe. Never add or propose swipe actions on task rows on iOS,
-  iPadOS, macOS, Android, or Web — row actions live in the row context menu
-  (long-press / right-click), inline foldout, and task page, and touch
-  multi-select starts from `Select` in the row menu. Only watchOS keeps native
-  `List` `.swipeActions`.
+- **Task-row swipes are the platform's own component, or nothing (ADR 0083).**
+  On iPhone and iPad the task rows live in the system `List` and carry SwiftUI
+  `.swipeActions`; on Android they sit in Material 3 `SwipeToDismissBox`; the
+  watch keeps `List` `.swipeActions`. The slots come from
+  `registry/actions.json` `swipeActions` (leading = Select, trailing = Delete).
+  Never build a swipe from a pan or drag gesture: the hand-built swipes of
+  2026-11 (`f3861931`) fought scroll, drag-reorder and back-swipe because the
+  container had no system swipe. The row context menu stays the full action
+  list.
 
 ## The Septask targets
 
@@ -386,9 +387,11 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   system Cancel equivalent and carries a `⇧` here.
   **Two sanctioned exceptions on the task surfaces** (both deliberate,
   documented, and NOT to be "fixed" back to the naive form):
-  1. The deep task lists do NOT use native `List` — they use
-     `SelectableScrollList` (`Septena/Shell/UI/SelectableScrollList.swift`), a
-     `ScrollView`/`LazyVStack` that re-earns native selection + arrow-nav
+  1. The deep task lists do NOT use `List(selection:)` — they use
+     `SelectableScrollList` (`Septena/Shell/UI/SelectableScrollList.swift`).
+     On iOS its container is a plain system `List` (no insets, separators or
+     row backgrounds; ADR 0083), on macOS a `ScrollView`/`VStack`. Either way
+     it re-earns native selection + arrow-nav
      (reusing the canonical selection token, reclaiming focus on release, never
      binding Space) *because* it can host inline-editable content that a native
      `List` can't. Native-`List` surfaces (sidebar, Next) keep the pure-native

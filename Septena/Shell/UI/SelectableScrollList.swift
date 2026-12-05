@@ -31,8 +31,10 @@ import AppKit
 //     there is exactly one highlight vocabulary per surface.
 //   • Accessibility — selected rows carry `.isSelected`.
 //
-// What we intentionally DON'T reproduce, because the migrated surfaces don't use
-// them: `.swipeActions` and `.onMove` reorder.
+// On iOS the container is a plain system `List` (ADR 0083), so rows can carry
+// the system `.swipeActions`; selection stays this file's own `Set<String>`,
+// never `List(selection:)`. What we intentionally DON'T reproduce: `.onMove`
+// reorder (rows reorder by drag and drop).
 //
 // macOS click modifiers (⌘ / ⇧) are read once from `NSEvent.modifierFlags` at
 // click time — a one-shot state read, NOT an event monitor (the banned pattern):
@@ -457,23 +459,37 @@ struct SelectableScrollList<Content: View>: View {
     }
   }
 
+  /// iPhone and iPad: the system list (UICollectionView), ADR 0083. It owns
+  /// scrolling, the system swipe actions on task rows, and their arbitration
+  /// with scroll, drag and back-swipe. Rows keep their own card chrome
+  /// (`TaskCardChrome`): the list draws no insets, separators or row
+  /// backgrounds, so the rows look exactly as they did in the stack.
+  /// macOS keeps the ScrollView stack (the inline-TextField trap above).
+  @ViewBuilder
+  private var scroller: some View {
+    #if os(iOS)
+    List {
+      Group { content() }
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .listSectionSeparator(.hidden)
+        .listRowBackground(Color.clear)
+    }
+    .listStyle(.plain)
+    .listRowSpacing(0)
+    .scrollContentBackground(.hidden)
+    .environment(\.defaultMinListRowHeight, 0)
+    #else
+    ScrollView {
+      scrollStack
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+    #endif
+  }
+
   var body: some View {
     ScrollViewReader { proxy in
-      ScrollView {
-        scrollStack
-        #if os(iOS)
-        .frame(maxWidth: .infinity,
-               minHeight: inputActive && viewportHeight > 0 ? viewportHeight : nil,
-               alignment: .topLeading)
-        .background {
-          Color.clear
-            .contentShape(Rectangle())
-            .onTapGesture { onClear() }
-        }
-        #else
-        .frame(maxWidth: .infinity, alignment: .leading)
-        #endif
-      }
+      scroller
       #if os(iOS)
       .septenaTabScrollInsets(
         top: max(0, PageChromeMetrics.iPadBarHeight - (iPadTabBarInsetOwnPadding ?? 0)),

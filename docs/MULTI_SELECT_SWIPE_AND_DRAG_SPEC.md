@@ -1,5 +1,7 @@
 # Touch multi-select (swipe to select) & multi-task drag — spec
 
+> **Swipe to select is back, 2026-12-05 ([ADR 0083](adr/0083-system-list-and-swipe-on-task-rows.md)),** as the system swipe action on the system `List`, not the hand-built pan of §3. Swipe from the leading edge selects (Deselect on a selected row). §3.2 is void.
+
 > **Superseded 2026-11-23.** mz dropped every task-row swipe on iPhone and iPad (the hand-built pan gestures fought scrolling, long-press drag and back-swipe, and swipe-left was the only hidden way into multi-select). Touch multi-select now starts from **Select** in the row context menu (`task.select`, capability `edit.multi-select`). The selection mode, bottom bar and multi-task drag below still apply; every swipe section does not. The watch keeps native `List` `.swipeActions`.
 
 **Status:** building (2026-11-21 — M0–M3 implemented; ready for device testing). Defaults in §10 stand unless mz overrules.

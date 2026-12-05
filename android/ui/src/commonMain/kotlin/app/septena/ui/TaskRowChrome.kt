@@ -733,244 +733,255 @@ fun TaskCardRow(
         label = "taskRowAlpha",
     )
 
-    TaskCardSlice(
+    // The system swipe (ADR 0083): Material's SwipeToDismissBox, slots from the registry.
+    // A leaving or dragged row does not swipe.
+    TaskRowSwipeBox(
         position = position,
+        enabled = task.leave == null && !isBeingDragged && selection.enabled,
         isSelected = selected,
         isDark = isDark,
-        hasActiveTexture = hasActiveTexture,
-        modifier = dropModifier.alpha(if (task.isFadingOut) rowAlpha else 1f).taskLeaveExit(task.leave),
+        onAction = { actionId -> onTaskAction(task.id, actionId) },
+        modifier = dropModifier,
     ) {
-        Box {
-            // A leaving row is not selectable and opens nothing (docs/TASK_LEAVE_MOTION_SPEC.md §5.5).
-            val rowInteraction = if (task.leave != null) {
-                Modifier
-            } else if (canReorder && reorderDrag != null) {
-                Modifier.draggableTaskRow(
-                    taskId = task.id,
-                    taskTitle = task.title,
-                    selection = selection,
-                    orderedDragIds = orderedDragIds,
-                    drag = reorderDrag,
-                    onOpen = onOpenTask,
-                    onMenu = { if (rowMenuGroups.isNotEmpty()) menuExpanded = true },
-                )
-            } else {
-                Modifier.selectableTaskRow(
-                    taskId = task.id,
-                    selection = selection,
-                    onOpen = onOpenTask,
-                    onMenu = { if (rowMenuGroups.isNotEmpty()) menuExpanded = true },
-                )
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .alpha(if (task.isFadingOut) 1f else rowAlpha)
-                    .then(rowInteraction)
-                    .padding(
-                        horizontal = TaskCardMetrics.ContentInset,
-                        vertical = 10.dp,
-                    ),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
+        TaskCardSlice(
+            position = position,
+            isSelected = selected,
+            isDark = isDark,
+            hasActiveTexture = hasActiveTexture,
+            modifier = Modifier.alpha(if (task.isFadingOut) rowAlpha else 1f).taskLeaveExit(task.leave),
+        ) {
+            Box {
+                // A leaving row is not selectable and opens nothing (docs/TASK_LEAVE_MOTION_SPEC.md §5.5).
+                val rowInteraction = if (task.leave != null) {
+                    Modifier
+                } else if (canReorder && reorderDrag != null) {
+                    Modifier.draggableTaskRow(
+                        taskId = task.id,
+                        taskTitle = task.title,
+                        selection = selection,
+                        orderedDragIds = orderedDragIds,
+                        drag = reorderDrag,
+                        onOpen = onOpenTask,
+                        onMenu = { if (rowMenuGroups.isNotEmpty()) menuExpanded = true },
+                    )
+                } else {
+                    Modifier.selectableTaskRow(
+                        taskId = task.id,
+                        selection = selection,
+                        onOpen = onOpenTask,
+                        onMenu = { if (rowMenuGroups.isNotEmpty()) menuExpanded = true },
+                    )
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .alpha(if (task.isFadingOut) 1f else rowAlpha)
+                        .then(rowInteraction)
+                        .padding(
+                            horizontal = TaskCardMetrics.ContentInset,
+                            vertical = 10.dp,
+                        ),
                 ) {
-                    if (hasLeadingSlot) {
-                        if (selecting) {
-                            SeptenaTaskCheckbox(
-                                checked = selected,
-                                enabled = true,
-                                accessibilityLabel = selection.toggleLabel,
-                                isDark = isDark,
-                                isSelectionCircle = true,
-                                onToggle = { selection.onToggle(task.id) },
-                            )
-                        } else {
-                            SeptenaTaskCheckbox(
-                                checked = task.isCompleted,
-                                enabled = canComplete && task.leave == null && (!task.isCompleted || task.isSettling),
-                                accessibilityLabel = completeTitle,
-                                isDark = isDark,
-                                onToggle = { if (!task.isCompleted || task.isSettling) onComplete(task.id) },
-                                boxOpacity = boxMark?.boxOpacity ?: 1f,
-                                dashed = task.isProposal && !task.isCompleted && !task.isCancelled,
-                                cornerDot = task.hasUnreadContext,
-                                cornerDotPoppedAt = task.agentRepliedAt,
-                                proposalId = task.id.takeIf { task.leave == null },
-                                isOpen = !task.isCompleted && !task.isCancelled,
-                                innerMark = boxMark.innerMarkOrNull(ink),
-                            )
-                        }
-                        Spacer(modifier = Modifier.width(TaskCardMetrics.IconTextGap))
-                    }
-
-                    // Notes glyph sits inline at the end of the title's last line
-                    // (`taskRow.titleEnd`), never at the right edge.
-                    val titleEnd = anatomy.titleEnd.filter { part ->
-                        when (part.kind) {
-                            TaskRowPartKind.Notes -> task.hasNotes
-                            else -> false
-                        }
-                    }
-                    val titleText = buildAnnotatedString {
-                        append(task.title)
-                        titleEnd.forEach { part ->
-                            appendInlineContent(part.kind.name, alternateText = " ")
-                        }
-                    }
-                    val titleInline = titleEnd.associate { part ->
-                        part.kind.name to InlineTextContent(
-                            Placeholder(
-                                width = 1.2.em,
-                                height = 1.em,
-                                placeholderVerticalAlign = PlaceholderVerticalAlign.Center,
-                            ),
-                        ) {
-                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
-                                RegistryIconGlyph(
-                                    material = part.material,
-                                    tint = ink.token(part.color),
-                                    size = 11.dp,
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (hasLeadingSlot) {
+                            if (selecting) {
+                                SeptenaTaskCheckbox(
+                                    checked = selected,
+                                    enabled = true,
+                                    accessibilityLabel = selection.toggleLabel,
+                                    isDark = isDark,
+                                    isSelectionCircle = true,
+                                    onToggle = { selection.onToggle(task.id) },
+                                )
+                            } else {
+                                SeptenaTaskCheckbox(
+                                    checked = task.isCompleted,
+                                    enabled = canComplete && task.leave == null && (!task.isCompleted || task.isSettling),
+                                    accessibilityLabel = completeTitle,
+                                    isDark = isDark,
+                                    onToggle = { if (!task.isCompleted || task.isSettling) onComplete(task.id) },
+                                    boxOpacity = boxMark?.boxOpacity ?: 1f,
+                                    dashed = task.isProposal && !task.isCompleted && !task.isCancelled,
+                                    cornerDot = task.hasUnreadContext,
+                                    cornerDotPoppedAt = task.agentRepliedAt,
+                                    proposalId = task.id.takeIf { task.leave == null },
+                                    isOpen = !task.isCompleted && !task.isCancelled,
+                                    innerMark = boxMark.innerMarkOrNull(ink),
                                 )
                             }
+                            Spacer(modifier = Modifier.width(TaskCardMetrics.IconTextGap))
                         }
-                    }
-                    Text(
-                        text = titleText,
-                        inlineContent = titleInline,
-                        style = MaterialTheme.typography.bodyLarge.copy(
-                            fontSize = 16.sp,
-                            lineHeight = 21.sp,
-                            // A cancelled row strikes its title while it settles (docs/TASK_LEAVE_MOTION_SPEC.md §4).
-                            textDecoration = if (task.isCompleted || (task.isCancelled && task.isSettling)) {
-                                TextDecoration.LineThrough
-                            } else {
-                                TextDecoration.None
-                            },
-                        ),
-                        color = when {
-                            // A done title and a faded title (`titleTone: secondary`) draw the secondary ink
-                            // (`onSurfaceVariant`, tokens.json `ink.secondary`), as on Apple.
-                            task.isCompleted -> MaterialTheme.colorScheme.onSurfaceVariant
-                            boxMark?.titleTone == TITLE_TONE_SECONDARY -> MaterialTheme.colorScheme.onSurfaceVariant
-                            else -> MaterialTheme.colorScheme.onSurface
-                        },
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
 
-                    // Trailing cluster in registry order (`taskRow.trailing`); the row menu lives on long-press.
-                    // A leaving row shows its destination chip in its place (docs/TASK_LEAVE_MOTION_SPEC.md §4.1).
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(start = 8.dp),
-                    ) {
-                        TaskLeaveTrailing(mark = task.leave, todayTint = todayTint, mutedTint = mutedInk) {
-                            anatomy.trailing.forEach { part ->
-                                if (part.kind !in TaskRowPartKind.secondLine) {
-                                    TaskRowTrailingItem(
-                                        part = part,
-                                        task = task,
-                                        ink = ink,
-                                        isDark = isDark,
+                        // Notes glyph sits inline at the end of the title's last line
+                        // (`taskRow.titleEnd`), never at the right edge.
+                        val titleEnd = anatomy.titleEnd.filter { part ->
+                            when (part.kind) {
+                                TaskRowPartKind.Notes -> task.hasNotes
+                                else -> false
+                            }
+                        }
+                        val titleText = buildAnnotatedString {
+                            append(task.title)
+                            titleEnd.forEach { part ->
+                                appendInlineContent(part.kind.name, alternateText = " ")
+                            }
+                        }
+                        val titleInline = titleEnd.associate { part ->
+                            part.kind.name to InlineTextContent(
+                                Placeholder(
+                                    width = 1.2.em,
+                                    height = 1.em,
+                                    placeholderVerticalAlign = PlaceholderVerticalAlign.Center,
+                                ),
+                            ) {
+                                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.CenterEnd) {
+                                    RegistryIconGlyph(
+                                        material = part.material,
+                                        tint = ink.token(part.color),
+                                        size = 11.dp,
                                     )
                                 }
                             }
                         }
-                    }
-                }
+                        Text(
+                            text = titleText,
+                            inlineContent = titleInline,
+                            style = MaterialTheme.typography.bodyLarge.copy(
+                                fontSize = 16.sp,
+                                lineHeight = 21.sp,
+                                // A cancelled row strikes its title while it settles (docs/TASK_LEAVE_MOTION_SPEC.md §4).
+                                textDecoration = if (task.isCompleted || (task.isCancelled && task.isSettling)) {
+                                    TextDecoration.LineThrough
+                                } else {
+                                    TextDecoration.None
+                                },
+                            ),
+                            color = when {
+                                // A done title and a faded title (`titleTone: secondary`) draw the secondary ink
+                                // (`onSurfaceVariant`, tokens.json `ink.secondary`), as on Apple.
+                                task.isCompleted -> MaterialTheme.colorScheme.onSurfaceVariant
+                                boxMark?.titleTone == TITLE_TONE_SECONDARY -> MaterialTheme.colorScheme.onSurfaceVariant
+                                else -> MaterialTheme.colorScheme.onSurface
+                            },
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f),
+                        )
 
-                if (showSubtitleLine) {
-                    val startPad = if (hasLeadingSlot) {
-                        TaskCardMetrics.LeadingColumnWidth + TaskCardMetrics.IconTextGap
-                    } else {
-                        0.dp
-                    }
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = startPad, top = 3.dp),
-                    ) {
-                        task.subtitle?.let { sub ->
-                            // The area / project name is its own target: it opens that list,
-                            // the rest of the row opens the task (#842). Off while selecting.
-                            val subtitleTarget = task.subtitleTargetKey
-                            val openSubtitle = if (subtitleTarget != null && onOpenSubtitle != null && !selecting) {
-                                Modifier.clickable(role = Role.Button) { onOpenSubtitle(subtitleTarget) }
-                            } else {
-                                Modifier
+                        // Trailing cluster in registry order (`taskRow.trailing`); the row menu lives on long-press.
+                        // A leaving row shows its destination chip in its place (docs/TASK_LEAVE_MOTION_SPEC.md §4.1).
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(start = 8.dp),
+                        ) {
+                            TaskLeaveTrailing(mark = task.leave, todayTint = todayTint, mutedTint = mutedInk) {
+                                anatomy.trailing.forEach { part ->
+                                    if (part.kind !in TaskRowPartKind.secondLine) {
+                                        TaskRowTrailingItem(
+                                            part = part,
+                                            task = task,
+                                            ink = ink,
+                                            isDark = isDark,
+                                        )
+                                    }
+                                }
                             }
-                            Text(
-                                text = sub,
-                                fontSize = 12.5.sp,
-                                lineHeight = 16.sp,
-                                color = mutedInk,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.align(Alignment.CenterVertically).then(openSubtitle),
-                            )
                         }
-                        // Waiting, assignee, tags and the filing pill: registry order, on this meta line.
-                        anatomy.trailing.forEach { part ->
-                            when (part.kind) {
-                                TaskRowPartKind.Waiting, TaskRowPartKind.Assignee -> {
-                                    val text = if (part.kind == TaskRowPartKind.Waiting) task.waitingText else task.assigneeName
-                                    if (text != null) {
-                                        Box(modifier = Modifier.align(Alignment.CenterVertically)) {
-                                            TaskRowPillItem(part, text, iconTint = ink.token(part.color), isDark = isDark)
+                    }
+
+                    if (showSubtitleLine) {
+                        val startPad = if (hasLeadingSlot) {
+                            TaskCardMetrics.LeadingColumnWidth + TaskCardMetrics.IconTextGap
+                        } else {
+                            0.dp
+                        }
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = startPad, top = 3.dp),
+                        ) {
+                            task.subtitle?.let { sub ->
+                                // The area / project name is its own target: it opens that list,
+                                // the rest of the row opens the task (#842). Off while selecting.
+                                val subtitleTarget = task.subtitleTargetKey
+                                val openSubtitle = if (subtitleTarget != null && onOpenSubtitle != null && !selecting) {
+                                    Modifier.clickable(role = Role.Button) { onOpenSubtitle(subtitleTarget) }
+                                } else {
+                                    Modifier
+                                }
+                                Text(
+                                    text = sub,
+                                    fontSize = 12.5.sp,
+                                    lineHeight = 16.sp,
+                                    color = mutedInk,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.align(Alignment.CenterVertically).then(openSubtitle),
+                                )
+                            }
+                            // Waiting, assignee, tags and the filing pill: registry order, on this meta line.
+                            anatomy.trailing.forEach { part ->
+                                when (part.kind) {
+                                    TaskRowPartKind.Waiting, TaskRowPartKind.Assignee -> {
+                                        val text = if (part.kind == TaskRowPartKind.Waiting) task.waitingText else task.assigneeName
+                                        if (text != null) {
+                                            Box(modifier = Modifier.align(Alignment.CenterVertically)) {
+                                                TaskRowPillItem(part, text, iconTint = ink.token(part.color), isDark = isDark)
+                                            }
                                         }
                                     }
-                                }
-                                TaskRowPartKind.Tags -> {
-                                    val visibleTags = task.tagNames.take(2)
-                                    val overflowCount = (task.tagNames.size - visibleTags.size).coerceAtLeast(0)
-                                    visibleTags.forEach { tag ->
-                                        TagOutlineChip(text = tag, tint = mutedInk)
+                                    TaskRowPartKind.Tags -> {
+                                        val visibleTags = task.tagNames.take(2)
+                                        val overflowCount = (task.tagNames.size - visibleTags.size).coerceAtLeast(0)
+                                        visibleTags.forEach { tag ->
+                                            TagOutlineChip(text = tag, tint = mutedInk)
+                                        }
+                                        // The +N count is a count: mono.
+                                        if (overflowCount > 0) {
+                                            Text(
+                                                text = "+$overflowCount",
+                                                style = taskRowMetaStyle(TaskRowFace.Mono, fontSize = 11.sp, lineHeight = 14.sp),
+                                                color = mutedInk,
+                                                modifier = Modifier.align(Alignment.CenterVertically),
+                                            )
+                                        }
                                     }
-                                    // The +N count is a count: mono.
-                                    if (overflowCount > 0) {
-                                        Text(
-                                            text = "+$overflowCount",
-                                            style = taskRowMetaStyle(TaskRowFace.Mono, fontSize = 11.sp, lineHeight = 14.sp),
-                                            color = mutedInk,
-                                            modifier = Modifier.align(Alignment.CenterVertically),
-                                        )
+                                    TaskRowPartKind.FilingSuggestion -> {
+                                        val filing = task.filingSuggestion
+                                        if (filing != null && onApplyFilingSuggestion != null && !selecting) {
+                                            FilingSuggestionPillView(
+                                                pill = filing,
+                                                arrowMaterial = part.material ?: filing.arrowMaterial,
+                                                isDark = isDark,
+                                                onClick = { onApplyFilingSuggestion(task.id) },
+                                            )
+                                        }
                                     }
+                                    // Every other part draws in the trailing cluster, not on this line.
+                                    else -> Unit
                                 }
-                                TaskRowPartKind.FilingSuggestion -> {
-                                    val filing = task.filingSuggestion
-                                    if (filing != null && onApplyFilingSuggestion != null && !selecting) {
-                                        FilingSuggestionPillView(
-                                            pill = filing,
-                                            arrowMaterial = part.material ?: filing.arrowMaterial,
-                                            isDark = isDark,
-                                            onClick = { onApplyFilingSuggestion(task.id) },
-                                        )
-                                    }
-                                }
-                                // Every other part draws in the trailing cluster, not on this line.
-                                else -> Unit
                             }
                         }
                     }
                 }
-            }
 
-            if (rowMenuGroups.isNotEmpty() && (!selecting || selection.longPressOpensMenu)) {
-                TaskRowContextMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                    isDark = isDark,
-                    rowMenuGroups = rowMenuGroups,
-                    task = task,
-                    selection = selection,
-                    accessibilityLabel = rowMenuAccessibilityLabel,
-                    onTaskAction = onTaskAction,
-                )
+                if (rowMenuGroups.isNotEmpty() && (!selecting || selection.longPressOpensMenu)) {
+                    TaskRowContextMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false },
+                        isDark = isDark,
+                        rowMenuGroups = rowMenuGroups,
+                        task = task,
+                        selection = selection,
+                        accessibilityLabel = rowMenuAccessibilityLabel,
+                        onTaskAction = onTaskAction,
+                    )
+                }
             }
         }
     }
@@ -1387,7 +1398,7 @@ fun SeptenaContextMenu(
 }
 
 @Composable
-private fun TaskMenuActionGlyph(
+internal fun TaskMenuActionGlyph(
     icon: TaskMenuActionIcon,
     tint: Color,
     isStarFilled: Boolean,
@@ -2369,149 +2380,158 @@ fun ReviewTaskCardRow(
     val isSelected = task.id in selection.selectedIds
     val secondaryInk = MaterialTheme.colorScheme.onSurfaceVariant
 
-    TaskCardSlice(
+    TaskRowSwipeBox(
         position = position,
+        enabled = task.leave == null && selection.enabled,
         isSelected = isSelected,
         isDark = isDark,
-        hasActiveTexture = hasActiveTexture,
-        modifier = modifier.alpha(if (task.isFadingOut) 0f else 1f).taskLeaveExit(task.leave),
+        onAction = { actionId -> onTaskAction(task.id, actionId) },
+        modifier = modifier,
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectableTaskRow(
-                        taskId = task.id,
-                        selection = selection,
-                        onOpen = onOpenTask,
-                        onMenu = { if (rowMenuGroups.isNotEmpty()) menuExpanded = true },
-                    )
-                    .padding(horizontal = TaskCardMetrics.ContentInset, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    // The checkbox column: the selection mark while selecting, else the task checkbox.
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.width(TaskCardMetrics.LeadingColumnWidth).heightIn(min = 21.dp),
-                    ) {
-                        if (selecting) {
-                            SeptenaTaskCheckbox(
-                                checked = isSelected,
-                                enabled = true,
-                                accessibilityLabel = selection.toggleLabel,
-                                isDark = isDark,
-                                isSelectionCircle = true,
-                                onToggle = { selection.onToggle(task.id) },
-                            )
-                        } else {
-                            SeptenaTaskCheckbox(
-                                checked = task.isCompleted,
-                                enabled = canComplete && task.leave == null && (!task.isCompleted || task.isSettling),
-                                accessibilityLabel = completeTitle,
-                                isDark = isDark,
-                                dashed = task.isProposal && !task.isCompleted && !task.isCancelled,
-                                proposalId = task.id.takeIf { task.leave == null },
-                                isOpen = !task.isCompleted && !task.isCancelled,
-                                onToggle = {
-                                    if (!task.isCompleted || task.isSettling) {
-                                        // On Finished work the check is Accept (docs/REVIEW_SPEC.md §4).
-                                        if (review.showsActions && onAccept != null && !task.isCompleted) {
-                                            onAccept(task.id)
-                                        } else {
-                                            onComplete(task.id)
-                                        }
-                                    }
-                                },
-                            )
-                        }
-                    }
-                    Spacer(modifier = Modifier.width(TaskCardMetrics.IconTextGap))
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(3.dp),
-                    ) {
-                        Text(
-                            text = task.title,
-                            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 21.sp),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+        TaskCardSlice(
+            position = position,
+            isSelected = isSelected,
+            isDark = isDark,
+            hasActiveTexture = hasActiveTexture,
+            modifier = Modifier.alpha(if (task.isFadingOut) 0f else 1f).taskLeaveExit(task.leave),
+        ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .selectableTaskRow(
+                            taskId = task.id,
+                            selection = selection,
+                            onOpen = onOpenTask,
+                            onMenu = { if (rowMenuGroups.isNotEmpty()) menuExpanded = true },
                         )
-                        review.context?.takeIf(String::isNotBlank)?.let { context ->
-                            Text(
-                                text = context,
-                                fontSize = 14.sp,
-                                lineHeight = 19.sp,
-                                color = secondaryInk,
-                                maxLines = review.contextMaxLines.coerceAtLeast(1),
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        if (review.meta.isNotBlank()) {
-                            Text(
-                                text = review.meta,
-                                fontSize = 12.5.sp,
-                                lineHeight = 16.sp,
-                                color = secondaryInk,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        // Review ▸ Tracked (ADR 0066): the issue link opens in the browser. A tap
-                        // while selecting picks the row instead.
-                        review.linkUrl?.let { url ->
-                            val uriHandler = LocalUriHandler.current
-                            Text(
-                                text = review.linkTitle?.takeIf(String::isNotBlank) ?: url,
-                                fontSize = 13.sp,
-                                lineHeight = 18.sp,
-                                color = MaterialTheme.colorScheme.primary,
-                                textDecoration = TextDecoration.Underline,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = if (selecting) {
-                                    Modifier
-                                } else {
-                                    Modifier.clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }
-                                },
-                            )
-                        }
-                    }
-                }
-
-                // Same order on every surface: Accept first, Send back second.
-                if (review.showsActions && onAccept != null && onSendBack != null && !selecting) {
+                        .padding(horizontal = TaskCardMetrics.ContentInset, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
                     Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(start = TaskCardMetrics.LeadingColumnWidth + TaskCardMetrics.IconTextGap),
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.Top,
                     ) {
-                        // Regular Material 3 size; the buttons keep the 48dp minimum touch target.
-                        Button(onClick = { onAccept(task.id) }) {
-                            Text(acceptTitle)
+                        // The checkbox column: the selection mark while selecting, else the task checkbox.
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.width(TaskCardMetrics.LeadingColumnWidth).heightIn(min = 21.dp),
+                        ) {
+                            if (selecting) {
+                                SeptenaTaskCheckbox(
+                                    checked = isSelected,
+                                    enabled = true,
+                                    accessibilityLabel = selection.toggleLabel,
+                                    isDark = isDark,
+                                    isSelectionCircle = true,
+                                    onToggle = { selection.onToggle(task.id) },
+                                )
+                            } else {
+                                SeptenaTaskCheckbox(
+                                    checked = task.isCompleted,
+                                    enabled = canComplete && task.leave == null && (!task.isCompleted || task.isSettling),
+                                    accessibilityLabel = completeTitle,
+                                    isDark = isDark,
+                                    dashed = task.isProposal && !task.isCompleted && !task.isCancelled,
+                                    proposalId = task.id.takeIf { task.leave == null },
+                                    isOpen = !task.isCompleted && !task.isCancelled,
+                                    onToggle = {
+                                        if (!task.isCompleted || task.isSettling) {
+                                            // On Finished work the check is Accept (docs/REVIEW_SPEC.md §4).
+                                            if (review.showsActions && onAccept != null && !task.isCompleted) {
+                                                onAccept(task.id)
+                                            } else {
+                                                onComplete(task.id)
+                                            }
+                                        }
+                                    },
+                                )
+                            }
                         }
-                        OutlinedButton(onClick = { onSendBack(task.id) }) {
-                            Text(sendBackTitle)
+                        Spacer(modifier = Modifier.width(TaskCardMetrics.IconTextGap))
+                        Column(
+                            modifier = Modifier.weight(1f),
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Text(
+                                text = task.title,
+                                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 21.sp),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            review.context?.takeIf(String::isNotBlank)?.let { context ->
+                                Text(
+                                    text = context,
+                                    fontSize = 14.sp,
+                                    lineHeight = 19.sp,
+                                    color = secondaryInk,
+                                    maxLines = review.contextMaxLines.coerceAtLeast(1),
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (review.meta.isNotBlank()) {
+                                Text(
+                                    text = review.meta,
+                                    fontSize = 12.5.sp,
+                                    lineHeight = 16.sp,
+                                    color = secondaryInk,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            // Review ▸ Tracked (ADR 0066): the issue link opens in the browser. A tap
+                            // while selecting picks the row instead.
+                            review.linkUrl?.let { url ->
+                                val uriHandler = LocalUriHandler.current
+                                Text(
+                                    text = review.linkTitle?.takeIf(String::isNotBlank) ?: url,
+                                    fontSize = 13.sp,
+                                    lineHeight = 18.sp,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    textDecoration = TextDecoration.Underline,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = if (selecting) {
+                                        Modifier
+                                    } else {
+                                        Modifier.clickable(role = Role.Button) { runCatching { uriHandler.openUri(url) } }
+                                    },
+                                )
+                            }
+                        }
+                    }
+
+                    // Same order on every surface: Accept first, Send back second.
+                    if (review.showsActions && onAccept != null && onSendBack != null && !selecting) {
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.padding(start = TaskCardMetrics.LeadingColumnWidth + TaskCardMetrics.IconTextGap),
+                        ) {
+                            // Regular Material 3 size; the buttons keep the 48dp minimum touch target.
+                            Button(onClick = { onAccept(task.id) }) {
+                                Text(acceptTitle)
+                            }
+                            OutlinedButton(onClick = { onSendBack(task.id) }) {
+                                Text(sendBackTitle)
+                            }
                         }
                     }
                 }
-            }
 
-            if (rowMenuGroups.isNotEmpty()) {
-                TaskRowContextMenu(
-                    expanded = menuExpanded,
-                    onDismissRequest = { menuExpanded = false },
-                    isDark = isDark,
-                    rowMenuGroups = rowMenuGroups,
-                    task = task,
-                    selection = selection,
-                    accessibilityLabel = rowMenuAccessibilityLabel,
-                    onTaskAction = onTaskAction,
-                )
+                if (rowMenuGroups.isNotEmpty()) {
+                    TaskRowContextMenu(
+                        expanded = menuExpanded,
+                        onDismissRequest = { menuExpanded = false },
+                        isDark = isDark,
+                        rowMenuGroups = rowMenuGroups,
+                        task = task,
+                        selection = selection,
+                        accessibilityLabel = rowMenuAccessibilityLabel,
+                        onTaskAction = onTaskAction,
+                    )
+                }
             }
         }
     }
