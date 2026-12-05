@@ -64,6 +64,11 @@ android {
         // count, from the house tool (vendor/factory/version.mjs --gradle).
         versionCode = factoryVersion.getValue("versionCode").toInt()
         versionName = factoryVersion.getValue("versionName")
+        // The public RevenueCat Google Play SDK key (`goog_...`, #176). Public
+        // like the Apple key in Config/Base.xcconfig. Empty = no Play Billing:
+        // the plan sheet sells through web checkout (#43) or shows the notice.
+        val revenueCatGoogleKey = (findProperty("septenaRevenueCatGoogleKey") as String?) ?: ""
+        buildConfigField("String", "REVENUECAT_GOOGLE_API_KEY", "\"$revenueCatGoogleKey\"")
     }
 
     // Signing keys:
@@ -139,6 +144,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     compileOptions {
@@ -162,6 +168,7 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.play.services.code.scanner)
+    implementation(libs.revenuecat.purchases)
 
     testImplementation(libs.junit)
 }

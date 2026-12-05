@@ -89,6 +89,7 @@ import type {
 import { HeaderWashPreview } from "./HeaderWash";
 import { PlanBenefitRow, PlanHead, PlanMark, PlanPriceLine, PlanSheet, PlanUpsellCard, PlanWash } from "./PlanLanguage";
 import { previewAccess, previewEntitlement, type PlanPreviewPreset } from "@/lib/planPreview";
+import { openWebManage, startWebCheckout } from "@/lib/webCheckout";
 import { SignInMethodsSection } from "./SignInMethodsSection";
 import { AccountAvatar, AvatarEditor, type AccountAvatarController } from "./Avatar";
 import { avatarCopy } from "@/lib/avatar";
@@ -574,6 +575,8 @@ export function SettingsModal({
           : null;
   const isPro = planCurrent === "pro";
   const isPlus = planCurrent !== null;
+  // A plan bought on the web is managed in the customer portal (#43).
+  const webOwned = !planPreview && (entitlement?.entitlements ?? []).some((r) => r.source === "stripe" && r.active);
   const deviceLimit = effectiveAccess?.deviceLimit ?? effectiveEntitlement?.limits?.devices ?? null;
   const devicesSyncingCount = (effectiveAccess?.devices ?? []).filter((d) => d.syncing !== false).length;
   const currentDeviceBlocked =
@@ -1558,6 +1561,17 @@ export function SettingsModal({
               <p className="text-[11px] text-[var(--text-secondary)]">
                 {registryText(PLAN_UI.checkout.open ? PLAN_UI.priceFootnote : PLAN_UI.checkout.notice, lang)}
               </p>
+            ) : null}
+            {webOwned ? (
+              <div>
+                <button
+                  type="button"
+                  onClick={() => void openWebManage(api)}
+                  className="rounded-md border border-[var(--border-subtle)] px-2.5 py-1 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
+                >
+                  {registryText(PLAN_UI.actions.manage, lang)}
+                </button>
+              </div>
             ) : null}
             <div className="space-y-2 border-t border-[var(--border-subtle)] pt-3">
               {PLAN_UI.promises.map((p) => (
@@ -3152,6 +3166,7 @@ export function SettingsModal({
         lang={lang}
         deviceNotSyncing={deviceBlocked}
         onSyncThisDevice={handleSyncThisDevice}
+        onCheckout={planPreview ? undefined : (priceId) => startWebCheckout(api, priceId)}
         isDark={isDark}
         brandHex={brandHex}
       />

@@ -44,6 +44,10 @@ import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.stringValue
 import app.septena.transport.AccessHttpException
 import app.septena.transport.AccountEntitlement
+import app.septena.transport.EntitlementRow
+import app.septena.android.billing.PlayBilling
+import android.app.Activity
+import androidx.compose.ui.platform.LocalContext
 import app.septena.ui.TaskCardMetrics
 import app.septena.ui.TaskCardPosition
 import app.septena.ui.TaskCardSlice
@@ -90,6 +94,14 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
         private set
     var claimingDevice by mutableStateOf(false)
         private set
+    /** The server's entitlement rows: where each plan was bought (#176, #43). */
+    var rows by mutableStateOf<List<EntitlementRow>>(emptyList())
+        private set
+    /** The price id a purchase is running for; null when none. */
+    var buying by mutableStateOf<String?>(null)
+        private set
+    var buyNote by mutableStateOf<String?>(null)
+        private set
 
     suspend fun refresh(signedIn: Boolean) {
         if (!signedIn) {
@@ -100,6 +112,7 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
             trialEnded = false
             attachmentsGb = null
             claimError = null
+            rows = emptyList()
             return
         }
         try {
@@ -110,9 +123,54 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
             enforced = answer.enforced
             trialEnded = computeTrialEnded(answer)
             attachmentsGb = answer.attachmentsGb
+            rows = answer.rows
         } catch (failure: Exception) {
             if (failure is kotlinx.coroutines.CancellationException) throw failure
             // A failed read keeps the last known plan (iOS `PlanStatus.refresh`).
+        }
+    }
+
+    /**
+     * Buys one registry price (#176, #43). A copy that Google Play installed
+     * buys through Play Billing; a sideloaded copy opens web checkout in the
+     * browser ([openUrl]). The server decides the plan, so a purchase ends
+     * with a refresh, never a local plan change.
+     */
+    suspend fun buy(activity: Activity, priceId: String, productId: String, isPass: Boolean, languageTag: String, openUrl: (String) -> Unit) {
+        if (buying != null) return
+        buying = priceId
+        buyNote = null
+        try {
+            if (PlayBilling.available(activity)) {
+                val passProduct = plansText(languageTag, "pass", "productId")
+                val subs = rows.filter { it.active && it.source in PAID_SOURCES && it.productId != passProduct }
+                // A subscription from another store changes there (ADR 0026: no second bill).
+                if (!isPass && subs.any { it.source != "google" }) {
+                    buyNote = plansText(languageTag, "paywall", "upgradeElsewhere")
+                    return
+                }
+                val userId = graph.credentials.userId.value ?: return
+                val replacing = if (isPass) null else subs.firstOrNull { it.source == "google" }?.productId
+                when (PlayBilling.purchase(activity, userId, productId, replacing)) {
+                    PlayBilling.Outcome.BOUGHT -> {
+                        runCatching { withContext(Dispatchers.IO) { graph.access.syncPurchases() } }
+                        refresh(signedIn = true)
+                    }
+                    PlayBilling.Outcome.CANCELLED -> Unit
+                    PlayBilling.Outcome.FAILED -> buyNote = plansText(languageTag, "paywall", "failed")
+                }
+            } else {
+                openUrl(withContext(Dispatchers.IO) { graph.access.webCheckoutUrl(priceId) })
+            }
+        } catch (failure: Exception) {
+            if (failure is kotlinx.coroutines.CancellationException) throw failure
+            buyNote = when ((failure as? AccessHttpException)?.errorCode) {
+                "owned_elsewhere" -> plansText(languageTag, "paywall", "upgradeElsewhere")
+                "owned_web" -> plansText(languageTag, "paywall", "ownedWeb")
+                else -> plansText(languageTag, "paywall", "failed")
+            }
+        } finally {
+            buying = null
         }
     }
 
@@ -168,6 +226,8 @@ internal class PlanSettingsModel(private val graph: AndroidAppGraph) {
     companion object {
         const val PLAN_STATUS_KEY = "planStatus"
         const val PAGE = "plus"
+
+        private val PAID_SOURCES = setOf("apple", "google", "stripe")
 
         fun accountPlan(answer: AccountEntitlement): AccountPlan {
             val live = answer.rows.filter { it.active }
@@ -362,7 +422,22 @@ internal fun PlusOffer(plans: PlanSettingsModel, languageTag: String, syncState:
             PlanHead(tier, planCardField(tier.id, "detail", languageTag), languageTag, markSize = 44.dp)
         }
         planBenefits(tier, languageTag).forEach { PlanBenefitRow(it) }
+        PlanBuyButtons(plans, document, tier, languageTag)
         PlanPrices(document, if (tier == PlanTier.PRO) "proPrices" else "prices", languageTag, showPass = tier == PlanTier.PLUS, last = tier == above.last())
+    }
+    if (above.isNotEmpty() && canBuyHere(plans)) {
+        val legalHandler = LocalUriHandler.current
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        ) {
+            TextButton(onClick = { legalHandler.openUri(plansText(languageTag, "legal", "terms")) }) {
+                Text(signInText(languageTag, "copy", "termsLabel"))
+            }
+            TextButton(onClick = { legalHandler.openUri(plansText(languageTag, "legal", "privacy")) }) {
+                Text(signInText(languageTag, "copy", "privacyLabel"))
+            }
+        }
     }
 
     if (plans.plan == AccountPlan.Device) {
@@ -384,6 +459,59 @@ internal fun PlusOffer(plans: PlanSettingsModel, languageTag: String, syncState:
     )
     document.objects("promises").forEach { promise ->
         SectionFooter("✓  " + registryText(promise.fields["title"].stringValue(), languageTag))
+    }
+}
+
+/** The account can buy in this copy: checkout is open, it is signed in, and Play Billing or web checkout can run. */
+@Composable
+private fun canBuyHere(plans: PlanSettingsModel): Boolean {
+    val context = LocalContext.current
+    val checkoutOpen = (RegistryCatalog.document("plans").fields["checkout"] as? JsonValue.ObjectValue)?.fields?.get("open").booleanValue() == true
+    val signedIn = plans.plan != null && plans.plan != AccountPlan.Device
+    // A copy from Google Play sells only through Play; without the Play key it shows the notice.
+    return checkoutOpen && signedIn && (PlayBilling.available(context) || !PlayBilling.installedFromPlay(context))
+}
+
+/** One button per price of [tier], and the 7-Year Pass under Plus (ADR 0061). */
+@Composable
+private fun PlanBuyButtons(plans: PlanSettingsModel, document: JsonValue.ObjectValue, tier: PlanTier, languageTag: String) {
+    if (!canBuyHere(plans)) return
+    val activity = LocalContext.current.findActivity() ?: return
+    val uriHandler = LocalUriHandler.current
+    val scope = rememberCoroutineScope()
+    val prices = document.objects(if (tier == PlanTier.PRO) "proPrices" else "prices")
+    val pass = if (tier == PlanTier.PLUS) document.fields["pass"] as? JsonValue.ObjectValue else null
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        prices.forEach { price ->
+            val id = price.fields["id"].stringValue() ?: return@forEach
+            val productId = price.fields["productId"].stringValue() ?: return@forEach
+            val label = registryText(price.fields["label"].stringValue(), languageTag)
+            val onClick = { scope.launch { plans.buy(activity, id, productId, isPass = false, languageTag, uriHandler::openUri) } }
+            if (price.fields["highlighted"].booleanValue() == true) {
+                Button(enabled = plans.buying == null, onClick = { onClick() }, modifier = Modifier.fillMaxWidth()) { Text(label) }
+            } else {
+                OutlinedButton(enabled = plans.buying == null, onClick = { onClick() }, modifier = Modifier.fillMaxWidth()) { Text(label) }
+            }
+        }
+        pass?.let { p ->
+            val id = p.fields["id"].stringValue()
+            val productId = p.fields["productId"].stringValue()
+            if (id != null && productId != null) {
+                OutlinedButton(
+                    enabled = plans.buying == null,
+                    onClick = { scope.launch { plans.buy(activity, id, productId, isPass = true, languageTag, uriHandler::openUri) } },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(registryText(p.fields["action"].stringValue(), languageTag))
+                }
+            }
+        }
+        plans.buyNote?.let { note ->
+            Text(note, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }
 

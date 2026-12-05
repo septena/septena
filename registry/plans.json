@@ -9,7 +9,7 @@
   "subhead": "Start on one device without an account. A free account syncs two devices, connects every agent and keeps a backup. You and your agents see the last 30 days of finished work. Plus covers all your devices, a year of memory, synced files and sharing with one person.",
   "checkout": {
     "open": false,
-    "notice": "Subscriptions open at App Store launch."
+    "notice": "Checkout opens with the App Store release."
   },
   "trial": {
     "days": 14,

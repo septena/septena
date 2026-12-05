@@ -702,6 +702,13 @@ on every device.
     customer portal link for a web purchase (RevenueCat
     `subscriber.management_url`), or null. The Worker var holds only the
     production link: the sandbox link would let anyone buy with a test card.
+  - **Android (#176, built 2026-12-05):** a copy that Google Play installed
+    buys through Play Billing with the RevenueCat Android SDK (the one billing
+    dependency), keyed by the account id; a move between Plus and Pro
+    replaces the Play subscription with a prorated charge. The public
+    `goog_` key comes from the Gradle property `septenaRevenueCatGoogleKey`
+    (empty = no Play Billing). A sideloaded copy buys through web checkout.
+    A copy from Play never links out of the store.
   - **Pricing page (`/pricing` and home plan cards):** Minimal inline currency
     dropdown above the plan cards showing only `EUR`, `USD`, plus the visitor's
     own local currency auto-detected via `/api/geo` (`CF-IPCountry` + daily

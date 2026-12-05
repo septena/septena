@@ -1181,6 +1181,12 @@
       "surfaces.checklistProjects.checklist"
     ]
   },
+  "Checkout opens with the App Store release.": {
+    "text": "Checkout opens with the App Store release.",
+    "paths": [
+      "plans.checkout.notice"
+    ]
+  },
   "Choose Image…": {
     "text": "Choose Image…",
     "paths": [
@@ -6036,12 +6042,6 @@
     "text": "Subscribe",
     "paths": [
       "plans.actions.subscribe"
-    ]
-  },
-  "Subscriptions open at App Store launch.": {
-    "text": "Subscriptions open at App Store launch.",
-    "paths": [
-      "plans.checkout.notice"
     ]
   },
   "Suggest where to file": {

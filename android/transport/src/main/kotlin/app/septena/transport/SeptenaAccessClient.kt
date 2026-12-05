@@ -60,6 +60,8 @@ data class EntitlementRow(
     val active: Boolean,
     /** The plan the row gives; null means Plus (ADR 0045). */
     val plan: String? = null,
+    /** The store product id; null for grants and the trial. */
+    val productId: String? = null,
 )
 
 /**
@@ -289,6 +291,7 @@ class SeptenaAccessClient(
                 expiresAtMs = row.fields["expiresAt"].longValue(),
                 active = row.fields["active"].booleanValue() ?: false,
                 plan = row.fields["plan"].stringValue(),
+                productId = row.fields["productId"].stringValue(),
             )
         }
         val device = json.fields["device"] as? JsonValue.ObjectValue
@@ -308,6 +311,20 @@ class SeptenaAccessClient(
     /** Moves the free account's sync slot to this device (`POST /v1/entitlement/device`). */
     suspend fun claimSyncDevice() {
         request("/v1/entitlement/device", "POST", "{}")
+    }
+
+    /** The web checkout link for one registry price id (`POST /v1/entitlement/web-checkout`, #43). */
+    suspend fun webCheckoutUrl(price: String): String {
+        val body = JsonValue.ObjectValue(mapOf("price" to JsonValue.StringValue(price))).canonicalJson()
+        val json = JsonValue.parse(request("/v1/entitlement/web-checkout", "POST", body)) as? JsonValue.ObjectValue
+        val url = json?.fields?.get("url").stringValue()
+        require(url != null && url.startsWith("https://")) { "Expected a checkout link" }
+        return url
+    }
+
+    /** Pulls the account's RevenueCat purchases onto the server after a purchase (ADR 0060). */
+    suspend fun syncPurchases() {
+        request("/v1/entitlement/revenuecat/sync", "POST", "{}")
     }
 
     suspend fun icalFeed(): IcalFeed = parseIcal(request("/v1/ical/settings", "GET", body = null))
