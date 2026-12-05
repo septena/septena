@@ -1,0 +1,220 @@
+{
+  "version": 1,
+  "description": "Golden vectors for the two-way sync with Apple Reminders lists (#1352, docs/REMINDERS_SYNC_SPEC.md): the repeat-rule mapping (interop rule recurrence-kept), the priority mapping (starred is priority 1 to 4) and the per-field last-writer-wins merge. Apple only: Reminders has no API outside EventKit. Run by SeptenaCoreTests (RemindersSyncTests.swift) against SeptenaCore/RemindersSyncPlan.swift.",
+  "repeatFromReminders": [
+    {
+      "name": "no rule",
+      "rules": [],
+      "expected": null,
+      "kept": false
+    },
+    {
+      "name": "every 2 days",
+      "rules": [{ "frequency": "daily", "interval": 2 }],
+      "expected": { "unit": "day", "interval": 2 },
+      "kept": false
+    },
+    {
+      "name": "weekly on Monday and Wednesday",
+      "rules": [{ "frequency": "weekly", "interval": 1, "daysOfWeek": [{ "weekday": 4, "weekNumber": 0 }, { "weekday": 2, "weekNumber": 0 }] }],
+      "expected": { "unit": "week", "interval": 1, "weekdays": [2, 4] },
+      "kept": false
+    },
+    {
+      "name": "monthly on day 15",
+      "rules": [{ "frequency": "monthly", "interval": 1, "daysOfMonth": [15] }],
+      "expected": { "unit": "month", "interval": 1, "monthDay": 15 },
+      "kept": false
+    },
+    {
+      "name": "monthly on the last day",
+      "rules": [{ "frequency": "monthly", "interval": 1, "daysOfMonth": [-1] }],
+      "expected": { "unit": "month", "interval": 1, "monthDay": -1 },
+      "kept": false
+    },
+    {
+      "name": "every 3 months on the last Friday",
+      "rules": [{ "frequency": "monthly", "interval": 3, "daysOfWeek": [{ "weekday": 6, "weekNumber": -1 }] }],
+      "expected": { "unit": "month", "interval": 3, "ordinal": -1, "ordinalWeekday": 6 },
+      "kept": false
+    },
+    {
+      "name": "yearly",
+      "rules": [{ "frequency": "yearly", "interval": 1 }],
+      "expected": { "unit": "year", "interval": 1 },
+      "kept": false
+    },
+    {
+      "name": "monthly on the 1st and the 15th is kept, nearest rule monthly",
+      "rules": [{ "frequency": "monthly", "interval": 1, "daysOfMonth": [1, 15] }],
+      "expected": { "unit": "month", "interval": 1 },
+      "kept": true
+    },
+    {
+      "name": "a rule with an end is kept",
+      "rules": [{ "frequency": "weekly", "interval": 1, "hasEnd": true }],
+      "expected": { "unit": "week", "interval": 1 },
+      "kept": true
+    },
+    {
+      "name": "set positions are kept",
+      "rules": [{ "frequency": "monthly", "interval": 1, "daysOfWeek": [{ "weekday": 2 }, { "weekday": 3 }], "setPositions": [1] }],
+      "expected": { "unit": "month", "interval": 1 },
+      "kept": true
+    },
+    {
+      "name": "two rules are kept, nearest rule from the first",
+      "rules": [{ "frequency": "daily", "interval": 1 }, { "frequency": "weekly", "interval": 1 }],
+      "expected": { "unit": "day", "interval": 1 },
+      "kept": true
+    }
+  ],
+  "repeatToReminders": [
+    {
+      "name": "every 2 weeks on Tuesday",
+      "repeat": { "unit": "week", "interval": 2, "weekdays": [3] },
+      "expected": { "frequency": "weekly", "interval": 2, "daysOfWeek": [{ "weekday": 3, "weekNumber": 0 }] }
+    },
+    {
+      "name": "monthly on day 31",
+      "repeat": { "unit": "month", "interval": 1, "monthDay": 31 },
+      "expected": { "frequency": "monthly", "interval": 1, "daysOfMonth": [31] }
+    },
+    {
+      "name": "the second Monday of every month",
+      "repeat": { "unit": "month", "interval": 1, "ordinal": 2, "ordinalWeekday": 2 },
+      "expected": { "frequency": "monthly", "interval": 1, "daysOfWeek": [{ "weekday": 2, "weekNumber": 2 }] }
+    },
+    {
+      "name": "every day",
+      "repeat": { "unit": "day", "interval": 1 },
+      "expected": { "frequency": "daily", "interval": 1 }
+    }
+  ],
+  "priority": [
+    { "name": "none is not starred", "priority": 0, "starred": false },
+    { "name": "high is starred", "priority": 1, "starred": true },
+    { "name": "4 is still high", "priority": 4, "starred": true },
+    { "name": "medium is not starred", "priority": 5, "starred": false },
+    { "name": "low is not starred", "priority": 9, "starred": false }
+  ],
+  "priorityWrite": [
+    { "name": "starring sets high", "starred": true, "current": 0, "expected": 1 },
+    { "name": "starring keeps a high priority", "starred": true, "current": 3, "expected": 3 },
+    { "name": "starring replaces medium", "starred": true, "current": 5, "expected": 1 },
+    { "name": "unstarring clears high", "starred": false, "current": 1, "expected": 0 },
+    { "name": "unstarring keeps low", "starred": false, "current": 9, "expected": 9 }
+  ],
+  "merge": [
+    {
+      "name": "nothing changed",
+      "base": { "title": "Milk" },
+      "reminder": { "title": "Milk" },
+      "task": { "title": "Milk" },
+      "reminderModified": "2026-12-05T10:00:00Z",
+      "taskModified": "2026-12-05T09:00:00Z",
+      "toTask": [],
+      "toReminder": [],
+      "merged": { "title": "Milk" }
+    },
+    {
+      "name": "renamed in Reminders only",
+      "base": { "title": "Milk" },
+      "reminder": { "title": "Oat milk" },
+      "task": { "title": "Milk" },
+      "reminderModified": "2026-12-05T08:00:00Z",
+      "taskModified": "2026-12-05T09:00:00Z",
+      "toTask": ["title"],
+      "toReminder": [],
+      "merged": { "title": "Oat milk" }
+    },
+    {
+      "name": "starred in Septena only",
+      "base": { "title": "Milk" },
+      "reminder": { "title": "Milk" },
+      "task": { "title": "Milk", "starred": true },
+      "reminderModified": "2026-12-05T10:00:00Z",
+      "taskModified": "2026-12-05T09:00:00Z",
+      "toTask": [],
+      "toReminder": ["starred"],
+      "merged": { "title": "Milk", "starred": true }
+    },
+    {
+      "name": "both renamed: the reminder is newer",
+      "base": { "title": "Milk" },
+      "reminder": { "title": "Oat milk" },
+      "task": { "title": "Soy milk" },
+      "reminderModified": "2026-12-05T10:00:00Z",
+      "taskModified": "2026-12-05T09:00:00Z",
+      "toTask": ["title"],
+      "toReminder": [],
+      "merged": { "title": "Oat milk" }
+    },
+    {
+      "name": "both renamed: the task is newer",
+      "base": { "title": "Milk" },
+      "reminder": { "title": "Oat milk" },
+      "task": { "title": "Soy milk" },
+      "reminderModified": "2026-12-05T08:00:00Z",
+      "taskModified": "2026-12-05T09:00:00Z",
+      "toTask": [],
+      "toReminder": ["title"],
+      "merged": { "title": "Soy milk" }
+    },
+    {
+      "name": "a tie goes to Septena",
+      "base": { "title": "Milk" },
+      "reminder": { "title": "Oat milk" },
+      "task": { "title": "Soy milk" },
+      "reminderModified": "2026-12-05T09:00:00Z",
+      "taskModified": "2026-12-05T09:00:00Z",
+      "toTask": [],
+      "toReminder": ["title"],
+      "merged": { "title": "Soy milk" }
+    },
+    {
+      "name": "fields merge one by one",
+      "base": { "title": "Call Ana", "day": "2026-12-05" },
+      "reminder": { "title": "Call Ana", "day": "2026-12-08", "done": false },
+      "task": { "title": "Call Ana back", "day": "2026-12-05", "done": false },
+      "reminderModified": "2026-12-05T08:00:00Z",
+      "taskModified": "2026-12-05T09:00:00Z",
+      "toTask": ["day"],
+      "toReminder": ["title"],
+      "merged": { "title": "Call Ana back", "day": "2026-12-08" }
+    },
+    {
+      "name": "completed in Reminders",
+      "base": { "title": "Milk" },
+      "reminder": { "title": "Milk", "done": true },
+      "task": { "title": "Milk" },
+      "reminderModified": "2026-12-05T08:00:00Z",
+      "taskModified": "2026-12-05T09:00:00Z",
+      "toTask": ["done"],
+      "toReminder": [],
+      "merged": { "title": "Milk", "done": true }
+    },
+    {
+      "name": "no base: every difference goes by time",
+      "base": null,
+      "reminder": { "title": "Milk", "notes": "2 litres" },
+      "task": { "title": "Milk", "starred": true },
+      "reminderModified": "2026-12-05T10:00:00Z",
+      "taskModified": "2026-12-05T09:00:00Z",
+      "toTask": ["notes", "starred"],
+      "toReminder": [],
+      "merged": { "title": "Milk", "notes": "2 litres" }
+    },
+    {
+      "name": "a time without a day is dropped",
+      "base": { "title": "Milk" },
+      "reminder": { "title": "Milk", "time": "09:00" },
+      "task": { "title": "Milk" },
+      "reminderModified": "2026-12-05T10:00:00Z",
+      "taskModified": "2026-12-05T09:00:00Z",
+      "toTask": [],
+      "toReminder": [],
+      "merged": { "title": "Milk" }
+    }
+  ]
+}

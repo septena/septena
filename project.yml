@@ -736,6 +736,7 @@ targets:
       - path: SeptenaCore/TaskLeave.swift
       - path: SeptenaCore/Import/Adapters/TodoistRepeatParser.swift
       - path: SeptenaCore/Import/ImportFill.swift
+      - path: SeptenaCore/RemindersSyncPlan.swift
     dependencies:
       - package: SeptenaSharedCore
     configFiles:

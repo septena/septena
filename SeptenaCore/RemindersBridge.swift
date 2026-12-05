@@ -95,8 +95,11 @@ final class RemindersBridge {
     }
   }
 
+  /// The list the Inbox band imports from. Nil while two-way sync owns the
+  /// same list (`RemindersSync`): its reminders already arrive as tasks, so
+  /// the band would show each one twice.
   func sourceList() -> EKCalendar? {
-    guard let id = sourceListID else { return nil }
+    guard let id = sourceListID, !RemindersSync.shared.isSynced(listID: id) else { return nil }
     return store.calendar(withIdentifier: id)
   }
 
@@ -157,6 +160,13 @@ final class RemindersBridge {
     if ignored { ignoredIDs.insert(id) } else { ignoredIDs.remove(id) }
     UserDefaults.standard.set(Array(ignoredIDs), forKey: Self.ignoredKey)
     NotificationCenter.default.post(name: .EKEventStoreChanged, object: store)
+  }
+
+  /// True for a reminder the one-way import took and kept, or that the
+  /// person ignored. Two-way sync never imports it again: its task exists
+  /// with no link, so a second import would duplicate it.
+  func wasImportedOrIgnored(_ id: String) -> Bool {
+    importedIDs.contains(id) || ignoredIDs.contains(id)
   }
 
   private func saveImportedIDs() {
@@ -268,6 +278,29 @@ final class RemindersBridge {
         SeptenaLog.error("Reminders fetch timed out",
                          RemindersError.fetchTimedOut)
         cont.resume(returning: [])
+      }
+    }
+  }
+
+  /// Every reminder in `calendars`, completed ones included. Nil when the
+  /// fetch timed out or EventKit gave no array: two-way sync must never read
+  /// a failed fetch as "the list is empty", or it would move every linked
+  /// task to the trash.
+  func allReminders(in calendars: [EKCalendar]) async -> [EKReminder]? {
+    guard !calendars.isEmpty else { return [] }
+    let predicate = store.predicateForReminders(in: calendars)
+    return await withCheckedContinuation { cont in
+      let resume = ResumeOnce()
+      let request = store.fetchReminders(matching: predicate) { results in
+        guard resume.claim() else { return }
+        cont.resume(returning: results)
+      }
+      Task { [store, request] in
+        try? await Task.sleep(for: Self.fetchTimeout)
+        guard resume.claim() else { return }
+        store.cancelFetchRequest(request)
+        SeptenaLog.error("Reminders sync fetch timed out", RemindersError.fetchTimedOut)
+        cont.resume(returning: nil)
       }
     }
   }

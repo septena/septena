@@ -19,6 +19,11 @@ struct RemindersInboxDetail: View {
   @State private var access: RemindersBridge.Access = .notDetermined
   @State private var lists: [EKCalendar] = []
   @State private var selectedID: String?
+  private let sync = RemindersSync.shared
+  /// Projects a list can sync with, read once per refresh, never in `body`.
+  @State private var projects: [Project] = []
+  /// Lists waiting for their new project.
+  @State private var pairingIDs: Set<String> = []
 
   var body: some View {
     Form {
@@ -46,6 +51,8 @@ struct RemindersInboxDetail: View {
             .font(.callout)
         }
       case .granted:
+        syncSection
+
         Section("Source list") {
           pickerRow(title: "None", tint: nil, id: nil)
           ForEach(lists, id: \.calendarIdentifier) { cal in
@@ -154,6 +161,81 @@ struct RemindersInboxDetail: View {
     if access == .granted {
       lists = bridge.reminderLists()
       selectedID = bridge.sourceListID
+      let deleted = DeletedContainerLedger.snapshot().projects
+      projects = LocalCache.projects(in: LocalStore.shared.container.mainContext)
+        .filter { $0.status == .active && !deleted.contains($0.id) }
+    }
+  }
+
+  // MARK: - Two-way sync (#1352)
+
+  /// One row per Reminders list with a toggle. A list turned on pairs with a
+  /// new project of the same name, or with the Inbox when it is the source
+  /// list above; the Project picker moves the pairing. Apple platforms only:
+  /// the whole page is EventKit (registry `platformsReason`).
+  @ViewBuilder
+  private var syncSection: some View {
+    Section {
+      ForEach(lists, id: \.calendarIdentifier) { cal in
+        syncRow(cal)
+      }
+    } header: {
+      Text(RegistrySettings.copy("reminders_sync", "header"))
+    } footer: {
+      Text(RegistrySettings.copy("reminders_sync", "footer"))
+    }
+  }
+
+  @ViewBuilder
+  private func syncRow(_ cal: EKCalendar) -> some View {
+    let id = cal.calendarIdentifier
+    let pairing = sync.pairing(forList: id)
+    Toggle(isOn: Binding(
+      get: { pairing != nil || pairingIDs.contains(id) },
+      set: { on in setSynced(cal, on: on) }
+    )) {
+      HStack(spacing: 10) {
+        Circle().fill(Color(cgColor: cal.cgColor)).frame(width: 10, height: 10)
+        Text(cal.title)
+      }
+    }
+    .disabled(pairingIDs.contains(id))
+    if let pairing {
+      Picker(RegistrySettings.copy("reminders_sync", "project"), selection: Binding(
+        get: { pairing.projectID },
+        set: { sync.pair(cal, projectID: $0) }
+      )) {
+        if pairing.projectID == nil || !sync.inboxIsPaired {
+          Text(RegistrySettings.copy("reminders_sync", "inbox")).tag(String?.none)
+        }
+        ForEach(projects.filter { $0.id == pairing.projectID || !sync.pairedProjectIDs.contains($0.id) }) { project in
+          Text(project.title).tag(String?.some(project.id))
+        }
+      }
+      if sync.pausedListIDs.contains(id) {
+        Text(RegistrySettings.copy("reminders_sync", "paused"))
+          .font(.caption)
+          .foregroundStyle(.secondary)
+      }
+    }
+  }
+
+  private func setSynced(_ cal: EKCalendar, on: Bool) {
+    let id = cal.calendarIdentifier
+    guard on else {
+      sync.unpair(listID: id)
+      return
+    }
+    // The Inbox source list keeps its place as the "no project" pairing.
+    if bridge.sourceListID == id && !sync.inboxIsPaired {
+      sync.pair(cal, projectID: nil)
+      return
+    }
+    pairingIDs.insert(id)
+    Task {
+      _ = await sync.pairWithNewProject(cal)
+      pairingIDs.remove(id)
+      refresh()
     }
   }
 }

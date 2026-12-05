@@ -9,9 +9,9 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | Status | iPhone | iPad | Mac | Web | Android | Windows | linux | Watch |
 |---|---|---|---|---|---|---|---|---|
 | ships | 69 | 70 | 70 | 61 | 63 | 0 | 0 | 1 |
-| partial | 1 | 1 | 1 | 1 | 2 | 0 | 0 | 3 |
+| partial | 2 | 2 | 2 | 1 | 2 | 0 | 0 | 3 |
 | planned | 5 | 5 | 5 | 6 | 8 | 74 | 74 | 4 |
-| - | 4 | 3 | 3 | 11 | 6 | 5 | 5 | 71 |
+| - | 4 | 3 | 3 | 12 | 7 | 6 | 6 | 72 |
 
 **Agent** lists the MCP tools at `api.septena.app/mcp` that reach the feature; **none** means an agent cannot reach it.
 
@@ -63,6 +63,7 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | `mac.updates` | In-app updates (Sparkle) | - | - | ships | - | - | planned | planned | - | none | `mac` |
 | `calendar.events` | Calendar events in Today and Upcoming | ships | ships | ships | planned | ships | planned | planned | - | none | `calendar` |
 | `import.reminders` | Apple Reminders into Inbox | ships | ships | ships | - | - | - | - | - | none | `import-and-export`, `fix-import` |
+| `sync.reminders` | Two-way sync with Apple Reminders lists | partial | partial | partial | - | - | - | - | - | none | [pending](https://github.com/septena/site/issues/287) |
 | `import.things` | One-time Things import | ships | ships | ships | - | - | - | - | - | none | `import-and-export`, `fix-import` |
 | `import.todoist` | One-time Todoist import | ships | ships | ships | planned | planned | planned | planned | - | none | `import-and-export` |
 | `ai.discuss` | Discuss: conversation on one task | ships | ships | ships | ships | partial | planned | planned | - | `tasks_thread_get`, `tasks_thread_append`, `tasks_set_acceptance`, `tasks_set_artifact`, `tasks_set_handoff` | `discuss` |

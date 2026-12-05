@@ -780,6 +780,21 @@
       "linux": "not_applicable",
       "watchos": "not_applicable"
     },
+    "sync.reminders": {
+      "title": "Two-way sync with Apple Reminders lists",
+      "agent": "none",
+      "docs": {
+        "pending": "https://github.com/septena/site/issues/287"
+      },
+      "ios": "partial",
+      "ipados": "partial",
+      "macos": "partial",
+      "web": "not_applicable",
+      "android": "not_applicable",
+      "windows": "not_applicable",
+      "linux": "not_applicable",
+      "watchos": "not_applicable"
+    },
     "import.things": {
       "title": "One-time Things import",
       "agent": "none",

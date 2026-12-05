@@ -587,6 +587,9 @@ struct SeptenaSettingsView: View {
       return visible == 1 ? "1 calendar" : "\(visible) calendars"
     case "remindersStatus":
       let bridge = RemindersBridge.shared
+      // Synced lists first: their names are the status (#1352).
+      let synced = RemindersSync.shared.pairings.map(\.listTitle)
+      if bridge.access == .granted, !synced.isEmpty { return synced.joined(separator: ", ") }
       guard bridge.access == .granted, let id = bridge.sourceListID else { return "Off" }
       return bridge.reminderLists().first(where: { $0.calendarIdentifier == id })?.title ?? "On"
     default:
