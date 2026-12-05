@@ -173,11 +173,19 @@ conversation and recurrence JSON. The cost grew with the user's history.
 - **Evaluate `TaskEntity.listMembership` at most once per open task, never on completed logbook tasks.** Each call crosses SwiftData accessors and the UniFFI boundary (`taskViewMembership`). Loops (`LocalCache.todayAndTriage`, `TasksWidgetBuilder.build`, `SidebarRootView`, `SeptaskKitSidebarController`, `TaskReads.dashboardStats`) precompute `nowInstant` and `StructureCache.projectShares(in:)` once outside the loop so shared-project tasks never trigger per-row `ProjectEntity` fetches.
 - **Decoded conversations are cached by JSON text** (`TaskConvoDecodeCache`).
   An edit is a new key, so the cache never returns a stale decode.
+- **Heavy housekeeping reads run on a detached background `ModelContext`.**
+  `SuggestionEngine` training (with a 30s cooldown after task edits), `WatchBridge`
+  snapshot building, `SeptaskSpotlightIndexer.Snapshot.read`,
+  `TasksWidgetSnapshotPublisher`, and `SeptenaServices.reconcileProjectGraph`
+  capture structure/policy inputs on `@MainActor`, fetch inside
+  `Task.detached(priority: .utility)` with `autosaveEnabled = false`, and only
+  publish `Sendable` results back to `@MainActor`.
+- **Sync reconciliation diffs without string allocations**
+  (`BackendJSON.isCanonicallyEqual(to:)`, targeted shadow lookups when `<= 64`
+  rows change, and `Task.yield()` every 20 rows).
 
 ### Not done yet
 
-- Store reads still run on the main actor. A background `ModelContext` that
-  builds the rows, with the main actor only applying them, is the next step.
-  Measure first: add signposts around `TaskListView.performLoad` and
-  `SeptaskKitTaskListController.reload`, then compare one Instruments run on
-  real data before and after.
+- Interactive list loads (`TaskListView.performLoad` /
+  `SeptaskKitTaskListController.reload`) still read on the main actor. Measure
+  first with signposts before moving list-row builds off `@MainActor`.

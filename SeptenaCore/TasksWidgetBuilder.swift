@@ -61,6 +61,126 @@ enum TasksWidgetBuilder {
     let redacted = isRedacted ?? isAppLockRedacted()
     let structure = StructureCache.snapshot(in: context)
     let shares = StructureCache.projectShares(in: context)
+    let dead = DeletedContainerLedger.snapshot()
+    let now = Date()
+    let openRows = StoreHealth.fetch(context, LocalCache.openTasksDescriptor())
+    let doneRows: [SeptenaTask] = (placed.showsCompleted && !redacted) ? doneToday(in: context, today: today) : []
+    let prefs = AppearancePreferences.shared
+    let accentID = prefs.isColorful ? nil : prefs.accentColorID
+    let doing = currentDoingSnapshot()
+    let tags = LocalCache.allTags(in: context).map { TasksWidgetTag(id: $0.id, title: $0.name, color: $0.color) }
+    let doneCount = LocalCache.doneTodayCount(in: context, today: today)
+    return buildSnapshot(
+      openRows: openRows,
+      doneRows: doneRows,
+      doneTodayCount: doneCount,
+      tags: tags,
+      today: today,
+      now: now,
+      isRedacted: redacted,
+      textSizeStep: currentTextSizeStep(),
+      accentID: accentID,
+      doing: doing,
+      placed: placed,
+      structure: structure,
+      shares: shares,
+      dead: dead
+    )
+  }
+
+  /// Background-safe snapshot build from a detached `ModelContext`.
+  nonisolated static func build(
+    container: ModelContainer,
+    today: String,
+    now: Date,
+    isRedacted: Bool,
+    textSizeStep: Int,
+    accentID: String?,
+    doing: TasksWidgetDoing?,
+    placed: PlacedWidgetConfiguration,
+    structure: (areas: [Area], projects: [Project]),
+    shares: [String: ProjectShare],
+    dead: (areas: Set<String>, projects: Set<String>)
+  ) -> TasksWidgetSnapshot? {
+    let bg = ModelContext(container)
+    bg.autosaveEnabled = false
+    do {
+      let openRows = try bg.fetch(LocalCache.openTasksDescriptor())
+      let done = TaskStatus.done.rawValue
+      var doneCountDesc = FetchDescriptor<TaskEntity>(predicate: #Predicate { e in
+        e.deletedAt == nil && e.statusRaw == done && e.completedAt?.starts(with: today) == true
+      })
+      doneCountDesc.propertiesToFetch = [\.id]
+      let doneCount = try bg.fetch(doneCountDesc).count
+
+      let doneRows: [SeptenaTask]
+      if placed.showsCompleted && !isRedacted {
+        var logDesc = FetchDescriptor<TaskEntity>(
+          predicate: #Predicate { e in
+            e.deletedAt == nil && !e.pendingDeletion && e.statusRaw == done
+          },
+          sortBy: [SortDescriptor(\.completedAt, order: .reverse)]
+        )
+        logDesc.fetchLimit = RegistryWidgets.maxItemsPerList * 4
+        let rawDone = try bg.fetch(logDesc)
+        doneRows = rawDone
+          .filter { !$0.isHeading && $0.completedAt?.hasPrefix(today) == true
+            && !DeletedContainerLedger.hides(area: $0.area, project: $0.project, in: dead) }
+          .prefix(RegistryWidgets.maxItemsPerList)
+          .map { SeptenaTask($0, projectShares: shares) }
+      } else {
+        doneRows = []
+      }
+
+      let rawTags = try bg.fetch(FetchDescriptor<TagEntity>())
+      let tags = LocalCache.sortTags(rawTags.map(TaskTag.init))
+        .map { TasksWidgetTag(id: $0.id, title: $0.name, color: $0.color) }
+
+      return buildSnapshot(
+        openRows: openRows,
+        doneRows: doneRows,
+        doneTodayCount: doneCount,
+        tags: tags,
+        today: today,
+        now: now,
+        isRedacted: isRedacted,
+        textSizeStep: textSizeStep,
+        accentID: accentID,
+        doing: doing,
+        placed: placed,
+        structure: structure,
+        shares: shares,
+        dead: dead
+      )
+    } catch {
+      return nil
+    }
+  }
+
+  static func currentDoingSnapshot() -> TasksWidgetDoing? {
+    DoStore.shared.current.flatMap { state in
+      state.isStale ? nil : TasksWidgetDoing(
+        sessionId: state.sessionID, taskId: state.taskID, title: state.title,
+        startedAt: state.startedAt, plannedMinutes: state.plannedMinutes)
+    }
+  }
+
+  nonisolated private static func buildSnapshot(
+    openRows: [TaskEntity],
+    doneRows: [SeptenaTask],
+    doneTodayCount: Int,
+    tags: [TasksWidgetTag],
+    today: String,
+    now: Date,
+    isRedacted: Bool,
+    textSizeStep: Int,
+    accentID: String?,
+    doing: TasksWidgetDoing?,
+    placed: PlacedWidgetConfiguration,
+    structure: (areas: [Area], projects: [Project]),
+    shares: [String: ProjectShare],
+    dead: (areas: Set<String>, projects: Set<String>)
+  ) -> TasksWidgetSnapshot {
     let areaByID = Dictionary(uniqueKeysWithValues: structure.areas.map { ($0.id, $0) })
     let projectByID = Dictionary(uniqueKeysWithValues: structure.projects.map { ($0.id, $0) })
     let places = Places(areaByID: areaByID, projectByID: projectByID)
@@ -68,14 +188,6 @@ enum TasksWidgetBuilder {
     let activeProjects = structure.projects.filter { $0.status == .active }
     let activeProjectIDs = Set(activeProjects.map(\.id))
     let areaIDSet = Set(structure.areas.map(\.id))
-
-    let openRows = StoreHealth.fetch(context, FetchDescriptor<TaskEntity>(
-      predicate: #Predicate { e in
-        e.deletedAt == nil && !e.pendingDeletion && e.statusRaw == "open"
-      }
-    ))
-    let dead = DeletedContainerLedger.snapshot()
-    let now = Date()
     let nowInstant = SharedCoreValues.instant(now)
 
     struct Entry {
@@ -155,11 +267,9 @@ enum TasksWidgetBuilder {
         entries: orderedByPosition(byArea[area.id] ?? [])))
     }
 
-    let doneRows: [SeptenaTask] = (placed.showsCompleted && !redacted) ? doneToday(in: context, today: today) : []
-
     var lists: [TasksWidgetListSummary] = sources.map { source in
       makeSummary(
-        source, key: source.id, entries: source.entries, today: today, redacted: redacted, places: places,
+        source, key: source.id, entries: source.entries, today: today, redacted: isRedacted, places: places,
         doneRows: source.kind == .today ? doneRows : [])
     }
     // One extra list per placed `(list, tag)` pair.
@@ -167,30 +277,22 @@ enum TasksWidgetBuilder {
       guard let source = sources.first(where: { $0.id == pair.listID }) else { continue }
       lists.append(makeSummary(
         source, key: TasksWidgetListSummary.key(listID: source.id, tagID: pair.tagID),
-        entries: source.entries.filter { $0.task.tags.contains(pair.tagID) }, today: today, redacted: redacted,
+        entries: source.entries.filter { $0.task.tags.contains(pair.tagID) }, today: today, redacted: isRedacted,
         places: places,
         doneRows: source.kind == .today ? doneRows.filter { $0.tags.contains(pair.tagID) } : []))
     }
 
-    let prefs = AppearancePreferences.shared
-    let doing: TasksWidgetDoing? = DoStore.shared.current.flatMap { state in
-      state.isStale ? nil : TasksWidgetDoing(
-        sessionId: state.sessionID, taskId: state.taskID, title: state.title,
-        startedAt: state.startedAt, plannedMinutes: state.plannedMinutes)
-    }
-    let tags = LocalCache.allTags(in: context).map { TasksWidgetTag(id: $0.id, title: $0.name, color: $0.color) }
-
     return TasksWidgetSnapshot(
       day: today,
       updatedAt: Date(),
-      isRedacted: redacted,
+      isRedacted: isRedacted,
       lists: lists,
-      doneToday: LocalCache.doneTodayCount(in: context, today: today),
+      doneToday: doneTodayCount,
       source: .app,
-      accentId: prefs.isColorful ? nil : prefs.accentColorID,
-      textSizeStep: currentTextSizeStep(),
-      doing: redacted ? nil : doing,
-      tags: redacted ? [] : tags
+      accentId: accentID,
+      textSizeStep: textSizeStep,
+      doing: isRedacted ? nil : doing,
+      tags: isRedacted ? [] : tags
     )
   }
 
@@ -208,7 +310,7 @@ enum TasksWidgetBuilder {
       .map { $0 }
   }
 
-  private static func makeSummary(
+  nonisolated private static func makeSummary(
     _ source: ListSource,
     key: String,
     entries: [(task: SeptenaTask, membership: SeptenaSharedCore.TaskViewMembership?)],
@@ -240,7 +342,7 @@ enum TasksWidgetBuilder {
 
   /// One row: the wire fields of spec §6.2. The view draws the marks from them
   /// by `TasksWidgetRowRules`, as the app draws its own rows.
-  private static func makeItem(
+  nonisolated private static func makeItem(
     _ task: SeptenaTask,
     membership: SeptenaSharedCore.TaskViewMembership?,
     today: String,
@@ -276,7 +378,7 @@ enum TasksWidgetBuilder {
     )
   }
 
-  private static func formatTimeBadge(startTime: String?, durationMinutes: Int?) -> String? {
+  nonisolated private static func formatTimeBadge(startTime: String?, durationMinutes: Int?) -> String? {
     guard let start = startTime, !start.isEmpty else { return nil }
     guard let duration = durationMinutes, duration > 0 else { return start }
     let parts = start.split(separator: ":").compactMap { Int($0) }
@@ -312,6 +414,7 @@ final class TasksWidgetSnapshotPublisher {
   /// completed). Read from `WidgetCenter` and cached: the read is async.
   private var placed = PlacedWidgetConfiguration.none
   private var lastPlacedRead = Date.distantPast
+  private var publishGeneration = 0
 
   private init() {}
 
@@ -403,10 +506,42 @@ final class TasksWidgetSnapshotPublisher {
   func publishNow() {
     pendingTask?.cancel()
     pendingTask = nil
+    publishGeneration &+= 1
+    let gen = publishGeneration
     let context = LocalStore.shared.container.mainContext
-    let snapshot = TasksWidgetBuilder.build(in: context, placed: placed)
-    TasksWidgetSnapshotStore.save(snapshot, reloadTimelines: true)
+    let container = LocalStore.shared.container
+    let structure = StructureCache.snapshot(in: context)
+    let shares = StructureCache.projectShares(in: context)
+    let dead = DeletedContainerLedger.snapshot()
+    let today = SeptenaDate.today
+    let now = Date()
+    let isRedacted = TasksWidgetBuilder.isAppLockRedacted()
+    let textSizeStep = TasksWidgetBuilder.currentTextSizeStep()
+    let prefs = AppearancePreferences.shared
+    let accentID = prefs.isColorful ? nil : prefs.accentColorID
+    let doing = TasksWidgetBuilder.currentDoingSnapshot()
+    let currentPlaced = placed
     refreshPlacedConfigurations()
+
+    Task.detached(priority: .utility) {
+      guard let snapshot = TasksWidgetBuilder.build(
+        container: container,
+        today: today,
+        now: now,
+        isRedacted: isRedacted,
+        textSizeStep: textSizeStep,
+        accentID: accentID,
+        doing: doing,
+        placed: currentPlaced,
+        structure: structure,
+        shares: shares,
+        dead: dead
+      ) else { return }
+      await MainActor.run {
+        guard TasksWidgetSnapshotPublisher.shared.publishGeneration == gen else { return }
+        TasksWidgetSnapshotStore.save(snapshot, reloadTimelines: true)
+      }
+    }
   }
 
   /// Drains the writes a widget could not send, routing every one through

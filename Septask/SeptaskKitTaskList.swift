@@ -799,6 +799,14 @@ final class SeptaskKitTaskListController: NSViewController {
         }
       })
     }
+    observers.append(NotificationCenter.default.addObserver(
+      forName: .septenaSuggestionsReady, object: nil, queue: .main
+    ) { [weak self] _ in
+      MainActor.assumeIsolated {
+        guard let self, self.filter == .today || self.filter == .triage else { return }
+        self.scheduleReload(locallyChanged: [])
+      }
+    })
     // The app coming to the front is an app open: arm the Today settle-in.
     observers.append(NotificationCenter.default.addObserver(
       forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
@@ -1325,7 +1333,8 @@ final class SeptaskKitTaskListController: NSViewController {
     // Capsules first: `taskRow()` reads `filingSuggestions`, so it has to be current
     // before any row is built. Includes the triage band, which `pool` omits on
     // Today — the band is exactly where most suggestions land.
-    refreshFilingSuggestions(pool: pool + rawTriage)
+    refreshFilingSuggestions(pool: pool + rawTriage,
+                             inbox: filter == .triage ? rawPool : (filter == .today ? rawTriage : nil))
     // One standard title row, on every page — computed once here rather than
     // duplicated into each branch below, followed by Logbook's Deleted toggle
     // bar (issue #202) and the progressive-disclosure tag filter bar.
@@ -2610,7 +2619,7 @@ final class SeptaskKitTaskListController: NSViewController {
   /// `TaskFilingSuggestions.capsuleTop`, shared with the SwiftUI list — inline
   /// pills appear strictly on Inbox while `prime` keeps the model warm for the
   /// context menu's Move submenu on Area pages too.
-  private func refreshFilingSuggestions(pool: [SeptenaTask]) {
+  private func refreshFilingSuggestions(pool: [SeptenaTask], inbox: [SeptenaTask]? = nil) {
     guard TaskRowFlags.filingSuggestionsEnabled else {
       if !filingSuggestions.isEmpty { filingSuggestions = [:] }
       filingSuggestionGlyphs = [:]
@@ -2619,7 +2628,8 @@ final class SeptaskKitTaskListController: NSViewController {
     let structure = StructureCache.snapshot(in: context)
     TaskFilingSuggestions.prime(filter: filter, context: context,
                                 engine: SuggestionEngine.shared,
-                                projects: structure.projects, areas: structure.areas)
+                                projects: structure.projects, areas: structure.areas,
+                                inbox: inbox)
     let childIds = Self.childProjectIds(in: structure.projects)
     var fresh: [String: SuggestionEngine.Suggestion] = [:]
     for task in pool {

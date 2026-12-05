@@ -1270,9 +1270,9 @@ enum LocalCache {
   /// `inbox` view applies the same rule (`backend/src/tools/taskShared.ts`).
   @MainActor
   static func todayInboxTasks(in context: ModelContext) -> [SeptenaTask] {
-    let band = tasks(in: context, filter: .triage)
-    let bandIDs = Set(band.map(\.id))
-    return band + tasks(in: context, filter: .today).filter { $0.isInInbox && !bandIDs.contains($0.id) }
+    let split = todayAndTriage(in: context)
+    let bandIDs = Set(split.triage.map(\.id))
+    return split.triage + split.today.filter { $0.isInInbox && !bandIDs.contains($0.id) }
   }
 
   /// Assigned, non-cancelled tasks — the SuggestionEngine training corpus.
@@ -1478,27 +1478,60 @@ enum LocalCache {
   /// the open rows, computing `listMembership` once per open task.
   @MainActor
   static func todayAndTriage(in context: ModelContext) -> (today: [SeptenaTask], triage: [SeptenaTask]) {
-    let rows = fetchEntities(for: .today, in: context)
-    let today = SeptenaDate.today
-    let now = Date()
+    partitionTodayAndTriage(
+      rows: fetchEntities(for: .today, in: context),
+      today: SeptenaDate.today,
+      now: Date(),
+      dead: DeletedContainerLedger.snapshot(),
+      projectShares: StructureCache.projectShares(in: context)
+    )
+  }
+
+  /// Nonisolated shared open-row partition used by both main-actor reads and
+  /// background `ModelContext` publishers (`WatchBridge`).
+  nonisolated static func partitionTodayAndTriage(
+    rows: [TaskEntity],
+    today: String,
+    now: Date,
+    dead: (areas: Set<String>, projects: Set<String>),
+    projectShares: [String: ProjectShare]
+  ) -> (today: [SeptenaTask], triage: [SeptenaTask]) {
     let nowInstant = SharedCoreValues.instant(now)
-    let dead = DeletedContainerLedger.snapshot()
-    let shares = StructureCache.projectShares(in: context)
     var todayEntries: [(key: Double, id: String, task: SeptenaTask)] = []
     var triageEntries: [(key: Double, id: String, task: SeptenaTask)] = []
     for e in rows {
       guard !e.pendingDeletion, !e.isHeading, e.deletedAt == nil, !e.isFaded else { continue }
       guard !DeletedContainerLedger.hides(area: e.area, project: e.project, in: dead) else { continue }
-      guard let m = e.listMembership(today: today, now: now, nowInstant: nowInstant, projectShares: shares) else { continue }
+      guard let m = e.listMembership(today: today, now: now, nowInstant: nowInstant, projectShares: projectShares) else { continue }
       if m.inTriageBand {
-        triageEntries.append((TaskOrder.key(e), e.id, SeptenaTask(e, projectShares: shares)))
+        triageEntries.append((TaskOrder.key(e), e.id, SeptenaTask(e, projectShares: projectShares)))
       } else if m.isOnToday {
-        todayEntries.append((TaskOrder.todayKey(e), e.id, SeptenaTask(e, projectShares: shares)))
+        todayEntries.append((TaskOrder.todayKey(e), e.id, SeptenaTask(e, projectShares: projectShares)))
       }
     }
     todayEntries.sort { a, b in a.key != b.key ? a.key < b.key : a.id < b.id }
     triageEntries.sort { a, b in a.key != b.key ? a.key < b.key : a.id < b.id }
     return (todayEntries.map(\.task), triageEntries.map(\.task))
+  }
+
+  /// Thread-safe open-row fetch descriptor matching `.today` / `.triage` / widgets.
+  nonisolated static func openTasksDescriptor() -> FetchDescriptor<TaskEntity> {
+    FetchDescriptor<TaskEntity>(
+      predicate: #Predicate { e in
+        e.deletedAt == nil && !e.pendingDeletion && e.statusRaw == "open"
+      }
+    )
+  }
+
+  nonisolated static func sortTags(_ tags: [TaskTag]) -> [TaskTag] {
+    tags.sorted { lhs, rhs in
+      let lp = lhs.position ?? Int.max
+      let rp = rhs.position ?? Int.max
+      if lp != rp { return lp < rp }
+      let cmp = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
+      if cmp != .orderedSame { return cmp == .orderedAscending }
+      return lhs.id < rhs.id
+    }
   }
 
   /// Smart lists that hide while empty (Review, Starred), short-circuiting on
@@ -2110,17 +2143,7 @@ extension TaskTag {
 extension LocalCache {
   @MainActor
   static func allTags(in context: ModelContext) -> [TaskTag] {
-    let rows = StoreHealth.fetch(context, FetchDescriptor<TagEntity>())
-    return rows
-      .map(TaskTag.init)
-      .sorted { lhs, rhs in
-        let lp = lhs.position ?? Int.max
-        let rp = rhs.position ?? Int.max
-        if lp != rp { return lp < rp }
-        let cmp = lhs.name.localizedCaseInsensitiveCompare(rhs.name)
-        if cmp != .orderedSame { return cmp == .orderedAscending }
-        return lhs.id < rhs.id
-      }
+    sortTags(StoreHealth.fetch(context, FetchDescriptor<TagEntity>()).map(TaskTag.init))
   }
 
   @MainActor

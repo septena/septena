@@ -139,10 +139,26 @@ final class SeptaskSpotlightIndexer {
     guard isEnabled, !DemoSeedMode.isOn else { return }
     let context = LocalStore.shared.container.mainContext
     let token = StoreHealth.readToken()
-    let snapshot = Snapshot.read(in: context)
+    let structure = StructureCache.snapshot(in: context)
+    let shares = StructureCache.projectShares(in: context)
     // A failed read looks like an empty store. Pruning on it would empty
     // the index.
     guard !StoreHealth.readsFailed(since: token) else { return }
+    let dead = DeletedContainerLedger.snapshot()
+    let today = SeptenaDate.today
+    let now = Date()
+    let container = LocalStore.shared.container
+
+    let loadedSnapshot = await Task.detached(priority: .utility) {
+      Snapshot.read(
+        container: container,
+        structure: structure,
+        shares: shares,
+        dead: dead,
+        today: today,
+        now: now)
+    }.value
+    guard let snapshot = loadedSnapshot else { return }
 
     var manifest = Self.readManifest()
     let index = CSSearchableIndex(name: Self.indexName)
@@ -190,7 +206,7 @@ final class SeptaskSpotlightIndexer {
   }
 
   /// What the index should hold now, with one fingerprint per entry.
-  private struct Snapshot {
+  private struct Snapshot: Sendable {
     var fingerprints: [String: String] = [:]
     var areas: [Area] = []
     var projects: [Project] = []
@@ -199,18 +215,25 @@ final class SeptaskSpotlightIndexer {
     var steps: [String: [String]] = [:]
     var keywords: [String: [String]] = [:]
 
-    @MainActor
-    static func read(in context: ModelContext) -> Snapshot {
+    nonisolated static func read(
+      container: ModelContainer,
+      structure: (areas: [Area], projects: [Project]),
+      shares: [String: ProjectShare],
+      dead: (areas: Set<String>, projects: Set<String>),
+      today: String,
+      now: Date
+    ) -> Snapshot? {
+      let bg = ModelContext(container)
+      bg.autosaveEnabled = false
       var out = Snapshot()
       let cutoffDate = Calendar.current.date(
-        byAdding: .day, value: -RegistryRules.spotlightCompletedDays, to: Date()) ?? Date()
+        byAdding: .day, value: -RegistryRules.spotlightCompletedDays, to: now) ?? now
       let cutoff = SeptenaDate.format(cutoffDate) ?? ""
       func isRecent(_ stamp: String?) -> Bool {
         guard let stamp else { return false }
         return String(stamp.prefix(10)) >= cutoff
       }
 
-      let structure = StructureCache.snapshot(in: context)
       out.areas = structure.areas
       out.areaTitles = Dictionary(structure.areas.map { ($0.id, $0.title) },
                                   uniquingKeysWith: { first, _ in first })
@@ -227,44 +250,43 @@ final class SeptaskSpotlightIndexer {
           [project.title, project.area.flatMap { out.areaTitles[$0] }])
       }
 
-      let rows = StoreHealth.fetch(context, FetchDescriptor<TaskChecklistItemEntity>(
-        sortBy: [SortDescriptor(\.position), SortDescriptor(\.id)]))
-      for row in rows { out.steps[row.taskID, default: []].append(row.title) }
-      let tagNames = Dictionary(LocalCache.allTags(in: context).map { ($0.id, $0.name) },
-                                uniquingKeysWith: { first, _ in first })
-
-      let openRows = StoreHealth.fetch(context, FetchDescriptor<TaskEntity>(
-        predicate: #Predicate { e in
-          e.deletedAt == nil && !e.pendingDeletion && e.statusRaw == "open"
-        }
-      ))
-      // Only recent logbook tasks are indexed; page newest-first instead of
-      // materializing the full completed archive.
+      let rows: [TaskChecklistItemEntity]
+      let tagRows: [TagEntity]
+      let openRows: [TaskEntity]
       var recentFinished: [TaskEntity] = []
-      var limit = 64
-      while true {
-        var desc = FetchDescriptor<TaskEntity>(
-          predicate: #Predicate { e in
-            e.deletedAt == nil && !e.pendingDeletion &&
-            (e.statusRaw == "done" || e.statusRaw == "cancelled")
-          },
-          sortBy: [SortDescriptor(\.completedAt, order: .reverse)]
-        )
-        desc.fetchLimit = limit
-        let page = StoreHealth.fetch(context, desc)
-        let reachedOlder = page.last.map { !isRecent($0.completedAt) } ?? true
-        if reachedOlder || page.count < limit {
-          recentFinished = page.filter { isRecent($0.completedAt) }
-          break
+      do {
+        rows = try bg.fetch(FetchDescriptor<TaskChecklistItemEntity>(
+          sortBy: [SortDescriptor(\.position), SortDescriptor(\.id)]))
+        tagRows = try bg.fetch(FetchDescriptor<TagEntity>())
+        openRows = try bg.fetch(LocalCache.openTasksDescriptor())
+        // Only recent logbook tasks are indexed; page newest-first instead of
+        // materializing the full completed archive.
+        var limit = 64
+        while true {
+          var desc = FetchDescriptor<TaskEntity>(
+            predicate: #Predicate { e in
+              e.deletedAt == nil && !e.pendingDeletion &&
+              (e.statusRaw == "done" || e.statusRaw == "cancelled")
+            },
+            sortBy: [SortDescriptor(\.completedAt, order: .reverse)]
+          )
+          desc.fetchLimit = limit
+          let page = try bg.fetch(desc)
+          let reachedOlder = page.last.map { !isRecent($0.completedAt) } ?? true
+          if reachedOlder || page.count < limit {
+            recentFinished = page.filter { isRecent($0.completedAt) }
+            break
+          }
+          limit *= 4
         }
-        limit *= 4
+      } catch {
+        return nil
       }
 
-      let dead = DeletedContainerLedger.snapshot()
-      let today = SeptenaDate.today
-      let now = Date()
+      for row in rows { out.steps[row.taskID, default: []].append(row.title) }
+      let tagNames = Dictionary(tagRows.map { ($0.id, $0.name) },
+                                uniquingKeysWith: { first, _ in first })
       let nowInstant = SharedCoreValues.instant(now)
-      let shares = StructureCache.projectShares(in: context)
 
       for entity in (openRows + recentFinished) {
         guard !entity.isHeading,

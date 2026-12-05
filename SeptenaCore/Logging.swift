@@ -14,6 +14,9 @@ extension Notification.Name {
   /// that update those records. Lets task-centric views avoid reloading
   /// when only navigation structure changed.
   static let septenaStructureChanged = Notification.Name("septena.structureChanged")
+  /// Posted on MainActor after `SuggestionEngine` finishes training in the
+  /// background so open Inbox/Today lists refresh their suggestion pills.
+  static let septenaSuggestionsReady = Notification.Name("septena.suggestionsReady")
   /// Generic mutation broadcast — fires after any non-task mutation (habits,
   /// supplements, chores, gut, nutrition, intake, groceries).
   /// Destinations that show those sections subscribe to refresh themselves

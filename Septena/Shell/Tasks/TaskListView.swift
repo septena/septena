@@ -1135,6 +1135,14 @@ struct TaskListView: View {
       noticeEpoch += 1
       refreshTodayNotices()
     }
+    .onReceive(NotificationCenter.default.publisher(for: .septenaSuggestionsReady)) { _ in
+      switch filter {
+      case .today, .triage, .area:
+        refreshFilingSuggestions()
+      default:
+        break
+      }
+    }
     // The moment an inline editor / quick-add / composer folds, catch up on any
     // background refresh we held back so the list never reshuffles under a
     // focused title field (the "type one char, lose focus" bug).
@@ -6794,6 +6802,7 @@ struct TaskListView: View {
       projects: projects,
       areas: areas,
       candidates: candidates,
+      inbox: filter == .triage ? items : (filter == .today ? triageItems : nil),
       rankedTop: {
         TaskFilingSuggestions.capsuleTop(
           for: $0, filter: filter, engine: suggestionEngine,

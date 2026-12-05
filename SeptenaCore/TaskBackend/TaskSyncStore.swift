@@ -259,6 +259,26 @@ final class TaskSyncStore {
     return out
   }
 
+  func shadows(keys: [String]) -> [String: TaskSyncShadow] {
+    guard !keys.isEmpty else { return [:] }
+    let wanted = Array(Set(keys))
+    let rows = (try? context.fetch(FetchDescriptor<TaskSyncShadow>(
+      predicate: #Predicate { wanted.contains($0.key) }
+    ))) ?? []
+    var out: [String: TaskSyncShadow] = [:]
+    for row in rows { out[row.key] = row }
+    return out
+  }
+
+  func liveShadows(prefix: String) -> [String: TaskSyncShadow] {
+    let rows = (try? context.fetch(FetchDescriptor<TaskSyncShadow>(
+      predicate: #Predicate { !$0.gone && $0.key.starts(with: prefix) }
+    ))) ?? []
+    var out: [String: TaskSyncShadow] = [:]
+    for row in rows { out[row.key] = row }
+    return out
+  }
+
   /// Shadows of one entity's deleted rows.
   func goneShadows(entity: String) -> [TaskSyncShadow] {
     let gone = (try? context.fetch(FetchDescriptor<TaskSyncShadow>(predicate: #Predicate { $0.gone }))) ?? []

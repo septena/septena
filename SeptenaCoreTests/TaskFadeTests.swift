@@ -145,12 +145,14 @@ final class TaskFadeTests: XCTestCase {
     let fadedThu = date(2026, 11, 19, hour: 9)
 
     // Due on Sunday when a task faded since last sweep (nil)
+    XCTAssertTrue(TaskFade.isSweepWindowOpen(now: sunday, lastSweepAt: nil, dismissedWeek: nil, calendar: utc))
     XCTAssertTrue(TaskFade.isSweepDue(
       now: sunday, lastSweepAt: nil, dismissedWeek: nil,
       fadedDates: [fadedThu], calendar: utc
     ))
 
     // Sunday only: an ignored banner is gone on Monday
+    XCTAssertFalse(TaskFade.isSweepWindowOpen(now: date(2026, 11, 23, hour: 10), lastSweepAt: nil, dismissedWeek: nil, calendar: utc))
     XCTAssertFalse(TaskFade.isSweepDue(
       now: date(2026, 11, 23, hour: 10), lastSweepAt: nil, dismissedWeek: nil,
       fadedDates: [fadedThu], calendar: utc

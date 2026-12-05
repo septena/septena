@@ -559,31 +559,31 @@ final class TaskSyncEngine {
       captureTask(t.id, row: t, store: store, reconciling: true, lookup: lookup,
                   lastRowOpLookup: lastRowOpLookup)
       step += 1
-      if step % 40 == 0 { await Task.yield() }
+      if step % 20 == 0 { await Task.yield() }
     }
     for a in attachments {
       if a.isDeleted || a.modelContext == nil { continue }
       captureAttachment(a.id, row: a, store: store, lookup: lookup)
       step += 1
-      if step % 40 == 0 { await Task.yield() }
+      if step % 20 == 0 { await Task.yield() }
     }
     for item in checklistItems {
       if item.isDeleted || item.modelContext == nil { continue }
       captureChecklistItem(item.id, row: item, store: store, lookup: lookup)
       step += 1
-      if step % 40 == 0 { await Task.yield() }
+      if step % 20 == 0 { await Task.yield() }
     }
     for ref in taskRefs {
       if ref.isDeleted || ref.modelContext == nil { continue }
       captureTaskRef(ref.id, row: ref, store: store, lookup: lookup)
       step += 1
-      if step % 40 == 0 { await Task.yield() }
+      if step % 20 == 0 { await Task.yield() }
     }
     for s in doSessions {
       if s.isDeleted || s.modelContext == nil { continue }
       captureDoSession(s.id, row: s, store: store, lookup: lookup)
       step += 1
-      if step % 40 == 0 { await Task.yield() }
+      if step % 20 == 0 { await Task.yield() }
     }
 
     // Rows the backend has that are gone here: hard-deleted without a capture.
@@ -696,7 +696,7 @@ final class TaskSyncEngine {
       // Recently Deleted and reports it. Deleted stays deleted (§6.4).
       patch = mapped
     } else {
-      for (k, v) in mapped where (old[k] ?? .null).canonical != v.canonical { patch[k] = v }
+      for (k, v) in mapped where !(old[k] ?? .null).isCanonicallyEqual(to: v) { patch[k] = v }
     }
     if !patch.isEmpty { enqueueUpsert(.task, id, withNotesBase(patch, key: key, old: old), store: store) }
     for (k, v) in mapped { base[k] = v }
@@ -717,7 +717,7 @@ final class TaskSyncEngine {
       let shadow = lookup(key)
       let old = shadow.map { TaskSyncJSON.decode($0.fields) } ?? [:]
       var patch: [String: BackendJSON] = [:]
-      for (k, v) in row.fields where shadow == nil || (old[k] ?? .null).canonical != v.canonical { patch[k] = v }
+      for (k, v) in row.fields where shadow == nil || !(old[k] ?? .null).isCanonicallyEqual(to: v) { patch[k] = v }
       if !patch.isEmpty {
         enqueueUpsert(.convo, t.id, patch, store: store)
         var base = old
@@ -941,7 +941,7 @@ final class TaskSyncEngine {
   func writeShadow(_ shadow: TaskSyncShadow?, _ key: String, old: [String: BackendJSON],
                    new: [String: BackendJSON], gone: Bool? = nil, store: TaskSyncStore) {
     if let shadow {
-      let changed = BackendJSON.object(old).canonical != BackendJSON.object(new).canonical
+      let changed = !BackendJSON.object(old).isCanonicallyEqual(to: .object(new))
       if changed { shadow.fields = TaskSyncJSON.encode(new) }
       if let gone, shadow.gone != gone { shadow.gone = gone }
       if changed || gone != nil { store.saveSoon() }
@@ -1543,7 +1543,7 @@ final class TaskSyncEngine {
     var localOnly = Set<String>()
     var reasons: [String: String] = [:]
     var elsewhere = Set<String>()
-    for (key, shadow) in store.allShadows() where key.hasPrefix("attachment:") && !shadow.gone {
+    for (key, shadow) in store.liveShadows(prefix: "attachment:") {
       let id = String(key.dropFirst("attachment:".count))
       let fields = TaskSyncJSON.decode(shadow.fields)
       if fields["_localOnly"] == .bool(true) {
@@ -2098,7 +2098,7 @@ final class TaskSyncEngine {
       let shadow = store.shadow(shadowKey)
       let old = shadow.map { TaskSyncJSON.decode($0.fields) } ?? [:]
       if shadow == nil, value.isNull { continue }
-      if shadow != nil, (old["value"] ?? .null).canonical == value.canonical { continue }
+      if shadow != nil, (old["value"] ?? .null).isCanonicallyEqual(to: value) { continue }
       // Sort By (#827): send only the lists that changed since the shadow,
       // so the backend keeps the lists another device sorted.
       let patch = key == "listSort" // septena-lint:allow registry-id-literal

@@ -158,6 +158,17 @@ enum TaskFade {
     return fadedAt > lastSweepAt
   }
 
+  static func isSweepWindowOpen(now: Date,
+                                lastSweepAt: Date?,
+                                dismissedWeek: Date?,
+                                calendar: Calendar = .current) -> Bool {
+    let anchor = mostRecentSweepAnchor(now: now, calendar: calendar)
+    guard calendar.startOfDay(for: now) == anchor else { return false }
+    if let lastSweepAt, lastSweepAt >= anchor { return false }
+    if let dismissedWeek, dismissedWeek >= anchor { return false }
+    return true
+  }
+
   /// Whether the weekly sweep banner should appear in the Inbox band (§5).
   /// True only on the sweep day itself (Sunday by default), when the user has
   /// not swept or dismissed this week, and at least one task faded since the
@@ -168,10 +179,10 @@ enum TaskFade {
                          dismissedWeek: Date?,
                          fadedDates: [Date],
                          calendar: Calendar = .current) -> Bool {
-    let anchor = mostRecentSweepAnchor(now: now, calendar: calendar)
-    guard calendar.startOfDay(for: now) == anchor else { return false }
-    if let lastSweepAt, lastSweepAt >= anchor { return false }
-    if let dismissedWeek, dismissedWeek >= anchor { return false }
+    guard isSweepWindowOpen(now: now, lastSweepAt: lastSweepAt,
+                            dismissedWeek: dismissedWeek, calendar: calendar) else {
+      return false
+    }
     return fadedDates.contains { isInCurrentSweep(fadedAt: $0, lastSweepAt: lastSweepAt) }
   }
 

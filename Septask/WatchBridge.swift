@@ -43,6 +43,7 @@ final class WatchBridge: NSObject {
   /// The newest handoff, re-sent in every context update until the account
   /// changes. Memory only: after a relaunch the watch asks again if needed.
   @ObservationIgnored private var handoffData: Data?
+  @ObservationIgnored private var publishGeneration = 0
 
   private override init() { super.init() }
 
@@ -127,28 +128,81 @@ final class WatchBridge: NSObject {
     let s = WCSession.default
     guard s.activationState == .activated, s.isPaired else { return }
     let fruit = AppearancePreferences.shared.currentFruit
+    let currentUserID = userID
     var context: [String: Any] = [
-      WatchLink.contextUserKey: userID ?? "",
+      WatchLink.contextUserKey: currentUserID ?? "",
       WatchLink.contextAccentHexKey: fruit.darkHex,
       WatchLink.contextAccentInkHexKey: fruit.checkDarkHex,
     ]
-    if userID != nil, let data = try? JSONEncoder.watchWire.encode(todayList()) {
-      context[WatchLink.contextTodayKey] = data
-      if let handoffData { context[WatchLink.contextSessionKey] = handoffData }
+    guard currentUserID != nil else {
+      do { try s.updateApplicationContext(context) } catch {
+        SeptenaLog.error("[WatchBridge] context update failed", error)
+      }
+      return
     }
-    do { try WCSession.default.updateApplicationContext(context) } catch {
-      SeptenaLog.error("[WatchBridge] context update failed", error)
+    publishGeneration &+= 1
+    let gen = publishGeneration
+    let mainContext = LocalStore.shared.container.mainContext
+    let today = SeptenaDate.today
+    let now = Date()
+    let structure = StructureCache.snapshot(in: mainContext)
+    let shares = StructureCache.projectShares(in: mainContext)
+    let dead = DeletedContainerLedger.snapshot()
+    let container = LocalStore.shared.container
+    let handoff = handoffData
+    let accentHex = fruit.darkHex
+    let accentInkHex = fruit.checkDarkHex
+    let uid = currentUserID ?? ""
+
+    Task.detached(priority: .utility) {
+      let data = Self.buildTodayContextData(
+        container: container,
+        today: today,
+        now: now,
+        structure: structure,
+        shares: shares,
+        dead: dead
+      )
+      await MainActor.run {
+        let bridge = WatchBridge.shared
+        guard bridge.publishGeneration == gen,
+              WCSession.default.activationState == .activated,
+              WCSession.default.isPaired else { return }
+        var ctx: [String: Any] = [
+          WatchLink.contextUserKey: uid,
+          WatchLink.contextAccentHexKey: accentHex,
+          WatchLink.contextAccentInkHexKey: accentInkHex,
+        ]
+        if let data {
+          ctx[WatchLink.contextTodayKey] = data
+          if let handoff { ctx[WatchLink.contextSessionKey] = handoff }
+        }
+        do { try WCSession.default.updateApplicationContext(ctx) } catch {
+          SeptenaLog.error("[WatchBridge] context update failed", error)
+        }
+      }
     }
   }
 
-  /// The same Today the phone draws: the Inbox section, then the rest of
-  /// Today (`LocalCache.todayInboxTasks` + `.today`), in the phone's order.
-  private func todayList() -> WatchTaskList {
-    let context = LocalStore.shared.container.mainContext
-    let inbox = LocalCache.todayInboxTasks(in: context)
+  /// Build & encode `WatchTaskList` on a detached background `ModelContext`
+  /// using one open-task fetch (`partitionTodayAndTriage`).
+  nonisolated private static func buildTodayContextData(
+    container: ModelContainer,
+    today: String,
+    now: Date,
+    structure: (areas: [Area], projects: [Project]),
+    shares: [String: ProjectShare],
+    dead: (areas: Set<String>, projects: Set<String>)
+  ) -> Data? {
+    let bg = ModelContext(container)
+    bg.autosaveEnabled = false
+    let rows = (try? bg.fetch(LocalCache.openTasksDescriptor())) ?? []
+    let split = LocalCache.partitionTodayAndTriage(
+      rows: rows, today: today, now: now, dead: dead, projectShares: shares)
+    let triageIDs = Set(split.triage.map(\.id))
+    let inbox = split.triage + split.today.filter { $0.isInInbox && !triageIDs.contains($0.id) }
     let inboxIDs = Set(inbox.map(\.id))
-    let rest = LocalCache.tasks(in: context, filter: .today).filter { !inboxIDs.contains($0.id) }
-    let structure = StructureCache.snapshot(in: context)
+    let rest = split.today.filter { !inboxIDs.contains($0.id) }
     var names: [String: String] = [:]
     for a in structure.areas { names[a.id] = a.title }
     for p in structure.projects { names[p.id] = p.title }
@@ -166,11 +220,12 @@ final class WatchBridge: NSObject {
         repeats: t.recurrence != nil ? true : nil,
         starred: t.starred ? true : nil)
     }
-    let rows = inbox.map { row($0, inbox: true) } + rest.map { row($0, inbox: false) }
-    return WatchTaskList(
-      view: .today, today: SeptenaDate.today, total: rows.count,
-      truncated: rows.count > WatchTaskList.rowCap ? true : nil,
-      tasks: Array(rows.prefix(WatchTaskList.rowCap)), fetchedAt: .now)
+    let built = inbox.map { row($0, inbox: true) } + rest.map { row($0, inbox: false) }
+    let list = WatchTaskList(
+      view: .today, today: today, total: built.count,
+      truncated: built.count > WatchTaskList.rowCap ? true : nil,
+      tasks: Array(built.prefix(WatchTaskList.rowCap)), fetchedAt: .now)
+    return try? JSONEncoder.watchWire.encode(list)
   }
 
   // MARK: - Session handoff

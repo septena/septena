@@ -122,18 +122,16 @@ enum TaskFilingSuggestions {
                     context: ModelContext,
                     engine: SuggestionEngine,
                     projects: [Project],
-                    areas: [Area]) {
+                    areas: [Area],
+                    inbox: [SeptenaTask]? = nil) {
     guard TaskRowFlags.filingSuggestionsEnabled,
           filter != .logbook, filter != .faded, filter != .recentlyDeleted else { return }
     if filter == .today || filter == .triage {
-      engine.refresh(inbox: LocalCache.tasks(in: context, filter: .triage),
-                     examples: { LocalCache.trainingExamples(in: context) },
-                     projects: projects,
-                     areas: areas)
-    } else {
-      engine.prepare(examples: { LocalCache.trainingExamples(in: context) },
-                     projects: projects,
-                     areas: areas)
+      if engine.hasPreparedModel {
+        engine.refreshUsingPreparedModel(inbox: inbox ?? LocalCache.tasks(in: context, filter: .triage))
+      }
     }
+    engine.scheduleTrainingIfNeeded(container: LocalStore.shared.container,
+                                    projects: projects, areas: areas)
   }
 }
