@@ -9,7 +9,8 @@ use crate::do_session::{do_end_wins, resolve_do_sessions};
 use crate::error::CoreError;
 #[cfg(feature = "interop")]
 use crate::interop::{
-    round_trip_jscalendar, round_trip_vtodo, task_from_jscalendar, task_from_vtodo, task_to_jscalendar, task_to_todotxt, task_to_vtodo,
+    round_trip_jscalendar, round_trip_vtodo, task_from_jscalendar, task_from_vtodo, task_to_jscalendar,
+    task_to_todotxt, task_to_vtodo,
 };
 use crate::project_checklist::{checklist_check_patch, checklist_heading, project_checklist};
 use crate::recurrence::recurrence_window;

@@ -1864,8 +1864,18 @@ pub(crate) fn task_to_todotxt(input: &Value) -> Result<Value, CoreError> {
             parts.push(todotxt_day(created));
         }
     }
-    let title = n.title.as_deref().unwrap_or("").split_whitespace().collect::<Vec<&str>>().join(" ");
-    parts.push(if title.is_empty() { "Untitled".to_string() } else { title });
+    let title = n
+        .title
+        .as_deref()
+        .unwrap_or("")
+        .split_whitespace()
+        .collect::<Vec<&str>>()
+        .join(" ");
+    parts.push(if title.is_empty() {
+        "Untitled".to_string()
+    } else {
+        title
+    });
     if let Some(project) = name("project") {
         parts.push(format!("+{project}"));
     }
