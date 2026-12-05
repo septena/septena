@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_quick_add_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:padding="4dp">
+
+    <!-- The accent circle and its plus are a bitmap drawn at run time (tokens.json). -->
+    <ImageView
+        android:id="@+id/widget_quick_add_button"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:contentDescription="@string/widget_quick_add_name"
+        android:scaleType="fitCenter" />
+</FrameLayout>

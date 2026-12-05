@@ -51,10 +51,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         graph.prewarm()
-        SeptenaWidgetIntents.parseLaunchAction(intent)
-            // A recreated activity still holds the link it opened with.
-            ?.takeUnless { it is WidgetLaunchAction.JoinShare && savedInstanceState != null }
-            ?.let { pendingWidgetAction.value = it }
+        handleLaunch(intent, recreated = savedInstanceState != null)
         if (savedInstanceState == null) captureOidcCallback(intent)
         followDoFloat()
         setContent {
@@ -134,8 +131,28 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        SeptenaWidgetIntents.parseLaunchAction(intent)?.let { pendingWidgetAction.value = it }
+        handleLaunch(intent, recreated = false)
         captureOidcCallback(intent)
+    }
+
+    /**
+     * What a widget, a tile or a link asks for. The Do widget and the Do tile open the Do screen
+     * when a Do is open, and Today when none is.
+     */
+    private fun handleLaunch(intent: Intent, recreated: Boolean) {
+        val action = SeptenaWidgetIntents.parseLaunchAction(intent)
+            // A recreated activity still holds the link it opened with.
+            ?.takeUnless { it is WidgetLaunchAction.JoinShare && recreated }
+        if (!intent.getBooleanExtra(SeptenaWidgetIntents.EXTRA_OPEN_DO, false)) {
+            action?.let { pendingWidgetAction.value = it }
+            return
+        }
+        if (recreated) return
+        lifecycleScope.launch {
+            graph.doing.refresh()
+            if (graph.doing.ui.value.current?.isStale == false) graph.doing.showHere()
+            else action?.let { pendingWidgetAction.value = it }
+        }
     }
 
     private fun captureOidcCallback(intent: Intent?) {
