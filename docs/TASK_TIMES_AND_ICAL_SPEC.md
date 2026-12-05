@@ -41,6 +41,8 @@ Add three nullable columns to `entities.task.columns` in `registry/entities.json
 
 ## 4. Phase 2 evaluation — Writable CalDAV server (decision gate for mz)
 
+> **Decided 2026-12-05 (ADR 0081):** CalDAV write-back is built as a VTODO task server, one collection per project, for task apps (Tasks.org, DAVx5, Thunderbird). The VEVENT-only calendar below is not built. See [OPEN_STANDARDS_SPEC.md](OPEN_STANDARDS_SPEC.md) §5. The table stays as the record of the trade-off.
+
 Before building CalDAV write-back, here is the realistic engineering trade-off on Cloudflare Workers + Durable Objects:
 
 | Dimension | Read-only `.ics` feed (Phase 1) | Writable CalDAV server (Phase 2) |
