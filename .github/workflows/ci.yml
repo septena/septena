@@ -19,8 +19,6 @@ on:
       - "web/**"
       - "backend/**"
       - "desktop/**"
-      - "community-worker/**"
-      - "reports-worker/**"
       - "changelog/**"
       - "skills/**"
   pull_request:

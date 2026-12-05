@@ -135,7 +135,8 @@ mz decided on 2026-11-28:
     back to pending.
 13. **Own store, not the community worker.** The quotes live with the tester
     rows in `AccountStore`. The old `community-worker` testimonial table
-    (Septena Life identities) is not used for the beta.
+    (Septena Life identities) is not used for the beta. That worker was
+    retired in 2026-12 (#1208).
 
 ## Amendment 3 (2026-11-29): feedback and the quote on the checklist
 

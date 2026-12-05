@@ -15,11 +15,11 @@ Account ids, token values and secret values never go in this file.
 | Worker (repo path) | Domains | Storage | Secrets |
 |---|---|---|---|
 | `septena-mcp-gateway` (`backend/`) | `api.septena.app` | KV `STATE`, `TOKENS`, `CLIENTS`; Durable Objects `TaskStore` (one per user), `PairingStore`; R2 `septena-attachments` | `SESSION_SIGNING_KEY`, plus any set only as vars |
-| `septena-community` (`community-worker/`) | `community.septena.app` | D1 `septena-community`; KV `ATTEST`, `CHALLENGES`, `RL` | `USER_HASH_SALT` (`TELEMETRY_HASH_SALT` retired with the telemetry routes, #1196) |
+| `septena-community` (`community-worker/`, retired 2026-12, #1208) | `community.septena.app` | D1 `septena-community`; KV `ATTEST`, `CHALLENGES`, `RL` | `USER_HASH_SALT` (`TELEMETRY_HASH_SALT` retired with the telemetry routes, #1196) |
 | `septena-site` (`../septena-site`) | `septena.app`, `www.septena.app` | static assets only | none |
 | Zone `septena.app` | all of the above | DNS records, including Gandi mail (MX, SPF) | none |
 
-Not moving: `reports-worker/` (template only, not deployed), Starlings
+Not moving: `reports-worker/` (template only, not deployed; deleted 2026-12, #1207), Starlings
 (`septena.starlings.work`, its own account).
 
 ## 2. What can be copied and how

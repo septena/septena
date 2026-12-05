@@ -177,9 +177,8 @@ Production and switch your daily driver to the Prod build.
 
 ## Independent (any time)
 
-- [ ] Community worker deploy — `wrangler d1 migrate` + `wrangler deploy` for the
-      supporter badge + Apple sign-in (separate `septena-community` worker; not
-      part of the CloudKit cutover).
+- Community worker deploy: dropped. The `septena-community` worker was retired
+  in 2026-12 (#1208).
 
 ---
 
