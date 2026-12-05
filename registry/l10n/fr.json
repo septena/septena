@@ -395,7 +395,7 @@
   "Offline": "Hors ligne",
   "Older changes are hidden": "Les modifications plus anciennes sont masquées",
   "On Automatic, every step runs on your device first. It reaches further only for steps your device can’t do (↗).": "En mode Automatique, chaque étape s’exécute d’abord sur votre appareil. Le cloud n’intervient que pour les étapes que votre appareil ne peut pas effectuer (↗).",
-  "On another device where you are signed in, open Septena and go to Settings ▸ Account ▸ Approve a sign-in. Tap Scan Code and point the camera at this screen, or enter this code:": "Sur un autre appareil où vous êtes connecté, ouvrez Septena et accédez à Réglages ▸ Compte ▸ Approuver une connexion. Touchez Scanner le code et dirigez l’appareil photo vers cet écran, ou saisissez ce code :",
+  "On a device where you are already signed in, open Septena and go to Settings ▸ Account ▸ Approve a device sign-in. If that device has Scan Code, point its camera at this screen. Otherwise type this code there:": "Sur un appareil où vous êtes déjà connecté, ouvrez Septena et allez dans Réglages ▸ Compte ▸ Approuver une connexion. Si cet appareil propose Scanner le code, pointez son appareil photo vers cet écran. Sinon, saisissez-y ce code :",
   "On day": "Le jour",
   "On this device": "Sur cet appareil",
   "On this device · Sign in to sync": "Sur cet appareil · Connectez-vous pour synchroniser",
@@ -669,7 +669,8 @@
   "Timed tasks only": "Tâches avec horaire uniquement",
   "Title": "Titre",
   "Title lines": "Lignes du titre",
-  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or enter that code here.": "Pour vous connecter sur un nouveau téléphone, une tablette ou un ordinateur, touchez Obtenir un code de connexion sur cet appareil. Scannez ensuite ce code ou saisissez-le ici.",
+  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or type that code here.": "Pour vous connecter sur un nouveau téléphone, une tablette ou un ordinateur, touchez Obtenir un code de connexion sur cet appareil. Scannez ou saisissez ensuite ce code ici.",
+  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then type that code here.": "Pour vous connecter sur un nouveau téléphone, une tablette ou un ordinateur, touchez Obtenir un code de connexion sur cet appareil. Saisissez ensuite ce code ici.",
   "Today": "Aujourd’hui",
   "Toggle Checklist Item": "Basculer l’état de l’élément de checklist",
   "Toggle Star": "Activer/désactiver l’étoile",
@@ -895,5 +896,6 @@
   "{count} changes sent": "{count} modifications envoyées",
   "Could not save changes.": "Impossible d’enregistrer les modifications.",
   "Can't reach Septena. Check your connection and try again.": "Impossible de joindre Septena. Vérifiez votre connexion et réessayez.",
-  "Task is no longer available.": "La tâche n’est plus disponible."
+  "Task is no longer available.": "La tâche n’est plus disponible.",
+  "Your name and photo sync to every device where you are signed in.": "Votre nom et votre photo se synchronisent sur chaque appareil où vous êtes connecté."
 }

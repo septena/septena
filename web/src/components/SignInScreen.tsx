@@ -831,7 +831,8 @@ function EmailSignIn({
             {busy && <RefreshCw className="h-4 w-4 animate-spin" />}
             {t(SIGN_IN.email.signIn)}
           </button>
-          <div className="mt-3 flex items-center justify-between gap-3">
+          {/* One line each, so neither wraps beside the other at large text sizes (#1254). */}
+          <div className="mt-3 flex flex-col items-start gap-2">
             <button type="button" disabled={busy} onClick={() => void sendCode(email)} className={linkClass}>
               {t(SIGN_IN.email.resend)}
             </button>

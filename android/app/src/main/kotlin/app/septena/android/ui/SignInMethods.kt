@@ -26,6 +26,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -529,6 +531,10 @@ private fun EmailSignInPanel(graph: AndroidAppGraph, languageTag: String) {
                 }
             }
             is EmailStep.Code -> {
+                // Focus the code field once it is enabled, so the keyboard offers the code
+                // from the mail or message without a tap (#1254).
+                val codeFocus = remember { FocusRequester() }
+                LaunchedEffect(current, busy) { if (!busy) runCatching { codeFocus.requestFocus() } }
                 Text(signInText(languageTag, "email", "codeSent").replace("{email}", current.email))
                 OutlinedTextField(
                     value = code,
@@ -541,7 +547,8 @@ private fun EmailSignInPanel(graph: AndroidAppGraph, languageTag: String) {
                     enabled = !busy,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { verify(current) }),
-                    modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.SmsOtpCode },
+                    modifier = Modifier.fillMaxWidth().focusRequester(codeFocus)
+                        .semantics { contentType = ContentType.SmsOtpCode },
                 )
                 Button(onClick = { verify(current) }, enabled = !busy && code.length == current.codeLength) {
                     // A sign-in.json `email` copy key, not the first-run action id it happens to equal.

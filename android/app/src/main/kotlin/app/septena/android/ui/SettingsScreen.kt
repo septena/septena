@@ -87,7 +87,11 @@ private data class RegistrySettingsSection(
     /** `sheet`: the page shows an add button ([addLabel]) in the top bar that opens this section. */
     val presentation: String? = null,
     val addLabel: String? = null,
+    /** The footer while signed in, when it differs (`footerSignedIn`, #1256). */
+    val footerSignedIn: String? = null,
 ) {
+    fun footer(signedIn: Boolean): String? = if (signedIn) footerSignedIn ?: footer else footer
+
     val isSheet: Boolean get() = presentation == SHEET_PRESENTATION
 }
 
@@ -333,7 +337,7 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
                                         onSignOut = ::signOut,
                                     )
                                 }
-                                section.footer?.let { footer ->
+                                section.footer(signedIn)?.let { footer ->
                                     Text(
                                         footer,
                                         style = MaterialTheme.typography.bodySmall,
@@ -392,7 +396,7 @@ internal fun SettingsScreen(graph: AndroidAppGraph, onBack: () -> Unit) {
                         onSignOut = ::signOut,
                     )
                 }
-                section.footer?.let { footer ->
+                section.footer(signedIn)?.let { footer ->
                     Text(
                         footer,
                         style = MaterialTheme.typography.bodySmall,
@@ -877,6 +881,7 @@ private fun registrySettingsPages(languageTag: String): List<RegistrySettingsPag
                 items = items,
                 presentation = section.string("presentation"),
                 addLabel = section.string("addLabel")?.localized(languageTag),
+                footerSignedIn = section.string("footerSignedIn")?.localized(languageTag),
             ).takeIf { it.platforms.isEmpty() || RegistryPlatformIds.ANDROID in it.platforms }
         }
         RegistrySettingsPage(

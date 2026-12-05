@@ -3566,16 +3566,16 @@
       "settings.copy.ai_explainer.flowFooter.label"
     ]
   },
+  "On a device where you are already signed in, open Septena and go to Settings ▸ Account ▸ Approve a device sign-in. If that device has Scan Code, point its camera at this screen. Otherwise type this code there:": {
+    "text": "On a device where you are already signed in, open Septena and go to Settings ▸ Account ▸ Approve a device sign-in. If that device has Scan Code, point its camera at this screen. Otherwise type this code there:",
+    "paths": [
+      "surfaces.deviceSignIn.copy.approve.label"
+    ]
+  },
   "On a free account, you and your agents see the last 30 days of finished work. Older items are hidden, not deleted. Plus shows a year, Pro shows everything, and an upgrade brings it all back at once.": {
     "text": "On a free account, you and your agents see the last 30 days of finished work. Older items are hidden, not deleted. Plus shows a year, Pro shows everything, and an upgrade brings it all back at once.",
     "paths": [
       "plans.upsells.history_edge.detail"
-    ]
-  },
-  "On another device where you are signed in, open Septena and go to Settings ▸ Account ▸ Approve a sign-in. Tap Scan Code and point the camera at this screen, or enter this code:": {
-    "text": "On another device where you are signed in, open Septena and go to Settings ▸ Account ▸ Approve a sign-in. Tap Scan Code and point the camera at this screen, or enter this code:",
-    "paths": [
-      "surfaces.deviceSignIn.copy.approve.label"
     ]
   },
   "On day": {
@@ -5951,10 +5951,16 @@
       "surfaces.support.copy.betaButtonHidden.label"
     ]
   },
-  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or enter that code here.": {
-    "text": "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or enter that code here.",
+  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or type that code here.": {
+    "text": "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or type that code here.",
     "paths": [
       "settings.copy.sign_in_approval.footer.label"
+    ]
+  },
+  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then type that code here.": {
+    "text": "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then type that code here.",
+    "paths": [
+      "settings.copy.sign_in_approval.footerNoCamera.label"
     ]
   },
   "Today": {
@@ -6775,6 +6781,12 @@
     "paths": [
       "settings.pages.account.sections.profile.items.0.label",
       "surfaces.sharing.copy.name.label"
+    ]
+  },
+  "Your name and photo sync to every device where you are signed in.": {
+    "text": "Your name and photo sync to every device where you are signed in.",
+    "paths": [
+      "settings.pages.account.sections.profile.footerSignedIn"
     ]
   },
   "Your name stays on this device, and syncs when you sign in.": {
