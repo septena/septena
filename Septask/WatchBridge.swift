@@ -218,7 +218,8 @@ final class WatchBridge: NSObject {
         project: t.project.flatMap { names[$0] },
         inbox: inbox ? true : nil,
         repeats: t.recurrence != nil ? true : nil,
-        starred: t.starred ? true : nil)
+        starred: t.starred ? true : nil,
+        proposal: t.isProposalBox ? true : nil)
     }
     let built = inbox.map { row($0, inbox: true) } + rest.map { row($0, inbox: false) }
     let list = WatchTaskList(

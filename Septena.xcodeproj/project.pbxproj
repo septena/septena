@@ -1003,6 +1003,7 @@
 		F89D31EA6966ACB8C0D25BAD /* AccountWipePlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61458D6471E31320B522C18A /* AccountWipePlan.swift */; };
 		F910AA5147235C048F87E8E6 /* ListSort.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26BA10B86EEF87A56965D820 /* ListSort.swift */; };
 		F92CDB211F0F8039E17ED4CE /* BackendLimitTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D1971758FBB8958AFD5B0FC /* BackendLimitTests.swift */; };
+		F9887679F01F75906AD748BE /* RegistryConstants.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56AB4E1D350770FBB204C585 /* RegistryConstants.swift */; };
 		F98BDA7660CCB5A5E1323416 /* SectionDrawer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F5D91D0DD8D10477AA80C49 /* SectionDrawer.swift */; };
 		F99D284D9A09964DFCF11E65 /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAA820579EFB323F3CA111DD /* KeychainStore.swift */; };
 		FA28C3E748D02E556EB2F0EF /* DoFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B12BA17EA69B8D5C5A69A49 /* DoFlow.swift */; };
@@ -3850,6 +3851,7 @@
 				07D7883973BF9FA63F0EE6FC /* CaptureView.swift in Sources */,
 				CE642476BA396B51FE866938 /* ListsView.swift in Sources */,
 				096E89BF0B301CA505F56664 /* OverdueRed.swift in Sources */,
+				F9887679F01F75906AD748BE /* RegistryConstants.swift in Sources */,
 				3B445E3B58ED439E4047057D /* SeptaskWatchApp.swift in Sources */,
 				3CA0C9ADE5F0E47597A4A82A /* TaskDetailView.swift in Sources */,
 				0C54AB6FEFEA1864B4038022 /* TaskRowView.swift in Sources */,

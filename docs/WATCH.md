@@ -49,6 +49,11 @@ api.septena.app  ◀────────────────────
   order. The circle completes (with haptic and an Undo toast); the row opens
   the detail. Swipe right = Complete; swipe left = Tomorrow / Remove from
   Today. Footer: last sync, offline, waiting changes.
+- **Row.** Drawn from the registry `taskRow` (ADR 0068): the box (solid,
+  dashed for an agent proposal with the wire's `proposal`, the Today sun on
+  other lists with `onToday`), then the title and a mono meta line with the
+  registry icons (deadline, When, time, checklist, repeat). No list name. No
+  unread dot (the wire has no read state) and no faded box (no Faded list).
 - **Detail.** Title, due / scheduled / time / repeat / checklist, notes.
   Complete (big, double-tap gesture), Tomorrow, Remove from Today (or Today,
   from other lists), Cancel Task (confirmed).

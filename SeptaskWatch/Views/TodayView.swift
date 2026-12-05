@@ -113,7 +113,7 @@ struct TodayView: View {
   }
 
   private func row(_ task: WatchTask) -> some View {
-    TaskRowView(task: task, today: store.todayDay,
+    TaskRowView(task: task, today: store.todayDay, inTodayList: true,
                 onComplete: { store.complete(task) },
                 onOpen: { path.append(.task(task, onToday: true)) })
       .swipeActions(edge: .leading, allowsFullSwipe: true) {

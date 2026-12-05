@@ -110,6 +110,11 @@ export interface ClientTask {
   inbox?: true;
   repeats?: true;
   starred?: true;
+  /// On Today (a pin, or a When date or deadline that has arrived): the sun in
+  /// the box on a list that is not Today (`taskRow.box.today`).
+  onToday?: true;
+  /// An agent proposal in the Inbox band: the dashed box (`taskRow.box.proposal`).
+  proposal?: true;
   /// When it was completed (the completed view). Local wall-clock time in the
   /// user's zone, so its first ten characters compare with `today`.
   completedAt?: string;
@@ -397,6 +402,7 @@ tasksRest.get("/", async (c) => {
     wantsDone ? store.readTasks("done", 200) : Promise.resolve(null),
   ]);
   const today = todayYMD(timeZone);
+  const nowMs = Date.now();
   const names = containerNames(areas, projects);
   let tasks = list.tasks as TaskOut[];
   let total = list.total;
@@ -437,7 +443,13 @@ tasksRest.get("/", async (c) => {
     truncated,
     ...(done ? { doneToday: doneTodayCount(done.rows, timeZone, today) } : {}),
     ...forgetNote(read, (list as { hiddenOlder?: number }).hiddenOlder ?? 0),
-    tasks: tasks.map((t) => clientTask(t, names)),
+    tasks: tasks.map((t) => {
+      const out = clientTask(t, names);
+      const m = membership(t, today, nowMs);
+      if (t.status === "open" && m.isOnToday) out.onToday = true;
+      if (t.status === "open" && m.inTriageBand && t.source === "mcp") out.proposal = true;
+      return out;
+    }),
   });
 });
 
