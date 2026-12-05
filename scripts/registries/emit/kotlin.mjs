@@ -205,6 +205,15 @@ export function generateKotlinCore(bundle) {
   }
   lines.push("}");
   lines.push("");
+  lines.push("/** Surface tones as ARGB (`registry/tokens.json` `surface`): the Compose color scheme's surfaces, outline and divider. */");
+  lines.push("object RegistrySurface {");
+  for (const tone of Object.keys(tokens.surface).filter((k) => k !== "description")) {
+    for (const mode of ["light", "dark"]) {
+      lines.push(`    const val ${tone.toUpperCase()}_${mode.toUpperCase()}: Long = ${argb(tokens.surface[tone][mode])}L`);
+    }
+  }
+  lines.push("}");
+  lines.push("");
   lines.push("/** The dashed outline of a proposal box, in dp (`registry/tokens.json` `checkbox`). */");
   lines.push("object RegistryCheckbox {");
   lines.push(`    const val PROPOSAL_DASH: Float = ${Number(tokens.checkbox.proposalDash)}f`);

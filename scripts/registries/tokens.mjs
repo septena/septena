@@ -45,6 +45,14 @@ export function validateTokens(tokens, icons) {
     for (const mode of ["light", "dark"]) assert(/^#[0-9A-F]{8}$/.test(t[mode] ?? ""), `tokens.json: ink.${tone}.${mode} must be #RRGGBBAA (uppercase)`);
   }
   assert(Object.keys(tokens.ink).filter((k) => k !== "description").length === 3, "tokens.json: ink has exactly primary, secondary and tertiary");
+  // Surface tones (`surface`): one scale on every platform; Apple draws the named system color.
+  const SURFACE_APPLE = { canvas: "systemGroupedBackground", paper: "secondarySystemGroupedBackground", raised: "secondarySystemBackground", line: "separator", control: "systemGray" };
+  for (const [tone, apple] of Object.entries(SURFACE_APPLE)) {
+    const t = tokens.surface?.[tone];
+    assert(t && t.apple === apple, `tokens.json: surface.${tone}.apple must be "${apple}"`);
+    for (const mode of ["light", "dark"]) assert(/^#[0-9A-F]{8}$/.test(t[mode] ?? ""), `tokens.json: surface.${tone}.${mode} must be #RRGGBBAA (uppercase)`);
+  }
+  assert(Object.keys(tokens.surface).filter((k) => k !== "description").length === Object.keys(SURFACE_APPLE).length, `tokens.json: surface has exactly ${Object.keys(SURFACE_APPLE).join(", ")}`);
   const hover = tokens.selection?.pointerHoverOpacity;
   assert(typeof hover === "number" && hover > 0 && hover < 0.2, "tokens.json: selection.pointerHoverOpacity must be a number in (0, 0.2)");
   assert(Array.isArray(tokens.textScale?.steps) && tokens.textScale.steps.length === 5, "tokens.json: textScale must have 5 steps");

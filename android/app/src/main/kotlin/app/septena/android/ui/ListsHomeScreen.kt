@@ -1276,8 +1276,9 @@ private fun SmartListPillTile(
     val shape = RoundedCornerShape(TaskCardMetrics.Radius)
     val fill = when {
         isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = SELECTION_WASH_ALPHA)
-        isDark -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (hasActiveTexture) 0.74f else 0.88f)
-        else -> Color.White.copy(alpha = if (hasActiveTexture) 0.78f else 0.92f)
+        // A card is `paper` (tokens.json `surface`), the same tone in the scenes and on iPhone.
+        isDark -> MaterialTheme.colorScheme.surface.copy(alpha = if (hasActiveTexture) 0.74f else 0.88f)
+        else -> MaterialTheme.colorScheme.surface.copy(alpha = if (hasActiveTexture) 0.78f else 0.92f)
     }
     val rim = when {
         isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
