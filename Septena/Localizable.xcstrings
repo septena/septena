@@ -10824,6 +10824,48 @@
         }
       }
     },
+    "Checkout opens with the App Store release." : {
+      "comment" : "Generated from registry plans.checkout.notice. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Der Kauf öffnet mit der Veröffentlichung im App Store."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La compra se abre con la publicación en la App Store."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’achat ouvre avec la sortie sur l’App Store."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’acquisto apre con l’uscita sull’App Store."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afrekenen opent met de release in de App Store."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A compra abre com o lançamento na App Store."
+          }
+        }
+      }
+    },
     "Choose a Photo" : {
       "comment" : "Generated from registry surfaces.avatar.copy.choosePhoto.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
