@@ -22,6 +22,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.nio.file.Files
 import java.nio.file.Path
+import java.time.Instant
 
 /**
  * The desktop's account workspaces (#802): one SQLite database per backend account, under the host's
@@ -93,12 +94,29 @@ class DesktopWorkspaces(
      */
     suspend fun summary(accountId: String): AccountSummary = lock.withLock {
         _current.value?.takeIf { it.accountId == accountId }?.let { return@withLock it.summary() }
+        readClosedLocked(accountId) { it.summary() } ?: AccountSummary(0, 0)
+    }
+
+    /**
+     * The backup file of [accountId]'s tasks in [format] (the account-switch question's Export a Backup
+     * First). Reads a closed account's database without starting its sync, as [summary] does. An account
+     * with no database has nothing to export: this returns null.
+     */
+    suspend fun exportBackup(accountId: String, format: BackupFormat, now: Instant, appVersion: String): String? = lock.withLock {
+        _current.value?.takeIf { it.accountId == accountId }?.let { open ->
+            return@withLock open.withStore { format.write(it, now, appVersion) }
+        }
+        readClosedLocked(accountId) { format.write(it, now, appVersion) }
+    }
+
+    /** Runs [block] with [accountId]'s closed database, then closes it. Null when the account has no database. */
+    private suspend fun <T> readClosedLocked(accountId: String, block: suspend (SqlDelightTaskStore) -> T): T? {
         val path = databasePath(accountId)
-        if (Files.notExists(path)) return@withLock AccountSummary(0, 0)
-        withContext(Dispatchers.IO) {
+        if (Files.notExists(path)) return null
+        return withContext(Dispatchers.IO) {
             val driver = openAccountDatabase(path)
             try {
-                SqlDelightTaskStore(SeptenaDatabase(driver)).summary()
+                block(SqlDelightTaskStore(SeptenaDatabase(driver)))
             } finally {
                 driver.close()
             }
