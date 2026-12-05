@@ -3346,7 +3346,7 @@ enum RegistryPlans {
   static var headline: String { RegistryL10n.t("Free on two devices. Plus on all of them.") }
   static var subhead: String { RegistryL10n.t("Start on one device without an account. A free account syncs two devices, connects every agent and keeps a backup. You and your agents see the last 30 days of finished work. Plus covers all your devices, a year of memory, synced files and sharing with one person.") }
   static let checkoutOpen = false
-  static var checkoutNotice: String { RegistryL10n.t("Subscriptions open at App Store launch.") }
+  static var checkoutNotice: String { RegistryL10n.t("Checkout opens with the App Store release.") }
   static let trialDays = 14
   static var trialTitle: String { RegistryL10n.t("Every new account starts with 14 days of Pro") }
   static var trialDetail: String { RegistryL10n.t("You do not need a card. After 14 days you pick Plus or Pro, or the account becomes a free account. Your tasks stay where they are.") }
