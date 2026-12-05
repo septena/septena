@@ -1,5 +1,7 @@
 package app.septena.android.sync
 
+// The desktop app compiles this file too (windows/build.gradle.kts, #802): keep it free of Android imports.
+
 /**
  * Pure polling and live-socket policy for Android sync, aligned with Apple's
  * `TaskSyncPollPolicy` (`SeptenaCore/TaskBackend/TaskBackendLimits.swift`,

@@ -10,6 +10,7 @@ on:
       - "android/store/**"
       - "android/transport/**"
       - "android/ui/**"
+      - "android/app/src/main/kotlin/app/septena/android/sync/**"
       - "android/gradle/**"
       - "android/gradlew*"
       - "core/release/release.json"

@@ -1,5 +1,7 @@
 package app.septena.android.sync
 
+// The desktop app compiles this file too (windows/build.gradle.kts, #802): keep it free of Android imports.
+
 import app.septena.core.TaskSyncEngine
 import app.septena.transport.SyncAuthenticationException
 import app.septena.transport.SyncSubscriptionRequiredException

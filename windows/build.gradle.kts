@@ -9,6 +9,9 @@ kotlin {
     jvmToolchain(17)
     // Compile the same portable task-list UI as Android without applying its SDK plugin.
     sourceSets["main"].kotlin.srcDir("../android/ui/src/commonMain/kotlin")
+    // Single-flight sync and the live-socket loop: the same SyncController, SyncLiveCoordinator and
+    // SyncPollPolicy as Android (#802). These files must stay free of Android imports.
+    sourceSets["main"].kotlin.srcDir("../android/app/src/main/kotlin/app/septena/android/sync")
 }
 
 val sharedCore = project(":core")
