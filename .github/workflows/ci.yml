@@ -71,6 +71,10 @@ jobs:
       - name: Generate project
         run: xcodegen generate
 
+      # Config/Version.xcconfig is gitignored; Base.xcconfig includes it.
+      - name: Write the version xcconfig
+        run: node vendor/factory/version.mjs --xcconfig Config/Version.xcconfig
+
       - name: Build Septask (iOS)
         run: xcodebuild -scheme Septask -destination 'generic/platform=iOS' -configuration Debug $SIGNING build
 

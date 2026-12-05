@@ -30,8 +30,14 @@ eval "$(node "${SRCROOT}/vendor/factory/version.mjs" --env)"
 
 # A build that passes MARKETING_VERSION on the command line (the device build's
 # 0.999.N, testflight-ios.yml) keeps it; Xcode already put it in the plist.
+# Set the key, or add it when the plist has none (a target whose Info.plist
+# does not declare it, or a build with no Config/Version.xcconfig).
+put() {
+  /usr/libexec/PlistBuddy -c "Set :$1 $2" "$plist" 2>/dev/null \
+    || /usr/libexec/PlistBuddy -c "Add :$1 string $2" "$plist"
+}
 if [ -z "${MARKETING_VERSION:-}" ]; then
-  /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${VERSION}" "$plist"
+  put CFBundleShortVersionString "${VERSION}"
 fi
-/usr/libexec/PlistBuddy -c "Set :CFBundleVersion ${BUILD_NUMBER}" "$plist"
+put CFBundleVersion "${BUILD_NUMBER}"
 echo "stamp-built-plist: ${PRODUCT_NAME} ${MARKETING_VERSION:-$VERSION} (${BUILD_NUMBER})"
