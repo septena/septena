@@ -721,7 +721,7 @@ internal fun DesktopTasks(
             if (live == null || syncState == null) {
                 Text(status, style = MaterialTheme.typography.bodySmall)
             } else {
-                LiveSyncNotice(syncState, languageTag, onSignIn = live.signOut)
+                LiveSyncNotice(syncState, languageTag, onSignIn = live.signOut, onSyncThisDevice = live.account::syncThisDevice)
             }
             TaskHomeContent(
                 completeTitle = actionTitle(RegistryActionIds.TASK_TOGGLE_COMPLETE, languageTag),

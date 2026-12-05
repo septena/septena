@@ -113,6 +113,8 @@ class AccountWorkspace internal constructor(
         )
     }
 
+    private val claimSyncDevice = link.claimSyncDevice
+
     val syncState: StateFlow<SyncState> get() = sync.state
     val isLiveConnected: StateFlow<Boolean>? get() = liveSync?.isLiveConnected
 
@@ -129,6 +131,18 @@ class AccountWorkspace internal constructor(
         ensureOpen()
         val live = liveSync
         if (live == null) sync.requestSync() else live.onActivityStarted()
+    }
+
+    /**
+     * Moves the free account's sync slot to this device (Android `PlanSettings.claimSyncDevice`), then syncs
+     * at once. The server answers HTTP 402 to a device that has no slot. Throws when the server refuses or
+     * cannot be reached, so the screen can show the reason.
+     */
+    suspend fun syncThisDevice() {
+        ensureOpen()
+        val claim = claimSyncDevice ?: error("This workspace has no backend")
+        claim()
+        sync.requestSync()
     }
 
     /** A local write landed: screens reload and the write goes up. */
