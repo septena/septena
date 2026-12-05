@@ -1970,6 +1970,7 @@ object RegistryLeaveMotion {
     const val DISSOLVE_MS: Int = 700
     const val BATCH_CAP: Int = 4
     const val LIFT_SCALE: Float = 0.96f
+    const val COLLAPSE_OVERLAP: Float = 0.6f
 }
 
 /** Remote moments (`registry/tokens.json` `motion.remoteMoment`, docs/HAPTICS_SPEC.md §3.1). */

@@ -3,6 +3,7 @@ package app.septena.ui
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -26,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import kotlinx.coroutines.launch
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -55,6 +57,8 @@ data class LeaveMotionConfig(
     val liftScale: Float = 0.96f,
     val deleteExitMs: Int = 220,
     val dissolveMs: Int = 700,
+    /** Share of the exit that plays before the slot collapses (`motion.leave.collapseOverlap`). */
+    val collapseOverlap: Float = 0.6f,
     /** The system Reduce Motion (Android: animator scale 0): the chip shows, the row only fades (spec §5.6). */
     val reduceMotion: Boolean = false,
 )
@@ -150,21 +154,30 @@ private fun leaveExitModifier(mark: TaskLeaveMark): Modifier {
     val reduce = motion.leave.reduceMotion
     val progress = remember { Animatable(0f) }
     val dissolve = remember { Animatable(0f) }
+    // The slot's height, apart from the exit: the rows below close the gap on a smooth
+    // curve while the row is still on its way out, so exit and collapse read as one move.
+    val collapse = remember { Animatable(0f) }
     LaunchedEffect(mark.exiting, mark.exit, reduce) {
         if (!mark.exiting) {
             progress.snapTo(0f)
             dissolve.snapTo(0f)
+            collapse.snapTo(0f)
             return@LaunchedEffect
         }
         when {
             reduce -> progress.animateTo(1f, tween(leave.exitMs, easing = LinearEasing))
             mark.exit == TaskLeaveExit.Dissolve -> {
                 dissolve.animateTo(1f, tween(leave.dissolveMs, easing = LinearEasing))
-                progress.animateTo(1f, tween(leave.exitMs, easing = FastOutLinearInEasing))
+                collapse.animateTo(1f, tween(leave.exitMs, easing = FastOutSlowInEasing))
             }
-            mark.exit == TaskLeaveExit.Delete ->
-                progress.animateTo(1f, tween(leave.deleteExitMs, easing = FastOutLinearInEasing))
-            else -> progress.animateTo(1f, tween(leave.exitMs, easing = FastOutLinearInEasing))
+            else -> {
+                val exitMs = if (mark.exit == TaskLeaveExit.Delete) leave.deleteExitMs else leave.exitMs
+                launch { progress.animateTo(1f, tween(exitMs, easing = FastOutLinearInEasing)) }
+                collapse.animateTo(
+                    1f,
+                    tween(exitMs, delayMillis = (exitMs * leave.collapseOverlap).toInt(), easing = FastOutSlowInEasing),
+                )
+            }
         }
     }
     val trailing = if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1f else 1f
@@ -172,7 +185,7 @@ private fun leaveExitModifier(mark: TaskLeaveMark): Modifier {
     return Modifier
         .layout { measurable, constraints ->
             val placeable = measurable.measure(constraints)
-            val kept = if (reduce) 1f else 1f - progress.value
+            val kept = if (reduce) 1f else 1f - collapse.value
             layout(placeable.width, (placeable.height * kept).roundToInt()) { placeable.placeRelative(0, 0) }
         }
         // Clip only the collapse: a slide may pass the row's sides.

@@ -281,6 +281,7 @@ internal fun registryLeaveMotion(reduceMotion: Boolean) = LeaveMotionConfig(
     liftScale = RegistryLeaveMotion.LIFT_SCALE,
     deleteExitMs = RegistryLeaveMotion.DELETE_EXIT_MS,
     dissolveMs = RegistryLeaveMotion.DISSOLVE_MS,
+    collapseOverlap = RegistryLeaveMotion.COLLAPSE_OVERLAP,
     reduceMotion = reduceMotion,
 )
 
