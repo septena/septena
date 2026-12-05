@@ -619,6 +619,38 @@ function validateDestinations(dests, icons, caps) {
   return seenIds;
 }
 
+// The quick editor's ⋯ menu (`contextMenus["task.editorMore"]`,
+// docs/TASK_DISCLOSURE_SPEC.md §1 rule 4) groups like the row menu: its Set ▸
+// is the row menu's Set ▸, its More ▸ holds the row menu's More ▸, and every
+// folded or `more` attribute is reachable (an action that opens it, Star's
+// toggle, or the `editorAttributes` slot the shells fill with the rest).
+function checkEditorMoreMenu({ actions, surfaces }) {
+  const editor = actions.contextMenus["task.editorMore"];
+  const row = actions.contextMenus["task.row"];
+  assert(Array.isArray(editor), 'actions.json: missing contextMenus["task.editorMore"] (docs/TASK_DISCLOSURE_SPEC.md §1)');
+  const sub = (items, id) => items.find((i) => i.kind === "submenu" && i.id === id);
+  const ids = (items) => items.filter((i) => i.kind === "action").map((i) => i.id);
+  for (const id of ["set", "more"]) {
+    assert(sub(editor, id) && sub(row, id), `actions.json: task.editorMore and task.row both need the ${id} submenu`);
+  }
+  assert(JSON.stringify(ids(sub(editor, "set").items)) === JSON.stringify(ids(sub(row, "set").items)),
+    "actions.json: task.editorMore Set ▸ must list the row menu's Set ▸ actions, in order");
+  const editorMore = ids(sub(editor, "more").items);
+  for (const id of ids(sub(row, "more").items)) {
+    assert(editorMore.includes(id), `actions.json: task.editorMore More ▸ misses the row menu's ${id}`);
+  }
+  const all = [];
+  const walk = (items) => { for (const i of items) { all.push(i); if (i.items) walk(i.items); } };
+  walk(editor);
+  const actionIds = new Set(all.filter((i) => i.kind === "action").map((i) => i.id));
+  const hasSlot = all.some((i) => i.kind === "slot" && i.slot === "editorAttributes");
+  for (const attr of surfaces.taskAttributes.filter((a) => a.inline === "folded" || a.inline === "more")) {
+    const opener = Object.entries(actions.actions).find(([, a]) => a.opensAttribute === attr.id)?.[0];
+    const reachable = (opener && actionIds.has(opener)) || (attr.id === "star" && actionIds.has("task.toggleStar")) || hasSlot;
+    assert(reachable, `actions.json: task.editorMore cannot reach the ${attr.id} attribute`);
+  }
+}
+
 function validateActions(actions, icons, caps, destIds) {
   assert(actions.version === 1, "actions.json: version must be 1");
   const validMods = new Set(["primary", "alt", "shift", "ctrl"]);
@@ -4598,6 +4630,7 @@ validateAvatar(surfaces, tokens, caps);
 validateTopBar(surfaces, icons, caps);
 validateDoing(surfaces, caps, entities);
 checkOpensAttribute({ actions, surfaces });
+checkEditorMoreMenu({ actions, surfaces });
 checkTaskDateBoard({ surfaces, icons, caps, actions });
 validateFirstRun(surfaces, icons, caps, settings);
 validateImportSources(importSources, caps);

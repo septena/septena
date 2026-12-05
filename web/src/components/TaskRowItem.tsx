@@ -87,7 +87,7 @@ import { InlinePlanUpsell } from "./PlanLanguage";
 import { QuestionCard } from "./QuestionCard";
 import { DateBoardButton, DateBoardPopover, anchorOf, type DateBoardAnchor, type FoldedBoardRow } from "./DateBoard";
 import { ContextMenu, type ContextMenuEntry, type ContextMenuState } from "./ContextMenu";
-import { formatShortcutKeycaps } from "./KeyboardShortcutsModal";
+import { resolveRegistryMenu, type RegistryMenuHandlers } from "./registryMenu";
 import { RegistryIcon } from "./RegistryIcon";
 import { LeaveChip, leaveRowAttrs, type RowLeave } from "./LeaveChip";
 import { SymbolMotion } from "@/components/SymbolMotion";
@@ -237,12 +237,6 @@ export interface TaskRowItemProps {
 
 /** What the quick editor can open on request: an attribute's control, or the references block. */
 export type InlineReveal = TaskAttributeId | "references";
-
-/** A registry shortcut as Mac keycaps ("⇧⌘D"), the form the web menus show. */
-function actionShortcut(actionId: string): string | undefined {
-  const sc = (ACTIONS_CATALOG.actions as unknown as Record<string, { shortcut?: { key: string; modifiers: readonly string[] } }>)[actionId]?.shortcut;
-  return sc ? formatShortcutKeycaps(sc, true).join("") : undefined;
-}
 
 /** The action that opens an attribute (`opensAttribute`), or Toggle Star for Star. */
 function attributeAction(id: TaskAttributeId): string | undefined {
@@ -1049,106 +1043,68 @@ export function TaskDetailEditor({
       };
     });
 
-  /** The quick editor's ⋯ menu: folded and ⋯ attributes, then the task actions the page footer holds. */
+  /**
+   * The quick editor's ⋯ menu (`contextMenus["task.editorMore"]`, docs/TASK_DISCLOSURE_SPEC.md
+   * §1 rule 4): grouped like the row menu. Move… and Waiting On… first, then Assign To ▸ and
+   * Set ▸, Open, More ▸, and Cancel and Delete last.
+   */
   const openMoreMenu = (button: HTMLElement) => {
     const anchor = anchorOf(button);
     const rect = button.getBoundingClientRect();
     const star = ACTIONS_CATALOG.actions["task.toggleStar"];
-    const items: ContextMenuEntry[] = [...foldedAttributes("when", lang), ...inlineAttributes("more", lang)].map((attribute) => {
-      const actionId = attributeAction(attribute.id);
-      return {
-        kind: "item" as const,
-        label:
-          attribute.id === "star"
-            ? registryText(task.starred ? star.removeTitle : star.addTitle, lang)
-            : attribute.label,
-        icon: attribute.icon,
-        shortcut: actionId ? actionShortcut(actionId) : undefined,
+    const open = !isDone && !isCancelled;
+    const shown = [...foldedAttributes("when", lang), ...inlineAttributes("more", lang), ...inlineAttributes("icon", lang)];
+    const handlers: RegistryMenuHandlers = {};
+    // Every attribute the editor has a control for opens from the action that opens it.
+    for (const attribute of shown) {
+      const actionId = attributeAction(attribute.id) as keyof typeof ACTIONS_CATALOG.actions | undefined;
+      if (!actionId) continue;
+      handlers[actionId] = {
+        label: attribute.id === "star" ? registryText(task.starred ? star.removeTitle : star.addTitle, lang) : undefined,
         onSelect: () => revealAttribute(attribute.id, anchor),
       };
-    });
-    const open = !isDone && !isCancelled;
-    items.push({ kind: "divider" });
-    if (open && props.onWaitingOn && (!editorWaitingLabel || Boolean(waitingName(task)))) {
-      items.push({
-        kind: "item",
-        label: registryText(ACTIONS_CATALOG.actions["task.waitingOn"].title, lang),
-        icon: "action.waiting",
-        onSelect: props.onWaitingOn,
-      });
     }
+    handlers["task.addReference"] = { onSelect: () => revealAttribute("references") };
+    if (open && props.onWaitingOn && (!editorWaitingLabel || Boolean(waitingName(task)))) {
+      handlers["task.waitingOn"] = { onSelect: props.onWaitingOn };
+    }
+    handlers["task.duplicate"] = { onSelect: props.onDuplicate };
+    handlers["task.share"] = { onSelect: props.onShare };
+    if (props.onOpenTaskPage) handlers["task.open"] = { onSelect: props.onOpenTaskPage };
+    if (open) handlers["task.cancel"] = { onSelect: props.onCancelTask };
+    handlers["task.delete"] = { onSelect: props.onDelete };
+
+    const slots: Record<string, ContextMenuEntry[]> = {
+      // The ⋯ attributes no registry action opens (Attachments).
+      editorAttributes: [...foldedAttributes("when", lang), ...inlineAttributes("more", lang)]
+        .filter((attribute) => !attributeAction(attribute.id))
+        .map((attribute) => ({
+          kind: "item" as const,
+          label: attribute.label,
+          icon: attribute.icon,
+          onSelect: () => revealAttribute(attribute.id, anchor),
+        })),
+      assignees: [],
+    };
     if (open && props.projectShare && props.onAssignMember) {
       const share = props.projectShare;
-      items.push({
-        kind: "submenu",
-        label: registryText(
-          (ACTIONS_CATALOG.contextMenus["task.row"] as unknown as readonly { id?: string; title?: string }[]).find(
-            (i) => i.id === "assign",
-          )?.title ?? "Assign To",
-          lang,
-        ),
-        icon: "action.assign",
-        items: [
-          ...share.members.map((m) => ({
-            kind: "item" as const,
-            label: m.id === share.me ? sharingCopy("you", lang) : m.name,
-            checked: task.assignedTo === m.id,
-            onSelect: () => props.onAssignMember?.(m.id),
-          })),
-          { kind: "divider" as const },
-          {
-            kind: "item" as const,
-            label: sharingCopy("nobody", lang),
-            checked: !task.assignedTo,
-            onSelect: () => props.onAssignMember?.(null),
-          },
-        ],
-      });
-    }
-    items.push(
-      {
-        kind: "item",
-        label: registryText(ACTIONS_CATALOG.actions["task.duplicate"].title, lang),
-        icon: "action.duplicate",
-        shortcut: actionShortcut("task.duplicate"),
-        onSelect: props.onDuplicate,
-      },
-      {
-        kind: "item",
-        label: registryText(ACTIONS_CATALOG.actions["task.share"].title, lang),
-        icon: "action.share",
-        onSelect: props.onShare,
-      },
-    );
-    if (props.onOpenTaskPage) {
-      items.push(
-        { kind: "divider" },
+      slots.assignees = [
+        ...share.members.map((m) => ({
+          kind: "item" as const,
+          label: m.id === share.me ? sharingCopy("you", lang) : m.name,
+          checked: task.assignedTo === m.id,
+          onSelect: () => props.onAssignMember?.(m.id),
+        })),
+        { kind: "divider" as const },
         {
-          kind: "item",
-          label: registryText(ACTIONS_CATALOG.actions["task.open"].title, lang),
-          icon: "action.open",
-          onSelect: props.onOpenTaskPage,
+          kind: "item" as const,
+          label: sharingCopy("nobody", lang),
+          checked: !task.assignedTo,
+          onSelect: () => props.onAssignMember?.(null),
         },
-      );
+      ];
     }
-    items.push({ kind: "divider" });
-    if (open) {
-      items.push({
-        kind: "item",
-        label: registryText(ACTIONS_CATALOG.actions["task.cancel"].title, lang),
-        icon: "action.cancel",
-        shortcut: actionShortcut("task.cancel"),
-        onSelect: props.onCancelTask,
-      });
-    }
-    items.push({
-      kind: "item",
-      label: registryText(ACTIONS_CATALOG.actions["task.delete"].title, lang),
-      icon: "action.delete",
-      shortcut: actionShortcut("task.delete"),
-      destructive: true,
-      onSelect: props.onDelete,
-    });
+    const items = resolveRegistryMenu(ACTIONS_CATALOG.contextMenus["task.editorMore"], handlers, lang, slots);
     setMoreMenu({ x: rect.left, y: rect.bottom + 4, items });
   };
 

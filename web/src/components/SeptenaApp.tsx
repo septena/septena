@@ -190,6 +190,7 @@ import { phaseWithoutSession, readLocalMode, writeLocalMode } from "@/lib/localM
 import { captureSignupRefFromLocation } from "@/lib/signupRef";
 import { HeaderWash } from "./HeaderWash";
 import { KeyboardShortcutsModal, formatShortcutKeycaps } from "./KeyboardShortcutsModal";
+import { resolveRegistryMenu } from "./registryMenu";
 import { SupportModal, supportCopy, supportKey } from "./SupportModal";
 import { BetaCard, useBeta } from "./BetaCard";
 import { QuickAddModal, type QuickAddInitial } from "./QuickAddModal";
@@ -3809,55 +3810,6 @@ export function SeptenaApp() {
     return items;
   };
 
-  /**
-   * Resolves a registry menu tree (`actions.json` `contextMenus`) into menu
-   * entries. An action renders only when `handlers` has it; a slot renders its
-   * entries; a submenu with an entry in `submenus` uses that entry (null hides
-   * it), any other submenu is resolved from its items and hidden when empty.
-   * Dividers never lead, trail or repeat.
-   */
-  type RegistryMenuNode = (typeof ACTIONS_CATALOG.contextMenus)[keyof typeof ACTIONS_CATALOG.contextMenus][number];
-  const resolveRegistryMenu = (
-    nodes: readonly RegistryMenuNode[],
-    handlers: Partial<Record<keyof typeof ACTIONS_CATALOG.actions, { onSelect: () => void; label?: string }>>,
-    slots: Record<string, ContextMenuEntry[]> = {},
-    submenus: Record<string, ContextMenuEntry | null> = {},
-  ): ContextMenuEntry[] => {
-    const out: ContextMenuEntry[] = [];
-    const push = (entry: ContextMenuEntry) => {
-      if (entry.kind === "divider" && (out.length === 0 || out.at(-1)?.kind === "divider")) return;
-      out.push(entry);
-    };
-    for (const node of nodes) {
-      if (node.kind === "divider") push({ kind: "divider" });
-      else if (node.kind === "slot") for (const entry of slots[node.slot] ?? []) push(entry);
-      else if (node.kind === "action") {
-        const handler = handlers[node.id];
-        if (!handler) continue;
-        const action = ACTIONS_CATALOG.actions[node.id];
-        const sc = "shortcut" in action ? (action.shortcut as { key: string; modifiers: readonly string[] }) : undefined;
-        push({
-          kind: "item",
-          label: handler.label ?? registryText(action.title, lang),
-          icon: action.icon,
-          shortcut: sc ? formatShortcutKeycaps(sc, true).join("") : undefined,
-          destructive: action.role === "destructive",
-          onSelect: handler.onSelect,
-        });
-      } else if (node.kind === "submenu") {
-        if (node.id in submenus) {
-          const entry = submenus[node.id];
-          if (entry) push(entry);
-          continue;
-        }
-        const items = resolveRegistryMenu(node.items as readonly RegistryMenuNode[], handlers, slots, submenus);
-        if (items.length > 0) push({ kind: "submenu", label: registryText(node.title, lang), icon: node.icon, items });
-      }
-    }
-    if (out.at(-1)?.kind === "divider") out.pop();
-    return out;
-  };
-
   const openAreaContextMenu = (e: React.MouseEvent, area: AreaRow) => {
     e.preventDefault();
     const handlers: Partial<Record<keyof typeof ACTIONS_CATALOG.actions, () => void>> = {
@@ -4356,7 +4308,7 @@ export function SeptenaApp() {
         setContextMenu({
           x: e.clientX,
           y: e.clientY,
-          items: resolveRegistryMenu(ACTIONS_CATALOG.contextMenus["task.row"], rowHandlers, rowSlots, rowSubmenus),
+          items: resolveRegistryMenu(ACTIONS_CATALOG.contextMenus["task.row"], rowHandlers, lang, rowSlots, rowSubmenus),
         });
       },
       onDragStart: (e) => {

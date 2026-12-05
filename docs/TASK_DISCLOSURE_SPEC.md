@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-04
+verified: 2026-12-05
 owns:
   - web/src/lib/taskPage.ts
 ---
@@ -43,9 +43,13 @@ Rules:
    the deadline flag and date (red when due), a bell for a reminder and the
    repeat mark. A tap opens the When picker.
 3. The icons stay in the same place, set or not.
-4. The ⋯ menu lists the folded attributes, then the `more` attributes, each
-   with its shortcut, then the task actions the page footer holds (Waiting
-   On…, Assign To, Duplicate, Share…, Open, Cancel, Delete).
+4. The ⋯ menu groups like the row menu (§4), from `actions.json`
+   `contextMenus["task.editorMore"]`: Move… and Waiting On…, Assign To ▸,
+   Set ▸ (the row menu's Set ▸), then Open and More ▸ (the attributes no
+   action opens, such as Attachments, then the row menu's More ▸), then
+   Cancel and Delete. `gen-registries.mjs` checks that Set ▸ matches the row
+   menu, that More ▸ holds the row menu's More ▸, and that every folded and
+   `more` attribute is reachable.
 5. Star moves out of the quick editor's header. A starred task shows a filled
    star pill.
 

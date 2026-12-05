@@ -103,11 +103,6 @@ struct TaskAttributeBar: View {
       .foldedAttributes(into: .when, withoutBoardRows: true, on: RegistryPlatform.current)
       .compactMap { Attribute(rawValue: $0.id.rawValue) }
 
-    /// The action whose shortcut the ⋯ item shows (`opensAttribute`, Star).
-    var shortcutAction: RegistryActionID? {
-      self == .star ? .taskToggleStar : RegistryActions.action(opening: registryID)
-    }
-
     var registryID: RegistryTaskAttributeID {
       switch self {
       case .when: return .when
@@ -455,6 +450,9 @@ struct TaskAttributeBar: View {
           .padding(.horizontal, 1)
         }
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
+        // Pills that run past the slot fade out at the edge instead of
+        // being cut off against the icons.
+        .scrollEdgeFade()
         .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
 
         HStack(spacing: 2) {
@@ -596,44 +594,58 @@ struct TaskAttributeBar: View {
     .help(RegistryActions.moreTitle)
   }
 
+  /// The ⋯ menu groups like the row menu (`contextMenus["task.editorMore"]`,
+  /// docs/TASK_DISCLOSURE_SPEC.md §1 rule 4): Move… and Waiting On… first,
+  /// then Assign To ▸ and Set ▸, Open, More ▸, and Cancel and Delete last.
   private func moreMenuNodes(edit: EditOnlyState?) -> [RegistryMenuNode] {
-    var nodes: [RegistryMenuNode] = []
-    for attr in Attribute.moreItems where shows(attr) {
-      let title = attr == .star
-        ? RegistryActions.title(.taskToggleStar, draft.starred ? .remove : .add)
-        : attr.label
-      nodes.append(.item(RegistryMenuEntry(
-        id: "attribute.\(attr.rawValue)", title: title, sfSymbol: attr.icon,
-        shortcut: attr.shortcutAction.flatMap(RegistryActions.shortcut(for:)),
-        perform: { select(attr) })))
-    }
-    if let task = discussTask, let actions = quickActions {
-      nodes.append(.divider(id: "more.actions"))
-      nodes += RegistryMenuResolver.resolve(
-        Self.quickActionItems,
-        bind: { id in actions.binding(id, task: task) },
-        slot: { id in id == "assignees" && task.status == .open ? SeptenaSharing.assigneeNodes([task]) : [] })
-    }
-    return RegistryMenuResolver.tidy(nodes)
+    let task = discussTask
+    let actions = quickActions
+    return RegistryMenuResolver.resolve(
+      RegistryActions.menu(.taskEditorMore),
+      bind: { id in
+        if id == .taskToggleStar {
+          guard shows(.star) else { return nil }
+          return RegistryActionBinding(variant: draft.starred ? .remove : .add) { select(.star) }
+        }
+        if id == .taskAddReference {
+          guard offers(.references), TaskRefActions.canAdd, let task, task.deletedAt == nil else { return nil }
+          return RegistryActionBinding { addingReference = true }
+        }
+        if let attr = Self.attribute(openedBy: id) {
+          guard shows(attr) else { return nil }
+          return RegistryActionBinding { select(attr) }
+        }
+        guard let task, let actions else { return nil }
+        return actions.binding(id, task: task)
+      },
+      slot: { slot in
+        switch slot {
+        case "editorAttributes":
+          // The ⋯ attributes no registry action opens (Attachments).
+          return Attribute.moreItems
+            .filter { $0 != .star && Self.opener(of: $0) == nil && shows($0) }
+            .map { attr in
+              .item(RegistryMenuEntry(id: "attribute.\(attr.rawValue)", title: attr.label,
+                                      sfSymbol: attr.icon, perform: { select(attr) }))
+            }
+        case "assignees":
+          guard let task, task.status == .open else { return [] }
+          return SeptenaSharing.assigneeNodes([task])
+        default:
+          return []
+        }
+      })
   }
 
-  /// The task actions of the ⋯ menu, in the order the page footer held them.
-  /// Titles, symbols, shortcuts and roles come from the registry actions;
-  /// Assign To is the row menu's own submenu (shared projects only).
-  private static let quickActionItems: [RegistryMenuItem] = {
-    func action(_ id: RegistryActionID) -> RegistryMenuItem {
-      RegistryMenuItem(kind: "action", id: id.rawValue, actionId: id, title: nil,
-                       sfSymbol: RegistryActions.sfSymbols[id], items: [])
-    }
-    func divider(_ id: String) -> RegistryMenuItem {
-      RegistryMenuItem(kind: "divider", id: id, actionId: nil, title: nil, sfSymbol: nil, items: [])
-    }
-    var items = [action(.taskWaitingOn)]
-    if let assign = RegistryActions.submenu("assign", in: .taskRow) { items.append(assign) }
-    items += [action(.taskDuplicate), action(.taskShare), divider("quick.open"),
-              action(.taskOpen), divider("quick.close"), action(.taskCancel), action(.taskDelete)]
-    return items
-  }()
+  /// The registry action that opens `attr` (`opensAttribute`), if any.
+  private static func opener(of attr: Attribute) -> RegistryActionID? {
+    RegistryActions.action(opening: attr.registryID)
+  }
+
+  /// The ⋯ attribute an `opensAttribute` action opens.
+  private static func attribute(openedBy id: RegistryActionID) -> Attribute? {
+    (Attribute.moreItems + Attribute.inlineIcons).first { opener(of: $0) == id }
+  }
 
   private var showsDiscuss: Bool {
     discussTask != nil && !discussStarted && OnDeviceAI.isAvailable
@@ -1062,6 +1074,46 @@ struct TaskQuickActions {
     guard let handler else { return nil }
     return RegistryActionBinding { handler(task) }
   }
+}
+
+/// A horizontal scroll view's content fades out at an edge where more
+/// content lies beyond it, so a cut-off pill reads as "scroll for more"
+/// instead of a broken clip. No fade while everything fits.
+private struct ScrollEdgeFade: ViewModifier {
+  struct Edges: Equatable {
+    var leading = false
+    var trailing = false
+  }
+
+  @State private var edges = Edges()
+  private let width: CGFloat = 20
+
+  func body(content: Content) -> some View {
+    content
+      .onScrollGeometryChange(for: Edges.self) { geometry in
+        let offset = geometry.contentOffset.x + geometry.contentInsets.leading
+        let visible = geometry.containerSize.width
+        return Edges(leading: offset > 1,
+                     trailing: offset + visible < geometry.contentSize.width - 1)
+      } action: { _, new in
+        a11yAnimate(.easeOut(duration: 0.15)) { edges = new }
+      }
+      .mask {
+        HStack(spacing: 0) {
+          LinearGradient(colors: [.black.opacity(edges.leading ? 0 : 1), .black],
+                         startPoint: .leading, endPoint: .trailing)
+            .frame(width: width)
+          Rectangle()
+          LinearGradient(colors: [.black, .black.opacity(edges.trailing ? 0 : 1)],
+                         startPoint: .leading, endPoint: .trailing)
+            .frame(width: width)
+        }
+      }
+  }
+}
+
+private extension View {
+  func scrollEdgeFade() -> some View { modifier(ScrollEdgeFade()) }
 }
 
 /// A long pill value (a list name, a tag) truncates at this many characters

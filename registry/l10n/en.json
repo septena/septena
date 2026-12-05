@@ -821,7 +821,8 @@
   "Assign To": {
     "text": "Assign To",
     "paths": [
-      "actions.contextMenus.task.row.assign.title"
+      "actions.contextMenus.task.row.assign.title",
+      "actions.contextMenus.task.editorMore.assign.title"
     ]
   },
   "Assign to Claude": {
@@ -3550,7 +3551,8 @@
   "More": {
     "text": "More",
     "paths": [
-      "actions.contextMenus.task.row.more.title"
+      "actions.contextMenus.task.row.more.title",
+      "actions.contextMenus.task.editorMore.more.title"
     ]
   },
   "Most answers are in Help.": {
@@ -5550,7 +5552,8 @@
   "Set": {
     "text": "Set",
     "paths": [
-      "actions.contextMenus.task.row.set.title"
+      "actions.contextMenus.task.row.set.title",
+      "actions.contextMenus.task.editorMore.set.title"
     ]
   },
   "Set up Septena for me using https://septena.app/agents.md": {
