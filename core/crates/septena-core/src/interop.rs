@@ -705,12 +705,7 @@ fn rule_to_parts(rule: &RecurrenceRule) -> RuleParts {
     };
     match rule.unit.as_str() {
         recurrence_unit::WEEK => {
-            parts.by_day = rule
-                .weekdays
-                .iter()
-                .flatten()
-                .map(|d| (None, *d))
-                .collect();
+            parts.by_day = rule.weekdays.iter().flatten().map(|d| (None, *d)).collect();
         }
         recurrence_unit::MONTH => {
             if let Some(o) = rule.ordinal_weekday {
@@ -760,7 +755,11 @@ fn rule_from_rrule(text: &str) -> Option<RecurrenceRule> {
                     let cut = d.len().checked_sub(2)?;
                     let weekday = weekday_number(d.get(cut..)?)?;
                     let prefix = d.get(..cut)?;
-                    let nth = if prefix.is_empty() { None } else { Some(prefix.parse::<i32>().ok()?) };
+                    let nth = if prefix.is_empty() {
+                        None
+                    } else {
+                        Some(prefix.parse::<i32>().ok()?)
+                    };
                     by_day.push((nth, weekday));
                 }
             }
@@ -1133,7 +1132,10 @@ fn take_instant(o: &mut Map<String, Value>, key: &str) -> Option<String> {
 }
 
 fn jscal_read(v: &Value) -> Result<Read, CoreError> {
-    let mut obj = v.as_object().cloned().ok_or_else(|| bad("jscalendar must be an object"))?;
+    let mut obj = v
+        .as_object()
+        .cloned()
+        .ok_or_else(|| bad("jscalendar must be an object"))?;
     let mut section = Map::new();
     obj.remove("@type");
     let uid = take_str(&mut obj, "uid").ok_or_else(|| bad("jscalendar needs a uid"))?;
@@ -1168,7 +1170,11 @@ fn jscal_read(v: &Value) -> Result<Read, CoreError> {
         }
         n.deadline = Some(day);
     }
-    if let Some(minutes) = obj.get("estimatedDuration").and_then(Value::as_str).and_then(duration_minutes) {
+    if let Some(minutes) = obj
+        .get("estimatedDuration")
+        .and_then(Value::as_str)
+        .and_then(duration_minutes)
+    {
         obj.remove("estimatedDuration");
         n.duration = Some(minutes);
     }
@@ -1242,8 +1248,8 @@ fn jscal_read(v: &Value) -> Result<Read, CoreError> {
         n.list = Some(list);
     }
     n.heading = take_str(&mut obj, &js_key("heading"));
-    if let Some(p) = obj.get(&js_key("position")).and_then(Value::as_f64) {
-        obj.remove(&js_key("position"));
+    if let Some(p) = obj.get(&js_key("order")).and_then(Value::as_f64) {
+        obj.remove(&js_key("order"));
         n.position = Some(p);
     }
     if let Some(w) = obj.get(&js_key("waiting")).and_then(waiting_from) {
@@ -1299,7 +1305,10 @@ fn jscal_write(n: &Neutral, kept: &Map<String, Value>) -> Value {
         obj.insert("progressUpdated".into(), json!(done));
     }
     if let Some(day) = &n.scheduled {
-        let time = n.start_time.as_deref().map_or("00:00:00".to_string(), |t| format!("{t}:00"));
+        let time = n
+            .start_time
+            .as_deref()
+            .map_or("00:00:00".to_string(), |t| format!("{t}:00"));
         obj.insert("start".into(), json!(format!("{day}T{time}")));
     }
     if n.start_time.is_some()
@@ -1372,7 +1381,7 @@ fn jscal_write(n: &Neutral, kept: &Map<String, Value>) -> Value {
         obj.insert(js_key("heading"), json!(heading));
     }
     if let Some(position) = n.position {
-        obj.insert(js_key("position"), json!(position));
+        obj.insert(js_key("order"), json!(position));
     }
     if let Some((on, since)) = &n.waiting {
         obj.insert(js_key("waiting"), json!({ "on": on, "since": since }));
@@ -1548,23 +1557,40 @@ fn vtodo_read(text: &str) -> Result<Read, CoreError> {
     }) {
         n.parent_uid = Some(v);
     }
-    let apple = take_map(&props, &mut used, "X-APPLE-SORT-ORDER", |l| l.value.trim().parse::<i64>().ok()).map(|(v, _)| v);
-    let own = take_map(&props, &mut used, &vt_key("position"), |l| l.value.trim().parse::<f64>().ok()).map(|(v, _)| v);
+    let apple = take_map(&props, &mut used, "X-APPLE-SORT-ORDER", |l| {
+        l.value.trim().parse::<i64>().ok()
+    })
+    .map(|(v, _)| v);
+    let own = take_map(&props, &mut used, &vt_key("order"), |l| {
+        l.value.trim().parse::<f64>().ok()
+    })
+    .map(|(v, _)| v);
     n.position = match (own, apple) {
         (Some(p), Some(a)) if p.round() as i64 == a => Some(p),
         (_, Some(a)) => Some(a as f64),
         (own, None) => own,
     };
-    n.list = take_map(&props, &mut used, &vt_key("list"), |l| json_from_b64(&l.value).as_ref().and_then(list_from)).map(|(v, _)| v);
+    n.list = take_map(&props, &mut used, &vt_key("list"), |l| {
+        json_from_b64(&l.value).as_ref().and_then(list_from)
+    })
+    .map(|(v, _)| v);
     n.heading = take_map(&props, &mut used, &vt_key("heading"), |l| Some(unescape_text(&l.value))).map(|(v, _)| v);
-    n.waiting = take_map(&props, &mut used, &vt_key("waiting"), |l| json_from_b64(&l.value).as_ref().and_then(waiting_from)).map(|(v, _)| v);
-    n.checklist = take_map(&props, &mut used, &vt_key("checklist"), |l| match json_from_b64(&l.value) {
-        Some(Value::Array(items)) => Some(items),
-        _ => None,
+    n.waiting = take_map(&props, &mut used, &vt_key("waiting"), |l| {
+        json_from_b64(&l.value).as_ref().and_then(waiting_from)
+    })
+    .map(|(v, _)| v);
+    n.checklist = take_map(&props, &mut used, &vt_key("checklist"), |l| {
+        match json_from_b64(&l.value) {
+            Some(Value::Array(items)) => Some(items),
+            _ => None,
+        }
     })
     .map(|(v, _)| v);
     if n.duration.is_none() {
-        n.duration = take_map(&props, &mut used, &vt_key("duration"), |l| l.value.trim().parse::<i64>().ok()).map(|(v, _)| v);
+        n.duration = take_map(&props, &mut used, &vt_key("duration"), |l| {
+            l.value.trim().parse::<i64>().ok()
+        })
+        .map(|(v, _)| v);
     }
 
     let mut kept_blocks: Vec<Value> = Vec::new();
@@ -1664,7 +1690,11 @@ fn vtodo_write(n: &Neutral, kept: &Map<String, Value>, now: Option<&str>) -> Str
                 w.push("DTSTART", "", &format!("{date}T{}00Z", t.replace(':', "")));
             }
             (Some(t), Some(zone)) => {
-                w.push("DTSTART", &format!(";TZID={zone}"), &format!("{date}T{}00", t.replace(':', "")));
+                w.push(
+                    "DTSTART",
+                    &format!(";TZID={zone}"),
+                    &format!("{date}T{}00", t.replace(':', "")),
+                );
             }
             (Some(t), None) => w.push("DTSTART", "", &format!("{date}T{}00", t.replace(':', ""))),
         }
@@ -1699,16 +1729,24 @@ fn vtodo_write(n: &Neutral, kept: &Map<String, Value>, now: Option<&str>) -> Str
     }
     if let Some(position) = n.position {
         w.push("X-APPLE-SORT-ORDER", "", &(position.round() as i64).to_string());
-        w.push(&vt_key("position"), "", &position.to_string());
+        w.push(&vt_key("order"), "", &position.to_string());
     }
     if let Some((project, area)) = &n.list {
-        w.push(&vt_key("list"), "", &json_to_b64(&json!({ "project": project, "area": area })));
+        w.push(
+            &vt_key("list"),
+            "",
+            &json_to_b64(&json!({ "project": project, "area": area })),
+        );
     }
     if let Some(heading) = &n.heading {
         w.push(&vt_key("heading"), "", &escape_text(heading));
     }
     if let Some((on, since)) = &n.waiting {
-        w.push(&vt_key("waiting"), "", &json_to_b64(&json!({ "on": on, "since": since })));
+        w.push(
+            &vt_key("waiting"),
+            "",
+            &json_to_b64(&json!({ "on": on, "since": since })),
+        );
     }
     if let Some(items) = &n.checklist {
         w.push(&vt_key("checklist"), "", &json_to_b64(&json!(items)));
@@ -1721,10 +1759,11 @@ fn vtodo_write(n: &Neutral, kept: &Map<String, Value>, now: Option<&str>) -> Str
         w.lines.push(raw.to_string());
     }
     if let Some(at) = &n.reminder_at {
-        let old = kept
-            .get("alarm")
-            .and_then(Value::as_array)
-            .map(|a| a.iter().filter_map(|l| l.as_str().map(str::to_string)).collect::<Vec<String>>());
+        let old = kept.get("alarm").and_then(Value::as_array).map(|a| {
+            a.iter()
+                .filter_map(|l| l.as_str().map(str::to_string))
+                .collect::<Vec<String>>()
+        });
         match old {
             Some(block) if alarm_reminder(&block).as_ref() == Some(at) => w.lines.extend(block),
             _ => {
@@ -1827,7 +1866,10 @@ mod tests {
     #[test]
     fn every_extension_in_the_registry_has_a_name() {
         for field in ["list", "heading", "order", "repeat", "duration", "checklist", "waiting"] {
-            assert!(!ext(field).is_empty(), "{field} has no extension in registry/interop.json");
+            assert!(
+                !ext(field).is_empty(),
+                "{field} has no extension in registry/interop.json"
+            );
         }
         assert_eq!(js_key("waiting"), "septena:waiting-on");
         assert_eq!(vt_key("waiting"), "X-SEPTENA-WAITING-ON");
@@ -1846,7 +1888,10 @@ mod tests {
     fn text_escapes_and_lists() {
         assert_eq!(escape_text("a,b;c\\d\ne"), "a\\,b\\;c\\\\d\\ne");
         assert_eq!(unescape_text("a\\,b\\;c\\\\d\\ne"), "a,b;c\\d\ne");
-        assert_eq!(split_text_list("one,two\\,three,four"), vec!["one", "two,three", "four"]);
+        assert_eq!(
+            split_text_list("one,two\\,three,four"),
+            vec!["one", "two,three", "four"]
+        );
     }
 
     #[test]
@@ -1887,6 +1932,9 @@ mod tests {
         }
         assert!(rule_from_rrule("FREQ=DAILY;COUNT=3").is_none());
         assert!(rule_from_rrule("FREQ=HOURLY").is_none());
-        assert_eq!(rule_from_rrule("FREQ=MONTHLY;BYDAY=TU;BYSETPOS=2"), rule_from_rrule("FREQ=MONTHLY;BYDAY=2TU"));
+        assert_eq!(
+            rule_from_rrule("FREQ=MONTHLY;BYDAY=TU;BYSETPOS=2"),
+            rule_from_rrule("FREQ=MONTHLY;BYDAY=2TU")
+        );
     }
 }

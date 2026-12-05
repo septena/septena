@@ -4504,7 +4504,13 @@ function generateRustCore(bundle) {
   for (const f of interop.fields) {
     lines.push("        Field {");
     lines.push(`            id: ${rustStr(f.id)},`);
-    lines.push(`            septena: &[${f.septena.map(rustStr).join(", ")}],`);
+    const septena = `[${f.septena.map(rustStr).join(", ")}]`;
+    if (septena.length <= 74) lines.push(`            septena: &${septena},`);
+    else {
+      lines.push("            septena: &[");
+      for (const column of f.septena) lines.push(`                ${rustStr(column)},`);
+      lines.push("            ],");
+    }
     lines.push(`            jscalendar: ${rustOpt(f.jscalendar)},`);
     lines.push(`            vtodo: ${rustOpt(f.vtodo)},`);
     lines.push(`            todotxt: ${rustOpt(f.todotxt)},`);

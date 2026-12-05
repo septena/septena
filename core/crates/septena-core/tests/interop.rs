@@ -57,7 +57,10 @@ fn client_files_read_and_come_back() {
         }
 
         let second = call("taskFromVtodo", json!({ "vtodo": vtodo }));
-        assert_eq!(first["task"], second["task"], "{name}: the task changed on the round trip");
+        assert_eq!(
+            first["task"], second["task"],
+            "{name}: the task changed on the round trip"
+        );
         assert_eq!(first["opaque"], second["opaque"], "{name}: the opaque blob changed");
 
         let out_lines = unfolded(&vtodo);

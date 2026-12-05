@@ -499,7 +499,15 @@ pub mod interop {
         },
         Field {
             id: "repeat",
-            septena: &["recurrenceUnit", "recurrenceInterval", "recurrenceWeekdays", "recurrenceMonthDay", "recurrenceOrdinalWeekday", "recurrenceAfterCompletion", "recurrenceAnchorDate"],
+            septena: &[
+                "recurrenceUnit",
+                "recurrenceInterval",
+                "recurrenceWeekdays",
+                "recurrenceMonthDay",
+                "recurrenceOrdinalWeekday",
+                "recurrenceAfterCompletion",
+                "recurrenceAnchorDate",
+            ],
             jscalendar: Some("recurrenceRules"),
             vtodo: Some("RRULE"),
             todotxt: Some("rec:"),
