@@ -3111,7 +3111,7 @@ export function SettingsModal({
                 type="button"
                 onClick={closeSheet}
                 className="rounded-lg p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-                aria-label="Close"
+                aria-label={registryText("Close", lang)}
               >
                 <X className="h-4 w-4" />
               </button>

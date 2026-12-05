@@ -118,7 +118,7 @@ export function QuickFindModal({
       for (const command of contextual) out.push({ kind: "command", command });
       for (const d of SIDEBAR_DESTINATIONS) {
         const title = registryText(d.title, language);
-        out.push({ kind: "smart", id: d.id, icon: d.icon, title, subtitle: "List" });
+        out.push({ kind: "smart", id: d.id, icon: d.icon, title, subtitle: registryText("List", language) });
       }
       for (const command of global) out.push({ kind: "command", command });
       for (const a of areas) {
@@ -135,7 +135,7 @@ export function QuickFindModal({
     for (const d of SIDEBAR_DESTINATIONS) {
       const title = registryText(d.title, language);
       if (title.toLowerCase().includes(q)) {
-        out.push({ kind: "smart", id: d.id, icon: d.icon, title, subtitle: "List" });
+        out.push({ kind: "smart", id: d.id, icon: d.icon, title, subtitle: registryText("List", language) });
       }
     }
     for (const a of areas) {
@@ -231,7 +231,7 @@ export function QuickFindModal({
 
         <div ref={listRef} className="max-h-96 overflow-y-auto p-1.5">
           {results.length === 0 ? (
-            <div className="py-10 text-center text-xs text-[var(--text-secondary)]">No matches</div>
+            <div className="py-10 text-center text-xs text-[var(--text-secondary)]">{registryText("No matches", language)}</div>
           ) : (
             results.map((item, idx) => {
               const selected = idx === activeIndex;
@@ -245,7 +245,7 @@ export function QuickFindModal({
                 key = `cmd:${item.command.id}`;
                 label = item.command.title;
                 shortcutKeys = item.command.shortcutKeys;
-                meta = shortcutKeys?.length ? "" : item.command.contextual ? "Task" : "Command";
+                meta = shortcutKeys?.length ? "" : item.command.contextual ? registryText("Task", language) : "Command";
                 icon = <RegistryIcon token={item.command.icon} className="h-3.5 w-3.5 text-[var(--text-secondary)]" />;
               } else if (item.kind === "smart") {
                 key = `smart:${item.id}`;
@@ -263,12 +263,12 @@ export function QuickFindModal({
               } else if (item.kind === "area") {
                 key = `area:${item.area.id}`;
                 label = `${item.area.emoji ? `${item.area.emoji} ` : ""}${item.area.title}`;
-                meta = "Area";
+                meta = registryText("Area", language);
                 icon = <Folder className="h-3.5 w-3.5 text-[var(--text-secondary)]" />;
               } else if (item.kind === "project") {
                 key = `project:${item.project.id}`;
                 label = item.project.title;
-                meta = "Project";
+                meta = registryText("Project", language);
               } else if (item.kind === "tag") {
                 key = `tag:${item.tag.id}`;
                 label = item.tag.name;
@@ -277,7 +277,7 @@ export function QuickFindModal({
               } else {
                 key = `task:${item.task.id}`;
                 label = item.task.title;
-                meta = item.task.status === "done" ? "Logbook" : item.task.scheduled ?? "Task";
+                meta = item.task.status === "done" ? registryText("Logbook", language) : item.task.scheduled ?? registryText("Task", language);
                 icon = item.task.status === "done"
                   ? <CheckCircle2 className="h-3.5 w-3.5 text-[var(--accent)]" />
                   : <Circle className="h-3.5 w-3.5 text-[var(--text-secondary)]" />;
