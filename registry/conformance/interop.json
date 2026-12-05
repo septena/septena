@@ -984,7 +984,7 @@
       "input": {
         "task": {
           "id": "t3",
-          "title": "  Call   Sam\\nback ",
+          "title": "  Call   Sam\nback ",
           "notes": "dropped",
           "status": "open",
           "starred": true,
