@@ -130,6 +130,12 @@ Alongside the features:
   Things/Reminders paths)
 - #52 Microsoft To Do importer on `#99` (direct read-only Graph API v1.0;
   To Do closes 30 June 2027)
+- Works with the apps people already use (ADR 0081, order §8): #1343 interop
+  registry → #1344 open export on web → #1354 the other platforms after mz
+  approves web → #52 Microsoft To Do (with #1355, a real test account) →
+  #1352 two-way Apple Reminders lists. M3 holds #1353 Google Tasks (spec
+  first), #255 CalDAV server, #1345 open-format importers; AS holds #1346
+  the open MCP profile; M4 holds #1347.
 - #103 Agent-first onboarding (invite agent connection on first run, propose
   real areas/projects/tasks/emoji for review before creating; reuses `#70`)
 
@@ -283,12 +289,17 @@ M5 breadth items ahead of Launch and switcher readiness:
    (Mac attachments) → `#128` (times and iCal). Pick the highest-ranked one
    whose spec is ready. `#133` and `#134` are M3 work: take them only after
    Lane A.
-3. **Spec first, then add `ready-for-agent`:** `#108` (annual rate lock) →
-   `#99` + `#52` (migration engine + Microsoft To Do) → `#103` (agent-first
+3. **Works with other apps (ADR 0081 §8):** `#1343` (ready) → `#1344` (add
+   `ready-for-agent` when #1343 closes) → `#52` (ready) → `#1352` (ready,
+   `model:deep`). `#255`, `#1345` and `#1346` get `ready-for-agent` when
+   #1343 closes; `#1354` when mz approves the web export. Code runs on the
+   `standard` tier (Sonnet); `#1352`, `#1353`, `#255` and `#1347` need `deep`.
+4. **Spec first, then add `ready-for-agent`:** `#108` (annual rate lock) →
+   `#99` (migration engine; `#52` moved to item 3) → `#103` (agent-first
    onboarding).
-4. **Hold off `ready-for-agent` until M3–M5:** `#28`, `#53`–`#55` (Task Fade),
+5. **Hold off `ready-for-agent` until M3–M5:** `#28`, `#53`–`#55` (Task Fade),
    `#65` (Watch), `#20`, `#21` (until specs are written for M3/M4).
-5. **Shared core (ADR 0025):** an issue gets `ready-for-agent` when its
+6. **Shared core (ADR 0025):** an issue gets `ready-for-agent` when its
    blocker closes, never before: `#247` after `#173`, `#248` after WB1 of
    `#21`, `#271` after `#117`, `#272` after `#271`, the next `#250` step after
    mz's device check. Unblocked housekeeping (`#276`) can run any time; it

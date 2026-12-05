@@ -81,9 +81,29 @@ helps calendar apps and does nothing for task apps.
    no Septena branding in the tool names. Septena's MCP server conforms first
    and keeps its richer tools next to the profile. Other task apps are invited
    to adopt it.
-8. **Order:** the mapping registry and JSCalendar export first, because the
-   rest uses it. Then the CalDAV server, then the open-format importers, then
-   the MCP profile. Each step ships on its own.
+8. **Order (amended 2026-12-05).** Most people do not use an open-source
+   task app. They use Apple Reminders, Google Tasks, Microsoft To Do, Todoist
+   or Things. So the order puts what most people need first, and the open
+   protocols after:
+   1. The interop registry, kept small (#1343): every importer, export and
+      sync below reads it.
+   2. Open-format export, web first (#1344, then #1354 on every other
+      platform).
+   3. Moving in from Microsoft To Do (#52), which closes on 30 June 2027,
+      then TickTick (#100). Todoist ships.
+   4. Two-way sync with Apple Reminders lists (#1352), then a two-way Google
+      Tasks connector (#1353, spec first).
+   5. The CalDAV task server (#255), the open-format importers (#1345) and
+      the open MCP profile (#1346).
+   6. Two-way sync with a CalDAV server the person runs (#1347).
+
+   The read-only `.ics` calendar feed (IC1, #166) already ships.
+9. **Who it is for, and how we know it works.** The audience is people who
+   arrive with tasks in another app, and people who keep using another app
+   next to Septena. The measures: the number of people who complete a
+   move-in, and the number of accounts with a live sync to another app (a
+   connector, Reminders, or a CalDAV client) after 30 days. `/admin` counts
+   both once the first sync ships (ADR 0043: counts only).
 
 ## Consequences
 

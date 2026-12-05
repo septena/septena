@@ -12,7 +12,7 @@ An agent written for one task app works with Septena, and the reverse.
 
 ## 2. Phases
 
-Each phase ships on its own. Later phases read the registry of phase 1.
+Each phase ships on its own. Later phases read the registry of phase 1. The order of work across these phases and the coexistence work (Microsoft To Do, Apple Reminders, Google Tasks) is ADR 0081 §8.
 
 | Phase | What | Issue |
 |---|---|---|
