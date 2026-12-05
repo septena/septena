@@ -4,7 +4,8 @@ import { generateSwift } from "./emit/swift.mjs";
 import { generateTS } from "./emit/ts.mjs";
 import { generateKotlinCore } from "./emit/kotlin.mjs";
 import { generateRustCore } from "./emit/rust.mjs";
-import { generateFeatureMap, generateInkCSS, logoAssets } from "./emit/assets.mjs";
+import { generateInkCSS, logoAssets } from "./emit/assets.mjs";
+import { featureId, generateFeaturesJson } from "./emit/features.mjs";
 import { bundle } from "./lib/test-support.mjs";
 
 const linesOf = (text) => text.split("\n");
@@ -28,8 +29,11 @@ test("rust: the rules module", () => {
   assert.ok(linesOf(generateRustCore(bundle)).includes("pub mod rules {"));
 });
 
-test("feature map: the heading", () => {
-  assert.equal(linesOf(generateFeatureMap(bundle))[0], "# Feature map: status per platform");
+test("features.json: one row per capability, kebab ids, a status for every surface", () => {
+  const map = JSON.parse(generateFeaturesJson(bundle));
+  assert.equal(map.features.length, Object.keys(bundle.caps.capabilities).length);
+  assert.equal(featureId("widgets.quickAdd"), "widgets-quick-add");
+  for (const f of map.features) assert.deepEqual(Object.keys(f.surfaces), map.surfaces.map((s) => s.id));
 });
 
 test("ink css: the light tokens come first", () => {

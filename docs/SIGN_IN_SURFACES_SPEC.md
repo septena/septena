@@ -59,7 +59,7 @@ other method creates one on first use.
   (#564), the error lines, the "This email already has a Septena account"
   step.
 - `featureId` rows in `registry/capabilities.json` per method and platform, so
-  the site and `docs/FEATURE_MAP.md` show the status.
+  the site and `FEATURES.md` show the status.
 
 A method whose backend is off (no keys configured, a self-hosted server
 without it) is hidden. The backend says which are on in
