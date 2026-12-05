@@ -245,6 +245,7 @@ function validateTokens(tokens) {
     assert(Number.isInteger(lv[k]) && lv[k] > 0, `tokens.json: motion.leave.${k} must be a positive integer`);
   }
   assert(typeof lv.liftScale === "number" && lv.liftScale > 0 && lv.liftScale < 1, "tokens.json: motion.leave.liftScale must be a number in (0, 1)");
+  assert(typeof lv.collapseOverlap === "number" && lv.collapseOverlap > 0 && lv.collapseOverlap <= 1, "tokens.json: motion.leave.collapseOverlap must be a number in (0, 1]");
   const rm = tokens.motion?.remoteMoment;
   assert(rm && typeof rm === "object", "tokens.json: missing motion.remoteMoment (docs/HAPTICS_SPEC.md §3.1)");
   for (const k of REMOTE_MOMENT_INT_KEYS) assert(Number.isInteger(rm[k]) && rm[k] > 0, `tokens.json: motion.remoteMoment.${k} must be a positive integer`);
@@ -2134,6 +2135,8 @@ function generateSwift(bundle) {
     lines.push(`    static let ${k}: Int = ${tokens.motion.leave[k]}`);
   }
   lines.push(`    static let liftScale: Double = ${Number(tokens.motion.leave.liftScale)}`);
+  lines.push("    /// The share of the exit that plays on the row before the list collapses its slot.");
+  lines.push(`    static let collapseOverlap: Double = ${Number(tokens.motion.leave.collapseOverlap)}`);
   lines.push("  }");
   lines.push("  /// Remote moments (`motion.remoteMoment`, docs/HAPTICS_SPEC.md §3.1): the corner dot pop of an agent reply and the hand-back slide into Review.");
   lines.push("  enum RemoteMomentMotion {");

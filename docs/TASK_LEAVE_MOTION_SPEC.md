@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-01
+verified: 2026-12-05
 owns:
   - registry/shell-conformance/leave-cause.json
   - SeptenaCore/TaskLeave.swift
@@ -213,6 +213,7 @@ read the store row for each vanished id and run `leaveCause`.
 | `exitMs` | 360 | slide, lift and collapse duration |
 | `slideDistance` | 32 | forward or back travel, points / dp / CSS px |
 | `liftScale` | 0.96 | end scale of a lift |
+| `collapseOverlap` | 0.6 | share of the exit that plays before the list closes the gap (Apple) |
 | `deleteExitMs` | 220 | delete fade and collapse |
 | `dissolveMs` | 700 | faded dissolve before the collapse |
 | `batchCap` | 4 | more rows than this in one change: no marks, no hold |
@@ -233,7 +234,7 @@ and "Someday", and the exit **settles down**: the row drops `slideDistance /
 
 | Platform | Where |
 |---|---|
-| iOS / iPad | Built (2026-11-30). `TaskListModel.merge` classifies every row that vanished from a re-read (`TaskLeaveRule`, `SeptenaCore/TaskLeave.swift`, store read `LocalCache.leaveFacts`). `LeaveStore` (`Accessibility.swift`) pins the row, holds, and runs the exit; it owns the Reduce Motion fade. A change is local when its `.septenaTasksChanged` names the id (`TaskLeaveLedger`); the gesture handlers also tag their ids, and Restore and delete name their cause. `TaskListRowExit` takes the exit; `TaskRow.leaveChip` draws `TaskLeaveChip` in place of the trailing cluster. A sidebar drop and the Do flow reach the list through the mutator's notification. |
+| iOS / iPad | Built (2026-11-30). `TaskListModel.merge` classifies every row that vanished from a re-read (`TaskLeaveRule`, `SeptenaCore/TaskLeave.swift`, store read `LocalCache.leaveFacts`). `LeaveStore` (`Accessibility.swift`) pins the row, holds, and runs the exit; it owns the Reduce Motion fade. A change is local when its `.septenaTasksChanged` names the id (`TaskLeaveLedger`); the gesture handlers also tag their ids, and Restore and delete name their cause. The exit plays in place on the pinned card slice (`TaskLeaveExitInPlace`, `Entry.leaving`); at `collapseOverlap` of the exit the row leaves the rows and the system list (ADR 0083) closes the gap with `.smooth`, so the system's own row removal never replaces the cause's exit. `TaskRow.leaveChip` draws `TaskLeaveChip` in place of the trailing cluster. A sidebar drop and the Do flow reach the list through the mutator's notification. |
 | Mac (AppKit) | Built (2026-11-30). `reload` classifies vanished rows (`classifyVanished`); `move(to:)`, the date popover, `deleteSelection`, `toggleTodaySelection`, `clearScheduleSelection`, faded keep and let go and Restore tag ids. Leaving rows are pinned (`leavingRows`, `pinned`), the cell draws the chip (`SeptenaKitTaskCell.showLeaveChip`), the exit is a Core Animation transform and fade (`KitCardRowView.playLeaveExit`), then the batch removes the invisible row with `.slideUp` only, so the collapse follows the exit instead of running with it. A sidebar drop is local through the ids its mutator posts. |
 | Android / Windows | `TaskLeaveStore` (`android/core`, replaces `CompletionSettleStore`) holds the settle and the leaves with cause and destination. The view models (`TaskHomeViewModel`, `AreasProjectsViewModel`) and the Windows shell do not tag a cause at each gesture: `TaskLeaveTracker` diffs the rows drawn last against the rows built now on every `load()`, reads the store for each vanished id and runs `TaskLeave.classify`, so local gestures and remote changes take one path. The gesture funnels (`captureTaskEdits`, `completeTasks`, purge, the Windows actions) call `TaskLeaveStore.noteLocal`, which tells a local leave from a remote one. `TaskRowChrome` draws the chip (`TaskLeaveTrailing`) and the exit (`taskLeaveExit`); Windows supplies `LocalCompletionMotion` and the store and gains the completion settle. The foldout and task page completions go through the settle (`completeTaskSettling`). |
 | Web | `LeaveController` in `web/src/lib/leave.ts` sits beside the settle controller. Local and remote leaves go through one diff: a layout effect in `SeptenaApp` compares the rows drawn last with the next render, and pins each vanished row as it was drawn before the browser paints. Gesture sites tag ids (`noteGesture`, called from `noteInboxGesture` and from Keep, Let go, Restore and Delete permanently) only to mark the change as local and to carry its size for `batchCap`; the engine's `snapshotOrigin` tells a local write from a sync. `TaskRowItem` and `ReviewRow` draw the chip (`LeaveChip.tsx`); CSS keyframes read `--septena-leave-*`. The context-menu Cancel goes through the settle. The web task page is a drawer beside the list, so a change made there plays its leave in the list. |
