@@ -18,7 +18,8 @@ built once, from one source, and never improvised on a surface.
 
 1. **The target OS is data.** `registry/device-frames.json` gives every
    device a `system` block: `os`, `version` (the target release), `icons`
-   (which column of `registry/icons.json` the app's own glyphs use) and
+   (which column of `registry/icons.json` that OS's native app build reads;
+   the scenes draw the shared registry glyphs on every device, rule 2) and
    `chrome` (the renderer's system chrome id). The renderer reads it. A new
    OS release changes the version there first, then the chrome to match.
 2. **Two layers, never mixed.** *System chrome* belongs to the OS: status bar,
@@ -54,13 +55,13 @@ Reference: Apple Design Resources, iOS 27 UI kit; SF Symbols app (latest).
 
 | Element | What iOS draws | Scene builder today | Status |
 |---|---|---|---|
-| Status bar | Time at the left of the Dynamic Island (no AM/PM), cellular bars, Wi-Fi and battery at the right | Time plus a static SVG copied from Bipe's renderer (`phone-status-icons.tsx`) | approx |
+| Status bar | Time at the left of the Dynamic Island (no AM/PM), cellular bars, Wi-Fi and battery at the right | Time in SF Pro; cellular, Wi-Fi and a battery with a level fill from `phone-status-glyphs.tsx` (site #16, 2026-12-05) | drawn, waits on kit check |
 | Dynamic Island | Pill cutout at the top centre | From `device-frames.json` (`cutout.kind: island`) | ok |
-| Home indicator | Thin bar at the bottom centre | Drawn | approx |
-| Toolbar buttons | Liquid Glass circles and capsules floating over content (since iOS 26) | Round and pill buttons with a light fill | approx |
-| Large title | Bold large title under the toolbar | Drawn | approx |
-| Font | SF Pro (Text and Display) | System font stack | approx |
-| App glyphs | SF Symbols (`icons.json` `sfSymbol`) | Lucide | missing |
+| Home indicator | Thin bar at the bottom centre | 134 × 5 pt, 8 pt above the edge (site #16) | drawn, waits on kit check |
+| Toolbar buttons | Liquid Glass circles and capsules floating over content (since iOS 26) | The shared app buttons: translucent, blurred fill with a thin inner edge | app UI (rule 2) |
+| Large title | Bold large title under the toolbar | The shared screen title style | app UI (rule 2) |
+| Font | SF Pro (Text and Display) | `-apple-system` (SF Pro) for the status bar and the app | ok |
+| App glyphs | Not the platform's: registry glyphs on every platform (rule 2) | Registry glyphs | ok (rule 2) |
 
 ### iPad: iPadOS 27
 
@@ -68,10 +69,10 @@ Reference: Apple Design Resources, iPadOS 27 UI kit.
 
 | Element | What iPadOS draws | Scene builder today | Status |
 |---|---|---|---|
-| Status bar | Time and date at the left, Wi-Fi and battery (with percentage) at the right; no island | Nothing (no iPad layout) | missing |
-| Layout | Sidebar beside the list in landscape (split view), as the real app | Nothing; the App Store iPad set reuses iPhone screens | missing |
-| Window controls | Windowed apps show window buttons at the top left (since iPadOS 26); full-screen apps do not | Nothing | missing |
-| Home indicator | Thin bar at the bottom centre | Nothing | missing |
+| Status bar | Time and date at the left, Wi-Fi and battery (with percentage) at the right; no island | `ipados` chrome (site #17, 2026-12-05) | drawn, waits on kit check |
+| Layout | Sidebar beside the list in landscape (split view), as the real app | The `ipad` capture layout: the mac content full screen | drawn, waits on kit check |
+| Window controls | Windowed apps show window buttons at the top left (since iPadOS 26); full-screen apps do not | None: the scenes show a full-screen app | ok |
+| Home indicator | Thin bar at the bottom centre | Drawn (site #17) | drawn, waits on kit check |
 | Frame | Landscape, 1180 × 820 pt, front camera on the long edge | `device-frames.json` `ipad` | ok |
 
 ### Mac: macOS 27
@@ -80,11 +81,11 @@ Reference: Apple Design Resources, macOS 27 UI kit.
 
 | Element | What macOS draws | Scene builder today | Status |
 |---|---|---|---|
-| Window | Rounded window, traffic lights at the top left, unified toolbar | Traffic lights in a separate grey bar above the content | approx |
-| Sidebar | Translucent sidebar inset in the window (Liquid Glass since macOS 26) | Opaque sidebar | approx |
-| Selection | System accent wash on the selected row (AGENTS.md: platform accent) | App accent wash | approx |
-| Font | SF Pro at Mac sizes (13 pt body) | System font stack | approx |
-| App glyphs | SF Symbols | Lucide | missing |
+| Window | Rounded window, traffic lights at the top left, unified toolbar | Traffic lights in a 52 px unified toolbar row, no grey bar (site #18, 2026-12-05) | drawn, waits on kit check |
+| Sidebar | Translucent sidebar inset in the window (Liquid Glass since macOS 26) | Inset 8 px, 10 px radius, translucent with blur (site #18) | drawn, waits on kit check |
+| Selection | System accent wash on the selected row (AGENTS.md: platform accent) | System blue in the sidebar; list rows keep the app accent (rule 2) | drawn, waits on kit check |
+| Font | SF Pro at Mac sizes (13 pt body) | `-apple-system` at 13 px | ok |
+| App glyphs | Not the platform's: registry glyphs on every platform (rule 2) | Registry glyphs | ok (rule 2) |
 | Menu bar | Not part of a window capture | n/a | ok |
 
 ### Android phone: Android 17
@@ -120,12 +121,12 @@ The web preview is a browser window with neutral chrome. It claims no OS.
 1. Move the system chrome out of `TaskScreen` into one component keyed by
    `system.chrome`, reading the device registry (no visual change). (site #15,
    done 2026-11-23: `components/task-ui/system-chrome.tsx`)
-2. iOS 27 audit: redraw the status bar glyphs and toolbar from the iOS 27 kit;
-   decide on SF Symbols for app glyphs (licence check, rule 5). (site #16)
+2. iOS 27 audit: redraw the status bar glyphs and the home indicator. App
+   glyphs stay registry glyphs (rule 2). (site #16, done 2026-12-05)
 3. iPad layout: an `ipad` capture layout with iPadOS chrome and the split
-   view, then the App Store iPad set from it (#227). (site #17)
+   view, then the App Store iPad set from it (#227). (site #17, done 2026-12-05)
 4. Mac: macOS 27 window chrome and the translucent sidebar, then the App
-   Store Mac set from the mac layout (#227, #266). (site #18)
+   Store Mac set from the mac layout (#227, #266). (site #18, done 2026-12-05)
 5. Android: Android status bar glyphs and gesture bar around the shared app
    UI (done for the Play screenshots on 2026-12-04, site#263). (site #19)
 6. Windows: a `windows` capture layout once the Compose Desktop client has a
