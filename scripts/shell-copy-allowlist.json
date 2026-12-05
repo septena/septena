@@ -154,16 +154,6 @@
     },
     {
       "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Write checklists into notes",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
-      "literal": "Write tags into notes",
-      "reasonId": "predates-rule"
-    },
-    {
-      "file": "Septena/Shell/Tasks/ImportFlowView.swift",
       "literal": "Bring back items you deleted",
       "reasonId": "predates-rule"
     },

@@ -237,8 +237,6 @@ struct ImportFlowView: View {
       Toggle("Include cancelled", isOn: $options.includeCancelled)
       Toggle("Include trashed", isOn: $options.includeTrashed)
       Toggle("Match areas and projects by name", isOn: $options.mergeMatchingTitles)
-      Toggle("Write checklists into notes", isOn: $options.checklistIntoNotes)
-      Toggle("Write tags into notes", isOn: $options.tagsIntoNotes)
       Toggle("Bring back items you deleted", isOn: $options.reimportDeleted)
     } header: {
       Text("Options")
@@ -499,6 +497,9 @@ struct ImportBatchListView: View {
   @State private var confirming: ImportLedgerBatch?
   @State private var undoingID: String?
   @State private var undoError: String?
+  /// Per batch: what a fill would change now. Absent or empty: no button.
+  @State private var fillPreviews: [String: ImportFillRecord] = [:]
+  @State private var fillingID: String?
 
   var body: some View {
     Form {
@@ -547,6 +548,17 @@ struct ImportBatchListView: View {
       if let state = ImportCopy.stateLine(batch, undoResult: undoResults[batch.id]) {
         Text(state).font(.callout).foregroundStyle(.secondary)
       }
+      if let fill = batch.fills?.last {
+        Text(ImportCopy.fillLine(fill)).font(.callout).foregroundStyle(.secondary)
+      }
+    }
+    if let preview = fillPreviews[batch.id], !preview.isEmpty, undoingID == nil {
+      if fillingID == batch.id {
+        ProgressView()
+      } else {
+        Button(RegistrySettings.copy("import_sources", "fillIn")) { fill(batch) }
+          .disabled(fillingID != nil)
+      }
     }
     if !batch.isLegacy, batch.state != .undone {
       if undoingID == batch.id {
@@ -562,7 +574,22 @@ struct ImportBatchListView: View {
     ImportLegacyThingsLineage.migrateIfNeeded(context: modelContext)
     // Batches hold the whole bundle; decode them off the main actor.
     batches = await Task.detached(priority: .userInitiated) { ImportLedger.all() }.value
+    fillPreviews = Dictionary(uniqueKeysWithValues: batches.map {
+      ($0.id, ImportApplier.fillPreview(batch: $0, context: modelContext))
+    })
     loaded = true
+  }
+
+  private func fill(_ batch: ImportLedgerBatch) {
+    undoError = nil
+    fillingID = batch.id
+    do {
+      _ = try ImportApplier.fillMapped(batchID: batch.id, context: modelContext, taskMutator: taskMutator)
+    } catch {
+      undoError = error.localizedDescription
+    }
+    fillingID = nil
+    Task { await reload() }
   }
 
   private func undo(_ batch: ImportLedgerBatch) async {
@@ -638,6 +665,14 @@ enum ImportCopy {
         ? String(localized: "Undone. \(kept) kept because you changed them or they hold your own tasks.")
         : String(localized: "Undone.")
     }
+  }
+
+  static func fillLine(_ fill: ImportFillRecord) -> String {
+    var parts: [String] = []
+    if fill.checklists > 0 { parts.append(String(localized: "\(fill.checklists) checklists")) }
+    if fill.tags > 0 { parts.append(String(localized: "\(fill.tags) tags")) }
+    if fill.stars > 0 { parts.append(String(localized: "\(fill.stars) stars")) }
+    return String(localized: "Filled \(parts.joined(separator: ", "))")
   }
 
   static func dispositionName(_ d: ImportFieldDisposition) -> String {

@@ -43,6 +43,8 @@ struct ImportLedgerBatch: Codable, Sendable, Hashable, Identifiable {
   /// Written from the pre-engine Things id table
   /// (`ImportLegacyThingsLineage`). Holds lineage only; undo refuses it.
   var legacy: Bool?
+  /// "Fill in" runs, oldest first (I5). Optional so older ledger files decode.
+  var fills: [ImportFillRecord]?
 
   var isLegacy: Bool { legacy == true }
 

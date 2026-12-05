@@ -8,7 +8,7 @@ owns:
 
 # Moving in: one import engine with source adapters
 
-Status: **building** (I0 landed 2026-11-21, I1 2026-11-22, Todoist half of I4 2026-11-30)
+Status: **building** (I0 landed 2026-11-21, I1 2026-11-22, Todoist half of I4 2026-11-30, I5 2026-12-05)
 
 Rests on [ADR 0021](adr/0021-one-import-engine-with-source-adapters.md).
 Issues: #98 (coverage tracker), #99 (engine), #52 (Microsoft To Do), #100
@@ -137,16 +137,17 @@ include trashed `false`, merge matching titles `true`, checklist into notes
 
 | Field | Today | When the feature ships |
 |---|---|---|
-| checklist | `preserved`; `transformed` into notes only when the user turns the option on | `mapped` (#76) |
-| tags | `preserved`; `transformed` into notes on the option | `mapped` (#96) |
-| starred | `preserved` | `mapped` (#127) |
+| checklist | `mapped` (#76) | |
+| tags | `mapped` (#96) | |
+| starred | `mapped` (#127) | |
 | reminder, recurrence, headings, dates, notes, status, order | `mapped` | |
 | refs | `preserved` until the core that reads a reference key is pinned | `mapped` (#387) |
 | sourceURL | A `from` reference when the core reads it, else `transformed`: appended to notes as a link line | |
 
 A `preserved` field is never lost: the batch ledger keeps the item's original
 and the bundle values. When the feature ships, a re-run of the batch fills
-the field in (I5).
+the field in (I5: the "Fill in" button on a past batch; it sets a field only
+where the task has none, and the batch record lists what it filled).
 
 ### 4.3 Apply
 
@@ -190,7 +191,7 @@ task the batch did not create. The ledger state becomes `undone`.
 | I2 | Reminders adapter (EventKit): lists, sections, notes, dates, alarms, flags, subtasks, recurrence. Source stays untouched. | #99 |
 | I3 | Microsoft To Do adapter (Graph v1.0, `Tasks.Read`, personal accounts): lists, tasks, steps, notes, due and reminder times, importance, recurrence, linked resources, attachments up to 25 MB. My Day, list groups, manual order and collaborators are `unsupported` and declared. Then the step-by-step section on `septena.app/moving-in/microsoft-to-do`. | #52 |
 | I4 | Todoist (API v1 full sync, personal token: **landed 2026-11-30**, §7) and TickTick (Open API v1) adapters. | #100 |
-| I5 | Re-run a batch to fill fields that became `mapped` (checklists, tags, star). | #99 |
+| I5 | Re-run a batch to fill fields that became `mapped` (checklists, tags, star). Landed 2026-12-05. | #99 |
 | I6 | Registry fixtures: bundle JSON Schema and planner golden cases in `registry/conformance/import-*.json`, for the TypeScript port the web client needs. | #99, #21 |
 | later | Superlist (CSV), OmniFocus (CSV/TaskPaper), Any.do (assisted paste). | #101, #102 |
 
@@ -224,8 +225,8 @@ Deleted and archived rows are left out.
 | Absolute reminder | The reminder when the due date has no time. Relative and location reminders are declared. |
 | `deadline.date` | Deadline. |
 | `due.is_recurring` + `due.string` | A repeat, through `TodoistRepeatParser` (English forms; `every!` counts from completion). Other rules import once and are declared. |
-| `labels` | Tags (preserved until #96). |
-| `priority` 4 (shown as P1) | Starred (preserved until #127). The value stays in the original. |
+| `labels` | Tags. |
+| `priority` 4 (shown as P1) | Starred. The value stays in the original. |
 | `child_order`, `section_order` | Order. |
 | Completed tasks | Not read (the full sync returns open tasks only). |
 | `duration`, assignees | Not imported. |

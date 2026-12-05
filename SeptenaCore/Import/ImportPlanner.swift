@@ -11,9 +11,10 @@ struct ImportOptions: Codable, Sendable, Hashable {
   var includeTrashed = false
   /// A source area/project whose title matches a live Septena one maps onto it.
   var mergeMatchingTitles = true
-  /// Write checklist steps into notes as `- [ ]` lines until #76 ships.
+  /// Retired. Checklists are `mapped` since I5 (#76), so the planner ignores
+  /// this. Kept so a ledger written by an older build still decodes.
   var checklistIntoNotes = false
-  /// Write tags into notes as `#tag` until #96 ships.
+  /// Retired. Tags are `mapped` since I5 (#96); the planner ignores this.
   var tagsIntoNotes = false
   /// Re-create items imported before and deleted since.
   var reimportDeleted = false
@@ -94,6 +95,10 @@ struct ImportPlannedTask: Sendable, Hashable {
   var reminder: ImportReminder?
   var recurrence: ImportRecurrence?
   var refs: [ImportTaskRef] = []
+  /// Written onto the new task by the applier (I5: `mapped` fields).
+  var checklist: [ImportChecklistItem] = []
+  var tags: [String] = []
+  var starred = false
 }
 
 struct ImportEntityCounts: Codable, Sendable, Hashable {
@@ -298,16 +303,8 @@ enum ImportPlanner {
 
       var noteParts: [String] = []
       if let notes = task.notes, !notes.isEmpty { noteParts.append(notes) }
-      if let checklist = task.checklist, !checklist.isEmpty {
-        saw("checklist")
-        if options.checklistIntoNotes {
-          noteParts.append(checklist.map { "- [\($0.done ? "x" : " ")] \($0.title)" }.joined(separator: "\n"))
-        }
-      }
-      if let tags = task.tags, !tags.isEmpty {
-        saw("tags")
-        if options.tagsIntoNotes { noteParts.append(tags.map { "#\($0)" }.joined(separator: " ")) }
-      }
+      if task.checklist?.isEmpty == false { saw("checklist") }
+      if task.tags?.isEmpty == false { saw("tags") }
       if task.starred == true { saw("starred") }
       var refs = task.refs ?? []
       if let url = task.sourceURL, !url.isEmpty {
@@ -339,7 +336,10 @@ enum ImportPlanner {
         position: task.position ?? Double(index),
         reminder: task.reminder,
         recurrence: task.recurrence,
-        refs: refs))
+        refs: refs,
+        checklist: task.checklist ?? [],
+        tags: task.tags ?? [],
+        starred: task.starred == true))
       taskCounts.create += 1
     }
     report.counts[.task] = taskCounts
@@ -354,20 +354,12 @@ enum ImportPlanner {
                       tasks: plannedTasks, report: report, bundle: bundle)
   }
 
-  /// The disposition table (docs/MOVING_IN_SPEC.md §4.2). When #76, #96 or
-  /// #127 ship, their row moves to `.mapped` here and nowhere else.
+  /// The disposition table (docs/MOVING_IN_SPEC.md §4.2). A field row moves
+  /// here and nowhere else when its feature ships.
   static func disposition(of field: String, options: ImportOptions) -> (ImportFieldDisposition, String?) {
     switch field {
-    case "checklist":
-      return options.checklistIntoNotes
-        ? (.transformed, String(localized: "Written into notes as a checklist."))
-        : (.preserved, String(localized: "Kept with the import record, not added to the task. Turn on Write checklists into notes to keep them on the task."))
-    case "tags":
-      return options.tagsIntoNotes
-        ? (.transformed, String(localized: "Written into notes as #tags."))
-        : (.preserved, String(localized: "Kept with the import record, not added to the task. Turn on Write tags into notes to keep them on the task."))
-    case "starred":
-      return (.preserved, String(localized: "Kept with the import. A star marker comes to Septena later."))
+    case _ where ImportFill.mappedFields.contains(field):
+      return (.mapped, nil)
     case "sourceURL":
       return (.transformed, String(localized: "Added to notes as a link."))
     case "refs":

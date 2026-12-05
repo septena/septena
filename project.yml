@@ -735,6 +735,7 @@ targets:
       - path: SeptenaCore/NavigationHistory.swift
       - path: SeptenaCore/TaskLeave.swift
       - path: SeptenaCore/Import/Adapters/TodoistRepeatParser.swift
+      - path: SeptenaCore/Import/ImportFill.swift
     dependencies:
       - package: SeptenaSharedCore
     configFiles:
