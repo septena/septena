@@ -286,7 +286,7 @@ export const isAgentActor = (actor: string) => actor.startsWith("mcp:");
 const AGENT_WRITE_CODES = [
   "stopped", "stale", "brief_is_users", "paused", "retired:context", "human_only_do", "human_accepts",
   "human_ends", "in_review", "note_required", "closed", "human_only:assignee",
-  "human_only:stoppedAt", "human_only:agentsPaused",
+  "human_only:stoppedAt", "human_only:agentsPaused", "human_only:restore",
 ] as const satisfies readonly RefusalCode[];
 export const AGENT_WRITE_RULES: Record<string, string> = Object.fromEntries(
   AGENT_WRITE_CODES.map((code) => [code, REFUSALS[code].hint]),
@@ -1166,6 +1166,13 @@ export class TaskStore extends DurableObject<Env> {
       this.clearTaskTombstone(op.id);
       row = undefined;
     }
+    if (row?.deletedAt && op.op === "upsert" && op.entity === "task" && op.restore) {
+      // The person brought the task back (undo, or Restore in Recently
+      // Deleted; ADR 0084). A deleted row stays deleted against every other
+      // write (§6.4); this one revives it, with what its delete took along.
+      this.reviveTask(op.id, row.deletedAt as string, op.clientOpId, actor, now);
+      row = this.sql.exec(`SELECT * FROM ${spec.table} WHERE id = ?`, op.id).toArray()[0];
+    }
     if (op.op === "upsert" && op.entity === "task") {
       const fields = op.fields;
       // A stale offline expiry cannot overwrite a completion or a newer policy.
@@ -1903,6 +1910,7 @@ export class TaskStore extends DurableObject<Env> {
   /// can still let go of a task.
   private agentRefusal(op: Op): string | null {
     if (op.op !== "appendTurn" && op.entity === "doSession") return "human_only_do";
+    if (op.op === "upsert" && op.entity === "task" && op.restore) return "human_only:restore";
     if (op.op === "upsert" && op.entity === "convo" && "stoppedAt" in op.fields) return "human_only:stoppedAt";
     if (op.op === "upsert" && op.entity === "setting" && op.id === "agentsPaused") return "human_only:agentsPaused";
     if (this.readSetting("agentsPaused") === true) return "paused";
@@ -2051,6 +2059,30 @@ export class TaskStore extends DurableObject<Env> {
     const f = op.fields;
     if (f.status !== "open" || typeof f.createdAt !== "string" || typeof f.recurrenceSeriesID !== "string") return false;
     return [f.scheduled, f.recurrenceAnchorDate].some((slot) => typeof slot === "string" && op.id === occurrenceId(f.recurrenceSeriesID as string, slot));
+  }
+
+  /// Brings a deleted task back with the rows its delete took along: the
+  /// conversation, checklist items, references and Do sessions that carry
+  /// the same delete stamp. Attachments stay deleted: their bytes were purged.
+  private reviveTask(taskId: string, deletedAt: string, clientOpId: string, actor: string, now: string): void {
+    const statBefore = this.statBefore("task", taskId, null);
+    const rev = this.nextRev();
+    this.sql.exec("UPDATE tasks SET deletedAt = NULL, rev = ?, updatedAt = ? WHERE id = ?", rev, now, taskId);
+    this.log(rev, "task", taskId, "restore", null, clientOpId, actor, now);
+    this.sql.exec(
+      "UPDATE convos SET deletedAt = NULL, rev = ?, updatedAt = ? WHERE id = ? AND deletedAt = ?",
+      this.nextRev(), now, taskId, deletedAt,
+    );
+    for (const table of ["checklist_items", "task_refs", "do_sessions"]) {
+      const ids = this.sql.exec<{ id: string }>(
+        `SELECT id FROM ${table} WHERE taskId = ? AND deletedAt = ?`, taskId, deletedAt,
+      ).toArray().map((r) => r.id);
+      for (const id of ids) {
+        this.sql.exec(`UPDATE ${table} SET deletedAt = NULL, rev = ?, updatedAt = ? WHERE id = ?`, this.nextRev(), now, id);
+      }
+    }
+    this.forgetTurnDown(taskId);
+    this.countTask(taskId, statBefore, actor);
   }
 
   /// Removes a deleted task row and the deleted rows that belong to it, so the

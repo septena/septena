@@ -394,6 +394,11 @@ extension TaskSyncEngine {
     let key = "task:\(id)"
     let old = shadow.map { TaskSyncJSON.decode($0.fields) } ?? [:]
     if tombstone {
+      // A restore queued here (ADR 0084) is newer than this delete: the next
+      // push revives the row, so the tombstone must not drop it.
+      if store.ops(entity: BackendEntity.task.rawValue, rowID: id).contains(where: {
+        $0.kind == TaskSyncOpKind.upsert && TaskSyncJSON.decode($0.payload)[TaskSyncEngine.restoreKey] == .bool(true)
+      }) { return }
       if let t = fetchTask(id), t.deletedAt == nil {
         t.deletedAt = Self.localStamp(Self.parseStamp(row["deletedAt"]?.stringValue) ?? Date())
       }
@@ -406,6 +411,13 @@ extension TaskSyncEngine {
     }
     if pendingDelete { return }
     let t = fetchTask(id) ?? { let n = TaskEntity(id: id, title: ""); main.insert(n); return n }()
+    // A live row for a task this device knew as deleted on the backend: the
+    // person restored it on another device (ADR 0084). A local delete the
+    // backend has not seen keeps `_deleted` false and stays.
+    if t.deletedAt != nil, old["_deleted"] == .bool(true) {
+      t.deletedAt = nil
+      t.pendingDeletion = false
+    }
     let notesBefore = t.notes
     let applied = applyTaskFields(t, row, skip: skip)
     noteReplacedNotes(key, old: notesBefore, new: t.notes)

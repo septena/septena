@@ -34,6 +34,8 @@ sealed interface SyncOperation {
         val fields: Map<String, JsonValue>,
         /** The notes this write was made from. Task and project only. */
         val base: NotesBase? = null,
+        /** A task upsert that brings the task back from Recently Deleted (ADR 0084). */
+        val restore: Boolean = false,
     ) : SyncOperation
 
     data class Delete(

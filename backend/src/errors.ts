@@ -71,6 +71,7 @@ export const REFUSALS = {
   },
   "human_only:stoppedAt": { retryable: false, hint: "Only the user stops or resumes agent work on a task." },
   "human_only:agentsPaused": { retryable: false, hint: "Only the user pauses or unpauses agents." },
+  "human_only:restore": { retryable: false, hint: "Only the user brings a task back from Recently Deleted." },
   human_only_do: { retryable: false, hint: "Only the user starts, changes or ends a Do." },
   stale: {
     retryable: false,
