@@ -395,7 +395,7 @@
   "Offline": "Offline",
   "Older changes are hidden": "Oudere wijzigingen zijn verborgen",
   "On Automatic, every step runs on your device first. It reaches further only for steps your device can’t do (↗).": "Bij Automatisch wordt elke stap eerst op je apparaat uitgevoerd. Alleen voor stappen die je apparaat niet aankan, wordt uitgeweken (↗).",
-  "On another device where you are signed in, open Septena and go to Settings ▸ Account ▸ Approve a sign-in. Tap Scan Code and point the camera at this screen, or enter this code:": "Open Septena op een ander apparaat waarop je bent aangemeld en ga naar Instellingen ▸ Account ▸ Aanmelding goedkeuren. Tik op Code scannen en richt de camera op dit scherm, of voer deze code in:",
+  "On a device where you are already signed in, open Septena and go to Settings ▸ Account ▸ Approve a device sign-in. If that device has Scan Code, point its camera at this screen. Otherwise type this code there:": "Open Septena op een apparaat waarop je al bent aangemeld en ga naar Instellingen ▸ Account ▸ Aanmelding goedkeuren. Heeft dat apparaat Code scannen, richt dan de camera op dit scherm. Typ anders daar deze code:",
   "On day": "Op dag",
   "On this device": "Op dit apparaat",
   "On this device · Sign in to sync": "Op dit apparaat · Meld je aan om te synchroniseren",
@@ -669,7 +669,8 @@
   "Timed tasks only": "Alleen taken met een tijd",
   "Title": "Titel",
   "Title lines": "Titelregels",
-  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or enter that code here.": "Tik op je nieuwe telefoon, tablet of computer op Aanmeldcode ophalen. Scan of voer die code daarna hier in.",
+  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or type that code here.": "Om je aan te melden op een nieuwe telefoon, tablet of computer, tik je daar op Aanmeldcode ophalen. Scan of typ die code dan hier.",
+  "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then type that code here.": "Om je aan te melden op een nieuwe telefoon, tablet of computer, tik je daar op Aanmeldcode ophalen. Typ die code dan hier.",
   "Today": "Vandaag",
   "Toggle Checklist Item": "Checklistitem afvinken",
   "Toggle Star": "Ster aan- of uitzetten",
@@ -895,5 +896,6 @@
   "{count} changes sent": "{count} wijzigingen verstuurd",
   "Could not save changes.": "Kan de wijzigingen niet opslaan.",
   "Can't reach Septena. Check your connection and try again.": "Septena is niet bereikbaar. Controleer je verbinding en probeer het opnieuw.",
-  "Task is no longer available.": "De taak is niet meer beschikbaar."
+  "Task is no longer available.": "De taak is niet meer beschikbaar.",
+  "Your name and photo sync to every device where you are signed in.": "Je naam en foto worden gesynchroniseerd naar elk apparaat waarop je bent aangemeld."
 }

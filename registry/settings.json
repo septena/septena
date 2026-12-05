@@ -1224,7 +1224,11 @@
       },
       {
         "id": "footer",
-        "label": "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or enter that code here."
+        "label": "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or type that code here."
+      },
+      {
+        "id": "footerNoCamera",
+        "label": "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then type that code here."
       },
       {
         "id": "codePlaceholder",
@@ -1872,6 +1876,7 @@
         {
           "id": "profile",
           "footer": "Your name stays on this device, and syncs when you sign in.",
+          "footerSignedIn": "Your name and photo sync to every device where you are signed in.",
           "items": [
             {
               "kind": "customSurface",

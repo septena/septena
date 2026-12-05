@@ -29689,6 +29689,90 @@
       "comment" : "Generated from registry plans.upsells.history_edge.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "On a device where you are already signed in, open Septena and go to Settings ▸ Account ▸ Approve a device sign-in. If that device has Scan Code, point its camera at this screen. Otherwise type this code there:" : {
+      "comment" : "Generated from registry surfaces.deviceSignIn.copy.approve.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne Septena auf einem Gerät, auf dem du schon angemeldet bist, und gehe zu Einstellungen ▸ Konto ▸ Anmeldung bestätigen. Hat dieses Gerät Code scannen, richte seine Kamera auf diesen Bildschirm. Sonst gib dort diesen Code ein:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En un dispositivo donde ya hayas iniciado sesión, abre Septena y ve a Ajustes ▸ Cuenta ▸ Aprobar un inicio de sesión. Si ese dispositivo tiene Escanear código, apunta su cámara a esta pantalla. Si no, escribe allí este código:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur un appareil où vous êtes déjà connecté, ouvrez Septena et allez dans Réglages ▸ Compte ▸ Approuver une connexion. Si cet appareil propose Scanner le code, pointez son appareil photo vers cet écran. Sinon, saisissez-y ce code :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su un dispositivo dove hai già effettuato l’accesso, apri Septena e vai in Impostazioni ▸ Account ▸ Approva un accesso. Se quel dispositivo ha Scansiona codice, punta la sua fotocamera su questo schermo. Altrimenti digita lì questo codice:"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Septena op een apparaat waarop je al bent aangemeld en ga naar Instellingen ▸ Account ▸ Aanmelding goedkeuren. Heeft dat apparaat Code scannen, richt dan de camera op dit scherm. Typ anders daar deze code:"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em um dispositivo onde você já entrou, abra o Septena e vá em Ajustes ▸ Conta ▸ Aprovar uma entrada. Se esse dispositivo tiver Ler código, aponte a câmera dele para esta tela. Caso contrário, digite este código lá:"
+          }
+        }
+      }
+    },
+    "On a device where you are already signed in, open Septena and go to Settings ▸ Account ▸ Approve a sign-in. If that device has Scan Code, point its camera at this screen. Otherwise type this code there:" : {
+      "comment" : "Generated from registry surfaces.deviceSignIn.copy.approve.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffne Septena auf einem Gerät, auf dem du schon angemeldet bist, und gehe zu Einstellungen ▸ Konto ▸ Anmeldung bestätigen. Hat dieses Gerät Code scannen, richte seine Kamera auf diesen Bildschirm. Sonst gib dort diesen Code ein:"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En un dispositivo donde ya hayas iniciado sesión, abre Septena y ve a Ajustes ▸ Cuenta ▸ Aprobar un inicio de sesión. Si ese dispositivo tiene Escanear código, apunta su cámara a esta pantalla. Si no, escribe allí este código:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sur un appareil où vous êtes déjà connecté, ouvrez Septena et allez dans Réglages ▸ Compte ▸ Approuver une connexion. Si cet appareil propose Scanner le code, pointez son appareil photo vers cet écran. Sinon, saisissez-y ce code :"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Su un dispositivo dove hai già effettuato l’accesso, apri Septena e vai in Impostazioni ▸ Account ▸ Approva un accesso. Se quel dispositivo ha Scansiona codice, punta la sua fotocamera su questo schermo. Altrimenti digita lì questo codice:"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Septena op een apparaat waarop je al bent aangemeld en ga naar Instellingen ▸ Account ▸ Aanmelding goedkeuren. Heeft dat apparaat Code scannen, richt dan de camera op dit scherm. Typ anders daar deze code:"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Em um dispositivo onde você já entrou, abra o Septena e vá em Ajustes ▸ Conta ▸ Aprovar uma entrada. Se esse dispositivo tiver Escanear código, aponte a câmera dele para esta tela. Caso contrário, digite este código lá:"
+          }
+        }
+      }
+    },
     "On a free account, you and your agents see the last 30 days of finished work. Older items are hidden, not deleted. Plus shows a year, Pro shows everything, and an upgrade brings it all back at once." : {
       "comment" : "Generated from registry plans.upsells.history_edge.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -45255,6 +45339,90 @@
         }
       }
     },
+    "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then scan or type that code here." : {
+      "comment" : "Generated from registry settings.copy.sign_in_approval.footer.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um dich auf einem neuen Telefon, Tablet oder Computer anzumelden, tippe dort auf Anmeldecode anfordern. Scanne den Code dann hier oder gib ihn hier ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para iniciar sesión en un teléfono, tableta u ordenador nuevo, toca Obtener un código de inicio de sesión en él. Luego escanea o escribe ese código aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour vous connecter sur un nouveau téléphone, une tablette ou un ordinateur, touchez Obtenir un code de connexion sur cet appareil. Scannez ou saisissez ensuite ce code ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per accedere su un nuovo telefono, tablet o computer, tocca Ottieni un codice di accesso su quel dispositivo. Poi scansiona o digita quel codice qui."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om je aan te melden op een nieuwe telefoon, tablet of computer, tik je daar op Aanmeldcode ophalen. Scan of typ die code dan hier."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para entrar em um novo celular, tablet ou computador, toque em Obter um código de acesso nele. Depois escaneie ou digite esse código aqui."
+          }
+        }
+      }
+    },
+    "To sign in on a new phone, tablet or computer, tap Get a sign-in code on it. Then type that code here." : {
+      "comment" : "Generated from registry settings.copy.sign_in_approval.footerNoCamera.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um dich auf einem neuen Telefon, Tablet oder Computer anzumelden, tippe dort auf Anmeldecode anfordern. Gib den Code dann hier ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para iniciar sesión en un teléfono, tableta u ordenador nuevo, toca Obtener un código de inicio de sesión en él. Luego escribe ese código aquí."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pour vous connecter sur un nouveau téléphone, une tablette ou un ordinateur, touchez Obtenir un code de connexion sur cet appareil. Saisissez ensuite ce code ici."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Per accedere su un nuovo telefono, tablet o computer, tocca Ottieni un codice di accesso su quel dispositivo. Poi digita quel codice qui."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Om je aan te melden op een nieuwe telefoon, tablet of computer, tik je daar op Aanmeldcode ophalen. Typ die code dan hier."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para entrar em um novo celular, tablet ou computador, toque em Obter um código de acesso nele. Depois digite esse código aqui."
+          }
+        }
+      }
+    },
     "today" : {
       "localizations" : {
         "pt-BR" : {
@@ -50460,6 +50628,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seu nome"
+          }
+        }
+      }
+    },
+    "Your name and photo sync to every device where you are signed in." : {
+      "comment" : "Generated from registry settings.pages.account.sections.profile.footerSignedIn. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dein Name und dein Foto werden auf jedes Gerät synchronisiert, auf dem du angemeldet bist."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu nombre y tu foto se sincronizan con cada dispositivo donde hayas iniciado sesión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre nom et votre photo se synchronisent sur chaque appareil où vous êtes connecté."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Il tuo nome e la tua foto si sincronizzano su ogni dispositivo dove hai effettuato l’accesso."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je naam en foto worden gesynchroniseerd naar elk apparaat waarop je bent aangemeld."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu nome e sua foto sincronizam com todos os dispositivos em que você entrou."
           }
         }
       }

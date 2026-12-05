@@ -161,6 +161,8 @@ interface RegistrySection {
   id: string;
   header?: string;
   footer?: string;
+  /** The footer while signed in, when it differs (#1256). */
+  footerSignedIn?: string;
   platforms?: readonly string[];
   /** `sheet`: the page header shows an add button (`addLabel`) that opens this section. */
   presentation?: string;
@@ -551,6 +553,8 @@ export function SettingsModal({
 
   const lang = prefs.language;
   const signedIn = Boolean(snapshot.userId);
+  /** A section's footer for the sign-in state: signed in, `footerSignedIn` when it has one (#1256). */
+  const sectionFooter = (sec: RegistrySection) => (signedIn ? (sec.footerSignedIn ?? sec.footer) : sec.footer);
   const effectiveEntitlement = previewEntitlement(planPreview, entitlement);
   const effectiveAccess = previewAccess(planPreview, access);
   const welcomeName =
@@ -1458,9 +1462,11 @@ export function SettingsModal({
       }
 
       case "sign_in_approval": {
+        // The web approval box has no Scan Code button, so its footer says to type the code (#1255).
+        const typeFooter = settingsCopy("sign_in_approval", "footerNoCamera", lang);
         const approvalFooter = !isPlus
-          ? `${settingsCopy("sign_in_approval", "footer", lang)} ${settingsCopy("access_devices", "addDeviceFreeFooter", lang)}`
-          : settingsCopy("sign_in_approval", "footer", lang);
+          ? `${typeFooter} ${settingsCopy("access_devices", "addDeviceFreeFooter", lang)}`
+          : typeFooter;
         return (
           <div className="py-2">
             <p className="mb-2 text-xs font-medium text-[var(--text-primary)]">
@@ -2889,8 +2895,8 @@ export function SettingsModal({
                       <div key={item.key ?? item.page ?? item.surface ?? idx}>{renderItem(item)}</div>
                     ))}
                   </div>
-                  {sec.footer && (
-                    <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">{registryText(sec.footer, lang)}</p>
+                  {sectionFooter(sec) && (
+                    <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">{registryText(sectionFooter(sec) ?? "", lang)}</p>
                   )}
               </section>
             );
@@ -3127,8 +3133,8 @@ export function SettingsModal({
                   <div key={item.key ?? item.page ?? item.surface ?? idx}>{renderItem(item)}</div>
                 ))}
               </div>
-              {openSheet.footer && (
-                <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">{registryText(openSheet.footer, lang)}</p>
+              {sectionFooter(openSheet) && (
+                <p className="mt-1.5 text-[11px] text-[var(--text-secondary)]">{registryText(sectionFooter(openSheet) ?? "", lang)}</p>
               )}
             </div>
           </div>

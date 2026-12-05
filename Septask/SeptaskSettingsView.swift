@@ -614,7 +614,7 @@ struct SeptaskSettingsView: View {
               Text(header)
             }
           } footer: {
-            if let footer = section.footer {
+            if let footer = section.footer(signedIn: TaskSyncEngine.shared.signedIn) {
               Text(footer)
             }
           }
@@ -768,7 +768,9 @@ private struct SeptaskAccountPane: View {
         }
         .padding(.vertical, 6)
       } footer: {
-        if let footer = RegistrySettings.section("profile", page: RegistrySettings.PageID.account)?.footer {
+        // The line fits the state: signed in, the name already syncs (#1256).
+        if let footer = RegistrySettings.section("profile", page: RegistrySettings.PageID.account)?
+          .footer(signedIn: TaskSyncEngine.shared.signedIn) {
           Text(footer)
         }
       }
@@ -917,7 +919,7 @@ private struct SeptaskAboutPane: View {
         } header: {
           if let header = section.header { Text(header) }
         } footer: {
-          if let footer = section.footer { Text(footer) }
+          if let footer = section.footer(signedIn: TaskSyncEngine.shared.signedIn) { Text(footer) }
         }
       }
     }
