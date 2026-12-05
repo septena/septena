@@ -4229,9 +4229,16 @@ final class SeptenaKitTaskListController: NSViewController {
     case .deadline: marksCurrent ? KitDayFormat.date(fromWire: selection.first?.deadline) : nil
     }
 
+    // From a list command, a selection that is already all in Today has no
+    // use for the Today cell: the strip starts at tomorrow, so the first ↓
+    // lands on a real move (mz, 2026-12-06). The inspector and the composer
+    // mark the current value, so they keep Today.
+    let startsTomorrow = kind == .when && !marksCurrent && selection.allSatisfy(\.isOnToday)
+
     SeptenaKitDatePopover.present(
       kind: kind,
       initial: initial,
+      startsTomorrow: startsTomorrow,
       initialStartTime: kind == .when && selection.count == 1 ? selection[0].startTime : nil,
       initialDurationMinutes: kind == .when && selection.count == 1 ? selection[0].durationMinutes : nil,
       relativeTo: anchorRect,
