@@ -9,7 +9,7 @@
     "watch": ["SeptaskWatch/", "SeptaskWatchComplication/"],
     "android": ["android/app/", "android/core/", "android/ui/", "android/store/", "android/transport/"],
     "web": ["web/src/", "web/public/"],
-    "windows": ["windows/src/main/"]
+    "windows": ["desktop/src/main/"]
   },
   "ignorePaths": ["/src/test/", "/src/androidTest/", "\\.test\\.tsx?$", "\\.md$"]
 }

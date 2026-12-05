@@ -252,7 +252,7 @@ function checkShipsClaims(repo, allowed) {
   for (const m of swiftGen.matchAll(/^\s*case `?(\w+)`? = "([^"]+)"/gm)) (swiftCases[m[2]] ??= []).push(m[1]);
   for (const m of swiftGen.matchAll(/RegistryTaskPageBlock\(id: "([^"]+)", kind: \.(\w+)/g)) (swiftCases[m[1]] ??= []).push(m[2]);
   const ktApp = readAll(walk(path.join(repo, "android"), [".kt"]).filter((f) => !f.includes(`${path.sep}test${path.sep}`)));
-  const windowsApp = readAll(walk(path.join(repo, "windows/src/main"), [".kt"]));
+  const windowsApp = readAll(walk(path.join(repo, "desktop/src/main"), [".kt"]));
   const ktGen = fs.readFileSync(path.join(repo, "android/core/src/main/kotlin/app/septena/core/generated/RegistryConstants.kt"), "utf8");
   const ktConstants = {};
   for (const m of ktGen.matchAll(/val (\w+)(?::[^=]+)? = "([^"]+)"/g)) (ktConstants[m[2]] ??= []).push(m[1]);

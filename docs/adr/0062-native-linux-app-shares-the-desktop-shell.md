@@ -8,8 +8,8 @@
 ## Context
 
 - Septena already ships a `linux-x86-64/libseptena_core.so` build of the shared Rust core inside `septena-core-jvm-natives-<version>.jar` (`.github/workflows/core.yml`, `.github/workflows/core-release.yml`) and runs every conformance vector on `ubuntu-latest` through JNA.
-- The Windows client (#136, ADR 0013) is a Compose Multiplatform Desktop app in `windows/` sharing `android/core`, `android/store`, `android/transport`, and `android/ui/src/commonMain` with zero Android SDK dependencies.
-- As of Checkpoint 1 (the fixture spike), `windows/` contains no Windows-specific APIs and uses `Ctrl` shortcuts that match Linux desktop conventions. Checkpoint 2 (live W1) is about to introduce per-account SQLite paths (`%LOCALAPPDATA%`), secret storage (DPAPI), and an explicit client identity label.
+- The Windows client (#136, ADR 0013) is a Compose Multiplatform Desktop app in `desktop/` (was `windows/`, renamed in #807) sharing `android/core`, `android/store`, `android/transport`, and `android/ui/src/commonMain` with zero Android SDK dependencies.
+- As of Checkpoint 1 (the fixture spike), `desktop/` contains no Windows-specific APIs and uses `Ctrl` shortcuts that match Linux desktop conventions. Checkpoint 2 (live W1) is about to introduce per-account SQLite paths (`%LOCALAPPDATA%`), secret storage (DPAPI), and an explicit client identity label.
 - Building a separate Linux GUI in another toolkit (such as GTK4/Rust or a web wrapper) would create a fourth independent client shell to keep in parity or violate ADR 0013's decision against wrapped web apps on desktop.
 
 ## Decision
@@ -23,7 +23,7 @@ Before Windows live persistence (W1) lands, the desktop shell isolates OS-specif
 - **`ClientIdentity`**: platform identifier (`"windows"` vs `"linux"`), user-agent, and device label supplied to `android/transport` (`JsonHttp`, `SyncLiveSocket`).
 - **`SystemBridge`**: external URL opening (`Desktop.browse` / `xdg-open`) and later desktop integrations (notifications, desktop metadata).
 
-No Windows-only API (DPAPI, Win32 JNA, Windows paths) is imported outside `platform/windows/`. The desktop CI workflow (`.github/workflows/windows-spike.yml`) compiles and smoke-tests the shared desktop build on both `windows-2025` and `ubuntu-latest` on every PR so shared code cannot drift away from Linux.
+No Windows-only API (DPAPI, Win32 JNA, Windows paths) is imported outside `platform/windows/`. The desktop CI workflow (`.github/workflows/desktop.yml`) compiles and smoke-tests the shared desktop build on both `windows-2025` and `ubuntu-latest` on every PR so shared code cannot drift away from Linux.
 
 Linux is added as a first-class platform (`"linux"`) across `registry/capabilities.json`, `registry/sign-in.json`, `registry/settings.json`, and `registry/actions.json`, and on `septena.app` (`/apps/linux`, `/features/parity`, `/compare`, `/roadmap`).
 
@@ -43,7 +43,7 @@ Linux is added as a first-class platform (`"linux"`) across `registry/capabiliti
 - The Windows worker only needs to keep DPAPI, `%LOCALAPPDATA%`, and Windows packaging behind `DesktopHost` — no extra Linux work during W1/W2.
 - The upcoming Linux worker only needs to implement `platform/linux/` (`XdgPaths`, `LibsecretVault`, `LinuxClientIdentity`), Linux packaging, and Linux desktop acceptance.
 - Trade-off: the Linux app ships a bundled JRE and Skia/Material 3 rendering (same as Windows), rather than native GTK4/Libadwaita or Qt widgets.
-- Directory rename (`windows/` to `desktop/`) can happen in one mechanical commit once active Windows W1 work settles; keeping the Gradle directory path stable during W1 avoids unnecessary merge churn.
+- Directory rename (`windows/` to `desktop/`) landed in one mechanical commit (#807) after Windows W1 settled.
 
 ## Links
 

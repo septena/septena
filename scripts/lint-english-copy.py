@@ -4,7 +4,7 @@
 ADR 0020 and ADR 0028 (#947, #1225): text people read comes from
 `registry/*.json`. `scripts/lint-registry-literals.py` only catches a literal
 that already equals a registry string. This check catches new English copy in
-`web/src/components` (TSX) and `windows/src` (Kotlin) that does not go through
+`web/src/components` (TSX) and `desktop/src` (Kotlin) that does not go through
 `registryText(...)`, `localized(...)` or the `t(...)` wrapper over them.
 
 A literal counts when it starts with a capital letter, has a letter, and sits
@@ -39,7 +39,7 @@ Modes:
                     exit 0.
   --strict          print only hits beyond the baseline, exit 1 if there are any.
   --write-baseline  rewrite the baseline from the current hits.
-A path that does not exist (for example `windows/src` on an old branch) is
+A path that does not exist (for example `desktop/src` on an old branch) is
 skipped silently.
 """
 import json
@@ -50,7 +50,7 @@ from collections import Counter
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
 WEB_DIRS = ["web/src/components"]
-KOTLIN_DIRS = ["windows/src/main"]
+KOTLIN_DIRS = ["desktop/src/main"]
 RULE = "septena-lint:allow english-copy"
 ALLOWLIST = "scripts/english-copy-allowlist.json"
 BASELINE = "scripts/english-copy-baseline.json"

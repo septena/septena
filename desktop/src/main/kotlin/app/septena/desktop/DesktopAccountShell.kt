@@ -1,0 +1,183 @@
+package app.septena.desktop
+
+import app.septena.desktop.account.AccountSession
+import app.septena.desktop.account.AccountState
+import app.septena.desktop.account.AdoptedAccount
+import app.septena.desktop.workspace.AccountSummary
+import app.septena.desktop.workspace.AccountWorkspace
+import app.septena.desktop.workspace.DesktopWorkspaces
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+/** What the live desktop window shows. */
+sealed interface ShellState {
+    /** The saved session is being read and its workspace opened. */
+    data object Starting : ShellState
+
+    /** Signed out: the sign-in screen. [failure] is a line to show above it. */
+    data class SignIn(val failure: ShellFailure? = null) : ShellState
+
+    /** Another account signed in and the previous one has tasks or unsent changes here: ask first. */
+    data class Switching(val adopted: AdoptedAccount, val summary: AccountSummary) : ShellState
+
+    /** Signed in, with the account's own database open and syncing. */
+    data class Open(val workspace: AccountWorkspace) : ShellState
+}
+
+enum class ShellFailure {
+    /** Replace could not remove the previous account's data, so nothing was replaced (`accountSwitch.failedReplace`). */
+    ReplaceFailed,
+
+    /** The account database could not be opened. */
+    OpenFailed,
+}
+
+/**
+ * The live desktop's account flow (#805): it connects the account session (#801) to the account
+ * workspaces (#802) and tells the window what to show.
+ *
+ * - **Start.** A saved session restores its account and opens that account's database. No session shows
+ *   the sign-in screen.
+ * - **Sign-in.** After [AccountSession.adopt], the sign-in screen calls [signedIn]. The same account (or
+ *   the first one on this device) opens at once. Another account asks Android's account-switch question
+ *   when the previous account has tasks or unsent changes on this device: Replace removes that data
+ *   ([DesktopWorkspaces.discard]), Cancel signs the new account out and keeps it.
+ * - **Sign Out and revocation.** The workspace closes first (sync stopped and joined, driver closed), then
+ *   the session ends. The account's database and unsent changes stay on disk and sync again at its next
+ *   sign-in. A revoked session (`invalid_grant`) comes back to the sign-in screen the same way.
+ *
+ * Every change runs under one lock, so a sign-out never races an open or a switch.
+ */
+class DesktopAccountShell(
+    private val session: AccountSession,
+    private val workspaces: DesktopWorkspaces,
+    private val scope: CoroutineScope,
+) {
+    private val lock = Mutex()
+    private val _state = MutableStateFlow<ShellState>(ShellState.Starting)
+    val state: StateFlow<ShellState> = _state.asStateFlow()
+    private var watcher: Job? = null
+
+    /** Restores the saved account, then follows the session: a sign-out or revocation shows the sign-in screen. */
+    fun start() {
+        if (watcher != null) return
+        watcher = scope.launch {
+            session.state.collect { account ->
+                when (account) {
+                    is AccountState.SignedIn -> lock.withLock {
+                        // Only the saved session at start opens from here; a new sign-in goes through [signedIn].
+                        if (_state.value == ShellState.Starting) openLocked(account.userId)
+                    }
+                    is AccountState.SignedOut -> lock.withLock {
+                        val shown = _state.value
+                        if (shown == ShellState.Starting || shown is ShellState.Open) {
+                            workspaces.close()
+                            _state.value = ShellState.SignIn()
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    /** The sign-in screen stored a session for [adopted]. */
+    suspend fun signedIn(adopted: AdoptedAccount) = lock.withLock {
+        val previous = adopted.previousUserId
+        if (!adopted.switchedAccount || previous == null) {
+            openLocked(adopted.userId)
+            return@withLock
+        }
+        workspaces.close()
+        val summary = try {
+            workspaces.summary(previous)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+        if (summary == null) {
+            // The previous database cannot be read. Each account has its own file, so keeping it loses
+            // nothing: the new account opens and the previous data stays on disk (fail closed).
+            openLocked(adopted.userId)
+        } else if (summary.isEmpty) {
+            // Nothing to lose, as on Android: the previous account's empty database goes without a question.
+            runCatching { workspaces.discard(previous) }
+            openLocked(adopted.userId)
+        } else {
+            _state.value = ShellState.Switching(adopted, summary)
+        }
+    }
+
+    /** The answer to the account-switch question: [replace] true for Replace, false for Cancel. */
+    suspend fun answerSwitch(replace: Boolean) = lock.withLock {
+        val asked = _state.value as? ShellState.Switching ?: return@withLock
+        val previous = asked.adopted.previousUserId ?: return@withLock
+        if (!replace) {
+            // Cancel keeps this device's tasks: the new account signs out, the previous data stays.
+            _state.value = ShellState.SignIn()
+            endSession()
+            return@withLock
+        }
+        try {
+            workspaces.discard(previous)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            _state.value = ShellState.SignIn(ShellFailure.ReplaceFailed)
+            endSession()
+            return@withLock
+        }
+        openLocked(asked.adopted.userId)
+    }
+
+    /** Sign Out, and the re-approval a sync that needs sign-in asks for: close the workspace, then end the session. */
+    suspend fun signOut() = lock.withLock {
+        workspaces.close()
+        _state.value = ShellState.SignIn()
+        endSession()
+    }
+
+    /** Opens the workspace again after [ShellFailure.OpenFailed]. */
+    suspend fun retryOpen() = lock.withLock {
+        val userId = session.signedInUserId
+        if (userId == null) _state.value = ShellState.SignIn() else openLocked(userId)
+    }
+
+    /** App quit: stop following the session and close the workspace. The session stays saved. */
+    suspend fun close() {
+        watcher?.cancel()
+        watcher = null
+        lock.withLock { workspaces.close() }
+    }
+
+    private suspend fun openLocked(userId: String) {
+        if (session.signedInUserId != userId) {
+            _state.value = ShellState.SignIn()
+            return
+        }
+        _state.value = try {
+            ShellState.Open(workspaces.open(userId))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            ShellState.SignIn(ShellFailure.OpenFailed)
+        }
+    }
+
+    private suspend fun endSession() {
+        try {
+            session.signOut()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            // The vault refused the delete. The screen already shows sign-in; the next start reads the vault again.
+        }
+    }
+}

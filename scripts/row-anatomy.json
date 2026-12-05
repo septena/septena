@@ -4,7 +4,7 @@
     "ios": ["Septena/Shell/Tasks/TaskCheckbox.swift"],
     "mac": ["Septask/SeptenaKitRowViews.swift"],
     "android": ["android/ui/src/commonMain/kotlin/app/septena/ui/TaskRowChrome.kt"],
-    "windows": ["windows/src/main/kotlin/app/septena/windows/DesktopTaskLists.kt"],
+    "windows": ["desktop/src/main/kotlin/app/septena/desktop/DesktopTaskLists.kt"],
     "web": ["web/src/components/TaskRowItem.tsx", "web/src/components/ReviewRow.tsx"],
     "watch": ["SeptaskWatch/Views/TaskRowView.swift"],
     "widgets": ["SeptaskWidgets/SeptenaTasksWidgetViews.swift", "SeptaskWidgets/WidgetStyle.swift"]

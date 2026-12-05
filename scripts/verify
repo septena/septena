@@ -227,10 +227,10 @@ run_staged() {
   if printf '%s\n' "$files" | grep -q '^changelog/'; then
     step "changelog-format" "node vendor/factory/changelog.mjs --check" "node vendor/factory/changelog.mjs --check"
   fi
-  if printf '%s\n' "$files" | grep -qE '\.(swift|kt)$|^registry/|^scripts/|^android/|^web/src/|^windows/|^vendor/'; then
+  if printf '%s\n' "$files" | grep -qE '\.(swift|kt)$|^registry/|^scripts/|^android/|^web/src/|^desktop/|^vendor/'; then
     step "lint-design" "./scripts/lint-design.sh" "./scripts/lint-design.sh"
   fi
-  if printf '%s\n' "$files" | grep -qE '^(web|windows)/|^registry/|^scripts/english-copy'; then
+  if printf '%s\n' "$files" | grep -qE '^(web|desktop)/|^registry/|^scripts/english-copy'; then
     step "english-copy" "python3 scripts/lint-english-copy.py --strict" "python3 scripts/lint-english-copy.py --strict"
   fi
   # A merge commit stages the whole incoming diff; the docs it touches were
