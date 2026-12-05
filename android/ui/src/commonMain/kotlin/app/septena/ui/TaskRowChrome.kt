@@ -186,8 +186,9 @@ fun TaskCardSlice(
     val shape = position.shape()
     val cardFill = when {
         isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = SELECTION_WASH_ALPHA)
-        isDark -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (hasActiveTexture) 0.74f else 0.86f)
-        else -> Color.White.copy(alpha = if (hasActiveTexture) 0.76f else 0.90f)
+        // A card is `paper` (tokens.json `surface`), the same tone in the scenes and on iPhone.
+        isDark -> MaterialTheme.colorScheme.surface.copy(alpha = if (hasActiveTexture) 0.74f else 0.86f)
+        else -> MaterialTheme.colorScheme.surface.copy(alpha = if (hasActiveTexture) 0.76f else 0.90f)
     }
     val rimColor = when {
         isSelected -> MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)

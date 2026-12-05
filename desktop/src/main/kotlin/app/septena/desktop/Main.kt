@@ -69,6 +69,7 @@ import app.septena.ui.overdueRed
 import app.septena.ui.registryThemeColors
 import app.septena.ui.withRegistryAccent
 import app.septena.ui.withRegistryInk
+import app.septena.ui.withRegistrySurfaces
 import app.septena.ui.CompletionMotionConfig
 import app.septena.ui.LeaveMotionConfig
 import app.septena.ui.RemoteMomentMotionConfig
@@ -232,6 +233,7 @@ private fun ApplicationScope.DesktopWindow(
         val isDark = isSystemInDarkTheme()
         val inkColors = remember(isDark) {
             (if (isDark) darkColorScheme() else lightColorScheme())
+                .withRegistrySurfaces(isDark)
                 .withRegistryAccent(registryThemeColors(isDark, FruitAccents.all.first().id))
                 .withRegistryInk(isDark)
                 .copy(error = overdueRed(isDark)) // tokens.json overdueRed: the app's one soft red
