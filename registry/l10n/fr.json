@@ -897,5 +897,64 @@
   "Could not save changes.": "Impossible d’enregistrer les modifications.",
   "Can't reach Septena. Check your connection and try again.": "Impossible de joindre Septena. Vérifiez votre connexion et réessayez.",
   "Task is no longer available.": "La tâche n’est plus disponible.",
+  "Task reminder": "Rappel de tâche",
+  "Later": "Plus tard",
+  "Completed “{title}”": "« {title} » terminé",
+  "Reopened “{title}”": "« {title} » rouvert",
+  "Checked “{title}”": "« {title} » coché",
+  "Accepted “{title}”": "« {title} » accepté",
+  "Cancelled “{title}”": "« {title} » annulé",
+  "Completed {count} tasks": {
+    "one": "1 tâche terminée",
+    "other": "{count} tâches terminées"
+  },
+  "Sent back “{title}”": "« {title} » renvoyé",
+  "Kept “{title}”": "« {title} » conservé",
+  "Let {count} faded tasks go": {
+    "one": "1 tâche estompée abandonnée",
+    "other": "{count} tâches estompées abandonnées"
+  },
+  "Copied task to clipboard": "Tâche copiée dans le presse-papiers",
+  "Could not copy task": "Impossible de copier la tâche",
+  "Copied {count} tasks": {
+    "one": "Tâche copiée",
+    "other": "{count} tâches copiées"
+  },
+  "Moved “{title}”": "« {title} » déplacé",
+  "Moved {count} tasks": {
+    "one": "1 tâche déplacée",
+    "other": "{count} tâches déplacées"
+  },
+  "Moved “{title}” to {destination}": "« {title} » déplacé vers {destination}",
+  "Scheduled “{title}” for tomorrow": "« {title} » prévu pour demain",
+  "Removed from Today": "Retiré d’Aujourd’hui",
+  "Removed “{title}” from Today": "« {title} » retiré d’Aujourd’hui",
+  "Duplicated “{title}”": "« {title} » dupliqué",
+  "Duplicated {count} tasks": {
+    "one": "Tâche dupliquée",
+    "other": "{count} tâches dupliquées"
+  },
+  "Area emoji (leave blank to clear)": "Emoji du domaine (laissez vide pour l’effacer)",
+  "Settings": "Réglages",
+  "New Project in {area}": "Nouveau projet dans {area}",
+  "Click for a new project. Drag onto an area or a gap for a new area or project.": "Cliquez pour un nouveau projet. Faites glisser sur un domaine ou un espace pour un nouveau domaine ou projet.",
+  "Agents paused": "Agents en pause",
+  "All agents are paused. Connected agents cannot claim or edit tasks.": "Tous les agents sont en pause. Les agents connectés ne peuvent ni prendre ni modifier de tâches.",
+  "Project notes and agent brief": "Notes du projet et consignes de l’agent",
+  "Area notes": "Notes du domaine",
+  "Write context, decisions, or goals for this list…": "Écrivez le contexte, les décisions ou les objectifs de cette liste…",
+  "Section title…": "Titre de la section…",
+  "New task in {name}…": "Nouvelle tâche dans {name}…",
+  "New task in {name}… (press N)": "Nouvelle tâche dans {name}… (appuyez sur N)",
+  "Logged today": "Consignées aujourd’hui",
+  "Logged items": "Éléments consignés",
+  "Show {count} logged items": {
+    "one": "Afficher 1 élément consigné",
+    "other": "Afficher {count} éléments consignés"
+  },
+  "Hide {count} logged items": {
+    "one": "Masquer 1 élément consigné",
+    "other": "Masquer {count} éléments consignés"
+  },
   "Your name and photo sync to every device where you are signed in.": "Votre nom et votre photo se synchronisent sur chaque appareil où vous êtes connecté."
 }

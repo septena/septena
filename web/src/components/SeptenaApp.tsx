@@ -319,6 +319,8 @@ function ProjectChecklistIcon() {
 }
 
 function formatDayHeading(ymd: string, todayYMD: string, lang: string): string {
+  // Upcoming groups tasks with no day under "Later" (upcomingGroups).
+  if (ymd === "Later") return registryText("Later", lang);
   const [y, m, d] = ymd.split("-").map(Number);
   const dt = new Date(y, (m || 1) - 1, d || 1);
   const [ty, tm, td] = todayYMD.split("-").map(Number);
@@ -1402,7 +1404,7 @@ export function SeptenaApp() {
           if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
             try {
               new Notification(task.title, {
-                body: task.notes?.slice(0, 120) || "Task reminder",
+                body: task.notes?.slice(0, 120) || registryText("Task reminder", prefs.language),
                 icon: "/icon.svg",
               });
             } catch {
@@ -1417,7 +1419,7 @@ export function SeptenaApp() {
     checkReminders();
     const timer = setInterval(checkReminders, 30_000);
     return () => clearInterval(timer);
-  }, [bootPhase, syncState.snapshot.tasks]);
+  }, [prefs.language, bootPhase, syncState.snapshot.tasks]);
 
   // What follows sign-in, once the first pull has landed (as on every device): for a new account the beta
   // screen (every new account is in the beta, ADR 0078), then the agent step, "Your other devices" and Today;
@@ -2203,22 +2205,22 @@ export function SeptenaApp() {
       if (!wasDone) noteInboxGesture([task.id], playsBurst);
       const receipt = await engine.toggleTaskDone(task);
       recordCompletion(
-        wasDone ? `Reopened “${task.title}”` : isChecklist ? `Checked “${task.title}”` : `Completed “${task.title}”`,
+        registryText(wasDone ? "Reopened “{title}”" : isChecklist ? "Checked “{title}”" : "Completed “{title}”", prefs.language, { title: task.title }),
         receipt,
         () => engine.toggleTaskDone(task),
         isChecklist || !wasDone,
       );
     },
-    [destination, engine, listedTasks, noteInboxGesture, prefs.loggingAnimationsEnabled, projectById, recordCompletion, reviewGroupForSettle, settle, smartCounts],
+    [prefs.language, destination, engine, listedTasks, noteInboxGesture, prefs.loggingAnimationsEnabled, projectById, recordCompletion, reviewGroupForSettle, settle, smartCounts],
   );
 
   const acceptReview = useCallback(
     async (task: TaskRow) => {
       settle.start(task.id, { reviewGroup: reviewGroupForSettle(task) });
       const receipt = await engine.acceptAgentReview(task);
-      recordCompletion(`Accepted “${task.title}”`, receipt, () => engine.acceptAgentReview(task), true);
+      recordCompletion(registryText("Accepted “{title}”", prefs.language, { title: task.title }), receipt, () => engine.acceptAgentReview(task), true);
     },
-    [engine, recordCompletion, reviewGroupForSettle, settle],
+    [prefs.language, engine, recordCompletion, reviewGroupForSettle, settle],
   );
 
   // Cancel: the struck title and the completion settle, then undo (TASK_LEAVE_MOTION_SPEC §4).
@@ -2234,7 +2236,7 @@ export function SeptenaApp() {
       await engine.cancelTask(task);
       undoStack.record(
         {
-          label: `Cancelled “${task.title}”`,
+          label: registryText("Cancelled “{title}”", prefs.language, { title: task.title }),
           undo: () => {
             settle.cancel(task.id);
             return engine.reopenTask(task);
@@ -2244,7 +2246,7 @@ export function SeptenaApp() {
         true,
       );
     },
-    [destination, engine, evaluateTask, noteInboxGesture, reviewGroupForSettle, settle, undoStack],
+    [prefs.language, destination, engine, evaluateTask, noteInboxGesture, reviewGroupForSettle, settle, undoStack],
   );
 
   const completeMany = useCallback(
@@ -2260,9 +2262,9 @@ export function SeptenaApp() {
       }
       noteInboxGesture(tasks.map((t) => t.id));
       const receipt = await engine.completeTasks(tasks);
-      recordCompletion(`Completed ${receipt.before.length} tasks`, receipt, () => engine.completeTasks(tasks), true);
+      recordCompletion(registryText("Completed {count} tasks", prefs.language, { count: receipt.before.length }), receipt, () => engine.completeTasks(tasks), true);
     },
-    [destination, engine, noteInboxGesture, projectById, recordCompletion, reviewGroupForSettle, settle],
+    [prefs.language, destination, engine, noteInboxGesture, projectById, recordCompletion, reviewGroupForSettle, settle],
   );
 
   const sendBackReview = useCallback(
@@ -2270,14 +2272,14 @@ export function SeptenaApp() {
       const before = await engine.sendBackAgentReview(task, note);
       undoStack.record(
         {
-          label: `Sent back “${task.title}”`,
+          label: registryText("Sent back “{title}”", prefs.language, { title: task.title }),
           undo: () => engine.restoreReview(before),
           redo: () => engine.restoreReview({ ...before, endState: "open", endStateNote: null, assignee: "claude", stoppedAt: null }),
         },
         true,
       );
     },
-    [engine, undoStack],
+    [prefs.language, engine, undoStack],
   );
 
   // Bring Back (ADR 0066): a tracked task returns to its lists, with undo back into Tracked.
@@ -2302,12 +2304,12 @@ export function SeptenaApp() {
       leave.noteGesture([task.id]);
       await engine.keepFadedTask(task);
       undoStack.record({
-        label: `Kept “${task.title}”`,
+        label: registryText("Kept “{title}”", prefs.language, { title: task.title }),
         undo: () => engine.restoreFadedTasks([task]),
         redo: () => engine.keepFadedTask(task),
       });
     },
-    [engine, leave, undoStack],
+    [prefs.language, engine, leave, undoStack],
   );
 
   // Open a task in the list or on its page. Opening a faded task keeps it
@@ -2345,7 +2347,7 @@ export function SeptenaApp() {
       if (dropped.length === 0) return;
       undoStack.record(
         {
-          label: dropped.length === 1 ? "Let 1 faded task go" : `Let ${dropped.length} faded tasks go`,
+          label: registryText("Let {count} faded tasks go", prefs.language, { count: dropped.length }),
           undo: () => engine.restoreFadedTasks(dropped),
           redo: async () => {
             await engine.dropFadedTasks(dropped);
@@ -2354,7 +2356,7 @@ export function SeptenaApp() {
         true,
       );
     },
-    [engine, leave, undoStack],
+    [prefs.language, engine, leave, undoStack],
   );
 
   const destinationKey = `${destination.kind}:${destination.id}`;
@@ -2447,7 +2449,7 @@ export function SeptenaApp() {
         }
       };
       await apply();
-      const name = before.length === 1 ? `“${before[0].title}”` : `${before.length} tasks`;
+      const name = before.length === 1 ? `“${before[0].title}”` : registryText("{count} tasks", prefs.language, { count: before.length });
       undoStack.record({
         label: `${attributeLabel(attribute, prefs.language)}: ${name}`,
         undo: async () => {
@@ -2495,12 +2497,14 @@ export function SeptenaApp() {
       };
       await engine.toggleTaskToday(task, mode);
       undoStack.record({
-        label: prev.today ? `Removed “${task.title}” from Today` : `Moved “${task.title}” to Today`,
+        label: prev.today
+          ? registryText("Removed “{title}” from Today", prefs.language, { title: task.title })
+          : registryText("Moved “{title}” to {destination}", prefs.language, { title: task.title, destination: registryText("Today", prefs.language) }),
         undo: () => engine.updateTaskFields(task, prev),
         redo: () => engine.toggleTaskToday(task, mode),
       });
     },
-    [engine, noteInboxGesture, undoStack],
+    [prefs.language, engine, noteInboxGesture, undoStack],
   );
 
   const requestToggleToday = useCallback(
@@ -2576,7 +2580,7 @@ export function SeptenaApp() {
         label:
           waiting.length === 1
             ? `${registryText(ACTIONS_CATALOG.actions["task.gotItBack"].title, prefs.language)}: “${waiting[0].title}”`
-            : `${registryText(ACTIONS_CATALOG.actions["task.gotItBack"].title, prefs.language)}: ${waiting.length} tasks`,
+            : `${registryText(ACTIONS_CATALOG.actions["task.gotItBack"].title, prefs.language)}: ${registryText("{count} tasks", prefs.language, { count: waiting.length })}`,
         undo: async () => {
           for (const b of before) {
             const [live] = findTasks([b.id]);
@@ -2605,7 +2609,7 @@ export function SeptenaApp() {
       const assignMenu = ACTIONS_CATALOG.contextMenus["task.row"].find(
         (i) => "id" in i && i.id === "assign",
       );
-      const assignTitle = assignMenu && "title" in assignMenu ? registryText(assignMenu.title, prefs.language) : "Assign To";
+      const assignTitle = assignMenu && "title" in assignMenu ? registryText(assignMenu.title, prefs.language) : registryText("Assign To", prefs.language);
       undoStack.record({
         label: `${assignTitle}: “${live.title}”`,
         undo: async () => {
@@ -2634,12 +2638,12 @@ export function SeptenaApp() {
       }
       try {
         await navigator.clipboard.writeText(text);
-        showToast("Copied task to clipboard");
+        showToast(registryText("Copied task to clipboard", prefs.language));
       } catch {
-        showToast("Could not copy task");
+        showToast(registryText("Could not copy task", prefs.language));
       }
     },
-    [showToast],
+    [prefs.language, showToast],
   );
 
   const handleCopyTasks = useCallback(
@@ -2650,12 +2654,12 @@ export function SeptenaApp() {
         .join("\n\n");
       try {
         await navigator.clipboard.writeText(text);
-        showToast(tasks.length === 1 ? "Copied task" : `Copied ${tasks.length} tasks`);
+        showToast(registryText("Copied {count} tasks", prefs.language, { count: tasks.length }));
       } catch {
         // Ignore clipboard denial.
       }
     },
-    [showToast],
+    [prefs.language, showToast],
   );
 
   // A manual reorder by drag, on the shared undo stack (recorded here, at the gesture, never in
@@ -2679,7 +2683,7 @@ export function SeptenaApp() {
       };
       await apply();
       undoStack.record({
-        label: `Moved “${byId.get(movedId)?.title ?? ""}”`,
+        label: registryText("Moved “{title}”", prefs.language, { title: byId.get(movedId)?.title ?? "" }),
         undo: async () => {
           if (reordered) await engine.restoreTaskOrder(before, field);
           if (refile) await engine.updateTaskFields(refile.task, { heading: prevHeading });
@@ -2687,7 +2691,7 @@ export function SeptenaApp() {
         redo: apply,
       });
     },
-    [engine, syncState.snapshot.tasks, undoStack],
+    [prefs.language, engine, syncState.snapshot.tasks, undoStack],
   );
 
   // A task row can take a drop when the list reorders, or, on a project page, when the drop
@@ -2809,12 +2813,12 @@ export function SeptenaApp() {
       // project page, so the task stays in its project: only heading and position change.
       await engine.updateTaskFields(task, next);
       undoStack.record({
-        label: `Moved “${task.title}” to ${heading.title}`,
+        label: registryText("Moved “{title}” to {destination}", prefs.language, { title: task.title, destination: heading.title }),
         undo: () => engine.updateTaskFields(task, prev),
         redo: () => engine.updateTaskFields(task, next),
       });
     },
-    [currentListSort, draggedTaskId, engine, projectHeadings, syncState.snapshot.tasks, undoStack, visibleTasks],
+    [prefs.language, currentListSort, draggedTaskId, engine, projectHeadings, syncState.snapshot.tasks, undoStack, visibleTasks],
   );
 
   const handleDropOnSidebarSmart = useCallback(
@@ -2830,16 +2834,16 @@ export function SeptenaApp() {
       switch (reg.dropBehavior) {
         case "setToday":
           await requestBulkToggleToday([task], true);
-          showToast(`Moved “${task.title}” to Today`);
+          showToast(registryText("Moved “{title}” to {destination}", prefs.language, { title: task.title, destination: registryText("Today", prefs.language) }));
           break;
         case "scheduleTomorrow":
           await setTaskDay("when", [task.id], addDays(todayYMD, 1));
-          showToast(`Scheduled “${task.title}” for tomorrow`);
+          showToast(registryText("Scheduled “{title}” for tomorrow", prefs.language, { title: task.title }));
           break;
         case "clearDates":
           noteInboxGesture([task.id]);
           await engine.clearTaskWhen(task);
-          showToast(`Moved “${task.title}” to Anytime`);
+          showToast(registryText("Moved “{title}” to {destination}", prefs.language, { title: task.title, destination: registryText("Anytime", prefs.language) }));
           break;
         case "complete":
           await toggleDone(task);
@@ -2850,7 +2854,7 @@ export function SeptenaApp() {
           break;
       }
     },
-    [draggedTaskId, engine, noteInboxGesture, requestBulkToggleToday, setTaskDay, showToast, syncState.snapshot.tasks, todayYMD, toggleDone],
+    [prefs.language, draggedTaskId, engine, noteInboxGesture, requestBulkToggleToday, setTaskDay, showToast, syncState.snapshot.tasks, todayYMD, toggleDone],
   );
 
   // ---- Filing picks and Move (docs/TASK_ROW_MENU_SPEC.md) ----
@@ -2958,9 +2962,9 @@ export function SeptenaApp() {
       if (!task) return;
       noteInboxGesture([task.id]);
       await engine.moveTask(task, { area: target.area, project: target.project });
-      showToast(`Moved to ${target.label}`);
+      showToast(registryText("Moved to {destination}", prefs.language, { destination: target.label }));
     },
-    [draggedTaskId, engine, noteInboxGesture, showToast, syncState.snapshot.tasks],
+    [prefs.language, draggedTaskId, engine, noteInboxGesture, showToast, syncState.snapshot.tasks],
   );
 
   // New task from the open list, routed by registry newTaskTarget (iOS triggerInlineNewTask):
@@ -3190,7 +3194,7 @@ export function SeptenaApp() {
         if (primary && !e.shiftKey && !e.altKey && key === "d") {
           e.preventDefault();
           void Promise.all(activeSelectedTasks.map((t) => engine.duplicateTask(t)));
-          showToast(activeSelectedTasks.length === 1 ? "Duplicated task" : `Duplicated ${activeSelectedTasks.length} tasks`);
+          showToast(registryText("Duplicated {count} tasks", prefs.language, { count: activeSelectedTasks.length }));
           return;
         }
         if (primary && !e.shiftKey && !e.altKey && key === "c") {
@@ -3284,7 +3288,7 @@ export function SeptenaApp() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [
+  }, [prefs.language, 
     activeSelectedTasks,
     betaTester,
     bootPhase,
@@ -3638,7 +3642,7 @@ export function SeptenaApp() {
       "section.delete": {
         destructive: true,
         onSelect: () => {
-          if (window.confirm("Delete this section? Its tasks stay in the project.")) {
+          if (window.confirm(`${registryText("Delete this section?", lang)} ${registryText("Its tasks stay in the project.", lang)}`)) {
             void engine.deleteTask(h);
           }
         },
@@ -3733,7 +3737,7 @@ export function SeptenaApp() {
     await reorderProjectList(nextTarget);
     if (reparent) {
       const targetName = targetAreaId ? (areaById.get(targetAreaId)?.title ?? registryText("Area", lang)) : registryText("No Area", lang);
-      showToast(`Moved “${proj.title}” to ${targetName}`);
+      showToast(registryText("Moved “{title}” to {destination}", lang, { title: proj.title, destination: targetName }));
     }
   };
 
@@ -3867,11 +3871,11 @@ export function SeptenaApp() {
         if (next && next !== area.title) void engine.updateArea(area, { title: next });
       },
       "area.changeEmoji": () => {
-        const next = window.prompt("Area emoji (leave blank to clear)", area.emoji ?? "");
+        const next = window.prompt(registryText("Area emoji (leave blank to clear)", lang), area.emoji ?? "");
         if (next !== null) void engine.updateArea(area, { emoji: next.trim() || null });
       },
       "area.delete": () => {
-        if (window.confirm(`Delete “${area.title}”?`)) {
+        if (window.confirm(registryText("Delete “{name}”?", lang, { name: area.title }))) {
           void engine.deleteArea(area);
           if (destination.kind === "area" && destination.id === area.id) {
             setDestination({ kind: "smart", id: "today" });
@@ -3903,7 +3907,7 @@ export function SeptenaApp() {
       "project.markDone": () => finishProject("done"),
       "project.cancel": () => finishProject("cancelled"),
       "project.delete": () => {
-        if (window.confirm(`Delete “${proj.title}”?`)) {
+        if (window.confirm(registryText("Delete “{name}”?", lang, { name: proj.title }))) {
           void engine.deleteProject(proj);
           if (destination.kind === "project" && destination.id === proj.id) {
             setDestination({ kind: "smart", id: "today" });
@@ -3943,7 +3947,9 @@ export function SeptenaApp() {
           void (async () => {
             for (const t of menuTasks) await engine.updateTaskFields(t, { heading });
             undoStack.record({
-              label: menuTasks.length === 1 ? `Moved “${menuTasks[0].title}”` : `Moved ${menuTasks.length} tasks`,
+              label: menuTasks.length === 1
+                ? registryText("Moved “{title}”", lang, { title: menuTasks[0].title })
+                : registryText("Moved {count} tasks", lang, { count: menuTasks.length }),
               undo: async () => {
                 for (const p of prev) {
                   const [cur] = findTasks([p.id]);
@@ -4015,7 +4021,7 @@ export function SeptenaApp() {
 
     return {
       kind: "submenu",
-      label: tree && "title" in tree ? registryText(tree.title, lang) : "Move",
+      label: tree && "title" in tree ? registryText(tree.title, lang) : registryText("Move", lang),
       icon: tree && "icon" in tree ? tree.icon : "action.move",
       items: groups.flatMap((g, i) => (i === 0 ? g : [{ kind: "divider" as const }, ...g])),
     };
@@ -4160,7 +4166,7 @@ export function SeptenaApp() {
                 icon: actionIcon("task.deletePermanently"),
                 destructive: true,
                 onSelect: () => {
-                  if (window.confirm("Delete this task permanently? You can’t undo this.")) {
+                  if (window.confirm(`${registryText("Delete {count} tasks permanently?", lang, { count: 1 })} ${registryText("You can’t undo this.", lang)}`)) {
                     leave.noteGesture([task.id]);
                     void engine.purgeDeletedTasks([task]);
                   }
@@ -4275,7 +4281,11 @@ export function SeptenaApp() {
           "task.duplicate": {
             onSelect: () => {
               void Promise.all(menuTasks.map((t) => engine.duplicateTask(t)));
-              showToast(single ? `Duplicated “${task.title}”` : `Duplicated ${menuTasks.length} tasks`);
+              showToast(
+                single
+                  ? registryText("Duplicated “{title}”", lang, { title: task.title })
+                  : registryText("Duplicated {count} tasks", lang, { count: menuTasks.length }),
+              );
             },
           },
           // One task completes from its checkbox; the menu offers Complete for two or more.
@@ -4315,7 +4325,7 @@ export function SeptenaApp() {
                   ];
                   return {
                     kind: "submenu" as const,
-                    label: assignMenu && "title" in assignMenu ? registryText(assignMenu.title, lang) : "Assign To",
+                    label: assignMenu && "title" in assignMenu ? registryText(assignMenu.title, lang) : registryText("Assign To", lang),
                     icon: assignMenu && "icon" in assignMenu ? assignMenu.icon : undefined,
                     items: [
                       ...orderedMembers.map((member) => ({
@@ -4373,7 +4383,7 @@ export function SeptenaApp() {
       onToggleStar: () => void engine.toggleTaskStar(task),
       onDuplicate: async () => {
         await engine.duplicateTask(task);
-        showToast(`Duplicated “${task.title}”`);
+        showToast(registryText("Duplicated “{title}”", lang, { title: task.title }));
       },
       onShare: () => void handleShareTask(task),
       onUpdateFields: (fields) => {
@@ -4468,7 +4478,7 @@ export function SeptenaApp() {
         await engine.deleteTask(task);
         undoStack.record(
           {
-            label: `Deleted “${task.title}”`,
+            label: registryText("“{title}” deleted", lang, { title: task.title }),
             undo: async () => {
               await engine.restoreDeletedTask(task);
             },
@@ -4855,7 +4865,7 @@ export function SeptenaApp() {
           "task.duplicate",
           () => {
             void Promise.all(activeSelectedTasks.map((t) => engine.duplicateTask(t)));
-            showToast(singleOnly ? "Duplicated task" : `Duplicated ${activeSelectedTasks.length} tasks`);
+            showToast(registryText("Duplicated {count} tasks", lang, { count: singleOnly ? 1 : activeSelectedTasks.length }));
           },
           { keywords: ["clone", "copy"], contextual: true },
         ),
@@ -5018,12 +5028,12 @@ export function SeptenaApp() {
     }
     if (settingsOpen) {
       const tabDef = SETTINGS_REGISTRY.desktopTabs.find((t) => t.id === settingsTab);
-      const tabLabel = tabDef ? registryText(tabDef.title, lang) : "Settings";
-      document.title = `${tabLabel} · Settings — Septena`;
+      const tabLabel = tabDef ? registryText(tabDef.title, lang) : registryText("Settings", lang);
+      document.title = `${tabLabel} · ${registryText("Settings", lang)} — Septena`;
       return;
     }
     if (taskPageItem) {
-      document.title = `${taskPageItem.task.title || "Task"} — Septena`;
+      document.title = `${taskPageItem.task.title || registryText("Task", lang)} — Septena`;
       return;
     }
     if (destination.kind === "smart" && destination.id === "logbook" && logbookTab === "deleted") {
@@ -5259,7 +5269,7 @@ export function SeptenaApp() {
           <button
             type="button"
             onClick={() => setShortcutsOpen(true)}
-            title="Keyboard Shortcuts (⌘⇧/)"
+            title={`${registryText("Keyboard Shortcuts", lang)} (⌘⇧/)`}
             className="hidden rounded-md p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] sm:inline-flex"
           >
             <Keyboard className="h-4 w-4" />
@@ -5271,7 +5281,7 @@ export function SeptenaApp() {
               e.preventDefault();
               setSettingsOpen(true);
             }}
-            title="Settings (⌘,)"
+            title={`${registryText("Settings", lang)} (⌘,)`}
             className="rounded-md p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
           >
             <Settings className="h-4 w-4" />
@@ -5280,7 +5290,7 @@ export function SeptenaApp() {
             type="button"
             onClick={() => setMobileMenuOpen(false)}
             className="rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] md:hidden"
-            aria-label="Close sidebar"
+            aria-label={registryText("Hide Sidebar", lang)}
           >
             <X className="h-4 w-4" />
           </button>
@@ -5485,7 +5495,7 @@ export function SeptenaApp() {
                           kind: "project",
                           areaId: area.id,
                           index: 0,
-                          label: `New Project in ${area.title}`,
+                          label: registryText("New Project in {area}", lang, { area: area.title }),
                         });
                       }
                       return;
@@ -5611,7 +5621,7 @@ export function SeptenaApp() {
                                   kind: "project",
                                   areaId: area.id,
                                   index: projIdx + 1,
-                                  label: `New Project in ${area.title}`,
+                                  label: registryText("New Project in {area}", lang, { area: area.title }),
                                 });
                                 return;
                               }
@@ -5782,14 +5792,14 @@ export function SeptenaApp() {
                   }}
                   className="rounded px-2 py-0.5 text-[11px] text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
                 >
-                  Cancel
+                  {registryText("Cancel", lang)}
                 </button>
                 <button
                   type="submit"
                   disabled={!newContainerTitle.trim()}
                   className="rounded bg-[var(--accent)] px-2.5 py-0.5 text-[11px] font-medium text-white disabled:opacity-40"
                 >
-                  Create
+                  {registryText("Create", lang)}
                 </button>
               </div>
             </form>
@@ -5798,7 +5808,7 @@ export function SeptenaApp() {
               <button
                 type="button"
                 draggable
-                title="Click for New Project (or drag onto an Area or gap for New Area / Project)"
+                title={registryText("Click for a new project. Drag onto an area or a gap for a new area or project.", lang)}
                 onDragStart={() => setDraggedSidebarItem({ kind: "magicPlus" })}
                 onDragEnd={() => {
                   setDraggedSidebarItem(null);
@@ -5815,7 +5825,7 @@ export function SeptenaApp() {
                 <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--accent)] text-white">
                   <Plus className="h-3 w-3" />
                 </span>
-                Project
+                {registryText("Project", lang)}
               </button>
               <button
                 type="button"
@@ -5828,7 +5838,7 @@ export function SeptenaApp() {
                 className="inline-flex items-center gap-1 rounded px-1.5 py-1 hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <FolderPlus className="h-3 w-3" />
-                Area
+                {registryText("Area", lang)}
               </button>
             </div>
           )}
@@ -5892,7 +5902,7 @@ export function SeptenaApp() {
             disabled={!syncState.online || syncState.syncing}
             className="rounded px-1.5 py-0.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] disabled:opacity-40"
           >
-            Sync
+            {registryText("Sync", lang)}
           </button>
         </div>
         )}
@@ -5921,7 +5931,7 @@ export function SeptenaApp() {
           </div>
           <button
             type="button"
-            aria-label="Dismiss navigation"
+            aria-label={registryText("Hide Sidebar", lang)}
             onClick={() => setMobileMenuOpen(false)}
             className="flex-1 bg-black/30"
           />
@@ -5951,14 +5961,14 @@ export function SeptenaApp() {
             type="button"
             onClick={() => setMobileMenuOpen(true)}
             className="rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] md:hidden"
-            aria-label="Open navigation"
+            aria-label={registryText("Show Sidebar", lang)}
           >
             <Menu className="h-5 w-5" />
           </button>
           <button
             type="button"
             onClick={() => setSidebarOpen((v) => !v)}
-            title="Show / Hide Sidebar (⌃⌘S)"
+            title={`${registryText("Show / Hide Sidebar", lang)} (⌃⌘S)`}
             className="hidden rounded-lg p-1.5 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)] md:inline-flex"
           >
             <PanelLeft className="h-4 w-4" />
@@ -5990,7 +6000,7 @@ export function SeptenaApp() {
                 });
                 setQuickAddOpen(true);
               }}
-              title="Quick Add (⌘I)"
+              title={`${registryText("Quick Add", lang)} (⌘I)`}
               className="inline-flex items-center gap-1 rounded-lg bg-[var(--accent)] px-2.5 py-1.5 font-medium hover:opacity-90"
               style={{ color: "var(--accent-check)" }}
             >
@@ -6015,7 +6025,7 @@ export function SeptenaApp() {
                       : "text-[var(--text-secondary)]"
                   }`}
                 >
-                  Logbook
+                  {registryText("Logbook", lang)}
                 </a>
                 <a
                   href="/logbook/deleted"
@@ -6031,7 +6041,7 @@ export function SeptenaApp() {
                   }`}
                 >
                   <Trash2 className="h-3 w-3" />
-                  Deleted
+                  {registryText("Deleted", lang)}
                   {smartCounts.deletedCount > 0 && (
                     <span className="font-mono-tabular text-[11px] opacity-75">
                       {smartCounts.deletedCount}
@@ -6050,7 +6060,7 @@ export function SeptenaApp() {
                   onClick={() => {
                     if (
                       window.confirm(
-                        `Delete all ${visibleTasks.length} deleted tasks permanently? You can’t undo this.`,
+                        `${registryText("Delete all {count} deleted tasks permanently?", lang, { count: visibleTasks.length })} ${registryText("You can’t undo this.", lang)}`,
                       )
                     ) {
                       leave.noteGesture(visibleTasks.map((v) => v.task.id));
@@ -6059,7 +6069,7 @@ export function SeptenaApp() {
                   }}
                   className="rounded-lg border border-[var(--overdue-red)]/30 px-2.5 py-1 font-medium text-[var(--overdue-red)] hover:bg-[var(--overdue-red)]/10"
                 >
-                  Empty Trash
+                  {registryText("Empty Trash", lang)}
                 </button>
               )}
 
@@ -6102,7 +6112,7 @@ export function SeptenaApp() {
                     : "bg-[var(--bg-hover)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
                 }`}
               >
-                Notes
+                {registryText("Notes", lang)}
               </button>
             )}
 
@@ -6142,7 +6152,7 @@ export function SeptenaApp() {
                 }`}
               >
                 <PauseCircle className="h-3.5 w-3.5" />
-                {agentsPaused ? "Agents paused" : registryText("Pause all agents", lang)}
+                {registryText(agentsPaused ? "Agents paused" : "Pause all agents", lang)}
               </button>
             )}
           </div>
@@ -6213,7 +6223,7 @@ export function SeptenaApp() {
                     onClick={() => openTask(dueReminderTask, "page")}
                     className="rounded-md bg-[var(--bg-hover)] px-2 py-1 font-medium text-[var(--text-primary)]"
                   >
-                    Open
+                    {registryText("Open", lang)}
                   </button>
                   <button
                     type="button"
@@ -6245,7 +6255,7 @@ export function SeptenaApp() {
                     className="rounded-md bg-[var(--accent)] px-2.5 py-1 font-medium"
                     style={{ color: "var(--accent-check)" }}
                   >
-                    Dismiss
+                    {registryText("Dismiss", lang)}
                   </button>
                 </div>
               </div>
@@ -6293,13 +6303,13 @@ export function SeptenaApp() {
               destination.kind === "smart" &&
               destination.id === "review" && (
                 <div className="mb-4 flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-700 dark:text-amber-300">
-                  <span>All agents are paused. Connected agents cannot claim or edit tasks.</span>
+                  <span>{registryText("All agents are paused. Connected agents cannot claim or edit tasks.", lang)}</span>
                   <button
                     type="button"
                     onClick={() => void engine.setSetting("agentsPaused", false)}
                     className="font-semibold underline"
                   >
-                    Resume
+                    {registryText("Resume", lang)}
                   </button>
                 </div>
               )}
@@ -6348,7 +6358,7 @@ export function SeptenaApp() {
                   onClick={() => engine.clearNotSynced()}
                   className="shrink-0 font-medium underline"
                 >
-                  Dismiss
+                  {registryText("Dismiss", lang)}
                 </button>
               </div>
             )}
@@ -6357,7 +6367,7 @@ export function SeptenaApp() {
             {showContainerNotes && (destination.kind === "area" || destination.kind === "project") && (
               <div className="mb-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-3.5">
                 <p className="mb-1.5 text-xs font-medium text-[var(--text-secondary)]">
-                  {destination.kind === "project" ? "Project notes & agent brief" : "Area notes"}
+                  {registryText(destination.kind === "project" ? "Project notes and agent brief" : "Area notes", lang)}
                 </p>
                 <textarea
                   value={containerNotesDraft}
@@ -6377,7 +6387,7 @@ export function SeptenaApp() {
                     }
                   }}
                   rows={5}
-                  placeholder="Write context, decisions, or goals for this list…"
+                  placeholder={registryText("Write context, decisions, or goals for this list…", lang)}
                   className="w-full resize-y bg-transparent text-sm leading-relaxed text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
                 />
               </div>
@@ -6391,7 +6401,7 @@ export function SeptenaApp() {
                   autoFocus
                   value={newContainerTitle}
                   onChange={(e) => setNewContainerTitle(e.target.value)}
-                  placeholder="Section heading title…"
+                  placeholder={registryText("Section title…", lang)}
                   className="min-w-0 flex-1 rounded-lg border border-[var(--accent)] bg-[var(--bg-elevated)] px-3 py-1.5 text-sm outline-none"
                 />
                 <button
@@ -6399,14 +6409,14 @@ export function SeptenaApp() {
                   className="rounded-lg bg-[var(--accent)] px-3 py-1.5 text-xs font-medium"
                   style={{ color: "var(--accent-check)" }}
                 >
-                  Add
+                  {registryText("Add", lang)}
                 </button>
                 <button
                   type="button"
                   onClick={() => setCreatingKind(null)}
                   className="rounded-lg bg-[var(--bg-hover)] px-2.5 py-1.5 text-xs text-[var(--text-secondary)]"
                 >
-                  Cancel
+                  {registryText("Cancel", lang)}
                 </button>
               </form>
             )}
@@ -6521,7 +6531,7 @@ export function SeptenaApp() {
                   type="text"
                   value={composerTitle}
                   onChange={(e) => setComposerTitle(e.target.value)}
-                  placeholder={`New task in ${pageMeta.name}… (press N)`}
+                  placeholder={registryText("New task in {name}… (press N)", lang, { name: pageMeta.name })}
                   className="min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
                 />
                 {composerTitle.trim() && !checklistView && (
@@ -6530,7 +6540,7 @@ export function SeptenaApp() {
                     className="rounded-lg bg-[var(--accent)] px-2.5 py-1 text-xs font-medium hover:opacity-90"
                     style={{ color: "var(--accent-check)" }}
                   >
-                    Add
+                    {registryText("Add", lang)}
                   </button>
                 )}
               </form>
@@ -6722,7 +6732,7 @@ export function SeptenaApp() {
                 )}
 
                 {completedTodayTasks.length > 0 && (
-                  <section aria-label="Logged today" className="pt-2">
+                  <section aria-label={registryText("Logged today", lang)} className="pt-2">
                     <button
                       type="button"
                       aria-expanded={todayLoggedExpanded}
@@ -6730,8 +6740,8 @@ export function SeptenaApp() {
                       className="font-mono-tabular flex w-full items-center px-3 py-2 text-left text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
                     >
                       {todayLoggedExpanded
-                        ? `Hide ${completedTodayTasks.length} logged ${completedTodayTasks.length === 1 ? "item" : "items"}`
-                        : `Show ${completedTodayTasks.length} logged ${completedTodayTasks.length === 1 ? "item" : "items"}`}
+                        ? registryText("Hide {count} logged items", lang, { count: completedTodayTasks.length })
+                        : registryText("Show {count} logged items", lang, { count: completedTodayTasks.length })}
                     </button>
                     {todayLoggedExpanded && (
                       <div className={taskCardClass}>
@@ -6891,7 +6901,7 @@ export function SeptenaApp() {
                             onBlur={() => {
                               if (!sectionComposer.title.trim()) setSectionComposer(null);
                             }}
-                            placeholder={`New task in ${h.title}…`}
+                            placeholder={registryText("New task in {name}…", lang, { name: h.title })}
                             className="min-w-0 flex-1 bg-transparent text-[15px] text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
                           />
                         </form>
@@ -6973,7 +6983,7 @@ export function SeptenaApp() {
                 const expanded = scopeLoggedExpandedIds.has(scopeKey);
                 const count = loggedScopeTasks.length;
                 return (
-                  <section aria-label="Logged items" className="pt-5">
+                  <section aria-label={registryText("Logged items", lang)} className="pt-5">
                     <button
                       type="button"
                       aria-expanded={expanded}
@@ -6988,8 +6998,8 @@ export function SeptenaApp() {
                       className="font-mono-tabular flex w-full items-center px-3 py-2 text-left text-[13px] font-medium text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]"
                     >
                       {expanded
-                        ? `Hide ${count} logged ${count === 1 ? "item" : "items"}`
-                        : `Show ${count} logged ${count === 1 ? "item" : "items"}`}
+                        ? registryText("Hide {count} logged items", lang, { count })
+                        : registryText("Show {count} logged items", lang, { count })}
                     </button>
                     {expanded && (
                       <div className={taskCardClass}>
@@ -7007,7 +7017,7 @@ export function SeptenaApp() {
           <div className="pointer-events-none fixed right-0 bottom-5 left-0 z-30 flex justify-center px-4">
             <div className="pointer-events-auto flex flex-wrap items-center gap-2 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-4 py-2.5 text-xs shadow-2xl">
               <span className="font-semibold text-[var(--text-primary)]">
-                {selectedIds.size} selected
+                {registryText("{count} selected", lang, { count: selectedIds.size })}
               </span>
               <span className="h-4 w-px bg-[var(--border-subtle)]" />
               <button
@@ -7016,12 +7026,16 @@ export function SeptenaApp() {
                   const anyNotToday = activeSelectedTasks.some((t) => !t.today);
                   noteInboxGesture(activeSelectedTasks.map((t) => t.id));
                   await engine.bulkToggleToday(activeSelectedTasks, anyNotToday);
-                  showToast(anyNotToday ? `Moved ${activeSelectedTasks.length} tasks to Today` : `Removed from Today`);
+                  showToast(
+                    anyNotToday
+                      ? registryText("Moved {count} tasks to {destination}", lang, { count: activeSelectedTasks.length, destination: registryText("Today", lang) })
+                      : registryText("Removed from Today", lang),
+                  );
                 }}
                 className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-selected)]"
               >
                 <Sun className="h-3.5 w-3.5" style={{ color: todayIconColor }} />
-                Today
+                {registryText("Today", lang)}
               </button>
               <button
                 type="button"
@@ -7032,7 +7046,7 @@ export function SeptenaApp() {
                 className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-selected)]"
               >
                 <Check className="h-3.5 w-3.5" />
-                Complete
+                {registryText("Complete", lang)}
               </button>
               <button
                 type="button"
@@ -7041,19 +7055,19 @@ export function SeptenaApp() {
                   noteInboxGesture(tasks.map((t) => t.id));
                   await engine.bulkDeleteTasks(tasks);
                   setSelectedIds(new Set());
-                  showToast(`${tasks.length} tasks deleted`);
+                  showToast(registryText("{count} tasks deleted", lang, { count: tasks.length }));
                 }}
                 className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-medium text-[var(--overdue-red)] hover:bg-[var(--overdue-red)]/10"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Delete
+                {registryText("Delete", lang)}
               </button>
               <button
                 type="button"
                 onClick={() => setSelectedIds(new Set())}
                 className="ml-1 rounded-lg bg-[var(--bg-selected)] px-2.5 py-1 font-medium text-[var(--text-primary)]"
               >
-                Done
+                {registryText("Done", lang)}
               </button>
             </div>
           </div>

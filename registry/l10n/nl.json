@@ -897,5 +897,64 @@
   "Could not save changes.": "Kan de wijzigingen niet opslaan.",
   "Can't reach Septena. Check your connection and try again.": "Septena is niet bereikbaar. Controleer je verbinding en probeer het opnieuw.",
   "Task is no longer available.": "De taak is niet meer beschikbaar.",
+  "Task reminder": "Taakherinnering",
+  "Later": "Later",
+  "Completed “{title}”": "‘{title}’ voltooid",
+  "Reopened “{title}”": "‘{title}’ heropend",
+  "Checked “{title}”": "‘{title}’ afgevinkt",
+  "Accepted “{title}”": "‘{title}’ geaccepteerd",
+  "Cancelled “{title}”": "‘{title}’ geannuleerd",
+  "Completed {count} tasks": {
+    "one": "1 taak voltooid",
+    "other": "{count} taken voltooid"
+  },
+  "Sent back “{title}”": "‘{title}’ teruggestuurd",
+  "Kept “{title}”": "‘{title}’ behouden",
+  "Let {count} faded tasks go": {
+    "one": "1 vervaagde taak losgelaten",
+    "other": "{count} vervaagde taken losgelaten"
+  },
+  "Copied task to clipboard": "Taak gekopieerd naar klembord",
+  "Could not copy task": "Kan taak niet kopiëren",
+  "Copied {count} tasks": {
+    "one": "Taak gekopieerd",
+    "other": "{count} taken gekopieerd"
+  },
+  "Moved “{title}”": "‘{title}’ verplaatst",
+  "Moved {count} tasks": {
+    "one": "1 taak verplaatst",
+    "other": "{count} taken verplaatst"
+  },
+  "Moved “{title}” to {destination}": "‘{title}’ verplaatst naar {destination}",
+  "Scheduled “{title}” for tomorrow": "‘{title}’ gepland voor morgen",
+  "Removed from Today": "Verwijderd uit Vandaag",
+  "Removed “{title}” from Today": "‘{title}’ verwijderd uit Vandaag",
+  "Duplicated “{title}”": "‘{title}’ gedupliceerd",
+  "Duplicated {count} tasks": {
+    "one": "Taak gedupliceerd",
+    "other": "{count} taken gedupliceerd"
+  },
+  "Area emoji (leave blank to clear)": "Emoji van gebied (leeg laten om te wissen)",
+  "Settings": "Instellingen",
+  "New Project in {area}": "Nieuw project in {area}",
+  "Click for a new project. Drag onto an area or a gap for a new area or project.": "Klik voor een nieuw project. Sleep naar een gebied of een opening voor een nieuw gebied of project.",
+  "Agents paused": "Agents gepauzeerd",
+  "All agents are paused. Connected agents cannot claim or edit tasks.": "Alle agents zijn gepauzeerd. Verbonden agents kunnen geen taken oppakken of bewerken.",
+  "Project notes and agent brief": "Projectnotities en agent-briefing",
+  "Area notes": "Gebiedsnotities",
+  "Write context, decisions, or goals for this list…": "Schrijf context, beslissingen of doelen voor deze lijst…",
+  "Section title…": "Titel van sectie…",
+  "New task in {name}…": "Nieuwe taak in {name}…",
+  "New task in {name}… (press N)": "Nieuwe taak in {name}… (druk op N)",
+  "Logged today": "Vandaag gelogd",
+  "Logged items": "Gelogde items",
+  "Show {count} logged items": {
+    "one": "1 gelogd item tonen",
+    "other": "{count} gelogde items tonen"
+  },
+  "Hide {count} logged items": {
+    "one": "1 gelogd item verbergen",
+    "other": "{count} gelogde items verbergen"
+  },
   "Your name and photo sync to every device where you are signed in.": "Je naam en foto worden gesynchroniseerd naar elk apparaat waarop je bent aangemeld."
 }

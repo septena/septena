@@ -897,5 +897,64 @@
   "Could not save changes.": "No se pudieron guardar los cambios.",
   "Can't reach Septena. Check your connection and try again.": "No se puede conectar con Septena. Revisa tu conexión e inténtalo de nuevo.",
   "Task is no longer available.": "La tarea ya no está disponible.",
+  "Task reminder": "Recordatorio de tarea",
+  "Later": "Más tarde",
+  "Completed “{title}”": "Se completó «{title}»",
+  "Reopened “{title}”": "Se reabrió «{title}»",
+  "Checked “{title}”": "Se marcó «{title}»",
+  "Accepted “{title}”": "Se aceptó «{title}»",
+  "Cancelled “{title}”": "Se canceló «{title}»",
+  "Completed {count} tasks": {
+    "one": "Se completó 1 tarea",
+    "other": "Se completaron {count} tareas"
+  },
+  "Sent back “{title}”": "Se devolvió «{title}»",
+  "Kept “{title}”": "Se conservó «{title}»",
+  "Let {count} faded tasks go": {
+    "one": "Se soltó 1 tarea desvanecida",
+    "other": "Se soltaron {count} tareas desvanecidas"
+  },
+  "Copied task to clipboard": "Tarea copiada al portapapeles",
+  "Could not copy task": "No se pudo copiar la tarea",
+  "Copied {count} tasks": {
+    "one": "Tarea copiada",
+    "other": "{count} tareas copiadas"
+  },
+  "Moved “{title}”": "Se movió «{title}»",
+  "Moved {count} tasks": {
+    "one": "Se movió 1 tarea",
+    "other": "Se movieron {count} tareas"
+  },
+  "Moved “{title}” to {destination}": "Se movió «{title}» a {destination}",
+  "Scheduled “{title}” for tomorrow": "Se programó «{title}» para mañana",
+  "Removed from Today": "Se quitó de Hoy",
+  "Removed “{title}” from Today": "Se quitó «{title}» de Hoy",
+  "Duplicated “{title}”": "Se duplicó «{title}»",
+  "Duplicated {count} tasks": {
+    "one": "Tarea duplicada",
+    "other": "{count} tareas duplicadas"
+  },
+  "Area emoji (leave blank to clear)": "Emoji del área (déjalo vacío para quitarlo)",
+  "Settings": "Ajustes",
+  "New Project in {area}": "Proyecto nuevo en {area}",
+  "Click for a new project. Drag onto an area or a gap for a new area or project.": "Haz clic para crear un proyecto. Arrastra sobre un área o un hueco para crear un área o un proyecto.",
+  "Agents paused": "Agentes en pausa",
+  "All agents are paused. Connected agents cannot claim or edit tasks.": "Todos los agentes están en pausa. Los agentes conectados no pueden tomar ni editar tareas.",
+  "Project notes and agent brief": "Notas del proyecto e instrucciones para el agente",
+  "Area notes": "Notas del área",
+  "Write context, decisions, or goals for this list…": "Escribe contexto, decisiones u objetivos para esta lista…",
+  "Section title…": "Título de la sección…",
+  "New task in {name}…": "Tarea nueva en {name}…",
+  "New task in {name}… (press N)": "Tarea nueva en {name}… (pulsa N)",
+  "Logged today": "Completadas hoy",
+  "Logged items": "Elementos completados",
+  "Show {count} logged items": {
+    "one": "Mostrar 1 elemento completado",
+    "other": "Mostrar {count} elementos completados"
+  },
+  "Hide {count} logged items": {
+    "one": "Ocultar 1 elemento completado",
+    "other": "Ocultar {count} elementos completados"
+  },
   "Your name and photo sync to every device where you are signed in.": "Tu nombre y tu foto se sincronizan con cada dispositivo donde hayas iniciado sesión."
 }
