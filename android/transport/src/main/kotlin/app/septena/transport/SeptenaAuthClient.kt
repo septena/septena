@@ -99,6 +99,17 @@ sealed interface EmailVerifyResult {
     data object TooManyAttempts : EmailVerifyResult
 }
 
+/** One sign-in request's answer: the HTTP status and the body text. */
+data class AuthResponse(val statusCode: Int, val body: String)
+
+/**
+ * Sends one sign-in request (`path`, `method`, JSON `body`). Production sends it through [JsonHttp]; a desktop
+ * contract test answers with a fake server.
+ */
+fun interface AuthTransport {
+    suspend fun send(path: String, method: String, body: String?): AuthResponse
+}
+
 class AuthHttpException(val statusCode: Int, val responseBody: String) : IOException(
     "Septena sign-in returned HTTP $statusCode",
 )
@@ -111,10 +122,14 @@ class AuthHttpException(val statusCode: Int, val responseBody: String) : IOExcep
 class SeptenaAuthClient(
     private val clientVersion: String,
     private val baseUrl: String = JsonHttp.DEFAULT_BASE_URL,
+    /** The `X-Septena-Client` label. Each app shell supplies its own (desktop: `DesktopHost.identity`). */
+    private val identity: ClientIdentity = ClientIdentity.ANDROID,
+    /** Null sends through [JsonHttp]. */
+    private val transport: AuthTransport? = null,
 ) {
     /** The sign-in methods this server has turned on, with web/native capability flags (ADR 0047). */
     suspend fun signInMethodEntries(): List<AuthMethodEntry> {
-        val response = JsonHttp.send(baseUrl, "/v1/auth/methods", "GET", null, clientVersion)
+        val response = exchange("/v1/auth/methods", "GET", null)
         if (response.statusCode != 200) throw AuthHttpException(response.statusCode, response.body)
         val methods = parseObject(response.body)["methods"] as? JsonValue.ArrayValue
             ?: error("Methods response is missing methods")
@@ -274,7 +289,13 @@ class SeptenaAuthClient(
     }
 
     private suspend fun post(path: String, body: JsonValue.ObjectValue): HttpResponse =
-        JsonHttp.send(baseUrl, path, "POST", body.canonicalJson(), clientVersion)
+        exchange(path, "POST", body.canonicalJson())
+
+    private suspend fun exchange(path: String, method: String, body: String?): HttpResponse {
+        val fake = transport ?: return JsonHttp.send(baseUrl, path, method, body, clientVersion, identity = identity)
+        val answer = fake.send(path, method, body)
+        return HttpResponse(answer.statusCode, answer.body)
+    }
 
     private fun parseSession(body: String): SessionTokens {
         val json = parseObject(body)
