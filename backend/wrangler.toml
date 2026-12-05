@@ -70,7 +70,7 @@ REVENUECAT_ENVIRONMENTS = "PRODUCTION,SANDBOX"
 # Web checkout (#43): the production RevenueCat Web Purchase Link
 # (dashboard > Funnels > Purchase Links). Public, but never the sandbox link.
 # Empty = web checkout answers checkout_not_configured.
-REVENUECAT_WEB_PURCHASE_URL = ""
+REVENUECAT_WEB_PURCHASE_URL = "https://pay.rev.cat/pnmzydwzdtdurhxq"
 # Allowed browser origins for the web client (docs/WEB_CLIENT_SPEC.md §4–§5).
 WEB_ALLOWED_ORIGINS = "https://web.septena.app"
 # The Android half of the beta (ADR 0064, Amendment 4). The Google Group that is
