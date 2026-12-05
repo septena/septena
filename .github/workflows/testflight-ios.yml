@@ -14,8 +14,8 @@ name: Septena iOS TestFlight
 # 2026-11-27, septena#904). No profiles live in secrets. The key needs App
 # Manager with access to Certificates, Identifiers & Profiles, or Admin.
 #
-# Build number = git commit count (scripts/stamp-version.sh). MARKETING_VERSION
-# stays the hand-chosen value in project.yml. CI still builds every main push;
+# Build number = git commit count, version = VERSION, both from
+# vendor/factory/version.mjs. CI still builds every main push;
 # external TestFlight promotion is manual on the Tuesday/Friday cadence in
 # docs/TESTFLIGHT_RELEASES.md, with a manual hotfix path.
 #
@@ -52,6 +52,10 @@ on:
     inputs:
       branch:
         description: "Branch for a device build. Empty: the normal Public beta build of main."
+        type: string
+        default: ""
+      release_sha:
+        description: "Release commit to build (scripts/cut-release.sh). Empty: the newest green main commit."
         type: string
         default: ""
   workflow_run:
@@ -120,7 +124,7 @@ jobs:
       # (septena#904).
       - name: Pick the newest green main commit
         id: pick
-        if: steps.gate.outputs.ready == 'true' && github.event_name == 'workflow_dispatch' && (inputs.branch || '') == ''
+        if: steps.gate.outputs.ready == 'true' && github.event_name == 'workflow_dispatch' && (inputs.branch || '') == '' && (inputs.release_sha || '') == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -132,8 +136,8 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.gate.outputs.ready == 'true'
         with:
-          ref: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.head_sha) || inputs.branch || steps.pick.outputs.sha || 'refs/heads/main' }}
-          fetch-depth: 0  # stamp-version.sh needs the full commit count
+          ref: ${{ (github.event_name == 'workflow_run' && github.event.workflow_run.head_sha) || inputs.branch || inputs.release_sha || steps.pick.outputs.sha || 'refs/heads/main' }}
+          fetch-depth: 0  # vendor/factory/version.mjs needs the full commit count
           persist-credentials: false
 
       - name: Select Xcode
@@ -150,10 +154,9 @@ jobs:
         id: stamp
         if: steps.gate.outputs.ready == 'true'
         run: |
-          scripts/stamp-version.sh
-          echo "build_number=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
-          VERSION=$(sed -nE 's/^ +MARKETING_VERSION: "([0-9.]+)"$/\1/p' project.yml)
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "no single MARKETING_VERSION in project.yml" >&2; exit 1; }
+          eval "$(node vendor/factory/version.mjs --env)"
+          node vendor/factory/version.mjs --xcconfig Config/Version.xcconfig
+          echo "build_number=$BUILD_NUMBER" >> "$GITHUB_OUTPUT"
           if [[ "$DEVICE_BUILD" == "true" ]]; then
             VERSION="${VERSION%%.*}.999.$(( GITHUB_RUN_NUMBER * 10 + GITHUB_RUN_ATTEMPT ))"
           fi

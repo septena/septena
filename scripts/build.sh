@@ -101,6 +101,15 @@ if [ -x "$REPO/scripts/lint-design.sh" ]; then
   fi
 fi
 
+# Version and build number: write the gitignored Config/Version.xcconfig from the
+# VERSION file and the commit count (vendor/factory/version.mjs). A snapshot
+# without .git, or a shallow clone, builds without it: the stamp phase in
+# scripts/stamp-built-plist.sh then decides.
+if [ -e "$REPO/.git" ] && command -v node >/dev/null 2>&1; then
+  node "$REPO/vendor/factory/version.mjs" --xcconfig "$REPO/Config/Version.xcconfig" \
+    || echo "build.sh: could not write Config/Version.xcconfig (see above); building without it"
+fi
+
 waited=0
 until mkdir "$LOCKDIR" 2>/dev/null; do
   age=$(( $(date +%s) - $(stat -f%m "$LOCKDIR" 2>/dev/null || date +%s) ))

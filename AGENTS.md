@@ -149,25 +149,31 @@ The app builds fine without it.
 
 Full guide: `docs/VERSIONING.md`. The rules that bite:
 
-- **Two numbers, two owners.** `MARKETING_VERSION` (SemVer, user-facing) lives
-  in `project.yml` and is **bumped by hand only when cutting a release**. The
-  build number `CURRENT_PROJECT_VERSION` lives in `Config/Base.xcconfig` (NOT
-  project.yml — a project-level value would override the xcconfig) and is
-  **the git commit count**. Every build writes it into the built bundle's
-  `Info.plist` (`scripts/stamp-built-plist.sh`, a `postBuildScripts` phase on
-  every bundle target in project.yml), so device builds go up with each
-  commit. The xcconfig value is only the no-git fallback, re-stamped by
-  `scripts/stamp-version.sh` at archive time. Never hand-bump it; never move it
-  into project.yml. Every embedded target (apps, watch, widgets, complication,
-  live activity) reads `$(CURRENT_PROJECT_VERSION)`/`$(MARKETING_VERSION)` so the
-  whole bundle stays version-consistent — mismatched extensions fail App Store
-  validation.
-- **0.9.x is the public beta on every platform (mz, 2026-11-25).** The Mac
-  download ships with `scripts/release-macos.sh` from mz-mini, when mz says
-  release (`docs/RELEASING-MAC.md`). The newest GitHub release must be a Mac
+- **One `VERSION` file, one tool (factory `standards/versioning.md`).** The
+  version lives only in `VERSION` at the repo root. The build number is
+  `git rev-list --count HEAD`. `node vendor/factory/version.mjs` is the only
+  code that reads them (never edit `vendor/factory/`). `project.yml` and the
+  tracked `Config/Base.xcconfig` hold neither number. `scripts/build.sh` writes
+  the gitignored `Config/Version.xcconfig`, and every bundle target stamps the
+  built `Info.plist` (`scripts/stamp-built-plist.sh`, a `postBuildScripts`
+  phase on every bundle target). Android reads `version.mjs --gradle`. Every
+  embedded target reads `$(CURRENT_PROJECT_VERSION)`/`$(MARKETING_VERSION)` so
+  the whole bundle stays version-consistent; mismatched extensions fail App
+  Store validation. `scripts/check-version-wiring.sh` guards this.
+- **Sessions never change the version.** Do not edit `VERSION`, do not write
+  `version:` in an update, never tag. Only `scripts/cut-release.sh` changes
+  `VERSION`, in the commit `chore: release X.Y.Z`. Turn on the hook that
+  refuses it: `git config core.hooksPath .githooks` (once per clone).
+- **Release.** `scripts/cut-release.sh` is the one cut: stamp, green check,
+  Mac (`scripts/release-macos.sh`, `docs/RELEASING-MAC.md`), Android
+  (`docs/RELEASING-ANDROID.md`), TestFlight, under one tag `vX.Y.Z`. It
+  dry-runs by default. Only mz runs it (on mz-mini), or an agent when mz says
+  so in that conversation. Never in CI. The newest GitHub release must be a Mac
   release: installed copies read their update feed from it.
-- **SemVer, pre-1.0.** Bump MINOR (`0.2.0`) for a batch of user-facing
-  features, PATCH (`0.1.1`) for fixes-only. `1.0.0` = public App Store launch.
+- **0.9.x is the public beta on every platform (mz, 2026-11-25).** The version
+  counts releases on the odometer (`0.9.8` to `0.9.9` to `1.0.0`; minor and
+  patch are one digit). mz names `1.0.0` for the public App Store launch with
+  `scripts/cut-release.sh --version 1.0.0`.
 - **The changelog is one file per visible change** in `changelog/updates/`,
   under the house standard (michellzappa/factory `standards/changelog.md`;
   repo facts in `changelog/README.md`). Write the update in the same PR as
@@ -186,9 +192,8 @@ crontab entry, no LaunchAgent and no `auto-git-commit.sh`. Two months of session
 that trusted this paragraph left their work uncommitted. Until the cron is
 restored, **commit logically-complete, build-verified units yourself** — see
 "Don't leave work uncommitted across sessions" below, which is now your job, not
-the cron's. The same gap means `Config/Base.xcconfig` holds a stale build number
-(the cron stamped it); `scripts/stamp-version.sh` fixes it at archive time, so
-leave it alone. (Never rewrite shared history.)
+the cron's. No tracked file holds a build number any more
+(`docs/VERSIONING.md`). (Never rewrite shared history.)
 
 **A request goes to closure** (global `~/.claude/CLAUDE.md`, "A new request:
 take it to closure", 2026-11-24): a `wt/<name>` branch in a worktree off fresh

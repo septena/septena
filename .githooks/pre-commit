@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+#
+# pre-commit — VERSION changes only in the release cut (standards/versioning.md
+# section 4). scripts/cut-release.sh sets SEPTENA_RELEASE=1 for the one commit
+# that may change it. Turn the hook on once per clone:
+#
+#     git config core.hooksPath .githooks
+set -euo pipefail
+
+staged="$(git diff --cached --name-only)"
+printf '%s\n' "$staged" | grep -qx 'VERSION' || exit 0
+
+if [ "${SEPTENA_RELEASE:-}" != 1 ]; then
+  {
+    echo "VERSION changes only when a release is cut (scripts/cut-release.sh)."
+    echo ""
+    echo "  Fix: git restore --staged VERSION && git checkout -- VERSION"
+    echo "  Then say what changed in a new file in changelog/updates/ (see changelog/README.md)."
+  } >&2
+  exit 1
+fi
+
+# The cut's commit: the staged VERSION must be well formed.
+node --input-type=module -e '
+import { valid } from "./vendor/factory/version.mjs";
+const v = process.argv[1].trim();
+if (!valid(v)) { console.error(`VERSION "${v}" is not MAJOR.MINOR.PATCH with one-digit minor and patch`); process.exit(1); }
+' "$(git show :VERSION)"

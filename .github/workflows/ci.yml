@@ -47,6 +47,8 @@ jobs:
       SIGNING: CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # vendor/factory/version.mjs needs the full commit count
 
       # The macos-26 image's default /Applications/Xcode.app is already a 26.x
       # toolchain (currently 26.4.1), which satisfies project.yml's 26.0 pins.
@@ -68,6 +70,10 @@ jobs:
       # that check produces false failures. The build steps are the real gate.)
       - name: Generate project
         run: xcodegen generate
+
+      # Config/Version.xcconfig is gitignored; Base.xcconfig includes it.
+      - name: Write the version xcconfig
+        run: node vendor/factory/version.mjs --xcconfig Config/Version.xcconfig
 
       - name: Build Septask (iOS)
         run: xcodebuild -scheme Septask -destination 'generic/platform=iOS' -configuration Debug $SIGNING build

@@ -39,6 +39,19 @@ val fetchCoreJniLibs = tasks.register("fetchCoreJniLibs") {
 }
 tasks.named("preBuild") { dependsOn(fetchCoreJniLibs) }
 
+// versionName=X.Y.Z and versionCode=N, printed by the vendored factory tool.
+// It refuses a shallow clone: CI checks out with fetch-depth: 0.
+val factoryVersion: Map<String, String> = run {
+    val repoRoot = rootProject.projectDir.parentFile
+    val process = ProcessBuilder("node", File(repoRoot, "vendor/factory/version.mjs").path, "--gradle")
+        .directory(repoRoot)
+        .redirectErrorStream(true)
+        .start()
+    val output = process.inputStream.bufferedReader().readText()
+    check(process.waitFor() == 0) { "vendor/factory/version.mjs --gradle failed: $output" }
+    output.lines().filter { "=" in it }.associate { it.substringBefore("=") to it.substringAfter("=").trim() }
+}
+
 android {
     namespace = "app.septena.android"
     compileSdk = 37
@@ -47,11 +60,10 @@ android {
         applicationId = "app.septena.android"
         minSdk = 29
         targetSdk = 36
-        // CI passes the commit count, so each APK updates the one before it.
-        versionCode = (findProperty("septenaBuildNumber") as String?)?.toInt() ?: 1
-        // One version on every platform: MARKETING_VERSION in project.yml.
-        versionName = Regex("MARKETING_VERSION: \"([^\"]+)\"")
-            .find(rootProject.file("../project.yml").readText())!!.groupValues[1]
+        // One version on every platform: the VERSION file and the git commit
+        // count, from the house tool (vendor/factory/version.mjs --gradle).
+        versionCode = factoryVersion.getValue("versionCode").toInt()
+        versionName = factoryVersion.getValue("versionName")
     }
 
     // Signing keys:

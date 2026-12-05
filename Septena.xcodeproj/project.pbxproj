@@ -2197,7 +2197,7 @@
 				0917FB7CFF796805A21A299B /* Resources */,
 				9E0D6383F421529FD85679F4 /* Frameworks */,
 				CB2A3B5EE2855FDAFD483CAB /* Embed Foundation Extensions */,
-				91818991303765478171F436 /* Stamp build number */,
+				1BF0FF9ADED083E31528CC44 /* Stamp version and build number */,
 			);
 			buildRules = (
 			);
@@ -2221,7 +2221,7 @@
 				ACB477211E0EFA49C131B2DF /* Resources */,
 				10946CB4FAF5470F6433958E /* Frameworks */,
 				177FE076DA69D0BFAB124AB6 /* Embed Foundation Extensions */,
-				BE3C7DA3E49509FFF5C602DD /* Stamp build number */,
+				CF55E961346EB8781743EBC7 /* Stamp version and build number */,
 			);
 			buildRules = (
 			);
@@ -2246,7 +2246,7 @@
 				7DF56E7FAAFEE22D37B525DD /* Frameworks */,
 				0A1DFE6859253031D3CA3025 /* Embed Foundation Extensions */,
 				65B541B6DF8813E4BDA91B8B /* Embed Watch Content */,
-				02B1CF1C49367C495FE4D765 /* Stamp build number */,
+				794B0165F8427E9BFFEAFA9A /* Stamp version and build number */,
 			);
 			buildRules = (
 			);
@@ -2270,7 +2270,7 @@
 			buildPhases = (
 				A0BE84B06EC350203B6AD9FA /* Sources */,
 				610D08715736C1398D5516D5 /* Resources */,
-				D0D01F641014D12B4F65FCE1 /* Stamp build number */,
+				1077A48EF144042B4EC84337 /* Stamp version and build number */,
 			);
 			buildRules = (
 			);
@@ -2290,7 +2290,7 @@
 				B5E2CEE3CBFB38CEC66D4ACB /* Sources */,
 				2C4DAEA8391185C994B9ED81 /* Resources */,
 				D24E40B8369A6D675822A6A3 /* Embed Foundation Extensions */,
-				2F69242889081B6168A98310 /* Stamp build number */,
+				F820C210509CE8C29F333A13 /* Stamp version and build number */,
 			);
 			buildRules = (
 			);
@@ -2329,7 +2329,7 @@
 			buildPhases = (
 				80AF65300BC8CA465955D0DD /* Sources */,
 				3B37026470792D3813EB0066 /* Resources */,
-				8DD7749DD289B55CD1D8BDB2 /* Stamp build number */,
+				C592406BB6E7FC07CF5F776F /* Stamp version and build number */,
 			);
 			buildRules = (
 			);
@@ -2348,7 +2348,7 @@
 			buildPhases = (
 				ACD0B85FAF6A8A7F0DC175DF /* Sources */,
 				F092C6820A91342449BA4BE3 /* Resources */,
-				A4AE3C90DA55C751D5981510 /* Stamp build number */,
+				884AF49AFB9175EC7161CBE7 /* Stamp version and build number */,
 			);
 			buildRules = (
 			);
@@ -2404,7 +2404,7 @@
 				54A3C91FC56E63126BD64DEE /* Sources */,
 				8BE08794AE5C7CE0EFF641EE /* Resources */,
 				AAACD7F4B64A9235688B8FD8 /* Frameworks */,
-				1ACE9BD2AE84E3EFE0EA64C5 /* Stamp build number */,
+				F4EE22428983742A88D8DC7A /* Stamp version and build number */,
 			);
 			buildRules = (
 			);
@@ -2424,7 +2424,7 @@
 			buildPhases = (
 				7F27C3C5166E9AB106BB2412 /* Sources */,
 				B984FD1048A9C0EF15B3AE0A /* Resources */,
-				0F389310BAA234713866C963 /* Stamp build number */,
+				D730BA97AE3B625C95433874 /* Stamp version and build number */,
 			);
 			buildRules = (
 			);
@@ -2636,7 +2636,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXShellScriptBuildPhase section */
-		02B1CF1C49367C495FE4D765 /* Stamp build number */ = {
+		1077A48EF144042B4EC84337 /* Stamp version and build number */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -2647,7 +2647,7 @@
 			inputPaths = (
 				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
 			);
-			name = "Stamp build number";
+			name = "Stamp version and build number";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -2656,7 +2656,7 @@
 			shellPath = /bin/sh;
 			shellScript = "\"${SRCROOT}/scripts/stamp-built-plist.sh\"";
 		};
-		0F389310BAA234713866C963 /* Stamp build number */ = {
+		1BF0FF9ADED083E31528CC44 /* Stamp version and build number */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -2667,7 +2667,7 @@
 			inputPaths = (
 				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
 			);
-			name = "Stamp build number";
+			name = "Stamp version and build number";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -2676,7 +2676,7 @@
 			shellPath = /bin/sh;
 			shellScript = "\"${SRCROOT}/scripts/stamp-built-plist.sh\"";
 		};
-		1ACE9BD2AE84E3EFE0EA64C5 /* Stamp build number */ = {
+		794B0165F8427E9BFFEAFA9A /* Stamp version and build number */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -2687,7 +2687,7 @@
 			inputPaths = (
 				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
 			);
-			name = "Stamp build number";
+			name = "Stamp version and build number";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -2696,7 +2696,7 @@
 			shellPath = /bin/sh;
 			shellScript = "\"${SRCROOT}/scripts/stamp-built-plist.sh\"";
 		};
-		2F69242889081B6168A98310 /* Stamp build number */ = {
+		884AF49AFB9175EC7161CBE7 /* Stamp version and build number */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -2707,7 +2707,7 @@
 			inputPaths = (
 				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
 			);
-			name = "Stamp build number";
+			name = "Stamp version and build number";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -2716,7 +2716,7 @@
 			shellPath = /bin/sh;
 			shellScript = "\"${SRCROOT}/scripts/stamp-built-plist.sh\"";
 		};
-		8DD7749DD289B55CD1D8BDB2 /* Stamp build number */ = {
+		C592406BB6E7FC07CF5F776F /* Stamp version and build number */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -2727,7 +2727,7 @@
 			inputPaths = (
 				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
 			);
-			name = "Stamp build number";
+			name = "Stamp version and build number";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -2736,7 +2736,7 @@
 			shellPath = /bin/sh;
 			shellScript = "\"${SRCROOT}/scripts/stamp-built-plist.sh\"";
 		};
-		91818991303765478171F436 /* Stamp build number */ = {
+		CF55E961346EB8781743EBC7 /* Stamp version and build number */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -2747,7 +2747,7 @@
 			inputPaths = (
 				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
 			);
-			name = "Stamp build number";
+			name = "Stamp version and build number";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -2756,7 +2756,7 @@
 			shellPath = /bin/sh;
 			shellScript = "\"${SRCROOT}/scripts/stamp-built-plist.sh\"";
 		};
-		A4AE3C90DA55C751D5981510 /* Stamp build number */ = {
+		D730BA97AE3B625C95433874 /* Stamp version and build number */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -2767,7 +2767,7 @@
 			inputPaths = (
 				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
 			);
-			name = "Stamp build number";
+			name = "Stamp version and build number";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -2776,7 +2776,7 @@
 			shellPath = /bin/sh;
 			shellScript = "\"${SRCROOT}/scripts/stamp-built-plist.sh\"";
 		};
-		BE3C7DA3E49509FFF5C602DD /* Stamp build number */ = {
+		F4EE22428983742A88D8DC7A /* Stamp version and build number */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -2787,7 +2787,7 @@
 			inputPaths = (
 				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
 			);
-			name = "Stamp build number";
+			name = "Stamp version and build number";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -2796,7 +2796,7 @@
 			shellPath = /bin/sh;
 			shellScript = "\"${SRCROOT}/scripts/stamp-built-plist.sh\"";
 		};
-		D0D01F641014D12B4F65FCE1 /* Stamp build number */ = {
+		F820C210509CE8C29F333A13 /* Stamp version and build number */ = {
 			isa = PBXShellScriptBuildPhase;
 			alwaysOutOfDate = 1;
 			buildActionMask = 2147483647;
@@ -2807,7 +2807,7 @@
 			inputPaths = (
 				"$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)",
 			);
-			name = "Stamp build number";
+			name = "Stamp version and build number";
 			outputFileListPaths = (
 			);
 			outputPaths = (
@@ -4144,7 +4144,6 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.9.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
@@ -4504,7 +4503,6 @@
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
 				IPHONEOS_DEPLOYMENT_TARGET = 26.0;
 				MACOSX_DEPLOYMENT_TARGET = 26.0;
-				MARKETING_VERSION = 0.9.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

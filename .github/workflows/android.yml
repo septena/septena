@@ -69,8 +69,7 @@ jobs:
         env:
           ORG_GRADLE_PROJECT_septenaTesterStorePassword: ${{ secrets.ANDROID_TESTER_KEYSTORE_PASSWORD }}
         run: |
-          BUILD_NUM="$(git rev-list --count HEAD)"
-          ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease -PseptenaBuildNumber="$BUILD_NUM" ${SIGN:-}
+          ./gradlew --no-daemon :app:assembleDebug :app:assembleRelease ${SIGN:-}
 
       - name: Clean up tester signing key
         if: always()

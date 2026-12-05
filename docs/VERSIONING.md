@@ -1,80 +1,97 @@
 # Versioning & changelog
 
 How Septena numbers its releases and where its release notes come from. The
-short version lives in `AGENTS.md`; this is the full reference.
+short version lives in `AGENTS.md`; this is the full reference. The rules are
+the house standard,
+[factory `standards/versioning.md`](https://github.com/michellzappa/factory/blob/main/standards/versioning.md).
+Septena's differences are in the factory's `targets/septena.md`.
 
 ## The two numbers
 
-Apple builds carry two independent version strings, and we give each a single
-clear owner:
+| Number | Info.plist key / Android | Source | Who sets it |
+| --- | --- | --- | --- |
+| **Version** | `CFBundleShortVersionString`, `versionName` | the `VERSION` file at the repo root | only the release cut, in `chore: release X.Y.Z` |
+| **Build number** | `CFBundleVersion`, `versionCode` | `git rev-list --count HEAD` | nobody; it counts commits |
 
-| Number | Info.plist key | Lives in | Who sets it | When |
-| --- | --- | --- | --- | --- |
-| **Marketing version** | `CFBundleShortVersionString` | `project.yml` (`MARKETING_VERSION`) | a human, by hand | only when cutting a release |
-| **Build number** | `CFBundleVersion` | `Config/Base.xcconfig` (`CURRENT_PROJECT_VERSION`) | `scripts/stamp-built-plist.sh` (every build) and `scripts/stamp-version.sh` (archive) | live, every time work lands |
+One tool reads both: `node vendor/factory/version.mjs` (vendored from the
+factory with `node ~/Dev/factory/tools/sync.mjs .`; never edit it). It prints
+`X.Y.Z+N`, refuses a shallow clone and a malformed `VERSION`. Nothing else
+reads `VERSION` or counts commits. Flags used here: `--env` (the stamp phase,
+the release script, workflows), `--xcconfig` (Xcode), `--gradle` (Android),
+`--check` and `--next` (the cut and the hook), `--green <sha>` (the cut).
 
-**Why the build number is in the xcconfig, not project.yml:** with 3–5 parallel
-sessions and an hourly commit-cron, a hand-edited build number in the
-`project.yml` hotspot would conflict constantly. Deriving it from
-`git rev-list --count HEAD` makes it monotonic and conflict-free — nobody edits
-it, it just counts commits. An xcconfig is the base build-settings layer, so a
-project-level `CURRENT_PROJECT_VERSION` would *override* it — that's why it must
-**not** appear in `project.yml`. Every embedded target (the two apps, the watch
-app, the widgets, the complication, and the live-activity extension) reads
-`$(CURRENT_PROJECT_VERSION)` for its `CFBundleVersion`, so stamping the one
-xcconfig keeps the whole bundle's build numbers identical — App Store validation
-rejects archives whose extensions disagree with the parent.
+**Format.** `MAJOR.MINOR.PATCH`, one digit each for minor and patch. A release
+is one step of the odometer: `0.9.8` to `0.9.9` to `0.10.0` is not allowed, it
+is `0.9.9` to `1.0.0`. The version counts releases; it does not judge the size
+of a change. mz names a higher version for one release with
+`scripts/cut-release.sh --version 1.0.0` (the public App Store launch).
+Between releases `VERSION` holds the last released version.
 
-This only works because each target's hand-maintained `Info.plist` sets its two
-version keys to the build-setting *references*, not literals:
-`CFBundleShortVersionString` → `$(MARKETING_VERSION)` and `CFBundleVersion` →
-`$(CURRENT_PROJECT_VERSION)`. A plist that hardcodes a literal (the old `1.0` /
-`1`) silently ships the wrong version no matter what the config says — Settings ▸
-About reads these keys at runtime. `scripts/check-version-wiring.sh` enforces the
-wiring across all six plists; `scripts/stamp-version.sh` runs it before stamping
-so a mis-wired archive can't ship. **Add a new bundle target's plist to that
-script's `PLISTS` list.**
+## How each platform reads it
 
-**Every build stamps the built bundle (2026-11-22).** Each bundle target runs
-`scripts/stamp-built-plist.sh` as its last build phase (project.yml
-`postBuildScripts`). It writes `git rev-list --count HEAD` into the BUILT
-`Info.plist`'s `CFBundleVersion`, before code signing. It never edits a tracked
-file. So device and simulator builds show the real commit count, and the app
-and its extensions always match. The xcconfig value below is only the fallback
-for a build without git, and the number on an archive. **A new bundle target
-must get the same `postBuildScripts` entry.**
+- **Apple.** Every target's `Info.plist` holds `$(MARKETING_VERSION)` and
+  `$(CURRENT_PROJECT_VERSION)`. `project.yml` sets neither, and the tracked
+  `Config/Base.xcconfig` holds no number. `Config/Base.xcconfig` includes the
+  gitignored `Config/Version.xcconfig`, which `scripts/build.sh` writes
+  (`version.mjs --xcconfig Config/Version.xcconfig`). Every bundle target also
+  runs `scripts/stamp-built-plist.sh` as its last build phase (project.yml
+  `postBuildScripts`): it writes the version and the build number into the BUILT
+  `Info.plist` before code signing, so a build with no generated xcconfig is
+  still right, and the app and its extensions always match (App Store validation
+  refuses an archive where they differ). It edits no tracked file. A build that
+  passes `MARKETING_VERSION` on the command line (the device build's `0.999.N`)
+  keeps it. **A new bundle target needs the same `postBuildScripts` entry and
+  its plist in `scripts/check-version-wiring.sh`.**
+- **Android.** `android/app/build.gradle.kts` runs `version.mjs --gradle` for
+  `versionName` and `versionCode`. It needs `node` and a full clone.
+- **CI.** Every checkout that builds a number uses `fetch-depth: 0`.
+- **Web.** `X-Septena-Version` still counts commits in `web/next.config.ts`
+  (not migrated to the tool yet).
 
-### Marketing version (SemVer, pre-1.0)
+`scripts/check-version-wiring.sh` fails when a plist hardcodes a version,
+when `project.yml` or the tracked xcconfig holds a number, or when `VERSION`
+is malformed. `scripts/release-macos.sh` runs it before an archive.
 
-We use [SemVer](https://semver.org). One version covers every platform: Apple
-targets read `MARKETING_VERSION`, and Android's `versionName` reads it from
-`project.yml`. mz set **0.9.0** on 2026-11-25: 0.9.x is the public beta. Until
-the public App Store launch we stay on `0.MINOR.PATCH`:
+## Who changes the version
 
-- **MINOR** (`0.1.0` → `0.2.0`) — a batch of user-facing features / a TestFlight
-  drop worth announcing.
-- **PATCH** (`0.1.0` → `0.1.1`) — fixes and polish only, nothing new to learn.
-- **`1.0.0`** — the public App Store launch. After that, MAJOR for breaking
-  changes, MINOR for features, PATCH for fixes, as usual.
+Sessions and factory runs never change `VERSION` and never write `version:`
+in an update. `.githooks/pre-commit` refuses a staged `VERSION` unless
+`SEPTENA_RELEASE=1` (only `scripts/cut-release.sh` sets it). Turn the hook on
+once per clone: `git config core.hooksPath .githooks`. Agents never tag and
+never run the cut unless mz says so in that conversation.
 
-## Cutting a release
+## The release cut
 
-- **iPhone and iPad:** every push to `main` ships to TestFlight with the same
-  marketing version and a higher build number (`testflight-ios.yml`).
-- **Mac:** `scripts/release-macos.sh` (`docs/RELEASING-MAC.md`) tags `vX.Y.Z`.
-- **Android:** a tag `android-vX.Y.Z` runs `android-release.yml`
-  (`docs/RELEASING-ANDROID.md`).
+`scripts/cut-release.sh` is the one release script (it dry-runs by default;
+`--ship` does it). It runs on mz-mini and never in CI:
 
-Pick the marketing version (SemVer) by hand in `project.yml`. Everything else
-follows from the commit count.
+1. Gives the waiting updates (no `version`) the next odometer step:
+   `VERSION`, `vendor/factory/changelog.mjs --stamp`, one commit
+   `chore: release X.Y.Z` on `wt/release-X.Y.Z`, a PR (main refuses pushes),
+   checks, squash merge.
+2. Checks the release commit is green: `version.mjs --green <sha>` reads
+   `release.json` `requiredChecks`.
+3. Mac: `scripts/release-macos.sh --publish` builds, signs, notarizes, tags
+   `vX.Y.Z` and publishes the GitHub release (`docs/RELEASING-MAC.md`).
+4. Android: dispatches `android-release.yml` on the tag
+   (`docs/RELEASING-ANDROID.md`).
+5. TestFlight: dispatches `testflight-ios.yml` and `testflight-macos.yml` with
+   `release_sha` set to the release commit.
+
+One tag per release: `vX.Y.Z`. There is no `android-v*` tag. The Rust core
+keeps its own line, `core-vX.Y.Z` (`core/release/README.md`). A tester build
+between releases (every push to `main` through TestFlight, a device build)
+carries the last released version and a higher build number.
 
 ## Release notes
 
 Release notes come from `changelog/updates/`, one file per visible change,
-under the house changelog standard (`changelog/README.md`). An update has no
-version field: the Mac and Android releases take the updates for their
-platform since their previous tag (`tools/changelog.mjs --notes-since`), and
-a release with none stops. The Play "What's new" text is written from the
-same updates at upload time. septena.app/changelog shows every update, and
-Settings ▸ About ▸ Version history shows it inside the app, from
+under the house changelog standard (`changelog/README.md`).
+`changelog/config.json` has `"version": "stamped"`: an update without a
+`version` is waiting for the next release, and the cut writes the version into
+it. The release notes are `node vendor/factory/changelog.mjs --notes X.Y.Z`.
+The cut refuses a release with no waiting update. The Play "What's new" text
+is the Android updates since the previous `v*` tag
+(`tools/changelog.mjs --notes-since`). septena.app/changelog shows every update,
+and Settings > About > Version history shows it inside the app, from
 septena.app/changelog.json.

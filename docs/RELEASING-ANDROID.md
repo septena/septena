@@ -95,16 +95,18 @@ in the Play Console web UI (which permanently locks `app.septena.android`):
 
 ## Cutting a release
 
-`MARKETING_VERSION` in `project.yml` is the version across every platform
+The `VERSION` file is the version across every platform
 ([VERSIONING.md](VERSIONING.md)); the Android `versionCode` is the git commit
-count.
+count. Both come from `vendor/factory/version.mjs --gradle`. There is one tag per
+release, `vX.Y.Z`. There is no `android-v*` tag.
 
-### Direct APK + build bundle (tag release)
+### Direct APK + build bundle (the release cut)
+
+`scripts/cut-release.sh --ship` ships the Mac first, then dispatches the
+workflow on the release tag. To run only this step again:
 
 ```bash
-git checkout main && git pull
-git tag android-v0.9.0
-git push origin android-v0.9.0
+scripts/cut-release.sh --ship --only android
 ```
 
 [`.github/workflows/android-release.yml`](../.github/workflows/android-release.yml)
@@ -112,8 +114,8 @@ runs `:core:test`, `:store:test`, and `:app:testDebugUnitTest`, builds both the
 signed direct APK (`Septena-0.9.0.apk` + `Septena.apk`) and the signed Play App
 Bundle (`Septena-0.9.0.aab` + `mapping-0.9.0.txt`), verifies the APK signature
 and 16 KB ELF page alignment (`scripts/check-android-16kb.sh`), uploads all
-files as a 30-day workflow artifact, and creates a GitHub Release with
-**`--latest=false`**.
+files as a 30-day workflow artifact, and adds the files to the tag's GitHub Release (the Mac release made it).
+On a run with no release for the tag it creates one with **`--latest=false`**.
 
 > **Why `--latest=false` is mandatory:** installed Mac copies read
 > `https://septena.app/mac/appcast.xml`, which redirects to `/releases/latest`
@@ -166,11 +168,12 @@ As set up on 2026-12-02:
 ## Direct APK website redirect & Obtainium
 
 - **Website download URL (`septena-site`):** point
-  `https://septena.app/android/download` to the latest `android-v*` release's
-  `Septena.apk` asset (or read `android-release.json`), keeping
+  `https://septena.app/android/download` to the `Septena.apk` asset of the
+  newest `v*` release that has one (or read `android-release.json`). The
+  `android-v*` tags of earlier releases keep working for old links. Keep
   `https://septena.app/mac/appcast.xml` pinned to `/releases/latest`.
 - **Obtainium:** users can track `https://github.com/septena/septena` with
-  release filter `^android-v` and APK regex `^Septena-.*\.apk$`.
+  release filter `^v` and APK regex `^Septena-.*\.apk$`.
 
 ---
 
