@@ -260,7 +260,7 @@ export function SystemPreview({
             </div>
 
             <select
-              aria-label="Language"
+              aria-label={registryText("Language", lang)}
               value={lang}
               onChange={(e) => setLang(e.target.value)}
               className={selectClass}

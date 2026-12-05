@@ -5,6 +5,7 @@ import { Folder, Link2, Star, Sun, X } from "lucide-react";
 import type { AreaRow, ProjectRow, TaskAddedVia } from "@/lib/types";
 import { DateBoardButton } from "./DateBoard";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
+import { registryText } from "@/lib/generated/registries";
 
 export interface QuickAddInitial {
   /** How the sheet was reached, recorded on the new task (ADR 0064). Default "quick_add". */
@@ -153,7 +154,7 @@ export function QuickAddModal({
             value={notes}
             onChange={(e) => setNotes(e.target.value)}
             rows={3}
-            placeholder="Notes"
+            placeholder={registryText("Notes", lang)}
             className="w-full resize-none bg-transparent text-sm leading-relaxed text-[var(--text-secondary)] outline-none placeholder:text-[var(--text-secondary)]"
           />
 
@@ -253,7 +254,7 @@ export function QuickAddModal({
                   ? "bg-amber-500/15 text-amber-600 dark:text-amber-400"
                   : "bg-[var(--bg-hover)] text-[var(--text-secondary)]"
               }`}
-              title="Star"
+              title={registryText("Star", lang)}
             >
               <Star
                 className="h-3.5 w-3.5"

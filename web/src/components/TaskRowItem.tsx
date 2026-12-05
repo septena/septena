@@ -265,7 +265,7 @@ function isoToLocalDatetimeInput(iso: string | null | undefined): string {
   return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}T${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
 }
 
-function formatShortDate(ymd: string | null | undefined, todayYMD: string): string | null {
+function formatShortDate(ymd: string | null | undefined, todayYMD: string, lang: string): string | null {
   if (!ymd) return null;
   const clean = ymd.slice(0, 10);
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(clean);
@@ -279,8 +279,8 @@ function formatShortDate(ymd: string | null | undefined, todayYMD: string): stri
         Date.UTC(tdt.getFullYear(), tdt.getMonth(), tdt.getDate())) /
         86_400_000,
     );
-    if (diff === 0) return "Today";
-    if (diff === 1) return "Tomorrow";
+    if (diff === 0) return registryText("Today", lang);
+    if (diff === 1) return registryText("Tomorrow", lang);
   }
   return dt.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
@@ -374,6 +374,7 @@ export function TaskCheckboxControl({
   justChecked,
   todayMarkColor,
   fadedMark,
+  lang = "en",
   onToggle,
 }: {
   isDone: boolean;
@@ -389,6 +390,8 @@ export function TaskCheckboxControl({
   todayMarkColor?: string;
   /** The faded box: an open, committed box whose outline fades (surfaces.json taskRow.box.faded, ADR 0068). */
   fadedMark?: boolean;
+  /** The registry language for the screen-reader label of the faded box. */
+  lang?: string;
   onToggle: (e: React.MouseEvent) => void;
 }) {
   const isOpen = !isDone && !isCancelled;
@@ -449,7 +452,7 @@ export function TaskCheckboxControl({
             className="h-[10px] w-[10px] stroke-[2.5] text-[var(--text-secondary)]"
           />
         )}
-        {showsFadedBox && <span className="sr-only">Faded</span>}
+        {showsFadedBox && <span className="sr-only">{registryText("Faded", lang)}</span>}
         {/* row-mark: taskRow.box.unread */}
         {hasCornerDot && (
           <span
@@ -797,7 +800,7 @@ export function TaskDetailEditor({
               }`}
             >
               <Sun className="h-3.5 w-3.5" style={isToday ? { color: todayColor } : undefined} />
-              {isToday ? "Today" : "Move to Today"}
+              {registryText(isToday ? "Today" : "Move to Today", lang)}
             </button>
 
             <DateBoardButton
@@ -930,7 +933,7 @@ export function TaskDetailEditor({
                 className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg-hover)] px-2 py-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 {task.recurrencePaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-                {task.recurrencePaused ? "Paused" : "Active"}
+                {task.recurrencePaused ? registryText("Paused", lang) : "Active"}
               </button>
             )}
           </>
@@ -1279,7 +1282,7 @@ export function TaskDetailEditor({
                     onClick={() => setAnswerMenuOpen((v) => !v)}
                     aria-haspopup="menu"
                     aria-expanded={answerMenuOpen}
-                    aria-label="More"
+                    aria-label={registryText("More", lang)}
                     className="rounded-md p-1 text-[var(--text-muted)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                   >
                     <MoreHorizontal className="h-4 w-4" />
@@ -1690,7 +1693,7 @@ export function TaskDetailEditor({
                       type="text"
                       value={sendBackNote}
                       onChange={(e) => setSendBackNote(e.target.value)}
-                      placeholder="What needs another pass?"
+                      placeholder={registryText("What needs another pass?", lang)}
                       className="min-w-0 flex-1 rounded-md border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 text-xs outline-none"
                     />
                     <button
@@ -2015,7 +2018,7 @@ export function TaskDetailEditor({
               <label className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]">
                 <RegistryIcon token="action.assign" className="h-3.5 w-3.5 shrink-0" />
                 <select
-                  aria-label="Assign To"
+                  aria-label={registryText("Assign To", lang)}
                   value={task.assignedTo ?? ""}
                   onChange={(e) => props.onAssignMember?.(e.target.value || null)}
                   className="bg-transparent text-xs text-inherit focus:outline-none"
@@ -2156,7 +2159,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
       !(!showsTodayIndicator && scheduledYMD <= todayYMD) &&
       !(showTodayMark && scheduledYMD <= todayYMD),
   );
-  const completedShort = formatShortDate(completedLocalDay(task.completedAt), todayYMD);
+  const completedShort = formatShortDate(completedLocalDay(task.completedAt), todayYMD, props.lang);
 
   // The trailing cluster in registry order (surfaces.json `taskRow.trailing`, ADR 0068).
   const trailingItems: Record<string, React.ReactNode> = {
@@ -2302,7 +2305,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
       <>
         {isCancelled && (
           <span className="font-mono-tabular text-[11px] text-[var(--text-secondary)]">
-            {task.dropReason === "faded" ? "Let go" : "Cancelled"}
+            {task.dropReason === "faded" ? registryText("Let go", props.lang) : "Cancelled"}
             {completedShort ? ` · ${completedShort}` : ""}
           </span>
         )}
@@ -2320,10 +2323,10 @@ export function TaskRowItem(props: TaskRowItemProps) {
           >
             <Flag className="h-[11px] w-[11px]" />
             {deadlineIsToday
-              ? "Today"
+              ? registryText("Today", props.lang)
               : membership.deadlineRed
-                ? "Overdue"
-                : formatShortDate(deadlineYMD, todayYMD)}
+                ? registryText("Overdue", props.lang)
+                : formatShortDate(deadlineYMD, todayYMD, props.lang)}
           </span>
         )}
       </>
@@ -2333,7 +2336,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
         {showScheduledDate && (
           <span className="font-mono-tabular inline-flex items-center gap-0.5 text-[11px] text-[var(--text-secondary)]">
             <Calendar className="h-[11px] w-[11px]" />
-            {formatShortDate(scheduledYMD, todayYMD)}
+            {formatShortDate(scheduledYMD, todayYMD, props.lang)}
           </span>
         )}
       </>
@@ -2415,7 +2418,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
           <Star
             className="h-[12px] w-[12px] shrink-0"
             style={{ color: "var(--today-gold)", fill: "var(--today-gold)" }}
-            aria-label="Starred"
+            aria-label={registryText("Starred", props.lang)}
           />
         )}
       </>
@@ -2474,6 +2477,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
               justChecked={justChecked}
               todayMarkColor={showTodayMark ? todayColor : undefined}
               fadedMark={showFadedMark}
+              lang={props.lang}
               onToggle={(e) => {
                 e.stopPropagation();
                 props.onToggleDone();

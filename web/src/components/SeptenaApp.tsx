@@ -3562,10 +3562,10 @@ export function SeptenaApp() {
     if (destination.kind === "area") {
       const area = areaById.get(destination.id);
       return {
-        title: area ? `${area.emoji ? `${area.emoji} ` : ""}${area.title}` : "Area",
+        title: area ? `${area.emoji ? `${area.emoji} ` : ""}${area.title}` : registryText("Area", lang),
         // The emoji shows once, in the page title; copy that names the place uses the bare name.
-        name: area?.title ?? "Area",
-        subtitle: "Area",
+        name: area?.title ?? registryText("Area", lang),
+        subtitle: registryText("Area", lang),
         emptyTitle: GENERIC_EMPTY_STATE.title,
         emptyDetail: GENERIC_EMPTY_STATE.detail,
       };
@@ -3573,9 +3573,9 @@ export function SeptenaApp() {
     const proj = projectById.get(destination.id);
     const parentArea = proj?.area ? areaById.get(proj.area) : null;
     return {
-      title: proj?.title ?? "Project",
-      name: proj?.title ?? "Project",
-      subtitle: parentArea ? parentArea.title : "Project",
+      title: proj?.title ?? registryText("Project", lang),
+      name: proj?.title ?? registryText("Project", lang),
+      subtitle: parentArea ? parentArea.title : registryText("Project", lang),
       emptyTitle: GENERIC_EMPTY_STATE.title,
       emptyDetail: GENERIC_EMPTY_STATE.detail,
     };
@@ -3732,7 +3732,7 @@ export function SeptenaApp() {
     }
     await reorderProjectList(nextTarget);
     if (reparent) {
-      const targetName = targetAreaId ? (areaById.get(targetAreaId)?.title ?? "Area") : "No Area";
+      const targetName = targetAreaId ? (areaById.get(targetAreaId)?.title ?? registryText("Area", lang)) : registryText("No Area", lang);
       showToast(`Moved “${proj.title}” to ${targetName}`);
     }
   };
@@ -3863,7 +3863,7 @@ export function SeptenaApp() {
         setNewContainerTitle("");
       },
       "area.rename": () => {
-        const next = window.prompt("Rename Area", area.title)?.trim();
+        const next = window.prompt(registryText("Rename Area", lang), area.title)?.trim();
         if (next && next !== area.title) void engine.updateArea(area, { title: next });
       },
       "area.changeEmoji": () => {
@@ -3892,7 +3892,7 @@ export function SeptenaApp() {
     };
     const handlers: Partial<Record<keyof typeof ACTIONS_CATALOG.actions, () => void>> = {
       "project.rename": () => {
-        const next = window.prompt("Rename Project", proj.title)?.trim();
+        const next = window.prompt(registryText("Rename Project", lang), proj.title)?.trim();
         if (next && next !== proj.title) void engine.updateProject(proj, { title: next });
       },
       "project.move": () => setMovingProjectId(proj.id),
@@ -4146,7 +4146,7 @@ export function SeptenaApp() {
             items: [
               {
                 kind: "item",
-                label: "Restore",
+                label: registryText("Restore", lang),
                 icon: actionIcon("task.restore"),
                 onSelect: () => {
                   leave.noteGesture([task.id]);
@@ -4156,7 +4156,7 @@ export function SeptenaApp() {
               { kind: "divider" },
               {
                 kind: "item",
-                label: "Delete Permanently",
+                label: registryText("Delete Permanently", lang),
                 icon: actionIcon("task.deletePermanently"),
                 destructive: true,
                 onSelect: () => {
@@ -4218,7 +4218,7 @@ export function SeptenaApp() {
                 onSelect: () => void letGoFaded([task]),
               },
               { kind: "divider" },
-              { kind: "item", label: "Delete", icon: actionIcon("task.delete"), destructive: true, onSelect: () => {
+              { kind: "item", label: registryText("Delete", lang), icon: actionIcon("task.delete"), destructive: true, onSelect: () => {
                 noteInboxGesture([task.id]);
                 void engine.deleteTask(task);
               } },
@@ -5342,7 +5342,7 @@ export function SeptenaApp() {
                           kind: "project",
                           areaId: null,
                           index: looseIdx + 1,
-                          label: "New Project",
+                          label: registryText("New Project", lang),
                         });
                         return;
                       }
@@ -5439,7 +5439,7 @@ export function SeptenaApp() {
                   <div
                     onDragOver={(e) => {
                       e.preventDefault();
-                      setMagicPlusTarget({ kind: "area", index: areaIdx, label: "New Area" });
+                      setMagicPlusTarget({ kind: "area", index: areaIdx, label: registryText("New Area", lang) });
                     }}
                     onDrop={(e) => {
                       e.preventDefault();
@@ -5479,7 +5479,7 @@ export function SeptenaApp() {
                       const rect = e.currentTarget.getBoundingClientRect();
                       const inTopBand = e.clientY - rect.top < rect.height * 0.35;
                       if (inTopBand) {
-                        setMagicPlusTarget({ kind: "area", index: areaIdx, label: "New Area" });
+                        setMagicPlusTarget({ kind: "area", index: areaIdx, label: registryText("New Area", lang) });
                       } else {
                         setMagicPlusTarget({
                           kind: "project",
@@ -5701,7 +5701,7 @@ export function SeptenaApp() {
             <div
               onDragOver={(e) => {
                 e.preventDefault();
-                setMagicPlusTarget({ kind: "area", index: activeAreas.length, label: "New Area" });
+                setMagicPlusTarget({ kind: "area", index: activeAreas.length, label: registryText("New Area", lang) });
               }}
               onDrop={(e) => {
                 e.preventDefault();
@@ -5757,12 +5757,12 @@ export function SeptenaApp() {
               )}
               {creatingKind === "project" && activeAreas.length > 0 && (
                 <select
-                  aria-label="Area"
+                  aria-label={registryText("Area", lang)}
                   value={creatingAreaId ?? ""}
                   onChange={(e) => setCreatingAreaId(e.target.value || null)}
                   className="w-full rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2 py-1 text-[11px] text-[var(--text-secondary)] outline-none"
                 >
-                  <option value="">No Area</option>
+                  <option value="">{registryText("No Area", lang)}</option>
                   {activeAreas.map((a) => (
                     <option key={a.id} value={a.id}>
                       {a.emoji ? `${a.emoji} ` : ""}
@@ -5872,7 +5872,7 @@ export function SeptenaApp() {
                 <SymbolMotion moment="syncActive" active>
                   <RefreshCw className="h-3.5 w-3.5" />
                 </SymbolMotion>
-                <span>Syncing…</span>
+                <span>{registryText("Syncing…", lang)}</span>
               </>
             ) : outboxCount > 0 ? (
               <>
@@ -5882,7 +5882,7 @@ export function SeptenaApp() {
             ) : (
               <>
                 <Wifi className={`h-3.5 w-3.5 ${syncState.liveConnected ? "text-emerald-500" : ""}`} />
-                <span>{syncState.liveConnected ? "Live" : "Synced"}</span>
+                <span>{registryText(syncState.liveConnected ? "Live" : "Synced", lang)}</span>
               </>
             )}
           </span>
@@ -5997,7 +5997,7 @@ export function SeptenaApp() {
               <SymbolMotion moment="magicPlus" value={quickAddOpen} whenTrue>
                 <Plus className="h-3.5 w-3.5" />
               </SymbolMotion>
-              <span className="hidden sm:inline">Quick Add</span>
+              <span className="hidden sm:inline">{registryText("Quick Add", lang)}</span>
             </button>
 
             {destination.kind === "smart" && destination.id === "logbook" && (
@@ -6142,7 +6142,7 @@ export function SeptenaApp() {
                 }`}
               >
                 <PauseCircle className="h-3.5 w-3.5" />
-                {agentsPaused ? "Agents paused" : "Pause all agents"}
+                {agentsPaused ? "Agents paused" : registryText("Pause all agents", lang)}
               </button>
             )}
           </div>
@@ -6645,10 +6645,10 @@ export function SeptenaApp() {
             ) : destination.kind === "smart" && destination.id === "today" ? (
               <div className="space-y-6">
                 {(todayInboxTasks.length > 0 || inboxZeroPhase !== "idle") && (
-                  <section aria-label="Inbox">
+                  <section aria-label={registryText("Inbox", lang)}>
                     {renderSectionHeader({
                       leading: <InboxZeroIcon phase={inboxZeroPhase} />,
-                      title: "Inbox",
+                      title: registryText("Inbox", lang),
                       count: inboxCollapsed ? todayInboxTasks.length : undefined,
                       collapse: {
                         expanded: !inboxCollapsed,
@@ -6664,7 +6664,7 @@ export function SeptenaApp() {
                 )}
 
                 {todayCommittedTasks.length > 0 && (
-                  <section aria-label="Today" className="space-y-5">
+                  <section aria-label={registryText("Today", lang)} className="space-y-5">
                     {todayInboxTasks.length > 0 && !todayListGroups && (
                       renderSectionHeader({
                         leading: (
@@ -6672,7 +6672,7 @@ export function SeptenaApp() {
                             <Sun className="h-4 w-4" style={{ color: todayIconColor }} />
                           </SymbolMotion>
                         ),
-                        title: "Today",
+                        title: registryText("Today", lang),
                       })
                     )}
 
@@ -7144,7 +7144,7 @@ export function SeptenaApp() {
                   undoStack.dismissToast();
                 }}
                 className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                aria-label="Dismiss"
+                aria-label={registryText("Dismiss", lang)}
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -7196,6 +7196,7 @@ export function SeptenaApp() {
       <TaskPageDrawer
         open={Boolean(taskPageItem)}
         itemProps={taskPageItem ? buildTaskRowProps(taskPageItem) : null}
+        language={prefs.language}
         onClose={() => setTaskPageId(null)}
       />
 

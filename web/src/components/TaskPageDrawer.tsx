@@ -3,10 +3,12 @@
 import { X } from "lucide-react";
 import { TaskDetailEditor, type TaskRowItemProps } from "./TaskRowItem";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
+import { registryText } from "@/lib/generated/registries";
 
 interface TaskPageDrawerProps {
   open: boolean;
   itemProps: TaskRowItemProps | null;
+  language: string;
   onClose: () => void;
 }
 
@@ -15,7 +17,7 @@ interface TaskPageDrawerProps {
  * alongside the list. TaskDetailEditor renders the page depth of `taskPage.blocks`
  * (src/lib/taskPage.ts), so the order is the registry's.
  */
-export function TaskPageDrawer({ open, itemProps, onClose }: TaskPageDrawerProps) {
+export function TaskPageDrawer({ open, itemProps, language, onClose }: TaskPageDrawerProps) {
   useEscapeToClose(open, onClose);
 
   if (!open || !itemProps) return null;
@@ -28,7 +30,7 @@ export function TaskPageDrawer({ open, itemProps, onClose }: TaskPageDrawerProps
       >
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
           <div className="flex items-center gap-2 text-xs font-semibold tracking-wide text-[var(--text-secondary)] uppercase">
-            <span>Task</span>
+            <span>{registryText("Task", language)}</span>
             {itemProps.containerLabel && (
               <>
                 <span>·</span>
