@@ -36,3 +36,9 @@ jobs:
 
       - name: Run design-system & cross-platform lint
         run: ./scripts/lint-design.sh
+
+      # #1225: fails on a new English literal in a web or Windows component
+      # (beyond scripts/english-copy-baseline.json). Remove `--strict` to
+      # report only; a baseline entry leaves when its text moves to the registry.
+      - name: Lint English copy in web and Windows components
+        run: python3 scripts/lint-english-copy.py --strict

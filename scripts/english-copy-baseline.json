@@ -1,0 +1,290 @@
+{
+  "description": "English copy hits that exist today (scripts/lint-english-copy.py). `--strict` fails only on a hit beyond this list. Each entry leaves when its text moves into the registry; regenerate with --write-baseline.",
+  "entries": [
+    {
+      "file": "web/src/components/KeyboardShortcutsModal.tsx",
+      "literal": "Close keyboard shortcuts",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/QuickAddModal.tsx",
+      "literal": "Close quick add",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/QuickAddModal.tsx",
+      "literal": "Inbox (top of Today)",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/QuickAddModal.tsx",
+      "literal": "New task title",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/QuickAddModal.tsx",
+      "literal": "Quick Add",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/QuickAddModal.tsx",
+      "literal": "Reference link",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "All agents are paused. Connected agents cannot claim or edit tasks.",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Click for New Project (or drag onto an Area or gap for New Area / Project)",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Close sidebar",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Delete this section? Its tasks stay in the project.",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Delete this task permanently? You can’t undo this.",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Dismiss navigation",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Empty Trash",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Keyboard Shortcuts (⌘⇧/)",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Logged items",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Logged today",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Open navigation",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Plan preview preset",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Preview:",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Quick Add (⌘I)",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Section heading title…",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Settings (⌘,)",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Show / Hide Sidebar (⌃⌘S)",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SeptenaApp.tsx",
+      "literal": "Write context, decisions, or goals for this list…",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SettingsModal.tsx",
+      "literal": "Agent skill brief (skill.md)",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SettingsModal.tsx",
+      "literal": "Allow notifications",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SettingsModal.tsx",
+      "literal": "Choose file",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SettingsModal.tsx",
+      "literal": "Close settings",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SettingsModal.tsx",
+      "literal": "Intensity",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SettingsModal.tsx",
+      "literal": "No sync issues.",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SettingsModal.tsx",
+      "literal": "Sign out",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/SettingsModal.tsx",
+      "literal": "Sign out and clear local browser data",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskPageDrawer.tsx",
+      "literal": "Close task page",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "Add checklist item…",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "After completion",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "Cancel task",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "Clear reminder",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "Has notes",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "Inbox (unfiled)",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "Let go",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "Loading history…",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "No recorded history.",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "No repeat",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "On Today",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "On scheduled date",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "Open Task Page (⌘⌥I)",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "Reminder set",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "Remove checklist item",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "Remove reference",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "Repeat schedule",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "Repeating task",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "Send back",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "Send back…",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "Task title",
+      "count": 1
+    },
+    {
+      "file": "web/src/components/TaskRowItem.tsx",
+      "literal": "Write a note or reply in this thread…",
+      "count": 1
+    },
+    {
+      "file": "windows/src/main/kotlin/app/septena/windows/Main.kt",
+      "literal": "Septena Spike",
+      "count": 1
+    },
+    {
+      "file": "windows/src/main/kotlin/app/septena/windows/Main.kt",
+      "literal": "Sync",
+      "count": 1
+    }
+  ]
+}

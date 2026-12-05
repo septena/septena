@@ -659,6 +659,15 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   requires an address carries `septena-lint:allow contact-email` with the
   reason. Enforced by `scripts/lint-contact-email.sh` (run from
   `lint-design.sh`, so CI fails on a new address).
+- **No new English literal in web or Windows components (#1225, #947).**
+  Text people read in `web/src/components` and `windows/src` comes from
+  `registryText(...)` or `localized(...)`. `scripts/lint-english-copy.py`
+  fails on a new capitalized literal in JSX text, `aria-label`,
+  `placeholder`, `title`, toast and confirm calls, and Kotlin `Text(...)`.
+  Existing hits sit in `scripts/english-copy-baseline.json` and leave when
+  moved to the registry (`--write-baseline` after a fix). A false hit goes in
+  `scripts/english-copy-allowlist.json` with a reason. CI runs it in
+  `parity.yml`.
 - **Never name platforms in copy (mz, 2026-11-26).** Every platform
   (iPhone, iPad, Mac, Windows, web, Android, Watch) gets every feature: the
   paywall, MCP and agents, sharing, accounts. Copy, registry strings, skill
