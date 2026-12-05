@@ -2533,7 +2533,7 @@
         "tags": [
           "auth"
         ],
-        "summary": "Make a separate session for a companion device.",
+        "summary": "Make a separate session for a companion device. `kind: \"widgets\"` marks it as this device's widgets: Devices & Access lists it under this device, and it ends when this device signs out.",
         "security": [
           {
             "appSession": []
@@ -2544,6 +2544,25 @@
             "$ref": "#/components/parameters/ErrorFormat"
           }
         ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "widgets"
+                    ]
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "A session.",
@@ -2551,6 +2570,16 @@
               "application/json": {
                 "schema": {
                   "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is not valid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
                 }
               }
             }
@@ -8037,7 +8066,7 @@
         "tags": [
           "account"
         ],
-        "summary": "The devices, agent connections and keys that can reach the account.",
+        "summary": "The devices, agent connections and keys that can reach the account. One row per device: a device's widget sessions are in its `widgets` list.",
         "security": [
           {
             "appSession": []
@@ -8088,7 +8117,7 @@
         "tags": [
           "account"
         ],
-        "summary": "Sign out another device.",
+        "summary": "Sign out another device, or one device's widgets (a sid from a `widgets` list). Signing out a device also signs out its widgets.",
         "security": [
           {
             "appSession": []

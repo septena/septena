@@ -83,7 +83,7 @@ import { StatBook } from "./stats.js";
 import type { StatClock, StatRow, StatTask } from "../core/index.js";
 import type { BetaUsage } from "./betaInvites.js";
 import { defaultAvatar, type StoredAvatar } from "./avatar.js";
-import { AGENT_KEY_CLIENT, AGENT_KEY_CLIENT_NAME, AGENT_KEY_EXPIRES_AT, SESSION_HEADER, SessionBook, type RenewResult, type SessionGrant } from "./sessions.js";
+import { AGENT_KEY_CLIENT, AGENT_KEY_CLIENT_NAME, AGENT_KEY_EXPIRES_AT, SESSION_HEADER, SessionBook, isWidgetClient, type CompanionKind, type RenewResult, type SessionGrant } from "./sessions.js";
 
 /// Task fields only the app writes (docs/TASK_FADE_SPEC.md §3): the fade
 /// clock and its outcome. An agent cannot keep a task alive by touching it.
@@ -179,8 +179,19 @@ export function appearanceFromSettings(read: (key: string) => unknown): Appearan
 }
 
 /// `GET /v1/access`: every place the account is signed in.
+/// A widget session, listed under the device that minted it (#1119). Sign it
+/// out alone with `DELETE /v1/access/devices/:sid`.
+export interface AccessWidgetSession {
+  sid: string;
+  client: string | null;
+  firstSeen: number;
+  lastSeen: number;
+}
+
 export interface AccessSummary {
-  devices: { sid: string; client: string | null; firstSeen: number; lastSeen: number; current: boolean; syncing: boolean; companion?: boolean }[];
+  /// One row per device. A widget session is never a row of its own while
+  /// the device that minted it is listed: it is in that row's `widgets`.
+  devices: { sid: string; client: string | null; firstSeen: number; lastSeen: number; current: boolean; syncing: boolean; companion?: boolean; widgets: AccessWidgetSession[] }[];
   /// The plan's syncing device cap (`null` = all devices sync).
   deviceLimit: number | null;
   /// The agents: one row per connected app (an MCP token family). `name` is
@@ -3353,8 +3364,19 @@ export class TaskStore extends DurableObject<Env> {
 
   // ---- sessions (refresh tokens, stored hashed; src/store/sessions.ts) ----
 
-  createSession(hash: string, expiresAt: number, sid: string, grant: SessionGrant | null = null): void {
-    this.sessions.create(hash, expiresAt, sid, grant);
+  /// `companionOf`: the session that minted this one through
+  /// `POST /v1/auth/device` (#1119). Its widget sessions list and end with it.
+  createSession(
+    hash: string,
+    expiresAt: number,
+    sid: string,
+    grant: SessionGrant | null = null,
+    companionOf: { parentSid: string; kind: CompanionKind | null } | null = null,
+  ): void {
+    this.ctx.storage.transactionSync(() => {
+      this.sessions.create(hash, expiresAt, sid, grant);
+      if (companionOf && companionOf.parentSid !== sid) this.sessions.setParent(sid, companionOf.parentSid, companionOf.kind);
+    });
   }
 
   sessionIdFor(hash: string): string | null {
@@ -3477,8 +3499,10 @@ export class TaskStore extends DurableObject<Env> {
   }
 
   /// Ends one session at once: its tokens, its device or agent row, its push
-  /// tokens and its open sockets. Returns its refresh hashes.
+  /// tokens and its open sockets, and the widget sessions it minted (#1119).
+  /// Returns its refresh hashes (the widget sessions' included).
   endSession(sid: string): string[] {
+    const widgets = this.sessions.widgetChildrenOf(sid);
     const hashes = this.ctx.storage.transactionSync(() => {
       const ended = this.sessions.end(sid);
       this.sql.exec("DELETE FROM devices WHERE sid = ?", sid);
@@ -3490,6 +3514,7 @@ export class TaskStore extends DurableObject<Env> {
     for (const ws of this.ctx.getWebSockets(sessionTag(sid))) {
       try { ws.close(1008, "signed out"); } catch { /* already closed */ }
     }
+    for (const child of widgets) if (child !== sid) hashes.push(...this.endSession(child));
     return hashes;
   }
 
@@ -3790,10 +3815,29 @@ export class TaskStore extends DurableObject<Env> {
     const connections = this.sql.exec<{ familyId: string; name: string; clientName: string; scope: string; createdAt: number; lastUsed: number }>(
       "SELECT familyId, COALESCE(label, clientName) AS name, clientName, scope, createdAt, lastUsed FROM connections WHERE lastUsed > ? OR clientId = ? ORDER BY lastUsed DESC", now - CONNECTION_TTL_MS, AGENT_KEY_CLIENT,
     ).toArray();
+    // A widget session sits under the device that minted it (#1119), not in
+    // its own row. With its parent not in the list, it keeps its own row, so
+    // it can still be signed out.
+    const links = this.sessions.parents();
+    const listed = new Set(devices.map((d) => d.sid));
+    const parentOf = (d: { sid: string; client: string | null }): string | null => {
+      const link = links.get(d.sid);
+      if (!link || !listed.has(link.parentSid) || link.parentSid === d.sid) return null;
+      return link.kind === "widgets" || isWidgetClient(d.client) ? link.parentSid : null;
+    };
+    const widgets = new Map<string, AccessWidgetSession[]>();
+    for (const d of devices) {
+      const parent = parentOf(d);
+      if (parent === null) continue;
+      const list = widgets.get(parent) ?? [];
+      list.push({ sid: d.sid, client: d.client, firstSeen: firstSeen.get(d.sid) ?? d.lastSeen, lastSeen: d.lastSeen });
+      widgets.set(parent, list);
+    }
     return {
-      devices: devices.map((d) => ({
+      devices: devices.filter((d) => parentOf(d) === null).map((d) => ({
         sid: d.sid, client: d.client, firstSeen: firstSeen.get(d.sid) ?? d.lastSeen, lastSeen: d.lastSeen,
         current: d.sid === currentSid, syncing: d.syncing, companion: d.companion,
+        widgets: widgets.get(d.sid) ?? [],
       })),
       deviceLimit: cap,
       connections: connections.map((r) => ({ id: r.familyId, name: r.name, clientName: r.clientName, scope: r.scope, createdAt: r.createdAt, lastUsed: r.lastUsed })),

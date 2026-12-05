@@ -880,10 +880,35 @@ api.post("/pair/inspect", async (c) => {
 /// rotate, so two devices can never share one: each would sign the other out.
 /// The first token lives 7 days, and each renewal gives a full one.
 /// The new session is a sibling, revocable on its own through /auth/signout.
+/// The store records the calling session as its parent (#1119). A widget
+/// session (`kind: "widgets"`, or a client named `*-widgets`) lists under
+/// that device in Devices & Access and ends when it ends. An empty body (the
+/// watch, apps from before #1119) is accepted.
+export const zDeviceSessionBody = z.object({
+  kind: z.enum(["widgets"]).optional(),
+}).strict();
+
 api.post("/auth/device", async (c) => {
   const userId = c.get("userId");
-  logEvent("api_device_session", { by: c.get("actor") });
-  return c.json(await issueSession(c.env, userId, HANDOFF_TTL_S));
+  const raw = await c.req.text();
+  let input: unknown = {};
+  if (raw.trim() !== "") {
+    try {
+      input = JSON.parse(raw);
+    } catch {
+      return c.json({ error: "invalid_json" }, 400);
+    }
+  }
+  const body = zDeviceSessionBody.safeParse(input);
+  if (!body.success) return c.json({ error: "invalid_request", issues: body.error.issues.slice(0, 20) }, 400);
+  const parentSid = c.get("sid");
+  logEvent("api_device_session", { by: c.get("actor"), kind: body.data.kind ?? null });
+  return c.json(await issueSession(
+    c.env,
+    userId,
+    HANDOFF_TTL_S,
+    parentSid ? { parentSid, kind: body.data.kind ?? null } : null,
+  ));
 });
 
 // ---- Sign-in methods management (ADR 0047 decision 6, #171, #643) ----

@@ -80,8 +80,18 @@ SwiftUI `invalidatableContent()`. Nothing here needs Xcode 27.
   (`TaskBackendClient.mintDeviceSession`), after sign-in, and again when the
   stored one is missing or refused with `invalid_grant`.
 - Client name (`X-Septena-Client`): `septask-ios-widgets`, `septask-mac-widgets`,
-  `septask-watch-widgets`. Devices & Access lists it as "<device> widgets"
-  *(default)*.
+  `septask-watch-widgets`.
+- The mint sends `{"kind": "widgets"}`. The backend records the calling
+  session as the parent (#1119, mz 2026-12-01). A session minted with an
+  empty body (apps from before #1119) counts as widgets when its client name
+  ends in `-widgets`.
+- Devices & Access shows no row of its own for it. `GET /v1/access` lists it
+  in the parent device's `widgets` list, and the device row shows "Widgets"
+  as a part of that device, with its own Sign out
+  (`DELETE /v1/access/devices/:sid` with the widget sid). Signing out the
+  device (from another device, or `POST /v1/auth/signout`) also ends its
+  widget sessions. A widget session whose parent is no longer listed keeps a
+  row of its own, so it can still be signed out.
 - The refresh token goes into a Keychain item, account
   `com.septena.widget.refreshToken`, access group = the app group
   (`group.com.septena.cloud`), device-only (`synchronizable: false`). Only the
@@ -517,7 +527,7 @@ the Mac scheme and CI.
 
 | Question | Default |
 |---|---|
-| Widget session in Devices & Access | Own row, "<device> widgets" *(default)* |
+| Widget session in Devices & Access | No own row: "Widgets" inside the row of the device that minted it; ending the device ends its widgets (mz, 2026-12-01, #1119) |
 | Write time limit in the extension | 8 s, then queue *(default)* |
 | Queue entry lifetime | 7 days *(default)* |
 | Push coalescing | 30 s per account *(default)* |

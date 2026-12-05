@@ -40,6 +40,12 @@ export interface SessionGrant {
   timeZone?: string;
 }
 
+/// What a companion session is for, as the minting app says (#1119).
+export type CompanionKind = "widgets";
+
+/// A client name a widget extension sends (`septask-ios-widgets`, …).
+export const isWidgetClient = (client: string | null | undefined): boolean => !!client && client.endsWith("-widgets");
+
 export type RenewResult =
   | { ok: true; grant: SessionGrant | null }
   | { ok: false; reason: "not_found" | "expired" | "reused" | "client_mismatch" };
@@ -82,10 +88,41 @@ export class SessionBook {
     }
     this.sql.exec("CREATE INDEX IF NOT EXISTS sessions_sid ON sessions(sid)");
     this.sql.exec("CREATE TABLE IF NOT EXISTS ended_sessions (sid TEXT PRIMARY KEY, at INTEGER NOT NULL)");
+    // A companion session (`POST /v1/auth/device`) and the session that
+    // minted it (#1119). `kind` is "widgets" when the minting app said so,
+    // else null (the watch, or an app from before #1119). Additive: a new
+    // table, made on the next object start.
+    this.sql.exec("CREATE TABLE IF NOT EXISTS session_parents (sid TEXT PRIMARY KEY, parentSid TEXT NOT NULL, kind TEXT, createdAt INTEGER NOT NULL)");
+    this.sql.exec("CREATE INDEX IF NOT EXISTS session_parents_parent ON session_parents(parentSid)");
   }
 
   create(hash: string, expiresAt: number, sid: string, grant: SessionGrant | null = null, now = Date.now()): void {
     this.insert(hash, sid, null, expiresAt, grant ? JSON.stringify(grant) : null, now);
+  }
+
+  /// Records that `parentSid` minted the companion session `sid`.
+  setParent(sid: string, parentSid: string, kind: CompanionKind | null, now = Date.now()): void {
+    this.sql.exec(
+      "INSERT INTO session_parents (sid, parentSid, kind, createdAt) VALUES (?, ?, ?, ?) ON CONFLICT(sid) DO NOTHING",
+      sid, parentSid, kind, now,
+    );
+  }
+
+  /// The widget sessions `parentSid` minted: marked "widgets" at mint, or a
+  /// session whose device named itself as widgets (`*-widgets`).
+  widgetChildrenOf(parentSid: string): string[] {
+    return this.sql.exec<{ sid: string }>(
+      `SELECT p.sid FROM session_parents p LEFT JOIN devices d ON d.sid = p.sid
+       WHERE p.parentSid = ? AND (p.kind = 'widgets' OR d.client LIKE '%-widgets')`,
+      parentSid,
+    ).toArray().map((r) => r.sid);
+  }
+
+  /// Every companion link: child sid to parent sid and kind.
+  parents(): Map<string, { parentSid: string; kind: CompanionKind | null }> {
+    return new Map(this.sql.exec<{ sid: string; parentSid: string; kind: CompanionKind | null }>(
+      "SELECT sid, parentSid, kind FROM session_parents",
+    ).toArray().map((r) => [r.sid, { parentSid: r.parentSid, kind: r.kind }]));
   }
 
   /// The session id of a refresh token from before ids rode in the token. A
@@ -169,6 +206,7 @@ export class SessionBook {
     this.sql.exec("INSERT INTO ended_sessions (sid, at) VALUES (?, ?) ON CONFLICT(sid) DO UPDATE SET at = excluded.at", sid, now);
     const hashes = this.sql.exec<{ hash: string }>("SELECT hash FROM sessions WHERE sid = ?", sid).toArray().map((r) => r.hash);
     this.sql.exec("DELETE FROM sessions WHERE sid = ?", sid);
+    this.sql.exec("DELETE FROM session_parents WHERE sid = ?", sid);
     return hashes;
   }
 
@@ -177,6 +215,9 @@ export class SessionBook {
     // A lone retired first row is no session.
     this.sql.exec("DELETE FROM sessions WHERE retiredAt IS NOT NULL AND sid NOT IN (SELECT sid FROM sessions WHERE retiredAt IS NULL AND sid IS NOT NULL)");
     this.sql.exec("DELETE FROM ended_sessions WHERE at < ?", now - ENDED_TTL_MS);
+    // A link outlives neither side. A child whose parent is gone shows as its
+    // own row again.
+    this.sql.exec("DELETE FROM session_parents WHERE sid NOT IN (SELECT sid FROM sessions WHERE sid IS NOT NULL) OR parentSid NOT IN (SELECT sid FROM sessions WHERE sid IS NOT NULL)");
   }
 
   /// First use of a token: everything else in the session retires, except a
