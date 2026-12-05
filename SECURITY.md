@@ -10,7 +10,22 @@ issue.
 (GitHub private vulnerability reporting). Only the maintainer sees the report.
 
 Include enough to reproduce: the affected file or flow, the steps, and the
-impact. I'll acknowledge within a few days and keep you posted on the fix.
+impact. You get a first reply within one week. After that I keep you posted on the fix.
+
+## Scope
+
+In scope:
+
+- The Septena apps.
+- `api.septena.app`.
+- The MCP connector.
+- `septena.app`.
+
+Out of scope:
+
+- Social engineering.
+- Denial of service.
+- Third-party services.
 
 Please hold off on public disclosure until a fix has shipped. Thanks for helping
 keep Septena and its users safe.
