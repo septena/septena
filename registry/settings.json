@@ -1671,6 +1671,26 @@
       {
         "id": "todoistTokenLink",
         "label": "Open Todoist integrations"
+      },
+      {
+        "id": "betaLabel",
+        "label": "Beta"
+      },
+      {
+        "id": "microsoftAccountHeader",
+        "label": "Microsoft account"
+      },
+      {
+        "id": "microsoftSignIn",
+        "label": "Sign in with Microsoft"
+      },
+      {
+        "id": "microsoftHelp",
+        "label": "Septena asks Microsoft for read-only access to your tasks, reads them once, then forgets the sign-in. Microsoft To Do stays as it is."
+      },
+      {
+        "id": "microsoftNotConfigured",
+        "label": "Microsoft sign-in is not set up in this build, so Septena cannot read Microsoft To Do yet."
       }
     ],
     "reminders_inbox": [

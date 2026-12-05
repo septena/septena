@@ -346,11 +346,3 @@ private extension Dictionary where Key == String, Value == ImportJSON {
     }
   }
 }
-
-extension ImportJSON {
-  var stringValue: String? { if case .string(let v) = self { v } else { nil } }
-  var numberValue: Double? { if case .number(let v) = self { v } else { nil } }
-  var boolValue: Bool? { if case .bool(let v) = self { v } else { nil } }
-  var arrayValue: [ImportJSON]? { if case .array(let v) = self { v } else { nil } }
-  var objectValue: [String: ImportJSON]? { if case .object(let v) = self { v } else { nil } }
-}
