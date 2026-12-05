@@ -1570,6 +1570,8 @@ final class KitPillButton: NSButton {
     font = SeptaskKitTheme.chip
     focusRingType = .exterior
     translatesAutoresizingMaskIntoConstraints = false
+    setContentHuggingPriority(.required, for: .horizontal)
+    setContentCompressionResistancePriority(.required, for: .horizontal)
     wantsLayer = true
     layer?.masksToBounds = false
     glass.style = .regular
@@ -1578,8 +1580,11 @@ final class KitPillButton: NSButton {
     iconView.imageScaling = .scaleNone
     iconView.isHidden = true
     addSubview(iconView, positioned: .above, relativeTo: glass)
+    labelView.font = SeptaskKitTheme.chip
     labelView.lineBreakMode = .byTruncatingTail
+    labelView.usesSingleLineMode = true
     labelView.maximumNumberOfLines = 1
+    labelView.cell?.truncatesLastVisibleLine = true
     labelView.isEditable = false
     labelView.isSelectable = false
     labelView.drawsBackground = false
@@ -1600,10 +1605,27 @@ final class KitPillButton: NSButton {
 
   required init?(coder: NSCoder) { fatalError("KitPillButton is code-only") }
 
+  private static let unconstrainedSize = NSSize(
+    width: CGFloat.greatestFiniteMagnitude,
+    height: CGFloat.greatestFiniteMagnitude
+  )
+
+  /// Alignment-rect dimensions for `labelView`. `intrinsicContentSize` strips
+  /// `alignmentRectInsets` while manual `frame` assignment uses full cell
+  /// bounds, so `layoutLabel()` converts back with `frame(forAlignmentRect:)`.
+  private func labelAlignmentSize() -> NSSize {
+    let fits = labelView.sizeThatFits(Self.unconstrainedSize)
+    let insets = labelView.alignmentRectInsets
+    return NSSize(
+      width: max(0, ceil(fits.width - insets.left - insets.right)),
+      height: ceil(fits.height)
+    )
+  }
+
   override var intrinsicContentSize: NSSize {
-    let text = attributedTitle.size()
-    let iconWidth = icon.map { $0.size.width + Self.iconGap } ?? 0
-    let width = ceil(text.width + iconWidth) + Self.horizontalPadding * 2
+    let textWidth = labelAlignmentSize().width
+    let iconWidth = icon.map { ceil($0.size.width) + Self.iconGap } ?? 0
+    let width = textWidth + iconWidth + Self.horizontalPadding * 2
     if attribute != nil {
       return NSSize(width: min(width, Self.maxAttributeWidth), height: Self.attributeHeight)
     }
@@ -1614,8 +1636,10 @@ final class KitPillButton: NSButton {
     super.layout()
     keepGlassAtBack()
     if let size = icon?.size {
-      iconView.frame = NSRect(x: Self.horizontalPadding, y: ((bounds.height - size.height) / 2).rounded(),
-                              width: size.width, height: size.height)
+      let iconWidth = ceil(size.width)
+      let iconHeight = ceil(size.height)
+      iconView.frame = NSRect(x: Self.horizontalPadding, y: ((bounds.height - iconHeight) / 2).rounded(),
+                              width: iconWidth, height: iconHeight)
     }
     layoutLabel()
     applyCapsule()
@@ -1624,12 +1648,13 @@ final class KitPillButton: NSButton {
   /// The label in the title rect: after the icon, or centered in a text-only
   /// stadium.
   private func layoutLabel() {
-    let height = ceil(labelView.intrinsicContentSize.height)
-    let x = Self.horizontalPadding + (icon.map { $0.size.width + Self.iconGap } ?? 0)
+    let height = labelAlignmentSize().height
+    let x = Self.horizontalPadding + (icon.map { ceil($0.size.width) + Self.iconGap } ?? 0)
     let width = max(0, bounds.width - Self.horizontalPadding - x)
+    let alignmentRect = NSRect(x: x, y: ((bounds.height - height) / 2).rounded(),
+                               width: width, height: height)
     labelView.alignment = icon == nil ? .center : .natural
-    labelView.frame = NSRect(x: x, y: ((bounds.height - height) / 2).rounded(),
-                             width: width, height: height)
+    labelView.frame = labelView.frame(forAlignmentRect: alignmentRect)
   }
 
   /// AppKit makes the button's title view after `init` and can put it at the
@@ -1668,14 +1693,18 @@ final class KitPillButton: NSButton {
       ])
     labelView.attributedStringValue = attributedTitle
     needsLayout = true
-    contentTintColor = isOn ? SeptaskKitTheme.inkPrimary : SeptaskKitTheme.inkSecondary
+    contentTintColor = ink
+    let oldIconSize = icon?.size
     // A pill that is on draws its filled symbol (DesignSpec: on = filled),
     // unless a dynamic icon override (such as an area emoji or project ring)
     // supplies the pill's leading glyph.
     if let iconProvider {
-      icon = iconProvider(contentTintColor ?? .labelColor)
+      icon = iconProvider(ink)
     } else if let attribute {
-      icon = symbolImage(attribute.sfSymbol(on: isOn), ink: contentTintColor ?? .labelColor)
+      icon = symbolImage(attribute.sfSymbol(on: isOn), ink: ink)
+    }
+    if icon?.size != oldIconSize {
+      invalidateIntrinsicContentSize()
     }
     isRestyling = false
     applyCapsule()
@@ -2628,6 +2657,8 @@ private final class KitAttachmentChipView: NSView {
   init(filename: String, sizeText: String, hasLocalFile: Bool) {
     super.init(frame: .zero)
     translatesAutoresizingMaskIntoConstraints = false
+    setContentHuggingPriority(.required, for: .horizontal)
+    setContentCompressionResistancePriority(.required, for: .horizontal)
     wantsLayer = true
     layer?.cornerRadius = 6
     layer?.borderWidth = 0.75
