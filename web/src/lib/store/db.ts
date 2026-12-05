@@ -88,6 +88,12 @@ export function coalesceOutboxOp(existing: OutboxOp[], incoming: OutboxOp): Outb
     return filtered;
   }
 
+  // A restore takes back a delete the backend has not seen yet (ADR 0084).
+  if (incoming.restore) {
+    const pending = next.findIndex((o) => o.op === "delete" && o.entity === incoming.entity && o.id === incoming.id);
+    if (pending !== -1) next.splice(pending, 1);
+  }
+
   // Upsert: merge into the latest pending upsert for the same entity+id (preserving its clientOpId).
   const idx = next.findIndex(
     (o) => o.op === "upsert" && o.entity === incoming.entity && o.id === incoming.id,
@@ -98,6 +104,7 @@ export function coalesceOutboxOp(existing: OutboxOp[], incoming: OutboxOp): Outb
       next[idx] = {
         ...prev,
         fields: mergeUpsertFields(prev.fields, incoming.fields),
+        ...(prev.restore || incoming.restore ? { restore: true as const } : {}),
         queuedAt: incoming.queuedAt,
       };
       return next;

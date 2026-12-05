@@ -1009,7 +1009,12 @@ class TaskMutator(
         if (existing.deletedAt == null) return null
         val restored = existing.copy(deletedAt = null)
         RegistryValidator.requireValidUpsert(RegistryEntityNames.TASK, id, restored.fields, insert = false)
-        store.writeLocalAndEnqueue(restored.asSyncRecord(), restored.toUpsert(ids.nextClientOpId()))
+        // Marked as a restore: when the delete already reached the backend, it
+        // revives the row for this write only (ADR 0084).
+        store.writeLocalAndEnqueue(
+            restored.asSyncRecord(),
+            restored.toUpsert(ids.nextClientOpId()).copy(restore = true),
+        )
         return restored
     }
 

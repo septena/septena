@@ -381,6 +381,7 @@ The table comes from `backend/src/errors.ts`, the one table of codes. A code wit
 | `human_only:assignee` | no | Only the user takes a task back from you. Ask in the conversation, or hand it over with "needs_verify". |
 | `human_only:stoppedAt` | no | Only the user stops or resumes agent work on a task. |
 | `human_only:agentsPaused` | no | Only the user pauses or unpauses agents. |
+| `human_only:restore` | no | Only the user brings a task back from Recently Deleted. |
 | `human_only_do` | no | Only the user starts, changes or ends a Do. |
 | `stale` | no | The notes changed since you read them. Read `current`, then write again on top of it with its noteRev as baseNoteRev. |
 | `brief_is_users` | no | The text above `## Log` is the user's brief. Append a dated entry under `## Log`, or propose a new brief for the user to accept. |

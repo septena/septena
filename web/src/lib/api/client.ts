@@ -548,7 +548,10 @@ export class SeptenaApiClient {
       if (o.op === "appendTurn") {
         return { clientOpId: o.clientOpId, op: "appendTurn", taskId: o.taskId, turn: o.turn };
       }
-      return { clientOpId: o.clientOpId, op: "upsert", entity: o.entity, id: o.id, fields: o.fields };
+      return {
+        clientOpId: o.clientOpId, op: "upsert", entity: o.entity, id: o.id, fields: o.fields,
+        ...(o.restore ? { restore: true } : {}),
+      };
     });
     const res = await this.authedFetch("/v1/sync/push", {
       method: "POST",

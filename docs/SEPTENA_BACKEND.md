@@ -268,7 +268,10 @@ changed fields, so concurrent edits to different fields of one task both
 survive. Concurrent edits to the same field: the later arrival at the DO
 wins. Turns never conflict (§5.3). **A deleted row stays deleted:** an update
 that arrives after the delete is dropped, and the DO writes it to `changes`
-with op `dropped` so the edit is still on record.
+with op `dropped` so the edit is still on record. One write is the exception: a
+task upsert with `restore: true` from a person (undo, or Restore in
+Recently Deleted) revives the row and the rows its delete took along, then
+applies its fields (ADR 0084). An agent cannot send it.
 
 **Area and project deletes cascade on the client, not on the server
 (2026-11-20).** The device that deletes an area or project first soft-deletes
@@ -484,7 +487,7 @@ tasks through CloudKit.
 | Domain | Stay on `septena.app`: keep `mcp.septena.app`, add `api.septena.app`. The live connector does not change. |
 | Sign-in in Septena Life | Septena Life asks for Sign in with Apple at first launch, for every user. |
 | Attachment limits | 25 MB per file, 2 GB per user (§10). |
-| Delete vs. late update | A deleted task stays deleted; the late edit is dropped and logged (§6.4). |
+| Delete vs. late update | A deleted task stays deleted; the late edit is dropped and logged (§6.4). A restore (`restore: true`, people only) revives it (ADR 0084). |
 | Area / project delete (2026-11-20) | Its tasks go to Recently Deleted, never to the Inbox; the deleting client cascades, the server does not (§6.4). One undo step restores everything. |
 | Manual order (2026-11-19) | Today has its own order (`todayPosition`), separate from the home list's `position`, as in Things. The backend column is live; the apps adopt it at cutover. |
 | Things-grade pass | Separate work. Needs mz's list of pains. Not part of this spec. |

@@ -21,6 +21,9 @@ const upsertOps = ENTITY_NAMES.filter((name) => name !== "setting").map((name) =
     id: zId,
     fields: z.object(pushableFields(ENTITIES[name])).partial().strict(),
     ...(hasNotes(name) ? { base: zBase.optional() } : {}),
+    // The person brings a task back from Recently Deleted (undo or Restore,
+    // ADR 0084). Only a task upsert carries it.
+    ...(name === "task" ? { restore: z.literal(true).optional() } : {}),
   }).strict(),
 );
 
@@ -96,6 +99,9 @@ export type Op =
       /// only server-side callers (the MCP connector) set it.
       baseNoteRev?: number;
       base?: { notes: string | null };
+      /// A task upsert that brings the task back from Recently Deleted
+      /// (ADR 0084). People only: an agent write with it is refused.
+      restore?: true;
     }
   | { clientOpId: string; op: "delete"; entity: Exclude<EntityName, "convo" | "setting">; id: string }
   | { clientOpId: string; op: "appendTurn"; taskId: string; turn: Turn };

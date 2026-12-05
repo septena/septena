@@ -691,10 +691,12 @@ final class TaskSyncEngine {
       if shadow?.gone == true { shadow?.gone = false }
     }
     if (wasDeleted || shadow?.gone == true) && !cancelledDelete {
-      // The delete reached the backend (or came from it). Send the row; the
-      // backend answers `dropped`, and `handleDropped` puts the row back in
-      // Recently Deleted and reports it. Deleted stays deleted (§6.4).
+      // The delete reached the backend (or came from it), and the person
+      // brought the task back here (undo or Restore). Send the whole row
+      // marked as a restore: the backend revives the row for it and drops
+      // every other write to a deleted row (ADR 0084, §6.4).
       patch = mapped
+      patch[Self.restoreKey] = .bool(true)
     } else {
       for (k, v) in mapped where !(old[k] ?? .null).isCanonicallyEqual(to: v) { patch[k] = v }
     }
@@ -903,6 +905,10 @@ final class TaskSyncEngine {
   /// The backend merges when somebody else changed them meanwhile
   /// (docs/PROJECT_SHARING_SPEC.md §5a).
   static let notesBaseKey = "_notesBase"
+
+  /// Beside the fields of a queued task upsert: the upsert brings the task
+  /// back from Recently Deleted (ADR 0084). Sent as the op's `restore`.
+  static let restoreKey = "_restore"
 
   private func withNotesBase(_ patch: [String: BackendJSON], key: String,
                              old: [String: BackendJSON]) -> [String: BackendJSON] {
@@ -1268,6 +1274,7 @@ final class TaskSyncEngine {
       body["id"] = .string(op.rowID)
       var fields = TaskSyncJSON.decode(op.payload)
       if let base = fields.removeValue(forKey: Self.notesBaseKey) { body["base"] = .object(["notes": base]) }
+      if fields.removeValue(forKey: Self.restoreKey) == .bool(true) { body["restore"] = .bool(true) }
       body["fields"] = .object(fields)
     }
     return BackendOp(clientOpId: op.clientOpId, body: .object(body), entity: entity, id: op.rowID)
