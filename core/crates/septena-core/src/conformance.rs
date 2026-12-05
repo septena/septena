@@ -22,6 +22,7 @@ pub struct ConformanceReport {
 pub const CONFORMANCE_FIXTURES: &[&str] = &[
     "convo-derived",
     "do-session",
+    "interop",
     "list-sort",
     "project-checklist",
     "recurrence",
@@ -140,6 +141,20 @@ pub fn run_conformance(fixture: String, json: String) -> Result<ConformanceRepor
             for section in ["emailRefKeys", "taskRefId"] {
                 for case in cases(&doc, section) {
                     run.check(section, case, section, case["input"].clone(), false);
+                }
+            }
+        }
+        "interop" => {
+            for (section, function) in [
+                ("toJscalendar", "taskToJscalendar"),
+                ("fromJscalendar", "taskFromJscalendar"),
+                ("toVtodo", "taskToVtodo"),
+                ("fromVtodo", "taskFromVtodo"),
+                ("roundTripJscalendar", "roundTripJscalendar"),
+                ("roundTripVtodo", "roundTripVtodo"),
+            ] {
+                for case in cases(&doc, section) {
+                    run.check(section, case, function, case["input"].clone(), false);
                 }
             }
         }

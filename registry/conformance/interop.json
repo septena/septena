@@ -1,0 +1,930 @@
+{
+  "version": 1,
+  "description": "Golden vectors for the open task model (ADR 0081, docs/OPEN_STANDARDS_SPEC.md section 3, registry/interop.json). toJscalendar and toVtodo write one task. fromJscalendar and fromVtodo read one object or text and return the mapped task fields, the checklist when the extension was there, the opaque blob that keeps what the core does not understand, and hints for the host (repeating, parent, asChecklistItem). roundTripJscalendar and roundTripVtodo read and write again: unknown properties must come back unchanged. VTODO text uses CRLF and folds at 75 octets. Client files in the shape of Tasks.org, Thunderbird and Apple Reminders are in registry/conformance/interop/.",
+  "toJscalendar": [
+    {
+      "name": "minimal task",
+      "input": {
+        "task": {
+          "id": "t1",
+          "title": "Buy milk",
+          "status": "open"
+        }
+      },
+      "expected": {
+        "jscalendar": {
+          "@type": "Task",
+          "uid": "t1@septena.app",
+          "title": "Buy milk",
+          "progress": "needs-action"
+        }
+      }
+    },
+    {
+      "name": "every mapped field and every extension",
+      "input": {
+        "task": {
+          "id": "t2",
+          "title": "Plan",
+          "notes": "a\nb",
+          "status": "done",
+          "completedAt": "2026-11-21T09:30:00Z",
+          "scheduled": "2026-11-21",
+          "startTime": "09:00",
+          "timeZone": "Europe/Amsterdam",
+          "deadline": "2026-11-30",
+          "durationMinutes": 90,
+          "tags": [
+            "home",
+            "errand"
+          ],
+          "starred": true,
+          "createdAt": "2026-11-01T08:00:00Z",
+          "touchedAt": "2026-11-21T09:30:00Z",
+          "reminderAt": "2026-11-21T08:45",
+          "heading": "h1",
+          "position": 2.5,
+          "project": "p1",
+          "area": "a1",
+          "waitingOn": "Sam",
+          "waitingSince": "2026-11-20"
+        }
+      },
+      "expected": {
+        "jscalendar": {
+          "@type": "Task",
+          "uid": "t2@septena.app",
+          "title": "Plan",
+          "description": "a\nb",
+          "progress": "completed",
+          "progressUpdated": "2026-11-21T09:30:00Z",
+          "start": "2026-11-21T09:00:00",
+          "timeZone": "Europe/Amsterdam",
+          "due": "2026-11-30T00:00:00",
+          "estimatedDuration": "PT1H30M",
+          "keywords": {
+            "errand": true,
+            "home": true
+          },
+          "priority": 1,
+          "alerts": {
+            "septena-reminder": {
+              "@type": "Alert",
+              "trigger": {
+                "@type": "AbsoluteTrigger",
+                "when": "2026-11-21T08:45:00"
+              },
+              "action": "display"
+            }
+          },
+          "created": "2026-11-01T08:00:00Z",
+          "updated": "2026-11-21T09:30:00Z",
+          "septena:list": {
+            "project": "p1",
+            "area": "a1"
+          },
+          "septena:heading": "h1",
+          "septena:position": 2.5,
+          "septena:waiting-on": {
+            "on": "Sam",
+            "since": "2026-11-20"
+          }
+        }
+      }
+    },
+    {
+      "name": "weekly repeat after completion keeps the flag and the anchor in the extension",
+      "input": {
+        "task": {
+          "id": "t3",
+          "title": "Water",
+          "status": "open",
+          "scheduled": "2026-11-21",
+          "recurrenceUnit": "week",
+          "recurrenceInterval": 2,
+          "recurrenceAfterCompletion": true,
+          "recurrenceWeekdays": [
+            2,
+            4
+          ],
+          "recurrenceAnchorDate": "2026-11-21"
+        }
+      },
+      "expected": {
+        "jscalendar": {
+          "@type": "Task",
+          "uid": "t3@septena.app",
+          "title": "Water",
+          "progress": "needs-action",
+          "start": "2026-11-21T00:00:00",
+          "showWithoutTime": true,
+          "recurrenceRules": [
+            {
+              "@type": "RecurrenceRule",
+              "frequency": "weekly",
+              "interval": 2,
+              "byDay": [
+                {
+                  "@type": "NDay",
+                  "day": "mo"
+                },
+                {
+                  "@type": "NDay",
+                  "day": "we"
+                }
+              ]
+            }
+          ],
+          "septena:repeat": {
+            "afterCompletion": true,
+            "anchor": "2026-11-21"
+          }
+        }
+      }
+    },
+    {
+      "name": "second Tuesday of the month",
+      "input": {
+        "task": {
+          "id": "t4",
+          "title": "Review",
+          "status": "open",
+          "recurrenceUnit": "month",
+          "recurrenceOrdinalWeekday": {
+            "ordinal": 2,
+            "weekday": 3
+          }
+        }
+      },
+      "expected": {
+        "jscalendar": {
+          "@type": "Task",
+          "uid": "t4@septena.app",
+          "title": "Review",
+          "progress": "needs-action",
+          "recurrenceRules": [
+            {
+              "@type": "RecurrenceRule",
+              "frequency": "monthly",
+              "byDay": [
+                {
+                  "@type": "NDay",
+                  "day": "tu",
+                  "nthOfPeriod": 2
+                }
+              ]
+            }
+          ],
+          "septena:repeat": {
+            "afterCompletion": false,
+            "anchor": null
+          }
+        }
+      }
+    },
+    {
+      "name": "unknown properties in the opaque blob come back, and a foreign uid is kept",
+      "input": {
+        "task": {
+          "id": "x9",
+          "title": "Keep",
+          "status": "open"
+        },
+        "opaque": {
+          "jscalendar": {
+            "uid": "x9",
+            "unknown": {
+              "color": "blue",
+              "sequence": 3
+            }
+          }
+        }
+      },
+      "expected": {
+        "jscalendar": {
+          "@type": "Task",
+          "uid": "x9",
+          "title": "Keep",
+          "progress": "needs-action",
+          "color": "blue",
+          "sequence": 3
+        }
+      }
+    }
+  ],
+  "fromJscalendar": [
+    {
+      "name": "a task another app wrote: unknown properties, in-process, a timed due",
+      "input": {
+        "jscalendar": {
+          "@type": "Task",
+          "uid": "abc-123",
+          "title": "Call",
+          "progress": "in-process",
+          "color": "red",
+          "priority": 5,
+          "due": "2026-12-01T17:00:00",
+          "timeZone": "Europe/Amsterdam",
+          "locale": "en"
+        }
+      },
+      "expected": {
+        "task": {
+          "notes": null,
+          "completedAt": null,
+          "scheduled": null,
+          "startTime": null,
+          "timeZone": null,
+          "deadline": "2026-12-01",
+          "durationMinutes": null,
+          "tags": [],
+          "starred": false,
+          "reminderAt": null,
+          "createdAt": null,
+          "touchedAt": null,
+          "recurrenceUnit": null,
+          "recurrenceInterval": null,
+          "recurrenceAfterCompletion": false,
+          "recurrenceWeekdays": null,
+          "recurrenceMonthDay": null,
+          "recurrenceOrdinalWeekday": null,
+          "recurrenceAnchorDate": null,
+          "status": "open",
+          "id": "abc-123",
+          "title": "Call"
+        },
+        "opaque": {
+          "jscalendar": {
+            "uid": "abc-123",
+            "status": "in-process",
+            "dueRaw": "2026-12-01T17:00:00",
+            "priority": 5,
+            "unknown": {
+              "color": "red",
+              "locale": "en",
+              "timeZone": "Europe/Amsterdam"
+            }
+          }
+        },
+        "repeating": false
+      }
+    },
+    {
+      "name": "Septena's own output reads back to the same task",
+      "input": {
+        "jscalendar": {
+          "@type": "Task",
+          "uid": "t2@septena.app",
+          "title": "Plan",
+          "description": "a\nb",
+          "progress": "completed",
+          "progressUpdated": "2026-11-21T09:30:00Z",
+          "start": "2026-11-21T09:00:00",
+          "timeZone": "Europe/Amsterdam",
+          "due": "2026-11-30T00:00:00",
+          "estimatedDuration": "PT1H30M",
+          "keywords": {
+            "errand": true,
+            "home": true
+          },
+          "priority": 1,
+          "alerts": {
+            "septena-reminder": {
+              "@type": "Alert",
+              "trigger": {
+                "@type": "AbsoluteTrigger",
+                "when": "2026-11-21T08:45:00"
+              },
+              "action": "display"
+            }
+          },
+          "created": "2026-11-01T08:00:00Z",
+          "updated": "2026-11-21T09:30:00Z",
+          "septena:list": {
+            "project": "p1",
+            "area": "a1"
+          },
+          "septena:heading": "h1",
+          "septena:position": 2.5,
+          "septena:waiting-on": {
+            "on": "Sam",
+            "since": "2026-11-20"
+          }
+        }
+      },
+      "expected": {
+        "task": {
+          "notes": "a\nb",
+          "completedAt": "2026-11-21T09:30:00Z",
+          "scheduled": "2026-11-21",
+          "startTime": "09:00",
+          "timeZone": "Europe/Amsterdam",
+          "deadline": "2026-11-30",
+          "durationMinutes": 90,
+          "tags": [
+            "errand",
+            "home"
+          ],
+          "starred": true,
+          "reminderAt": "2026-11-21T08:45",
+          "createdAt": "2026-11-01T08:00:00Z",
+          "touchedAt": "2026-11-21T09:30:00Z",
+          "recurrenceUnit": null,
+          "recurrenceInterval": null,
+          "recurrenceAfterCompletion": false,
+          "recurrenceWeekdays": null,
+          "recurrenceMonthDay": null,
+          "recurrenceOrdinalWeekday": null,
+          "recurrenceAnchorDate": null,
+          "status": "done",
+          "id": "t2",
+          "title": "Plan",
+          "project": "p1",
+          "area": "a1",
+          "heading": "h1",
+          "position": 2.5,
+          "waitingOn": "Sam",
+          "waitingSince": "2026-11-20"
+        },
+        "opaque": {},
+        "repeating": false
+      }
+    },
+    {
+      "name": "a repeat rule Septena cannot hold is kept and the task is repeating",
+      "input": {
+        "jscalendar": {
+          "@type": "Task",
+          "uid": "r1",
+          "title": "Odd",
+          "recurrenceRules": [
+            {
+              "@type": "RecurrenceRule",
+              "frequency": "daily",
+              "count": 3
+            }
+          ]
+        }
+      },
+      "expected": {
+        "task": {
+          "notes": null,
+          "completedAt": null,
+          "scheduled": null,
+          "startTime": null,
+          "timeZone": null,
+          "deadline": null,
+          "durationMinutes": null,
+          "tags": [],
+          "starred": false,
+          "reminderAt": null,
+          "createdAt": null,
+          "touchedAt": null,
+          "recurrenceUnit": null,
+          "recurrenceInterval": null,
+          "recurrenceAfterCompletion": false,
+          "recurrenceWeekdays": null,
+          "recurrenceMonthDay": null,
+          "recurrenceOrdinalWeekday": null,
+          "recurrenceAnchorDate": null,
+          "status": "open",
+          "id": "r1",
+          "title": "Odd"
+        },
+        "opaque": {
+          "jscalendar": {
+            "uid": "r1",
+            "unknown": {
+              "recurrenceRules": [
+                {
+                  "@type": "RecurrenceRule",
+                  "frequency": "daily",
+                  "count": 3
+                }
+              ]
+            }
+          }
+        },
+        "repeating": true
+      }
+    },
+    {
+      "name": "a subtask with no dates of its own is a checklist item",
+      "input": {
+        "jscalendar": {
+          "@type": "Task",
+          "uid": "sub1",
+          "title": "Sub",
+          "progress": "completed",
+          "relatedTo": {
+            "P1@septena.app": {
+              "@type": "Relation",
+              "relation": {
+                "parent": true
+              }
+            }
+          }
+        }
+      },
+      "expected": {
+        "task": {
+          "notes": null,
+          "completedAt": null,
+          "scheduled": null,
+          "startTime": null,
+          "timeZone": null,
+          "deadline": null,
+          "durationMinutes": null,
+          "tags": [],
+          "starred": false,
+          "reminderAt": null,
+          "createdAt": null,
+          "touchedAt": null,
+          "recurrenceUnit": null,
+          "recurrenceInterval": null,
+          "recurrenceAfterCompletion": false,
+          "recurrenceWeekdays": null,
+          "recurrenceMonthDay": null,
+          "recurrenceOrdinalWeekday": null,
+          "recurrenceAnchorDate": null,
+          "status": "done",
+          "id": "sub1",
+          "title": "Sub"
+        },
+        "opaque": {
+          "jscalendar": {
+            "uid": "sub1"
+          }
+        },
+        "repeating": false,
+        "parentUid": "P1@septena.app",
+        "parent": "P1",
+        "asChecklistItem": true,
+        "checklistItem": {
+          "title": "Sub",
+          "checked": true,
+          "position": null
+        }
+      }
+    },
+    {
+      "name": "weekly repeat from another app is a fixed schedule",
+      "input": {
+        "jscalendar": {
+          "@type": "Task",
+          "uid": "w1",
+          "title": "Gym",
+          "start": "2026-11-23T00:00:00",
+          "showWithoutTime": true,
+          "recurrenceRules": [
+            {
+              "@type": "RecurrenceRule",
+              "frequency": "weekly",
+              "byDay": [
+                {
+                  "@type": "NDay",
+                  "day": "mo"
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "expected": {
+        "task": {
+          "notes": null,
+          "completedAt": null,
+          "scheduled": "2026-11-23",
+          "startTime": null,
+          "timeZone": null,
+          "deadline": null,
+          "durationMinutes": null,
+          "tags": [],
+          "starred": false,
+          "reminderAt": null,
+          "createdAt": null,
+          "touchedAt": null,
+          "recurrenceUnit": "week",
+          "recurrenceInterval": 1,
+          "recurrenceAfterCompletion": false,
+          "recurrenceWeekdays": [
+            2
+          ],
+          "recurrenceMonthDay": null,
+          "recurrenceOrdinalWeekday": null,
+          "recurrenceAnchorDate": "2026-11-23",
+          "status": "open",
+          "id": "w1",
+          "title": "Gym"
+        },
+        "opaque": {
+          "jscalendar": {
+            "uid": "w1"
+          }
+        },
+        "repeating": true
+      }
+    }
+  ],
+  "roundTripJscalendar": [
+    {
+      "name": "unknown properties, an offset alert and priority 5 survive",
+      "input": {
+        "jscalendar": {
+          "@type": "Task",
+          "uid": "x9",
+          "title": "Keep me",
+          "progress": "needs-action",
+          "color": "blue",
+          "alerts": {
+            "a1": {
+              "@type": "Alert",
+              "trigger": {
+                "@type": "OffsetTrigger",
+                "offset": "-PT15M"
+              }
+            }
+          },
+          "priority": 5,
+          "sequence": 3
+        }
+      },
+      "expected": {
+        "jscalendar": {
+          "@type": "Task",
+          "uid": "x9",
+          "title": "Keep me",
+          "progress": "needs-action",
+          "color": "blue",
+          "alerts": {
+            "a1": {
+              "@type": "Alert",
+              "trigger": {
+                "@type": "OffsetTrigger",
+                "offset": "-PT15M"
+              }
+            }
+          },
+          "priority": 5,
+          "sequence": 3
+        }
+      }
+    }
+  ],
+  "toVtodo": [
+    {
+      "name": "minimal task",
+      "input": {
+        "task": {
+          "id": "t1",
+          "title": "Buy milk",
+          "status": "open"
+        },
+        "now": "2026-11-21T10:00:00Z"
+      },
+      "expected": {
+        "vtodo": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Septena//Tasks//EN\r\nBEGIN:VTODO\r\nUID:t1@septena.app\r\nDTSTAMP:20261121T100000Z\r\nSUMMARY:Buy milk\r\nSTATUS:NEEDS-ACTION\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"
+      }
+    },
+    {
+      "name": "every mapped field and every extension",
+      "input": {
+        "task": {
+          "id": "t2",
+          "title": "Plan",
+          "notes": "a\nb",
+          "status": "done",
+          "completedAt": "2026-11-21T09:30:00Z",
+          "scheduled": "2026-11-21",
+          "startTime": "09:00",
+          "timeZone": "Europe/Amsterdam",
+          "deadline": "2026-11-30",
+          "durationMinutes": 90,
+          "tags": [
+            "home",
+            "errand"
+          ],
+          "starred": true,
+          "createdAt": "2026-11-01T08:00:00Z",
+          "touchedAt": "2026-11-21T09:30:00Z",
+          "reminderAt": "2026-11-21T08:45",
+          "heading": "h1",
+          "position": 2.5,
+          "project": "p1",
+          "area": "a1",
+          "waitingOn": "Sam",
+          "waitingSince": "2026-11-20"
+        }
+      },
+      "expected": {
+        "vtodo": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Septena//Tasks//EN\r\nBEGIN:VTODO\r\nUID:t2@septena.app\r\nDTSTAMP:20261121T093000Z\r\nCREATED:20261101T080000Z\r\nLAST-MODIFIED:20261121T093000Z\r\nSUMMARY:Plan\r\nDESCRIPTION:a\\nb\r\nSTATUS:COMPLETED\r\nCOMPLETED:20261121T093000Z\r\nDTSTART;TZID=Europe/Amsterdam:20261121T090000\r\nDUE;VALUE=DATE:20261130\r\nX-SEPTENA-DURATION:90\r\nCATEGORIES:home,errand\r\nPRIORITY:1\r\nX-APPLE-SORT-ORDER:3\r\nX-SEPTENA-POSITION:2.5\r\nX-SEPTENA-LIST:eyJhcmVhIjoiYTEiLCJwcm9qZWN0IjoicDEifQ==\r\nX-SEPTENA-HEADING:h1\r\nX-SEPTENA-WAITING-ON:eyJvbiI6IlNhbSIsInNpbmNlIjoiMjAyNi0xMS0yMCJ9\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:Reminder\r\nTRIGGER;VALUE=DATE-TIME:20261121T084500\r\nEND:VALARM\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"
+      }
+    },
+    {
+      "name": "duration without a deadline is DURATION",
+      "input": {
+        "task": {
+          "id": "t5",
+          "title": "Run",
+          "status": "open",
+          "scheduled": "2026-11-22",
+          "startTime": "07:30",
+          "durationMinutes": 45
+        }
+      },
+      "expected": {
+        "vtodo": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Septena//Tasks//EN\r\nBEGIN:VTODO\r\nUID:t5@septena.app\r\nDTSTAMP:19700101T000000Z\r\nSUMMARY:Run\r\nSTATUS:NEEDS-ACTION\r\nDTSTART:20261122T073000\r\nDURATION:PT45M\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"
+      }
+    },
+    {
+      "name": "weekly repeat after completion",
+      "input": {
+        "task": {
+          "id": "t3",
+          "title": "Water",
+          "status": "open",
+          "scheduled": "2026-11-21",
+          "recurrenceUnit": "week",
+          "recurrenceInterval": 2,
+          "recurrenceAfterCompletion": true,
+          "recurrenceWeekdays": [
+            2,
+            4
+          ],
+          "recurrenceAnchorDate": "2026-11-21"
+        }
+      },
+      "expected": {
+        "vtodo": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Septena//Tasks//EN\r\nBEGIN:VTODO\r\nUID:t3@septena.app\r\nDTSTAMP:19700101T000000Z\r\nSUMMARY:Water\r\nSTATUS:NEEDS-ACTION\r\nDTSTART;VALUE=DATE:20261121\r\nRRULE:FREQ=WEEKLY;INTERVAL=2;BYDAY=MO,WE\r\nX-SEPTENA-REPEAT:eyJhZnRlckNvbXBsZXRpb24iOnRydWUsImFuY2hvciI6IjIwMjYtMTEtMjEifQ==\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"
+      }
+    },
+    {
+      "name": "a task with a parent",
+      "input": {
+        "task": {
+          "id": "c1",
+          "title": "Sub",
+          "status": "open"
+        },
+        "parentUid": "t1@septena.app"
+      },
+      "expected": {
+        "vtodo": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Septena//Tasks//EN\r\nBEGIN:VTODO\r\nUID:c1@septena.app\r\nDTSTAMP:19700101T000000Z\r\nSUMMARY:Sub\r\nSTATUS:NEEDS-ACTION\r\nRELATED-TO;RELTYPE=PARENT:t1@septena.app\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"
+      }
+    },
+    {
+      "name": "a long title folds at 75 octets",
+      "input": {
+        "task": {
+          "id": "t6",
+          "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "status": "open"
+        }
+      },
+      "expected": {
+        "vtodo": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Septena//Tasks//EN\r\nBEGIN:VTODO\r\nUID:t6@septena.app\r\nDTSTAMP:19700101T000000Z\r\nSUMMARY:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\n aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\r\nSTATUS:NEEDS-ACTION\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"
+      }
+    },
+    {
+      "name": "comma, semicolon, backslash and newline are escaped",
+      "input": {
+        "task": {
+          "id": "t7",
+          "title": "a,b;c\\d",
+          "notes": "x\ny",
+          "status": "open",
+          "tags": [
+            "one,two",
+            "three"
+          ]
+        }
+      },
+      "expected": {
+        "vtodo": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Septena//Tasks//EN\r\nBEGIN:VTODO\r\nUID:t7@septena.app\r\nDTSTAMP:19700101T000000Z\r\nSUMMARY:a\\,b\\;c\\\\d\r\nDESCRIPTION:x\\ny\r\nSTATUS:NEEDS-ACTION\r\nCATEGORIES:one\\,two,three\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"
+      }
+    }
+  ],
+  "fromVtodo": [
+    {
+      "name": "Thunderbird file: zone, timed due, categories, X- properties, relative alarm",
+      "input": {
+        "vtodo": "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Mozilla.org/NONSGML Mozilla Calendar V1.1//EN\nBEGIN:VTODO\nCREATED:20261101T080000Z\nLAST-MODIFIED:20261102T090000Z\nDTSTAMP:20261102T090000Z\nUID:8f1c2a3e-1111-2222-3333-444455556666\nSUMMARY:Send report\\, final\nDESCRIPTION:Line one\\nLine two\nSTATUS:NEEDS-ACTION\nDTSTART;TZID=Europe/Amsterdam:20261125T090000\nDUE;TZID=Europe/Amsterdam:20261127T170000\nCATEGORIES:work,reports\nPRIORITY:5\nX-MOZ-GENERATION:3\nX-CUSTOM-FLAG;X-PARAM=1:keep me\nBEGIN:VALARM\nACTION:DISPLAY\nTRIGGER:-PT15M\nDESCRIPTION:Default Mozilla Description\nEND:VALARM\nEND:VTODO\nEND:VCALENDAR\n"
+      },
+      "expected": {
+        "task": {
+          "notes": "Line one\nLine two",
+          "completedAt": null,
+          "scheduled": "2026-11-25",
+          "startTime": "09:00",
+          "timeZone": "Europe/Amsterdam",
+          "deadline": "2026-11-27",
+          "durationMinutes": null,
+          "tags": [
+            "work",
+            "reports"
+          ],
+          "starred": false,
+          "reminderAt": null,
+          "createdAt": "2026-11-01T08:00:00Z",
+          "touchedAt": "2026-11-02T09:00:00Z",
+          "recurrenceUnit": null,
+          "recurrenceInterval": null,
+          "recurrenceAfterCompletion": false,
+          "recurrenceWeekdays": null,
+          "recurrenceMonthDay": null,
+          "recurrenceOrdinalWeekday": null,
+          "recurrenceAnchorDate": null,
+          "status": "open",
+          "id": "8f1c2a3e-1111-2222-3333-444455556666",
+          "title": "Send report, final"
+        },
+        "opaque": {
+          "vtodo": {
+            "uid": "8f1c2a3e-1111-2222-3333-444455556666",
+            "priority": 5,
+            "dueRaw": "DUE;TZID=Europe/Amsterdam:20261127T170000",
+            "lines": [
+              "X-MOZ-GENERATION:3",
+              "X-CUSTOM-FLAG;X-PARAM=1:keep me"
+            ],
+            "components": [
+              [
+                "BEGIN:VALARM",
+                "ACTION:DISPLAY",
+                "TRIGGER:-PT15M",
+                "DESCRIPTION:Default Mozilla Description",
+                "END:VALARM"
+              ]
+            ]
+          }
+        },
+        "repeating": false
+      }
+    },
+    {
+      "name": "Apple Reminders file: subtask, sort order, absolute alarm, weekly repeat",
+      "input": {
+        "vtodo": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Apple Inc.//Reminders 7.0//EN\r\nBEGIN:VTODO\r\nCOMPLETED:20261120T180000Z\r\nCREATED:20261110T100000Z\r\nDTSTAMP:20261120T180000Z\r\nLAST-MODIFIED:20261120T180000Z\r\nUID:APPLE-UID-0001\r\nSUMMARY:Water plants\r\nSTATUS:COMPLETED\r\nDUE;VALUE=DATE:20261120\r\nRRULE:FREQ=WEEKLY;BYDAY=FR\r\nRELATED-TO;RELTYPE=PARENT:ParentUID1@septena.app\r\nX-APPLE-SORT-ORDER:12\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER;VALUE=DATE-TIME:20261120T090000Z\r\nUID:ALARM-1\r\nX-WR-ALARMUID:ALARM-1\r\nEND:VALARM\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"
+      },
+      "expected": {
+        "task": {
+          "notes": null,
+          "completedAt": "2026-11-20T18:00:00Z",
+          "scheduled": null,
+          "startTime": null,
+          "timeZone": null,
+          "deadline": "2026-11-20",
+          "durationMinutes": null,
+          "tags": [],
+          "starred": false,
+          "reminderAt": "2026-11-20T09:00:00Z",
+          "createdAt": "2026-11-10T10:00:00Z",
+          "touchedAt": "2026-11-20T18:00:00Z",
+          "recurrenceUnit": "week",
+          "recurrenceInterval": 1,
+          "recurrenceAfterCompletion": false,
+          "recurrenceWeekdays": [
+            6
+          ],
+          "recurrenceMonthDay": null,
+          "recurrenceOrdinalWeekday": null,
+          "recurrenceAnchorDate": null,
+          "status": "done",
+          "id": "APPLE-UID-0001",
+          "title": "Water plants",
+          "position": 12
+        },
+        "opaque": {
+          "vtodo": {
+            "uid": "APPLE-UID-0001",
+            "alarm": [
+              "BEGIN:VALARM",
+              "ACTION:DISPLAY",
+              "TRIGGER;VALUE=DATE-TIME:20261120T090000Z",
+              "UID:ALARM-1",
+              "X-WR-ALARMUID:ALARM-1",
+              "END:VALARM"
+            ]
+          }
+        },
+        "repeating": true,
+        "parentUid": "ParentUID1@septena.app",
+        "parent": "ParentUID1",
+        "asChecklistItem": false,
+        "checklistItem": {
+          "title": "Water plants",
+          "checked": true,
+          "position": 12
+        }
+      }
+    },
+    {
+      "name": "folded lines are joined before they are read",
+      "input": {
+        "vtodo": "BEGIN:VTODO\r\nUID:f1\r\nSUMMARY:Long \r\n title\r\nEND:VTODO\r\n"
+      },
+      "expected": {
+        "task": {
+          "notes": null,
+          "completedAt": null,
+          "scheduled": null,
+          "startTime": null,
+          "timeZone": null,
+          "deadline": null,
+          "durationMinutes": null,
+          "tags": [],
+          "starred": false,
+          "reminderAt": null,
+          "createdAt": null,
+          "touchedAt": null,
+          "recurrenceUnit": null,
+          "recurrenceInterval": null,
+          "recurrenceAfterCompletion": false,
+          "recurrenceWeekdays": null,
+          "recurrenceMonthDay": null,
+          "recurrenceOrdinalWeekday": null,
+          "recurrenceAnchorDate": null,
+          "status": "open",
+          "id": "f1",
+          "title": "Long title"
+        },
+        "opaque": {
+          "vtodo": {
+            "uid": "f1"
+          }
+        },
+        "repeating": false
+      }
+    },
+    {
+      "name": "a repeat rule Septena cannot hold stays as written",
+      "input": {
+        "vtodo": "BEGIN:VTODO\r\nUID:r2\r\nSUMMARY:Odd\r\nRRULE:FREQ=DAILY;COUNT=3\r\nEND:VTODO\r\n"
+      },
+      "expected": {
+        "task": {
+          "notes": null,
+          "completedAt": null,
+          "scheduled": null,
+          "startTime": null,
+          "timeZone": null,
+          "deadline": null,
+          "durationMinutes": null,
+          "tags": [],
+          "starred": false,
+          "reminderAt": null,
+          "createdAt": null,
+          "touchedAt": null,
+          "recurrenceUnit": null,
+          "recurrenceInterval": null,
+          "recurrenceAfterCompletion": false,
+          "recurrenceWeekdays": null,
+          "recurrenceMonthDay": null,
+          "recurrenceOrdinalWeekday": null,
+          "recurrenceAnchorDate": null,
+          "status": "open",
+          "id": "r2",
+          "title": "Odd"
+        },
+        "opaque": {
+          "vtodo": {
+            "uid": "r2",
+            "lines": [
+              "RRULE:FREQ=DAILY;COUNT=3"
+            ]
+          }
+        },
+        "repeating": true
+      }
+    }
+  ],
+  "roundTripVtodo": [
+    {
+      "name": "Thunderbird file: unknown lines, the timed due and the relative alarm come back",
+      "input": {
+        "vtodo": "BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//Mozilla.org/NONSGML Mozilla Calendar V1.1//EN\nBEGIN:VTODO\nCREATED:20261101T080000Z\nLAST-MODIFIED:20261102T090000Z\nDTSTAMP:20261102T090000Z\nUID:8f1c2a3e-1111-2222-3333-444455556666\nSUMMARY:Send report\\, final\nDESCRIPTION:Line one\\nLine two\nSTATUS:NEEDS-ACTION\nDTSTART;TZID=Europe/Amsterdam:20261125T090000\nDUE;TZID=Europe/Amsterdam:20261127T170000\nCATEGORIES:work,reports\nPRIORITY:5\nX-MOZ-GENERATION:3\nX-CUSTOM-FLAG;X-PARAM=1:keep me\nBEGIN:VALARM\nACTION:DISPLAY\nTRIGGER:-PT15M\nDESCRIPTION:Default Mozilla Description\nEND:VALARM\nEND:VTODO\nEND:VCALENDAR\n"
+      },
+      "expected": {
+        "vtodo": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Septena//Tasks//EN\r\nBEGIN:VTODO\r\nUID:8f1c2a3e-1111-2222-3333-444455556666\r\nDTSTAMP:20261102T090000Z\r\nCREATED:20261101T080000Z\r\nLAST-MODIFIED:20261102T090000Z\r\nSUMMARY:Send report\\, final\r\nDESCRIPTION:Line one\\nLine two\r\nSTATUS:NEEDS-ACTION\r\nDTSTART;TZID=Europe/Amsterdam:20261125T090000\r\nDUE;TZID=Europe/Amsterdam:20261127T170000\r\nCATEGORIES:work,reports\r\nPRIORITY:5\r\nX-MOZ-GENERATION:3\r\nX-CUSTOM-FLAG;X-PARAM=1:keep me\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT15M\r\nDESCRIPTION:Default Mozilla Description\r\nEND:VALARM\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"
+      }
+    },
+    {
+      "name": "Apple Reminders file: parent, sort order and the alarm with its own ids come back",
+      "input": {
+        "vtodo": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Apple Inc.//Reminders 7.0//EN\r\nBEGIN:VTODO\r\nCOMPLETED:20261120T180000Z\r\nCREATED:20261110T100000Z\r\nDTSTAMP:20261120T180000Z\r\nLAST-MODIFIED:20261120T180000Z\r\nUID:APPLE-UID-0001\r\nSUMMARY:Water plants\r\nSTATUS:COMPLETED\r\nDUE;VALUE=DATE:20261120\r\nRRULE:FREQ=WEEKLY;BYDAY=FR\r\nRELATED-TO;RELTYPE=PARENT:ParentUID1@septena.app\r\nX-APPLE-SORT-ORDER:12\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER;VALUE=DATE-TIME:20261120T090000Z\r\nUID:ALARM-1\r\nX-WR-ALARMUID:ALARM-1\r\nEND:VALARM\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"
+      },
+      "expected": {
+        "vtodo": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Septena//Tasks//EN\r\nBEGIN:VTODO\r\nUID:APPLE-UID-0001\r\nDTSTAMP:20261120T180000Z\r\nCREATED:20261110T100000Z\r\nLAST-MODIFIED:20261120T180000Z\r\nSUMMARY:Water plants\r\nSTATUS:COMPLETED\r\nCOMPLETED:20261120T180000Z\r\nDUE;VALUE=DATE:20261120\r\nRRULE:FREQ=WEEKLY;BYDAY=FR\r\nX-SEPTENA-REPEAT:eyJhZnRlckNvbXBsZXRpb24iOmZhbHNlLCJhbmNob3IiOm51bGx9\r\nRELATED-TO;RELTYPE=PARENT:ParentUID1@septena.app\r\nX-APPLE-SORT-ORDER:12\r\nX-SEPTENA-POSITION:12\r\nBEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER;VALUE=DATE-TIME:20261120T090000Z\r\nUID:ALARM-1\r\nX-WR-ALARMUID:ALARM-1\r\nEND:VALARM\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"
+      }
+    },
+    {
+      "name": "a repeat rule Septena cannot hold is written back unchanged",
+      "input": {
+        "vtodo": "BEGIN:VTODO\r\nUID:r2\r\nSUMMARY:Odd\r\nRRULE:FREQ=DAILY;COUNT=3\r\nEND:VTODO\r\n"
+      },
+      "expected": {
+        "vtodo": "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:-//Septena//Tasks//EN\r\nBEGIN:VTODO\r\nUID:r2\r\nDTSTAMP:19700101T000000Z\r\nSUMMARY:Odd\r\nSTATUS:NEEDS-ACTION\r\nRRULE:FREQ=DAILY;COUNT=3\r\nEND:VTODO\r\nEND:VCALENDAR\r\n"
+      }
+    }
+  ]
+}
