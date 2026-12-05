@@ -50,33 +50,6 @@ jobs:
       - name: Build the self-contained live desktop image
         run: android\gradlew.bat -p desktop --no-daemon createDistributable
 
-      - name: Build the AppImage
-        # Pinned appimagetool and runtime, each checked by SHA-256 inside the script (the job fails on a different
-        # checksum). The runner has no FUSE, so appimagetool runs in extract-and-run mode.
-        run: |
-          desktop/packaging/linux/build-appimage.sh \
-            desktop/build/compose/binaries/main/app/Septena \
-            Septask/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png \
-            desktop/build/appimage
-
-      - name: Verify the AppImage
-        run: |
-          cd desktop/build/appimage
-          test "$(find . -maxdepth 1 -name '*.AppImage' -type f | grep -c .)" -eq 1 || { echo "Expected one AppImage"; exit 1; }
-          test -x Septena-x86_64.AppImage || { echo "AppImage is not executable"; exit 1; }
-          # --appimage-extract needs no FUSE.
-          ./Septena-x86_64.AppImage --appimage-extract > /dev/null
-          root="squashfs-root"
-          test -x "$root/AppRun" || { echo "AppRun missing"; exit 1; }
-          test -x "$root/usr/Septena/bin/Septena" || { echo "Launcher missing from AppImage"; exit 1; }
-          test -d "$root/usr/Septena/lib/runtime" || { echo "Bundled Java runtime missing from AppImage"; exit 1; }
-          find "$root/usr/Septena/lib/app" -maxdepth 1 -name '*septena-core-jvm-natives*.jar' -type f | grep -q . || { echo "Core natives JAR missing from AppImage"; exit 1; }
-          grep -qx 'StartupWMClass=Septena' "$root/Septena.desktop" || { echo "StartupWMClass missing"; cat "$root/Septena.desktop"; exit 1; }
-          grep -qx 'Categories=Office;' "$root/Septena.desktop" || { echo "Categories missing"; cat "$root/Septena.desktop"; exit 1; }
-          grep -qx 'Icon=septena' "$root/Septena.desktop" || { echo "Icon missing"; exit 1; }
-          test -f "$root/septena.png" || { echo "Icon file missing"; exit 1; }
-          rm -rf "$root"
-
       - name: Record the source and core version and bundle the image
         run: |
           $image = "desktop/build/compose/binaries/main/app/Septena"
@@ -169,6 +142,33 @@ jobs:
           rpm -qp --requires "$rpm" | grep -qx 'libsecret' || { echo ".rpm does not require libsecret"; exit 1; }
           rpm -qp --requires "$rpm" | grep -qx 'xdg-utils' || { echo ".rpm does not require xdg-utils"; exit 1; }
           rpm -qpl "$rpm" | grep -q 'bin/Septena$' || { echo "Launcher missing from .rpm"; exit 1; }
+
+      - name: Build the AppImage
+        # Pinned appimagetool and runtime, each checked by SHA-256 inside the script (the job fails on a different
+        # checksum). The runner has no FUSE, so appimagetool runs in extract-and-run mode.
+        run: |
+          desktop/packaging/linux/build-appimage.sh \
+            desktop/build/compose/binaries/main/app/Septena \
+            Septask/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png \
+            desktop/build/appimage
+
+      - name: Verify the AppImage
+        run: |
+          cd desktop/build/appimage
+          test "$(find . -maxdepth 1 -name '*.AppImage' -type f | grep -c .)" -eq 1 || { echo "Expected one AppImage"; exit 1; }
+          test -x Septena-x86_64.AppImage || { echo "AppImage is not executable"; exit 1; }
+          # --appimage-extract needs no FUSE.
+          ./Septena-x86_64.AppImage --appimage-extract > /dev/null
+          root="squashfs-root"
+          test -x "$root/AppRun" || { echo "AppRun missing"; exit 1; }
+          test -x "$root/usr/Septena/bin/Septena" || { echo "Launcher missing from AppImage"; exit 1; }
+          test -d "$root/usr/Septena/lib/runtime" || { echo "Bundled Java runtime missing from AppImage"; exit 1; }
+          find "$root/usr/Septena/lib/app" -maxdepth 1 -name '*septena-core-jvm-natives*.jar' -type f | grep -q . || { echo "Core natives JAR missing from AppImage"; exit 1; }
+          grep -qx 'StartupWMClass=Septena' "$root/Septena.desktop" || { echo "StartupWMClass missing"; cat "$root/Septena.desktop"; exit 1; }
+          grep -qx 'Categories=Office;' "$root/Septena.desktop" || { echo "Categories missing"; cat "$root/Septena.desktop"; exit 1; }
+          grep -qx 'Icon=septena' "$root/Septena.desktop" || { echo "Icon missing"; exit 1; }
+          test -f "$root/septena.png" || { echo "Icon file missing"; exit 1; }
+          rm -rf "$root"
 
       - name: Record the source and core version and pack the image and packages
         env:
