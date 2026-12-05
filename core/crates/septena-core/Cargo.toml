@@ -15,6 +15,9 @@ crate-type = ["cdylib", "staticlib", "lib"]
 default = ["ffi"]
 # UniFFI exports for Swift and Kotlin. The WASM wrapper builds without it.
 ffi = ["dep:uniffi"]
+# Task round trips with JSCalendar and VTODO (ADR 0081). The WASM package turns it
+# on for the CalDAV Worker. Native slices leave it out: they sit at the size budget.
+interop = []
 
 [dependencies]
 serde = { version = "1", default-features = false, features = ["std", "derive"] }

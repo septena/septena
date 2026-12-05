@@ -22,6 +22,7 @@ pub struct ConformanceReport {
 pub const CONFORMANCE_FIXTURES: &[&str] = &[
     "convo-derived",
     "do-session",
+    "interop",
     "list-sort",
     "project-checklist",
     "recurrence",
@@ -143,6 +144,21 @@ pub fn run_conformance(fixture: String, json: String) -> Result<ConformanceRepor
                 }
             }
         }
+        #[cfg(feature = "interop")]
+        "interop" => {
+            for (section, function) in [
+                ("toJscalendar", "taskToJscalendar"),
+                ("fromJscalendar", "taskFromJscalendar"),
+                ("toVtodo", "taskToVtodo"),
+                ("fromVtodo", "taskFromVtodo"),
+                ("roundTripJscalendar", "roundTripJscalendar"),
+                ("roundTripVtodo", "roundTripVtodo"),
+            ] {
+                for case in cases(&doc, section) {
+                    run.check(section, case, function, case["input"].clone(), false);
+                }
+            }
+        }
         "do-session" => {
             for case in cases(&doc, "resolve") {
                 let input = json!({ "sessions": case["sessions"], "now": doc["now"] });
@@ -198,6 +214,15 @@ pub fn run_conformance(fixture: String, json: String) -> Result<ConformanceRepor
                     run.check(section, case, function, case["input"].clone(), false);
                 }
             }
+        }
+        // Native slices leave interop out (size budget); the WASM package runs it.
+        #[cfg(not(feature = "interop"))]
+        "interop" => {
+            return Ok(ConformanceReport {
+                fixture: fixture.clone(),
+                cases: 0,
+                failures: Vec::new(),
+            });
         }
         other => {
             return Err(CoreError::invalid(format!(

@@ -128,7 +128,9 @@
       ],
       "jscalendar": "estimatedDuration",
       "vtodo": "DURATION",
-      "todotxt": null
+      "todotxt": null,
+      "extension": "duration",
+      "note": "VTODO allows DURATION or DUE, not both. With a deadline, the duration travels in the extension."
     },
     {
       "id": "tags",
@@ -199,7 +201,9 @@
       ],
       "jscalendar": "recurrenceRules",
       "vtodo": "RRULE",
-      "todotxt": "rec:"
+      "todotxt": "rec:",
+      "extension": "repeat",
+      "note": "A repeat that follows the completion, and the anchor day, travel in the extension. Another app sees a plain repeat rule."
     },
     {
       "id": "reminder",

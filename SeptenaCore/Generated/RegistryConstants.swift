@@ -3629,6 +3629,42 @@ enum RegistryImportSources {
   ] }
 }
 
+/// One concept of the open task model with its home in each standard (`registry/interop.json`, ADR 0081).
+struct RegistryInteropField: Sendable, Hashable {
+  let id: String
+  let septena: [String]
+  let jscalendar: String?
+  let vtodoProperty: String?
+  let todotxt: String?
+  let extensionName: String?
+}
+
+enum RegistryInterop {
+  static let jscalendarPrefix = "septena:"
+  static let vtodoPrefix = "X-SEPTENA-"
+  static let ruleIds: [String] = ["keep-unknown", "extensions", "lists-are-collections", "recurrence-kept", "delete-is-trash"]
+  static var fields: [RegistryInteropField] { [
+    RegistryInteropField(id: "identity", septena: ["id"], jscalendar: "uid", vtodoProperty: "UID", todotxt: "id:", extensionName: nil),
+    RegistryInteropField(id: "title", septena: ["title"], jscalendar: "title", vtodoProperty: "SUMMARY", todotxt: "line text", extensionName: nil),
+    RegistryInteropField(id: "notes", septena: ["notes"], jscalendar: "description", vtodoProperty: "DESCRIPTION", todotxt: nil, extensionName: nil),
+    RegistryInteropField(id: "status", septena: ["status"], jscalendar: "progress", vtodoProperty: "STATUS", todotxt: "x", extensionName: nil),
+    RegistryInteropField(id: "completed", septena: ["completedAt"], jscalendar: "progressUpdated", vtodoProperty: "COMPLETED", todotxt: "completion date", extensionName: nil),
+    RegistryInteropField(id: "start", septena: ["scheduled", "startTime", "timeZone"], jscalendar: "start", vtodoProperty: "DTSTART", todotxt: "t:", extensionName: nil),
+    RegistryInteropField(id: "deadline", septena: ["deadline"], jscalendar: "due", vtodoProperty: "DUE", todotxt: "due:", extensionName: nil),
+    RegistryInteropField(id: "duration", septena: ["durationMinutes"], jscalendar: "estimatedDuration", vtodoProperty: "DURATION", todotxt: nil, extensionName: "duration"),
+    RegistryInteropField(id: "tags", septena: ["tags"], jscalendar: "keywords", vtodoProperty: "CATEGORIES", todotxt: "@context", extensionName: nil),
+    RegistryInteropField(id: "starred", septena: ["starred"], jscalendar: "priority", vtodoProperty: "PRIORITY", todotxt: "(A)", extensionName: nil),
+    RegistryInteropField(id: "list", septena: ["project", "area"], jscalendar: nil, vtodoProperty: nil, todotxt: "+project", extensionName: "list"),
+    RegistryInteropField(id: "heading", septena: ["heading"], jscalendar: nil, vtodoProperty: nil, todotxt: nil, extensionName: "heading"),
+    RegistryInteropField(id: "order", septena: ["position"], jscalendar: nil, vtodoProperty: "X-APPLE-SORT-ORDER", todotxt: nil, extensionName: "position"),
+    RegistryInteropField(id: "repeat", septena: ["recurrenceUnit", "recurrenceInterval", "recurrenceWeekdays", "recurrenceMonthDay", "recurrenceOrdinalWeekday", "recurrenceAfterCompletion", "recurrenceAnchorDate"], jscalendar: "recurrenceRules", vtodoProperty: "RRULE", todotxt: "rec:", extensionName: "repeat"),
+    RegistryInteropField(id: "reminder", septena: ["reminderAt"], jscalendar: "alerts", vtodoProperty: "VALARM", todotxt: nil, extensionName: nil),
+    RegistryInteropField(id: "checklist", septena: ["checklistItem.title", "checklistItem.checked", "checklistItem.position"], jscalendar: nil, vtodoProperty: nil, todotxt: nil, extensionName: "checklist"),
+    RegistryInteropField(id: "waiting", septena: ["waitingOn", "waitingSince"], jscalendar: nil, vtodoProperty: nil, todotxt: nil, extensionName: "waiting-on"),
+    RegistryInteropField(id: "created", septena: ["createdAt", "touchedAt"], jscalendar: "created", vtodoProperty: "CREATED", todotxt: "creation date", extensionName: nil),
+  ] }
+}
+
 /// Canonical capability parity ledger (`registry/capabilities.json`, ADR 0013 / ADR 0015).
 enum RegistryCapabilities {
   static let byPlatform: [String: [String: String]] = [

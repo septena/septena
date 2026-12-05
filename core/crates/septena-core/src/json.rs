@@ -7,6 +7,10 @@ use serde_json::{Value, json};
 
 use crate::do_session::{do_end_wins, resolve_do_sessions};
 use crate::error::CoreError;
+#[cfg(feature = "interop")]
+use crate::interop::{
+    round_trip_jscalendar, round_trip_vtodo, task_from_jscalendar, task_from_vtodo, task_to_jscalendar, task_to_vtodo,
+};
 use crate::project_checklist::{checklist_check_patch, checklist_heading, project_checklist};
 use crate::recurrence::recurrence_window;
 use crate::stats::{
@@ -62,6 +66,18 @@ pub const JSON_FUNCTIONS: &[&str] = &[
     "applyStatDeltas",
     "backfillStats",
     "summarizeStats",
+    #[cfg(feature = "interop")]
+    "taskToJscalendar",
+    #[cfg(feature = "interop")]
+    "taskFromJscalendar",
+    #[cfg(feature = "interop")]
+    "taskToVtodo",
+    #[cfg(feature = "interop")]
+    "taskFromVtodo",
+    #[cfg(feature = "interop")]
+    "roundTripJscalendar",
+    #[cfg(feature = "interop")]
+    "roundTripVtodo",
 ];
 
 /// Calls one core function by name with a JSON object and returns its result
@@ -103,6 +119,18 @@ pub(crate) fn invoke_value(function: &str, input: Value) -> Result<Value, CoreEr
             Ok(json!(band_tasks(args.tasks)))
         }
         "recurrenceWindow" => recurrence_window(&input),
+        #[cfg(feature = "interop")]
+        "taskToJscalendar" => task_to_jscalendar(&input),
+        #[cfg(feature = "interop")]
+        "taskFromJscalendar" => task_from_jscalendar(&input),
+        #[cfg(feature = "interop")]
+        "taskToVtodo" => task_to_vtodo(&input),
+        #[cfg(feature = "interop")]
+        "taskFromVtodo" => task_from_vtodo(&input),
+        #[cfg(feature = "interop")]
+        "roundTripJscalendar" => round_trip_jscalendar(&input),
+        #[cfg(feature = "interop")]
+        "roundTripVtodo" => round_trip_vtodo(&input),
         "projectChecklist" => project_checklist(&input),
         "checklistCheckPatch" => {
             let checked = input["checked"]
