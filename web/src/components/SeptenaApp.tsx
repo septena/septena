@@ -1865,7 +1865,7 @@ export function SeptenaApp() {
 
   // Today's logged block: tasks completed or cancelled TODAY (local calendar
   // day), newest first — 1:1 with Apple LocalCache.tasksCompleted(onDay: today)
-  // and Mac SeptaskKitTaskList.todayLoggedRows().
+  // and Mac SeptenaKitTaskList.todayLoggedRows().
   const completedTodayTasks = useMemo(() => {
     if (!(destination.kind === "smart" && destination.id === "today" && prefs.todayShowCompleted)) {
       return [];
@@ -2057,7 +2057,7 @@ export function SeptenaApp() {
   }, [isTodayView, routeReady]);
 
   // Group committed Today tasks by Area & Project in exact sidebar order
-  // (matching iOS TaskListView, Mac SeptaskKitTaskList, Android TaskHomeViewModel).
+  // (matching iOS TaskListView, Mac SeptenaKitTaskList, Android TaskHomeViewModel).
   const todayListGroups = useMemo(() => {
     if (!(destination.kind === "smart" && destination.id === "today" && prefs.todayGroupByList)) {
       return null;

@@ -43,7 +43,7 @@ rise and fade into place one after another. mz, 2026-12-01.
 - Gate and budget: `SeptenaCore/TodaySettleIn.swift`,
   `android/ui/.../TodaySettleIn.kt`, `web/src/lib/todaySettleIn.ts`.
 - iPhone and iPad: `TaskListView` (`TodaySettleInRow` on each carded row).
-- Mac: `SeptaskKitTaskListController` and `KitCardRowView.playTodaySettleIn`.
+- Mac: `SeptenaKitTaskListController` and `KitCardRowView.playTodaySettleIn`.
 - Android: `AndroidTodaySettleIn.kt`. Windows: `DesktopTodaySettleIn.kt`.
   Both draw through `TaskHomeContent(settleIn:)`.
 - Web: `SeptenaApp` (Web Animations API on `.septena-settle-row-inner`).

@@ -37,7 +37,7 @@ items touch different files and can run in parallel sessions.
 
 - Work in a worktree (`scripts/wt-new`), build on mz-mini
   (`SEPTENA_NO_SIGNING=1`), merge the same session.
-- `TaskListView.swift`, `SeptaskKitTaskList.swift`, `Localizable.xcstrings`
+- `TaskListView.swift`, `SeptenaKitTaskList.swift`, `Localizable.xcstrings`
   and `project.pbxproj` are hotspots: P2 sessions merge often.
 - Copy changes go through the humanizer skill.
 - Update the feature map row in Starlings when a user-facing name changes.

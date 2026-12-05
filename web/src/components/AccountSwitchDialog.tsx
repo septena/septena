@@ -6,7 +6,7 @@ import type { AccountSwitchSummary } from "@/lib/sync/accountSwitch";
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 
 // The question before a sign-in with another account replaces the tasks on
-// this device (#575). Same choices as Apple's `SeptaskAccountSwitchPrompt`:
+// this device (#575). Same choices as Apple's `SeptenaAccountSwitchPrompt`:
 // Cancel (the default), Export a Backup First, Replace (destructive).
 
 export type AccountSwitchChoice = "replace" | "exportFirst" | "cancel";

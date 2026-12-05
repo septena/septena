@@ -116,9 +116,9 @@ not as a separate block below the attributes.
 
 Per shell on 2026-11-23:
 
-- **AppKit:** already one picker per attribute (`SeptaskKitDatePopover`,
-  `SeptaskKitRepeatPopover`, `SeptaskKitReminderPopover`,
-  `SeptaskKitTagPopover`, `SeptaskKitMovePicker`). Keep it. Make the
+- **AppKit:** already one picker per attribute (`SeptenaKitDatePopover`,
+  `SeptenaKitRepeatPopover`, `SeptenaKitReminderPopover`,
+  `SeptenaKitTagPopover`, `SeptenaKitMovePicker`). Keep it. Make the
   inspector and the composer route through the action IDs.
 - **SwiftUI:** two editors per attribute. The pills expand private inline
   panels (`InlineWhenPanel`, `InlineDatePanel`, `InlineReminderPanel`,
@@ -154,7 +154,7 @@ Create Next Copy.
 3. **SwiftUI page.** The drawer renders from `taskPage.blocks`; iPhone pushes
    the page; iPad and the classic Mac use the docked inspector; `task.open`
    is wired; inline reads the `inline` depth.
-4. **AppKit page.** `SeptaskKitInspector` renders from the blocks; the
+4. **AppKit page.** `SeptenaKitInspector` renders from the blocks; the
    inspector, composer and row menu call the pickers by action ID.
 5. **Android.** `TaskDetailScreen` renders from the blocks; the row menu
    (#300) opens the same dialogs.

@@ -57,7 +57,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Surface `sign_in_approval` (Settings ▸ Devices, signed in only): a row that opens
- * [ApproveSignInDialog]. Same as Apple `SeptaskSignInApprovalSection`. Sign-in methods are
+ * [ApproveSignInDialog]. Same as Apple `SeptenaSignInApprovalSection`. Sign-in methods are
  * their own surface on the Account page (`sign_in_methods`).
  */
 @Composable
@@ -92,7 +92,7 @@ internal fun SignInApprovalSection(
 /**
  * Surface `claude_connector` (Settings ▸ Agents): the setup and first prompts,
  * the connector URL, and the code field for the browser's code. Same as Apple
- * `SeptaskClaudePairingSections`; the agent tools row is the page's next section.
+ * `SeptenaClaudePairingSections`; the agent tools row is the page's next section.
  */
 @Composable
 internal fun ClaudeConnectorSection(
@@ -292,7 +292,7 @@ private sealed interface ApprovalStep {
  * the code, the app looks it up (`POST /v1/pair/inspect`), the user confirms, then
  * the app approves it for exactly that kind (`POST /v1/pair/approve`). A connector
  * code also takes the agent's name and the agent it replaces. Same flow as Apple
- * `SeptaskApproveSignInFlow`.
+ * `SeptenaApproveSignInFlow`.
  */
 @Composable
 internal fun ApproveSignInDialog(

@@ -210,10 +210,10 @@ final class AppearancePreferences {
     self.textureMotion = HeaderTextureMotion(rawValue: motionRaw) ?? .still
 
     syncObserver = NotificationCenter.default.addObserver(
-      forName: .septaskSettingsPulled, object: nil, queue: .main
+      forName: .septenaSettingsPulled, object: nil, queue: .main
     ) { [weak self] _ in
       MainActor.assumeIsolated {
-        self?.adoptSynced(SeptaskSyncedSettings.current())
+        self?.adoptSynced(SeptenaSyncedSettings.current())
       }
     }
 
@@ -522,7 +522,7 @@ final class AppearancePreferences {
   private func pushSyncedIfEnabled() {
     guard !isAdoptingSynced, syncTheme else { return }
     let context = LocalStore.shared.container.mainContext
-    var s = SettingsMirror.loadSettings(context: context) ?? SeptaskSyncedSettings.empty
+    var s = SettingsMirror.loadSettings(context: context) ?? SeptenaSyncedSettings.empty
     s.accentColor = accentColorID
     s.canvasTexture = canvasTexture.rawValue
     s.textureIntensity = textureIntensity

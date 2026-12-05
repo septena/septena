@@ -794,7 +794,7 @@ struct ProjectDetailView: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             if let share = project.share {
-              Button { SeptaskSharing.present(projectID: project.id) } label: {
+              Button { SeptenaSharing.present(projectID: project.id) } label: {
                 MemberAvatars(share: share)
                   .frame(minHeight: 44)
                   .contentShape(Rectangle())
@@ -960,7 +960,7 @@ struct ProjectDetailView: View {
         Label(RegistryActions.title(.projectMove), systemImage: RegistryIcons.sfSymbol(for: "action.move"))
       }
       Button {
-        SeptaskSharing.present(projectID: project.id)
+        SeptenaSharing.present(projectID: project.id)
       } label: {
         Label(RegistryActions.title(.projectShare), systemImage: RegistryIcons.sfSymbol(for: "action.share_project"))
       }

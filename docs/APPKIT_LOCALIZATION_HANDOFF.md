@@ -8,7 +8,7 @@ owns:
 # Septena AppKit shell — localization handoff
 
 **Done, kept for the method.** Date: 2026-08-08. Scope: wrap every user-facing
-string in `Septask/SeptaskKit*.swift` (macOS AppKit shell) so it goes through
+string in `Septask/SeptenaKit*.swift` (macOS AppKit shell) so it goes through
 the existing String Catalog. The work landed; the backlog entry it referenced
 has been retired from `docs/APPKIT_PARITY.md`. What is still open is
 the last line of "Definition of done" — MZ verifying with a non-English
@@ -76,17 +76,17 @@ AppKit-friendly notes:
 
 | File | What has literals |
 |---|---|
-| `SeptaskKitTaskList.swift` | Empty state, screen titles, Agenda/Inbox headers, context menus, logged footer, heading CRUD prompts, undo names, Move modal title |
-| `SeptaskKitSidebar.swift` | Smart-list titles, New/Rename/Delete Area & Project alerts + confirm copy |
-| `SeptaskKitComposer.swift` | Pill labels (When / Deadline / Repeat / …) |
-| `SeptaskKitInspector.swift` | Field labels, empty selection, “No list” |
-| `SeptaskKitDatePopover.swift` | Today / Tomorrow / Next Week / Clear / No Deadline |
-| `SeptaskKitRowViews.swift` | Recurrence menu (Never / Daily / Weekly / …), “No List” |
-| `SeptaskKitQuickFind.swift` | Search placeholder |
-| `SeptaskKitQuickEntry.swift` | Placeholder + shortcut legend |
-| `SeptaskKitPrompt.swift` | Default Cancel / Delete button titles if hardcoded |
+| `SeptenaKitTaskList.swift` | Empty state, screen titles, Agenda/Inbox headers, context menus, logged footer, heading CRUD prompts, undo names, Move modal title |
+| `SeptenaKitSidebar.swift` | Smart-list titles, New/Rename/Delete Area & Project alerts + confirm copy |
+| `SeptenaKitComposer.swift` | Pill labels (When / Deadline / Repeat / …) |
+| `SeptenaKitInspector.swift` | Field labels, empty selection, “No list” |
+| `SeptenaKitDatePopover.swift` | Today / Tomorrow / Next Week / Clear / No Deadline |
+| `SeptenaKitRowViews.swift` | Recurrence menu (Never / Daily / Weekly / …), “No List” |
+| `SeptenaKitQuickFind.swift` | Search placeholder |
+| `SeptenaKitQuickEntry.swift` | Placeholder + shortcut legend |
+| `SeptenaKitPrompt.swift` | Default Cancel / Delete button titles if hardcoded |
 | `SeptaskKitMoveModal.swift` | Panel chrome |
-| `SeptaskKitWindow.swift` / `SeptaskKitSettings.swift` / `SeptaskKitNext.swift` | Likely little/none — still grep |
+| `SeptenaKitWindow.swift` / `SeptenaKitSettings.swift` / `SeptaskKitNext.swift` | Likely little/none — still grep |
 
 Rough size: ~90 unique user-facing candidates across the kit (many are
 one-liners that already exist in the catalog under the same English key).
@@ -95,7 +95,7 @@ one-liners that already exist in the catalog under the same English key).
 
 ## Method (do this, in order)
 
-1. **Inventory, don’t guess.** Grep `Septask/SeptaskKit*.swift` for UI constructors
+1. **Inventory, don’t guess.** Grep `Septask/SeptenaKit*.swift` for UI constructors
    (`NSMenuItem(title:`, `KitPrompt.`, `labelWithString:`, `recordUndo(name:`,
    screen-title string literals, footer copy). Skip comments / identifiers.
 2. **Reuse before create.** For each literal, search `Septena/Localizable.xcstrings`
@@ -105,7 +105,7 @@ one-liners that already exist in the catalog under the same English key).
    - `"Today"`, `"Upcoming"`, `"Anytime"`, `"Logbook"`, `"Inbox"`
    - `"Show %lld logged items"` / `"Hide %lld logged items"`
 3. **Wrap call sites** with `String(localized:comment:)`. Keep comments short and
-   feature-scoped (`"SeptaskKit: context menu"`, `"Project heading delete confirm"`).
+   feature-scoped (`"SeptenaKit: context menu"`, `"Project heading delete confirm"`).
 4. **New keys only when needed.** Add the English source to
    `Septena/Localizable.xcstrings` (Xcode’s catalog editor, or careful JSON edit).
    Do **not** hand-edit `project.pbxproj`. After catalog changes,
@@ -142,7 +142,7 @@ the only green gate (see root `CLAUDE.md`). Ask the user to smoke-test with
 
 ## Definition of done
 
-- [x] No user-facing English string literal remains in `Septask/SeptaskKit*.swift`
+- [x] No user-facing English string literal remains in `Septask/SeptenaKit*.swift`
       (identifiers / symbols / keys excluded).
 - [x] Shared concepts reuse existing catalog keys (logged footer, smart-list
       titles, recurrence labels, delete-section / delete-project copy).
@@ -155,7 +155,7 @@ the only green gate (see root `CLAUDE.md`). Ask the user to smoke-test with
 
 ## Suggested first hour
 
-Start with `SeptaskKitTaskList.swift` (largest) + `SeptaskKitSidebar.swift`
+Start with `SeptenaKitTaskList.swift` (largest) + `SeptenaKitSidebar.swift`
 (smart-list titles + structure CRUD alerts — those already have SwiftUI twins).
 That clears most of what a daily driver sees. Then composer / date popover /
 recurrence / quick find.

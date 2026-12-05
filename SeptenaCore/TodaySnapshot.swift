@@ -157,7 +157,7 @@ enum TodaySnapshotStore {
   }
 }
 
-/// Keeps the snapshot file current. iOS task app only (`SeptaskLaunch`);
+/// Keeps the snapshot file current. iOS task app only (`SeptenaLaunch`);
 /// it compiles everywhere.
 @MainActor
 final class TodaySnapshotWriter {

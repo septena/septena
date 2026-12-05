@@ -527,7 +527,7 @@ fun TaskHomeContent(
 
             if (isUpcoming) {
                 // Chronological date buckets merging the union of task days and calendar event days
-                // (mirrors Apple `TaskListView.groupedUpcomingItems` and `SeptaskKitTaskList.upcomingBuckets`).
+                // (mirrors Apple `TaskListView.groupedUpcomingItems` and `SeptenaKitTaskList.upcomingBuckets`).
                 val tasksByDay = linkedMapOf<String, MutableList<Pair<Int, TaskListItem>>>()
                 tasks.forEachIndexed { index, task ->
                     val iso = task.resolvedGroup()?.key?.removePrefix("day:") ?: return@forEachIndexed

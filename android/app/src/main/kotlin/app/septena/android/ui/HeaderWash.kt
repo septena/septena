@@ -83,7 +83,7 @@ internal fun HeaderWashBackdrop(modifier: Modifier = Modifier, fadeHeight: Dp = 
 /**
  * The first run's backdrop (#814): the topography wash (the height map) in Persimmon, whatever texture
  * or accent the user picked, because a new install has picked nothing.
- * It drifts unless animations are off or Battery Saver is on, as on iPhone (`SeptaskFirstRunWash`).
+ * It drifts unless animations are off or Battery Saver is on, as on iPhone (`SeptenaFirstRunWash`).
  */
 @Composable
 internal fun BrandWashBackdrop(modifier: Modifier = Modifier, fadeHeight: Dp = 360.dp) {

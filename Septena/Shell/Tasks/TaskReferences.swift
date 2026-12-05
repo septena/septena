@@ -8,7 +8,7 @@ import UIKit
 
 // Task references (docs/TASK_REFERENCES_SPEC.md §8): the gestures both shells
 // share, and the SwiftUI References block and Add Reference sheet. The AppKit
-// shell draws the same rows in `Septask/SeptaskKitReferences.swift`.
+// shell draws the same rows in `Septask/SeptenaKitReferences.swift`.
 
 // MARK: - Gestures
 
@@ -69,10 +69,10 @@ enum TaskRefActions {
 
   static func openTask(_ id: String, navigation: NavigationState?) {
     if let navigation {
-      SeptaskDeepLinkRouter.openTask(id, opensPage: true, navigation: navigation, context: context)
+      SeptenaDeepLinkRouter.openTask(id, opensPage: true, navigation: navigation, context: context)
     } else {
       #if os(macOS)
-      SeptaskDeepLinkRouter.openTaskMac(id, opensPage: true)
+      SeptenaDeepLinkRouter.openTaskMac(id, opensPage: true)
       #endif
     }
   }

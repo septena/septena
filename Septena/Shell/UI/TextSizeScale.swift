@@ -147,7 +147,7 @@ private struct SeptenaTextSizeModifier: ViewModifier {
 
 extension View {
   /// Apply the user's app-wide text-size preference. Call ONCE at the app root
-  /// (`RootTabView` / `SeptaskRootView`); it flows to every descendant —
+  /// (`RootTabView` / `SeptenaRootView`); it flows to every descendant —
   /// including overlays and presented sheets — via the environment.
   func septenaTextSize() -> some View {
     modifier(SeptenaTextSizeModifier())

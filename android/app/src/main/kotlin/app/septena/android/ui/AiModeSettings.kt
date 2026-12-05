@@ -19,7 +19,7 @@ import app.septena.core.stringValue
 
 /**
  * Settings ▸ AI Preferences ▸ Where AI runs (`aiMode`, feature `ai.reach-dial`): every
- * mode as a row with its title and what it means, like Apple `SeptaskAIPreferencesSections`.
+ * mode as a row with its title and what it means, like Apple `SeptenaAIPreferencesSections`.
  *
  * Android has no on-device model, so the only provider any mode admits is the user's own
  * Claude: On-device only turns Discuss off, Automatic and Use my Claude hand a discussed

@@ -33,7 +33,7 @@ internal const val DELETE_ACCOUNT = "delete_account"
 
 /**
  * Settings ▸ Account surface `delete_account`: deletes the account on the server and this device. Draws
- * nothing while signed out. The confirmation says what iOS says (`SeptaskDeleteAccountSheet`), from the same
+ * nothing while signed out. The confirmation says what iOS says (`SeptenaDeleteAccountSheet`), from the same
  * registry copy, and stays up while the delete runs. On success the device is signed out and the app starts
  * over at the first run ([deleteAccount]).
  */

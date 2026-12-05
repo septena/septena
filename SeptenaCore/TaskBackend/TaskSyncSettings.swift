@@ -22,7 +22,7 @@ import os
 // schema (`../septena-mcp-gateway/src/store/columns.ts`, `SETTING_VALUES`).
 // Keep the two lists in lockstep.
 
-enum SeptaskSyncedSettings {
+enum SeptenaSyncedSettings {
   static let keys = RegistrySettings.syncedKeys
 
   /// The blob. `v1`: the shape is `AppSettings`' own JSON.
@@ -332,5 +332,5 @@ enum SeptaskSyncedSettings {
 extension Notification.Name {
   /// A pull changed Septena's synced settings. `SettingsStore` reloads and
   /// copies the values into the device-local mirrors.
-  static let septaskSettingsPulled = Notification.Name("septask.settingsPulled")
+  static let septenaSettingsPulled = Notification.Name("septask.settingsPulled")
 }

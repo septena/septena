@@ -197,7 +197,7 @@ fun TaskHomeScreen(
     var shareProjectId by rememberSaveable { mutableStateOf<String?>(null) }
     var quickFindOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
-    // On mobile, opens on Today with the Lists Homepage one Back away (Things / iOS `SeptaskRootView`).
+    // On mobile, opens on Today with the Lists Homepage one Back away (Things / iOS `SeptenaRootView`).
     var showingListsHome by rememberSaveable { mutableStateOf(false) }
     var logbookShowingDeleted by rememberSaveable { mutableStateOf(false) }
     var pendingPurgeRequest by remember { mutableStateOf<PurgeTasksRequest?>(null) }

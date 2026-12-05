@@ -380,7 +380,7 @@ Android 1×1; watch complication opens the capture view.
 ### 8.2 Do widget
 
 Shows `snapshot.doing`: the task title and the time since `startedAt`
-(`Text(.currentDate, format: .offset(...))`, as `SeptaskDoActivity`). Buttons:
+(`Text(.currentDate, format: .offset(...))`, as `SeptenaDoActivity`). Buttons:
 **Done** (`complete` verb, ends the Do by rule 5) and **Stop for now**
 (`stopDo`). No Do open: "Nothing in Do" and a tap opens Today *(default)*.
 Copy from `registry/surfaces.json` `doing` where it exists. The Live Activity

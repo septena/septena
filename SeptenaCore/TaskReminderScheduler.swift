@@ -48,7 +48,7 @@ final class TaskReminderScheduler: NSObject, UNUserNotificationCenterDelegate {
   private var reconcileTask: Task<Void, Never>?
 
   /// Optional delegate hook for non-reminder notifications (such as remote
-  /// APNs agent question actions in `SeptaskPushNotifications`), keeping a
+  /// APNs agent question actions in `SeptenaPushNotifications`), keeping a
   /// single `UNUserNotificationCenterDelegate` owner without clobbering.
   static var externalResponseHandler: (@Sendable (UNNotificationResponse) async -> Bool)?
 
@@ -58,7 +58,7 @@ final class TaskReminderScheduler: NSObject, UNUserNotificationCenterDelegate {
 
   private override init() { super.init() }
 
-  /// Idempotent startup called from `SeptaskLaunch.run(settings:)`.
+  /// Idempotent startup called from `SeptenaLaunch.run(settings:)`.
   func start(context: ModelContext) {
     contextRef = context
     guard !started else {

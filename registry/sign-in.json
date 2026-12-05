@@ -12,7 +12,7 @@
       "createsAccount": true,
       "featureId": "account.sign-in-apple",
       "flows": { "ios": "native", "ipados": "native", "macos": "native", "web": "web", "android": "web", "windows": "web", "linux": "web" },
-      "notes": "macos is native in the App Store build. The Developer ID build has no Sign in with Apple entitlement, so the client checks at run time (SeptaskSignIn.appleAvailable) and uses the web flow there (#551). Web Apple needs the Services ID (#638)."
+      "notes": "macos is native in the App Store build. The Developer ID build has no Sign in with Apple entitlement, so the client checks at run time (SeptenaSignIn.appleAvailable) and uses the web flow there (#551). Web Apple needs the Services ID (#638)."
     },
     {
       "id": "google",

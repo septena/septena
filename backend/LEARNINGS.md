@@ -15,7 +15,7 @@ read from the CloudKit `Settings` record sync through the task backend.
   so an unknown key or a wrong type is refused at the edge. Today:
   `welcomeName`, `telemetryLevel`, `calendarHiddenTitles`,
   `rolledInDismissedOn`, `homeTimezone`. Adding a setting = one line there,
-  plus the app's `SeptaskSyncedSettings.keys` (keep in lockstep).
+  plus the app's `SeptenaSyncedSettings.keys` (keep in lockstep).
 - **Never deleted.** `delete` is not allowed for `setting`: a tombstone would
   make every later upsert `dropped` (deleted stays deleted). Clear with
   `value: null`.

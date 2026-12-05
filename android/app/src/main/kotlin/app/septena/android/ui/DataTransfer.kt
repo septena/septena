@@ -68,7 +68,7 @@ data class ParsedTransferEnvelope(
 }
 
 /**
- * Pure JSON / Markdown / CSV export & JSON import matching Apple `SeptaskDataTransfer.swift`
+ * Pure JSON / Markdown / CSV export & JSON import matching Apple `SeptenaDataTransfer.swift`
  * (feature `data.import-export`, #370). Uses the exact `septena_export_version: 1` envelope.
  */
 object TaskDataTransferCodec {

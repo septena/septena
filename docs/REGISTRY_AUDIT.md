@@ -5,7 +5,7 @@ owns:
   - registry/README.md
   - scripts/gen-registries.mjs
   - SeptenaCore/Generated/RegistryConstants.swift
-  - Septask/SeptaskSettingsView.swift
+  - Septask/SeptenaSettingsView.swift
 ---
 
 # Registry audit: hard-coded structure and copy (2026-11-21)
@@ -55,8 +55,8 @@ existed before this audit were not re-filed.
 ## Summary
 
 The registries R0 to R4 exist and generate `SeptenaCore/Generated/RegistryConstants.swift`.
-Two surfaces render fully from them: Settings (`Septask/SeptaskSettingsView.swift`)
-and the first run (`Septask/SeptaskFirstRun.swift`). Most other surfaces still
+Two surfaces render fully from them: Settings (`Septask/SeptenaSettingsView.swift`)
+and the first run (`Septask/SeptenaFirstRun.swift`). Most other surfaces still
 hold their own copy and structure in Swift.
 
 Five findings matter more than the per-file list:
@@ -92,7 +92,7 @@ Five findings matter more than the per-file list:
 | Generated enum | Consumers (non-generated Swift) |
 |---|---|
 | `RegistrySettings` | Settings renderer, `TaskSyncSettings`, `SettingsMirror`, `AppearancePreferences`, AI policy files, `AppIconCatalog` |
-| `RegistryFirstRun` | `SeptaskFirstRun.swift`, `SeptaskClaudePairingPane.swift` |
+| `RegistryFirstRun` | `SeptenaFirstRun.swift`, `SeptenaClaudePairingPane.swift` |
 | `RegistryDestinations` | `NavigationState.swift` (icons), `KeyboardShortcutsView.swift` |
 | `RegistryActions` | `KeyboardShortcutsView.swift` only (general + task-list sheet) |
 | `RegistryIcons` | 6 files (settings, first run, data transfer, one context-menu item) |
@@ -125,10 +125,10 @@ Covered by #179 item 2; the gaps above are not.
 | Prompt | iOS | Mac | Registry | Gap |
 |---|---|---|---|---|
 | Delete area / project | `ContainerDeleteCopy` (dynamic, counts, "You can undo this.") | same | static, older wording | registry needs templates with `{name}`, `{tasks}`, `{projects}` and the four count cases |
-| Delete section | one-line title with message folded in (`TaskListView.swift:764`) | title only (`SeptaskKitTaskList.swift:4138`) | title + message | shells disagree |
-| Delete permanently | `Label` in a menu (`TaskListView.swift:3501`) | "Delete this task permanently?" / plural (`SeptaskKitTaskList.swift:2903`) | "Delete Permanently?" | three wordings |
+| Delete section | one-line title with message folded in (`TaskListView.swift:764`) | title only (`SeptenaKitTaskList.swift:4138`) | title + message | shells disagree |
+| Delete permanently | `Label` in a menu (`TaskListView.swift:3501`) | "Delete this task permanently?" / plural (`SeptenaKitTaskList.swift:2903`) | "Delete Permanently?" | three wordings |
 | Delete account, reschedule repeat | literals at call sites | literals | present | duplicated |
-| New / Rename Section, New Area, Rename Project / Area, Error | `.alert("…")` literals in `TaskListView`, `SidebarView`, `AreasProjectsView`, `SeptaskRootView` | AppKit sheets | **missing** | add `textPrompts` (title, placeholder, confirm) |
+| New / Rename Section, New Area, Rename Project / Area, Error | `.alert("…")` literals in `TaskListView`, `SidebarView`, `AreasProjectsView`, `SeptenaRootView` | AppKit sheets | **missing** | add `textPrompts` (title, placeholder, confirm) |
 
 Touches: 6 files across both shells, `surfaces.json`, generator. Risk: medium,
 because the delete copy is dynamic and plural. Covered by #179 item 3, except
@@ -142,21 +142,21 @@ the templates and text prompts.
   no bulk-move template.
 - `RegistrySurfaces.toastDurationSeconds` is unused.
 
-Touches: `Accessibility.swift`, `TaskListView.swift`, `SeptaskKitToast.swift`,
-`SeptaskKitTaskList.swift`. Risk: low. Covered by #179 item 3 except the bulk
+Touches: `Accessibility.swift`, `TaskListView.swift`, `SeptenaKitToast.swift`,
+`SeptenaKitTaskList.swift`. Risk: low. Covered by #179 item 3 except the bulk
 template.
 
 ### D. Smart lists and empty states → `destinations.json`
 
 - Titles live in `TaskFilter.label` (`SeptenaCore/Models.swift:866`), the Go
-  menu (`SeptaskNavigationCommands.swift:218`), sidebar rows
+  menu (`SeptenaNavigationCommands.swift:218`), sidebar rows
   (`SidebarView.swift:775`), and `AddTaskPage.swift:60`.
 - `inbox` is not a destination in the registry (it is in `capabilities.json`
   as `lists.inbox`).
 - The Go menu has Today, Review, Upcoming, Repeating, Anytime, Logbook. It
   omits Starred, Faded and Recently Deleted.
 
-| List | Registry empty title / detail | iOS (`TaskListView.swift:1982`) | Mac (`SeptaskKitTaskList.swift:379`) |
+| List | Registry empty title / detail | iOS (`TaskListView.swift:1982`) | Mac (`SeptenaKitTaskList.swift:379`) |
 |---|---|---|---|
 | Review | "Nothing to review" / "Tasks an agent proposes as done…" | "Nothing to review" / "Tasks Claude finishes appear here…" | "Nothing to review" |
 | Recently Deleted | "Recently Deleted is empty" / "…stay here for 30 days…" | "No Recently Deleted Tasks" / "…appear here for 30 days…" | not checked |
@@ -164,8 +164,8 @@ template.
 | Generic | per list | "Nothing here yet" + "Type above…" / "Click + or double-click…" / "Tap +…" | own |
 
 Touches: `Models.swift`, `NavigationState.swift`, `SidebarView.swift`,
-`SeptaskKitSidebar.swift`, `SeptaskNavigationCommands.swift`,
-`TaskListView.swift`, `SeptaskKitTaskList.swift`, `AddTaskPage.swift`. Risk:
+`SeptenaKitSidebar.swift`, `SeptenaNavigationCommands.swift`,
+`TaskListView.swift`, `SeptenaKitTaskList.swift`, `AddTaskPage.swift`. Risk:
 medium; #202 (merge Recently Deleted into Logbook) changes the same rows, so
 sequence after or with it. Covered by #179 item 1, except `inbox`, the empty
 states and the generic empty copy.
@@ -173,10 +173,10 @@ states and the generic empty copy.
 ### E. Menus and commands → `actions.json`
 
 - `TaskRowCommands` (`TaskCommands.swift:97`) and `SeptaskKitRowCommands`
-  (`SeptaskNavigationCommands.swift:46`) hold their own titles. Neither reads
+  (`SeptenaNavigationCommands.swift:46`) hold their own titles. Neither reads
   `RegistryActions.titles`.
 - Context menus: `TaskListContextMenu.swift`, `SidebarView.swift` (~34
-  literals), `SeptaskKitSidebar.swift` (~22), `SeptaskKitTaskList.swift`
+  literals), `SeptenaKitSidebar.swift` (~22), `SeptenaKitTaskList.swift`
   (~110, of which most are menus).
 - Actions the app ships that the registry lacks: `task.toggleStar` (ST1),
   `task.reminder` (TR2), `task.rename` (Mac), `app.showSidebarCounts`,
@@ -193,7 +193,7 @@ renderer; the missing actions and the `menuBar` composition are a precondition.
 
 ### F. Settings and About → `settings.json`
 
-- The About pane (`SeptaskSettingsView.swift:730`) renders literals: "Septena",
+- The About pane (`SeptenaSettingsView.swift:730`) renders literals: "Septena",
   "Tasks that think with you", "Version …", "Check for Updates…", "Show Get
   Started Again", "Send feedback", the Septena Life blurb and button,
   "Advanced", "About".
@@ -207,19 +207,19 @@ renderer; the missing actions and the `menuBar` composition are a precondition.
 - `TaskSettingsPane` (`Septena/Shell/Tasks/TaskSettingsSections.swift`, ~40
   literals) has no caller. It is dead code compiled into both apps.
 
-Touches: `SeptaskSettingsView.swift`, `settings.json`, generator (the
+Touches: `SeptenaSettingsView.swift`, `settings.json`, generator (the
 `customSurface` item already has `label`). Risk: low.
 
 ### G. Composer, inspector and date pickers → `surfaces.json` `taskAttributes` (+ new `datePickers`)
 
 - `RegistrySurfaces.taskAttributeOrder` is unused. Pill labels are literals in
-  `SeptaskKitComposer.swift` ("When", "Deadline", "Repeat", "Discuss") and
+  `SeptenaKitComposer.swift` ("When", "Deadline", "Repeat", "Discuss") and
   `TaskAttributeBar.swift` (~20).
-- `SeptaskKitDatePopover.swift` holds ~71 literals: quick picks, repeat editor
+- `SeptenaKitDatePopover.swift` holds ~71 literals: quick picks, repeat editor
   ("Every", "After it's checked off", ordinals, weekdays), reminder and
   time-zone options. The iOS pickers (`TaskPickerSheets.swift`, ~19) hold their
   own.
-- `SeptaskKitInspector.swift` (~25): "Change When", "Add Reminder…", "Star",
+- `SeptenaKitInspector.swift` (~25): "Change When", "Add Reminder…", "Star",
   "Remove Star", "No list", "In {area}".
 
 Touches: 5 files, a new `datePickers` block in `surfaces.json`. Risk: medium;
@@ -239,8 +239,8 @@ Recorded so nobody tries to move them:
   metadata extraction. They stay in Swift.
 - Accessibility labels in `TaskA11y.swift` (~18): many compose dynamic state.
   Move only the fixed ones, and only after #214.
-- Conversation UI (`ConversationCard.swift`, `SeptaskKitConversation.swift`)
-  and sign-in (`SeptaskSignIn.swift`): candidates later, after the agent-loop
+- Conversation UI (`ConversationCard.swift`, `SeptenaKitConversation.swift`)
+  and sign-in (`SeptenaSignIn.swift`): candidates later, after the agent-loop
   UI settles (M2).
 
 ## Proposal: localizing registry strings (#214)

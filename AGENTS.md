@@ -535,8 +535,8 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   stack views are empty. `NSStackView.setCustomSpacing(_:after:)` raises for a
   view that is not in the stack. AppKit swallowed the exception inside event
   handling: the app stayed alive, with a menu bar and no window (2026-11-24:
-  `SeptaskKitInspectorController.show` during the shell window's `init`).
-  `SeptaskApp.init` now registers `NSApplicationCrashOnExceptions`, so an
+  `SeptenaKitInspectorController.show` during the shell window's `init`).
+  `SeptenaApp.init` now registers `NSApplicationCrashOnExceptions`, so an
   exception ends the Mac app with a crash report, as on iOS and Android.
   Guard every entry point that is called from outside the pane with
   `isViewLoaded`, hold the state, and apply it in `loadView`. Not greppable;
@@ -548,7 +548,7 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   button) was 52 pt tall, General 32 pt, so the traffic lights jumped between
   panes. `.toolbar(removing: .sidebarToggle)` was not the cause: the sidebar
   toggle is not bridged at all. Build every such window with
-  `KitHostingWindow(hosting:chrome:)` (`Septask/SeptaskKitHostingWindow.swift`),
+  `KitHostingWindow(hosting:chrome:)` (`Septask/SeptenaKitHostingWindow.swift`),
   which never accepts a nil toolbar. Enforced by the `appkit-hosting-window`
   lint rule.
 - **No launch or load state without an exit.** A gate or spinner must end on
@@ -759,7 +759,7 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   assume ink. Selection fills are an accent WASH with normal
   ink text in the focused pane and gray elsewhere (decided 2026-11-19: the
   task app has no arbitrary section colors, so the accent can mean
-  "selected") (`Theme.listSelectionFill`, `SeptaskKitTheme.listSelectionFill`),
+  "selected") (`Theme.listSelectionFill`, `SeptenaKitTheme.listSelectionFill`),
   never a solid bar with white text. Selected chips use a **wash plus matching ink**
   (`SelectableChip` / `SelectableChipStyle`), contrast-safe for any tint in both
   appearances.

@@ -3,7 +3,7 @@ verified: 2026-12-01
 owns:
   - SeptenaCore/Haptics.swift
   - registry/tokens.json
-  - Septask/SeptaskKitHaptics.swift
+  - Septask/SeptenaKitHaptics.swift
   - SeptaskWatch/WatchStore.swift
   - scripts/lint-design.sh
 ---
@@ -158,7 +158,7 @@ follow.
     `selection` → `alignment`, `commit` / `success` / `warning` → `generic`,
     `threshold` → `levelChange`, `press` → none (the trackpad already clicks
     at touch-down). The generator emits `RegistryTokens.MacHapticFeels`.
-  - `KitHaptics` (`Septask/SeptaskKitHaptics.swift`) is the player: the six
+  - `KitHaptics` (`Septask/SeptenaKitHaptics.swift`) is the player: the six
     verbs, each played with `performanceTime: .now`. `KitDropTargetFeel`
     plays one `selection` each time a drag snaps to a new target, never while
     it stays on the same one.
@@ -201,7 +201,7 @@ follow.
 `scripts/lint-design.sh` rule `haptics-direct-generator` fails the build on
 any `UI…FeedbackGenerator` or `CHHapticEngine(` outside
 `SeptenaCore/Haptics.swift`, and on any `NSHapticFeedbackManager` outside
-`Septask/SeptaskKitHaptics.swift`.
+`Septask/SeptenaKitHaptics.swift`.
 
 ## 6. Plan
 

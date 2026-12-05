@@ -424,7 +424,7 @@ final class TasksWidgetSnapshotPublisher {
     let names: [Notification.Name] = [
       .septenaTasksChanged,
       .septenaStructureChanged,
-      .septaskSettingsPulled,
+      .septenaSettingsPulled,
       .septenaAppearanceChanged,
       .NSCalendarDayChanged,
     ]

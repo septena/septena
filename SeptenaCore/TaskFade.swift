@@ -9,7 +9,7 @@ import SeptenaSharedCore
 // period) lives in the shared Rust core (ADR 0025), so every client computes
 // the same fade; this enum adapts Swift values to it. The weekly sweep, the
 // Settings keys and the sweep copy stay here. Both task lists — SwiftUI
-// (`CheckableRow` / `TaskCheckboxModel`) and AppKit (`SeptaskKitTaskCell`) —
+// (`CheckableRow` / `TaskCheckboxModel`) and AppKit (`SeptenaKitTaskCell`) —
 // read this single entry point so they cannot drift.
 
 enum TaskFade {
@@ -190,14 +190,14 @@ enum TaskFade {
   /// value and this device's, so a stale sync cannot bring a sweep back.
   static var lastSweepAt: Date? {
     let ts = UserDefaults.standard.double(forKey: lastSweepAtKey)
-    return [ts > 0 ? Date(timeIntervalSince1970: ts) : nil, SeptaskSyncedSettings.current().fadeSweptAt]
+    return [ts > 0 ? Date(timeIntervalSince1970: ts) : nil, SeptenaSyncedSettings.current().fadeSweptAt]
       .compactMap { $0 }.max()
   }
 
   static var dismissedSweepWeek: Date? {
     let ts = UserDefaults.standard.double(forKey: dismissedSweepWeekKey)
     return [ts > 0 ? Date(timeIntervalSince1970: ts) : nil,
-            parseDay(SeptaskSyncedSettings.current().fadeSweepDismissedOn)]
+            parseDay(SeptenaSyncedSettings.current().fadeSweepDismissedOn)]
       .compactMap { $0 }.max()
   }
 

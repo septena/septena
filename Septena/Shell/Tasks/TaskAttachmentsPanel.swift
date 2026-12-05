@@ -100,7 +100,7 @@ struct TaskAttachmentsPanel: View {
     .background(.quaternary, in: RoundedRectangle(cornerRadius: 10))
     .onAppear(perform: reload)
     .onReceive(NotificationCenter.default.publisher(for: .septenaTasksChanged)) { _ in reload() }
-    .sheet(isPresented: $showingPlus) { SeptaskPlusSheet(upsellID: activeUpsell?.id ?? "file_elsewhere") }
+    .sheet(isPresented: $showingPlus) { SeptenaPlusSheet(upsellID: activeUpsell?.id ?? "file_elsewhere") }
     .fileImporter(isPresented: $importing, allowedContentTypes: [.item],
                   allowsMultipleSelection: true) { result in
       do {

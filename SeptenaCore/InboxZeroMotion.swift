@@ -5,7 +5,7 @@ import Foundation
 ///
 /// Foundation-only so `SeptenaCoreTests` compiles and tests it directly
 /// without a host app or UI framework. Both the SwiftUI shell (`TaskListView`)
-/// and the AppKit shell (`SeptaskKitTaskListController`) drive their Inbox
+/// and the AppKit shell (`SeptenaKitTaskListController`) drive their Inbox
 /// header icon from `InboxZeroMotionTracker` so §2, §2a, §5 and §6 cannot drift.
 enum InboxZeroMotion {
   /// Device-local `UserDefaults` key storing the `DayClock.today` YYYY-MM-DD

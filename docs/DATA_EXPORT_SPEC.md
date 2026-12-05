@@ -2,19 +2,19 @@
 
 **Status:** proposal (2026-11-21). Defaults in §8 stand unless mz overrules.
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md), [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0010](adr/0010-free-server-tier-with-limits.md), [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md).
-**Builds on:** `Septask/SeptaskDataTransfer.swift` (`TaskJSONTransfer`, `septena_export_version: 1`), `Septask/SeptaskSettingsView.swift`, `backend/src/store/TaskStore.ts`, `registry/entities.json`.
+**Builds on:** `Septask/SeptenaDataTransfer.swift` (`TaskJSONTransfer`, `septena_export_version: 1`), `Septask/SeptenaSettingsView.swift`, `backend/src/store/TaskStore.ts`, `registry/entities.json`.
 **Tracking issue:** [#130](https://github.com/septena/septena/issues/130).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
 ## 1. Goal
 
-Turn Septena's existing local JSON export (`Septask/SeptaskDataTransfer.swift`) into a complete, trustworthy, one-click export across **JSON (lossless archive)**, **Markdown (human-readable)**, and **CSV (spreadsheet/importer-compatible)** — always **free on every level** (no account, free account, paid) per ADR 0010.
+Turn Septena's existing local JSON export (`Septask/SeptenaDataTransfer.swift`) into a complete, trustworthy, one-click export across **JSON (lossless archive)**, **Markdown (human-readable)**, and **CSV (spreadsheet/importer-compatible)** — always **free on every level** (no account, free account, paid) per ADR 0010.
 
 **UX / IA ideal (progressive disclosure):** One primary `"Export Backup"` button (lossless JSON) upfront in Settings ▸ Privacy / Data, with a compact format picker (`JSON Backup` · `Markdown` · `CSV`) and an optional `"Include attachments"` toggle revealed cleanly rather than a wizard.
 
 ## 2. What exists and what is missing
 
-**Exists (`Septask/SeptaskDataTransfer.swift`):**
+**Exists (`Septask/SeptenaDataTransfer.swift`):**
 - `TaskJSONTransfer.exportJSON(context:)` exports `area`, `project`, `task`, and inline base64 `task_attachment` rows in the `septena_export_version: 1` envelope (compatible with Septena Life backups).
 - Works 100% locally and offline with no account.
 
@@ -45,7 +45,7 @@ Turn Septena's existing local JSON export (`Septask/SeptaskDataTransfer.swift`) 
 
 ## 4. UX & Settings placement
 
-- Surface in `SeptaskSettingsView.swift` under **Privacy** (and linked from Account / Data), on Mac, iPhone, and iPad:
+- Surface in `SeptenaSettingsView.swift` under **Privacy** (and linked from Account / Data), on Mac, iPhone, and iPad:
   - Primary button: **Export Backup (JSON)** → native save panel (`NSSavePanel` on Mac, Share Sheet / `fileExporter` on iOS).
   - Compact secondary row (progressive disclosure): Format (`JSON` / `Markdown` / `CSV`) + `Include completed tasks` (on by default) + `Include attachments` (off by default for Markdown/CSV, optional for JSON/ZIP).
   - One-line honest privacy note: `"Exports are unencrypted files stored where you choose."`
@@ -60,8 +60,8 @@ Turn Septena's existing local JSON export (`Septask/SeptaskDataTransfer.swift`) 
 
 | Phase | Scope | Depends on |
 |---|---|---|
-| **EX0 — Lossless JSON parity + Markdown & CSV generators** | Extract pure formatters (`TaskExportMarkdown`, `TaskExportCSV`) into `SeptenaCore`, add missing `TaskEntity` fields (conversations, fade fields, recurrence v2, future hooks) to `SeptaskDataTransfer.swift`, and add round-trip + RFC 4180 unit tests. | None |
-| **EX1 — Progressive-disclosure Export UI (Mac & iOS) + ZIP attachment archive** | Wire format selector, `Include completed` / `Include attachments` toggles, `.zip` archive support when attachments exceed 25 MB, progress/cancel, and Settings placement in `SeptaskSettingsView.swift`. | EX0 |
+| **EX0 — Lossless JSON parity + Markdown & CSV generators** | Extract pure formatters (`TaskExportMarkdown`, `TaskExportCSV`) into `SeptenaCore`, add missing `TaskEntity` fields (conversations, fade fields, recurrence v2, future hooks) to `SeptenaDataTransfer.swift`, and add round-trip + RFC 4180 unit tests. | None |
+| **EX1 — Progressive-disclosure Export UI (Mac & iOS) + ZIP attachment archive** | Wire format selector, `Include completed` / `Include attachments` toggles, `.zip` archive support when attachments exceed 25 MB, progress/cancel, and Settings placement in `SeptenaSettingsView.swift`. | EX0 |
 | **EX2 — Backend `GET /v1/export` endpoint** | Add free authenticated export endpoint on `api.septena.app` serving JSON/Markdown/CSV from `TaskStore` (unblocks Web `#21` and Android `#20`). | EX0 |
 
 ## 7. Verification

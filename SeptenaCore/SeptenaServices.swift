@@ -115,7 +115,7 @@ final class SeptenaServices {
 
       TaskStoreMode.markDeviceBackend()
       LaunchTrace.spanSync("start.seedSyncedSettings") {
-        SeptaskSyncedSettings.seedIfNeeded(from: SettingsMirror.loadCloudKitSettingsRow(context: context))
+        SeptenaSyncedSettings.seedIfNeeded(from: SettingsMirror.loadCloudKitSettingsRow(context: context))
       }
       bindWriteBoundary()
       DayClock.onMinute = { [weak self] instant in

@@ -2,7 +2,7 @@
 
 **Status:** proposal (2026-11-21). Defaults in §6 stand unless mz overrules.
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md), [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0010](adr/0010-free-server-tier-with-limits.md), [ADR 0011](adr/0011-self-hostable-backend.md).
-**Builds on:** `backend/src/index.ts`, `backend/src/store/TaskStore.ts`, `docs/SYNC_SUBSCRIPTION_SPEC.md`, `Septask/SeptaskSettingsView.swift`.
+**Builds on:** `backend/src/index.ts`, `backend/src/store/TaskStore.ts`, `docs/SYNC_SUBSCRIPTION_SPEC.md`, `Septask/SeptenaSettingsView.swift`.
 **Tracking issue:** [#134](https://github.com/septena/septena/issues/134).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
@@ -34,7 +34,7 @@ Give every signed-in user a personal, revocable forwarding email address (e.g. `
 | Phase | Scope | Depends on |
 |---|---|---|
 | **EM0 — Cloudflare Email Worker & token management** | Add `inbound_email_tokens` table + `POST /v1/email-capture/{enable,rotate,disable}` API, `email()` Worker handler + MIME parser (plain text, subject cleanup, paid-plan attachment gate, rate limit), and unit tests with real `.eml` fixtures. | None |
-| **EM1 — Settings ▸ Connections UI (Mac & iOS)** | Add progressive-disclosure `"Mail to Septena"` row in `SeptaskSettingsView` (enable/disable, copy address, Add to Contacts vCard export, rotate address). | EM0 |
+| **EM1 — Settings ▸ Connections UI (Mac & iOS)** | Add progressive-disclosure `"Mail to Septena"` row in `SeptenaSettingsView` (enable/disable, copy address, Add to Contacts vCard export, rotate address). | EM0 |
 
 ## 5. Verification
 

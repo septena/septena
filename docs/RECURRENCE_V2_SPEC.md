@@ -2,7 +2,7 @@
 
 **Status:** proposal (2026-11-21). Defaults in §9 stand unless mz overrules.
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md), [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md).
-**Builds on:** `registry/entities.json`, `registry/conformance/recurrence.json`, `backend/src/recurrence.ts`, `SeptenaCore/DateParser.swift` (`RecurrenceDateCalculator`), `SeptenaCore/Models.swift` (`Recurrence`), `SeptenaCore/Persistence.swift`, `Septask/SeptaskKitDatePopover.swift`, `Septena/Shell/Tasks/TaskPickerSheets.swift`.
+**Builds on:** `registry/entities.json`, `registry/conformance/recurrence.json`, `backend/src/recurrence.ts`, `SeptenaCore/DateParser.swift` (`RecurrenceDateCalculator`), `SeptenaCore/Models.swift` (`Recurrence`), `SeptenaCore/Persistence.swift`, `Septask/SeptenaKitDatePopover.swift`, `Septena/Shell/Tasks/TaskPickerSheets.swift`.
 **Tracking issue:** [#126](https://github.com/septena/septena/issues/126).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
@@ -86,7 +86,7 @@ Both `SeptenaCore/DateParser.swift` (`RecurrenceDateCalculator.nextDate`) and `b
 
 ## 4. Progressive-disclosure UI
 
-### Mac (`SeptaskKitDatePopover.swift`, `SeptaskKitInspector.swift`)
+### Mac (`SeptenaKitDatePopover.swift`, `SeptenaKitInspector.swift`)
 - Default Repeat popover shows compact presets: **Daily**, **Weekdays**, **Weekly**, **Monthly**, **Yearly**, plus **After completion** toggle and **Custom…** disclosure button.
 - Expanding **Custom…** reveals:
   - `Every [N] [Days | Weeks | Months | Years]`
@@ -111,14 +111,14 @@ Both `SeptenaCore/DateParser.swift` (`RecurrenceDateCalculator.nextDate`) and `b
 | Microsoft To Do (`#52`) | Graph `patternedRecurrence`: `daily`, `weekly` (+ `daysOfWeek`), `absoluteMonthly` (`dayOfMonth`), `relativeMonthly` (`index` + `daysOfWeek`), `absoluteYearly`, `relativeYearly`. |
 | Todoist (`#100`) / TickTick (`#100`) | Standard weekday, monthly day/last, ordinal weekday, yearly rules; exotic rules (e.g. "every 3rd workday") disclosed in migration loss report (#99). |
 | Apple Reminders | `EKRecurrenceRule` (`daily`, `weekly`, `monthly`, `yearly`, `daysOfTheWeek`, `daysOfTheMonth`, `setPositions`). |
-| Export (`SeptaskDataTransfer.swift`) | Serialize all new recurrence columns losslessly in JSON and human-readable label in Markdown/CSV. |
+| Export (`SeptenaDataTransfer.swift`) | Serialize all new recurrence columns losslessly in JSON and human-readable label in Markdown/CSV. |
 
 ## 7. Phases
 
 | Phase | Scope | Depends on |
 |---|---|---|
-| **RV0 — Registry, conformance & core arithmetic** | Update `registry/entities.json` & regenerate constants; expand `registry/conformance/recurrence.json` with 15+ vectors (yearly, leap day, weekdays, biweekly Mon/Thu, weekend ISO-week preservation, monthDay 31/28/-1, ordinal 1st Mon / last Fri, catch-up, exceptions); implement lockstep arithmetic in `backend/src/recurrence.ts`, `SeptenaCore/DateParser.swift`, `SeptenaCore/Models.swift`; update `backend/src/store/columns.ts`, `TaskStore`/MCP tools (`taskShared.ts`, `writeTasks.ts`), `Persistence.swift`, `Outbox.swift`, `TaskBackendMapping.swift`, `TaskSyncApply.swift`, `TaskHistory.swift`, `SeptaskDataTransfer.swift`. | None |
-| **RV1 — Progressive-disclosure Repeat UI (Mac & iOS)** | Update Mac (`SeptaskKitDatePopover.swift`, `SeptaskKitInspector.swift`) and iOS/iPadOS (`TaskPickerSheets.swift`, `TaskAttributeBar.swift`) with Yearly, Weekdays preset, and collapsible Custom controls (weekday pills, monthly day/last, ordinal weekday) + live next-date preview. | RV0 |
+| **RV0 — Registry, conformance & core arithmetic** | Update `registry/entities.json` & regenerate constants; expand `registry/conformance/recurrence.json` with 15+ vectors (yearly, leap day, weekdays, biweekly Mon/Thu, weekend ISO-week preservation, monthDay 31/28/-1, ordinal 1st Mon / last Fri, catch-up, exceptions); implement lockstep arithmetic in `backend/src/recurrence.ts`, `SeptenaCore/DateParser.swift`, `SeptenaCore/Models.swift`; update `backend/src/store/columns.ts`, `TaskStore`/MCP tools (`taskShared.ts`, `writeTasks.ts`), `Persistence.swift`, `Outbox.swift`, `TaskBackendMapping.swift`, `TaskSyncApply.swift`, `TaskHistory.swift`, `SeptenaDataTransfer.swift`. | None |
+| **RV1 — Progressive-disclosure Repeat UI (Mac & iOS)** | Update Mac (`SeptenaKitDatePopover.swift`, `SeptenaKitInspector.swift`) and iOS/iPadOS (`TaskPickerSheets.swift`, `TaskAttributeBar.swift`) with Yearly, Weekdays preset, and collapsible Custom controls (weekday pills, monthly day/last, ordinal weekday) + live next-date preview. | RV0 |
 | **RV2 — Things & Reminders importer fidelity** | Map yearly, weekday-set, and monthly day/ordinal rules in `ThingsImport` and `RemindersBridge`. | RV0 |
 
 ## 8. Verification

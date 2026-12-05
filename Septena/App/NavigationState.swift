@@ -195,13 +195,13 @@ final class NavigationState {
   var shouldCreateHeading = false
 
   /// True while the on-screen iOS `TaskListView` is in touch multi-select mode
-  /// (`docs/MULTI_SELECT_SWIPE_AND_DRAG_SPEC.md` §5.2). Used by `SeptaskRootView`
+  /// (`docs/MULTI_SELECT_SWIPE_AND_DRAG_SPEC.md` §5.2). Used by `SeptenaRootView`
   /// to hide the floating Magic Plus orb while the bottom selection bar is up.
   var isTaskMultiSelectActive = false
 
   /// True while the on-screen iOS task list has a task open: the inline
   /// editor in a row, the new-task draft, or the pushed task page. Used by
-  /// `SeptaskRootView` to fade the Magic Plus orb out, which otherwise shows
+  /// `SeptenaRootView` to fade the Magic Plus orb out, which otherwise shows
   /// through the open task.
   var isTaskEditorOpen = false
 

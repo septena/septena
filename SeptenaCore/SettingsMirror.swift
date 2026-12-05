@@ -14,13 +14,13 @@ enum SettingsMirror {
     // Septena syncs no CloudKit record: its settings are the synced-settings
     // blob (TaskSyncSettings.swift), never the shared `SettingsEntity` row
     // Septena syncs through CloudKit.
-    guard let data = UserDefaults.standard.data(forKey: SeptaskSyncedSettings.storeKey) else { return nil }
+    guard let data = UserDefaults.standard.data(forKey: SeptenaSyncedSettings.storeKey) else { return nil }
     return settingsCache.value(forPayload: data)
   }
 
   /// The settings CloudKit last synced to this device (the shared
   /// `SettingsEntity` row), in either app. Septena reads it once, to seed
-  /// its synced-settings blob (`SeptaskSyncedSettings.seedIfNeeded`).
+  /// its synced-settings blob (`SeptenaSyncedSettings.seedIfNeeded`).
   static func loadCloudKitSettingsRow(context: ModelContext) -> AppSettings? {
     let singletonID = SettingsCloudKitSchema.singletonID
     var descriptor = FetchDescriptor<SettingsEntity>(predicate: #Predicate { $0.id == singletonID })
@@ -77,7 +77,7 @@ enum SettingsMirror {
 
   /// Device-local mirror of `AppSettings.rolledInDismissedOn`. Read first so
   /// the banner decision is instant and correct offline; both task surfaces
-  /// (SwiftUI `TaskListView`, AppKit `SeptaskKitTaskList`) already read this
+  /// (SwiftUI `TaskListView`, AppKit `SeptenaKitTaskList`) already read this
   /// key, so syncing through it leaves their read paths unchanged.
   static let rolledInDismissedKey = RegistrySettings.StorageKey.rolledInDismissedOn
 
@@ -194,7 +194,7 @@ enum SettingsMirror {
   /// yet: `publish` sends a device that had fading off before the setting
   /// synced.
   static func reconcileFadeEnabled(publish: Bool) {
-    if let synced = SeptaskSyncedSettings.current().tasksShowAging {
+    if let synced = SeptenaSyncedSettings.current().tasksShowAging {
       UserDefaults.standard.set(synced, forKey: TaskFade.enabledDefaultsKey)
     } else if publish, !TaskFade.isEnabled {
       updateSynced { $0.tasksShowAging = false }
@@ -206,9 +206,9 @@ enum SettingsMirror {
                      engine: CKEngine? = nil) {
     // Septena: write the synced-settings blob and queue the changed keys for
     // the task backend. `engine` is unused (Septena never starts CloudKit).
-    let data = SeptaskSyncedSettings.encode(settings)
-    guard UserDefaults.standard.data(forKey: SeptaskSyncedSettings.storeKey) != data else { return }
-    UserDefaults.standard.set(data, forKey: SeptaskSyncedSettings.storeKey)
+    let data = SeptenaSyncedSettings.encode(settings)
+    guard UserDefaults.standard.data(forKey: SeptenaSyncedSettings.storeKey) != data else { return }
+    UserDefaults.standard.set(data, forKey: SeptenaSyncedSettings.storeKey)
     TaskSyncEngine.shared.captureSettings()
     return
   }
@@ -220,7 +220,7 @@ extension TaskFade {
   @MainActor
   static func markSweepCompleted(at date: Date) {
     UserDefaults.standard.set(date.timeIntervalSince1970, forKey: lastSweepAtKey)
-    let before = SeptaskSyncedSettings.current().fadeSweptAt
+    let before = SeptenaSyncedSettings.current().fadeSweptAt
     SettingsMirror.updateSynced { $0.fadeSweptAt = date }
     // Without an account the sweep counts here; signed in, the server counts
     // the synced `fadeSweptAt` (docs/USER_STATS_SPEC.md §5.1).

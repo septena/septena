@@ -2,7 +2,7 @@
 
 **Status:** proposal (2026-11-21). Defaults in §6 stand unless mz overrules.
 **Decisions:** [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md).
-**Builds on:** `SeptenaCore/DateParser.swift`, `Septask/SeptaskKitQuickEntry.swift`, `Septask/SeptaskKitComposer.swift`, `Septena/Shell/Tasks/AddTaskPage.swift`, `Septena/Shell/Tasks/TaskComposer.swift`.
+**Builds on:** `SeptenaCore/DateParser.swift`, `Septask/SeptenaKitQuickEntry.swift`, `Septask/SeptenaKitComposer.swift`, `Septena/Shell/Tasks/AddTaskPage.swift`, `Septena/Shell/Tasks/TaskComposer.swift`.
 **Tracking issue:** [#133](https://github.com/septena/septena/issues/133).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
@@ -32,7 +32,7 @@ Extend `DateParser` with a pure, range-preserving extractor `TitleTokenParser.pa
 
 ## 3. UI integration
 
-- **Mac (`SeptaskKitQuickEntry.swift`, `SeptaskKitComposer.swift`):** Highlight matched token ranges in the input field with subtle accent underline/wash; show parsed pills in the existing pill row; clicking a highlighted token (or `⌘Z` right after parse) marks that range literal.
+- **Mac (`SeptenaKitQuickEntry.swift`, `SeptenaKitComposer.swift`):** Highlight matched token ranges in the input field with subtle accent underline/wash; show parsed pills in the existing pill row; clicking a highlighted token (or `⌘Z` right after parse) marks that range literal.
 - **iPhone & iPad (`AddTaskPage.swift`, `TaskComposer.swift`):** Same live pill preview above the keyboard accessory bar with one-tap `"Keep as text"` dismissal.
 - **Undo:** Submitting creates the task with parsed fields in one `TaskUndo` entry.
 

@@ -28,7 +28,7 @@ enum RemoteTaskSync {
   /// `proposalArrived` per load (docs/HAPTICS_SPEC.md §3). Capped so a batch sync
   /// doesn't pulse the whole list — the first `cap` Today rows in LIST order,
   /// so the ones that flash are the ones nearest the top, not whichever ids a
-  /// `Set` happened to yield first. `SeptaskKitTaskList.queueTodayArrivalFlashes`
+  /// `Set` happened to yield first. `SeptenaKitTaskList.queueTodayArrivalFlashes`
   /// is the AppKit twin; keep the cap and the ordering rule in step.
   @MainActor
   static func flashTodayPromotes(

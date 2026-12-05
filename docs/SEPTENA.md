@@ -1,10 +1,10 @@
 ---
 verified: 2026-12-02
 owns:
-  - Septask/SeptaskSignIn.swift
+  - Septask/SeptenaSignIn.swift
   - registry/actions.json
   - Septena/Shell/UI/RegistryMenu.swift
-  - Septask/SeptaskKitRegistryMenu.swift
+  - Septask/SeptenaKitRegistryMenu.swift
   - scripts/dial-svg.mjs
 ---
 
@@ -45,7 +45,7 @@ stay as history.
 - **Signed out:** Septena works on the local store and queues every edit in
   the sync outbox. It asks for Sign in with Apple on the welcome, at the top
   of Today (SwiftUI `SeptaskSignInNotice` on `TaskListNotice`, AppKit `KitNoticeCell`) and
-  in Settings ▸ Account. One flow: `Septask/SeptaskSignIn.swift`.
+  in Settings ▸ Account. One flow: `Septask/SeptenaSignIn.swift`.
 - **Settings:** the account-wide ones (name, usage-data level, hidden
   calendars, rolled-in dismissal, home time zone) sync as the backend's
   `setting` entity. In Septena, `SettingsMirror.loadSettings` / `upsert` read
@@ -76,33 +76,33 @@ whole "macOS keyboard & focus" trap section in `CLAUDE.md` is the archaeology
 of trying. Confirmed by side-by-side test on live data: materially faster and
 more Mac-native.
 
-**Shape of it.** The AppKit shell lives in `Septask/SeptaskKit*.swift`, inside
+**Shape of it.** The AppKit shell lives in `Septask/SeptenaKit*.swift`, inside
 the existing `SeptaskMac` target — NOT a new target (a new bundle id would need
 its own iCloud container provisioning, and its own empty mirror to sync before
 it could be judged).
 
 **It is now the default window on macOS.** The SwiftUI `WindowGroup` is
 `.defaultLaunchBehavior(.suppressed)` + `.restorationBehavior(.disabled)`
-there, and `SeptaskMacAppDelegate` opens the AppKit window at launch. The
+there, and `SeptenaMacAppDelegate` opens the AppKit window at launch. The
 classic SwiftUI window is still one menu item away (Go ▸ Classic Window, ⌥⌘0)
 because it hosts everything the shell hasn't covered yet — including the
 first-run welcome gate, which the AppKit shell does NOT show.
 
-- `SeptaskLaunch.swift` — the launch sequence both roots share, plus the macOS
+- `SeptenaLaunch.swift` — the launch sequence both roots share, plus the macOS
   `NSApplicationDelegate`. Launch work lives here, not in a scene's `.task`.
-- `SeptaskKitWindow.swift` — `NSSplitViewController` window controller.
-- `SeptaskKitSidebar.swift` — `NSOutlineView` source list (views + areas /
+- `SeptenaKitWindow.swift` — `NSSplitViewController` window controller.
+- `SeptenaKitSidebar.swift` — `NSOutlineView` source list (views + areas /
   projects, open counts, drop targets).
-- `SeptaskKitTaskList.swift` — `NSTableView` list, row cell, keyboard, drag &
+- `SeptenaKitTaskList.swift` — `NSTableView` list, row cell, keyboard, drag &
   drop, the animated row diff, and `KitDayFormat`.
-- `SeptaskKitRowViews.swift` — drawn primitives: checkbox, chip, sidebar
+- `SeptenaKitRowViews.swift` — drawn primitives: checkbox, chip, sidebar
   glyphs, the card row background, the recurrence menu.
-- `SeptaskKitTheme.swift` — the ONLY place kit code reads fonts/colors.
-- `SeptaskKitInspector.swift` — ⌥⌘I inspector: title, notes, dates, repeat.
-- `SeptaskKitQuickFind.swift` — ⇧⌘F search panel.
-- `SeptaskKitQuickEntry.swift` — global ⌃Space capture panel.
-- `SeptaskKitDatePopover.swift` — ⌘S / ⌘⇧D date popovers.
-- `SeptaskKitSettings.swift` — hosts the SwiftUI settings view.
+- `SeptenaKitTheme.swift` — the ONLY place kit code reads fonts/colors.
+- `SeptenaKitInspector.swift` — ⌥⌘I inspector: title, notes, dates, repeat.
+- `SeptenaKitQuickFind.swift` — ⇧⌘F search panel.
+- `SeptenaKitQuickEntry.swift` — global ⌃Space capture panel.
+- `SeptenaKitDatePopover.swift` — ⌘S / ⌘⇧D date popovers.
+- `SeptenaKitSettings.swift` — hosts the SwiftUI settings view.
 
 **What's still missing** versus the SwiftUI surface is tracked as a prioritized
 checklist in `docs/APPKIT_PARITY.md` — read that before picking up
@@ -122,20 +122,20 @@ shell work, and keep it current as items land.
   change, until the SwiftUI shell is retired.
 - **Menus, titles and keyboard bindings come from the registry**
   (`registry/actions.json`, rendered by `Septena/Shell/UI/RegistryMenu.swift`
-  in SwiftUI and `Septask/SeptaskKitRegistryMenu.swift` in AppKit) so the two
+  in SwiftUI and `Septask/SeptenaKitRegistryMenu.swift` in AppKit) so the two
   shells never teach conflicting muscle memory. The Space trap applies
   here too: never bind it, and the checkbox sets `refusesFirstResponder`.
 - **One menu bar, either shell.** The menus are still SwiftUI `Commands`.
   They act on the focused SwiftUI scene when there is one, and otherwise fall
-  back to `SeptaskKitCommands`, which routes to the frontmost shell window.
+  back to `SeptenaKitCommands`, which routes to the frontmost shell window.
   Add the action to `registry/actions.json`, then bind its ID in BOTH arms
   or it goes dead in one of the two shells.
 - **Settings and other form surfaces stay SwiftUI**, hosted in
-  `NSHostingController` (⌘, → `SeptaskKitSettingsWindow`). They are not
+  `NSHostingController` (⌘, → `SeptenaKitSettingsWindow`). They are not
   latency surfaces; porting them is pure drift. A hosted shared view still
   needs the full environment chain — use `septenaSharedEnvironment`, or it
   crashes at launch (see "P1 Findings").
-- **Hosted views take their observables from `SeptaskMacRuntime`, never fresh
+- **Hosted views take their observables from `SeptenaMacRuntime`, never fresh
   instances.** The shell has no SwiftUI scene holding a `SettingsStore` /
   `SectionTheme` / `DayClock`, so that enum owns one of each for the process.
   Constructing a second `SettingsStore` for a hosted window is a silent bug:
@@ -152,7 +152,7 @@ shell work, and keep it current as items land.
   (the native answer to the `Text`→`TextField` corruption trap), `NSPopover`
   for scoped editors, `NSMenu` for closed choice sets, native drag & drop.
 - **Selection shape is the app token; active hue is the system accent.**
-  `SeptaskKitTheme.listSelectionFill(emphasized:)` draws full-bleed on the
+  `SeptenaKitTheme.listSelectionFill(emphasized:)` draws full-bleed on the
   card (list row) and inset+rounded (source-list row). Emphasized uses a wash
   of the user's System Settings accent (`AppleAccentColor`, not
   `NSColor.controlAccentColor` — the app AccentColor is adaptive INK, so the
@@ -202,7 +202,7 @@ gap list; git holds the full narrative.
   `titleField`/`notesView`** — only on a genuinely NEW item. A
   refresh-after-side-effect call (a pill press, a background sync) landing
   mid-edit silently reverts what the user typed. See
-  `SeptaskKitInspectorController.show(_:)` and `KitComposerCell.refreshPills`
+  `SeptenaKitInspectorController.show(_:)` and `KitComposerCell.refreshPills`
   vs `.configure`.
 - **Card corner-rounding goes stale on SURVIVING rows.** The diff path only
   reloads rows whose own `Row` value changed, never a neighbour that became
@@ -263,12 +263,12 @@ Septena Studio uses Pitaya.
   has no Sections row.
   Update (2026-11-21, #217): `TaskSettingsPane` had no caller and is
   deleted. Settings renders from `registry/settings.json` in
-  `Septask/SeptaskSettingsView.swift`.
+  `Septask/SeptenaSettingsView.swift`.
   Also extracted to shared files: the palette picker
   (`Shell/UI/PaletteSwatch.swift`), `ClaudeGatewayDetail` (+ its private
   timer — extract private helpers together), and `SkillCopy`
   (`Shell/UI/SkillCopy.swift`).
-- **Septena-local shell** (`Septask/`): `SeptaskSettingsView` (composition
+- **Septena-local shell** (`Septask/`): `SeptenaSettingsView` (composition
   only) and `SeptaskWelcome` (gate + view, completion under
   `septask.welcome.completed`).
 - **Accent is the shared `SectionEntity.color`** via
@@ -286,7 +286,7 @@ Septena Studio uses Pitaya.
   source list as `Septask` (keep the two lists in lockstep), `PRODUCT_NAME:
   Septask`, own hand-written `Septask/SeptaskMac.entitlements`, generated
   `Septask/Info-Mac.plist`.
-- **Menu commands**: SeptaskApp mounts the task-scoped subset of App.swift's
+- **Menu commands**: SeptenaApp mounts the task-scoped subset of App.swift's
   commands — Go (⌘-digit smart lists, numbered by the sidebar, no tab hop needed), the Task menu
   (focused-scene row actions), ⌘/ sidebar, ⌘N New Task. Quick Find /
   Add Info / Settings / cheat-sheet are deliberately absent until P3 mounts
@@ -869,7 +869,7 @@ What changed:
 - SwiftUI (iPhone / iPad / classic Mac window): `TaskDestinations.sidebarRoutes`
   no longer inserts `.next` under `SEPTASK`; the iPad sidebar badge is gone;
   `ContentView` maps a stray `.next` route to the Today list in Septena.
-  `SeptaskRootView` dropped the mood check-in and new-meal sheets.
+  `SeptenaRootView` dropped the mood check-in and new-meal sheets.
 - project.yml (both task-app targets, lockstep): removed the two
   `Shell/Dashboard` Next files and the Mood / Nutrition files, and excluded
   `SeptenaCore/NextFeed.swift` again.
@@ -882,7 +882,7 @@ The history below describes the page as it was.
 
 Septena hosted the Next feed — suggestions plus the chores / habits /
 supplements trio — as a **first-class page**, not a fold under Today.
-iPhone: a tab between Today and Upcoming (`SeptaskRootView`). iPad: a
+iPhone: a tab between Today and Upcoming (`SeptenaRootView`). iPad: a
 sidebar row after Today (`TaskDestinations.sidebarRoutes` → `ContentView`
 → `SeptaskNextPage`). AppKit: the same sidebar destination
 (`KitSidebarDestination.next` → hosted `SeptaskNextPage` via
@@ -923,5 +923,5 @@ under it.
   the plugin/registry; `HydrationPlugin.waterFoodsMarker` forwards to it.
 - **Suggestion routing deltas:** intake nudges log inline (unchanged); mood
   opens `AddMoodPage` and fast-break opens `NewNutritionEntrySheet`, both from
-  `SeptaskRootView`'s modal switch on iOS (`.moodCheckin`, `.addInfo(.nutrition)`)
+  `SeptenaRootView`'s modal switch on iOS (`.moodCheckin`, `.addInfo(.nutrition)`)
   and from `SeptaskNextPage`'s own sheet on AppKit.

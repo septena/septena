@@ -181,16 +181,16 @@ can move.
 
 | # | Drift | Where |
 |---|---|---|
-| W1 | Pick a future When: iOS keeps an overdue deadline; Mac deletes it (`removeFromToday`). | `TaskListView.applyScheduledWhen`, `TaskRowActions.applyWhen` vs `SeptaskKitTaskList` ⌘S popover, pill, Inspector, Upcoming drop |
-| W2 | When ▸ Today: Mac pill and Inspector pin without clearing an old When; iOS row actions skip the repeat prompt and the reminder shift. | `SeptaskKitTaskList`, `SeptaskKitInspector`, `TaskRowActions` |
+| W1 | Pick a future When: iOS keeps an overdue deadline; Mac deletes it (`removeFromToday`). | `TaskListView.applyScheduledWhen`, `TaskRowActions.applyWhen` vs `SeptenaKitTaskList` ⌘S popover, pill, Inspector, Upcoming drop |
+| W2 | When ▸ Today: Mac pill and Inspector pin without clearing an old When; iOS row actions skip the repeat prompt and the reminder shift. | `SeptenaKitTaskList`, `SeptenaKitInspector`, `TaskRowActions` |
 | W3 | When ▸ Clear: iOS keeps the deadline; Mac deletes an overdue one. | iOS `applyWhen(nil)` vs Mac `DatePopover` |
-| W4 | Mac ⌘T and the row pill branch on the raw pin. On a row due today the menu says "Remove from Today" and the action pins it. | `SeptaskKitTaskList.toggleTodaySelection` |
+| W4 | Mac ⌘T and the row pill branch on the raw pin. On a row due today the menu says "Remove from Today" and the action pins it. | `SeptenaKitTaskList.toggleTodaySelection` |
 | W5 | The composer unpins with `removeFromToday`, so saving a draft can delete an overdue deadline. | `TaskDraft.update` |
 | W6 | Remove from Today: REST `untoday` and Apple clear arrived dates; MCP `today:false` and Android do not. | `tasksRest.ts`, `writeTasks.ts`, `TaskMutator.kt` |
 | W7 | A future When on a pinned row: `tasks_defer` unpins; MCP `tasks_update scheduled`, Android `schedule` keep the pin (breaks I1). | `writes.ts`, `TaskMutator.kt` |
 | W8 | `todaySetOn` re-stamped on every pin (backend, Android); stamped once (Apple). | `writes.ts`, `TaskMutator.kt` |
 | W9 | Deadline change auto-pins on Apple only. | `TasksBackend.setDeadline` |
-| W10 | Drop on Today: iOS sidebar does not acknowledge; Mac does. | `SidebarView`, `SeptaskKitSidebar` |
+| W10 | Drop on Today: iOS sidebar does not acknowledge; Mac does. | `SidebarView`, `SeptenaKitSidebar` |
 | W11 | JSON restore writes fields raw, without normalisation. | `SeptaskDataTransfer` |
 | W12 | Android completes a repeating task without spawning the next row. | `TaskMutator.kt` |
 | W13 | Reschedule clears reminder snooze and dismissed on backend and Apple, not on Android. | `TaskMutator.kt` |
@@ -201,7 +201,7 @@ can move.
 | # | Drift | Where |
 |---|---|---|
 | R-a | Backend "on Today" does not exclude faded tasks; `writes.ts onToday` checks no status at all. | `taskShared.ts`, `writes.ts` |
-| R-b | Overdue: app `<=`, watch `<` plus a separate "due today", widget `<` / `==`. Seven copies. | `Models.swift`, `Persistence.swift`, `TasksWatchWire.swift`, `TasksWidgetBuilder.swift`, `TaskComponents.swift`, `SeptaskKitTaskList` ×2 |
+| R-b | Overdue: app `<=`, watch `<` plus a separate "due today", widget `<` / `==`. Seven copies. | `Models.swift`, `Persistence.swift`, `TasksWatchWire.swift`, `TasksWidgetBuilder.swift`, `TaskComponents.swift`, `SeptenaKitTaskList` ×2 |
 | R-c | `isOverdue` has no faded / deleted check; `overdueCount` has one. | `Models.swift`, `Persistence.swift` |
 | R-d | Upcoming includes rows that are also on Today. | `Persistence.swift`, `views.rs`, `taskShared.ts` |
 | R-e | Rolled in (`scheduled < T`) and arrived today (`scheduled == T` or `deadline == T`) are two different definitions of one idea. | `TaskNotices.swift`, `Models.swift` |

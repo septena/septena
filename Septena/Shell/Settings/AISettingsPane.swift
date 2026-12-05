@@ -9,10 +9,10 @@ import UIKit
 // entitlement routing) live in `About ▸ Advanced`; `MCP Skills` lives in
 // `Agents` (section "Connect an agent").
 //
-// `SeptaskAIPreferencesSections` renders as Form sections inside
-// `SeptaskAIPreferencesPane`, the AI on this device page that every platform
+// `SeptenaAIPreferencesSections` renders as Form sections inside
+// `SeptenaAIPreferencesPane`, the AI on this device page that every platform
 // pushes from General (registry/settings.json `ai_preferences`).
-struct SeptaskAIPreferencesSections: View {
+struct SeptenaAIPreferencesSections: View {
   @AppStorage(AIPolicy.modeKey) private var mode: AIMode = .auto
   @State private var showExplainer = false
   @State private var aiStatus: OnDeviceAI.Status = .unknown
@@ -129,10 +129,10 @@ struct SeptaskAIPreferencesSections: View {
   }
 }
 
-struct SeptaskAIPreferencesPane: View {
+struct SeptenaAIPreferencesPane: View {
   var body: some View {
     Form {
-      SeptaskAIPreferencesSections()
+      SeptenaAIPreferencesSections()
     }
     .formStyle(.grouped)
     .navigationTitle(RegistrySettings.pageById[RegistrySettings.PageID.aiPreferences]?.title ?? "")

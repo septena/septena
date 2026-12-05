@@ -2,7 +2,7 @@
 
 **Status:** proposal (2026-11-21). Defaults in §9 stand unless mz overrules.
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md), [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0008](adr/0008-agent-loop-rules-live-in-the-store.md), [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md).
-**Builds on:** `registry/entities.json`, `backend/src/store/TaskStore.ts`, `SeptenaCore/Models.swift`, `SeptenaCore/Persistence.swift`, `SeptenaCore/Outbox.swift`, `Septask/SeptaskKitComposer.swift`, `Septask/SeptaskKitRowViews.swift`, `Septask/SeptaskKitTaskList.swift`, `Septena/Shell/Tasks/TaskListView.swift`.
+**Builds on:** `registry/entities.json`, `backend/src/store/TaskStore.ts`, `SeptenaCore/Models.swift`, `SeptenaCore/Persistence.swift`, `SeptenaCore/Outbox.swift`, `Septask/SeptenaKitComposer.swift`, `Septask/SeptenaKitRowViews.swift`, `Septask/SeptenaKitTaskList.swift`, `Septena/Shell/Tasks/TaskListView.swift`.
 **Tracking issue:** [#96](https://github.com/septena/septena/issues/96).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
@@ -41,11 +41,11 @@ Add lightweight **tags** to tasks for cross-cutting context (`@errands`, `@waiti
 
 ## 4. UX / UI (progressive disclosure)
 
-- **Collapsed task row (`SeptaskKitRowViews.swift`, `TaskComponents.swift`):**
+- **Collapsed task row (`SeptenaKitRowViews.swift`, `TaskComponents.swift`):**
   - Zero chrome when a task has no tags.
   - When tagged: render compact, quiet hairline tag capsules (max 2–3 inline on narrow mobile rows with `+N` overflow) using muted secondary styling so titles remain primary.
 - **Assigning tags:**
-  - **Mac (`SeptaskKitComposer`, `SeptaskKitInspector`, `SeptaskKitTaskList`):** `⇧⌘T` (or Tag pill in composer) opens a lightweight inline type-to-filter token popover: type a tag name and press Return to toggle an existing tag or create a new one on the fly. Works on multi-selection too.
+  - **Mac (`SeptaskKitComposer`, `SeptenaKitInspector`, `SeptenaKitTaskList`):** `⇧⌘T` (or Tag pill in composer) opens a lightweight inline type-to-filter token popover: type a tag name and press Return to toggle an existing tag or create a new one on the fly. Works on multi-selection too.
   - **iPhone & iPad (`TaskComposer`, edit sheet, context menu):** Compact `Tags` row with tap-to-toggle chips + inline `"New tag…"` field.
 - **Managing tags:**
   - Lightweight **"Manage Tags"** sheet in Settings ▸ Tasks (and reachable from the tag popover) for rename, merge (merging Tag A into Tag B rewrites tasks referencing A → B and deletes A), color, and delete.
@@ -68,13 +68,13 @@ Add lightweight **tags** to tasks for cross-cutting context (`@errands`, `@waiti
 - **Things import (`ThingsImport`):** Read `TMTag` + `TMTaskTag` join table; map task tags directly. Area/project inherited tags: carry onto imported tasks with an explicit toggle/note in `#99` *(default: materialize inherited Things tags only if explicitly enabled in preview, otherwise disclose)*.
 - **Apple Reminders / Todoist / TickTick (#99, #100):** Direct 1:1 mapping from Reminders tags, Todoist labels, TickTick tags.
 - **Microsoft To Do (#52):** Map Graph `categories` array and inline `#hashtags` if present.
-- **Data export (`SeptaskDataTransfer.swift` / `#130`):** Include `"tag"` table and `tags` array on tasks in JSON; render `#tag` tokens in Markdown and comma-separated names in CSV.
+- **Data export (`SeptenaDataTransfer.swift` / `#130`):** Include `"tag"` table and `tags` array on tasks in JSON; render `#tag` tokens in Markdown and comma-separated names in CSV.
 
 ## 8. Phases
 
 | Phase | Scope | Depends on |
 |---|---|---|
-| **TG0 — Registry, backend store, MCP & SwiftData model** | Add `tag` entity and `task.tags` column to `registry/entities.json`, regenerate Swift/TS constants, wire `backend/src/store/columns.ts`, `TaskStore`, recurring-task tag copy, MCP tools (`tasks_list_tags`, `tasks_list` tag filter, `tasks_create`/`tasks_update` tags), `TagEntity` + `TaskEntity.tagIDsJSON` in `Persistence.swift`, `Outbox.swift`, sync mapping/apply, `TaskUndo`, `SeptaskDataTransfer.swift`. | None |
+| **TG0 — Registry, backend store, MCP & SwiftData model** | Add `tag` entity and `task.tags` column to `registry/entities.json`, regenerate Swift/TS constants, wire `backend/src/store/columns.ts`, `TaskStore`, recurring-task tag copy, MCP tools (`tasks_list_tags`, `tasks_list` tag filter, `tasks_create`/`tasks_update` tags), `TagEntity` + `TaskEntity.tagIDsJSON` in `Persistence.swift`, `Outbox.swift`, sync mapping/apply, `TaskUndo`, `SeptenaDataTransfer.swift`. | None |
 | **TG1 — Mac & iOS tag picker, row pills & visual in-list filter bar** | Implement quiet tag capsules on rows, `⇧⌘T` type-to-assign/create popover on Mac + iOS Tags picker, visual AND filter strip inside lists (hidden when no tags exist), Quick Find tag matching, and Manage Tags (rename/merge/delete) sheet. | TG0 |
 | **TG2 — Importer fidelity (Things & Reminders)** | Wire `ThingsImport` (`TMTag`/`TMTaskTag`) and `RemindersBridge` tags into TG0 model. | TG0 |
 

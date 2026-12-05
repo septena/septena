@@ -425,7 +425,7 @@ struct SidebarRootView: View {
         onNewSection: {},
         onNewProject: { newProjectRequest = NewProjectRequest(initialAreaId: activeAreaId) },
         onNewArea: { newAreaName = ""; showingNewArea = true },
-        onJoinShared: { SeptaskSharing.presentJoin() }
+        onJoinShared: { SeptenaSharing.presentJoin() }
       )
       .padding(.trailing, 16)
       .padding(.bottom, 12)
@@ -669,9 +669,9 @@ struct SidebarRootView: View {
       }
     }
     Button {
-      SeptaskSettingsLink.request(RegistrySettings.PageID.smartLists)
+      SeptenaSettingsLink.request(RegistrySettings.PageID.smartLists)
       #if os(macOS)
-      SeptaskKitSettingsWindow.show()
+      SeptenaKitSettingsWindow.show()
       #else
       nav.showSettings = true
       #endif
@@ -739,15 +739,15 @@ struct SidebarRootView: View {
       Label(RegistryActions.title(.sidebarNewProject), systemImage: "number")
     }
     Button {
-      SeptaskSharing.presentJoin()
+      SeptenaSharing.presentJoin()
     } label: {
       Label(RegistryActions.title(.sidebarJoinShared), systemImage: RegistryIcons.sfSymbol(for: "action.share_project"))
     }
     Divider()
     Button {
-      SeptaskSettingsLink.request(RegistrySettings.PageID.smartLists)
+      SeptenaSettingsLink.request(RegistrySettings.PageID.smartLists)
       #if os(macOS)
-      SeptaskKitSettingsWindow.show()
+      SeptenaKitSettingsWindow.show()
       #else
       nav.showSettings = true
       #endif
@@ -1380,7 +1380,7 @@ struct SidebarRootView: View {
         case .projectMarkDone: return .init { setProjectStatus(project, to: .done) }
         case .projectCancel: return .init { setProjectStatus(project, to: .cancelled) }
         case .projectMove: return .init { moveProjectTarget = project }
-        case .projectShare: return .init { SeptaskSharing.present(projectID: project.id) }
+        case .projectShare: return .init { SeptenaSharing.present(projectID: project.id) }
         // A shared project ends from its Share screen.
         case .projectDelete: return project.share == nil ? .init { deleteProjectTarget = project } : nil
         default: return nil
@@ -2445,7 +2445,7 @@ private struct SidebarTaskDrop: ViewModifier {
     Haptics.commit()
     switch kind {
     // Batch move preserves the selection's relative order at the top of the
-    // destination and clears the agent cue (parity with `SeptaskKitSidebar`).
+    // destination and clears the agent cue (parity with `SeptenaKitSidebar`).
     case .area(let areaId):
       mutator.moveToList(ids: ids, area: areaId, project: nil, acknowledge: true)
     case .project(let projectId):
