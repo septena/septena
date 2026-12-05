@@ -37,11 +37,11 @@ import Testing
   @Test(arguments: RegistrySettings.syncedKeys)
   func everySyncedKeySurvivesTheBlob(key: String) throws {
     let sample = try #require(Self.samples[key], "add a sample for \(key)")
-    var settings = SeptaskSyncedSettings.empty
-    #expect(SeptaskSyncedSettings.apply(key, sample, to: &settings))
-    let blob = SeptaskSyncedSettings.encode(settings)
+    var settings = SeptenaSyncedSettings.empty
+    #expect(SeptenaSyncedSettings.apply(key, sample, to: &settings))
+    let blob = SeptenaSyncedSettings.encode(settings)
     let back = try JSONDecoder().decode(AppSettings.self, from: blob)
-    #expect(SeptaskSyncedSettings.value(key, in: back).canonical == sample.canonical)
+    #expect(SeptenaSyncedSettings.value(key, in: back).canonical == sample.canonical)
   }
 
   @Test func backendJSONCanonicalEqualityMatchesCanonicalString() {

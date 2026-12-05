@@ -1337,7 +1337,7 @@ struct WeekStrip: View {
 /// out), refine (Add time, Repeat; When only) and remove (Clear). A hairline
 /// separates the groups. Every row is a `TaskDateBoardRow`.
 /// It is the SwiftUI twin of the AppKit shell's ⌘S / ⌘⇧D popover
-/// (`Septask/SeptaskKitDatePopover.swift`), so When and Deadline ask the
+/// (`Septask/SeptenaKitDatePopover.swift`), so When and Deadline ask the
 /// question the same way in both apps.
 ///
 /// Today is the strip's FIRST CELL, not a row above it. The board used to

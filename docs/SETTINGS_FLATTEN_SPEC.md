@@ -11,7 +11,7 @@ row that holds one toggle or one link is folded into the page it belongs to.
 
 ## 2. Before
 
-`SeptaskSettingsView` root: Account, Tasks, Home, Notifications,
+`SeptenaSettingsView` root: Account, Tasks, Home, Notifications,
 Connections & AI, Sharing & Data, Privacy, Feedback, About. Five of these
 held almost nothing:
 

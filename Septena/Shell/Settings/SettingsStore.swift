@@ -36,7 +36,7 @@ final class SettingsStore {
     // batch: reload, then copy the synced values into the device-local
     // mirrors the views read. Inbound only (`engine: nil` pushes nothing).
     settingsPulledObserver = NotificationCenter.default.addObserver(
-      forName: .septaskSettingsPulled, object: nil, queue: .main
+      forName: .septenaSettingsPulled, object: nil, queue: .main
     ) { [weak self] _ in
       MainActor.assumeIsolated {
         guard let self else { return }

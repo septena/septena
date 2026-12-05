@@ -67,12 +67,12 @@ scan motion-animation-modifier error \
 # One vocabulary, one place that maps meaning to feel. A generator built at a
 # call site picks a feel by hand and skips the window anchoring and the
 # CoreHaptics engine setup in Haptics.swift. The AppKit shell's trackpad
-# player (SeptaskKitHaptics.swift) is the one place that may touch
+# player (SeptenaKitHaptics.swift) is the one place that may touch
 # NSHapticFeedbackManager.
 scan haptics-direct-generator error \
   'UI(Impact|Selection|Notification|Canvas)FeedbackGenerator|CHHapticEngine[[:space:]]*\(|NSHapticFeedbackManager' \
   'Call a Haptics verb (press/selection/commit/threshold/success/warning/play), or .sensoryFeedback for local view state. In the AppKit shell, call a KitHaptics verb at a trackpad gesture.' \
-  'SeptenaCore/Haptics\.swift|Septask/SeptaskKitHaptics\.swift'
+  'SeptenaCore/Haptics\.swift|Septask/SeptenaKitHaptics\.swift'
 
 # ── One red (registry/tokens.json overdueRed, mz 2026-11-30) ─────────────────
 # Every warning, error and destructive red the app draws is the one soft red
@@ -187,7 +187,7 @@ fi
 
 # ── AppKit transient surfaces (docs/SEPTENA_APPKIT_SURFACES.md) ─────────────
 # Every popover, floating panel and filter list in the Septena AppKit shell is
-# built in Septask/SeptaskKitSurface.swift, so material, corner radius, field
+# built in Septask/SeptenaKitSurface.swift, so material, corner radius, field
 # face and row height have one source of truth. They did not before: the shell
 # carried two corner radii, three placements for the same scope of edit, a
 # hardcoded systemBlue badge, and eighty lines of panel construction copied
@@ -195,10 +195,10 @@ fi
 # KitSurfacePanel / KitFilterSurface instead of hand-rolling one.
 scan appkit-surface-chrome error \
   '(NSPopover\(\)|material = \.popover|styleMask: \[\.borderless)' \
-  'Build transient surfaces via KitPopover / KitSurfacePanel (Septask/SeptaskKitSurface.swift) — do not hand-roll popover or panel chrome.' \
-  'Septask/SeptaskKitSurface\.swift'
+  'Build transient surfaces via KitPopover / KitSurfacePanel (Septask/SeptenaKitSurface.swift) — do not hand-roll popover or panel chrome.' \
+  'Septask/SeptenaKitSurface\.swift'
 
-# ── AppKit windows around SwiftUI (Septask/SeptaskKitHostingWindow.swift) ──
+# ── AppKit windows around SwiftUI (Septask/SeptenaKitHostingWindow.swift) ──
 # A window whose content is an NSHostingController takes its toolbar from
 # SwiftUI: SwiftUI swaps in a toolbar while the page has toolbar items and sets
 # it to nil when the page has none. The title bar height followed, so the
@@ -206,8 +206,8 @@ scan appkit-surface-chrome error \
 # KitHostingWindow never accepts a nil toolbar. Build every such window with it.
 scan appkit-hosting-window error \
   '(NSWindow|NSPanel)\(contentViewController' \
-  'Build windows around SwiftUI with KitHostingWindow(hosting:chrome:) (Septask/SeptaskKitHostingWindow.swift); a plain NSWindow lets SwiftUI change the title bar height.' \
-  'Septask/SeptaskKitHostingWindow\.swift'
+  'Build windows around SwiftUI with KitHostingWindow(hosting:chrome:) (Septask/SeptenaKitHostingWindow.swift); a plain NSWindow lets SwiftUI change the title bar height.' \
+  'Septask/SeptenaKitHostingWindow\.swift'
 
 # ── Row tap targets ─────────────────────────────────────────────────────────
 # `.plain` (and the plain-derived row styles) opt a Button out of the list
@@ -283,7 +283,7 @@ require checkbox-space-guard Septena/Shell/Tasks/TaskCheckbox.swift \
   '\.focusable\(false\)' \
   'TaskCheckbox must stay .focusable(false) — a focusable checkbox in a selected List row is completed by Space.'
 
-require checkbox-space-guard Septask/SeptaskKitRowViews.swift \
+require checkbox-space-guard Septask/SeptenaKitRowViews.swift \
   'refusesFirstResponder = true' \
   'KitCheckboxView must keep refusesFirstResponder = true — otherwise Space activates the completion.'
 

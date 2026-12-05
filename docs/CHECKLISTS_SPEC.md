@@ -2,7 +2,7 @@
 
 **Status:** proposal (2026-11-21). Defaults in §9 stand unless mz overrules.
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md), [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0008](adr/0008-agent-loop-rules-live-in-the-store.md), [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md).
-**Builds on:** `registry/entities.json`, `backend/src/store/TaskStore.ts`, `SeptenaCore/Models.swift`, `SeptenaCore/Persistence.swift`, `SeptenaCore/Outbox.swift`, `SeptenaCore/TaskUndo.swift`, `Septask/SeptaskKitComposer.swift`, `Septask/SeptaskKitInspector.swift`, `Septask/SeptaskKitRowViews.swift`, `Septena/Shell/Tasks/TaskComposer.swift`.
+**Builds on:** `registry/entities.json`, `backend/src/store/TaskStore.ts`, `SeptenaCore/Models.swift`, `SeptenaCore/Persistence.swift`, `SeptenaCore/Outbox.swift`, `SeptenaCore/TaskUndo.swift`, `Septask/SeptenaKitComposer.swift`, `Septask/SeptenaKitInspector.swift`, `Septask/SeptenaKitRowViews.swift`, `Septena/Shell/Tasks/TaskComposer.swift`.
 **Tracking issue:** [#76](https://github.com/septena/septena/issues/76).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
@@ -56,11 +56,11 @@ Add `checklistItem` to `entities`:
 
 ## 4. UX / UI (progressive disclosure)
 
-### Collapsed task row (Mac `SeptaskKitRowViews.swift` & iOS `TaskComponents.swift`)
+### Collapsed task row (Mac `SeptenaKitRowViews.swift` & iOS `TaskComponents.swift`)
 - Zero extra chrome if `checklistCount == 0`.
 - If `checklistCount > 0`: show a quiet trailing/subtitle indicator `✓ 2/5` (or subtle progress glyph + `2/5`) matching `docs/TASK_ROW_LANGUAGE_SPEC.md`.
 
-### Open task (Mac `SeptaskKitComposer.swift` & `SeptaskKitInspector.swift`; iOS `TaskComposer.swift`)
+### Open task (Mac `SeptenaKitComposer.swift` & `SeptenaKitInspector.swift`; iOS `TaskComposer.swift`)
 - **Hidden until used:** A subtle checklist icon button in the composer pill bar (or `⇧⌘C` on Mac) inserts the first blank checklist row and focuses it.
 - **Keyboard-fast editing (Things-like):**
   - `Return` on a checklist row creates the next checklist item immediately below and focuses it.
@@ -90,14 +90,14 @@ Add `checklistItem` to `entities`:
 - **Things import (`ThingsImport`):** Read `TMChecklistItem` rows ordered by `index` (`status == 3` → `checked = true`, `stopDate` → `checkedAt`).
 - **Microsoft To Do (`#52`):** Map Graph `checklistItem` (`displayName`, `isChecked`, `checkedDateTime`, `createdDateTime`).
 - **Todoist / TickTick / Apple Reminders (#99, #100):** Map 1-level subtasks/checklist items directly; flatten deeper Todoist/TickTick nesting (depth > 1) with an explicit warning in the migration preview/loss report (#99) rather than dropping them silently.
-- **Data export (`SeptaskDataTransfer.swift` / `#130`):** Add `"checklist_item"` table to `septena_export_version: 1` JSON envelope; render `- [ ]` / `- [x]` sub-bullets in Markdown export.
+- **Data export (`SeptenaDataTransfer.swift` / `#130`):** Add `"checklist_item"` table to `septena_export_version: 1` JSON envelope; render `- [ ]` / `- [x]` sub-bullets in Markdown export.
 
 ## 7. Phases
 
 | Phase | Scope | Depends on |
 |---|---|---|
-| **CL0 — Registry, backend store & SwiftData model** | Add `checklistItem` entity to `registry/entities.json`, regenerate Swift/TS constants, wire `backend/src/store/columns.ts`, `TaskStore` cascade delete + recurring-task deterministic copy, MCP tools (`taskShared.ts`, `taskTools.ts`, `writeTasks.ts`), `TaskChecklistItemEntity` in `Persistence.swift`, `TaskMutator` / `Outbox.swift`, `TaskBackendMapping.swift`, `TaskSyncApply.swift`, `TaskUndo.swift`, and `SeptaskDataTransfer.swift`. | None |
-| **CL1 — Mac & iOS Checklist UI (progressive disclosure)** | Collapsed row progress pill (`2/5`), keyboard-fast checklist editor in Mac `SeptaskKitComposer` & `SeptaskKitInspector` (`⇧⌘C`, Return-to-add, Backspace-on-empty, drag reorder, paste lines) and iOS/iPadOS `TaskComposer` / edit sheet, VoiceOver & Dynamic Type support. | CL0 |
+| **CL0 — Registry, backend store & SwiftData model** | Add `checklistItem` entity to `registry/entities.json`, regenerate Swift/TS constants, wire `backend/src/store/columns.ts`, `TaskStore` cascade delete + recurring-task deterministic copy, MCP tools (`taskShared.ts`, `taskTools.ts`, `writeTasks.ts`), `TaskChecklistItemEntity` in `Persistence.swift`, `TaskMutator` / `Outbox.swift`, `TaskBackendMapping.swift`, `TaskSyncApply.swift`, `TaskUndo.swift`, and `SeptenaDataTransfer.swift`. | None |
+| **CL1 — Mac & iOS Checklist UI (progressive disclosure)** | Collapsed row progress pill (`2/5`), keyboard-fast checklist editor in Mac `SeptaskKitComposer` & `SeptenaKitInspector` (`⇧⌘C`, Return-to-add, Backspace-on-empty, drag reorder, paste lines) and iOS/iPadOS `TaskComposer` / edit sheet, VoiceOver & Dynamic Type support. | CL0 |
 | **CL2 — Importer fidelity & convert-to-task** | Wire `ThingsImport` (`TMChecklistItem`) and migration engine hooks (#99), plus `"Convert to Task"` context action on checklist items. | CL1 |
 
 ## 8. Verification

@@ -1,7 +1,7 @@
 ---
 verified: 2026-12-02
 owns:
-  - Septask/SeptaskKitConversation.swift
+  - Septask/SeptenaKitConversation.swift
   - SeptenaCore/TaskConvo.swift
   - Septena/Shell/Tasks/ConversationCard.swift
   - SeptenaCore/Models.swift
@@ -14,7 +14,7 @@ owns:
 `docs/APPKIT_PARITY.md` for what shipped and the one deliberate
 deviation (no `acknowledge` on inspector open — the inspector's peek contract
 wins over this plan's instruction, which predates it). The code is
-`Septask/SeptaskKitConversation.swift` plus the inspector and composer wiring.
+`Septask/SeptenaKitConversation.swift` plus the inspector and composer wiring.
 This document is kept as the reasoning record, not as an open task list.
 
 This was the plan for §2 of `docs/APPKIT_PARITY.md`,
@@ -40,13 +40,13 @@ their logic, only how to bring it into AppKit.
 
 ## Where it surfaces
 
-**Primarily the inspector** (`SeptaskKitInspectorController`,
-`SeptaskKitInspector.swift`) — a task's conversation is detail, the same
+**Primarily the inspector** (`SeptenaKitInspectorController`,
+`SeptenaKitInspector.swift`) — a task's conversation is detail, the same
 tier as notes and dates, and the inspector already has the vertical real
 estate a transcript needs. Add a collapsible "Conversation" section below
 Notes, shown only when `task.conversation.hasStarted`.
 
-**Secondarily the composer's Discuss pill** (`SeptaskKitComposer.swift`,
+**Secondarily the composer's Discuss pill** (`SeptenaKitComposer.swift`,
 `KitComposerCell`) — SwiftUI's `TaskAttributeBar` shows a Discuss pill only in
 edit mode when no conversation exists yet; pressing it starts one. Add a
 `case discuss(NSView)` to `KitComposerCell.Action`, shown only when
@@ -93,7 +93,7 @@ USER turns (choose / other-text) and reads everything else.
 
 Small, in dependency order:
 
-1. **`KitConversationView`** (new file, `SeptaskKitConversation.swift`) — an
+1. **`KitConversationView`** (new file, `SeptenaKitConversation.swift`) — an
    `NSStackView` of transcript rows inside a scroll view, mirroring
    `ConversationCard.transcriptRow`: role-tinted leading glyph, the turn's
    text, timestamp. Read-only rendering first — get turns on screen before
@@ -110,7 +110,7 @@ Small, in dependency order:
    action depends on `actionType`: `.openURL` → `NSWorkspace.shared.open`,
    `.compose`/`.call` → build the appropriate `mailto:`/`tel:` URL and open
    it the same way, `.none` → no button, just show the instruction text.
-5. **Wire into the inspector** — `SeptaskKitInspectorController.show(_:)`
+5. **Wire into the inspector** — `SeptenaKitInspectorController.show(_:)`
    populates `KitConversationView` alongside notes; `refresh()` re-reads it
    like everything else there. Call `mutator.acknowledge(id:)` here per the
    note above.

@@ -548,7 +548,7 @@ grants for testers; a week of `entitlement_would_block` logs; then
 
 ### 7.1 The paywall
 
-One sheet, **the plan sheet** (`SeptaskPlusSheet`), is the only place that
+One sheet, **the plan sheet** (`SeptenaPlusSheet`), is the only place that
 sells Plus and Pro in the app (ADR 0059). It opens only from a tap, never on
 launch and never on a timer.
 
@@ -556,7 +556,7 @@ launch and never on a timer.
 
 - "See Plus" or "See Pro" on an upsell moment (§3.2), including the memory
   edge (`history_edge`) and the sharing limit (`share_people`).
-- Settings ▸ Septena Plus (`SeptaskPlusPane`): "See Plus" before a plan,
+- Settings ▸ Septena Plus (`SeptenaPlusPane`): "See Plus" before a plan,
   "See Pro" on Plus, "Manage Subscription" on Pro or a store subscription
   with nothing above it.
 - "See Plus" on the trial-end notice.
@@ -736,7 +736,7 @@ on every device.
 (a `trial` entitlement row written once at the first sign-in, `trialEndsAt`
 on `GET /v1/entitlement`), `PlusStore` (purchase with `appAccountToken`,
 the `Transaction.updates` listener from launch, Restore Purchases, finish
-only after the server answered), the Plus sheet (`Septask/SeptaskPlusSheet.swift`)
+only after the server answered), the Plus sheet (`Septask/SeptenaPlusSheet.swift`)
 with its registry `paywall` copy, the plan states in `PlanStatus` (trial,
 lapsed, source), and a local StoreKit file (`Config/Septena.storekit`) on
 the `Septask` and `SeptaskMac` schemes. Upsell moments built in the app

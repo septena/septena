@@ -141,7 +141,7 @@ adds its platform to the setting's `platforms` list. The hold comes from
 | Surface | File | Work |
 |---|---|---|
 | Septena iOS / iPadOS (SwiftUI) | `Septena/Shell/Tasks/TaskListView.swift` (`inboxHeader`, `foldableSectionHeader`, the toggle / move / delete paths) | Trigger, header icon motion, haptic, announce. |
-| Septena Mac (AppKit) | `Septask/SeptaskKitTaskList.swift` (`triageBand`, the header row cell) | Same trigger rules; symbol effect on the header's image view; announce. |
+| Septena Mac (AppKit) | `Septask/SeptenaKitTaskList.swift` (`triageBand`, the header row cell) | Same trigger rules; symbol effect on the header's image view; announce. |
 | Settings | `registry/settings.json`, `registry/l10n/*.json`, generated constants | New toggle. |
 | Septena Life | none | Out of scope. It shares `TaskListView`; the code path is the same, so no `#if SEPTASK` is needed. |
 

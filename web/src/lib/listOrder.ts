@@ -59,7 +59,7 @@ export type TaskListGroup<T> =
 
 /**
  * Groups tasks by Area & Project in exact sidebar order — 1:1 with Apple
- * (`SeptaskKitTaskList.groupedByList` / `TaskListOrder.byList`) and Android
+ * (`SeptenaKitTaskList.groupedByList` / `TaskListOrder.byList`) and Android
  * (`TaskHomeViewModel.groupByAreaAndProject`):
  *
  * 1. Unfiled tasks (headerless) first.

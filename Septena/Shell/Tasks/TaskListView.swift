@@ -821,7 +821,7 @@ struct TaskListView: View {
         get: { plusSheetUpsell != nil },
         set: { if !$0 { plusSheetUpsell = nil } }
       )) {
-        SeptaskPlusSheet(upsellID: plusSheetUpsell)
+        SeptenaPlusSheet(upsellID: plusSheetUpsell)
       }
       .confirmationDialog(
         RegistryPrompts.prompt(.rescheduleFixedRepeat).title,
@@ -1129,7 +1129,7 @@ struct TaskListView: View {
     .onReceive(NotificationCenter.default.publisher(for: .septenaListSortChanged)) { _ in
       reloadOrDeferWhileEditing()
     }
-    .onReceive(NotificationCenter.default.publisher(for: .septaskSettingsPulled)) { _ in
+    .onReceive(NotificationCenter.default.publisher(for: .septenaSettingsPulled)) { _ in
       // Synced notice state (Get started, rolled-in dismissal) arrived from
       // another device — re-evaluate Today's notices immediately.
       noticeEpoch += 1
@@ -3002,7 +3002,7 @@ struct TaskListView: View {
       .buttonStyle(.bordered)
       .controlSize(.small)
     }
-    if notice.id == .signIn { SeptaskSignInButton(compact: true, title: notice.primaryTitle) }
+    if notice.id == .signIn { SeptenaSignInButton(compact: true, title: notice.primaryTitle) }
     if let upsell = notice.upsellID {
       Button(notice.primaryTitle ?? RegistryPlans.Paywall.seePlus) {
         // Opening the sheet from the notice marks the moment seen.
@@ -3031,7 +3031,7 @@ struct TaskListView: View {
       let pageID = id == .connectAI
         ? RegistrySettings.PageID.agents
         : RegistrySettings.PageID.dataImport
-      SeptaskSettingsLink.request(pageID)
+      SeptenaSettingsLink.request(pageID)
       nav.showSettings = true
     }
   }
@@ -6066,7 +6066,7 @@ struct TaskListView: View {
 
   /// Today's calendar agenda — an "Agenda" group header over one solo card,
   /// the same anatomy as every other Today group, each Upcoming day's events,
-  /// and the Mac Today list (`SeptaskKitTaskList.agenda()`). It used to sit as
+  /// and the Mac Today list (`SeptenaKitTaskList.agenda()`). It used to sit as
   /// bare text on the gray canvas, which read as floating between the cards.
   @ViewBuilder
   private var todayCalendarRow: some View {
@@ -6179,7 +6179,7 @@ struct TaskListView: View {
   /// `removeFromToday` each carry their own Today side effects, and predicting
   /// them here would be a second copy of that logic (see `TaskUndo.restore`).
   /// Start time and duration from the When sheet. The AppKit date popover
-  /// applies the same action (`SeptaskKitTaskList.presentDatePopover`).
+  /// applies the same action (`SeptenaKitTaskList.presentDatePopover`).
   private func applyTimeSlot(_ ids: [String], startTime: String?, durationMinutes: Int?) {
     recordingSchedule(String(localized: "Change Time", comment: "Undo action name"), ids) {
       for id in ids {

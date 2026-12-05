@@ -141,7 +141,7 @@ class AccessHttpException(val statusCode: Int, val responseBody: String) : IOExc
 
 /**
  * A sign-in code as people type or scan it (ADR 0016). Same rules as the backend's
- * `normalizePairCode` and Apple's `SeptaskSignInCodeScanner.code(from:)`.
+ * `normalizePairCode` and Apple's `SeptenaSignInCodeScanner.code(from:)`.
  */
 object PairCode {
     /** Uppercases and drops spaces and dashes. Null unless the result is 8 characters. */

@@ -727,7 +727,7 @@ extension View {
 #if os(macOS)
 // MARK: - AppKit helpers
 //
-// Thin wrappers over NSAccessibility setters so SeptaskKit custom-drawn
+// Thin wrappers over NSAccessibility setters so SeptenaKit custom-drawn
 // controls (checkbox, disclosure chevron, card cells) speak with one
 // vocabulary. Prefer these over scattering role/label calls at every site.
 // Spoken strings come from `TaskA11y` (or `String(localized:)`) — never

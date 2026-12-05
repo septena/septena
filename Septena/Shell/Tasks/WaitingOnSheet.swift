@@ -5,7 +5,7 @@ import SwiftData
 /// on and the day to check back, which is the task's When date. A new wait
 /// offers today + `RegistryWaiting.defaultCheckBackDays`; an edit opens with
 /// the current name and When date. "No date" clears the When date.
-/// The AppKit shell draws the same fields in `SeptaskKitWaitingPopover`.
+/// The AppKit shell draws the same fields in `SeptenaKitWaitingPopover`.
 struct WaitingOnSheet: View {
   let task: SeptenaTask
   /// The caller's `DayClock.today`.

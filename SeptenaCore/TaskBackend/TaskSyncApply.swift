@@ -359,10 +359,10 @@ extension TaskSyncEngine {
       case .setting:
         // Never deleted on the backend; a tombstone is ignored. Unknown keys
         // (a newer server) are ignored too.
-        guard !tombstone, SeptaskSyncedSettings.keys.contains(id), !skip.contains("value"),
+        guard !tombstone, SeptenaSyncedSettings.keys.contains(id), !skip.contains("value"),
               let value = change.row["value"] else { continue }
-        var s = settings ?? SeptaskSyncedSettings.current()
-        guard SeptaskSyncedSettings.apply(id, value, to: &s) else {
+        var s = settings ?? SeptenaSyncedSettings.current()
+        guard SeptenaSyncedSettings.apply(id, value, to: &s) else {
           SeptenaLog.error("[TaskSync] pulled setting \(id) has the wrong shape; skipped")
           continue
         }
@@ -381,8 +381,8 @@ extension TaskSyncEngine {
     guard StoreHealth.save(main, op: "taskSync.pull") else { return false }
     store.saveNow()
     if let settings {
-      SeptaskSyncedSettings.write(settings)
-      NotificationCenter.default.post(name: .septaskSettingsPulled, object: nil)
+      SeptenaSyncedSettings.write(settings)
+      NotificationCenter.default.post(name: .septenaSettingsPulled, object: nil)
     }
     if touchedTasks { NotificationCenter.default.post(name: .septenaTasksChanged, object: nil) }
     if touchedStructure { NotificationCenter.default.post(name: .septenaStructureChanged, object: nil) }

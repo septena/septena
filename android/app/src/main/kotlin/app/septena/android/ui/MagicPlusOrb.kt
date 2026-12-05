@@ -52,7 +52,7 @@ import app.septena.ui.symbolMotion
 
 /**
  * Floating circular Magic Plus orb at the bottom-right corner, matching iPhone's
- * `MagicPlusOrb` (`SeptaskRootView.swift`):
+ * `MagicPlusOrb` (`SeptenaRootView.swift`):
  * - Solid 58 dp circle in Persimmon under Colorful (else the user's fruit accent)
  *   with `+` and 3×2 tactile grip dots beneath it.
  * - Tap creates a task; on a Project page it opens a two-row menu (New Task,

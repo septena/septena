@@ -17,7 +17,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Whether this device still owes the user the first run (registry/surfaces.json `firstRun`), as on iOS
- * (`SeptaskFirstRunGate`). The synced `onboardedAt` setting records a first run finished on any device; two
+ * (`SeptenaFirstRunGate`). The synced `onboardedAt` setting records a first run finished on any device; two
  * device-local flags mirror it here: `completed`, and `force` (Settings ▸ About ▸ Show Welcome Again), which
  * shows the first run again on this device only.
  */

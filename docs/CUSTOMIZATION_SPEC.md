@@ -34,7 +34,7 @@ Give Septena tactile, unmistakable warmth and personal ownership—the part peop
 
 ### 2.1 Default: `colorful` (macOS Multicolor idiom, Septena sidebar discipline)
 - Primary interactive accent (row selection wash, done checkbox fill, active tab/chip tint, unread dot, composer Save CTA) leans **blue** (`#007AFF` light / `#0A84FF` dark), matching Apple's Multicolor default.
-- Preserves Septena's established **color-only-on-Today** sidebar grammar (`SidebarView.swift`, `SeptaskKitSidebar.swift`, `registry/destinations.json`):
+- Preserves Septena's established **color-only-on-Today** sidebar grammar (`SidebarView.swift`, `SeptenaKitSidebar.swift`, `registry/destinations.json`):
   - **Today:** Sunlit Gold (`#F5C721`) in the **sidebar** — the only colored smart-list glyph (the bucket you act on). In the **list view's page header**, Today's sun stays quiet neutral gray (`--task-color-control` / `inkSecondary`). There is no separate Inbox row in the sidebar (loose captures live in the Inbox triage band at the top of Today).
   - **Review / Upcoming / Repeating / Anytime / Logbook:** Quiet neutral secondary gray — neutral filing locations never turn into a rainbow.
   - **Overdue deadlines:** a softened red (`overdueRed` `#DE5B55`, dark `overdueRedDark` `#FF7A73`), not the system red. It is the one red for every warning, error and destructive item on every surface (lint rule `one-red`).
@@ -102,7 +102,7 @@ Textures render **exclusively as a faded top header wash** extending **all the w
 ### 3.4 Rendering Architecture per Platform
 - **Apple (iOS / iPadOS / macOS):**
   - SwiftUI `Canvas` / Metal `ShaderLibrary` (`colorEffect` / `layerEffect`) for GPU-native zero-CPU rendering at Retina resolution, static once rendered (no continuous frame loop, zero battery drain).
-  - macOS AppKit shell (`SeptaskKit`): `CALayer` / `CAMetalLayer` or cached `CGImage` backing on the scroll view's document backdrop behind `KitCardCell` views, re-rendered only on resize, appearance change, or setting change.
+  - macOS AppKit shell (`SeptenaKit`): `CALayer` / `CAMetalLayer` or cached `CGImage` backing on the scroll view's document backdrop behind `KitCardCell` views, re-rendered only on resize, appearance change, or setting change.
 - **Web (`#21`):** Offscreen `<canvas>` (or CSS `paint()` / cached blob URL) rendered once per viewport/theme change using the exact same Mulberry32 + value-noise fBm parameters as the conformance fixture.
 - **Android (shipped, #371):** a Kotlin port of `HeaderWashEngine` (`android/app/.../ui/HeaderWashEngine.kt`) draws into a Compose `DrawScope` on a background thread. A still wash is a cached bitmap; Slow drift renders 15 frames a second into rotating bitmaps and pauses while the app is in the background, animations are off, or Battery Saver is on. The seed, the PRNG and the noise volume match the Swift code (`HeaderWashNoiseTest`). The generator is not in the shared core yet (spec: #196).
 - **Windows (`#136`):** Compose `DrawScope` / Canvas using the shared registry parameters.
@@ -139,14 +139,14 @@ Follows `docs/SETTINGS_UX_SPEC.md` (single canonical home in **Appearance**; zer
 
 ## 5. Canonical Website `task-ui` Parity & Alignment
 
-`septena-site/components/task-ui/` (`tokens.css`, `task-ui.css`, `task-screen.tsx`) is the canonical HTML/CSS representation of Septena across `mac`, `web`, and `phone` layouts. A side-by-side audit against the native Apple shells (`SeptaskKitSidebar.swift`, `SidebarView.swift`, `registry/destinations.json`) identified five sidebar drifts in the current website component that should be aligned alongside the token work:
+`septena-site/components/task-ui/` (`tokens.css`, `task-ui.css`, `task-screen.tsx`) is the canonical HTML/CSS representation of Septena across `mac`, `web`, and `phone` layouts. A side-by-side audit against the native Apple shells (`SeptenaKitSidebar.swift`, `SidebarView.swift`, `registry/destinations.json`) identified five sidebar drifts in the current website component that should be aligned alongside the token work:
 
 1. **No `(check) Septena` sidebar brand row** on macOS/iPad — sidebar starts straight into smart lists.
 2. **No separate `Inbox` smart list** — Inbox lives as the triage band at the top of Today; sidebar lists follow `registry/destinations.json` (`Today`, `Review`, `Upcoming`, `Repeating`, `Anytime`, `Logbook`).
 3. **Color only on Today (sidebar only)** — Today's sun carries `#F5C721` in the sidebar and stays quiet gray in the list page heading; all other smart-list glyphs stay quiet secondary gray.
 4. **Emoji on Areas (no `"Area"` text header)** — Areas render as clickable semibold rows with their leading emoji (or muted dot), trailing fold chevron, and count.
 5. **Progress rings on Projects** — Projects render with Septena's house completion ring (`ProjectProgressIcon` / `KitGlyph.progress`: `14pt` diameter, `2.5pt` rounded stroke, `0.22` track opacity — not a plain circle and not a Things pie wedge) on the same flush left glyph axis (regular weight, no indentation step).
-6. **One leading-glyph vertical midline** — Every leading icon in the list column (page heading sun/ring, inline notice glyph, group tray/emoji, and task checkboxes) shares one exact horizontal center axis (`SeptaskKitLayout.leadingGlyphCenterX` parity), with larger header glyphs overflowing symmetrically around that midline.
+6. **One leading-glyph vertical midline** — Every leading icon in the list column (page heading sun/ring, inline notice glyph, group tray/emoji, and task checkboxes) shares one exact horizontal center axis (`SeptenaKitLayout.leadingGlyphCenterX` parity), with larger header glyphs overflowing symmetrically around that midline.
 7. **Non-selectable demo chrome** — `.task-surface` (and all interactive app demo components) must set `user-select: none; -webkit-user-select: none; cursor: default;` (allowing `user-select: text; cursor: text;` only on actual `<input>` / `<textarea>` controls) so hovering or clicking never flashes an I-beam cursor or highlights mockup copy.
 8. **Neutral time/day pills** — Trailing time/day pills (`.task-date`, `TaskStatusPill`, `KitChipView`) stay neutral secondary gray on a subtle neutral wash across web, simulator, and native apps — never yellow/amber (only overdue deadlines use semantic red).
 
@@ -161,8 +161,8 @@ Follows `docs/SETTINGS_UX_SPEC.md` (single canonical home in **Appearance**; zer
 | Phase | Scope | Depends on |
 |---|---|---|
 | **C0 — Registry & Sync Keys** | Add `fruitAccents` and `textures` to `registry/tokens.json`, add appearance keys to `registry/settings.json`, regenerate Swift/TS constants, update backend `SETTING_VALUES` allowlist, add `registry/capabilities.json` entry (`appearance.customization`). | ADR 0015 (shipped) |
-| **C1 — Exotic-Fruit Accents & Appearance Picker (Apple)** | Route `Theme.selectionAccent`, `Theme.listSelectionFill`, `Theme.checkboxFill`, `Theme.checkboxCheck`, and `SeptaskKitTheme` through the resolved fruit accent (`colorful` default). Replace legacy swatch row in Settings ▸ Appearance with mini-app fruit cards + `Light/Dark/System` + `Sync across devices`. | C0 |
-| **C2 — Procedural Header-Wash Textures (Apple)** | Implement deterministic PRNG + 3D fBm + the 6 locked v1 procedural renderers as a top header wash in SwiftUI (`Canvas`/Metal) and AppKit (`SeptaskKit` backdrop layer) + optional `slowDrift` + accessibility/battery guards. | C1 |
+| **C1 — Exotic-Fruit Accents & Appearance Picker (Apple)** | Route `Theme.selectionAccent`, `Theme.listSelectionFill`, `Theme.checkboxFill`, `Theme.checkboxCheck`, and `SeptenaKitTheme` through the resolved fruit accent (`colorful` default). Replace legacy swatch row in Settings ▸ Appearance with mini-app fruit cards + `Light/Dark/System` + `Sync across devices`. | C0 |
+| **C2 — Procedural Header-Wash Textures (Apple)** | Implement deterministic PRNG + 3D fBm + the 6 locked v1 procedural renderers as a top header wash in SwiftUI (`Canvas`/Metal) and AppKit (`SeptenaKit` backdrop layer) + optional `slowDrift` + accessibility/battery guards. | C1 |
 | **C3 — Per-Project Deterministic Header Textures** | Derive per-project `headerWash` seed from `FNV-1a(project.id)` with opt-in toggle and optional per-project seed shuffle. | C2 |
 | **C4 — Cross-Platform & Website Parity** | Port accent tokens + procedural Canvas2D/AGSL renderers to Web (`#21`), Android (`#20`), Windows (`#136`), and sync `septena-site/components/task-ui/tokens.css` from `registry/tokens.json`. | C0, `#21`, `#20`, `#136` |
 

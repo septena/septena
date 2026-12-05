@@ -13,7 +13,7 @@ import SwiftUI
 // the checkbox column (`Theme.checkboxTap`). The fill is the card surface,
 // never a selection color (one selection language per surface); only a
 // warning adds a light wash. The AppKit counterpart is `KitNoticeCell`
-// (Septask/SeptaskKitNotice.swift).
+// (Septask/SeptenaKitNotice.swift).
 
 /// What a notice is about. One enum for both shells: `TaskNoticeKind`
 /// (TaskNotices.swift), where which notices show is decided.

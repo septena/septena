@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 // The Today Progress ring and its text, shared by the iOS / Mac widget
-// (`SeptaskTodayProgressWidget`) and the watch complication
+// (`SeptenaTodayProgressWidget`) and the watch complication
 // (`TasksTodayProgressComplication`). Compiled into both extensions.
 
 enum TodayProgressMetrics {

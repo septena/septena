@@ -47,7 +47,7 @@ struct TaskHistoryPanel: View {
     .onChange(of: DoStore.shared.current) { _, _ in
       sessions = DoStore.shared.history(taskID: taskID)
     }
-    .sheet(isPresented: $showingPlus) { SeptaskPlusSheet(upsellID: edge?.id) }
+    .sheet(isPresented: $showingPlus) { SeptenaPlusSheet(upsellID: edge?.id) }
   }
 
   @ViewBuilder private var content: some View {

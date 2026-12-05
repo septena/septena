@@ -43,7 +43,7 @@
 
 ## 1. Goal & first principles
 
-Today's task-app Settings (`Septask/SeptaskSettingsView.swift`, `TaskSettingsSections.swift`, `AISettingsPane.swift`, and the initial taxonomy in `registry/settings.json`) inherited Septena Life's multi-domain root and grew incrementally. For a new user, it feels haphazard:
+Today's task-app Settings (`Septask/SeptenaSettingsView.swift`, `TaskSettingsSections.swift`, `AISettingsPane.swift`, and the initial taxonomy in `registry/settings.json`) inherited Septena Life's multi-domain root and grew incrementally. For a new user, it feels haphazard:
 
 - **Folder-of-folders on iOS:** opening Settings shows 6 links and **zero controls**; every everyday tweak requires 1–3 taps.
 - **Legacy wrappers & buried flagship actions:** `"Tasks"` is a subpage inside a task app; **Connect Claude** (Septena's core differentiating setup, and the only MCP path after local MCP removal in `7b101882`) lives inside a pane titled **"Task backend"** under `About ▸ Advanced`.
@@ -251,7 +251,7 @@ Allowed values for `visibility`: `"always"` *(default)*, `"signedIn"`, `"signedO
 5. **Backend lockstep:** `backend/test/conformance.test.ts` asserts `Object.keys(SETTING_VALUES)` matches `SYNCED_SETTING_KEYS` 1:1.
 
 ### 3.5 Codegen outputs (`scripts/gen-registries.mjs`)
-- **`SeptenaCore/Generated/RegistryConstants.swift`:** Keep `RegistrySettings.syncedKeys`, `StorageKey`, `Defaults`; add typed `RegistrySettingsTab`, `RegistrySettingsGroup`, `RegistrySettingsPage`, `RegistrySettingsSection`, `RegistrySettingsItem`, `RegistrySettingsOption`, and `RegistrySettingsDestinationID` (replacing hardcoded `SeptaskSettingsView.Destination` and `SeptaskSettingsLink`).
+- **`SeptenaCore/Generated/RegistryConstants.swift`:** Keep `RegistrySettings.syncedKeys`, `StorageKey`, `Defaults`; add typed `RegistrySettingsTab`, `RegistrySettingsGroup`, `RegistrySettingsPage`, `RegistrySettingsSection`, `RegistrySettingsItem`, `RegistrySettingsOption`, and `RegistrySettingsDestinationID` (replacing hardcoded `SeptenaSettingsView.Destination` and `SeptenaSettingsLink`).
 - **`backend/src/generated/registries.ts`:** Keep `SYNCED_SETTING_KEYS` and constraints; also export `SETTINGS_REGISTRY` metadata so the Web client (`#21`) can consume it directly.
 - **Later Kotlin emitter (`#180`):** Emits identical Kotlin data classes for Android (`#20`) and Windows (`#136`).
 
@@ -273,22 +273,22 @@ Allowed values for `visibility`: `"always"` *(default)*, `"signedIn"`, `"signedO
 ## 5. Required surface & copy cleanups (exact targets)
 
 1. **Dissolve `SeptaskBackendSettingsPane.swift`:**
-   - Extract `ClaudePairingSection` / `ClaudePairingPane` (URL `https://api.septena.app/mcp`, Copy, Pairing code, Approve) with an inline `SeptaskSignInButton` prompt when `!TaskSyncEngine.shared.signedIn` (never a mysterious disabled button).
-   - Move `sync.issues` ("Not synced") + `StoreHealthSettingsSection` into `SeptaskAdvancedPane` (`sync_diagnostics`).
+   - Extract `ClaudePairingSection` / `ClaudePairingPane` (URL `https://api.septena.app/mcp`, Copy, Pairing code, Approve) with an inline `SeptenaSignInButton` prompt when `!TaskSyncEngine.shared.signedIn` (never a mysterious disabled button).
+   - Move `sync.issues` ("Not synced") + `StoreHealthSettingsSection` into `SeptenaAdvancedPane` (`sync_diagnostics`).
    - Delete `SeptaskBackendSettingsPane.swift` and update `project.yml`.
 2. **Unify Calendar settings (`ConnectedAppsDetails.swift`):**
    - Place `Toggle("Show calendar events", isOn: $showCalendarEvents)` at the top of `CalendarDetail` (`#if SEPTASK`), gated cleanly with permission state.
    - Fix copy on line 159: replace *"day timeline and Next page"* → *"Today and Upcoming"* under `#if SEPTASK`.
-3. **Unify Import & Export (`SeptaskDataTransfer.swift`):**
+3. **Unify Import & Export (`SeptenaDataTransfer.swift`):**
    - Add a top *"Move from another app"* section linking to `ThingsImportView` (`#if os(iOS) || os(macOS)`).
-   - Move *"Paste JSON…"* out of `Import & Export` into `SeptaskAdvancedPane` (`paste_json_import`).
+   - Move *"Paste JSON…"* out of `Import & Export` into `SeptenaAdvancedPane` (`paste_json_import`).
 4. **Fix stale copy leaks (guarded `#if SEPTASK` where shared with Septena Life):**
    - `Septena/Shell/Settings/AISettingsPane.swift` lines 270–276: remove *"Coaches, exercises, and the welcome line"* → task-app copy (*"Task conversations and filing help run privately on this device"*).
    - `Septena/Shell/Tasks/ConversationCard.swift` line 320 (`AIExplainerView`): remove *"Your tasks live only in your private iCloud"* → accurate `api.septena.app` / local-first copy.
-   - `Septask/SeptaskSettingsView.swift` line 412 (`SeptaskPrivacyPane`): remove *"You pair Claude in About, under Advanced ▸ Task backend"* → *"You pair Claude under AI & Agents."*
+   - `Septask/SeptenaSettingsView.swift` line 412 (`SeptenaPrivacyPane`): remove *"You pair Claude in About, under Advanced ▸ Task backend"* → *"You pair Claude under AI & Agents."*
    - `Septena/Shell/Tasks/TaskSettingsSections.swift` line 234: remove *"The accent is shared with Septena Life. Changing it here recolors Tasks there too."* → clean Septena task-app caption (or omit footer).
 5. **Update Get Started deep links:**
-   - `Septask/SeptaskKitTaskList.swift` (line 1254) and `Septena/Shell/Tasks/TaskListView.swift` (line 1712): `.connectAI` → `RegistrySettingsPageID.claudePairing` (macOS selects `ai_agents` tab); `.importTasks` → `RegistrySettingsPageID.importExport` (macOS selects `connections_data` tab).
+   - `Septask/SeptenaKitTaskList.swift` (line 1254) and `Septena/Shell/Tasks/TaskListView.swift` (line 1712): `.connectAI` → `RegistrySettingsPageID.claudePairing` (macOS selects `ai_agents` tab); `.importTasks` → `RegistrySettingsPageID.importExport` (macOS selects `connections_data` tab).
 
 ---
 
@@ -299,8 +299,8 @@ Sequenced so each issue is small, independently verifiable, and leaves `main` gr
 | Phase | Issue | Milestone | Scope | Depends on |
 |---|---|---|---|---|
 | **S0** | [#187](https://github.com/septena/septena/issues/187) — upgrade `registry/settings.json` to new-user IA, uniqueness validator & typed codegen *(expands `#178` parts 1 & 3)* | `M2 Agent intake v0` | Update `registry/settings.json` to `version: 2` (`desktopTabs`, `rootGroups`, `pages`, `depth`, `mobilePresentation`, `visibility`, `options`, `ui: false`, plus missing keys `showModelLabels`, `pccRoutingEnabled`, `pccReasoning`); add needed semantic icon IDs in `registry/icons.json`; enforce uniqueness + depth + completeness checks in `scripts/gen-registries.mjs`; emit typed taxonomy structs to `SeptenaCore/Generated/RegistryConstants.swift` and `backend/src/generated/registries.ts`; add `SETTING_VALUES` ⇄ `SYNCED_SETTING_KEYS` test in `backend/test/conformance.test.ts`. | `#142` (done) |
-| **S1** | [#188](https://github.com/septena/septena/issues/188) — dissolve `Task backend`, unify Calendar & Import/Export, move dev/diagnostics to Advanced, fix stale copy | `M2 Agent intake v0` | Extract `ClaudePairingPane` (with inline sign-in prompt), unify `Show calendar events` into `CalendarDetail`, add *"Move from another app"* (`Things`) to `SeptaskImportExportPane`, create `SeptaskAdvancedPane` (`MCP Skills`, `Sync & Store diagnostics`, `Paste JSON`, `Weekly diagnostics`, `Show model labels`, PCC routing), delete `SeptaskBackendSettingsPane`, and fix all 5 stale copy strings (Septena Life / iCloud leaks). | `#187` (S0) |
-| **S2** | [#189](https://github.com/septena/septena/issues/189) — registry-driven iOS flat root & macOS 6-tab Settings renderer *(supersedes `#178` part 2; resolves task `cevyq9`)* | `M2 Agent intake v0` | Build registry-driven `SeptaskSettingsView` consuming `RegistrySettings` generated descriptors: flat inline root `Form` on iOS with live status badges on nav rows, 6-tab `NavigationSplitView` on macOS (with `desktopInline` expansion for `AI & Agents`), registry-ID deep links (`SeptaskSettingsLink`) for Get Started. | `#187` (S0), `#188` (S1) |
+| **S1** | [#188](https://github.com/septena/septena/issues/188) — dissolve `Task backend`, unify Calendar & Import/Export, move dev/diagnostics to Advanced, fix stale copy | `M2 Agent intake v0` | Extract `ClaudePairingPane` (with inline sign-in prompt), unify `Show calendar events` into `CalendarDetail`, add *"Move from another app"* (`Things`) to `SeptaskImportExportPane`, create `SeptenaAdvancedPane` (`MCP Skills`, `Sync & Store diagnostics`, `Paste JSON`, `Weekly diagnostics`, `Show model labels`, PCC routing), delete `SeptaskBackendSettingsPane`, and fix all 5 stale copy strings (Septena Life / iCloud leaks). | `#187` (S0) |
+| **S2** | [#189](https://github.com/septena/septena/issues/189) — registry-driven iOS flat root & macOS 6-tab Settings renderer *(supersedes `#178` part 2; resolves task `cevyq9`)* | `M2 Agent intake v0` | Build registry-driven `SeptenaSettingsView` consuming `RegistrySettings` generated descriptors: flat inline root `Form` on iOS with live status badges on nav rows, 6-tab `NavigationSplitView` on macOS (with `desktopInline` expansion for `AI & Agents`), registry-ID deep links (`SeptenaSettingsLink`) for Get Started. | `#187` (S0), `#188` (S1) |
 | **S3** | [#190](https://github.com/septena/septena/issues/190) — cross-platform Settings renderers for Web (`#21`), Android (`#20`) & Windows (`#136`) | `M3 Factory ships code` | Consume `registry/settings.json` generated outputs in Web (TS, desktop-tab layout) and Android/Windows (Kotlin via `#180`, mobile-inline + desktop-tab layouts), auto-filtering Apple-only surfaces via `platforms` and `capabilities.json`. | `#187` (S0), `#21` / `#180` |
 
 ---

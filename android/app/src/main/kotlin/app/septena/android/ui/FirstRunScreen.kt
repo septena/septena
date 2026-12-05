@@ -61,7 +61,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-// The first run on Android, as on iOS and the Mac (`SeptaskFirstRunView`, reworked 2026-11-29): a welcome
+// The first run on Android, as on iOS and the Mac (`SeptenaFirstRunView`, reworked 2026-11-29): a welcome
 // with two ways in, Create account and Sign in, each opening its account step with the sign-in methods in
 // place. Septena needs an account, so the welcome has no skip. After sign-in a new account sees the beta
 // screen (every new account is in the beta, ADR 0078), then the agent step, then Today. An account that

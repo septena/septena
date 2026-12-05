@@ -612,7 +612,7 @@ struct TaskAttributeBar: View {
       nodes += RegistryMenuResolver.resolve(
         Self.quickActionItems,
         bind: { id in actions.binding(id, task: task) },
-        slot: { id in id == "assignees" && task.status == .open ? SeptaskSharing.assigneeNodes([task]) : [] })
+        slot: { id in id == "assignees" && task.status == .open ? SeptenaSharing.assigneeNodes([task]) : [] })
     }
     return RegistryMenuResolver.tidy(nodes)
   }

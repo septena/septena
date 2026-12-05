@@ -131,7 +131,7 @@ plist() { plutil -extract "$1" raw "$APP/Contents/Info.plist"; }
 # --- Sign, inside out -----------------------------------------------------
 
 # The app's entitlements, without Sign in with Apple (Apple never grants it to
-# Developer ID; the app then signs in with a code, SeptaskSignIn.appleAvailable)
+# Developer ID; the app then signs in with a code, SeptenaSignIn.appleAvailable)
 # and with the identifiers the data protection keychain needs.
 ENTITLEMENTS="$WORK/app.entitlements"
 cp Septask/SeptaskMac.entitlements "$ENTITLEMENTS"

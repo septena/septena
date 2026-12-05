@@ -4,7 +4,7 @@
 
 **Status:** building (2026-11-21 — M0–M3 implemented; ready for device testing). Defaults in §10 stand unless mz overrules.
 **Decisions:** [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0002](adr/0002-own-backend-replaces-icloud.md).
-**Builds on:** `Septena/Shell/Tasks/TaskListView.swift`, `Septena/Shell/UI/SelectableScrollList.swift`, `Septena/Shell/Tasks/TaskListChrome.swift`, `Septena/Shell/Tasks/TaskComponents.swift`, `Septena/Shell/Sidebar/SidebarView.swift`, `Septena/Shell/Sidebar/AreasProjectsView.swift`, `Septask/SeptaskRootView.swift`, `SeptenaCore/CloudKit/TasksBackend.swift`, `SeptenaCore/TaskUndo.swift`, [DRAG_AND_DROP.md](DRAG_AND_DROP.md), [DesignSpec.md](DesignSpec.md) (§4.5).
+**Builds on:** `Septena/Shell/Tasks/TaskListView.swift`, `Septena/Shell/UI/SelectableScrollList.swift`, `Septena/Shell/Tasks/TaskListChrome.swift`, `Septena/Shell/Tasks/TaskComponents.swift`, `Septena/Shell/Sidebar/SidebarView.swift`, `Septena/Shell/Sidebar/AreasProjectsView.swift`, `Septask/SeptenaRootView.swift`, `SeptenaCore/CloudKit/TasksBackend.swift`, `SeptenaCore/TaskUndo.swift`, [DRAG_AND_DROP.md](DRAG_AND_DROP.md), [DesignSpec.md](DesignSpec.md) (§4.5).
 **Coordinates with:** [IOS_SWIPE_ACTIONS_SPEC.md](IOS_SWIPE_ACTIONS_SPEC.md) (#132 — see §3.1 for swipe-direction alignment).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
@@ -31,7 +31,7 @@ Code audit as of 2026-11-21:
 - **Multi-ID drag payload:** `TaskDragIDs(ids:)` (`TaskComponents.swift:11`) and `dragPayload(for:)` (`TaskListView.swift:513`) already bundle `orderedActionIDs()` whenever `selection.contains(task.id) && selection.count > 1`.
 - **Multi-ID drop handlers:** `SidebarTaskDrop` (`SidebarView.swift:1786`), `handleTodayMoveDrop`, `handleGroupedListMoveDrop`, `handleUpcomingDateDrop`, `handleReorderDrop`, `handleGroupedTaskDrop`, and `applyMove(_ ids:areaId:projectId:)` all accept `[String]` with one `TaskUndo` entry + toast.
 - **Batch actions:** `openWhenForSelected()`, `openMoveForSelected()`, `toggleSelected()`, `deleteSelected()`, and `copyTasks()` already exist in `TaskListView.swift`.
-- **macOS AppKit parity:** `SeptaskKitTaskList.swift` + `SeptaskKitSidebar.swift` already support `⌘`/`⇧`-click multi-select and dragging multiple tasks onto sidebar Projects, Areas, Today, Upcoming, and Anytime.
+- **macOS AppKit parity:** `SeptenaKitTaskList.swift` + `SeptenaKitSidebar.swift` already support `⌘`/`⇧`-click multi-select and dragging multiple tasks onto sidebar Projects, Areas, Today, Upcoming, and Anytime.
 
 ### Missing (what this spec introduces)
 
@@ -39,11 +39,11 @@ Code audit as of 2026-11-21:
 |---|---|---|---|
 | 1 | **No swipe-to-select gesture.** `TaskListView` intentionally uses `SelectableScrollList` (`ScrollView`/`LazyVStack`), not SwiftUI `List`, so `.swipeActions` cannot attach; rows currently have zero horizontal swipe gesture. | `TaskListView.swift`, `TaskListChrome.swift` | §3 |
 | 2 | **No touch multi-select mode on iPhone or touch iPad.** `usesSelectionModel` is `false` on compact iPhone (`TaskListView.swift:1413`), and iPad `TouchOrPointerTap` (`SelectableScrollList.swift:195`) only selects on pointer hover — finger tap has no way to enter or extend a selection. | `TaskListView.swift`, `SelectableScrollList.swift` | §4 |
-| 3 | **No iOS touch multi-select action bar & `MagicPlusOrb` coordination.** `taskBatchActionBar` (`TaskListView.swift:1358`) is gated on `usesSelectionModel && selectionScope.isMulti`, lacks `When` and `Done`, uses a plain Mac strip, and overlaps `MagicPlusOrb` on iPhone. | `TaskListView.swift`, `TaskListToolbars.swift`, `SeptaskRootView.swift` | §5 |
+| 3 | **No iOS touch multi-select action bar & `MagicPlusOrb` coordination.** `taskBatchActionBar` (`TaskListView.swift:1358`) is gated on `usesSelectionModel && selectionScope.isMulti`, lacks `When` and `Done`, uses a plain Mac strip, and overlaps `MagicPlusOrb` on iPhone. | `TaskListView.swift`, `TaskListToolbars.swift`, `SeptenaRootView.swift` | §5 |
 | 4 | **Plain drag preview.** `.draggable` (`TaskListView.swift:3254`) renders a bare `"N tasks"` text pill instead of a stacked-card preview with count badge. | `TaskListView.swift`, `TaskListChrome.swift` | §6.1 |
 | 5 | **`AreaDetailView` project rows are not drop targets.** `AreasProjectsView.swift:192` renders projects right above loose area tasks, but `projectRow(project)` has no `TaskMoveDrop` — you can't drag tasks into an Area's own projects. | `AreasProjectsView.swift` | §6.2 |
 | 6 | **Compact iPhone sidebar rejects task drags.** `SidebarTaskDrop` (`SidebarView.swift:1846`) has `guard usesPushNavigation else { return false }`, blocking drops onto Projects/Areas in the Tasks index even during two-finger cross-tab/back navigation. | `SidebarView.swift` | §6.2 |
-| 7 | **No one-handed iPhone drag-to-off-screen-project path.** When viewing Today, Inbox, or Project A on compact iPhone, target Project B is off-screen. | `SeptaskRootView.swift` / `TaskListView.swift` | §6.3 |
+| 7 | **No one-handed iPhone drag-to-off-screen-project path.** When viewing Today, Inbox, or Project A on compact iPhone, target Project B is off-screen. | `SeptenaRootView.swift` / `TaskListView.swift` | §6.3 |
 | 8 | **Multi-task move reverses order at destination.** `TasksBackend.moveToList` (`TasksBackend.swift:1241`) stamps `TaskOrder.topPosition(in: context)` per call, so looping `[A, B, C]` lands them upside down as `[C, B, A]`. | `TasksBackend.swift`, `Outbox.swift` | §7 |
 | 9 | **Stale `selection` after drop.** Dropping tasks into another list via `SidebarTaskDrop` or `AreaDetailView` doesn't clear `TaskListView.selection` / exit touch selection mode. | `TaskListView.swift` | §7 |
 
@@ -148,9 +148,9 @@ Why `isTouchSelecting` is separate from `!selection.isEmpty`:
     5. **Delete** (`trash`, destructive role) → `deleteSelected()`.
     6. **More (`ellipsis.circle`)** menu → *Move to Today* / *Remove from Today* (context-aware), *Copy Titles* (`copyTasks`), *Select All*, *Cancel Tasks*.
   - **Every action** reuses the existing `TaskListView` batch functions (single `TaskUndo` entry + toast) and clears `selection` / `isTouchSelecting` once the action commits.
-- **`MagicPlusOrb` coordination (`SeptaskRootView.swift`):**
+- **`MagicPlusOrb` coordination (`SeptenaRootView.swift`):**
   - Publish `isTaskMultiSelectActive: Bool` on `NavigationState` (updated from `TaskListView` while `isOnScreen && isTouchSelecting`; cleared on disappear/route change).
-  - `SeptaskRootView` hides (fades + disables hit-testing on) `MagicPlusOrb` while `nav.isTaskMultiSelectActive == true`, so the floating `+` orb never overlaps the bottom selection bar on iPhone.
+  - `SeptenaRootView` hides (fades + disables hit-testing on) `MagicPlusOrb` while `nav.isTaskMultiSelectActive == true`, so the floating `+` orb never overlaps the bottom selection bar on iPhone.
 
 ---
 
@@ -168,7 +168,7 @@ Why `isTouchSelecting` is separate from `!selection.isEmpty`:
 
 | Surface | Platforms | Target | Current state | Change needed |
 |---|---|---|---|---|
-| **Sidebar Project / Area / Today rows** | Mac (AppKit) | `SeptaskKitSidebar` | ✅ Works | Fix batch order (§7) |
+| **Sidebar Project / Area / Today rows** | Mac (AppKit) | `SeptenaKitSidebar` | ✅ Works | Fix batch order (§7) |
 | **Sidebar Project / Area / Today rows** | iPad Split | `SidebarView` (`SidebarTaskDrop`) | ✅ Works | Fix batch order + clear source selection (§7) |
 | **Tasks index Project / Area / Today rows** | **iPhone Compact** (two-finger tap Back or Tasks tab while dragging) | `SidebarView` (`SidebarTaskDrop`) | ❌ Blocked by `guard usesPushNavigation` (`SidebarView.swift:1846`) | Remove `usesPushNavigation` guard for task drops; allow `SidebarTaskDrop` to accept `TaskDragIDs` on compact iPhone too |
 | **Area Detail → Projects card** | **iPhone, iPad, Mac** | `AreaDetailView.projectRow` (`AreasProjectsView.swift:192`) | ❌ Not a drop target | Attach `TaskMoveDrop` onto each `projectRow(project)` with `Theme.listSelectionFill` highlight + single `TaskUndo.recordMove` + toast |
@@ -185,7 +185,7 @@ On iPhone compact (`!usesPushNavigation`), if the user is in **Today**, **Inbox*
    - **Two-finger native iOS drag** works across screens: lift selected stack with one finger → tap **Tasks** tab or **Back** with the other finger → drop directly onto any Project row in `SidebarView`.
    - **One-handed quick move:** Tap **Move** in the bottom selection bar → `MovePickerSheet` (search + 1-tap project pick).
 2. **Progressive enhancement (Phase M3 — one-handed "Drag to Move" shelf):**
-   - While a native `TaskDragIDs` drag is active on compact iPhone (`!usesPushNavigation`), hovering the dragged stack over the **Move** button in the bottom selection bar (or a compact `"Drop here to pick a Project…"` drop dock at the bottom edge) for `0.4s` springs open an **in-window overlay Project/Area Drop Tray** (a `ZStack` overlay inside `SeptaskRootView` / `TaskListView` — *not* a `.sheet`, so the active `UIDragSession` is never interrupted!).
+   - While a native `TaskDragIDs` drag is active on compact iPhone (`!usesPushNavigation`), hovering the dragged stack over the **Move** button in the bottom selection bar (or a compact `"Drop here to pick a Project…"` drop dock at the bottom edge) for `0.4s` springs open an **in-window overlay Project/Area Drop Tray** (a `ZStack` overlay inside `SeptenaRootView` / `TaskListView` — *not* a `.sheet`, so the active `UIDragSession` is never interrupted!).
    - Each Project (grouped by Area, plus Inbox / Today) in the tray carries `TaskMoveDrop` (`Theme.listSelectionFill` hover wash).
    - Releasing the finger over any Project drops the whole stack into that project with one `TaskUndo` + toast and dismisses the tray; dragging away / cancelling dismisses cleanly.
 
@@ -210,7 +210,7 @@ Behavior:
 2. Compute the destination's starting `topPosition` once (or iterate `ids.reversed()` when stamping `TaskOrder.topPosition`) so **`ids[0]` ends up at the very top, followed by `ids[1]`, `ids[2]`, …** in their exact original relative order.
 3. Clear `heading = nil` on every moved non-heading task entering a new home (`DRAG_AND_DROP.md` §4).
 4. If `acknowledge == true`, clear agent cue / ratify triage band tasks as today (`today = true`, `todaySetOn = today` when ratifying from Inbox).
-5. **Single undo step:** Every caller (`TaskListView.applyMove`, `SidebarTaskDrop`, `AreaDetailView` project drop, `SeptaskKitSidebar`) records ONE `TaskUndo.recordMove(before:...)` covering the entire batch, and posts ONE toast (`"Moved N tasks to <Project>"` with Undo).
+5. **Single undo step:** Every caller (`TaskListView.applyMove`, `SidebarTaskDrop`, `AreaDetailView` project drop, `SeptenaKitSidebar`) records ONE `TaskUndo.recordMove(before:...)` covering the entire batch, and posts ONE toast (`"Moved N tasks to <Project>"` with Undo).
 
 *(Backend sync / MCP note: this is purely a client-side batching/order fix over existing `moveToList` field writes — no new schema columns, no ADR required, and both MCP servers remain unchanged.)*
 
@@ -223,7 +223,7 @@ Behavior:
 ### 7.3 Shared-app parity (`Septena` & `Septask`)
 
 - All swipe, touch-selection, stacked preview, `AreaDetailView` project drop, and `SidebarTaskDrop` code lives in shared folders (`Septena/Shell/Tasks`, `Septena/Shell/Sidebar`, `Septena/Shell/UI`, `SeptenaCore`). Both `Septena` and `Septask` inherit it automatically.
-- `NavigationState.isTaskMultiSelectActive` lives on `NavigationState` (already injected in both app roots), so `SeptaskRootView` hides `MagicPlusOrb` with zero new `@Environment` launch-crash risk.
+- `NavigationState.isTaskMultiSelectActive` lives on `NavigationState` (already injected in both app roots), so `SeptenaRootView` hides `MagicPlusOrb` with zero new `@Environment` launch-crash risk.
 
 ---
 
@@ -231,10 +231,10 @@ Behavior:
 
 | Phase | Scope | Files touched | Depends on |
 |---|---|---|---|
-| **M0 — Batch move order fix + Project drop gaps** | Add `TaskMutator.moveToList(ids:area:project:)` preserving relative `[A, B, C]` order; add `TaskMoveDrop` to `AreaDetailView` project rows (`AreasProjectsView.swift`); remove `usesPushNavigation` block in `SidebarTaskDrop` (`SidebarView.swift:1846`); prune/clear stale `selection` after drop; upgrade `.draggable` preview to `TaskDragStackPreview`. | `TasksBackend.swift`, `Outbox.swift`, `AreasProjectsView.swift`, `SidebarView.swift`, `TaskListView.swift`, `TaskListChrome.swift`, `SeptaskKitSidebar.swift` | None |
+| **M0 — Batch move order fix + Project drop gaps** | Add `TaskMutator.moveToList(ids:area:project:)` preserving relative `[A, B, C]` order; add `TaskMoveDrop` to `AreaDetailView` project rows (`AreasProjectsView.swift`); remove `usesPushNavigation` block in `SidebarTaskDrop` (`SidebarView.swift:1846`); prune/clear stale `selection` after drop; upgrade `.draggable` preview to `TaskDragStackPreview`. | `TasksBackend.swift`, `Outbox.swift`, `AreasProjectsView.swift`, `SidebarView.swift`, `TaskListView.swift`, `TaskListChrome.swift`, `SeptenaKitSidebar.swift` | None |
 | **M1 — Swipe-to-select & Touch Multi-Select Mode** | Build scroll-safe `#if os(iOS)` `UIGestureRecognizerRepresentable` horizontal swipe-to-select modifier (`36pt` pull-and-release, haptic tick, trailing check cue, Reduce Motion + VoiceOver `.accessibilityAction`); wire `isTouchSelecting` state machine in `TaskListView` + `SelectableScrollList` (`TouchOrPointerTap` tap-to-toggle, softened checkboxes, auto-exit when empty). | `TaskListChrome.swift`, `SelectableScrollList.swift`, `TaskListView.swift` | M0 |
-| **M2 — iOS Multi-Select Action Bar & Chrome** | Build compact iOS 26 bottom selection bar (`When`, `Move`, `Complete`, `Delete`, `More ⋯`) + top `Done` / `Select All` chrome; show from 1+ selected task on touch (2+ on pointer); hide `MagicPlusOrb` while `nav.isTaskMultiSelectActive`; verify all batch actions record one `TaskUndo` + toast. | `TaskListView.swift`, `TaskListToolbars.swift`, `NavigationState.swift`, `SeptaskRootView.swift` | M1 |
-| **M3 — One-handed iPhone Quick-Drop Project Tray *(optional)*** | Spring-load an in-window Project/Area drop overlay when hovering a dragged task stack over the bottom `Move` target on compact iPhone (`!usesPushNavigation`), allowing full one-handed drag-into-any-project from Today, Inbox, or another Project. | `TaskListChrome.swift`, `TaskListView.swift`, `SeptaskRootView.swift` | M2 |
+| **M2 — iOS Multi-Select Action Bar & Chrome** | Build compact iOS 26 bottom selection bar (`When`, `Move`, `Complete`, `Delete`, `More ⋯`) + top `Done` / `Select All` chrome; show from 1+ selected task on touch (2+ on pointer); hide `MagicPlusOrb` while `nav.isTaskMultiSelectActive`; verify all batch actions record one `TaskUndo` + toast. | `TaskListView.swift`, `TaskListToolbars.swift`, `NavigationState.swift`, `SeptenaRootView.swift` | M1 |
+| **M3 — One-handed iPhone Quick-Drop Project Tray *(optional)*** | Spring-load an in-window Project/Area drop overlay when hovering a dragged task stack over the bottom `Move` target on compact iPhone (`!usesPushNavigation`), allowing full one-handed drag-into-any-project from Today, Inbox, or another Project. | `TaskListChrome.swift`, `TaskListView.swift`, `SeptenaRootView.swift` | M2 |
 
 ---
 

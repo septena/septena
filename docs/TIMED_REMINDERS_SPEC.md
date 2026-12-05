@@ -2,7 +2,7 @@
 
 **Status:** proposal (2026-11-21). Defaults in §10 stand unless mz overrules.
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md), [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0008](adr/0008-agent-loop-rules-live-in-the-store.md), [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md).
-**Builds on:** `registry/entities.json`, `backend/src/store/TaskStore.ts`, `SeptenaCore/Models.swift`, `SeptenaCore/Persistence.swift`, `SeptenaCore/Outbox.swift`, `SeptenaCore/TaskBackend/`, `Septask/SeptaskLaunch.swift`, `Septask/SeptaskKitDatePopover.swift`, `Septena/Shell/Tasks/TaskPickerSheets.swift`.
+**Builds on:** `registry/entities.json`, `backend/src/store/TaskStore.ts`, `SeptenaCore/Models.swift`, `SeptenaCore/Persistence.swift`, `SeptenaCore/Outbox.swift`, `SeptenaCore/TaskBackend/`, `Septask/SeptenaLaunch.swift`, `Septask/SeptenaKitDatePopover.swift`, `Septena/Shell/Tasks/TaskPickerSheets.swift`.
 **Tracking issue:** [#97](https://github.com/septena/septena/issues/97).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
@@ -40,7 +40,7 @@ Add four nullable columns to the `task` entity in `registry/entities.json` (and 
 **SwiftData (`TaskEntity` in `SeptenaCore/Persistence.swift`) & `SeptenaTask` (`SeptenaCore/Models.swift`):**
 - Add `reminderAt: String?`, `reminderMode: String?`, `reminderSnoozedUntil: String?`, `reminderDismissedAt: String?`.
 - Expose a clean value type `TaskReminder: Codable, Hashable` computed property (`fireLocalDateTime`, `mode`, `snoozedUntil`, `dismissedAt`) mirroring how `Recurrence` wraps flat columns.
-- Update `TaskBackendMapping.swift`, `TaskSyncApply.swift`, `TaskHistory.swift`, `TaskUndo.swift`, `SeptaskDataTransfer.swift`, and `Outbox.swift` (`setReminder(id:reminder:)`, `snoozeReminder(id:until:)`).
+- Update `TaskBackendMapping.swift`, `TaskSyncApply.swift`, `TaskHistory.swift`, `TaskUndo.swift`, `SeptenaDataTransfer.swift`, and `Outbox.swift` (`setReminder(id:reminder:)`, `snoozeReminder(id:until:)`).
 
 **Relationship to `scheduled` and optional start/end time (#128):**
 - A reminder can exist on a task with or without a `scheduled` date or `deadline`.
@@ -82,7 +82,7 @@ Add golden conformance fixtures in `registry/conformance/reminders.json` tested 
 
 ## 5. UX / UI (progressive disclosure)
 
-- **Mac (`SeptaskKitDatePopover.swift`, `SeptaskKitComposer.swift`, `SeptaskKitInspector.swift`, `SeptaskKitRowViews.swift`):**
+- **Mac (`SeptenaKitDatePopover.swift`, `SeptenaKitComposer.swift`, `SeptenaKitInspector.swift`, `SeptenaKitRowViews.swift`):**
   - Inside the When popover (and Inspector), add a compact collapsed row `"Add reminder"` (bell icon). Clicking reveals quick chips (`In 1 hour`, `Tonight 18:00`, `Tomorrow 09:00`) + time input (`9:30am`, `14:00`) + subtle `"Fixed time zone"` toggle only inside a disclosure/popover menu.
   - Keyboard shortcut: `⌥⌘R` (or via When popover `⌘S` → Tab/R) to set/edit reminder; Backspace/Clear button removes it.
   - Task row trailing meta: only when a reminder is active on an open task, show a quiet bell + time (`09:00` if today, `Thu 09:00` if another day; muted amber/red if past due and unacknowledged).
@@ -103,15 +103,15 @@ Add golden conformance fixtures in `registry/conformance/reminders.json` tested 
 - **Apple Reminders (`RemindersBridge.swift`):** Read `EKAlarm.absoluteDate` → `reminderAt` (`floating` by default unless explicit timezone differs). Relative/location alarms reported in loss summary (#99).
 - **Microsoft To Do (`#52`):** Map `isReminderOn == true` + `reminderDateTime` → `reminderAt` (respecting `timeZone`).
 - **Todoist (`#100`):** Map explicit timed reminders; report location/relative reminders in loss summary.
-- **Data export (`SeptaskDataTransfer.swift` / `#130`):** Include all four reminder fields in JSON and ISO time in CSV/Markdown.
+- **Data export (`SeptenaDataTransfer.swift` / `#130`):** Include all four reminder fields in JSON and ISO time in CSV/Markdown.
 
 ## 8. Phases
 
 | Phase | Scope | Depends on |
 |---|---|---|
-| **TR0 — Schema, registry & conformance** | Add `reminderAt`, `reminderMode`, `reminderSnoozedUntil`, `reminderDismissedAt` to `registry/entities.json`, regenerate Swift/TS constants, update `backend/src/store/columns.ts`, `TaskStore`, `recurrence` spawn handoff, MCP tools (`taskShared.ts`, `writeTasks.ts`), `SeptenaCore/Models.swift`, `Persistence.swift`, `Outbox.swift`, `TaskBackendMapping.swift`, `TaskSyncApply.swift`, `TaskHistory.swift`, `TaskUndo.swift`, `SeptaskDataTransfer.swift`, and `registry/conformance/reminders.json` tests. | None |
-| **TR1 — Local notification scheduler & action handling** | Build `TaskReminderScheduler` (`UNUserNotificationCenter` reconcile with 50-item window, `septena.task.reminder` category, Complete / Snooze 15m / 1h / Tomorrow 9am background handlers, timezone/foreground/sync reconcile, suppress unacknowledged proposals, clean cancel on complete/delete/sync). Wire into `SeptaskLaunch.swift` (iOS + macOS delegates). | TR0 |
-| **TR2 — Mac & iOS UI (progressive disclosure)** | Add collapsed "Add reminder" control & presets to Mac (`SeptaskKitDatePopover`, `SeptaskKitComposer`, `SeptaskKitInspector`, `SeptaskKitRowViews`) and iOS/iPadOS (`TaskPickerSheets`, `TaskComposer`, `TaskComponents`), lazy permission prompt + denied-permission banner, and `TaskUndo` wiring. | TR1 |
+| **TR0 — Schema, registry & conformance** | Add `reminderAt`, `reminderMode`, `reminderSnoozedUntil`, `reminderDismissedAt` to `registry/entities.json`, regenerate Swift/TS constants, update `backend/src/store/columns.ts`, `TaskStore`, `recurrence` spawn handoff, MCP tools (`taskShared.ts`, `writeTasks.ts`), `SeptenaCore/Models.swift`, `Persistence.swift`, `Outbox.swift`, `TaskBackendMapping.swift`, `TaskSyncApply.swift`, `TaskHistory.swift`, `TaskUndo.swift`, `SeptenaDataTransfer.swift`, and `registry/conformance/reminders.json` tests. | None |
+| **TR1 — Local notification scheduler & action handling** | Build `TaskReminderScheduler` (`UNUserNotificationCenter` reconcile with 50-item window, `septena.task.reminder` category, Complete / Snooze 15m / 1h / Tomorrow 9am background handlers, timezone/foreground/sync reconcile, suppress unacknowledged proposals, clean cancel on complete/delete/sync). Wire into `SeptenaLaunch.swift` (iOS + macOS delegates). | TR0 |
+| **TR2 — Mac & iOS UI (progressive disclosure)** | Add collapsed "Add reminder" control & presets to Mac (`SeptenaKitDatePopover`, `SeptaskKitComposer`, `SeptenaKitInspector`, `SeptenaKitRowViews`) and iOS/iPadOS (`TaskPickerSheets`, `TaskComposer`, `TaskComponents`), lazy permission prompt + denied-permission banner, and `TaskUndo` wiring. | TR1 |
 | **TR3 — Importer fidelity (Things & Reminders)** | Wire `ThingsImport` and `RemindersBridge` to map existing reminder times into `reminderAt` and surface unsupported alarm types cleanly. | TR0 |
 
 ## 9. Verification

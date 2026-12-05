@@ -56,7 +56,7 @@ the compilation condition. The source list is written once, so the lockstep
 rule in `AGENTS.md` keeps one list, not three.
 
 **Compilation condition:** `MAC_APP_STORE` is set on `SeptaskMacStore` and
-`SeptaskMacStoreWidgets` only. `SeptaskUpdater.swift`, its menu and Settings
+`SeptaskMacStoreWidgets` only. `SeptenaUpdater.swift`, its menu and Settings
 callers and the launch-time updater start compile inside
 `#if os(macOS) && !MAC_APP_STORE`. The store build shows no "Check for
 Updates" item. `PlusStore.isDirectDownload` already reads `SUFeedURL`, which

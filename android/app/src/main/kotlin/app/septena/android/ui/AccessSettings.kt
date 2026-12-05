@@ -58,7 +58,7 @@ import kotlinx.coroutines.launch
  * The account's devices and agents, as the server reports them (`GET /v1/access`).
  * Settings ▸ Devices reads `devices`; Settings ▸ Agents reads
  * `connections` and `agents.count`. Same model as iOS `AgentRoster` and
- * `SeptaskDevicesAccessPane`.
+ * `SeptenaDevicesAccessPane`.
  */
 internal class AccessSettingsModel(
     private val graph: AndroidAppGraph,
@@ -359,7 +359,7 @@ internal fun AccessAgentsList(
         },
         modifier = Modifier.fillMaxWidth(),
     )
-    // Every agent slot of the plan is in use (iOS `SeptaskAgentsSections.agentsFullRow`):
+    // Every agent slot of the plan is in use (iOS `SeptenaAgentsSections.agentsFullRow`):
     // what the next plan connects. Free names Plus; Plus and the trial name Pro.
     val limit = access?.agentLimit
     if (access != null && limit != null && access.agentCount >= limit && plans?.isPro != true) {
@@ -383,7 +383,7 @@ internal fun AccessAgentsList(
         }
     }
     // One row per agent: mark, name, last use and its notification override. A tap opens
-    // the agent's sheet with Notifications, Rename and Disconnect (iOS `SeptaskAgentDetailPane`);
+    // the agent's sheet with Notifications, Rename and Disconnect (iOS `SeptenaAgentDetailPane`);
     // Disconnect never sits on the row.
     access?.connections.orEmpty().forEach { agent ->
         val currentOverride = notificationOverrides[agent.name]
@@ -660,7 +660,7 @@ private const val AGENTS_COPY = "access_agents"
 private const val MAX_AGENT_NAME = 40
 
 /**
- * A connected agent's mark (iOS `SeptaskAgentMark`): its client's logo when the registry
+ * A connected agent's mark (iOS `SeptenaAgentMark`): its client's logo when the registry
  * knows the client (`icons.json` `agentLogos`), else the letters AI in a rounded square.
  * Drawn in the text color, not the accent.
  */
@@ -671,7 +671,7 @@ private fun AgentMark(clientName: String) {
 }
 
 /**
- * A signed-in device's mark (iOS `SeptaskDeviceMark`): its platform logo when the registry
+ * A signed-in device's mark (iOS `SeptenaDeviceMark`): its platform logo when the registry
  * knows the client (`icons.json` `deviceLogos`), else a generic display outline.
  * Drawn in the text color, not the accent.
  */

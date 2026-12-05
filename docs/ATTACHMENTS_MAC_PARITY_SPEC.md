@@ -2,7 +2,7 @@
 
 **Status:** proposal (2026-11-21). Defaults in §6 stand unless mz overrules.
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md), [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0010](adr/0010-free-server-tier-with-limits.md), [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md).
-**Builds on:** `docs/SYNC_SUBSCRIPTION_SPEC.md`, `SeptenaCore/TaskAttachments.swift`, `Septena/Shell/Tasks/TaskAttachmentsPanel.swift`, `Septask/SeptaskKitRowViews.swift`, `Septask/SeptaskKitComposer.swift`, `Septask/SeptaskKitInspector.swift`.
+**Builds on:** `docs/SYNC_SUBSCRIPTION_SPEC.md`, `SeptenaCore/TaskAttachments.swift`, `Septena/Shell/Tasks/TaskAttachmentsPanel.swift`, `Septask/SeptenaKitRowViews.swift`, `Septask/SeptenaKitComposer.swift`, `Septask/SeptenaKitInspector.swift`.
 **Tracking issue:** [#131](https://github.com/septena/septena/issues/131).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
@@ -22,11 +22,11 @@ Per `docs/SYNC_SUBSCRIPTION_SPEC.md` §3.2 and `docs/adr/0010-free-server-tier-w
 - **Paid (Plus / reverse trial):**
   - Automatic background R2 upload on attach + lazy on-demand download + local cache on other devices, enforcing the 25 MB per-file and 10 GB per-account limits with clear inline error copy if exceeded.
 
-## 3. Mac UI parity (`Septask/SeptaskKit*.swift`)
+## 3. Mac UI parity (`Septask/SeptenaKit*.swift`)
 
-1. **Task rows (`SeptaskKitRowViews.swift`):**
+1. **Task rows (`SeptenaKitRowViews.swift`):**
    - Trailing quiet paperclip glyph (plus count when > 1) only when `attachmentCount > 0`.
-2. **Composer & Inspector (`SeptaskKitComposer.swift`, `SeptaskKitInspector.swift`):**
+2. **Composer & Inspector (`SeptenaKitComposer.swift`, `SeptenaKitInspector.swift`):**
    - Attach button (`NSOpenPanel`), paste image/file from `NSPasteboard`, drag-and-drop file(s) directly onto a task row, open composer, or inspector.
    - Compact thumbnail / file-chip strip with **Quick Look** (`QLPreviewPanel` via click / Space on focused chip), Reveal/Save Copy, and Delete (recorded on `TaskUndo` so `⌘Z` restores the attachment metadata + file before purge!).
 
@@ -35,7 +35,7 @@ Per `docs/SYNC_SUBSCRIPTION_SPEC.md` §3.2 and `docs/adr/0010-free-server-tier-w
 | Phase | Scope | Depends on |
 |---|---|---|
 | **AT0 — Plan-table attachment sync gate & cross-device placeholder** | Wire client-side check against server limits (`attachmentsSyncEnabled` / `attachmentsQuotaBytes`), keep local-only attachments working signed-out and on Free, and render the calm `"N files on <device>"` placeholder when remote bytes are not synced. | `#44` (backend entitlement row) |
-| **AT1 — Mac task-row, composer, inspector & Quick Look parity** | Add trailing paperclip indicator on `SeptaskKitRowViews`, drag-and-drop / paste / file-picker attach + Quick Look + undoable delete in `SeptaskKitComposer` and `SeptaskKitInspector`. | None (can ship UI ahead of AT0 gate enforcement) |
+| **AT1 — Mac task-row, composer, inspector & Quick Look parity** | Add trailing paperclip indicator on `SeptenaKitRowViews`, drag-and-drop / paste / file-picker attach + Quick Look + undoable delete in `SeptaskKitComposer` and `SeptenaKitInspector`. | None (can ship UI ahead of AT0 gate enforcement) |
 
 ## 5. Verification
 

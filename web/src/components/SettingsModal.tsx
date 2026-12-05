@@ -249,7 +249,7 @@ function RegistrySvgMark({ mark }: { mark: { readonly name: string; readonly pat
 }
 
 /**
- * A connected agent's mark (Apple `SeptaskAgentMark`): its client's logo when the
+ * A connected agent's mark (Apple `SeptenaAgentMark`): its client's logo when the
  * registry knows the client (`icons.json` `agentLogos`), else the letters AI in a
  * rounded square. Drawn in the text color, not the accent.
  */
@@ -258,7 +258,7 @@ function AgentMark({ clientName }: { clientName: string }) {
 }
 
 /**
- * A signed-in device's mark (Apple `SeptaskDeviceMark`): its platform logo when the
+ * A signed-in device's mark (Apple `SeptenaDeviceMark`): its platform logo when the
  * registry knows the client (`icons.json` `deviceLogos`), else a generic display
  * outline. Drawn in the text color, not the accent.
  */

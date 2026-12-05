@@ -36,7 +36,7 @@ enum PageChromeMetrics {
   /// (≈60pt circles + 8pt top padding) with a little breathing room.
   ///
   /// Septena draws no floating chrome bar (its split-view sidebar is the
-  /// switcher — see `SeptaskRootView`), so there is nothing to clear: every
+  /// switcher — see `SeptenaRootView`), so there is nothing to clear: every
   /// task surface reserves 0 and content rests at the normal page top instead
   /// of ~62pt lower. The constant is gated at the source so all surfaces
   /// (`SelectableScrollList`, `pageChrome`, `septenaTabInset`) agree.

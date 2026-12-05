@@ -19,7 +19,7 @@
     { "id": "schema", "label": "The sync schema: every field and its limits", "path": "registry/entities.json" },
     { "id": "conformance", "label": "Test cases every app and the server run", "path": "registry/conformance/" },
     { "id": "backup-format", "feature": "data.import-export", "label": "The JSON backup format", "path": "docs/DATA_EXPORT_SPEC.md" },
-    { "id": "backup", "label": "JSON backup export, and restore with a preview", "path": "Septask/SeptaskDataTransfer.swift" },
+    { "id": "backup", "label": "JSON backup export, and restore with a preview", "path": "Septask/SeptenaDataTransfer.swift" },
     { "id": "plans", "label": "Plans, prices and limits", "path": "registry/plans.json" },
     { "id": "plan-limits", "label": "The plan limits the server enforces", "path": "backend/src/entitlement/entitlement.ts" }
   ]

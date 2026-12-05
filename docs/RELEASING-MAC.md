@@ -80,7 +80,7 @@ release needs the new certificate and a profile that names it.
 ## What the download does not have
 
 - **Sign in with Apple.** Apple never grants that entitlement to Developer ID.
-  The app sees that it is missing (`SeptaskSignIn.appleAvailable`) and signs in
+  The app sees that it is missing (`SeptenaSignIn.appleAvailable`) and signs in
   with a code that a signed-in Septena approves (ADR 0016). A person with no
   signed-in device cannot make an account in the download until email codes
   exist (#169).

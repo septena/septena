@@ -21,7 +21,7 @@ import SwiftUI
 
 extension View {
   /// Inject every environment value shared `Shell/` views depend on.
-  /// Applied by `SeptenaApp` and `SeptaskApp`; see the note above before adding
+  /// Applied by `SeptenaApp`; see the note above before adding
   /// a parameter.
   func septenaSharedEnvironment(
     navigation: NavigationState,

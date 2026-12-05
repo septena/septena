@@ -2,12 +2,12 @@
   "description": "Config for scripts/lint-row-anatomy.mjs. `renderers` lists, per platform, the files that draw the task checkbox. Each draw site carries a `row-mark: <id>` comment naming the registry part it draws (registry/surfaces.json taskRow.box). `gaps` lists a part a platform does not draw yet, each with its issue; a gap whose tag appears fails, so remove it when you fix it. `retired` lists marks that were removed on purpose; they fail in every renderer file. `rawColor` bans hard-coded colors in renderer files: a row color is a token. `rawColorAllow` holds known leftovers, each with its issue.",
   "renderers": {
     "ios": ["Septena/Shell/Tasks/TaskCheckbox.swift"],
-    "mac": ["Septask/SeptaskKitRowViews.swift"],
+    "mac": ["Septask/SeptenaKitRowViews.swift"],
     "android": ["android/ui/src/commonMain/kotlin/app/septena/ui/TaskRowChrome.kt"],
     "windows": ["windows/src/main/kotlin/app/septena/windows/DesktopTaskLists.kt"],
     "web": ["web/src/components/TaskRowItem.tsx", "web/src/components/ReviewRow.tsx"],
     "watch": ["SeptaskWatch/Views/TaskRowView.swift"],
-    "widgets": ["SeptaskWidgets/SeptaskTasksWidgetViews.swift", "SeptaskWidgets/WidgetStyle.swift"]
+    "widgets": ["SeptaskWidgets/SeptenaTasksWidgetViews.swift", "SeptaskWidgets/WidgetStyle.swift"]
   },
   "gaps": [
     { "platform": "watch", "ids": ["taskRow.box.unread"], "notApplicable": "The watch wire carries no read state, so a row has no unread-context dot." },

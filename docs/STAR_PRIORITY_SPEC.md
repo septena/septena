@@ -2,7 +2,7 @@
 
 **Status:** proposal (2026-11-21). Defaults in §7 stand unless mz overrules.
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md), [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md).
-**Builds on:** `registry/entities.json`, `backend/src/store/columns.ts`, `SeptenaCore/Models.swift`, `SeptenaCore/Persistence.swift`, `SeptenaCore/Outbox.swift`, `Septask/SeptaskKitRowViews.swift`, `Septena/Shell/Tasks/TaskComponents.swift`.
+**Builds on:** `registry/entities.json`, `backend/src/store/columns.ts`, `SeptenaCore/Models.swift`, `SeptenaCore/Persistence.swift`, `SeptenaCore/Outbox.swift`, `Septask/SeptenaKitRowViews.swift`, `Septena/Shell/Tasks/TaskComponents.swift`.
 **Tracking issue:** [#127](https://github.com/septena/septena/issues/127).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
@@ -21,7 +21,7 @@ Add one column to `entities.task.columns` in `registry/entities.json` and run `n
 | `starred` | `bool` | `default: 0` | `true` when marked Important / Starred. |
 
 - **SwiftData (`Persistence.swift`):** `var starred: Bool = false` (default value REQUIRED for lightweight SwiftData migration!).
-- **Wire / Sync / Export / History / Undo:** Wire through `TaskBackendMapping.swift`, `TaskSyncApply.swift`, `TaskHistory.swift` (`"Starred"` / `"Unstarred"`), `TaskUndo.swift`, `SeptaskDataTransfer.swift`, and `Outbox.swift` (`setStarred(id:starred:)`).
+- **Wire / Sync / Export / History / Undo:** Wire through `TaskBackendMapping.swift`, `TaskSyncApply.swift`, `TaskHistory.swift` (`"Starred"` / `"Unstarred"`), `TaskUndo.swift`, `SeptenaDataTransfer.swift`, and `Outbox.swift` (`setStarred(id:starred:)`).
 - **Repeating tasks & duplication:** Completing a recurring task preserves `starred` on the next occurrence *(default: recurring important tasks stay starred)*; duplicating a task preserves `starred`.
 
 ## 3. UX / UI (progressive disclosure)
@@ -47,7 +47,7 @@ Add one column to `entities.task.columns` in `registry/entities.json` and run `n
 
 | Phase | Scope | Depends on |
 |---|---|---|
-| **ST0 — Registry, backend, MCP & SwiftData model** | Add `starred` to `registry/entities.json`, regenerate constants, update `backend/src/store/columns.ts`, MCP read/write + recurring spawn copy, `Models.swift`, `Persistence.swift`, `Outbox.swift`, `TaskBackendMapping.swift`, `TaskSyncApply.swift`, `TaskHistory.swift`, `TaskUndo.swift`, `SeptaskDataTransfer.swift`. | None |
+| **ST0 — Registry, backend, MCP & SwiftData model** | Add `starred` to `registry/entities.json`, regenerate constants, update `backend/src/store/columns.ts`, MCP read/write + recurring spawn copy, `Models.swift`, `Persistence.swift`, `Outbox.swift`, `TaskBackendMapping.swift`, `TaskSyncApply.swift`, `TaskHistory.swift`, `TaskUndo.swift`, `SeptenaDataTransfer.swift`. | None |
 | **ST1 — Mac & iOS UI (progressive disclosure)** | Quiet row glyph, Mac/iOS toggle controls & context menus, single `★` filter pill in list filter bar, and conditional Starred smart list (hidden when empty). | ST0 |
 
 ## 6. Verification

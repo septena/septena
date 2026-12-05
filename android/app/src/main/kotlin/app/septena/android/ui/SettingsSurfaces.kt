@@ -286,7 +286,7 @@ private fun SkillBrief(graph: AndroidAppGraph, languageTag: String) {
     }
 }
 
-/** Surface `sync_diagnostics`: changes the server refused, newest first (iOS `SeptaskAdvancedPane`). */
+/** Surface `sync_diagnostics`: changes the server refused, newest first (iOS `SeptenaAdvancedPane`). */
 @Composable
 private fun SyncDiagnostics(graph: AndroidAppGraph, label: String?, detail: String?, languageTag: String) {
     var issues by remember { mutableStateOf<List<RejectedSyncOperation>?>(null) }

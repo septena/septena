@@ -4,7 +4,7 @@ import SwiftUI
 /// (docs/TASK_LEAVE_MOTION_SPEC.md §4.1): the destination's glyph as the
 /// sidebar draws it, and its name on one line. Only Today wears colour, as in
 /// the sidebar; no new colours. The AppKit cell draws the same content
-/// (`SeptaskKitTaskCell.showLeaveChip`).
+/// (`SeptenaKitTaskCell.showLeaveChip`).
 struct TaskLeaveChip: View {
   let content: TaskLeaveChipContent
 

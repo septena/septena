@@ -147,7 +147,7 @@ final class TaskSyncEngine {
   @ObservationIgnored private static let issueCap = 200
 
   /// Optional lifecycle hooks for remote push token registration/cleanup
-  /// (`SeptaskPushNotifications`), keeping `SeptenaCore` decoupled from app targets.
+  /// (`SeptenaPushNotifications`), keeping `SeptenaCore` decoupled from app targets.
   static var onSignInHook: (@MainActor () -> Void)?
   static var beforeSignOutHook: (@MainActor () async -> Void)?
 
@@ -183,7 +183,7 @@ final class TaskSyncEngine {
   }
 
   /// Asks the user before a sign-in with another account replaces the tasks on
-  /// this device. The app sets it (`SeptaskAccountSwitchPrompt`). When it is
+  /// this device. The app sets it (`SeptenaAccountSwitchPrompt`). When it is
   /// nil the sign-in keeps the tasks and signs out: it fails closed.
   static var confirmAccountSwitch: (@MainActor (AccountSwitchSummary) async -> AccountSwitchChoice)?
 
@@ -1127,7 +1127,7 @@ final class TaskSyncEngine {
   /// when `companionDayRing` is enabled and Calendar access is granted.
   func pushCompanionDayBlocksIfNeeded(force: Bool = false) async {
     guard signedIn, !DemoSeedMode.isOn else { return }
-    let dayRingEnabled = SeptaskSyncedSettings.current().companionDayRing ?? RegistrySettings.Defaults.companionDayRing
+    let dayRingEnabled = SeptenaSyncedSettings.current().companionDayRing ?? RegistrySettings.Defaults.companionDayRing
     guard dayRingEnabled, CalendarBridge.shared.access == .granted else { return }
     let now = Date()
     let day = SeptenaDate.format(now) ?? SeptenaDate.today
@@ -1872,7 +1872,7 @@ final class TaskSyncEngine {
     TodaySnapshotStore.invalidate()
     TasksWidgetSnapshotStore.invalidate()
     // The system search index holds the old account's titles and notes.
-    SeptaskSpotlightIndexer.shared.removeAll()
+    SeptenaSpotlightIndexer.shared.removeAll()
     SharedTaskCaptureImporter.clearLinkIndex()
     #if os(iOS)
     WatchBridge.shared.accountChanged()
@@ -1980,7 +1980,7 @@ final class TaskSyncEngine {
   private func clearAccountScopedState() {
     // Account switch / delete: clear cached per-account synced settings and
     // smart-list mirrors so the previous account cannot leak into the next one.
-    SeptaskSyncedSettings.clearLocal()
+    SeptenaSyncedSettings.clearLocal()
     SmartListPreferences.shared.clearLocalForAccountSwitch()
     ListSortPreferences.shared.clearLocalForAccountSwitch()
     // Account switch / delete: the launch snapshot holds the old rows (#82).
@@ -2090,10 +2090,10 @@ final class TaskSyncEngine {
   @discardableResult
   func reconcileSettings(store: TaskSyncStore) -> Bool {
     guard settingsReady, !settingsRefused else { return false }
-    let current = SeptaskSyncedSettings.current()
+    let current = SeptenaSyncedSettings.current()
     var queued = false
-    for key in SeptaskSyncedSettings.keys {
-      let value = SeptaskSyncedSettings.value(key, in: current)
+    for key in SeptenaSyncedSettings.keys {
+      let value = SeptenaSyncedSettings.value(key, in: current)
       let shadowKey = "setting:\(key)"
       let shadow = store.shadow(shadowKey)
       let old = shadow.map { TaskSyncJSON.decode($0.fields) } ?? [:]
@@ -2102,7 +2102,7 @@ final class TaskSyncEngine {
       // Sort By (#827): send only the lists that changed since the shadow,
       // so the backend keeps the lists another device sorted.
       let patch = key == "listSort" // septena-lint:allow registry-id-literal
-        ? SeptaskSyncedSettings.recordPatch(from: old["value"] ?? .null, to: value) : nil
+        ? SeptenaSyncedSettings.recordPatch(from: old["value"] ?? .null, to: value) : nil
       enqueueSetting(key, value, patch: patch, store: store)
       writeShadow(shadow, shadowKey, old: old, new: ["value": value], store: store)
       queued = true

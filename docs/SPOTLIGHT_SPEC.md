@@ -2,7 +2,7 @@
 verified: 2026-11-30
 owns:
   - registry/rules.json
-  - SeptenaCore/SeptaskSpotlight.swift
+  - SeptenaCore/SeptenaSpotlight.swift
 ---
 
 # Spotlight and Siri for Septena
@@ -30,7 +30,7 @@ system keeps its own index.
 
 ## 3. Index
 
-- Code: `SeptenaCore/SeptaskSpotlight.swift`.
+- Code: `SeptenaCore/SeptenaSpotlight.swift`.
 - Entities conform to `IndexedEntity`. The named index is `septena.tasks`.
 - The indexer observes the change notifications and writes the difference.
   No mutator calls it. A change from sync indexes like a local change.
@@ -46,7 +46,7 @@ The index updates only while the app runs.
 
 ## 4. Actions
 
-Code: `SeptaskAppIntents.swift` and `SeptaskItemIntents.swift`.
+Code: `SeptenaAppIntents.swift` and `SeptenaItemIntents.swift`.
 
 | Action | Note |
 |---|---|

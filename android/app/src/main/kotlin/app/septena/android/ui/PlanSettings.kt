@@ -328,7 +328,7 @@ private const val ACCOUNT_CARD = "account_profile_card"
 /**
  * Surface `plus_offer` (Settings ▸ Account ▸ Septena Plus): the account's plan and
  * what it includes, then each plan above it, in the premium language
- * (docs/PREMIUM_LANGUAGE.md), like iOS `SeptaskPlusPane`. It sells nothing: the
+ * (docs/PREMIUM_LANGUAGE.md), like iOS `SeptenaPlusPane`. It sells nothing: the
  * Google Play purchase is #176. The full comparison is on the website.
  */
 @Composable
@@ -370,7 +370,7 @@ internal fun PlusOffer(plans: PlanSettingsModel, languageTag: String, syncState:
             )
         }
     }
-    // The second-device moment (iOS `SeptaskPlusPane`): the server answered HTTP 402 to sync.
+    // The second-device moment (iOS `SeptenaPlusPane`): the server answered HTTP 402 to sync.
     val scope = rememberCoroutineScope()
     if (syncState == SyncState.NotSyncing || plans.deviceNotSyncing) {
         planUpsell("second_device", languageTag)?.let { (title, detail) ->

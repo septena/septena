@@ -248,7 +248,7 @@ final class StatDays {
   /// The synced setting `showReflectionStats` (default on). Off hides every
   /// header; the rows stay.
   static var isShown: Bool {
-    SeptaskSyncedSettings.current().showReflectionStats ?? RegistrySettings.Defaults.showReflectionStats
+    SeptenaSyncedSettings.current().showReflectionStats ?? RegistrySettings.Defaults.showReflectionStats
   }
 
   // MARK: Read

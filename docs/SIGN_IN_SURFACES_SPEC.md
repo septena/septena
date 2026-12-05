@@ -108,8 +108,8 @@ the `IdentityStore` shard of the address (ADR 0074, #1170; before that in
 
 Each client renders the registry list and calls the routes above.
 
-- **Apple apps**: one `SeptaskSignIn` screen. Native Apple where the
-  entitlement exists (`SeptaskSignIn.appleAvailable`), else web Apple. Google
+- **Apple apps**: one `SeptenaSignIn` screen. Native Apple where the
+  entitlement exists (`SeptenaSignIn.appleAvailable`), else web Apple. Google
   and Microsoft through `ASWebAuthenticationSession`. The first-run screen,
   the "Not signed in" notice and Settings ▸ Account all open it.
 - **Android**: the sign-in screen gains the providers and email next to

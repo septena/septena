@@ -20,19 +20,19 @@
       "issue": "#894"
     },
     {
-      "file": "Septask/SeptaskKitComposer.swift",
+      "file": "Septask/SeptenaKitComposer.swift",
       "literal": "Today",
       "reason": "Relative date or quick pick; the registry has no datePickers block yet.",
       "issue": "#218"
     },
     {
-      "file": "Septask/SeptaskKitDatePopover.swift",
+      "file": "Septask/SeptenaKitDatePopover.swift",
       "literal": "Today",
       "reason": "Relative date or quick pick; the registry has no datePickers block yet.",
       "issue": "#218"
     },
     {
-      "file": "Septask/SeptaskKitTaskList.swift",
+      "file": "Septask/SeptenaKitTaskList.swift",
       "literal": "Today",
       "reason": "Relative date or quick pick; the registry has no datePickers block yet.",
       "issue": "#218"
@@ -74,61 +74,61 @@
       "issue": "#218"
     },
     {
-      "file": "Septask/SeptaskApp.swift",
+      "file": "Septask/SeptenaApp.swift",
       "literal": "Septena",
       "reason": "App name in a window title.",
       "issue": "#260"
     },
     {
-      "file": "Septask/SeptaskKitComposer.swift",
+      "file": "Septask/SeptenaKitComposer.swift",
       "literal": "Move Down",
       "reason": "Checklist or tag picker copy; actions.json has no checklist or tag-picker actions yet.",
       "issue": "#260"
     },
     {
-      "file": "Septask/SeptaskKitComposer.swift",
+      "file": "Septask/SeptenaKitComposer.swift",
       "literal": "Move Up",
       "reason": "Checklist or tag picker copy; actions.json has no checklist or tag-picker actions yet.",
       "issue": "#260"
     },
     {
-      "file": "Septask/SeptaskKitFirstRun.swift",
+      "file": "Septask/SeptenaKitFirstRun.swift",
       "literal": "Septena",
       "reason": "App name in a window title.",
       "issue": "#260"
     },
     {
-      "file": "Septask/SeptaskKitQuickFind.swift",
+      "file": "Septask/SeptenaKitQuickFind.swift",
       "literal": "List",
       "reason": "Placeholder, section title or label with no registry field yet.",
       "issue": "#260"
     },
     {
-      "file": "Septask/SeptaskKitTaskList.swift",
+      "file": "Septask/SeptenaKitTaskList.swift",
       "literal": "Lists",
       "reason": "Placeholder, section title or label with no registry field yet.",
       "issue": "#260"
     },
     {
-      "file": "Septask/SeptaskKitWindow.swift",
+      "file": "Septask/SeptenaKitWindow.swift",
       "literal": "Septena",
       "reason": "App name in a window title.",
       "issue": "#260"
     },
     {
-      "file": "Septask/SeptaskNavigationCommands.swift",
+      "file": "Septask/SeptenaNavigationCommands.swift",
       "literal": "Check for Updates…",
       "reason": "Placeholder, section title or label with no registry field yet.",
       "issue": "#260"
     },
     {
-      "file": "Septask/SeptaskNavigationCommands.swift",
+      "file": "Septask/SeptenaNavigationCommands.swift",
       "literal": "Task",
       "reason": "Placeholder, section title or label with no registry field yet.",
       "issue": "#260"
     },
     {
-      "file": "Septask/SeptaskSettingsView.swift",
+      "file": "Septask/SeptenaSettingsView.swift",
       "literal": "On this device",
       "reason": "Settings chrome or status word that is not a registry item yet (P2d hand-over).",
       "issue": "#260"
@@ -416,79 +416,79 @@
       "issue": "#218"
     },
     {
-      "file": "Septask/SeptaskKitDatePopover.swift",
+      "file": "Septask/SeptenaKitDatePopover.swift",
       "literal": "Monday",
       "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
       "issue": "#218"
     },
     {
-      "file": "Septask/SeptaskKitDatePopover.swift",
+      "file": "Septask/SeptenaKitDatePopover.swift",
       "literal": "Tuesday",
       "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
       "issue": "#218"
     },
     {
-      "file": "Septask/SeptaskKitDatePopover.swift",
+      "file": "Septask/SeptenaKitDatePopover.swift",
       "literal": "Wednesday",
       "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
       "issue": "#218"
     },
     {
-      "file": "Septask/SeptaskKitDatePopover.swift",
+      "file": "Septask/SeptenaKitDatePopover.swift",
       "literal": "Thursday",
       "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
       "issue": "#218"
     },
     {
-      "file": "Septask/SeptaskKitDatePopover.swift",
+      "file": "Septask/SeptenaKitDatePopover.swift",
       "literal": "Friday",
       "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
       "issue": "#218"
     },
     {
-      "file": "Septask/SeptaskKitDatePopover.swift",
+      "file": "Septask/SeptenaKitDatePopover.swift",
       "literal": "Saturday",
       "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
       "issue": "#218"
     },
     {
-      "file": "Septask/SeptaskKitDatePopover.swift",
+      "file": "Septask/SeptenaKitDatePopover.swift",
       "literal": "Sunday",
       "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
       "issue": "#218"
     },
     {
-      "file": "Septask/SeptaskKitDatePopover.swift",
+      "file": "Septask/SeptenaKitDatePopover.swift",
       "literal": "Last",
       "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
       "issue": "#218"
     },
     {
-      "file": "Septask/SeptaskKitDatePopover.swift",
+      "file": "Septask/SeptenaKitDatePopover.swift",
       "literal": "Same day",
       "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
       "issue": "#218"
     },
     {
-      "file": "Septask/SeptaskKitDatePopover.swift",
+      "file": "Septask/SeptenaKitDatePopover.swift",
       "literal": "On day",
       "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
       "issue": "#218"
     },
     {
-      "file": "Septask/SeptaskKitDatePopover.swift",
+      "file": "Septask/SeptenaKitDatePopover.swift",
       "literal": "Ordinal",
       "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
       "issue": "#218"
     },
     {
-      "file": "Septask/SeptaskKitDatePopover.swift",
+      "file": "Septask/SeptenaKitDatePopover.swift",
       "literal": "Day",
       "reason": "Repeat and date-picker word that taskDetail (surfaces.json, #239) now owns; the Swift pickers do not read it yet.",
       "issue": "#218"
     },
     {
-      "file": "Septask/SeptaskKitTaskList.swift",
+      "file": "Septask/SeptenaKitTaskList.swift",
       "literal": "Projects",
       "reason": "Heading word that the places screen and import flow now hold in surfaces.json (#238); the Swift shells do not read it yet.",
       "issue": "#260"
@@ -518,25 +518,25 @@
       "issue": "#946"
     },
     {
-      "file": "Septask/SeptaskApp.swift",
+      "file": "Septask/SeptenaApp.swift",
       "literal": "Settings",
       "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
       "issue": "#946"
     },
     {
-      "file": "Septask/SeptaskKitContainerNotes.swift",
+      "file": "Septask/SeptenaKitContainerNotes.swift",
       "literal": "Area notes",
       "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
       "issue": "#946"
     },
     {
-      "file": "Septask/SeptaskKitSettings.swift",
+      "file": "Septask/SeptenaKitSettings.swift",
       "literal": "Settings",
       "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
       "issue": "#946"
     },
     {
-      "file": "Septask/SeptaskSettingsView.swift",
+      "file": "Septask/SeptenaSettingsView.swift",
       "literal": "Settings",
       "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
       "issue": "#946"
@@ -644,25 +644,25 @@
       "issue": "#946"
     },
     {
-      "file": "Septask/SeptaskKitHistory.swift",
+      "file": "Septask/SeptenaKitHistory.swift",
       "literal": "Loading…",
       "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
       "issue": "#946"
     },
     {
-      "file": "Septask/SeptaskKitInspector.swift",
+      "file": "Septask/SeptenaKitInspector.swift",
       "literal": "No repeat",
       "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
       "issue": "#946"
     },
     {
-      "file": "Septask/SeptaskKitTaskList.swift",
+      "file": "Septask/SeptenaKitTaskList.swift",
       "literal": "Cancelled",
       "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
       "issue": "#946"
     },
     {
-      "file": "Septask/SeptaskKitTaskList.swift",
+      "file": "Septask/SeptenaKitTaskList.swift",
       "literal": "Importing…",
       "reason": "Same text as the web key that #1224 added to registry/surfaces.json webMessages. The Apple shell still reads its own catalog string; it moves to the registry with the other hand-written catalog strings.",
       "issue": "#946"

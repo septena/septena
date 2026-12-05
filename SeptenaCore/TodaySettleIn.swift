@@ -6,7 +6,7 @@ import Foundation
 /// `motion.todaySettleIn`.
 ///
 /// Foundation-only, so the SwiftUI shell (`TaskListView`) and the AppKit
-/// shell (`SeptaskKitTaskListController`) share the budget and the gate.
+/// shell (`SeptenaKitTaskListController`) share the budget and the gate.
 enum TodaySettleIn {
   /// Device-local `UserDefaults` key with the YYYY-MM-DD day on which the
   /// settle-in last played. Not synced: every device plays it once.

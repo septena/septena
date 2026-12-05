@@ -5,7 +5,7 @@ owns:
   - registry/destinations.json
   - web/src/lib/destinations.ts
   - web/src/components/SeptenaApp.tsx
-  - Septask/SeptaskApp.swift
+  - Septask/SeptenaApp.swift
 ---
 
 # Task Drag &amp; Drop — Design Note
@@ -127,7 +127,7 @@ reorder and filing each record one entry on the web `UndoStack` at the drop.
 ## 2. Platform matrix
 
 `usesPushNavigation` is resolved once at the app root and published to every tab
-(`RootTabView` / `SeptaskApp`). It is **true on iPad-regular and Mac** (sidebar +
+(`RootTabView` / `SeptenaApp`). It is **true on iPad-regular and Mac** (sidebar +
 list co-visible in a `NavigationSplitView`) and **false on iPhone and compact
 iPad** (Slide Over, narrow multitasking — sidebar is a separate pushed screen).
 Despite the name, `true` = the split canvas, `false` = the push stack. Behavior
@@ -170,7 +170,7 @@ failures:
 1. **Environment injection.** Anything the drag path reads via
    `@Environment` (today: `taskMutator`, `usesPushNavigation`, `theme`) must be
    published from **both** roots — `Septena/App/App.swift` /
-   `RootTabView.swift` **and** `Septask/SeptaskApp.swift`. `taskMutator`,
+   `RootTabView.swift` **and** `Septask/SeptenaApp.swift`. `taskMutator`,
    `areasMutator`, `projectsMutator`, `ckEngine` are injected in both today.
    `usesPushNavigation` has a **default value**, so a root that forgets to
    publish it doesn't crash — it silently disables sidebar drop. That's a
@@ -218,7 +218,7 @@ both. **The two paths must converge on this table.**
 |---|-----|-------|----------|
 | 1 | **Two re-home paths diverge.** Sidebar/menu re-home doesn't clear `heading` or set a landing `position`; in-list drop does. Unify in the backend so drag, menu, and MCP all inherit §4. | `TasksBackend.moveToArea`/`moveToProject`; `SidebarTaskDrop.rehome` | **P0 (model defect)** |
 | 2 | ✅ **DONE** — sidebar area/project order now syncs. `position: Int` on `AreaEntity`/`ProjectEntity` rides the reserved `reservedInt1` CK slot (additive, rides prod cutover); Move Up/Down renumbers 1…N via `Areas/ProjectsMutator.reorder(orderedIDs:)`; `NavigationState.positionOrdered` sorts by it, falling back to the legacy `UserDefaults` order until the first reorder migrates everyone. | `Persistence`, `Area/ProjectRecord`, `Areas/ProjectsBackend`, `SidebarView`, `NavigationState` | ~~P1~~ |
-| 3 | ✅ **DONE (#66)** — Today is manually arrangeable in its own order (`todayPosition`, `TaskOrderLane.today`), separate from the list `position`, as in Things. A drop into another Today group files the row there, then places it. Upcoming stays derived. | `TaskComponents`; `TaskListView`; `SeptaskKitTaskList` | ~~P1~~ |
+| 3 | ✅ **DONE (#66)** — Today is manually arrangeable in its own order (`todayPosition`, `TaskOrderLane.today`), separate from the list `position`, as in Things. A drop into another Today group files the row there, then places it. Upcoming stays derived. | `TaskComponents`; `TaskListView`; `SeptenaKitTaskList` | ~~P1~~ |
 | 4 | **No drag-to-schedule** (drag task → a day in Upcoming to set `scheduled`). `schedule(id:date:)` exists; gesture unwired. Only meaningful where calendar + list co-visible. | — | P2 |
 | 5 | **Project → Area is menu-only.** Dragging a project row onto an area (sets `project.area`) is the natural sidebar gesture and is missing. | `SidebarView`; `AreasProjectsView` | P2 |
 | 6 | **No auto-scroll / spring-loading.** Custom `DropDelegate` doesn't get edge auto-scroll free; collapsed areas don't expand on hover-drag. | `TaskReorderDropDelegate`; `SidebarTaskDrop` | P2 |

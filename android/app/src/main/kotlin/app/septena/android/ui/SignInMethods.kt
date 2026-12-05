@@ -278,7 +278,7 @@ internal fun signInMarkToken(methodId: String): String? =
     signInMethod(methodId)?.fields?.get("icon").stringValue()?.takeIf { RegistrySignInMarks.markFor(it) != null }
 
 /**
- * A sign-in provider's own mark (`icons.json` `signInMarks`), as on iOS (`SeptaskSignInMethodIcon`)
+ * A sign-in provider's own mark (`icons.json` `signInMarks`), as on iOS (`SeptenaSignInMethodIcon`)
  * and the web: Apple in the text color, Google and Microsoft in their own colors. Draws nothing for a
  * method without a mark (email, device approval).
  */

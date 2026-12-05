@@ -7,7 +7,7 @@ import SwiftData
 // SwiftUI and AppKit.
 //
 // Why this lives in core rather than in a shell: undo was built first inside
-// `SeptaskKitTaskListController`, where it worked well and covered every
+// `SeptenaKitTaskListController`, where it worked well and covered every
 // mutator the AppKit shell offers. But that made ⌘Z a property of ONE of four
 // surfaces. A user who learns on the Mac that ⌘Z takes back an accidental
 // completion loses that on iPhone — and on the SwiftUI surfaces ⌘Z is not even
@@ -20,7 +20,7 @@ import SwiftData
 // and the three-finger gesture for free, because UIKit resolves those through
 // the responder chain's `undoManager`. Each shell just has to point at this
 // one:
-//   • AppKit — `SeptaskKitTaskListController.undoManager` returns `TaskUndo.manager`.
+//   • AppKit — `SeptenaKitTaskListController.undoManager` returns `TaskUndo.manager`.
 //   • UIKit  — the app delegates override `undoManager` (they are the last stop
 //     in the responder chain, so a focused text field still wins for typing —
 //     which is correct: editing a title should undo text, not tasks).

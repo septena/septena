@@ -1,7 +1,7 @@
 ---
 verified: 2026-12-04
 owns:
-  - Septask/SeptaskSettingsView.swift
+  - Septask/SeptenaSettingsView.swift
   - web/src/components/SettingsModal.tsx
   - registry/actions.json
   - backend/src/support
@@ -23,7 +23,7 @@ shows an email address, except the privacy policy.
 
 | Surface | Today | After |
 |---|---|---|
-| Settings ▸ About ▸ Send feedback (iOS, iPadOS, macOS) | `mailto:` in `Septask/SeptaskSettingsView.swift` | Native Contact Support form (§4) |
+| Settings ▸ About ▸ Send feedback (iOS, iPadOS, macOS) | `mailto:` in `Septask/SeptenaSettingsView.swift` | Native Contact Support form (§4) |
 | Settings ▸ About ▸ Send feedback (Android) | `mailto:` in `android/.../ui/SettingsSurfaces.kt` | Native form |
 | Settings ▸ About (web client) | `web/src/components/SettingsModal.tsx` | Native form |
 | Mac Help menu | Help only | Help, then **Contact Support…** |

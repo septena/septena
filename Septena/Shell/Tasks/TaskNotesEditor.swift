@@ -539,7 +539,7 @@ private struct PlatformMarkdownNotesTextView: NSViewRepresentable {
 #endif
 
 /// Lightweight Markdown awareness for task notes. Shared by the SwiftUI
-/// composer (`TaskMarkdownNotesEditor`) and the AppKit SeptaskKit notes
+/// composer (`TaskMarkdownNotesEditor`) and the AppKit SeptenaKit notes
 /// fields — markers stay in the string; only typography changes.
 enum MarkdownNotesStyle {
   static func attributed(_ raw: String, fontSize: CGFloat) -> NSAttributedString {

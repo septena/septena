@@ -6,7 +6,7 @@ owns:
 
 # Septena AppKit shell — parity backlog
 
-What the AppKit shell (`Septask/SeptaskKit*.swift`) still lacks versus the
+What the AppKit shell (`Septask/SeptenaKit*.swift`) still lacks versus the
 SwiftUI task surface it replaced on macOS. **This file is only the gap list.**
 
 - Context, the decision, the working rules, and the AppKit hazards that cost a
@@ -33,7 +33,7 @@ Verified against the code on 2026-08-23.
 The AppKit row truncates a long title to one line. SwiftUI's canonical row
 (`TaskComponents.swift`) uses `.lineLimit(2)`, so a long title wraps and grows
 the row there. A prior session removed the matching AppKit implementation
-(`taskTitleWidth` / `heightForTask` in `SeptaskKitTheme.swift`); the working
+(`taskTitleWidth` / `heightForTask` in `SeptenaKitTheme.swift`); the working
 grow-row-on-wrap version, guarded against the pre-layout near-zero-width launch
 bug, is in git history around that removal.
 
@@ -83,7 +83,7 @@ Areas, projects and headings are fully manageable from the shell. What's left:
   can't be dragged out to Mail/Finder as text, and dropping text or files into
   the list doesn't create tasks.
 - **[P3] Multi-window.** The shell is a single-window singleton
-  (`SeptaskKitWindowController.current`); SwiftUI had a `WindowGroup`.
+  (`SeptenaKitWindowController.current`); SwiftUI had a `WindowGroup`.
 - **[P3] Live text-size refresh** — rows pick up a new text size on the next
   reload, not immediately.
 - **[P3] Services / Share / Print menus.**
@@ -101,7 +101,7 @@ Areas, projects and headings are fully manageable from the shell. What's left:
 ## Deliberately not porting
 
 - **[—] Settings and other form surfaces.** Hosted SwiftUI in an AppKit window
-  (⌘, → `SeptaskKitSettingsWindow`). They are not latency surfaces; porting
+  (⌘, → `SeptenaKitSettingsWindow`). They are not latency surfaces; porting
   them is drift.
 - **[—] iOS/iPad task UI.** Unchanged and still SwiftUI.
 
@@ -113,7 +113,7 @@ Areas, projects and headings are fully manageable from the shell. What's left:
   `scripts/build.sh SeptaskMac 'platform=macOS'`. That compile is the ONLY
   green gate — nobody tests by running the app (root `CLAUDE.md`). Run
   `scripts/lint-design.sh` before calling something done.
-- **Every `SeptaskKit*.swift` file starts with `#if os(macOS)`** and compiles
+- **Every `SeptenaKit*.swift` file starts with `#if os(macOS)`** and compiles
   into `SeptaskMac` only — don't expect these types to exist when building the
   `Septask` (iOS) scheme.
 - Keep this file current as items land: strike what shipped, and put the

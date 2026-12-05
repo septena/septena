@@ -150,7 +150,7 @@ Candidates (confirmed by compile in step 4, not by this list):
 - `TaskUndo.swift`, `TaskConvo.swift`, `ConvoDerived.swift`,
   `TaskListOrder.swift`, `TaskStructureOrder.swift`, `TaskRecordNames.swift`,
   `TaskAttachments.swift`,
-  `SharedTaskCapture.swift`, `RemindersBridge.swift`, `SeptaskDiagnostics.swift`,
+  `SharedTaskCapture.swift`, `RemindersBridge.swift`, `SeptenaDiagnostics.swift`,
   `TasksWatchWire.swift`, `TasksWatchBuilder.swift`, `ThingsImport/*`.
 - `CloudKit/TasksBackend.swift`, `CloudKit/AreasBackend.swift`,
   `CloudKit/ProjectsBackend.swift`, `CloudKit/TaskReads.swift`: these are the

@@ -115,7 +115,7 @@ internal fun accountSwitchCopy(id: AccountSwitchCopy, languageTag: String): Stri
     return registryText(entry?.fields?.get("label").stringValue(), languageTag)
 }
 
-/** The question's message: what goes, then how much of it. Same lines as Apple `SeptaskAccountSwitchPrompt`. */
+/** The question's message: what goes, then how much of it. Same lines as Apple `SeptenaAccountSwitchPrompt`. */
 internal fun accountSwitchMessage(summary: AccountSwitchSummary, languageTag: String): String {
     fun count(one: AccountSwitchCopy, other: AccountSwitchCopy, n: Int) =
         if (n == 1) accountSwitchCopy(one, languageTag) else accountSwitchCopy(other, languageTag).replace("{count}", n.toString())

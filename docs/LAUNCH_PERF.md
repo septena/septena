@@ -2,7 +2,7 @@
 verified: 2026-12-04
 owns:
   - SeptenaCore/Logging.swift
-  - Septask/SeptaskLaunch.swift
+  - Septask/SeptenaLaunch.swift
   - Septask/Assets.xcassets
   - SeptenaCore/TodaySnapshot.swift
 ---
@@ -25,7 +25,7 @@ created the process.
 | Name | Kind | Where | What it marks |
 |---|---|---|---|
 | `launch.localStoreOpen` | interval | `LocalStore.init` (`Persistence.swift`) | SwiftData `ModelContainer` open |
-| `launch.appInit` | event | `SeptaskApp.init` | App struct created (after the store opened) |
+| `launch.appInit` | event | `SeptenaApp.init` | App struct created (after the store opened) |
 | `launch.firstTodayBody` | event | `TaskListView.body` | First Today body evaluation |
 | `launch.snapshotUsed` | event | `TodaySnapshotStore.launchRows` (`TodaySnapshot.swift`) | Today read its rows from the launch snapshot (absent: no usable snapshot) |
 | `launch.todayLoadDone` | event | `TaskListView.performLoad` | First Today `load()` published its rows |
@@ -36,11 +36,11 @@ created the process.
 | `start.seedSyncedSettings` | interval | `start()` (Septena) | Synced settings seed |
 | `start.taskSyncStart` | interval | `start()` | `TaskSyncEngine.start()` (store open, first sync scheduled) |
 | `start.ckEngineStart` | interval | `start()` (Septena Life only) | CKEngine start |
-| `launch.deferredWork` | interval | `SeptaskLaunch.run` | Capture import, legacy cleanup, diagnostics, badge |
+| `launch.deferredWork` | interval | `SeptenaLaunch.run` | Capture import, legacy cleanup, diagnostics, badge |
 | `sync.firstPull` | interval | `TaskSyncEngine.runSync` | The first backend pull of the process |
 
-Real-use numbers come from MetricKit (`SeptaskLaunchMetrics` in
-`Septask/SeptaskLaunch.swift`, iOS only). The system delivers at most one
+Real-use numbers come from MetricKit (`SeptenaLaunchMetrics` in
+`Septask/SeptenaLaunch.swift`, iOS only). The system delivers at most one
 payload a day. Each payload logs a line `MetricKit launch: …` (time to first
 draw, optimized time to first draw, resume time: count, p50, p90) to the
 `Launch` category, and the last summary stays on the device in
@@ -60,7 +60,7 @@ After `LaunchPhase` reports the first frame (`launch.firstFrameDrawn`):
 
 - `SeptenaServices.start()`: settings seed, `TaskSyncEngine.start()`
   (outbox open, reconcile, push, pull, socket, poll).
-- `SeptaskLaunch.activate()`: `TaskSyncEngine.activate()`, fixed-schedule
+- `SeptenaLaunch.activate()`: `TaskSyncEngine.activate()`, fixed-schedule
   catch-up.
 - Shared-capture import, legacy Claude cleanup, diagnostics, badge.
 - `absorbRemoteChanges()` (utility priority): awaited sync, project graph
@@ -179,12 +179,12 @@ conversation and recurrence JSON. The cost grew with the user's history.
   process-wide memo (`StructureCache`, `ProjectProgressCache`,
   `SidebarSeed`).
 - **No `DateFormatter()` or `ISO8601DateFormatter()` per call, and no computed `static var` `Regex` on hot paths.** Use locked static formatters (`OSAllocatedUnfairLock`) and `static let` regexes or ASCII checks (`TaskBackendMapping.isValidID`, `isValidDay`, `hasValidStampPrefix`).
-- **Evaluate `TaskEntity.listMembership` at most once per open task, never on completed logbook tasks.** Each call crosses SwiftData accessors and the UniFFI boundary (`taskViewMembership`). Loops (`LocalCache.todayAndTriage`, `TasksWidgetBuilder.build`, `SidebarRootView`, `SeptaskKitSidebarController`, `TaskReads.dashboardStats`) precompute `nowInstant` and `StructureCache.projectShares(in:)` once outside the loop so shared-project tasks never trigger per-row `ProjectEntity` fetches.
+- **Evaluate `TaskEntity.listMembership` at most once per open task, never on completed logbook tasks.** Each call crosses SwiftData accessors and the UniFFI boundary (`taskViewMembership`). Loops (`LocalCache.todayAndTriage`, `TasksWidgetBuilder.build`, `SidebarRootView`, `SeptenaKitSidebarController`, `TaskReads.dashboardStats`) precompute `nowInstant` and `StructureCache.projectShares(in:)` once outside the loop so shared-project tasks never trigger per-row `ProjectEntity` fetches.
 - **Decoded conversations are cached by JSON text** (`TaskConvoDecodeCache`).
   An edit is a new key, so the cache never returns a stale decode.
 - **Heavy housekeeping reads run on a detached background `ModelContext`.**
   `SuggestionEngine` training (with a 30s cooldown after task edits), `WatchBridge`
-  snapshot building, `SeptaskSpotlightIndexer.Snapshot.read`,
+  snapshot building, `SeptenaSpotlightIndexer.Snapshot.read`,
   `TasksWidgetSnapshotPublisher`, and `SeptenaServices.reconcileProjectGraph`
   capture structure/policy inputs on `@MainActor`, fetch inside
   `Task.detached(priority: .utility)` with `autosaveEnabled = false`, and only
@@ -196,5 +196,5 @@ conversation and recurrence JSON. The cost grew with the user's history.
 ### Not done yet
 
 - Interactive list loads (`TaskListView.performLoad` /
-  `SeptaskKitTaskListController.reload`) still read on the main actor. Measure
+  `SeptenaKitTaskListController.reload`) still read on the main actor. Measure
   first with signposts before moving list-row builds off `@MainActor`.

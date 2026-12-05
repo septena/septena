@@ -15,24 +15,24 @@ enum SettingsKey {
   /// Read by `TaskListView` and `TasksDestinationView`.
   static let todayGroupByList = RegistrySettings.StorageKey.todayGroupByList
   /// Whether the AppKit shell's sidebar shows its trailing count badges.
-  /// Absent → on. Currently read only by `SeptaskKitSidebarController`
+  /// Absent → on. Currently read only by `SeptenaKitSidebarController`
   /// (View ▸ Show Sidebar Counts) — kept in the shared registry rather than
   /// local to that file on the chance the SwiftUI sidebar wants the same
   /// toggle later.
-  static let septaskSidebarCounts = RegistrySettings.StorageKey.sidebarCounts
+  static let septenaSidebarCounts = RegistrySettings.StorageKey.sidebarCounts
   /// `Node.key`s of the AppKit sidebar's folded-shut areas (a `[String]`).
   /// Device-local view state, deliberately not synced — which areas you keep
   /// open is a per-window habit, not account data. NSOutlineView tracks
   /// expansion by item identity and the sidebar rebuilds its nodes on every
   /// data change, so this is what makes a fold survive the next refresh.
-  static let septaskSidebarCollapsed = "septena.septask.sidebarCollapsed"
+  static let septenaSidebarCollapsed = "septena.septask.sidebarCollapsed"
   /// Device-local mirror of whether the AppKit shell's inspector pane is open.
   /// The pane itself is an `NSSplitViewItem`, which a SwiftUI `Commands` body
-  /// cannot observe — so `SeptaskKitWindowController` writes this on every
+  /// cannot observe — so `SeptenaKitWindowController` writes this on every
   /// open and close and View ▸ Show/Hide Info titles itself from it. The
   /// window always builds with the pane collapsed and resets this to false,
   /// so it never survives a launch as a stale `true`.
-  static let septaskInspectorVisible = "septena.septask.inspectorVisible"
+  static let septenaInspectorVisible = "septena.septask.inspectorVisible"
   /// Device-local mirror of `AppSettings.onboardedAt`: true once the
   /// first-run welcome has been completed (here or, after sync, on another
   /// device). The welcome gate reads this for an instant, offline-safe
@@ -70,12 +70,12 @@ enum SettingsKey {
   static let tasksShowAging = RegistrySettings.StorageKey.tasksShowAging
   /// Whether faded tasks appear as a collapsible faded section inside
   /// projects and areas. Absent → on. Read by `TaskListView` and
-  /// `SeptaskKitTaskListController`.
+  /// `SeptenaKitTaskListController`.
   static let tasksShowFaded = RegistrySettings.StorageKey.tasksShowFaded
   /// How many lines a task row's title may occupy before it truncates, on
   /// iPhone / iPad. 1 = the old single line, 2 = the default, 3 = long titles
   /// stay readable at the cost of taller rows. Absent → 2. Read by `TaskRow`.
-  /// iOS only: the AppKit rows are a fixed-height table (`SeptaskKitTheme.rowHeight`)
+  /// iOS only: the AppKit rows are a fixed-height table (`SeptenaKitTheme.rowHeight`)
   /// where titles truncate by design.
   static let tasksTitleLines = RegistrySettings.StorageKey.tasksTitleLines
   /// Whether the on-device classifier suggests where to file inbox tasks
