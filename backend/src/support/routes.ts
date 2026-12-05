@@ -14,7 +14,8 @@ import { logEvent, sha256Base64Url } from "../util.js";
 import { ipLimitTake } from "../limits/ipLimits.js";
 import { accountStoreFor } from "../store/AccountStore.js";
 import { supportStoreFor, SUPPORT_RETENTION_MS, type SupportStore } from "./store.js";
-import { SIGNATURE_HEADER, TIMESTAMP_HEADER, forward, intakeKey, verify, zDiagnostics, zReply, type SupportSource } from "./starlings.js";
+import { APP_INTAKE_SIGNATURE_HEADER, APP_INTAKE_TIMESTAMP_HEADER, appIntakeKey, appIntakeVerify, checkAppIntakeReply } from "../vendor/factory/app-intake.js";
+import { forward, zDiagnostics, type SupportSource } from "./starlings.js";
 
 export const SUPPORT_KEY_HEADER = "X-Septena-Support-Key";
 export const MAX_PER_MINUTE = 5;
@@ -114,7 +115,7 @@ function background(c: Ctx, work: Promise<unknown>): void {
 export const support = new Hono<{ Bindings: Env }>();
 
 support.post("/messages", async (c) => {
-  if (!intakeKey(c.env)) return c.json({ error: "not_configured" }, 503);
+  if (!appIntakeKey(c.env.APP_INTAKE_KEY)) return c.json({ error: "not_configured" }, 503);
   const who = await sender(c);
   if (who instanceof Response) return who;
   const stub = store(c);
@@ -203,15 +204,14 @@ support.post("/read", async (c) => {
 });
 
 support.post("/replies", async (c) => {
-  const key = intakeKey(c.env);
+  const key = appIntakeKey(c.env.APP_INTAKE_KEY);
   if (!key) return c.json({ error: "not_configured" }, 503);
   const rawBody = await c.req.text();
   if (rawBody.length > 64_000) return c.json({ error: "too_large" }, 413);
-  const ok = await verify(key, "reply", {
-    timestamp: c.req.header(TIMESTAMP_HEADER) ?? "",
-    signature: c.req.header(SIGNATURE_HEADER) ?? "",
+  const ok = await appIntakeVerify(key, "reply", {
+    timestamp: c.req.header(APP_INTAKE_TIMESTAMP_HEADER) ?? null,
+    signature: c.req.header(APP_INTAKE_SIGNATURE_HEADER) ?? null,
     rawBody,
-    now: Date.now(),
   });
   if (!ok) {
     logEvent("support_reply", { ok: false, reason: "bad_signature" });
@@ -223,9 +223,9 @@ support.post("/replies", async (c) => {
   } catch {
     return c.json({ error: "invalid_json" }, 400);
   }
-  const parsed = zReply.safeParse(json);
-  if (!parsed.success) return c.json({ error: "invalid_request" }, 400);
-  const reply = parsed.data;
+  const parsed = checkAppIntakeReply(json);
+  if (!parsed.ok) return c.json({ error: "invalid_request" }, 400);
+  const reply = parsed.value;
   const stub = store(c);
   if (stub instanceof Response) return stub;
   const saved = await stub.addReply({
@@ -259,7 +259,7 @@ export async function sweepSupport(env: Env): Promise<{ sent: number; purged: nu
   const stub = supportStoreFor(env);
   if (!stub) return { sent: 0, purged: 0 };
   let sent = 0;
-  if (intakeKey(env)) {
+  if (appIntakeKey(env.APP_INTAKE_KEY)) {
     for (const message of await stub.pending(RETRY_BATCH)) {
       if (!(await forward(env, message))) break;
       await stub.markSent(message.id);

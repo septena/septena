@@ -8,11 +8,12 @@ installWorkerTestHooks();
 // Contact Support (ADR 0054, docs/SUPPORT_SPEC.md §5).
 
 const { support, sweepSupport, MAX_PER_MINUTE, replyMail } = await import("../src/support/routes.ts");
-const { intakeBody, sign, verify } = await import("../src/support/starlings.ts");
+const { intakeBody } = await import("../src/support/starlings.ts");
+const { appIntakeKey, appIntakeSign: sign, appIntakeVerify: verify } = await import("../src/vendor/factory/app-intake.ts");
 const { Hono } = await import("hono");
 
 const KEY_HEX = "0123456789abcdef".repeat(4);
-const KEY = Uint8Array.from(KEY_HEX.match(/../g)!, (p) => parseInt(p, 16));
+const KEY = appIntakeKey(KEY_HEX)!;
 const supportKey = (n: number) => String.fromCharCode(65 + n).repeat(43);
 
 async function harness(opts: { starlings?: (req: Request) => Promise<Response> } = {}) {
@@ -62,7 +63,7 @@ function post(body: unknown, key = supportKey(0)) {
   };
 }
 
-async function signedReply(body: unknown, opts: { key?: Uint8Array<ArrayBuffer>; direction?: "reply" | "intake"; at?: number } = {}) {
+async function signedReply(body: unknown, opts: { key?: ArrayBuffer; direction?: "reply" | "intake"; at?: number } = {}) {
   const raw = JSON.stringify(body);
   const ts = String(opts.at ?? Date.now());
   return {
@@ -190,7 +191,7 @@ describe("POST /v1/support/replies", () => {
     const h = await harness();
     try {
       const reply = { message_id: "msg_2", reporter_ref: "install:x", text: "Hi", author: { name: "mz" } };
-      const wrong = Uint8Array.from(KEY, (b) => b ^ 1);
+      const wrong = Uint8Array.from(new Uint8Array(KEY), (b) => b ^ 1).buffer;
       assert.equal((await h.call("/v1/support/replies", await signedReply(reply, { key: wrong }))).status, 401);
       assert.equal((await h.call("/v1/support/replies", await signedReply(reply, { direction: "intake" }))).status, 401);
       assert.equal((await h.call("/v1/support/replies", await signedReply(reply, { at: Date.now() - 6 * 60_000 }))).status, 401);
