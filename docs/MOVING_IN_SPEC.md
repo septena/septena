@@ -1,5 +1,5 @@
 ---
-verified: 2026-11-30
+verified: 2026-12-05
 owns:
   - SeptenaCore/Import
   - Septena/Shell/Tasks/ImportFlowView.swift
