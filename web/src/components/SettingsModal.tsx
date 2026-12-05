@@ -496,9 +496,9 @@ export function SettingsModal({
     try {
       setAccess(await api.getAccessSummary());
     } catch (err) {
-      setAccessError(err instanceof Error ? err.message : "Could not load devices & agents");
+      setAccessError(err instanceof Error ? err.message : registryText("Could not load devices and agents", prefs.language));
     }
-  }, [api]);
+  }, [api, prefs.language]);
 
   const loadEntitlement = useCallback(async () => {
     try {
@@ -513,9 +513,9 @@ export function SettingsModal({
     try {
       setIcal(await api.getIcalSettings());
     } catch (err) {
-      setIcalError(err instanceof Error ? err.message : "Could not load calendar feed settings");
+      setIcalError(err instanceof Error ? err.message : registryText("Could not load calendar feed settings", prefs.language));
     }
-  }, [api]);
+  }, [api, prefs.language]);
 
   const activePageId = pageStack[pageStack.length - 1] ?? null;
 
@@ -749,7 +749,7 @@ export function SettingsModal({
         setPairStatus(null);
         setPlanSheet({ upsellId: upsell, tier: null });
       } else {
-        setPairStatus(err instanceof Error ? err.message : "Approval failed");
+        setPairStatus(err instanceof Error ? err.message : registryText("Approval failed", lang));
       }
     }
   };
@@ -762,7 +762,7 @@ export function SettingsModal({
       setIcal(updated);
       setConfirmRotateIcal(false);
     } catch (err) {
-      setIcalError(err instanceof Error ? err.message : "Could not update calendar feed");
+      setIcalError(err instanceof Error ? err.message : registryText("Could not update calendar feed", lang));
     } finally {
       setIcalBusy(false);
     }
@@ -1312,7 +1312,7 @@ export function SettingsModal({
                 className="inline-flex items-center gap-2 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 text-xs font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
               >
                 <LogOut className="h-3.5 w-3.5" />
-                Sign out and clear local browser data
+                {registryText("Sign out and clear local browser data", lang)}
               </button>
             </div>
           </div>
@@ -1355,7 +1355,7 @@ export function SettingsModal({
                     type="text"
                     value={deleteConfirmText}
                     onChange={(e) => setDeleteConfirmText(e.target.value)}
-                    placeholder='Type "DELETE" to confirm'
+                    placeholder={registryText("Type “{word}” to confirm", lang, { word: "DELETE" })}
                     className="font-mono-tabular min-w-0 flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs outline-none"
                   />
                   <button
@@ -1374,7 +1374,7 @@ export function SettingsModal({
                     onClick={() => void handleDeleteAccount()}
                     className="rounded-lg bg-[var(--overdue-red)] px-3 py-1.5 font-medium text-white disabled:opacity-40"
                   >
-                    {deletingAccount ? "Deleting…" : settingsCopy("delete_account", "button", lang)}
+                    {deletingAccount ? registryText("Deleting…", lang) : settingsCopy("delete_account", "button", lang)}
                   </button>
                 </div>
                 {deleteError && <p className="text-[var(--overdue-red)]">{deleteError}</p>}
@@ -1444,7 +1444,7 @@ export function SettingsModal({
                     }}
                     className="rounded px-2 py-1 text-[var(--overdue-red)] hover:bg-[var(--overdue-red)]/10 disabled:opacity-40"
                   >
-                    Sign out
+                    {registryText("Sign out", lang)}
                   </button>
                 )}
               </div>
@@ -1662,14 +1662,14 @@ export function SettingsModal({
                                       lang,
                                     )}
                                   >
-                                    {sec === "top" ? "↓ Below" : "↑ Above"}
+                                    {sec === "top" ? `↓ ${registryText("Below", lang)}` : `↑ ${registryText("Above", lang)}`}
                                   </button>
                                 )}
                                 <button
                                   type="button"
                                   onClick={() => void toggleSmartListHidden(id)}
                                   className="rounded p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-                                  title={isHidden ? "Show in sidebar" : "Hide from sidebar"}
+                                  title={registryText(isHidden ? "Show in sidebar" : "Hide from sidebar", lang)}
                                 >
                                   {isHidden ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                                 </button>
@@ -1709,13 +1709,16 @@ export function SettingsModal({
                   {registryText(item.label ?? "Timed reminders", lang)}
                 </p>
                 <p className="text-[11px] text-[var(--text-secondary)]">
-                  {notifPerm === "granted"
-                    ? "Browser notifications are enabled for due task reminders."
-                    : notifPerm === "denied"
-                      ? "Browser notifications are blocked; reminders still appear as in-app banners."
-                      : notifPerm === "unsupported"
-                        ? "Reminders appear as in-app banners while web.septena.app is open."
-                        : "Allow browser notifications to alert you when a task reminder is due."}
+                  {registryText(
+                    notifPerm === "granted"
+                      ? "Browser notifications are on for task reminders."
+                      : notifPerm === "denied"
+                        ? "Browser notifications are blocked. Reminders still show as banners in the app."
+                        : notifPerm === "unsupported"
+                          ? "Reminders show as banners while Septena is open in this browser."
+                          : "Allow browser notifications to get an alert when a task reminder is due.",
+                    lang,
+                  )}
                 </p>
               </div>
             </div>
@@ -1726,7 +1729,7 @@ export function SettingsModal({
                 className="shrink-0 rounded-lg bg-[var(--accent)] px-3 py-1.5 font-medium"
                 style={{ color: "var(--accent-check)" }}
               >
-                Allow notifications
+                {registryText("Allow notifications", lang)}
               </button>
             )}
           </div>
@@ -1845,7 +1848,7 @@ export function SettingsModal({
               {currentTexture !== "none" && (
                 <div className="mt-3 space-y-2 rounded-xl border border-[var(--border-subtle)] p-3 text-xs">
                   <div className="flex items-center justify-between gap-3">
-                    <span className="font-medium text-[var(--text-primary)]">Intensity</span>
+                    <span className="font-medium text-[var(--text-primary)]">{registryText("Intensity", lang)}</span>
                     <input
                       type="range"
                       min={15}
@@ -1860,7 +1863,7 @@ export function SettingsModal({
                   </div>
                   <ToggleRow
                     label={registryText("Slow drift", lang)}
-                    detail="Refreshes daily · pauses under Reduce Motion."
+                    detail={registryText("Refreshes daily · pauses under Reduce Motion.", lang)}
                     checked={textureMotion === "slowDrift"}
                     onChange={(v) => void engine.setSetting("textureMotion", v ? "slowDrift" : "still")}
                   />
@@ -1891,7 +1894,7 @@ export function SettingsModal({
             {!effectiveAccess || effectiveAccess.connections.length === 0 ? null : (
               <div className="space-y-1.5">
                 {effectiveAccess.connections.map((conn) => {
-                  const displayName = conn.name || conn.clientName || conn.clientId || "Agent";
+                  const displayName = conn.name || conn.clientName || conn.clientId || registryText("Agent", lang);
                   const isRenaming = renamingAgentId === conn.id;
                   const isOpen = openAgentId === conn.id;
                   const overrides =
@@ -2280,12 +2283,12 @@ export function SettingsModal({
                 <BookOpen className="h-4 w-4 text-[var(--text-secondary)]" />
                 {registryText(item.label ?? "MCP Skills", lang)}
               </span>
-              <span className="text-[var(--text-secondary)]">{showSkill ? "Hide" : "Show"}</span>
+              <span className="text-[var(--text-secondary)]">{registryText(showSkill ? "Hide" : "Show", lang)}</span>
             </button>
             {showSkill && (
               <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-sidebar)] p-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-[var(--text-primary)]">Agent skill brief (skill.md)</span>
+                  <span className="font-medium text-[var(--text-primary)]">{registryText("Agent skill brief (skill.md)", lang)}</span>
                   {skillText && (
                     <button
                       type="button"
@@ -2300,7 +2303,7 @@ export function SettingsModal({
                   )}
                 </div>
                 <pre className="max-h-48 overflow-auto whitespace-pre-wrap text-[11px] text-[var(--text-secondary)]">
-                  {skillText ?? (skillFailed ? settingsCopy("mcp_skills", "loadFailed", lang) : "Loading…")}
+                  {skillText ?? (skillFailed ? settingsCopy("mcp_skills", "loadFailed", lang) : registryText("Loading…", lang))}
                 </pre>
               </div>
             )}
@@ -2316,7 +2319,7 @@ export function SettingsModal({
               className="flex w-full items-center justify-between text-left font-medium text-[var(--accent)] hover:underline"
             >
               <span>{registryText(item.label ?? "How AI helps with your tasks", lang)}</span>
-              <span>{showAiExplainer ? "Hide" : "Read"}</span>
+              <span>{registryText(showAiExplainer ? "Hide" : "Read", lang)}</span>
             </button>
             {showAiExplainer && (
               <div className="space-y-2 rounded-lg bg-[var(--bg-sidebar)] p-3 text-[11px] text-[var(--text-secondary)]">
@@ -2527,7 +2530,7 @@ export function SettingsModal({
                   className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border-subtle)] px-3 py-1.5 font-medium text-[var(--text-primary)] hover:bg-[var(--bg-hover)]"
                 >
                   <Upload className="h-3.5 w-3.5" />
-                  Choose file
+                  {registryText("Choose file", lang)}
                 </button>
               </div>
 
@@ -2571,7 +2574,7 @@ export function SettingsModal({
                       className="rounded-lg bg-[var(--accent)] px-3.5 py-1.5 font-medium disabled:opacity-40"
                       style={{ color: "var(--accent-check)" }}
                     >
-                      {importing ? "Importing…" : settingsCopy("backup_import", "importConfirm", lang)}
+                      {importing ? registryText("Importing…", lang) : settingsCopy("backup_import", "importConfirm", lang)}
                     </button>
                   </div>
                 </div>
@@ -2814,7 +2817,7 @@ export function SettingsModal({
               {snapshot.outbox.length}
             </p>
             {notSynced.length === 0 ? (
-              <p className="text-[11px] text-[var(--text-secondary)]">No sync issues.</p>
+              <p className="text-[11px] text-[var(--text-secondary)]">{registryText("No sync issues.", lang)}</p>
             ) : (
               <div className="max-h-36 space-y-1 overflow-y-auto pt-1">
                 {notSynced.map((entry) => (
@@ -3068,7 +3071,7 @@ export function SettingsModal({
               type="button"
               onClick={onClose}
               className="rounded-lg p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-              aria-label="Close settings"
+              aria-label={registryText("Close", lang)}
             >
               <X className="h-4 w-4" />
             </button>

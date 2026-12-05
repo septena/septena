@@ -245,7 +245,7 @@ export function QuickFindModal({
                 key = `cmd:${item.command.id}`;
                 label = item.command.title;
                 shortcutKeys = item.command.shortcutKeys;
-                meta = shortcutKeys?.length ? "" : item.command.contextual ? registryText("Task", language) : "Command";
+                meta = shortcutKeys?.length ? "" : item.command.contextual ? registryText("Task", language) : registryText("Command", language);
                 icon = <RegistryIcon token={item.command.icon} className="h-3.5 w-3.5 text-[var(--text-secondary)]" />;
               } else if (item.kind === "smart") {
                 key = `smart:${item.id}`;
@@ -272,7 +272,7 @@ export function QuickFindModal({
               } else if (item.kind === "tag") {
                 key = `tag:${item.tag.id}`;
                 label = item.tag.name;
-                meta = "Tag filter";
+                meta = registryText("Tag filter", language);
                 icon = <Tag className="h-3.5 w-3.5 text-[var(--text-secondary)]" />;
               } else {
                 key = `task:${item.task.id}`;

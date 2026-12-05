@@ -48,6 +48,7 @@ export function KeyboardShortcutsModal({
   const isMac =
     typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform || navigator.userAgent);
   const primaryCap = isMac ? "⌘" : "Ctrl";
+  const t = (key: string) => registryText(key, language);
   const actionsMap = ACTIONS_CATALOG.actions as Record<
     string,
     {
@@ -87,7 +88,7 @@ export function KeyboardShortcutsModal({
   );
 
   const navRows = orderedDestinations.slice(0, 9).map((d, idx) => ({
-    label: registryText(d.title, language),
+    label: t(d.title),
     keys: [isMac ? "⌥" : "Alt", String(idx + 1)],
   }));
 
@@ -95,13 +96,13 @@ export function KeyboardShortcutsModal({
     const rows: Array<{ label: string; keys: string[] }> = [];
     if (grp.id === "taskList") {
       rows.push(
-        { label: "Move selection", keys: ["↑", "↓"] },
-        { label: "Open / edit", keys: ["↩"] },
-        { label: "Select multiple", keys: [primaryCap, "Click"] },
-        { label: "Select range", keys: ["⇧", "Click"] },
-        { label: "Select all", keys: [primaryCap, "A"] },
-        { label: "Undo / Redo", keys: [primaryCap, "Z"] },
-        { label: "Clear selection / close", keys: ["Esc"] },
+        { label: t("Move selection"), keys: ["↑", "↓"] },
+        { label: t("Open / edit"), keys: ["↩"] },
+        { label: t("Select multiple"), keys: [primaryCap, t("Click")] },
+        { label: t("Select range"), keys: ["⇧", t("Click")] },
+        { label: t("Select All"), keys: [primaryCap, "A"] },
+        { label: t("Undo / Redo"), keys: [primaryCap, "Z"] },
+        { label: t("Clear selection / close"), keys: ["Esc"] },
       );
     }
     for (const id of grp.actionIds) {
@@ -122,7 +123,7 @@ export function KeyboardShortcutsModal({
         });
       }
     }
-    return { title: grp.title, rows };
+    return { title: t(grp.title), rows };
   });
 
   return (
@@ -136,19 +137,19 @@ export function KeyboardShortcutsModal({
       >
         <div className="flex items-center justify-between border-b border-[var(--border-subtle)] px-5 py-3.5">
           <h2 className="text-base font-semibold text-[var(--text-primary)]">
-            {registryText("Keyboard Shortcuts", language)}
+            {t("Keyboard Shortcuts")}
           </h2>
           <button
             type="button"
             onClick={onClose}
             className="rounded-lg p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
-            aria-label="Close keyboard shortcuts"
+            aria-label={t("Close")}
           >
             <X className="h-4 w-4" />
           </button>
         </div>
         <div className="flex-1 space-y-5 overflow-y-auto p-5">
-          {renderGroup("Navigation", navRows)}
+          {renderGroup(t("Navigation"), navRows)}
           {sheetGroups.map((g) => renderGroup(g.title, g.rows))}
         </div>
       </div>

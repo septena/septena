@@ -5,6 +5,12 @@
       "plans.outcomes.everywhere.rows.devices.cells.free"
     ]
   },
+  "+ tag": {
+    "text": "+ tag",
+    "paths": [
+      "surfaces.webMessages.newTagPlaceholder.label"
+    ]
+  },
   "+{count} more": {
     "forms": {
       "one": "+1 more",
@@ -39,6 +45,12 @@
     "text": "1 task is on this device.",
     "paths": [
       "surfaces.accountSwitch.copy.tasksOne.label"
+    ]
+  },
+  "1 task remaining": {
+    "text": "1 task remaining",
+    "paths": [
+      "surfaces.fadeSweep.remainingOne"
     ]
   },
   "10 GB of synced files": {
@@ -216,6 +228,12 @@
       "settings.pages.about.title"
     ]
   },
+  "Above": {
+    "text": "Above",
+    "paths": [
+      "surfaces.webMessages.above.label"
+    ]
+  },
   "Above Areas & Projects": {
     "text": "Above Areas & Projects",
     "paths": [
@@ -261,6 +279,12 @@
     "text": "Account ID",
     "paths": [
       "settings.copy.sync_account_status.accountIdLabel.label"
+    ]
+  },
+  "Active": {
+    "text": "Active",
+    "paths": [
+      "surfaces.webMessages.repeatActive.label"
     ]
   },
   "Active {time}": {
@@ -459,6 +483,12 @@
       "settings.pages.advanced.title"
     ]
   },
+  "After completion": {
+    "text": "After completion",
+    "paths": [
+      "surfaces.webMessages.repeatAfterCompletion.label"
+    ]
+  },
   "Agent": {
     "text": "Agent",
     "paths": [
@@ -483,6 +513,12 @@
       "surfaces.prompts.text.renameAgent.placeholder",
       "surfaces.prompts.text.nameAgent.placeholder",
       "surfaces.prompts.text.newAgentKey.placeholder"
+    ]
+  },
+  "Agent skill brief (skill.md)": {
+    "text": "Agent skill brief (skill.md)",
+    "paths": [
+      "surfaces.webMessages.skillBrief.label"
     ]
   },
   "Agents": {
@@ -549,6 +585,12 @@
       "plans.outcomes.everywhere.rows.devices.cells.pro"
     ]
   },
+  "Allow browser notifications to get an alert when a task reminder is due.": {
+    "text": "Allow browser notifications to get an alert when a task reminder is due.",
+    "paths": [
+      "surfaces.webMessages.notificationsAsk.label"
+    ]
+  },
   "Allow calendar access": {
     "text": "Allow calendar access",
     "paths": [
@@ -559,6 +601,12 @@
     "text": "Allow camera access for Septena in Settings, or enter the code instead.",
     "paths": [
       "surfaces.prompts.items.cameraUnavailable.message"
+    ]
+  },
+  "Allow notifications": {
+    "text": "Allow notifications",
+    "paths": [
+      "surfaces.webMessages.allowNotifications.label"
     ]
   },
   "Already a task": {
@@ -691,6 +739,12 @@
       "settings.pages.devices_access.sections.companion_displays.footer"
     ]
   },
+  "Approval failed": {
+    "text": "Approval failed",
+    "paths": [
+      "surfaces.webMessages.approvalFailed.label"
+    ]
+  },
   "Approve": {
     "text": "Approve",
     "paths": [
@@ -770,10 +824,28 @@
       "actions.contextMenus.task.row.assign.title"
     ]
   },
+  "Assign to Claude": {
+    "text": "Assign to Claude",
+    "paths": [
+      "surfaces.webMessages.assignToClaude.label"
+    ]
+  },
+  "Assigned to Claude": {
+    "text": "Assigned to Claude",
+    "paths": [
+      "surfaces.webMessages.assignedToClaude.label"
+    ]
+  },
   "Attach a file once and it opens on every device.": {
     "text": "Attach a file once and it opens on every device.",
     "paths": [
       "plans.benefits.plus.files.detail"
+    ]
+  },
+  "Attach file": {
+    "text": "Attach file",
+    "paths": [
+      "surfaces.webMessages.attachFile.label"
     ]
   },
   "Attachments": {
@@ -830,6 +902,12 @@
     "text": "Baseline",
     "paths": [
       "tokens.textures.none.tag"
+    ]
+  },
+  "Below": {
+    "text": "Below",
+    "paths": [
+      "surfaces.webMessages.below.label"
     ]
   },
   "Below Areas & Projects": {
@@ -915,6 +993,18 @@
       "settings.copy.access_devices.deviceBrowser.label"
     ]
   },
+  "Browser notifications are blocked. Reminders still show as banners in the app.": {
+    "text": "Browser notifications are blocked. Reminders still show as banners in the app.",
+    "paths": [
+      "surfaces.webMessages.notificationsBlocked.label"
+    ]
+  },
+  "Browser notifications are on for task reminders.": {
+    "text": "Browser notifications are on for task reminders.",
+    "paths": [
+      "surfaces.webMessages.notificationsOn.label"
+    ]
+  },
   "By continuing, you agree to the {terms} and the {privacy}.": {
     "text": "By continuing, you agree to the {terms} and the {privacy}.",
     "placeholders": [
@@ -990,11 +1080,8 @@
       "plans.proPrices.pro_monthly.detail"
     ]
   },
-  "Cancelled “{title}”": {
-    "text": "Cancelled “{title}”",
-    "placeholders": [
-      "title"
-    ],
+  "Cancelled": {
+    "text": "Cancelled",
     "paths": [
       "surfaces.webMessages.cancelled.label"
     ]
@@ -1106,6 +1193,12 @@
       "surfaces.support.copy.screenshotChoose.label"
     ]
   },
+  "Choose Keep for anything you still need. The rest move to your Logbook as let go, never deleted.": {
+    "text": "Choose Keep for anything you still need. The rest move to your Logbook as let go, never deleted.",
+    "paths": [
+      "surfaces.fadeSweep.intro"
+    ]
+  },
   "Choose a Photo": {
     "text": "Choose a Photo",
     "paths": [
@@ -1122,6 +1215,12 @@
     "text": "Choose a plan",
     "paths": [
       "plans.paywall.choosePlan"
+    ]
+  },
+  "Choose file": {
+    "text": "Choose file",
+    "paths": [
+      "surfaces.webMessages.chooseFile.label"
     ]
   },
   "Choose group": {
@@ -1198,6 +1297,18 @@
       "surfaces.prompts.items.clearReflectionStats.title"
     ]
   },
+  "Clear reminder": {
+    "text": "Clear reminder",
+    "paths": [
+      "surfaces.webMessages.clearReminder.label"
+    ]
+  },
+  "Clear selection / close": {
+    "text": "Clear selection / close",
+    "paths": [
+      "surfaces.webMessages.clearSelectionOrClose.label"
+    ]
+  },
   "Clear sync issues": {
     "text": "Clear sync issues",
     "paths": [
@@ -1221,6 +1332,12 @@
     "text": "Cleared items move to Recently Deleted. You can undo this.",
     "paths": [
       "surfaces.prompts.items.clearLogged.message"
+    ]
+  },
+  "Click": {
+    "text": "Click",
+    "paths": [
+      "surfaces.webMessages.clickKey.label"
     ]
   },
   "Click + or double-click below to add a task.": {
@@ -1257,6 +1374,12 @@
     "text": "Colorful",
     "paths": [
       "tokens.fruitAccents.colorful.name"
+    ]
+  },
+  "Command": {
+    "text": "Command",
+    "paths": [
+      "surfaces.webMessages.command.label"
     ]
   },
   "Command Bar…": {
@@ -1536,6 +1659,18 @@
       "surfaces.webMessages.copyFailed.label"
     ]
   },
+  "Could not load calendar feed settings": {
+    "text": "Could not load calendar feed settings",
+    "paths": [
+      "surfaces.webMessages.loadCalendarFeedFailed.label"
+    ]
+  },
+  "Could not load devices and agents": {
+    "text": "Could not load devices and agents",
+    "paths": [
+      "surfaces.webMessages.loadDevicesFailed.label"
+    ]
+  },
   "Could not load sign-in methods.": {
     "text": "Could not load sign-in methods.",
     "paths": [
@@ -1559,6 +1694,12 @@
     "text": "Could not remove sign-in method.",
     "paths": [
       "signIn.manage.removeFailed"
+    ]
+  },
+  "Could not update calendar feed": {
+    "text": "Could not update calendar feed",
+    "paths": [
+      "surfaces.webMessages.updateCalendarFeedFailed.label"
     ]
   },
   "Couldn't load the version history.": {
@@ -1636,6 +1777,12 @@
     "text": "Current device",
     "paths": [
       "settings.copy.access_devices.currentDevice.label"
+    ]
+  },
+  "Daily": {
+    "text": "Daily",
+    "paths": [
+      "surfaces.webMessages.repeatDaily.label"
     ]
   },
   "Daily agent change limit reached": {
@@ -1794,6 +1941,15 @@
       "surfaces.prompts.items.deletePermanently.title"
     ]
   },
+  "Delete {name}": {
+    "text": "Delete {name}",
+    "placeholders": [
+      "name"
+    ],
+    "paths": [
+      "surfaces.webMessages.deleteFile.label"
+    ]
+  },
   "Delete “{name}” and its {projectPhrase}? (projects only)": {
     "text": "Delete “{name}” and its {projectPhrase}?",
     "placeholders": [
@@ -1846,6 +2002,12 @@
     "text": "Deletes your account and all your tasks on the Septena server.",
     "paths": [
       "settings.copy.delete_account.footer.label"
+    ]
+  },
+  "Deleting…": {
+    "text": "Deleting…",
+    "paths": [
+      "surfaces.webMessages.deleting.label"
     ]
   },
   "Density": {
@@ -1971,6 +2133,7 @@
       "actions.actions.do.done.title",
       "surfaces.support.copy.closeTitle.label",
       "surfaces.doing.exits.done.label",
+      "surfaces.fadeSweep.doneTitle",
       "surfaces.weeklyReflection.doneLabel",
       "plans.paywall.done"
     ]
@@ -1982,6 +2145,12 @@
     ],
     "paths": [
       "surfaces.logbookRhythm.recentWeeks.chartLabel"
+    ]
+  },
+  "Download failed": {
+    "text": "Download failed",
+    "paths": [
+      "surfaces.webMessages.downloadFailed.label"
     ]
   },
   "Drag and zoom to fit the photo in the circle.": {
@@ -2546,6 +2715,12 @@
       "settings.copy.ai_explainer.handOffTitle.label"
     ]
   },
+  "Has notes": {
+    "text": "Has notes",
+    "paths": [
+      "surfaces.webMessages.hasNotes.label"
+    ]
+  },
   "Haskap": {
     "text": "Haskap",
     "paths": [
@@ -2575,6 +2750,12 @@
     "paths": [
       "settings.pages.about.sections.actions.items.0.label",
       "actions.menuBar.help.title"
+    ]
+  },
+  "Hide": {
+    "text": "Hide",
+    "paths": [
+      "surfaces.webMessages.hide.label"
     ]
   },
   "Hide Feedback Button": {
@@ -2611,6 +2792,12 @@
     "text": "Hide area and project",
     "paths": [
       "widgets.options.hideSubtitle.title"
+    ]
+  },
+  "Hide from sidebar": {
+    "text": "Hide from sidebar",
+    "paths": [
+      "surfaces.webMessages.hideFromSidebar.label"
     ]
   },
   "Hide rhythm": {
@@ -2769,6 +2956,12 @@
       "settings.copy.backup_import.importedCount.label"
     ]
   },
+  "Importing…": {
+    "text": "Importing…",
+    "paths": [
+      "surfaces.webMessages.importing.label"
+    ]
+  },
   "Improved": {
     "text": "Improved",
     "paths": [
@@ -2791,6 +2984,12 @@
     "text": "Inbox",
     "paths": [
       "destinations.destinations.inbox.title"
+    ]
+  },
+  "Inbox (top of Today)": {
+    "text": "Inbox (top of Today)",
+    "paths": [
+      "surfaces.webMessages.inboxTopOfToday.label"
     ]
   },
   "Inbox is empty": {
@@ -2845,6 +3044,12 @@
     "text": "Initials",
     "paths": [
       "surfaces.avatar.copy.initials.label"
+    ]
+  },
+  "Intensity": {
+    "text": "Intensity",
+    "paths": [
+      "surfaces.webMessages.textureIntensity.label"
     ]
   },
   "Invite Someone": {
@@ -2943,6 +3148,12 @@
       "surfaces.missedRepeat.options.keepOneOpen.title"
     ]
   },
+  "Kept tasks are back in their lists.": {
+    "text": "Kept tasks are back in their lists.",
+    "paths": [
+      "surfaces.fadeSweep.keptAllDetail"
+    ]
+  },
   "Kept “{title}”": {
     "text": "Kept “{title}”",
     "placeholders": [
@@ -2957,6 +3168,12 @@
     "paths": [
       "settings.pages.about.sections.actions.items.3.label",
       "actions.actions.app.keyboardShortcuts.title"
+    ]
+  },
+  "Lands in Inbox at the top of Today": {
+    "text": "Lands in Inbox at the top of Today",
+    "paths": [
+      "surfaces.webMessages.quickAddInboxHint.label"
     ]
   },
   "Language": {
@@ -3035,6 +3252,12 @@
       "surfaces.weeklyReflection.letGoLabel"
     ]
   },
+  "Let the rest go": {
+    "text": "Let the rest go",
+    "paths": [
+      "surfaces.fadeSweep.letRestGoTitle"
+    ]
+  },
   "Let your agent work from your list": {
     "text": "Let your agent work from your list",
     "paths": [
@@ -3098,10 +3321,22 @@
       "signIn.copy.loading"
     ]
   },
+  "Loading history…": {
+    "text": "Loading history…",
+    "paths": [
+      "surfaces.webMessages.loadingHistory.label"
+    ]
+  },
   "Loading updates…": {
     "text": "Loading updates…",
     "paths": [
       "settings.copy.open_changelog.loading.label"
+    ]
+  },
+  "Loading…": {
+    "text": "Loading…",
+    "paths": [
+      "surfaces.webMessages.loading.label"
     ]
   },
   "Logbook": {
@@ -3250,6 +3485,12 @@
       "surfaces.taskDetail.repeatUnits.2.title"
     ]
   },
+  "Monthly": {
+    "text": "Monthly",
+    "paths": [
+      "surfaces.webMessages.repeatMonthly.label"
+    ]
+  },
   "More": {
     "text": "More",
     "paths": [
@@ -3319,6 +3560,12 @@
     "text": "Move only this task, or update the repeating schedule to the new date?",
     "paths": [
       "surfaces.prompts.items.rescheduleFixedRepeat.message"
+    ]
+  },
+  "Move selection": {
+    "text": "Move selection",
+    "paths": [
+      "surfaces.webMessages.moveSelection.label"
     ]
   },
   "Move to Suggested List": {
@@ -3442,6 +3689,12 @@
     "text": "Name this agent",
     "paths": [
       "surfaces.prompts.text.nameAgent.title"
+    ]
+  },
+  "Navigation": {
+    "text": "Navigation",
+    "paths": [
+      "surfaces.webMessages.shortcutsNavigation.label"
     ]
   },
   "Needs my answer or approval": {
@@ -3585,7 +3838,14 @@
   "No date": {
     "text": "No date",
     "paths": [
-      "surfaces.waiting.sheet.noCheckBack.title"
+      "surfaces.waiting.sheet.noCheckBack.title",
+      "surfaces.fadeSweep.noDate"
+    ]
+  },
+  "No faded tasks to check.": {
+    "text": "No faded tasks to check.",
+    "paths": [
+      "surfaces.fadeSweep.emptyTitle"
     ]
   },
   "No length": {
@@ -3638,6 +3898,18 @@
       "surfaces.prompts.placesScreen.emptyStates.emptySectionTasks.title"
     ]
   },
+  "No recorded history.": {
+    "text": "No recorded history.",
+    "paths": [
+      "surfaces.webMessages.noHistory.label"
+    ]
+  },
+  "No repeat": {
+    "text": "No repeat",
+    "paths": [
+      "surfaces.webMessages.noRepeat.label"
+    ]
+  },
   "No repeating tasks": {
     "text": "No repeating tasks",
     "paths": [
@@ -3660,6 +3932,12 @@
     "text": "No starred tasks",
     "paths": [
       "destinations.destinations.starred.emptyState.title"
+    ]
+  },
+  "No sync issues.": {
+    "text": "No sync issues.",
+    "paths": [
+      "surfaces.webMessages.noSyncIssues.label"
     ]
   },
   "No tasks, projects, or areas match your search.": {
@@ -3804,6 +4082,12 @@
       "settings.copy.ai_explainer.flowFooter.label"
     ]
   },
+  "On Today": {
+    "text": "On Today",
+    "paths": [
+      "surfaces.webMessages.onToday.label"
+    ]
+  },
   "On a device where you are already signed in, open Septena and go to Settings ▸ Account ▸ Approve a device sign-in. If that device has Scan Code, point its camera at this screen. Otherwise type this code there:": {
     "text": "On a device where you are already signed in, open Septena and go to Settings ▸ Account ▸ Approve a device sign-in. If that device has Scan Code, point its camera at this screen. Otherwise type this code there:",
     "paths": [
@@ -3826,6 +4110,12 @@
     "text": "On list",
     "paths": [
       "surfaces.checklistProjects.onList"
+    ]
+  },
+  "On scheduled date": {
+    "text": "On scheduled date",
+    "paths": [
+      "surfaces.webMessages.repeatOnScheduledDate.label"
     ]
   },
   "On this device": {
@@ -3904,6 +4194,12 @@
       "actions.actions.notice.openStep.title"
     ]
   },
+  "Open / edit": {
+    "text": "Open / edit",
+    "paths": [
+      "surfaces.webMessages.openOrEdit.label"
+    ]
+  },
   "Open Discuss on this task": {
     "text": "Open Discuss on this task",
     "paths": [
@@ -3926,6 +4222,12 @@
     "text": "Open Shortcuts",
     "paths": [
       "settings.pages.shortcuts.sections.actions.items.0.label"
+    ]
+  },
+  "Open Task Page": {
+    "text": "Open Task Page",
+    "paths": [
+      "surfaces.webMessages.openTaskPage.label"
     ]
   },
   "Open Today": {
@@ -4034,6 +4336,12 @@
     "text": "Pantry",
     "paths": [
       "surfaces.checklistProjects.groups.pantry"
+    ]
+  },
+  "Past date": {
+    "text": "Past date",
+    "paths": [
+      "surfaces.fadeSweep.pastDate"
     ]
   },
   "Paste": {
@@ -4196,6 +4504,15 @@
     ],
     "paths": [
       "settings.copy.aiMode.useMyClaude.label"
+    ]
+  },
+  "Press {shortcut} to add": {
+    "text": "Press {shortcut} to add",
+    "placeholders": [
+      "shortcut"
+    ],
+    "paths": [
+      "surfaces.webMessages.quickAddSubmitHint.label"
     ]
   },
   "Preview and import a Septena JSON export": {
@@ -4388,6 +4705,12 @@
       "actions.actions.app.quickFind.title"
     ]
   },
+  "Read": {
+    "text": "Read",
+    "paths": [
+      "surfaces.webMessages.read.label"
+    ]
+  },
   "Read from {source}": {
     "text": "Read from {source}",
     "placeholders": [
@@ -4457,6 +4780,12 @@
       "settings.pages.appearance.sections.appearance.items.0.parts.motion.detail"
     ]
   },
+  "Refreshes daily · pauses under Reduce Motion.": {
+    "text": "Refreshes daily · pauses under Reduce Motion.",
+    "paths": [
+      "surfaces.webMessages.slowDriftDetail.label"
+    ]
+  },
   "Refreshes daily · pauses when animations are off or Battery Saver is on.": {
     "text": "Refreshes daily · pauses when animations are off or Battery Saver is on.",
     "paths": [
@@ -4475,11 +4804,23 @@
       "surfaces.toasts.templates.ignoredReminder.format"
     ]
   },
+  "Reminder set": {
+    "text": "Reminder set",
+    "paths": [
+      "surfaces.webMessages.reminderSet.label"
+    ]
+  },
   "Reminders": {
     "text": "Reminders",
     "paths": [
       "settings.pages.connections.sections.connections.items.1.label",
       "settings.pages.reminders.title"
+    ]
+  },
+  "Reminders show as banners while Septena is open in this browser.": {
+    "text": "Reminders show as banners while Septena is open in this browser.",
+    "paths": [
+      "surfaces.webMessages.notificationsUnsupported.label"
     ]
   },
   "Reminder…": {
@@ -4518,6 +4859,12 @@
     "text": "Remove from Today",
     "paths": [
       "actions.actions.task.toggleToday.removeTitle"
+    ]
+  },
+  "Remove reference": {
+    "text": "Remove reference",
+    "paths": [
+      "surfaces.webMessages.removeReference.label"
     ]
   },
   "Removed": {
@@ -4593,10 +4940,22 @@
       "surfaces.taskAttributes.repeat.label"
     ]
   },
+  "Repeat schedule": {
+    "text": "Repeat schedule",
+    "paths": [
+      "surfaces.webMessages.repeatSchedule.label"
+    ]
+  },
   "Repeating": {
     "text": "Repeating",
     "paths": [
       "destinations.destinations.repeating.title"
+    ]
+  },
+  "Repeating task": {
+    "text": "Repeating task",
+    "paths": [
+      "surfaces.webMessages.repeatingTask.label"
     ]
   },
   "Repeat…": {
@@ -4887,6 +5246,18 @@
     "text": "Select All",
     "paths": [
       "actions.actions.task.selectAll.title"
+    ]
+  },
+  "Select multiple": {
+    "text": "Select multiple",
+    "paths": [
+      "surfaces.webMessages.selectMultiple.label"
+    ]
+  },
+  "Select range": {
+    "text": "Select range",
+    "paths": [
+      "surfaces.webMessages.selectRange.label"
     ]
   },
   "Send": {
@@ -5192,6 +5563,12 @@
       "plans.noAccount.upsells.local_share.title"
     ]
   },
+  "Show": {
+    "text": "Show",
+    "paths": [
+      "surfaces.webMessages.show.label"
+    ]
+  },
   "Show / Hide Sidebar": {
     "text": "Show / Hide Sidebar",
     "paths": [
@@ -5268,6 +5645,12 @@
     "text": "Show faded tasks in projects and areas.",
     "paths": [
       "settings.pages.general.sections.lists.items.4.detail"
+    ]
+  },
+  "Show in sidebar": {
+    "text": "Show in sidebar",
+    "paths": [
+      "surfaces.webMessages.showInSidebar.label"
     ]
   },
   "Show less": {
@@ -5423,6 +5806,12 @@
     "text": "Sign out",
     "paths": [
       "actions.actions.account.signOut.title"
+    ]
+  },
+  "Sign out and clear local browser data": {
+    "text": "Sign out and clear local browser data",
+    "paths": [
+      "surfaces.webMessages.signOutAndClear.label"
     ]
   },
   "Sign out {name}?": {
@@ -5750,6 +6139,12 @@
       "widgets.options.tag.title"
     ]
   },
+  "Tag filter": {
+    "text": "Tag filter",
+    "paths": [
+      "surfaces.webMessages.tagFilter.label"
+    ]
+  },
   "Tags": {
     "text": "Tags",
     "paths": [
@@ -5809,6 +6204,12 @@
     "text": "Task reminder",
     "paths": [
       "surfaces.webMessages.taskReminder.label"
+    ]
+  },
+  "Task title": {
+    "text": "Task title",
+    "paths": [
+      "surfaces.webMessages.taskTitle.label"
     ]
   },
   "Tasks": {
@@ -6426,6 +6827,15 @@
       "surfaces.prompts.text.conversationOther.placeholder"
     ]
   },
+  "Type “{word}” to confirm": {
+    "text": "Type “{word}” to confirm",
+    "placeholders": [
+      "word"
+    ],
+    "paths": [
+      "surfaces.webMessages.typeToConfirm.label"
+    ]
+  },
   "Uncheck": {
     "text": "Uncheck",
     "paths": [
@@ -6436,6 +6846,12 @@
     "text": "Undo",
     "paths": [
       "actions.actions.app.undo.title"
+    ]
+  },
+  "Undo / Redo": {
+    "text": "Undo / Redo",
+    "paths": [
+      "surfaces.webMessages.undoRedo.label"
     ]
   },
   "Ungrouped": {
@@ -6484,6 +6900,18 @@
     "text": "Update Schedule",
     "paths": [
       "surfaces.prompts.items.rescheduleFixedRepeat.options.updateRule.title"
+    ]
+  },
+  "Upload failed": {
+    "text": "Upload failed",
+    "paths": [
+      "surfaces.webMessages.uploadFailed.label"
+    ]
+  },
+  "Uploading…": {
+    "text": "Uploading…",
+    "paths": [
+      "surfaces.webMessages.uploading.label"
     ]
   },
   "Use Photo": {
@@ -6662,6 +7090,12 @@
       "surfaces.logbookRhythm.recentWeeks.weekLabel"
     ]
   },
+  "Weekly": {
+    "text": "Weekly",
+    "paths": [
+      "surfaces.webMessages.repeatWeekly.label"
+    ]
+  },
   "Welcome back": {
     "text": "Welcome back",
     "paths": [
@@ -6830,6 +7264,12 @@
       "surfaces.logbookRhythm.foundations.wrapUpsLabel"
     ]
   },
+  "Write a note or reply in this thread…": {
+    "text": "Write a note or reply in this thread…",
+    "paths": [
+      "surfaces.webMessages.replyPlaceholder.label"
+    ]
+  },
   "Write context, decisions, or goals for this list…": {
     "text": "Write context, decisions, or goals for this list…",
     "paths": [
@@ -6840,6 +7280,12 @@
     "text": "Year",
     "paths": [
       "surfaces.taskDetail.repeatUnits.3.title"
+    ]
+  },
+  "Yearly": {
+    "text": "Yearly",
+    "paths": [
+      "surfaces.webMessages.repeatYearly.label"
     ]
   },
   "You": {
@@ -6939,6 +7385,12 @@
     "text": "You have Plus through the web. Manage it at septena.app.",
     "paths": [
       "plans.paywall.ownedWeb"
+    ]
+  },
+  "You kept everything.": {
+    "text": "You kept everything.",
+    "paths": [
+      "surfaces.fadeSweep.keptAllTitle"
     ]
   },
   "You pay your AI provider, not us": {
@@ -7467,6 +7919,15 @@
       "surfaces.notices.items.weeklySweep.title"
     ]
   },
+  "{count} tasks remaining": {
+    "text": "{count} tasks remaining",
+    "placeholders": [
+      "count"
+    ],
+    "paths": [
+      "surfaces.fadeSweep.remainingOther"
+    ]
+  },
   "{count} tasks rolled into Today": {
     "forms": {
       "one": "1 task rolled into Today",
@@ -7501,6 +7962,15 @@
     ],
     "paths": [
       "surfaces.doing.needsYou.format"
+    ]
+  },
+  "{days} days without activity": {
+    "text": "{days} days without activity",
+    "placeholders": [
+      "days"
+    ],
+    "paths": [
+      "surfaces.fadeSweep.daysWithoutActivity"
     ]
   },
   "{name} can no longer read or change your tasks. To use it again, connect it again.": {

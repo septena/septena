@@ -301,7 +301,7 @@ export function whenDay(task: TaskRow, todayYMD: string): string | null {
 export function repeatTitle(task: TaskRow, lang: string): string {
   const unit = task.recurrenceUnit ? REPEAT_UNITS[task.recurrenceUnit] : undefined;
   return unit
-    ? `${attributeLabel("repeat", lang)}: ${unit}`
+    ? `${attributeLabel("repeat", lang)}: ${registryText(unit, lang)}`
     : registryText(ACTIONS_CATALOG.actions["task.repeat"].title, lang);
 }
 
@@ -406,7 +406,7 @@ export function TaskCheckboxControl({
     <button
       type="button"
       onClick={onToggle}
-      aria-label={isDone ? "Mark open" : "Complete task"}
+      aria-label={registryText(isDone ? "Mark as Not Done" : "Mark as Complete", lang)}
       className="flex h-[22px] w-[22px] shrink-0 items-center justify-center"
     >
       <span
@@ -440,7 +440,7 @@ export function TaskCheckboxControl({
         {/* row-mark: taskRow.box.today */}
         {todayMarkColor && !isDone && !isCancelled && !drawsDashed && (
           <Sun
-            aria-label="On Today"
+            aria-label={registryText("On Today", lang)}
             className="h-[10px] w-[10px] stroke-[2.5]"
             style={{ color: todayMarkColor, opacity: TODAY_MARK.opacity ?? 1 }}
           />
@@ -723,7 +723,7 @@ export function TaskDetailEditor({
       if (err instanceof ApiError && err.status === 402) {
         setFileUpsellId(parseApiUpsell(err.rawBody) ?? "file_elsewhere");
       } else {
-        setUploadError(err instanceof Error ? err.message : "Upload failed");
+        setUploadError(err instanceof Error ? err.message : registryText("Upload failed", props.lang));
       }
     } finally {
       setUploading(false);
@@ -751,7 +751,7 @@ export function TaskDetailEditor({
           setUploadError(err.message);
         }
       } else {
-        setUploadError(err instanceof Error ? err.message : "Download failed");
+        setUploadError(err instanceof Error ? err.message : registryText("Download failed", props.lang));
       }
     }
   };
@@ -854,7 +854,7 @@ export function TaskDetailEditor({
                   props.onSetReminder(null);
                 }}
                 className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-                title="Clear reminder"
+                title={registryText("Clear reminder", lang)}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -881,25 +881,25 @@ export function TaskDetailEditor({
                 }}
                 className="bg-transparent text-[var(--text-primary)] outline-none"
               >
-                <option value="">No repeat</option>
+                <option value="">{registryText("No repeat", lang)}</option>
                 {Object.entries(REPEAT_UNITS).map(([unit, title]) => (
                   <option key={unit} value={unit}>
-                    {title}
+                    {registryText(title, lang)}
                   </option>
                 ))}
               </select>
             </label>
 
             {task.recurrenceUnit && task.scheduled && (
-              <select aria-label="Repeat schedule" value={task.recurrenceAfterCompletion ? "completion" : "schedule"}
+              <select aria-label={registryText("Repeat schedule", lang)} value={task.recurrenceAfterCompletion ? "completion" : "schedule"}
                 onChange={(event) => props.onSetRecurrence({
                   unit: task.recurrenceUnit as "day" | "week" | "month" | "year",
                   interval: task.recurrenceInterval ?? 1,
                   afterCompletion: event.target.value === "completion",
                   paused: Boolean(task.recurrencePaused),
                 })}>
-                <option value="schedule">On scheduled date</option>
-                <option value="completion">After completion</option>
+                <option value="schedule">{registryText("On scheduled date", lang)}</option>
+                <option value="completion">{registryText("After completion", lang)}</option>
               </select>
             )}
             {task.recurrenceUnit && !task.recurrenceAfterCompletion && (
@@ -933,7 +933,7 @@ export function TaskDetailEditor({
                 className="inline-flex items-center gap-1 rounded-lg bg-[var(--bg-hover)] px-2 py-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
               >
                 {task.recurrencePaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-                {task.recurrencePaused ? registryText("Paused", lang) : "Active"}
+                {task.recurrencePaused ? registryText("Paused", lang) : registryText("Active", lang)}
               </button>
             )}
           </>
@@ -956,7 +956,7 @@ export function TaskDetailEditor({
               }}
               className="bg-transparent text-[var(--text-primary)] outline-none"
             >
-              <option value="inbox">Inbox (unfiled)</option>
+              <option value="inbox">{registryText("Inbox (top of Today)", lang)}</option>
               {areas.map((a) => (
                 <option key={a.id} value={`area:${a.id}`}>
                   {a.emoji ? `${a.emoji} ` : ""}{a.title}
@@ -1004,7 +1004,7 @@ export function TaskDetailEditor({
                 type="text"
                 value={newTagName}
                 onChange={(e) => setNewTagName(e.target.value)}
-                placeholder="+ tag"
+                placeholder={registryText("+ tag", lang)}
                 className="w-20 bg-transparent px-1 text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
               />
             </form>
@@ -1333,13 +1333,13 @@ export function TaskDetailEditor({
                 }
               }}
               className="min-w-0 flex-1 bg-transparent text-[15px] font-medium text-[var(--text-primary)] outline-none"
-              placeholder="Task title"
+              placeholder={registryText("Task title", lang)}
             />
             {!isInline && (
             <button
               type="button"
               onClick={props.onToggleStar}
-              title={task.starred ? "Unstar (⌘⌥S)" : "Star (⌘⌥S)"}
+              title={`${registryText(task.starred ? "Unstar" : "Star", lang)} (⌘⌥S)`}
               className="rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)]"
             >
               <SymbolMotion moment="star" value={Boolean(task.starred)}>
@@ -1354,7 +1354,7 @@ export function TaskDetailEditor({
               <button
                 type="button"
                 onClick={props.onOpenTaskPage}
-                title="Open Task Page (⌘⌥I)"
+                title={`${registryText("Open Task Page", lang)} (⌘⌥I)`}
                 className="rounded-md p-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
               >
                 <Maximize2 className="h-3.5 w-3.5" />
@@ -1430,7 +1430,7 @@ export function TaskDetailEditor({
                   type="button"
                   onClick={() => props.onDeleteChecklistItem(item)}
                   className="opacity-0 text-[var(--text-secondary)] hover:text-[var(--overdue-red)] group-hover:opacity-100"
-                  aria-label="Remove checklist item"
+                  aria-label={registryText("Delete Checklist Item", lang)}
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -1451,7 +1451,7 @@ export function TaskDetailEditor({
                 type="text"
                 value={newCheckItem}
                 onChange={(e) => setNewCheckItem(e.target.value)}
-                placeholder="Add checklist item…"
+                placeholder={registryText("Add Checklist Item", lang)}
                 className="min-w-0 flex-1 bg-transparent text-xs text-[var(--text-primary)] outline-none placeholder:text-[var(--text-secondary)]"
               />
             </form>
@@ -1487,7 +1487,7 @@ export function TaskDetailEditor({
                     type="button"
                     onClick={() => props.onDeleteAttachment(att)}
                     className="ml-0.5 text-[var(--text-secondary)] hover:text-[var(--overdue-red)]"
-                    aria-label={`Delete ${att.filename}`}
+                    aria-label={registryText("Delete {name}", lang, { name: att.filename })}
                   >
                     <X className="h-3 w-3" />
                   </button>
@@ -1510,7 +1510,7 @@ export function TaskDetailEditor({
                 className="inline-flex items-center gap-1 rounded-md bg-[var(--bg-hover)] px-2 py-1 text-[var(--text-secondary)] hover:text-[var(--text-primary)] disabled:opacity-40"
               >
                 <Upload className="h-3 w-3" />
-                {uploading ? "Uploading…" : "Attach file"}
+                {registryText(uploading ? "Uploading…" : "Attach file", lang)}
               </button>
             </div>
             {activeFileUpsell && (
@@ -1563,7 +1563,7 @@ export function TaskDetailEditor({
                       type="button"
                       onClick={() => props.onRemoveReference(ref)}
                       className="ml-0.5 text-[var(--text-secondary)] hover:text-[var(--overdue-red)]"
-                      aria-label="Remove reference"
+                      aria-label={registryText("Remove reference", lang)}
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -1579,7 +1579,7 @@ export function TaskDetailEditor({
                     await props.onAddReference(newRefInput);
                     setNewRefInput("");
                   } catch (err) {
-                    setRefError(err instanceof Error ? err.message : "Invalid reference");
+                    setRefError(err instanceof Error ? err.message : registryText("Couldn’t add the reference.", lang));
                   }
                 }}
                 className="inline-flex flex-1"
@@ -1620,7 +1620,7 @@ export function TaskDetailEditor({
                   }`}
                   style={convo?.assignee === "claude" ? { color: "var(--accent-check)" } : undefined}
                 >
-                  {convo?.assignee === "claude" ? "Assigned to Claude" : "Assign to Claude"}
+                  {registryText(convo?.assignee === "claude" ? "Assigned to Claude" : "Assign to Claude", lang)}
                 </button>
                 {convo?.assignee === "claude" &&
                   (convo.stoppedAt ? (
@@ -1629,7 +1629,7 @@ export function TaskDetailEditor({
                       onClick={props.onResumeAgent}
                       className="rounded-md bg-emerald-500/15 px-2 py-1 font-medium text-emerald-600 dark:text-emerald-400"
                     >
-                      Resume
+                      {registryText("Resume", lang)}
                     </button>
                   ) : (
                     <button
@@ -1637,7 +1637,7 @@ export function TaskDetailEditor({
                       onClick={props.onStopAgent}
                       className="rounded-md bg-amber-500/15 px-2 py-1 font-medium text-amber-600 dark:text-amber-400"
                     >
-                      Stop
+                      {registryText("Stop", lang)}
                     </button>
                   ))}
               </div>
@@ -1668,14 +1668,14 @@ export function TaskDetailEditor({
                     onClick={props.onAcceptReview}
                     className="rounded-md bg-emerald-600 px-2.5 py-1 font-medium text-white hover:opacity-90"
                   >
-                    Accept
+                    {registryText("Accept", lang)}
                   </button>
                   <button
                     type="button"
                     onClick={() => setSendBackOpen((v) => !v)}
                     className="rounded-md bg-[var(--bg-elevated)] px-2.5 py-1 font-medium text-[var(--text-primary)]"
                   >
-                    Send back…
+                    {registryText("Send Back…", lang)}
                   </button>
                 </div>
                 {sendBackOpen && (
@@ -1702,7 +1702,7 @@ export function TaskDetailEditor({
                       className="rounded-md bg-[var(--accent)] px-2.5 py-1 font-medium disabled:opacity-50"
                       style={{ color: "var(--accent-check)" }}
                     >
-                      Send back
+                      {registryText("Send back", lang)}
                     </button>
                   </form>
                 )}
@@ -1806,7 +1806,7 @@ export function TaskDetailEditor({
                 type="text"
                 value={replyDraft}
                 onChange={(e) => setReplyDraft(e.target.value)}
-                placeholder="Write a note or reply in this thread…"
+                placeholder={registryText("Write a note or reply in this thread…", lang)}
                 className="min-w-0 flex-1 rounded-lg border border-[var(--border-subtle)] bg-[var(--bg-elevated)] px-2.5 py-1.5 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--accent)]"
               />
               <button
@@ -1845,9 +1845,9 @@ export function TaskDetailEditor({
         return (
           <div className="space-y-2 rounded-lg border border-[var(--border-subtle)] p-2.5 text-[11px] text-[var(--text-secondary)]">
             {historyRows === null ? (
-              <span>Loading history…</span>
+              <span>{registryText("Loading history…", lang)}</span>
             ) : historyRows.length === 0 && !historyEdge ? (
-              <span>No recorded history.</span>
+              <span>{registryText("No recorded history.", lang)}</span>
             ) : (
               <>
                 {historyRows.length > 0 && (
@@ -1980,7 +1980,7 @@ export function TaskDetailEditor({
               className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             >
               <CopyPlus className="h-3.5 w-3.5" />
-              Duplicate
+              {registryText("Duplicate", lang)}
             </button>
             <button
               type="button"
@@ -1988,7 +1988,7 @@ export function TaskDetailEditor({
               className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
             >
               <Share2 className="h-3.5 w-3.5" />
-              Share
+              {registryText("Share…", lang)}
             </button>
             {!isDone && !isCancelled && props.onWaitingOn && (!editorWaitingLabel || Boolean(waitingName(task))) && (
               <button
@@ -2040,7 +2040,7 @@ export function TaskDetailEditor({
                   onClick={props.onCancelTask}
                   className="rounded-lg px-2 py-1 text-[var(--text-secondary)] hover:bg-[var(--bg-hover)] hover:text-[var(--text-primary)]"
                 >
-                  Cancel task
+                  {registryText("Cancel Task", lang)}
                 </button>
               )}
               {!isInline && (
@@ -2050,7 +2050,7 @@ export function TaskDetailEditor({
                 className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[var(--overdue-red)] hover:bg-[var(--overdue-red)]/10"
               >
                 <Trash2 className="h-3.5 w-3.5" />
-                Delete
+                {registryText("Delete", lang)}
               </button>
               )}
               {!isPageMode && props.onCollapse && (
@@ -2059,7 +2059,7 @@ export function TaskDetailEditor({
                   onClick={props.onCollapse}
                   className="rounded-lg bg-[var(--bg-hover)] px-2.5 py-1 font-medium text-[var(--text-primary)]"
                 >
-                  Done
+                  {registryText("Done", lang)}
                 </button>
               )}
             </div>
@@ -2174,7 +2174,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
             className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-pill)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)] hover:bg-[var(--bg-selected)]"
           >
             <RotateCcw className="h-3 w-3" />
-            Restore
+            {registryText("Restore", props.lang)}
           </button>
         )}
       </>
@@ -2191,7 +2191,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
               }}
               className="rounded-full bg-[var(--bg-selected)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-primary)]"
             >
-              Keep
+              {registryText("Keep", props.lang)}
             </button>
             <button
               type="button"
@@ -2201,7 +2201,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
               }}
               className="rounded-full bg-[var(--bg-pill)] px-2.5 py-0.5 text-[11px] text-[var(--text-secondary)]"
             >
-              Let go
+              {registryText("Let go", props.lang)}
             </button>
           </div>
         )}
@@ -2218,7 +2218,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
             }}
             className="rounded-full bg-[var(--bg-hover)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
           >
-            Accept
+            {registryText("Accept", props.lang)}
           </button>
         )}
       </>
@@ -2304,7 +2304,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
       <>
         {isCancelled && (
           <span className="font-mono-tabular text-[11px] text-[var(--text-secondary)]">
-            {task.dropReason === "faded" ? registryText("Let go", props.lang) : "Cancelled"}
+            {task.dropReason === "faded" ? registryText("Let go", props.lang) : registryText("Cancelled", props.lang)}
             {completedShort ? ` · ${completedShort}` : ""}
           </span>
         )}
@@ -2394,7 +2394,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
             className={`h-[12px] w-[12px] shrink-0 ${
               reminderPastDue ? "text-[var(--overdue-red)]" : "text-[var(--text-secondary)]"
             }`}
-            aria-label="Reminder set"
+            aria-label={registryText("Reminder set", props.lang)}
           />
         )}
       </>
@@ -2406,7 +2406,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
             className={`h-[12px] w-[12px] shrink-0 ${
               task.recurrencePaused ? "opacity-40" : "text-[var(--text-secondary)]"
             }`}
-            aria-label="Repeating task"
+            aria-label={registryText("Repeating task", props.lang)}
           />
         )}
       </>
@@ -2500,7 +2500,7 @@ export function TaskRowItem(props: TaskRowItemProps) {
           {hasNotes && (
             <AlignLeft
               className="ml-1.5 inline-block h-[12px] w-[12px] align-[-1px] text-[var(--text-secondary)]"
-              aria-label="Has notes"
+              aria-label={registryText("Has notes", props.lang)}
             />
           )}
           </span>
