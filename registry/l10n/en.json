@@ -919,6 +919,7 @@
   "Beta": {
     "text": "Beta",
     "paths": [
+      "settings.copy.import_sources.betaLabel.label",
       "settings.desktopTabs.beta.title",
       "settings.rootGroups.beta_root.items.0.label",
       "settings.pages.beta.title"
@@ -3497,6 +3498,18 @@
       "surfaces.support.copy.messageLabel.label"
     ]
   },
+  "Microsoft account": {
+    "text": "Microsoft account",
+    "paths": [
+      "settings.copy.import_sources.microsoftAccountHeader.label"
+    ]
+  },
+  "Microsoft sign-in is not set up in this build, so Septena cannot read Microsoft To Do yet.": {
+    "text": "Microsoft sign-in is not set up in this build, so Septena cannot read Microsoft To Do yet.",
+    "paths": [
+      "settings.copy.import_sources.microsoftNotConfigured.label"
+    ]
+  },
   "Monday": {
     "text": "Monday",
     "paths": [
@@ -5426,6 +5439,12 @@
       "actions.actions.app.septenaWindow.title"
     ]
   },
+  "Septena asks Microsoft for read-only access to your tasks, reads them once, then forgets the sign-in. Microsoft To Do stays as it is.": {
+    "text": "Septena asks Microsoft for read-only access to your tasks, reads them once, then forgets the sign-in. Microsoft To Do stays as it is.",
+    "paths": [
+      "settings.copy.import_sources.microsoftHelp.label"
+    ]
+  },
   "Septena can’t add this. Paste a web link or a mail link.": {
     "text": "Septena can’t add this. Paste a web link or a mail link.",
     "paths": [
@@ -5816,6 +5835,12 @@
     "text": "Sign in to connect an agent",
     "paths": [
       "settings.copy.claude_connector.signInHeader.label"
+    ]
+  },
+  "Sign in with Microsoft": {
+    "text": "Sign in with Microsoft",
+    "paths": [
+      "settings.copy.import_sources.microsoftSignIn.label"
     ]
   },
   "Sign in with {email}, then add {provider} in Settings.": {

@@ -245,6 +245,7 @@ function validateTokens(tokens) {
     assert(Number.isInteger(lv[k]) && lv[k] > 0, `tokens.json: motion.leave.${k} must be a positive integer`);
   }
   assert(typeof lv.liftScale === "number" && lv.liftScale > 0 && lv.liftScale < 1, "tokens.json: motion.leave.liftScale must be a number in (0, 1)");
+  assert(typeof lv.collapseOverlap === "number" && lv.collapseOverlap > 0 && lv.collapseOverlap <= 1, "tokens.json: motion.leave.collapseOverlap must be a number in (0, 1]");
   const rm = tokens.motion?.remoteMoment;
   assert(rm && typeof rm === "object", "tokens.json: missing motion.remoteMoment (docs/HAPTICS_SPEC.md §3.1)");
   for (const k of REMOTE_MOMENT_INT_KEYS) assert(Number.isInteger(rm[k]) && rm[k] > 0, `tokens.json: motion.remoteMoment.${k} must be a positive integer`);
@@ -2134,6 +2135,8 @@ function generateSwift(bundle) {
     lines.push(`    static let ${k}: Int = ${tokens.motion.leave[k]}`);
   }
   lines.push(`    static let liftScale: Double = ${Number(tokens.motion.leave.liftScale)}`);
+  lines.push("    /// The share of the exit that plays on the row before the list collapses its slot.");
+  lines.push(`    static let collapseOverlap: Double = ${Number(tokens.motion.leave.collapseOverlap)}`);
   lines.push("  }");
   lines.push("  /// Remote moments (`motion.remoteMoment`, docs/HAPTICS_SPEC.md §3.1): the corner dot pop of an agent reply and the hand-back slide into Review.");
   lines.push("  enum RemoteMomentMotion {");
@@ -3713,6 +3716,26 @@ function generateSwift(bundle) {
   lines.push("}");
   lines.push("");
 
+  lines.push("/// One concept of the open task model with its home in each standard (`registry/interop.json`, ADR 0081).");
+  lines.push("struct RegistryInteropField: Sendable, Hashable {");
+  lines.push("  let id: String");
+  lines.push("  let septena: [String]");
+  lines.push("  let jscalendar: String?");
+  lines.push("  let vtodoProperty: String?");
+  lines.push("  let todotxt: String?");
+  lines.push("  let extensionName: String?");
+  lines.push("}");
+  lines.push("");
+  lines.push("enum RegistryInterop {");
+  lines.push(`  static let jscalendarPrefix = ${swiftStr(bundle.interop.standards.jscalendar.extensionPrefix)}`);
+  lines.push(`  static let vtodoPrefix = ${swiftStr(bundle.interop.standards.vtodo.extensionPrefix)}`);
+  lines.push(`  static let ruleIds: [String] = [${bundle.interop.rules.map((r) => swiftStr(r.id)).join(", ")}]`);
+  lines.push("  static var fields: [RegistryInteropField] { [");
+  for (const f of bundle.interop.fields) lines.push(`    RegistryInteropField(id: ${swiftStr(f.id)}, septena: [${f.septena.map(swiftStr).join(", ")}], jscalendar: ${swiftOptStr(f.jscalendar)}, vtodoProperty: ${swiftOptStr(f.vtodo)}, todotxt: ${swiftOptStr(f.todotxt)}, extensionName: ${swiftOptStr(f.extension)}),`);
+  lines.push("  ] }");
+  lines.push("}");
+  lines.push("");
+
   // 9. Capabilities parity ledger
   lines.push("/// Canonical capability parity ledger (`registry/capabilities.json`, ADR 0013 / ADR 0015).");
   lines.push("enum RegistryCapabilities {");
@@ -3742,7 +3765,8 @@ function generateSwift(bundle) {
   return lines.join("\n");
 }
 
-function generateTS({ entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans }) {
+function generateTS(bundle) {
+  const { entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans } = bundle;
   const lines = [];
   lines.push("// GENERATED FILE — DO NOT EDIT BY HAND.");
   lines.push("// Sources: registry/{entities,rules,icons,tokens,capabilities,settings,destinations,actions,surfaces,plans,beta,mails}.json");
@@ -3832,6 +3856,8 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   lines.push(`export const STATS_CATALOG = ${JSON.stringify({ metrics: bundle.stats.metrics, roles: bundle.stats.roles, notes: bundle.stats.notes.map(({ when, ...n }) => n), rules: bundle.stats.rules })} as const;`);
   lines.push("/** Widgets, controls and their options (registry/widgets.json, docs/WIDGETS_V2_SPEC.md, ADR 0073). English copy; localize with registryText(). The widget view and the snapshot limits read this. */");
   lines.push(`export const REGISTRY_WIDGETS = ${JSON.stringify((({ description, version, ...rest }) => rest)(bundle.widgets))} as const;`);
+  lines.push("");
+  lines.push(`export const REGISTRY_INTEROP = ${JSON.stringify((({ description, version, ...rest }) => rest)(bundle.interop))} as const;`);
   lines.push("");
   lines.push("// Localized registry copy (ADR 0020). Keys are the English text.");
   lines.push(L10N.tsTables(BY_KEY, TRANSLATIONS));
@@ -4333,6 +4359,7 @@ function generateKotlinCore(bundle) {
     plans: bundle.plans,
     signIn: bundle.signIn,
     conformance: bundle.conformance,
+    interop: bundle.interop,
     localizations: bundle.translations,
   })) {
     const value = JSON.stringify(document);
@@ -4365,7 +4392,7 @@ function generateRustCore(bundle) {
   const { entities, rules, dests, surfaces } = bundle;
   const lines = [
     "// GENERATED FILE — DO NOT EDIT BY HAND.",
-    "// Sources: registry/entities.json, registry/rules.json, registry/destinations.json, registry/surfaces.json, registry/stats.json",
+    "// Sources: registry/entities.json, registry/rules.json, registry/destinations.json, registry/surfaces.json, registry/stats.json, registry/interop.json",
     "// Regenerate: node scripts/gen-registries.mjs",
     "#![allow(dead_code)]",
     "",
@@ -4462,6 +4489,49 @@ function generateRustCore(bundle) {
   for (const [key, value] of Object.entries(stats.rules)) lines.push(`    pub const ${rustConstName(key)}: i64 = ${value};`);
   lines.push("}");
   lines.push("");
+  const { interop } = bundle;
+  lines.push("/// The open task model (`registry/interop.json`, ADR 0081).");
+  lines.push("pub mod interop {");
+  lines.push(`    pub const JSCALENDAR_PREFIX: &str = ${rustStr(interop.standards.jscalendar.extensionPrefix)};`);
+  lines.push(`    pub const VTODO_PREFIX: &str = ${rustStr(interop.standards.vtodo.extensionPrefix)};`);
+  lines.push("");
+  lines.push("    /// One concept of a task with its home in each standard.");
+  lines.push("    pub struct Field {");
+  lines.push("        pub id: &'static str,");
+  lines.push("        pub septena: &'static [&'static str],");
+  lines.push("        pub jscalendar: Option<&'static str>,");
+  lines.push("        pub vtodo: Option<&'static str>,");
+  lines.push("        pub todotxt: Option<&'static str>,");
+  lines.push("        pub extension: Option<&'static str>,");
+  lines.push("    }");
+  lines.push("");
+  lines.push("    /// The five rules of the mapping, by ID.");
+  lines.push("    pub mod rules {");
+  for (const r of interop.rules) lines.push(`        pub const ${rustConstName(r.id)}: &str = ${rustStr(r.id)};`);
+  lines.push(...rustList("        ", "ALL", interop.rules.map((r) => r.id)));
+  lines.push("    }");
+  lines.push("");
+  const rustOpt = (v) => (v === null || v === undefined ? "None" : `Some(${rustStr(v)})`);
+  lines.push("    pub const FIELDS: &[Field] = &[");
+  for (const f of interop.fields) {
+    lines.push("        Field {");
+    lines.push(`            id: ${rustStr(f.id)},`);
+    const septena = `[${f.septena.map(rustStr).join(", ")}]`;
+    if (septena.length <= 74) lines.push(`            septena: &${septena},`);
+    else {
+      lines.push("            septena: &[");
+      for (const column of f.septena) lines.push(`                ${rustStr(column)},`);
+      lines.push("            ],");
+    }
+    lines.push(`            jscalendar: ${rustOpt(f.jscalendar)},`);
+    lines.push(`            vtodo: ${rustOpt(f.vtodo)},`);
+    lines.push(`            todotxt: ${rustOpt(f.todotxt)},`);
+    lines.push(`            extension: ${rustOpt(f.extension)},`);
+    lines.push("        },");
+  }
+  lines.push("    ];");
+  lines.push("}");
+  lines.push("");
   lines.push("/// Checklist group keys (`registry/surfaces.json` `checklistProjects.groups`).");
   lines.push("pub mod checklist_groups {");
   if (groupArray.length <= 72) lines.push(`    pub const KEYS: &[&str] = &${groupArray};`);
@@ -4502,6 +4572,7 @@ const actions = readJSON("registry/actions.json");
 const surfaces = readJSON("registry/surfaces.json");
 const plans = readJSON("registry/plans.json");
 const importSources = readJSON("registry/import-sources.json");
+const interop = readJSON("registry/interop.json");
 const signIn = readJSON("registry/sign-in.json");
 const beta = readJSON("registry/beta.json");
 const mails = readJSON("registry/mails.json");
@@ -4529,7 +4600,7 @@ checkOpensAttribute({ actions, surfaces });
 checkTaskDateBoard({ surfaces, icons, caps, actions });
 validateFirstRun(surfaces, icons, caps, settings);
 validateImportSources(importSources, caps);
-validateInterop(readJSON("registry/interop.json"), entities);
+validateInterop(interop, entities);
 validateSourcePrompts(readJSON("registry/source-prompts.json"));
 validateClients(readJSON("registry/clients.json"), caps);
 validatePlans(plans, icons, caps, importSources);
@@ -4574,7 +4645,7 @@ const conformance = Object.fromEntries(
     .map((name) => [name.replace(/\.json$/, ""), readJSON(`registry/conformance/${name}`)]),
 );
 const bundle = {
-  entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans, importSources, signIn, conformance, beta, mails, stats, widgets,
+  entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans, importSources, interop, signIn, conformance, beta, mails, stats, widgets,
   translations: { en: JSON.parse(L10N.englishFile(BY_KEY)), ...TRANSLATIONS },
 };
 /**

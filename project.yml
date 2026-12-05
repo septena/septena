@@ -293,6 +293,7 @@ targets:
           - nl
         ITSAppUsesNonExemptEncryption: false
         RevenueCatAppleAPIKey: $(REVENUECAT_APPLE_API_KEY)
+        SeptenaMicrosoftImportClientID: $(MICROSOFT_IMPORT_CLIENT_ID)
         # The floating Do (docs/DO_SPEC.md §4.2).
         NSSupportsLiveActivities: true
         # A blank launch screen: only the system background (white / black,
@@ -540,6 +541,7 @@ targets:
       path: Septask/Info-Mac.plist
       properties:
         SUFeedURL: https://septena.app/mac/appcast.xml
+        SeptenaMicrosoftImportClientID: $(MICROSOFT_IMPORT_CLIENT_ID)
         SUPublicEDKey: $(SPARKLE_PUBLIC_ED_KEY)
         SUEnableAutomaticChecks: true
         SUScheduledCheckInterval: 86400
@@ -569,6 +571,7 @@ targets:
       path: Septask/Info-MacStore.plist
       properties:
         RevenueCatAppleAPIKey: $(REVENUECAT_APPLE_API_KEY)
+        SeptenaMicrosoftImportClientID: $(MICROSOFT_IMPORT_CLIENT_ID)
     settings:
       base:
         CODE_SIGN_ENTITLEMENTS: Septask/SeptaskMacStore.entitlements
@@ -737,6 +740,7 @@ targets:
       - path: SeptenaCore/Import/Adapters/TodoistRepeatParser.swift
       - path: SeptenaCore/Import/ImportFill.swift
       - path: SeptenaCore/RemindersSyncPlan.swift
+      - path: SeptenaCore/Import/Adapters/MicrosoftToDoTime.swift
     dependencies:
       - package: SeptenaSharedCore
     configFiles:

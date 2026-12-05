@@ -76,12 +76,28 @@
     "RegistryWidgets.pushStaleAfterMinutes": {
       "reason": "Widgets v2 WV5: the widget timeline reads the stale limit.",
       "issue": "#1111"
+    },
+    "RegistryInterop.jscalendarPrefix": {
+      "reason": "The open task model is read by the shared core (septena-core interop.rs); no app reads it yet. The CalDAV server and the importers (#1343 parts of ADR 0081) read it next.",
+      "issue": "#1343"
+    },
+    "RegistryInterop.vtodoPrefix": {
+      "reason": "The open task model is read by the shared core (septena-core interop.rs); no app reads it yet. The CalDAV server and the importers (#1343 parts of ADR 0081) read it next.",
+      "issue": "#1343"
+    },
+    "RegistryInterop.ruleIds": {
+      "reason": "The open task model is read by the shared core (septena-core interop.rs); no app reads it yet. The CalDAV server and the importers (#1343 parts of ADR 0081) read it next.",
+      "issue": "#1343"
     }
   },
   "ts": {
     "PLAN_PRODUCTS": {
       "reason": "The server accepts any product under the sync prefix; the StoreKit work narrows it to these IDs.",
       "issue": "#46"
+    },
+    "REGISTRY_INTEROP": {
+      "reason": "The open task model is read by the shared core (septena-core interop.rs); no app reads it yet. The CalDAV server and the importers (#1343 parts of ADR 0081) read it next.",
+      "issue": "#1343"
     }
   },
   "kotlin": {
@@ -508,6 +524,10 @@
     "RegistryWidgets.PUSH_STALE_AFTER_MINUTES": {
       "reason": "Widgets v2 WV10: the refresh on a widget push reads the stale limit.",
       "issue": "#1115"
+    },
+    "RegistryDocuments.interopJson": {
+      "reason": "The open task model is read by the shared core (septena-core interop.rs); no app reads it yet. The CalDAV server and the importers (#1343 parts of ADR 0081) read it next.",
+      "issue": "#1343"
     }
   },
   "ships": {

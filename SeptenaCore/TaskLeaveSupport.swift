@@ -184,6 +184,10 @@ enum TaskLeaveTiming {
   static let slideDistance = CGFloat(RegistryTokens.LeaveMotion.slideDistance)
   static let liftScale = CGFloat(RegistryTokens.LeaveMotion.liftScale)
   static let batchCap = RegistryTokens.LeaveMotion.batchCap
+  /// The share of the exit that plays before the collapse begins. The rows
+  /// below start to close while the leaving row finishes, so exit and
+  /// collapse read as one move (docs/TASK_LEAVE_MOTION_SPEC.md §4.2).
+  static let collapseOverlap = RegistryTokens.LeaveMotion.collapseOverlap
 
   /// How long the row stays before its exit starts: the mark and the hold
   /// when it shows a chip, else nothing.

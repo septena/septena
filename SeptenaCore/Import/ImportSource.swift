@@ -94,6 +94,14 @@ protocol ImportSource: Sendable {
   /// Reads the whole source. Filtering (completed, trashed) is the engine's
   /// job, so an adapter returns everything it can read.
   func read(_ request: ImportReadRequest) async throws -> ImportBundle
+  /// Whether the app lets people try this adapter while the registry still
+  /// lists the source as `planned` (not tested against a real account yet).
+  /// Default false: a planned source shows as planned.
+  var opensWhilePlanned: Bool { get }
+}
+
+extension ImportSource {
+  var opensWhilePlanned: Bool { false }
 }
 
 /// Every source Septena knows about, built or not. The list, its order and
@@ -103,6 +111,7 @@ enum ImportSourceCatalog {
   static let adapters: [any ImportSource] = [
     ThingsImportSource(),
     TodoistImportSource(),
+    MicrosoftToDoImportSource(),
   ]
 
   static var all: [ImportSourceDescriptor] {
@@ -115,6 +124,12 @@ enum ImportSourceCatalog {
     RegistryImportSources.all.first { $0.id == id }.map {
       ImportSourceDescriptor($0, coverage: adapter(id: id)?.coverage ?? [])
     }
+  }
+
+  /// Whether a row opens its import screen: an available source, or a planned
+  /// one whose adapter exists and opts in.
+  static func opensFlow(_ source: ImportSourceDescriptor) -> Bool {
+    source.state == .available || (source.state == .planned && adapter(id: source.id)?.opensWhilePlanned == true)
   }
 
   static func adapter(id: String) -> (any ImportSource)? {

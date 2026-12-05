@@ -68,5 +68,7 @@
 	<string>$(SPARKLE_PUBLIC_ED_KEY)</string>
 	<key>SUScheduledCheckInterval</key>
 	<integer>86400</integer>
+	<key>SeptenaMicrosoftImportClientID</key>
+	<string>$(MICROSOFT_IMPORT_CLIENT_ID)</string>
 </dict>
 </plist>

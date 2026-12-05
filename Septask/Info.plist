@@ -58,6 +58,8 @@
 	<true/>
 	<key>RevenueCatAppleAPIKey</key>
 	<string>$(REVENUECAT_APPLE_API_KEY)</string>
+	<key>SeptenaMicrosoftImportClientID</key>
+	<string>$(MICROSOFT_IMPORT_CLIENT_ID)</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

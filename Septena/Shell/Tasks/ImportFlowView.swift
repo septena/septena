@@ -17,7 +17,7 @@ struct ImportSourcesSection: View {
   var body: some View {
     Section {
       ForEach(ImportSourceCatalog.all) { source in
-        if source.state == .available {
+        if ImportSourceCatalog.opensFlow(source) {
           NavigationLink {
             // A library on this device keeps its own screen: its items wait in
             // the Inbox instead of going through the engine.
@@ -30,7 +30,11 @@ struct ImportSourcesSection: View {
             Label {
               VStack(alignment: .leading, spacing: 2) {
                 Text(source.displayName)
-                if let detail = source.detail {
+                if source.state == .planned {
+                  Text(RegistrySettings.copy("import_sources", "betaLabel"))
+                    .font(.septenaCaption)
+                    .foregroundStyle(.secondary)
+                } else if let detail = source.detail {
                   Text(detail)
                     .font(.septenaCaption)
                     .foregroundStyle(.secondary)
@@ -103,7 +107,9 @@ struct ImportFlowView: View {
       } else if let plan {
         previewSections(plan)
       } else {
-        if descriptor?.inputKind == .account {
+        if sourceID == MicrosoftToDoImportSource.id {
+          microsoftSection
+        } else if descriptor?.inputKind == .account {
           tokenSection
         } else {
           pickSection
@@ -191,6 +197,32 @@ struct ImportFlowView: View {
       Text(copyFor("accountHeader"))
     } footer: {
       accountHelp
+    }
+  }
+
+  /// Microsoft To Do: sign in with Microsoft instead of pasting a token.
+  private var microsoftSection: some View {
+    Section {
+      if MicrosoftToDoConfig.isConfigured {
+        Button {
+          Task { await readMicrosoft() }
+        } label: {
+          Label(RegistrySettings.copy("import_sources", "microsoftSignIn"), systemImage: "person.crop.circle.badge.checkmark")
+        }
+      } else {
+        Text(RegistrySettings.copy("import_sources", "microsoftNotConfigured"))
+          .foregroundStyle(.secondary)
+      }
+      if isReading {
+        ProgressView(String(localized: "Reading \(displayName)"))
+      }
+      if let readError {
+        Text(readError).foregroundStyle(OverdueRed.color).font(.callout)
+      }
+    } header: {
+      Text(RegistrySettings.copy("import_sources", "microsoftAccountHeader"))
+    } footer: {
+      Text(RegistrySettings.copy("import_sources", "microsoftHelp"))
     }
   }
 
@@ -295,6 +327,27 @@ struct ImportFlowView: View {
       token = ""
       existing = ImportApplier.existing(context: modelContext)
       replan()
+    } catch {
+      readError = error.localizedDescription
+      bundle = nil
+      plan = nil
+    }
+  }
+
+  /// Signs in to Microsoft, reads To Do with the access token, and drops it.
+  private func readMicrosoft() async {
+    guard let adapter = ImportSourceCatalog.adapter(id: sourceID), !isReading else { return }
+    readError = nil
+    planError = nil
+    isReading = true
+    defer { isReading = false }
+    do {
+      let accessToken = try await MicrosoftToDoSignIn.accessToken()
+      bundle = try await adapter.read(ImportReadRequest(token: accessToken))
+      existing = ImportApplier.existing(context: modelContext)
+      replan()
+    } catch MicrosoftToDoSignInError.cancelled {
+      return
     } catch {
       readError = error.localizedDescription
       bundle = nil

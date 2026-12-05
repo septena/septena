@@ -10063,7 +10063,7 @@
       }
     },
     "Beta" : {
-      "comment" : "Generated from registry settings.desktopTabs.beta.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry settings.copy.import_sources.betaLabel.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Beta feedback" : {
@@ -28198,6 +28198,14 @@
         }
       }
     },
+    "Microsoft account" : {
+      "comment" : "Generated from registry settings.copy.import_sources.microsoftAccountHeader.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Microsoft sign-in is not set up in this build, so Septena cannot read Microsoft To Do yet." : {
+      "comment" : "Generated from registry settings.copy.import_sources.microsoftNotConfigured.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Minimal" : {
       "localizations" : {
         "pt-BR" : {
@@ -41893,6 +41901,10 @@
         }
       }
     },
+    "Septena asks Microsoft for read-only access to your tasks, reads them once, then forgets the sign-in. Microsoft To Do stays as it is." : {
+      "comment" : "Generated from registry settings.copy.import_sources.microsoftHelp.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Septena backup" : {
       "comment" : "Generated from registry settings.pages.data_import.sections.backup.header. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -44888,6 +44900,10 @@
           }
         }
       }
+    },
+    "Sign in with Microsoft" : {
+      "comment" : "Generated from registry settings.copy.import_sources.microsoftSignIn.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Sign in…" : {
       "comment" : "Generated from registry surfaces.notices.items.signIn.primaryTitle. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

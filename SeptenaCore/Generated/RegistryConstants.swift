@@ -641,6 +641,8 @@ enum RegistryTokens {
     static let dissolveMs: Int = 700
     static let batchCap: Int = 4
     static let liftScale: Double = 0.96
+    /// The share of the exit that plays on the row before the list collapses its slot.
+    static let collapseOverlap: Double = 0.6
   }
   /// Remote moments (`motion.remoteMoment`, docs/HAPTICS_SPEC.md §3.1): the corner dot pop of an agent reply and the hand-back slide into Review.
   enum RemoteMomentMotion {
@@ -1372,6 +1374,11 @@ enum RegistrySettings {
     "import_sources.fillIn": RegistryL10n.t("Fill in"),
     "import_sources.todoistTokenHelp": RegistryL10n.t("In Todoist, open Settings ▸ Integrations ▸ Developer and copy your API token. Septena uses it once to read your projects and tasks, then forgets it. Todoist stays as it is."),
     "import_sources.todoistTokenLink": RegistryL10n.t("Open Todoist integrations"),
+    "import_sources.betaLabel": RegistryL10n.t("Beta"),
+    "import_sources.microsoftAccountHeader": RegistryL10n.t("Microsoft account"),
+    "import_sources.microsoftSignIn": RegistryL10n.t("Sign in with Microsoft"),
+    "import_sources.microsoftHelp": RegistryL10n.t("Septena asks Microsoft for read-only access to your tasks, reads them once, then forgets the sign-in. Microsoft To Do stays as it is."),
+    "import_sources.microsoftNotConfigured": RegistryL10n.t("Microsoft sign-in is not set up in this build, so Septena cannot read Microsoft To Do yet."),
     "reminders_sync.header": RegistryL10n.t("Sync lists"),
     "reminders_sync.footer": RegistryL10n.t("Each list you turn on stays in step with a Septena project, both ways. When you delete a reminder, its task goes to the trash. Turning a list off deletes nothing."),
     "reminders_sync.project": RegistryL10n.t("Project"),
@@ -3632,6 +3639,42 @@ enum RegistryImportSources {
     RegistryImportSource(id: "omnifocus", name: "OmniFocus", status: "planned", input: "file", issue: 102, detail: nil),
     RegistryImportSource(id: "superlist", name: "Superlist", status: "planned", input: "file", issue: 101, detail: nil),
     RegistryImportSource(id: "anydo", name: "Any.do", status: "assisted", input: "file", issue: 102, detail: nil),
+  ] }
+}
+
+/// One concept of the open task model with its home in each standard (`registry/interop.json`, ADR 0081).
+struct RegistryInteropField: Sendable, Hashable {
+  let id: String
+  let septena: [String]
+  let jscalendar: String?
+  let vtodoProperty: String?
+  let todotxt: String?
+  let extensionName: String?
+}
+
+enum RegistryInterop {
+  static let jscalendarPrefix = "septena:"
+  static let vtodoPrefix = "X-SEPTENA-"
+  static let ruleIds: [String] = ["keep-unknown", "extensions", "lists-are-collections", "recurrence-kept", "delete-is-trash"]
+  static var fields: [RegistryInteropField] { [
+    RegistryInteropField(id: "identity", septena: ["id"], jscalendar: "uid", vtodoProperty: "UID", todotxt: "id:", extensionName: nil),
+    RegistryInteropField(id: "title", septena: ["title"], jscalendar: "title", vtodoProperty: "SUMMARY", todotxt: "line text", extensionName: nil),
+    RegistryInteropField(id: "notes", septena: ["notes"], jscalendar: "description", vtodoProperty: "DESCRIPTION", todotxt: nil, extensionName: nil),
+    RegistryInteropField(id: "status", septena: ["status"], jscalendar: "progress", vtodoProperty: "STATUS", todotxt: "x", extensionName: nil),
+    RegistryInteropField(id: "completed", septena: ["completedAt"], jscalendar: "progressUpdated", vtodoProperty: "COMPLETED", todotxt: "completion date", extensionName: nil),
+    RegistryInteropField(id: "start", septena: ["scheduled", "startTime", "timeZone"], jscalendar: "start", vtodoProperty: "DTSTART", todotxt: "t:", extensionName: nil),
+    RegistryInteropField(id: "deadline", septena: ["deadline"], jscalendar: "due", vtodoProperty: "DUE", todotxt: "due:", extensionName: nil),
+    RegistryInteropField(id: "duration", septena: ["durationMinutes"], jscalendar: "estimatedDuration", vtodoProperty: "DURATION", todotxt: nil, extensionName: "duration"),
+    RegistryInteropField(id: "tags", septena: ["tags"], jscalendar: "keywords", vtodoProperty: "CATEGORIES", todotxt: "@context", extensionName: nil),
+    RegistryInteropField(id: "starred", septena: ["starred"], jscalendar: "priority", vtodoProperty: "PRIORITY", todotxt: "(A)", extensionName: nil),
+    RegistryInteropField(id: "list", septena: ["project", "area"], jscalendar: nil, vtodoProperty: nil, todotxt: "+project", extensionName: "list"),
+    RegistryInteropField(id: "heading", septena: ["heading"], jscalendar: nil, vtodoProperty: nil, todotxt: nil, extensionName: "heading"),
+    RegistryInteropField(id: "order", septena: ["position"], jscalendar: nil, vtodoProperty: "X-APPLE-SORT-ORDER", todotxt: nil, extensionName: "position"),
+    RegistryInteropField(id: "repeat", septena: ["recurrenceUnit", "recurrenceInterval", "recurrenceWeekdays", "recurrenceMonthDay", "recurrenceOrdinalWeekday", "recurrenceAfterCompletion", "recurrenceAnchorDate"], jscalendar: "recurrenceRules", vtodoProperty: "RRULE", todotxt: "rec:", extensionName: "repeat"),
+    RegistryInteropField(id: "reminder", septena: ["reminderAt"], jscalendar: "alerts", vtodoProperty: "VALARM", todotxt: nil, extensionName: nil),
+    RegistryInteropField(id: "checklist", septena: ["checklistItem.title", "checklistItem.checked", "checklistItem.position"], jscalendar: nil, vtodoProperty: nil, todotxt: nil, extensionName: "checklist"),
+    RegistryInteropField(id: "waiting", septena: ["waitingOn", "waitingSince"], jscalendar: nil, vtodoProperty: nil, todotxt: nil, extensionName: "waiting-on"),
+    RegistryInteropField(id: "created", septena: ["createdAt", "touchedAt"], jscalendar: "created", vtodoProperty: "CREATED", todotxt: "creation date", extensionName: nil),
   ] }
 }
 

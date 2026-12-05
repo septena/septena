@@ -1,5 +1,5 @@
 // GENERATED FILE — DO NOT EDIT BY HAND.
-// Sources: registry/entities.json, registry/rules.json, registry/destinations.json, registry/surfaces.json, registry/stats.json
+// Sources: registry/entities.json, registry/rules.json, registry/destinations.json, registry/surfaces.json, registry/stats.json, registry/interop.json
 // Regenerate: node scripts/gen-registries.mjs
 #![allow(dead_code)]
 
@@ -359,6 +359,193 @@ pub mod stats {
     pub const RECENT_SWEEP_WEEKS: i64 = 4;
     pub const RETURN_AFTER_QUIET_DAYS: i64 = 7;
     pub const QUIET_WEEK_MAX: i64 = 1;
+}
+
+/// The open task model (`registry/interop.json`, ADR 0081).
+pub mod interop {
+    pub const JSCALENDAR_PREFIX: &str = "septena:";
+    pub const VTODO_PREFIX: &str = "X-SEPTENA-";
+
+    /// One concept of a task with its home in each standard.
+    pub struct Field {
+        pub id: &'static str,
+        pub septena: &'static [&'static str],
+        pub jscalendar: Option<&'static str>,
+        pub vtodo: Option<&'static str>,
+        pub todotxt: Option<&'static str>,
+        pub extension: Option<&'static str>,
+    }
+
+    /// The five rules of the mapping, by ID.
+    pub mod rules {
+        pub const KEEP_UNKNOWN: &str = "keep-unknown";
+        pub const EXTENSIONS: &str = "extensions";
+        pub const LISTS_ARE_COLLECTIONS: &str = "lists-are-collections";
+        pub const RECURRENCE_KEPT: &str = "recurrence-kept";
+        pub const DELETE_IS_TRASH: &str = "delete-is-trash";
+        pub const ALL: &[&str] = &[
+            "keep-unknown",
+            "extensions",
+            "lists-are-collections",
+            "recurrence-kept",
+            "delete-is-trash",
+        ];
+    }
+
+    pub const FIELDS: &[Field] = &[
+        Field {
+            id: "identity",
+            septena: &["id"],
+            jscalendar: Some("uid"),
+            vtodo: Some("UID"),
+            todotxt: Some("id:"),
+            extension: None,
+        },
+        Field {
+            id: "title",
+            septena: &["title"],
+            jscalendar: Some("title"),
+            vtodo: Some("SUMMARY"),
+            todotxt: Some("line text"),
+            extension: None,
+        },
+        Field {
+            id: "notes",
+            septena: &["notes"],
+            jscalendar: Some("description"),
+            vtodo: Some("DESCRIPTION"),
+            todotxt: None,
+            extension: None,
+        },
+        Field {
+            id: "status",
+            septena: &["status"],
+            jscalendar: Some("progress"),
+            vtodo: Some("STATUS"),
+            todotxt: Some("x"),
+            extension: None,
+        },
+        Field {
+            id: "completed",
+            septena: &["completedAt"],
+            jscalendar: Some("progressUpdated"),
+            vtodo: Some("COMPLETED"),
+            todotxt: Some("completion date"),
+            extension: None,
+        },
+        Field {
+            id: "start",
+            septena: &["scheduled", "startTime", "timeZone"],
+            jscalendar: Some("start"),
+            vtodo: Some("DTSTART"),
+            todotxt: Some("t:"),
+            extension: None,
+        },
+        Field {
+            id: "deadline",
+            septena: &["deadline"],
+            jscalendar: Some("due"),
+            vtodo: Some("DUE"),
+            todotxt: Some("due:"),
+            extension: None,
+        },
+        Field {
+            id: "duration",
+            septena: &["durationMinutes"],
+            jscalendar: Some("estimatedDuration"),
+            vtodo: Some("DURATION"),
+            todotxt: None,
+            extension: Some("duration"),
+        },
+        Field {
+            id: "tags",
+            septena: &["tags"],
+            jscalendar: Some("keywords"),
+            vtodo: Some("CATEGORIES"),
+            todotxt: Some("@context"),
+            extension: None,
+        },
+        Field {
+            id: "starred",
+            septena: &["starred"],
+            jscalendar: Some("priority"),
+            vtodo: Some("PRIORITY"),
+            todotxt: Some("(A)"),
+            extension: None,
+        },
+        Field {
+            id: "list",
+            septena: &["project", "area"],
+            jscalendar: None,
+            vtodo: None,
+            todotxt: Some("+project"),
+            extension: Some("list"),
+        },
+        Field {
+            id: "heading",
+            septena: &["heading"],
+            jscalendar: None,
+            vtodo: None,
+            todotxt: None,
+            extension: Some("heading"),
+        },
+        Field {
+            id: "order",
+            septena: &["position"],
+            jscalendar: None,
+            vtodo: Some("X-APPLE-SORT-ORDER"),
+            todotxt: None,
+            extension: Some("position"),
+        },
+        Field {
+            id: "repeat",
+            septena: &[
+                "recurrenceUnit",
+                "recurrenceInterval",
+                "recurrenceWeekdays",
+                "recurrenceMonthDay",
+                "recurrenceOrdinalWeekday",
+                "recurrenceAfterCompletion",
+                "recurrenceAnchorDate",
+            ],
+            jscalendar: Some("recurrenceRules"),
+            vtodo: Some("RRULE"),
+            todotxt: Some("rec:"),
+            extension: Some("repeat"),
+        },
+        Field {
+            id: "reminder",
+            septena: &["reminderAt"],
+            jscalendar: Some("alerts"),
+            vtodo: Some("VALARM"),
+            todotxt: None,
+            extension: None,
+        },
+        Field {
+            id: "checklist",
+            septena: &["checklistItem.title", "checklistItem.checked", "checklistItem.position"],
+            jscalendar: None,
+            vtodo: None,
+            todotxt: None,
+            extension: Some("checklist"),
+        },
+        Field {
+            id: "waiting",
+            septena: &["waitingOn", "waitingSince"],
+            jscalendar: None,
+            vtodo: None,
+            todotxt: None,
+            extension: Some("waiting-on"),
+        },
+        Field {
+            id: "created",
+            septena: &["createdAt", "touchedAt"],
+            jscalendar: Some("created"),
+            vtodo: Some("CREATED"),
+            todotxt: Some("creation date"),
+            extension: None,
+        },
+    ];
 }
 
 /// Checklist group keys (`registry/surfaces.json` `checklistProjects.groups`).

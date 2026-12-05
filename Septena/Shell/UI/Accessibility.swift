@@ -236,8 +236,11 @@ final class SettleStore {
 // (docs/TASK_LEAVE_MOTION_SPEC.md): mark, hold, exit. A leaving row stays in
 // the list's rows (pinned at its slot by `RemoteTaskSync.preservingSettling`)
 // while it has an entry here; the row draws the destination chip from the
-// entry, and its removal transition (`TaskListRowExit`) reads the entry's
-// exit. The store owns the timing and the Reduce Motion rule (spec §5.6),
+// entry. The exit plays IN PLACE on the pinned row (`leaving`, drawn by
+// `TaskLeaveExitInPlace`), and only then does the row leave the rows, so the
+// system list (ADR 0083) runs nothing but the collapse. A list's own removal
+// animation never replaces the cause's exit, the same order as the Mac
+// (`KitCardRowView.playLeaveExit`, then `.slideUp`). The store owns the timing and the Reduce Motion rule (spec §5.6),
 // which is why it animates directly instead of through `a11yAnimate`: under
 // Reduce Motion the chip still shows and holds, and the row still FADES over
 // `leave.exitMs` before it is removed without an animated collapse. A fade is
@@ -253,6 +256,8 @@ final class LeaveStore {
     /// The row fades in place: the faded dissolve, and every exit under
     /// Reduce Motion.
     var fading = false
+    /// The slide, lift or delete exit is playing on the pinned row.
+    var leaving = false
     /// The exit ran and the row is gone from the rows; the entry stays until
     /// the removal transition ends so the transition keeps its shape.
     var exited = false
@@ -302,9 +307,19 @@ final class LeaveStore {
         guard !Task.isCancelled else { return }
       }
       let duration = TaskLeaveTiming.exitDuration(exit)
+      if !reduce && exit != .dissolve && exit != .settle {
+        // The exit on the row itself: ease-in, so the row accelerates away.
+        withAnimation(.easeIn(duration: duration)) {
+          self.entries[id]?.leaving = true
+        }
+        // The collapse starts while the row is still on its way out, so the
+        // rows below close the gap in one continuous move, not a second beat.
+        try? await Task.sleep(for: .seconds(duration * TaskLeaveTiming.collapseOverlap))
+        guard !Task.isCancelled else { return }
+      }
       // Reduce Motion: the row already faded; it goes without an animated
       // collapse (spec §5.6).
-      withAnimation(reduce ? nil : .easeIn(duration: duration)) {
+      withAnimation(reduce ? nil : .smooth(duration: duration)) {
         self.entries[id]?.exited = true
         remove()
       }
