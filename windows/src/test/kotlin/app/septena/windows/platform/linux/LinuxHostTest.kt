@@ -6,12 +6,19 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.Test
+import java.nio.file.FileSystems
 import java.nio.file.Files
 import java.nio.file.attribute.PosixFilePermissions
 import java.util.Base64
 
 class XdgDesktopPathsTest {
+    /** XDG paths and 0700 modes are Linux facts: skip on a file system without POSIX paths (the Windows CI job). */
+    @Before fun posixOnly() {
+        assumeTrue(FileSystems.getDefault().supportedFileAttributeViews().contains("posix"))
+    }
+
     @Test fun xdgOverridesWin() {
         val paths = XdgDesktopPaths(mapOf("XDG_DATA_HOME" to "/data", "XDG_CACHE_HOME" to "/cache", "XDG_CONFIG_HOME" to "/conf", "XDG_STATE_HOME" to "/state"), "/home/u")
         assertEquals("/data/septena", paths.dataRoot.toString())
