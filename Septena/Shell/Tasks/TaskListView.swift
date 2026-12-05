@@ -386,6 +386,17 @@ struct TaskListView: View {
     return selection.lazy.filter { !Self.isNonTaskRow($0) }.prefix(2).count > 1
   }
 
+  /// PROTOTYPE (native-list swipe): project pages on iPhone and iPad render
+  /// in a system `List` with system swipe actions (right = Select, left =
+  /// Delete). Every other list keeps the ScrollView stack, so the two can be
+  /// compared side by side. Branch-only; not for main.
+  private var usesNativeListPrototype: Bool {
+    #if os(iOS)
+    if case .project = filter { return true }
+    #endif
+    return false
+  }
+
   private var allowsTouchMultiSelect: Bool {
     #if os(iOS)
     !showingRecentlyDeleted && expandedEditId == nil
@@ -1823,7 +1834,8 @@ struct TaskListView: View {
       scrollToID: scrollToTargetID,
       canvasFill: listCanvasFill,
       iPadTabBarInsetOwnPadding: iPadTabBarInsetOwnPadding,
-      wideContentGutter: TaskCardMetrics.margin
+      wideContentGutter: TaskCardMetrics.margin,
+      nativeList: usesNativeListPrototype
     ) {
       taskListHeader
       taskListRows
@@ -5825,6 +5837,14 @@ struct TaskListView: View {
         ))
         .zIndex(isExpanded ? 1 : 0)
         .inlineEditDimmed(isInlineEditing && !isExpanded, onDismiss: collapseEdit)
+        .modifier(NativeRowSwipe(
+          enabled: usesNativeListPrototype && !isExpanded && !showingRecentlyDeleted,
+          isSelected: touchSelectionActive && selection.contains(task.id),
+          onSelect: {
+            if touchSelectionActive { toggleTouchSelection(task.id) }
+            else { beginTouchSelection(task.id) }
+          },
+          onDelete: { applyDelete(task.id) }))
         .modifier(TodaySettleInRow(index: settleInOrder[task.id] ?? TodaySettleIn.maxRows,
                                    phase: settleInPhase)))
         .transition(rowTransition(task, position))
@@ -6873,4 +6893,38 @@ private final class PreHydrationReads {
 @MainActor
 enum TodaySettleInLaunch {
   static var pending = true
+}
+
+/// PROTOTYPE (native-list swipe): the system swipe actions on a task row.
+/// Inert outside a `List`; attached only when the list is the native one.
+private struct NativeRowSwipe: ViewModifier {
+  let enabled: Bool
+  let isSelected: Bool
+  let onSelect: () -> Void
+  let onDelete: () -> Void
+
+  func body(content: Content) -> some View {
+    #if os(iOS)
+    if enabled {
+      content
+        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+          Button(action: onSelect) {
+            Label(isSelected ? "Deselect" : RegistryActions.title(.taskSelect),
+                  systemImage: isSelected ? "minus.circle" : "checkmark.circle")
+          }
+          .tint(.accentColor)
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+          Button(role: .destructive, action: onDelete) {
+            Label(RegistryActions.title(.taskDelete), systemImage: "trash")
+          }
+          .tint(Theme.overdueRed)
+        }
+    } else {
+      content
+    }
+    #else
+    content
+    #endif
+  }
 }

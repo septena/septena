@@ -385,6 +385,11 @@ struct SelectableScrollList<Content: View>: View {
   var iPadTabBarInsetOwnPadding: CGFloat? = nil
   /// When rows carry an outer card margin, pass it so wide-pane insets include it.
   var wideContentGutter: CGFloat = 0
+  /// PROTOTYPE (native-list swipe): on iOS, host the rows in a system `List`
+  /// (UICollectionView) instead of the ScrollView stack, so rows can carry
+  /// the system `.swipeActions`. Rows keep their own card chrome: the list
+  /// draws no insets, separators or row backgrounds.
+  var nativeList: Bool = false
   @ViewBuilder var content: () -> Content
 
   @FocusState private var focused: Bool
@@ -413,6 +418,7 @@ struct SelectableScrollList<Content: View>: View {
     canvasFill: Color = Theme.paperBackground,
     iPadTabBarInsetOwnPadding: CGFloat? = nil,
     wideContentGutter: CGFloat = 0,
+    nativeList: Bool = false,
     @ViewBuilder content: @escaping () -> Content
   ) {
     self._selection = selection
@@ -429,6 +435,7 @@ struct SelectableScrollList<Content: View>: View {
     self.canvasFill = canvasFill
     self.iPadTabBarInsetOwnPadding = iPadTabBarInsetOwnPadding
     self.wideContentGutter = wideContentGutter
+    self.nativeList = nativeList
     self.content = content
     self._useLazyStack = State(
       initialValue: orderedIDs.count >= SelectableScrollListMetrics.lazyEnterThreshold
@@ -457,23 +464,50 @@ struct SelectableScrollList<Content: View>: View {
     }
   }
 
+  @ViewBuilder
+  private var scroller: some View {
+    #if os(iOS)
+    if nativeList {
+      List {
+        Group { content() }
+          .listRowInsets(EdgeInsets())
+          .listRowSeparator(.hidden)
+          .listSectionSeparator(.hidden)
+          .listRowBackground(Color.clear)
+      }
+      .listStyle(.plain)
+      .listRowSpacing(0)
+      .scrollContentBackground(.hidden)
+      .environment(\.defaultMinListRowHeight, 0)
+    } else {
+      stackScroller
+    }
+    #else
+    stackScroller
+    #endif
+  }
+
+  private var stackScroller: some View {
+    ScrollView {
+      scrollStack
+      #if os(iOS)
+      .frame(maxWidth: .infinity,
+             minHeight: inputActive && viewportHeight > 0 ? viewportHeight : nil,
+             alignment: .topLeading)
+      .background {
+        Color.clear
+          .contentShape(Rectangle())
+          .onTapGesture { onClear() }
+      }
+      #else
+      .frame(maxWidth: .infinity, alignment: .leading)
+      #endif
+    }
+  }
+
   var body: some View {
     ScrollViewReader { proxy in
-      ScrollView {
-        scrollStack
-        #if os(iOS)
-        .frame(maxWidth: .infinity,
-               minHeight: inputActive && viewportHeight > 0 ? viewportHeight : nil,
-               alignment: .topLeading)
-        .background {
-          Color.clear
-            .contentShape(Rectangle())
-            .onTapGesture { onClear() }
-        }
-        #else
-        .frame(maxWidth: .infinity, alignment: .leading)
-        #endif
-      }
+      scroller
       #if os(iOS)
       .septenaTabScrollInsets(
         top: max(0, PageChromeMetrics.iPadBarHeight - (iPadTabBarInsetOwnPadding ?? 0)),
