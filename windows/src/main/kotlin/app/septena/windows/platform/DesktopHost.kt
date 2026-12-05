@@ -81,10 +81,13 @@ data class DesktopHost(
     val system: SystemBridge,
 ) {
     companion object {
-        fun current(): DesktopHost = if (System.getProperty("os.name").startsWith("Windows", ignoreCase = true)) {
-            app.septena.windows.platform.windows.WindowsDesktopHost.create()
-        } else {
-            FallbackDesktopHost.create()
+        fun current(): DesktopHost {
+            val os = System.getProperty("os.name")
+            return when {
+                os.startsWith("Windows", ignoreCase = true) -> app.septena.windows.platform.windows.WindowsDesktopHost.create()
+                os.startsWith("Linux", ignoreCase = true) -> app.septena.windows.platform.linux.LinuxDesktopHost.create()
+                else -> FallbackDesktopHost.create()
+            }
         }
     }
 }
