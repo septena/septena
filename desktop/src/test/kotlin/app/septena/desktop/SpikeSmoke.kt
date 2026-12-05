@@ -342,8 +342,8 @@ private fun checkTaskPageConformance() {
     }
     check(desktopTaskPageBlocks().first().kind == "header") { "The header is not the first block" }
 
-    val source = Path.of("src/main/kotlin/app/septena/windows/DesktopTaskEditor.kt")
-    check(Files.exists(source)) { "Run the smoke test from windows/: $source not found" }
+    val source = Path.of("src/main/kotlin/app/septena/desktop/DesktopTaskEditor.kt")
+    check(Files.exists(source)) { "Run the smoke test from desktop/: $source not found" }
     val text = Files.readString(source)
     val kindBranches = Regex("""TaskPageBlockKinds\.([A-Z_]+) ->""").findAll(text).map { it.groupValues[1].lowercase() }.toSet()
     check(kindBranches == DESKTOP_TASK_PAGE_KINDS) { "Editor block branches $kindBranches differ from DESKTOP_TASK_PAGE_KINDS" }
