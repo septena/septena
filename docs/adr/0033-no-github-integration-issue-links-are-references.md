@@ -1,6 +1,6 @@
 # 0033. Drop the GitHub integration; issue links are references
 
-- Status: accepted (2026-11-24)
+- Status: accepted (2026-11-24); the ban on an integration is lifted by [ADR 0082](0082-connectors-are-allowed.md), issue links stay references
 - Date: 2026-11-24
 - Deciders: mz
 - Supersedes: [ADR 0032](0032-github-issues-are-followed-not-mirrored.md)

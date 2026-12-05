@@ -21,7 +21,7 @@ Each phase ships on its own. Later phases read the registry of phase 1.
 | OS3 | CalDAV task server on the backend (replaces the IC2 scope, #255) | #255 |
 | OS4 | Importers: `.ics` / VTODO files, Tasks.org backup, todo.txt (ADR 0021 adapters, bundle v2) | #1345 |
 | OS5 | Open MCP profile for task apps, and Septena's conformance | #1346 |
-| OS6 | CalDAV client: two-way sync with a server the user already runs (Nextcloud, Radicale, Fastmail) | #1347, `needs-decision` (ADR 0038 question) |
+| OS6 | CalDAV client: two-way sync with a server the user already runs (Nextcloud, Radicale, Fastmail) | #1347 (allowed by ADR 0082) |
 
 ## 3. OS1: the interop registry
 
@@ -125,9 +125,10 @@ lists). Each one is a row in `registry/import-sources.json`:
 
 ## 7. OS5: the open MCP profile
 
-- **Repository:** a new public repo with the profile, its JSON Schema and
-  conformance vectors, under an open license (CC BY 4.0 for the text, MIT for
-  the vectors and runner) *(default)*. Name to pick before publishing.
+- **Repository:** `septena/tasks-mcp-profile`, a new public repo in the
+  `septena` GitHub org (mz, 2026-12-05), under an open license (CC BY 4.0
+  for the text, MIT for the vectors and runner) *(default)*. The tool names
+  carry no Septena branding, so other apps can adopt them.
 - **Content:** derived from `docs/agent-spec/spec.src.md` with the
   Septena-specific parts removed:
   - core tools: `tasks_search`, `tasks_get`, `tasks_create`, `tasks_update`,
@@ -141,9 +142,8 @@ lists). Each one is a row in `registry/import-sources.json`:
   apps (Tasks.org, Vikunja, Super Productivity) and their MCP servers, after
   the first version is published.
 
-## 8. Open questions
+## 8. Decided
 
-1. OS6 CalDAV client: is a user's own Nextcloud a "source" under ADR 0038?
-   Default: no, it is a store like Septena's own; build after OS3.
-2. Name of the MCP profile repository and whether it lives in the `septena`
-   GitHub org or a neutral one. Default: a neutral org.
+1. OS6 CalDAV client: allowed. ADR 0082 supersedes ADR 0038 (mz,
+   2026-12-05: "connectors are fine"). Build after OS3.
+2. The MCP profile lives in the `septena` GitHub org (mz, 2026-12-05).

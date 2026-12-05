@@ -1,6 +1,6 @@
 # 0038. Agents are the integrations; Septena connects to no source
 
-- Status: accepted (2026-11-25)
+- Status: superseded by [ADR 0082](0082-connectors-are-allowed.md) (2026-12-05)
 - Date: 2026-11-25
 - Deciders: mz
 - Extends: [ADR 0033](0033-no-github-integration-issue-links-are-references.md)

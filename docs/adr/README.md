@@ -37,12 +37,12 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0029](0029-one-task-page-two-depths.md) | One task page with two depths; one picker per attribute | accepted |
 | [0031](0031-references-are-keyed-pointers.md) | A task reference is a keyed pointer, separate from a link | accepted |
 | [0032](0032-github-issues-are-followed-not-mirrored.md) | Follow GitHub issues, do not mirror them | superseded by 0033 |
-| [0033](0033-no-github-integration-issue-links-are-references.md) | Drop the GitHub integration; issue links are references | accepted |
+| [0033](0033-no-github-integration-issue-links-are-references.md) | Drop the GitHub integration; issue links are references | accepted, integration ban lifted by 0082 |
 | [0034](0034-companion-devices-get-a-limited-session.md) | Give companion devices a limited session and a small verb set | accepted |
 | [0035](0035-companion-voice-is-push-to-talk-and-confirmed.md) | Make companion voice push-to-talk, unstored and confirmed | accepted |
 | [0036](0036-plan-ladder-one-agent-then-three.md) | Four plan levels: an account adds the server, Plus adds more than one (amends 0010, 0023) | accepted, presentation amended by 0037; agent rows, Logbook rule and trial superseded by 0075 |
 | [0037](0037-show-free-plus-and-planned-pro.md) | Show three plans: Free, Plus and a planned Pro (amends 0036) | accepted |
-| [0038](0038-agents-are-the-integrations.md) | Agents are the integrations; Septena connects to no source (extends 0033, amends 0003) | accepted |
+| [0038](0038-agents-are-the-integrations.md) | Agents are the integrations; Septena connects to no source (extends 0033, amends 0003) | superseded by 0082 |
 | [0039](0039-unanswered-proposals-expire.md) | An unanswered agent proposal expires to the Faded pile | accepted |
 | [0040](0040-sessions-survive-lost-replies-and-end-on-reuse.md) | Sessions survive lost replies and end on reuse | accepted |
 | [0041](0041-do-is-one-task-now-on-every-screen.md) | Do is one task now, and every screen shows it (extends 0034) | accepted |
@@ -85,6 +85,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0079](0079-welcome-first-the-beta-checklist-is-not-a-project.md) | Welcome first; the beta checklist is not a project (amends 0064, 0078) | accepted |
 | [0080](0080-guests-follow-a-shared-project-without-an-account.md) | Guests follow a shared project without an account (amends 0047) | accepted, build after launch |
 | [0081](0081-open-standards-first.md) | Open standards first: Septena works with the apps people already use (amends 0021) | accepted, work filed as issues |
+| [0082](0082-connectors-are-allowed.md) | Connectors are allowed; agents stay one way in (supersedes 0038, amends 0033, 0003) | accepted |
 
 ## Template
 

@@ -1,5 +1,7 @@
 # Linked projects — spec
 
+> **2026-12-05:** ADR 0082 supersedes ADR 0038. Connectors and capture feeds are allowed again; the rows marked "Dropped (ADR 0038)" below can be picked up as new issues.
+
 **Status:** not started; rewrite for Starlings only before any work (#12).
 **GitHub is out of this spec** since 2026-11-24 (ADR 0033): Septena does not connect to GitHub, and an issue link is a reference ([TASK_REFERENCES_SPEC.md](TASK_REFERENCES_SPEC.md) §6.6). Read every GitHub rule below as historical. **Linear is not planned** (mz, 2026-11-24). **Capture feeds and every provider except Starlings are dropped** (2026-11-25, [ADR 0038](adr/0038-agents-are-the-integrations.md)): an agent reads the source and proposes tasks. The spec still holds for Starlings, which now also builds the shared parts of L0 and L1.
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md),

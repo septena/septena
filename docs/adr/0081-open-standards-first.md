@@ -11,8 +11,8 @@
   [ADR 0050](0050-septena-publishes-its-agent-contract.md),
   [TASK_TIMES_AND_ICAL_SPEC.md](../TASK_TIMES_AND_ICAL_SPEC.md) (re-scopes
   IC2, #255), [DATA_EXPORT_SPEC.md](../DATA_EXPORT_SPEC.md) (#130)
-- Keeps: [ADR 0038](0038-agents-are-the-integrations.md). A standard protocol
-  that other apps connect to is not a source connector.
+- See: [ADR 0082](0082-connectors-are-allowed.md) (connectors are allowed;
+  supersedes ADR 0038).
 
 ## Context
 
@@ -76,7 +76,8 @@ helps calendar apps and does nothing for task apps.
    and shapes (search, get, create, update, complete, list lists) with
    JSCalendar tasks, plus the parts Septena has that others do not: source
    references for safe repeats, and the claim, release and review loop for
-   agents. It is published under an open license in its own repository, with
+   agents. It is published under an open license in its own repository in the `septena`
+   GitHub org, with
    no Septena branding in the tool names. Septena's MCP server conforms first
    and keeps its richer tools next to the profile. Other task apps are invited
    to adopt it.
@@ -104,9 +105,8 @@ helps calendar apps and does nothing for task apps.
   is created and revoked in Settings, one per device.
 - The MCP profile is outward-facing. If no other app adopts it, it costs one
   spec and a set of aliases on our server.
-- ADR 0038 holds: Septena still connects to no source. A CalDAV client of a
-  third-party server (two-way sync with a user's own Nextcloud) is a separate
-  question, filed as an issue with `needs-decision`.
+- A CalDAV client of a third-party server (two-way sync with a user's own
+  Nextcloud) is allowed under ADR 0082 and filed as OS6 (#1347).
 
 ## Links
 
