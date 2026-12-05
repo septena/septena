@@ -1,3 +1,5 @@
+import org.jetbrains.compose.desktop.application.dsl.TargetFormat
+
 plugins {
     alias(libs.plugins.kotlin.jvm)
     alias(libs.plugins.kotlin.compose)
@@ -41,12 +43,90 @@ tasks.register<JavaExec>("smokeTest") {
 // (docs/VERSIONING.md), read at build time. The release cut changes it, never this build.
 val septenaVersion = file("../VERSION").readText().trim()
 
+// Deb and RPM need a numeric version; the repo VERSION may carry a suffix (docs/VERSIONING.md).
+val packageNumericVersion = Regex("""^\d+(\.\d+){0,2}""").find(septenaVersion)?.value
+    ?: error("VERSION '$septenaVersion' does not start with a numeric version")
+
+// Linux packaging facts, shared by Compose's nativeDistributions and the jpackage tasks below.
+val linuxPackageName = "septena"
+val linuxDescription = "Septena, the task app"
+val linuxMenuGroup = "Office"
+val linuxAppCategory = "Office"
+// Name only: the repo has a no-email-address rule, and dpkg accepts a Maintainer without an address.
+val linuxMaintainer = "Septena"
+val linuxLicense = "MIT" // the repo LICENSE
+// The window class AWT reports to the window manager. LinuxWindowClass sets it, and packaging/linux/resources
+// Septena.desktop names it as StartupWMClass. Change all three together.
+val linuxWmClass = "Septena"
+// The app icon, reused from the Apple asset catalog: one source of truth, no second copy of the artwork.
+val appIconPng = file("../Septask/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png")
+val isLinuxHost = System.getProperty("os.name").startsWith("Linux", ignoreCase = true)
+
 compose.desktop.application {
     mainClass = "app.septena.desktop.MainKt"
-    jvmArgs += listOf("-Dseptena.version=$septenaVersion")
+    jvmArgs += listOf("-Dseptena.version=$septenaVersion", "-Dseptena.wmclass=$linuxWmClass")
+    // LinuxWindowClass reaches into the X11 toolkit to set WM_CLASS (the JDK has no public API for it).
+    if (isLinuxHost) jvmArgs += "--add-opens=java.desktop/sun.awt.X11=ALL-UNNAMED"
     nativeDistributions {
-        packageName = "SeptenaSpike"
-        packageVersion = "0.1.0"
+        targetFormats(TargetFormat.Deb, TargetFormat.Rpm)
+        packageName = "Septena"
+        packageVersion = packageNumericVersion
+        description = linuxDescription
+        vendor = "Septena"
+        licenseFile.set(file("../LICENSE"))
         includeAllModules = true
+        linux {
+            packageName = linuxPackageName
+            iconFile.set(appIconPng)
+            debMaintainer = linuxMaintainer
+            menuGroup = linuxMenuGroup
+            appCategory = linuxAppCategory
+            rpmLicenseType = linuxLicense
+        }
     }
 }
+
+// The .deb and .rpm. Compose's packageDeb and packageRpm cannot set package dependencies or override the
+// .desktop file (it clears its jpackage resource directory on every run), so these two tasks call the
+// toolchain's jpackage on the image createDistributable builds. Both need the OS packaging tools
+// (fakeroot and dpkg for .deb, rpmbuild for .rpm). Run them on Linux only.
+//   deb Depends: libsecret-tools (secret-tool), xdg-utils (xdg-open)
+//   rpm Requires: libsecret (secret-tool on Fedora), xdg-utils
+fun linuxPackageTask(taskName: String, type: String, packageDeps: String, extra: List<String>) =
+    tasks.register<Exec>(taskName) {
+        group = "distribution"
+        description = "Builds the Linux .$type with jpackage, with the .desktop entry and package dependencies."
+        onlyIf { isLinuxHost }
+        dependsOn("createDistributable")
+        val image = layout.buildDirectory.dir("compose/binaries/main/app/Septena")
+        val dest = layout.buildDirectory.dir("linux-packages")
+        val resources = layout.projectDirectory.dir("packaging/linux/resources")
+        val jpackage = javaToolchains.launcherFor { languageVersion.set(JavaLanguageVersion.of(17)) }
+            .map { it.metadata.installationPath.file("bin/jpackage").asFile.absolutePath }
+        inputs.dir(resources)
+        outputs.dir(dest)
+        doFirst {
+            dest.get().asFile.let { it.deleteRecursively(); it.mkdirs() }
+            executable = jpackage.get()
+            args(
+                listOf(
+                    "--type", type,
+                    "--app-image", image.get().asFile.absolutePath,
+                    "--name", "Septena",
+                    "--linux-package-name", linuxPackageName,
+                    "--app-version", packageNumericVersion,
+                    "--description", linuxDescription,
+                    "--vendor", "Septena",
+                    "--linux-menu-group", linuxMenuGroup,
+                    "--linux-app-category", linuxAppCategory,
+                    "--linux-shortcut",
+                    "--linux-package-deps", packageDeps,
+                    "--resource-dir", resources.asFile.absolutePath,
+                    "--dest", dest.get().asFile.absolutePath,
+                ) + extra,
+            )
+        }
+    }
+
+linuxPackageTask("packageLinuxDeb", "deb", "libsecret-tools, xdg-utils", listOf("--linux-deb-maintainer", linuxMaintainer))
+linuxPackageTask("packageLinuxRpm", "rpm", "libsecret, xdg-utils", listOf("--linux-rpm-license-type", linuxLicense))

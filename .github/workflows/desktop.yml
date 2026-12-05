@@ -52,8 +52,8 @@ jobs:
 
       - name: Record the source and core version and bundle the image
         run: |
-          $image = "desktop/build/compose/binaries/main/app/SeptenaSpike"
-          if (!(Test-Path "$image/SeptenaSpike.exe")) { throw "Desktop launcher missing" }
+          $image = "desktop/build/compose/binaries/main/app/Septena"
+          if (!(Test-Path "$image/Septena.exe")) { throw "Desktop launcher missing" }
           if (!(Test-Path "$image/runtime/bin/java.dll")) { throw "Bundled Java runtime missing" }
           $coreJar = Get-ChildItem "$image/app" -Filter "*septena-core-jvm-natives*.jar" -File
           if (@($coreJar).Count -ne 1) { throw "Expected one bundled shared core natives JAR" }
@@ -69,14 +69,14 @@ jobs:
           $core | Set-Content -Encoding ascii "$image/core-version.txt"
           @(
             "Septena live tester build, Windows x64. Commit $commit, shared core $core.",
-            "Extract the whole artifact, then open SeptenaSpike.exe. It signs in to api.septena.app.",
-            "To try the offline test server instead, run: SeptenaSpike.exe --fixture"
+            "Extract the whole artifact, then open Septena.exe. It signs in to api.septena.app.",
+            "To try the offline test server instead, run: Septena.exe --fixture"
           ) | Set-Content -Encoding ascii "$image/README.txt"
 
       - uses: actions/upload-artifact@v4
         with:
           name: septena-windows-x64-live
-          path: desktop/build/compose/binaries/main/app/SeptenaSpike
+          path: desktop/build/compose/binaries/main/app/Septena
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14
@@ -105,18 +105,49 @@ jobs:
 
       - name: Verify the Linux launcher and bundled shared core native library
         run: |
-          image="desktop/build/compose/binaries/main/app/SeptenaSpike"
-          test -x "$image/bin/SeptenaSpike" || { echo "Linux desktop launcher missing"; exit 1; }
+          image="desktop/build/compose/binaries/main/app/Septena"
+          test -x "$image/bin/Septena" || { echo "Linux desktop launcher missing"; exit 1; }
           test -d "$image/lib/runtime" || { echo "Bundled Java runtime missing"; exit 1; }
           core_jar="$(find "$image/lib/app" -maxdepth 1 -name '*septena-core-jvm-natives*.jar' -type f)"
           test "$(printf '%s\n' "$core_jar" | grep -c .)" -eq 1 || { echo "Expected one bundled shared core natives JAR"; exit 1; }
           jar tf "$core_jar" | grep -qx 'linux-x86-64/libseptena_core.so' || { echo "Linux x64 shared core .so missing from app image"; exit 1; }
 
-      - name: Record the source and core version and pack the image
+      - name: Build the .deb and .rpm
+        run: |
+          # GitHub-hosted runner only: sudo is allowed here. fakeroot and rpm are the jpackage tools.
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fakeroot rpm
+          ./android/gradlew -p desktop --no-daemon packageLinuxDeb packageLinuxRpm
+
+      - name: Verify the .deb and .rpm
+        run: |
+          pkgs="desktop/build/linux-packages"
+          deb="$(find "$pkgs" -maxdepth 1 -name 'septena_*.deb' -type f)"
+          rpm="$(find "$pkgs" -maxdepth 1 -name 'septena-*.rpm' -type f)"
+          test "$(printf '%s\n' "$deb" | grep -c .)" -eq 1 || { echo "Expected one .deb"; exit 1; }
+          test "$(printf '%s\n' "$rpm" | grep -c .)" -eq 1 || { echo "Expected one .rpm"; exit 1; }
+          dpkg-deb -f "$deb" Package | grep -qx septena || { echo "Wrong .deb package name"; exit 1; }
+          dpkg-deb -f "$deb" Depends | grep -q 'libsecret-tools' || { echo ".deb does not depend on libsecret-tools"; exit 1; }
+          dpkg-deb -f "$deb" Depends | grep -q 'xdg-utils' || { echo ".deb does not depend on xdg-utils"; exit 1; }
+          if dpkg-deb -f "$deb" Maintainer | grep -q '@'; then echo "Maintainer holds an address"; exit 1; fi
+          contents="$(dpkg-deb -c "$deb")"
+          printf '%s\n' "$contents" | grep -q 'bin/Septena$' || { echo "Launcher missing from .deb"; exit 1; }
+          printf '%s\n' "$contents" | grep -q 'septena-core-jvm-natives.*\.jar' || { echo "Core natives JAR missing from .deb"; exit 1; }
+          printf '%s\n' "$contents" | grep -q '\.desktop$' || { echo ".desktop entry missing from .deb"; exit 1; }
+          dpkg-deb -x "$deb" desktop/build/deb-check
+          desktop_file="$(find desktop/build/deb-check -name '*.desktop' -type f | head -n 1)"
+          grep -qx 'StartupWMClass=Septena' "$desktop_file" || { echo "StartupWMClass missing from the .desktop entry"; cat "$desktop_file"; exit 1; }
+          grep -q '^Icon=.' "$desktop_file" || { echo "Icon missing from the .desktop entry"; exit 1; }
+          if grep -qE '[A-Z]{3,}_[A-Z_]+' "$desktop_file"; then echo "Unreplaced template token in the .desktop entry"; cat "$desktop_file"; exit 1; fi
+          rpm -qp --requires "$rpm" | grep -qx 'libsecret' || { echo ".rpm does not require libsecret"; exit 1; }
+          rpm -qp --requires "$rpm" | grep -qx 'xdg-utils' || { echo ".rpm does not require xdg-utils"; exit 1; }
+          rpm -qpl "$rpm" | grep -q 'bin/Septena$' || { echo "Launcher missing from .rpm"; exit 1; }
+
+      - name: Record the source and core version and pack the image and packages
         env:
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          image="desktop/build/compose/binaries/main/app/SeptenaSpike"
+          image="desktop/build/compose/binaries/main/app/Septena"
           commit="$(git rev-parse HEAD)"
           test "$commit" = "$HEAD_SHA" || { echo "Checked out $commit, not the head commit"; exit 1; }
           core="$(jq -r .version core/release/release.json)"
@@ -125,12 +156,17 @@ jobs:
           printf '%s\n' "$core" > "$image/core-version.txt"
           {
             echo "Septena live tester build, Linux x64. Commit $commit, shared core $core."
-            echo "Extract with: tar -xzf septena-linux-x64.tar.gz, then run SeptenaSpike/bin/SeptenaSpike. It signs in to api.septena.app."
-            echo "To try the offline test server instead, run: SeptenaSpike/bin/SeptenaSpike --fixture"
+            echo "Packages: septena_*.deb (Debian, Ubuntu), septena-*.rpm (Fedora), septena-linux-x64.tar.gz (portable)."
+            echo "Install: sudo apt install ./septena_*.deb   or   sudo dnf install ./septena-*.rpm"
+            echo "Portable: tar -xzf septena-linux-x64.tar.gz, then run Septena/bin/Septena. It signs in to api.septena.app."
+            echo "Portable runs need secret-tool (libsecret-tools or libsecret) and xdg-open (xdg-utils) on the PATH."
+            echo "To try the offline test server instead, run: Septena/bin/Septena --fixture"
+            echo "Checklist: docs/LINUX_TESTING.md"
           } > "$image/README.txt"
           # A tar keeps the launcher's execute bit, which a zipped artifact loses.
           mkdir -p desktop/build/tester
-          tar -C "$(dirname "$image")" -czf desktop/build/tester/septena-linux-x64.tar.gz SeptenaSpike
+          tar -C "$(dirname "$image")" -czf desktop/build/tester/septena-linux-x64.tar.gz Septena
+          cp desktop/build/linux-packages/*.deb desktop/build/linux-packages/*.rpm desktop/build/tester/
           cp "$image/README.txt" "$image/source-commit.txt" "$image/core-version.txt" desktop/build/tester/
 
       - uses: actions/upload-artifact@v4
