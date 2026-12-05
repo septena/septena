@@ -275,16 +275,6 @@
       "file": "web/src/components/TaskRowItem.tsx",
       "literal": "Write a note or reply in this thread…",
       "count": 1
-    },
-    {
-      "file": "windows/src/main/kotlin/app/septena/windows/Main.kt",
-      "literal": "Septena Spike",
-      "count": 1
-    },
-    {
-      "file": "windows/src/main/kotlin/app/septena/windows/Main.kt",
-      "literal": "Sync",
-      "count": 1
     }
   ]
 }

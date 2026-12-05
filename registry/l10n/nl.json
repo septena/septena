@@ -886,5 +886,14 @@
   "Delete from Reminders": "Verwijder uit Herinneringen",
   "Delete this reminder?": "Deze herinnering verwijderen?",
   "This removes it from Apple Reminders. You can’t undo this.": "Ze wordt uit Apple Herinneringen verwijderd. Je kunt dit niet ongedaan maken.",
-  "Reminder ignored": "Herinnering genegeerd"
+  "Reminder ignored": "Herinnering genegeerd",
+  "Online": "Online",
+  "Go Offline": "Offline gaan",
+  "Go Online": "Online gaan",
+  "Saved on this device": "Opgeslagen op dit apparaat",
+  "1 change sent": "1 wijziging verstuurd",
+  "{count} changes sent": "{count} wijzigingen verstuurd",
+  "Could not save changes.": "Kan de wijzigingen niet opslaan.",
+  "Can't reach Septena. Check your connection and try again.": "Septena is niet bereikbaar. Controleer je verbinding en probeer het opnieuw.",
+  "Task is no longer available.": "De taak is niet meer beschikbaar."
 }

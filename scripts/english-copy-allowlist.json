@@ -16,6 +16,11 @@
       "reason": "Product name, the same in every language."
     },
     {
+      "file": "windows/src/main/kotlin/app/septena/windows/Main.kt",
+      "literal": "Septena",
+      "reason": "Product name in the window title, the same in every language."
+    },
+    {
       "file": "windows/src/main/kotlin/app/septena/windows/SpikeWorkspace.kt",
       "literal": "Example task from sync",
       "reason": "Sample data in the Windows spike, not shown as app copy."

@@ -2427,5 +2427,14 @@
         "format": "tracked {ago}"
       }
     }
+  },
+  "desktopSync": {
+    "description": "The sync line and its controls in the desktop spike (#1222). Go Offline and Go Online switch the built-in test server off and on. The other states reuse settings.copy.syncStatus (Offline, Synced, Syncing) and the Sync header.",
+    "online": { "label": "Online" },
+    "goOffline": { "label": "Go Offline" },
+    "goOnline": { "label": "Go Online" },
+    "savedOnDevice": { "label": "Saved on this device" },
+    "sentOne": { "label": "1 change sent" },
+    "sentOther": { "label": "{count} changes sent" }
   }
 }

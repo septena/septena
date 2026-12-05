@@ -882,5 +882,14 @@
   "Delete from Reminders": "Elimina da Promemoria",
   "Delete this reminder?": "Eliminare questo promemoria?",
   "This removes it from Apple Reminders. You can’t undo this.": "Verrà rimosso da Promemoria di Apple. L’operazione non si può annullare.",
-  "Reminder ignored": "Promemoria ignorato"
+  "Reminder ignored": "Promemoria ignorato",
+  "Online": "In linea",
+  "Go Offline": "Disconnetti",
+  "Go Online": "Connetti",
+  "Saved on this device": "Salvato su questo dispositivo",
+  "1 change sent": "1 modifica inviata",
+  "{count} changes sent": "{count} modifiche inviate",
+  "Could not save changes.": "Impossibile salvare le modifiche.",
+  "Can't reach Septena. Check your connection and try again.": "Impossibile raggiungere Septena. Controlla la connessione e riprova.",
+  "Task is no longer available.": "L’attività non è più disponibile."
 }

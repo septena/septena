@@ -886,5 +886,14 @@
   "Delete from Reminders": "Supprimer de Rappels",
   "Delete this reminder?": "Supprimer ce rappel ?",
   "This removes it from Apple Reminders. You can’t undo this.": "Il sera retiré de Rappels d’Apple. Cette action est irréversible.",
-  "Reminder ignored": "Rappel ignoré"
+  "Reminder ignored": "Rappel ignoré",
+  "Online": "En ligne",
+  "Go Offline": "Passer hors ligne",
+  "Go Online": "Passer en ligne",
+  "Saved on this device": "Enregistré sur cet appareil",
+  "1 change sent": "1 modification envoyée",
+  "{count} changes sent": "{count} modifications envoyées",
+  "Could not save changes.": "Impossible d’enregistrer les modifications.",
+  "Can't reach Septena. Check your connection and try again.": "Impossible de joindre Septena. Vérifiez votre connexion et réessayez.",
+  "Task is no longer available.": "La tâche n’est plus disponible."
 }
