@@ -12,6 +12,7 @@ import { FIRST_RUN, PLAN_LIMITS, SIGN_IN } from "../generated/registries.js";
 import { PAGE_CSS, PAIR_MAX_FAILURES, PAIR_TTL_MS, zAgentName } from "./oauth.js";
 import { MCP_READ_SCOPE, MCP_WRITE_SCOPE, createAgentKey } from "./tokens.js";
 import { FAVICON_LINK } from "../generated/brand.js";
+import { MAIL_SITE, renderMail, type Mail } from "../api/mailRender.js";
 
 // Headless agent account creation & connection (ADR 0056,
 // docs/AGENT_ACCOUNT_CREATION_SPEC.md).
@@ -71,35 +72,23 @@ export function agentSignupEmailMessage(opts: {
   access: "read" | "write";
   confirmUrl: string;
   existingAccount: boolean;
-}): { subject: string; text: string; html: string } {
+}): Mail {
   const verb = accessLine(opts.access);
+  // The agent picks its own name: strip the renderer's link and bold marks so
+  // a name cannot turn into a link in the mail.
+  const name = opts.agentName.replace(/[[\]*]/g, "");
   const subject = opts.existingAccount
-    ? `Connect ${opts.agentName} to your Septena account`
-    : `Confirm your Septena account for ${opts.agentName}`;
+    ? `Connect ${name} to your Septena account`
+    : `Confirm your Septena account for ${name}`;
   const intro = opts.existingAccount
-    ? `${opts.agentName} asked to connect to your Septena account. It will be able to ${verb}.`
-    : `${opts.agentName} asked to create a Septena account for this email address. It will be able to ${verb}.`;
-  const text = [
-    intro,
-    "",
-    `Open this link to review and confirm (works for 10 minutes):`,
-    opts.confirmUrl,
-    "",
-    "If you did not ask this agent to set up Septena, you can ignore this email. Nothing happens unless you open the link and confirm.",
-  ].join("\n");
-  const safeName = escapeHtml(opts.agentName);
-  const safeUrl = escapeHtml(opts.confirmUrl);
-  const safeIntro = opts.existingAccount
-    ? `<strong>${safeName}</strong> asked to connect to your Septena account. It will be able to ${verb}.`
-    : `<strong>${safeName}</strong> asked to create a Septena account for this email address. It will be able to ${verb}.`;
-  const buttonLabel = opts.existingAccount ? "Review and connect" : "Review and confirm";
-  const html = [
-    `<p>${safeIntro}</p>`,
-    `<p style="margin:20px 0"><a href="${safeUrl}" style="display:inline-block;padding:11px 18px;border-radius:9px;background:#1a1a1a;color:#ffffff;text-decoration:none;font-weight:600">${buttonLabel}</a></p>`,
-    `<p style="font-size:13px;color:#666">Or open this link: <a href="${safeUrl}">${safeUrl}</a></p>`,
-    `<p style="font-size:13px;color:#666">It works for 10 minutes. If you did not ask this agent to set up Septena, you can ignore this email. Nothing happens unless you confirm on the page.</p>`,
-  ].join("");
-  return { subject, text, html };
+    ? `**${name}** asked to connect to your Septena account. It will be able to ${verb}.`
+    : `**${name}** asked to create a Septena account for this address. It will be able to ${verb}.`;
+  return renderMail(subject, [
+    { p: intro },
+    { button: opts.existingAccount ? "Review and connect" : "Review and confirm", href: opts.confirmUrl },
+    { small: `Or open this link: ${opts.confirmUrl}` },
+    { small: `The link works for 10 minutes. If you did not ask this agent to set up Septena, ignore this mail. Nothing happens unless you confirm on the page. [septena.app](${MAIL_SITE})` },
+  ]);
 }
 
 // ---- POST /v1/agent/signup/start ----
