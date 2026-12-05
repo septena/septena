@@ -9,9 +9,9 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | Status | iPhone | iPad | Mac | Web | Android | Windows | linux | Watch |
 |---|---|---|---|---|---|---|---|---|
 | ships | 70 | 71 | 70 | 61 | 64 | 0 | 0 | 2 |
-| partial | 2 | 2 | 2 | 1 | 2 | 0 | 0 | 3 |
-| planned | 5 | 5 | 6 | 7 | 8 | 75 | 75 | 4 |
-| - | 4 | 3 | 3 | 12 | 7 | 6 | 6 | 72 |
+| partial | 2 | 2 | 2 | 2 | 2 | 0 | 0 | 3 |
+| planned | 6 | 6 | 7 | 7 | 9 | 76 | 76 | 4 |
+| - | 4 | 3 | 3 | 12 | 7 | 6 | 6 | 73 |
 
 **Agent** lists the MCP tools at `api.septena.app/mcp` that reach the feature; **none** means an agent cannot reach it.
 
@@ -93,6 +93,7 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | `system.spotlight` | Find tasks, projects and areas in system search | ships | ships | ships | - | planned | planned | planned | - | none | `siri-and-shortcuts` |
 | `watch.app` | Apple Watch app | - | - | - | - | - | - | - | ships | none | `widgets-and-watch` |
 | `data.import-export` | Export as JSON, Markdown or CSV; import JSON with a preview | ships | ships | ships | ships | ships | planned | planned | - | none | `import-and-export`, `fix-import` |
+| `data.open-formats` | Export as JSCalendar, iCalendar (.ics) or todo.txt, with no account | planned | planned | planned | partial | planned | planned | planned | - | none | `import-and-export` |
 | `agents.list` | Connected agents: list, name, disconnect | ships | ships | ships | ships | ships | planned | planned | - | none | `agent-controls` |
 | `settings.display` | Display, badge and privacy preferences | ships | ships | ships | ships | ships | planned | planned | - | none | `settings` |
 | `support.contact` | Contact Support: a native form, with replies in the app | ships | ships | ships | ships | ships | planned | planned | - | none | `questions` |
