@@ -99,6 +99,7 @@ import app.septena.desktop.account.EmailSignIn
 import app.septena.desktop.account.desktopAuthClient
 import app.septena.desktop.account.loadDesktopSignInMethods
 import app.septena.desktop.account.signInText
+import app.septena.desktop.platform.linux.LinuxWindowClass
 import app.septena.desktop.workspace.AccountWorkspace
 import app.septena.desktop.workspace.DesktopWorkspaces
 import kotlinx.coroutines.CoroutineScope
@@ -117,6 +118,7 @@ import java.util.Locale
 internal const val FIXTURE_FLAG = "--fixture"
 
 fun main(args: Array<String>) {
+    LinuxWindowClass.apply()
     val host = DesktopHost.current()
     if (FIXTURE_FLAG in args) runFixture(host) else runLive(host)
 }

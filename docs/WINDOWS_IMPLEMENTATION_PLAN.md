@@ -26,7 +26,7 @@ Source checkpoints are Septena [ADR 0013](https://github.com/septena/septena/blo
 
 The standalone `desktop/` build uses the Android Gradle wrapper and version catalogue, the existing Kotlin mutator and SQLDelight store, and the checksum-verified released Rust core. It runs without the Android SDK. The Compose window uses an in-process fixture with a sample task and an online/offline control. The headless check proves initial pull, offline creation, a failed send, SQLite close/reopen, outbox retry after reconnect, a second database pulling the new task, and file cleanup. The fixture database is temporary and the window resets it on exit.
 
-Windows x64 CI runs the shared core/store conformance vectors and the spike's headless smoke check. It packages a Windows app image with its runtime. The artifact is `septena-windows-spike-x64`. Extract the entire artifact on Win365 and open `SeptenaSpike.exe`. Choose **Go offline**, add a task with **New Task**, then choose **Sync** and check that the offline error leaves the task visible. Choose **Go online** and **Sync** twice. The first sync should send one write and the second zero. This is the first manual check of the bundle and window. The next checkpoint uses a dedicated test account and the real backend. [Compose app-image documentation](https://kotlinlang.org/docs/multiplatform/compose-native-distribution.html#basic-tasks)
+Windows x64 CI runs the shared core/store conformance vectors and the spike's headless smoke check. It packages a Windows app image with its runtime. The artifact is `septena-windows-spike-x64`. Extract the entire artifact on Win365 and open `Septena.exe`. Choose **Go offline**, add a task with **New Task**, then choose **Sync** and check that the offline error leaves the task visible. Choose **Go online** and **Sync** twice. The first sync should send one write and the second zero. This is the first manual check of the bundle and window. The next checkpoint uses a dedicated test account and the real backend. [Compose app-image documentation](https://kotlinlang.org/docs/multiplatform/compose-native-distribution.html#basic-tasks)
 
 ## Task parity while device testing is pending
 
@@ -74,6 +74,7 @@ Rules for Windows lanes:
 2. Keep `android/transport` client identity parameterized by `ClientIdentity`, not hardcoded to Windows.
 3. Keep `.github/workflows/desktop.yml` green on **both** `windows-2025` and `ubuntu-latest` on every PR. (If DPAPI tests require Windows, guard them to Windows or put them behind a `SecretVault` contract test suite run on both OSes with an in-memory vault plus Windows-only DPAPI integration tests.)
 4. The Gradle project directory is `desktop/` (renamed from `windows/` in #807 after W1 landed).
+5. **Linux packaging (#806).** `packageLinuxDeb` and `packageLinuxRpm` in `desktop/build.gradle.kts` run jpackage on the `createDistributable` image, with `desktop/packaging/linux/resources/Septena.desktop` (icon, `StartupWMClass=Septena`) and the package dependencies: deb `libsecret-tools, xdg-utils`; rpm `libsecret, xdg-utils`. The app sets its X11 window class to `Septena` at startup (`platform/linux/LinuxWindowClass.kt`, with `--add-opens` for `sun.awt.X11`). The portable artifact is the app image as a tar.gz; an `.AppImage` or Flatpak is a follow-up. Tester steps: `docs/LINUX_TESTING.md`.
 
 ## Implementation assignments
 
