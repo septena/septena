@@ -196,6 +196,14 @@ object RegistryCatalog {
     fun action(id: String): JsonValue.ObjectValue? =
         document("actions").objectAt("actions")?.get(id) as? JsonValue.ObjectValue
 
+    /**
+     * Task-row swipe slots (actions.json `swipeActions`, ADR 0083): the action ids of
+     * [edge], `leading` or `trailing`, in order. The first runs on a full swipe.
+     */
+    fun swipeActionIds(edge: String): List<String> =
+        document("actions").objectAt("swipeActions")?.arrayAt(edge).orEmpty()
+            .mapNotNull { (it as? JsonValue.StringValue)?.value }
+
     /** Action IDs in a registry context menu, preserving its declared order. */
     fun menuActionIds(id: String): List<String> =
         menuActionGroups(id).flatMap(RegistryMenuActionGroup::actionIds)

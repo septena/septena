@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Canonical actions, platform-neutral shortcuts, context menus, menu bar groups, and generated shortcuts catalogue (ADR 0015).",
+  "description": "Canonical actions, platform-neutral shortcuts, context menus, menu bar groups, swipe slots, and generated shortcuts catalogue (ADR 0015).",
   "actions": {
     "task.editDetails": {
       "title": "Edit Details…",
@@ -110,6 +110,7 @@
     "task.select": {
       "title": "Select",
       "activeTitle": "Done",
+      "removeTitle": "Deselect",
       "icon": "action.checklist",
       "role": "default",
       "availability": {
@@ -2056,6 +2057,15 @@
       ]
     }
   ],
+  "swipeActions": {
+    "featureId": "edit.swipe-actions",
+    "leading": [
+      "task.select"
+    ],
+    "trailing": [
+      "task.delete"
+    ]
+  },
   "shortcutsSheet": [
     {
       "id": "general",

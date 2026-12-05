@@ -8,9 +8,9 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 
 | Status | iPhone | iPad | Mac | Web | Android | Windows | linux | Watch |
 |---|---|---|---|---|---|---|---|---|
-| ships | 69 | 70 | 70 | 61 | 63 | 0 | 0 | 1 |
+| ships | 70 | 71 | 70 | 61 | 64 | 0 | 0 | 2 |
 | partial | 1 | 1 | 1 | 1 | 2 | 0 | 0 | 3 |
-| planned | 5 | 5 | 5 | 6 | 8 | 74 | 74 | 4 |
+| planned | 5 | 5 | 6 | 7 | 8 | 75 | 75 | 4 |
 | - | 4 | 3 | 3 | 11 | 6 | 5 | 5 | 71 |
 
 **Agent** lists the MCP tools at `api.septena.app/mcp` that reach the feature; **none** means an agent cannot reach it.
@@ -57,6 +57,7 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | `edit.filing-suggestion` | On-device filing suggestion | ships | ships | ships | ships | ships | planned | planned | - | none | `capture` |
 | `edit.undo` | Shared undo history | ships | ships | ships | ships | ships | planned | planned | - | none | `undo-and-history` |
 | `edit.multi-select` | Select multiple tasks | ships | ships | ships | ships | ships | planned | planned | - | none | `undo-and-history` |
+| `edit.swipe-actions` | Swipe a task to select or delete it | ships | ships | planned | planned | ships | planned | planned | ships | none | `undo-and-history` |
 | `find.quick-find` | Quick Find | ships | ships | ships | ships | ships | planned | planned | - | `tasks_search` | `find` |
 | `task.page` | Task page (ADR 0029) | partial | partial | partial | partial | partial | planned | planned | partial | `tasks_get`, `tasks_thread_get` | `task-page` |
 | `mac.keyboard` | Keyboard-first shortcuts | - | ships | ships | ships | ships | planned | planned | - | none | `keyboard-shortcuts`, `mac` |
