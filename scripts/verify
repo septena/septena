@@ -233,6 +233,12 @@ run_staged() {
   if printf '%s\n' "$files" | grep -qE '^(web|windows)/|^registry/|^scripts/english-copy'; then
     step "english-copy" "python3 scripts/lint-english-copy.py --strict" "python3 scripts/lint-english-copy.py --strict"
   fi
+  # A merge commit stages the whole incoming diff; the docs it touches were
+  # not changed by the author, so the docs check skips it (#1319).
+  if [ -e "$(git rev-parse --git-path MERGE_HEAD)" ]; then
+    echo "== docs-staged: skipped, a merge is in progress"
+    return 0
+  fi
   local flag=""; [ "${SEPTENA_DOCS_STRICT:-0}" = 1 ] && flag="--strict"
   step "docs-staged" "read the doc against its owns paths, then set verified in it (scripts/check-docs.mjs --staged)" \
     "node scripts/check-docs.mjs --staged $flag"
