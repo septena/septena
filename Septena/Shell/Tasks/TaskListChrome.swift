@@ -1516,3 +1516,53 @@ struct QuickDropProjectTray: View {
   }
 }
 #endif
+
+// MARK: - Swipe actions
+
+extension View {
+  /// The system swipe actions on a task row (ADR 0083): the slots come from
+  /// `registry/actions.json` `swipeActions`; the first action of each edge is
+  /// the full swipe. They act only inside the system `List` that hosts the
+  /// task rows on iPhone and iPad; macOS has none.
+  func taskRowSwipeActions(enabled: Bool,
+                           isSelected: Bool,
+                           perform: @escaping (RegistryActionID) -> Void) -> some View {
+    modifier(TaskRowSwipeActions(enabled: enabled, isSelected: isSelected, perform: perform))
+  }
+}
+
+private struct TaskRowSwipeActions: ViewModifier {
+  let enabled: Bool
+  let isSelected: Bool
+  let perform: (RegistryActionID) -> Void
+
+  func body(content: Content) -> some View {
+    #if os(iOS)
+    content
+      .swipeActions(edge: .leading, allowsFullSwipe: true) {
+        if enabled { buttons(RegistryActions.swipeLeading) }
+      }
+      .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+        if enabled { buttons(RegistryActions.swipeTrailing) }
+      }
+    #else
+    content
+    #endif
+  }
+
+  @ViewBuilder
+  private func buttons(_ ids: [RegistryActionID]) -> some View {
+    ForEach(ids, id: \.self) { id in
+      let destructive = RegistryActions.destructive.contains(id)
+      // Select on a row that is already selected reads Deselect.
+      let deselects = id == .taskSelect && isSelected
+      Button(role: destructive ? .destructive : nil) {
+        perform(id)
+      } label: {
+        Label(RegistryActions.title(id, deselects ? .remove : .base),
+              systemImage: RegistryActions.sfSymbols[id] ?? "circle")
+      }
+      .tint(destructive ? Theme.overdueRed : Color.accentColor)
+    }
+  }
+}

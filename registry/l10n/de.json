@@ -1039,5 +1039,6 @@
   "{count} tasks remaining": "{count} Aufgaben übrig",
   "Let the rest go": "Den Rest loslassen",
   "{days} days without activity": "{days} Tage ohne Aktivität",
-  "Past date": "Datum vorbei"
+  "Past date": "Datum vorbei",
+  "Deselect": "Auswahl aufheben"
 }

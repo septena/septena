@@ -2022,6 +2022,12 @@
       "widgets.options.density.title"
     ]
   },
+  "Deselect": {
+    "text": "Deselect",
+    "paths": [
+      "actions.actions.task.select.removeTitle"
+    ]
+  },
   "Deselect All": {
     "text": "Deselect All",
     "paths": [

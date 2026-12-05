@@ -386,17 +386,6 @@ struct TaskListView: View {
     return selection.lazy.filter { !Self.isNonTaskRow($0) }.prefix(2).count > 1
   }
 
-  /// PROTOTYPE (native-list swipe): project pages on iPhone and iPad render
-  /// in a system `List` with system swipe actions (right = Select, left =
-  /// Delete). Every other list keeps the ScrollView stack, so the two can be
-  /// compared side by side. Branch-only; not for main.
-  private var usesNativeListPrototype: Bool {
-    #if os(iOS)
-    if case .project = filter { return true }
-    #endif
-    return false
-  }
-
   private var allowsTouchMultiSelect: Bool {
     #if os(iOS)
     !showingRecentlyDeleted && expandedEditId == nil
@@ -1834,8 +1823,7 @@ struct TaskListView: View {
       scrollToID: scrollToTargetID,
       canvasFill: listCanvasFill,
       iPadTabBarInsetOwnPadding: iPadTabBarInsetOwnPadding,
-      wideContentGutter: TaskCardMetrics.margin,
-      nativeList: usesNativeListPrototype
+      wideContentGutter: TaskCardMetrics.margin
     ) {
       taskListHeader
       taskListRows
@@ -5455,6 +5443,20 @@ struct TaskListView: View {
     selection = [id]
   }
 
+  /// A task-row swipe action (ADR 0083). Select enters touch multi-select,
+  /// or toggles the row while selecting; Delete deletes with the Undo toast.
+  private func performSwipe(_ action: RegistryActionID, on task: SeptenaTask) {
+    switch action {
+    case .taskSelect:
+      if touchSelectionActive { toggleTouchSelection(task.id) }
+      else { beginTouchSelection(task.id) }
+    case .taskDelete:
+      applyDelete(task.id)
+    default:
+      break
+    }
+  }
+
   /// Select (a row's context menu): enters touch multi-select with exactly
   /// `id` selected. A pointer selection from an iPad trackpad click is
   /// replaced, not extended, so the mode always starts from the row the user
@@ -5837,14 +5839,11 @@ struct TaskListView: View {
         ))
         .zIndex(isExpanded ? 1 : 0)
         .inlineEditDimmed(isInlineEditing && !isExpanded, onDismiss: collapseEdit)
-        .modifier(NativeRowSwipe(
-          enabled: usesNativeListPrototype && !isExpanded && !showingRecentlyDeleted,
-          isSelected: touchSelectionActive && selection.contains(task.id),
-          onSelect: {
-            if touchSelectionActive { toggleTouchSelection(task.id) }
-            else { beginTouchSelection(task.id) }
-          },
-          onDelete: { applyDelete(task.id) }))
+        // The system swipe actions (ADR 0083); the registry owns the slots.
+        .taskRowSwipeActions(
+          enabled: !isExpanded && !showingRecentlyDeleted,
+          isSelected: touchSelectionActive && selection.contains(task.id)
+        ) { action in performSwipe(action, on: task) }
         .modifier(TodaySettleInRow(index: settleInOrder[task.id] ?? TodaySettleIn.maxRows,
                                    phase: settleInPhase)))
         .transition(rowTransition(task, position))
@@ -6895,36 +6894,3 @@ enum TodaySettleInLaunch {
   static var pending = true
 }
 
-/// PROTOTYPE (native-list swipe): the system swipe actions on a task row.
-/// Inert outside a `List`; attached only when the list is the native one.
-private struct NativeRowSwipe: ViewModifier {
-  let enabled: Bool
-  let isSelected: Bool
-  let onSelect: () -> Void
-  let onDelete: () -> Void
-
-  func body(content: Content) -> some View {
-    #if os(iOS)
-    if enabled {
-      content
-        .swipeActions(edge: .leading, allowsFullSwipe: true) {
-          Button(action: onSelect) {
-            Label(isSelected ? "Deselect" : RegistryActions.title(.taskSelect),
-                  systemImage: isSelected ? "minus.circle" : "checkmark.circle")
-          }
-          .tint(.accentColor)
-        }
-        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-          Button(role: .destructive, action: onDelete) {
-            Label(RegistryActions.title(.taskDelete), systemImage: "trash")
-          }
-          .tint(Theme.overdueRed)
-        }
-    } else {
-      content
-    }
-    #else
-    content
-    #endif
-  }
-}

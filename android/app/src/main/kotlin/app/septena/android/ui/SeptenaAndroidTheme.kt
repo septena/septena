@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -53,6 +54,7 @@ import app.septena.ui.LocalTaskHaptics
 import app.septena.ui.LocalMagicPlusColor
 import app.septena.ui.LocalSelectionWashAlpha
 import app.septena.ui.LocalTaskRowAnatomy
+import app.septena.ui.LocalTaskRowSwipe
 import app.septena.ui.TaskRowAnatomy
 import app.septena.ui.TaskRowFace
 import app.septena.ui.TaskRowPart
@@ -133,6 +135,9 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
 
     // The task row anatomy (surfaces.json `taskRow`, ADR 0068), read once.
     val taskRowAnatomy = remember { registryTaskRowAnatomy() }
+    // The task-row swipe slots (actions.json `swipeActions`, ADR 0083), in the app language.
+    val languageTag = LocalConfiguration.current.locales[0].toLanguageTag()
+    val taskRowSwipe = remember(languageTag) { registryTaskRowSwipe(languageTag) }
     val completionMotion = rememberCompletionMotion()
     val systemAnimations = rememberSystemAnimationsOn()
     val symbolMotion = remember(systemAnimations) { registrySymbolMotion(reduceMotion = !systemAnimations) }
@@ -147,6 +152,7 @@ fun SeptenaAndroidTheme(store: AppearanceStore, content: @Composable () -> Unit)
         LocalMagicPlusColor provides themeColors.magicPlus,
         LocalSelectionWashAlpha provides themeColors.selectionAlpha,
         LocalTaskRowAnatomy provides taskRowAnatomy,
+        LocalTaskRowSwipe provides taskRowSwipe,
         LocalCompletionMotion provides completionMotion,
         LocalSymbolMotion provides symbolMotion,
         LocalTaskHaptics provides haptics,

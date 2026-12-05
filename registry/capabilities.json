@@ -683,6 +683,21 @@
       "linux": "planned",
       "watchos": "not_applicable"
     },
+    "edit.swipe-actions": {
+      "title": "Swipe a task to select or delete it",
+      "agent": "none",
+      "docs": [
+        "undo-and-history"
+      ],
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "planned",
+      "web": "planned",
+      "android": "ships",
+      "windows": "planned",
+      "linux": "planned",
+      "watchos": "ships"
+    },
     "find.quick-find": {
       "title": "Quick Find",
       "agent": [

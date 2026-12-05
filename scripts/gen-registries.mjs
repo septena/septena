@@ -679,6 +679,10 @@ function validateActions(actions, icons, caps, destIds) {
     checkMenuItems(`menuBar.${m.id}`, m.items);
   }
 
+  assert(actions.swipeActions.featureId in caps.capabilities, "actions.json: swipeActions unknown featureId");
+  for (const id of [...actions.swipeActions.leading, ...actions.swipeActions.trailing]) {
+    assert(id in actions.actions, `actions.json: swipeActions references unknown action "${id}"`);
+  }
   for (const grp of actions.shortcutsSheet) {
     for (const id of grp.actionIds) {
       assert(id in actions.actions, `actions.json: shortcutsSheet.${grp.id} references unknown action "${id}"`);
@@ -2641,6 +2645,11 @@ function generateSwift(bundle) {
   }
   lines.push("  ]");
   lines.push("");
+  lines.push("  /// Task-row swipe slots (`swipeActions`, ADR 0083). The first action of");
+  lines.push("  /// each edge is the full swipe from that edge.");
+  lines.push(`  static let swipeLeading: [RegistryActionID] = [${actions.swipeActions.leading.map(swiftCaseRef).join(", ")}]`);
+  lines.push(`  static let swipeTrailing: [RegistryActionID] = [${actions.swipeActions.trailing.map(swiftCaseRef).join(", ")}]`);
+  lines.push("");
   lines.push("  static let contextMenus: [RegistryContextMenuID: [RegistryMenuItem]] = [");
   for (const [name, items] of Object.entries(actions.contextMenus)) {
     lines.push(`    ${swiftCaseRef(name)}: [`);
@@ -3798,7 +3807,7 @@ function generateTS({ entities, rules, icons, tokens, caps, settings, dests, act
   // `docs` names site guides (ADR 0065): the site reads it from the registry; the clients do not.
   const capsForClients = Object.fromEntries(Object.entries(caps.capabilities).map(([id, { docs, ...rest }]) => [id, rest]));
   lines.push(`export const CAPABILITIES = ${JSON.stringify(capsForClients)} as const;`);
-  lines.push(`export const ACTIONS_CATALOG = ${JSON.stringify({ actions: actions.actions, contextMenus: actions.contextMenus, menuBar: actions.menuBar, shortcutsSheet: actions.shortcutsSheet })} as const;`);
+  lines.push(`export const ACTIONS_CATALOG = ${JSON.stringify({ actions: actions.actions, contextMenus: actions.contextMenus, menuBar: actions.menuBar, swipeActions: actions.swipeActions, shortcutsSheet: actions.shortcutsSheet })} as const;`);
   lines.push(`export const SURFACES_CATALOG = ${JSON.stringify({ notices: surfaces.notices, prompts: surfaces.prompts, toasts: surfaces.toasts, taskAttributes: surfaces.taskAttributes, taskDateBoard: surfaces.taskDateBoard, taskPage: surfaces.taskPage, taskReferences: surfaces.taskReferences, waiting: surfaces.waiting, reviewRow: surfaces.reviewRow, taskRow: surfaces.taskRow, sharing: surfaces.sharing, avatar: surfaces.avatar, accountSwitch: surfaces.accountSwitch, deviceSignIn: surfaces.deviceSignIn, quickFind: surfaces.quickFind, checklistProjects: surfaces.checklistProjects, missedRepeat: surfaces.missedRepeat, listSort: surfaces.listSort, topBar: surfaces.topBar, support: surfaces.support, fadeSweep: surfaces.fadeSweep, weeklyReflection: surfaces.weeklyReflection, logbookRhythm: surfaces.logbookRhythm })} as const;`);
   lines.push(`export const FIRST_RUN = ${JSON.stringify(surfaces.firstRun)} as const;`);
   lines.push("/** Plan limits (registry/plans.json). The server's plan table: every gate reads these, never a plan name. */");

@@ -31,8 +31,10 @@ import AppKit
 //     there is exactly one highlight vocabulary per surface.
 //   • Accessibility — selected rows carry `.isSelected`.
 //
-// What we intentionally DON'T reproduce, because the migrated surfaces don't use
-// them: `.swipeActions` and `.onMove` reorder.
+// On iOS the container is a plain system `List` (ADR 0083), so rows can carry
+// the system `.swipeActions`; selection stays this file's own `Set<String>`,
+// never `List(selection:)`. What we intentionally DON'T reproduce: `.onMove`
+// reorder (rows reorder by drag and drop).
 //
 // macOS click modifiers (⌘ / ⇧) are read once from `NSEvent.modifierFlags` at
 // click time — a one-shot state read, NOT an event monitor (the banned pattern):
@@ -385,11 +387,6 @@ struct SelectableScrollList<Content: View>: View {
   var iPadTabBarInsetOwnPadding: CGFloat? = nil
   /// When rows carry an outer card margin, pass it so wide-pane insets include it.
   var wideContentGutter: CGFloat = 0
-  /// PROTOTYPE (native-list swipe): on iOS, host the rows in a system `List`
-  /// (UICollectionView) instead of the ScrollView stack, so rows can carry
-  /// the system `.swipeActions`. Rows keep their own card chrome: the list
-  /// draws no insets, separators or row backgrounds.
-  var nativeList: Bool = false
   @ViewBuilder var content: () -> Content
 
   @FocusState private var focused: Bool
@@ -418,7 +415,6 @@ struct SelectableScrollList<Content: View>: View {
     canvasFill: Color = Theme.paperBackground,
     iPadTabBarInsetOwnPadding: CGFloat? = nil,
     wideContentGutter: CGFloat = 0,
-    nativeList: Bool = false,
     @ViewBuilder content: @escaping () -> Content
   ) {
     self._selection = selection
@@ -435,7 +431,6 @@ struct SelectableScrollList<Content: View>: View {
     self.canvasFill = canvasFill
     self.iPadTabBarInsetOwnPadding = iPadTabBarInsetOwnPadding
     self.wideContentGutter = wideContentGutter
-    self.nativeList = nativeList
     self.content = content
     self._useLazyStack = State(
       initialValue: orderedIDs.count >= SelectableScrollListMetrics.lazyEnterThreshold
@@ -464,45 +459,32 @@ struct SelectableScrollList<Content: View>: View {
     }
   }
 
+  /// iPhone and iPad: the system list (UICollectionView), ADR 0083. It owns
+  /// scrolling, the system swipe actions on task rows, and their arbitration
+  /// with scroll, drag and back-swipe. Rows keep their own card chrome
+  /// (`TaskCardChrome`): the list draws no insets, separators or row
+  /// backgrounds, so the rows look exactly as they did in the stack.
+  /// macOS keeps the ScrollView stack (the inline-TextField trap above).
   @ViewBuilder
   private var scroller: some View {
     #if os(iOS)
-    if nativeList {
-      List {
-        Group { content() }
-          .listRowInsets(EdgeInsets())
-          .listRowSeparator(.hidden)
-          .listSectionSeparator(.hidden)
-          .listRowBackground(Color.clear)
-      }
-      .listStyle(.plain)
-      .listRowSpacing(0)
-      .scrollContentBackground(.hidden)
-      .environment(\.defaultMinListRowHeight, 0)
-    } else {
-      stackScroller
+    List {
+      Group { content() }
+        .listRowInsets(EdgeInsets())
+        .listRowSeparator(.hidden)
+        .listSectionSeparator(.hidden)
+        .listRowBackground(Color.clear)
     }
+    .listStyle(.plain)
+    .listRowSpacing(0)
+    .scrollContentBackground(.hidden)
+    .environment(\.defaultMinListRowHeight, 0)
     #else
-    stackScroller
-    #endif
-  }
-
-  private var stackScroller: some View {
     ScrollView {
       scrollStack
-      #if os(iOS)
-      .frame(maxWidth: .infinity,
-             minHeight: inputActive && viewportHeight > 0 ? viewportHeight : nil,
-             alignment: .topLeading)
-      .background {
-        Color.clear
-          .contentShape(Rectangle())
-          .onTapGesture { onClear() }
-      }
-      #else
-      .frame(maxWidth: .infinity, alignment: .leading)
-      #endif
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
+    #endif
   }
 
   var body: some View {
