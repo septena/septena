@@ -1,0 +1,34 @@
+{
+  "description": "False hits of scripts/lint-english-copy.py: text people do not read as app copy. Each entry names its reason. A `literal` limits the entry to one string; without it the entry covers the whole file. An entry that no longer matches fails `--strict`, so this list only shrinks.",
+  "entries": [
+    {
+      "file": "web/src/components/SystemPreview.tsx",
+      "reason": "Internal design-review page for plans and upsells. Not shipped copy; it names registry keys and states."
+    },
+    {
+      "file": "web/src/components/SettingsModal.tsx",
+      "literal": "Septena",
+      "reason": "Product name, the same in every language."
+    },
+    {
+      "file": "web/src/components/SignInScreen.tsx",
+      "literal": "Septena",
+      "reason": "Product name, the same in every language."
+    },
+    {
+      "file": "windows/src/main/kotlin/app/septena/windows/SpikeWorkspace.kt",
+      "literal": "Example task from sync",
+      "reason": "Sample data in the Windows spike, not shown as app copy."
+    },
+    {
+      "file": "windows/src/main/kotlin/app/septena/windows/SpikeWorkspace.kt",
+      "literal": "Example scheduled task",
+      "reason": "Sample data in the Windows spike, not shown as app copy."
+    },
+    {
+      "file": "windows/src/main/kotlin/app/septena/windows/SpikeWorkspace.kt",
+      "literal": "Example section",
+      "reason": "Sample data in the Windows spike, not shown as app copy."
+    }
+  ]
+}
