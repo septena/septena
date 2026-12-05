@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Sources an agent reads to propose tasks (ADR 0038, #501). Septena connects to no source: each skill is a procedure the person's own agent runs with its own access to the source. `skills` are the procedures: each has a file at skills/<id>/SKILL.md (served at septena.app/skills/<id>/SKILL.md) and an MCP prompt `prompt` on the connector. `sources` are the apps a person recognises, each mapped to one skill. `validated` is the date of the last real run with that app; an app is listed only after one. Each `path` is one even-odd fill on a 24 by 24 grid, drawn in the text color. Marks: Simple Icons 13.21.0 (CC0) for Gmail, Slack and GitHub; Granola traced from its site icon. Each mark belongs to its owner and identifies the app only.",
+  "description": "Sources an agent reads to propose tasks (ADR 0038, superseded by ADR 0082; #501). Each skill is a procedure the person's own agent runs with its own access to the source. `skills` are the procedures: each has a file at skills/<id>/SKILL.md (served at septena.app/skills/<id>/SKILL.md) and an MCP prompt `prompt` on the connector. `sources` are the apps a person recognises, each mapped to one skill. `validated` is the date of the last real run with that app; an app is listed only after one. Each `path` is one even-odd fill on a 24 by 24 grid, drawn in the text color. Marks: Simple Icons 13.21.0 (CC0) for Gmail, Slack and GitHub; Granola traced from its site icon. Each mark belongs to its owner and identifies the app only.",
   "skills": [
     {
       "id": "propose-from-email",

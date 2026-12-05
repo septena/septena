@@ -798,11 +798,12 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   hard-to-reverse decision. Mark a superseded doc with a header; never delete
   or move it. **Septena is leaving iCloud** (ADR 0002): new specs design for
   the own backend only.
-- **Agents are the integrations (ADR 0038).** Septena connects to no source
-  (Slack, mail accounts, issue trackers, meeting notes). The user's agent reads
-  the source and proposes tasks. Never add a connector, a capture feed or a
-  "send to Septena" button in another product. An import, the calendar, the
-  mail forwarding address, system capture and the public API stay.
+- **Connectors are allowed; agents stay one way in (ADR 0082, supersedes
+  0038).** A connector (sync, capture feed, "send to Septena" action) is a
+  feature like any other, filed as an issue. It writes through the same store
+  rules as an agent: the source reference, the duplicate check, the memory of
+  turned-down items, and the Inbox. Prefer an open protocol (CalDAV, IMAP,
+  iCalendar) over a vendor API (ADR 0081). The agent source prompts stay.
 - **This repo is PUBLIC — keep only app-relevant docs here. Strategy lives in the
   Septena Starlings workspace** (`septena.starlings.work`, Docs `/strategy` and
   `/brand`, connector "Starlings: Septena"). Competitive strategy, positioning,
