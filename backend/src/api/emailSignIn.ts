@@ -8,6 +8,7 @@ import { issueSession, type IssuedSession } from "./session.js";
 import { grantBetaAtSignIn } from "./betaGrant.js";
 import { accountStoreFor } from "../store/AccountStore.js";
 import { zSignupRef } from "../store/funnel.js";
+import { MAIL_SITE, renderMail, type Mail } from "./mailRender.js";
 
 // Sign-in S2: email one-time code (ADR 0016 decision 2, ADR 0047, issue #169).
 //
@@ -71,15 +72,17 @@ export async function emailCodeHash(email: string, code: string): Promise<string
   return sha256Base64Url(`email-code:${email}:${code}`);
 }
 
-export function emailMessage(code: string): { subject: string; text: string; html: string } {
-  const subject = `Your Septena code: ${code}`;
-  const text = [
-    `Your Septena sign-in code is ${code}.`,
-    "",
-    "It works for 10 minutes. If you did not ask for it, you can ignore this email. Nobody can sign in without the code.",
-  ].join("\n");
-  const html = `<p>Your Septena sign-in code is</p><p style="font-size:28px;font-weight:600;letter-spacing:4px;font-family:ui-monospace,Menlo,monospace">${code}</p><p>It works for 10 minutes. If you did not ask for it, you can ignore this email. Nobody can sign in without the code.</p>`;
-  return { subject, text, html };
+export function emailMessage(code: string): Mail {
+  // A full document with a text part, the mark, a footer that says why the
+  // mail came, and a link to the sending domain. The old bare fragment with
+  // only a code landed in spam (#1253). The code stays in the subject and on
+  // its own line, so mail apps can offer it for autofill.
+  return renderMail(`Your Septena sign-in code: ${code}`, [
+    { p: "Enter this code in Septena to sign in:" },
+    { code },
+    { p: "The code works for 10 minutes." },
+    { small: `Someone asked to sign in to Septena with this address. If that was not you, ignore this mail. Nobody can sign in without the code. [septena.app](${MAIL_SITE})` },
+  ]);
 }
 
 export type EmailStartOutcome =
