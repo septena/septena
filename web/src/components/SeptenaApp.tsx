@@ -3790,8 +3790,9 @@ export function SeptenaApp() {
     handlers: Partial<Record<keyof typeof ACTIONS_CATALOG.actions, () => void>>,
   ): ContextMenuEntry[] =>
     resolveRegistryMenu(
-      ACTIONS_CATALOG.contextMenus[menuId] as readonly RegistryMenuNode[],
+      ACTIONS_CATALOG.contextMenus[menuId],
       Object.fromEntries(Object.entries(handlers).map(([id, onSelect]) => [id, { onSelect: onSelect! }])),
+      lang,
     );
 
   /**
