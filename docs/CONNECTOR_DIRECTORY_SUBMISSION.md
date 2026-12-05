@@ -46,7 +46,7 @@ Complete these checks before clicking Submit in either portal:
   ```
 - **Detailed Description** *(max 2,000 chars)*:
   ```text
-  Septena is a native task app for iPhone, iPad, and Mac built for one person and their agents. Connect Septena to Claude to read your lists, add or update tasks, keep project notes current, and work through tasks together without giving up control of your day.
+  Septena is a native task app for you and your AI agents. Connect Septena to Claude to read your lists, add or update tasks, keep project notes current, and work through tasks together without giving up control of your day.
 
   What you can do with this connector:
   - Review Today, the Inbox at the top of Today, Upcoming, Anytime, Faded, and your Review list.
@@ -110,7 +110,7 @@ Complete these checks before clicking Submit in either portal:
   ```
 - **Long Description**:
   ```text
-  Septena is a native task app for iPhone, iPad, and Mac built for one person and their agents. Connect Septena to ChatGPT to check your day, capture tasks, update project notes, and collaborate on open work while keeping final approval in your hands.
+  Septena is a native task app for you and your AI agents. Connect Septena to ChatGPT to check your day, capture tasks, update project notes, and collaborate on open work while keeping final approval in your hands.
 
   What you can do with Septena in ChatGPT:
   - Check Today, the Inbox at the top of Today, Upcoming, Anytime, Faded, and your Review list.

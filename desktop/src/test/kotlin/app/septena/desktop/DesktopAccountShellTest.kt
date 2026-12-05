@@ -9,6 +9,7 @@ import app.septena.desktop.account.AccountSession
 import app.septena.desktop.account.AccountState
 import app.septena.desktop.account.Harness
 import app.septena.desktop.workspace.AccountWorkspace
+import app.septena.desktop.workspace.BackupFormat
 import app.septena.desktop.workspace.DesktopWorkspaces
 import app.septena.desktop.workspace.FakeServer
 import app.septena.desktop.workspace.SyncLink
@@ -26,10 +27,12 @@ import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.nio.file.Files
+import java.time.Instant
 
 /** The live shell's account flow (#805) against a fake auth server and in-memory sync servers. */
 class DesktopAccountShellTest {
@@ -129,7 +132,7 @@ class DesktopAccountShellTest {
         assertEquals("user-a", asked.adopted.previousUserId)
         assertEquals(1, asked.summary.tasks)
 
-        shell.answerSwitch(replace = true)
+        shell.answerSwitch(SwitchAnswer.Replace)
         assertEquals("user-b", shell.awaitOpen().accountId)
         assertFalse(Files.exists(workspaces.databasePath("user-a")))
     }
@@ -145,10 +148,39 @@ class DesktopAccountShellTest {
 
         shell.signedIn(session.adopt(tokens("user-b")))
         assertTrue(shell.state.value is ShellState.Switching)
-        shell.answerSwitch(replace = false)
+        shell.answerSwitch(SwitchAnswer.Cancel)
         assertEquals(ShellState.SignIn(), shell.state.value)
         assertTrue(session.state.value is AccountState.SignedOut)
         assertEquals(1, workspaces.summary("user-a").tasks)
+    }
+
+    @Test fun exportFirstKeepsThePreviousDataSignsTheNewAccountOutAndWritesTheBackup() = runBlocking<Unit> {
+        val session = harness.session()
+        val (shell, workspaces) = shell(session)
+        shell.start()
+        waitUntil { shell.state.value is ShellState.SignIn }
+        shell.signedIn(session.adopt(tokens("user-a")))
+        shell.awaitOpen().addTask("Belongs to A")
+        shell.signOut()
+
+        shell.signedIn(session.adopt(tokens("user-b")))
+        assertTrue(shell.state.value is ShellState.Switching)
+        shell.answerSwitch(SwitchAnswer.ExportFirst)
+        assertEquals(ShellState.SignIn(backupOf = "user-a"), shell.state.value)
+        assertTrue(session.state.value is AccountState.SignedOut)
+        assertEquals(1, workspaces.summary("user-a").tasks)
+
+        val now = Instant.parse("2026-12-06T10:00:00Z")
+        val json = shell.exportBackup("user-a", BackupFormat.Json, now, "1.2.3")!!
+        assertTrue(json.contains("septena_export_version"))
+        assertTrue(json.contains("Belongs to A"))
+        assertTrue(json.contains("1.2.3"))
+        assertTrue(shell.exportBackup("user-a", BackupFormat.Markdown, now, "1.2.3")!!.contains("- [ ] Belongs to A"))
+        assertTrue(shell.exportBackup("user-a", BackupFormat.Csv, now, "1.2.3")!!.contains("Belongs to A"))
+        assertEquals("septena-tasks-2026-12-06.md", BackupFormat.Markdown.fileName(now))
+        // The export left the database in place and closed.
+        assertEquals(1, workspaces.summary("user-a").tasks)
+        assertNull(shell.exportBackup("user-never", BackupFormat.Json, now, "1.2.3"))
     }
 
     @Test fun anotherAccountWithNothingLocalOpensWithoutAsking() = runBlocking<Unit> {

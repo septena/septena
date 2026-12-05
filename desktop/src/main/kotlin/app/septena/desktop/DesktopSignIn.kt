@@ -334,23 +334,24 @@ internal fun accountSwitchMessage(summary: AccountSummary, languageTag: String):
 }
 
 /**
- * The account-switch question, as Android `AccountSwitchDialog`: Replace (destructive) and Cancel.
- * Dismissing it is Cancel, which keeps this device's tasks. The desktop has no backup export yet, so
- * Export a Backup First is left out (Default chosen in #805).
+ * The account-switch question, as Android `AccountSwitchDialog`. The three answers stack in Apple's
+ * order: Export a Backup First, Replace (destructive), Cancel. Dismissing it is Cancel, which keeps this
+ * device's tasks.
  */
 @Composable
-internal fun AccountSwitchDialog(summary: AccountSummary, languageTag: String, onAnswer: (replace: Boolean) -> Unit) {
+internal fun AccountSwitchDialog(summary: AccountSummary, languageTag: String, onAnswer: (SwitchAnswer) -> Unit) {
     val title = accountSwitch?.fields?.get("title").stringValue().orEmpty()
     AlertDialog(
-        onDismissRequest = { onAnswer(false) },
+        onDismissRequest = { onAnswer(SwitchAnswer.Cancel) },
         title = { Text(RegistryCatalog.localizedString(title, languageTag) ?: title) },
         text = { Text(accountSwitchMessage(summary, languageTag)) },
         confirmButton = {
             Column(modifier = Modifier.fillMaxWidth(), horizontalAlignment = Alignment.End) {
-                TextButton(onClick = { onAnswer(true) }) {
+                TextButton(onClick = { onAnswer(SwitchAnswer.ExportFirst) }) { Text(accountSwitchCopy("export", languageTag)) }
+                TextButton(onClick = { onAnswer(SwitchAnswer.Replace) }) {
                     Text(accountSwitchCopy("replace", languageTag), color = MaterialTheme.colorScheme.error)
                 }
-                TextButton(onClick = { onAnswer(false) }) { Text(accountSwitchCopy("cancel", languageTag)) }
+                TextButton(onClick = { onAnswer(SwitchAnswer.Cancel) }) { Text(accountSwitchCopy("cancel", languageTag)) }
             }
         },
     )

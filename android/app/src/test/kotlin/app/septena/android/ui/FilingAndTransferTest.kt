@@ -8,6 +8,7 @@ import app.septena.core.SyncOperationResult
 import app.septena.core.SyncPullPage
 import app.septena.core.SyncRecord
 import app.septena.core.SyncTurn
+import app.septena.core.TaskExportCodec
 import app.septena.core.TaskStore
 import app.septena.core.generated.RegistryEntityEnums
 import app.septena.core.generated.RegistryEntityFields
@@ -87,17 +88,17 @@ class FilingAndTransferTest {
             override suspend fun resetForFullPull() = Unit
         }
 
-        val json = TaskDataTransferCodec.exportJson(store, Instant.parse("2026-11-25T10:00:00Z"))
+        val json = TaskExportCodec.exportJson(store, Instant.parse("2026-11-25T10:00:00Z"))
         val parsed = TaskDataTransferCodec.parseEnvelope(json).getOrThrow()
         assertEquals(1, parsed.version)
         assertEquals(1, parsed.areas.size)
         assertEquals(1, parsed.tasks.size)
 
-        val md = TaskDataTransferCodec.exportMarkdown(store)
+        val md = TaskExportCodec.exportMarkdown(store)
         assertTrue(md.contains("## Personal"))
         assertTrue(md.contains("- [ ] Buy, \"fresh\" bread"))
 
-        val csv = TaskDataTransferCodec.exportCsv(store)
+        val csv = TaskExportCodec.exportCsv(store)
         assertTrue(csv.contains("\"Buy, \"\"fresh\"\" bread\""))
     }
 }
