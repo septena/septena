@@ -2429,8 +2429,9 @@
     }
   },
   "desktopSync": {
-    "description": "The sync line and its controls in the desktop spike (#1222). Go Offline and Go Online switch the built-in test server off and on. The other states reuse settings.copy.syncStatus (Offline, Synced, Syncing) and the Sync header.",
+    "description": "The sync line and its controls in the desktop app (#1222, #805). Go Offline and Go Online switch the built-in test server off and on (the --fixture window). The live sync line reuses settings.copy.syncStatus (Offline, Synced, Syncing, Sign in), sync_account_status.notSyncing and the plans.json second_device notice. openFailed is the line when the account's local database does not open.",
     "online": { "label": "Online" },
+    "openFailed": { "label": "Could not open the tasks on this device." },
     "goOffline": { "label": "Go Offline" },
     "goOnline": { "label": "Go Online" },
     "savedOnDevice": { "label": "Saved on this device" },

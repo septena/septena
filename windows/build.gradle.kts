@@ -37,8 +37,13 @@ tasks.register<JavaExec>("smokeTest") {
     mainClass.set("app.septena.windows.SpikeSmokeKt")
 }
 
+// The app version the backend sees (X-Septena-Client-Version): the repo's one VERSION file
+// (docs/VERSIONING.md), read at build time. The release cut changes it, never this build.
+val septenaVersion = file("../VERSION").readText().trim()
+
 compose.desktop.application {
     mainClass = "app.septena.windows.MainKt"
+    jvmArgs += listOf("-Dseptena.version=$septenaVersion")
     nativeDistributions {
         packageName = "SeptenaSpike"
         packageVersion = "0.1.0"

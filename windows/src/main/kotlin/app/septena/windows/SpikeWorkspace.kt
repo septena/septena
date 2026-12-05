@@ -25,6 +25,7 @@ import app.septena.core.SystemDayClock
 import app.septena.core.TaskConversation
 import app.septena.core.TaskMutator
 import app.septena.core.TaskRecord
+import app.septena.core.TaskStore
 import app.septena.core.TaskSnapshot
 import app.septena.core.TaskSyncEngine
 import app.septena.core.TaskUndoHistory
@@ -52,26 +53,30 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.time.LocalDate
 
-internal class SpikeWorkspace(
-    path: Path,
-    transport: FixtureTransport,
-    private val clock: DayClock = SystemDayClock(),
-    identity: ClientIdentity = DesktopHost.current().identity,
-) : AutoCloseable {
-    private val driver = openDatabase(path)
-    private val store = SqlDelightTaskStore(SeptenaDatabase(driver))
+/**
+ * The task operations of the desktop window over one account database (#805): lists, the editor,
+ * places, Quick Find and conversations, through the shared mutators. The window runs on the live
+ * account workspace ([app.septena.windows.workspace.AccountWorkspace], whose [store] keeps every call
+ * on its database thread) or, with `--fixture` and in the smoke check, on [SpikeWorkspace].
+ */
+internal open class DesktopTaskWorkspace(
+    private val store: TaskStore,
+    /** Open and trashed tasks, without the Logbook (`SqlDelightTaskStore.activeTasks`). */
+    private val activeTasks: suspend () -> List<SyncRecord>,
+    private val clock: DayClock,
+    identity: ClientIdentity,
+) {
     private val ids = UuidTaskIdGenerator()
     private val mutator = TaskMutator(store, clock, ids, sourceClient = identity.defaultDeviceName)
     private val entityMutator = RegistryEntityMutator(store, clock, ids)
     private val conversationMutator = ConversationMutator(store, ids)
     private val settings = SyncedSettings(store, RegistryPlatformIds.WINDOWS)
     private val settingsMutator = SyncedSettingsMutator(store, ids, RegistryPlatformIds.WINDOWS)
-    private val syncEngine = TaskSyncEngine(store, transport, clock)
     private val undoHistory = TaskUndoHistory()
     val undoState = undoHistory.state
 
     suspend fun lists(languageTag: String): DesktopTaskLists {
-        val records = store.activeTasks()
+        val records = activeTasks()
         val checked = store.records(RegistryEntityNames.TASK).filter {
             it.deletedAt == null &&
                 it.fields[RegistryEntityFields.Task.STATUS].stringValue() == RegistryEntityEnums.TaskStatus.CHECKLIST_CHECKED
@@ -88,7 +93,7 @@ internal class SpikeWorkspace(
     }
 
     private suspend fun places(tasks: List<SyncRecord>? = null) =
-        desktopPlaces(store.records(RegistryEntityNames.AREA), store.records(RegistryEntityNames.PROJECT), tasks ?: store.activeTasks())
+        desktopPlaces(store.records(RegistryEntityNames.AREA), store.records(RegistryEntityNames.PROJECT), tasks ?: activeTasks())
 
     suspend fun task(id: String) = store.record(RegistryEntityNames.TASK, id)
 
@@ -183,7 +188,7 @@ internal class SpikeWorkspace(
         val current = checkNotNull(task(id))
         val series = current.fields[RegistryEntityFields.Task.RECURRENCE_SERIES_ID].stringValue() ?: id
         val before = if (mode == RescheduleMode.UPDATE_RULE) {
-            (store.activeTasks().filter { row ->
+            (activeTasks().filter { row ->
                 row.deletedAt == null && row.fields[RegistryEntityFields.Task.RECURRENCE_SERIES_ID].stringValue() == series
             } + current).distinctBy(SyncRecord::id)
         } else listOf(current)
@@ -345,8 +350,33 @@ internal class SpikeWorkspace(
     /** A Checklist row moves to Checked at once, with no settle (#860). */
     suspend fun isChecklistRow(id: String): Boolean = mutator.isChecklistRow(id)
 
-    suspend fun sync() = syncEngine.sync()
     suspend fun rejected() = store.notSyncedOperations()
+}
+
+/**
+ * The fixture workspace: its own SQLite file and the in-process [FixtureTransport]. The window uses it
+ * with `--fixture`; the smoke check (`SpikeSmoke`) and CI use it, so they need no network.
+ */
+internal class SpikeWorkspace private constructor(
+    private val driver: JdbcSqliteDriver,
+    sqlStore: SqlDelightTaskStore,
+    transport: FixtureTransport,
+    clock: DayClock,
+    identity: ClientIdentity,
+) : DesktopTaskWorkspace(sqlStore, { sqlStore.activeTasks() }, clock, identity), AutoCloseable {
+    constructor(
+        path: Path,
+        transport: FixtureTransport,
+        clock: DayClock = SystemDayClock(),
+        identity: ClientIdentity = DesktopHost.current().identity,
+    ) : this(openDatabase(path), transport, clock, identity)
+
+    private constructor(driver: JdbcSqliteDriver, transport: FixtureTransport, clock: DayClock, identity: ClientIdentity) :
+        this(driver, SqlDelightTaskStore(SeptenaDatabase(driver)), transport, clock, identity)
+
+    private val syncEngine = TaskSyncEngine(sqlStore, transport, clock)
+
+    suspend fun sync() = syncEngine.sync()
 
     override fun close() = driver.close()
 }

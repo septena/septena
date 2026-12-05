@@ -1259,7 +1259,9 @@
       "availability": {
         "selection": "none",
         "platforms": [
-          "android"
+          "android",
+          "windows",
+          "linux"
         ]
       },
       "featureId": "sync.backend"
