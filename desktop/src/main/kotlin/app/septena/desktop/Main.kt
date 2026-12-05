@@ -252,7 +252,13 @@ private fun LiveDesktop(
             val device = remember { DeviceApproval(auth, session, DeviceApproval.clientName(host.identity, computerName())) }
             val email = remember { EmailSignIn(auth, session) }
             val failure = (current as? ShellState.SignIn)?.failure
+            val backupOf = (current as? ShellState.SignIn)?.backupOf
             Column(Modifier.fillMaxSize()) {
+                if (backupOf != null) {
+                    DesktopBackupExport(languageTag) { format, now ->
+                        shell.exportBackup(backupOf, format, now, desktopClientVersion())
+                    }
+                }
                 if (failure == ShellFailure.OpenFailed) {
                     TextButton(onClick = { scope.launch { shell.retryOpen() } }, modifier = Modifier.padding(16.dp)) {
                         Text(localized("Try again", languageTag))
@@ -268,7 +274,7 @@ private fun LiveDesktop(
                 ) { adopted -> scope.launch { shell.signedIn(adopted) } }
             }
             if (current is ShellState.Switching) {
-                AccountSwitchDialog(current.summary, languageTag) { replace -> scope.launch { shell.answerSwitch(replace) } }
+                AccountSwitchDialog(current.summary, languageTag) { answer -> scope.launch { shell.answerSwitch(answer) } }
             }
         }
         is ShellState.Open -> key(current.workspace) {
