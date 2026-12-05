@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-04
+verified: 2026-12-05
 owns:
   - backend/src/api/beta.ts
   - backend/src/store/betaInvites.ts
@@ -12,15 +12,18 @@ owns:
 
 - Status: accepted (2026-11-28); built in `backend/src/api/beta.ts`, `backend/src/store/betaInvites.ts` and septena/site `app/beta/page.tsx`
 - Decision: [ADR 0064](adr/0064-beta-by-invite-code-tied-to-email.md), amended by
-  [ADR 0078](adr/0078-every-new-account-is-in-the-beta.md) (every new account is in the beta)
+  [ADR 0078](adr/0078-every-new-account-is-in-the-beta.md) (every new account is in the beta) and
+  [ADR 0079](adr/0079-welcome-first-the-beta-checklist-is-not-a-project.md) (the checklist is a page)
 - Surfaces: septena/site `/beta`, `api.septena.app` (join, grants, mail,
   admin), App Store Connect (TestFlight group)
 
 The beta is open to everyone (ADR 0076, ADR 0078). A person installs from
 `septena.app/beta` or `septena.app/get`, and every new account gets the
-tester onboarding: the beta screen, the "Septena beta" checklist project, the
-Today card and the feedback button (§7). The first run goes account, beta
-screen, connect your agent, your other devices, Today (ADR 0078 amendment 1). A code from mz is a gift on top: the
+starter project and the tester onboarding: the beta screen, the checklist on
+the Beta page in Settings, the Today card and the feedback button (§7, ADR
+0079). An app that has no Beta page yet seeds the "Septena beta" checklist
+project instead (§7.1). The first run goes account, beta screen, connect your
+agent, your other devices, Today (ADR 0078 amendment 1). A code from mz is a gift on top: the
 person types it with their email on `septena.app/beta`, Apple's TestFlight
 invite arrives, and a year of Pro follows that email to whatever account they
 make. Sections 1 to 6 and 8 describe the code road; §7 holds for everyone.
@@ -247,10 +250,9 @@ Decided 2026-11-28 (mz took the defaults; overrule any of them):
 
 ## 7. The checklist in the app
 
-mz, 2026-11-28 (ADR 0064 amendment): the beta asks for feedback on ten
-parts of the app. The checklist is a normal project in the tester's list,
-and the backend measures which parts a code tester really used. Since
-2026-12-04 (ADR 0078) every new account gets the project too (§7.6). No
+mz, 2026-11-28 (ADR 0064 amendment): the beta asks for feedback on parts
+of the app, and the backend measures which parts a code tester really used.
+Since 2026-12-04 (ADR 0078) every new account is in the beta (§7.6). No
 badges, no reminders.
 
 **Since 2026-12-04 (ADR 0079) the checklist is a page, not a project.** An

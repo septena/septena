@@ -62,8 +62,8 @@ on your data; it never leaves, with or without the conversation feature.
 
 **Septena never runs AI on your tasks, and never reads them.** The intelligence is
 **your own** — your Claude, or (later) on-device Apple Intelligence — connected by
-you. Your tasks live only in your private iCloud; there's no Septena server in the
-middle.
+you. Your tasks sync through Septena's own server so they reach your devices and
+the agents you connect, and that server never runs AI on them.
 
 Turn the AI off and the app works exactly the same, just without the conversations.
 You're never locked in, and you're never paying us for AI.
@@ -76,4 +76,4 @@ can't be undone, **always waits for your tap.** You're in control of every step.
 
 ### One-line version (for tooltips / app store)
 *Turn a vague task into a clear next step — your AI asks, you tap, it's done. Your
-data never leaves your iCloud.*
+tasks go only to your devices and the agents you connect.*
