@@ -1166,20 +1166,24 @@ export class WebSyncEngine {
   }
 
   async restoreDeletedTask(task: TaskRow): Promise<TaskRow> {
-    // Re-insert as a fresh active task (server tombstones drop updates to deleted IDs).
-    return this.createTask({
-      title: task.title,
-      notes: task.notes ?? undefined,
-      today: Boolean(task.today),
-      starred: Boolean(task.starred),
-      scheduled: task.scheduled ?? null,
-      deadline: task.deadline ?? null,
-      area: task.area ?? null,
-      project: task.project ?? null,
-      tags: task.tags ?? null,
-      // A restored task is the same task again: it keeps how it was first added.
-      addedVia: task.addedVia ?? null,
-    });
+    // The same task comes back under its own id, repeat and all. The op is
+    // marked as a restore, so the backend revives the deleted row for it
+    // (ADR 0084); it drops every other write to a deleted row.
+    await ensureCoreReady();
+    const live = this.liveTask(task.id) ?? task;
+    const now = new Date().toISOString();
+    const restored: TaskRow = { ...live, deletedAt: null, touchedAt: now };
+    const op: OutboxOp = {
+      clientOpId: newClientOpId(),
+      op: "upsert",
+      entity: "task",
+      id: task.id,
+      fields: { touchedAt: now },
+      restore: true,
+      queuedAt: Date.now(),
+    };
+    await this.commit([{ entity: "task", action: "put", id: task.id, row: restored }], [op]);
+    return restored;
   }
 
   private async patchTask(task: TaskRow, fields: Record<string, unknown>): Promise<void> {
@@ -2317,6 +2321,8 @@ export class WebSyncEngine {
           continue;
         }
         if (plan.plan === "tombstone") {
+          // A restore queued here (ADR 0084) is newer than this delete.
+          if (snap.outbox.some((o) => o.op === "upsert" && o.restore && o.entity === entity && o.id === id)) continue;
           if (entity === "task" && plan.keepLocalRow && current) {
             const deletedRow = {
               ...current,
@@ -2339,6 +2345,9 @@ export class WebSyncEngine {
             id,
             rev: plan.revision,
             ...(plan.updatedAt ? { updatedAt: plan.updatedAt } : {}),
+            // The backend holds the row live: a task restored on another
+            // device leaves Recently Deleted here too (ADR 0084).
+            ...((plan.fields as { deletedAt?: unknown }).deletedAt ? { deletedAt: null } : {}),
           };
           mutations.push({ entity, action: "put", id, row });
           entityMap.set(id, row);

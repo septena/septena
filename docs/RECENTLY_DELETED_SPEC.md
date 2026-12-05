@@ -36,6 +36,9 @@ deploy.
 | `restore(id:)` | clear `deletedAt` | record update |
 | `purge(id:)`  | `context.delete` + engine deletion | record **delete** (the old hard path) |
 
+On the own backend, `restore` reaches the server as a task upsert marked
+`restore: true`, which revives the deleted row there (ADR 0084).
+
 `delete` no longer hard-deletes. `purge` is the old behavior, now reachable only
 from "Delete Permanently" and the 30-day auto-purge.
 

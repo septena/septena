@@ -569,6 +569,8 @@ export type OutboxOp =
       entity: SyncedEntity;
       id: string;
       fields: Record<string, unknown>;
+      /** A task upsert that brings the task back from Recently Deleted (ADR 0084). */
+      restore?: true;
       queuedAt: number;
     }
   | {

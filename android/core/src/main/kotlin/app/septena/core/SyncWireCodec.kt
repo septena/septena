@@ -44,6 +44,10 @@ object SyncWireCodec {
                 operation.base?.let {
                     encoded["base"] = JsonValue.ObjectValue(mapOf("notes" to JsonValue.stringOrNull(it.notes)))
                 }
+                if (operation.restore) {
+                    require(operation.entity == RegistryEntityNames.TASK) { "Only a task is restored" }
+                    encoded["restore"] = JsonValue.BooleanValue(true)
+                }
                 JsonValue.ObjectValue(encoded)
             }
             is SyncOperation.Delete -> {
@@ -81,6 +85,7 @@ object SyncWireCodec {
                 id = value.stringRequired("id"),
                 fields = value.objectRequired("fields").fields,
                 base = value.objectAt("base")?.let { NotesBase(it.fields["notes"].stringValue()) },
+                restore = value.fields["restore"] == JsonValue.BooleanValue(true),
             )
             "delete" -> SyncOperation.Delete(
                 clientOpId = clientOpId,

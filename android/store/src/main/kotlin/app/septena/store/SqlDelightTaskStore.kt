@@ -472,11 +472,15 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
             val outbox = queries.selectAllOutbox().executeAsList()
             val pendingFields = mutableMapOf<Pair<String, String>, MutableSet<String>>()
             val pendingDeletes = mutableSetOf<Pair<String, String>>()
+            // Restores queued here (ADR 0084) are newer than any delete a page carries.
+            val pendingRestores = mutableSetOf<Pair<String, String>>()
             for (outboxRow in outbox) {
                 when (val operation = SyncWireCodec.decodeOperation(outboxRow.operationJson)) {
-                    is SyncOperation.Upsert ->
+                    is SyncOperation.Upsert -> {
                         pendingFields.getOrPut(operation.entity to operation.id) { mutableSetOf() }
                             .addAll(operation.fields.keys)
+                        if (operation.restore) pendingRestores += operation.entity to operation.id
+                    }
                     is SyncOperation.Delete -> pendingDeletes += operation.entity to operation.id
                     is SyncOperation.AppendTurn -> Unit
                 }
@@ -507,7 +511,7 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
                 when (plan) {
                     is PullRowPlan.Turn -> queries.upsertTurn(plan.taskId, plan.seq, canonical(plan.rowJson))
                     PullRowPlan.Skip -> Unit
-                    is PullRowPlan.Tombstone -> {
+                    is PullRowPlan.Tombstone -> if (key !in pendingRestores) {
                         val rowId = requireNotNull(id)
                         rejectPendingForRemoteDelete(change.entity, rowId, at)
                         if (plan.keepLocalRow && currentRow != null) {
@@ -613,7 +617,11 @@ class SqlDelightTaskStore(private val database: SeptenaDatabase) : TaskStore {
             } else {
                 operation.base
             }
-            val merged = operation.copy(clientOpId = last.clientOpId, fields = mergedFields, base = base)
+            val lastRestore = (SyncWireCodec.decodeOperation(last.operationJson) as? SyncOperation.Upsert)?.restore == true
+            val merged = operation.copy(
+                clientOpId = last.clientOpId, fields = mergedFields, base = base,
+                restore = operation.restore || lastRestore,
+            )
             queries.updateUnsentOutbox(
                 op_json = SyncWireCodec.encodeOperation(merged).canonicalJson(),
                 payload_json = encodeObject(mergedFields),

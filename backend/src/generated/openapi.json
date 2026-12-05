@@ -4612,6 +4612,9 @@
                                 "notes"
                               ],
                               "additionalProperties": false
+                            },
+                            "restore": {
+                              "const": true
                             }
                           },
                           "required": [
@@ -10756,6 +10759,7 @@
               "human_only:assignee",
               "human_only:stoppedAt",
               "human_only:agentsPaused",
+              "human_only:restore",
               "human_only_do",
               "stale",
               "brief_is_users",
