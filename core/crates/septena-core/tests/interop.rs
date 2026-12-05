@@ -1,3 +1,4 @@
+#![cfg(feature = "interop")]
 //! Reads every client fixture in `registry/conformance/interop/*.ics` through
 //! the core. A read followed by a write must keep the task and every `X-`
 //! property of the client (rule `keep-unknown`, ADR 0081).

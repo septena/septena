@@ -20,6 +20,7 @@ mod date;
 mod do_session;
 mod error;
 mod fade;
+#[cfg(feature = "interop")]
 mod interop;
 mod json;
 mod nfc;

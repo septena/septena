@@ -11,6 +11,6 @@ publish.workspace = true
 crate-type = ["cdylib", "rlib"]
 
 [dependencies]
-septena-core = { path = "../septena-core", default-features = false }
+septena-core = { path = "../septena-core", default-features = false, features = ["interop"] }
 serde_json = { version = "1", default-features = false, features = ["std"] }
 wasm-bindgen = "0.2"

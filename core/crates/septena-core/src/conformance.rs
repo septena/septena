@@ -144,6 +144,7 @@ pub fn run_conformance(fixture: String, json: String) -> Result<ConformanceRepor
                 }
             }
         }
+        #[cfg(feature = "interop")]
         "interop" => {
             for (section, function) in [
                 ("toJscalendar", "taskToJscalendar"),
@@ -213,6 +214,15 @@ pub fn run_conformance(fixture: String, json: String) -> Result<ConformanceRepor
                     run.check(section, case, function, case["input"].clone(), false);
                 }
             }
+        }
+        // Native slices leave interop out (size budget); the WASM package runs it.
+        #[cfg(not(feature = "interop"))]
+        "interop" => {
+            return Ok(ConformanceReport {
+                fixture: fixture.clone(),
+                cases: 0,
+                failures: Vec::new(),
+            });
         }
         other => {
             return Err(CoreError::invalid(format!(
