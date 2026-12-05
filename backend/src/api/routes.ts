@@ -117,6 +117,7 @@ import {
   zRevenueCatWebhook,
   type RevenueCatSource,
 } from "../entitlement/revenuecat.js";
+import { webCheckoutLink, webManagementUrl } from "../entitlement/webCheckout.js";
 import { attachmentKey, attachmentRefusal } from "./attachments.js";
 import { agentUpload } from "../shadow/attachments.js";
 import { notesHistoryRest } from "./notesHistoryRest.js";
@@ -1368,6 +1369,36 @@ api.post("/entitlement/revenuecat/sync", async (c) => {
       return c.json({ error: e.message }, e.status === 503 ? 503 : 502);
     }
     throw e;
+  }
+});
+
+/// Web checkout (#43): the RevenueCat Web Purchase Link for this account and
+/// price. Web, Windows and the Developer ID Mac download open it in a browser.
+export const zWebCheckoutBody = z.object({ price: z.string().min(1).max(64) }).strict();
+api.post("/entitlement/web-checkout", async (c) => {
+  const body = await parse(c, zWebCheckoutBody);
+  if (body instanceof Response) return body;
+  const userId = c.get("userId");
+  const state = await planFor(c.env, userId);
+  const res = webCheckoutLink(c.env, userId, body.price, state.rows);
+  if ("error" in res) {
+    logEvent("web_checkout", { ok: false, userId, price: body.price, reason: res.error });
+    const status = res.error === "unknown_price" ? 400 : res.error === "checkout_not_configured" ? 503 : 409;
+    return c.json({ error: res.error }, status);
+  }
+  logEvent("web_checkout", { ok: true, userId, price: body.price });
+  return c.json({ url: res.url });
+});
+
+/// The customer portal for a subscription bought on the web (#43). `url` is
+/// null when the account has no web purchase: a store manages its own.
+api.get("/entitlement/manage", async (c) => {
+  const userId = c.get("userId");
+  try {
+    return c.json({ url: await webManagementUrl(c.env, userId) });
+  } catch (e) {
+    logEvent("web_manage", { ok: false, userId, reason: e instanceof Error ? e.message : String(e) });
+    return c.json({ error: "revenuecat_unavailable" }, 502);
   }
 });
 

@@ -21,6 +21,7 @@
     {
       "id": "annual",
       "productId": "com.septena.tasks.sync.annual",
+      "webPackage": "$rc_annual",
       "amountMinor": 7000,
       "currency": "EUR",
       "interval": "year",
@@ -31,6 +32,7 @@
     {
       "id": "monthly",
       "productId": "com.septena.tasks.sync.monthly",
+      "webPackage": "$rc_monthly",
       "amountMinor": 700,
       "currency": "EUR",
       "interval": "month",
@@ -43,6 +45,7 @@
     {
       "id": "pro_annual",
       "productId": "com.septena.tasks.sync.pro.annual",
+      "webPackage": "pro_annual",
       "amountMinor": 13999,
       "currency": "EUR",
       "interval": "year",
@@ -53,6 +56,7 @@
     {
       "id": "pro_monthly",
       "productId": "com.septena.tasks.sync.pro.monthly",
+      "webPackage": "pro_monthly",
       "amountMinor": 1400,
       "currency": "EUR",
       "interval": "month",
@@ -65,6 +69,7 @@
     "id": "plus_7year",
     "plan": "plus",
     "productId": "com.septena.tasks.sync.plus.7year",
+    "webPackage": "plus_7year",
     "years": 7,
     "amountMinor": 20999,
     "currency": "EUR",

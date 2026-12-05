@@ -26,6 +26,10 @@ export interface Env {
   /// Comma-separated RevenueCat environments whose purchases count
   /// ("PRODUCTION,SANDBOX" during testing; drop SANDBOX at launch).
   REVENUECAT_ENVIRONMENTS?: string;
+  /// The production RevenueCat Web Purchase Link (`https://pay.rev.cat/<token>`)
+  /// for web checkout (#43). Empty = POST /v1/entitlement/web-checkout answers
+  /// `checkout_not_configured`. Never the sandbox link (src/entitlement/webCheckout.ts).
+  REVENUECAT_WEB_PURCHASE_URL?: string;
   /// Comma-separated browser origins allowed to call /v1/* with credentials
   /// (docs/WEB_CLIENT_SPEC.md §4–§5), e.g. "https://web.septena.app".
   WEB_ALLOWED_ORIGINS?: string;
