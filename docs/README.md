@@ -112,7 +112,7 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 | [MOVING_IN_SPEC.md](MOVING_IN_SPEC.md) | building (#99, ADR 0021): one import engine, source adapters |
 | [TEMPLATES_SPEC.md](TEMPLATES_SPEC.md) | proposal (#621, ADR 0049): shareable templates and a gallery |
 | [CHECKLISTS_SPEC.md](CHECKLISTS_SPEC.md) | proposal (#76) |
-| [DATA_EXPORT_SPEC.md](DATA_EXPORT_SPEC.md) | proposal (#130) |
+| [DATA_EXPORT_SPEC.md](DATA_EXPORT_SPEC.md) | proposal (#130), formats extended by OPEN_STANDARDS_SPEC |
 | [TASK_ROW_MENU_SPEC.md](TASK_ROW_MENU_SPEC.md) | building (#300): Repeat in the When picker; the flat menu rule is replaced by TASK_DISCLOSURE_SPEC |
 | [TASK_DISCLOSURE_SPEC.md](TASK_DISCLOSURE_SPEC.md) | ships on every platform (#1287, #1286): inline set values + 4 icons + ⋯, folded When picker, grouped row menu |
 | [IOS_SWIPE_ACTIONS_SPEC.md](IOS_SWIPE_ACTIONS_SPEC.md) | superseded 2026-11-23 (swipes dropped) |
@@ -122,7 +122,8 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 | [TASK_WIDGETS_SPEC.md](TASK_WIDGETS_SPEC.md) | superseded by WIDGETS_V2_SPEC.md; shipped — historical (#129) |
 | [STAR_PRIORITY_SPEC.md](STAR_PRIORITY_SPEC.md) | proposal (#127) |
 | [ATTACHMENTS_MAC_PARITY_SPEC.md](ATTACHMENTS_MAC_PARITY_SPEC.md) | proposal (#131) |
-| [TASK_TIMES_AND_ICAL_SPEC.md](TASK_TIMES_AND_ICAL_SPEC.md) | proposal (#128) |
+| [TASK_TIMES_AND_ICAL_SPEC.md](TASK_TIMES_AND_ICAL_SPEC.md) | proposal (#128), IC2 re-scoped by ADR 0081 |
+| [OPEN_STANDARDS_SPEC.md](OPEN_STANDARDS_SPEC.md) | proposal (ADR 0081): CalDAV task server, JSCalendar, open-format import and export, open MCP profile |
 | [INLINE_CAPTURE_PARSING_SPEC.md](INLINE_CAPTURE_PARSING_SPEC.md) | proposal (#133) |
 | [RAMBLE_MODE_SPEC.md](RAMBLE_MODE_SPEC.md) | proposal (#211, ADR 0035): on-device voice capture and task-notes enrichment with shared confirm step |
 | [EMAIL_TO_TASK_SPEC.md](EMAIL_TO_TASK_SPEC.md) | proposal (#134) |

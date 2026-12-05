@@ -26,7 +26,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0018](0018-septena-on-its-own-cloudflare-account.md) | Run Septena on its own Cloudflare account | accepted |
 | [0019](0019-generative-textures-and-fruit-accents.md) | Use procedural canvas textures and exotic-fruit accents over a Colorful default | accepted |
 | [0020](0020-registry-owns-copy-and-translations.md) | The registry owns shared copy and its translations; shells render it | accepted |
-| [0021](0021-one-import-engine-with-source-adapters.md) | One import engine, with source adapters behind a versioned bundle | accepted |
+| [0021](0021-one-import-engine-with-source-adapters.md) | One import engine, with source adapters behind a versioned bundle | accepted, bundle v2 amended by 0081 |
 | [0022](0022-marketing-scenes-come-from-the-native-app.md) | Marketing scenes come from the native app | rejected |
 | [0023](0023-sync-across-devices-is-plus.md) | Make sync across devices the paid line (amends 0010) | accepted, amended by 0036 (agents) and 0077 (device count) |
 | [0024](0024-no-iphone-tab-bar.md) | No tab bar on iPhone: the list is the root of one navigation stack | accepted |
@@ -84,6 +84,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0078](0078-every-new-account-is-in-the-beta.md) | Every new account is in the beta; the code is a gift (amends 0064, 0076) | accepted, amended 2026-12-04 (the agent step follows the beta screen), decision 3 (beta project) amended by 0079 |
 | [0079](0079-welcome-first-the-beta-checklist-is-not-a-project.md) | Welcome first; the beta checklist is not a project (amends 0064, 0078) | accepted |
 | [0080](0080-guests-follow-a-shared-project-without-an-account.md) | Guests follow a shared project without an account (amends 0047) | accepted, build after launch |
+| [0081](0081-open-standards-first.md) | Open standards first: Septena works with the apps people already use (amends 0021) | accepted, work filed as issues |
 
 ## Template
 

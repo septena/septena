@@ -6,6 +6,8 @@
 **Tracking issue:** [#130](https://github.com/septena/septena/issues/130).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
+> **Extended 2026-12-05 (ADR 0081):** JSCalendar, `.ics` (VTODO) and todo.txt join the formats. Mapping and rules: [OPEN_STANDARDS_SPEC.md](OPEN_STANDARDS_SPEC.md) §3–§4.
+
 ## 1. Goal
 
 Turn Septena's existing local JSON export (`Septask/SeptenaDataTransfer.swift`) into a complete, trustworthy, one-click export across **JSON (lossless archive)**, **Markdown (human-readable)**, and **CSV (spreadsheet/importer-compatible)** — always **free on every level** (no account, free account, paid) per ADR 0010.
