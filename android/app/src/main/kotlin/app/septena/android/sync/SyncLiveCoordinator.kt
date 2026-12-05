@@ -1,5 +1,7 @@
 package app.septena.android.sync
 
+// The desktop app compiles this file too (windows/build.gradle.kts, #802): keep it free of Android imports.
+
 import app.septena.transport.LiveSocketOutcome
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
