@@ -1,6 +1,6 @@
 {
   "platforms": ["ios", "ipad", "mac", "watch", "web", "android", "windows", "linux"],
-  "version": "none",
+  "version": "stamped",
   "area": "none",
   "extraFields": ["feature"],
   "appPaths": {

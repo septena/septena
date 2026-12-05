@@ -7,8 +7,12 @@
 #     scripts/release-macos.sh --publish   # the same, then tag and publish on GitHub
 #
 # Runs on a Mac that holds the signing material (mz-mini), so no signing key
-# is stored on GitHub. The version is MARKETING_VERSION in project.yml; the
-# build number is the git commit count.
+# is stored on GitHub. The version is the VERSION file; the build number is the
+# git commit count; both come from vendor/factory/version.mjs. This script
+# never chooses a version: scripts/cut-release.sh does, and calls this script
+# with --publish on the release commit (docs/RELEASING-MAC.md).
+#   --allow-red   publish although the commit's required checks are not green
+#   --preflight   check the signing material and tools, then stop (cut-release.sh)
 #
 # Reads (paths can be overridden with the variable of the same name):
 #   SEPTENA_SIGN_IDENTITY   Developer ID Application identity in the keychain
@@ -23,12 +27,17 @@ ROOT="$PWD"
 die() { echo "error: $*" >&2; exit 1; }
 
 PUBLISH=0
-case "${1:-}" in
-  "") ;;
-  --publish) PUBLISH=1 ;;
-  -h|--help) sed -n '2,19p' "$0"; exit 0 ;;
-  *) die "unknown argument: $1" ;;
-esac
+ALLOW_RED=0
+PREFLIGHT=0
+for arg in "$@"; do
+  case "$arg" in
+    --publish) PUBLISH=1 ;;
+    --allow-red) ALLOW_RED=1 ;;
+    --preflight) PREFLIGHT=1 ;;
+    -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
+    *) die "unknown argument: $arg" ;;
+  esac
+done
 
 TEAM=992N457T8D
 BUNDLE_ID=com.septena.tasks
@@ -45,13 +54,14 @@ ASC_ENV="${SEPTENA_ASC_ENV:-$SIGNING/asc-centaur.env}"
 # --- Checks ---------------------------------------------------------------
 
 [[ -z "$(git status --porcelain)" ]] || die "working tree is dirty"
-VERSION="$(sed -n 's/^[[:space:]]*MARKETING_VERSION:[[:space:]]*"\([^"]*\)".*/\1/p' project.yml | head -1)"
-[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "project.yml has no valid MARKETING_VERSION"
-BUILD="$(git rev-list --count HEAD)"
+command -v node >/dev/null || die "node is required (vendor/factory/version.mjs)"
+eval "$(node vendor/factory/version.mjs --env)" || die "vendor/factory/version.mjs failed (shallow clone, or a bad VERSION file)"
+BUILD="$BUILD_NUMBER"
 TAG="v$VERSION"
 security find-identity -v -p codesigning | grep -qF "$IDENTITY" || die "identity not in the keychain: $IDENTITY"
 for f in "$PROFILE" "$SPARKLE_KEY" "$ASC_ENV"; do [[ -f "$f" ]] || die "missing: $f"; done
 command -v xcodegen >/dev/null || die "xcodegen is required"
+[[ "$PREFLIGHT" -eq 0 ]] || { echo "Signing material and tools are in place."; exit 0; }
 scripts/check-version-wiring.sh
 
 if [[ "$PUBLISH" -eq 1 ]]; then
@@ -59,14 +69,20 @@ if [[ "$PUBLISH" -eq 1 ]]; then
   git fetch -q --tags origin
   git merge-base --is-ancestor HEAD origin/main || die "HEAD is not on origin/main"
   if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
-    die "$TAG exists; bump MARKETING_VERSION in project.yml"
+    die "$TAG exists. A release tag is used once: cut the next version with scripts/cut-release.sh"
   fi
-  # The notes come from changelog/updates/. Check before the build, not after it.
-  PREVIOUS="$(git describe --tags --match 'v*' --abbrev=0 2>/dev/null || true)"
-  SINCE=""
-  [[ -z "$PREVIOUS" ]] || SINCE="$(git log -1 --format=%cs "$PREVIOUS")"
-  node tools/changelog.mjs --notes-since "$SINCE" --platform mac >/dev/null \
-    || die "no Mac update in changelog/updates/ since ${PREVIOUS:-the start}; write one before you release"
+  # Only the cut's release commit ships: the changelog section describes it.
+  [[ "$(git log -1 --format=%s -- VERSION)" == "chore: release $VERSION" ]] \
+    || die "the commit that set VERSION $VERSION is not 'chore: release $VERSION'. Release with scripts/cut-release.sh"
+  if [[ "$ALLOW_RED" -eq 1 ]]; then
+    echo "WARNING: shipping HEAD although its required checks may not be green (--allow-red)." >&2
+  else
+    node vendor/factory/version.mjs --green "$(git rev-parse HEAD)" || die "HEAD is not green (release.json requiredChecks). Wait for CI, or use --allow-red in an emergency"
+  fi
+  # The notes come from the updates the cut stamped with this version. Check
+  # before the build, not after it.
+  node vendor/factory/changelog.mjs --notes "$VERSION" >/dev/null \
+    || die "no update in changelog/updates/ carries version $VERSION; release with scripts/cut-release.sh"
 fi
 
 # shellcheck disable=SC1090
@@ -180,9 +196,9 @@ echo "Built, notarized and checked: Septena $VERSION ($BUILD)"
 
 # --- Publish --------------------------------------------------------------
 
-# The release notes: the Mac updates since the previous tag (house changelog tool).
-node tools/changelog.mjs --notes-since "$SINCE" --platform mac > "$WORK/notes.md" \
-  || die "no Mac update in changelog/updates/ since ${PREVIOUS:-the start}; write one before you release"
+# The release notes: the updates stamped with this version (house changelog tool).
+node vendor/factory/changelog.mjs --notes "$VERSION" > "$WORK/notes.md" \
+  || die "no update in changelog/updates/ carries version $VERSION"
 printf '\nBuild %s. Needs macOS 26 on Apple silicon. Signed and notarized by Apple.\n' "$BUILD" >> "$WORK/notes.md"
 
 git tag -a "$TAG" -m "Septena $VERSION ($BUILD)"

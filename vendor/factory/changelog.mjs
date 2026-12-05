@@ -269,9 +269,17 @@ export function vendorProblems(dir = HERE) {
   const manifestFile = join(dir, 'manifest.json');
   if (!existsSync(manifestFile)) return [];
   const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'));
-  return Object.entries(manifest.files)
-    .filter(([name, hash]) => !existsSync(join(dir, name)) || sha256(readFileSync(join(dir, name))) !== hash)
-    .map(([name]) => `vendor/factory/${name}: edited by hand. Change it in github.com/michellzappa/factory and run tools/sync.mjs`);
+  const edited = (base, files) => Object.entries(files ?? {})
+    .filter(([name, hash]) => !existsSync(join(base, name)) || sha256(readFileSync(join(base, name))) !== hash)
+    .map(([name]) => name);
+  const msg = (path) => `${path}: edited by hand. Change it in github.com/michellzappa/factory and run tools/sync.mjs`;
+  const problems = edited(dir, manifest.files).map((name) => msg(`vendor/factory/${name}`));
+  // The runtime library (lib/*.ts) sits in manifest.lib.dir, relative to the repo root (two levels up).
+  if (manifest.lib) {
+    const libBase = join(dir, '..', '..', manifest.lib.dir);
+    problems.push(...edited(libBase, manifest.lib.files).map((name) => msg(`${manifest.lib.dir}/${name}`)));
+  }
+  return problems;
 }
 
 export const sha256 = (data) => createHash('sha256').update(data).digest('hex');

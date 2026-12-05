@@ -12,12 +12,12 @@ What is Septena's own:
 - The updates are for the task app on every platform. A change to the
   factory, the backend's internals or the docs needs no update.
 - `feature` (optional) is a feature ID from the task app's feature map.
-- No `version` field (`"version": "none"`). iPhone and iPad ship to TestFlight
-  on every push to `main`; the Mac and Android ship on their own tags. The
-  release notes for a platform are its updates since the previous tag:
-  `scripts/release-macos.sh` (tag `v*`) and `android-release.yml` (tag
-  `android-v*`, Play "What's new") read them with `--notes-since`, and stop
-  when there is none.
+- `"version": "stamped"`. An update has no `version` when a session writes it.
+  The release cut (`scripts/cut-release.sh`, `docs/VERSIONING.md`) writes the
+  release version into every waiting update. Sessions never write it. The
+  release notes are `node vendor/factory/changelog.mjs --notes X.Y.Z`. The
+  Play "What's new" text is the Android updates since the previous `v*` tag
+  (`tools/changelog.mjs --notes-since`). The cut stops when no update waits.
 - `septena.app/changelog` renders `--json` and `--activity`
   (`../site/scripts/sync-changelog.mjs`). A push to `main` that changes
   `changelog/**` rebuilds the site.

@@ -7,18 +7,17 @@ name: Android Release
 # Guide: docs/RELEASING-ANDROID.md.
 #
 # Triggered by:
-#   - Pushing a tag `android-vX.Y.Z` (publishes GitHub Release with --latest=false
-#     so the Mac Sparkle appcast redirect on /releases/latest is never disturbed).
-#   - Manual workflow_dispatch (dry-run artifacts, optional GitHub release, and
-#     optional upload to Google Play Console testing tracks).
+#   - workflow_dispatch on the release tag `vX.Y.Z` (scripts/cut-release.sh runs
+#     `gh workflow run android-release.yml --ref vX.Y.Z`; there is one tag per
+#     release, no `android-v*` tag). It adds the APK to that tag's GitHub
+#     Release, which the Mac release created as the latest release.
+#   - workflow_dispatch on a branch (dry-run artifacts, optional GitHub release,
+#     and optional upload to Google Play Console testing tracks).
 on:
-  push:
-    tags:
-      - "android-v*"
   workflow_dispatch:
     inputs:
       publish_github_release:
-        description: "Publish signed APK to a GitHub Release (--latest=false)"
+        description: "Publish signed APK to a GitHub Release (--latest=false). A run on a release tag always publishes."
         type: boolean
         default: false
       play_track:
@@ -69,24 +68,20 @@ jobs:
       - name: Resolve version and build number
         id: meta
         run: |
-          VERSION="$(sed -n 's/^[[:space:]]*MARKETING_VERSION:[[:space:]]*"\([^"]*\)".*/\1/p' project.yml | head -1)"
-          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "::error::project.yml has no valid MARKETING_VERSION"
-            exit 1
-          fi
-          BUILD_NUM="$(git rev-list --count HEAD)"
+          eval "$(node vendor/factory/version.mjs --env)"
+          VERSION="$VERSION"
+          BUILD_NUM="$BUILD_NUMBER"
           TAG=""
           IS_TAG=false
           if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
             TAG="$GITHUB_REF_NAME"
             IS_TAG=true
-            TAG_VER="${TAG#android-v}"
-            if [[ "$TAG_VER" != "$VERSION" && "$TAG_VER" != "$VERSION-"* ]]; then
-              echo "::error::Tag $TAG does not match MARKETING_VERSION $VERSION in project.yml"
+            if [[ "$TAG" != "v$VERSION" ]]; then
+              echo "::error::Tag $TAG does not match VERSION $VERSION"
               exit 1
             fi
           else
-            TAG="android-v${VERSION}-b${BUILD_NUM}"
+            TAG="v${VERSION}-b${BUILD_NUM}"
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "build_num=$BUILD_NUM" >> "$GITHUB_OUTPUT"
@@ -131,7 +126,6 @@ jobs:
           ORG_GRADLE_PROJECT_septenaReleaseStorePassword: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
         run: |
           ./gradlew --no-daemon :app:assembleRelease \
-            -PseptenaBuildNumber="${{ steps.meta.outputs.build_num }}" \
             -PseptenaReleaseStoreFile="${{ steps.keys.outputs.release_store }}" \
             -PseptenaReleaseKeyAlias="septena-release"
 
@@ -162,7 +156,6 @@ jobs:
           ORG_GRADLE_PROJECT_septenaReleaseStorePassword: ${{ steps.keys.outputs.separate_upload == 'true' && secrets.ANDROID_PLAY_UPLOAD_KEYSTORE_PASSWORD || secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
         run: |
           ./gradlew --no-daemon :app:bundleRelease \
-            -PseptenaBuildNumber="${{ steps.meta.outputs.build_num }}" \
             -PseptenaReleaseStoreFile="${{ steps.keys.outputs.upload_store }}" \
             -PseptenaReleaseKeyAlias="${{ steps.keys.outputs.upload_alias }}"
 
@@ -264,12 +257,12 @@ jobs:
           fi
 
       # Play's "What's new" comes from changelog/updates/ (house changelog tool):
-      # the Android updates since the previous android-v* tag, at most 500
+      # the Android updates since the previous v* tag, at most 500
       # characters. A release without an Android update stops here.
       - name: Write Play release notes
         if: inputs.play_track != '' && inputs.play_track != 'none' && env.HAS_PLAY_SERVICE_ACCOUNT == 'true'
         run: |
-          PREVIOUS="$(git describe --tags --match 'android-v*' --abbrev=0 HEAD^ 2>/dev/null || true)"
+          PREVIOUS="$(git describe --tags --match 'v*' --abbrev=0 HEAD^ 2>/dev/null || true)"
           SINCE=""
           [[ -z "$PREVIOUS" ]] || SINCE="$(git log -1 --format=%cs "$PREVIOUS")"
           mkdir -p android/playstore/whatsnew

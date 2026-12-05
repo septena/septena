@@ -16,18 +16,23 @@ projects (2026-11-29).
 
 ## Release
 
-MZ decides when a release goes out. Then, in one session on mz-mini:
+MZ decides when a release goes out. Then, on mz-mini, from any checkout:
 
-1. Set `MARKETING_VERSION` in `project.yml` (`docs/VERSIONING.md`), run
-   `xcodegen generate`, and land it on `main`. Every user-visible change needs
-   its file in `changelog/updates/`: the release notes come from there.
-2. In a clean checkout of `origin/main`:
-   - `scripts/release-macos.sh` builds, signs, notarizes and checks. It
-     publishes nothing. The files are in `dist/`.
-   - `scripts/release-macos.sh --publish` does the same, then pushes the tag
-     `vX.Y.Z` and publishes the GitHub release.
+1. Every user-visible change has its file in `changelog/updates/`: the release
+   notes come from there. Nobody edits `VERSION`.
+2. `scripts/cut-release.sh` says what would ship and changes nothing. `scripts/cut-release.sh --ship` does the whole
+   cut (`docs/VERSIONING.md`): the release commit and its PR, the green check,
+   this Mac release, the Android APK and TestFlight. Add `--version X.Y.Z` to
+   name a higher version (the `1.0.0` launch).
 
-The version is `MARKETING_VERSION`. The build number is the git commit count.
+The cut calls `scripts/release-macos.sh --publish` on the release commit in a
+throwaway worktree. The script builds, signs, notarizes and checks, then pushes
+the tag `vX.Y.Z` and publishes the GitHub release. It refuses a commit that is
+not `chore: release X.Y.Z`, a commit that is not green, and a tag that exists.
+Run alone, `scripts/release-macos.sh` (no flag) builds, signs, notarizes and
+checks the current commit and publishes nothing; the files are in `dist/`.
+
+The version is the `VERSION` file. The build number is the git commit count.
 A tag is used once: a bad release is fixed by the next version.
 
 A release has three files:

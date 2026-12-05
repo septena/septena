@@ -32,8 +32,8 @@ release verification + new testers. The **MCP gateway stays on Development** too
       `SeptenaWatch`.
 - [ ] `SeptenaCoreTests` pass.
 - [ ] Working tree clean / cron caught up (no half-landed work).
-- [ ] Confirm version: `MARKETING_VERSION 0.7.0` (project.yml), build number is
-      git-count (`Base.xcconfig`, currently 1336). **TestFlight ships at 0.7.0;**
+- [ ] Confirm version: `VERSION` file, build number is
+      the git commit count (`vendor/factory/version.mjs`). **TestFlight ships at 0.7.0;**
       promote to `1.0.0` only when cutting the public App Store release.
 
 ## Phase 1 — Register the missing schema fields in Development
@@ -106,7 +106,7 @@ next cron tick (or pause the cron for the window).
 - [ ] `Septena/SeptenaMac.entitlements` → `com.apple.developer.icloud-container-environment`
       = `Production` (or remove the key; the iOS app correctly omits it).
 - [ ] `xcodegen generate` if the project needs regen.
-- [ ] `scripts/stamp-version.sh` to stamp the build number for the archive.
+- [ ] `scripts/cut-release.sh` gives the release its version and build number (`docs/VERSIONING.md`).
 
 ## Phase 5 — Archive + upload to TestFlight
 

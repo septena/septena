@@ -47,6 +47,8 @@ jobs:
       SIGNING: CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # vendor/factory/version.mjs needs the full commit count
 
       # The macos-26 image's default /Applications/Xcode.app is already a 26.x
       # toolchain (currently 26.4.1), which satisfies project.yml's 26.0 pins.

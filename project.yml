@@ -39,13 +39,11 @@ settings:
     # Apple silicon only on the Mac: no Intel slice. The shared core's
     # XCFramework ships macOS arm64 only, so a universal build fails to link.
     "ARCHS[sdk=macosx*]": arm64
-    # MARKETING_VERSION is the deliberate, human-chosen release version
-    # (SemVer). Bump it by hand here only when cutting a release — see
-    # docs/VERSIONING.md. CURRENT_PROJECT_VERSION (the build number) is NOT set
-    # here on purpose: it lives in Config/Base.xcconfig so `scripts/stamp-
-    # version.sh` can stamp it from the git commit count at archive time
-    # (monotonic, conflict-free across parallel sessions).
-    MARKETING_VERSION: "0.9.0"
+    # MARKETING_VERSION and CURRENT_PROJECT_VERSION are NOT set here. They come
+    # from the VERSION file and the git commit count through the factory tool
+    # (vendor/factory/version.mjs): it writes the gitignored
+    # Config/Version.xcconfig, which Config/Base.xcconfig includes, and
+    # scripts/stamp-built-plist.sh stamps the built bundle. See docs/VERSIONING.md.
     DEVELOPMENT_TEAM: $(SEPTENA_DEVELOPMENT_TEAM)
     CODE_SIGN_STYLE: Automatic
     INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
@@ -106,8 +104,8 @@ targetTemplates:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     postBuildScripts:
-      # Build number = git commit count, on every build (scripts/stamp-built-plist.sh).
-      - name: Stamp build number
+      # Version and build number from VERSION and the git commit count, on every build (scripts/stamp-built-plist.sh).
+      - name: Stamp version and build number
         script: "\"${SRCROOT}/scripts/stamp-built-plist.sh\""
         # The input orders this phase after Info.plist processing. Without it
         # the app target can rewrite Info.plist after the stamp (seen 2026-11-23).
@@ -193,8 +191,8 @@ targetTemplates:
               - septask
               - septena
     postBuildScripts:
-      # Build number = git commit count, on every build (scripts/stamp-built-plist.sh).
-      - name: Stamp build number
+      # Version and build number from VERSION and the git commit count, on every build (scripts/stamp-built-plist.sh).
+      - name: Stamp version and build number
         script: "\"${SRCROOT}/scripts/stamp-built-plist.sh\""
         # The input orders this phase after Info.plist processing. Without it
         # the app target can rewrite Info.plist after the stamp (seen 2026-11-23).
@@ -351,8 +349,8 @@ targets:
               - septask
               - septena
     postBuildScripts:
-      # Build number = git commit count, on every build (scripts/stamp-built-plist.sh).
-      - name: Stamp build number
+      # Version and build number from VERSION and the git commit count, on every build (scripts/stamp-built-plist.sh).
+      - name: Stamp version and build number
         script: "\"${SRCROOT}/scripts/stamp-built-plist.sh\""
         # The input orders this phase after Info.plist processing. Without it
         # the app target can rewrite Info.plist after the stamp (seen 2026-11-23).
@@ -415,8 +413,8 @@ targets:
               NSExtensionActivationSupportsText: true
               NSExtensionActivationSupportsWebURLWithMaxCount: 1
     postBuildScripts:
-      # Build number = git commit count, on every build (scripts/stamp-built-plist.sh).
-      - name: Stamp build number
+      # Version and build number from VERSION and the git commit count, on every build (scripts/stamp-built-plist.sh).
+      - name: Stamp version and build number
         script: "\"${SRCROOT}/scripts/stamp-built-plist.sh\""
         # The input orders this phase after Info.plist processing. Without it
         # the app target can rewrite Info.plist after the stamp (seen 2026-11-23).
@@ -475,8 +473,8 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     postBuildScripts:
-      # Build number = git commit count, on every build (scripts/stamp-built-plist.sh).
-      - name: Stamp build number
+      # Version and build number from VERSION and the git commit count, on every build (scripts/stamp-built-plist.sh).
+      - name: Stamp version and build number
         script: "\"${SRCROOT}/scripts/stamp-built-plist.sh\""
         # The input orders this phase after Info.plist processing. Without it
         # the app target can rewrite Info.plist after the stamp (seen 2026-11-23).
@@ -617,8 +615,8 @@ targets:
         WKApplication: true
         WKCompanionAppBundleIdentifier: com.septena.tasks
     postBuildScripts:
-      # Build number = git commit count, on every build (scripts/stamp-built-plist.sh).
-      - name: Stamp build number
+      # Version and build number from VERSION and the git commit count, on every build (scripts/stamp-built-plist.sh).
+      - name: Stamp version and build number
         script: "\"${SRCROOT}/scripts/stamp-built-plist.sh\""
         # The input orders this phase after Info.plist processing. Without it
         # the app target can rewrite Info.plist after the stamp (seen 2026-11-23).
@@ -676,8 +674,8 @@ targets:
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     postBuildScripts:
-      # Build number = git commit count, on every build (scripts/stamp-built-plist.sh).
-      - name: Stamp build number
+      # Version and build number from VERSION and the git commit count, on every build (scripts/stamp-built-plist.sh).
+      - name: Stamp version and build number
         script: "\"${SRCROOT}/scripts/stamp-built-plist.sh\""
         # The input orders this phase after Info.plist processing. Without it
         # the app target can rewrite Info.plist after the stamp (seen 2026-11-23).
