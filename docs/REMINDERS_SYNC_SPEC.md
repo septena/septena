@@ -3,7 +3,7 @@ verified: 2026-12-05
 owns:
   - SeptenaCore/RemindersSync.swift
   - SeptenaCore/RemindersSyncPlan.swift
-  - registry/conformance/apple-reminders-sync.json
+  - SeptenaCoreTests/Fixtures/apple-reminders-sync.json
 ---
 
 # Two-way sync with Apple Reminders lists
@@ -86,8 +86,8 @@ Last writer wins, per field (`RemindersFieldMerge`). Each link keeps the
 values both sides held after the last pass. A field changed on one side goes
 to the other. A field changed on both sides takes the newer side: the
 reminder's `lastModifiedDate` against the task's `touchedAt` or server
-`updatedAt`, whichever is later. A tie goes to Septena. Vectors:
-`registry/conformance/apple-reminders-sync.json`.
+`updatedAt`, whichever is later. A tie goes to Septena. Vectors (Apple-only, so they live with the Swift tests, not in the core's
+`registry/conformance/`): `SeptenaCoreTests/Fixtures/apple-reminders-sync.json`.
 
 ## 6. Moves and deletes
 

@@ -435,7 +435,6 @@ The conformance vectors are the cases every Septena implementation passes: the a
 
 | File | Suites (cases) |
 |---|---|
-| [`apple-reminders-sync.json`](https://septena.app/spec/conformance/apple-reminders-sync.json) | `repeatFromReminders` (11), `repeatToReminders` (4), `priority` (5), `priorityWrite` (5), `merge` (10) |
 | [`convo-derived.json`](https://septena.app/spec/conformance/convo-derived.json) | `cases` (12), `conversationState` (15) |
 | [`do-session.json`](https://septena.app/spec/conformance/do-session.json) | `resolve` (16), `endWins` (4) |
 | [`list-sort.json`](https://septena.app/spec/conformance/list-sort.json) | `cases` (15), `bands` (6) |

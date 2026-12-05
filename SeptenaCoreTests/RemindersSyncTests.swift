@@ -2,7 +2,7 @@ import Foundation
 import Testing
 
 /// The two-way Reminders sync's pure part (`SeptenaCore/RemindersSyncPlan.swift`,
-/// #1352): the golden vectors in `registry/conformance/apple-reminders-sync.json`
+/// #1352): the golden vectors in `SeptenaCoreTests/Fixtures/apple-reminders-sync.json`
 /// and the planner's rules against fakes. No EventKit here.
 @Suite struct RemindersSyncTests {
   // MARK: - Fixture
@@ -72,8 +72,8 @@ import Testing
 
   private static func fixture() throws -> Fixture {
     let url = URL(fileURLWithPath: #filePath)
-      .deletingLastPathComponent().deletingLastPathComponent()
-      .appendingPathComponent("registry/conformance/apple-reminders-sync.json")
+      .deletingLastPathComponent()
+      .appendingPathComponent("Fixtures/apple-reminders-sync.json")
     let decoder = JSONDecoder()
     decoder.dateDecodingStrategy = .iso8601
     return try decoder.decode(Fixture.self, from: Data(contentsOf: url))
