@@ -3,6 +3,7 @@ package app.septena.android.doing
 import android.content.Context
 import app.septena.android.reminders.TaskReminderScheduler
 import app.septena.android.sync.SyncController
+import app.septena.android.widgets.SeptenaWidgetUpdater
 import app.septena.core.DayClock
 import app.septena.core.DoResolution
 import app.septena.core.DoRules
@@ -130,6 +131,8 @@ class DoController(
             )
         }
         saveFull()
+        // The Do widget follows a Do that starts, stops, ends or changes (spec §8.2).
+        if (before.current != next) scope.launch { runCatching { SeptenaWidgetUpdater.refreshAll(context) } }
         val full = _ui.value.let { if (it.isFullHere) it.current else null }
         armEndAlert(full)
         scheduleWake(next, signals = full != null)
@@ -175,6 +178,15 @@ class DoController(
     fun stop(doing: DoState) = gesture {
         if (!sessions.end(doing.sessionId, RegistryEntityEnums.DoExit.STOPPED)) return@gesture
         _ui.update { it.copy(justStoppedSessionId = doing.sessionId, endedSince = doing.startedAt) }
+    }
+
+    /** Stop for now from a surface that waits for the write (the Do widget). False when no Do ended. */
+    suspend fun stopNow(doing: DoState): Boolean = withContext(Dispatchers.IO) {
+        lock.withLock {
+            val ended = sessions.end(doing.sessionId, RegistryEntityEnums.DoExit.STOPPED)
+            refreshLocked()
+            ended
+        }
     }
 
     /** Only a saved date ends the Do. Clear changes the task and the Do goes on. */
