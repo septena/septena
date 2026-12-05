@@ -16,12 +16,12 @@ Each phase ships on its own. Later phases read the registry of phase 1.
 
 | Phase | What | Issue |
 |---|---|---|
-| OS1 | Interop registry: field mapping Septena ↔ JSCalendar ↔ VTODO ↔ todo.txt, with round-trip fixtures | filed with this spec |
-| OS2 | Export in JSCalendar, `.ics` (VTODO) and todo.txt, next to JSON, Markdown and CSV (#130) | filed with this spec |
+| OS1 | Interop registry: field mapping Septena ↔ JSCalendar ↔ VTODO ↔ todo.txt, with round-trip fixtures | #1343 |
+| OS2 | Export in JSCalendar, `.ics` (VTODO) and todo.txt, next to JSON, Markdown and CSV (#130) | #1344 |
 | OS3 | CalDAV task server on the backend (replaces the IC2 scope, #255) | #255 |
-| OS4 | Importers: `.ics` / VTODO files, Tasks.org backup, todo.txt (ADR 0021 adapters, bundle v2) | filed with this spec |
-| OS5 | Open MCP profile for task apps, and Septena's conformance | filed with this spec |
-| OS6 | CalDAV client: two-way sync with a server the user already runs (Nextcloud, Radicale, Fastmail) | filed, `needs-decision` (ADR 0038 question) |
+| OS4 | Importers: `.ics` / VTODO files, Tasks.org backup, todo.txt (ADR 0021 adapters, bundle v2) | #1345 |
+| OS5 | Open MCP profile for task apps, and Septena's conformance | #1346 |
+| OS6 | CalDAV client: two-way sync with a server the user already runs (Nextcloud, Radicale, Fastmail) | #1347, `needs-decision` (ADR 0038 question) |
 
 ## 3. OS1: the interop registry
 

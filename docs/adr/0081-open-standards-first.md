@@ -113,4 +113,4 @@ helps calendar apps and does nothing for task apps.
 - Spec: [OPEN_STANDARDS_SPEC.md](../OPEN_STANDARDS_SPEC.md)
 - RFC 5545 (iCalendar), RFC 4791 (CalDAV), RFC 6578 (sync-collection),
   RFC 8984 (JSCalendar), RFC 9553 (JSContact, not used)
-- Issues: #128, #255, #130, #102 and the issues filed with this ADR
+- Issues: #1343 (OS1), #1344 (OS2), #255 (OS3), #1345 (OS4), #1346 (OS5), #1347 (OS6); related #128, #130, #102
