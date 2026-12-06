@@ -245,11 +245,11 @@ function sumRows(groups: Array<{ items: unknown[] }>): number {
 }
 
 const NOTICES = SURFACES_CATALOG.notices.items;
-/** The first run's "Your other devices" step, when it shows on the web (registry `firstRun`, ADR 0076). */
-const WEB_DEVICES_STEP = (FIRST_RUN.steps as ReadonlyArray<{ kind: string; platforms?: readonly string[] }>).find(
-  (s) => s.kind === "devices" && (!s.platforms || s.platforms.includes("web")),
-);
+/** The first run's "Your other devices" step (registry `firstRun`, ADR 0076). */
+const WEB_DEVICES_STEP = (FIRST_RUN.steps as ReadonlyArray<{ kind: string }>).find((s) => s.kind === "devices");
 /** Task fields whose change can take a row out of the Inbox (file, schedule, close). */
+/** The bound on the first-run beta read and on the splash hold after a sign-in on this page. */
+const FIRST_RUN_HOLD_MS = 8000;
 const INBOX_FILING_FIELDS = ["area", "project", "scheduled", "today", "status", "deletedAt"] as const;
 
 /** The list name of a task in no area or project (the Inbox), on the Review row's meta line. */
@@ -680,6 +680,12 @@ export function SeptenaApp() {
   const firstRunOpen = firstRunStep !== null;
   /** The session began on the sign-in screen in this tab, not from a stored session. */
   const signedInHereRef = useRef(false);
+  /**
+   * A sign-in on this page holds the boot splash until the first-run decision is made (the step is set),
+   * so the empty app never flashes before the beta, agent or "Welcome back" step. Bounded by
+   * FIRST_RUN_HOLD_MS. A stored session (page reload) never sets it.
+   */
+  const [firstRunHold, setFirstRunHold] = useState(false);
   /** The sign-in began in local mode: the device's tasks move into the account (ADR 0077). */
   const fromLocalRef = useRef(false);
   /** Local mode: the account step open over the list ("createAccount" or "account"). Null: closed. */
@@ -1022,12 +1028,16 @@ export function SeptenaApp() {
       setAccountSwitchReplaceFailed(false);
       signedInHereRef.current = true;
       fromLocalRef.current = engine.isLocal;
+      // This session gets its own first-run decision, also after a sign-out in this tab.
+      autoOnboardCheckedRef.current = false;
+      setFirstRunHold(true);
       try {
         await beginSession(session.userId);
         // The local tasks now belong to the account: the device leaves local mode.
         writeLocalMode(false);
         setLocalSignIn(null);
       } catch (error) {
+        setFirstRunHold(false);
         if (!(error instanceof AccountSwitchReplaceFailedError)) throw error;
         signedInHereRef.current = false;
         try {
@@ -1041,6 +1051,19 @@ export function SeptenaApp() {
     },
     [api, beginSession, engine],
   );
+
+  // The hold after a sign-in here ends at the latest FIRST_RUN_HOLD_MS after the app would open, so a
+  // slow first sync or beta read never keeps the person on the splash. Signed out: nothing to hold.
+  useEffect(() => {
+    if (!firstRunHold) return;
+    if (bootPhase === "signed_out") {
+      setFirstRunHold(false);
+      return;
+    }
+    if (bootPhase !== "signed_in") return;
+    const timer = setTimeout(() => setFirstRunHold(false), FIRST_RUN_HOLD_MS);
+    return () => clearTimeout(timer);
+  }, [bootPhase, firstRunHold]);
 
   // "Start without an account" (ADR 0077): local mode. A new device gets the
   // starter project once, as a new account does, and the first run is done.
@@ -1450,7 +1473,7 @@ export function SeptenaApp() {
       try {
         const state = await Promise.race([
           api.getBeta(),
-          new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), 8000)),
+          new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), FIRST_RUN_HOLD_MS)),
         ]);
         member = Boolean(state.member);
       } catch {
@@ -1462,6 +1485,8 @@ export function SeptenaApp() {
       // From local mode the device's tasks just moved in: agents are what the account adds.
       else if (established && !fromLocalRef.current) setFirstRunStep("finish");
       else setFirstRunStep("connectAgent");
+      // Same render as the step: the app and the step appear together.
+      setFirstRunHold(false);
     })();
   }, [api, bootPhase, syncState.snapshot.lastSyncedAt, syncState.snapshot.settings.onboardedAt, syncState.snapshot.tasks, syncState.syncing]);
   // Closing what follows sign-in stamps the first run as done. Every new account gets the starter project
@@ -5097,7 +5122,7 @@ export function SeptenaApp() {
     );
   }
 
-  if (bootPhase === "loading") {
+  if (bootPhase === "loading" || (bootPhase === "signed_in" && firstRunHold)) {
     return <BootSplash language={prefs.language} />;
   }
 
@@ -5112,7 +5137,7 @@ export function SeptenaApp() {
           isDark={isDark}
           dayISO={todayYMD}
           accountSwitchError={accountSwitchReplaceFailed ? registryText(ACCOUNT_SWITCH_FAILED_REPLACE, prefs.language) : null}
-          onSignedIn={(s) => void handleSignedIn(s)}
+          onSignedIn={handleSignedIn}
           onStartLocal={syncState.snapshot.userId ? undefined : () => void handleStartLocal()}
         />
         {settingsModal}
@@ -5132,7 +5157,7 @@ export function SeptenaApp() {
         dayISO={todayYMD}
         initialCard={localSignIn}
         onClose={() => setLocalSignIn(null)}
-        onSignedIn={(s) => void handleSignedIn(s)}
+        onSignedIn={handleSignedIn}
       />
     );
   }
@@ -7362,9 +7387,8 @@ export function SeptenaApp() {
         loadAccess={loadAccess}
         onFinish={() => {
           // A new account goes from the beta screen to the agent step (its Continue is `next` in the
-          // registry), then to "Your other devices" before Today (ADR 0076, ADR 0078). Only the web
-          // renders that step so far (#1238): the registry's connectAgent buttons still say finish for
-          // the platforms that end the first run there.
+          // registry), then to "Your other devices" before Today (ADR 0076, ADR 0078). Every platform
+          // renders that step (#1238); the registry's connectAgent buttons say `next`.
           if (firstRunStep === "beta") {
             setFirstRunStep("connectAgent");
             return Promise.resolve();

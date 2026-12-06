@@ -1002,7 +1002,7 @@
       },
       {
         "id": "signOutMessage",
-        "label": "That device stops syncing within the hour. Its tasks stay on it until you sign in there again."
+        "label": "That device stops syncing right away. Its tasks stay on it until you sign in there again."
       },
       {
         "id": "active",
@@ -2057,7 +2057,7 @@
         {
           "id": "devices",
           "header": "Devices",
-          "footer": "Each app you signed in to. A device you sign out stops syncing within the hour.",
+          "footer": "Each app you signed in to. A device you sign out stops syncing right away.",
           "items": [
             {
               "kind": "customSurface",

@@ -54,7 +54,7 @@ import app.septena.ui.symbolMotion
  * Floating circular Magic Plus orb at the bottom-right corner, matching iPhone's
  * `MagicPlusOrb` (`SeptenaRootView.swift`):
  * - Solid 58 dp circle in Persimmon under Colorful (else the user's fruit accent)
- *   with `+` and 3×2 tactile grip dots beneath it.
+ *   with a centred `+`.
  * - Tap creates a task; on a Project page it opens a two-row menu (New Task,
  *   New Section).
  * - Instant drag (8 dp slop, no hold delay) hides the orb, reveals a circular
@@ -197,7 +197,7 @@ internal fun MagicPlusOrb(
             },
         contentAlignment = Alignment.Center,
     ) {
-        // Resting "+" orb — round Persimmon/accent circle with subtle gradient, rim and 3×2 grip dots.
+        // Resting "+" orb — round Persimmon/accent circle with subtle gradient, and rim.
         val highlight = Color(
             red = (fill.red + 0.08f).coerceAtMost(1f),
             green = (fill.green + 0.08f).coerceAtMost(1f),
@@ -278,12 +278,12 @@ internal fun MagicPlusOrb(
     }
 }
 
-/** Bold `+` above 3×2 tactile grip dots (matches iPhone `MagicPlusOrb`). */
+/** Bold centred `+` (matches iPhone `MagicPlusOrb`). */
 @Composable
 private fun MagicPlusGlyph(ink: Color, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.size(34.dp)) {
         val centerX = size.width / 2f
-        val plusCenterY = size.height * 0.40f
+        val plusCenterY = size.height / 2f
         val arm = 8.5.dp.toPx()
         val stroke = 2.6.dp.toPx()
         drawLine(
@@ -300,22 +300,6 @@ private fun MagicPlusGlyph(ink: Color, modifier: Modifier = Modifier) {
             strokeWidth = stroke,
             cap = StrokeCap.Round,
         )
-        // 3×2 tactile grip dots beneath `+` signaling drag.
-        val dotRadius = 1.25.dp.toPx()
-        val dx = 5.5.dp.toPx()
-        val dy = 5.0.dp.toPx()
-        val firstRowY = plusCenterY + arm + 5.0.dp.toPx()
-        val dotColor = ink.copy(alpha = 0.55f)
-        for (row in 0..1) {
-            val y = firstRowY + row * dy
-            for (col in -1..1) {
-                drawCircle(
-                    color = dotColor,
-                    radius = dotRadius,
-                    center = Offset(centerX + col * dx, y),
-                )
-            }
-        }
     }
 }
 

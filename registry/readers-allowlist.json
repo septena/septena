@@ -101,10 +101,6 @@
     }
   },
   "kotlin": {
-    "RegistryFirstRunStepIds.OTHER_DEVICES": {
-      "reason": "The Your other devices first-run step ships on web first (ADR 0076); Android renders it after mz approves web.",
-      "issue": "#1238"
-    },
     "RegistrySymbolMotion.SYNC_ACTIVE": {
       "reason": "Android and Windows show sync state as text, with no sync symbol to breathe yet.",
       "issue": "#1057"

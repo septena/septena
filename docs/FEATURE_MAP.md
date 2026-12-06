@@ -8,9 +8,9 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 
 | Status | iPhone | iPad | Mac | Web | Android | Windows | linux | Watch |
 |---|---|---|---|---|---|---|---|---|
-| ships | 73 | 74 | 74 | 61 | 64 | 0 | 0 | 2 |
+| ships | 74 | 75 | 75 | 63 | 66 | 5 | 5 | 2 |
 | partial | 2 | 2 | 2 | 2 | 2 | 0 | 0 | 3 |
-| planned | 3 | 3 | 3 | 7 | 9 | 76 | 76 | 4 |
+| planned | 2 | 2 | 2 | 5 | 7 | 71 | 71 | 4 |
 | - | 4 | 3 | 3 | 12 | 7 | 6 | 6 | 73 |
 
 **Agent** lists the MCP tools at `api.septena.app/mcp` that reach the feature; **none** means an agent cannot reach it.
@@ -78,11 +78,11 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | `account.local-mode` | Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077) | planned | planned | planned | ships | planned | planned | planned | - | none | `getting-started`, `sync` |
 | `account.delete` | Delete account | ships | ships | ships | ships | ships | planned | planned | - | none | `sync` |
 | `account.avatar` | Edit your avatar: a photo, an emoji, or initials with a color | ships | ships | ships | ships | ships | planned | planned | - | none | `sync` |
-| `account.sign-in-apple` | Sign in with Apple (creates an account) | ships | ships | ships | planned | planned | planned | planned | - | none | `sync` |
-| `account.sign-in-google` | Sign in with Google (creates an account) | ships | ships | ships | ships | ships | planned | planned | - | none | `web`, `sync` |
-| `account.sign-in-microsoft` | Sign in with Microsoft (creates an account) | planned | planned | planned | planned | planned | planned | planned | - | none | - |
-| `account.sign-in-email` | Sign in with an email code (creates an account) | ships | ships | ships | ships | ships | planned | planned | - | none | `sync` |
-| `account.sign-in-device` | Sign in by approval from another signed-in device | ships | ships | ships | ships | ships | planned | planned | - | none | `sync` |
+| `account.sign-in-apple` | Sign in with Apple (creates an account) | ships | ships | ships | ships | ships | ships | ships | - | none | `sync` |
+| `account.sign-in-google` | Sign in with Google (creates an account) | ships | ships | ships | ships | ships | ships | ships | - | none | `web`, `sync` |
+| `account.sign-in-microsoft` | Sign in with Microsoft (creates an account) | ships | ships | ships | ships | ships | ships | ships | - | none | [pending](https://github.com/septena/site/issues/299) |
+| `account.sign-in-email` | Sign in with an email code (creates an account) | ships | ships | ships | ships | ships | ships | ships | - | none | `sync` |
+| `account.sign-in-device` | Sign in by approval from another signed-in device | ships | ships | ships | ships | ships | ships | ships | - | none | `sync` |
 | `task.times` | Start time and duration on a task | ships | ships | ships | ships | ships | planned | planned | - | `tasks_create`, `tasks_update` | `dates` |
 | `calendar.feed` | Private read-only calendar feed (.ics) | ships | ships | ships | ships | ships | planned | planned | - | none | `calendar` |
 | `widgets.tasks` | Widgets for any list | ships | ships | ships | - | ships | planned | planned | - | none | `widgets-and-watch` |

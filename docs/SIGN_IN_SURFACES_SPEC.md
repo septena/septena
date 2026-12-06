@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-05
+verified: 2026-12-06
 owns:
   - registry/sign-in.json
   - scripts/gen-registries.mjs
@@ -24,22 +24,33 @@ methods appear in the same order and with the same words on every surface.
 
 "native" means the platform's own flow. "web" means a redirect through
 `api.septena.app` in the system browser sheet (`ASWebAuthenticationSession`,
-Android Custom Tabs, a top-level redirect on the web).
+Android Custom Tabs, a top-level redirect on the web). On Windows and Linux it
+opens the default browser and returns through `septena://auth/callback`: the
+app claims the scheme for the current user (a `HKCU\Software\Classes` key, a
+hidden `.desktop` entry with `xdg-mime`) and hands the URL to the open window
+over a local socket (#1339).
 
 | Surface | Apple | Google | Microsoft | Email code | Device approval | Today |
 |---|---|---|---|---|---|---|
-| iPhone, iPad (App Store) | native | web | web | yes | yes | Apple, Google, email, device |
-| Mac (App Store) | native | web | web | yes | yes | Apple, Google, email, device |
-| Mac (Developer ID) | web | web | web | yes | yes | Google, email, device |
-| Android | web | web | web | yes | yes | Google, email, device |
-| Web app | web | web | web | yes | yes | Google, email, device |
-| Claude connector authorize page | web | web | web | yes | yes (today's code) | email, device |
-| Windows | web | web | web | yes | yes | not built (#136) |
+| iPhone, iPad (App Store) | native | web | web | yes | yes | Apple, Google, Microsoft, email, device |
+| Mac (App Store) | native | web | web | yes | yes | Apple, Google, Microsoft, email, device |
+| Mac (Developer ID) | web | web | web | yes | yes | Apple, Google, Microsoft, email, device |
+| Android | web | web | web | yes | yes | Apple, Google, Microsoft, email, device |
+| Web app | web | web | web | yes | yes | Apple, Google, Microsoft, email, device |
+| Claude connector authorize page | web | web | web | yes | yes (today's code) | Apple, Google, Microsoft, email, device |
+| Windows, Linux (desktop app) | web | web | web | yes | yes | Apple, Google, Microsoft, email, device |
 | Apple Watch | through the phone | | | | | through the phone |
 | Website | no sign-in; links to the web app and downloads | | | | | |
 
-"email" in the Today column shows only while the server's email switch is
-on (`GET /v1/auth/methods`).
+The Today column is what `GET /v1/auth/methods` lists since 2026-12-06 (#638):
+`apple` {web}, `google` {web, native}, `microsoft` {web}, `email`, `device`.
+Every client draws that list in registry order and hides a method the server
+does not list: Apple apps (`SeptenaSignInMethods`), Android
+(`visibleSignInMethodsFromEntries`), web (`SignInScreen`), desktop
+(`desktopSignInMethods`) and the connector page (`enabledOidcWebProviders`).
+No client hard-codes a subset. "email" shows only while the server's email
+switch is on. The Mac (App Store) and iPhone builds use native Apple when the
+Sign in with Apple entitlement exists, else the web flow.
 
 Device approval never creates an account: it needs a signed-in device. Every
 other method creates one on first use.
@@ -138,9 +149,10 @@ is `none` in the registry, with the reason in the registry row.
 
 - Email sending for `septena.app`: SPF, DKIM, DMARC (#169).
 - Terms of Use and the privacy changes: Septena stores email addresses (#564).
-- Provider dashboards: Apple Services ID + Sign in with Apple key; Google Cloud
-  OAuth clients (web, Android, iOS); Microsoft Entra app registration (personal
-  and work accounts). The agent gives mz each value to paste, one at a time.
+- Provider dashboards (#638): done. Apple: Services ID
+  `com.septena.tasks.web` and the Sign in with Apple key (web flow live
+  2026-12-06). Google Cloud OAuth clients (web, native). Microsoft: Entra app
+  in the Septena tenant, multi-tenant and personal accounts (live 2026-12-06).
 
 ## 7. Phases
 

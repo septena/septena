@@ -1,3 +1,5 @@
+import CoreImage
+import CoreImage.CIFilterBuiltins
 import SwiftData
 import SwiftUI
 #if os(iOS)
@@ -10,7 +12,7 @@ import UIKit
 // "Septena needs an account; the welcome has no skip": the welcome gets a
 // third way in, "Start without an account" (`startLocal`). It ships on web
 // first; this platform adds it after mz approves the web version (#1227). After sign-in a new account sees the beta screen (every new account is in
-// the beta, ADR 0078), then the agent step, then Today. An account that
+// the beta, ADR 0078), then the agent step, then Your other devices (ADR 0076), then Today. An account that
 // already exists sees "Welcome back", and an account the server does not
 // enroll goes to the agent step or Today.
 // Every step, its copy, its icons, its platforms and what each button does
@@ -93,7 +95,13 @@ struct SeptenaFirstRunView: View {
   @State private var copiedAction: RegistryFirstRunActionID?
   /// The agent row whose text is on the pasteboard.
   @State private var copiedChoice: String?
-  @State private var interactedWithAgent = false
+  /// The person acted on the agent or devices step; its button then reads `afterDone`.
+  @State private var interacted = false
+  /// The link to every app is on the pasteboard.
+  @State private var copiedLink = false
+  #if os(iOS)
+  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+  #endif
   @Environment(\.openURL) private var openURL
   @State private var showingImport = false
   @State private var showingThings = false
@@ -364,6 +372,8 @@ struct SeptenaFirstRunView: View {
       .frame(maxWidth: 440, alignment: .leading)
       .padding(20)
       .background(Theme.cardSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+    case "devices":
+      devicesContent(step)
     case "beta":
       VStack(alignment: .leading, spacing: 18) {
         ForEach(step.points, id: \.self) { point in
@@ -391,6 +401,57 @@ struct SeptenaFirstRunView: View {
     }
   }
 
+  // MARK: Other devices
+
+  /// A phone-width screen shows the link alone; every larger screen shows the QR code for a phone camera too.
+  private var showsQR: Bool {
+    #if os(iOS)
+    horizontalSizeClass != .compact
+    #else
+    true
+    #endif
+  }
+
+  /// The link as a person types it: no scheme.
+  private var getLink: String { RegistryFirstRun.getUrl.replacingOccurrences(of: "https://", with: "") }
+
+  @ViewBuilder
+  private func devicesContent(_ step: RegistryFirstRunStep) -> some View {
+    VStack(spacing: 16) {
+      if showsQR, let qr = SeptenaQRImage.make(RegistryFirstRun.getUrl) {
+        Image(decorative: qr, scale: 1)
+          .resizable()
+          .interpolation(.none)
+          .frame(width: 168, height: 168)
+          .padding(12)
+          .background(Color.white, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        if let detail = step.qrDetail {
+          Text(detail)
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+        }
+      }
+      HStack(spacing: 12) {
+        Text(getLink)
+          .font(.headline.monospacedDigit())
+          .lineLimit(1)
+          .minimumScaleFactor(0.7)
+        Spacer(minLength: 12)
+        Button(RegistrySettings.copy("claude_connector", copiedLink ? "copied" : "copy")) {
+          SeptenaClipboard.copy(RegistryFirstRun.getUrl)
+          copiedLink = true
+          interacted = true
+        }
+        .buttonStyle(.bordered)
+      }
+    }
+    .frame(maxWidth: 440)
+    .padding(20)
+    .background(Theme.cardSurface, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+  }
+
   // MARK: Agent rows
 
   private func agentButtonTitle(_ choice: RegistryFirstRunChoice) -> String {
@@ -399,7 +460,7 @@ struct SeptenaFirstRunView: View {
   }
 
   private func run(_ choice: RegistryFirstRunChoice) {
-    interactedWithAgent = true
+    interacted = true
     switch choice.action {
     case .copy, .copyConnectorUrl:
       SeptenaClipboard.copy(choice.value ?? RegistryFirstRun.connectorUrl)
@@ -422,7 +483,7 @@ struct SeptenaFirstRunView: View {
     VStack(alignment: alignment, spacing: 12) {
       // An account step's buttons are the sign-in methods in its content.
       if !Self.isAccountKind(step.kind), let primary = step.primary {
-        let primaryTitle = (step.id == .connectAgent && interactedWithAgent ? step.afterDone?.title : nil) ?? primary.title
+        let primaryTitle = ((step.id == .connectAgent || step.kind == "devices") && interacted ? step.afterDone?.title : nil) ?? primary.title
         Button { perform(primary.action) } label: {
           Text(copiedAction == primary.action ? RegistrySettings.copy("claude_connector", "copied") : primaryTitle)
             .font(.headline)
@@ -522,6 +583,7 @@ struct SeptenaFirstRunView: View {
   private func show(_ id: RegistryFirstRunStepID) {
     guard id != currentID else { return }
     copiedAction = nil
+    interacted = false
     let target = RegistryFirstRun.steps.first { $0.id == id }
     // Switching between the two account steps replaces the step, so Back
     // still returns to the welcome.
@@ -708,5 +770,19 @@ struct SeptenaFirstRunWash: View {
     .frame(height: height)
     .allowsHitTesting(false)
     .accessibilityHidden(true)
+  }
+}
+
+// MARK: - QR code
+
+/// The QR code for a short text, from Core Image (error correction M, as the backend and the web encode).
+enum SeptenaQRImage {
+  /// Dark modules black, light modules white, one pixel per module scaled up without smoothing by the view.
+  static func make(_ text: String) -> CGImage? {
+    let filter = CIFilter.qrCodeGenerator()
+    filter.message = Data(text.utf8)
+    filter.correctionLevel = "M"
+    guard let output = filter.outputImage else { return nil }
+    return CIContext().createCGImage(output, from: output.extent)
   }
 }

@@ -186,6 +186,9 @@ private fun firstRunString(key: String): String =
 
 internal fun connectorUrl(): String = firstRunString("connectorUrl")
 
+/** The one link to every app (`firstRun.getUrl`). */
+internal fun getAppUrl(): String = firstRunString("getUrl")
+
 internal fun openClaudeDirectory(context: Context) {
     runCatching {
         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(firstRunString("claudeDirectoryUrl"))))

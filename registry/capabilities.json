@@ -1034,10 +1034,10 @@
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",
-      "web": "planned",
-      "android": "planned",
-      "windows": "planned",
-      "linux": "planned",
+      "web": "ships",
+      "android": "ships",
+      "windows": "ships",
+      "linux": "ships",
       "watchos": "not_applicable"
     },
     "account.sign-in-google": {
@@ -1052,20 +1052,23 @@
       "macos": "ships",
       "web": "ships",
       "android": "ships",
-      "windows": "planned",
-      "linux": "planned",
+      "windows": "ships",
+      "linux": "ships",
       "watchos": "not_applicable"
     },
     "account.sign-in-microsoft": {
       "title": "Sign in with Microsoft (creates an account)",
       "agent": "none",
-      "ios": "planned",
-      "ipados": "planned",
-      "macos": "planned",
-      "web": "planned",
-      "android": "planned",
-      "windows": "planned",
-      "linux": "planned",
+      "docs": {
+        "pending": "https://github.com/septena/site/issues/299"
+      },
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
+      "web": "ships",
+      "android": "ships",
+      "windows": "ships",
+      "linux": "ships",
       "watchos": "not_applicable"
     },
     "account.sign-in-email": {
@@ -1079,8 +1082,8 @@
       "macos": "ships",
       "web": "ships",
       "android": "ships",
-      "windows": "planned",
-      "linux": "planned",
+      "windows": "ships",
+      "linux": "ships",
       "watchos": "not_applicable"
     },
     "account.sign-in-device": {
@@ -1094,8 +1097,8 @@
       "macos": "ships",
       "web": "ships",
       "android": "ships",
-      "windows": "planned",
-      "linux": "planned",
+      "windows": "ships",
+      "linux": "ships",
       "watchos": "not_applicable"
     },
     "task.times": {

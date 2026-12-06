@@ -89,6 +89,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0083](0083-system-list-and-swipe-on-task-rows.md) | Task lists use the system list on iPhone and iPad; task rows swipe to select or delete | accepted |
 | [0084](0084-restore-revives-a-deleted-task.md) | A restore revives a deleted task on the backend | accepted |
 | [0085](0085-webmcp-on-the-web-app.md) | Expose page-aware tools on the web app through WebMCP, generated from the connector schemas (extends 0050, 0082) | proposed |
+| [0086](0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) | Set Septena Plus launch pricing to €35 a year and €105 for the 7-Year Pass, keeping Pro at €140 a year (amends 0060, 0061, 0075) | accepted |
 
 ## Template
 

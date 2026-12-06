@@ -89,6 +89,22 @@
         }
       }
     },
+    "€15 a year for 7 years. Pay for 3 years, get 7." : {
+      "comment" : "Generated from registry plans.pass.rateDetail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "€35 a year" : {
+      "comment" : "Generated from registry plans.prices.annual.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "€35 a year or €7 a month" : {
+      "comment" : "Generated from registry plans.levels.plus.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "€105 once" : {
+      "comment" : "Generated from registry plans.pass.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "%lld tasks could not be exported." : {
       "comment" : "Generated from registry settings.copy.export_formats.openExportSkipped.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -4726,6 +4742,10 @@
     },
     "A ring that fills as you finish today's tasks." : {
       "comment" : "Generated from registry widgets.kinds.todayProgress.description. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "A short checklist of parts to try. Open it from the card at the top of Today, or any time from Settings ▸ Beta." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "A small button on every screen that opens beta feedback." : {
@@ -12742,6 +12762,10 @@
         }
       }
     },
+    "Click or tap this task to open it. If one click only selects it, double-click. Septena asks you one question inside. Pick an answer." : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Close" : {
       "comment" : "Generated from registry surfaces.firstRun.chrome.close.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -18749,6 +18773,48 @@
         }
       }
     },
+    "Each app you signed in to. A device you sign out stops syncing right away." : {
+      "comment" : "Generated from registry settings.pages.devices_access.sections.devices.footer. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede App, bei der du angemeldet bist. Ein abgemeldetes Gerät stellt die Synchronisierung sofort ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada app en la que has iniciado sesión. Un dispositivo del que cierres sesión dejará de sincronizarse al instante."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque app à laquelle vous vous êtes connecté. Un appareil déconnecté cesse immédiatement de se synchroniser."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni app a cui hai effettuato l’accesso. Un dispositivo da cui esci interrompe subito la sincronizzazione."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elke app waarbij je bent aangemeld. Een apparaat waarvoor je je afmeldt, stopt meteen met synchroniseren."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada app em que você entrou. Quando você sai de um dispositivo, ele para de sincronizar na hora."
+          }
+        }
+      }
+    },
     "Each app you signed in to. A device you sign out stops syncing within the hour." : {
       "comment" : "Generated from registry settings.pages.devices_access.sections.devices.footer. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -23672,6 +23738,10 @@
           }
         }
       }
+    },
+    "I see which parts of the app you used and when, never what you wrote." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.3.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "I use Septena on another device" : {
       "comment" : "Generated from registry signIn.methods.device.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
@@ -34621,6 +34691,10 @@
         }
       }
     },
+    "Open this task and answer its question" : {
+      "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.0.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Open this task to answer the question Septena asks you." : {
       "comment" : "Generated from registry surfaces.firstRun.starterProject.tasks.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -43036,6 +43110,10 @@
         }
       }
     },
+    "Seven months free. You save €49 against paying monthly." : {
+      "comment" : "Generated from registry plans.prices.annual.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Share Project" : {
       "comment" : "Generated from registry surfaces.sharing.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -45165,6 +45243,10 @@
     },
     "Sign-in token" : {
       "comment" : "Generated from registry settings.copy.import_sources.accountHeader.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Signing you in" : {
+      "comment" : "Generated from registry signIn.copy.signingIn. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Siri & Shortcuts" : {
@@ -48334,6 +48416,10 @@
         }
       }
     },
+    "Tell me what you think" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.2.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Terms of Use" : {
       "comment" : "Generated from registry signIn.copy.termsLabel. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -48486,6 +48572,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esse código já foi usado."
+          }
+        }
+      }
+    },
+    "That device stops syncing right away. Its tasks stay on it until you sign in there again." : {
+      "comment" : "Generated from registry settings.copy.access_devices.signOutMessage.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät stellt die Synchronisierung sofort ein. Die Aufgaben bleiben darauf, bis du dich dort wieder anmeldest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese dispositivo dejará de sincronizarse al instante. Sus tareas permanecerán allí hasta que vuelvas a iniciar sesión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil cessera immédiatement de se synchroniser. Ses tâches y resteront jusqu’à votre prochaine connexion."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sincronizzazione di quel dispositivo si interromperà subito. Le sue attività resteranno lì finché non accederai di nuovo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dat apparaat synchroniseert meteen niet meer. De taken blijven erop staan totdat je je daar opnieuw aanmeldt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esse dispositivo deixará de sincronizar na hora. As tarefas continuarão nele até você entrar novamente."
           }
         }
       }
@@ -48744,6 +48872,10 @@
     },
     "The feedback button on every screen sends me a note with a screenshot." : {
       "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.0.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "The feedback button on every screen sends me your note with a screenshot." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.2.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "The full task app on one device, with backup and one agent." : {
@@ -49161,7 +49293,7 @@
       }
     },
     "The Septena beta project in your list has one task for each part to try." : {
-      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.2.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.1.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "The Shortcuts app lists every Septena action. Add them to your own shortcuts." : {
@@ -49419,6 +49551,10 @@
           }
         }
       }
+    },
+    "Things to try" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.0.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Thinking…" : {
       "localizations" : {
@@ -53362,6 +53498,10 @@
         }
       }
     },
+    "What I can see" : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.beta.points.3.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "What needs another pass?" : {
       "comment" : "Generated from registry surfaces.prompts.text.sendBackReview.placeholder. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -55349,6 +55489,10 @@
           }
         }
       }
+    },
+    "Your agent sees your list and works on the tasks you give it. Anything it adds lands in your Inbox, and nothing counts as done until you say so." : {
+      "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.body. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Your agent slot is in use" : {
       "comment" : "Generated from registry plans.upsells.agents_full.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
