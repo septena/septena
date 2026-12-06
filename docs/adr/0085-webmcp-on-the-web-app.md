@@ -99,8 +99,8 @@ Read on 2026-12-06.
 
 | Question | Default |
 |---|---|
-| Which tools in v1? | Page-context reads (`current_view`, `open_task`, `selected_tasks`, all `readOnlyHint`) plus the connector's write tools that the web app already offers in its UI |
-| Confirm on complete or delete? | The tool sets `consequentialHint: true` and the page shows its own confirm dialog inside `execute`; the call resolves only after the user answers. The spec has no browser-level confirmation, so the page does it. Delete stays reversible (ADR 0084) |
+| Which tools in v1? | Page-context reads (`current_view`, `open_task`, `selected_tasks`, all `readOnlyHint`) plus the connector's write tools that the web app already offers in its UI, except complete and delete |
+| Confirm on complete or delete? | Not registered in v1. The issue default holds: the spec has no tool-side confirmation request, so the complete and delete tools stay out of the browser surface. A later ADR can add them with a page dialog and `consequentialHint` if mz wants that |
 | Who may call? | Any agent in the tab. Auth is the user's session. Server limits apply as for the connector |
 | Cross-origin use (`exposedTo`)? | None. Same-origin only (the spec default) |
 | Counts toward the plan's agent limit (ADR 0036)? | Yes, the same as a connector agent. Limits only log today |

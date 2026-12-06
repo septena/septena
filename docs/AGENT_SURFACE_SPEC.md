@@ -151,13 +151,14 @@ proposal expiry and plan limits apply as for the connector.
   connector tool schemas (`backend/src/tools/taskTools.ts`, `writeTasks.ts`)
   and `registry/capabilities.json` and writes the browser definitions. A check
   fails when the file is stale or names an unregistered tool. Read-only tools
-  set `readOnlyHint`; tools that complete or delete set `consequentialHint`;
-  tools that return task text set `untrustedContentHint`.
+  set `readOnlyHint`; tools that return task text set `untrustedContentHint`.
+  The generator leaves out complete and delete (ADR 0085: no confirmation in
+  the spec).
 - **WM2 (#1180) Register page tools.** One wrapper file in `web/src/lib/`
   registers the generated tools plus `current_view`, `open_task` and
   `selected_tasks`, with one `AbortController`. It does nothing when
-  `document.modelContext` is missing. Complete and delete show the page's own
-  confirm dialog inside `execute`.
+  `document.modelContext` is missing. Complete and delete are not registered
+  in v1.
 - **WM3 (#1179, mz) Origin trial token** for `web.septena.app`.
 
 Order: WM0, then WM1 and WM3 in parallel, then WM2. No site, store or help
