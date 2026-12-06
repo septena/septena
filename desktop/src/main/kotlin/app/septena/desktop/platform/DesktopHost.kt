@@ -79,6 +79,8 @@ data class DesktopHost(
     val vault: SecretVault,
     val identity: ClientIdentity,
     val system: SystemBridge,
+    /** Claims `septena://` for the provider sign-in return; null when this copy has no launcher to claim it. */
+    val urlScheme: UrlSchemeRegistrar? = null,
 ) {
     companion object {
         fun current(): DesktopHost {
