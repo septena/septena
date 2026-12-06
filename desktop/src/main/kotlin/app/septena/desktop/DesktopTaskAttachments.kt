@@ -37,6 +37,7 @@ import app.septena.core.generated.RegistryEntityFields
 import app.septena.core.generated.RegistryEntityLimits
 import app.septena.core.generated.RegistryEntityNames
 import app.septena.core.generated.RegistrySurfaceIds
+import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.generated.RegistryTaskDetail
 import app.septena.core.longValue
 import app.septena.core.stringValue
@@ -276,7 +277,7 @@ private class DesktopAttachmentsCopy(private val languageTag: String) {
         val attrs = (RegistryCatalog.document("surfaces").fields["taskAttributes"] as? JsonValue.ArrayValue)
             ?.values.orEmpty()
             .filterIsInstance<JsonValue.ObjectValue>()
-            .firstOrNull { it.fields["id"].stringValue() == RegistrySurfaceIds.ATTACHMENTS }
+            .firstOrNull { it.fields["id"].stringValue() == RegistryTaskAttributeIds.ATTACHMENTS }
         val countObj = attrs?.fields?.get("countLabel") as? JsonValue.ObjectValue ?: return count.toString()
         return app.septena.ui.registryPlural(countObj, count, languageTag)
     }
