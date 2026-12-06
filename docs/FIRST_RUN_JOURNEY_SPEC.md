@@ -1,9 +1,11 @@
 # First-run and agent-connect journey
 
-- Status: accepted (2026-12-04, mz: "needs to be FLAWLESS")
+- Status: accepted (2026-12-04, mz: "needs to be FLAWLESS"); the welcome
+  after sign-in amended 2026-12-06 by ADR 0087 (shape tour, §3.1 to §3.8)
 - Owner: agent (mechanism), mz (product)
 - Rests on: ADR 0076 (one front door), ADR 0077 (start without an account),
   ADR 0078 (every new account in the beta), ADR 0079 (welcome first),
+  ADR 0087 (shape tour on every device),
   ADR 0050 (agent contract), ADR 0038 (agents are the integrations)
 - Replaces as the end-to-end view: the journey parts of #810 and #103.
   Detail specs stay where they are: SIGN_IN_SURFACES_SPEC,
@@ -55,15 +57,162 @@ mz runs the checklist in §6 by hand. A journey ships when every row passes.
 | A2 | Create account | Sign in with Apple, Google (#137), or email. Email sends a code. | The code mail is in the inbox (#1253). |
 | A3 | Email code | One field with the one-time-code type, so the system offers the code from Mail. Send a new code, Use a different email and Cancel each on their own line at any text size. | Code fills or pastes in one tap (#1254). |
 | A4 | Your name | New, skippable. Prefilled from Apple or Google when they give one, with their photo as the avatar when they give one. | The Account page never says "Your name" empty after sign-up (#1256). |
-| A5 | You're in the beta | Two points: the feedback button, and "Your checklist is in Settings ▸ Beta". No project is named. | Copy matches ADR 0079. |
+| A4b | The shape of Septena | Four tour cards in the welcome modal (§3.1). Skip moves past the tour. | The person has seen or skipped every card. |
+| A5 | You're in the beta | Three points: Things to try, Tell me what you think, What I can see. No project is named. Only while the server says `member`. | Copy matches ADR 0079. |
 | A6 | Connect your agent | Journey B, step B1, inside the first run. Skip for now is always there. | Shows Connected when it worked (B5). |
 | A7 | Your other devices | A large screen shows a QR code to septena.app/get and the link with Copy. A phone-width screen shows the link with Copy. Skip for now, then Open Today after Copy. Every platform renders it (#1238). | |
-| A8 | Today | The Welcome to Septena project's first task sits in Today. A one-line cue says where new tasks go. Never an empty white screen on day one (#1260). | |
+| A8 | Today | The Welcome to Septena project's first task sits in Today. Each tour card has a starter task that practises it (§3.6). A one-line cue says where new tasks go. Never an empty white screen on day one (#1260). | |
 
 Sign in (returning person) is A1 ▸ Sign in ▸ the same methods. Its subtitle
 says "Use the same method as before". The "I use Septena on another device"
 choice names the control the screen shows: Scan where the device has a
 camera, a code to type where it does not (#1255).
+
+### 3.1 The welcome after sign-in (ADR 0087)
+
+Sign-in and Create account stay their own screen (A1 to A4): the provider
+redirects leave the page. Everything after sign-in is **one modal welcome**.
+
+- One screen at a time: a tour card or a step.
+- A dots indicator at the top: one dot per screen of this path, the current
+  one filled (● ○ ○). Screen readers hear "Step 2 of 7" instead of the dots.
+- **Back** on every screen but the first. **Skip** on every screen: on a tour
+  card it skips the rest of the tour, on a step it skips that step. On the
+  last screen Skip ends the welcome.
+- The primary button: Next on a tour card, the step's own button on a step.
+  A `finish` button that is not the last screen of its path says Continue
+  (chrome `next`) and moves on.
+- Escape, or Close where the platform has one, ends the welcome at once. It
+  stamps the flags and seeds the starter project as the last button does.
+- The welcome wears Persimmon whatever accent the person picked (unchanged).
+
+### 3.2 The step graph
+
+`firstRun.paths` in `registry/surfaces.json` lists each path in order.
+A client picks the path, then drops every step whose `requires` fails or
+whose `skipWhen` holds. No client keeps its own order.
+
+| Case | When | Path |
+|---|---|---|
+| `newAccount` | Signed in on this device, the account has no `onboardedAt` and no tasks | tour ▸ beta (`requires: betaMember`) ▸ connectAgent (`skipWhen: agentConnected`) ▸ otherDevices ▸ Today |
+| `newDevice` | Signed in on this device, the account was set up before (`onboardedAt` or tasks) | tour ▸ Welcome back ▸ connectAgent (`skipWhen: agentConnected`) ▸ otherDevices ▸ Today |
+| `local` | Start without an account (ADR 0077) on a fresh device | tour ▸ Today |
+| `fromLocal` | Local mode creates or signs in to an account | beta (`requires: betaMember`) ▸ connectAgent ▸ otherDevices ▸ Today. No tour: this device saw it. |
+
+- **Beta on or off.** The beta step shows only while `GET /v1/beta` says
+  `member: true` within the 8 s bound. When the beta ends the server stops
+  saying it, and the path loses the step. No client flag and no release is
+  needed. `newDevice` never shows the beta step.
+- **Agent connected.** The client reads the account's connections once when
+  the welcome opens (2 s bound; no answer means "not connected").
+- **Stored session.** A device that opens with a stored session shows no
+  welcome, as today. "Show welcome again" in Settings opens the path of the
+  account's case from the first tour card.
+- The longest path is seven screens (four cards and three steps).
+
+### 3.3 The per-device flag
+
+- `welcomeSeenAt` in `registry/settings.json`: `scope: device`, a stamp,
+  `ui: false`, storage key `septena.onboarding.welcomeSeenAt`. The registry
+  names it as `firstRun.deviceCompletionSetting`.
+- The welcome shows the tour only while the flag is unset. Finishing,
+  skipping or closing the welcome stamps it. The synced `onboardedAt` keeps
+  its job: it says the account was set up once (starter project, beta step).
+- **Migration.** A device that opens with a stored session or local data and
+  no flag stamps the flag without showing anything: it had Septena before
+  this ADR.
+- Sign-out does not clear the flag. A second account on the same device sees
+  no tour, only its own steps.
+
+### 3.4 Tour cards: the registry
+
+`firstRun.tour` in `registry/surfaces.json`:
+
+| Key | Meaning |
+|---|---|
+| `cast` | The cast person the cards draw (`registry/cast/<id>.json`), and `moment`, the moment id. One person for the whole tour, so one look. Today `fractional` (Persimmon, the welcome's own colour). |
+| `chrome` | `next`, `skip`, `progress` ("Step {n} of {total}"). Back is the existing `firstRun.chrome` `back`. |
+| `link` | `title` ("More on septena.app/anatomy") and `url` (`https://septena.app/anatomy`). A card's link opens `url#<anatomy>`. |
+| `cards` | One to four cards, in order. |
+
+Each card:
+
+| Key | Meaning |
+|---|---|
+| `id` | Stable id (`inbox`, `fade`, `agent`, `notes`). |
+| `mini` | The mini-UI kind, a closed set: `inboxBand`, `fade`, `agentTurn`, `projectNotes`. |
+| `anatomy` | The section id on septena.app/anatomy (`inbox`, `fade`, `agents`, `places`). |
+| `featureId` | The capability the card shows. A card shows only where it ships. |
+| `sample` | Keys into the cast moment (task ids, `capture`, `agent`, `faded[i]`, a project title). Literal text only where the cast has none (project notes). |
+| `title`, `body` | The words. One or two short lines. |
+| `label` | The one screen-reader sentence that describes the mini-UI. |
+
+gen-registries resolves the `sample` keys from the cast at generation time
+and emits the resolved text, so no client reads `registry/cast/`.
+
+### 3.5 Rendering the mini-UI kinds
+
+Every platform draws the four kinds from the same resolved card, with its
+own task-row parts and tokens. Never a screenshot, never an image.
+
+| Kind | What it draws | Motion (≤ 2.5 s, once per show) |
+|---|---|---|
+| `inboxBand` | Today: the Inbox band at the top with the cast's Inbox tasks (one agent proposal with the dashed box), then two picked Today tasks with the Today mark. | The capture task drops into the band. |
+| `fade` | Three rows of one project; the middle row is a cast faded task. | The middle row goes from full ink to `rules.fadeMinOpacity`, then moves under a "Faded" heading. |
+| `agentTurn` | The cast agent task with its conversation: the agent's question with two answer chips, then its result and Accept and Send back. | One chip fills, the answer appears, the task moves to Review. |
+| `projectNotes` | A project header, its notes block (the brief), and two of its tasks. | The notes block gets the selection wash, then an agent line under it says it read the notes. |
+
+- The mini-UI is not interactive: no focus, no taps. It is one image to
+  assistive tech.
+- **Reduced motion** (system setting, and `prefers-reduced-motion` on the
+  web): no motion. The kind draws its last frame.
+- The mini-UI uses the cast person's accent for its row marks (Persimmon
+  today, the welcome's own colour) and the device's appearance.
+
+### 3.6 The starter project practises the tour
+
+Each tour card has at least one starter task with `practises: <card id>`.
+The task names the exact gesture.
+
+| Card | Starter task |
+|---|---|
+| `inbox` | `capture`: add a task with +, press Return, find it in the Inbox. |
+| `fade` | `fade`: leave the task alone and watch it fade in two weeks. |
+| `agent` | `discuss` (answer the question inside the task) and `agent` (connect your agent). |
+| `notes` | `notes`: open the project's Notes and write one line. |
+
+### 3.7 Accessibility and keys
+
+- **Focus.** When a screen opens, focus goes to its primary button. The
+  title is the dialog's label; a polite live region reads "Step n of N" and
+  the title. Tab order: Skip, the link, Back, the primary button.
+- **Screen readers.** The mini-UI is one element with the card's `label`
+  (VoiceOver `accessibilityLabel` with children ignored, TalkBack
+  `contentDescription` with `clearAndSetSemantics`, web `role="img"` with
+  `aria-label`). The dots are hidden from them; the live region says the
+  step.
+- **Keys** (web and desktop apps): Right arrow or Return is the primary
+  button, Left arrow is Back, Escape ends the welcome. Arrows do nothing
+  while focus is in a text field.
+- **Text size.** Every screen fits the largest default text size with the
+  buttons in reach; the mini-UI scales with the text and may scroll.
+- **Contrast.** The mini-UI keeps the row's own contrast; the faded row ends
+  at `fadeMinOpacity`, as in the app.
+
+### 3.8 Tests
+
+- `node scripts/gen-registries.mjs --check` (`scripts/registries/first-run.mjs`):
+  - at most four cards; ids unique; `mini` in the closed set; `featureId`
+    known; title, body and label present; the body is at most two sentences;
+  - every `sample` key resolves in the cast moment;
+  - `anatomy` is one of the anatomy section ids;
+  - every card has a starter task that practises it, and every
+    `practises` names a card;
+  - every path names known steps, ends before `finish`, and keeps the order
+    beta, connectAgent, otherDevices;
+  - `deviceCompletionSetting` is a device-scoped stamp in `settings.json`;
+  - the fade copy says "two weeks" only while `rules.fadeWindowDays` is 14.
+- Web typecheck, lint and build. mz tests the welcome by hand (§6).
 
 ## 4. Journey B: connect an agent
 
@@ -124,6 +273,8 @@ Run on a new account, Larger Text on, on iPhone, then Mac, Android and web.
 Each row is pass or fail.
 
 1. Install to Today with no help. Today shows the welcome project's first task.
+1b. The tour shows once on each new device, Back, Skip and the dots work, and
+   Reduce Motion stops the motion.
 2. The code mail is in the inbox, and the code fills in one tap.
 3. The Account page shows your name and avatar.
 4. No "Septena beta" project in the list. Settings ▸ Beta shows the checklist.
@@ -141,6 +292,7 @@ Each row is pass or fail.
    it serves every platform at once.
 3. Connected confirmation (B5, #1281): web first.
 4. First-run copy and name step (A3 to A5): web first.
-5. mz approves web, then Apple, Android, Windows (#1271, #1276 to #1278 and
-   the issues from steps 2 to 4).
-6. mz runs §6.
+5. The shape tour (ADR 0087, §3.1 to §3.8): web first.
+6. mz approves web, then Apple, Android, Windows (#1271, #1276 to #1278, the
+   ADR 0087 port issues and the issues from steps 2 to 4).
+7. mz runs §6.
