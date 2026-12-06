@@ -18749,6 +18749,48 @@
         }
       }
     },
+    "Each app you signed in to. A device you sign out stops syncing right away." : {
+      "comment" : "Generated from registry settings.pages.devices_access.sections.devices.footer. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jede App, bei der du angemeldet bist. Ein abgemeldetes Gerät stellt die Synchronisierung sofort ein."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada app en la que has iniciado sesión. Un dispositivo del que cierres sesión dejará de sincronizarse al instante."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Chaque app à laquelle vous vous êtes connecté. Un appareil déconnecté cesse immédiatement de se synchroniser."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ogni app a cui hai effettuato l’accesso. Un dispositivo da cui esci interrompe subito la sincronizzazione."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elke app waarbij je bent aangemeld. Een apparaat waarvoor je je afmeldt, stopt meteen met synchroniseren."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cada app em que você entrou. Quando você sai de um dispositivo, ele para de sincronizar na hora."
+          }
+        }
+      }
+    },
     "Each app you signed in to. A device you sign out stops syncing within the hour." : {
       "comment" : "Generated from registry settings.pages.devices_access.sections.devices.footer. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -48486,6 +48528,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Esse código já foi usado."
+          }
+        }
+      }
+    },
+    "That device stops syncing right away. Its tasks stay on it until you sign in there again." : {
+      "comment" : "Generated from registry settings.copy.access_devices.signOutMessage.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Gerät stellt die Synchronisierung sofort ein. Die Aufgaben bleiben darauf, bis du dich dort wieder anmeldest."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ese dispositivo dejará de sincronizarse al instante. Sus tareas permanecerán allí hasta que vuelvas a iniciar sesión."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet appareil cessera immédiatement de se synchroniser. Ses tâches y resteront jusqu’à votre prochaine connexion."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La sincronizzazione di quel dispositivo si interromperà subito. Le sue attività resteranno lì finché non accederai di nuovo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dat apparaat synchroniseert meteen niet meer. De taken blijven erop staan totdat je je daar opnieuw aanmeldt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esse dispositivo deixará de sincronizar na hora. As tarefas continuarão nele até você entrar novamente."
           }
         }
       }
