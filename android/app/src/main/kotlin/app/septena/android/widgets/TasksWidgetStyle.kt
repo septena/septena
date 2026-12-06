@@ -168,9 +168,9 @@ internal object WidgetBitmaps {
     }
 
     /** The Quick Add button: a filled accent circle with the plus in the accent's check ink. */
-    fun addButton(context: Context, c: ModeColors): Bitmap {
+    fun addButton(context: Context, c: ModeColors, sizeDp: Float = 26f): Bitmap {
         val d = context.resources.displayMetrics.density
-        val size = (26f * d).roundToInt()
+        val size = (sizeDp * d).roundToInt()
         val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)

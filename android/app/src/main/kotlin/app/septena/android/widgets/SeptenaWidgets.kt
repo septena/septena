@@ -42,6 +42,14 @@ object SeptenaWidgetIntents {
     const val EXTRA_DESTINATION_ID = "app.septena.android.widgets.EXTRA_DESTINATION_ID"
     const val EXTRA_QUICK_ADD_TODAY = "app.septena.android.widgets.EXTRA_QUICK_ADD_TODAY"
 
+    /** Opens the Do screen when a Do is open (the Do widget and the Do tile). [MainActivity] reads it. */
+    const val EXTRA_OPEN_DO = "app.septena.android.widgets.EXTRA_OPEN_DO"
+
+    /** Done and Stop for now on the Do widget (spec §8.2). */
+    const val ACTION_DO_DONE = "app.septena.android.widgets.ACTION_DO_DONE"
+    const val ACTION_DO_STOP = "app.septena.android.widgets.ACTION_DO_STOP"
+    const val EXTRA_SESSION_ID = "app.septena.android.widgets.EXTRA_SESSION_ID"
+
     /** The collection's one click template: a row's box or body adds `EXTRA_ROW_ACTION` as its fill-in. */
     const val ACTION_ROW_TAP = "app.septena.android.widgets.ACTION_ROW_TAP"
     const val EXTRA_ROW_ACTION = "app.septena.android.widgets.EXTRA_ROW_ACTION"
@@ -51,6 +59,16 @@ object SeptenaWidgetIntents {
 
     /** How long a check-off waits for the push to reach the server (spec §4.6). */
     const val CHECK_OFF_SYNC_LIMIT_MS = 8_000L
+
+    /** Quick Entry, as the Quick Add tile and the Quick Add widget open it. */
+    fun quickAddIntent(context: Context): Intent =
+        Intent(context, MainActivity::class.java).putExtra(EXTRA_QUICK_ADD_TODAY, false)
+
+    fun todayIntent(context: Context): Intent =
+        Intent(context, MainActivity::class.java).putExtra(EXTRA_DESTINATION_ID, RegistryDestinationIds.TODAY)
+
+    /** The Do screen; [MainActivity] opens Today when no Do is open. */
+    fun doIntent(context: Context): Intent = todayIntent(context).putExtra(EXTRA_OPEN_DO, true)
 
     fun parseLaunchAction(intent: Intent?): WidgetLaunchAction? {
         if (intent == null) return null
@@ -196,6 +214,14 @@ object SeptenaWidgetUpdater {
         if (progressIds.isNotEmpty()) {
             updateTodayProgress(context, manager, progressIds)
         }
+        val quickAddIds = manager.getAppWidgetIds(ComponentName(context, QuickAddWidgetProvider::class.java))
+        if (quickAddIds.isNotEmpty()) {
+            QuickAddWidgetRenderer.update(context, manager, quickAddIds)
+        }
+        val doIds = manager.getAppWidgetIds(ComponentName(context, DoWidgetProvider::class.java))
+        if (doIds.isNotEmpty()) {
+            DoWidgetRenderer.update(context, manager, doIds)
+        }
     }
 
     /** The sync on a fallback refresh: at most once per `pushFallbackRefreshMinutes`. */
@@ -256,7 +282,7 @@ object SeptenaWidgetUpdater {
         manager.notifyAppWidgetViewDataChanged(ids, R.id.widget_list)
     }
 
-    private fun activityIntent(context: Context, requestCode: Int, intent: Intent): PendingIntent =
+    internal fun activityIntent(context: Context, requestCode: Int, intent: Intent): PendingIntent =
         PendingIntent.getActivity(
             context,
             requestCode,

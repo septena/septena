@@ -505,18 +505,6 @@
       "reason": "User stats ST0 (#817) ships the catalog and the core rules first; the Weekly Reflection (ST2) is the first shell that reads it.",
       "issue": "#56"
     },
-    "RegistryWidgets.KINDS": {
-      "reason": "Widgets v2 WV9: the Android Quick Add and Do widgets read their titles.",
-      "issue": "#1114"
-    },
-    "RegistryWidgets.CONTROLS": {
-      "reason": "Widgets v2 WV9: the Android Quick Settings tiles read their titles.",
-      "issue": "#1114"
-    },
-    "RegistryWidgets.COPY_NOTHING_IN_DO": {
-      "reason": "Widgets v2 WV9: the Android Do widget reads the empty-state copy.",
-      "issue": "#1114"
-    },
     "RegistryWidgets.PUSH_STALE_AFTER_MINUTES": {
       "reason": "Widgets v2 WV10: the refresh on a widget push reads the stale limit.",
       "issue": "#1115"

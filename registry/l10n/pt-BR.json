@@ -1040,5 +1040,8 @@
   "Let the rest go": "Descartar o resto",
   "{days} days without activity": "{days} dias sem atividade",
   "Past date": "Data passada",
-  "Deselect": "Desmarcar"
+  "Deselect": "Desmarcar",
+  "Nothing in Do": "Nada em Fazer",
+  "Add a task in one tap.": "Adicione uma tarefa com um toque.",
+  "The task you do now.": "A tarefa que você faz agora."
 }
