@@ -630,7 +630,7 @@
         "kind": "intro",
         "icon": "onboarding.welcome",
         "title": "Welcome to Septena",
-        "body": "Tasks that think with you.",
+        "body": "Tasks for you and your agents.",
         "primary": {
           "title": "Create account",
           "action": "createAccount"

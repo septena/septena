@@ -42,7 +42,7 @@ Complete these checks before clicking Submit in either portal:
   ```
 - **Tagline / Short Description** *(max 55 chars)*:
   ```text
-  Tasks that think with you. You decide when it's done.
+  Tasks for you and your agents. You call it done.
   ```
 - **Detailed Description** *(max 2,000 chars)*:
   ```text

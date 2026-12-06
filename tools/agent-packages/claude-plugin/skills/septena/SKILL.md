@@ -7,7 +7,7 @@ description: Read and change the person's Septena tasks, areas and projects over
 
 # Septena Agent Loop Rules
 
-Septena: tasks that think with you. Your agents do the work. You decide when it’s done.
+Septena: tasks for you and your agents. Agents do the work. You call it done.
 
 Septena is a task app on every device. Its tasks live on Septena's
 task server (`https://api.septena.app/mcp`, MCP over streamable HTTP with OAuth

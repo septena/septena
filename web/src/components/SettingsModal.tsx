@@ -2775,7 +2775,7 @@ export function SettingsModal({
             <div>
               <p className="text-sm font-semibold text-[var(--text-primary)]">Septena</p>
               <p className="text-xs text-[var(--text-secondary)]">
-                {registryText(item.label ?? "Tasks that think with you", lang)}
+                {registryText(item.label ?? "Tasks for you and your agents", lang)}
               </p>
               <p className="font-mono-tabular mt-0.5 text-[11px] text-[var(--text-secondary)]">
                 {registryText(item.detail ?? "Version {version}", lang).replace("{version}", coreVersion)}
