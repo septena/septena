@@ -68,6 +68,7 @@ export function intakeBody(message: PendingMessage, env: Pick<Env, "API_PUBLIC_U
   const tag = message.source === "testflight" ? "TestFlight feedback" : message.source === "beta" ? "Beta feedback" : null;
   if (tag) lines.push(tag);
   if (message.screenshot) lines.push(`Screenshot: ${screenshotLink(env, message.id)}`);
+  if (message.requestId) lines.push(`Request id: ${message.requestId}`);
   if (diagnostics) lines.push(diagnosticsLine(diagnostics));
   const body: Record<string, unknown> = { message_id: message.id, kind: diagnostics ? "report" : "message", reporter, text: lines.join("\n\n") };
   if (diagnostics && (APP_INTAKE_PLATFORMS as readonly string[]).includes(diagnostics.platform)) {

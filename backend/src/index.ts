@@ -11,7 +11,7 @@ import { unsubscribePage, unsubscribeSave } from "./api/lifecycleMails.js";
 import * as oauth from "./shadow/oauth.js";
 import * as agentSignup from "./shadow/agentSignup.js";
 import { previewMcpHandler } from "./shadow/mcp.js";
-import { configureLogSampling } from "./util.js";
+import { configureLogSampling, logEvent, newRequestId, REQUEST_ID_HEADER } from "./util.js";
 import { ONBOARD_MARKDOWN } from "./shadow/prompts.js";
 import SKILL_MARKDOWN from "../skill.md";
 import OPENAPI from "./generated/openapi.json";
@@ -52,6 +52,23 @@ app.use("*", async (c, next) => {
   const path = new URL(c.req.url).pathname;
   if (path === "/health" || path.startsWith("/v1/admin/")) return next();
   return c.json({ error: "maintenance" }, 503, { "Retry-After": "300" });
+});
+
+// One request id on every answer (docs/SUPPORT_SPEC.md §12). A client keeps
+// the id of its last failed request and sends it with a support message, so
+// the message joins the error log. The id is random and holds no user data.
+app.use("*", async (c, next) => {
+  const id = newRequestId();
+  await next();
+  if (c.res.status === 101) return;
+  try {
+    c.res.headers.set(REQUEST_ID_HEADER, id);
+  } catch {
+    const headers = new Headers(c.res.headers);
+    headers.set(REQUEST_ID_HEADER, id);
+    c.res = new Response(c.res.body, { status: c.res.status, statusText: c.res.statusText, headers });
+  }
+  if (c.res.status >= 500) logEvent("request_failed", { requestId: id, status: c.res.status, method: c.req.method });
 });
 
 app.get("/health", (c) => c.json({ ok: true }));

@@ -6270,8 +6270,12 @@ export function SeptenaApp() {
               )}
 
             {syncState.lastError && (
-              <div className="mb-4 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-700 dark:text-amber-300">
-                {syncState.lastError}
+              <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3.5 py-2 text-xs text-amber-700 dark:text-amber-300">
+                <span>{syncState.lastError}</span>
+                {/* Get help: the support door, with the request id of the failed call (feedback standard §2). */}
+                <button type="button" onClick={() => setSupportMode("support")} className="shrink-0 font-semibold underline">
+                  {supportCopy("getHelp", lang)}
+                </button>
               </div>
             )}
 
