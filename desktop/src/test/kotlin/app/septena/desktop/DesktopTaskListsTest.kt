@@ -80,6 +80,8 @@ class DesktopTaskListsTest {
             val cancelledTask = workspace.add("Dropped task")
             workspace.cancel(cancelledTask.id)
             val trashedTask = workspace.add("Trashed task")
+            // Sync so the task is remoteKnown; deleting an unsynced draft purges it immediately.
+            workspace.sync()
             workspace.delete(trashedTask.id)
 
             val lists = workspace.lists("en")
@@ -260,14 +262,14 @@ class DesktopTaskListsTest {
             assertTrue(workspace.undo())
             assertFalse(checkNotNull(workspace.task(task.id)).fields[RegistryEntityFields.Task.STARRED].booleanValue() == true)
 
-            // duplicate + undo
+            // duplicate + undo (unsynced copy is dropped immediately on delete)
             val copy = checkNotNull(workspace.duplicate(task.id))
             assertNotEquals(task.id, copy.id)
             assertEquals(task.title, copy.title)
             assertNotNull(workspace.task(copy.id))
             assertNull(checkNotNull(workspace.task(copy.id)).deletedAt)
             assertTrue(workspace.undo())
-            assertNotNull(checkNotNull(workspace.task(copy.id)).deletedAt)
+            assertNull(workspace.task(copy.id))
 
             // cancel + undo
             val cancelled = checkNotNull(workspace.cancel(task.id))
@@ -276,6 +278,9 @@ class DesktopTaskListsTest {
             assertTrue(workspace.undo())
             assertEquals(TaskStatus.OPEN, checkNotNull(workspace.task(task.id)).asTaskRecord().status)
             assertTrue(workspace.lists("en").rows(RegistryDestinationIds.LOGBOOK).none { it.id == task.id })
+
+            // Sync so task is remoteKnown; soft delete moves it to Recently Deleted.
+            workspace.sync()
 
             // delete + undo
             val deleted = checkNotNull(workspace.delete(task.id))
@@ -441,6 +446,8 @@ class DesktopTaskListsTest {
             val secondDone = workspace.add("Second done")
             val firstDeleted = workspace.add("First deleted")
             val secondDeleted = workspace.add("Second deleted")
+            // Sync so deleted tasks are remoteKnown and land in Recently Deleted.
+            workspace.sync()
 
             clock.currentNow = Instant.parse("2026-11-26T11:00:00Z")
             workspace.complete(firstDone.id)
