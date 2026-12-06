@@ -170,6 +170,8 @@ private struct DoFlowSheets: ViewModifier {
       attribute: .when,
       // Later picks a new day, so the board marks none (docs/TASK_ROW_MENU_SPEC.md).
       initialDate: nil,
+      // A task already in Today: Today is no move (docs/TASK_ROW_MENU_SPEC.md).
+      startsTomorrow: task?.isOnToday == true,
       initialStartTime: task?.startTime,
       initialDurationMinutes: task?.durationMinutes,
       onTimeSlotChange: { start, minutes in
