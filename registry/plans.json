@@ -165,8 +165,7 @@
       "rows": [
         { "id": "devices", "label": "Devices", "limit": "devices", "featureId": "sync.backend", "cells": { "free": "2", "plus": "All your devices", "pro": "All your devices" } },
         { "id": "backup", "label": "Backup on our server", "featureId": "sync.backend", "cells": { "free": true, "plus": true, "pro": true } },
-        { "id": "new_device", "label": "Move to a new device", "featureId": "sync.backend", "cells": { "free": true, "plus": true, "pro": true } },
-        { "id": "beta", "label": "Early builds on TestFlight", "cells": { "free": false, "plus": true, "pro": true } }
+        { "id": "new_device", "label": "Move to a new device", "featureId": "sync.backend", "cells": { "free": true, "plus": true, "pro": true } }
       ]
     },
     {
