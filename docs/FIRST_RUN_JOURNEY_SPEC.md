@@ -61,7 +61,7 @@ mz runs the checklist in §6 by hand. A journey ships when every row passes.
 | A5 | You're in the beta | Three points: Things to try, Tell me what you think, What I can see. No project is named. Only while the server says `member`. | Copy matches ADR 0079. |
 | A6 | Connect your agent | Journey B, step B1, inside the first run. Skip for now is always there. | Shows Connected when it worked (B5). |
 | A7 | Your other devices | A large screen shows a QR code to septena.app/get and the link with Copy. A phone-width screen shows the link with Copy. Skip for now, then Open Today after Copy. Every platform renders it (#1238). | |
-| A8 | Today | The Welcome to Septena project's first task sits in Today. Each tour card has a starter task that practises it (§3.6). A one-line cue says where new tasks go. Never an empty white screen on day one (#1260). | |
+| A8 | Today | The Inbox band shows the starter Inbox task and Today shows two starter tasks; each tour card has one starter task that practises it (§3.6). A one-line cue says where new tasks go. Never an empty white screen on day one (#1260). | |
 
 Sign in (returning person) is A1 ▸ Sign in ▸ the same methods. Its subtitle
 says "Use the same method as before". The "I use Septena on another device"
@@ -169,17 +169,55 @@ own task-row parts and tokens. Never a screenshot, never an image.
 - The mini-UI uses the cast person's accent for its row marks (Persimmon
   today, the welcome's own colour) and the device's appearance.
 
-### 3.6 The starter project practises the tour
+### 3.6 The starter project: now try what you just saw
 
-Each tour card has at least one starter task with `practises: <card id>`.
-The task names the exact gesture.
+Every new account gets "Welcome to Septena" once (ADR 0079), and local mode
+gets it on a fresh device. It is permanent, not a beta part. The tour shows
+the shape; the project is the hands-on part. Its tasks follow the tour, one
+task per card in card order, then at most two extras.
 
-| Card | Starter task |
-|---|---|
-| `inbox` | `capture`: add a task with +, press Return, find it in the Inbox. |
-| `fade` | `fade`: leave the task alone and watch it fade in two weeks. |
-| `agent` | `discuss` (answer the question inside the task) and `agent` (connect your agent). |
-| `notes` | `notes`: open the project's Notes and write one line. |
+**Rules for every task**
+
+- The title is an action the person can finish in under a minute.
+- The detail names the exact gesture, then says what the person sees when
+  it worked.
+- The same nouns as the tour cards: Inbox, Today, fade, Faded, Review, done,
+  notes, agent.
+- No dead ends. A task that needs something the person may not have (an
+  agent, a second device) says what to do without it.
+- No platform names, no em dashes, humanizer pass on every string.
+
+**The project notes** say in two short lines what the project is and that
+it is theirs to delete.
+
+**The tasks** (`firstRun.starterProject.tasks`, in this order):
+
+| # | key | practises | Where it starts | Title (action) | What the person sees |
+|---|---|---|---|---|---|
+| 1 | `inbox` | `inbox` | The Inbox (no project), so the Inbox band on Today shows from the first screen | Move this task out of the Inbox | The task leaves the band and shows in the project. |
+| 2 | `fade` | `fade` | The project | Let this task fade | In two weeks it is lighter, then in Faded. Checking it off now also ends it. |
+| 3 | `discuss` | `agent` | Today | Open this task and answer its question | The answer shows under the question. |
+| 4 | `notes` | `notes` | Today | Write one line in this project's notes | The line sits above the project's tasks. |
+| 5 | `agent` | (extra) | The project; only when no agent is connected | Connect your agent | Settings ▸ Agents shows the agent. Without an agent: check it off, Septena works without one. |
+| 6 | `devices` | (extra) | The project; only with an account | Open Septena on a second device | The same tasks on the other device. Without one: another browser works. |
+
+The first screen after the welcome: the Inbox band with task 1, then
+Today with tasks 3 and 4.
+
+**Registry fields** on a starter task: `key`, `title`, `detail`, `today`,
+`discuss`, and two new ones:
+
+- `inbox: true` seeds the task with no project, so it lands in the Inbox.
+- `practises: <tour card id>` ties the task to its card (checked, not
+  rendered).
+- `requires: "signedIn"` drops the task where there is no account (local
+  mode); `key: "agent"` is still dropped when an agent is connected.
+
+Every platform's seeder reads `inbox` (web, Apple `TaskNotices.swift`,
+Android `StarterProject.kt`). A seeder that does not would put task 1 in the
+project, where its words are wrong. The desktop app has no seeder yet (port
+issue). Local mode's sign-in drop (#943) treats the Inbox task as part of
+the starter set.
 
 ### 3.7 Accessibility and keys
 
@@ -206,8 +244,9 @@ The task names the exact gesture.
     known; title, body and label present; the body is at most two sentences;
   - every `sample` key resolves in the cast moment;
   - `anatomy` is one of the anatomy section ids;
-  - every card has a starter task that practises it, and every
-    `practises` names a card;
+  - every card has exactly one starter task that practises it, in card
+    order, and every `practises` names a card; at most two extras;
+  - the `inbox` task has `inbox: true`;
   - every path names known steps, ends before `finish`, and keeps the order
     beta, connectAgent, otherDevices;
   - `deviceCompletionSetting` is a device-scoped stamp in `settings.json`;
