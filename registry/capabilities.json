@@ -1079,8 +1079,8 @@
       "macos": "ships",
       "web": "ships",
       "android": "ships",
-      "windows": "planned",
-      "linux": "planned",
+      "windows": "ships",
+      "linux": "ships",
       "watchos": "not_applicable"
     },
     "account.sign-in-device": {
@@ -1094,8 +1094,8 @@
       "macos": "ships",
       "web": "ships",
       "android": "ships",
-      "windows": "planned",
-      "linux": "planned",
+      "windows": "ships",
+      "linux": "ships",
       "watchos": "not_applicable"
     },
     "task.times": {

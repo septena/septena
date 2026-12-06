@@ -34,7 +34,7 @@ Android Custom Tabs, a top-level redirect on the web).
 | Android | web | web | web | yes | yes | Google, email, device |
 | Web app | web | web | web | yes | yes | Google, email, device |
 | Claude connector authorize page | web | web | web | yes | yes (today's code) | email, device |
-| Windows | web | web | web | yes | yes | not built (#136) |
+| Windows, Linux (desktop app) | web | web | web | yes | yes | email, device |
 | Apple Watch | through the phone | | | | | through the phone |
 | Website | no sign-in; links to the web app and downloads | | | | | |
 
