@@ -57,7 +57,7 @@
       "name": "Android",
       "job": "Run the full app on Android, with widgets and the share sheet.",
       "paths": [
-        "android/*/src/**"
+        "android/app/src/**"
       ]
     },
     "windows": {
@@ -122,6 +122,7 @@
   "capabilities": {
     "lists.inbox": {
       "title": "Inbox band on Today",
+      "owner": "core/crates/septena-core, registry/destinations.json",
       "agent": [
         "tasks_list"
       ],
@@ -144,6 +145,7 @@
     },
     "lists.today": {
       "title": "Today",
+      "owner": "core/crates/septena-core, registry/destinations.json",
       "agent": [
         "tasks_list",
         "tasks_move_to_today"
@@ -167,6 +169,7 @@
     },
     "lists.review": {
       "title": "Review (questions, finished work, agent work in progress, faded tasks)",
+      "owner": "core/crates/septena-core, registry/destinations.json",
       "agent": [
         "tasks_list",
         "tasks_set_endstate"
@@ -189,6 +192,7 @@
     },
     "review.waiting": {
       "title": "Waiting: work handed to a person, in Review",
+      "owner": "core/crates/septena-core, registry/surfaces.json",
       "agent": [
         "tasks_set_waiting",
         "tasks_list"
@@ -212,6 +216,7 @@
     },
     "review.tracked": {
       "title": "Tracked: tasks whose work goes on elsewhere, in Review",
+      "owner": "registry/surfaces.json, backend/src/store/TaskStore.ts",
       "docs": [
         "review"
       ],
@@ -234,6 +239,7 @@
     },
     "lists.agent": {
       "title": "Agent work by stage (Working, Queued, Stopped groups in Review)",
+      "owner": "backend/src/shadow/agent.ts, registry/surfaces.json",
       "agent": [
         "tasks_pending_reasoning",
         "tasks_claim",
@@ -260,6 +266,7 @@
     },
     "lists.upcoming": {
       "title": "Upcoming",
+      "owner": "core/crates/septena-core, registry/destinations.json",
       "agent": [
         "tasks_list",
         "tasks_defer"
@@ -282,6 +289,7 @@
     },
     "lists.anytime": {
       "title": "Anytime",
+      "owner": "core/crates/septena-core, registry/destinations.json",
       "agent": [
         "tasks_list"
       ],
@@ -303,6 +311,7 @@
     },
     "lists.sort": {
       "title": "Sort By",
+      "owner": "core/crates/septena-core, registry/actions.json",
       "agent": "none",
       "docs": [
         "questions",
@@ -323,6 +332,7 @@
     },
     "lists.repeating": {
       "title": "Repeating",
+      "owner": "core/crates/septena-core, registry/destinations.json",
       "agent": "none",
       "docs": [
         "lists"
@@ -342,6 +352,7 @@
     },
     "lists.logbook": {
       "title": "Logbook",
+      "owner": "core/crates/septena-core, registry/destinations.json",
       "agent": [
         "tasks_list",
         "tasks_complete"
@@ -364,6 +375,7 @@
     },
     "lists.faded": {
       "title": "Faded group of Review",
+      "owner": "core/crates/septena-core, registry/destinations.json",
       "agent": [
         "tasks_list"
       ],
@@ -385,6 +397,7 @@
     },
     "lists.starred": {
       "title": "Starred list",
+      "owner": "core/crates/septena-core, registry/destinations.json",
       "agent": [
         "tasks_create",
         "tasks_update"
@@ -407,6 +420,7 @@
     },
     "lists.recently-deleted": {
       "title": "Recently Deleted (30 days)",
+      "owner": "core/crates/septena-core, registry/destinations.json",
       "agent": "none",
       "docs": [
         "undo-and-history",
@@ -427,6 +441,7 @@
     },
     "places.areas": {
       "title": "Areas",
+      "owner": "registry/entities.json, core/crates/septena-core",
       "agent": [
         "tasks_list_areas",
         "tasks_area_create",
@@ -452,6 +467,7 @@
     },
     "places.projects": {
       "title": "Projects",
+      "owner": "registry/entities.json, core/crates/septena-core",
       "agent": [
         "tasks_list_projects",
         "tasks_project_get",
@@ -480,6 +496,7 @@
     },
     "places.sections": {
       "title": "Sections (headings)",
+      "owner": "registry/entities.json, core/crates/septena-core",
       "agent": [
         "tasks_project_get",
         "tasks_heading_create"
@@ -502,6 +519,7 @@
     },
     "task.when-deadline": {
       "title": "When and Deadline as separate dates",
+      "owner": "core/crates/septena-core, registry/entities.json",
       "agent": [
         "tasks_create",
         "tasks_update",
@@ -525,6 +543,7 @@
     },
     "task.repeat": {
       "title": "Repeat from schedule or after completion, pause",
+      "owner": "core/crates/septena-core, registry/rules.json",
       "agent": [
         "tasks_create",
         "tasks_update",
@@ -549,6 +568,7 @@
     },
     "task.notes": {
       "title": "Notes",
+      "owner": "registry/entities.json, backend/src/store/TaskStore.ts",
       "agent": [
         "tasks_get",
         "tasks_create",
@@ -572,6 +592,7 @@
     },
     "task.attachments": {
       "title": "Attachments",
+      "owner": "backend/src/api/attachments.ts, registry/entities.json",
       "agent": [
         "tasks_get",
         "tasks_attachment_add"
@@ -594,6 +615,7 @@
     },
     "task.do": {
       "title": "Do: one task now, on every screen",
+      "owner": "core/crates/septena-core, registry/surfaces.json",
       "agent": "none",
       "docs": [
         "do"
@@ -616,6 +638,7 @@
     },
     "task.references": {
       "title": "References: the email, link, issue or task that a task is about",
+      "owner": "core/crates/septena-core, registry/surfaces.json",
       "agent": [
         "tasks_find_by_ref",
         "tasks_create",
@@ -639,6 +662,7 @@
     },
     "task.history": {
       "title": "Per-task change history",
+      "owner": "backend/src/store/TaskStore.ts, registry/surfaces.json",
       "agent": [
         "tasks_history",
         "tasks_activity"
@@ -661,6 +685,7 @@
     },
     "task.provenance": {
       "title": "Who added a task: you or a named agent, on the row and the task page",
+      "owner": "registry/entities.json, registry/surfaces.json",
       "agent": [
         "tasks_create",
         "tasks_get"
@@ -684,6 +709,7 @@
     },
     "task.aging": {
       "title": "Aging fade across open lists",
+      "owner": "core/crates/septena-core, registry/rules.json",
       "agent": "none",
       "docs": [
         "fade",
@@ -704,6 +730,7 @@
     },
     "task.checklists": {
       "title": "Checklists inside a task",
+      "owner": "registry/entities.json, backend/src/store/TaskStore.ts",
       "agent": [
         "tasks_checklist_add",
         "tasks_checklist_update",
@@ -727,6 +754,7 @@
     },
     "task.tags": {
       "title": "Tags",
+      "owner": "registry/entities.json, registry/tokens.json",
       "agent": [
         "tasks_list_tags",
         "tasks_create",
@@ -750,6 +778,7 @@
     },
     "task.share": {
       "title": "Share a task (title and notes) through the system share sheet",
+      "owner": "registry/actions.json, registry/surfaces.json",
       "agent": "none",
       "docs": [
         "task-page"
@@ -769,6 +798,7 @@
     },
     "task.alerts": {
       "title": "Timed reminders",
+      "owner": "core/crates/septena-core, registry/entities.json",
       "agent": [
         "tasks_create",
         "tasks_update"
@@ -791,6 +821,7 @@
     },
     "fade.sweep": {
       "title": "Fade pass, Faded pile and weekly sweep",
+      "owner": "core/crates/septena-core, registry/surfaces.json",
       "agent": "none",
       "docs": [
         "fade"
@@ -810,6 +841,7 @@
     },
     "capture.quick-add": {
       "title": "Quick Add sheet",
+      "owner": "registry/actions.json, registry/surfaces.json",
       "agent": "none",
       "docs": [
         "capture"
@@ -825,6 +857,7 @@
     },
     "sharing.projects": {
       "title": "Share a project with other people (invite link, members, assign)",
+      "owner": "backend/src/api/shares.ts, registry/surfaces.json",
       "agent": "none",
       "docs": [
         "questions",
@@ -846,6 +879,7 @@
     },
     "capture.share-target": {
       "title": "Share into Inbox",
+      "owner": "registry/destinations.json, registry/surfaces.json",
       "agent": "none",
       "docs": [
         "capture"
@@ -865,6 +899,7 @@
     },
     "capture.quick-entry": {
       "title": "Quick Entry global panel",
+      "owner": "registry/actions.json, Septask/SeptenaKitQuickEntry.swift",
       "agent": "none",
       "docs": [
         "capture"
@@ -884,6 +919,7 @@
     },
     "edit.filing-suggestion": {
       "title": "On-device filing suggestion",
+      "owner": "SeptenaCore/SuggestionEngine.swift, web/src/lib/filingSuggestions.ts",
       "agent": "none",
       "docs": [
         "capture"
@@ -903,6 +939,7 @@
     },
     "edit.undo": {
       "title": "Shared undo history",
+      "owner": "registry/actions.json, SeptenaCore/TaskUndo.swift, android/core/src/main/kotlin/app/septena/core/TaskUndoHistory.kt, web/src/lib/sync/undo.ts",
       "agent": "none",
       "docs": [
         "undo-and-history"
@@ -922,6 +959,7 @@
     },
     "edit.multi-select": {
       "title": "Select multiple tasks",
+      "owner": "registry/actions.json, registry/surfaces.json",
       "agent": "none",
       "docs": [
         "undo-and-history"
@@ -941,6 +979,7 @@
     },
     "edit.swipe-actions": {
       "title": "Swipe a task to select or delete it",
+      "owner": "registry/actions.json, android/ui/src/commonMain/kotlin/app/septena/ui/TaskRowSwipe.kt",
       "agent": "none",
       "docs": [
         "undo-and-history"
@@ -961,6 +1000,7 @@
     },
     "find.quick-find": {
       "title": "Quick Find",
+      "owner": "registry/actions.json, android/core/src/main/kotlin/app/septena/core/QuickFindSearch.kt",
       "agent": [
         "tasks_search"
       ],
@@ -982,6 +1022,7 @@
     },
     "task.page": {
       "title": "Task page (ADR 0029)",
+      "owner": "registry/surfaces.json, web/src/lib/taskPage.ts",
       "agent": [
         "tasks_get",
         "tasks_thread_get"
@@ -1005,6 +1046,7 @@
     },
     "mac.keyboard": {
       "title": "Keyboard-first shortcuts",
+      "owner": "registry/actions.json",
       "agent": "none",
       "docs": [
         "keyboard-shortcuts",
@@ -1025,6 +1067,7 @@
     },
     "mac.updates": {
       "title": "In-app updates (Sparkle)",
+      "owner": "Septask/SeptenaUpdater.swift",
       "agent": "none",
       "docs": [
         "mac"
@@ -1044,6 +1087,7 @@
     },
     "calendar.events": {
       "title": "Calendar events in Today and Upcoming",
+      "owner": "SeptenaCore/CalendarBridge.swift, registry/settings.json",
       "agent": "none",
       "docs": [
         "calendar"
@@ -1064,6 +1108,7 @@
     },
     "import.reminders": {
       "title": "Apple Reminders into Inbox",
+      "owner": "SeptenaCore/RemindersBridge.swift",
       "agent": "none",
       "docs": [
         "import-and-export",
@@ -1080,6 +1125,7 @@
     },
     "sync.reminders": {
       "title": "Two-way sync with Apple Reminders lists",
+      "owner": "SeptenaCore/RemindersSync.swift, core/crates/septena-core",
       "agent": "none",
       "docs": {
         "pending": "https://github.com/septena/site/issues/287"
@@ -1098,6 +1144,7 @@
     },
     "import.things": {
       "title": "One-time Things import",
+      "owner": "SeptenaCore/Import/Adapters/ThingsImportSource.swift, SeptenaCore/ThingsImport",
       "agent": "none",
       "docs": [
         "import-and-export",
@@ -1114,6 +1161,7 @@
     },
     "import.todoist": {
       "title": "One-time Todoist import",
+      "owner": "SeptenaCore/Import/Adapters/TodoistImportSource.swift, registry/import-sources.json",
       "agent": "none",
       "docs": [
         "import-and-export"
@@ -1134,6 +1182,7 @@
     },
     "ai.discuss": {
       "title": "Discuss: conversation on one task",
+      "owner": "core/crates/septena-core, backend/src/shadow/mcp.ts",
       "agent": [
         "tasks_thread_get",
         "tasks_thread_append",
@@ -1160,6 +1209,7 @@
     },
     "ai.reach-dial": {
       "title": "Where AI runs",
+      "owner": "registry/settings.json",
       "agent": "none",
       "docs": [
         "discuss"
@@ -1179,6 +1229,7 @@
     },
     "agents.connector": {
       "title": "Official MCP connector at api.septena.app/mcp",
+      "owner": "backend/src/shadow/mcp.ts",
       "agent": [
         "tasks_orientation"
       ],
@@ -1201,6 +1252,7 @@
     },
     "agents.context": {
       "title": "Agents read your area and project notes before they act",
+      "owner": "backend/src/shadow/notes.ts, core/crates/septena-core",
       "agent": [
         "tasks_claim",
         "tasks_notes_log",
@@ -1224,6 +1276,7 @@
     },
     "agents.sources": {
       "title": "Source skills: your agent proposes tasks from the apps you use",
+      "owner": "registry/source-prompts.json, skills",
       "agent": [
         "tasks_find_by_ref",
         "tasks_create"
@@ -1246,6 +1299,7 @@
     },
     "onboarding.first-run": {
       "title": "First run: a welcome with Create account and Sign in, for a new account the beta screen, connect your agent and your other devices with the checklist project, Welcome back for an existing one, then Today",
+      "owner": "registry/surfaces.json, registry/destinations.json",
       "agent": "none",
       "docs": [
         "getting-started"
@@ -1265,6 +1319,7 @@
     },
     "agents.stop-pause": {
       "title": "Stop one task, pause all agents",
+      "owner": "backend/src/shadow/agent.ts, registry/surfaces.json",
       "agent": [
         "tasks_agent_events"
       ],
@@ -1286,6 +1341,7 @@
     },
     "sync.backend": {
       "title": "Sync through api.septena.app",
+      "owner": "core/crates/septena-core, backend/src/store/TaskStore.ts",
       "agent": "none",
       "docs": [
         "what-to-expect"
@@ -1306,6 +1362,7 @@
     },
     "account.local-mode": {
       "title": "Start without an account: the full task app on one device, offline, and its tasks move into an account at sign-in (ADR 0077)",
+      "owner": "web/src/lib/localMode.ts, SeptenaCore/TaskBackend/TaskStoreMode.swift",
       "agent": "none",
       "docs": [
         "getting-started",
@@ -1329,6 +1386,7 @@
     },
     "account.delete": {
       "title": "Delete account",
+      "owner": "backend/src/store/AccountStore.ts, registry/settings.json",
       "agent": "none",
       "docs": [
         "sync"
@@ -1348,6 +1406,7 @@
     },
     "account.avatar": {
       "title": "Edit your avatar: a photo, an emoji, or initials with a color",
+      "owner": "registry/tokens.json, registry/surfaces.json, backend/src/api/avatar.ts",
       "agent": "none",
       "docs": [
         "sync"
@@ -1367,6 +1426,7 @@
     },
     "account.sign-in-apple": {
       "title": "Sign in with Apple (creates an account)",
+      "owner": "registry/sign-in.json, backend/src/api/appleIdentity.ts",
       "agent": "none",
       "docs": [
         "sync"
@@ -1382,6 +1442,7 @@
     },
     "account.sign-in-google": {
       "title": "Sign in with Google (creates an account)",
+      "owner": "registry/sign-in.json, backend/src/api/oidc.ts",
       "agent": "none",
       "docs": [
         "web",
@@ -1398,6 +1459,7 @@
     },
     "account.sign-in-microsoft": {
       "title": "Sign in with Microsoft (creates an account)",
+      "owner": "registry/sign-in.json, backend/src/api/oidc.ts",
       "agent": "none",
       "docs": {
         "pending": "https://github.com/septena/site/issues/299"
@@ -1413,6 +1475,7 @@
     },
     "account.sign-in-email": {
       "title": "Sign in with an email code (creates an account)",
+      "owner": "registry/sign-in.json, backend/src/api/emailSignIn.ts",
       "agent": "none",
       "docs": [
         "sync"
@@ -1428,6 +1491,7 @@
     },
     "account.sign-in-device": {
       "title": "Sign in by approval from another signed-in device",
+      "owner": "registry/sign-in.json, backend/src/api/authLink.ts",
       "agent": "none",
       "docs": [
         "sync"
@@ -1443,6 +1507,7 @@
     },
     "task.times": {
       "title": "Start time and duration on a task",
+      "owner": "core/crates/septena-core, registry/entities.json",
       "agent": [
         "tasks_create",
         "tasks_update"
@@ -1465,6 +1530,7 @@
     },
     "calendar.feed": {
       "title": "Private read-only calendar feed (.ics)",
+      "owner": "backend/src/ical.ts, registry/settings.json",
       "agent": "none",
       "docs": [
         "calendar"
@@ -1484,6 +1550,7 @@
     },
     "widgets.tasks": {
       "title": "Widgets for any list",
+      "owner": "registry/widgets.json, SeptenaCore/TasksWidgetBuilder.swift",
       "agent": "none",
       "docs": [
         "widgets-and-watch"
@@ -1503,6 +1570,7 @@
     },
     "widgets.controls": {
       "title": "Controls for Quick Add, Today and Do",
+      "owner": "registry/widgets.json",
       "agent": "none",
       "docs": {
         "pending": "https://github.com/septena/site/issues/218"
@@ -1524,6 +1592,7 @@
     },
     "widgets.quickAdd": {
       "title": "Quick Add widget",
+      "owner": "registry/widgets.json",
       "agent": "none",
       "docs": {
         "pending": "https://github.com/septena/site/issues/218"
@@ -1545,6 +1614,7 @@
     },
     "widgets.do": {
       "title": "Do widget",
+      "owner": "registry/widgets.json",
       "agent": "none",
       "docs": {
         "pending": "https://github.com/septena/site/issues/218"
@@ -1566,6 +1636,7 @@
     },
     "system.shortcuts": {
       "title": "Siri and Shortcuts actions",
+      "owner": "SeptenaCore/SeptenaAppIntents.swift",
       "agent": "none",
       "docs": [
         "siri-and-shortcuts"
@@ -1581,6 +1652,7 @@
     },
     "system.spotlight": {
       "title": "Find tasks, projects and areas in system search",
+      "owner": "SeptenaCore/SeptenaSpotlight.swift",
       "agent": "none",
       "docs": [
         "siri-and-shortcuts"
@@ -1601,6 +1673,7 @@
     },
     "watch.app": {
       "title": "Apple Watch app",
+      "owner": "SeptaskWatch/SeptenaWatchApp.swift, SeptenaCore/TasksWatchWire.swift, backend/src/api/tasksRest.ts",
       "agent": "none",
       "docs": [
         "widgets-and-watch"
@@ -1616,6 +1689,7 @@
     },
     "data.import-export": {
       "title": "Export as JSON, Markdown or CSV; import JSON with a preview",
+      "owner": "SeptenaCore/Import, web/src/lib/export.ts, android/core/src/main/kotlin/app/septena/core/TaskExport.kt",
       "agent": "none",
       "docs": [
         "import-and-export",
@@ -1636,6 +1710,7 @@
     },
     "data.open-formats": {
       "title": "Export as JSCalendar, iCalendar (.ics) or todo.txt, with no account",
+      "owner": "core/crates/septena-core, registry/interop.json, web/src/lib/openExport.ts",
       "agent": "none",
       "docs": [
         "import-and-export"
@@ -1656,6 +1731,7 @@
     },
     "agents.list": {
       "title": "Connected agents: list, name, disconnect",
+      "owner": "backend/src/shadow/tokens.ts, registry/settings.json",
       "agent": "none",
       "docs": [
         "agent-controls"
@@ -1675,6 +1751,7 @@
     },
     "settings.display": {
       "title": "Display, badge and privacy preferences",
+      "owner": "registry/settings.json",
       "agent": "none",
       "docs": [
         "settings"
@@ -1694,6 +1771,7 @@
     },
     "support.contact": {
       "title": "Contact Support: a native form, with replies in the app",
+      "owner": "backend/src/support/routes.ts, registry/surfaces.json",
       "agent": "none",
       "docs": [
         "questions"
@@ -1713,6 +1791,7 @@
     },
     "appearance.accents": {
       "title": "Accent colors (Colorful and the fruit accents)",
+      "owner": "registry/tokens.json, registry/settings.json",
       "agent": "none",
       "docs": [
         "appearance"
@@ -1732,6 +1811,7 @@
     },
     "appearance.textures": {
       "title": "Header textures with intensity and slow drift",
+      "owner": "registry/tokens.json, registry/settings.json, SeptenaCore/HeaderWashEngine.swift",
       "agent": "none",
       "docs": [
         "appearance"
@@ -1751,6 +1831,7 @@
     },
     "appearance.mode": {
       "title": "Light, dark or system appearance",
+      "owner": "registry/tokens.json, registry/settings.json",
       "agent": "none",
       "docs": [
         "appearance"
@@ -1770,6 +1851,7 @@
     },
     "appearance.text-size": {
       "title": "Text size",
+      "owner": "registry/tokens.json, registry/settings.json",
       "agent": "none",
       "docs": [
         "appearance"

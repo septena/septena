@@ -5,7 +5,7 @@ import { generateTS } from "./emit/ts.mjs";
 import { generateKotlinCore } from "./emit/kotlin.mjs";
 import { generateRustCore } from "./emit/rust.mjs";
 import { generateInkCSS, logoAssets } from "./emit/assets.mjs";
-import { featureId, generateFeaturesJson } from "./emit/features.mjs";
+import { featureId, generateFeaturesJson, validateFeaturesSource } from "./emit/features.mjs";
 import { bundle } from "./lib/test-support.mjs";
 
 const linesOf = (text) => text.split("\n");
@@ -34,6 +34,43 @@ test("features.json: one row per capability, kebab ids, a status for every surfa
   assert.equal(map.features.length, Object.keys(bundle.caps.capabilities).length);
   assert.equal(featureId("widgets.quickAdd"), "widgets-quick-add");
   for (const f of map.features) assert.deepEqual(Object.keys(f.surfaces), map.surfaces.map((s) => s.id));
+});
+
+test("features.json: emits owner on capabilities", () => {
+  const custom = {
+    ...bundle,
+    caps: {
+      ...bundle.caps,
+      capabilities: {
+        "lists.today": { ...bundle.caps.capabilities["lists.today"], owner: "core/crates/septena-core, registry/destinations.json" },
+      },
+    },
+  };
+  const map = JSON.parse(generateFeaturesJson(custom));
+  assert.equal(map.features[0].owner, "core/crates/septena-core, registry/destinations.json");
+});
+
+test("validateFeaturesSource: rejects surface paths matching shared directories", () => {
+  const badGlobs = [
+    ["android", "android/*/src/**"],
+    ["android", "android/core/**"],
+    ["android", "android/store/**"],
+    ["android", "android/transport/**"],
+    ["android", "android/ui/**"],
+    ["ios", "SeptenaCore/**"],
+    ["web", "core/**"],
+    ["web", "registry/**"],
+    ["web", "backend/**"],
+  ];
+  for (const [platform, badGlob] of badGlobs) {
+    const broken = structuredClone(bundle.caps);
+    broken.surfaces[platform].paths = [badGlob];
+    assert.throws(
+      () => validateFeaturesSource(broken, (cond, msg) => { if (!cond) throw new Error(msg); }),
+      /must not match shared directory/,
+      `expected ${platform} glob "${badGlob}" to be rejected`,
+    );
+  }
 });
 
 test("ink css: the light tokens come first", () => {
