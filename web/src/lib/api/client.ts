@@ -12,9 +12,14 @@ import {
   zChangesResponse,
   zDeviceStartResponse,
   zIcalFeedSettings,
+  zProjectShare,
   zPullResponse,
   zPushResponse,
   zSessionResponse,
+  zShareDetails,
+  zShareInviteCreated,
+  zShareJoinResult,
+  zSharePreview,
   zWsTicketResponse,
   type AccessSummary,
   type AuthMethodEntry,
@@ -25,14 +30,21 @@ import {
   type LinkedIdentitiesResponse,
   type OidcRedeemSignInResult,
   type OutboxOp,
+  type ProjectShare,
   type PullResponse,
   type PushResponse,
   type SessionResponse,
+  type ShareDetails,
+  type ShareInvite,
+  type ShareInviteCreated,
+  type ShareJoinResult,
+  type ShareMember,
+  type SharePreview,
   type WsTicketResponse,
   type Avatar,
-} from "../types";
-import { normalizeAvatar } from "../avatar";
-import { signupRef } from "../signupRef";
+} from "../types.ts";
+import { normalizeAvatar } from "../avatar.ts";
+import { signupRef } from "../signupRef.ts";
 
 /** The site's ref for the account-create calls (ADR 0076 decision 7), when one is kept. */
 function refField(): { ref?: string } {
@@ -967,7 +979,87 @@ export class SeptenaApiClient {
     }
     return res.text();
   }
+
+  // ---- Shared projects (backend/src/api/shares.ts) ----
+
+  /** POST /v1/shares: starts sharing a private project. */
+  async createShare(projectId: string, name: string): Promise<ProjectShare> {
+    const res = await this.authedFetch("/v1/shares", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ projectId, name }),
+    });
+    if (!res.ok) throw await apiError(res, "share_create_failed");
+    const body = (await res.json()) as { share?: unknown };
+    return zProjectShare.parse(body.share);
+  }
+
+  /** GET /v1/shares/:id: current members and (for owners) open invites. */
+  async getShareDetails(shareId: string): Promise<ShareDetails> {
+    const res = await this.authedFetch(`/v1/shares/${encodeURIComponent(shareId)}`, { method: "GET" });
+    if (!res.ok) throw await apiError(res, "share_details_failed");
+    return zShareDetails.parse(await res.json());
+  }
+
+  /** POST /v1/shares/:id/invites: creates a single-use 7-day invite link. */
+  async createShareInvite(shareId: string): Promise<ShareInviteCreated> {
+    const res = await this.authedFetch(`/v1/shares/${encodeURIComponent(shareId)}/invites`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: "{}",
+    });
+    if (!res.ok) throw await apiError(res, "share_invite_failed");
+    return zShareInviteCreated.parse(await res.json());
+  }
+
+  /** DELETE /v1/shares/:id/invites/:invite: revokes an unused invite. */
+  async revokeShareInvite(shareId: string, inviteId: string): Promise<void> {
+    const res = await this.authedFetch(
+      `/v1/shares/${encodeURIComponent(shareId)}/invites/${encodeURIComponent(inviteId)}`,
+      { method: "DELETE" },
+    );
+    if (!res.ok) throw await apiError(res, "share_revoke_failed");
+  }
+
+  /** DELETE /v1/shares/:id/members/:member: removes a member, or leaves when memberId === me. */
+  async endShareMembership(shareId: string, memberId: string): Promise<void> {
+    const res = await this.authedFetch(
+      `/v1/shares/${encodeURIComponent(shareId)}/members/${encodeURIComponent(memberId)}`,
+      { method: "DELETE" },
+    );
+    if (!res.ok) throw await apiError(res, "share_membership_failed");
+  }
+
+  /** DELETE /v1/shares/:id: owner stops sharing; members lose the replica. */
+  async stopShare(shareId: string): Promise<void> {
+    const res = await this.authedFetch(`/v1/shares/${encodeURIComponent(shareId)}`, { method: "DELETE" });
+    if (!res.ok) throw await apiError(res, "share_stop_failed");
+  }
+
+  /** POST /v1/shares/preview: previews an invite token without joining. */
+  async previewShareInvite(token: string): Promise<SharePreview> {
+    const res = await this.authedFetch("/v1/shares/preview", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    });
+    if (!res.ok) throw await apiError(res, "share_preview_failed");
+    return zSharePreview.parse(await res.json());
+  }
+
+  /** POST /v1/shares/join: accepts an invite with the member's display name. */
+  async joinShareInvite(token: string, name: string): Promise<ShareJoinResult> {
+    const res = await this.authedFetch("/v1/shares/join", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token, name }),
+    });
+    if (!res.ok) throw await apiError(res, "share_join_failed");
+    return zShareJoinResult.parse(await res.json());
+  }
 }
+
+export type { ProjectShare, ShareDetails, ShareInvite, ShareInviteCreated, ShareJoinResult, ShareMember, SharePreview };
 
 /** The PATCH body of `/v1/account/avatar` (backend zAvatarPatchBody). */
 export type AvatarPatch =
