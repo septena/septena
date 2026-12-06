@@ -754,11 +754,11 @@
         },
         "primary": {
           "title": "Skip for now",
-          "action": "finish"
+          "action": "next"
         },
         "afterDone": {
           "title": "Open Today",
-          "action": "finish"
+          "action": "next"
         }
       },
       {
@@ -766,9 +766,6 @@
         "kind": "devices",
         "icon": "onboarding.devices",
         "requires": "signedIn",
-        "platforms": [
-          "web"
-        ],
         "title": "Your other devices",
         "body": "Get Septena on your phone or computer and sign in with this account. Your list syncs to every device.",
         "qr": {

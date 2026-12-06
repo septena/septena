@@ -189,6 +189,8 @@ export function swiftFirstRun(lines, bundle, ctx) {
   lines.push("  /// Quiet text buttons under the primary button.");
   lines.push("  let links: [RegistryFirstRunButton]");
   lines.push("  let hints: [RegistryFirstRunHint]");
+  lines.push("  /// The line under the QR code of a `devices` step.");
+  lines.push("  let qrDetail: String?");
   lines.push("}");
   lines.push("");
   lines.push("/// One task of the starter project (`firstRun.starterProject.tasks`, #812).");
@@ -208,6 +210,8 @@ export function swiftFirstRun(lines, bundle, ctx) {
   lines.push(`  static let completionSetting: String = ${swiftStr(fr.completionSetting)}`);
   lines.push(`  static let connectorUrl: String = ${swiftStr(fr.connectorUrl)}`);
   lines.push(`  static let claudeDirectoryUrl: String = ${swiftStr(fr.claudeDirectoryUrl)}`);
+  lines.push("  /// The one link to every app; the `devices` step shows it as a QR code and a link (ADR 0076).");
+  lines.push(`  static let getUrl: String = ${swiftStr(fr.getUrl)}`);
   const frBack = fr.chrome.find((c) => c.id === "back");
   lines.push(`  static let backTitle: String = ${L(frBack.label, frBack, "label")}`);
   lines.push(`  static let setupPrompt: String = ${L(fr.prompts.setup, fr.prompts, "setup")}`);
@@ -230,7 +234,7 @@ export function swiftFirstRun(lines, bundle, ctx) {
   for (const st of fr.steps) {
     const points = (st.points ?? []).filter((pt) => !pt.platforms || pt.platforms.some((p) => ["ios", "ipados", "macos"].includes(p))).map((pt) => `RegistryFirstRunPoint(icon: ${swiftStr(pt.icon)}, title: ${L(pt.title, pt, "title")}, detail: ${L(pt.detail, pt, "detail")})`).join(", ");
     const choices = (st.choices ?? []).map((ch) => `RegistryFirstRunChoice(id: ${swiftStr(ch.id)}, icon: ${swiftStr(ch.icon)}, title: ${L(ch.title, ch, "title")}, detail: ${L(ch.detail, ch, "detail")}, action: ${swiftCaseRef(ch.action)}, value: ${swiftOptStr(ch.value)}, platforms: [${(ch.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ");
-    lines.push(`    RegistryFirstRunStep(id: ${swiftCaseRef(st.id)}, kind: ${swiftStr(st.kind)}, icon: ${swiftStr(st.icon)}, title: ${L(st.title, st, "title")}, body: ${st.body === undefined ? '""' : L(st.body, st, "body")}, footnote: ${LOpt(st.footnote, st, "footnote")}, returningTitle: ${LOpt(st.returningTitle, st, "returningTitle")}, returningBody: ${LOpt(st.returningBody, st, "returningBody")}, skipWhen: ${swiftOptStr(st.skipWhen)}, requires: ${swiftOptStr(st.requires)}, completesGetStartedStep: ${swiftOptStr(st.completesGetStartedStep)}, platforms: [${(st.platforms ?? []).map(swiftStr).join(", ")}], featureId: ${swiftOptStr(st.featureId)}, points: [${points}], choices: [${choices}], primary: ${frButton(st.primary)}, secondary: ${frButton(st.secondary)}, afterDone: ${frButton(st.afterDone)}, links: [${(st.links ?? []).filter((b) => !b.platforms || b.platforms.some((p) => ["ios", "ipados", "macos"].includes(p))).map(frButton).join(", ")}], hints: [${(st.hints ?? []).map((h) => `RegistryFirstRunHint(text: ${L(h.detail, h, "detail")}, platforms: [${(h.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ")}]),`);
+    lines.push(`    RegistryFirstRunStep(id: ${swiftCaseRef(st.id)}, kind: ${swiftStr(st.kind)}, icon: ${swiftStr(st.icon)}, title: ${L(st.title, st, "title")}, body: ${st.body === undefined ? '""' : L(st.body, st, "body")}, footnote: ${LOpt(st.footnote, st, "footnote")}, returningTitle: ${LOpt(st.returningTitle, st, "returningTitle")}, returningBody: ${LOpt(st.returningBody, st, "returningBody")}, skipWhen: ${swiftOptStr(st.skipWhen)}, requires: ${swiftOptStr(st.requires)}, completesGetStartedStep: ${swiftOptStr(st.completesGetStartedStep)}, platforms: [${(st.platforms ?? []).map(swiftStr).join(", ")}], featureId: ${swiftOptStr(st.featureId)}, points: [${points}], choices: [${choices}], primary: ${frButton(st.primary)}, secondary: ${frButton(st.secondary)}, afterDone: ${frButton(st.afterDone)}, links: [${(st.links ?? []).filter((b) => !b.platforms || b.platforms.some((p) => ["ios", "ipados", "macos"].includes(p))).map(frButton).join(", ")}], hints: [${(st.hints ?? []).map((h) => `RegistryFirstRunHint(text: ${L(h.detail, h, "detail")}, platforms: [${(h.platforms ?? []).map(swiftStr).join(", ")}])`).join(", ")}], qrDetail: ${LOpt(st.qr?.detail, st.qr ?? {}, "detail")}),`);
   }
   lines.push("  ]");
   lines.push("}");

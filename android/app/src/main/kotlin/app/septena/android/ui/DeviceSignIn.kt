@@ -287,11 +287,11 @@ internal fun AccountSwitchDialog(asked: AccountSwitchQuestion, languageTag: Stri
 }
 
 /**
- * The sign-in QR, drawn from the backend's module matrix. Black on white with the 4-module quiet zone in both
- * themes: not every scanner reads an inverted QR. The approving app reads the same code it would get typed.
+ * A QR code, drawn from a module matrix (the backend's for sign-in, [QrEncoder]'s for the first run's
+ * link). Black on white with the 4-module quiet zone in both themes: not every scanner reads an inverted QR. The approving app reads the same code it would get typed.
  */
 @Composable
-private fun SignInQrImage(qr: SignInQr) {
+internal fun SignInQrImage(qr: SignInQr) {
     // Decorative for TalkBack: the same code is the text right below it.
     Canvas(modifier = Modifier.size(220.dp)) {
         val quiet = 4

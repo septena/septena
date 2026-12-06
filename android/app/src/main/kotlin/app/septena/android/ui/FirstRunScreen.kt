@@ -64,7 +64,7 @@ import kotlinx.coroutines.withContext
 // The first run on Android, as on iOS and the Mac (`SeptenaFirstRunView`, reworked 2026-11-29): a welcome
 // with two ways in, Create account and Sign in, each opening its account step with the sign-in methods in
 // place. Septena needs an account, so the welcome has no skip. After sign-in a new account sees the beta
-// screen (every new account is in the beta, ADR 0078), then the agent step, then Today. An account that
+// screen (every new account is in the beta, ADR 0078), then the agent step, then Your other devices (ADR 0076), then Today. An account that
 // already exists sees "Welcome back", and an account the server does not enroll goes to the agent step or
 // Today. The flow
 // wears Persimmon whatever accent the user picked. Every step, its copy, its platforms and what each button
@@ -90,6 +90,8 @@ private data class FirstRunStep(
     val primary: FirstRunButton?,
     val secondary: FirstRunButton?,
     val afterDone: FirstRunButton? = null,
+    /** The line under the QR code of the `devices` step (`qr.detail`). */
+    val qrDetail: String? = null,
     /** Quiet text buttons under the primary one. */
     val links: List<FirstRunButton>,
     /** Lines for this platform only. */
@@ -117,7 +119,7 @@ private data class FirstRunChoice(
 private val SUPPORTED_ACTIONS = setOf("next", "finish", "createAccount", "showSignIn", "importTasks") // septena-lint:allow registry-id-literal
 
 /** The step kinds this file draws. */
-private val RENDERED_KINDS = setOf("intro", "createAccount", "account", "connectAgent", "beta", "finish") // septena-lint:allow registry-id-literal
+private val RENDERED_KINDS = setOf("intro", "createAccount", "account", "connectAgent", "devices", "beta", "finish") // septena-lint:allow registry-id-literal
 
 private val firstRun: JsonValue.ObjectValue?
     get() = RegistryCatalog.document("surfaces").fields["firstRun"] as? JsonValue.ObjectValue
@@ -150,6 +152,7 @@ private fun firstRunSteps(languageTag: String): List<FirstRunStep> {
             primary = button(f["primary"]),
             secondary = button(f["secondary"]),
             afterDone = button(f["afterDone"]),
+            qrDetail = ((f["qr"] as? JsonValue.ObjectValue)?.fields?.get("detail")).stringValue()?.let { registryText(it, languageTag) },
             links = (f["links"] as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull(::button),
             hints = (f["hints"] as? JsonValue.ArrayValue)?.values.orEmpty().mapNotNull { hint ->
                 val h = (hint as? JsonValue.ObjectValue)?.fields ?: return@mapNotNull null
@@ -381,7 +384,8 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
                 }
                 return@Column
             }
-            var interactedWithAgent by remember(step.id) { mutableStateOf(false) }
+            // The agent and devices steps swap their primary button once the person has acted (`afterDone`).
+            var interacted by remember(step.id) { mutableStateOf(false) }
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -420,11 +424,12 @@ private fun FirstRunContent(graph: AndroidAppGraph, brand: Color) {
                     step.isAccount -> AccountStepContent(graph, languageTag, checkingAccount, step.kind == "createAccount")
                     step.kind == "beta" -> BetaPoints(step.points, brand)
                     step.id == RegistryFirstRunStepIds.CONNECT_AGENT ->
-                        AgentChoices(step.choices, languageTag) { interactedWithAgent = true }
+                        AgentChoices(step.choices, languageTag) { interacted = true }
+                    step.id == RegistryFirstRunStepIds.OTHER_DEVICES -> DevicesContent(step.qrDetail, languageTag) { interacted = true }
                 }
             }
             val primaryTitleOverride =
-                if (step.id == RegistryFirstRunStepIds.CONNECT_AGENT && interactedWithAgent) {
+                if (interacted && (step.id == RegistryFirstRunStepIds.CONNECT_AGENT || step.id == RegistryFirstRunStepIds.OTHER_DEVICES)) {
                     step.afterDone?.title
                 } else {
                     null
@@ -495,6 +500,65 @@ private fun AgentChoices(choices: List<FirstRunChoice>, languageTag: String, onI
         }
     }
 }
+
+/**
+ * The `devices` step: the link to every app (`firstRun.getUrl`) with Copy, and above it, on a screen wide
+ * enough for a second device to scan, its QR code. A phone shows the link alone, as on web and Apple.
+ */
+@Composable
+private fun DevicesContent(qrDetail: String?, languageTag: String, onInteract: () -> Unit) {
+    val context = LocalContext.current
+    var copied by remember { mutableStateOf(false) }
+    val url = getAppUrl()
+    val link = url.removePrefix("https://")
+    val qr = remember(url) { QrEncoder.encode(url) }
+    val wide = LocalConfiguration.current.screenWidthDp >= LARGE_SCREEN_DP
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        tonalElevation = 1.dp,
+        modifier = Modifier.widthIn(max = 460.dp).fillMaxWidth(),
+    ) {
+        Column(
+            modifier = Modifier.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (wide && qr != null) {
+                SignInQrImage(qr)
+                qrDetail?.let {
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    link,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedButton(
+                    onClick = {
+                        onInteract()
+                        copyToClipboard(context, link, url)
+                        copied = true
+                    },
+                ) { Text(settingsCopy(CLAUDE_CONNECTOR, if (copied) "copied" else "copy", languageTag)) }
+            }
+        }
+    }
+}
+
+/** A tablet or an unfolded foldable: wide enough to show the QR code for a phone camera. */
+private const val LARGE_SCREEN_DP = 600
 
 /** The beta screen's points, each behind a Persimmon dot, on one quiet card. */
 @Composable

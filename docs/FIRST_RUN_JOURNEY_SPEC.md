@@ -57,7 +57,7 @@ mz runs the checklist in §6 by hand. A journey ships when every row passes.
 | A4 | Your name | New, skippable. Prefilled from Apple or Google when they give one, with their photo as the avatar when they give one. | The Account page never says "Your name" empty after sign-up (#1256). |
 | A5 | You're in the beta | Two points: the feedback button, and "Your checklist is in Settings ▸ Beta". No project is named. | Copy matches ADR 0079. |
 | A6 | Connect your agent | Journey B, step B1, inside the first run. Skip for now is always there. | Shows Connected when it worked (B5). |
-| A7 | Your other devices | QR to septena.app/get, Skip. | |
+| A7 | Your other devices | A large screen shows a QR code to septena.app/get and the link with Copy. A phone-width screen shows the link with Copy. Skip for now, then Open Today after Copy. Every platform renders it (#1238). | |
 | A8 | Today | The Welcome to Septena project's first task sits in Today. A one-line cue says where new tasks go. Never an empty white screen on day one (#1260). | |
 
 Sign in (returning person) is A1 ▸ Sign in ▸ the same methods. Its subtitle

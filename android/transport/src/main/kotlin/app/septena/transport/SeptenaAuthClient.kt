@@ -29,7 +29,8 @@ data class DeviceCode(
 
 /**
  * A QR code as the backend encodes it: [size] modules per side, [modules] row by row, `true` dark.
- * The backend owns the one QR encoder, so this app needs no QR library. The drawer adds the quiet zone.
+ * The backend encodes the sign-in code. The first run's link is encoded in the app (`QrEncoder`). Neither
+ * needs a QR library. The drawer adds the quiet zone.
  */
 class SignInQr(val size: Int, val modules: BooleanArray) {
     fun isDark(row: Int, col: Int): Boolean = modules[row * size + col]
