@@ -5,6 +5,7 @@ import app.septena.core.DayClock
 import app.septena.core.JsonValue
 import app.septena.core.LeaveRow
 import app.septena.core.ListBands
+import app.septena.core.ListSortPreferences
 import app.septena.core.RegistryCatalog
 import app.septena.core.ReviewGroupIds
 import app.septena.core.SyncRecord
@@ -23,6 +24,7 @@ import app.septena.ui.TaskRowMetadataCatalog
 import app.septena.ui.buildTaskListItem
 import app.septena.ui.withFade
 import app.septena.ui.withUnreadContext
+import java.time.Instant
 import java.time.LocalDate
 
 internal val desktopDestinations = listOf(
@@ -48,6 +50,15 @@ internal data class DesktopTaskLists(
     val leaveRows: Map<String, LeaveRow> = emptyMap(),
     val counts: Map<DesktopLocation, Int> = emptyMap(),
     val reviewBadgeCount: Int = 0,
+    val sortPreferences: ListSortPreferences = ListSortPreferences(),
+    val checklistProjectIds: Set<String> = emptySet(),
+    val placeNotes: Map<DesktopLocation, String> = emptyMap(),
+    val fadedSweepItems: List<DesktopFadeSweepItem> = emptyList(),
+    val lastFadeSweepAt: Instant? = null,
+    val dismissedFadeSweepWeek: LocalDate? = null,
+    val areaRecords: List<SyncRecord> = emptyList(),
+    val projectRecords: List<SyncRecord> = emptyList(),
+    val snapshotsById: Map<String, TaskSnapshot> = emptyMap(),
 ) {
     val hasReviewItems: Boolean get() = rows(RegistryDestinationIds.REVIEW).isNotEmpty()
 
@@ -69,6 +80,11 @@ internal fun desktopTaskLists(
     conversations: Map<String, TaskConversation> = emptyMap(),
     showAging: Boolean = true,
     archivedRecords: List<SyncRecord> = emptyList(),
+    sortPreferences: ListSortPreferences = ListSortPreferences(),
+    areaRecords: List<SyncRecord> = emptyList(),
+    projectRecords: List<SyncRecord> = emptyList(),
+    lastFadeSweepAt: Instant? = null,
+    dismissedFadeSweepWeek: LocalDate? = null,
 ): DesktopTaskLists {
     val now = clock.now()
     val today = clock.today(now)
@@ -90,10 +106,12 @@ internal fun desktopTaskLists(
     val placeTasks = mutableMapOf<DesktopLocation, MutableList<TaskListItem>>()
     val headings = places.sections.values.flatten().associateBy(DesktopPlace::location)
     val leaveRows = HashMap<String, LeaveRow>()
+    val snapshotsById = HashMap<String, TaskSnapshot>()
 
     for (record in allRecords) {
         val task = effectiveCatalog.snapshot(record)
         if (task.isHeading) continue
+        snapshotsById[task.id] = task
         val position = record.fields[RegistryEntityFields.Task.POSITION].numberValue()
         if (task.deletedAt != null) {
             LeaveRow.of(record, task)?.let { leaveRows[task.id] = it }
@@ -225,6 +243,10 @@ internal fun desktopTaskLists(
             byPlace[section].orEmpty().map { row -> row.copy(group = header) }
         }
     }
+    val sortedByPlace = byPlace.mapValues { (location, rows) ->
+        val sort = sortPreferences.sortFor(DesktopListSort.sortKey(location))
+        DesktopListSort.sortTasks(location, rows, snapshotsById, sort)
+    }
     // Checked is a view over status, never a heading (#860 decision 3). A section
     // with no open rows draws no header here, so a Checklist's empty headings hide.
     val checkedByProject = checkedRecords.asSequence()
@@ -236,7 +258,7 @@ internal fun desktopTaskLists(
             TaskListItem(id = task.id, title = task.title, isCompleted = true, isStarred = task.starred)
         }
     val byDestination = lists.mapValues { (destination, rows) ->
-        when (destination) {
+        val ordered = when (destination) {
             in bandedDestinations -> banded(rows)
             RegistryDestinationIds.REVIEW -> rows.sortedBy { row ->
                 val idx = ReviewGroupIds.ORDER.indexOf(row.group?.key)
@@ -251,9 +273,34 @@ internal fun desktopTaskLists(
             )
             else -> rows
         }
+        val location = DesktopLocation.Smart(destination)
+        val sort = sortPreferences.sortFor(DesktopListSort.sortKey(location))
+        if (sort != RegistryEntityEnums.ListSort.MANUAL) {
+            DesktopListSort.sortTasks(location, ordered, snapshotsById, sort)
+        } else {
+            ordered
+        }
     }
     val reviewRows = byDestination[RegistryDestinationIds.REVIEW].orEmpty()
     val reviewBadgeCount = reviewRows.count { it.group?.key in ReviewGroupIds.BADGE }
+    val checklistProjectIds = projectRecords
+        .filter(DesktopProjectChecklist::isChecklist)
+        .mapTo(HashSet(), SyncRecord::id)
+    val placeNotes = buildMap {
+        for (area in areaRecords) {
+            if (area.deletedAt == null) {
+                put(DesktopLocation.Area(area.id), DesktopPlaceNotes.readNotes(area))
+            }
+        }
+        for (project in projectRecords) {
+            if (project.deletedAt == null &&
+                project.fields[RegistryEntityFields.Project.STATUS].stringValue() == RegistryEntityEnums.ProjectStatus.ACTIVE
+            ) {
+                put(DesktopLocation.Project(project.id), DesktopPlaceNotes.readNotes(project))
+            }
+        }
+    }
+    val fadedSweepItems = DesktopFadeSweepRules.collectFadedItems(allRecords, places, now, languageTag)
     val counts = buildMap {
         for (id in desktopDestinations) {
             val count = when (id) {
@@ -264,15 +311,15 @@ internal fun desktopTaskLists(
             put(DesktopLocation.Smart(id), count)
         }
         for (area in places.areas) {
-            put(area.location, byPlace[area.location].orEmpty().size)
+            put(area.location, sortedByPlace[area.location].orEmpty().size)
         }
         for (project in places.projects) {
-            put(project.location, byPlace[project.location].orEmpty().size)
+            put(project.location, sortedByPlace[project.location].orEmpty().size)
         }
         for (section in places.sections.values.flatten()) {
-            put(section.location, byPlace[section.location].orEmpty().size)
+            put(section.location, sortedByPlace[section.location].orEmpty().size)
         }
-        for ((location, list) in byPlace) {
+        for ((location, list) in sortedByPlace) {
             putIfAbsent(location, list.size)
         }
     }
@@ -280,11 +327,20 @@ internal fun desktopTaskLists(
         inbox = inbox,
         byDestination = byDestination,
         places = places,
-        byPlace = byPlace,
+        byPlace = sortedByPlace,
         checkedByProject = checkedByProject,
         leaveRows = leaveRows,
         counts = counts,
         reviewBadgeCount = reviewBadgeCount,
+        sortPreferences = sortPreferences,
+        checklistProjectIds = checklistProjectIds,
+        placeNotes = placeNotes,
+        fadedSweepItems = fadedSweepItems,
+        lastFadeSweepAt = lastFadeSweepAt,
+        dismissedFadeSweepWeek = dismissedFadeSweepWeek,
+        areaRecords = areaRecords,
+        projectRecords = projectRecords,
+        snapshotsById = snapshotsById,
     )
 }
 

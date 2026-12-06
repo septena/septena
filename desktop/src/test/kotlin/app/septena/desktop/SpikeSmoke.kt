@@ -83,6 +83,7 @@ fun main() = runBlocking {
         checkTaskEditor(directory.toPath(), clock)
         checkQuickFind(directory.toPath(), clock)
         checkConversations(directory.toPath(), clock)
+        checkParityFlows(directory.toPath(), clock)
     } finally {
         check(directory.deleteRecursively()) { "SQLite files remained locked after close" }
     }
@@ -349,4 +350,40 @@ private fun checkTaskPageConformance() {
     check(kindBranches == DESKTOP_TASK_PAGE_KINDS) { "Editor block branches $kindBranches differ from DESKTOP_TASK_PAGE_KINDS" }
     val attributeBranches = Regex("""RegistryTaskAttributeIds\.([A-Z_]+) ->""").findAll(text).map { it.groupValues[1].lowercase() }.toSet()
     check(attributeBranches == DESKTOP_TASK_ATTRIBUTE_IDS) { "Editor attribute branches $attributeBranches differ from DESKTOP_TASK_ATTRIBUTE_IDS" }
+}
+
+private suspend fun checkParityFlows(directory: Path, clock: DayClock) {
+    val fixture = FixtureTransport(clock)
+    SpikeWorkspace(directory.resolve("parity-flows.db"), fixture, clock).use { workspace ->
+        workspace.sync()
+        val task = workspace.add("Ship desktop parity")
+        val item = checkNotNull(workspace.addChecklistItem(task.id, "Verify Windows CI"))
+        check(workspace.checklistItems(task.id).single().id == item.id)
+        workspace.toggleChecklistItem(item.id, true)
+        check(workspace.checklistItems(task.id).single().checked)
+
+        val (_, tagged) = checkNotNull(workspace.createAndAssignTag(task.id, "Desktop"))
+        check(tagged != null && workspace.tags().any { it.name == "Desktop" })
+
+        val refResult = workspace.addReference(task.id, "https://github.com/septena/septena/issues/136")
+        check(refResult is app.septena.core.TaskRefAddResult.Added)
+        check(workspace.references(task.id).size == 1)
+
+        val doing = checkNotNull(workspace.beginDo(task.id, 25))
+        check(doing.taskId == task.id && doing.plannedMinutes == 25)
+        check(workspace.stopDo(doing.sessionId))
+        check(workspace.resolveDo() == null)
+
+        val checklistProj = workspace.addProjectOrChecklist("Packing", areaId = null, checklistMode = RegistryEntityEnums.ChecklistMode.PLAIN)
+        check(checklistProj.id in workspace.lists("en").checklistProjectIds)
+        workspace.savePlaceNotes(checklistProj, "Check chargers and adapters")
+        check(workspace.lists("en").placeNotes[checklistProj] == "Check chargers and adapters")
+
+        workspace.setListSort(DesktopLocation.Smart(RegistryDestinationIds.ANYTIME), RegistryEntityEnums.ListSort.TITLE)
+        check(workspace.lists("en").sortPreferences.sortFor(DesktopListSort.sortKey(DesktopLocation.Smart(RegistryDestinationIds.ANYTIME))) == RegistryEntityEnums.ListSort.TITLE)
+
+        val exported = DesktopTransferFormat.JSON.export(workspace.taskStore, clock.now(), appVersion = "0.9.10")
+        val preview = DesktopDataTransferCodec.parseEnvelope(exported).getOrThrow()
+        check(preview.tasks.any { it["id"].stringValue() == task.id })
+    }
 }

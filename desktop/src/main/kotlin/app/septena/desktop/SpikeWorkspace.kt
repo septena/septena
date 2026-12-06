@@ -5,7 +5,9 @@ import app.septena.core.DayClock
 import app.septena.core.ConversationMutator
 import app.septena.core.AgentAnswer
 import app.septena.core.AgentQuestions
+import app.septena.core.DoSessionMutator
 import app.septena.core.JsonValue
+import app.septena.core.ListSortPreferences
 import app.septena.core.NotesBase
 import app.septena.core.QuickFindSearch
 import app.septena.core.RecurrenceRule
@@ -25,6 +27,9 @@ import app.septena.core.SystemDayClock
 import app.septena.core.TaskConversation
 import app.septena.core.TaskMutator
 import app.septena.core.TaskRecord
+import app.septena.core.TaskRefAddResult
+import app.septena.core.TaskRefMutator
+import app.septena.core.TaskRefRecord
 import app.septena.core.TaskStore
 import app.septena.core.TaskSnapshot
 import app.septena.core.TaskSyncEngine
@@ -67,18 +72,24 @@ internal open class DesktopTaskWorkspace(
     identity: ClientIdentity,
 ) {
     private val ids = UuidTaskIdGenerator()
-    private val mutator = TaskMutator(store, clock, ids, sourceClient = identity.defaultDeviceName)
+    private val doSessionMutator = DoSessionMutator(store, clock, ids)
+    private val mutator = TaskMutator(store, clock, ids, doSessions = doSessionMutator, sourceClient = identity.defaultDeviceName)
     private val entityMutator = RegistryEntityMutator(store, clock, ids)
+    private val refMutator = TaskRefMutator(store, clock, ids)
     private val conversationMutator = ConversationMutator(store, ids)
     private val settings = SyncedSettings(store, RegistryPlatformIds.WINDOWS)
     private val settingsMutator = SyncedSettingsMutator(store, ids, RegistryPlatformIds.WINDOWS)
     private val undoHistory = TaskUndoHistory()
+    private val doController = DesktopDoController(store, doSessionMutator, mutator, clock)
+    val taskStore: TaskStore get() = store
     val undoState = undoHistory.state
 
     suspend fun lists(languageTag: String): DesktopTaskLists {
         val active = activeTasks()
         val allTasks = store.records(RegistryEntityNames.TASK)
         val records = (active + allTasks).distinctBy(SyncRecord::id)
+        val areaRecords = store.records(RegistryEntityNames.AREA)
+        val projectRecords = store.records(RegistryEntityNames.PROJECT)
         val checked = records.filter {
             it.deletedAt == null &&
                 it.fields[RegistryEntityFields.Task.STATUS].stringValue() == RegistryEntityEnums.TaskStatus.CHECKLIST_CHECKED
@@ -93,9 +104,12 @@ internal open class DesktopTaskWorkspace(
                 runCatching { TaskConversation.from(record, store.turns(record.id)) }.getOrNull()?.let { record.id to it }
             }.toMap()
         val showAging = settings.value(RegistrySettingKeys.TASKS_SHOW_AGING).booleanValue() ?: true
+        val sortPreferences = DesktopListSort.loadPreferences(settings)
+        val lastFadeSweepAt = DesktopFadeSweepMutator.lastSweepAt(settings)
+        val dismissedFadeSweepWeek = DesktopFadeSweepMutator.dismissedSweepWeek(settings)
         return desktopTaskLists(
             records = active,
-            places = places(active),
+            places = desktopPlaces(areaRecords, projectRecords, active),
             clock = clock,
             languageTag = languageTag,
             checkedRecords = checked,
@@ -103,6 +117,11 @@ internal open class DesktopTaskWorkspace(
             conversations = conversations,
             showAging = showAging,
             archivedRecords = archived,
+            sortPreferences = sortPreferences,
+            areaRecords = areaRecords,
+            projectRecords = projectRecords,
+            lastFadeSweepAt = lastFadeSweepAt,
+            dismissedFadeSweepWeek = dismissedFadeSweepWeek,
         ).copy(
             agentsPaused = settings.value(RegistrySettingKeys.AGENTS_PAUSED).booleanValue() == true,
         )
@@ -178,6 +197,158 @@ internal open class DesktopTaskWorkspace(
 
     suspend fun setAgentsPaused(paused: Boolean) {
         settingsMutator.set(RegistrySettingKeys.AGENTS_PAUSED, JsonValue.BooleanValue(paused))
+    }
+
+    suspend fun setTasksShowAging(enabled: Boolean) {
+        settingsMutator.set(RegistrySettingKeys.TASKS_SHOW_AGING, JsonValue.BooleanValue(enabled))
+    }
+
+    suspend fun checklistItems(taskId: String): List<DesktopChecklistItem> =
+        DesktopChecklists.list(store, taskId)
+
+    suspend fun addChecklistItem(taskId: String, title: String): DesktopChecklistItem? =
+        DesktopChecklists.add(store, entityMutator, clock, taskId, title)
+
+    suspend fun toggleChecklistItem(itemId: String, checked: Boolean): SyncRecord? =
+        DesktopChecklists.toggleChecked(entityMutator, clock, itemId, checked)
+
+    suspend fun renameChecklistItem(itemId: String, title: String): SyncRecord? =
+        DesktopChecklists.rename(entityMutator, itemId, title)
+
+    suspend fun deleteChecklistItem(itemId: String): SyncRecord? =
+        DesktopChecklists.delete(entityMutator, itemId)
+
+    suspend fun tags(): List<DesktopTag> = DesktopTags.list(store)
+
+    suspend fun toggleTag(taskId: String, tagId: String, selected: Boolean): TaskRecord? =
+        editTaskOrNull(taskId) { DesktopTags.toggleTag(store, mutator, taskId, tagId, selected) }
+
+    suspend fun createAndAssignTag(taskId: String, rawName: String): Pair<DesktopTag, TaskRecord?>? {
+        val before = task(taskId) ?: return null
+        val result = DesktopTags.createAndAssignTag(store, mutator, entityMutator, taskId, rawName) ?: return null
+        result.second?.let { after -> undoHistory.recordEdits(listOf(before to after.asSyncRecord())) }
+        return result
+    }
+
+    suspend fun setTimeSlot(id: String, startTime: String?, durationMinutes: Int?, timeZone: String?): TaskRecord? =
+        editTaskOrNull(id) { mutator.setTimeSlot(id, startTime, durationMinutes?.toLong(), timeZone) }
+
+    suspend fun setReminder(id: String, reminderAt: String?, mode: String?): TaskRecord? =
+        editTaskOrNull(id) { mutator.setReminder(id, reminderAt, mode) }
+
+    suspend fun setWaiting(id: String, name: String, day: LocalDate?): TaskRecord? =
+        editTaskOrNull(id) { mutator.setWaiting(id, name, day?.toString(), changesWhen = true) }
+
+    suspend fun gotItBack(id: String): TaskRecord? =
+        editTaskOrNull(id) { mutator.gotItBack(id) }
+
+    suspend fun references(taskId: String): List<TaskRefRecord> =
+        DesktopTaskReferences.list(store, taskId)
+
+    suspend fun liveTaskIds(): Set<String> = DesktopTaskReferences.liveTaskIds(store)
+
+    suspend fun addReference(taskId: String, input: String): TaskRefAddResult =
+        DesktopTaskReferences.add(refMutator, taskId, input)
+
+    suspend fun removeReference(refId: String): SyncRecord? =
+        DesktopTaskReferences.remove(entityMutator, refId)
+
+    suspend fun resolveDo(): DesktopDoState? =
+        if (doController.isAvailable) doController.resolveCurrent() else null
+
+    suspend fun beginDo(taskId: String, plannedMinutes: Int? = null): DesktopDoState? =
+        doController.begin(taskId, plannedMinutes)
+
+    suspend fun confirmDo(sessionId: String): DesktopDoState? =
+        doController.confirm(sessionId)
+
+    suspend fun setDoLength(sessionId: String, minutes: Int?): DesktopDoState? =
+        doController.setLength(sessionId, minutes)
+
+    suspend fun completeDo(doing: DesktopDoState): TaskRecord? =
+        closeTask(doing.taskId) { doController.completeTask(doing) }
+
+    suspend fun stopDo(sessionId: String): Boolean =
+        doController.stop(sessionId)
+
+    suspend fun setDoNote(sessionId: String, note: String): Boolean =
+        doController.setNote(sessionId, note)
+
+    suspend fun setListSort(location: DesktopLocation, sort: String): ListSortPreferences =
+        DesktopListSort.setSort(store, settings, settingsMutator, location, sort)
+
+    suspend fun batchSetToday(ids: Collection<String>, enabled: Boolean) {
+        DesktopSelectionBatch.setToday(ids, enabled, store, mutator, undoHistory)
+    }
+
+    suspend fun batchSetStarred(ids: Collection<String>, starred: Boolean) {
+        DesktopSelectionBatch.setStarred(ids, starred, store, mutator, undoHistory)
+    }
+
+    suspend fun batchMove(ids: Collection<String>, target: DesktopLocation) {
+        requirePlace(target)
+        DesktopSelectionBatch.move(ids, target, store, mutator, undoHistory)
+    }
+
+    suspend fun batchComplete(ids: Collection<String>, reopen: Boolean = false) {
+        DesktopSelectionBatch.complete(ids, store, mutator, undoHistory, reopen = reopen)
+    }
+
+    suspend fun batchDelete(ids: Collection<String>) {
+        DesktopSelectionBatch.delete(ids, store, mutator, undoHistory)
+    }
+
+    suspend fun batchCancel(ids: Collection<String>) {
+        DesktopSelectionBatch.cancel(ids, store, mutator, undoHistory)
+    }
+
+    suspend fun savePlaceNotes(location: DesktopLocation, notes: String, baseNotes: String? = null): SyncRecord? =
+        DesktopPlaceNotes.saveNotes(entityMutator, location, notes, baseNotes)
+
+    suspend fun addProjectOrChecklist(title: String, areaId: String?, checklistMode: String?): DesktopLocation.Project {
+        if (areaId != null) requirePlace(DesktopLocation.Area(areaId))
+        val created = DesktopProjectChecklist.createProjectOrChecklist(store, entityMutator, clock, title, areaId, checklistMode)
+        return DesktopLocation.Project(created.id)
+    }
+
+    suspend fun toggleProjectChecklistMode(projectId: String): SyncRecord? =
+        DesktopProjectChecklist.toggleProjectChecklistMode(store, entityMutator, projectId)
+
+    suspend fun moveProjectToArea(projectId: String, areaId: String?): SyncRecord? {
+        if (areaId != null) requirePlace(DesktopLocation.Area(areaId))
+        return DesktopPlaceActions.moveProjectToArea(entityMutator, projectId, areaId)
+    }
+
+    suspend fun markProjectDone(projectId: String): SyncRecord? =
+        DesktopPlaceActions.markProjectDone(entityMutator, clock, projectId)
+
+    suspend fun cancelProject(projectId: String): SyncRecord? =
+        DesktopPlaceActions.cancelProject(entityMutator, clock, projectId)
+
+    suspend fun deleteArea(areaId: String): SyncRecord? =
+        DesktopPlaceActions.deleteArea(entityMutator, areaId)
+
+    suspend fun deleteProject(projectId: String): SyncRecord? =
+        DesktopPlaceActions.deleteProject(entityMutator, projectId)
+
+    suspend fun deleteSection(sectionId: String): TaskRecord? =
+        DesktopPlaceActions.deleteSection(mutator, sectionId)
+
+    suspend fun keepFadedWithUndo(id: String): TaskRecord? =
+        DesktopFadeSweepMutator.keep(id, store, mutator, undoHistory)
+
+    suspend fun letGoFadedWithUndo(id: String): TaskRecord? =
+        DesktopFadeSweepMutator.letGo(id, store, mutator, undoHistory)
+
+    suspend fun letRestGoFaded(ids: List<String>): List<TaskRecord> =
+        DesktopFadeSweepMutator.letRestGo(ids, store, mutator, undoHistory)
+
+    suspend fun markFadeSweepCompleted() {
+        DesktopFadeSweepMutator.markSweepCompleted(settingsMutator, clock.now())
+    }
+
+    suspend fun dismissFadeSweepForCurrentWeek() {
+        DesktopFadeSweepMutator.dismissSweepForCurrentWeek(settingsMutator, clock.now())
     }
 
     suspend fun quickFindSnapshot(): QuickFindSearch =
