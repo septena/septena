@@ -72,6 +72,7 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 | [LIST_SORT_SPEC.md](LIST_SORT_SPEC.md) | building (#779) |
 | [ADMIN_CONSOLE_SPEC.md](ADMIN_CONSOLE_SPEC.md) | building (ADR 0043, 0058; phase 1 shipped) |
 | [MAC_APP_STORE_SPEC.md](MAC_APP_STORE_SPEC.md) | building (ADR 0007, 0026; #266, phase 1) |
+| [PLATFORM_DIFFERENCES.md](PLATFORM_DIFFERENCES.md) | current — deliberate `no` / `not_applicable` cells and OS adaptations across surfaces |
 | [IDENTIFIERS.md](IDENTIFIERS.md) | current |
 | [CloudKitSchema.md](CloudKitSchema.md) | current until the iCloud exit, then historical |
 | [PROD_CUTOVER.md](PROD_CUTOVER.md) | CloudKit-era checklist |

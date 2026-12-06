@@ -12,6 +12,7 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, edited]
 
 concurrency:
   group: parity-${{ github.ref }}
@@ -41,3 +42,13 @@ jobs:
       # (scripts/registries/*.test.mjs, #1210), changelog --check and docs freshness.
       - name: Lint (design, registries, copy, changelog format, docs)
         run: scripts/verify --only lint
+
+      - name: Feature map PR parity gate
+        if: github.event_name == 'pull_request'
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if ! git rev-parse --verify "origin/${{ github.base_ref }}" >/dev/null 2>&1; then
+            git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+          fi
+          node vendor/factory/features.mjs --pr "origin/${{ github.base_ref }}"

@@ -318,19 +318,31 @@ commit on the branch first (or let the cron do it).
 - **The app does not use iCloud.** It syncs with `api.septena.app` through
   `TaskSyncEngine` (ADR 0002). `CKEngine` never starts; it remains only because
   the mutators still take it as a parameter. Do not build on it.
-- **Cross-platform parity — One PR, Three Shells.** Any change that touches
-  `registry/`, `core/`, or user-visible task/list behavior ships across Apple,
-  Android, and Web in the **same PR** by default. If a platform genuinely must
-  wait, file a tracked GitHub issue and add a single explicit entry (never a
-  new `.*` wildcard) to `registry/readers-allowlist.json` pointing to it. Any
-  multi-task rule or list-shaping logic (e.g. series rebasing, date grouping,
-  backup merge, notice selection) belongs in `core/crates/septena-core` with a
-  golden fixture in `registry/conformance/`, never re-implemented per shell.
-  `.github/workflows/parity.yml` gates every PR on `gen-registries.mjs --check`
-  (covering Apple, Android, and Web) and `scripts/lint-design.sh`.
-  The generator is one module per registry in `scripts/registries/` (layout in
-  `registry/README.md`); `scripts/gen-registries.mjs` is a shim. Change a
-  registry in its module, and run `node --test scripts/registries/*.test.mjs`.
+- **Cross-platform parity — Every-Platform Standard (factory `standards/every-platform.md`).**
+  - **Shared logic lives once** (`registry/`, `core/crates/septena-core`,
+    `SeptenaCore/`, `android/core`, `android/ui/src/commonMain`, `backend/`);
+    a surface only renders it. Multi-task rules and list-shaping logic belong
+    in `core/crates/septena-core` with a golden fixture in
+    `registry/conformance/`, never re-implemented per shell.
+  - **One PR (or linked PRs merged source-first)** changes every surface a
+    feature ships on. If a surface genuinely cannot follow in the same PR,
+    mark it `partial` or `planned` in `registry/capabilities.json` with an
+    open GitHub issue in `refs` (and a single explicit entry in
+    `registry/readers-allowlist.json`, never a new `.*` wildcard, if a
+    generated reader waits).
+  - **PR parity gate:** a PR touching a surface path (`surfaces.*.paths` in
+    `registry/capabilities.json`) must update `registry/capabilities.json`
+    (and regenerate `features.json` via `node scripts/gen-registries.mjs` and
+    `FEATURES.md` via `node vendor/factory/features.mjs --write`) or include
+    `Parity: none` in the PR body when no feature changes.
+  - **Deliberate differences:** `no` (`not_applicable`) cells and intentional
+    OS adaptations are documented in `docs/PLATFORM_DIFFERENCES.md`.
+  - `.github/workflows/parity.yml` gates every PR on `scripts/verify --only lint`
+    (`gen-registries.mjs --check`, `features.mjs --check`, `lint-design.sh`)
+    and `vendor/factory/features.mjs --pr`.
+  - The generator is one module per registry in `scripts/registries/` (layout in
+    `registry/README.md`); `scripts/gen-registries.mjs` is a shim. Change a
+    registry in its module, and run `node --test scripts/registries/*.test.mjs`.
 - **Task-row swipes are the platform's own component, or nothing (ADR 0083).**
   On iPhone and iPad the task rows live in the system `List` and carry SwiftUI
   `.swipeActions`; on Android they sit in Material 3 `SwipeToDismissBox`; the
@@ -828,10 +840,13 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   platform lives only in `registry/capabilities.json`. The generator writes
   `features.json` from it, and `node vendor/factory/features.mjs --write`
   renders `FEATURES.md`. Never edit those two by hand. Edit the JSON, then run
-  `node scripts/gen-registries.mjs`. **A PR that adds, removes or changes a
-  feature on a surface updates its row in the same PR** (factory feature-map
-  standard). A `partial` or `planned` cell names an open issue in `refs`.
-  (`/strategy/feature-catalog` is the older Septena Life catalog.)
+  `node scripts/gen-registries.mjs`. **A PR that touches a surface path
+  updates `registry/capabilities.json` (regenerating `features.json` and
+  `FEATURES.md`) or includes `Parity: none` in the PR body when no feature
+  changes** (factory `every-platform` standard). A `partial` or `planned` cell
+  names an open issue in `refs`; deliberate `no` cells and OS adaptations live
+  in `docs/PLATFORM_DIFFERENCES.md`. (`/strategy/feature-catalog` is the older
+  Septena Life catalog.)
 - **Help follows the feature (ADR 0065, mz 2026-11-28).** A PR that ships,
   changes, renames or removes something a user sees also updates its help.
   In `registry/capabilities.json` each shipping capability names its site
