@@ -2212,8 +2212,8 @@
       "settings.pages.agents.sections.agents.footer"
     ]
   },
-  "Each app you signed in to. A device you sign out stops syncing within the hour.": {
-    "text": "Each app you signed in to. A device you sign out stops syncing within the hour.",
+  "Each app you signed in to. A device you sign out stops syncing right away.": {
+    "text": "Each app you signed in to. A device you sign out stops syncing right away.",
     "paths": [
       "settings.pages.devices_access.sections.devices.footer"
     ]
@@ -6444,8 +6444,8 @@
       "settings.copy.sign_in_approval.codeUsed.label"
     ]
   },
-  "That device stops syncing within the hour. Its tasks stay on it until you sign in there again.": {
-    "text": "That device stops syncing within the hour. Its tasks stay on it until you sign in there again.",
+  "That device stops syncing right away. Its tasks stay on it until you sign in there again.": {
+    "text": "That device stops syncing right away. Its tasks stay on it until you sign in there again.",
     "paths": [
       "settings.copy.access_devices.signOutMessage.label"
     ]

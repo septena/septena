@@ -1017,7 +1017,7 @@ enum RegistrySettings {
       ]),
     ]),
     RegistrySettingsPage(id: "devices_access", title: RegistryL10n.t("Devices"), iconId: "settings.devices", sfSymbol: "laptopcomputer.and.iphone", depth: 1, platforms: nil, featureId: "sync.backend", sections: [
-      RegistrySettingsSection(id: "devices", header: RegistryL10n.t("Devices"), footer: RegistryL10n.t("Each app you signed in to. A device you sign out stops syncing within the hour."), footerSignedIn: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
+      RegistrySettingsSection(id: "devices", header: RegistryL10n.t("Devices"), footer: RegistryL10n.t("Each app you signed in to. A device you sign out stops syncing right away."), footerSignedIn: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
         RegistrySettingsItem(kind: "customSurface", key: nil, page: nil, surface: "access_devices", label: nil, detail: nil, iconId: nil, sfSymbol: nil, statusKey: nil, visibility: "always", platforms: nil, featureId: "sync.backend"),
       ]),
       RegistrySettingsSection(id: "sign_in_approval", header: RegistryL10n.t("Add a device"), footer: nil, footerSignedIn: nil, platforms: nil, presentation: nil, addLabel: nil, addSFSymbol: nil, items: [
@@ -1226,7 +1226,7 @@ enum RegistrySettings {
     "syncStatus.offline": RegistryL10n.t("Offline"),
     "syncStatus.needsSignIn": RegistryL10n.t("Sign in"),
     "access_devices.currentDevice": RegistryL10n.t("Current device"),
-    "access_devices.signOutMessage": RegistryL10n.t("That device stops syncing within the hour. Its tasks stay on it until you sign in there again."),
+    "access_devices.signOutMessage": RegistryL10n.t("That device stops syncing right away. Its tasks stay on it until you sign in there again."),
     "access_devices.deviceApplePhone": RegistryL10n.t("iPhone or iPad"),
     "access_devices.deviceMac": RegistryL10n.t("Mac"),
     "access_devices.deviceWatch": RegistryL10n.t("Apple Watch"),
