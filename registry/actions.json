@@ -779,12 +779,7 @@
       "icon": "action.move_up",
       "role": "default",
       "availability": {
-        "selection": "single",
-        "platforms": [
-          "ios",
-          "ipados",
-          "android"
-        ]
+        "selection": "single"
       },
       "featureId": "places.areas"
     },
@@ -793,12 +788,7 @@
       "icon": "action.move_down",
       "role": "default",
       "availability": {
-        "selection": "single",
-        "platforms": [
-          "ios",
-          "ipados",
-          "android"
-        ]
+        "selection": "single"
       },
       "featureId": "places.areas"
     },
@@ -825,12 +815,7 @@
       "icon": "action.move_up",
       "role": "default",
       "availability": {
-        "selection": "single",
-        "platforms": [
-          "ios",
-          "ipados",
-          "android"
-        ]
+        "selection": "single"
       },
       "featureId": "places.projects"
     },
@@ -839,12 +824,7 @@
       "icon": "action.move_down",
       "role": "default",
       "availability": {
-        "selection": "single",
-        "platforms": [
-          "ios",
-          "ipados",
-          "android"
-        ]
+        "selection": "single"
       },
       "featureId": "places.projects"
     },
