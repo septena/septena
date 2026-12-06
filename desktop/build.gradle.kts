@@ -39,6 +39,16 @@ tasks.register<JavaExec>("smokeTest") {
     mainClass.set("app.septena.desktop.SpikeSmokeKt")
 }
 
+tasks.withType<Test>().configureEach {
+    testLogging {
+        events("failed")
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        showExceptions = true
+        showCauses = true
+        showStackTraces = true
+    }
+}
+
 // The app version the backend sees (X-Septena-Client-Version): the repo's one VERSION file
 // (docs/VERSIONING.md), read at build time. The release cut changes it, never this build.
 val septenaVersion = file("../VERSION").readText().trim()

@@ -228,6 +228,7 @@ class DesktopTaskListsTest {
             // Answer question and close/clear review items -> hasReviewItems becomes false.
             val prompt = checkNotNull(workspace.conversation("seedtask0001").question())
             workspace.changeConversation("seedtask0001", ConversationEdit.Answer(prompt.sequence, "Installer"))
+            workspace.complete("seedtask0001")
             workspace.acceptReview(finishedId)
             workspace.delete(waitingId)
             workspace.letGoFaded(fadedId)
