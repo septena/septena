@@ -4,6 +4,7 @@ date: 2026-11-26
 kind: improved
 platforms: [ios, ipad, mac]
 refs: [septena#691]
+version: 0.9.1
 feature: task.when-deadline
 ---
 

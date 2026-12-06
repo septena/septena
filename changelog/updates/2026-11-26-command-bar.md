@@ -4,6 +4,7 @@ date: 2026-11-26
 kind: new
 platforms: [ipad, mac]
 refs: [septena#712]
+version: 0.9.1
 feature: find.quick-find
 ---
 

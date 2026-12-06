@@ -4,6 +4,7 @@ date: 2026-12-05
 kind: fixed
 platforms: [windows]
 refs: [septena#1222]
+version: 0.9.1
 feature: sync.backend
 ---
 

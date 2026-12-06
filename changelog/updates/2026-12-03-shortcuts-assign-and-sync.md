@@ -3,6 +3,7 @@ id: 2026-12-03-shortcuts-assign-and-sync
 date: 2026-12-03
 kind: improved
 platforms: [ios, ipad, mac]
+version: 0.9.1
 feature: system.shortcuts
 ---
 

@@ -4,6 +4,7 @@ date: 2026-11-27
 kind: improved
 platforms: [ios, ipad, mac]
 refs: [septena#742]
+version: 0.9.1
 feature: lists.inbox
 ---
 

@@ -3,6 +3,7 @@ id: 2026-12-01-plan-surface-wash
 date: 2026-12-01
 kind: improved
 platforms: [ios, ipad, mac, android, web]
+version: 0.9.1
 feature: sync.backend
 ---
 

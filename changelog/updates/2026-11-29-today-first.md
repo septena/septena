@@ -4,6 +4,7 @@ date: 2026-11-29
 kind: improved
 platforms: [ios, ipad, mac, android, web, windows]
 refs: [septena#990]
+version: 0.9.1
 feature: lists.sort
 ---
 

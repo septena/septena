@@ -3,6 +3,7 @@ id: 2026-12-04-web-sign-in-with-google
 date: 2026-12-04
 kind: new
 platforms: [web]
+version: 0.9.1
 feature: account.sign-in-google
 ---
 

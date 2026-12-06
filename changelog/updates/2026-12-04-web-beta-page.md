@@ -3,6 +3,7 @@ id: 2026-12-04-web-beta-page
 date: 2026-12-04
 kind: improved
 platforms: [web]
+version: 0.9.1
 feature: support.contact
 ---
 

@@ -3,6 +3,7 @@ id: 2026-12-04-connect-agent-sign-in
 date: 2026-12-04
 kind: improved
 platforms: [web]
+version: 0.9.1
 feature: agents.connector
 ---
 

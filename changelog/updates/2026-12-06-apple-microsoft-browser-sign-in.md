@@ -3,6 +3,7 @@ id: 2026-12-06-apple-microsoft-browser-sign-in
 date: 2026-12-06
 kind: new
 platforms: [ios, ipad, mac, android, web]
+version: 0.9.1
 feature: account.sign-in-microsoft
 ---
 

@@ -3,6 +3,7 @@ id: 2026-12-05-1255-device-sign-in-steps
 date: 2026-12-05
 kind: fixed
 platforms: [ios, ipad, mac, android, web]
+version: 0.9.1
 feature: account.sign-in-device
 ---
 

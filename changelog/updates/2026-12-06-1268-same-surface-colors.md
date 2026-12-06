@@ -4,6 +4,7 @@ date: 2026-12-06
 kind: improved
 platforms: [android, windows]
 refs: [septena#1268]
+version: 0.9.1
 feature: lists.today
 ---
 
