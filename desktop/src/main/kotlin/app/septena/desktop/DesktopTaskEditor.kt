@@ -41,6 +41,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import app.septena.core.DateBoardRowKinds
 import app.septena.core.JsonValue
 import app.septena.core.RecurrenceRule
 import app.septena.core.RecurrenceRules
@@ -51,6 +52,8 @@ import app.septena.core.TaskPageBlock
 import app.septena.core.TaskPageBlockKinds
 import app.septena.core.TaskPageDepths
 import app.septena.core.TaskRecord
+import app.septena.core.TaskRefAddResult
+import app.septena.core.TaskRefRecord
 import app.septena.core.TaskStatus
 import app.septena.core.booleanValue
 import app.septena.core.formatUpcomingDayHeader
@@ -62,6 +65,7 @@ import app.septena.core.generated.RegistryPlatformIds
 import app.septena.core.generated.RegistryPromptIds
 import app.septena.core.generated.RegistryTaskAttributeIds
 import app.septena.core.generated.RegistryTaskDetail
+import app.septena.core.longValue
 import app.septena.core.stringValue
 import app.septena.sharedcore.RescheduleMode
 import java.time.Instant
@@ -76,19 +80,49 @@ internal sealed interface DesktopTaskEdit {
     data class Conversation(val edit: ConversationEdit) : DesktopTaskEdit
 }
 
+/** Optional attribute callbacks & preloaded data wired by the desktop workspace host. */
+internal data class DesktopTaskExtras(
+    val checklistItems: List<DesktopChecklistItem> = emptyList(),
+    val onAddChecklistItem: ((String) -> Unit)? = null,
+    val onToggleChecklistItem: ((String, Boolean) -> Unit)? = null,
+    val onRenameChecklistItem: ((String, String) -> Unit)? = null,
+    val onDeleteChecklistItem: ((String) -> Unit)? = null,
+    val availableTags: List<DesktopTag> = emptyList(),
+    val onToggleTag: ((String, Boolean) -> Unit)? = null,
+    val onCreateAndAssignTag: ((String) -> Unit)? = null,
+    val onSetTimeSlot: ((startTime: String?, durationMinutes: Int?, timeZone: String?) -> Unit)? = null,
+    val onSetReminder: ((reminderAt: String?, mode: String?) -> Unit)? = null,
+    val onSetWaiting: ((name: String, checkBackDay: LocalDate?) -> Unit)? = null,
+    val onGotItBack: (() -> Unit)? = null,
+    val references: List<TaskRefRecord> = emptyList(),
+    val liveTaskIds: Set<String> = emptySet(),
+    val onAddReference: (suspend (String) -> TaskRefAddResult)? = null,
+    val onRemoveReference: ((String) -> Unit)? = null,
+    val onOpenUrl: ((String) -> Unit)? = null,
+    val onOpenTask: ((String) -> Unit)? = null,
+    val onCopyText: ((String) -> Unit)? = null,
+    val loadHistory: (suspend (String) -> DesktopHistoryLoadResult)? = null,
+)
+
 /** The block kinds the desktop editor has a renderer for. The registry decides their order (#952). */
 internal val DESKTOP_TASK_PAGE_KINDS: Set<String> = setOf(
     TaskPageBlockKinds.HEADER,
     TaskPageBlockKinds.NOTES,
     TaskPageBlockKinds.ATTRIBUTES,
+    TaskPageBlockKinds.CHECKLIST,
+    TaskPageBlockKinds.REFERENCES,
     TaskPageBlockKinds.CONVERSATION,
+    TaskPageBlockKinds.PROVENANCE,
+    TaskPageBlockKinds.HISTORY,
 )
 
 /** The attributes the desktop editor has a row for. The registry decides their order. */
 internal val DESKTOP_TASK_ATTRIBUTE_IDS: Set<String> = setOf(
     RegistryTaskAttributeIds.WHEN,
     RegistryTaskAttributeIds.DEADLINE,
+    RegistryTaskAttributeIds.REMINDER,
     RegistryTaskAttributeIds.REPEAT,
+    RegistryTaskAttributeIds.TAGS,
 )
 
 /** The task page blocks the desktop editor shows, in registry order (docs/TASK_PAGE_SPEC.md §1). */
@@ -100,8 +134,21 @@ internal fun desktopTaskPageBlocks(languageTag: String = "en"): List<TaskPageBlo
 internal fun desktopTaskAttributes(languageTag: String = "en"): List<TaskAttribute> =
     RegistryCatalog.taskAttributes(languageTag).filter { it.id in DESKTOP_TASK_ATTRIBUTE_IDS }
 
-private enum class TaskEditorPanel { Details, When, Deadline, Repeat, Reschedule, Conversation }
+private enum class TaskEditorPanel {
+    Details,
+    When,
+    Deadline,
+    TimeSlot,
+    Reminder,
+    Repeat,
+    Tags,
+    Waiting,
+    Reschedule,
+    Conversation,
+    History,
+}
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DesktopTaskEditor(
     task: TaskRecord,
@@ -113,6 +160,7 @@ internal fun DesktopTaskEditor(
     error: String?,
     onDismiss: () -> Unit,
     onTaskAction: ((String) -> Unit)? = null,
+    extras: DesktopTaskExtras = DesktopTaskExtras(),
     onEdit: (DesktopTaskEdit, () -> Unit) -> Unit,
 ) {
     var panel by remember(task.id) { mutableStateOf(TaskEditorPanel.Details) }
@@ -121,14 +169,33 @@ internal fun DesktopTaskEditor(
     val currentNotes = task.fields[Task.NOTES].stringValue().orEmpty()
     var notes by remember(task.id) { mutableStateOf(currentNotes) }
     val copy = remember(languageTag) { TaskEditorCopy(languageTag) }
+    val tagLabels = remember(languageTag) { desktopTagPickerLabels(languageTag) }
     val blocks = remember(languageTag) { desktopTaskPageBlocks(languageTag) }
     val attributes = remember(languageTag) { desktopTaskAttributes(languageTag) }
     val scheduled = dayFromField(task.fields[Task.SCHEDULED])
     val whenDay = if (task.fields[Task.TODAY].booleanValue() == true) today else scheduled
+    val startTime = task.fields[Task.START_TIME].stringValue()
+    val durationMinutes = task.fields[Task.DURATION_MINUTES].longValue()?.toInt()
+    val timeSlotText = DesktopTimeSlotHelper.format(task)
     val deadline = dayFromField(task.fields[Task.DEADLINE])
+    val reminderAt = task.fields[Task.REMINDER_AT].stringValue()
+    val reminderMode = task.fields[Task.REMINDER_MODE].stringValue()
+    val reminderSnoozedUntil = task.fields[Task.REMINDER_SNOOZED_UNTIL].stringValue()
+    val reminderText = DesktopReminderTime.format(
+        reminderAt = reminderAt,
+        reminderMode = reminderMode,
+        snoozedUntil = reminderSnoozedUntil,
+        today = today,
+        languageTag = languageTag,
+    ) ?: copy.control(RegistryTaskDetail.Controls.REMINDER_NONE)
     val rule = RecurrenceRules.fromFields(task.fields)
     val paused = task.fields[Task.RECURRENCE_PAUSED].booleanValue() == true
     val canUseFixed = scheduled != null || dayFromField(task.fields[Task.RECURRENCE_ANCHOR_DATE]) != null
+    val selectedTagIds = DesktopTags.selectedTagIds(task)
+    val selectedTagNames = DesktopTags.selectedTagNames(task, extras.availableTags)
+    val waitingOn = DesktopWaiting.waitingOn(task)
+    val waitingSummary = DesktopWaiting.formatLabel(task, today, languageTag)
+    val isEditableTask = task.deletedAt == null && task.status == TaskStatus.OPEN
     val back = { panel = TaskEditorPanel.Details }
     val done = copy.label("Done")
     val cancel = copy.control(RegistryTaskDetail.Controls.CANCEL)
@@ -150,14 +217,41 @@ internal fun DesktopTaskEditor(
                 ) {
                     // The registry owns which blocks show and their order. No section order is written here.
                     for (block in blocks) when (block.kind) {
-                        TaskPageBlockKinds.HEADER -> OutlinedTextField(
-                            value = title,
-                            onValueChange = { title = it },
-                            singleLine = true,
-                            enabled = !busy,
-                            label = { Text(copy.field(RegistryTaskDetail.Fields.TITLE)) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        TaskPageBlockKinds.HEADER -> {
+                            OutlinedTextField(
+                                value = title,
+                                onValueChange = { title = it },
+                                singleLine = true,
+                                enabled = !busy,
+                                label = { Text(copy.field(RegistryTaskDetail.Fields.TITLE)) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            if (isEditableTask && (waitingSummary != null || extras.onSetWaiting != null)) {
+                                FlowRow(
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                    verticalArrangement = Arrangement.Center,
+                                ) {
+                                    if (waitingSummary != null) {
+                                        Text(
+                                            text = waitingSummary,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.align(Alignment.CenterVertically),
+                                        )
+                                    }
+                                    if (extras.onSetWaiting != null) {
+                                        TextButton(enabled = !busy, onClick = { panel = TaskEditorPanel.Waiting }) {
+                                            Text(copy.action(RegistryActionIds.TASK_WAITING_ON))
+                                        }
+                                    }
+                                    if (waitingOn != null && extras.onGotItBack != null) {
+                                        TextButton(enabled = !busy, onClick = { extras.onGotItBack.invoke() }) {
+                                            Text(copy.action(RegistryActionIds.TASK_GOT_IT_BACK))
+                                        }
+                                    }
+                                }
+                            }
+                        }
                         TaskPageBlockKinds.NOTES -> OutlinedTextField(
                             value = notes,
                             onValueChange = { notes = it },
@@ -169,13 +263,37 @@ internal fun DesktopTaskEditor(
                         )
                         TaskPageBlockKinds.ATTRIBUTES -> for (attribute in attributes) {
                             when (attribute.id) {
-                                RegistryTaskAttributeIds.WHEN ->
-                                    EditorAttribute(copy.field(RegistryTaskDetail.Fields.WHEN), copy.dayLabel(whenDay, today), !busy) {
+                                RegistryTaskAttributeIds.WHEN -> {
+                                    val whenSummary = when {
+                                        whenDay != null && timeSlotText != null -> "${copy.dayLabel(whenDay, today)} · $timeSlotText"
+                                        whenDay != null -> copy.dayLabel(whenDay, today)
+                                        timeSlotText != null -> timeSlotText
+                                        else -> copy.control(RegistryTaskDetail.Controls.NO_DATE)
+                                    }
+                                    EditorAttribute(copy.field(RegistryTaskDetail.Fields.WHEN), whenSummary, !busy) {
                                         panel = TaskEditorPanel.When
                                     }
+                                    if (extras.onSetTimeSlot != null || timeSlotText != null) {
+                                        EditorAttribute(
+                                            label = copy.addTimeLabel,
+                                            value = timeSlotText.orEmpty(),
+                                            enabled = !busy && extras.onSetTimeSlot != null,
+                                        ) {
+                                            panel = TaskEditorPanel.TimeSlot
+                                        }
+                                    }
+                                }
                                 RegistryTaskAttributeIds.DEADLINE ->
                                     EditorAttribute(copy.field(RegistryTaskDetail.Fields.DEADLINE), copy.dayLabel(deadline, today), !busy) {
                                         panel = TaskEditorPanel.Deadline
+                                    }
+                                RegistryTaskAttributeIds.REMINDER ->
+                                    EditorAttribute(
+                                        label = attribute.label,
+                                        value = reminderText,
+                                        enabled = !busy && extras.onSetReminder != null,
+                                    ) {
+                                        panel = TaskEditorPanel.Reminder
                                     }
                                 RegistryTaskAttributeIds.REPEAT -> {
                                     val repeatLabel = rule?.let { "${it.interval} ${copy.units[it.unit].orEmpty()}" }.orEmpty()
@@ -183,19 +301,65 @@ internal fun DesktopTaskEditor(
                                         panel = TaskEditorPanel.Repeat
                                     }
                                 }
+                                RegistryTaskAttributeIds.TAGS -> {
+                                    val tagsSummary = selectedTagNames.joinToString(", ").ifEmpty { tagLabels.emptyTitle }
+                                    EditorAttribute(
+                                        label = attribute.label,
+                                        value = tagsSummary,
+                                        enabled = !busy && (extras.onToggleTag != null || extras.onCreateAndAssignTag != null),
+                                    ) {
+                                        panel = TaskEditorPanel.Tags
+                                    }
+                                }
                                 else -> Unit
                             }
                         }
+                        TaskPageBlockKinds.CHECKLIST -> DesktopChecklistSection(
+                            taskId = task.id,
+                            heading = RegistryCatalog.taskPageBlockHeading(block, languageTag).orEmpty(),
+                            items = extras.checklistItems,
+                            languageTag = languageTag,
+                            enabled = !busy && task.deletedAt == null,
+                            onAdd = extras.onAddChecklistItem,
+                            onToggle = extras.onToggleChecklistItem,
+                            onRename = extras.onRenameChecklistItem,
+                            onDelete = extras.onDeleteChecklistItem,
+                        )
+                        TaskPageBlockKinds.REFERENCES -> DesktopTaskReferencesSection(
+                            taskId = task.id,
+                            heading = RegistryCatalog.taskPageBlockHeading(block, languageTag).orEmpty(),
+                            taskTitle = title,
+                            taskNotes = notes,
+                            references = extras.references,
+                            liveTaskIds = extras.liveTaskIds,
+                            languageTag = languageTag,
+                            enabled = !busy && task.deletedAt == null,
+                            onAddReference = extras.onAddReference,
+                            onRemoveReference = extras.onRemoveReference,
+                            onOpenUrl = extras.onOpenUrl,
+                            onOpenTask = extras.onOpenTask,
+                            onCopyText = extras.onCopyText,
+                        )
                         TaskPageBlockKinds.CONVERSATION ->
                             EditorAttribute(block.label.orEmpty(), "", !busy) { panel = TaskEditorPanel.Conversation }
+                        TaskPageBlockKinds.PROVENANCE ->
+                            DesktopProvenanceRow(task, block.label.orEmpty(), languageTag)
+                        TaskPageBlockKinds.HISTORY ->
+                            EditorAttribute(
+                                label = RegistryCatalog.taskPageBlockHeading(block, languageTag).orEmpty(),
+                                value = "",
+                                enabled = !busy,
+                            ) { panel = TaskEditorPanel.History }
                         else -> Unit
                     }
-                    if (onTaskAction != null && task.deletedAt == null && task.status == TaskStatus.OPEN) {
+                    if ((onTaskAction != null || extras.onCopyText != null) && isEditableTask) {
                         EditorQuickActions(
                             task = task,
+                            checklistItems = extras.checklistItems,
                             copy = copy,
                             enabled = !busy,
                             onTaskAction = onTaskAction,
+                            onCopyText = extras.onCopyText,
                         )
                     }
                     EditorError(error)
@@ -230,12 +394,73 @@ internal fun DesktopTaskEditor(
                 }
             }
         }
+        TaskEditorPanel.TimeSlot -> DesktopTimeSlotDialog(
+            initialStartTime = startTime,
+            initialDurationMinutes = durationMinutes,
+            languageTag = languageTag,
+            enabled = !busy,
+            error = error,
+            onBack = back,
+        ) { nextStart, nextDuration, nextZone ->
+            extras.onSetTimeSlot?.invoke(nextStart, nextDuration, nextZone)
+            back()
+        }
+        TaskEditorPanel.Reminder -> DesktopReminderDialog(
+            initialReminderAt = reminderAt,
+            initialReminderMode = reminderMode,
+            now = now,
+            languageTag = languageTag,
+            enabled = !busy,
+            error = error,
+            onBack = back,
+        ) { nextAt, nextMode ->
+            extras.onSetReminder?.invoke(nextAt, nextMode)
+            back()
+        }
         TaskEditorPanel.Repeat -> RepeatEditor(rule, paused, canUseFixed, copy, !busy, error, back) { edit ->
             onEdit(edit, back)
         }
+        TaskEditorPanel.Tags -> DesktopTagsPickerDialog(
+            availableTags = extras.availableTags,
+            selectedTagIds = selectedTagIds,
+            languageTag = languageTag,
+            enabled = !busy,
+            error = error,
+            onToggleTag = extras.onToggleTag,
+            onCreateAndAssignTag = extras.onCreateAndAssignTag,
+            onBack = back,
+        )
+        TaskEditorPanel.Waiting -> DesktopWaitingDialog(
+            initialName = waitingOn.orEmpty(),
+            initialWhen = task.fields[Task.SCHEDULED].stringValue(),
+            today = today,
+            languageTag = languageTag,
+            enabled = !busy,
+            error = error,
+            onBack = back,
+            onSave = { name, checkBackDay ->
+                extras.onSetWaiting?.invoke(name, checkBackDay)
+                back()
+            },
+            onGotItBack = extras.onGotItBack?.let { gotItBack ->
+                {
+                    gotItBack()
+                    back()
+                }
+            },
+        )
         TaskEditorPanel.Conversation -> DesktopConversationDialog(
             conversation, now, languageTag, !busy, task.status == TaskStatus.OPEN, error, back,
         ) { edit, done -> onEdit(DesktopTaskEdit.Conversation(edit), done) }
+        TaskEditorPanel.History -> DesktopTaskHistoryDialog(
+            taskId = task.id,
+            title = attributes.firstOrNull { it.id == RegistryTaskAttributeIds.HISTORY }?.label
+                ?: RegistryCatalog.taskAttributes(languageTag).firstOrNull { it.id == RegistryTaskAttributeIds.HISTORY }?.label.orEmpty(),
+            languageTag = languageTag,
+            enabled = !busy,
+            loadHistory = extras.loadHistory,
+            onBack = back,
+        )
         TaskEditorPanel.Reschedule -> {
             val prompt = RegistryCatalog.surface(RegistryPromptIds.RESCHEDULE_FIXED_REPEAT)
             val options = (prompt?.get("options") as? JsonValue.ArrayValue)?.values.orEmpty()
@@ -272,9 +497,11 @@ internal fun DesktopTaskEditor(
 @Composable
 private fun EditorQuickActions(
     task: TaskRecord,
+    checklistItems: List<DesktopChecklistItem>,
     copy: TaskEditorCopy,
     enabled: Boolean,
-    onTaskAction: (String) -> Unit,
+    onTaskAction: ((String) -> Unit)?,
+    onCopyText: ((String) -> Unit)?,
 ) {
     val onToday = task.fields[Task.TODAY].booleanValue() == true
     val isStarred = task.fields[Task.STARRED].booleanValue() == true
@@ -284,34 +511,53 @@ private fun EditorQuickActions(
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        val actions = listOf(
-            RegistryActionIds.TASK_TOGGLE_TODAY to copy.action(
-                RegistryActionIds.TASK_TOGGLE_TODAY,
-                if (onToday) "removeTitle" else "addTitle",
-            ),
-            RegistryActionIds.TASK_TOGGLE_STAR to copy.action(
-                RegistryActionIds.TASK_TOGGLE_STAR,
-                if (isStarred) "removeTitle" else "addTitle",
-            ),
-            RegistryActionIds.TASK_MOVE to copy.action(RegistryActionIds.TASK_MOVE),
-            RegistryActionIds.TASK_DUPLICATE to copy.action(RegistryActionIds.TASK_DUPLICATE),
-        )
-        for ((actionId, label) in actions) {
+        if (onTaskAction != null) {
+            val actions = listOf(
+                RegistryActionIds.TASK_TOGGLE_TODAY to copy.action(
+                    RegistryActionIds.TASK_TOGGLE_TODAY,
+                    if (onToday) "removeTitle" else "addTitle",
+                ),
+                RegistryActionIds.TASK_TOGGLE_STAR to copy.action(
+                    RegistryActionIds.TASK_TOGGLE_STAR,
+                    if (isStarred) "removeTitle" else "addTitle",
+                ),
+                RegistryActionIds.TASK_MOVE to copy.action(RegistryActionIds.TASK_MOVE),
+                RegistryActionIds.TASK_DUPLICATE to copy.action(RegistryActionIds.TASK_DUPLICATE),
+            )
+            for ((actionId, label) in actions) {
+                OutlinedButton(
+                    enabled = enabled,
+                    contentPadding = buttonPadding,
+                    onClick = { onTaskAction(actionId) },
+                ) {
+                    Text(label)
+                }
+            }
+        }
+        if (onCopyText != null || onTaskAction != null) {
             OutlinedButton(
                 enabled = enabled,
                 contentPadding = buttonPadding,
-                onClick = { onTaskAction(actionId) },
+                onClick = {
+                    if (onCopyText != null) {
+                        onCopyText(formatTaskShareText(task, checklistItems))
+                    } else {
+                        onTaskAction?.invoke(RegistryActionIds.TASK_COPY)
+                    }
+                },
             ) {
-                Text(label)
+                Text(copy.action(RegistryActionIds.TASK_COPY))
             }
         }
-        TextButton(
-            enabled = enabled,
-            contentPadding = buttonPadding,
-            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-            onClick = { onTaskAction(RegistryActionIds.TASK_DELETE) },
-        ) {
-            Text(copy.action(RegistryActionIds.TASK_DELETE))
+        if (onTaskAction != null) {
+            TextButton(
+                enabled = enabled,
+                contentPadding = buttonPadding,
+                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                onClick = { onTaskAction(RegistryActionIds.TASK_DELETE) },
+            ) {
+                Text(copy.action(RegistryActionIds.TASK_DELETE))
+            }
         }
     }
 }
@@ -477,6 +723,11 @@ private class TaskEditorCopy(private val languageTag: String) {
     val title = label(surface?.get("title").stringValue().orEmpty())
     val todayTitle = RegistryCatalog.destinationTitle(RegistryDestinationIds.TODAY, languageTag).orEmpty()
     val tomorrowTitle = RegistryCatalog.tomorrowLabel(languageTag)
+    val addTimeLabel = RegistryCatalog.dateBoardRows(
+        RegistryTaskAttributeIds.WHEN,
+        RegistryPlatformIds.WINDOWS,
+        languageTag,
+    ).firstOrNull { it.kind == DateBoardRowKinds.TIME }?.label.orEmpty()
     val units = (surface?.get("repeatUnits") as? JsonValue.ArrayValue)?.values.orEmpty()
         .mapNotNull { it as? JsonValue.ObjectValue }
         .associate { it["value"].stringValue().orEmpty() to label(it["title"].stringValue().orEmpty()) }
