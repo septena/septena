@@ -117,3 +117,17 @@ test("the mark round-trips, rejects a malformed value and clears", () => {
   assert.equal(map.has(STARTER_MARK_KEY), false);
   assert.equal(readStarterMark(null), null, "blocked storage reads as no mark");
 });
+
+test("the untouched starter Inbox task drops with its project (ADR 0087)", () => {
+  const base = snapshot();
+  const inInbox = snapshot({ tasks: base.tasks.map((t) => (t.id === "t1" ? { ...t, project: null } : t)) });
+  const drop = starterToDrop(inInbox, mark, true);
+  assert.ok(drop);
+  assert.deepEqual(drop.taskIds.sort(), ["t1", "t2"]);
+});
+
+test("a starter Inbox task filed in an area is kept", () => {
+  const base = snapshot();
+  const filed = snapshot({ tasks: base.tasks.map((t) => (t.id === "t1" ? { ...t, project: null, area: "a1" } : t)) });
+  assert.equal(starterToDrop(filed, mark, true), null);
+});

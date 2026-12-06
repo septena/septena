@@ -9,6 +9,7 @@ import { REPO, readJSON, assert } from "./common.mjs";
 import { setByKey } from "./swift.mjs";
 import { swiftDestinations } from "../destinations.mjs";
 import { swiftSurfaces } from "../surfaces.mjs";
+import { resolveTour } from "../first-run.mjs";
 
 const read = (name) => readJSON(`registry/${name}.json`);
 
@@ -32,6 +33,10 @@ export const docs = {
   widgets: read("widgets"),
   analytics: read("analytics"),
 };
+export const castById = Object.fromEntries(
+  fs.readdirSync(path.join(REPO, "registry/cast")).filter((name) => name.endsWith(".json"))
+    .map((file) => readJSON(`registry/cast/${file}`)).map((person) => [person.id, person]),
+);
 export const mcpTools = new Set(mcpToolNames(REPO));
 
 const byKey = L10N.collectStrings(
@@ -44,7 +49,7 @@ const conformance = Object.fromEntries(
   fs.readdirSync(conformanceDir).filter((name) => name.endsWith(".json")).sort()
     .map((name) => [name.replace(/\.json$/, ""), readJSON(`registry/conformance/${name}`)]),
 );
-export const bundle = { ...docs, conformance, translations: { en: JSON.parse(L10N.englishFile(byKey)), ...L10N.readTranslations(REPO) } };
+export const bundle = { ...docs, conformance, firstRunTour: resolveTour(docs.surfaces.firstRun, castById), translations: { en: JSON.parse(L10N.englishFile(byKey)), ...L10N.readTranslations(REPO) } };
 
 /** The Swift lines one section emits. Earlier sections declare helpers that later ones reuse, so those run first into a scratch array. */
 export function sectionLines(section) {

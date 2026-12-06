@@ -38,7 +38,8 @@ internal object StarterProject {
             val taskTitle = text(fields["title"]) ?: continue
             val task = graph.taskMutator.create(
                 title = taskTitle,
-                project = project.id,
+                // `inbox`: no project, so it shows in the Inbox band on Today (ADR 0087).
+                project = if ((fields["inbox"] as? JsonValue.BooleanValue)?.value == true) null else project.id,
                 today = (fields["today"] as? JsonValue.BooleanValue)?.value == true,
                 notes = text(fields["detail"]),
             )

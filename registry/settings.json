@@ -238,6 +238,24 @@
       ],
       "featureId": "onboarding.first-run"
     },
+    "welcomeSeenAt": {
+      "scope": "device",
+      "storageKey": "septena.onboarding.welcomeSeenAt",
+      "type": "string",
+      "format": "stamp",
+      "default": null,
+      "ui": false,
+      "platforms": [
+        "ios",
+        "ipados",
+        "macos",
+        "web",
+        "android",
+        "windows",
+        "linux"
+      ],
+      "featureId": "onboarding.first-run"
+    },
     "accentColor": {
       "scope": "synced",
       "storageKey": "septena.appearance.accentColor",

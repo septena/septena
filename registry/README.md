@@ -29,7 +29,7 @@ iOS, iPadOS, macOS, Backend/MCP, Web, Android, and Windows. See
 | `registry/widgets.json` | Widgets, controls and their options: kinds, option list, list choices, density, relevance rules, push timing and widget copy (docs/WIDGETS_V2_SPEC.md, ADR 0073). Swift, TypeScript and Kotlin read the generated constants; the Rust core does not | WV0 (`#1105`) |
 | `registry/capabilities.json` | Capability parity ledger keyed by Feature ID (ADR 0013) | R4 (`#145`) |
 | `registry/device-frames.json` | Canonical device shapes for marketing visuals (website scenes, App Store panels), and the OS each screen must look like (docs/PLATFORM_CHROME.md) | — |
-| `registry/cast/*.json` | The people whose lists marketing screens show (ADR 0030): content only, checked by `scripts/registries/cast.mjs`, no generated bindings | — |
+| `registry/cast/*.json` | The people whose lists marketing screens show (ADR 0030): content only, checked by `scripts/registries/cast.mjs`. No bindings of its own; the shape tour (`firstRun.tour`, ADR 0087) resolves its samples from it into `FIRST_RUN_TOUR` | — |
 | `registry/l10n/en.json` | Generated: every user-facing registry string, its placeholders and source paths | L1 (`#214`) |
 | `registry/l10n/<lang>.json` | Translations of registry copy, keyed by the English text | L1 (`#214`) |
 

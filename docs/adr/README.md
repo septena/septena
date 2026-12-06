@@ -90,6 +90,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0084](0084-restore-revives-a-deleted-task.md) | A restore revives a deleted task on the backend | accepted |
 | [0085](0085-webmcp-on-the-web-app.md) | Expose page-aware tools on the web app through WebMCP, generated from the connector schemas (extends 0050, 0082) | proposed |
 | [0086](0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) | Set Septena Plus launch pricing to €35 a year and €105 for the 7-Year Pass, keeping Pro at €140 a year (amends 0060, 0061, 0075) | accepted |
+| [0087](0087-onboarding-shape-tour-on-every-device.md) | Onboarding: a shape tour on every device (amends 0076, 0078, 0079) | accepted, web first |
 
 ## Template
 

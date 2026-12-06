@@ -1317,6 +1317,27 @@
         "septena#773"
       ]
     },
+    "onboarding.shape-tour": {
+      "title": "Welcome tour: four cards on how Septena works, with dots, Back and Skip, once on every device (ADR 0087)",
+      "owner": "registry/surfaces.json",
+      "agent": "none",
+      "docs": [
+        "getting-started"
+      ],
+      "ios": "planned",
+      "ipados": "planned",
+      "macos": "planned",
+      "web": "ships",
+      "android": "planned",
+      "windows": "planned",
+      "linux": "planned",
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#1417",
+        "septena#1418",
+        "septena#1419"
+      ]
+    },
     "agents.stop-pause": {
       "title": "Stop one task, pause all agents",
       "owner": "backend/src/shadow/agent.ts, registry/surfaces.json",

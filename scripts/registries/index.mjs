@@ -31,7 +31,7 @@ import { generateKotlinCore } from "./emit/kotlin.mjs";
 import { generateRustCore } from "./emit/rust.mjs";
 import { generateTS } from "./emit/ts.mjs";
 import { validateEntities } from "./entities.mjs";
-import { validateFirstRun } from "./first-run.mjs";
+import { resolveTour, validateFirstRun } from "./first-run.mjs";
 import { validateIcons } from "./icons.mjs";
 import { validateImportSources } from "./import-sources.mjs";
 import { validateInterop } from "./interop.mjs";
@@ -92,7 +92,10 @@ validateDoing(surfaces, caps, entities);
 checkOpensAttribute({ actions, surfaces });
 checkEditorMoreMenu({ actions, surfaces });
 checkTaskDateBoard({ surfaces, icons, caps, actions });
-validateFirstRun(surfaces, icons, caps, settings);
+const CAST = fs.readdirSync(path.join(REPO, "registry/cast")).filter((name) => name.endsWith(".json")).sort()
+  .map((file) => ({ file, person: readJSON(`registry/cast/${file}`) }));
+const castById = Object.fromEntries(CAST.map(({ person }) => [person.id, person]));
+validateFirstRun(surfaces, icons, caps, settings, { castById, rules });
 validateImportSources(importSources, caps);
 validateInterop(interop, entities);
 validateSourcePrompts(readJSON("registry/source-prompts.json"));
@@ -109,10 +112,10 @@ validateLogbookRhythm(surfaces, stats, caps, tokens);
 validateConformance();
 validateCodeMap(readJSON("registry/code-map.json"), caps);
 validateSkills(MCP_TOOLS);
-// Marketing content only: no generated bindings, no localized strings (ADR 0030).
+// Marketing content only (ADR 0030): no bindings of its own, no localized strings. The shape tour
+// resolves its samples from it into the generated tour (ADR 0087).
 validateCast(
-  fs.readdirSync(path.join(REPO, "registry/cast")).filter((name) => name.endsWith(".json")).sort()
-    .map((file) => ({ file, person: readJSON(`registry/cast/${file}`) })),
+  CAST,
   { tokens, caps, inboxTitle: dests.destinations.find((item) => item.id === "inbox").title },
   assert,
 );
@@ -141,6 +144,8 @@ const conformance = Object.fromEntries(
 );
 const bundle = {
   entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans, importSources, interop, signIn, conformance, beta, mails, stats, widgets, analytics,
+  // The tour cards with their cast samples resolved (ADR 0087): clients never read registry/cast.
+  firstRunTour: resolveTour(surfaces.firstRun, castById),
   translations: { en: JSON.parse(L10N.englishFile(BY_KEY)), ...TRANSLATIONS },
 };
 const tsOutput = generateTS(bundle);
