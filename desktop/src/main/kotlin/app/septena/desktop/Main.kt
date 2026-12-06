@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -14,16 +15,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.painter.BitmapPainter
+import androidx.compose.ui.graphics.toComposeImageBitmap
 import androidx.compose.material3.NavigationDrawerItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -34,9 +39,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isAltPressed
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.isMetaPressed
+import androidx.compose.ui.input.key.isShiftPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
+import androidx.compose.ui.window.rememberWindowState
 import app.septena.core.Leave
 import app.septena.core.LeaveCause
 import app.septena.core.LeaveRow
@@ -101,6 +119,7 @@ import app.septena.desktop.account.loadDesktopSignInMethods
 import app.septena.desktop.account.signInText
 import app.septena.desktop.platform.linux.LinuxWindowClass
 import app.septena.desktop.workspace.AccountWorkspace
+import app.septena.desktop.workspace.BackupFormat
 import app.septena.desktop.workspace.DesktopWorkspaces
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
@@ -110,9 +129,12 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.awt.Dimension
 import java.io.IOException
 import java.nio.file.Files
+import java.time.Instant
 import java.util.Locale
+import javax.imageio.ImageIO
 
 /** Starts the window on the in-process test server instead of the live account (SpikeSmoke, CI and demos). */
 internal const val FIXTURE_FLAG = "--fixture"
@@ -129,6 +151,7 @@ fun main(args: Array<String>) {
  */
 private fun runLive(host: DesktopHost) {
     val clientVersion = desktopClientVersion()
+    val prefsStore = preferencesStore(host)
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val auth = desktopAuthClient(host, clientVersion)
     val session = AccountSession.create(host, auth)
@@ -136,8 +159,24 @@ private fun runLive(host: DesktopHost) {
     shell.start()
     try {
         application(exitProcessOnExit = false) {
-            DesktopWindow(onExit = { exitApplication() }) { findRequests, onBusyChange ->
-                LiveDesktop(host, auth, session, shell, findRequests, onBusyChange)
+            var preferences by remember { mutableStateOf(prefsStore.load()) }
+            val updatePreferences: (DesktopPreferences) -> Unit = { next ->
+                preferences = next
+                scope.launch(Dispatchers.IO) { runCatching { prefsStore.save(next) } }
+            }
+            DesktopWindow(preferences, onExit = { exitApplication() }) { shortcutSignal, isDarkTheme, onBusyChange, onModalChange ->
+                LiveDesktop(
+                    host,
+                    auth,
+                    session,
+                    shell,
+                    shortcutSignal,
+                    isDarkTheme,
+                    preferences,
+                    updatePreferences,
+                    onBusyChange,
+                    onModalChange,
+                )
             }
         }
     } finally {
@@ -151,11 +190,28 @@ private fun runFixture(host: DesktopHost) {
     val directory = Files.createTempDirectory("septena-spike-")
     val clock = SystemDayClock()
     val transport = FixtureTransport(clock)
+    val prefsStore = preferencesStore(host)
     try {
         SpikeWorkspace(directory.resolve("tasks.db"), transport, clock, host.identity).use { workspace ->
             application(exitProcessOnExit = false) {
-                DesktopWindow(onExit = { exitApplication() }) { findRequests, onBusyChange ->
-                    DesktopTasks(workspace, DesktopSyncMode.Fixture(transport, workspace), findRequests, onBusyChange)
+                var preferences by remember { mutableStateOf(prefsStore.load()) }
+                val scope = rememberCoroutineScope()
+                val updatePreferences: (DesktopPreferences) -> Unit = { next ->
+                    preferences = next
+                    scope.launch(Dispatchers.IO) { runCatching { prefsStore.save(next) } }
+                }
+                DesktopWindow(preferences, onExit = { exitApplication() }) { shortcutSignal, isDarkTheme, onBusyChange, onModalChange ->
+                    DesktopTasks(
+                        workspace,
+                        DesktopSyncMode.Fixture(transport, workspace),
+                        shortcutSignal,
+                        isDarkTheme,
+                        preferences,
+                        updatePreferences,
+                        computerName() ?: host.identity.defaultDeviceName,
+                        onBusyChange,
+                        onModalChange,
+                    )
                 }
             }
         }
@@ -163,6 +219,15 @@ private fun runFixture(host: DesktopHost) {
         directory.toFile().deleteRecursively()
     }
 }
+
+private fun preferencesStore(host: DesktopHost): DesktopPreferencesStore =
+    DesktopPreferencesStore(host.paths.cacheDirectory().resolveSibling("preferences.properties"))
+
+private fun loadDesktopWindowIcon(): BitmapPainter? = runCatching {
+    DesktopHost::class.java.getResourceAsStream("/app-icon.png")?.use { stream ->
+        ImageIO.read(stream)?.toComposeImageBitmap()?.let(::BitmapPainter)
+    }
+}.getOrNull()
 
 /**
  * The client version the backend sees (`X-Septena-Client-Version`): the repo `VERSION`, which the build
@@ -177,35 +242,56 @@ private fun computerName(): String? =
         ?: System.getenv("HOSTNAME")?.takeIf { it.isNotBlank() }
         ?: runCatching { java.net.InetAddress.getLocalHost().hostName }.getOrNull()
 
-/** The app window with the theme, the task row anatomy and the Quick Find shortcut. */
+/** The app window with the theme, the task row anatomy, icon, min size, and desktop shortcuts. */
 @Composable
 private fun ApplicationScope.DesktopWindow(
+    preferences: DesktopPreferences,
     onExit: () -> Unit,
-    content: @Composable (findRequests: Int, onBusyChange: (Boolean) -> Unit) -> Unit,
+    content: @Composable (
+        shortcutSignal: Pair<Int, DesktopShortcut>?,
+        isDarkTheme: Boolean,
+        onBusyChange: (Boolean) -> Unit,
+        onModalChange: (Boolean) -> Unit,
+    ) -> Unit,
 ) {
     var busy by remember { mutableStateOf(false) }
-    var findRequests by remember { mutableStateOf(0) }
+    var modalOpen by remember { mutableStateOf(false) }
+    var shortcutSeq by remember { mutableStateOf(0) }
+    var shortcutSignal by remember { mutableStateOf<Pair<Int, DesktopShortcut>?>(null) }
+    val windowState = rememberWindowState(width = 1100.dp, height = 740.dp)
+    val windowIcon = remember { loadDesktopWindowIcon() }
     Window(
-        onCloseRequest = { if (!busy) onExit() },
+        onCloseRequest = onExit,
+        state = windowState,
+        icon = windowIcon,
         title = "Septena",
         onPreviewKeyEvent = { event ->
-            if (!busy && event.opensQuickFind()) {
-                findRequests++
+            val shortcut = if (!busy && !modalOpen) event.toDesktopShortcut() else null
+            if (shortcut != null) {
+                shortcutSeq++
+                shortcutSignal = shortcutSeq to shortcut
                 true
-            } else false
+            } else {
+                false
+            }
         },
     ) {
+        LaunchedEffect(Unit) { window.minimumSize = Dimension(760, 520) }
         // The task row anatomy (surfaces.json `taskRow`, ADR 0068), read once.
         val taskRowAnatomy = remember { registryTaskRowAnatomy() }
         val completionMotion = remember { registryCompletionMotion() }
         val symbolMotion = remember { registrySymbolMotion(reduceMotion = false) }
         // The Android theme colors, from registry/tokens.json (`app.septena.ui.RegistryTheme`):
-        // the fruit accent, the Today glyph and the ink tones. The desktop has no appearance
-        // picker yet, so it wears the default fruit (Colorful) and follows the system mode.
-        val isDark = isSystemInDarkTheme()
-        val inkColors = remember(isDark) {
+        // the fruit accent, the Today glyph and the ink tones.
+        val systemDark = isSystemInDarkTheme()
+        val isDark = when (preferences.appearanceMode) {
+            DesktopAppearanceMode.System -> systemDark
+            DesktopAppearanceMode.Light -> false
+            DesktopAppearanceMode.Dark -> true
+        }
+        val inkColors = remember(isDark, preferences.accentId) {
             (if (isDark) darkColorScheme() else lightColorScheme())
-                .withRegistryAccent(registryThemeColors(isDark, FruitAccents.all.first().id))
+                .withRegistryAccent(registryThemeColors(isDark, preferences.accentId))
                 .withRegistryInk(isDark)
                 .copy(error = overdueRed(isDark)) // tokens.json overdueRed: the app's one soft red
         }
@@ -216,7 +302,7 @@ private fun ApplicationScope.DesktopWindow(
                 LocalSymbolMotion provides symbolMotion,
             ) {
                 Surface(Modifier.fillMaxSize()) {
-                    content(findRequests) { busy = it }
+                    content(shortcutSignal, isDark, { busy = it }, { modalOpen = it })
                 }
             }
         }
@@ -230,8 +316,12 @@ private fun LiveDesktop(
     auth: SeptenaAuthClient,
     session: AccountSession,
     shell: DesktopAccountShell,
-    findRequests: Int,
+    shortcutSignal: Pair<Int, DesktopShortcut>?,
+    isDarkTheme: Boolean,
+    preferences: DesktopPreferences,
+    onPreferencesChange: (DesktopPreferences) -> Unit,
     onBusyChange: (Boolean) -> Unit,
+    onModalChange: (Boolean) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val languageTag = remember { Locale.getDefault().toLanguageTag() }
@@ -246,6 +336,7 @@ private fun LiveDesktop(
             Text(signInText(languageTag, "copy", "loading"), Modifier.padding(top = 12.dp))
         }
         is ShellState.SignIn, is ShellState.Switching -> {
+            LaunchedEffect(Unit) { onModalChange(false) }
             val methods by produceState<List<String>?>(null) {
                 value = loadDesktopSignInMethods(auth, host.identity.platformId)
             }
@@ -284,9 +375,20 @@ private fun LiveDesktop(
             }
             DesktopTasks(
                 tasks,
-                DesktopSyncMode.Live(account, signOut = { scope.launch { shell.signOut() } }),
-                findRequests,
+                DesktopSyncMode.Live(
+                    account = account,
+                    signOut = { scope.launch { shell.signOut() } },
+                    exportBackup = { format, now ->
+                        shell.exportBackup(account.accountId, format, now, desktopClientVersion())
+                    },
+                ),
+                shortcutSignal,
+                isDarkTheme,
+                preferences,
+                onPreferencesChange,
+                computerName() ?: host.identity.defaultDeviceName,
                 onBusyChange,
+                onModalChange,
             )
         }
     }
@@ -303,7 +405,11 @@ internal sealed interface DesktopSyncMode {
     class Fixture(val transport: FixtureTransport, val workspace: SpikeWorkspace) : DesktopSyncMode
 
     /** [signOut] is Sign Out, and the re-approval a sync that needs sign-in (401) asks for. */
-    class Live(val account: AccountWorkspace, val signOut: () -> Unit) : DesktopSyncMode
+    class Live(
+        val account: AccountWorkspace,
+        val signOut: () -> Unit,
+        val exportBackup: suspend (BackupFormat, Instant) -> String?,
+    ) : DesktopSyncMode
 }
 
 /** Symbol motion from `RegistrySymbolMotion` (`tokens.json` `motion.symbols`, docs/DesignSpec.md §9). */
@@ -452,8 +558,13 @@ private data class NameEditor(
 internal fun DesktopTasks(
     workspace: DesktopTaskWorkspace,
     mode: DesktopSyncMode,
-    findRequests: Int,
+    shortcutSignal: Pair<Int, DesktopShortcut>?,
+    isDarkTheme: Boolean,
+    preferences: DesktopPreferences,
+    onPreferencesChange: (DesktopPreferences) -> Unit,
+    deviceName: String,
     onBusyChange: (Boolean) -> Unit,
+    onModalChange: (Boolean) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val languageTag = remember { Locale.getDefault().toLanguageTag() }
@@ -464,6 +575,7 @@ internal fun DesktopTasks(
     var editingTask by remember { mutableStateOf<Pair<TaskRecord, DesktopConversation>?>(null) }
     var movingTask by remember { mutableStateOf<String?>(null) }
     var quickFind by remember { mutableStateOf<QuickFindSearch?>(null) }
+    var showSettings by remember { mutableStateOf(false) }
     // The sync line reads the registry (surfaces.json `desktopSync`, settings `syncStatus`, #1222).
     val savedStatus = localized("Saved on this device", languageTag)
     var status by remember { mutableStateOf(localized("Syncing…", languageTag)) }
@@ -485,6 +597,10 @@ internal fun DesktopTasks(
     val leaveState by leaveStore.state.collectAsState()
     val leaveTracker = remember { TaskLeaveTracker<TaskListItem>(TaskListItem::id) }
     var shown by remember { mutableStateOf<Pair<DesktopLocation, List<List<TaskListItem>>>?>(null) }
+
+    LaunchedEffect(editor, editingTask, movingTask, quickFind, showSettings) {
+        onModalChange(editor != null || editingTask != null || movingTask != null || quickFind != null || showSettings)
+    }
 
     /**
      * Runs [action] off the window thread, then reloads the lists when [refresh]. On the live account a
@@ -538,8 +654,106 @@ internal fun DesktopTasks(
     }
 
     fun openQuickFind() {
-        if (!loaded || editor != null || editingTask != null || movingTask != null || quickFind != null) return
+        if (!loaded || editor != null || editingTask != null || movingTask != null || quickFind != null || showSettings) return
         work({ workspace.quickFindSnapshot() }, refresh = false) { quickFind = it }
+    }
+
+    val sidebarDestinations = remember(lists.hasReviewItems, destination) {
+        desktopDestinations.filter {
+            it != RegistryDestinationIds.REVIEW ||
+                lists.hasReviewItems ||
+                destination == DesktopLocation.Smart(RegistryDestinationIds.REVIEW)
+        }
+    }
+    val smart = destination as? DesktopLocation.Smart
+    val place = lists.places.place(destination)
+    val project = when (val selected = destination) {
+        is DesktopLocation.Project -> selected
+        is DesktopLocation.Section -> DesktopLocation.Project(selected.projectId)
+        else -> null
+    }
+    val outline = lists.places.outline()
+    val isToday = destination == today
+    val newTaskTitle = actionTitle(RegistryActionIds.APP_NEW_TASK, languageTag)
+    val canAdd = loaded && (place != null || smart?.let { RegistryCatalog.destinationSupportsInlineCreate(it.id) } == true)
+
+    fun openNewTaskEditor() {
+        if (!canAdd || busy) return
+        val target = destination
+        openEditor(NameEditor(newTaskTitle, localized("Title", languageTag), localized("Add", languageTag)) { title ->
+            workspace.add(title, target)
+            null
+        })
+    }
+
+    fun handleTaskAction(id: String, action: String, refreshOpenEditor: Boolean = false) {
+        if (busy) return
+        when (action) {
+            RegistryActionIds.TASK_MOVE -> {
+                error = null
+                if (refreshOpenEditor) editingTask = null
+                movingTask = id
+            }
+            RegistryActionIds.TASK_TOGGLE_TODAY -> {
+                leaveStore.noteLocal(listOf(id))
+                work({
+                    workspace.toggleToday(id)
+                    if (refreshOpenEditor) workspace.task(id)?.let { it.asTaskRecord() to workspace.conversation(id) } else null
+                }) { refreshed ->
+                    if (refreshed != null) editingTask = refreshed
+                    status = savedStatus
+                }
+            }
+            RegistryActionIds.TASK_TOGGLE_STAR -> work({
+                workspace.toggleStar(id)
+                if (refreshOpenEditor) workspace.task(id)?.let { it.asTaskRecord() to workspace.conversation(id) } else null
+            }) { refreshed ->
+                if (refreshed != null) editingTask = refreshed
+                status = savedStatus
+            }
+            RegistryActionIds.TASK_DUPLICATE -> work({ workspace.duplicate(id) }) {
+                if (refreshOpenEditor) editingTask = null
+                status = savedStatus
+            }
+            RegistryActionIds.TASK_CANCEL -> {
+                leaveStore.noteLocal(listOf(id))
+                work({ workspace.cancel(id) }) {
+                    if (editingTask?.first?.id == id) editingTask = null
+                    status = savedStatus
+                }
+            }
+            RegistryActionIds.TASK_DELETE -> {
+                leaveStore.noteLocal(listOf(id))
+                work({ workspace.delete(id) }) {
+                    if (editingTask?.first?.id == id) editingTask = null
+                    status = savedStatus
+                }
+            }
+            RegistryActionIds.TASK_RESTORE -> {
+                leaveStore.noteLocal(listOf(id))
+                work({ workspace.restore(id) }) { status = savedStatus }
+            }
+            RegistryActionIds.TASK_DELETE_PERMANENTLY -> {
+                leaveStore.noteLocal(listOf(id))
+                work({ workspace.purge(id) }) { status = savedStatus }
+            }
+            RegistryActionIds.TASK_ACCEPT_REVIEW -> {
+                leaveStore.noteLocal(listOf(id))
+                work({ workspace.acceptReview(id) }) { status = savedStatus }
+            }
+            RegistryActionIds.TASK_KEEP_FADED -> {
+                leaveStore.noteLocal(listOf(id))
+                work({ workspace.keepFaded(id) }) { status = savedStatus }
+            }
+            RegistryActionIds.TASK_LET_GO_FADED -> {
+                leaveStore.noteLocal(listOf(id))
+                work({ workspace.letGoFaded(id) }) { status = savedStatus }
+            }
+            RegistryActionIds.TASK_TOGGLE_COMPLETE -> {
+                leaveStore.noteLocal(listOf(id))
+                work({ workspace.reopen(id) }) { status = savedStatus }
+            }
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -579,19 +793,23 @@ internal fun DesktopTasks(
             mark = { item, entry -> item.leaving(entry, lists, day, languageTag) },
         )
     }
-    LaunchedEffect(findRequests) {
-        if (findRequests > 0) openQuickFind()
+    LaunchedEffect(shortcutSignal) {
+        val shortcut = shortcutSignal?.second ?: return@LaunchedEffect
+        when (shortcut) {
+            is DesktopShortcut.Action -> when (shortcut.action) {
+                DesktopShortcutAction.QuickFind -> openQuickFind()
+                DesktopShortcutAction.NewTask -> openNewTaskEditor()
+                DesktopShortcutAction.Undo -> if (!busy && undo.canUndo) {
+                    work({ workspace.undo() }) { changed -> if (changed) status = savedStatus }
+                }
+                DesktopShortcutAction.Settings -> if (loaded && !busy) showSettings = true
+            }
+            is DesktopShortcut.SelectDestinationIndex -> {
+                sidebarDestinations.getOrNull(shortcut.index)?.let { destination = DesktopLocation.Smart(it) }
+            }
+        }
     }
 
-    val smart = destination as? DesktopLocation.Smart
-    val place = lists.places.place(destination)
-    val project = when (val selected = destination) {
-        is DesktopLocation.Project -> selected
-        is DesktopLocation.Section -> DesktopLocation.Project(selected.projectId)
-        else -> null
-    }
-    val outline = lists.places.outline()
-    val isToday = destination == today
     // The pinned sections for this list; until they are built, the store's rows.
     val sections = shown?.takeIf { it.first == destination }?.second
     val rows = sections?.getOrNull(1) ?: lists.rows(destination)
@@ -602,83 +820,81 @@ internal fun DesktopTasks(
         rowCount = if (isToday) inbox.size + rows.size else 0,
         today = { workspace.today().toString() },
     )
-    val newTaskTitle = actionTitle(RegistryActionIds.APP_NEW_TASK, languageTag)
-    val canAdd = loaded && (place != null || smart?.let { RegistryCatalog.destinationSupportsInlineCreate(it.id) } == true)
-    val moveTitle = actionTitle(RegistryActionIds.TASK_MOVE, languageTag)
-    val moveAction = TaskRowMenuAction(RegistryActionIds.TASK_MOVE, moveTitle, icon = TaskMenuActionIcon.Move)
+    val rowMenuGroups = remember(smart?.id, languageTag) {
+        desktopRowMenuGroups(smart?.id, languageTag)
+    }
+    val headerTitle = place?.title ?: smart?.let { RegistryCatalog.destinationTitle(it.id, languageTag) }.orEmpty()
 
     Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(212.dp).padding(8.dp)) {
+        Column(Modifier.width(236.dp).padding(8.dp)) {
             LazyColumn(Modifier.weight(1f)) {
-                items(desktopDestinations, key = { "smart:$it" }) { id ->
+                items(sidebarDestinations, key = { "smart:$it" }) { id ->
                     val target = DesktopLocation.Smart(id)
+                    val count = if (id == RegistryDestinationIds.REVIEW) lists.reviewBadgeCount.takeIf { it > 0 } ?: lists.counts[target]
+                    else lists.counts[target]
                     NavigationDrawerItem(
                         selected = target == destination,
                         onClick = { destination = target },
-                        label = { Text(RegistryCatalog.destinationTitle(id, languageTag).orEmpty()) },
+                        label = { Text(RegistryCatalog.destinationTitle(id, languageTag).orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        badge = count?.takeIf { it > 0 }?.let { { Text(it.toString()) } },
                     )
                 }
+                if (outline.isNotEmpty()) {
+                    item(key = "sidebar-divider") { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+                }
                 items(outline, key = { it.location.key() }) { item ->
+                    val count = lists.counts[item.location]
                     NavigationDrawerItem(
                         selected = item.location == destination,
                         onClick = { destination = item.location },
-                        label = { Text(item.title) },
+                        label = { Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        badge = count?.takeIf { it > 0 }?.let { { Text(it.toString()) } },
                         modifier = Modifier.padding(start = placeIndent(item).dp),
                     )
                 }
             }
-            TextButton(enabled = loaded && !busy, onClick = {
-                openEditor(placeEditor(RegistryPromptIds.NEW_AREA, languageTag, save = workspace::addArea))
-            }) { Text(actionTitle(RegistryActionIds.SIDEBAR_NEW_AREA, languageTag)) }
-            TextButton(enabled = loaded && !busy, onClick = {
-                val area = destination as? DesktopLocation.Area
-                openEditor(placeEditor(RegistryPromptIds.NEW_PROJECT, languageTag) { title ->
-                    workspace.addProject(title, area)
-                })
-            }) { Text(actionTitle(RegistryActionIds.SIDEBAR_NEW_PROJECT, languageTag)) }
+            HorizontalDivider(Modifier.padding(vertical = 4.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(enabled = loaded && !busy, onClick = {
+                    openEditor(placeEditor(RegistryPromptIds.NEW_AREA, languageTag, save = workspace::addArea))
+                }) { Text(actionTitle(RegistryActionIds.SIDEBAR_NEW_AREA, languageTag)) }
+                TextButton(enabled = loaded && !busy, onClick = {
+                    val area = destination as? DesktopLocation.Area
+                    openEditor(placeEditor(RegistryPromptIds.NEW_PROJECT, languageTag) { title ->
+                        workspace.addProject(title, area)
+                    })
+                }) { Text(actionTitle(RegistryActionIds.SIDEBAR_NEW_PROJECT, languageTag)) }
+            }
+            TextButton(enabled = loaded && !busy, onClick = { showSettings = true }, modifier = Modifier.fillMaxWidth()) {
+                Text(actionTitle(RegistryActionIds.APP_SETTINGS, languageTag).removeSuffix("…"))
+            }
         }
+        VerticalDivider()
         Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (place != null) {
-                Text(place.title, style = MaterialTheme.typography.headlineSmall)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                TextButton(enabled = loaded && !busy, onClick = { openQuickFind() }) {
-                    Text(actionTitle(RegistryActionIds.APP_QUICK_FIND, languageTag))
-                }
-                if (canAdd) {
-                    Button(enabled = !busy, onClick = {
-                        val target = destination
-                        openEditor(NameEditor(newTaskTitle, localized("Title", languageTag), localized("Add", languageTag)) { title ->
-                            workspace.add(title, target)
-                            null
-                        })
-                    }) { Text(newTaskTitle) }
-                }
-                if (project != null) {
-                    TextButton(enabled = !busy, onClick = {
-                        openEditor(placeEditor(RegistryPromptIds.NEW_SECTION, languageTag) { title ->
-                            workspace.addSection(title, project)
-                        })
-                    }) { Text(actionTitle(RegistryActionIds.SECTION_NEW, languageTag)) }
-                }
-                if (place != null) {
-                    TextButton(enabled = !busy, onClick = {
-                        val prompt = when (place.location) {
-                            is DesktopLocation.Area -> RegistryPromptIds.RENAME_AREA
-                            is DesktopLocation.Project -> RegistryPromptIds.RENAME_PROJECT
-                            is DesktopLocation.Section -> RegistryPromptIds.RENAME_SECTION
-                            is DesktopLocation.Smart -> error("Expected an area, project, or section")
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(headerTitle, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    val syncState = liveSync?.value
+                    if (live == null || syncState == null) {
+                        Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    } else {
+                        LiveSyncNotice(syncState, languageTag, onSignIn = live.signOut, onSyncThisDevice = live.account::syncThisDevice)
+                    }
+                    if (loaded && lists.agentsPaused) {
+                        TextButton(enabled = !busy, onClick = { work({ workspace.setAgentsPaused(false) }) }) {
+                            Text(
+                                RegistryCatalog.actionTitle(RegistryActionIds.APP_PAUSE_AGENTS, "activeTitle", languageTag).orEmpty(),
+                                color = MaterialTheme.colorScheme.primary,
+                            )
                         }
-                        openEditor(placeEditor(prompt, languageTag, place.title) { title ->
-                            workspace.renamePlace(place.location, title)
-                            null
-                        })
-                    }) { Text(localized("Rename", languageTag)) }
+                    }
                 }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                when (mode) {
-                    is DesktopSyncMode.Fixture -> {
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    if (mode is DesktopSyncMode.Fixture) {
                         TextButton(enabled = !busy, onClick = {
                             online = !online
                             mode.transport.online = online
@@ -689,39 +905,39 @@ internal fun DesktopTasks(
                             work({ mode.workspace.sync() }, writes = false) { status = sentStatus(it.pushedOperations, languageTag) }
                         }) { Text(localized("Sync", languageTag)) }
                     }
-                    // Offline writes stay in the outbox; the poll and the socket send them on reconnect.
-                    is DesktopSyncMode.Live -> TextButton(enabled = !busy, onClick = {
-                        error = null
-                        mode.account.sync.requestSync()
-                    }) { Text(localized("Sync", languageTag)) }
-                }
-                TextButton(enabled = !busy && undo.canUndo, onClick = {
-                    work({ workspace.undo() }) { changed ->
-                        if (changed) status = savedStatus
+                    if (project != null) {
+                        TextButton(enabled = !busy, onClick = {
+                            openEditor(placeEditor(RegistryPromptIds.NEW_SECTION, languageTag) { title ->
+                                workspace.addSection(title, project)
+                            })
+                        }) { Text(actionTitle(RegistryActionIds.SECTION_NEW, languageTag)) }
                     }
-                }) { Text(actionTitle(RegistryActionIds.APP_UNDO, languageTag)) }
-                if (live != null) {
-                    TextButton(enabled = !busy, onClick = live.signOut) {
-                        Text(actionTitle(RegistryActionIds.ACCOUNT_SIGN_OUT, languageTag), color = MaterialTheme.colorScheme.error)
+                    if (place != null) {
+                        TextButton(enabled = !busy, onClick = {
+                            val prompt = when (place.location) {
+                                is DesktopLocation.Area -> RegistryPromptIds.RENAME_AREA
+                                is DesktopLocation.Project -> RegistryPromptIds.RENAME_PROJECT
+                                is DesktopLocation.Section -> RegistryPromptIds.RENAME_SECTION
+                                is DesktopLocation.Smart -> error("Expected an area, project, or section")
+                            }
+                            openEditor(placeEditor(prompt, languageTag, place.title) { title ->
+                                workspace.renamePlace(place.location, title)
+                                null
+                            })
+                        }) { Text(localized("Rename", languageTag)) }
+                    }
+                    TextButton(enabled = !busy && undo.canUndo, onClick = {
+                        work({ workspace.undo() }) { changed ->
+                            if (changed) status = savedStatus
+                        }
+                    }) { Text(actionTitle(RegistryActionIds.APP_UNDO, languageTag)) }
+                    TextButton(enabled = loaded && !busy, onClick = { openQuickFind() }) {
+                        Text(actionTitle(RegistryActionIds.APP_QUICK_FIND, languageTag))
+                    }
+                    if (canAdd) {
+                        Button(enabled = !busy, onClick = ::openNewTaskEditor) { Text(newTaskTitle) }
                     }
                 }
-            }
-            if (loaded) {
-                val pauseLabel = RegistryCatalog.actionTitle(
-                    RegistryActionIds.APP_PAUSE_AGENTS,
-                    if (lists.agentsPaused) "activeTitle" else "title",
-                    languageTag,
-                ).orEmpty()
-                TextButton(enabled = !busy, onClick = {
-                    val pause = !lists.agentsPaused
-                    work({ workspace.setAgentsPaused(pause) })
-                }) { Text(pauseLabel) }
-            }
-            val syncState = liveSync?.value
-            if (live == null || syncState == null) {
-                Text(status, style = MaterialTheme.typography.bodySmall)
-            } else {
-                LiveSyncNotice(syncState, languageTag, onSignIn = live.signOut, onSyncThisDevice = live.account::syncThisDevice)
             }
             TaskHomeContent(
                 completeTitle = actionTitle(RegistryActionIds.TASK_TOGGLE_COMPLETE, languageTag),
@@ -731,39 +947,43 @@ internal fun DesktopTasks(
                 todayTitle = RegistryCatalog.destinationTitle(RegistryDestinationIds.TODAY, languageTag).orEmpty(),
                 todayTint = MaterialTheme.colorScheme.secondary,
                 showFadedIndicator = true,
-                isDarkTheme = isSystemInDarkTheme(),
+                isDarkTheme = isDarkTheme,
                 hasLoaded = loaded,
                 isToday = isToday,
                 isUpcoming = smart?.id == RegistryDestinationIds.UPCOMING,
                 inboxTasks = inbox,
                 tasks = rows,
                 canQuickAdd = canAdd,
-                canComplete = true,
+                canComplete = smart?.id != RegistryDestinationIds.RECENTLY_DELETED,
                 errorMessage = error,
-                rowMenuGroups = listOf(listOf(moveAction)),
+                rowMenuGroups = rowMenuGroups,
                 rowMenuAccessibilityLabel = surfaceLabel(RegistrySurfaceIds.TASK_ROW_MENU, "accessibilityLabel", languageTag),
                 listKey = destination,
                 settleIn = todaySettleIn,
+                reviewAcceptTitle = actionTitle(RegistryActionIds.TASK_ACCEPT_REVIEW, languageTag),
+                onAcceptReview = { id -> handleTaskAction(id, RegistryActionIds.TASK_ACCEPT_REVIEW) },
                 onComplete = { id ->
-                    leaveStore.noteLocal(listOf(id))
-                    if (leaveStore.isSettling(id)) {
-                        // A second tap during the settle keeps the row (DesignSpec §9).
-                        leaveStore.cancel(id)
+                    if (smart?.id == RegistryDestinationIds.LOGBOOK) {
+                        leaveStore.noteLocal(listOf(id))
                         work({ workspace.reopen(id) }) { status = savedStatus }
                     } else {
-                        work({
-                            if (!workspace.isChecklistRow(id)) leaveStore.settle(id)
-                            workspace.complete(id) ?: throw ShownFailure(localized("Task is no longer available.", languageTag))
-                        }) { status = savedStatus }
+                        leaveStore.noteLocal(listOf(id))
+                        if (leaveStore.isSettling(id)) {
+                            // A second tap during the settle keeps the row (DesignSpec §9).
+                            leaveStore.cancel(id)
+                            work({ workspace.reopen(id) }) { status = savedStatus }
+                        } else {
+                            work({
+                                if (!workspace.isChecklistRow(id)) leaveStore.settle(id)
+                                workspace.complete(id) ?: throw ShownFailure(localized("Task is no longer available.", languageTag))
+                            }) { status = savedStatus }
+                        }
                     }
                 },
-                onOpenTask = { id -> openTask(id) },
-                onTaskAction = { id, action ->
-                    if (!busy && action == RegistryActionIds.TASK_MOVE) {
-                        error = null
-                        movingTask = id
-                    }
+                onOpenTask = { id ->
+                    if (smart?.id != RegistryDestinationIds.RECENTLY_DELETED) openTask(id)
                 },
+                onTaskAction = { id, action -> handleTaskAction(id, action) },
                 onOpenGroupTarget = project?.let { current -> { id -> destination = DesktopLocation.Section(current.id, id) } },
                 // One Checked group after a Checklist's rows, with the list's foldable group (#860).
                 collapsibleGroups = listOfNotNull((destination as? DesktopLocation.Project)
@@ -806,7 +1026,15 @@ internal fun DesktopTasks(
     }
     editingTask?.let { (task, thread) ->
         DesktopTaskEditor(
-            task, thread, workspace.today(), workspace.now(), languageTag, busy, error, onDismiss = { editingTask = null },
+            task = task,
+            conversation = thread,
+            today = workspace.today(),
+            now = workspace.now(),
+            languageTag = languageTag,
+            busy = busy,
+            error = error,
+            onDismiss = { editingTask = null },
+            onTaskAction = { actionId -> handleTaskAction(task.id, actionId, refreshOpenEditor = true) },
         ) { change, done ->
             leaveStore.noteLocal(listOf(task.id))
             work({
@@ -837,6 +1065,131 @@ internal fun DesktopTasks(
             }
         }
     }
+    if (showSettings) {
+        DesktopSettingsDialog(
+            languageTag = languageTag,
+            preferences = preferences,
+            onPreferencesChange = onPreferencesChange,
+            syncState = liveSync?.value,
+            fixtureStatus = if (live == null) status else null,
+            onSyncNow = if (live != null) {
+                {
+                    error = null
+                    live.account.sync.requestSync()
+                }
+            } else {
+                {
+                    work({ (mode as DesktopSyncMode.Fixture).workspace.sync() }, writes = false) {
+                        status = sentStatus(it.pushedOperations, languageTag)
+                    }
+                }
+            },
+            agentsPaused = lists.agentsPaused,
+            onToggleAgentsPaused = { pause -> work({ workspace.setAgentsPaused(pause) }) },
+            exportBackup = live?.exportBackup,
+            onSignOut = live?.let {
+                {
+                    showSettings = false
+                    it.signOut()
+                }
+            },
+            appVersion = desktopClientVersion(),
+            deviceName = deviceName,
+            onDismiss = { showSettings = false },
+            onSyncThisDevice = live?.account?.let { it::syncThisDevice },
+        )
+    }
+}
+
+private fun desktopRowMenuGroups(smartId: String?, languageTag: String): List<List<TaskRowMenuAction>> = when (smartId) {
+    RegistryDestinationIds.RECENTLY_DELETED -> listOf(
+        listOf(
+            TaskRowMenuAction(
+                RegistryActionIds.TASK_RESTORE,
+                actionTitle(RegistryActionIds.TASK_RESTORE, languageTag),
+                icon = TaskMenuActionIcon.Restore,
+            ),
+            TaskRowMenuAction(
+                RegistryActionIds.TASK_DELETE_PERMANENTLY,
+                actionTitle(RegistryActionIds.TASK_DELETE_PERMANENTLY, languageTag),
+                isDestructive = true,
+                icon = TaskMenuActionIcon.Delete,
+            ),
+        ),
+    )
+    RegistryDestinationIds.LOGBOOK -> listOf(
+        listOf(
+            TaskRowMenuAction(
+                RegistryActionIds.TASK_TOGGLE_COMPLETE,
+                actionTitle(RegistryActionIds.TASK_RESTORE, languageTag),
+                icon = TaskMenuActionIcon.Restore,
+            ),
+            TaskRowMenuAction(
+                RegistryActionIds.TASK_DELETE,
+                actionTitle(RegistryActionIds.TASK_DELETE, languageTag),
+                isDestructive = true,
+                icon = TaskMenuActionIcon.Delete,
+            ),
+        ),
+    )
+    else -> listOf(
+        listOf(
+            TaskRowMenuAction(
+                RegistryActionIds.TASK_ACCEPT_REVIEW,
+                actionTitle(RegistryActionIds.TASK_ACCEPT_REVIEW, languageTag),
+                needsReview = true,
+                icon = TaskMenuActionIcon.Check,
+            ),
+            TaskRowMenuAction(
+                RegistryActionIds.TASK_KEEP_FADED,
+                actionTitle(RegistryActionIds.TASK_KEEP_FADED, languageTag),
+                needsFaded = true,
+                icon = TaskMenuActionIcon.Check,
+            ),
+            TaskRowMenuAction(
+                RegistryActionIds.TASK_LET_GO_FADED,
+                actionTitle(RegistryActionIds.TASK_LET_GO_FADED, languageTag),
+                isDestructive = true,
+                needsFaded = true,
+                icon = TaskMenuActionIcon.Cancel,
+            ),
+            TaskRowMenuAction(
+                RegistryActionIds.TASK_TOGGLE_TODAY,
+                actionTitle(RegistryActionIds.TASK_TOGGLE_TODAY, languageTag),
+                icon = TaskMenuActionIcon.When,
+            ),
+            TaskRowMenuAction(
+                RegistryActionIds.TASK_TOGGLE_STAR,
+                actionTitle(RegistryActionIds.TASK_TOGGLE_STAR, languageTag),
+                selectedTitle = RegistryCatalog.actionTitle(RegistryActionIds.TASK_TOGGLE_STAR, "removeTitle", languageTag)?.takeIf { it.isNotEmpty() },
+                unselectedTitle = RegistryCatalog.actionTitle(RegistryActionIds.TASK_TOGGLE_STAR, "addTitle", languageTag)?.takeIf { it.isNotEmpty() },
+                icon = TaskMenuActionIcon.Star,
+            ),
+            TaskRowMenuAction(
+                RegistryActionIds.TASK_MOVE,
+                actionTitle(RegistryActionIds.TASK_MOVE, languageTag),
+                icon = TaskMenuActionIcon.Move,
+            ),
+        ),
+        listOf(
+            TaskRowMenuAction(
+                RegistryActionIds.TASK_DUPLICATE,
+                actionTitle(RegistryActionIds.TASK_DUPLICATE, languageTag),
+                icon = TaskMenuActionIcon.Duplicate,
+            ),
+            TaskRowMenuAction(
+                RegistryActionIds.TASK_CANCEL,
+                actionTitle(RegistryActionIds.TASK_CANCEL, languageTag),
+                icon = TaskMenuActionIcon.Cancel,
+            ),
+            TaskRowMenuAction(
+                RegistryActionIds.TASK_DELETE,
+                actionTitle(RegistryActionIds.TASK_DELETE, languageTag),
+                isDestructive = true,
+                icon = TaskMenuActionIcon.Delete,
+            ),
+        ),
+    )
 }
 
 @Composable
@@ -849,6 +1202,9 @@ private fun EditNameDialog(
     onSave: (String) -> Unit,
 ) {
     var title by remember(edit) { mutableStateOf(edit.initialValue) }
+    val focus = remember(edit) { FocusRequester() }
+    val canSave = !busy && title.isNotBlank() && title.trim() != edit.initialValue
+    LaunchedEffect(edit) { focus.requestFocus() }
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
         title = { Text(edit.title) },
@@ -860,16 +1216,25 @@ private fun EditNameDialog(
                     enabled = !busy,
                     singleLine = true,
                     label = { Text(edit.fieldLabel) },
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focus)
+                        .onPreviewKeyEvent { event ->
+                            if (event.type != KeyEventType.KeyDown || event.isCtrlPressed || event.isAltPressed || event.isMetaPressed) {
+                                return@onPreviewKeyEvent false
+                            }
+                            when (event.key) {
+                                Key.Enter -> if (canSave) { onSave(title); true } else false
+                                Key.Escape -> if (!busy) { onDismiss(); true } else false
+                                else -> false
+                            }
+                        },
                 )
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = {
-            Button(
-                enabled = !busy && title.isNotBlank() && title.trim() != edit.initialValue,
-                onClick = { onSave(title) },
-            ) { Text(edit.confirmTitle) }
+            Button(enabled = canSave, onClick = { onSave(title) }) { Text(edit.confirmTitle) }
         },
         dismissButton = {
             TextButton(enabled = !busy, onClick = onDismiss) { Text(localized("Cancel", languageTag)) }

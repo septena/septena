@@ -1,0 +1,77 @@
+package app.septena.desktop
+
+import app.septena.ui.FruitAccents
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.nio.charset.StandardCharsets
+import java.nio.file.Files
+
+class DesktopSettingsTest {
+    private val tempDir = Files.createTempDirectory("septena-desktop-settings-test-")
+
+    @After fun cleanUp() {
+        tempDir.toFile().deleteRecursively()
+    }
+
+    @Test fun missingFileReturnsDefaults() {
+        val store = DesktopPreferencesStore(tempDir.resolve("missing/preferences.properties"))
+        assertEquals(
+            DesktopPreferences(
+                appearanceMode = DesktopAppearanceMode.System,
+                accentId = FruitAccents.all.first().id,
+            ),
+            store.load(),
+        )
+    }
+
+    @Test fun saveAndLoadRoundTripsModeAndAccentAndCreatesParentDirs() {
+        val path = tempDir.resolve("nested/config/preferences.properties")
+        val store = DesktopPreferencesStore(path)
+        val saved = DesktopPreferences(
+            appearanceMode = DesktopAppearanceMode.Dark,
+            accentId = FruitAccents.persimmon.id,
+        )
+        store.save(saved)
+        assertTrue(Files.isRegularFile(path))
+        assertEquals(saved, store.load())
+
+        val updated = DesktopPreferences(
+            appearanceMode = DesktopAppearanceMode.Light,
+            accentId = FruitAccents.all.last().id,
+        )
+        store.save(updated)
+        assertEquals(updated, store.load())
+    }
+
+    @Test fun corruptFileFallsBackToDefaults() {
+        val path = tempDir.resolve("corrupt.properties")
+        Files.write(path, "appearanceMode=\\uZZZZ\naccentId=persimmon\n".toByteArray(StandardCharsets.UTF_8))
+        val store = DesktopPreferencesStore(path)
+        assertEquals(DesktopPreferences(), store.load())
+    }
+
+    @Test fun unknownAccentAndModeFallBackToDefaults() {
+        val path = tempDir.resolve("unknown.properties")
+        Files.writeString(path, "appearanceMode=sepia\naccentId=durian\n", StandardCharsets.UTF_8)
+        val store = DesktopPreferencesStore(path)
+        assertEquals(
+            DesktopPreferences(
+                appearanceMode = DesktopAppearanceMode.System,
+                accentId = FruitAccents.all.first().id,
+            ),
+            store.load(),
+        )
+    }
+
+    @Test fun appearanceModeFromWireLookup() {
+        assertEquals(DesktopAppearanceMode.System, DesktopAppearanceMode.fromWire("system"))
+        assertEquals(DesktopAppearanceMode.Light, DesktopAppearanceMode.fromWire("light"))
+        assertEquals(DesktopAppearanceMode.Dark, DesktopAppearanceMode.fromWire("dark"))
+        assertEquals(DesktopAppearanceMode.Dark, DesktopAppearanceMode.fromWire("  DARK  "))
+        assertEquals(DesktopAppearanceMode.System, DesktopAppearanceMode.fromWire(null))
+        assertEquals(DesktopAppearanceMode.System, DesktopAppearanceMode.fromWire(""))
+        assertEquals(DesktopAppearanceMode.System, DesktopAppearanceMode.fromWire("high-contrast"))
+    }
+}

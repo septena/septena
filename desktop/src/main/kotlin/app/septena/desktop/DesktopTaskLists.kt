@@ -2,8 +2,11 @@ package app.septena.desktop
 
 import app.septena.core.BandTask
 import app.septena.core.DayClock
+import app.septena.core.JsonValue
 import app.septena.core.LeaveRow
 import app.septena.core.ListBands
+import app.septena.core.RegistryCatalog
+import app.septena.core.ReviewGroupIds
 import app.septena.core.SyncRecord
 import app.septena.core.TaskConversation
 import app.septena.core.TaskProvenance
@@ -24,8 +27,13 @@ import java.time.LocalDate
 
 internal val desktopDestinations = listOf(
     RegistryDestinationIds.TODAY,
+    RegistryDestinationIds.REVIEW,
     RegistryDestinationIds.UPCOMING,
     RegistryDestinationIds.ANYTIME,
+    RegistryDestinationIds.STARRED,
+    RegistryDestinationIds.REPEATING,
+    RegistryDestinationIds.LOGBOOK,
+    RegistryDestinationIds.RECENTLY_DELETED,
 )
 
 internal data class DesktopTaskLists(
@@ -38,7 +46,11 @@ internal data class DesktopTaskLists(
     val checkedByProject: Map<String, List<TaskListItem>> = emptyMap(),
     /** Each listed task as the leave rule reads it (docs/TASK_LEAVE_MOTION_SPEC.md §3). */
     val leaveRows: Map<String, LeaveRow> = emptyMap(),
+    val counts: Map<DesktopLocation, Int> = emptyMap(),
+    val reviewBadgeCount: Int = 0,
 ) {
+    val hasReviewItems: Boolean get() = rows(RegistryDestinationIds.REVIEW).isNotEmpty()
+
     fun rows(destination: String): List<TaskListItem> = byDestination[destination].orEmpty()
 
     fun rows(location: DesktopLocation): List<TaskListItem> = when (location) {
@@ -56,18 +68,71 @@ internal fun desktopTaskLists(
     catalog: TaskRowMetadataCatalog = TaskRowMetadataCatalog(),
     conversations: Map<String, TaskConversation> = emptyMap(),
     showAging: Boolean = true,
+    archivedRecords: List<SyncRecord> = emptyList(),
 ): DesktopTaskLists {
     val now = clock.now()
     val today = clock.today(now)
+    val convoStates = conversations.mapValues { (_, convo) -> convo.evaluate(now) }
+    val effectiveCatalog = if (conversations.isEmpty()) {
+        catalog
+    } else {
+        catalog.copy(
+            questionTaskIds = catalog.questionTaskIds + convoStates.filterValues { it.hasOpenProviderQuestion }.keys,
+            endStates = conversations.mapNotNull { (id, convo) -> convo.endState?.let { id to it } }.toMap() + catalog.endStates,
+        )
+    }
+    val allRecords = if (archivedRecords.isEmpty()) records else (records + archivedRecords).distinctBy(SyncRecord::id)
+
     val inbox = mutableListOf<TaskListItem>()
     val lists = desktopDestinations.associateWith { mutableListOf<TaskListItem>() }
+    val logbookEntries = mutableListOf<Pair<String, TaskListItem>>()
+    val deletedEntries = mutableListOf<Pair<String, TaskListItem>>()
     val placeTasks = mutableMapOf<DesktopLocation, MutableList<TaskListItem>>()
     val headings = places.sections.values.flatten().associateBy(DesktopPlace::location)
     val leaveRows = HashMap<String, LeaveRow>()
 
-    for (record in records) {
-        val task = catalog.snapshot(record)
-        if (task.isHeading || task.deletedAt != null || task.status != RegistryEntityEnums.TaskStatus.OPEN) continue
+    for (record in allRecords) {
+        val task = effectiveCatalog.snapshot(record)
+        if (task.isHeading) continue
+        val position = record.fields[RegistryEntityFields.Task.POSITION].numberValue()
+        if (task.deletedAt != null) {
+            LeaveRow.of(record, task)?.let { leaveRows[task.id] = it }
+            val deletedRow = buildTaskListItem(
+                record = record,
+                snapshot = task,
+                membership = TaskViewRules.INACTIVE_MEMBERSHIP,
+                subtitle = null,
+                catalog = effectiveCatalog,
+                today = today,
+                now = now,
+                showTodayIndicator = false,
+                languageTag = languageTag,
+            ).copy(position = position)
+            deletedEntries += (record.deletedAt ?: task.deletedAt).orEmpty() to deletedRow
+            continue
+        }
+        if (task.status in logbookStatuses) {
+            LeaveRow.of(record, task)?.let { leaveRows[task.id] = it }
+            val logbookRow = buildTaskListItem(
+                record = record,
+                snapshot = task,
+                membership = TaskViewRules.INACTIVE_MEMBERSHIP,
+                subtitle = null,
+                catalog = effectiveCatalog,
+                today = today,
+                now = now,
+                showTodayIndicator = false,
+                isLogbook = true,
+                languageTag = languageTag,
+            ).copy(position = position)
+            val sortStamp = record.fields[RegistryEntityFields.Task.COMPLETED_AT].stringValue()
+                ?: record.updatedAt
+                ?: ""
+            logbookEntries += sortStamp to logbookRow
+            continue
+        }
+        if (task.status != RegistryEntityEnums.TaskStatus.OPEN) continue
+
         val membership = TaskViewRules.membership(task, today, now)
         // The dashed box: the same rule as every other platform (`TaskProvenance.isInboxProposal`).
         val isProposal = TaskProvenance.isInboxProposal(membership.inTriageBand, task.source)
@@ -80,13 +145,13 @@ internal fun desktopTaskLists(
         // the unread-context dot (withUnreadContext).
         // row-mark: taskRow.box.open, taskRow.box.proposal, taskRow.box.today, taskRow.box.faded, taskRow.box.unread
         val conversation = conversations[task.id]
-        val position = record.fields[RegistryEntityFields.Task.POSITION].numberValue()
+        val convoState = convoStates[task.id]
         fun rowFor(showTodayIndicator: Boolean) = buildTaskListItem(
             record = record,
             snapshot = task,
             membership = membership,
             subtitle = null,
-            catalog = catalog,
+            catalog = effectiveCatalog,
             today = today,
             now = now,
             showTodayIndicator = showTodayIndicator,
@@ -106,21 +171,45 @@ internal fun desktopTaskLists(
         if (location != null) placeTasks.getOrPut(location) { mutableListOf() } += row
 
         for ((destination, rows) in lists) {
-            if (!TaskViewRules.matchesView(task, membership, destination)) continue
-            if (destination == RegistryDestinationIds.TODAY && membership.inTodayInbox) {
-                inbox += todayRow
-            } else {
-                val listRow = if (destination == RegistryDestinationIds.TODAY) todayRow else row
-                val day = membership.upcomingDay?.takeIf { destination == RegistryDestinationIds.UPCOMING }
-                rows += if (day == null) listRow else listRow.copy(
-                    group = TaskGroupHeader(
-                        key = "day:$day",
-                        title = formatUpcomingDayHeader(LocalDate.parse(day), today, languageTag),
-                    ),
-                )
+            when (destination) {
+                RegistryDestinationIds.LOGBOOK,
+                RegistryDestinationIds.RECENTLY_DELETED -> continue
+                RegistryDestinationIds.REVIEW -> {
+                    val groupId = TaskViewRules.reviewGroup(task, convoState?.reviewGroup, convoState?.agentStage)
+                    if (groupId != null) {
+                        rows += row.copy(
+                            group = TaskGroupHeader(
+                                key = groupId,
+                                title = reviewGroupTitle(groupId, languageTag),
+                            ),
+                        )
+                    }
+                }
+                else -> {
+                    if (!TaskViewRules.matchesView(task, membership, destination)) continue
+                    if (destination == RegistryDestinationIds.TODAY && membership.inTodayInbox) {
+                        inbox += todayRow
+                    } else {
+                        val listRow = if (destination == RegistryDestinationIds.TODAY) todayRow else row
+                        val day = membership.upcomingDay?.takeIf { destination == RegistryDestinationIds.UPCOMING }
+                        rows += if (day == null) listRow else listRow.copy(
+                            group = TaskGroupHeader(
+                                key = "day:$day",
+                                title = formatUpcomingDayHeader(LocalDate.parse(day), today, languageTag),
+                            ),
+                        )
+                    }
+                }
             }
         }
     }
+
+    lists.getValue(RegistryDestinationIds.LOGBOOK) += logbookEntries
+        .sortedWith(compareByDescending<Pair<String, TaskListItem>> { it.first }.thenBy { it.second.title.lowercase() })
+        .map { it.second }
+    lists.getValue(RegistryDestinationIds.RECENTLY_DELETED) += deletedEntries
+        .sortedWith(compareByDescending<Pair<String, TaskListItem>> { it.first }.thenBy { it.second.title.lowercase() })
+        .map { it.second }
 
     // Each place (an area, a project's un-headed tasks, a section) is one group: manual
     // order, then the bands (ADR 0069), Today first and faded last.
@@ -147,9 +236,71 @@ internal fun desktopTaskLists(
             TaskListItem(id = task.id, title = task.title, isCompleted = true, isStarred = task.starred)
         }
     val byDestination = lists.mapValues { (destination, rows) ->
-        if (destination in bandedDestinations) banded(rows) else rows
+        when (destination) {
+            in bandedDestinations -> banded(rows)
+            RegistryDestinationIds.REVIEW -> rows.sortedBy { row ->
+                val idx = ReviewGroupIds.ORDER.indexOf(row.group?.key)
+                if (idx >= 0) idx else Int.MAX_VALUE
+            }
+            RegistryDestinationIds.UPCOMING -> rows.sortedWith(
+                compareBy<TaskListItem>(
+                    { it.group?.key ?: "9999-99-99" },
+                    { it.position ?: Double.MAX_VALUE },
+                    { it.title.lowercase() },
+                ),
+            )
+            else -> rows
+        }
     }
-    return DesktopTaskLists(inbox, byDestination, places, byPlace, checkedByProject = checkedByProject, leaveRows = leaveRows)
+    val reviewRows = byDestination[RegistryDestinationIds.REVIEW].orEmpty()
+    val reviewBadgeCount = reviewRows.count { it.group?.key in ReviewGroupIds.BADGE }
+    val counts = buildMap {
+        for (id in desktopDestinations) {
+            val count = when (id) {
+                RegistryDestinationIds.TODAY -> inbox.size + byDestination[id].orEmpty().size
+                RegistryDestinationIds.REVIEW -> reviewRows.size
+                else -> byDestination[id].orEmpty().size
+            }
+            put(DesktopLocation.Smart(id), count)
+        }
+        for (area in places.areas) {
+            put(area.location, byPlace[area.location].orEmpty().size)
+        }
+        for (project in places.projects) {
+            put(project.location, byPlace[project.location].orEmpty().size)
+        }
+        for (section in places.sections.values.flatten()) {
+            put(section.location, byPlace[section.location].orEmpty().size)
+        }
+        for ((location, list) in byPlace) {
+            putIfAbsent(location, list.size)
+        }
+    }
+    return DesktopTaskLists(
+        inbox = inbox,
+        byDestination = byDestination,
+        places = places,
+        byPlace = byPlace,
+        checkedByProject = checkedByProject,
+        leaveRows = leaveRows,
+        counts = counts,
+        reviewBadgeCount = reviewBadgeCount,
+    )
+}
+
+internal val logbookStatuses = setOf(
+    RegistryEntityEnums.TaskStatus.DONE,
+    RegistryEntityEnums.TaskStatus.CANCELLED,
+)
+
+private fun reviewGroupTitle(groupId: String, languageTag: String): String {
+    val groups = (RegistryCatalog.destination(RegistryDestinationIds.REVIEW)?.fields?.get("groups") as? JsonValue.ArrayValue)
+        ?.values.orEmpty()
+    val raw = groups.firstNotNullOfOrNull { entry ->
+        val obj = (entry as? JsonValue.ObjectValue)?.fields ?: return@firstNotNullOfOrNull null
+        if (obj["id"].stringValue() == groupId) obj["title"].stringValue() else null
+    } ?: groupId
+    return RegistryCatalog.localizedString(raw, languageTag) ?: raw
 }
 
 /** The smart lists that band their rows (ADR 0069 §2); area and project pages band too. */

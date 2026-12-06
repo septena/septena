@@ -76,10 +76,16 @@ internal open class DesktopTaskWorkspace(
     val undoState = undoHistory.state
 
     suspend fun lists(languageTag: String): DesktopTaskLists {
-        val records = activeTasks()
-        val checked = store.records(RegistryEntityNames.TASK).filter {
+        val active = activeTasks()
+        val allTasks = store.records(RegistryEntityNames.TASK)
+        val records = (active + allTasks).distinctBy(SyncRecord::id)
+        val checked = records.filter {
             it.deletedAt == null &&
                 it.fields[RegistryEntityFields.Task.STATUS].stringValue() == RegistryEntityEnums.TaskStatus.CHECKLIST_CHECKED
+        }
+        val archived = records.filter {
+            it.deletedAt == null &&
+                it.fields[RegistryEntityFields.Task.STATUS].stringValue() in logbookStatuses
         }
         val catalog = TaskRowMetadataCatalog.load(store)
         val conversations = store.records(RegistryEntityNames.CONVO).filter { it.deletedAt == null }
@@ -87,7 +93,17 @@ internal open class DesktopTaskWorkspace(
                 runCatching { TaskConversation.from(record, store.turns(record.id)) }.getOrNull()?.let { record.id to it }
             }.toMap()
         val showAging = settings.value(RegistrySettingKeys.TASKS_SHOW_AGING).booleanValue() ?: true
-        return desktopTaskLists(records, places(records), clock, languageTag, checked, catalog, conversations, showAging).copy(
+        return desktopTaskLists(
+            records = active,
+            places = places(active),
+            clock = clock,
+            languageTag = languageTag,
+            checkedRecords = checked,
+            catalog = catalog,
+            conversations = conversations,
+            showAging = showAging,
+            archivedRecords = archived,
+        ).copy(
             agentsPaused = settings.value(RegistrySettingKeys.AGENTS_PAUSED).booleanValue() == true,
         )
     }
@@ -211,6 +227,55 @@ internal open class DesktopTaskWorkspace(
         undoHistory.recordEdits(listOf(before to after.asSyncRecord()))
         return after
     }
+
+    private suspend fun editTaskOrNull(id: String, write: suspend () -> TaskRecord?): TaskRecord? {
+        val before = task(id) ?: return null
+        val after = write() ?: return null
+        undoHistory.recordEdits(listOf(before to after.asSyncRecord()))
+        return after
+    }
+
+    private suspend fun closeTask(id: String, write: suspend () -> TaskRecord?): TaskRecord? {
+        val before = task(id) ?: return null
+        val nextId = mutator.nextOccurrenceId(id)
+        val result = write() ?: return null
+        val after = task(id) ?: result.asSyncRecord()
+        val spawned = nextId?.let { task(it) }
+        undoHistory.recordEdits(listOf(before to after), listOfNotNull(spawned))
+        return after.asTaskRecord()
+    }
+
+    suspend fun toggleToday(id: String): TaskRecord? {
+        val current = task(id) ?: return null
+        val isToday = current.fields[RegistryEntityFields.Task.TODAY].booleanValue() == true
+        return editTaskOrNull(id) { mutator.setToday(id, !isToday) }
+    }
+
+    suspend fun toggleStar(id: String): TaskRecord? {
+        val current = task(id) ?: return null
+        val isStarred = current.fields[RegistryEntityFields.Task.STARRED].booleanValue() == true
+        return editTaskOrNull(id) { mutator.setStarred(id, !isStarred) }
+    }
+
+    suspend fun duplicate(id: String): TaskRecord? {
+        val created = mutator.duplicate(id) ?: return null
+        undoHistory.recordCreated(created.asSyncRecord())
+        return created
+    }
+
+    suspend fun cancel(id: String): TaskRecord? = closeTask(id) { mutator.cancel(id) }
+
+    suspend fun delete(id: String): TaskRecord? = editTaskOrNull(id) { mutator.delete(id) }
+
+    suspend fun restore(id: String): TaskRecord? = editTaskOrNull(id) { mutator.restore(id) }
+
+    suspend fun purge(id: String): Boolean = mutator.purge(id)
+
+    suspend fun acceptReview(id: String): TaskRecord? = closeTask(id) { mutator.acceptReview(id) }
+
+    suspend fun keepFaded(id: String): TaskRecord? = editTaskOrNull(id) { mutator.keepFaded(id) }
+
+    suspend fun letGoFaded(id: String): TaskRecord? = editTaskOrNull(id) { mutator.letGoFaded(id) }
 
     suspend fun add(title: String, location: DesktopLocation = DesktopLocation.Smart(RegistryDestinationIds.INBOX)): TaskRecord {
         requirePlace(location)
@@ -339,10 +404,10 @@ internal open class DesktopTaskWorkspace(
      * as one undo step, so Undo brings back the date it cleared (#860).
      */
     suspend fun complete(id: String): TaskRecord? {
-        if (!mutator.isChecklistRow(id)) return mutator.complete(id)
+        if (!mutator.isChecklistRow(id)) return closeTask(id) { mutator.complete(id) }
         val checked = task(id)?.fields?.get(RegistryEntityFields.Task.STATUS).stringValue() ==
             RegistryEntityEnums.TaskStatus.CHECKLIST_CHECKED
-        return editTask(id) { if (checked) mutator.reopen(id) else mutator.complete(id) }
+        return editTaskOrNull(id) { if (checked) mutator.reopen(id) else mutator.complete(id) }
     }
     /** Reopens a row checked during its settle (a second tap on the box). */
     suspend fun reopen(id: String): TaskRecord? = mutator.reopen(id)

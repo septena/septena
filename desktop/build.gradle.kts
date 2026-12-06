@@ -60,6 +60,12 @@ val linuxLicense = "MIT" // the repo LICENSE
 val linuxWmClass = "Septena"
 // The app icon, reused from the Apple asset catalog: one source of truth, no second copy of the artwork.
 val appIconPng = file("../Septask/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png")
+val copyDesktopIcon = tasks.register<Copy>("copyDesktopIcon") {
+    from(appIconPng)
+    into(layout.buildDirectory.dir("generated-resources/icon"))
+    rename { "app-icon.png" }
+}
+sourceSets["main"].resources.srcDir(copyDesktopIcon)
 val isLinuxHost = System.getProperty("os.name").startsWith("Linux", ignoreCase = true)
 
 compose.desktop.application {

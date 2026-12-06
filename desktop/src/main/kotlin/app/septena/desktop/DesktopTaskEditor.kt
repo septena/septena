@@ -2,12 +2,19 @@ package app.septena.desktop
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -27,6 +34,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.septena.core.JsonValue
@@ -100,6 +112,7 @@ internal fun DesktopTaskEditor(
     busy: Boolean,
     error: String?,
     onDismiss: () -> Unit,
+    onTaskAction: ((String) -> Unit)? = null,
     onEdit: (DesktopTaskEdit, () -> Unit) -> Unit,
 ) {
     var panel by remember(task.id) { mutableStateOf(TaskEditorPanel.Details) }
@@ -122,10 +135,19 @@ internal fun DesktopTaskEditor(
 
     when (panel) {
         TaskEditorPanel.Details -> AlertDialog(
+            modifier = Modifier.onPreviewKeyEvent { event ->
+                if (!busy && event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                    onDismiss()
+                    true
+                } else false
+            },
             onDismissRequest = { if (!busy) onDismiss() },
             title = { Text(copy.title) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(
+                    modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
                     // The registry owns which blocks show and their order. No section order is written here.
                     for (block in blocks) when (block.kind) {
                         TaskPageBlockKinds.HEADER -> OutlinedTextField(
@@ -167,6 +189,14 @@ internal fun DesktopTaskEditor(
                         TaskPageBlockKinds.CONVERSATION ->
                             EditorAttribute(block.label.orEmpty(), "", !busy) { panel = TaskEditorPanel.Conversation }
                         else -> Unit
+                    }
+                    if (onTaskAction != null && task.deletedAt == null && task.status == TaskStatus.OPEN) {
+                        EditorQuickActions(
+                            task = task,
+                            copy = copy,
+                            enabled = !busy,
+                            onTaskAction = onTaskAction,
+                        )
                     }
                     EditorError(error)
                 }
@@ -238,6 +268,54 @@ internal fun DesktopTaskEditor(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun EditorQuickActions(
+    task: TaskRecord,
+    copy: TaskEditorCopy,
+    enabled: Boolean,
+    onTaskAction: (String) -> Unit,
+) {
+    val onToday = task.fields[Task.TODAY].booleanValue() == true
+    val isStarred = task.fields[Task.STARRED].booleanValue() == true
+    val buttonPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
+    FlowRow(
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        val actions = listOf(
+            RegistryActionIds.TASK_TOGGLE_TODAY to copy.action(
+                RegistryActionIds.TASK_TOGGLE_TODAY,
+                if (onToday) "removeTitle" else "addTitle",
+            ),
+            RegistryActionIds.TASK_TOGGLE_STAR to copy.action(
+                RegistryActionIds.TASK_TOGGLE_STAR,
+                if (isStarred) "removeTitle" else "addTitle",
+            ),
+            RegistryActionIds.TASK_MOVE to copy.action(RegistryActionIds.TASK_MOVE),
+            RegistryActionIds.TASK_DUPLICATE to copy.action(RegistryActionIds.TASK_DUPLICATE),
+        )
+        for ((actionId, label) in actions) {
+            OutlinedButton(
+                enabled = enabled,
+                contentPadding = buttonPadding,
+                onClick = { onTaskAction(actionId) },
+            ) {
+                Text(label)
+            }
+        }
+        TextButton(
+            enabled = enabled,
+            contentPadding = buttonPadding,
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+            onClick = { onTaskAction(RegistryActionIds.TASK_DELETE) },
+        ) {
+            Text(copy.action(RegistryActionIds.TASK_DELETE))
+        }
+    }
+}
+
 @Composable
 private fun EditorAttribute(label: String, value: String, enabled: Boolean, onClick: () -> Unit) {
     OutlinedButton(enabled = enabled, onClick = onClick, modifier = Modifier.fillMaxWidth()) {
@@ -267,6 +345,12 @@ private fun DateEditor(
         yearRange = minOf(1900, displayed.year)..maxOf(2100, displayed.year),
     )
     DatePickerDialog(
+        modifier = Modifier.onPreviewKeyEvent { event ->
+            if (enabled && event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                onBack()
+                true
+            } else false
+        },
         onDismissRequest = { if (enabled) onBack() },
         confirmButton = {
             val selection = state.selectedDateMillis
@@ -278,16 +362,18 @@ private fun DateEditor(
             TextButton(enabled = enabled, onClick = onBack) { Text(copy.control(RegistryTaskDetail.Controls.CANCEL)) }
         },
     ) {
-        Text(title, modifier = Modifier.padding(start = 24.dp, top = 12.dp), style = MaterialTheme.typography.titleMedium)
-        DatePicker(state = state, title = null)
-        Row(Modifier.padding(horizontal = 12.dp)) {
-            TextButton(enabled = enabled, onClick = { onPick(today) }) { Text(copy.todayTitle) }
-            TextButton(enabled = enabled, onClick = { onPick(today.plusDays(1)) }) { Text(copy.tomorrowTitle) }
-            TextButton(enabled = enabled && initialDay != null, onClick = { onPick(null) }) {
-                Text(copy.control(RegistryTaskDetail.Controls.NO_DATE))
+        Column(modifier = Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) {
+            Text(title, modifier = Modifier.padding(start = 24.dp, top = 12.dp), style = MaterialTheme.typography.titleMedium)
+            DatePicker(state = state, title = null)
+            Row(Modifier.padding(horizontal = 12.dp)) {
+                TextButton(enabled = enabled, onClick = { onPick(today) }) { Text(copy.todayTitle) }
+                TextButton(enabled = enabled, onClick = { onPick(today.plusDays(1)) }) { Text(copy.tomorrowTitle) }
+                TextButton(enabled = enabled && initialDay != null, onClick = { onPick(null) }) {
+                    Text(copy.control(RegistryTaskDetail.Controls.NO_DATE))
+                }
             }
+            EditorError(error)
         }
-        EditorError(error)
     }
 }
 
@@ -310,10 +396,19 @@ private fun RepeatEditor(
     var menuOpen by remember { mutableStateOf(false) }
     val intervalValue = interval.toIntOrNull()?.takeIf { it in 1..99 }
     AlertDialog(
+        modifier = Modifier.onPreviewKeyEvent { event ->
+            if (enabled && event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
+                onBack()
+                true
+            } else false
+        },
         onDismissRequest = { if (enabled) onBack() },
         title = { Text(copy.field(RegistryTaskDetail.Fields.REPEAT)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = interval,
@@ -388,7 +483,8 @@ private class TaskEditorCopy(private val languageTag: String) {
 
     fun field(id: String): String = nested("fields", id)
     fun control(id: String): String = nested("controls", id)
-    fun action(id: String): String = RegistryCatalog.actionTitle(id, languageTag = languageTag).orEmpty()
+    fun action(id: String, field: String = "title"): String =
+        RegistryCatalog.actionTitle(id, field = field, languageTag = languageTag).orEmpty()
     fun label(value: String): String = RegistryCatalog.localizedString(value, languageTag) ?: value
     fun dayLabel(day: LocalDate?, today: LocalDate): String =
         day?.let { formatUpcomingDayHeader(it, today, languageTag) } ?: control(RegistryTaskDetail.Controls.NO_DATE)
