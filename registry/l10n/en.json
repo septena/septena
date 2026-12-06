@@ -2705,6 +2705,12 @@
       "surfaces.deviceSignIn.copy.start.label"
     ]
   },
+  "Get help": {
+    "text": "Get help",
+    "paths": [
+      "surfaces.support.copy.getHelp.label"
+    ]
+  },
   "Get started with Septena": {
     "text": "Get started with Septena",
     "paths": [

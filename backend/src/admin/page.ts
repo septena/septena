@@ -12,6 +12,7 @@ import type { MacRelease } from "./releases.js";
 import { BETA_CHECKLIST, DESIGN_TOKENS, PLAN_LIMITS, SETTINGS_REGISTRY } from "../generated/registries.js";
 import { BETA_ANSWERS, shownName, type BetaAnswer, type BetaCode, type BetaStory } from "../store/betaInvites.js";
 import type { BetaTesterStats } from "../store/AccountStore.js";
+import { issueUrl } from "../support/fixNotice.js";
 import { QUEUE_STATUSES, type QueueItem, type QueueStatus } from "../support/store.js";
 import { FAVICON_LINK } from "../generated/brand.js";
 import { FUNNEL_STEPS, NO_REF, funnelByRef, type FunnelCount, type FunnelStep } from "../store/funnel.js";
@@ -758,8 +759,11 @@ function feedbackPage(v: AdminView): string {
   <p style="white-space:pre-wrap">${esc(m.text)}</p>
   ${m.screenshot ? `<a href="/admin/feedback/${esc(m.id)}/screenshot"><img src="/admin/feedback/${esc(m.id)}/screenshot" alt="Screenshot" style="max-width:240px;max-height:240px;border-radius:8px;border:1px solid var(--line)"></a>` : ""}
   ${meta ? `<p class="dim" style="font-size:12px">${meta}</p>` : ""}
+  ${m.requestId ? `<p class="dim" style="font-size:12px">Request id <code>${esc(m.requestId)}</code></p>` : ""}
+  ${m.issue ? `<p><a href="${esc(issueUrl(m.issue))}">${esc(m.issue)}</a></p>` : ""}
+  ${m.fixDraft ? `<details open><summary><b>Fix notice draft</b> <span class="dim">(you send it from Starlings)</span></summary><pre style="white-space:pre-wrap;font-size:12px">${esc(m.fixDraft)}</pre></details>` : ""}
   ${appLog ? `<details><summary class="dim">App log</summary><pre style="white-space:pre-wrap;font-size:11px">${esc(appLog)}</pre></details>` : ""}
-  <form method="post" action="/admin/feedback/${esc(m.id)}"><label>Status<select name="status">${opts}</select></label><button>Save</button></form></div>`;
+  <form method="post" action="/admin/feedback/${esc(m.id)}"><label>Status<select name="status">${opts}</select></label> <label>Issue<input name="issue" value="${esc(m.issue ?? "")}" placeholder="septena/septena#123"></label><button>Save</button></form></div>`;
   });
   return card("Feedback", `<p>${filters}</p>${rows.join("") || `<p class="dim">Nothing here.</p>`}`,
     "Every message from Contact Support, the beta feedback button and TestFlight, newest first. Replies are written in Starlings.");

@@ -1136,6 +1136,10 @@
         "label": "Open Help"
       },
       {
+        "id": "getHelp",
+        "label": "Get help"
+      },
+      {
         "id": "messageLabel",
         "label": "Message"
       },
