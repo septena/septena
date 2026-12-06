@@ -417,6 +417,14 @@ internal object DesktopAwtActions {
         desktop.browse(URI(url))
         true
     }.getOrDefault(false)
+
+    fun openFile(path: Path): Boolean = runCatching {
+        if (!Desktop.isDesktopSupported()) return false
+        val desktop = Desktop.getDesktop()
+        if (!desktop.isSupported(Desktop.Action.OPEN)) return false
+        desktop.open(path.toFile())
+        true
+    }.getOrDefault(false)
 }
 
 /**

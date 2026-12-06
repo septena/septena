@@ -43,6 +43,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.septena.core.DateBoardRowKinds
 import app.septena.core.JsonValue
+import app.septena.core.ProjectShare
 import app.septena.core.RecurrenceRule
 import app.septena.core.RecurrenceRules
 import app.septena.core.RegistryCatalog
@@ -68,6 +69,7 @@ import app.septena.core.generated.RegistryTaskDetail
 import app.septena.core.longValue
 import app.septena.core.stringValue
 import app.septena.sharedcore.RescheduleMode
+import java.nio.file.Path
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -102,6 +104,15 @@ internal data class DesktopTaskExtras(
     val onOpenTask: ((String) -> Unit)? = null,
     val onCopyText: ((String) -> Unit)? = null,
     val loadHistory: (suspend (String) -> DesktopHistoryLoadResult)? = null,
+    val projectShare: ProjectShare? = null,
+    val onAssignMember: ((String?) -> Unit)? = null,
+    val attachments: List<DesktopAttachmentItem> = emptyList(),
+    val fileSyncInPlan: Boolean? = null,
+    val onAttachFile: (suspend (Path) -> Unit)? = null,
+    val onOpenAttachment: (suspend (DesktopAttachmentItem) -> Boolean)? = null,
+    val onDownloadAttachment: (suspend (DesktopAttachmentItem, Path) -> Unit)? = null,
+    val onRemoveAttachment: (suspend (DesktopAttachmentItem) -> Unit)? = null,
+    val onOpenPlanUpsell: ((String) -> Unit)? = null,
 )
 
 /** The block kinds the desktop editor has a renderer for. The registry decides their order (#952). */
@@ -110,6 +121,7 @@ internal val DESKTOP_TASK_PAGE_KINDS: Set<String> = setOf(
     TaskPageBlockKinds.NOTES,
     TaskPageBlockKinds.ATTRIBUTES,
     TaskPageBlockKinds.CHECKLIST,
+    TaskPageBlockKinds.ATTACHMENTS,
     TaskPageBlockKinds.REFERENCES,
     TaskPageBlockKinds.CONVERSATION,
     TaskPageBlockKinds.PROVENANCE,
@@ -143,6 +155,7 @@ private enum class TaskEditorPanel {
     Repeat,
     Tags,
     Waiting,
+    Assign,
     Reschedule,
     Conversation,
     History,
@@ -226,11 +239,24 @@ internal fun DesktopTaskEditor(
                                 label = { Text(copy.field(RegistryTaskDetail.Fields.TITLE)) },
                                 modifier = Modifier.fillMaxWidth(),
                             )
-                            if (isEditableTask && (waitingSummary != null || extras.onSetWaiting != null)) {
+                            if (isEditableTask && (waitingSummary != null || extras.onSetWaiting != null || (extras.projectShare != null && extras.onAssignMember != null))) {
                                 FlowRow(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     verticalArrangement = Arrangement.Center,
                                 ) {
+                                    if (extras.projectShare != null && extras.onAssignMember != null) {
+                                        val assignedTo = task.fields[Task.ASSIGNED_TO].stringValue()
+                                        val assignText = if (assignedTo.isNullOrBlank()) {
+                                            DesktopProjectSharing.assignActionTitle(languageTag)
+                                        } else {
+                                            "${DesktopProjectSharing.assignActionTitle(languageTag)}: ${
+                                                DesktopProjectSharing.assigneeLabel(extras.projectShare, assignedTo, languageTag)
+                                            }"
+                                        }
+                                        OutlinedButton(enabled = !busy, onClick = { panel = TaskEditorPanel.Assign }) {
+                                            Text(assignText)
+                                        }
+                                    }
                                     if (waitingSummary != null) {
                                         Text(
                                             text = waitingSummary,
@@ -324,6 +350,18 @@ internal fun DesktopTaskEditor(
                             onToggle = extras.onToggleChecklistItem,
                             onRename = extras.onRenameChecklistItem,
                             onDelete = extras.onDeleteChecklistItem,
+                        )
+                        TaskPageBlockKinds.ATTACHMENTS -> DesktopTaskAttachmentsSection(
+                            heading = RegistryCatalog.taskPageBlockHeading(block, languageTag).orEmpty(),
+                            items = extras.attachments,
+                            languageTag = languageTag,
+                            enabled = !busy && task.deletedAt == null,
+                            fileSyncInPlan = extras.fileSyncInPlan,
+                            onAttachFile = extras.onAttachFile,
+                            onOpenAttachment = extras.onOpenAttachment,
+                            onDownloadAttachment = extras.onDownloadAttachment,
+                            onRemoveAttachment = extras.onRemoveAttachment,
+                            onOpenPlanUpsell = extras.onOpenPlanUpsell,
                         )
                         TaskPageBlockKinds.REFERENCES -> DesktopTaskReferencesSection(
                             taskId = task.id,
@@ -449,6 +487,24 @@ internal fun DesktopTaskEditor(
                 }
             },
         )
+        TaskEditorPanel.Assign -> {
+            val share = extras.projectShare
+            if (share != null) {
+                DesktopAssignTaskDialog(
+                    share = share,
+                    currentAssigneeId = task.fields[Task.ASSIGNED_TO].stringValue(),
+                    languageTag = languageTag,
+                    busy = busy,
+                    onDismiss = back,
+                    onPick = { memberId ->
+                        extras.onAssignMember?.invoke(memberId)
+                        back()
+                    },
+                )
+            } else {
+                back()
+            }
+        }
         TaskEditorPanel.Conversation -> DesktopConversationDialog(
             conversation, now, languageTag, !busy, task.status == TaskStatus.OPEN, error, back,
         ) { edit, done -> onEdit(DesktopTaskEdit.Conversation(edit), done) }

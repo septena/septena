@@ -344,6 +344,8 @@ internal fun DesktopSettingsDialog(
     onSaveExportFile: (suspend (suggestedName: String, content: String) -> Boolean)? = null,
     onPickImportJson: (suspend () -> String?)? = null,
     onOpenKeyboardShortcuts: (() -> Unit)? = null,
+    planModel: DesktopPlanModel? = null,
+    onOpenPlanSheet: ((upsellId: String?, initialTier: DesktopPlanTier?) -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val dialogTitle = remember(languageTag) {
@@ -393,6 +395,8 @@ internal fun DesktopSettingsDialog(
     }
 
     var showShortcutsDialog by remember { mutableStateOf(false) }
+    var planSheetRequest by remember { mutableStateOf<Pair<String?, DesktopPlanTier?>?>(null) }
+    val resolvedPlanModel = remember(planModel, accessClient) { planModel ?: accessClient?.let(::DesktopPlanModel) }
     val resolvedSupportKey = remember(supportKey) { supportKey ?: generateDesktopSupportKey() }
 
     val resolvedExport: (suspend (DesktopTransferFormat, Instant) -> String?)? = remember(exportData, taskStore, exportBackup, appVersion) {
@@ -467,6 +471,26 @@ internal fun DesktopSettingsDialog(
                                 }
                             }
                         }
+                    }
+                }
+
+                if (resolvedPlanModel != null) {
+                    HorizontalDivider()
+                    SettingsSection(desktopSettingsPageTitle("plus", plansText(languageTag, "name"), languageTag)) {
+                        DesktopPlanSettingsSection(
+                            model = resolvedPlanModel,
+                            languageTag = languageTag,
+                            syncState = syncState,
+                            onSyncThisDevice = onSyncThisDevice,
+                            onOpenSheet = { upsellId, initialTier ->
+                                if (onOpenPlanSheet != null) {
+                                    onOpenPlanSheet(upsellId, initialTier)
+                                } else {
+                                    planSheetRequest = upsellId to initialTier
+                                }
+                            },
+                            onOpenUrl = onOpenUrl,
+                        )
                     }
                 }
 
@@ -735,6 +759,17 @@ internal fun DesktopSettingsDialog(
         DesktopShortcutsDialog(
             languageTag = languageTag,
             onDismiss = { showShortcutsDialog = false },
+        )
+    }
+    planSheetRequest?.let { (upsellId, initialTier) ->
+        DesktopPlanSheet(
+            model = resolvedPlanModel,
+            upsellId = upsellId,
+            initialTier = initialTier,
+            languageTag = languageTag,
+            onOpenUrl = onOpenUrl,
+            onSyncThisDevice = onSyncThisDevice,
+            onDismiss = { planSheetRequest = null },
         )
     }
 }
