@@ -95,6 +95,7 @@ area_lint() {
   step "english-copy" "python3 scripts/lint-english-copy.py --strict" "python3 scripts/lint-english-copy.py --strict"
   step "registry-tests" "node --test scripts/registries/*.test.mjs" "node --test scripts/registries/*.test.mjs"
   step "changelog-format" "node vendor/factory/changelog.mjs --check" "node vendor/factory/changelog.mjs --check"
+  step "feature-map" "node vendor/factory/features.mjs --check" "node vendor/factory/features.mjs --check"
   area_docs
 }
 

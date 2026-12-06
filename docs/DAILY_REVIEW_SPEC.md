@@ -157,7 +157,7 @@ All keys go in `registry/settings.json`, and into `SETTING_VALUES`
   iOS shortcut trap). Mac: a modifier shortcut only.
 - `registry/rules.json`: no new rule. The review time is a setting.
 - `registry/capabilities.json`: `review.daily`, with status per platform, then
-  the generator for `docs/FEATURE_MAP.md`.
+  the generator for `features.json`.
 
 ## 9. Agents (MCP)
 
