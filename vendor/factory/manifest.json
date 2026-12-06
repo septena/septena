@@ -1,10 +1,10 @@
 {
   "source": "https://github.com/michellzappa/factory",
-  "commit": "46e269a",
+  "commit": "127bb97",
   "files": {
     "changelog.mjs": "0c47697619408dbd6c59cac8d97a8b0eed076eb1593a5706cb5034511d5d96ce",
     "features.mjs": "71d6dc87a6123a52842c68ba1102ab2dc480223a57fa262542e474831be2a688",
-    "version.mjs": "4a63e0d6c8100dba23a758884d35320cf8bc5b380f809d0609c58b3a73ede16a"
+    "version.mjs": "2d7df9a0dcae1ed94d8f5580ebabc7d919c217a2a6397cb25e83b7681a9768ff"
   },
   "lib": {
     "dir": "backend/src/vendor/factory",
