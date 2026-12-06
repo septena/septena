@@ -79,6 +79,11 @@ export interface DateBoardProps {
    * docs/TASK_DISCLOSURE_SPEC.md). Each is one row in the refine group.
    */
   folded?: readonly FoldedBoardRow[];
+  /**
+   * When only, from a list command: every task is already in Today, so Today
+   * is no move. The strip starts at tomorrow (docs/TASK_ROW_MENU_SPEC.md).
+   */
+  startsTomorrow?: boolean;
 }
 
 /** One folded attribute's row: its registry icon, label and value. Activating it hands over to its own control. */
@@ -111,7 +116,8 @@ interface DateBoardPopoverProps extends DateBoardProps {
  */
 export function DateBoardPopover(props: DateBoardPopoverProps) {
   const { attribute, value, today, lang, anchor, onPick, onClear, onRepeat, onTimeSlotChange, onClose } = props;
-  const days = useMemo(() => stripDays(today), [today]);
+  const startsTomorrow = Boolean(props.startsTomorrow);
+  const days = useMemo(() => stripDays(today, startsTomorrow), [today, startsTomorrow]);
   const beyondStrip = value !== null && !days.includes(value);
   const [timeOpen, setTimeOpen] = useState(Boolean(props.startTime));
   const [calendarDay, setCalendarDay] = useState<string | null>(null);
@@ -293,7 +299,7 @@ export function DateBoardPopover(props: DateBoardPopoverProps) {
                     isCurrent ? "text-[var(--accent)]" : "text-[var(--text-secondary)]"
                   }`}
                 >
-                  {i === 0 ? todayLabel(lang) : formatWeekday(day, lang)}
+                  {day === today ? todayLabel(lang) : formatWeekday(day, lang)}
                 </span>
                 <span
                   className={`text-base tabular-nums ${

@@ -7136,6 +7136,12 @@ export function SeptenaApp() {
           }
           today={todayYMD}
           lang={lang}
+          // Tasks that are all in Today already: Today is no move, so the
+          // strip starts at tomorrow (docs/TASK_ROW_MENU_SPEC.md).
+          startsTomorrow={
+            datePicker.attribute === "when" &&
+            datePicker.taskIds.every((id) => evaluatedById.get(id)?.membership.isOnToday === true)
+          }
           startTime={pickerTask.startTime}
           durationMinutes={pickerTask.durationMinutes}
           repeatTitle={repeatTitle(pickerTask, lang)}

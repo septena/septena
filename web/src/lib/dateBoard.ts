@@ -118,8 +118,13 @@ export function addMonths(month: string, count: number): string {
   return toDay(new Date(Date.UTC(y, m - 1 + count, 1)));
 }
 
-export function stripDays(today: string): string[] {
-  return Array.from({ length: STRIP_DAYS }, (_, i) => addDays(today, i));
+/**
+ * The strip's seven days: today first, or tomorrow first when the tasks are
+ * already in Today and Today is no move (docs/TASK_ROW_MENU_SPEC.md).
+ */
+export function stripDays(today: string, startsTomorrow = false): string[] {
+  const first = startsTomorrow ? 1 : 0;
+  return Array.from({ length: STRIP_DAYS }, (_, i) => addDays(today, first + i));
 }
 
 export function isWeekend(day: string): boolean {

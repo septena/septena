@@ -52,6 +52,9 @@ struct TaskListModalPresenter: ViewModifier {
             title: bulk ? "When (\(sheet.taskIds.count) tasks)" : "When",
             attribute: .when,
             initialDate: nil,
+            // Tasks that are all in Today already: Today is no move, so the
+            // strip starts at tomorrow (docs/TASK_ROW_MENU_SPEC.md).
+            startsTomorrow: sheet.taskIds.allSatisfy { currentTask($0)?.isOnToday == true },
             initialStartTime: bulk ? nil : first?.startTime,
             initialDurationMinutes: bulk ? nil : first?.durationMinutes,
             onTimeSlotChange: slot.map { apply in { start, minutes in apply(sheet.taskIds, start, minutes) } },

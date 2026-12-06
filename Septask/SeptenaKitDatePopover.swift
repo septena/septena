@@ -63,6 +63,7 @@ enum SeptenaKitDatePopover {
   /// popover closes itself. Chrome, material and radius come from
   /// `KitPopover` — this type owns the board, not the glass.
   static func present(kind: Kind, initial: Date?,
+                      startsTomorrow: Bool = false,
                       initialStartTime: String? = nil,
                       initialDurationMinutes: Int? = nil,
                       relativeTo rect: NSRect,
@@ -89,6 +90,7 @@ enum SeptenaKitDatePopover {
       }
     } : []
     let board = KitDateBoard(kind: kind, initial: initial,
+                             startsTomorrow: startsTomorrow,
                              initialStartTime: initialStartTime,
                              initialDurationMinutes: initialDurationMinutes,
                              onTimeSlotChange: onTimeSlotChange,
@@ -1495,15 +1497,19 @@ private final class KitDateBoard: NSView {
   private static let daySpacing: CGFloat = 6
   /// TODAY through six days out — the same window as SwiftUI's `WeekStrip`
   /// (`.upcoming` = offsets 0...6), so the two surfaces offer the same days.
-  private static let dayOffsets = Array(0...6)
+  /// When every task is already in Today, Today is no move: the strip starts
+  /// at tomorrow and shows the next seven days (mz, 2026-12-06).
+  private let dayOffsets: [Int]
+  private static let dayCount = 7
   /// The strip sets the popover's width, and the calendar page matches it, so
   /// the popover doesn't resize when the pages swap.
   private static var boardWidth: CGFloat {
-    CGFloat(dayOffsets.count) * dayWidth
-      + CGFloat(dayOffsets.count - 1) * daySpacing
+    CGFloat(dayCount) * dayWidth
+      + CGFloat(dayCount - 1) * daySpacing
   }
 
   init(kind: SeptenaKitDatePopover.Kind, initial: Date?,
+       startsTomorrow: Bool = false,
        initialStartTime: String? = nil,
        initialDurationMinutes: Int? = nil,
        onTimeSlotChange: ((String?, Int?) -> Void)? = nil,
@@ -1512,6 +1518,8 @@ private final class KitDateBoard: NSView {
        folded: [SeptenaKitDatePopover.FoldedRow] = [],
        onPick: @escaping (Date?, Bool) -> Void, onCancel: @escaping () -> Void) {
     self.kind = kind
+    let first = startsTomorrow ? 1 : 0
+    self.dayOffsets = Array(first..<(first + Self.dayCount))
     self.folded = folded
     self.repeatTitle = repeatTitle
     self.onRepeat = onRepeat
@@ -1559,7 +1567,7 @@ private final class KitDateBoard: NSView {
     strip.orientation = .horizontal
     strip.spacing = Self.daySpacing
     strip.distribution = .fillEqually
-    for offset in Self.dayOffsets {
+    for offset in dayOffsets {
       let date = KitDayFormat.day(offset: offset) ?? today
       let cell = KitDateCell(radius: 10, height: Self.dayHeight) { [weak self] in
         self?.pick(date)
@@ -1577,7 +1585,7 @@ private final class KitDateBoard: NSView {
     // A current value past the strip is named on the calendar row, so the
     // popover always shows what the task has now.
     let beyondStrip = initial.map { value in
-      !Self.dayOffsets.contains { offset in
+      !dayOffsets.contains { offset in
         KitDayFormat.day(offset: offset).map {
           Calendar.current.isDate($0, inSameDayAs: value)
         } ?? false
@@ -1769,7 +1777,7 @@ private final class KitDateBoard: NSView {
     // The first arrow key starts on the cell that already holds the task's
     // value, so the arrows walk from where the user is rather than from the
     // top. With no value, that is today — the first cell.
-    if let initial, let index = Self.dayOffsets.firstIndex(where: { offset in
+    if let initial, let index = dayOffsets.firstIndex(where: { offset in
       guard let date = KitDayFormat.day(offset: offset) else { return false }
       return Calendar.current.isDate(date, inSameDayAs: initial)
     }) {
@@ -1884,8 +1892,8 @@ private final class KitDateBoard: NSView {
   /// The date the focused strip cell stands for, so the calendar opens where
   /// the user already was rather than on today.
   private func currentFocusDate() -> Date? {
-    guard let focusIndex, Self.dayOffsets.indices.contains(focusIndex) else { return nil }
-    return KitDayFormat.day(offset: Self.dayOffsets[focusIndex])
+    guard let focusIndex, dayOffsets.indices.contains(focusIndex) else { return nil }
+    return KitDayFormat.day(offset: dayOffsets[focusIndex])
   }
 
   /// Scheduling a task to today IS the today flag for `.when`, so the strip's
