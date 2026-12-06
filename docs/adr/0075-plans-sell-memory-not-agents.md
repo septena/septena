@@ -1,6 +1,6 @@
 # 0075. Plans sell memory and people, not agents
 
-- Status: accepted (2026-12-02); free device count amended by [ADR 0077](0077-start-without-an-account.md) (1 to 2)
+- Status: accepted (2026-12-02); free device count amended by [ADR 0077](0077-start-without-an-account.md) (1 to 2); Plus price amended by [ADR 0086](0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) (2026-12-06)
 - Date: 2026-12-02
 - Deciders: mz
 - Supersedes: the agent rows, the Logbook rule and the trial plan of
@@ -36,7 +36,7 @@ people.**
 | Memory | 30 days | 1 year | Everything |
 | People you share with | Join only | 1 | 10 |
 | Synced files | On the device | 10 GB | 50 GB |
-| Price | €0 | €70 a year, €7 a month | €140 a year, €14 a month |
+| Price | €0 | €35 a year, €7 a month | €140 a year, €14 a month |
 
 ### Memory
 

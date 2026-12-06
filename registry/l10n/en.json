@@ -5610,6 +5610,12 @@
       "settings.copy.claude_connector.setupPrompt.label"
     ]
   },
+  "Seven months free. You save €49 against paying monthly.": {
+    "text": "Seven months free. You save €49 against paying monthly.",
+    "paths": [
+      "plans.prices.annual.detail"
+    ]
+  },
   "Share Project": {
     "text": "Share Project",
     "paths": [
@@ -6948,12 +6954,6 @@
       "settings.keys.tasksTitleLines.options.1.title"
     ]
   },
-  "Two months free. You save €14 against paying monthly.": {
-    "text": "Two months free. You save €14 against paying monthly.",
-    "paths": [
-      "plans.prices.annual.detail"
-    ]
-  },
   "Two months free. You save €28 against paying monthly.": {
     "text": "Two months free. You save €28 against paying monthly.",
     "paths": [
@@ -8186,6 +8186,12 @@
       "plans.cards.free.priceLabel"
     ]
   },
+  "€105 once": {
+    "text": "€105 once",
+    "paths": [
+      "plans.pass.label"
+    ]
+  },
   "€14 a month": {
     "text": "€14 a month",
     "paths": [
@@ -8205,34 +8211,28 @@
       "plans.levels.pro.detail"
     ]
   },
-  "€210 once": {
-    "text": "€210 once",
-    "paths": [
-      "plans.pass.label"
-    ]
-  },
-  "€30 a year for 7 years. Pay for 3 years, get 7.": {
-    "text": "€30 a year for 7 years. Pay for 3 years, get 7.",
+  "€15 a year for 7 years. Pay for 3 years, get 7.": {
+    "text": "€15 a year for 7 years. Pay for 3 years, get 7.",
     "paths": [
       "plans.pass.rateDetail"
+    ]
+  },
+  "€35 a year": {
+    "text": "€35 a year",
+    "paths": [
+      "plans.prices.annual.label"
+    ]
+  },
+  "€35 a year or €7 a month": {
+    "text": "€35 a year or €7 a month",
+    "paths": [
+      "plans.levels.plus.detail"
     ]
   },
   "€7 a month": {
     "text": "€7 a month",
     "paths": [
       "plans.prices.monthly.label"
-    ]
-  },
-  "€70 a year": {
-    "text": "€70 a year",
-    "paths": [
-      "plans.prices.annual.label"
-    ]
-  },
-  "€70 a year or €7 a month": {
-    "text": "€70 a year or €7 a month",
-    "paths": [
-      "plans.levels.plus.detail"
     ]
   }
 }

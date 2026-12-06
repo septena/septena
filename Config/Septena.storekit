@@ -6,7 +6,7 @@
   "identifier" : "SeptenaPlus",
   "nonRenewingSubscriptions" : [
     {
-      "displayPrice" : "209.99",
+      "displayPrice" : "104.99",
       "familyShareable" : false,
       "internalID" : "30006",
       "localizations" : [
@@ -80,7 +80,7 @@
         {
           "adHocOffers" : [],
           "codeOffers" : [],
-          "displayPrice" : "70.00",
+          "displayPrice" : "35.00",
           "familyShareable" : false,
           "groupNumber" : 2,
           "internalID" : "30002",
