@@ -6,6 +6,8 @@ import app.septena.core.JsonValue
 import app.septena.core.ProjectShare
 import app.septena.core.RegistryCatalog
 import app.septena.core.RegistryEntityMutator
+import app.septena.core.SyncChange
+import app.septena.core.SyncPullPage
 import app.septena.core.SyncRecord
 import app.septena.core.TaskMutator
 import app.septena.core.UuidTaskIdGenerator
@@ -287,14 +289,31 @@ class DesktopPlansAndSharingTest {
             ),
         )
 
-        val project = entities.create(
+        val createdProject = entities.create(
             RegistryEntityNames.PROJECT,
             mapOf(
                 RegistryEntityFields.Project.TITLE to JsonValue.StringValue("Shared Launch"),
                 RegistryEntityFields.Project.STATUS to JsonValue.StringValue(RegistryEntityEnums.ProjectStatus.ACTIVE),
-                RegistryEntityFields.Project.SHARE to shareField,
             ),
         )
+        store.applyPullPage(
+            SyncPullPage(
+                changes = listOf(
+                    SyncChange(
+                        RegistryEntityNames.PROJECT,
+                        createdProject.fields + mapOf(
+                            "id" to JsonValue.StringValue(createdProject.id),
+                            "rev" to JsonValue.IntegerValue(1L),
+                            RegistryEntityFields.Project.SHARE to shareField,
+                        ),
+                    ),
+                ),
+                nextSince = 1L,
+                hasMore = false,
+            ),
+            clock.now(),
+        )
+        val project = checkNotNull(store.record(RegistryEntityNames.PROJECT, createdProject.id))
         val selfTask = tasks.create(title = "My task", project = project.id)
         val bobTask = tasks.create(title = "Bob task", project = project.id)
 
