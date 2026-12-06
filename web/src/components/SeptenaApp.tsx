@@ -245,10 +245,8 @@ function sumRows(groups: Array<{ items: unknown[] }>): number {
 }
 
 const NOTICES = SURFACES_CATALOG.notices.items;
-/** The first run's "Your other devices" step, when it shows on the web (registry `firstRun`, ADR 0076). */
-const WEB_DEVICES_STEP = (FIRST_RUN.steps as ReadonlyArray<{ kind: string; platforms?: readonly string[] }>).find(
-  (s) => s.kind === "devices" && (!s.platforms || s.platforms.includes("web")),
-);
+/** The first run's "Your other devices" step (registry `firstRun`, ADR 0076). */
+const WEB_DEVICES_STEP = (FIRST_RUN.steps as ReadonlyArray<{ kind: string }>).find((s) => s.kind === "devices");
 /** Task fields whose change can take a row out of the Inbox (file, schedule, close). */
 const INBOX_FILING_FIELDS = ["area", "project", "scheduled", "today", "status", "deletedAt"] as const;
 
@@ -7362,9 +7360,8 @@ export function SeptenaApp() {
         loadAccess={loadAccess}
         onFinish={() => {
           // A new account goes from the beta screen to the agent step (its Continue is `next` in the
-          // registry), then to "Your other devices" before Today (ADR 0076, ADR 0078). Only the web
-          // renders that step so far (#1238): the registry's connectAgent buttons still say finish for
-          // the platforms that end the first run there.
+          // registry), then to "Your other devices" before Today (ADR 0076, ADR 0078). Every platform
+          // renders that step (#1238); the registry's connectAgent buttons say `next`.
           if (firstRunStep === "beta") {
             setFirstRunStep("connectAgent");
             return Promise.resolve();

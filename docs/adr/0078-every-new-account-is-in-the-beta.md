@@ -102,8 +102,8 @@ step for weekly loop closers, so it comes back:
    order. An account the server does not enroll keeps its flow: the agent
    step, then other devices, then Today with the starter project. `next`
    never lands a new account on "Welcome back": with no step left, the first
-   run ends. The other-devices step shows where the platform renders it
-   (#1238).
+   run ends. Every platform renders the other-devices step (#1238); the
+   `connectAgent` buttons are `next`.
 9. **The checklist does not tick itself.** The "Connect your agent" and
    "Use a second device" tasks stay open after the first run. Copying the
    connector address does not prove a connection, and the open beta has no
