@@ -87,4 +87,56 @@ class DesktopShortcutsTest {
             },
         )
     }
+
+    @Test fun newTextSizeShortcutsAndActionsResolveCleanly() {
+        assertEquals(
+            DesktopShortcut.Action(DesktopShortcutAction.TextSizeIncrease),
+            desktopShortcutFor(Key.Equals),
+        )
+        assertEquals(
+            DesktopShortcut.Action(DesktopShortcutAction.TextSizeIncrease),
+            desktopShortcutFor(Key.Equals, isShiftPressed = true),
+        )
+        assertEquals(
+            DesktopShortcut.Action(DesktopShortcutAction.TextSizeIncrease),
+            desktopShortcutFor(Key.Plus),
+        )
+        assertEquals(
+            DesktopShortcut.Action(DesktopShortcutAction.TextSizeIncrease),
+            desktopShortcutFor(Key.NumPadAdd),
+        )
+        assertEquals(
+            DesktopShortcut.Action(DesktopShortcutAction.TextSizeDecrease),
+            desktopShortcutFor(Key.Minus),
+        )
+        assertEquals(
+            DesktopShortcut.Action(DesktopShortcutAction.TextSizeDecrease),
+            desktopShortcutFor(Key.NumPadSubtract),
+        )
+        assertEquals(
+            DesktopShortcut.Action(DesktopShortcutAction.TextSizeReset),
+            desktopShortcutFor(Key.Zero),
+        )
+        assertEquals(
+            DesktopShortcut.Action(DesktopShortcutAction.TextSizeReset),
+            desktopShortcutFor(Key.NumPad0),
+        )
+        assertEquals(
+            DesktopShortcut.Action(DesktopShortcutAction.KeyboardShortcuts),
+            desktopShortcutFor(Key.Slash),
+        )
+        assertEquals(
+            DesktopShortcut.Action(DesktopShortcutAction.KeyboardShortcuts),
+            desktopShortcutFor(Key.Slash, isShiftPressed = true),
+        )
+        assertEquals(
+            DesktopShortcut.Action(DesktopShortcutAction.ToggleSidebarCounts),
+            desktopShortcutFor(Key.B, isShiftPressed = true),
+        )
+        assertNull(desktopShortcutFor(Key.B, isShiftPressed = false))
+        assertEquals(
+            DesktopShortcut.Action(DesktopShortcutAction.StartDo),
+            desktopShortcutFor(Key.J),
+        )
+    }
 }

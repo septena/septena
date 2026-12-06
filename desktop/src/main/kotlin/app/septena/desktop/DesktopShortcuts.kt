@@ -16,6 +16,12 @@ internal enum class DesktopShortcutAction {
     NewTask,
     Undo,
     Settings,
+    TextSizeIncrease,
+    TextSizeDecrease,
+    TextSizeReset,
+    KeyboardShortcuts,
+    ToggleSidebarCounts,
+    StartDo,
 }
 
 /** Resolved desktop keyboard shortcut: an app action or a smart-list index (0..8). */
@@ -68,11 +74,23 @@ internal fun desktopShortcutFor(
 ): DesktopShortcut? {
     if (type != KeyEventType.KeyDown || !isCtrlPressed || isAltPressed || isMetaPressed) return null
     if (isQuickFind) return DesktopShortcut.Action(DesktopShortcutAction.QuickFind)
-    if (isShiftPressed) return null
+    if (isShiftPressed) {
+        return when (key) {
+            Key.Equals, Key.Plus, Key.NumPadAdd -> DesktopShortcut.Action(DesktopShortcutAction.TextSizeIncrease)
+            Key.Slash -> DesktopShortcut.Action(DesktopShortcutAction.KeyboardShortcuts)
+            Key.B -> DesktopShortcut.Action(DesktopShortcutAction.ToggleSidebarCounts)
+            else -> null
+        }
+    }
     return when (key) {
         Key.N -> DesktopShortcut.Action(DesktopShortcutAction.NewTask)
         Key.Z -> DesktopShortcut.Action(DesktopShortcutAction.Undo)
         Key.Comma -> DesktopShortcut.Action(DesktopShortcutAction.Settings)
+        Key.Equals, Key.Plus, Key.NumPadAdd -> DesktopShortcut.Action(DesktopShortcutAction.TextSizeIncrease)
+        Key.Minus, Key.NumPadSubtract -> DesktopShortcut.Action(DesktopShortcutAction.TextSizeDecrease)
+        Key.Zero, Key.NumPad0 -> DesktopShortcut.Action(DesktopShortcutAction.TextSizeReset)
+        Key.Slash -> DesktopShortcut.Action(DesktopShortcutAction.KeyboardShortcuts)
+        Key.J -> DesktopShortcut.Action(DesktopShortcutAction.StartDo)
         else -> destinationIndexByKey[key]?.let(DesktopShortcut::SelectDestinationIndex)
     }
 }
