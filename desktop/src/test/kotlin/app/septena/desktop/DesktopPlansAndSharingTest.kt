@@ -323,6 +323,26 @@ class DesktopPlansAndSharingTest {
         val updatedBob = DesktopProjectSharing.assignTask(tasks, bobTask.id, "m_bob")!!
         assertEquals("m_bob", updatedBob.fields[RegistryEntityFields.Task.ASSIGNED_TO].stringValue())
 
+        val pulledBobTask = tasks.create(title = "Bob self-assigned task", project = project.id)
+        store.applyPullPage(
+            SyncPullPage(
+                changes = listOf(
+                    SyncChange(
+                        RegistryEntityNames.TASK,
+                        pulledBobTask.fields + mapOf(
+                            "id" to JsonValue.StringValue(pulledBobTask.id),
+                            "rev" to JsonValue.IntegerValue(2L),
+                            RegistryEntityFields.Task.ASSIGNED_TO to JsonValue.StringValue("m_bob"),
+                            RegistryEntityFields.Task.ASSIGNED_BY to JsonValue.StringValue("m_bob"),
+                        ),
+                    ),
+                ),
+                nextSince = 2L,
+                hasMore = false,
+            ),
+            clock.now(),
+        )
+
         val lists = desktopTaskLists(
             records = store.activeTasks(),
             places = desktopPlaces(emptyList(), listOf(project), store.activeTasks()),
@@ -339,10 +359,18 @@ class DesktopPlansAndSharingTest {
         val projectRows = lists.rows(DesktopLocation.Project(project.id))
         val selfProjectRow = projectRows.single { it.id == selfTask.id }
         val bobProjectRow = projectRows.single { it.id == bobTask.id }
+        val pulledBobRow = projectRows.single { it.id == pulledBobTask.id }
         assertTrue(selfProjectRow.canAssign)
         assertTrue(bobProjectRow.canAssign)
+        assertTrue(pulledBobRow.canAssign)
         assertEquals("You", selfProjectRow.assigneeName)
-        assertEquals("Bob", bobProjectRow.assigneeName)
+        // Assigning to Bob from the current user promotes the pill to "Waiting on Bob" (TaskRowMetadata.waitingCoversAssignee).
+        assertTrue(bobProjectRow.isWaiting)
+        assertEquals("Waiting on Bob", bobProjectRow.waitingText)
+        assertNull(bobProjectRow.assigneeName)
+        // A task assigned to Bob by someone else shows Bob's assignee pill without Waiting.
+        assertFalse(pulledBobRow.isWaiting)
+        assertEquals("Bob", pulledBobRow.assigneeName)
 
         // Outside the project (Anytime): self-assigned task hides own assignee pill; Bob's task is excluded from personal Anytime.
         val anytimeRows = lists.rows(RegistryDestinationIds.ANYTIME)
