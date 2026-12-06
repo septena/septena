@@ -5945,6 +5945,12 @@
       "settings.copy.access_devices.signOutTitle.label"
     ]
   },
+  "Sign-in didn't finish. Try again, or sign in another way.": {
+    "text": "Sign-in didn't finish. Try again, or sign in another way.",
+    "paths": [
+      "signIn.errors.signInFailed"
+    ]
+  },
   "Sign-in method added.": {
     "text": "Sign-in method added.",
     "paths": [
@@ -7707,6 +7713,12 @@
     "text": "Your name stays on this device, and syncs when you sign in.",
     "paths": [
       "settings.pages.account.sections.profile.footer"
+    ]
+  },
+  "Your organization has to approve Septena first. Ask your admin, or sign in another way.": {
+    "text": "Your organization has to approve Septena first. Ask your admin, or sign in another way.",
+    "paths": [
+      "signIn.errors.adminConsent"
     ]
   },
   "Your other devices": {

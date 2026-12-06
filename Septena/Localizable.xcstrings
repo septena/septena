@@ -45305,6 +45305,48 @@
         }
       }
     },
+    "Sign-in didn't finish. Try again, or sign in another way." : {
+      "comment" : "Generated from registry signIn.errors.signInFailed. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Die Anmeldung wurde nicht abgeschlossen. Versuche es erneut, oder melde dich anders an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se completó el inicio de sesión. Inténtalo de nuevo, o inicia sesión de otra forma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La connexion n'a pas abouti. Réessayez, ou connectez-vous autrement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'accesso non è andato a buon fine. Riprova, oppure accedi in un altro modo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inloggen is niet gelukt. Probeer het opnieuw, of log op een andere manier in."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O login não foi concluído. Tente de novo, ou entre de outro jeito."
+          }
+        }
+      }
+    },
     "Sign-in method added." : {
       "comment" : "Generated from registry signIn.manage.added. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -56274,6 +56316,48 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Seu nome fica neste dispositivo e sincroniza quando você entra."
+          }
+        }
+      }
+    },
+    "Your organization has to approve Septena first. Ask your admin, or sign in another way." : {
+      "comment" : "Generated from registry signIn.errors.adminConsent. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual",
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deine Organisation muss Septena zuerst freigeben. Frag deine Admin-Person, oder melde dich anders an."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tu organización tiene que aprobar Septena primero. Pídeselo a tu administrador, o inicia sesión de otra forma."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Votre organisation doit d'abord approuver Septena. Demandez à votre administrateur, ou connectez-vous autrement."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La tua organizzazione deve prima approvare Septena. Chiedi al tuo amministratore, oppure accedi in un altro modo."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je organisatie moet Septena eerst goedkeuren. Vraag het je beheerder, of log op een andere manier in."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua organização precisa aprovar o Septena primeiro. Fale com o administrador, ou entre de outro jeito."
           }
         }
       }

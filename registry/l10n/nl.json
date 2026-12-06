@@ -899,6 +899,8 @@
   "{count} changes sent": "{count} wijzigingen verstuurd",
   "Could not save changes.": "Kan de wijzigingen niet opslaan.",
   "Can't reach Septena. Check your connection and try again.": "Septena is niet bereikbaar. Controleer je verbinding en probeer het opnieuw.",
+  "Your organization has to approve Septena first. Ask your admin, or sign in another way.": "Je organisatie moet Septena eerst goedkeuren. Vraag het je beheerder, of log op een andere manier in.",
+  "Sign-in didn't finish. Try again, or sign in another way.": "Inloggen is niet gelukt. Probeer het opnieuw, of log op een andere manier in.",
   "Task is no longer available.": "De taak is niet meer beschikbaar.",
   "Task reminder": "Taakherinnering",
   "Later": "Later",

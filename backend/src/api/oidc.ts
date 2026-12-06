@@ -586,6 +586,20 @@ async function verifyProviderIdToken(
   };
 }
 
+/**
+ * The stable `oidc_error` reason the app reads (#1413). Never the provider's raw text:
+ * - `cancelled`: no error and no code.
+ * - `admin_consent`: the person's organization has to approve Septena first (Microsoft
+ *   `consent_required`, or AADSTS65001 / AADSTS90094 in the description).
+ * - else the provider's error code when it is a plain OAuth code (`access_denied`, ...),
+ *   or `provider_error`.
+ */
+export function oidcFailReason(providerError: string, description: string): string {
+  if (!providerError) return "cancelled";
+  if (providerError === "consent_required" || /AADSTS(65001|90094)\b/.test(description)) return "admin_consent";
+  return /^[a-z_]{1,40}$/.test(providerError) ? providerError : "provider_error";
+}
+
 /// GET & POST /v1/auth/oidc/:provider/callback
 export async function oidcCallback(c: Context<{ Bindings: Env }>): Promise<Response> {
   const provider = parseOidcProvider(c.req.param("provider") ?? "");
@@ -596,15 +610,18 @@ export async function oidcCallback(c: Context<{ Bindings: Env }>): Promise<Respo
   let code = "";
   let state = "";
   let providerError = "";
+  let providerErrorDescription = "";
   if (c.req.method === "POST") {
     const form = await c.req.formData().catch(() => null);
     code = String(form?.get("code") ?? "");
     state = String(form?.get("state") ?? "");
     providerError = String(form?.get("error") ?? "");
+    providerErrorDescription = String(form?.get("error_description") ?? "");
   } else {
     code = c.req.query("code") ?? "";
     state = c.req.query("state") ?? "";
     providerError = c.req.query("error") ?? "";
+    providerErrorDescription = c.req.query("error_description") ?? "";
   }
 
   if (!state) return errorHtml("Sign-in expired", "Start sign-in again from Septena.", 400);
@@ -636,7 +653,7 @@ export async function oidcCallback(c: Context<{ Bindings: Env }>): Promise<Respo
 
   if (providerError || !code) {
     logEvent("oidc_callback", { ok: false, provider, reason: providerError || "missing_code" });
-    return failBack(providerError || "cancelled");
+    return failBack(oidcFailReason(providerError, providerErrorDescription));
   }
 
   let identity: VerifiedOidcIdentity;
