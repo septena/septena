@@ -155,6 +155,7 @@ Legend: ✓ ships, ◐ partial, ○ planned, – no. "no" means the surface job 
 | Feature | iPhone | iPad | Mac | Web | Android | Windows | Linux | Watch | Notes |
 |---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|---|
 | First run: a welcome with Create account and Sign in, for a new account the beta screen, connect your agent and your other devices with the checklist project, Welcome back for an existing one, then Today | ✓ | ✓ | ✓ | ✓ | ✓ | ○ | ○ | – | septena#136, septena#773 |
+| Welcome tour: four cards on how Septena works, with dots, Back and Skip, once on every device (ADR 0087) | ○ | ○ | ○ | ✓ | ○ | ○ | ○ | – | septena#1417, septena#1418, septena#1419 |
 
 ## Account
 
