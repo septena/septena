@@ -17,7 +17,8 @@ interface SignInScreenProps {
   isDark: boolean;
   dayISO: string;
   accountSwitchError?: string | null;
-  onSignedIn: (session: SessionResponse) => void;
+  /** Resolves when the app has taken the session (or rejects when it could not start it). */
+  onSignedIn: (session: SessionResponse) => void | Promise<void>;
   /**
    * "Start without an account" (ADR 0077, the welcome's `startLocal` link). Absent: the link is hidden,
    * as on a device that holds an account's tasks.
@@ -134,7 +135,21 @@ function modeFor(action: string): WelcomeMode | null {
 }
 
 /**
- * The card to open first. A provider redirect lands back here mid sign-in: the account card. A link
+ * The card a provider sign-in started from (Create account or Sign in), kept across the provider's
+ * redirect so the return lands on the same card. Session storage: this tab only.
+ */
+const OIDC_START_CARD_KEY = "septena.oidcStartCard";
+
+/** True when this page load returns from a provider with a code to redeem (not a Settings link). */
+function hasOidcCodeToRedeem(): boolean {
+  if (typeof window === "undefined") return false;
+  const params = new URLSearchParams(window.location.search);
+  return params.get("oidc_link") !== "1" && params.has("oidc_code");
+}
+
+/**
+ * The card to open first. A provider redirect lands back here mid sign-in: the card it started from
+ * (the account card when unknown). A link
  * from septena.app names its card with `?start=create` or `?start=signin`; the parameter is taken off
  * the address once read, so a reload shows the welcome.
  */
@@ -149,7 +164,16 @@ function initialMode(): WelcomeMode {
 
 function readStartMode(): WelcomeMode {
   const params = new URLSearchParams(window.location.search);
-  if (params.has("oidc_code") || params.has("oidc_error")) return "account";
+  if (params.has("oidc_code") || params.has("oidc_error")) {
+    let card: string | null = null;
+    try {
+      card = window.sessionStorage.getItem(OIDC_START_CARD_KEY);
+      window.sessionStorage.removeItem(OIDC_START_CARD_KEY);
+    } catch {
+      // Storage blocked: the account card.
+    }
+    return card === "createAccount" ? "createAccount" : "account";
+  }
   const start = params.get("start");
   if (start === null) return "choose";
   params.delete("start");
@@ -169,7 +193,8 @@ export function SignInScreen({ api, language, isDark, dayISO, accountSwitchError
   // null: the server's method list has not answered yet.
   const [methods, setMethods] = useState<MethodId[] | null>(null);
   const [showDevice, setShowDevice] = useState(false);
-  const [oidcBusy, setOidcBusy] = useState(false);
+  // Busy from the first paint when a provider code waits to be redeemed, so the methods never flash.
+  const [oidcBusy, setOidcBusy] = useState(hasOidcCodeToRedeem);
   const [oidcError, setOidcError] = useState<string | null>(null);
   const [collision, setCollision] = useState<PendingCollisionLink | null>(null);
 
@@ -191,6 +216,12 @@ export function SignInScreen({ api, language, isDark, dayISO, accountSwitchError
       cancelled = true;
     };
   }, [api]);
+
+  // The redeem runs once per page load: a new `onSignedIn` from a parent render must not cancel it.
+  const onSignedInRef = useRef(onSignedIn);
+  useEffect(() => {
+    onSignedInRef.current = onSignedIn;
+  }, [onSignedIn]);
 
   // Redeem `?oidc_code=` (or show `?oidc_error=`) when returning from an OIDC provider.
   useEffect(() => {
@@ -216,20 +247,24 @@ export function SignInScreen({ api, language, isDark, dayISO, accountSwitchError
         const res = await withTimeout(REQUEST_TIMEOUT_MS, (signal) => api.redeemOidcSignIn(code, signal));
         if (cancelled) return;
         if (res.status === "signed_in") {
-          onSignedIn(res.session);
-        } else {
-          setCollision({ email: res.email, provider: res.provider, linkToken: res.linkToken });
+          // Stay busy: the app replaces this screen once the session starts. Still here after
+          // that: the session did not start, so the methods come back.
+          await onSignedInRef.current(res.session);
+          if (!cancelled) setOidcBusy(false);
+          return;
         }
+        setCollision({ email: res.email, provider: res.provider, linkToken: res.linkToken });
+        setOidcBusy(false);
       } catch {
-        if (!cancelled) setOidcError(registryText(SIGN_IN.errors.network, language));
-      } finally {
-        if (!cancelled) setOidcBusy(false);
+        if (cancelled) return;
+        setOidcError(registryText(SIGN_IN.errors.network, language));
+        setOidcBusy(false);
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [api, language, onSignedIn]);
+  }, [api, language]);
 
   // The server said email sign-in is off: hide the form and fall back.
   const dropEmail = useCallback(() => {
@@ -249,6 +284,11 @@ export function SignInScreen({ api, language, isDark, dayISO, accountSwitchError
   const startOidc = (provider: OidcProviderId) => {
     if (typeof window === "undefined") return;
     const returnTo = `${window.location.origin}${window.location.pathname}`;
+    try {
+      window.sessionStorage.setItem(OIDC_START_CARD_KEY, mode === "createAccount" ? "createAccount" : "account");
+    } catch {
+      // Storage blocked: the return opens the account card.
+    }
     window.location.href = api.oidcStartUrl(provider, returnTo);
   };
 
@@ -346,7 +386,7 @@ export function SignInScreen({ api, language, isDark, dayISO, accountSwitchError
               <WelcomeChoice language={language} onChoose={setMode} onStartLocal={onStartLocal} />
             ) : (
               <>
-                {!collision && !deviceActive && (
+                {!oidcBusy && !collision && !deviceActive && (
                   <button
                     type="button"
                     onClick={() => {
@@ -361,9 +401,11 @@ export function SignInScreen({ api, language, isDark, dayISO, accountSwitchError
                   </button>
                 )}
                 <h1 className="text-xl font-semibold tracking-tight text-[var(--text-primary)]">
-                  {registryText(welcomeStep(mode)?.title ?? SIGN_IN.copy.heading, language)}
+                  {oidcBusy
+                    ? registryText(SIGN_IN.copy.signingIn, language)
+                    : registryText(welcomeStep(mode)?.title ?? SIGN_IN.copy.heading, language)}
                 </h1>
-                {welcomeStep(mode)?.body && (
+                {!oidcBusy && welcomeStep(mode)?.body && (
                   <p className="mt-1 text-sm text-[var(--text-secondary)]">
                     {registryText(welcomeStep(mode)?.body ?? "", language)}
                   </p>

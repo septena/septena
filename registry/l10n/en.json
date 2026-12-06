@@ -164,6 +164,12 @@
       "widgets.kinds.todayProgress.description"
     ]
   },
+  "A short checklist of parts to try. Open it from the card at the top of Today, or any time from Settings ▸ Beta.": {
+    "text": "A short checklist of parts to try. Open it from the card at the top of Today, or any time from Settings ▸ Beta.",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.0.detail"
+    ]
+  },
   "A small button on every screen that opens beta feedback.": {
     "text": "A small button on every screen that opens beta feedback.",
     "paths": [
@@ -1352,6 +1358,12 @@
     "text": "Click for a new project. Drag onto an area or a gap for a new area or project.",
     "paths": [
       "surfaces.webMessages.magicPlusHint.label"
+    ]
+  },
+  "Click or tap this task to open it. If one click only selects it, double-click. Septena asks you one question inside. Pick an answer.": {
+    "text": "Click or tap this task to open it. If one click only selects it, double-click. Septena asks you one question inside. Pick an answer.",
+    "paths": [
+      "surfaces.firstRun.starterProject.tasks.0.detail"
     ]
   },
   "Close": {
@@ -2892,6 +2904,12 @@
       "plans.outcomes.nothing_lost.detail"
     ]
   },
+  "I see which parts of the app you used and when, never what you wrote.": {
+    "text": "I see which parts of the app you used and when, never what you wrote.",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.3.detail"
+    ]
+  },
   "I use Septena on another device": {
     "text": "I use Septena on another device",
     "paths": [
@@ -4264,12 +4282,6 @@
       "surfaces.webMessages.openOrEdit.label"
     ]
   },
-  "Open Discuss on this task": {
-    "text": "Open Discuss on this task",
-    "paths": [
-      "surfaces.firstRun.starterProject.tasks.0.title"
-    ]
-  },
   "Open Help": {
     "text": "Open Help",
     "paths": [
@@ -4356,10 +4368,10 @@
       "destinations.destinations.anytime.emptyState.detail"
     ]
   },
-  "Open this task to answer the question Septena asks you.": {
-    "text": "Open this task to answer the question Septena asks you.",
+  "Open this task and answer its question": {
+    "text": "Open this task and answer its question",
     "paths": [
-      "surfaces.firstRun.starterProject.tasks.0.detail"
+      "surfaces.firstRun.starterProject.tasks.0.title"
     ]
   },
   "Open {name}": {
@@ -5413,12 +5425,6 @@
       "signIn.email.sendCode"
     ]
   },
-  "Send feedback": {
-    "text": "Send feedback",
-    "paths": [
-      "surfaces.firstRun.steps.beta.points.0.title"
-    ]
-  },
   "Send {agent} this first message. It sets up your areas, projects and tasks with you.": {
     "text": "Send {agent} this first message. It sets up your areas, projects and tasks with you.",
     "placeholders": [
@@ -5955,6 +5961,12 @@
       "signIn.manage.heading"
     ]
   },
+  "Signing you in": {
+    "text": "Signing you in",
+    "paths": [
+      "signIn.copy.signingIn"
+    ]
+  },
   "Siri & Shortcuts": {
     "text": "Siri & Shortcuts",
     "paths": [
@@ -6401,6 +6413,12 @@
       "plans.promises.core_free.detail"
     ]
   },
+  "Tell me what you think": {
+    "text": "Tell me what you think",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.2.title"
+    ]
+  },
   "Terms of Use": {
     "text": "Terms of Use",
     "paths": [
@@ -6459,7 +6477,7 @@
   "The Septena beta project in your list has one task for each part to try.": {
     "text": "The Septena beta project in your list has one task for each part to try.",
     "paths": [
-      "surfaces.firstRun.steps.beta.points.2.detail"
+      "surfaces.firstRun.steps.beta.points.1.detail"
     ]
   },
   "The Shortcuts app lists every Septena action. Add them to your own shortcuts.": {
@@ -6492,10 +6510,10 @@
       "surfaces.deviceSignIn.copy.lifetime.label"
     ]
   },
-  "The feedback button on every screen sends me a note with a screenshot.": {
-    "text": "The feedback button on every screen sends me a note with a screenshot.",
+  "The feedback button on every screen sends me your note with a screenshot.": {
+    "text": "The feedback button on every screen sends me your note with a screenshot.",
     "paths": [
-      "surfaces.firstRun.steps.beta.points.0.detail"
+      "surfaces.firstRun.steps.beta.points.2.detail"
     ]
   },
   "The full task app on this device. It works offline, and your tasks never leave the device.": {
@@ -6618,6 +6636,13 @@
     "text": "These are real tasks for trying Septena. Check them off as you go, or delete the project when you are done.",
     "paths": [
       "surfaces.firstRun.starterProject.body"
+    ]
+  },
+  "Things to try": {
+    "text": "Things to try",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.0.title",
+      "surfaces.firstRun.steps.beta.points.1.title"
     ]
   },
   "Thinking…": {
@@ -7242,6 +7267,12 @@
       "surfaces.firstRun.starterProject.title"
     ]
   },
+  "What I can see": {
+    "text": "What I can see",
+    "paths": [
+      "surfaces.firstRun.steps.beta.points.3.title"
+    ]
+  },
   "What broke, what confused you, what worked well?": {
     "text": "What broke, what confused you, what worked well?",
     "paths": [
@@ -7579,16 +7610,16 @@
       "surfaces.taskPage.blocks.taskPage.conversation.askKicker"
     ]
   },
-  "Your agent can read your areas, projects and tasks, and work on the ones you hand it. New tasks it adds wait in your Inbox, and only you accept its finished work.": {
-    "text": "Your agent can read your areas, projects and tasks, and work on the ones you hand it. New tasks it adds wait in your Inbox, and only you accept its finished work.",
-    "paths": [
-      "surfaces.firstRun.steps.connectAgent.body"
-    ]
-  },
   "Your agent key": {
     "text": "Your agent key",
     "paths": [
       "surfaces.prompts.items.agentKeyCreated.title"
+    ]
+  },
+  "Your agent sees your list and works on the tasks you give it. Anything it adds lands in your Inbox, and nothing counts as done until you say so.": {
+    "text": "Your agent sees your list and works on the tasks you give it. Anything it adds lands in your Inbox, and nothing counts as done until you say so.",
+    "paths": [
+      "surfaces.firstRun.steps.connectAgent.body"
     ]
   },
   "Your agent's questions, finished work and tasks in progress show up here. So do tasks you are waiting on, tasks tracked elsewhere and faded tasks.": {
@@ -7625,19 +7656,6 @@
     "text": "Your changes stay on this iPhone until you sign in.",
     "paths": [
       "surfaces.notices.items.signIn.platformDetails.2.detail"
-    ]
-  },
-  "Your checklist": {
-    "text": "Your checklist",
-    "paths": [
-      "surfaces.firstRun.steps.beta.points.1.title",
-      "surfaces.firstRun.steps.beta.points.2.title"
-    ]
-  },
-  "Your checklist is in Settings ▸ Beta. Tick each part of the app when you have tried it.": {
-    "text": "Your checklist is in Settings ▸ Beta. Tick each part of the app when you have tried it.",
-    "paths": [
-      "surfaces.firstRun.steps.beta.points.1.detail"
     ]
   },
   "Your data": {
