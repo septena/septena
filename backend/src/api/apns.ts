@@ -1,5 +1,6 @@
 import type { Env } from "../env.js";
-import { base64url, logEvent } from "../util.js";
+import { logEvent } from "../util.js";
+import { es256Jwt } from "../vendor/factory/service-jwt.js";
 
 // APNs HTTP/2 push sender for agent question notifications (F1b #213,
 // docs/TASK_FACTORY_SPEC.md §8).
@@ -135,25 +136,6 @@ export function readApnsConfig(env: Partial<Env>): ApnsConfig | null {
   return { keyPem, keyId, teamId, bundleId, sandboxOverride };
 }
 
-/// Decodes a PKCS#8 `.p8` PEM string (supporting both literal `\n` escapes and
-/// real newlines) into raw DER bytes for `crypto.subtle.importKey("pkcs8", ...)`.
-export function parsePkcs8Pem(pem: string): Uint8Array<ArrayBuffer> {
-  const normalized = pem.replace(/\\n/g, "\n");
-  const stripped = normalized
-    .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----/g, "")
-    .replace(/-----END [A-Z ]*PRIVATE KEY-----/g, "")
-    .replace(/\s+/g, "");
-  if (!stripped) throw new Error("APNs private key PEM is empty");
-  const bin = atob(stripped);
-  const out = new Uint8Array(new ArrayBuffer(bin.length));
-  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-  return out;
-}
-
-function encodeJsonB64Url(value: unknown): string {
-  return base64url(new TextEncoder().encode(JSON.stringify(value)));
-}
-
 /// Mints (or returns a cached <50 min) APNs provider JWT signed with ES256
 /// using Web Crypto (`crypto.subtle`).
 export async function mintApnsJwt(config: ApnsConfig, nowMs = Date.now()): Promise<string> {
@@ -167,26 +149,11 @@ export async function mintApnsJwt(config: ApnsConfig, nowMs = Date.now()): Promi
     return cachedJwt.token;
   }
 
-  const der = parsePkcs8Pem(config.keyPem);
-  const key = await crypto.subtle.importKey(
-    "pkcs8",
-    der,
-    { name: "ECDSA", namedCurve: "P-256" },
-    false,
-    ["sign"],
-  );
-
-  const header = encodeJsonB64Url({ alg: "ES256", kid: config.keyId });
-  const payload = encodeJsonB64Url({ iss: config.teamId, iat: Math.floor(nowMs / 1000) });
-  const signingInput = `${header}.${payload}`;
-  const sigBuf = await crypto.subtle.sign(
-    { name: "ECDSA", hash: "SHA-256" },
-    key,
-    new TextEncoder().encode(signingInput),
-  );
-  // Web Crypto ECDSA P-256 returns raw IEEE P1363 (r || s, 64 bytes), which is
-  // the exact format RFC 7515 / JWT ES256 requires.
-  const token = `${signingInput}.${base64url(new Uint8Array(sigBuf))}`;
+  const token = await es256Jwt({
+    pem: config.keyPem,
+    keyId: config.keyId,
+    claims: { iss: config.teamId, iat: Math.floor(nowMs / 1000) },
+  });
   cachedJwt = { cacheKey, token, issuedAtMs: nowMs };
   return token;
 }

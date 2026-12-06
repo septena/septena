@@ -11,6 +11,7 @@ import { parseRef, taskRefId } from "../core/index.js";
 import { newTaskId } from "../tools/writeTasks.js";
 import { supportStoreFor } from "../support/store.js";
 import { addToPlayTesters, playConfigured } from "../support/playTesters.js";
+import { es256Jwt } from "../vendor/factory/service-jwt.js";
 import { PAGE_CSS } from "../shadow/oauth.js";
 import { grantRow } from "../entitlement/entitlement.js";
 import { plusLinkGrantId } from "../store/plusLinks.js";
@@ -49,27 +50,18 @@ export const zBetaJoinBody = z.object({
 
 // ---- App Store Connect ----
 
-export const b64url = (bytes: ArrayBuffer | Uint8Array) =>
-  btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
-export const b64urlText = (text: string) => b64url(new TextEncoder().encode(text));
-
-export function pemBytes(pem: string): ArrayBuffer {
-  const body = pem.replace(/-----[^-]+-----/g, "").replace(/\s+/g, "");
-  return Uint8Array.from(atob(body), (c) => c.charCodeAt(0)).buffer as ArrayBuffer;
-}
-
 export function ascConfigured(env: Env): boolean {
   return Boolean(env.ASC_KEY_P8 && env.ASC_KEY_ID && env.ASC_ISSUER_ID && env.ASC_BETA_GROUP_ID && env.ASC_APP_ID);
 }
 
 async function ascToken(env: Env): Promise<string> {
-  const key = await crypto.subtle.importKey("pkcs8", pemBytes(env.ASC_KEY_P8!), { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
   const now = Math.floor(Date.now() / 1000);
-  const head = b64urlText(JSON.stringify({ alg: "ES256", kid: env.ASC_KEY_ID, typ: "JWT" }));
-  const body = b64urlText(JSON.stringify({ iss: env.ASC_ISSUER_ID, iat: now, exp: now + 10 * 60, aud: "appstoreconnect-v1" }));
-  // WebCrypto ECDSA signs as raw r||s, which is what JWS ES256 wants.
-  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, new TextEncoder().encode(`${head}.${body}`));
-  return `${head}.${body}.${b64url(sig)}`;
+  return es256Jwt({
+    pem: env.ASC_KEY_P8!,
+    keyId: env.ASC_KEY_ID!,
+    typ: "JWT",
+    claims: { iss: env.ASC_ISSUER_ID, iat: now, exp: now + 10 * 60, aud: "appstoreconnect-v1" },
+  });
 }
 
 export async function asc(env: Env, method: string, path: string, body?: unknown): Promise<{ ok: boolean; status: number; json: any }> {
