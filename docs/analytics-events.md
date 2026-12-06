@@ -20,4 +20,3 @@ The site `septena.app` sends these events to Plausible through its own Worker at
 | List-keeper share | A person shares a quiz result. | `type` (label) |
 | Help answered | A person answers whether a help page helped. | `page` (page), `answer` (label) |
 | Social click | A click on a social account link. | `account` (label), `page` (page) |
-| Quick link click | A click on a link from a quick link card. | `item` (label), `source` (label), `campaign` (label) |

@@ -19,7 +19,6 @@
     { "name": "List-keeper finish", "about": "A person gets a quiz result.", "props": [{ "name": "type", "kind": "label" }, { "name": "second", "kind": "label" }, { "name": "agent", "kind": "label" }] },
     { "name": "List-keeper share", "about": "A person shares a quiz result.", "props": [{ "name": "type", "kind": "label" }] },
     { "name": "Help answered", "about": "A person answers whether a help page helped.", "props": [{ "name": "page", "kind": "page" }, { "name": "answer", "kind": "label" }] },
-    { "name": "Social click", "about": "A click on a social account link.", "props": [{ "name": "account", "kind": "label" }, { "name": "page", "kind": "page" }] },
-    { "name": "Quick link click", "about": "A click on a link from a quick link card.", "props": [{ "name": "item", "kind": "label" }, { "name": "source", "kind": "label" }, { "name": "campaign", "kind": "label" }] }
+    { "name": "Social click", "about": "A click on a social account link.", "props": [{ "name": "account", "kind": "label" }, { "name": "page", "kind": "page" }] }
   ]
 }
