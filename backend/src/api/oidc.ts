@@ -507,7 +507,9 @@ export async function oidcStart(c: Context<{ Bindings: Env }>): Promise<Response
     target.searchParams.set("client_id", c.env.MICROSOFT_CLIENT_ID!.trim());
     target.searchParams.set("redirect_uri", redirectUri);
     target.searchParams.set("response_type", "code");
-    target.searchParams.set("scope", "openid email");
+    // `profile` is required: without it the v2 ID token carries no `oid` or
+    // `tid`, and the identity check below refuses every sign-in.
+    target.searchParams.set("scope", "openid email profile");
     target.searchParams.set("state", state);
     target.searchParams.set("nonce", nonce);
     target.searchParams.set("code_challenge", codeChallenge);
