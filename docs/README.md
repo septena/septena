@@ -119,7 +119,7 @@ See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 | [IOS_SWIPE_ACTIONS_SPEC.md](IOS_SWIPE_ACTIONS_SPEC.md) | superseded 2026-11-23 (swipes dropped) |
 | [MULTI_SELECT_SWIPE_AND_DRAG_SPEC.md](MULTI_SELECT_SWIPE_AND_DRAG_SPEC.md) | partly superseded 2026-11-23 (Select menu item replaces swipe-to-select) |
 | [TAGS_SPEC.md](TAGS_SPEC.md) | proposal (#96) |
-| [WIDGETS_V2_SPEC.md](WIDGETS_V2_SPEC.md) | accepted (ADR 0073): widgets write through, update live, follow the design language, take options; controls, Quick Add and Do widgets (#1105–#1116) |
+| [WIDGETS_V2_SPEC.md](WIDGETS_V2_SPEC.md) | accepted (ADR 0073): widgets write through, update live, follow the design language, take options; controls, Quick Add and Do widgets (#1105–#1116); still open: #1111, #1113, #1114, #1115 |
 | [TASK_WIDGETS_SPEC.md](TASK_WIDGETS_SPEC.md) | superseded by WIDGETS_V2_SPEC.md; shipped — historical (#129) |
 | [STAR_PRIORITY_SPEC.md](STAR_PRIORITY_SPEC.md) | proposal (#127) |
 | [ATTACHMENTS_MAC_PARITY_SPEC.md](ATTACHMENTS_MAC_PARITY_SPEC.md) | proposal (#131) |
