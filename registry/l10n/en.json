@@ -3578,7 +3578,9 @@
     "paths": [
       "actions.actions.task.move.shortTitle",
       "actions.actions.project.move.shortTitle",
-      "actions.contextMenus.task.row.move.title"
+      "actions.contextMenus.task.row.move.title",
+      "actions.contextMenus.sidebar.area.move.title",
+      "actions.contextMenus.sidebar.project.move.title"
     ]
   },
   "Move Down": {

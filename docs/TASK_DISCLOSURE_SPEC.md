@@ -118,3 +118,19 @@ The generated Swift (`RegistrySurfaces.inlineAttributes`, `foldedAttributes`,
 `taskPageBlocks(shownKinds =)`) carry the same rules as web. Each shell draws
 the quick editor, the folded When picker rows, the page rows and the grouped
 row menu from them.
+
+## 7. Sidebar menus (`sidebar.area`, `sidebar.project`)
+
+The list menus follow the same shape as the task menu: create, then edit,
+then arrange, then state, then delete. Move Up, Move Down and Move… sit
+under one Move ▸, so the top level has no three "Move" items.
+
+- Area: New Project in Area · — · Rename · Change Emoji… · Move ▸ (Move Up,
+  Move Down) · — · Delete Area
+- Project: Rename · Move ▸ (Move Up, Move Down, —, Move…) · Share Project… ·
+  Use as Checklist · — · Mark Done · Cancel Project · — · Delete Project
+
+Every platform renders the tree from the registry, including Move Up and
+Move Down: dragging is not the only way to reorder (keyboard and
+VoiceOver, `docs/DRAG_AND_DROP.md` item 7). Move Up and Move Down are
+disabled or hidden at either end of the list.
