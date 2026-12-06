@@ -277,7 +277,7 @@ internal object DesktopSelectionBatch {
         val distinct = ids.distinct()
         val before = distinct.associateWith<String, SyncRecord?> { store.record(RegistryEntityNames.TASK, it) }
         for (id in distinct) write(id)
-        val edits = distinct.map { id -> before[id] to store.record(RegistryEntityNames.TASK, it) }
+        val edits = distinct.map { id -> before[id] to store.record(RegistryEntityNames.TASK, id) }
         undo?.recordEdits(edits)
     }
 }

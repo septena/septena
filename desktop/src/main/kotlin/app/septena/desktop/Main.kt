@@ -1696,8 +1696,8 @@ internal fun DesktopTasks(
             sessionId = sessionId,
             languageTag = languageTag,
             busy = busy,
-            onSaveNote = { id, note ->
-                work({ workspace.setDoNote(id, note) }) {
+            onSaveNote = { note ->
+                work({ workspace.setDoNote(sessionId, note) }) {
                     stopNoteSessionId = null
                     status = savedStatus
                 }
@@ -2084,9 +2084,6 @@ private fun surfaceLabel(id: String, field: String, languageTag: String): String
 
 private fun actionTitle(id: String, languageTag: String): String =
     RegistryCatalog.actionTitle(id, languageTag = languageTag).orEmpty()
-
-private fun localized(label: String, languageTag: String): String =
-    RegistryCatalog.localizedString(label, languageTag) ?: label
 
 /** A failure whose message is already registry text in the person's language. */
 private class ShownFailure(message: String) : IllegalStateException(message)

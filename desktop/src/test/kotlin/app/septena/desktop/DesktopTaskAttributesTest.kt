@@ -49,7 +49,8 @@ class DesktopTaskAttributesTest {
         private val currentToday: LocalDate = LocalDate.of(2026, 12, 6),
     ) : DayClock {
         override fun now(): Instant = currentNow
-        override fun today(now: Instant): LocalDate = currentToday
+        override fun today(): LocalDate = currentToday
+        override fun today(at: Instant): LocalDate = currentToday
     }
 
     private class SeqIds : TaskIdGenerator {

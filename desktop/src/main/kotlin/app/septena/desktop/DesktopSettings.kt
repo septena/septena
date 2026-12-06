@@ -533,7 +533,7 @@ internal fun DesktopSettingsDialog(
                         for ((lines, label) in titleLinesOptions) {
                             AppearanceModeOption(
                                 label = label,
-                                selected = activeDisplay.clampedTitleLines() == lines,
+                                selected = activeDisplay.clampedTitleLines == lines,
                                 onClick = { updateDeviceDisplay(preferences.copy(tasksTitleLines = lines)) },
                                 modifier = Modifier.weight(1f),
                             )
