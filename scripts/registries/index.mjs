@@ -17,6 +17,7 @@ import path from "node:path";
 import * as L10N from "./l10n.mjs";
 import { generateSwift } from "./emit/swift.mjs";
 import { checkEditorMoreMenu, validateActions } from "./actions.mjs";
+import { generateAnalyticsDoc, validateAnalytics } from "./analytics.mjs";
 import { validateBeta } from "./beta.mjs";
 import { validateCapabilities } from "./capabilities.mjs";
 import { validateCast } from "./cast.mjs";
@@ -68,6 +69,7 @@ const beta = readJSON("registry/beta.json");
 const mails = readJSON("registry/mails.json");
 const stats = readJSON("registry/stats.json");
 const widgets = readJSON("registry/widgets.json");
+const analytics = readJSON("registry/analytics.json");
 
 validateEntities(entities);
 validateRules(rules);
@@ -99,6 +101,7 @@ validateSignIn(signIn, icons, caps, plans);
 validateBeta(beta, caps);
 validateMails(mails);
 validateStats(stats);
+validateAnalytics(analytics);
 validateWidgets(widgets, { icons, caps, dests, tokens, surfaces });
 validateWeeklyReflection(surfaces, stats, caps);
 validateLogbookRhythm(surfaces, stats, caps, tokens);
@@ -136,7 +139,7 @@ const conformance = Object.fromEntries(
     .map((name) => [name.replace(/\.json$/, ""), readJSON(`registry/conformance/${name}`)]),
 );
 const bundle = {
-  entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans, importSources, interop, signIn, conformance, beta, mails, stats, widgets,
+  entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans, importSources, interop, signIn, conformance, beta, mails, stats, widgets, analytics,
   translations: { en: JSON.parse(L10N.englishFile(BY_KEY)), ...TRANSLATIONS },
 };
 const tsOutput = generateTS(bundle);
@@ -148,6 +151,7 @@ const outputs = [
   ["android/core/src/main/kotlin/app/septena/core/generated/RegistryConstants.kt", generateKotlinCore(bundle)],
   ["core/crates/septena-core/src/generated/registry.rs", generateRustCore(bundle)],
   ["docs/FEATURE_MAP.md", generateFeatureMap(bundle)],
+  ["docs/analytics-events.md", generateAnalyticsDoc(analytics)],
   ["registry/l10n/en.json", L10N.englishFile(BY_KEY)],
   ...logoAssets(icons.agentLogos, "AgentLogos"),
   ...logoAssets(icons.deviceLogos, "DeviceLogos"),

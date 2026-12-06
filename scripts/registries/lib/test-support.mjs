@@ -30,6 +30,7 @@ export const docs = {
   mails: read("mails"),
   stats: read("stats"),
   widgets: read("widgets"),
+  analytics: read("analytics"),
 };
 export const mcpTools = new Set(mcpToolNames(REPO));
 
