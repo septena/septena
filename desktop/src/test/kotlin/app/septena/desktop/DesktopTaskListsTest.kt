@@ -34,7 +34,7 @@ class DesktopTaskListsTest {
         var currentNow: Instant = Instant.parse("2026-11-26T12:00:00Z"),
     ) : DayClock {
         override fun now(): Instant = currentNow
-        override fun today(): LocalDate = today(currentNow)
+        override fun today(): LocalDate = LocalDate.ofInstant(currentNow, java.time.ZoneOffset.UTC)
     }
 
     private lateinit var tempDir: Path
