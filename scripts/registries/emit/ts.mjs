@@ -6,7 +6,7 @@ export function generateTS(bundle) {
   const { entities, rules, icons, tokens, caps, settings, dests, actions, surfaces, plans } = bundle;
   const lines = [];
   lines.push("// GENERATED FILE — DO NOT EDIT BY HAND.");
-  lines.push("// Sources: registry/{entities,rules,icons,tokens,capabilities,settings,destinations,actions,surfaces,plans,beta,mails}.json");
+  lines.push("// Sources: registry/{entities,rules,icons,tokens,capabilities,settings,destinations,actions,surfaces,plans,beta,mails,analytics}.json");
   lines.push("// Regenerate: node scripts/gen-registries.mjs");
   lines.push("");
   lines.push("export const ENTITY_PATTERNS = {");
@@ -93,6 +93,9 @@ export function generateTS(bundle) {
   lines.push(`export const STATS_CATALOG = ${JSON.stringify({ metrics: bundle.stats.metrics, roles: bundle.stats.roles, notes: bundle.stats.notes.map(({ when, ...n }) => n), rules: bundle.stats.rules })} as const;`);
   lines.push("/** Widgets, controls and their options (registry/widgets.json, docs/WIDGETS_V2_SPEC.md, ADR 0073). English copy; localize with registryText(). The widget view and the snapshot limits read this. */");
   lines.push(`export const REGISTRY_WIDGETS = ${JSON.stringify((({ description, version, ...rest }) => rest)(bundle.widgets))} as const;`);
+  lines.push("/** The site events (registry/analytics.json, factory telemetry standard §3). The admin page's goal list and the site Worker's allowlist read this. */");
+  lines.push(`export const SITE_EVENTS = ${JSON.stringify(bundle.analytics.events)} as const;`);
+  lines.push(`export const CTA_GOALS: readonly string[] = SITE_EVENTS.map((e) => e.name);`);
   lines.push("");
   lines.push(`export const REGISTRY_INTEROP = ${JSON.stringify((({ description, version, ...rest }) => rest)(bundle.interop))} as const;`);
   lines.push("");
