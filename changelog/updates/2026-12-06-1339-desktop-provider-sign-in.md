@@ -4,6 +4,7 @@ date: 2026-12-06
 kind: new
 platforms: [windows, linux]
 refs: [septena#1339]
+version: 0.9.1
 feature: account.sign-in-google
 ---
 

@@ -3,6 +3,7 @@ id: 2026-12-05-quieter-task-rows
 date: 2026-12-05
 kind: improved
 platforms: [ios, ipad, mac, android, web, windows]
+version: 0.9.1
 feature: lists.today
 ---
 

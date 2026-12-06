@@ -4,6 +4,7 @@ date: 2026-12-05
 kind: new
 platforms: [ios, ipad, mac]
 refs: [septena#1112]
+version: 0.9.1
 feature: widgets.quickAdd
 ---
 

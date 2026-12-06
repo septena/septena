@@ -4,6 +4,7 @@ date: 2026-11-27
 kind: new
 platforms: [ios, ipad, mac]
 refs: [septena#800]
+version: 0.9.1
 feature: agents.connector
 ---
 

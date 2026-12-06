@@ -4,6 +4,7 @@ date: 2026-12-01
 kind: improved
 platforms: [ios, ipad, mac, android, web]
 refs: [septena#1096]
+version: 0.9.1
 feature: sync.backend
 ---
 
