@@ -326,6 +326,8 @@ export function swiftFirstRun(lines, bundle, ctx) {
   lines.push("  let title: String");
   lines.push("  let notes: String?");
   lines.push("  let today: Bool");
+  lines.push("  /// Seed it with no project, so it shows in the Inbox band on Today (ADR 0087).");
+  lines.push("  var inbox: Bool = false");
   lines.push("  /// The question of the seeded Discuss turn, with its tap-to-answer options.");
   lines.push("  let question: String?");
   lines.push("  let options: [String]");
@@ -353,7 +355,7 @@ export function swiftFirstRun(lines, bundle, ctx) {
     lines.push("  static let starterTasks: [RegistryStarterTask] = [");
     for (const t of sp.tasks) {
       const opts = (t.discuss?.options ?? []).map((o) => L(o.label, o, "label")).join(", ");
-      lines.push(`    RegistryStarterTask(key: ${swiftStr(t.key)}, title: ${L(t.title, t, "title")}, notes: ${LOpt(t.detail, t, "detail")}, today: ${t.today === true}, question: ${LOpt(t.discuss?.body, t.discuss ?? {}, "body")}, options: [${opts}]),`);
+      lines.push(`    RegistryStarterTask(key: ${swiftStr(t.key)}, title: ${L(t.title, t, "title")}, notes: ${LOpt(t.detail, t, "detail")}, today: ${t.today === true}, inbox: ${t.inbox === true}, question: ${LOpt(t.discuss?.body, t.discuss ?? {}, "body")}, options: [${opts}]),`);
     }
     lines.push("  ]");
   }
