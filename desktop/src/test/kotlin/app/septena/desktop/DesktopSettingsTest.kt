@@ -74,4 +74,40 @@ class DesktopSettingsTest {
         assertEquals(DesktopAppearanceMode.System, DesktopAppearanceMode.fromWire(""))
         assertEquals(DesktopAppearanceMode.System, DesktopAppearanceMode.fromWire("high-contrast"))
     }
+
+    @Test fun textSizeStepPersistsClampsAndScales() {
+        val path = tempDir.resolve("textsize.properties")
+        val store = DesktopPreferencesStore(path)
+
+        store.save(DesktopPreferences(textSizeStep = 3))
+        assertEquals(3, store.load().textSizeStep)
+        assertEquals(1.25f, store.load().textScaleFactor(), 0.001f)
+
+        // Clamp above max (4) and below min (-2) on save and load.
+        store.save(DesktopPreferences(textSizeStep = 99))
+        assertEquals(4, store.load().textSizeStep)
+        assertEquals(1.35f, store.load().textScaleFactor(), 0.001f)
+
+        Files.writeString(path, "textSizeStep=-9\ntasksTitleLines=10\n", StandardCharsets.UTF_8)
+        val loaded = store.load()
+        assertEquals(-2, loaded.textSizeStep)
+        assertEquals(0.85f, loaded.textScaleFactor(), 0.001f)
+        assertEquals(3, loaded.tasksTitleLines)
+    }
+
+    @Test fun displayPreferencesRoundTrip() {
+        val path = tempDir.resolve("display.properties")
+        val store = DesktopPreferencesStore(path)
+        val saved = DesktopPreferences(
+            appearanceMode = DesktopAppearanceMode.Dark,
+            accentId = FruitAccents.persimmon.id,
+            textSizeStep = 1,
+            todayShowCompleted = false,
+            tasksShowFaded = false,
+            sidebarCounts = false,
+            tasksTitleLines = 1,
+        )
+        store.save(saved)
+        assertEquals(saved, store.load())
+    }
 }
