@@ -32,7 +32,6 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PermanentDrawerSheet
 import androidx.compose.material3.PermanentNavigationDrawer
@@ -45,8 +44,6 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -534,8 +531,6 @@ fun TaskHomeScreen(
             today = graph.clock.today(graph.clock.now()),
             languageTag = languageTag,
             attribute = attribute,
-            // Already in Today: Today is no move (docs/TASK_ROW_MENU_SPEC.md).
-            startsTomorrow = state.visibleTasks.firstOrNull { it.id == id }?.isOnToday == true,
             onDismiss = { menuDateTarget = null },
             onPick = { day ->
                 menuDateTarget = null
@@ -1634,10 +1629,6 @@ private fun TaskHomeScaffold(
         SelectionPicker.When -> TaskWhenSheet(
             today = graph.clock.today(graph.clock.now()),
             languageTag = languageTag,
-            // All already in Today: Today is no move (docs/TASK_ROW_MENU_SPEC.md).
-            startsTomorrow = state.selectedIds.isNotEmpty() && state.selectedIds.all { id ->
-                state.visibleTasks.firstOrNull { it.id == id }?.isOnToday == true
-            },
             onDismiss = { selectionPicker = null },
             onPick = { day ->
                 selectionPicker = null
@@ -1965,65 +1956,60 @@ private fun TaskHomeScaffold(
                     {}
                 },
                 topBar = {
-                    TopAppBar(
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = Color.Transparent,
-                            scrolledContainerColor = Color.Transparent,
-                        ),
-                        // Title + icon + nav dropdown sits below over the Header Wash (iOS `ScreenTitleMenuLabel`).
-                        title = {},
-                        navigationIcon = if (showNavigationAction) {
-                            {
-                                IconButton(
-                                    onClick = onOpenNavigation,
-                                    modifier = Modifier.semantics { contentDescription = sidebarActionTitle },
-                                ) {
-                                    ChevronLeftGlyph(tint = MaterialTheme.colorScheme.onSurface)
-                                }
-                            }
-                        } else {
-                            {}
-                        },
-                        // The phone top bar from the registry (surfaces.json `topBar`, screen
-                        // `list`): More (Sort By) · Star · Search, in that order on every platform.
-                        actions = {
-                            TopBar.order(TopBar.Screen.LIST, "trailing").forEach { button ->
-                                when (button) {
-                                    TopBar.Button.MORE -> state.listSort?.let { currentSort ->
-                                        ListSortMenuButton(
-                                            copy = listSortCopy,
-                                            current = currentSort,
-                                            expanded = sortMenuOpen,
-                                            onExpandedChange = { sortMenuOpen = it },
-                                            onPick = homeViewModel::setListSort,
-                                        )
+                    // The phone top bar from the registry (surfaces.json `topBar`, screen `list`):
+                    // Back leading; More (Sort By) and Star in one capsule, then Search, trailing.
+                    // The title, icon and nav dropdown sit below over the Header Wash.
+                    val ink = MaterialTheme.colorScheme.onSurface
+                    SeptenaTopBar(
+                        leading = {
+                            TopBarSide(
+                                groups = TopBar.leading(TopBar.Screen.LIST),
+                                buttons = buildMap<String, @Composable () -> Unit> {
+                                    if (showNavigationAction) {
+                                        put(TopBar.Button.BACK) {
+                                            TopBarButton(label = sidebarActionTitle, onClick = onOpenNavigation) {
+                                                ChevronLeftGlyph(tint = ink)
+                                            }
+                                        }
                                     }
-                                    // Star shows while the list holds an open starred task, or while
-                                    // its filter is on (so it can be turned off again).
-                                    TopBar.Button.STAR -> if (showStarFilterButton && (state.hasOpenStarred || state.starredOnly)) {
-                                        IconButton(
-                                            onClick = onToggleStarFilter,
-                                            modifier = Modifier.semantics { contentDescription = starredFilterTitle },
-                                        ) {
-                                            StarGlyph(
-                                                filled = state.starredOnly,
-                                                tint = if (state.starredOnly) {
-                                                    MaterialTheme.colorScheme.secondary
-                                                } else {
-                                                    MaterialTheme.colorScheme.onSurface
-                                                },
-                                                size = 21.dp,
+                                },
+                            )
+                        },
+                        trailing = {
+                            TopBarSide(
+                                groups = TopBar.trailing(TopBar.Screen.LIST),
+                                buttons = buildMap<String, @Composable () -> Unit> {
+                                    state.listSort?.let { currentSort ->
+                                        put(TopBar.Button.MORE) {
+                                            ListSortMenuButton(
+                                                copy = listSortCopy,
+                                                current = currentSort,
+                                                expanded = sortMenuOpen,
+                                                onExpandedChange = { sortMenuOpen = it },
+                                                onPick = homeViewModel::setListSort,
                                             )
                                         }
                                     }
-                                    TopBar.Button.SEARCH -> IconButton(
-                                        onClick = onQuickFind,
-                                        modifier = Modifier.semantics { contentDescription = quickFindTitle },
-                                    ) {
-                                        SearchGlyph(tint = MaterialTheme.colorScheme.onSurface)
+                                    // Star shows while the list holds an open starred task, or while
+                                    // its filter is on (so it can be turned off again).
+                                    if (showStarFilterButton && (state.hasOpenStarred || state.starredOnly)) {
+                                        put(TopBar.Button.STAR) {
+                                            TopBarButton(label = starredFilterTitle, onClick = onToggleStarFilter) {
+                                                StarGlyph(
+                                                    filled = state.starredOnly,
+                                                    tint = if (state.starredOnly) MaterialTheme.colorScheme.secondary else ink,
+                                                    size = 21.dp,
+                                                )
+                                            }
+                                        }
                                     }
-                                }
-                            }
+                                    put(TopBar.Button.SEARCH) {
+                                        TopBarButton(label = quickFindTitle, onClick = onQuickFind) {
+                                            SearchGlyph(tint = ink)
+                                        }
+                                    }
+                                },
+                            )
                         },
                     )
                 },
@@ -2454,11 +2440,8 @@ private fun ListSortMenuButton(
     onPick: (String) -> Unit,
 ) {
     Box {
-        IconButton(
-            onClick = { onExpandedChange(true) },
-            modifier = Modifier.semantics { contentDescription = copy.menuTitle },
-        ) {
-            // Sort By lives inside More (registry `topBar`): the button is the `action.more` glyph.
+        // Sort By lives inside More (registry `topBar`): the button is the `action.more` glyph.
+        TopBarButton(label = copy.menuTitle, onClick = { onExpandedChange(true) }) {
             MoreGlyph(tint = MaterialTheme.colorScheme.onSurface)
         }
         val isDark = LocalSeptenaDarkTheme.current

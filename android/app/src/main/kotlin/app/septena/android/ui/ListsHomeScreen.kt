@@ -34,14 +34,11 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -181,38 +178,34 @@ internal fun ListsHomePage(
             Scaffold(
                 containerColor = Color.Transparent,
                 topBar = {
-                    TopAppBar(
-                        colors = TopAppBarDefaults.topAppBarColors(
-                            containerColor = Color.Transparent,
-                            scrolledContainerColor = Color.Transparent,
-                        ),
-                        title = {},
-                        // The phone top bar from the registry (surfaces.json `topBar`, screen
-                        // `listsHome`): Settings leading, Search trailing, as on every platform.
-                        navigationIcon = {
-                            if (TopBar.order(TopBar.Screen.LISTS_HOME, "leading").contains(TopBar.Button.SETTINGS)) {
-                                IconButton(
-                                    onClick = onOpenSettings,
-                                    modifier = Modifier.semantics { contentDescription = settingsTitle },
-                                ) {
-                                    SeptenaGlyph(
-                                        kind = SeptenaIconKind.Settings,
-                                        tint = MaterialTheme.colorScheme.onSurface,
-                                        size = 21.dp,
-                                    )
-                                }
-                            }
+                    // The phone top bar from the registry (surfaces.json `topBar`, screen
+                    // `listsHome`): Settings leading, Search trailing, as on every platform.
+                    // More has no rows here yet: this screen's actions sit in its content.
+                    val ink = MaterialTheme.colorScheme.onSurface
+                    SeptenaTopBar(
+                        leading = {
+                            TopBarSide(
+                                groups = TopBar.leading(TopBar.Screen.LISTS_HOME),
+                                buttons = mapOf<String, @Composable () -> Unit>(
+                                    TopBar.Button.SETTINGS to {
+                                        TopBarButton(label = settingsTitle, onClick = onOpenSettings) {
+                                            SeptenaGlyph(kind = SeptenaIconKind.Settings, tint = ink, size = 21.dp)
+                                        }
+                                    },
+                                ),
+                            )
                         },
-                        actions = {
-                            // More has no rows here yet: this screen's actions sit in its content.
-                            if (TopBar.order(TopBar.Screen.LISTS_HOME, "trailing").contains(TopBar.Button.SEARCH)) {
-                                IconButton(
-                                    onClick = onQuickFind,
-                                    modifier = Modifier.semantics { contentDescription = quickFindTitle },
-                                ) {
-                                    SearchGlyph(tint = MaterialTheme.colorScheme.onSurface)
-                                }
-                            }
+                        trailing = {
+                            TopBarSide(
+                                groups = TopBar.trailing(TopBar.Screen.LISTS_HOME),
+                                buttons = mapOf<String, @Composable () -> Unit>(
+                                    TopBar.Button.SEARCH to {
+                                        TopBarButton(label = quickFindTitle, onClick = onQuickFind) {
+                                            SearchGlyph(tint = ink)
+                                        }
+                                    },
+                                ),
+                            )
                         },
                     )
                 },

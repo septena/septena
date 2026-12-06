@@ -4,8 +4,8 @@ import app.septena.core.generated.RegistrySurfaceIds
 
 /**
  * The phone top bar from registry/surfaces.json `topBar`: the buttons each
- * screen shows, in order, as groups. Android draws a group as plain icons side
- * by side; the order is the same as on every other platform.
+ * screen shows, in order, as groups. Each group is one glass circle or capsule
+ * (`TopBarSide`), as on every other platform.
  */
 object TopBar {
     /** A top-bar button id (`topBar.items[].button`). */
@@ -22,9 +22,6 @@ object TopBar {
 
     fun leading(screen: Screen): List<List<String>> = groups(screen, "leading")
     fun trailing(screen: Screen): List<List<String>> = groups(screen, "trailing")
-
-    /** The buttons of one side, flattened in order, for shells that draw no capsules. */
-    fun order(screen: Screen, side: String): List<String> = groups(screen, side).flatten()
 
     private fun groups(screen: Screen, side: String): List<List<String>> {
         val surface = RegistryCatalog.surface(RegistrySurfaceIds.TOP_BAR)?.fields.orEmpty()
