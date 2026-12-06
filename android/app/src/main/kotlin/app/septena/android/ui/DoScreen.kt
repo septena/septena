@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -327,9 +328,24 @@ private fun DoLaterSheet(graph: AndroidAppGraph, doing: DoState, languageTag: St
         )
     }
 
+    // A task already in Today: Today is no move, so the strip starts at
+    // tomorrow (docs/TASK_ROW_MENU_SPEC.md).
+    val startsTomorrow by produceState(false, doing.taskId) {
+        value = withContext(Dispatchers.IO) {
+            val now = graph.clock.now()
+            val record = graph.taskStore.record(app.septena.core.generated.RegistryEntityNames.TASK, doing.taskId)
+                ?: return@withContext false
+            val snapshot = runCatching {
+                app.septena.core.TaskSnapshot.from(record, app.septena.core.ProjectShare.byProject(graph.taskStore))
+            }.getOrNull() ?: return@withContext false
+            app.septena.core.TaskViewRules.membership(snapshot, graph.clock.today(now), now).isOnToday
+        }
+    }
+
     TaskWhenSheet(
         today = graph.clock.today(graph.clock.now()),
         languageTag = languageTag,
+        startsTomorrow = startsTomorrow,
         onDismiss = onDismiss,
         onPick = { day ->
             if (day == null) {

@@ -72,6 +72,9 @@ struct DatePickerSheet: View {
   let initialDate: Date?
   /// The Today flag is set and no date is. The board marks today's cell.
   let initialToday: Bool
+  /// From a list command, for tasks that are all in Today: the strip starts
+  /// at tomorrow (docs/TASK_ROW_MENU_SPEC.md).
+  let startsTomorrow: Bool
   /// When only: the Repeat row's title. nil hides the row.
   let repeatLabel: String?
   /// The Repeat row: the caller opens the Repeat editor once this sheet has
@@ -92,7 +95,7 @@ struct DatePickerSheet: View {
   @State private var showTimeControls: Bool
 
   init(title: String, attribute: RegistryDateBoardAttribute,
-       initialDate: Date?, initialToday: Bool = false,
+       initialDate: Date?, initialToday: Bool = false, startsTomorrow: Bool = false,
        initialStartTime: String? = nil, initialDurationMinutes: Int? = nil,
        onTimeSlotChange: ((String?, Int?) -> Void)? = nil,
        repeatLabel: String? = nil, onRepeat: (() -> Void)? = nil,
@@ -102,6 +105,7 @@ struct DatePickerSheet: View {
     self.attribute = attribute
     self.initialDate = initialDate
     self.initialToday = initialToday
+    self.startsTomorrow = startsTomorrow
     self.onTimeSlotChange = onTimeSlotChange
     self.repeatLabel = repeatLabel
     self.onRepeat = onRepeat
@@ -164,6 +168,7 @@ struct DatePickerSheet: View {
         selected: initialDate.map { cal.startOfDay(for: $0) },
         todayActive: initialToday
           || (initialDate.map { cal.isDate($0, inSameDayAs: anchorDay) } ?? false),
+        startsTomorrow: startsTomorrow,
         repeatLabel: onRepeat == nil ? nil : repeatLabel,
         onRepeat: onRepeat.map { open in { close(); open() } },
         onAddTime: onTimeSlotChange == nil || timeControlsOpen ? nil : { openTimeControls() },

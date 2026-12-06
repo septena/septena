@@ -1233,6 +1233,10 @@ enum WeekStripRange {
   /// most. (It was the other way round — a Today row over a strip that started
   /// tomorrow — until the two shapes were collapsed into one.)
   case upcoming
+  /// Tomorrow + the next 6 days. A list command's When board uses it when
+  /// every task is already in Today: Today is no move there
+  /// (docs/TASK_ROW_MENU_SPEC.md, mz 2026-12-06).
+  case fromTomorrow
   /// The previous 6 days + today, with today rightmost. Used by the
   /// drawer time-travel picker, where you look *back* at past logs.
   case recent
@@ -1270,6 +1274,8 @@ struct WeekStrip: View {
     switch range {
     case .upcoming:
       return (0...6).compactMap { Self.cal.date(byAdding: .day, value: $0, to: today) }
+    case .fromTomorrow:
+      return (1...7).compactMap { Self.cal.date(byAdding: .day, value: $0, to: today) }
     case .recent:
       return (-6...0).compactMap { Self.cal.date(byAdding: .day, value: $0, to: today) }
     }
@@ -1361,6 +1367,9 @@ struct TaskDateBoard: View {
   let selected: Date?
   /// Whether the Today row itself is the current value.
   var todayActive: Bool = false
+  /// The tasks are all in Today already, so Today is no move: the strip
+  /// starts at tomorrow (docs/TASK_ROW_MENU_SPEC.md).
+  var startsTomorrow: Bool = false
   /// When only: the Repeat row's title ("Repeat…" / "Repeat: Every week").
   /// The row hides when nil. Repeat is set where the date is set
   /// (docs/TASK_ROW_MENU_SPEC.md).
@@ -1391,7 +1400,8 @@ struct TaskDateBoard: View {
     VStack(spacing: 0) {
       // `todayActive` is the today FLAG, which carries no date — the strip
       // takes a date, so map the flag onto today's cell here.
-      WeekStrip(selected: selected ?? (todayActive ? anchorDay : nil)) { d in
+      WeekStrip(selected: selected ?? (todayActive ? anchorDay : nil),
+                range: startsTomorrow ? .fromTomorrow : .upcoming) { d in
         let day = cal.startOfDay(for: d)
         // Today's cell reports the Today GESTURE, so `.when` can keep writing
         // the flag rather than a dated schedule.

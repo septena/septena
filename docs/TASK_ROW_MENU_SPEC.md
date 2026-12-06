@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-04
+verified: 2026-12-06
 owns:
   - registry/actions.json
   - Septena/Shell/Tasks/TaskListContextMenu.swift
@@ -122,6 +122,10 @@ The When picker answers "when, and how often". It has three groups, with
 one divider between two groups (decided 2026-11-26):
 
 1. **Pick:** the seven-day strip with Today first, then Pick another date.
+   When a list command (⌘S, the row menu, a selection, Do Later) opens the
+   When board for tasks that are all already in Today, Today is no move: the
+   strip starts at Tomorrow and shows the next seven days (mz 2026-12-06).
+   The task page and the composer mark the current value, so they keep Today.
    On the Mac, the typed-date line ("Type a date: …") opens this group.
 2. **Refine:** Add time, then Repeat.
 3. **Remove:** Clear, last.

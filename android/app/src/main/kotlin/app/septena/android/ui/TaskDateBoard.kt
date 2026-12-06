@@ -178,6 +178,11 @@ internal fun TaskDateBoard(
     repeatValue: String? = null,
     /** When only, in the quick editor: the folded rows, which close the refine group. */
     folded: List<FoldedBoardRow> = emptyList(),
+    /**
+     * When only, from a list command: every task is already in Today, so Today
+     * is no move. The strip starts at tomorrow (docs/TASK_ROW_MENU_SPEC.md).
+     */
+    startsTomorrow: Boolean = false,
 ) {
     val current = remember(initialDay) { initialDay?.let { runCatching { LocalDate.parse(it.take(10)) }.getOrNull() } }
     // Repeat is its own attribute row on the task page, and Add time needs a
@@ -202,6 +207,7 @@ internal fun TaskDateBoard(
 
     DayStrip(
         today = today,
+        firstOffset = if (startsTomorrow) 1L else 0L,
         current = current,
         locale = locale,
         todayLabel = RegistryCatalog.destinationTitle(RegistryDestinationIds.TODAY, languageTag).orEmpty(),
@@ -515,6 +521,7 @@ private fun TimeSlotPickerDialog(
 @Composable
 private fun DayStrip(
     today: LocalDate,
+    firstOffset: Long,
     current: LocalDate?,
     locale: Locale,
     todayLabel: String,
@@ -526,7 +533,7 @@ private fun DayStrip(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        for (offset in 0 until STRIP_DAYS) {
+        for (offset in firstOffset until firstOffset + STRIP_DAYS) {
             val day = today.plusDays(offset)
             val isCurrent = day == current
             val ground = when {

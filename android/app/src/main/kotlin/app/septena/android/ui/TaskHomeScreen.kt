@@ -534,6 +534,8 @@ fun TaskHomeScreen(
             today = graph.clock.today(graph.clock.now()),
             languageTag = languageTag,
             attribute = attribute,
+            // Already in Today: Today is no move (docs/TASK_ROW_MENU_SPEC.md).
+            startsTomorrow = state.visibleTasks.firstOrNull { it.id == id }?.isOnToday == true,
             onDismiss = { menuDateTarget = null },
             onPick = { day ->
                 menuDateTarget = null
@@ -1632,6 +1634,10 @@ private fun TaskHomeScaffold(
         SelectionPicker.When -> TaskWhenSheet(
             today = graph.clock.today(graph.clock.now()),
             languageTag = languageTag,
+            // All already in Today: Today is no move (docs/TASK_ROW_MENU_SPEC.md).
+            startsTomorrow = state.selectedIds.isNotEmpty() && state.selectedIds.all { id ->
+                state.visibleTasks.firstOrNull { it.id == id }?.isOnToday == true
+            },
             onDismiss = { selectionPicker = null },
             onPick = { day ->
                 selectionPicker = null
