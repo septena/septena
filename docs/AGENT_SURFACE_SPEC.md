@@ -134,6 +134,36 @@ Each phase is one issue. Phases in one group can run in parallel.
 
 All human-facing copy goes through the humanizer skill. No em dashes.
 
+## WebMCP on the web app
+
+Status: proposed ([ADR 0085](adr/0085-webmcp-on-the-web-app.md)). Facts read
+2026-12-06 from the W3C Web Machine Learning CG draft of 4 December 2026 and
+Chrome's WebMCP pages. Chrome only, origin trial, API still changing.
+
+A browser agent in the open tab calls tools that `web.septena.app` registers
+with `document.modelContext.registerTool`. The tools add page context (open
+task, current view, selection) and need no connector setup. They use the
+signed-in session and the normal `/v1` calls, so Review, `human_accepts`,
+proposal expiry and plan limits apply as for the connector.
+
+- **WM0 (#1177) This ADR and section.**
+- **WM1 (#1178) Generate browser tool definitions.** A generator reads the
+  connector tool schemas (`backend/src/tools/taskTools.ts`, `writeTasks.ts`)
+  and `registry/capabilities.json` and writes the browser definitions. A check
+  fails when the file is stale or names an unregistered tool. Read-only tools
+  set `readOnlyHint`; tools that return task text set `untrustedContentHint`.
+  The generator leaves out complete and delete (ADR 0085: no confirmation in
+  the spec).
+- **WM2 (#1180) Register page tools.** One wrapper file in `web/src/lib/`
+  registers the generated tools plus `current_view`, `open_task` and
+  `selected_tasks`, with one `AbortController`. It does nothing when
+  `document.modelContext` is missing. Complete and delete are not registered
+  in v1.
+- **WM3 (#1179, mz) Origin trial token** for `web.septena.app`.
+
+Order: WM0, then WM1 and WM3 in parallel, then WM2. No site, store or help
+copy names WebMCP until it ships outside an origin trial.
+
 ## Order
 
 AS1 first: the other site pages get their twin for free. AS3 before AS5,
