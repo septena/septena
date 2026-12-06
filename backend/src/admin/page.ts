@@ -601,9 +601,9 @@ function betaCard(b: NonNullable<AdminView["beta"]>, now: number): string {
       <td><span class="${state === "open" ? "ok" : "dim"}">${state}</span></td><td>${c.endsAt === null ? "no end" : day(c.endsAt)}</td><td>${day(c.createdAt)}</td><td>${close}</td></tr>`;
   });
   const launch = b.launchAt !== null
-    ? `<p>Launch day: <b>${day(b.launchAt)}</b>. Every beta Pro grant ends 12 months after it.</p>`
-    : `<form method="post" action="/admin/beta/launch"><label>Launch day<input name="day" type="date" required></label>
-  <details><summary>Set the launch day</summary><p class="dim">This writes the end date on every beta grant and mails every tester “Your year of Pro has started”. It happens once.</p><button class="primary">Set it and send the mail</button></details></form>`;
+    ? `<p>App Store 1.0 release day: <b>${day(b.launchAt)}</b>. Every beta Pro grant ends 12 months after it.</p>`
+    : `<form method="post" action="/admin/beta/launch"><label>App Store 1.0 release day<input name="day" type="date" required></label>
+  <details><summary>Set the App Store 1.0 release day</summary><p class="dim">This writes the end date on every beta grant and mails every tester “Your year of Pro has started”. It happens once.</p><button class="primary">Set it and send the mail</button></details></form>`;
 
   // The funnel, in total and per code.
   const groups = [{ name: "All", testers: b.testers }, ...b.codes.map((c) => ({ name: c.label, testers: b.testers.filter((t) => t.codeId === c.id) }))];
