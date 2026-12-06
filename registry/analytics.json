@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "description": "Every event the septena.app site sends to Plausible (factory telemetry standard §3, #1191). One name, one meaning, at most 5 properties, no free text. The site sends an event through its own Worker at /api/event, which refuses a name that is not here. The backend admin page reads the goals from this file (backend/src/admin/plausible.ts); a goal that the Plausible site settings lack shows as missing. Property kinds: `page` is a path with no query and no id; `label` is a short code from a list in the site code (at most 40 characters of letters, digits, space and - _ : . ,); `labels` is a comma list of such codes. Never an email, an id, a URL or typed text.",
+  "site": "septena.app",
+  "limits": { "maxProps": 5, "labelMaxChars": 40 },
+  "retention": "Plausible keeps site analytics for 13 months. Septena keeps nothing else about these events.",
+  "kinds": ["page", "label", "labels"],
+  "events": [
+    { "name": "Signup", "about": "A person joins the launch list or a waitlist (step one of the form).", "props": [{ "name": "list", "kind": "label" }, { "name": "keeper", "kind": "label" }, { "name": "cast", "kind": "label" }, { "name": "ai_ref", "kind": "label" }] },
+    { "name": "Signup answers", "about": "A person answers the questions after joining.", "props": [{ "name": "list", "kind": "label" }, { "name": "platforms", "kind": "labels" }, { "name": "tools", "kind": "labels" }, { "name": "agents", "kind": "labels" }, { "name": "found", "kind": "label" }] },
+    { "name": "Download click", "about": "A click on a download link.", "props": [{ "name": "platform", "kind": "label" }, { "name": "placement", "kind": "label" }, { "name": "keeper", "kind": "label" }] },
+    { "name": "TestFlight click", "about": "A click on the TestFlight link.", "props": [{ "name": "page", "kind": "page" }, { "name": "placement", "kind": "label" }, { "name": "keeper", "kind": "label" }] },
+    { "name": "Web app click", "about": "A click on a link to the web app.", "props": [{ "name": "page", "kind": "page" }, { "name": "placement", "kind": "label" }, { "name": "keeper", "kind": "label" }] },
+    { "name": "Beta join", "about": "A person asks to join the beta.", "props": [{ "name": "state", "kind": "label" }, { "name": "device", "kind": "label" }] },
+    { "name": "Ask agent", "about": "A person copies a prompt for their agent.", "props": [{ "name": "prompt", "kind": "label" }, { "name": "target", "kind": "label" }, { "name": "placement", "kind": "label" }] },
+    { "name": "List-keeper CTA", "about": "A click on a link to the list keeper quiz.", "props": [{ "name": "placement", "kind": "label" }] },
+    { "name": "List-keeper start", "about": "A person answers the first quiz question.", "props": [] },
+    { "name": "List-keeper step", "about": "A person moves to the next quiz question.", "props": [{ "name": "question", "kind": "label" }] },
+    { "name": "List-keeper finish", "about": "A person gets a quiz result.", "props": [{ "name": "type", "kind": "label" }, { "name": "second", "kind": "label" }, { "name": "agent", "kind": "label" }] },
+    { "name": "List-keeper share", "about": "A person shares a quiz result.", "props": [{ "name": "type", "kind": "label" }] },
+    { "name": "Help answered", "about": "A person answers whether a help page helped.", "props": [{ "name": "page", "kind": "page" }, { "name": "answer", "kind": "label" }] },
+    { "name": "Social click", "about": "A click on a social account link.", "props": [{ "name": "account", "kind": "label" }, { "name": "page", "kind": "page" }] },
+    { "name": "Quick link click", "about": "A click on a link from a quick link card.", "props": [{ "name": "item", "kind": "label" }, { "name": "source", "kind": "label" }, { "name": "campaign", "kind": "label" }] }
+  ]
+}
