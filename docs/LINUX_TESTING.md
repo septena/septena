@@ -7,7 +7,9 @@ Issue #806, part of #773 (ADR 0062). The `Linux x64 shared desktop check` job in
 - `septena_<version>-1_amd64.deb` for Debian and Ubuntu.
 - `septena-<version>-1.x86_64.rpm` for Fedora.
 - `septena-linux-x64.tar.gz`, the portable app image (self-contained Java runtime and the shared core
-  library). A real `.AppImage` or a Flatpak is not built yet.
+  library).
+- `Septena-x86_64.AppImage`, one file for any distro (#1342). CI builds it with a pinned appimagetool and
+  runtime, each checked by SHA-256. A Flatpak is not built.
 - `README.txt`, `source-commit.txt`, `core-version.txt`: the exact commit and shared core version. Note both
   in every test report.
 
@@ -30,6 +32,20 @@ Write each step as pass or fail. Keep task text, approval codes and tokens out o
    Wayland, run `xprop` against the window through XWayland, or read the window class in Looking Glass
    (`Alt+F2`, `lg`, Windows tab). Record what you see.
 4. Pin Septena to the dock, close it, open it from the dock: one icon, no duplicate.
+
+## 2a. AppImage
+
+1. `chmod +x Septena-x86_64.AppImage`, then run it. The window shows the sign-in screen. If the system has no
+   FUSE 2 (`libfuse2` on Ubuntu 24.04), run `./Septena-x86_64.AppImage --appimage-extract-and-run`. Record which
+   way it started.
+2. `secret-tool` and `xdg-open` must be on the PATH (the AppImage does not bundle them). Check sign-in and Terms.
+3. The taskbar shows the Septena icon, not a generic Java icon, grouped under one entry.
+4. Window class. On X11, run `xprop WM_CLASS` and click the window. Expected: `"Septena", "Septena"`. On Wayland
+   (only a real machine can confirm this), read the window class in Looking Glass (`Alt+F2`, `lg`, Windows tab)
+   or run `xprop` against the window through XWayland. Record the value. If it is not `Septena`, the desktop
+   entry does not match the window and the dock groups it wrong.
+5. Optional: an AppImage launcher (AppImageLauncher, Gear Lever) adds the menu entry. It lands in Office, with
+   the Septena icon.
 
 ## 3. Scaling (Wayland and X11)
 
