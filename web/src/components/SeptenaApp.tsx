@@ -183,7 +183,8 @@ import { DateBoardPopover, anchorOf, type DateBoardAnchor } from "./DateBoard";
 import { DayClearedBurst } from "./DayClearedBurst";
 import { InboxZeroIcon, type InboxZeroIconPhase } from "./InboxZeroIcon";
 import { FadeSweepModal } from "./FadeSweepModal";
-import { FirstRunModal, type FirstRunStepKind } from "./FirstRunModal";
+import { FirstRunModal } from "./FirstRunModal";
+import { readWelcomeSeen, skipTarget, welcomeScreens, writeWelcomeSeen, type WelcomeCase, type WelcomeScreen } from "@/lib/welcome";
 import { seedStarterProject, starterMarkFor } from "@/lib/starterProject";
 import { writeStarterMark } from "@/lib/sync/starterOnSignIn";
 import { phaseWithoutSession, readLocalMode, writeLocalMode } from "@/lib/localMode";
@@ -245,8 +246,8 @@ function sumRows(groups: Array<{ items: unknown[] }>): number {
 }
 
 const NOTICES = SURFACES_CATALOG.notices.items;
-/** The first run's "Your other devices" step (registry `firstRun`, ADR 0076). */
-const WEB_DEVICES_STEP = (FIRST_RUN.steps as ReadonlyArray<{ kind: string }>).find((s) => s.kind === "devices");
+/** The welcome's question about agents is bounded: no answer means "no agent yet" (ADR 0087). */
+const WELCOME_ACCESS_MS = 2000;
 /** Task fields whose change can take a row out of the Inbox (file, schedule, close). */
 /** The bound on the first-run beta read and on the splash hold after a sign-in on this page. */
 const FIRST_RUN_HOLD_MS = 8000;
@@ -675,9 +676,11 @@ export function SeptenaApp() {
   const [waitingTaskId, setWaitingTaskId] = useState<string | null>(null);
   /** Project ▸ Move… (`project.move`): the project whose area picker is open. */
   const [movingProjectId, setMovingProjectId] = useState<string | null>(null);
-  /** What follows sign-in: the beta screen or "Welcome back". Null: closed. */
-  const [firstRunStep, setFirstRunStep] = useState<FirstRunStepKind | null>(null);
-  const firstRunOpen = firstRunStep !== null;
+  /** The welcome after sign-in or a local start (ADR 0087): its screens, the one on show, and how it
+   * ends (an account stamps `onboardedAt` and seeds the starter project; local mode did both already).
+   * Null: closed. */
+  const [welcome, setWelcome] = useState<{ screens: WelcomeScreen[]; index: number; ends: "account" | "local" } | null>(null);
+  const firstRunOpen = welcome !== null;
   /** The session began on the sign-in screen in this tab, not from a stored session. */
   const signedInHereRef = useRef(false);
   /**
@@ -957,6 +960,8 @@ export function SeptenaApp() {
         await engine.start(disk.userId);
       } else if (phase === "local") {
         await engine.startLocal();
+        // This device used Septena before: it counts as having seen the welcome (ADR 0087).
+        writeWelcomeSeen();
         // A provider sign-in started in local mode returns here: its card redeems the code and
         // moves this device's tasks into the account (#1416).
         const returnCard = oidcReturnCard();
@@ -1086,13 +1091,19 @@ export function SeptenaApp() {
       !snap.tasks.some((t) => !t.deletedAt) &&
       !snap.projects.some((p) => !p.deletedAt);
     if (fresh) {
-      const seeded = await seedStarterProject(engine, prefs.language, { includeAgentTask: true }).catch(() => null);
+      const seeded = await seedStarterProject(engine, prefs.language, { includeAgentTask: false, signedIn: false }).catch(() => null);
       // The first sign-in drops this project untouched from an account that already had its welcome (#943).
       const mark = seeded ? starterMarkFor(engine, seeded) : null;
       if (mark) writeStarterMark(mark);
       await engine.setSetting("onboardedAt", new Date().toISOString());
     }
     setDestination({ kind: "smart", id: "today" });
+    // The shape tour, once per device (ADR 0087): local mode has no beta, agent or devices step.
+    if (!readWelcomeSeen()) {
+      const screens = welcomeScreens("local", { signedIn: false, betaMember: false, welcomeSeen: false, agentConnected: false });
+      if (screens.length > 0) setWelcome({ screens, index: 0, ends: "local" });
+      else writeWelcomeSeen();
+    }
   }, [engine, prefs.language]);
 
   // Finish an OIDC provider-link redirect returning to `/?oidc_link=1&oidc_code=...`
@@ -1451,12 +1462,27 @@ export function SeptenaApp() {
     return () => clearInterval(timer);
   }, [prefs.language, bootPhase, syncState.snapshot.tasks]);
 
-  // What follows sign-in, once the first pull has landed (as on every device): for a new account the beta
-  // screen (every new account is in the beta, ADR 0078), then the agent step, "Your other devices" and Today;
-  // "Welcome back" for an account that already exists. An account the server does not enroll skips the beta
-  // screen and gets the starter project. The beta read is bounded, so a slow answer never holds the account back.
+  // The welcome after sign-in, once the first pull has landed (ADR 0087, FIRST_RUN_JOURNEY_SPEC §3.2). A new
+  // account walks `firstRun.paths.newAccount`: the shape tour (once per device), the beta screen (every new
+  // account is in the beta while it runs, ADR 0078), the agent step, "Your other devices", then Today. An
+  // account that was set up before walks `newDevice`: the tour, "Welcome back", the agent step when it has
+  // no agent, and "Your other devices". A stored session shows nothing; it stamps the device flag, because
+  // the device used Septena before. The beta and agent reads are bounded, so a slow answer never holds the
+  // account back.
   const autoOnboardCheckedRef = useRef(false);
-  const finishFirstRunRef = useRef<(step: FirstRunStepKind | null) => Promise<void>>(async () => {});
+  const finishFirstRunRef = useRef<() => Promise<void>>(async () => {});
+  /** The account has an agent, or null when the server did not answer in time. */
+  const readAgentConnected = useCallback(async (): Promise<boolean | null> => {
+    try {
+      const access = await Promise.race([
+        api.getAccessSummary(),
+        new Promise<null>((resolve) => setTimeout(() => resolve(null), WELCOME_ACCESS_MS)),
+      ]);
+      return access ? (access.agents?.count ?? access.connections.length) > 0 : null;
+    } catch {
+      return null;
+    }
+  }, [api]);
   useEffect(() => {
     if (
       bootPhase !== "signed_in" ||
@@ -1471,56 +1497,85 @@ export function SeptenaApp() {
     const hasTasks = syncState.snapshot.tasks.some((t) => !t.deletedAt && t.kind !== "heading");
     const established = onboarded || hasTasks;
     const signedInHere = signedInHereRef.current;
-    if (established && !signedInHere) return;
+    if (established && !signedInHere) {
+      writeWelcomeSeen();
+      return;
+    }
     void (async () => {
-      let member = false;
-      try {
-        const state = await Promise.race([
-          api.getBeta(),
-          new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timeout")), FIRST_RUN_HOLD_MS)),
-        ]);
-        member = Boolean(state.member);
-      } catch {
-        // No answer: no beta screen.
-      }
-      // The beta screen is for a tester's first run only: an onboarded account that signs in here gets
-      // "Welcome back" like any other (#1233).
-      if (member && !onboarded) setFirstRunStep("beta");
-      // From local mode the device's tasks just moved in: agents are what the account adds.
-      else if (established && !fromLocalRef.current) setFirstRunStep("finish");
-      else setFirstRunStep("connectAgent");
-      // Same render as the step: the app and the step appear together.
+      const [member, agentConnected] = await Promise.all([
+        Promise.race([
+          api.getBeta().then((state) => Boolean(state.member)),
+          new Promise<boolean>((resolve) => setTimeout(() => resolve(false), FIRST_RUN_HOLD_MS)),
+        ]).catch(() => false),
+        readAgentConnected(),
+      ]);
+      // From local mode the device's tasks just moved in: that account is new here, as a new account is.
+      const which: WelcomeCase = established && !fromLocalRef.current ? "newDevice" : "newAccount";
+      const screens = welcomeScreens(which, {
+        signedIn: true,
+        // The beta screen is for a tester's first run only (#1233).
+        betaMember: member && !onboarded,
+        welcomeSeen: readWelcomeSeen(),
+        agentConnected: agentConnected === true,
+      });
+      if (screens.length > 0) setWelcome({ screens, index: 0, ends: "account" });
+      else void finishFirstRunRef.current();
+      // Same render as the welcome: the app and the welcome appear together.
       setFirstRunHold(false);
     })();
-  }, [api, bootPhase, syncState.snapshot.lastSyncedAt, syncState.snapshot.settings.onboardedAt, syncState.snapshot.tasks, syncState.syncing]);
-  // Closing what follows sign-in stamps the first run as done. Every new account gets the starter project
-  // once (#812, ADR 0079), beta members too: their checklist is on the Beta page, never in the list. Read
-  // before the stamp: `onboardedAt` counts as prior use. An older beta account the server already gave
-  // the checklist project holds a project, so it gets no second one.
+  }, [api, bootPhase, readAgentConnected, syncState.snapshot.lastSyncedAt, syncState.snapshot.settings.onboardedAt, syncState.snapshot.tasks, syncState.syncing]);
+  // The end of the welcome (the last button, Skip on the last screen, or Escape) stamps the device flag. After
+  // sign-in it also stamps the first run as done. Every new account gets the starter project once (#812, ADR
+  // 0079), beta members too: their checklist is on the Beta page, never in the list. Read before the stamp:
+  // `onboardedAt` counts as prior use. An older beta account the server already gave the checklist project
+  // holds a project, so it gets no second one.
   useEffect(() => {
-    finishFirstRunRef.current = async (step) => {
+    finishFirstRunRef.current = async () => {
+      writeWelcomeSeen();
+      if (welcome?.ends === "local") {
+        setWelcome(null);
+        setDestination({ kind: "smart", id: "today" });
+        return;
+      }
       const seedsStarter =
         !syncState.snapshot.settings.onboardedAt &&
         !syncState.snapshot.tasks.some((t) => !t.deletedAt) &&
         !syncState.snapshot.projects.some((p) => !p.deletedAt);
       if (seedsStarter) {
-        let includeAgentTask = true;
-        try {
-          const access = await Promise.race([
-            api.getAccessSummary(),
-            new Promise<null>((resolve) => setTimeout(() => resolve(null), 2000)),
-          ]);
-          if (access) includeAgentTask = (access.agents?.count ?? access.connections.length) === 0;
-        } catch {
-          // Default to seeding the starter agent task if access summary is unavailable.
-        }
-        await seedStarterProject(engine, lang, { includeAgentTask }).catch(() => undefined);
+        // An account that already has an agent gets no "Connect your agent" task. No answer: it does.
+        const agentConnected = await readAgentConnected();
+        await seedStarterProject(engine, lang, { includeAgentTask: agentConnected !== true, signedIn: true }).catch(() => undefined);
       }
       await engine.setSetting("onboardedAt", new Date().toISOString());
-      setFirstRunStep(null);
+      setWelcome(null);
       setDestination({ kind: "smart", id: "today" });
     };
   });
+  /** Settings ▸ Show welcome again: the whole welcome of this case, tour included (ADR 0087). */
+  const showWelcomeAgain = useCallback(async () => {
+    if (bootPhase === "local") {
+      const screens = welcomeScreens("local", { signedIn: false, betaMember: false, welcomeSeen: false, agentConnected: false });
+      if (screens.length > 0) setWelcome({ screens, index: 0, ends: "local" });
+      return;
+    }
+    const agentConnected = await readAgentConnected();
+    const screens = welcomeScreens("replay", {
+      signedIn: true,
+      betaMember: beta !== null,
+      welcomeSeen: false,
+      agentConnected: agentConnected === true,
+    });
+    if (screens.length > 0) setWelcome({ screens, index: 0, ends: "account" });
+  }, [beta, bootPhase, readAgentConnected]);
+  const welcomeMove = useCallback((to: number) => {
+    if (!welcome) return;
+    if (to < 0) return;
+    if (to >= welcome.screens.length) {
+      void finishFirstRunRef.current();
+      return;
+    }
+    setWelcome({ ...welcome, index: to });
+  }, [welcome]);
 
   const smartCounts = useMemo(() => {
     const counts: Record<SmartDestination, number> = {
@@ -5065,7 +5120,7 @@ export function SeptenaApp() {
       onChangePref={handleChangePref}
       onSignOut={() => void handleSignOut()}
       onDeleteAccount={handleDeleteAccount}
-      onShowWelcomeAgain={() => setFirstRunStep(beta ? "beta" : "finish")}
+      onShowWelcomeAgain={() => void showWelcomeAgain()}
       onOpenShortcuts={() => setShortcutsOpen(true)}
       onOpenSupport={() => setSupportMode("support")}
       supportUnread={supportUnread}
@@ -7394,24 +7449,15 @@ export function SeptenaApp() {
       />
 
       <FirstRunModal
-        step={firstRunStep}
+        screens={welcome?.screens ?? null}
+        index={welcome?.index ?? 0}
         language={lang}
         isDark={isDark}
         loadAccess={loadAccess}
-        onFinish={() => {
-          // A new account goes from the beta screen to the agent step (its Continue is `next` in the
-          // registry), then to "Your other devices" before Today (ADR 0076, ADR 0078). Every platform
-          // renders that step (#1238); the registry's connectAgent buttons say `next`.
-          if (firstRunStep === "beta") {
-            setFirstRunStep("connectAgent");
-            return Promise.resolve();
-          }
-          if (firstRunStep === "connectAgent" && WEB_DEVICES_STEP) {
-            setFirstRunStep("devices");
-            return Promise.resolve();
-          }
-          return finishFirstRunRef.current(firstRunStep);
-        }}
+        onNext={() => welcomeMove((welcome?.index ?? 0) + 1)}
+        onBack={() => welcomeMove((welcome?.index ?? 0) - 1)}
+        onSkip={() => welcome && welcomeMove(skipTarget(welcome.screens, welcome.index))}
+        onClose={() => void finishFirstRunRef.current()}
       />
 
       {pendingReschedule && (() => {

@@ -8,14 +8,24 @@ import { L, LOpt, swiftCaseRef, swiftOptStr, swiftStr } from "./lib/swift.mjs";
 // account, existing account); `beta` thanks an invited tester after sign-in;
 // `devices` points a new account at `getUrl` (QR on a large screen, the link
 // on a phone, ADR 0076).
-export const FIRST_RUN_KINDS = new Set(["intro", "createAccount", "account", "beta", "choices", "connectAgent", "devices", "finish"]);
+// `tour`: the shape tour at the start of the welcome (ADR 0087), drawn from `firstRun.tour`.
+export const FIRST_RUN_KINDS = new Set(["intro", "createAccount", "account", "tour", "beta", "choices", "connectAgent", "devices", "finish"]);
 // `createAccount` and `showSignIn` open the two account steps from the
 // welcome; `importTasks` opens the client's import picker (#814).
 export const FIRST_RUN_ACTIONS = new Set(["next", "finish", "signIn", "createAccount", "showSignIn", "importTasks", "importThings", "importReminders", "copySetupPrompt", "openClaudeDirectory", "copyConnectorUrl", "copy", "startLocal"]);
 // `betaMember`: the account is in the beta, by code or open (`GET /v1/beta`, ADR 0078).
-export const FIRST_RUN_CONDITIONS = new Set(["signedIn", "betaMember"]);
+// `welcomeSeen`: this device stamped `firstRun.deviceCompletionSetting`; `agentConnected`: the account
+// has an agent (ADR 0087).
+export const FIRST_RUN_CONDITIONS = new Set(["signedIn", "betaMember", "welcomeSeen", "agentConnected"]);
+// The welcome paths (ADR 0087, FIRST_RUN_JOURNEY_SPEC §3.2) and the mini views a tour card can draw (§3.5).
+export const FIRST_RUN_PATHS = ["newAccount", "newDevice", "local", "replay"];
+export const TOUR_MINIS = new Set(["inboxBand", "fade", "agentTurn", "projectNotes"]);
+// The section ids of septena.app/anatomy (site `lib/anatomy.ts`).
+export const ANATOMY_SECTIONS = new Set(["inbox", "today", "fade", "places", "agents", "review"]);
+const TOUR_MAX_CARDS = 4;
+const STARTER_EXTRAS_MAX = 2;
 
-export function validateFirstRun(surfaces, icons, caps, settings) {
+export function validateFirstRun(surfaces, icons, caps, settings, extra = {}) {
   const fr = surfaces.firstRun;
   assert(fr && Array.isArray(fr.steps) && fr.steps.length > 0, "surfaces.json: firstRun.steps missing");
   assert(fr.featureId in caps.capabilities, `surfaces.json: firstRun unknown featureId "${fr.featureId}"`);
@@ -123,6 +133,123 @@ export function validateFirstRun(surfaces, icons, caps, settings) {
     for (const ch of st.choices ?? []) assert((ch.action === "copy") === (typeof ch.value === "string" && ch.value.length > 0), `surfaces.json: firstRun ${st.id}.${ch.id}: "value" goes with the copy action, and only with it`);
   }
   assert(fr.steps[fr.steps.length - 1].kind === "finish", "surfaces.json: firstRun last step must be kind finish");
+  validateWelcome(fr, caps, settings, extra);
+}
+
+/** The welcome of ADR 0087: the device flag, the paths, the tour cards and the starter tasks that practise them. */
+function validateWelcome(fr, caps, settings, { castById, rules } = {}) {
+  const flag = settings.keys[fr.deviceCompletionSetting];
+  assert(flag && flag.scope === "device" && flag.type === "string" && flag.format === "stamp" && typeof flag.storageKey === "string", `surfaces.json: firstRun.deviceCompletionSetting "${fr.deviceCompletionSetting}" must be a device-scoped stamp with a storageKey in settings.json`);
+  const stepIds = new Map(fr.steps.map((st) => [st.id, st]));
+  assert(fr.paths && typeof fr.paths === "object", "surfaces.json: firstRun.paths missing");
+  // The order after the tour never changes: beta, agent, devices (ADR 0087 decision 4).
+  const ORDER = ["tour", "done", "beta", "connectAgent", "otherDevices"];
+  for (const name of FIRST_RUN_PATHS) {
+    const pathSteps = fr.paths[name];
+    assert(Array.isArray(pathSteps) && pathSteps.length > 0, `surfaces.json: firstRun.paths.${name} missing`);
+    for (const id of pathSteps) assert(stepIds.has(id), `surfaces.json: firstRun.paths.${name} unknown step "${id}"`);
+    const order = pathSteps.map((id) => ORDER.indexOf(id));
+    assert(order.every((n) => n >= 0) && order.every((n, i) => i === 0 || n > order[i - 1]), `surfaces.json: firstRun.paths.${name} must keep the order tour, beta, connectAgent, otherDevices`);
+    assert(pathSteps[0] === "tour", `surfaces.json: firstRun.paths.${name} starts with the tour`);
+  }
+  assert(!fr.paths.newDevice.includes("beta"), "surfaces.json: firstRun.paths.newDevice never shows the beta step");
+  assert(stepIds.get("tour")?.kind === "tour", "surfaces.json: firstRun needs a tour step of kind tour");
+
+  const tour = fr.tour;
+  assert(tour && Array.isArray(tour.cards), "surfaces.json: firstRun.tour.cards missing");
+  assert(tour.cards.length >= 1 && tour.cards.length <= TOUR_MAX_CARDS, `surfaces.json: firstRun.tour has 1 to ${TOUR_MAX_CARDS} cards (one idea each)`);
+  assert(typeof tour.link?.title === "string" && /^https:\/\/septena\.app\/anatomy$/.test(tour.link?.url ?? ""), "surfaces.json: firstRun.tour.link needs a title and the septena.app/anatomy url");
+  const chromeIds = new Set((tour.chrome ?? []).map((c) => c.id));
+  for (const id of ["tourNext", "tourContinue", "tourSkip", "tourProgress"]) assert(chromeIds.has(id), `surfaces.json: firstRun.tour.chrome needs ${id}`);
+  const cardIds = new Set();
+  for (const card of tour.cards) {
+    const at = `surfaces.json: firstRun.tour.${card.id}`;
+    assert(typeof card.id === "string" && !cardIds.has(card.id), `${at}: id missing or repeated`);
+    cardIds.add(card.id);
+    assert(TOUR_MINIS.has(card.mini), `${at}: unknown mini "${card.mini}"`);
+    assert(ANATOMY_SECTIONS.has(card.anatomy), `${at}: unknown anatomy section "${card.anatomy}"`);
+    assert(card.featureId in caps.capabilities, `${at}: unknown featureId "${card.featureId}"`);
+    for (const k of ["title", "body", "label"]) assert(typeof card[k] === "string" && card[k].length > 0, `${at}: missing ${k}`);
+    // No wall of text: one or two sentences.
+    assert((card.body.match(/[.?!](\s|$)/g) ?? []).length <= 2, `${at}: body is at most two sentences`);
+    assert(!/[\u2014\u2013]/.test(card.title + card.body + card.label), `${at}: no em or en dashes in copy`);
+  }
+  // The fade copy names the fade window in words.
+  if (rules) {
+    const words = { 14: "two weeks" }[rules.fadeWindowDays];
+    const fadeCopy = [...tour.cards.filter((c) => c.mini === "fade").map((c) => c.body), ...(fr.starterProject.tasks ?? []).filter((t) => tour.cards.find((c) => c.id === t.practises)?.mini === "fade").map((t) => t.detail)];
+    for (const text of fadeCopy) assert(words && text.includes(words), `surfaces.json: the fade copy must say "${words ?? `${rules.fadeWindowDays} days`}" while rules.fadeWindowDays is ${rules.fadeWindowDays}`);
+  }
+  if (castById) resolveTour(fr, castById);
+
+  // The starter project practises the tour: one task per card, in card order, then at most two extras.
+  const tasks = fr.starterProject.tasks;
+  const practising = tasks.filter((t) => t.practises !== undefined);
+  for (const t of practising) assert(cardIds.has(t.practises), `surfaces.json: firstRun.starterProject.${t.key} practises unknown card "${t.practises}"`);
+  assert(practising.map((t) => t.practises).join() === tour.cards.map((c) => c.id).join(), "surfaces.json: firstRun.starterProject needs one task per tour card, in card order");
+  assert(tasks.slice(0, practising.length).every((t) => t.practises !== undefined), "surfaces.json: firstRun.starterProject lists the practising tasks first");
+  assert(tasks.length - practising.length <= STARTER_EXTRAS_MAX, `surfaces.json: firstRun.starterProject has at most ${STARTER_EXTRAS_MAX} extra tasks`);
+  for (const t of tasks) {
+    assert(typeof t.detail === "string" && t.detail.length > 0, `surfaces.json: firstRun.starterProject.${t.key} needs a detail with the gesture`);
+    assert(!/[\u2014\u2013]/.test(t.title + t.detail), `surfaces.json: firstRun.starterProject.${t.key}: no em or en dashes`);
+    if (t.inbox !== undefined) assert(t.inbox === true, `surfaces.json: firstRun.starterProject.${t.key}.inbox is true or absent`);
+    if (t.requires !== undefined) assert(t.requires === "signedIn", `surfaces.json: firstRun.starterProject.${t.key}.requires is signedIn or absent`);
+  }
+  const inboxCard = tasks.find((t) => tour.cards.find((c) => c.id === t.practises)?.mini === "inboxBand");
+  assert(!inboxCard || inboxCard.inbox === true, "surfaces.json: the starter task that practises the inbox card starts in the Inbox (inbox: true)");
+}
+
+/**
+ * The tour cards with their `sample` keys replaced by cast text (ADR 0087, spec §3.4). Throws when a key
+ * does not resolve. The result is what every client draws: `scene` holds the words for the card's mini view.
+ */
+export function resolveTour(fr, castById) {
+  const tour = fr.tour;
+  const person = castById[tour.cast];
+  assert(person, `surfaces.json: firstRun.tour.cast "${tour.cast}" is not in registry/cast`);
+  const moment = person.moments.find((m) => m.id === tour.moment);
+  assert(moment, `surfaces.json: firstRun.tour.moment "${tour.moment}" is not a moment of cast/${tour.cast}`);
+  const task = (id, at) => {
+    const found = moment.tasks.find((t) => t.id === id);
+    assert(found, `surfaces.json: firstRun.tour.${at}: cast task "${id}" not found`);
+    return found;
+  };
+  const scenes = {
+    inboxBand: (s, at) => ({
+      inbox: s.inbox.map((id) => ({ title: task(id, at).title, proposal: task(id, at).proposal === true })),
+      capture: s.capture ? moment.capture.title : null,
+      today: s.today.map((id) => task(id, at).title),
+    }),
+    fade: (s, at) => {
+      assert(typeof moment.faded[s.faded] === "string", `surfaces.json: firstRun.tour.${at}: faded[${s.faded}] not found`);
+      return { before: task(s.tasks[0], at).title, faded: moment.faded[s.faded], after: task(s.tasks[1], at).title };
+    },
+    agentTurn: () => ({
+      title: moment.agent.title,
+      question: moment.agent.question,
+      options: moment.agent.options.slice(0, 2),
+      answer: moment.agent.bodies[0],
+      artifact: moment.agent.artifact,
+    }),
+    projectNotes: (s, at) => {
+      assert(person.projects.some((p) => p.title === s.project), `surfaces.json: firstRun.tour.${at}: cast project "${s.project}" not found`);
+      assert(typeof s.notes === "string" && typeof s.say === "string", `surfaces.json: firstRun.tour.${at}: sample needs notes and say`);
+      return { project: s.project, notes: s.notes, tasks: s.tasks.map((id) => task(id, at).title), agentTitle: s.agent ? moment.agent.title : null, say: s.say };
+    },
+  };
+  return {
+    cast: tour.cast,
+    cards: tour.cards.map((card) => ({
+      id: card.id,
+      mini: card.mini,
+      featureId: card.featureId,
+      title: card.title,
+      body: card.body,
+      label: card.label,
+      url: `${tour.link.url}#${card.anatomy}`,
+      scene: scenes[card.mini](card.sample ?? {}, card.id),
+    })),
+  };
 }
 
 

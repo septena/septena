@@ -131,7 +131,7 @@ whose `skipWhen` holds. No client keeps its own order.
 | Key | Meaning |
 |---|---|
 | `cast` | The cast person the cards draw (`registry/cast/<id>.json`), and `moment`, the moment id. One person for the whole tour, so one look. Today `fractional` (Persimmon, the welcome's own colour). |
-| `chrome` | `next`, `skip`, `progress` ("Step {n} of {total}"). Back is the existing `firstRun.chrome` `back`. |
+| `chrome` | `tourNext`, `tourContinue`, `tourSkip`, `tourProgress` ("Step {n} of {total}"). Back is the existing `firstRun.chrome` `back`. |
 | `link` | `title` ("More on septena.app/anatomy") and `url` (`https://septena.app/anatomy`). A card's link opens `url#<anatomy>`. |
 | `cards` | One to four cards, in order. |
 
@@ -139,7 +139,7 @@ Each card:
 
 | Key | Meaning |
 |---|---|
-| `id` | Stable id (`inbox`, `fade`, `agent`, `notes`). |
+| `id` | Stable id (`tourInbox`, `tourFade`, `tourAgent`, `tourNotes`); ids are unique across `surfaces.json`. |
 | `mini` | The mini-UI kind, a closed set: `inboxBand`, `fade`, `agentTurn`, `projectNotes`. |
 | `anatomy` | The section id on septena.app/anatomy (`inbox`, `fade`, `agents`, `places`). |
 | `featureId` | The capability the card shows. A card shows only where it ships. |
@@ -194,10 +194,10 @@ it is theirs to delete.
 
 | # | key | practises | Where it starts | Title (action) | What the person sees |
 |---|---|---|---|---|---|
-| 1 | `inbox` | `inbox` | The Inbox (no project), so the Inbox band on Today shows from the first screen | Move this task out of the Inbox | The task leaves the band and shows in the project. |
-| 2 | `fade` | `fade` | The project | Let this task fade | In two weeks it is lighter, then in Faded. Checking it off now also ends it. |
-| 3 | `discuss` | `agent` | Today | Open this task and answer its question | The answer shows under the question. |
-| 4 | `notes` | `notes` | Today | Write one line in this project's notes | The line sits above the project's tasks. |
+| 1 | `inbox` | `tourInbox` | The Inbox (no project), so the Inbox band on Today shows from the first screen | Move this task out of the Inbox | The task leaves the band and shows in the project. |
+| 2 | `fade` | `tourFade` | The project | Let this task fade | In two weeks it is lighter, then in Faded. Checking it off now also ends it. |
+| 3 | `discuss` | `tourAgent` | Today | Open this task and answer its question | The answer shows under the question. |
+| 4 | `notes` | `tourNotes` | Today | Write one line in this project's notes | The line sits above the project's tasks. |
 | 5 | `agent` | (extra) | The project; only when no agent is connected | Connect your agent | Settings ▸ Agents shows the agent. Without an agent: check it off, Septena works without one. |
 | 6 | `devices` | (extra) | The project; only with an account | Open Septena on a second device | The same tasks on the other device. Without one: another browser works. |
 
@@ -213,11 +213,34 @@ Today with tasks 3 and 4.
 - `requires: "signedIn"` drops the task where there is no account (local
   mode); `key: "agent"` is still dropped when an agent is connected.
 
-Every platform's seeder reads `inbox` (web, Apple `TaskNotices.swift`,
-Android `StarterProject.kt`). A seeder that does not would put task 1 in the
-project, where its words are wrong. The desktop app has no seeder yet (port
-issue). Local mode's sign-in drop (#943) treats the Inbox task as part of
-the starter set.
+The web seeder reads `inbox` and `requires`. The Apple
+(`TaskNotices.swift`) and Android (`StarterProject.kt`) seeders do not yet:
+until #1417 and #1418 land they put task 1 in the project, where its words
+are wrong. The desktop app has no seeder yet (#1419). Local mode's sign-in
+drop (#943) treats the Inbox task as part of the starter set.
+
+**The words** (registry, after the humanizer pass):
+
+- Notes: "One task for each part the welcome showed you. It's your project:
+  check tasks off as you go, or delete it when you're done."
+- Move this task out of the Inbox: "This task is in the Inbox at the top of
+  Today. Open it and choose Welcome to Septena as its project. It leaves the
+  Inbox and shows up in the project."
+- Let this task fade: "Leave it alone. In two weeks it turns lighter and
+  moves to Faded in Review, and on Sunday Septena asks if you want to keep
+  it. Don't want to wait? Check it off now."
+- Open this task and answer its question: "Click or tap this task to open
+  it. If one click only selects it, double-click. Septena asks you one
+  question inside. Pick an answer, and it shows under the question."
+- Write one line in this project's notes: "Open Welcome to Septena and
+  choose Notes at the top. Write what you want from Septena. The line stays
+  above the tasks, and your agent reads it before it works on a task here."
+- Connect your agent: "Open Settings ▸ Agents and connect the agent you
+  already use. When it worked, its name shows there. No agent yet? Check
+  this off. Septena works without one."
+- Open Septena on a second device: "Open septena.app/get on your phone or
+  computer and sign in with this account. These tasks show up there too. No
+  second device? Open it in another browser."
 
 ### 3.7 Accessibility and keys
 

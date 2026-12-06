@@ -47,9 +47,14 @@
    one or two lines, and a link to its part of septena.app/anatomy. No
    screenshots and no generated images.
 3. **The tour and the starter project work together.** The tour shows the
-   shape. The "Welcome to Septena" project is the hands-on part: each tour
-   card has at least one starter task that practises it, and the task names
-   the exact gesture.
+   shape. The "Welcome to Septena" project is the hands-on part, for every
+   new account and for local mode, and it is permanent (not a beta part). It
+   reads as "now try what you just saw": one task per tour card, in card
+   order, then at most two extras (connect your agent, a second device). Each
+   task is an action that takes under a minute, names the exact gesture and
+   says what the person sees when it worked. A task that needs an agent or a
+   second device says what to do without one. The Inbox task starts in the
+   Inbox, so the first screen shows the Inbox band at work (spec §3.6).
 4. **Every device, once.** The tour shows the first time Septena opens on a
    device, for every account. The flag is a device setting
    (`welcomeSeenAt`), not the synced `onboardedAt`. The steps after the tour

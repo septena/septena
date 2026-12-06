@@ -5,6 +5,7 @@ import { ArrowLeft, CircleCheck, Eye, FlaskConical, MessagesSquare, Moon, Paperc
 import {
   DESIGN_TOKENS,
   FIRST_RUN,
+  FIRST_RUN_TOUR,
   PLAN_UI,
   REGISTRY_LANGUAGES,
   SETTINGS_REGISTRY,
@@ -29,7 +30,8 @@ import {
   upsellMoment,
   type PlanTier,
 } from "@/lib/plans";
-import { FirstRunModal, type FirstRunStepKind } from "./FirstRunModal";
+import { FirstRunModal } from "./FirstRunModal";
+import type { WelcomeScreen } from "@/lib/welcome";
 import {
   InlinePlanUpsell,
   PlanBenefitRow,
@@ -112,7 +114,7 @@ export function SystemPreview({
   const [trialDismissed, setTrialDismissed] = useState<boolean>(false);
   const [syncSimulated, setSyncSimulated] = useState<boolean>(false);
   const [modalSheet, setModalSheet] = useState<{ upsellId: string | null; tier: PlanTier | null; forceLowerPlan?: boolean } | null>(null);
-  const [firstRunStep, setFirstRunStep] = useState<FirstRunStepKind | null>(null);
+  const [firstRunPreview, setFirstRunPreview] = useState<{ screens: WelcomeScreen[]; index: number } | null>(null);
 
   const activeFruit =
     DESIGN_TOKENS.fruitAccents.find((f) => f.id === accentId) ?? DESIGN_TOKENS.fruitAccents[0];
@@ -425,10 +427,13 @@ export function SystemPreview({
           </div>
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {firstRunSteps.map((step) => {
-              const modalKind: FirstRunStepKind | null =
-                step.kind === "connectAgent" || step.kind === "beta" || step.kind === "finish"
-                  ? step.kind
-                  : null;
+              // The tour step opens its cards; the other modal steps open alone.
+              const modalScreens: WelcomeScreen[] | null =
+                step.kind === "tour"
+                  ? FIRST_RUN_TOUR.cards.map((card) => ({ kind: "tour" as const, card }))
+                  : step.kind === "connectAgent" || step.kind === "beta" || step.kind === "finish" || step.kind === "devices"
+                    ? [{ kind: step.kind }]
+                    : null;
               const StepIcon =
                 step.kind === "beta" ? FlaskConical : step.kind === "connectAgent" ? MessagesSquare : step.kind === "finish" ? CircleCheck : UserCheck;
               return (
@@ -439,10 +444,10 @@ export function SystemPreview({
                         <StepIcon className="h-3.5 w-3.5 text-[var(--accent)]" />
                         {step.id} ({step.kind})
                       </span>
-                      {modalKind && (
+                      {modalScreens && (
                         <button
                           type="button"
-                          onClick={() => setFirstRunStep(modalKind)}
+                          onClick={() => setFirstRunPreview({ screens: modalScreens, index: 0 })}
                           className="rounded-md border border-[var(--border-subtle)] px-2 py-0.5 text-[11px] font-medium text-[var(--accent)] hover:bg-[var(--bg-hover)]"
                         >
                           Open modal
@@ -871,10 +876,16 @@ export function SystemPreview({
       />
 
       <FirstRunModal
-        step={firstRunStep}
+        screens={firstRunPreview?.screens ?? null}
+        index={firstRunPreview?.index ?? 0}
         language={lang}
         isDark={isDark}
-        onFinish={async () => setFirstRunStep(null)}
+        onNext={() =>
+          setFirstRunPreview((p) => (p && p.index + 1 < p.screens.length ? { ...p, index: p.index + 1 } : null))
+        }
+        onBack={() => setFirstRunPreview((p) => (p && p.index > 0 ? { ...p, index: p.index - 1 } : p))}
+        onSkip={() => setFirstRunPreview(null)}
+        onClose={() => setFirstRunPreview(null)}
       />
     </div>
   );
