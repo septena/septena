@@ -8,9 +8,9 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 
 | Status | iPhone | iPad | Mac | Web | Android | Windows | linux | Watch |
 |---|---|---|---|---|---|---|---|---|
-| ships | 73 | 74 | 74 | 61 | 64 | 2 | 2 | 2 |
+| ships | 73 | 74 | 74 | 61 | 64 | 3 | 3 | 2 |
 | partial | 2 | 2 | 2 | 2 | 2 | 0 | 0 | 3 |
-| planned | 3 | 3 | 3 | 7 | 9 | 74 | 74 | 4 |
+| planned | 3 | 3 | 3 | 7 | 9 | 73 | 73 | 4 |
 | - | 4 | 3 | 3 | 12 | 7 | 6 | 6 | 73 |
 
 **Agent** lists the MCP tools at `api.septena.app/mcp` that reach the feature; **none** means an agent cannot reach it.
@@ -79,7 +79,7 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | `account.delete` | Delete account | ships | ships | ships | ships | ships | planned | planned | - | none | `sync` |
 | `account.avatar` | Edit your avatar: a photo, an emoji, or initials with a color | ships | ships | ships | ships | ships | planned | planned | - | none | `sync` |
 | `account.sign-in-apple` | Sign in with Apple (creates an account) | ships | ships | ships | planned | planned | planned | planned | - | none | `sync` |
-| `account.sign-in-google` | Sign in with Google (creates an account) | ships | ships | ships | ships | ships | planned | planned | - | none | `web`, `sync` |
+| `account.sign-in-google` | Sign in with Google (creates an account) | ships | ships | ships | ships | ships | ships | ships | - | none | `web`, `sync` |
 | `account.sign-in-microsoft` | Sign in with Microsoft (creates an account) | planned | planned | planned | planned | planned | planned | planned | - | none | - |
 | `account.sign-in-email` | Sign in with an email code (creates an account) | ships | ships | ships | ships | ships | ships | ships | - | none | `sync` |
 | `account.sign-in-device` | Sign in by approval from another signed-in device | ships | ships | ships | ships | ships | ships | ships | - | none | `sync` |

@@ -12,6 +12,8 @@ internal class XdgDesktopPaths(env: Map<String, String> = System.getenv(), home:
     val cacheRoot: Path = resolve(env, "XDG_CACHE_HOME", home, ".cache").resolve("septena")
     val configRoot: Path = resolve(env, "XDG_CONFIG_HOME", home, ".config").resolve("septena")
     val stateRoot: Path = resolve(env, "XDG_STATE_HOME", home, ".local/state").resolve("septena")
+    /** Where per-user `.desktop` entries live (the URL handler for the sign-in return). */
+    val applicationsRoot: Path = resolve(env, "XDG_DATA_HOME", home, ".local/share").resolve("applications")
 
     override fun accountDirectory(accountId: String): Path =
         privateDirectory(dataRoot.resolve("accounts").resolve(accountFolder(accountId)), dataRoot)

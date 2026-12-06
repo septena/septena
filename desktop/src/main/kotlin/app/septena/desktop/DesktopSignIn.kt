@@ -1,14 +1,17 @@
 package app.septena.desktop
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
@@ -36,6 +39,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.addPathNodes
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextLinkStyles
@@ -48,6 +55,7 @@ import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
 import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
+import app.septena.core.generated.RegistrySignInMarks
 import app.septena.core.generated.RegistrySignInMethodIds
 import app.septena.core.stringValue
 import app.septena.transport.SignInQr
@@ -56,9 +64,15 @@ import app.septena.desktop.account.DeviceApproval
 import app.septena.desktop.account.DeviceApprovalState
 import app.septena.desktop.account.EmailSignIn
 import app.septena.desktop.account.EmailSignInStep
+import app.septena.desktop.account.PROVIDER_METHOD_IDS
+import app.septena.desktop.account.ProviderSignIn
+import app.septena.desktop.account.ProviderSignInStep
+import app.septena.desktop.account.SignInError
 import app.septena.desktop.account.deviceApprovalText
 import app.septena.desktop.account.deviceSignInCopy
 import app.septena.desktop.account.signInErrorText
+import app.septena.desktop.account.signInMethodIcon
+import app.septena.desktop.account.signInMethodName
 import app.septena.desktop.account.signInMethodTitle
 import app.septena.desktop.account.signInText
 import app.septena.desktop.workspace.AccountSummary
@@ -67,20 +81,32 @@ import kotlinx.coroutines.launch
 
 /**
  * The desktop sign-in screen (#805), the same screen as Android `SignInMethodsPanel`: the heading, the
- * methods the server has on in sign-in.json order (email code, then "I use Septena on another device"),
- * and the Terms line. Every line comes from `registry/sign-in.json` and surfaces.json `deviceSignIn`.
- * [methods] is null while `/v1/auth/methods` loads. [onSignedIn] runs after the session is stored.
+ * methods the server has on in sign-in.json order (the providers in the system browser (#1339), email code,
+ * then "I use Septena on another device"), and the Terms line. Every line comes from `registry/sign-in.json`
+ * and surfaces.json `deviceSignIn`. [methods] is null while `/v1/auth/methods` loads. [openProvider] claims
+ * the return URL and opens the browser. [onSignedIn] runs after the session is stored.
  */
 @Composable
 internal fun DesktopSignInScreen(
     methods: List<String>?,
     device: DeviceApproval,
     email: EmailSignIn,
+    provider: ProviderSignIn,
     failure: String?,
     languageTag: String,
     openUrl: (String) -> Unit,
+    openProvider: (String) -> Unit,
     onSignedIn: (AdoptedAccount) -> Unit,
 ) {
+    val providerState by provider.state.collectAsState()
+    LaunchedEffect(providerState.step) {
+        val step = providerState.step
+        if (step is ProviderSignInStep.SignedIn) {
+            onSignedIn(step.account)
+            // The result code is spent: back to the methods, so a later sign-in on this screen reports again.
+            provider.cancel()
+        }
+    }
     Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), contentAlignment = Alignment.TopCenter) {
         Column(
             Modifier.widthIn(max = 440.dp).fillMaxWidth().padding(24.dp),
@@ -88,14 +114,28 @@ internal fun DesktopSignInScreen(
         ) {
             Text(signInText(languageTag, "copy", "heading"), style = MaterialTheme.typography.headlineSmall)
             failure?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            if (methods == null) {
+            if (methods == null || providerState.busy) {
                 CircularProgressIndicator()
+                return@Column
+            }
+            val existing = providerState.step as? ProviderSignInStep.ExistingAccount
+            if (existing != null) {
+                ExistingAccountPanel(provider, existing, providerState.error, languageTag)
                 return@Column
             }
             val hasPrimary = methods.any { it != RegistrySignInMethodIds.DEVICE }
             if (hasPrimary) Text(signInText(languageTag, "copy", "subheading"))
+            providerState.error?.let { Text(signInErrorText(it, languageTag), color = MaterialTheme.colorScheme.error) }
             for (id in methods) {
                 when (id) {
+                    in PROVIDER_METHOD_IDS -> OutlinedButton(
+                        onClick = { provider.start(id, openProvider) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        SignInProviderMark(id)
+                        Spacer(Modifier.width(8.dp))
+                        Text(signInMethodTitle(id, languageTag))
+                    }
                     RegistrySignInMethodIds.EMAIL -> EmailSignInPanel(email, languageTag, onSignedIn)
                     RegistrySignInMethodIds.DEVICE -> DeviceSignInPanel(
                         device = device,
@@ -109,6 +149,72 @@ internal fun DesktopSignInScreen(
             // Any account-creating method shows the Terms line under it (ADR 0047, #564).
             if (hasPrimary) SignInTermsLine(languageTag, openUrl)
         }
+    }
+}
+
+/**
+ * A provider's own mark (`icons.json` `signInMarks`), as Android `SignInProviderMark`: Apple in the text
+ * color, Google and Microsoft in their own colors.
+ */
+@Composable
+private fun SignInProviderMark(methodId: String) {
+    val token = signInMethodIcon(methodId) ?: return
+    val mark = RegistrySignInMarks.markFor(token) ?: return
+    val ink = MaterialTheme.colorScheme.onSurface
+    val vector = remember(token, ink) {
+        val builder = ImageVector.Builder(name = token, defaultWidth = 18.dp, defaultHeight = 18.dp, viewportWidth = 24f, viewportHeight = 24f)
+        for (layer in mark.layers) {
+            val fill = layer.argb?.let { Color(it.toInt()) } ?: ink
+            builder.addPath(pathData = addPathNodes(layer.path), fill = SolidColor(fill))
+        }
+        builder.build()
+    }
+    Image(painter = rememberVectorPainter(vector), contentDescription = null, modifier = Modifier.size(18.dp))
+}
+
+/**
+ * No silent linking (ADR 0047 decision 5), as Android `CollisionLinkPanel`: the provider's email already has
+ * an account, so the emailed code signs in to it and adds the provider. Without a link token the screen says
+ * how to add the provider by hand. Copy from sign-in.json `existingAccount`.
+ */
+@Composable
+private fun ExistingAccountPanel(
+    provider: ProviderSignIn,
+    step: ProviderSignInStep.ExistingAccount,
+    error: SignInError?,
+    languageTag: String,
+) {
+    val scope = rememberCoroutineScope()
+    var code by remember(step) { mutableStateOf("") }
+    val name = signInMethodName(step.provider)
+    fun fill(text: String) = text.replace("{email}", step.email).replace("{provider}", name)
+    fun submit() { scope.launch { provider.verifyExistingAccount(code) } }
+
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(signInText(languageTag, "existingAccount", "title"), style = MaterialTheme.typography.titleMedium)
+        Text(fill(signInText(languageTag, "existingAccount", "detail")))
+        if (step.linkToken != null) {
+            OutlinedTextField(
+                value = code,
+                onValueChange = { typed -> code = typed.filter(Char::isDigit).take(ProviderSignIn.LINK_CODE_LENGTH) },
+                label = { Text(signInText(languageTag, "email", "codeLabel")) },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { submit() }),
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Button(enabled = code.length == ProviderSignIn.LINK_CODE_LENGTH, onClick = ::submit) {
+                Text(signInText(languageTag, "email", "signIn")) // septena-lint:allow registry-id-literal
+            }
+        } else {
+            Text(
+                fill(signInText(languageTag, "existingAccount", "manualDetail")),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        error?.let { Text(signInErrorText(it, languageTag), color = MaterialTheme.colorScheme.error) }
+        TextButton(onClick = { provider.cancel() }) { Text(signInText(languageTag, "manage", "cancel")) }
     }
 }
 

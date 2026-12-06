@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-05
+verified: 2026-12-06
 owns:
   - registry/sign-in.json
   - scripts/gen-registries.mjs
@@ -24,7 +24,11 @@ methods appear in the same order and with the same words on every surface.
 
 "native" means the platform's own flow. "web" means a redirect through
 `api.septena.app` in the system browser sheet (`ASWebAuthenticationSession`,
-Android Custom Tabs, a top-level redirect on the web).
+Android Custom Tabs, a top-level redirect on the web). On Windows and Linux it
+opens the default browser and returns through `septena://auth/callback`: the
+app claims the scheme for the current user (a `HKCU\Software\Classes` key, a
+hidden `.desktop` entry with `xdg-mime`) and hands the URL to the open window
+over a local socket (#1339).
 
 | Surface | Apple | Google | Microsoft | Email code | Device approval | Today |
 |---|---|---|---|---|---|---|
@@ -34,7 +38,7 @@ Android Custom Tabs, a top-level redirect on the web).
 | Android | web | web | web | yes | yes | Google, email, device |
 | Web app | web | web | web | yes | yes | Google, email, device |
 | Claude connector authorize page | web | web | web | yes | yes (today's code) | email, device |
-| Windows, Linux (desktop app) | web | web | web | yes | yes | email, device |
+| Windows, Linux (desktop app) | web | web | web | yes | yes | Google, email, device |
 | Apple Watch | through the phone | | | | | through the phone |
 | Website | no sign-in; links to the web app and downloads | | | | | |
 

@@ -11,11 +11,11 @@ import app.septena.desktop.platform.DesktopHost
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withTimeoutOrNull
 
-/**
- * The methods the desktop draws itself (sign-in.json flow `native`). The provider rows (`web` flow) need the
- * browser callback into the desktop app, which is not built yet, so the desktop hides them for now.
- */
+/** The methods the desktop draws itself (sign-in.json flow `native`). */
 private val DESKTOP_IMPLEMENTED = setOf(RegistrySignInMethodIds.EMAIL, RegistrySignInMethodIds.DEVICE)
+
+/** The provider rows (sign-in.json flow `web`): the system browser, back through `septena://auth/callback`. */
+val PROVIDER_METHOD_IDS = setOf(RegistrySignInMethodIds.APPLE, RegistrySignInMethodIds.GOOGLE, RegistrySignInMethodIds.MICROSOFT)
 
 /** An answer from `GET /v1/auth/methods` later than this counts as a failure: device approval only. */
 private const val METHODS_TIMEOUT_MS = 10_000L
@@ -42,19 +42,28 @@ internal fun signInRegistryOrder(platform: String): List<String> {
 
 /**
  * The methods the sign-in screen shows, in registry order: the registry offers it on [platform], the server
- * has it on ([serverEntries] from `GET /v1/auth/methods`), and the desktop implements it. A failed answer
- * (null) or an empty result shows device approval only. Same rule as Android `visibleSignInMethodsFromEntries`.
+ * has it on ([serverEntries] from `GET /v1/auth/methods`), and the desktop implements it. A provider shows
+ * when the server lists it with `web` and [providers] is true (this copy can receive the browser's return).
+ * A failed answer (null) or an empty result shows device approval only. Same rule as Android
+ * `visibleSignInMethodsFromEntries`.
  */
-fun desktopSignInMethods(platform: String, serverEntries: List<AuthMethodEntry>?): List<String> {
+fun desktopSignInMethods(platform: String, serverEntries: List<AuthMethodEntry>?, providers: Boolean = false): List<String> {
     val order = signInRegistryOrder(platform)
     val fallback = order.filter { it == RegistrySignInMethodIds.DEVICE }
     if (serverEntries == null) return fallback
-    val enabled = serverEntries.mapTo(HashSet()) { it.id }
-    return order.filter { it in enabled && it in DESKTOP_IMPLEMENTED }.ifEmpty { fallback }
+    val byId = serverEntries.associateBy { it.id }
+    return order.filter { id ->
+        val entry = byId[id] ?: return@filter false
+        when (id) {
+            in PROVIDER_METHOD_IDS -> providers && entry.web
+            in DESKTOP_IMPLEMENTED -> true
+            else -> false
+        }
+    }.ifEmpty { fallback }
 }
 
 /** Asks the server which methods are on, then [desktopSignInMethods]. Never throws for a network failure. */
-suspend fun loadDesktopSignInMethods(auth: SeptenaAuthClient, platform: String): List<String> {
+suspend fun loadDesktopSignInMethods(auth: SeptenaAuthClient, platform: String, providers: Boolean = false): List<String> {
     val entries = try {
         withTimeoutOrNull(METHODS_TIMEOUT_MS) { auth.signInMethodEntries() }
     } catch (cancelled: CancellationException) {
@@ -62,7 +71,7 @@ suspend fun loadDesktopSignInMethods(auth: SeptenaAuthClient, platform: String):
     } catch (_: Exception) {
         null
     }
-    return desktopSignInMethods(platform, entries)
+    return desktopSignInMethods(platform, entries, providers)
 }
 
 private fun localized(text: String, languageTag: String): String = RegistryCatalog.localizedString(text, languageTag) ?: text
@@ -73,6 +82,13 @@ fun signInText(languageTag: String, vararg path: String): String {
     for (key in path) node = (node as? JsonValue.ObjectValue)?.fields?.get(key)
     return node.stringValue()?.let { localized(it, languageTag) }.orEmpty()
 }
+
+/** A provider's display name (sign-in.json `methods[].name`), for `existingAccount` `{provider}`. */
+fun signInMethodName(id: String): String =
+    signInMethod(id)?.fields?.get("name").stringValue() ?: id.replaceFirstChar { it.uppercase() }
+
+/** The icon token of [id] (sign-in.json `methods[].icon`), such as `auth.google`. */
+fun signInMethodIcon(id: String): String? = signInMethod(id)?.fields?.get("icon").stringValue()
 
 /** A method's button title (sign-in.json `methods[].title`), localized. */
 fun signInMethodTitle(id: String, languageTag: String): String =

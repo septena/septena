@@ -86,7 +86,11 @@ import app.septena.ui.TaskGroupHeader
 import app.septena.ui.TaskHomeContent
 import app.septena.ui.TaskMenuActionIcon
 import app.septena.ui.TaskRowMenuAction
+import app.septena.desktop.platform.AuthCallback
+import app.septena.desktop.platform.AuthCallbackInbox
 import app.septena.desktop.platform.DesktopHost
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
@@ -96,6 +100,7 @@ import app.septena.transport.SeptenaAuthClient
 import app.septena.desktop.account.AccountSession
 import app.septena.desktop.account.DeviceApproval
 import app.septena.desktop.account.EmailSignIn
+import app.septena.desktop.account.ProviderSignIn
 import app.septena.desktop.account.desktopAuthClient
 import app.septena.desktop.account.loadDesktopSignInMethods
 import app.septena.desktop.account.signInText
@@ -118,8 +123,13 @@ import java.util.Locale
 internal const val FIXTURE_FLAG = "--fixture"
 
 fun main(args: Array<String>) {
-    LinuxWindowClass.apply()
     val host = DesktopHost.current()
+    // The browser's sign-in return starts a second launch with the URL (#1339). It goes to the window that
+    // started the sign-in, and this launch ends. With no window open it starts the app as usual; the code is
+    // then not used, because no sign-in waits for it.
+    val callbackUrl = args.firstOrNull(AuthCallback::isCallbackArgument)
+    if (callbackUrl != null && AuthCallbackInbox.forward(AuthCallbackInbox.socketPath(host.paths), callbackUrl)) return
+    LinuxWindowClass.apply()
     if (FIXTURE_FLAG in args) runFixture(host) else runLive(host)
 }
 
@@ -133,14 +143,18 @@ private fun runLive(host: DesktopHost) {
     val auth = desktopAuthClient(host, clientVersion)
     val session = AccountSession.create(host, auth)
     val shell = DesktopAccountShell(session, DesktopWorkspaces.live(host, session, clientVersion, scope), scope)
+    // Provider sign-in needs a launcher to claim `septena://` and the inbox for the return; without either
+    // the sign-in screen shows email and device approval only.
+    val inbox = if (host.urlScheme != null) AuthCallbackInbox.open(AuthCallbackInbox.socketPath(host.paths)) else null
     shell.start()
     try {
         application(exitProcessOnExit = false) {
-            DesktopWindow(onExit = { exitApplication() }) { findRequests, onBusyChange ->
-                LiveDesktop(host, auth, session, shell, findRequests, onBusyChange)
+            DesktopWindow(onExit = { exitApplication() }, raise = inbox?.callbacks?.map { }) { findRequests, onBusyChange ->
+                LiveDesktop(host, auth, session, shell, inbox, findRequests, onBusyChange)
             }
         }
     } finally {
+        inbox?.close()
         runBlocking { shell.close() }
         scope.cancel()
     }
@@ -181,6 +195,8 @@ private fun computerName(): String? =
 @Composable
 private fun ApplicationScope.DesktopWindow(
     onExit: () -> Unit,
+    /** Each value brings the window to the front: the browser handed the sign-in back. */
+    raise: Flow<Unit>? = null,
     content: @Composable (findRequests: Int, onBusyChange: (Boolean) -> Unit) -> Unit,
 ) {
     var busy by remember { mutableStateOf(false) }
@@ -195,6 +211,17 @@ private fun ApplicationScope.DesktopWindow(
             } else false
         },
     ) {
+        if (raise != null) {
+            LaunchedEffect(raise) {
+                raise.collect {
+                    if (window.extendedState and java.awt.Frame.ICONIFIED != 0) {
+                        window.extendedState = window.extendedState and java.awt.Frame.ICONIFIED.inv()
+                    }
+                    window.toFront()
+                    window.requestFocus()
+                }
+            }
+        }
         // The task row anatomy (surfaces.json `taskRow`, ADR 0068), read once.
         val taskRowAnatomy = remember { registryTaskRowAnatomy() }
         val completionMotion = remember { registryCompletionMotion() }
@@ -230,6 +257,7 @@ private fun LiveDesktop(
     auth: SeptenaAuthClient,
     session: AccountSession,
     shell: DesktopAccountShell,
+    inbox: AuthCallbackInbox?,
     findRequests: Int,
     onBusyChange: (Boolean) -> Unit,
 ) {
@@ -247,10 +275,14 @@ private fun LiveDesktop(
         }
         is ShellState.SignIn, is ShellState.Switching -> {
             val methods by produceState<List<String>?>(null) {
-                value = loadDesktopSignInMethods(auth, host.identity.platformId)
+                value = loadDesktopSignInMethods(auth, host.identity.platformId, providers = inbox != null)
             }
             val device = remember { DeviceApproval(auth, session, DeviceApproval.clientName(host.identity, computerName())) }
             val email = remember { EmailSignIn(auth, session) }
+            val provider = remember { ProviderSignIn(auth, session) }
+            if (inbox != null) {
+                LaunchedEffect(provider) { inbox.callbacks.collect { provider.receive(it) } }
+            }
             val failure = (current as? ShellState.SignIn)?.failure
             val backupOf = (current as? ShellState.SignIn)?.backupOf
             Column(Modifier.fillMaxSize()) {
@@ -268,9 +300,14 @@ private fun LiveDesktop(
                     methods = methods,
                     device = device,
                     email = email,
+                    provider = provider,
                     failure = failure?.let { shellFailureText(it, languageTag) },
                     languageTag = languageTag,
                     openUrl = host.system::openExternalUrl,
+                    openProvider = { url ->
+                        host.urlScheme?.register()
+                        host.system.openExternalUrl(url)
+                    },
                 ) { adopted -> scope.launch { shell.signedIn(adopted) } }
             }
             if (current is ShellState.Switching) {

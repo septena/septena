@@ -6,6 +6,7 @@ import app.septena.desktop.platform.ClientIdentity
 import app.septena.desktop.platform.DesktopPaths
 import app.septena.desktop.platform.SecretVault
 import app.septena.desktop.platform.AwtSystemBridge
+import app.septena.desktop.platform.jpackageLauncherPath
 import com.sun.jna.Memory
 import com.sun.jna.Native
 import com.sun.jna.Pointer
@@ -30,6 +31,7 @@ internal object WindowsDesktopHost {
             vault = DpapiSecretVault(),
             identity = ClientIdentity(RegistryPlatformIds.WINDOWS, "septena-windows", "Septena Windows"),
             system = AwtSystemBridge,
+            urlScheme = jpackageLauncherPath()?.let(::WindowsUrlScheme),
         )
     }
 
