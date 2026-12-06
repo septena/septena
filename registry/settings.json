@@ -2791,7 +2791,7 @@
             {
               "kind": "customSurface",
               "surface": "about_header",
-              "label": "Tasks that think with you",
+              "label": "Tasks for you and your agents",
               "detail": "Version {version}"
             }
           ]

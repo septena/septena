@@ -6346,14 +6346,14 @@
       "surfaces.notices.items.fadeIntro.detail"
     ]
   },
-  "Tasks that think with you": {
-    "text": "Tasks that think with you",
+  "Tasks for you and your agents": {
+    "text": "Tasks for you and your agents",
     "paths": [
       "settings.pages.about.sections.version.items.0.label"
     ]
   },
-  "Tasks that think with you.": {
-    "text": "Tasks that think with you.",
+  "Tasks for you and your agents.": {
+    "text": "Tasks for you and your agents.",
     "paths": [
       "surfaces.firstRun.steps.welcome.body",
       "signIn.stage.headline"

@@ -1,6 +1,6 @@
 # Septena
 
-Tasks that think with you. Your agents do the work. You decide when it's done.
+Tasks for you and your agents. Agents do the work. You call it done.
 
 Septena is a task app for you and your agents. You capture tasks, your agents add theirs, and everything lands in one list in your own account. An agent can pick up a task you assign it, ask its questions inside that task, and hand the result back for you to check. Only you mark it done.
 
