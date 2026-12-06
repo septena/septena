@@ -686,21 +686,26 @@
         "requires": "betaMember",
         "points": [
           {
-            "icon": "settings.feedback",
-            "title": "Send feedback",
-            "detail": "The feedback button on every screen sends me a note with a screenshot."
-          },
-          {
             "icon": "action.checklist",
-            "title": "Your checklist",
-            "detail": "Your checklist is in Settings ▸ Beta. Tick each part of the app when you have tried it.",
+            "title": "Things to try",
+            "detail": "A short checklist of parts to try. Open it from the card at the top of Today, or any time from Settings ▸ Beta.",
             "platforms": ["web"]
           },
           {
             "icon": "action.checklist",
-            "title": "Your checklist",
+            "title": "Things to try",
             "detail": "The Septena beta project in your list has one task for each part to try.",
             "platforms": ["ios", "ipados", "macos", "android", "windows", "linux"]
+          },
+          {
+            "icon": "settings.feedback",
+            "title": "Tell me what you think",
+            "detail": "The feedback button on every screen sends me your note with a screenshot."
+          },
+          {
+            "icon": "settings.privacy",
+            "title": "What I can see",
+            "detail": "I see which parts of the app you used and when, never what you wrote."
           }
         ],
         "primary": {
@@ -715,7 +720,7 @@
         "featureId": "agents.connector",
         "requires": "signedIn",
         "title": "Connect your agent",
-        "body": "Your agent can read your areas, projects and tasks, and work on the ones you hand it. New tasks it adds wait in your Inbox, and only you accept its finished work.",
+        "body": "Your agent sees your list and works on the tasks you give it. Anything it adds lands in your Inbox, and nothing counts as done until you say so.",
         "choices": [
           {
             "id": "claude",
@@ -800,8 +805,8 @@
       "tasks": [
         {
           "key": "discuss",
-          "title": "Open Discuss on this task",
-          "detail": "Open this task to answer the question Septena asks you.",
+          "title": "Open this task and answer its question",
+          "detail": "Click or tap this task to open it. If one click only selects it, double-click. Septena asks you one question inside. Pick an answer.",
           "today": true,
           "discuss": {
             "body": "Want to see how Septena asks before it acts?",

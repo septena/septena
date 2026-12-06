@@ -72,7 +72,8 @@
     "terms": "By continuing, you agree to the {terms} and the {privacy}.",
     "termsLabel": "Terms of Use",
     "privacyLabel": "Privacy Policy",
-    "loading": "Loading Septena"
+    "loading": "Loading Septena",
+    "signingIn": "Signing you in"
   },
   "stage": {
     "headline": "Tasks for you and your agents.",
