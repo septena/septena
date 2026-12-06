@@ -267,3 +267,48 @@ describe("SupportStore", () => {
     assert.equal(store.purgeBefore(2).purged, 1);
   });
 });
+
+describe("request id and linked issue (feedback standard §2 and §7)", () => {
+  it("forwards the request id, and rejects a malformed one", async () => {
+    const h = await harness();
+    try {
+      const id = crypto.randomUUID();
+      const body = { message_id: id, text: "Sync stopped", email: "sam@example.com" };
+      assert.equal((await h.call("/v1/support/messages", post({ ...body, request_id: "not an id" }))).status, 400);
+      assert.equal((await h.call("/v1/support/messages", post({ ...body, request_id: "req_abcdEFGH12345678" }))).status, 202);
+      assert.match(JSON.parse(h.sent[0]!.body).text, /Request id: req_abcdEFGH12345678/);
+    } finally {
+      h.restore();
+    }
+  });
+
+  it("drafts a fix notice when the linked issue closes as completed, and none when not planned", async () => {
+    const { completedIssueTitle, fixNoticeDraft, ISSUE_PATTERN } = await import("../src/support/fixNotice.ts");
+    assert.equal(ISSUE_PATTERN.test("septena/septena#1190"), true);
+    assert.equal(ISSUE_PATTERN.test("septena/septena/1190"), false);
+    const answer = (state: string, reason: string | null) =>
+      (async () => new Response(JSON.stringify({ state, state_reason: reason, title: "Sync stops after sign-in" }))) as typeof fetch;
+    assert.equal(await completedIssueTitle({}, "septena/septena#1", answer("closed", "completed")), "Sync stops after sign-in");
+    assert.equal(await completedIssueTitle({}, "septena/septena#1", answer("closed", "not_planned")), null);
+    assert.equal(await completedIssueTitle({}, "septena/septena#1", answer("open", null)), null);
+    assert.match(fixNoticeDraft("Sync stops after sign-in", "septena/septena#1"), /https:\/\/github\.com\/septena\/septena\/issues\/1/);
+  });
+
+  it("keeps the draft when the same issue is saved again, and drops it when the link changes", async () => {
+    const h = await harness();
+    try {
+      const id = crypto.randomUUID();
+      await h.call("/v1/support/messages", post({ message_id: id, text: "Sync stopped", email: "sam@example.com" }));
+      await h.store.setIssue(id, "septena/septena#7");
+      assert.equal((await h.store.awaitingFix(10)).length, 1);
+      await h.store.setFixDraft(id, "Fixed.");
+      assert.equal((await h.store.awaitingFix(10)).length, 0);
+      await h.store.setIssue(id, "septena/septena#7");
+      assert.equal((await h.store.queue({ limit: 5 }))[0]!.fixDraft, "Fixed.");
+      await h.store.setIssue(id, "septena/septena#8");
+      assert.equal((await h.store.queue({ limit: 5 }))[0]!.fixDraft, null);
+    } finally {
+      h.restore();
+    }
+  });
+});

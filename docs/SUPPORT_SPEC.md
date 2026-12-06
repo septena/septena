@@ -67,7 +67,7 @@ One entry point per client: `Support.open()`. It is called from:
   `send_feedback` becomes `contact_support`).
 - The Mac Help menu: **Contact Support…**, a registry action
   (`registry/actions.json`, `support.open`), after Help.
-- *(Later, SUP5)* Get Help on error alerts (`StoreHealthNotice`, sync
+- *(SUP5, web done 2026-12-06, see §12)* Get Help on error alerts (`StoreHealthNotice`, sync
   failures).
 
 The screen has two parts:
@@ -276,3 +276,28 @@ diagnostics and a status form. Starlings stays where mz writes replies.
 
 Later (issue): agent access to the queue, so Claude can pick up a bug, make
 the GitHub issue or the fix, and set the status.
+
+## 12. Request id, Get help and linked issues
+
+Factory feedback standard §2 and §7 (#1190). Status: accepted.
+
+- **Request id.** Every answer of the backend carries `X-Request-Id`
+  (`req_` and 16 random characters; the web client may read it, CORS exposes
+  it). A client keeps the id of its last failed request (status 400 or
+  higher) for 10 minutes, in memory only.
+- **Get help.** An error notice that a person can act on has a **Get help**
+  button (registry `support.copy` `getHelp`). It calls the support door.
+  `POST /v1/support/messages` takes `request_id`, always, with no switch. The
+  backend stores it and the forward adds a `Request id:` line.
+  Done: the web client (the sync error line). Open: Apple clients
+  (`StoreHealthNotice`, sync failures), Android and desktop. Each needs the
+  request id read from the answer of its network layer first.
+- **Issue link.** A message has `issue` (`owner/repo#N`). The factory run or
+  a person sets it in `/admin/feedback`.
+- **Fix notice draft.** The hourly sweep reads each linked open message's
+  issue from GitHub. When it closed as completed, the sweep stores a draft:
+  the issue title, the changelog link, the issue link. `/admin/feedback`
+  shows it. A person sends it from Starlings; the backend sends nothing. An
+  issue closed as not planned drafts nothing. *(Default: the draft does not
+  wait for the release, and carries no version number, because the backend
+  does not know which release ships the fix.)*

@@ -77,6 +77,8 @@ export interface SupportOutgoing {
   text: string;
   email?: string;
   diagnostics?: SupportDiagnostics;
+  /** The id of the last failed request in the past 10 minutes. Sent with no switch. */
+  request_id?: string;
   screenshot?: SupportScreenshot;
 }
 export interface SupportMessage {
@@ -97,6 +99,24 @@ export interface SupportConversation {
 export const CLIENT_HEADER = "septena-web";
 export const CLIENT_VERSION = process.env.NEXT_PUBLIC_SEPTENA_VERSION ?? "0.0.0 (0)";
 export const CLIENT_HEADERS = { "X-Septena-Client": CLIENT_HEADER, "X-Septena-Version": CLIENT_VERSION } as const;
+
+/// The id of the last failed request (docs/SUPPORT_SPEC.md §12). Every answer
+/// of the backend carries `X-Request-Id`; a failed one is kept for 10 minutes
+/// so Get help can send it with the message. Memory only, never stored.
+const REQUEST_ID_WINDOW_MS = 10 * 60 * 1000;
+let lastFailedRequest: { id: string; at: number } | null = null;
+
+/** Notes the request id of a failed answer (status 400 or higher). */
+export function noteRequestOutcome(res: Pick<Response, "status" | "headers">, now = Date.now()): void {
+  if (res.status < 400) return;
+  const id = res.headers.get("X-Request-Id");
+  if (id) lastFailedRequest = { id, at: now };
+}
+
+/** The request id of the last failed request in the past 10 minutes, or undefined. */
+export function lastFailedRequestId(now = Date.now()): string | undefined {
+  return lastFailedRequest && now - lastFailedRequest.at <= REQUEST_ID_WINDOW_MS ? lastFailedRequest.id : undefined;
+}
 
 export class ApiError extends Error {
   readonly status: number;
@@ -477,6 +497,7 @@ export class SeptenaApiClient {
       if (!refreshed) throw new ApiError(401, "unauthorized");
       res = await doReq(refreshed.accessToken);
     }
+    noteRequestOutcome(res);
     return res;
   }
 
