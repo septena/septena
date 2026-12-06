@@ -179,7 +179,7 @@ if [[ "$ONLY" == "" || "$ONLY" == "mac" ]]; then
   else
     new_worktree "$SHA"
     RED=(); [[ "$ALLOW_RED" -eq 1 ]] && RED=(--allow-red)
-    (cd "$WT" && scripts/release-macos.sh --publish "${RED[@]}") || die "the Mac did not ship. Nothing else ran. Fix what failed above and run again."
+    (cd "$WT" && scripts/release-macos.sh --publish ${RED[@]+"${RED[@]}"}) || die "the Mac did not ship. Nothing else ran. Fix what failed above and run again."
   fi
 fi
 
