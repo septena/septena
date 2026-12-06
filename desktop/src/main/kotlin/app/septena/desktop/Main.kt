@@ -3,10 +3,13 @@ package app.septena.desktop
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -130,6 +133,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.awt.Dimension
+import java.awt.GraphicsEnvironment
 import java.io.IOException
 import java.nio.file.Files
 import java.time.Instant
@@ -242,6 +246,13 @@ private fun computerName(): String? =
         ?: System.getenv("HOSTNAME")?.takeIf { it.isNotBlank() }
         ?: runCatching { java.net.InetAddress.getLocalHost().hostName }.getOrNull()
 
+private fun defaultWindowSize(): Pair<Int, Int> = runCatching {
+    val bounds = GraphicsEnvironment.getLocalGraphicsEnvironment().maximumWindowBounds
+    val width = minOf(980, bounds.width - 24).coerceAtLeast(640)
+    val height = minOf(700, bounds.height - 24).coerceAtLeast(480)
+    width to height
+}.getOrElse { 980 to 680 }
+
 /** The app window with the theme, the task row anatomy, icon, min size, and desktop shortcuts. */
 @Composable
 private fun ApplicationScope.DesktopWindow(
@@ -258,7 +269,8 @@ private fun ApplicationScope.DesktopWindow(
     var modalOpen by remember { mutableStateOf(false) }
     var shortcutSeq by remember { mutableStateOf(0) }
     var shortcutSignal by remember { mutableStateOf<Pair<Int, DesktopShortcut>?>(null) }
-    val windowState = rememberWindowState(width = 1100.dp, height = 740.dp)
+    val (initialWidth, initialHeight) = remember { defaultWindowSize() }
+    val windowState = rememberWindowState(width = initialWidth.dp, height = initialHeight.dp)
     val windowIcon = remember { loadDesktopWindowIcon() }
     Window(
         onCloseRequest = onExit,
@@ -276,7 +288,7 @@ private fun ApplicationScope.DesktopWindow(
             }
         },
     ) {
-        LaunchedEffect(Unit) { window.minimumSize = Dimension(760, 520) }
+        LaunchedEffect(Unit) { window.minimumSize = Dimension(640, 480) }
         // The task row anatomy (surfaces.json `taskRow`, ADR 0068), read once.
         val taskRowAnatomy = remember { registryTaskRowAnatomy() }
         val completionMotion = remember { registryCompletionMotion() }
@@ -826,8 +838,8 @@ internal fun DesktopTasks(
     val headerTitle = place?.title ?: smart?.let { RegistryCatalog.destinationTitle(it.id, languageTag) }.orEmpty()
 
     Row(Modifier.fillMaxSize()) {
-        Column(Modifier.width(236.dp).padding(8.dp)) {
-            LazyColumn(Modifier.weight(1f)) {
+        Column(Modifier.width(216.dp).padding(8.dp)) {
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 items(sidebarDestinations, key = { "smart:$it" }) { id ->
                     val target = DesktopLocation.Smart(id)
                     val count = if (id == RegistryDestinationIds.REVIEW) lists.reviewBadgeCount.takeIf { it > 0 } ?: lists.counts[target]
@@ -837,10 +849,11 @@ internal fun DesktopTasks(
                         onClick = { destination = target },
                         label = { Text(RegistryCatalog.destinationTitle(id, languageTag).orEmpty(), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         badge = count?.takeIf { it > 0 }?.let { { Text(it.toString()) } },
+                        modifier = Modifier.height(40.dp),
                     )
                 }
                 if (outline.isNotEmpty()) {
-                    item(key = "sidebar-divider") { HorizontalDivider(Modifier.padding(vertical = 8.dp)) }
+                    item(key = "sidebar-divider") { HorizontalDivider(Modifier.padding(vertical = 6.dp)) }
                 }
                 items(outline, key = { it.location.key() }) { item ->
                     val count = lists.counts[item.location]
@@ -849,12 +862,17 @@ internal fun DesktopTasks(
                         onClick = { destination = item.location },
                         label = { Text(item.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         badge = count?.takeIf { it > 0 }?.let { { Text(it.toString()) } },
-                        modifier = Modifier.padding(start = placeIndent(item).dp),
+                        modifier = Modifier.padding(start = placeIndent(item).dp).height(40.dp),
                     )
                 }
             }
             HorizontalDivider(Modifier.padding(vertical = 4.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
                 TextButton(enabled = loaded && !busy, onClick = {
                     openEditor(placeEditor(RegistryPromptIds.NEW_AREA, languageTag, save = workspace::addArea))
                 }) { Text(actionTitle(RegistryActionIds.SIDEBAR_NEW_AREA, languageTag)) }
@@ -864,16 +882,16 @@ internal fun DesktopTasks(
                         workspace.addProject(title, area)
                     })
                 }) { Text(actionTitle(RegistryActionIds.SIDEBAR_NEW_PROJECT, languageTag)) }
-            }
-            TextButton(enabled = loaded && !busy, onClick = { showSettings = true }, modifier = Modifier.fillMaxWidth()) {
-                Text(actionTitle(RegistryActionIds.APP_SETTINGS, languageTag).removeSuffix("…"))
+                TextButton(enabled = loaded && !busy, onClick = { showSettings = true }) {
+                    Text(actionTitle(RegistryActionIds.APP_SETTINGS, languageTag).removeSuffix("…"))
+                }
             }
         }
         VerticalDivider()
-        Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -893,50 +911,55 @@ internal fun DesktopTasks(
                         }
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    if (mode is DesktopSyncMode.Fixture) {
-                        TextButton(enabled = !busy, onClick = {
-                            online = !online
-                            mode.transport.online = online
-                            error = null
-                            status = localized(if (online) "Online" else "Offline", languageTag)
-                        }) { Text(localized(if (online) "Go Offline" else "Go Online", languageTag)) }
-                        TextButton(enabled = !busy, onClick = {
-                            work({ mode.workspace.sync() }, writes = false) { status = sentStatus(it.pushedOperations, languageTag) }
-                        }) { Text(localized("Sync", languageTag)) }
+                if (canAdd) {
+                    Button(enabled = !busy, onClick = ::openNewTaskEditor) { Text(newTaskTitle) }
+                }
+            }
+            @OptIn(ExperimentalLayoutApi::class)
+            FlowRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                TextButton(enabled = loaded && !busy, onClick = { openQuickFind() }) {
+                    Text(actionTitle(RegistryActionIds.APP_QUICK_FIND, languageTag))
+                }
+                TextButton(enabled = !busy && undo.canUndo, onClick = {
+                    work({ workspace.undo() }) { changed ->
+                        if (changed) status = savedStatus
                     }
-                    if (project != null) {
-                        TextButton(enabled = !busy, onClick = {
-                            openEditor(placeEditor(RegistryPromptIds.NEW_SECTION, languageTag) { title ->
-                                workspace.addSection(title, project)
-                            })
-                        }) { Text(actionTitle(RegistryActionIds.SECTION_NEW, languageTag)) }
-                    }
-                    if (place != null) {
-                        TextButton(enabled = !busy, onClick = {
-                            val prompt = when (place.location) {
-                                is DesktopLocation.Area -> RegistryPromptIds.RENAME_AREA
-                                is DesktopLocation.Project -> RegistryPromptIds.RENAME_PROJECT
-                                is DesktopLocation.Section -> RegistryPromptIds.RENAME_SECTION
-                                is DesktopLocation.Smart -> error("Expected an area, project, or section")
-                            }
-                            openEditor(placeEditor(prompt, languageTag, place.title) { title ->
-                                workspace.renamePlace(place.location, title)
-                                null
-                            })
-                        }) { Text(localized("Rename", languageTag)) }
-                    }
-                    TextButton(enabled = !busy && undo.canUndo, onClick = {
-                        work({ workspace.undo() }) { changed ->
-                            if (changed) status = savedStatus
+                }) { Text(actionTitle(RegistryActionIds.APP_UNDO, languageTag)) }
+                if (project != null) {
+                    TextButton(enabled = !busy, onClick = {
+                        openEditor(placeEditor(RegistryPromptIds.NEW_SECTION, languageTag) { title ->
+                            workspace.addSection(title, project)
+                        })
+                    }) { Text(actionTitle(RegistryActionIds.SECTION_NEW, languageTag)) }
+                }
+                if (place != null) {
+                    TextButton(enabled = !busy, onClick = {
+                        val prompt = when (place.location) {
+                            is DesktopLocation.Area -> RegistryPromptIds.RENAME_AREA
+                            is DesktopLocation.Project -> RegistryPromptIds.RENAME_PROJECT
+                            is DesktopLocation.Section -> RegistryPromptIds.RENAME_SECTION
+                            is DesktopLocation.Smart -> error("Expected an area, project, or section")
                         }
-                    }) { Text(actionTitle(RegistryActionIds.APP_UNDO, languageTag)) }
-                    TextButton(enabled = loaded && !busy, onClick = { openQuickFind() }) {
-                        Text(actionTitle(RegistryActionIds.APP_QUICK_FIND, languageTag))
-                    }
-                    if (canAdd) {
-                        Button(enabled = !busy, onClick = ::openNewTaskEditor) { Text(newTaskTitle) }
-                    }
+                        openEditor(placeEditor(prompt, languageTag, place.title) { title ->
+                            workspace.renamePlace(place.location, title)
+                            null
+                        })
+                    }) { Text(localized("Rename", languageTag)) }
+                }
+                if (mode is DesktopSyncMode.Fixture) {
+                    TextButton(enabled = !busy, onClick = {
+                        online = !online
+                        mode.transport.online = online
+                        error = null
+                        status = localized(if (online) "Online" else "Offline", languageTag)
+                    }) { Text(localized(if (online) "Go Offline" else "Go Online", languageTag)) }
+                    TextButton(enabled = !busy, onClick = {
+                        work({ mode.workspace.sync() }, writes = false) { status = sentStatus(it.pushedOperations, languageTag) }
+                    }) { Text(localized("Sync", languageTag)) }
                 }
             }
             TaskHomeContent(
