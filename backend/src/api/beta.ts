@@ -218,7 +218,7 @@ export { grantBetaAtSignIn };
 
 // ---- launch and the check-in ----
 
-/// Sets the launch date once, writes the end date on every beta grant and
+/// Sets the launch date (the App Store 1.0 release day, ADR 0064 amendment 7) once, writes the end date on every beta grant and
 /// mails every tester. Answers false when the date was set before.
 export async function setBetaLaunch(env: Env, at: number): Promise<boolean> {
   const accounts = accountStoreFor(env);
@@ -306,7 +306,7 @@ export function welcomeMail(email: string, linkUrl: string, platform: "apple" | 
     { p: "The beta notes which of these parts you used and when, never what you wrote." },
     { p: "When something breaks, confuses you or works well, tell me. Say what you tried and what you expected. If an agent was involved, add the prompt." },
     { button: "Send a note", href: FEEDBACK },
-    { p: `Your year of Pro starts the day Septena launches. It goes to any account you make with **${email}**. If you sign in with another address, or with Hide My Email, [open this link once to claim it](${linkUrl}).` },
+    { p: `Your year of Pro starts the day Septena 1.0 comes out on the App Store. Until then, your Pro has no end date. It goes to any account you make with **${email}**. If you sign in with another address, or with Hide My Email, [open this link once to claim it](${linkUrl}).` },
     { p: "Michell" },
   ]);
 }
@@ -322,7 +322,7 @@ export function checkinMail(unclaimed: boolean): Mail {
 
 export function launchMail(expiresAt: number, unclaimed: boolean, storyOpen = false): Mail {
   return render("Your year of Pro has started", [
-    { p: `Septena is out today, and your year of Pro runs until ${date(expiresAt)}. Thank you for testing it with me.` },
+    { p: `Septena 1.0 is on the App Store today, and your year of Pro runs until ${date(expiresAt)}. Thank you for testing it with me.` },
     ...(unclaimed ? [{ p: "It isn’t on an account yet. Sign in to Septena, then open the claim link in my first mail, “You’re in the Septena beta”." }] : []),
     ...(storyOpen ? [{ p: `If you have a minute, the four questions in my mail “${STORY_SUBJECT}” are still open. The link in that mail still works.` }] : []),
     { p: "Michell" },
