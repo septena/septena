@@ -978,8 +978,7 @@ extension View {
 #if os(iOS)
 /// Floating circular Magic Plus orb shared by the iPhone root stack and the
 /// iPad split sidebar:
-/// - Solid accent circle + subtle 3×2 grip dots beneath `+` communicates a
-///   grabbable object rather than a flat tap-only button.
+/// - Solid accent circle with a centred `+`.
 /// - Tap makes a task on a task list, opens `New Task` / `New Section` on a
 ///   Project, `New Task` / `New Project` on an Area, or `New Project` /
 ///   `New Area` / `Join a Shared Project…` on the homepage/sidebar.
@@ -1032,14 +1031,10 @@ struct MagicPlusOrb: View {
               .strokeBorder(ink.opacity(0.22), lineWidth: 0.75)
           )
           .shadow(color: .black.opacity(0.28), radius: 10, y: 4)
-        VStack(spacing: 4) {
-          Image(systemName: "plus")
-            .scaledFont(size: 21, weight: .bold)
-            .foregroundStyle(ink)
-            .symbolMotion(.magicPlus, value: popTick)
-          gripDots(ink: ink)
-        }
-        .offset(y: 2)
+        Image(systemName: "plus")
+          .scaledFont(size: 21, weight: .bold)
+          .foregroundStyle(ink)
+          .symbolMotion(.magicPlus, value: popTick)
       }
       .scaleEffect(isPressed && !drag.isDragging ? 0.88 : 1)
       .a11yAnimation(.spring(response: 0.22, dampingFraction: 0.6), value: isPressed)
@@ -1115,22 +1110,6 @@ struct MagicPlusOrb: View {
           onNewTask()
         }
     }
-  }
-
-  /// Subtle 3×2 tactile grip dots beneath `+` signaling the orb can be dragged.
-  private func gripDots(ink: Color) -> some View {
-    VStack(spacing: 2.5) {
-      ForEach(0..<2, id: \.self) { _ in
-        HStack(spacing: 3) {
-          ForEach(0..<3, id: \.self) { _ in
-            Circle()
-              .fill(ink.opacity(0.55))
-              .frame(width: 2.5, height: 2.5)
-          }
-        }
-      }
-    }
-    .accessibilityHidden(true)
   }
 
   private var quickMenu: some View {
