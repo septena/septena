@@ -8,6 +8,7 @@ import app.septena.core.RegistryCatalog
 import app.septena.core.booleanValue
 import app.septena.core.generated.RegistryIconIds
 import app.septena.core.generated.RegistryInk
+import app.septena.core.generated.RegistrySurface
 import app.septena.core.stringValue
 
 // The theme colors every Compose platform builds from registry/tokens.json (Android and
@@ -133,6 +134,38 @@ fun ColorScheme.withRegistryInk(darkTheme: Boolean): ColorScheme {
     val primary = Color(if (darkTheme) RegistryInk.PRIMARY_DARK else RegistryInk.PRIMARY_LIGHT)
     val secondary = Color(if (darkTheme) RegistryInk.SECONDARY_DARK else RegistryInk.SECONDARY_LIGHT)
     return copy(onSurface = primary, onBackground = primary, onSurfaceVariant = secondary)
+}
+
+/**
+ * Surface tones from registry/tokens.json `surface`, the same values the Apple grouped
+ * system colors have: the page is `canvas`, cards and rows are `paper`, menus, dialogs and
+ * sheets are `raised`, dividers are `line`, idle outlines are `control`. Material's own
+ * surfaces (and the wallpaper's dynamic ones) tint every one of these, so no role keeps them.
+ */
+fun ColorScheme.withRegistrySurfaces(darkTheme: Boolean): ColorScheme {
+    fun tone(light: Long, dark: Long) = Color(if (darkTheme) dark else light)
+    val canvas = tone(RegistrySurface.CANVAS_LIGHT, RegistrySurface.CANVAS_DARK)
+    val paper = tone(RegistrySurface.PAPER_LIGHT, RegistrySurface.PAPER_DARK)
+    val raised = tone(RegistrySurface.RAISED_LIGHT, RegistrySurface.RAISED_DARK)
+    val line = tone(RegistrySurface.LINE_LIGHT, RegistrySurface.LINE_DARK)
+    val control = tone(RegistrySurface.CONTROL_LIGHT, RegistrySurface.CONTROL_DARK)
+    return copy(
+        background = canvas,
+        surface = paper,
+        surfaceBright = paper,
+        surfaceDim = canvas,
+        surfaceContainerLowest = paper,
+        surfaceContainerLow = canvas,
+        surfaceContainer = raised,
+        surfaceContainerHigh = raised,
+        surfaceContainerHighest = raised,
+        // A filled field or chip sits on paper: the canvas tone in light mode, raised in dark.
+        surfaceVariant = if (darkTheme) raised else canvas,
+        // No accent tint on elevated surfaces: a menu is `raised`, whatever the fruit.
+        surfaceTint = Color.Transparent,
+        outline = control,
+        outlineVariant = line,
+    )
 }
 
 fun registryColor(value: JsonValue?): Color {
