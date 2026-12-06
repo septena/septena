@@ -21,8 +21,8 @@ export function validatePlans(plans, icons, caps, importSources) {
   assert(plans.trial.kind === "reverse", "plans.json: trial.kind must be reverse (ADR 0010: one server-side trial, no store offer)");
   assert(plans.trial.title.includes(String(plans.trial.days)), "plans.json: trial.title must state trial.days");
 
-  // App Store Connect price points above €100 end in .99 (e.g. 13999, 20999),
-  // while display labels show calm whole euros (€140, €210). Accept either
+  // App Store Connect price points above €100 end in .99 (e.g. 10499, 13999),
+  // while display labels show calm whole euros (€105, €140). Accept either
   // the exact decimal amount or the rounded whole unit when within 1 minor unit.
   const hasAmountToken = (text, num) =>
     new RegExp(`(^|\\D)${String(num).replace(".", "\\.")}(\\D|$)`).test(text);

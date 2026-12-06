@@ -92,8 +92,9 @@ import Testing
   }
 
   @Test func canonicalPricesMatchAppStoreConnectGrid() {
+    #expect(RegistryPlans.prices.first?.amountMinor == 3500)
     #expect(RegistryPlans.proPrices.first?.amountMinor == 13999)
-    #expect(RegistryPlans.pass.amountMinor == 20999)
+    #expect(RegistryPlans.pass.amountMinor == 10499)
     #expect(RegistryPlans.checkoutOpen == false)
   }
 }

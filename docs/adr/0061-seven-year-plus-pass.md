@@ -1,6 +1,6 @@
 # 0061. Offer a 7-year one-time Plus pass at half the annual rate
 
-- Status: accepted (2026-11-27)
+- Status: accepted (2026-11-27); pass price amended by [ADR 0086](0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) (2026-12-06: €210 → €105 / €15 a year)
 - Date: 2026-11-27
 - Deciders: mz
 - Amends: [ADR 0023](0023-sync-across-devices-is-plus.md) (adds a one-time Plus option), [ADR 0060](0060-revenuecat-subscriptions-and-pinned-currencies.md) (adds the 7-year Plus product and pinned prices)
@@ -17,16 +17,16 @@ Septena's actual unit economics leave room for a time-boxed upfront pass:
 - Users bring their own AI provider, so inference costs Septena $0.
 - The backend is already MIT-licensed and self-hostable on a user's own Cloudflare account (ADR 0011), giving users a real, permanent no-lock-in exit path alongside export.
 
-Seven years matches the product name (*Septena*), spans more than a full hardware lifecycle, bounds server liability, and avoids misleading "lifetime" claims. Against the **€70/year ($70/year)** Plus plan, **€210 ($210)** is exact **3× annual** (pay for 3 years, get 7 — €30/$30 a year), keeping every Septena price a clean multiple of 7 (`7 / 70 / 210` for Plus; `14 / 140` for Pro).
+Seven years matches the product name (*Septena*), spans more than a full hardware lifecycle, bounds server liability, and avoids misleading "lifetime" claims. *(Historical note: originally set at €210 / $210 against €70/year; amended in [ADR 0086](0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) to **€105 / $105** — **€15/$15 a year** — against €35/year, exact 3× annual, keeping every Septena price a clean multiple of 7: `7 / 35 / 105` for Plus; `14 / 140` for Pro.)*
 
 ## Decision
 
 1. **Offer a 7-Year Plus Pass as a one-time purchase — Plus only.**
-   - **Septena Plus 7-Year Pass** grants 7 years of Plus across every platform (iOS, iPadOS, macOS, Watch, Android, Windows, Web) for the price of 3 annual years (**€210 / $210**):
+   - **Septena Plus 7-Year Pass** grants 7 years of Plus across every platform (iOS, iPadOS, macOS, Watch, Android, Windows, Web) for the price of 3 annual years (**€105 / $105**, updated from €210 in ADR 0086; `10499` minor units on App Store Connect):
 
      | Plan | EUR (base, incl. VAT) | USD (1:1 parity, + applicable sales tax) | Other storefronts |
      |---|---|---|---|
-     | **Plus (7-Year Pass)** | **€210** (€30/yr) | **$210** ($30/yr) | Auto-equalized from EUR |
+     | **Plus (7-Year Pass)** | **€105** (€15/yr) | **$105** ($15/yr) | Auto-equalized or PPP-adjusted from EUR |
 
    - **No one-time Pro pass.** Pro (€14/month · €140/year; $14/month · $140/year) stays subscription-only while multi-agent MCP traffic and 50 GB attachment loads remain unmeasured.
    - **Naming:** Always call it a **"7-Year Pass"** (or "7 years of Plus"). Never market it as "lifetime".
@@ -46,7 +46,7 @@ Seven years matches the product name (*Septena*), spans more than a full hardwar
 ## Consequences
 
 - **Stronger positioning against Things 3 and subscription fatigue:** Buyers who refuse recurring subscriptions get an honest upfront option across every OS plus an open-source self-hosting exit, without breaking the free-on-one-device + 14-day reverse-trial funnel.
-- **Healthy upfront unit economics:** On EU App Store sales, €210 nets ~€147 after VAT (~21%) and Apple's 15% cut (~€169 on Stripe web) against ~$1.25–$14 of estimated 7-year Cloudflare costs.
+- **Healthy upfront unit economics:** On EU App Store sales, €105 nets ~€74 after VAT (~21%) and Apple's 15% cut (~€84 on Stripe web) against ~$1.25–$14 of estimated 7-year Cloudflare costs.
 - **No proration between 7-Year Plus and Pro on Apple:** Requires one clear line on the paywall when a 7-Year Plus holder views Pro.
 - **Deferred revenue accounting:** VAT is due at sale, while the revenue is recognized over 7 years under EU corporate accounting; Envisioning Technology bookkeeping must confirm deferred-revenue treatment before checkout opens.
 - **Follow-up implementation work:** Add the 7-year Plus product to `registry/plans.json` (plus `gen-registries.mjs`), configure `com.septena.tasks.sync.plus.7year` as a Non-Renewing Subscription in App Store Connect, a one-time product in Google Play, and a one-time price in Stripe / RevenueCat, handle `NON_RENEWING_PURCHASE` expiry calculation in the RevenueCat webhook, and complete the ADR 0011 self-hosting checklist before advertising self-hosting publicly.
