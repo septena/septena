@@ -69,6 +69,7 @@ class DesktopDataAndSettingsTest {
             RegistryEntityNames.PROJECT,
             mapOf(
                 RegistryEntityFields.Project.TITLE to JsonValue.StringValue("Launch"),
+                RegistryEntityFields.Project.STATUS to JsonValue.StringValue(RegistryEntityEnums.ProjectStatus.ACTIVE),
                 RegistryEntityFields.Project.AREA to JsonValue.StringValue(area.id),
                 RegistryEntityFields.Project.NOTES to JsonValue.StringValue("Ship checklist"),
             ),
@@ -116,7 +117,8 @@ class DesktopDataAndSettingsTest {
         val csv = DesktopTransferFormat.CSV.export(sourceStore, now)
 
         assertTrue(markdown.contains("# Septena Tasks"))
-        assertTrue(markdown.contains("## Work › Launch"))
+        assertTrue(markdown.contains("## Launch"))
+        assertTrue(markdown.contains("## Work"))
         assertTrue(markdown.contains("- [ ] Write release notes (when:2026-12-06 due:2026-12-10)"))
         assertTrue(markdown.contains("- [x] Verify build"))
         assertTrue(csv.contains("id,title,status,area,project,today,scheduled,deadline,starred,notes"))

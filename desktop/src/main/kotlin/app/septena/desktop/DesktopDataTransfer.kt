@@ -212,10 +212,14 @@ internal object DesktopDataTransferCodec {
             val targetId = if (match != null) {
                 match.id
             } else {
+                val status = row[RegistryEntityFields.Project.STATUS].stringValue()
+                    ?.takeIf { it in RegistryEntityEnums.all.getValue("projectStatus") }
+                    ?: RegistryEntityEnums.ProjectStatus.ACTIVE
                 val fields = linkedMapOf<String, JsonValue>(
                     RegistryEntityFields.Project.TITLE to JsonValue.StringValue(
                         title.take(RegistryEntityLimits.TEXT_MAX.toInt()),
                     ),
+                    RegistryEntityFields.Project.STATUS to JsonValue.StringValue(status),
                 )
                 row["area"].stringValue()?.let(areaIdMap::get)?.let {
                     fields[RegistryEntityFields.Project.AREA] = JsonValue.StringValue(it)

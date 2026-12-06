@@ -102,6 +102,7 @@ class DesktopListsParityTest {
             assertEquals(25L, active.minutes(h.clock.now()))
 
             // Starting Do on second task switches active session and ends the first
+            h.clock.currentNow = h.clock.currentNow.plusSeconds(1)
             val switched = checkNotNull(controller.begin(second.id))
             assertEquals(second.id, switched.taskId)
             val firstSession = checkNotNull(h.doSessions.session(active.sessionId))
@@ -125,6 +126,7 @@ class DesktopListsParityTest {
             assertEquals("Finished smoke check", stopped.note)
 
             // Complete task ends open Do session
+            h.clock.currentNow = h.clock.currentNow.plusSeconds(1)
             val restarted = checkNotNull(controller.begin(first.id))
             assertNotNull(controller.completeTask(restarted))
             assertNull(controller.resolveCurrent())
