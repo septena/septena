@@ -899,6 +899,8 @@
   "{count} changes sent": "{count} cambios enviados",
   "Could not save changes.": "No se pudieron guardar los cambios.",
   "Can't reach Septena. Check your connection and try again.": "No se puede conectar con Septena. Revisa tu conexión e inténtalo de nuevo.",
+  "Your organization has to approve Septena first. Ask your admin, or sign in another way.": "Tu organización tiene que aprobar Septena primero. Pídeselo a tu administrador, o inicia sesión de otra forma.",
+  "Sign-in didn't finish. Try again, or sign in another way.": "No se completó el inicio de sesión. Inténtalo de nuevo, o inicia sesión de otra forma.",
   "Task is no longer available.": "La tarea ya no está disponible.",
   "Task reminder": "Recordatorio de tarea",
   "Later": "Más tarde",

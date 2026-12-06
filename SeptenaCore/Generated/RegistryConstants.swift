@@ -3616,6 +3616,8 @@ enum RegistrySignIn {
     static var codeExpired: String { RegistryL10n.t("This code has expired. Get a new code and try again.") }
     static var rateLimited: String { RegistryL10n.t("Too many requests. Try again later.") }
     static var network: String { RegistryL10n.t("Can't reach Septena. Check your connection and try again.") }
+    static var adminConsent: String { RegistryL10n.t("Your organization has to approve Septena first. Ask your admin, or sign in another way.") }
+    static var signInFailed: String { RegistryL10n.t("Sign-in didn't finish. Try again, or sign in another way.") }
   }
   enum ExistingAccount {
     static var title: String { RegistryL10n.t("This email already has a Septena account") }

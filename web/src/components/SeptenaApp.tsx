@@ -211,7 +211,7 @@ import {
 } from "@/lib/planPreview";
 import { accountPlan, attachmentsAllowed, fileSyncInPlan, isDeviceNotSyncing, memoryEdge, planBrandHex, planColors, trialEnded, upsellMoment } from "@/lib/plans";
 import { BootSplash } from "./BootSplash";
-import { SignInScreen } from "./SignInScreen";
+import { SignInScreen, oidcReturnCard } from "./SignInScreen";
 import { TaskPageDrawer } from "./TaskPageDrawer";
 import { WaitingOnDialog } from "./WaitingOnDialog";
 import { ReviewRow } from "./ReviewRow";
@@ -957,6 +957,10 @@ export function SeptenaApp() {
         await engine.start(disk.userId);
       } else if (phase === "local") {
         await engine.startLocal();
+        // A provider sign-in started in local mode returns here: its card redeems the code and
+        // moves this device's tasks into the account (#1416).
+        const returnCard = oidcReturnCard();
+        if (returnCard) setLocalSignIn(returnCard);
         setBootPhase("local");
       } else {
         setBootPhase("signed_out");

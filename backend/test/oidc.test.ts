@@ -289,6 +289,26 @@ describe("OIDC providers (ADR 0047, #637)", () => {
     }
   });
 
+  it("sends a stable oidc_error reason back, never the provider's text (#1413)", async () => {
+    assert.equal(oidc.oidcFailReason("", ""), "cancelled");
+    assert.equal(oidc.oidcFailReason("access_denied", "The user canceled."), "access_denied");
+    assert.equal(oidc.oidcFailReason("consent_required", ""), "admin_consent");
+    assert.equal(oidc.oidcFailReason("access_denied", "AADSTS65001: The user or administrator has not consented"), "admin_consent");
+    assert.equal(oidc.oidcFailReason("invalid_request", "AADSTS90094: An administrator of Contoso has set a policy"), "admin_consent");
+    assert.equal(oidc.oidcFailReason("interaction_required", ""), "interaction_required");
+    assert.equal(oidc.oidcFailReason("<script>", ""), "provider_error");
+
+    const h = await makeHarness({ MICROSOFT_CLIENT_ID: "ms-client-id", MICROSOFT_CLIENT_SECRET: "ms-secret" });
+    const start = await h.req("/v1/auth/oidc/microsoft/start?return_to=https://web.septena.app/cb");
+    const state = new URL(start.headers.get("Location")!).searchParams.get("state")!;
+    const description = encodeURIComponent("AADSTS65001: The user or administrator has not consented to use the application.");
+    const cb = await h.req(`/v1/auth/oidc/microsoft/callback?error=access_denied&error_description=${description}&state=${encodeURIComponent(state)}`);
+    assert.equal(cb.status, 302);
+    const ret = new URL(cb.headers.get("Location")!);
+    assert.equal(ret.searchParams.get("oidc_error"), "admin_consent");
+    assert.equal(ret.searchParams.get("oidc_code"), null);
+  });
+
   it("verifies Microsoft common-tenant oid+tid subject and rejects mismatched tenant issuer", async () => {
     const rsa = await makeRsaSigner("ms-kid-1");
     const h = await makeHarness({ MICROSOFT_CLIENT_ID: "ms-client-id", MICROSOFT_CLIENT_SECRET: "ms-secret" });

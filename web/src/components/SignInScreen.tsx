@@ -162,6 +162,29 @@ function initialMode(): WelcomeMode {
   return firstMode;
 }
 
+/**
+ * The card a provider return opens, or null when this page load is no provider return. Local mode
+ * reads it at boot to open its sign-in card, so the code is redeemed and the device's tasks move
+ * into the account (#1416).
+ */
+export function oidcReturnCard(): "createAccount" | "account" | null {
+  if (typeof window === "undefined") return null;
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("oidc_link") === "1") return null;
+  if (!params.has("oidc_code") && !params.has("oidc_error")) return null;
+  return initialMode() === "createAccount" ? "createAccount" : "account";
+}
+
+/**
+ * The message for a provider return with `?oidc_error=` (#1413). The person cancelled: none.
+ * The backend sends a stable reason (`oidcFailReason`), never the provider's text.
+ */
+function oidcErrorMessage(reason: string, language: string): string | null {
+  if (reason === "cancelled" || reason === "access_denied") return null;
+  if (reason === "admin_consent") return registryText(SIGN_IN.errors.adminConsent, language);
+  return registryText(SIGN_IN.errors.signInFailed, language);
+}
+
 function readStartMode(): WelcomeMode {
   const params = new URLSearchParams(window.location.search);
   if (params.has("oidc_code") || params.has("oidc_error")) {
@@ -233,9 +256,7 @@ export function SignInScreen({ api, language, isDark, dayISO, accountSwitchError
     if (!code && !err) return;
     window.history.replaceState({}, "", window.location.pathname);
     if (err) {
-      if (err !== "cancelled" && err !== "access_denied") {
-        setOidcError(registryText(SIGN_IN.errors.network, language));
-      }
+      setOidcError(oidcErrorMessage(err, language));
       return;
     }
     if (!code) return;
@@ -255,9 +276,10 @@ export function SignInScreen({ api, language, isDark, dayISO, accountSwitchError
         }
         setCollision({ email: res.email, provider: res.provider, linkToken: res.linkToken });
         setOidcBusy(false);
-      } catch {
+      } catch (error) {
         if (cancelled) return;
-        setOidcError(registryText(SIGN_IN.errors.network, language));
+        // The server answered and refused the code: the sign-in did not finish. No answer: the network.
+        setOidcError(registryText(error instanceof ApiError ? SIGN_IN.errors.signInFailed : SIGN_IN.errors.network, language));
         setOidcBusy(false);
       }
     })();
