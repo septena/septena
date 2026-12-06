@@ -17,6 +17,7 @@ import { forgetTraffic, trafficView } from "./plausible.js";
 import { macReleases } from "./releases.js";
 import { BETA_CODE_MAX_USES, BETA_CODE_RE, BETA_STORY_STATUSES, normalizeBetaCode } from "../store/betaInvites.js";
 import { refreshBetaUsage, setBetaLaunch } from "../api/beta.js";
+import { ISSUE_PATTERN } from "../support/fixNotice.js";
 import { QUEUE_STATUSES, supportStoreFor, type QueueStatus } from "../support/store.js";
 
 // The admin page, https://api.septena.app/admin (ADR 0043, #198). The
@@ -116,9 +117,15 @@ admin.get("/feedback/:id/screenshot", async (c) => {
 });
 
 admin.post("/feedback/:id", async (c) => {
-  const status = zQueueStatus.safeParse((await c.req.parseBody()).status);
+  const form = await c.req.parseBody();
+  const status = zQueueStatus.safeParse(form.status);
   if (!status.success) return renderPage(c, "feedback", { error: "Pick a status." });
-  const ok = await supportStoreFor(c.env)?.setStatus(c.req.param("id"), status.data);
+  // The linked issue (feedback standard §7): `owner/repo#N`, or empty to clear it.
+  const rawIssue = typeof form.issue === "string" ? form.issue.trim() : "";
+  if (rawIssue && !ISSUE_PATTERN.test(rawIssue)) return renderPage(c, "feedback", { error: "Write the issue as owner/repo#123." });
+  const stub = supportStoreFor(c.env);
+  const ok = await stub?.setStatus(c.req.param("id"), status.data);
+  if (ok && typeof form.issue === "string") await stub?.setIssue(c.req.param("id"), rawIssue || null);
   return ok ? back(c, "feedback") : c.notFound();
 });
 

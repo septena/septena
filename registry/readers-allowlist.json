@@ -88,6 +88,10 @@
     "RegistryInterop.ruleIds": {
       "reason": "The open task model is read by the shared core (septena-core interop.rs); no app reads it yet. The CalDAV server and the importers (#1343 parts of ADR 0081) read it next.",
       "issue": "#1343"
+    },
+    "RegistrySupport.getHelp": {
+      "reason": "Get help on Apple error notices needs the request id read from the network layer first; the web client reads it today.",
+      "issue": "#1190"
     }
   },
   "ts": {
