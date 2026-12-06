@@ -94,7 +94,7 @@ enum SeptenaLaunch {
     // does not reliably receive `NSCalendarDayChanged`, so the foreground is
     // the reliable place to advance fixed-schedule repeats. Idempotent —
     // keep in parity with Septena's `.active` branch in App.swift.
-    services.taskMutator.catchUpFixedSchedules()
+    services.catchUpFixedSchedulesIfSynced()
     services.runFadePassIfDue()
     TaskReminderScheduler.shared.scheduleReconcile()
     SeptenaPushNotifications.shared.syncRegistrationIfNeeded()

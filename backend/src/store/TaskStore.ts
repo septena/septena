@@ -1159,7 +1159,7 @@ export class TaskStore extends DurableObject<Env> {
 
     const spec: EntitySpec = ENTITIES[op.entity];
     let row: Record<string, SqlStorageValue> | undefined = this.sql.exec(`SELECT * FROM ${spec.table} WHERE id = ?`, op.id).toArray()[0];
-    if (row?.deletedAt && this.isOccurrenceRespawn(op)) {
+    if (row?.deletedAt && this.isOccurrenceRespawn(op, row)) {
       // An undo removed this occurrence, and the same completion runs again
       // (#1132). The series needs its copy, so the new row replaces the
       // tombstone. Stale writes to other deleted rows stay dropped.
@@ -1180,10 +1180,13 @@ export class TaskStore extends DurableObject<Env> {
         (row?.status !== "open" || row.recurrenceMissed !== "startFresh" || row.recurrencePaused === 1);
       // A different device may have created and closed this slot while the
       // writer was offline. An explicit reopen patches status without createdAt.
-      const staleCreation = row && row.status !== "open" && fields.status === "open" &&
-        typeof fields.createdAt === "string" && advancesBySchedule(fields) &&
-        typeof fields.recurrenceSeriesID === "string" && typeof fields.recurrenceAnchorDate === "string" &&
-        op.id === occurrenceId(fields.recurrenceSeriesID, fields.recurrenceAnchorDate);
+      const sameSlot = typeof fields.recurrenceSeriesID === "string" && typeof fields.recurrenceAnchorDate === "string" &&
+        (op.id === occurrenceId(fields.recurrenceSeriesID, fields.recurrenceAnchorDate) ||
+          (op.id.startsWith("recur-") &&
+            row?.recurrenceSeriesID === fields.recurrenceSeriesID &&
+            row?.recurrenceAnchorDate === fields.recurrenceAnchorDate));
+      const staleCreation = row && !row.deletedAt && row.status !== "open" && fields.status === "open" &&
+        typeof fields.createdAt === "string" && fields.recurrenceAfterCompletion !== true && sameSlot;
       if (staleExpiry || staleCreation) {
         if (row) this.sql.exec("UPDATE tasks SET rev = ? WHERE id = ?", this.nextRev(), op.id);
         return { clientOpId: op.clientOpId, status: "noop" };
@@ -2053,12 +2056,25 @@ export class TaskStore extends DurableObject<Env> {
 
   /// A fresh create of the occurrence a completion spawns: an open task whose
   /// id is the series and slot id (Recurrence.occurrenceID), with a creation
-  /// stamp. A stale edit never has all of these.
-  private isOccurrenceRespawn(op: Op): boolean {
-    if (op.op !== "upsert" || op.entity !== "task") return false;
+  /// stamp, replacing an untouched occurrence retracted by undo (#1132). A
+  /// stale edit or stale catch-up creation on a deleted row stays dropped.
+  private isOccurrenceRespawn(op: Op, row: Record<string, SqlStorageValue>): boolean {
+    if (op.op !== "upsert" || op.entity !== "task" || row.status !== "open") return false;
     const f = op.fields;
     if (f.status !== "open" || typeof f.createdAt !== "string" || typeof f.recurrenceSeriesID !== "string") return false;
-    return [f.scheduled, f.recurrenceAnchorDate].some((slot) => typeof slot === "string" && op.id === occurrenceId(f.recurrenceSeriesID as string, slot));
+    const matchesSeriesSlot = [f.scheduled, f.recurrenceAnchorDate].some(
+      (slot) => typeof slot === "string" && op.id === occurrenceId(f.recurrenceSeriesID as string, slot),
+    );
+    if (!matchesSeriesSlot) return false;
+    // Only respawn when a row in the series was completed after this
+    // occurrence was deleted (complete → undo → complete, #1132); otherwise a
+    // stale catch-up creation would resurrect a deleted occurrence (#1378).
+    const seriesId = f.recurrenceSeriesID;
+    const rowRev = typeof row.rev === "number" ? row.rev : 0;
+    return this.sql.exec(
+      "SELECT 1 FROM tasks WHERE (id = ? OR recurrenceSeriesID = ?) AND deletedAt IS NULL AND status = 'done' AND rev > ? LIMIT 1",
+      seriesId, seriesId, rowRev,
+    ).toArray().length > 0;
   }
 
   /// Brings a deleted task back with the rows its delete took along: the
