@@ -254,7 +254,8 @@ from the build setting `MICROSOFT_IMPORT_CLIENT_ID` (Info.plist key
 `SeptenaMicrosoftImportClientID`). It is not a secret. Empty means "not set
 up": the screen says so and release builds hide the row. The app registration
 needs the redirect URI `septena-msimport://auth` (public client) and the
-delegated `Tasks.Read` permission. The server's web sign-in registration
+delegated `Tasks.Read` permission. That registration is "Septena import" in the
+Centaur Labs Entra tenant; its client id is committed in `Config/Base.xcconfig`. The server's web sign-in registration
 (`MICROSOFT_CLIENT_ID` on the Worker) is a confidential web client with an
 https redirect, so it cannot serve this flow unless that URI is added to it.
 
