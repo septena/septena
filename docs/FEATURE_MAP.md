@@ -8,9 +8,9 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 
 | Status | iPhone | iPad | Mac | Web | Android | Windows | linux | Watch |
 |---|---|---|---|---|---|---|---|---|
-| ships | 70 | 71 | 71 | 61 | 64 | 0 | 0 | 2 |
+| ships | 73 | 74 | 74 | 61 | 64 | 0 | 0 | 2 |
 | partial | 2 | 2 | 2 | 2 | 2 | 0 | 0 | 3 |
-| planned | 6 | 6 | 6 | 7 | 9 | 76 | 76 | 4 |
+| planned | 3 | 3 | 3 | 7 | 9 | 76 | 76 | 4 |
 | - | 4 | 3 | 3 | 12 | 7 | 6 | 6 | 73 |
 
 **Agent** lists the MCP tools at `api.septena.app/mcp` that reach the feature; **none** means an agent cannot reach it.
@@ -86,9 +86,9 @@ The ledger says what is in the code on `main`, not what a store has released. Ho
 | `task.times` | Start time and duration on a task | ships | ships | ships | ships | ships | planned | planned | - | `tasks_create`, `tasks_update` | `dates` |
 | `calendar.feed` | Private read-only calendar feed (.ics) | ships | ships | ships | ships | ships | planned | planned | - | none | `calendar` |
 | `widgets.tasks` | Widgets for any list | ships | ships | ships | - | ships | planned | planned | - | none | `widgets-and-watch` |
-| `widgets.controls` | Controls for Quick Add, Today and Do | planned | planned | planned | - | planned | planned | planned | planned | none | [pending](https://github.com/septena/site/issues/218) |
-| `widgets.quickAdd` | Quick Add widget | planned | planned | planned | - | planned | planned | planned | planned | none | [pending](https://github.com/septena/site/issues/218) |
-| `widgets.do` | Do widget | planned | planned | planned | - | planned | planned | planned | - | none | [pending](https://github.com/septena/site/issues/218) |
+| `widgets.controls` | Controls for Quick Add, Today and Do | ships | ships | ships | - | planned | planned | planned | planned | none | [pending](https://github.com/septena/site/issues/218) |
+| `widgets.quickAdd` | Quick Add widget | ships | ships | ships | - | planned | planned | planned | planned | none | [pending](https://github.com/septena/site/issues/218) |
+| `widgets.do` | Do widget | ships | ships | ships | - | planned | planned | planned | - | none | [pending](https://github.com/septena/site/issues/218) |
 | `system.shortcuts` | Siri and Shortcuts actions | ships | ships | ships | - | - | - | - | - | none | `siri-and-shortcuts` |
 | `system.spotlight` | Find tasks, projects and areas in system search | ships | ships | ships | - | planned | planned | planned | - | none | `siri-and-shortcuts` |
 | `watch.app` | Apple Watch app | - | - | - | - | - | - | - | ships | none | `widgets-and-watch` |
