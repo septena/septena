@@ -1,0 +1,392 @@
+package app.septena.desktop
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.septena.core.DayClock
+import app.septena.core.DoResolution
+import app.septena.core.DoRules
+import app.septena.core.DoSessionMutator
+import app.septena.core.JsonValue
+import app.septena.core.RegistryCatalog
+import app.septena.core.TaskMutator
+import app.septena.core.TaskRecord
+import app.septena.core.TaskStore
+import app.septena.core.generated.RegistryActionIds
+import app.septena.core.generated.RegistryEntityEnums
+import app.septena.core.generated.RegistryEntityFields
+import app.septena.core.generated.RegistryEntityLimits
+import app.septena.core.generated.RegistryEntityNames
+import app.septena.core.generated.RegistrySurfaceIds
+import app.septena.core.longValue
+import app.septena.core.stringValue
+import app.septena.sharedcore.RescheduleMode
+import app.septena.ui.CheckmarkGlyph
+import app.septena.ui.ClockSmallGlyph
+import app.septena.ui.DoGlyph
+import app.septena.ui.DoStopGlyph
+import app.septena.ui.registryPlural
+import kotlinx.coroutines.delay
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+
+/** Active Do focus session projected for desktop UI rendering. */
+internal data class DesktopDoState(
+    val sessionId: String,
+    val taskId: String,
+    val title: String,
+    val startedAt: Instant,
+    val plannedMinutes: Int?,
+    val plannedEnd: Instant?,
+    val staleAt: Instant,
+    val isStale: Boolean,
+) {
+    /**
+     * Whole minutes shown on the Do focus bar: counts down to [plannedEnd] when set,
+     * otherwise counts up from [startedAt].
+     */
+    fun minutes(now: Instant): Long = when {
+        plannedEnd != null && now.isBefore(plannedEnd) ->
+            (Duration.between(now, plannedEnd).toMillis() + 59_999) / 60_000
+        else -> Duration.between(startedAt, now).toMinutes().coerceAtLeast(0)
+    }
+}
+
+/** Localized strings and planned length presets for the Do surface (`surfaces.json` `doing`). */
+internal class DesktopDoCopy(private val languageTag: String) {
+    private val surface = RegistryCatalog.surface(RegistrySurfaceIds.DOING)
+
+    val lengths: List<Int>
+        get() = (surface?.fields?.get("lengths") as? JsonValue.ArrayValue)?.values.orEmpty()
+            .mapNotNull { it.longValue()?.toInt() }
+
+    val lengthTitle: String get() = text("screen", "length", "title")
+    val noLengthTitle: String get() = text("screen", "length", "noneTitle", "title")
+    val stopNoteTitle: String get() = text("stopNote", "title")
+    val stopNoteSave: String get() = text("stopNote", "confirmTitle")
+    val stopNoteSkip: String get() = text("stopNote", "dismissTitle")
+    val openExit: String get() = text("openExit", "label")
+
+    fun notice(title: String): String = text("notice", "format").replace("{title}", title)
+
+    fun stale(title: String): String = text("stale", "format").replace("{title}", title)
+
+    fun lengthOption(minutes: Int): String =
+        text("screen", "length", "option", "format").replace("{count}", minutes.toString())
+
+    fun plannedEnd(minutes: Int): String = plural("plannedEnd", minutes)
+
+    fun exit(exit: String): String = text("exits", exit, "label")
+
+    private fun text(vararg path: String): String {
+        val raw = node(*path).stringValue().orEmpty()
+        return RegistryCatalog.localizedString(raw, languageTag) ?: raw
+    }
+
+    private fun plural(key: String, count: Int): String {
+        val forms = (node(key, "format") as? JsonValue.ObjectValue) ?: return count.toString()
+        return registryPlural(forms, count, languageTag)
+    }
+
+    private fun node(vararg path: String): JsonValue? {
+        var value: JsonValue? = surface
+        for (key in path) value = (value as? JsonValue.ObjectValue)?.fields?.get(key)
+        return value
+    }
+}
+
+/**
+ * Coordinates desktop Do session resolution and mutations through [DoSessionMutator] and [DoRules].
+ */
+internal class DesktopDoController(
+    private val store: TaskStore,
+    private val sessions: DoSessionMutator,
+    private val tasks: TaskMutator,
+    private val clock: DayClock,
+) {
+    /** False when the linked core has no Do rules. */
+    val isAvailable: Boolean by lazy { DoRules.resolve(emptyList(), clock.now()) != null }
+
+    /** Resolves the current open Do session for this device, or null if none is active. */
+    suspend fun resolveCurrent(): DesktopDoState? {
+        val current = sessions.resolve()?.current ?: return null
+        return stateOf(current)
+    }
+
+    /**
+     * Starts a Do session on [taskId] (ending any previously open session) and returns the
+     * resolved state, or null when the task cannot be done or Do rules are unavailable.
+     */
+    suspend fun begin(taskId: String, plannedMinutes: Int? = null): DesktopDoState? {
+        val current = resolveCurrent()
+        if (current != null && current.taskId == taskId && !current.isStale) {
+            return current
+        }
+        sessions.begin(taskId, tasks, plannedMinutes) ?: return null
+        return resolveCurrent()
+    }
+
+    /** Confirms "Still on it" on a stale Do session and returns the refreshed state. */
+    suspend fun confirm(sessionId: String): DesktopDoState? {
+        if (!sessions.confirm(sessionId)) return null
+        return resolveCurrent()
+    }
+
+    /** Updates the planned length (null counts up) on [sessionId] and returns the refreshed state. */
+    suspend fun setLength(sessionId: String, minutes: Int?): DesktopDoState? {
+        if (!sessions.setLength(sessionId, minutes)) return null
+        return resolveCurrent()
+    }
+
+    /** Completes [doing]'s task and closes its open Do session. */
+    suspend fun completeTask(doing: DesktopDoState): TaskRecord? {
+        val completed = tasks.complete(doing.taskId) ?: return null
+        // Close the open Do session even when TaskMutator was built without doSessions.
+        sessions.taskClosed(doing.taskId)
+        return completed
+    }
+
+    /** Stops [sessionId] for now (`doExit = stopped`). */
+    suspend fun stop(sessionId: String): Boolean =
+        sessions.end(sessionId, RegistryEntityEnums.DoExit.STOPPED)
+
+    /** Saves an optional stop note ("Where did you stop?"). */
+    suspend fun setNote(sessionId: String, note: String): Boolean =
+        sessions.setNote(sessionId, note)
+
+    /** Moves [doing]'s task to [day] (or clears When when null); a dated move ends the Do (`later`). */
+    suspend fun later(
+        doing: DesktopDoState,
+        day: LocalDate?,
+        mode: RescheduleMode = RescheduleMode.MAKE_EXCEPTION,
+    ): Boolean {
+        tasks.setWhen(doing.taskId, day?.toString(), mode) ?: return false
+        if (day == null) return true
+        return sessions.end(doing.sessionId, RegistryEntityEnums.DoExit.LATER)
+    }
+
+    private suspend fun stateOf(current: DoResolution.Current): DesktopDoState? {
+        val session = sessions.session(current.id) ?: return null
+        val task = store.record(RegistryEntityNames.TASK, session.taskId)?.takeIf { it.deletedAt == null }
+            ?: return null
+        return DesktopDoState(
+            sessionId = session.id,
+            taskId = session.taskId,
+            title = task.fields[RegistryEntityFields.Task.TITLE].stringValue().orEmpty(),
+            startedAt = current.startedAt,
+            plannedMinutes = session.plannedMinutes,
+            plannedEnd = current.plannedEnd,
+            staleAt = current.staleAt,
+            isStale = current.isStale,
+        )
+    }
+}
+
+/**
+ * Top focus bar shown while a Do session is active on desktop.
+ * Displays the active task and elapsed/remaining time, or asks "Still on it?" when stale.
+ */
+@Composable
+internal fun DesktopDoBar(
+    doing: DesktopDoState?,
+    languageTag: String,
+    nowProvider: () -> Instant = { Instant.now() },
+    busy: Boolean = false,
+    onConfirm: (DesktopDoState) -> Unit,
+    onComplete: (DesktopDoState) -> Unit,
+    onStop: (DesktopDoState) -> Unit,
+    onSetLength: ((DesktopDoState, Int?) -> Unit)? = null,
+    onOpenTask: ((String) -> Unit)? = null,
+    modifier: Modifier = Modifier,
+) {
+    if (doing == null) return
+    val copy = remember(languageTag) { DesktopDoCopy(languageTag) }
+    var now by remember(doing.sessionId, doing.startedAt) { mutableStateOf(nowProvider()) }
+    var lengthMenuOpen by remember(doing.sessionId) { mutableStateOf(false) }
+
+    LaunchedEffect(doing.sessionId, doing.startedAt) {
+        while (true) {
+            now = nowProvider()
+            val into = Math.floorMod(now.toEpochMilli() - doing.startedAt.toEpochMilli(), 60_000L)
+            delay(60_000L - into + 20L)
+        }
+    }
+
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        tonalElevation = 2.dp,
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        if (doing.isStale) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            ) {
+                DoGlyph(tint = MaterialTheme.colorScheme.primary, size = 18.dp)
+                Text(
+                    text = copy.stale(doing.title),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+                Button(enabled = !busy, onClick = { onConfirm(doing) }) {
+                    Text(doActionLabel(RegistryActionIds.DO_CONFIRM, languageTag))
+                }
+                OutlinedButton(enabled = !busy, onClick = { onComplete(doing) }) {
+                    Text(doActionLabel(RegistryActionIds.DO_DONE, languageTag))
+                }
+                TextButton(enabled = !busy, onClick = { onStop(doing) }) {
+                    Text(doActionLabel(RegistryActionIds.DO_STOP, languageTag))
+                }
+            }
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            ) {
+                DoGlyph(tint = MaterialTheme.colorScheme.primary, size = 18.dp)
+                Text(
+                    text = copy.notice(doing.title),
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier
+                        .weight(1f)
+                        .then(
+                            if (onOpenTask != null) Modifier.clickable(enabled = !busy) { onOpenTask(doing.taskId) }
+                            else Modifier,
+                        ),
+                )
+                Box {
+                    val minutesText = copy.lengthOption(doing.minutes(now).toInt())
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .then(
+                                if (onSetLength != null) {
+                                    Modifier.clickable(enabled = !busy, onClickLabel = copy.lengthTitle) {
+                                        lengthMenuOpen = true
+                                    }
+                                } else Modifier,
+                            )
+                            .padding(horizontal = 6.dp, vertical = 4.dp),
+                    ) {
+                        ClockSmallGlyph(tint = MaterialTheme.colorScheme.onSurfaceVariant, size = 14.dp)
+                        Text(
+                            text = minutesText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (onSetLength != null) {
+                        DropdownMenu(expanded = lengthMenuOpen, onDismissRequest = { lengthMenuOpen = false }) {
+                            Text(
+                                text = copy.lengthTitle,
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            )
+                            (listOf<Int?>(null) + copy.lengths).forEach { minutes ->
+                                DropdownMenuItem(
+                                    text = { Text(minutes?.let(copy::lengthOption) ?: copy.noLengthTitle) },
+                                    trailingIcon = if (minutes == doing.plannedMinutes) {
+                                        { CheckmarkGlyph(tint = MaterialTheme.colorScheme.primary, size = 16.dp) }
+                                    } else null,
+                                    onClick = {
+                                        lengthMenuOpen = false
+                                        onSetLength(doing, minutes)
+                                    },
+                                )
+                            }
+                        }
+                    }
+                }
+                Button(enabled = !busy, onClick = { onComplete(doing) }) {
+                    CheckmarkGlyph(tint = MaterialTheme.colorScheme.onPrimary, size = 14.dp)
+                    Spacer(Modifier.padding(start = 4.dp))
+                    Text(doActionLabel(RegistryActionIds.DO_DONE, languageTag))
+                }
+                OutlinedButton(enabled = !busy, onClick = { onStop(doing) }) {
+                    DoStopGlyph(tint = MaterialTheme.colorScheme.onSurface, size = 14.dp)
+                    Spacer(Modifier.padding(start = 4.dp))
+                    Text(doActionLabel(RegistryActionIds.DO_STOP, languageTag))
+                }
+            }
+        }
+    }
+}
+
+/** Optional stop-note prompt after stopping a Do session (`surfaces.json` `doing.stopNote`). */
+@Composable
+internal fun DesktopDoStopNoteDialog(
+    sessionId: String,
+    languageTag: String,
+    busy: Boolean = false,
+    onSaveNote: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val copy = remember(languageTag) { DesktopDoCopy(languageTag) }
+    var note by remember(sessionId) { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = { if (!busy) onDismiss() },
+        title = { Text(copy.stopNoteTitle) },
+        text = {
+            OutlinedTextField(
+                value = note,
+                onValueChange = { note = it.take(RegistryEntityLimits.DO_NOTE_MAX.toInt()) },
+                enabled = !busy,
+                maxLines = 4,
+                modifier = Modifier.fillMaxWidth().semantics { contentDescription = copy.stopNoteTitle },
+            )
+        },
+        confirmButton = {
+            Button(enabled = !busy && note.isNotBlank(), onClick = { onSaveNote(note) }) {
+                Text(copy.stopNoteSave)
+            }
+        },
+        dismissButton = {
+            TextButton(enabled = !busy, onClick = onDismiss) {
+                Text(copy.stopNoteSkip)
+            }
+        },
+    )
+}
+
+private fun doActionLabel(actionId: String, languageTag: String): String =
+    RegistryCatalog.actionTitle(actionId, languageTag = languageTag).orEmpty()
