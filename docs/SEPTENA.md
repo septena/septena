@@ -157,8 +157,9 @@ shell work, and keep it current as items land.
   of the user's System Settings accent (`AppleAccentColor`, not
   `NSColor.controlAccentColor` — the app AccentColor is adaptive INK, so the
   standard `.selectedContentBackgroundColor` would paint solid black).
-  Unemphasized stays a light neutral gray so a blurred selection still reads
-  as selected. Row views pin `interiorBackgroundStyle` to `.normal` so AppKit
+  Unemphasized is a lighter wash of the same accent
+  (`selection.unemphasizedAlpha*`), so a blurred selection still reads as
+  selected. Never a neutral gray: on a white card it reads as the canvas. Row views pin `interiorBackgroundStyle` to `.normal` so AppKit
   does not flip row text to white against the wash.
 - **The global ⌃Space hotkey** uses Carbon `RegisterEventHotKey` (sandbox-safe,
   no accessibility permission). It contends with Things' identical binding

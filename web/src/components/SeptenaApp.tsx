@@ -4656,7 +4656,8 @@ export function SeptenaApp() {
     muted?: boolean;
     collapse?: { expanded: boolean; onToggle: () => void };
     onContextMenu?: (e: React.MouseEvent) => void;
-    /** A header the user reorders by drag (a project heading). Same drop mark as a task row. */
+    /** A header the user reorders by drag (a project heading). Same drop mark as a task row.
+     * A project heading also draws a hairline under its title (DesignSpec §4.5). */
     drag?: {
       isDropTarget: boolean;
       onDragStart: (e: React.DragEvent) => void;
@@ -4733,7 +4734,7 @@ export function SeptenaApp() {
           onDragLeave={drag.onDragLeave}
           onDrop={drag.onDrop}
           onContextMenu={onContextMenu}
-          className={`${className} cursor-grab ${drag.isDropTarget ? "border-t-2 border-[var(--accent)]" : ""}`}
+          className={`${className} mb-2 cursor-grab border-b border-[var(--border-subtle)] ${drag.isDropTarget ? "border-t-2 border-t-[var(--accent)]" : ""}`}
         >
           {inner}
         </div>
