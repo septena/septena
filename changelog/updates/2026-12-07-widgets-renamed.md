@@ -5,4 +5,4 @@ kind: improved
 platforms: [ios, ipad, mac, watch]
 ---
 
-**Widgets and controls have new internal names.** A widget or control you pinned before this update may disappear. Add it again from the widget gallery. Shortcuts that use Septena actions keep working.
+**Add pinned widgets again after this update.** A widget, control or Shortcut action you set up before may stop working. Add it again from the widget gallery or the Shortcuts app.
