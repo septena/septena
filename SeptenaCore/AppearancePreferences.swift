@@ -432,16 +432,18 @@ final class AppearancePreferences {
     let dark = RGBTriple.fromHex(f.darkHex)
     return NSColor(name: nil) { appearance in
       let isDark = appearance.bestMatch(from: [.darkAqua, .vibrantDark]) != nil
+      // Both states are a wash of the accent. An inactive selection is a
+      // lighter wash, never a neutral gray: a gray wash on a white card reads
+      // as the canvas showing through, so the selected row looked like a hole
+      // in the card.
+      let c = isDark ? dark : light
+      let alpha: Double
       if emphasized {
-        let c = isDark ? dark : light
-        let alpha = isDark
-          ? CGFloat(RegistryTokens.Selection.emphasizedAlphaDark)
-          : CGFloat(RegistryTokens.Selection.emphasizedAlphaLight)
-        return NSColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: alpha)
+        alpha = isDark ? RegistryTokens.Selection.emphasizedAlphaDark : RegistryTokens.Selection.emphasizedAlphaLight
+      } else {
+        alpha = isDark ? RegistryTokens.Selection.unemphasizedAlphaDark : RegistryTokens.Selection.unemphasizedAlphaLight
       }
-      return isDark
-        ? NSColor(white: 1, alpha: CGFloat(RegistryTokens.Selection.unemphasizedAlphaDark))
-        : NSColor(white: 0, alpha: CGFloat(RegistryTokens.Selection.unemphasizedAlphaLight))
+      return NSColor(srgbRed: c.r, green: c.g, blue: c.b, alpha: CGFloat(alpha))
     }
   }
 

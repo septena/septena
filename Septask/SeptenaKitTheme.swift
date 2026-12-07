@@ -190,9 +190,11 @@ enum SeptenaKitTheme {
   /// Selection fill for AppKit rows. Same SHAPE everywhere (full-bleed card /
   /// inset sidebar pill — never a second language), but the *active*
   /// (`emphasized`) state follows the user's macOS System Settings accent as
-  /// a wash — Finder/Mail/Notes idiom — while unemphasized stays the neutral
-  /// gray so a selection that lost keyboard focus (Tab to the other pane, or
-  /// the window went inactive) still reads as selected without looking live.
+  /// a wash — Finder/Mail/Notes idiom — while unemphasized is a lighter wash
+  /// of the same accent, so a selection that lost keyboard focus (Tab to the
+  /// other pane, or the window went inactive) still reads as selected without
+  /// looking live. Never a neutral gray: on a white card a gray wash reads as
+  /// the canvas, so the row looked like a gap in the card.
   ///
   /// Cannot use `.selectedContentBackgroundColor` / `NSColor.controlAccentColor`:
   /// both follow the **app** AccentColor, which here is adaptive INK (black in
@@ -200,9 +202,7 @@ enum SeptenaKitTheme {
   /// bar. We resolve the System Settings preference via `AppleAccentColor`
   /// instead and paint a low-opacity wash so row text can stay normal ink
   /// (`interiorBackgroundStyle = .normal`) — same wash-plus-ink pattern as
-  /// `SelectableChip`. Unemphasized still diverges lighter than the raw
-  /// `.unemphasizedSelectedContentBackgroundColor` so it doesn't fight the
-  /// shell's light gray page / white cards.
+  /// `SelectableChip`.
   static func listSelectionFill(emphasized: Bool) -> NSColor {
     AppearancePreferences.shared.selectionFillNSColor(emphasized: emphasized)
   }
