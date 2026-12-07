@@ -591,6 +591,7 @@
     "connectorUrl": "https://api.septena.app/mcp",
     "claudeDirectoryUrl": "https://claude.ai/directory/connectors/septena",
     "getUrl": "https://septena.app/get",
+    "lettersUrl": "https://septena.app/api/letters/subscribe",
     "connectAgent": {
       "description": "claudeListed: whether Septena is live in the Claude connector directory (ADR 0076). While false, the claude choice copies connectorUrl and its detail gives the custom connector steps; when true, it uses the openClaudeDirectory action. gen-registries checks that the choice matches the flag. directories: the agents whose own connector directory lists Septena, in the order Settings, Agents shows them (#1259). An entry with listed false has no url and shows nowhere. The claude entry must match claudeListed and claudeDirectoryUrl.",
       "claudeListed": true,
@@ -770,7 +771,7 @@
           "action": "next"
         },
         "afterDone": {
-          "title": "Open Today",
+          "title": "Continue",
           "action": "next"
         }
       },
@@ -783,6 +784,30 @@
         "body": "Get Septena on your phone or computer and sign in with this account. Your list syncs to every device.",
         "qr": {
           "detail": "Scan this code with your phone camera."
+        },
+        "primary": {
+          "title": "Skip for now",
+          "action": "next"
+        },
+        "afterDone": {
+          "title": "Continue",
+          "action": "next"
+        }
+      },
+      {
+        "id": "letters",
+        "kind": "letters",
+        "icon": "auth.email",
+        "requires": "signedIn",
+        "title": "Letters from Michell",
+        "body": "Four short private notes over your first month on running your list with agents. Never posted on the web, no tracking, unsubscribe in one click.",
+        "letters": {
+          "placeholder": "you@email.com",
+          "submit": "Send the first letter",
+          "sending": "Sending…",
+          "sent": "Check your inbox and press Confirm. The first letter arrives right after.",
+          "badEmail": "Check that email address and try again.",
+          "failed": "Couldn’t send right now. You can join anytime at septena.app/letters."
         },
         "primary": {
           "title": "Skip for now",
@@ -807,10 +832,10 @@
     ],
     "paths": {
       "description": "The steps after sign-in for each case, in order (ADR 0087, FIRST_RUN_JOURNEY_SPEC §3.2). A client picks the case, then drops each step whose requires fails or whose skipWhen holds. A finish button that is not on the last screen of its path says the tour chrome continue and moves on. newAccount: signed in on this device to an account that was not set up before, also the account a local-mode device signs in to. newDevice: signed in on this device to an account that was set up before. local: start without an account on a fresh device. replay: Settings, Show welcome again, with the tour shown whatever welcomeSeen says.",
-      "newAccount": ["tour", "beta", "connectAgent", "otherDevices"],
+      "newAccount": ["tour", "beta", "connectAgent", "otherDevices", "letters"],
       "newDevice": ["tour", "done", "connectAgent", "otherDevices"],
       "local": ["tour"],
-      "replay": ["tour", "beta", "connectAgent", "otherDevices"]
+      "replay": ["tour", "beta", "connectAgent", "otherDevices", "letters"]
     },
     "tour": {
       "description": "The shape tour at the start of the welcome (ADR 0087, FIRST_RUN_JOURNEY_SPEC §3.4). At most four cards, one idea each. mini picks the small live view a client draws: inboxBand, fade, agentTurn, projectNotes. sample names content in the cast moment (cast, moment); gen-registries resolves it into the generated tour, so no client reads registry/cast. sample.notes and sample.say are literal text for which the cast has no field. anatomy is the section id on septena.app/anatomy that the card link opens. label is the one screen-reader sentence for the mini view.",

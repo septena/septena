@@ -1166,6 +1166,18 @@
       "widgets.kinds.tasks.description"
     ]
   },
+  "Check that email address and try again.": {
+    "text": "Check that email address and try again.",
+    "paths": [
+      "surfaces.firstRun.steps.letters.letters.badEmail"
+    ]
+  },
+  "Check your inbox and press Confirm. The first letter arrives right after.": {
+    "text": "Check your inbox and press Confirm. The first letter arrives right after.",
+    "paths": [
+      "surfaces.firstRun.steps.letters.letters.sent"
+    ]
+  },
   "Checked": {
     "text": "Checked",
     "paths": [
@@ -1542,6 +1554,8 @@
     "paths": [
       "settings.copy.sign_in_approval.continue.label",
       "surfaces.firstRun.steps.beta.primary.title",
+      "surfaces.firstRun.steps.connectAgent.afterDone.title",
+      "surfaces.firstRun.steps.otherDevices.afterDone.title",
       "surfaces.firstRun.tour.chrome.tourContinue.label"
     ]
   },
@@ -1751,6 +1765,12 @@
     "text": "Couldn’t delete your account. Nothing was deleted.",
     "paths": [
       "settings.copy.delete_account.failed.label"
+    ]
+  },
+  "Couldn’t send right now. You can join anytime at septena.app/letters.": {
+    "text": "Couldn’t send right now. You can join anytime at septena.app/letters.",
+    "paths": [
+      "surfaces.firstRun.steps.letters.letters.failed"
     ]
   },
   "Create": {
@@ -2623,6 +2643,12 @@
       "surfaces.logbookRhythm.foundations.title"
     ]
   },
+  "Four short private notes over your first month on running your list with agents. Never posted on the web, no tracking, unsubscribe in one click.": {
+    "text": "Four short private notes over your first month on running your list with agents. Never posted on the web, no tracking, unsubscribe in one click.",
+    "paths": [
+      "surfaces.firstRun.steps.letters.body"
+    ]
+  },
   "Free": {
     "text": "Free",
     "paths": [
@@ -3350,6 +3376,12 @@
     ],
     "paths": [
       "surfaces.webMessages.letGoFaded.label"
+    ]
+  },
+  "Letters from Michell": {
+    "text": "Letters from Michell",
+    "paths": [
+      "surfaces.firstRun.steps.letters.title"
     ]
   },
   "Light": {
@@ -4372,8 +4404,7 @@
   "Open Today": {
     "text": "Open Today",
     "paths": [
-      "surfaces.firstRun.steps.connectAgent.afterDone.title",
-      "surfaces.firstRun.steps.otherDevices.afterDone.title",
+      "surfaces.firstRun.steps.letters.afterDone.title",
       "surfaces.firstRun.steps.done.primary.title"
     ]
   },
@@ -5512,6 +5543,12 @@
       "signIn.email.sendCode"
     ]
   },
+  "Send the first letter": {
+    "text": "Send the first letter",
+    "paths": [
+      "surfaces.firstRun.steps.letters.letters.submit"
+    ]
+  },
   "Send {agent} this first message. It sets up your areas, projects and tasks with you.": {
     "text": "Send {agent} this first message. It sets up your areas, projects and tasks with you.",
     "placeholders": [
@@ -5524,6 +5561,7 @@
   "Sending…": {
     "text": "Sending…",
     "paths": [
+      "surfaces.firstRun.steps.letters.letters.sending",
       "surfaces.support.copy.sending.label"
     ]
   },
@@ -6072,7 +6110,8 @@
     "text": "Skip for now",
     "paths": [
       "surfaces.firstRun.steps.connectAgent.primary.title",
-      "surfaces.firstRun.steps.otherDevices.primary.title"
+      "surfaces.firstRun.steps.otherDevices.primary.title",
+      "surfaces.firstRun.steps.letters.primary.title"
     ]
   },
   "Slow drift": {
@@ -7922,6 +7961,12 @@
       "surfaces.reviewRow.age.questions.format"
     ]
   },
+  "auth.email": {
+    "text": "auth.email",
+    "paths": [
+      "surfaces.firstRun.steps.letters.icon"
+    ]
+  },
   "handed over {ago}": {
     "text": "handed over {ago}",
     "placeholders": [
@@ -7935,6 +7980,19 @@
     "text": "iPhone or iPad",
     "paths": [
       "settings.copy.access_devices.deviceApplePhone.label"
+    ]
+  },
+  "letters": {
+    "text": "letters",
+    "paths": [
+      "surfaces.firstRun.steps.letters.id",
+      "surfaces.firstRun.steps.letters.kind"
+    ]
+  },
+  "signedIn": {
+    "text": "signedIn",
+    "paths": [
+      "surfaces.firstRun.steps.letters.requires"
     ]
   },
   "started waiting {ago}": {
@@ -7964,6 +8022,12 @@
       "surfaces.reviewRow.age.working.format",
       "surfaces.reviewRow.age.queued.format",
       "surfaces.reviewRow.age.stopped.format"
+    ]
+  },
+  "you@email.com": {
+    "text": "you@email.com",
+    "paths": [
+      "surfaces.firstRun.steps.letters.letters.placeholder"
     ]
   },
   "you@example.com": {

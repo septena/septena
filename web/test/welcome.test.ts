@@ -15,12 +15,12 @@ const facts = (patch: Partial<WelcomeFacts> = {}): WelcomeFacts => ({
 const kinds = (screens: WelcomeScreen[]) => screens.map((s) => (s.kind === "tour" ? `tour:${s.card.id}` : s.kind));
 const TOUR = FIRST_RUN_TOUR.cards.map((c) => `tour:${c.id}`);
 
-test("a new account: tour, beta, agent, devices", () => {
-  assert.deepEqual(kinds(welcomeScreens("newAccount", facts())), [...TOUR, "beta", "connectAgent", "devices"]);
+test("a new account: tour, beta, agent, devices, letters", () => {
+  assert.deepEqual(kinds(welcomeScreens("newAccount", facts())), [...TOUR, "beta", "connectAgent", "devices", "letters"]);
 });
 
 test("a new account after the beta: no beta screen", () => {
-  assert.deepEqual(kinds(welcomeScreens("newAccount", facts({ betaMember: false }))), [...TOUR, "connectAgent", "devices"]);
+  assert.deepEqual(kinds(welcomeScreens("newAccount", facts({ betaMember: false }))), [...TOUR, "connectAgent", "devices", "letters"]);
 });
 
 test("an existing account on a new device: tour, Welcome back, agent only without one, devices", () => {
@@ -29,7 +29,7 @@ test("an existing account on a new device: tour, Welcome back, agent only withou
 });
 
 test("a device that saw the tour skips it", () => {
-  assert.deepEqual(kinds(welcomeScreens("newAccount", facts({ welcomeSeen: true, betaMember: false }))), ["connectAgent", "devices"]);
+  assert.deepEqual(kinds(welcomeScreens("newAccount", facts({ welcomeSeen: true, betaMember: false }))), ["connectAgent", "devices", "letters"]);
 });
 
 test("local mode: the tour only", () => {
