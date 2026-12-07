@@ -149,7 +149,7 @@ sign "$SPARKLE/Autoupdate"
 sign "$SPARKLE/Updater.app"
 sign "$APP/Contents/Frameworks/Sparkle.framework"
 sign --entitlements SeptenaWidgets/SeptenaMacWidgets.entitlements \
-  "$APP/Contents/PlugIns/SeptenaMacWidgets.appex"
+  "$APP/Contents/PlugIns/SeptaskMacWidgets.appex"
 sign --entitlements "$ENTITLEMENTS" "$APP"
 codesign --verify --deep --strict "$APP"
 

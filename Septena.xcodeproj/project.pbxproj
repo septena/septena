@@ -4139,7 +4139,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.septena.tasks.share;
-				PRODUCT_NAME = SeptenaShare;
+				PRODUCT_NAME = SeptaskShare;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = SHARE_EXTENSION;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -4159,7 +4159,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.septena.tasks.watchkitapp.today;
-				PRODUCT_NAME = SeptenaWatchComplication;
+				PRODUCT_NAME = SeptaskWatchComplication;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 4;
@@ -4196,7 +4196,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.septena.tasks.widgets;
-				PRODUCT_NAME = SeptenaWidgets;
+				PRODUCT_NAME = SeptaskWidgets;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG WIDGET_EXTENSION";
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -4273,7 +4273,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.septena.tasks.watchkitapp.today;
-				PRODUCT_NAME = SeptenaWatchComplication;
+				PRODUCT_NAME = SeptaskWatchComplication;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				TARGETED_DEVICE_FAMILY = 4;
@@ -4369,7 +4369,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.septena.tasks.widgets;
-				PRODUCT_NAME = SeptenaMacWidgets;
+				PRODUCT_NAME = SeptaskMacWidgets;
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = WIDGET_EXTENSION;
 			};
@@ -4406,7 +4406,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.septena.tasks.widgets;
-				PRODUCT_NAME = SeptenaMacWidgets;
+				PRODUCT_NAME = SeptaskMacWidgets;
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG WIDGET_EXTENSION";
 			};
@@ -4426,7 +4426,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.septena.tasks.widgets;
-				PRODUCT_NAME = SeptenaMacStoreWidgets;
+				PRODUCT_NAME = SeptaskMacStoreWidgets;
 				PROVISIONING_PROFILE_SPECIFIER = "$(SEPTENA_MAS_PROFILE_WIDGETS)";
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG WIDGET_EXTENSION MAC_APP_STORE";
@@ -4446,7 +4446,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.septena.tasks.share;
-				PRODUCT_NAME = SeptenaShare;
+				PRODUCT_NAME = SeptaskShare;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = SHARE_EXTENSION;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -4467,7 +4467,7 @@
 					"@executable_path/../../../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.septena.tasks.widgets;
-				PRODUCT_NAME = SeptenaMacStoreWidgets;
+				PRODUCT_NAME = SeptaskMacStoreWidgets;
 				PROVISIONING_PROFILE_SPECIFIER = "$(SEPTENA_MAS_PROFILE_WIDGETS)";
 				SDKROOT = macosx;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "WIDGET_EXTENSION MAC_APP_STORE";
@@ -4547,7 +4547,7 @@
 					"@executable_path/../../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.septena.tasks.widgets;
-				PRODUCT_NAME = SeptenaWidgets;
+				PRODUCT_NAME = SeptaskWidgets;
 				SDKROOT = iphoneos;
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = WIDGET_EXTENSION;
 				TARGETED_DEVICE_FAMILY = "1,2";
