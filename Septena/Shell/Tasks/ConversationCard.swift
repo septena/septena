@@ -177,11 +177,11 @@ struct ConversationCard: View {
   /// §3): structured questions, or a legacy question read as one.
   @ViewBuilder private func questionBlock(_ q: ConvoTurn) -> some View {
     VStack(alignment: .leading, spacing: 8) {
+      // Which model raised this question.
+      providerCaption(q)
       AgentQuestionCard(taskID: taskID, turn: q, onWrite: reload)
         // A new question starts a new card: no picks carry over.
         .id(q.seq)
-      // Which model raised this question.
-      providerCaption(q)
     }
   }
 

@@ -659,8 +659,9 @@ struct TaskAttributeBar: View {
   }
 
   private var showsDiscuss: Bool {
+    // Always before a conversation starts: with nobody to answer, a tap shows
+    // the connect-first line (`startDiscuss`), as on the Mac.
     discussTask != nil && !discussStarted
-      && (OnDeviceAI.isAvailable || (AIPolicy.modeAdmitsClaude && TaskSyncEngine.shared.signedIn))
   }
 
   /// The line under Discuss when no model can answer (`conversationConnectFirst`).
@@ -981,17 +982,7 @@ struct TaskAttributeBar: View {
   }
 
   private func startDiscuss() {
-    guard let task = discussTask, !discussWorking else { return }
-    guard showsDiscuss else {
-      // No on-device model, and the mode keeps Claude out: say what to do.
-      if !discussStarted {
-        a11yAnimate(.snappy(duration: 0.22)) {
-          discussProblem = RegistrySurfaces.conversationConnectFirst
-          revealedKinds.remove(.conversation)
-        }
-      }
-      return
-    }
+    guard let task = discussTask, showsDiscuss, !discussWorking else { return }
     focus = .pill(.discuss)
     discussWorking = true
     discussProblem = nil

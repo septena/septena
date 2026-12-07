@@ -65,13 +65,6 @@ enum AIPolicy {
     return raw.isEmpty ? nil : AIProviderKind(rawValue: raw)
   }
 
-  /// The mode lets the user's Claude answer: Automatic or Use my Claude.
-  /// Discuss shows when this holds or the on-device model is there.
-  static var modeAdmitsClaude: Bool {
-    if let forced = devForcedProvider { return forced == .claude }
-    return mode != .onDeviceOnly
-  }
-
   /// Providers the router may use, most-private-first, given the current mode,
   /// whether the user has connected their Claude, and whether PCC is available.
   /// The router still gates each by per-step capability + confidence. A dev

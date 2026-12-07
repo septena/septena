@@ -167,8 +167,8 @@ final class KitConversationView: NSView {
       }
     }
     if let open {
-      stack.addArrangedSubview(questionBlock(open))
       if let line = open.providerLine { stack.addArrangedSubview(caption(line)) }
+      stack.addArrangedSubview(questionBlock(open))
     }
     if let notice { stack.addArrangedSubview(label(notice)) }
     if let meta = metaRow() { stack.addArrangedSubview(meta) }
