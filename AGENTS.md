@@ -20,8 +20,7 @@ repo, not an edit here.
 
 Septena: a private, local-first task app for Apple platforms (iOS / macOS /
 watchOS) backed by its own sync & MCP backend (`backend/`, ADR 0002 / ADR 0007).
-Code targets still carry the working name `Septask` / `SeptaskMac` /
-`SeptaskWatch` (ships as "Septena"). The life OS (Septena Life) moved out to
+Code targets: `Septena` / `SeptenaMac` / `SeptenaWatch`. The life OS (Septena Life) moved out to
 `michellzappa/septena-life` in ADR 0017 (`septena-life-archive` tag). SwiftUI
 on iOS/iPadOS/watchOS, native AppKit shell on macOS; Swift 5.10; deployment
 target 26.0.
@@ -38,15 +37,15 @@ xcodegen generate
 Build from CLI (the destination/scheme pattern that works here):
 
 ```bash
-xcodebuild -scheme Septask      -destination 'generic/platform=iOS'     -configuration Debug build
-xcodebuild -scheme SeptaskMac   -destination 'platform=macOS'           -configuration Debug build
-xcodebuild -scheme SeptaskWatch -destination 'generic/platform=watchOS' -configuration Debug build
+xcodebuild -scheme Septena      -destination 'generic/platform=iOS'     -configuration Debug build
+xcodebuild -scheme SeptenaMac   -destination 'platform=macOS'           -configuration Debug build
+xcodebuild -scheme SeptenaWatch -destination 'generic/platform=watchOS' -configuration Debug build
 ```
 
-Schemes: `Septask` (iOS, embeds Watch + Share extension), `SeptaskMac` (the
-Developer ID download, with Sparkle), `SeptaskMacStore` (the sandboxed Mac App
+Schemes: `Septena` (iOS, embeds Watch + Share extension), `SeptenaMac` (the
+Developer ID download, with Sparkle), `SeptenaMacStore` (the sandboxed Mac App
 Store and TestFlight build, `MAC_APP_STORE`, no Sparkle;
-`docs/MAC_APP_STORE_SPEC.md`), `SeptaskWatch`, and `SeptenaCoreTests`. `*.entitlements` files are
+`docs/MAC_APP_STORE_SPEC.md`), `SeptenaWatch`, and `SeptenaCoreTests`. `*.entitlements` files are
 **hand-maintained** (XcodeGen references them but does not generate them) —
 container / app-group / bundle-id strings live there and are edited by hand.
 
@@ -54,14 +53,14 @@ container / app-group / bundle-id strings live there and are edited by hand.
 run **one** verifying build before leaving the tree green — not after every file
 touch. With 3–5 parallel sessions plus the hourly commit-cron, concurrent
 `xcodebuild`/`xcodegen` against shared state corrupts incremental builds, so
-**build through `scripts/build.sh`** (defaults to the iOS `Septask` scheme): it
+**build through `scripts/build.sh`** (defaults to the iOS `Septena` scheme): it
 takes a shared `mkdir` lock at `/tmp/auto-build.lock.d` so builds serialize
 across every session and the cron. The compile is the only green gate before the
 cron pushes — a tree that doesn't build must never be left behind.
 
 **The iOS scheme cannot build when no watchOS simulator runtime matches the
 SDK the active Xcode ships** (e.g. Xcode 26.6 ships watchOS 26.5; runtimes
-installed are 26.2 + 27.0). `Septask` embeds `SeptaskWatch`, so xcodebuild
+installed are 26.2 + 27.0). `Septena` embeds `SeptenaWatch`, so xcodebuild
 resolves a watch destination and dies — either at the scheme precondition
 ("watchOS 26.5 must be installed") or further down in `actool` on the
 complication's asset catalog. Same mismatch, two different-looking errors,
@@ -72,20 +71,20 @@ taking the lock and exits 2 with guidance. When the change doesn't touch watch
 code, gate it on the Mac scheme instead — it compiles the same shared sources:
 
 ```bash
-scripts/build.sh SeptaskMac 'platform=macOS'
+scripts/build.sh SeptenaMac 'platform=macOS'
 ```
 
 If the change *does* touch watch code, **stop and tell the user** — installing a
 multi-GB runtime is their call, never the agent's.
 
 **Building on mz-mini** (`remote-build`): the mini has no development
-certificate, so `SeptaskMac` fails before compiling ("requires signing with a
+certificate, so `SeptenaMac` fails before compiling ("requires signing with a
 development certificate"). Compile unsigned with `SEPTENA_NO_SIGNING=1`.
 `remote-build` copies uncommitted edits too, so run it from a clean worktree
 when you need to check exactly what is committed:
 
 ```bash
-remote-build "xcodegen generate && SEPTENA_NO_SIGNING=1 ./scripts/build.sh SeptaskMac 'platform=macOS'"
+remote-build "xcodegen generate && SEPTENA_NO_SIGNING=1 ./scripts/build.sh SeptenaMac 'platform=macOS'"
 ```
 
 **Android build and device artifact:** Android compiles through
@@ -353,26 +352,24 @@ commit on the branch first (or let the cron do it).
   container had no system swipe. The row context menu stays the full action
   list.
 
-## The Septask targets
+## The Septena targets
 
-The product is Septena; the code targets keep the working names `Septask` (iOS),
-`SeptaskMac` and `SeptaskWatch` (`docs/SEPTENA.md`).
+The code targets are `Septena` (iOS), `SeptenaMac` and `SeptenaWatch`
+(`docs/SEPTENA.md`).
 
 - **Shared folders own behavior; the root owns composition.** `SeptenaCore`,
   `Septena/Shell/Tasks`, `Shell/Sidebar` and `Shell/UI` hold task behavior for
-  iOS and Mac. `Septask/` holds the app entry, launch, settings shell, root
+  iOS and Mac. `Septena/App/` holds the app entry, launch, settings shell, root
   navigation and the AppKit shell, never task business logic.
-- **Never copy a task file into `Septask/` to tweak it**: copies drift.
-- **No new `#if SEPTASK`.** The condition is always set in the app targets. It
-  stays in `project.yml` only until the last open branch that uses it lands.
-- **After touching shared code, build `Septask` and `SeptaskMac`.** The compiler
+- **Never copy a task file into `Septena/App/` to tweak it**: copies drift.
+- **After touching shared code, build `Septena` and `SeptenaMac`.** The compiler
   catches type-level seams, but NOT the runtime one: a shared view reading a
   new `@Environment(X.self)` crashes at launch if a root forgot to inject it.
   Add it to `septenaSharedEnvironment` (`Septena/Shell/UI/SharedAppEnvironment.swift`).
-- **Keep the `Septask` and `SeptaskMac` source lists in `project.yml` in
+- **Keep the `Septena` and `SeptenaMac` source lists in `project.yml` in
   lockstep.** The two Mac targets share one list: add Mac sources to the
-  `SeptaskMacBase` template (and Mac widget sources to
-  `SeptaskMacWidgetsBase`), never to `SeptaskMac` or `SeptaskMacStore` alone.
+  `SeptenaMacBase` template (and Mac widget sources to
+  `SeptenaMacWidgetsBase`), never to `SeptenaMac` or `SeptenaMacStore` alone.
 - The Septena icon is generated, not drawn: recipe in `docs/SEPTENA.md`
   ("Icon Notes").
 
@@ -566,7 +563,7 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   button) was 52 pt tall, General 32 pt, so the traffic lights jumped between
   panes. `.toolbar(removing: .sidebarToggle)` was not the cause: the sidebar
   toggle is not bridged at all. Build every such window with
-  `KitHostingWindow(hosting:chrome:)` (`Septask/SeptenaKitHostingWindow.swift`),
+  `KitHostingWindow(hosting:chrome:)` (`Septena/App/SeptenaKitHostingWindow.swift`),
   which never accepts a nil toolbar. Enforced by the `appkit-hosting-window`
   lint rule.
 - **No launch or load state without an exit.** A gate or spinner must end on
@@ -635,12 +632,12 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   runtime singleton).
 - `Septena/App/` — navigation state and the shared content view.
 - `Septena/Shell/` — tasks, sidebar, settings, on-device AI, shared UI.
-- `Septask/` — Septena's composition root only (app entry, welcome, settings
+- `Septena/App/` — Septena's composition root only (app entry, welcome, settings
   shell, root navigation, assets, entitlements). Task behavior never lives here.
   iPhone has NO tab bar: the list is the root of one navigation stack
   (ADR 0024). Never add one back, in the app or in any mock.
-- `SeptaskWatch/` + `SeptaskWatchComplication/` — watch app & complication
-  (`docs/WATCH.md`). `SeptaskWidgets/`, `ShareExtension/` — extensions.
+- `SeptenaWatch/` + `SeptenaWatchComplication/` — watch app & complication
+  (`docs/WATCH.md`). `SeptenaWidgets/`, `ShareExtension/` — extensions.
 - `android/` — the Android app. `core/` — the shared Rust core. `backend/` — the
   task backend and MCP server. `registry/` — copy, actions and settings.
 - **Marketing lives in `septena/studio` (private, `~/Dev/septena/studio`,
@@ -833,7 +830,7 @@ The product is Septena; the code targets keep the working names `Septask` (iOS),
   `docs/MAKER_IDENTITY.md` stays here too because it sources in-app maker copy.
 - **Feature map of the task app:** Starlings Docs
   `/product/feature-map-septena-task-app` lists every user-facing feature of
-  Septena (the Septask targets), with UI names vs code names, status per
+  Septena (the Apple targets), with UI names vs code names, status per
   platform, and how features connect. Read it before you write copy, specs,
   issues or agent briefs. When you ship, remove or rename a user-facing feature,
   update its row in the same session. Code wins over the map. Status per

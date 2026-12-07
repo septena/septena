@@ -4,7 +4,7 @@ import SwiftUI
 
 // SeptenaKit — the AppKit shell spike (see docs/SEPTENA.md).
 //
-// Evaluates porting SeptaskMac's keyboard surfaces to AppKit: a native
+// Evaluates porting SeptenaMac's keyboard surfaces to AppKit: a native
 // NSSplitViewController window (NSOutlineView sidebar + NSTableView task list)
 // over the exact same core seam the SwiftUI shell uses — LocalCache/
 // StructureCache for reads, TaskMutator for writes. Opened side-by-side with

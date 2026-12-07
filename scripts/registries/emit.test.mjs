@@ -79,5 +79,5 @@ test("ink css: the light tokens come first", () => {
 
 test("logo assets: an asset catalog Contents.json comes first", () => {
   const [first] = logoAssets(bundle.icons.agentLogos, "AgentLogos");
-  assert.equal(first[0], "Septask/Assets.xcassets/AgentLogos/Contents.json");
+  assert.equal(first[0], "Septena/App/Assets.xcassets/AgentLogos/Contents.json");
 });

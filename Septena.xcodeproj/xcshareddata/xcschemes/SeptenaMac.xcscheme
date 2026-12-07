@@ -15,9 +15,9 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "3ADFB269ACCC84210AB0E667"
-               BuildableName = "SeptaskMacStore.app"
-               BlueprintName = "SeptaskMacStore"
+               BlueprintIdentifier = "1B1FB88A3182F26908EEC837"
+               BuildableName = "SeptenaMac.app"
+               BlueprintName = "SeptenaMac"
                ReferencedContainer = "container:Septena.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -32,14 +32,27 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "3ADFB269ACCC84210AB0E667"
-            BuildableName = "SeptaskMacStore.app"
-            BlueprintName = "SeptaskMacStore"
+            BlueprintIdentifier = "1B1FB88A3182F26908EEC837"
+            BuildableName = "SeptenaMac.app"
+            BlueprintName = "SeptenaMac"
             ReferencedContainer = "container:Septena.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
       <Testables>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "2A4D1301995EEBAA1BE5D242"
+               BuildableName = "SeptenaMacUITests.xctest"
+               BlueprintName = "SeptenaMacUITests"
+               ReferencedContainer = "container:Septena.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
+      <CommandLineArguments>
+      </CommandLineArguments>
    </TestAction>
    <LaunchAction
       buildConfiguration = "Release"
@@ -55,9 +68,9 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "3ADFB269ACCC84210AB0E667"
-            BuildableName = "SeptaskMacStore.app"
-            BlueprintName = "SeptaskMacStore"
+            BlueprintIdentifier = "1B1FB88A3182F26908EEC837"
+            BuildableName = "SeptenaMac.app"
+            BlueprintName = "SeptenaMac"
             ReferencedContainer = "container:Septena.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -84,9 +97,9 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "3ADFB269ACCC84210AB0E667"
-            BuildableName = "SeptaskMacStore.app"
-            BlueprintName = "SeptaskMacStore"
+            BlueprintIdentifier = "1B1FB88A3182F26908EEC837"
+            BuildableName = "SeptenaMac.app"
+            BlueprintName = "SeptenaMac"
             ReferencedContainer = "container:Septena.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>

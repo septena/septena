@@ -136,7 +136,7 @@ languages.
 
 | Shell | What | Size | Issue |
 |---|---|---|---|
-| Apple | catalog keys that are not registry strings (Swift literals) | 452 keys; about 240 sentence literals in `Septask/` and `Septena/Shell/`; 88 known entries in `scripts/registry-literal-allowlist.json` | #946 |
+| Apple | catalog keys that are not registry strings (Swift literals) | 452 keys; about 240 sentence literals in `Septena/App/` and `Septena/Shell/`; 88 known entries in `scripts/registry-literal-allowlist.json` | #946 |
 | Web | sentence literals in `web/src/components` | about 30 | #947 (the sign-in screen: #925) |
 | Windows and Linux | sentence literals in `desktop/src` | about 19 | #947 |
 | Android | sentence literals in `android/app` | about 11, most of them log or test text | none: the lint covers it |

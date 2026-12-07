@@ -2,7 +2,7 @@
 
 **Status:** proposal (2026-11-21). Defaults in §8 stand unless mz overrules.
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md), [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0010](adr/0010-free-server-tier-with-limits.md), [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md).
-**Builds on:** `Septask/SeptenaDataTransfer.swift` (`TaskJSONTransfer`, `septena_export_version: 1`), `Septask/SeptenaSettingsView.swift`, `backend/src/store/TaskStore.ts`, `registry/entities.json`.
+**Builds on:** `Septena/App/SeptenaDataTransfer.swift` (`TaskJSONTransfer`, `septena_export_version: 1`), `Septena/App/SeptenaSettingsView.swift`, `backend/src/store/TaskStore.ts`, `registry/entities.json`.
 **Tracking issue:** [#130](https://github.com/septena/septena/issues/130).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
@@ -10,13 +10,13 @@
 
 ## 1. Goal
 
-Turn Septena's existing local JSON export (`Septask/SeptenaDataTransfer.swift`) into a complete, trustworthy, one-click export across **JSON (lossless archive)**, **Markdown (human-readable)**, and **CSV (spreadsheet/importer-compatible)** — always **free on every level** (no account, free account, paid) per ADR 0010.
+Turn Septena's existing local JSON export (`Septena/App/SeptenaDataTransfer.swift`) into a complete, trustworthy, one-click export across **JSON (lossless archive)**, **Markdown (human-readable)**, and **CSV (spreadsheet/importer-compatible)** — always **free on every level** (no account, free account, paid) per ADR 0010.
 
 **UX / IA ideal (progressive disclosure):** One primary `"Export Backup"` button (lossless JSON) upfront in Settings ▸ Privacy / Data, with a compact format picker (`JSON Backup` · `Markdown` · `CSV`) and an optional `"Include attachments"` toggle revealed cleanly rather than a wizard.
 
 ## 2. What exists and what is missing
 
-**Exists (`Septask/SeptenaDataTransfer.swift`):**
+**Exists (`Septena/App/SeptenaDataTransfer.swift`):**
 - `TaskJSONTransfer.exportJSON(context:)` exports `area`, `project`, `task`, and inline base64 `task_attachment` rows in the `septena_export_version: 1` envelope (compatible with Septena Life backups).
 - Works 100% locally and offline with no account.
 

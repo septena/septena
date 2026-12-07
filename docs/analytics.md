@@ -11,7 +11,7 @@ What Septena measures about use, where the data goes, how long it stays and
 who reads it. Rests on the factory telemetry standard
 (`michellzappa/factory`, `standards/telemetry.md`), [ADR 0043](adr/0043-plus-links-and-a-counts-only-admin-page.md)
 and [ADR 0058](adr/0058-admin-growth-from-daily-snapshots-then-an-event-stream.md).
-The site privacy page, `Septask/PrivacyInfo.xcprivacy` and the store privacy
+The site privacy page, `Septena/App/PrivacyInfo.xcprivacy` and the store privacy
 label say the same thing as this sheet. A change here changes them in the same PR.
 
 ## What is sent

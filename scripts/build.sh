@@ -8,7 +8,7 @@
 # when called as "<main-worktree>/scripts/build.sh" from elsewhere.
 #
 # Usage:  scripts/build.sh [scheme] [destination] [configuration]
-#   defaults: Septask (iOS, embeds watch + share extension),
+#   defaults: Septena (iOS, embeds watch + share extension),
 #             generic/platform=iOS, Release
 #
 # Release is the default because it is what the app actually ships as, and
@@ -16,21 +16,21 @@
 # cross-module optimization, and a pile of `#if DEBUG` branches). Verifying on
 # Release means the green gate matches what runs on device. Pass a third
 # argument (or set SEPTENA_CONFIG) for a Debug compile:
-#     scripts/build.sh SeptaskMac 'platform=macOS' Debug
+#     scripts/build.sh SeptenaMac 'platform=macOS' Debug
 #
 # SEPTENA_NO_SIGNING=1 compiles without code signing. Use it where no
 # development certificate is installed, e.g. on mz-mini through remote-build:
-# SeptaskMac's entitlements otherwise stop the build before it compiles
+# SeptenaMac's entitlements otherwise stop the build before it compiles
 # ("requires signing with a development certificate"). The result proves the
 # code compiles; it cannot run on a device.
-#     SEPTENA_NO_SIGNING=1 scripts/build.sh SeptaskMac 'platform=macOS'
+#     SEPTENA_NO_SIGNING=1 scripts/build.sh SeptenaMac 'platform=macOS'
 set -o pipefail
 
 LOCKDIR="/tmp/auto-build.lock.d"
 STALE=3600          # steal the lock if older than 1h (a hung build/cron)
 MAX_WAIT=1800       # give up after 30m of waiting
 
-SCHEME="${1:-Septask}"
+SCHEME="${1:-Septena}"
 DEST="${2:-generic/platform=iOS}"
 CONFIG="${3:-${SEPTENA_CONFIG:-Release}}"
 
@@ -47,9 +47,8 @@ REPO="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null)" \
 # says what to do about it. Checking here costs ~200ms and saves a full build
 # cycle plus a lock hold that the cron and 3-5 parallel sessions are queued on.
 # NEVER auto-install the runtime: that's a multi-GB download and the user's call.
-# Both iOS app schemes embed a watch app (see each target's `dependencies:` in
-# project.yml: Septena→SeptenaWatch, Septask→SeptaskWatch) — the Mac schemes
-# don't, and must not be gated.
+# The iOS scheme embeds the watch app (see `dependencies:` in project.yml).
+# The Mac schemes do not, and must not be gated.
 # Loud, unmissable notice while the watch apps are unembedded (the
 # WATCH_EMBED_DISABLED escape hatch in project.yml). Easy to set and forget, and
 # forgetting it ships an App Store build with no watch app.
@@ -67,7 +66,7 @@ if grep -q 'WATCH_EMBED_DISABLED' "$REPO/project.yml" 2>/dev/null; then
 # watch app for the watchOS device SDK, so no simulator runtime is needed.
 elif [[ "$DEST" == id=* ]] && ! xcrun simctl list devices 2>/dev/null | grep -q "${DEST#id=}"; then
   :
-elif [ "$SCHEME" = "Septena" ] || [ "$SCHEME" = "Septask" ]; then
+elif [ "$SCHEME" = "Septena" ]; then
   want="$(xcodebuild -showsdks 2>/dev/null \
           | sed -n 's/.*-sdk watchsimulator\([0-9][0-9.]*\).*/\1/p' | head -1)"
   if [ -n "$want" ] && ! xcrun simctl list runtimes 2>/dev/null \
@@ -82,7 +81,7 @@ This scheme embeds the watch app, and there is no flag to skip an embedded
 target. Nothing is wrong with the project — Xcode.app works because you pick a
 concrete destination it can resolve.
   * Change doesn't touch watch code? Gate it on macOS instead:
-        scripts/build.sh SeptaskMac 'platform=macOS'
+        scripts/build.sh SeptenaMac 'platform=macOS'
   * Change DOES touch watch code? Stop and tell the user: only they can decide
     to install the watchOS $want runtime (multi-GB). Do not download it.
 EOF

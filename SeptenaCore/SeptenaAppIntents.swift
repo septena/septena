@@ -5,7 +5,7 @@ import SwiftData
 
 // App Intents, App Entities, and App Shortcuts for Septena (iOS & macOS, #89).
 //
-// Compiled into both `Septask` and `SeptaskMac` via the shared `SeptenaCore/`
+// Compiled into both `Septena` and `SeptenaMac` via the shared `SeptenaCore/`
 // folder in `project.yml` (excluded from widget, watch, share, and unit-test
 // targets). Every intent bootstraps `SeptenaServices.shared.start()` before
 // reading or mutating so background-launched Siri/Shortcuts invocations bind

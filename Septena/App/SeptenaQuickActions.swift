@@ -7,7 +7,7 @@ import UIKit
 // `AppDelegate` + `SeptenaSceneDelegate`. Septena can't compile those
 // verbatim — the full-app `AppDelegate` pulls in notification-action
 // handling and life-OS wiring the tasks-only build deliberately omits —
-// so per docs/SEPTENA.md this app-level chrome lives in `Septask/` and
+// so per docs/SEPTENA.md this app-level chrome lives in `Septena/App/` and
 // reuses only the SHARED pieces that already compile: the `ShortcutAction`
 // enum and `NavigationState.pendingShortcut`. Septena ships two static
 // items, "Quick Add" and "Today" (declared in project.yml); Quick Add

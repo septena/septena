@@ -203,7 +203,7 @@ private extension UISelectionFeedbackGenerator {
 // macOS: these shared verbs stay silent. They also run from menu commands,
 // keyboard shortcuts and App Intents, where no finger is on the trackpad.
 // The AppKit shell plays trackpad haptics only at a pointer gesture, through
-// `KitHaptics` (Septask/SeptenaKitHaptics.swift, docs/HAPTICS_SPEC.md §4).
+// `KitHaptics` (Septena/App/SeptenaKitHaptics.swift, docs/HAPTICS_SPEC.md §4).
 // The verbs stay so shared call sites compile unchanged.
 @MainActor
 enum Haptics {

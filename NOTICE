@@ -20,7 +20,7 @@ trademarks and brand identity described below.
    redistribute Septena under a different name, remove or replace this asset.
 
 3. Agent client logos: registry/icons.json `agentLogos`, generated into
-   Septask/Assets.xcassets/AgentLogos/. Each mark (Claude, ChatGPT, Codex,
+   Septena/App/Assets.xcassets/AgentLogos/. Each mark (Claude, ChatGPT, Codex,
    Gemini, Cursor, GitHub Copilot, Windsurf, Perplexity, Le Chat, Grok) is a
    trademark of its owner. It appears only to identify which client an agent
    connected from, and is NOT covered by the MIT grant. The vector shapes come

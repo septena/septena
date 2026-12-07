@@ -1,7 +1,7 @@
 import Foundation
 
-// The Apple Watch wire (docs/WATCH.md). Compiled into the iOS app (`Septask` target) and
-// SeptaskWatch. Foundation only: the watch compiles no task model.
+// The Apple Watch wire (docs/WATCH.md). Compiled into the iOS app (`Septena` target) and
+// SeptenaWatch. Foundation only: the watch compiles no task model.
 //
 // Two channels carry it:
 // - The backend: `GET /v1/tasks?view=` answers a `WatchTaskList` (the server

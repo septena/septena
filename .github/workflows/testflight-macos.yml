@@ -1,6 +1,6 @@
 name: Septena Mac TestFlight
 
-# Archives the SeptaskMacStore scheme (the sandboxed Mac App Store build,
+# Archives the SeptenaMacStore scheme (the sandboxed Mac App Store build,
 # docs/MAC_APP_STORE_SPEC.md, #266) and uploads it to the same App Store
 # Connect record as iOS (6836809027). The distribute job adds it to "Public
 # beta", the group of the one public TestFlight link, and sends it to beta
@@ -197,10 +197,10 @@ jobs:
           MARKETING: ${{ steps.stamp.outputs.marketing_version }}
         run: |
           xcodebuild archive \
-            -scheme SeptaskMacStore \
+            -scheme SeptenaMacStore \
             -configuration Release \
             -destination 'generic/platform=macOS' \
-            -archivePath "$RUNNER_TEMP/SeptaskMacStore.xcarchive" \
+            -archivePath "$RUNNER_TEMP/SeptenaMacStore.xcarchive" \
             SEPTENA_DEVELOPMENT_TEAM="$TEAM_ID" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
             CODE_SIGN_STYLE=Manual \
@@ -212,7 +212,7 @@ jobs:
       - name: Check the archive
         if: steps.preflight.outputs.ready == 'true'
         run: |
-          APP="$RUNNER_TEMP/SeptaskMacStore.xcarchive/Products/Applications/Septena.app"
+          APP="$RUNNER_TEMP/SeptenaMacStore.xcarchive/Products/Applications/Septena.app"
           codesign -d --entitlements - --xml "$APP" | plutil -p - | grep -q '"com.apple.security.app-sandbox" => true' || { echo "the app is not sandboxed" >&2; exit 1; }
           if [[ -e "$APP/Contents/Frameworks/Sparkle.framework" ]]; then echo "the store build contains Sparkle" >&2; exit 1; fi
           /usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$APP/Contents/Info.plist" 2>/dev/null && { echo "the store build has a Sparkle feed" >&2; exit 1; } || true
@@ -244,7 +244,7 @@ jobs:
           </plist>
           PLIST
           xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/SeptaskMacStore.xcarchive" \
+            -archivePath "$RUNNER_TEMP/SeptenaMacStore.xcarchive" \
             -exportOptionsPlist "$OPTIONS" \
             -exportPath "$RUNNER_TEMP/export" \
             -authenticationKeyPath "$ASC_KEY_PATH" \

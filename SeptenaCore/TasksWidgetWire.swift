@@ -1,7 +1,7 @@
 import Foundation
 
-// Wire shapes and deep-link routing shared between the host app (Septask /
-// SeptaskMac) and its WidgetKit extensions (docs/TASK_WIDGETS_SPEC.md, #160).
+// Wire shapes and deep-link routing shared between the host app (Septena /
+// SeptenaMac) and its WidgetKit extensions (docs/TASK_WIDGETS_SPEC.md, #160).
 // Snapshot wire v2: docs/WIDGETS_V2_SPEC.md §6.2. Every v2 field decodes with a
 // default, so a snapshot that lacks one still decodes. The golden file is
 // `registry/shell-conformance/widget-snapshot.json`.

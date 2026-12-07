@@ -66,7 +66,7 @@ jobs:
       # (project.yml is the source of truth; the committed .xcodeproj is not
       # diff-checked because XcodeGen output is not byte-stable), the version
       # xcconfig (Config/Version.xcconfig is gitignored; Base.xcconfig includes
-      # it), the Septask, SeptaskMac, SeptaskMacStore and SeptaskWatch builds,
+      # it), the Septena, SeptenaMac, SeptenaMacStore and SeptenaWatch builds,
       # and the hermetic SeptenaCore unit tests (a standalone macOS bundle, no
       # host app). $SIGNING comes from the job env above.
       - name: Generate, build all schemes, test SeptenaCore

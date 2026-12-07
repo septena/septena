@@ -1,7 +1,7 @@
 
 /** Template SVG image sets for Apple marks (`icons.json` `agentLogos` / `deviceLogos`). */
 export function logoAssets(logoSet, folder) {
-  const dir = `Septask/Assets.xcassets/${folder}`;
+  const dir = `Septena/App/Assets.xcassets/${folder}`;
   const json = (o) => `${JSON.stringify(o, null, 2)}\n`;
   const out = [[`${dir}/Contents.json`, json({ info: { author: "xcode", version: 1 }, properties: { "provides-namespace": true } })]];
   for (const logo of [...logoSet.logos, logoSet.fallback]) {
@@ -22,7 +22,7 @@ export function signInMarkAsset(token) {
 
 /** SVG image sets for the sign-in provider marks (`icons.json` `signInMarks`). */
 export function signInMarkAssets(marks) {
-  const dir = "Septask/Assets.xcassets/SignInMarks";
+  const dir = "Septena/App/Assets.xcassets/SignInMarks";
   const json = (o) => `${JSON.stringify(o, null, 2)}\n`;
   const out = [[`${dir}/Contents.json`, json({ info: { author: "xcode", version: 1 }, properties: { "provides-namespace": true } })]];
   for (const [token, mark] of Object.entries(marks)) {

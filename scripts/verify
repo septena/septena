@@ -20,7 +20,7 @@
 #   backend    typecheck, tests, generated contract and brand files (backend/)
 #   web        typecheck, tests, static build (web/)
 #   apple      CI: xcodegen and every Apple scheme plus the SeptenaCore tests.
-#              Elsewhere: scripts/build.sh SeptaskMac through remote-build (the mini).
+#              Elsewhere: scripts/build.sh SeptenaMac through remote-build (the mini).
 #   android    Gradle build and tests. CI only; "skipped" without an Android SDK.
 #   core       cargo test in core/. CI only; "skipped" without cargo.
 #
@@ -175,22 +175,22 @@ area_apple() {
     step "apple-generate" "xcodegen generate" "xcodegen generate"
     step "apple-version" "node vendor/factory/version.mjs --xcconfig Config/Version.xcconfig" \
       "node vendor/factory/version.mjs --xcconfig Config/Version.xcconfig"
-    step "apple-ios" "xcodebuild -scheme Septask -destination generic/platform=iOS build" \
-      "xcodebuild -scheme Septask -destination 'generic/platform=iOS' -configuration Debug $signing build"
-    step "apple-mac" "xcodebuild -scheme SeptaskMac -destination platform=macOS build" \
-      "xcodebuild -scheme SeptaskMac -destination 'platform=macOS' -configuration Debug $signing build"
-    step "apple-mac-store" "xcodebuild -scheme SeptaskMacStore -destination platform=macOS build" \
-      "xcodebuild -scheme SeptaskMacStore -destination 'platform=macOS' -configuration Debug $signing build"
-    step "apple-watch" "xcodebuild -scheme SeptaskWatch -destination generic/platform=watchOS build" \
-      "xcodebuild -scheme SeptaskWatch -destination 'generic/platform=watchOS' -configuration Debug $signing build"
+    step "apple-ios" "xcodebuild -scheme Septena -destination generic/platform=iOS build" \
+      "xcodebuild -scheme Septena -destination 'generic/platform=iOS' -configuration Debug $signing build"
+    step "apple-mac" "xcodebuild -scheme SeptenaMac -destination platform=macOS build" \
+      "xcodebuild -scheme SeptenaMac -destination 'platform=macOS' -configuration Debug $signing build"
+    step "apple-mac-store" "xcodebuild -scheme SeptenaMacStore -destination platform=macOS build" \
+      "xcodebuild -scheme SeptenaMacStore -destination 'platform=macOS' -configuration Debug $signing build"
+    step "apple-watch" "xcodebuild -scheme SeptenaWatch -destination generic/platform=watchOS build" \
+      "xcodebuild -scheme SeptenaWatch -destination 'generic/platform=watchOS' -configuration Debug $signing build"
     step "apple-core-tests" "xcodebuild test -scheme SeptenaCoreTests -destination platform=macOS" \
       "xcodebuild test -scheme SeptenaCoreTests -destination 'platform=macOS' $signing"
     return 0
   fi
   if [ "$HEAVY" = 0 ]; then skipped "apple" "SEPTENA_VERIFY_HEAVY=0; CI runs it"; return 0; fi
   need remote-build "install remote-build (~/.local/bin); heavy builds run on the mini" || return 0
-  step "apple-mac-build" "remote-build 'SEPTENA_NO_SIGNING=1 scripts/build.sh SeptaskMac platform=macOS Debug'" \
-    "remote-build 'SEPTENA_NO_SIGNING=1 scripts/build.sh SeptaskMac platform=macOS Debug'"
+  step "apple-mac-build" "remote-build 'SEPTENA_NO_SIGNING=1 scripts/build.sh SeptenaMac platform=macOS Debug'" \
+    "remote-build 'SEPTENA_NO_SIGNING=1 scripts/build.sh SeptenaMac platform=macOS Debug'"
 }
 
 area_android() {
@@ -259,7 +259,7 @@ run_changed() {
   printf '%s\n' "$CHANGED" | grep -vE '\.md$|^docs/|^changelog/|^$' | grep -q . && code_changed=1
   reach '^(backend/|registry/|scripts/(gen-registries\.mjs|registries/)|docs/agent-spec/|scripts/lib/mcp-tools\.mjs)' && plan+=(backend)
   reach '^(web/|registry/|scripts/(gen-registries\.mjs|registries/))' && plan+=(web)
-  reach '^((Septask|Septena|SeptenaCore|SeptenaCoreTests|SeptaskWidgets|SeptaskWatch|SeptaskWatchComplication|ShareExtension)/|project\.yml$|Config/|registry/|vendor/factory/|scripts/build\.sh)' && plan+=(apple)
+  reach '^((Septena|SeptenaCore|SeptenaCoreTests|SeptenaWidgets|SeptenaWatch|SeptenaWatchComplication|ShareExtension)/|project\.yml$|Config/|registry/|vendor/factory/|scripts/build\.sh)' && plan+=(apple)
   reach '^(android/|registry/|core/release/|scripts/(gen-registries\.mjs|registries/))' && plan+=(android)
   reach '^(core/|registry/conformance/)' && plan+=(core)
   if [ "$list" = 1 ]; then

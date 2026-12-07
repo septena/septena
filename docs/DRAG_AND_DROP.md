@@ -5,7 +5,7 @@ owns:
   - registry/destinations.json
   - web/src/lib/destinations.ts
   - web/src/components/SeptenaApp.tsx
-  - Septask/SeptenaApp.swift
+  - Septena/App/SeptenaApp.swift
 ---
 
 # Task Drag &amp; Drop — Design Note
@@ -170,7 +170,7 @@ failures:
 1. **Environment injection.** Anything the drag path reads via
    `@Environment` (today: `taskMutator`, `usesPushNavigation`, `theme`) must be
    published from **both** roots — `Septena/App/App.swift` /
-   `RootTabView.swift` **and** `Septask/SeptenaApp.swift`. `taskMutator`,
+   `RootTabView.swift` **and** `Septena/App/SeptenaApp.swift`. `taskMutator`,
    `areasMutator`, `projectsMutator`, `ckEngine` are injected in both today.
    `usesPushNavigation` has a **default value**, so a root that forgets to
    publish it doesn't crash — it silently disables sidebar drop. That's a

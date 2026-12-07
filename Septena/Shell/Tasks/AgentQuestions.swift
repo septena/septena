@@ -14,7 +14,7 @@ import AppKit
 //   answer, held for `answerUndoSeconds` so Undo can take it back, then
 //   written. Leaving the page, the app or the task writes it at once.
 // - `AgentQuestionCard`: the SwiftUI card. The AppKit card is
-//   `KitConversationView.questionCard` (Septask/SeptenaKitConversation.swift).
+//   `KitConversationView.questionCard` (Septena/App/SeptenaKitConversation.swift).
 
 /// The answering steps for the questions of one provider turn
 /// (docs/AGENT_QUESTIONS_SPEC.md §4).
