@@ -854,6 +854,14 @@ The code targets are `Septena` (iOS), `SeptenaMac` and `SeptenaWatch`
   `gen-registries.mjs --check` fails on a shipping capability without
   `docs`; `scripts/lint-retired-terms.mjs` (run from `lint-design.sh`) fails
   on a retired term in registry copy, the agent briefs and `skills/`.
+- **No new use of the old app name (#1452).** `scripts/lint-retired-name.mjs`
+  (the `retired-name` step of `scripts/verify --only lint`, so CI runs it) runs
+  `git grep -i` for the retired app name over tracked files. It fails on each
+  file:line outside `scripts/septask-allowlist.txt`. The allowlist has one
+  `<path or glob> # reason` entry per line: exact paths first, globs only for
+  whole classes (ADRs, generated files, test fixtures). It holds the old URL
+  scheme, old client names, stored-key migration and history docs. Rename a new
+  hit to Septena. Add an entry only with a reason.
 - Match surrounding code: comment density, naming, idiom.
 - **Maker voice & identity** (the "made by mz" story across app, site, support,
   journal) is specified in `docs/MAKER_IDENTITY.md` — pull facts and copy blocks
