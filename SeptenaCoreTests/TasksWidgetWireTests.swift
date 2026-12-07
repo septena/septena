@@ -53,6 +53,17 @@ final class TasksWidgetWireTests: XCTestCase {
     XCTAssertEqual(TasksWidgetDeepLink.doScreen.url.scheme, "septask")
   }
 
+  /// An invite link opens the app as a universal link (issue #560).
+  func testHTTPSInviteLink() {
+    XCTAssertEqual(TasksWidgetDeepLink.parse(URL(string: "https://api.septena.app/join/sp_tok")!), .join(token: "sp_tok"))
+    XCTAssertEqual(TasksWidgetDeepLink.parse(URL(string: "https://API.Septena.app/join/sp_tok")!), .join(token: "sp_tok"))
+    XCTAssertNil(TasksWidgetDeepLink.parse(URL(string: "https://api.septena.app/join/")!))
+    XCTAssertNil(TasksWidgetDeepLink.parse(URL(string: "https://api.septena.app/join/a/b")!))
+    XCTAssertNil(TasksWidgetDeepLink.parse(URL(string: "https://api.septena.app/plus/tok")!))
+    XCTAssertNil(TasksWidgetDeepLink.parse(URL(string: "https://septena.app/join/sp_tok")!))
+    XCTAssertNil(TasksWidgetDeepLink.parse(URL(string: "http://api.septena.app/join/sp_tok")!))
+  }
+
   // MARK: - Wire v2
 
   private func decoder() -> JSONDecoder {
