@@ -160,8 +160,9 @@ final class SeptenaSpotlightIndexer {
     }.value
     guard let snapshot = loadedSnapshot else { return }
 
-    var manifest = Self.readManifest()
     let index = CSSearchableIndex(name: Self.indexName)
+    await Self.dropLegacyIndexIfNeeded(index)
+    var manifest = Self.readManifest()
     do {
       let gone = manifest.keys.filter { snapshot.fingerprints[$0] == nil }
       if !gone.isEmpty {
@@ -340,7 +341,27 @@ final class SeptenaSpotlightIndexer {
       .urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
     let name = Bundle.main.bundleIdentifier ?? "septena"
     return support.appendingPathComponent(name, isDirectory: true)
-      .appendingPathComponent("spotlight-index.json")
+      .appendingPathComponent("spotlight-index-v2.json")
+  }
+
+  /// The manifest before the entity types were renamed to `Septena*` (#1450).
+  /// Entries written then carry the old types, which no query or delete reaches.
+  private static var legacyManifestURL: URL? {
+    manifestURL?.deletingLastPathComponent().appendingPathComponent("spotlight-index.json")
+  }
+
+  /// Clears the index once when the old manifest exists, so every entry is
+  /// written again under the new entity types.
+  private static func dropLegacyIndexIfNeeded(_ index: CSSearchableIndex) async {
+    guard let legacy = legacyManifestURL,
+          FileManager.default.fileExists(atPath: legacy.path) else { return }
+    do {
+      try await index.deleteAllSearchableItems()
+      try? FileManager.default.removeItem(at: legacy)
+      writeManifest([:])
+    } catch {
+      SeptenaLog.error("[Spotlight] clearing the old index failed", error)
+    }
   }
 
   private static func readManifest() -> [String: String] {
