@@ -355,6 +355,24 @@ final class AppearancePreferences {
     return Self.dynamicColor(light: RGBTriple.fromHex(f.lightHex), dark: RGBTriple.fromHex(f.darkHex))
   }
 
+  /// Jabuticaba, the beta feedback button's disc. It wears this on every
+  /// accent, so testers find it and it never competes with Magic Plus.
+  private static var jabuticaba: RegistryFruitAccent? {
+    RegistryTokens.fruitAccents.first(where: { $0.id == "jabuticaba" })
+  }
+
+  /// Fill for the beta feedback button: Jabuticaba in light and dark.
+  static var betaButtonSwiftUIColor: Color {
+    guard let f = jabuticaba else { return .primary }
+    return dynamicColor(light: RGBTriple.fromHex(f.lightHex), dark: RGBTriple.fromHex(f.darkHex))
+  }
+
+  /// Glyph ink on the beta feedback button, paired with `betaButtonSwiftUIColor`.
+  static var betaButtonInkSwiftUIColor: Color {
+    guard let f = jabuticaba else { return .white }
+    return dynamicColor(light: RGBTriple.fromHex(f.checkLightHex), dark: RGBTriple.fromHex(f.checkDarkHex))
+  }
+
   /// Fill for the Magic Plus orb: Persimmon under Colorful, else the accent.
   var magicPlusSwiftUIColor: Color {
     let f = brandFruit
