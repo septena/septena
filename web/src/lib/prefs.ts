@@ -48,7 +48,7 @@ const KEYS = {
   reviewFadedExpanded: "septena.web.reviewFadedExpanded",
   reviewTrackedExpanded: "septena.web.reviewTrackedExpanded",
   tasksShowFaded: "septena.tasks.showFaded",
-  sidebarCounts: "septena.septask.sidebarCounts",
+  sidebarCounts: SETTINGS_REGISTRY.keys.sidebarCounts.storageKey,
   loggingAnimationsEnabled: "septena.ui.loggingAnimations",
   inboxZeroMotionEnabled: SETTINGS_REGISTRY.keys.inboxZeroMotionEnabled.storageKey,
   tasksFilingSuggestions: SETTINGS_REGISTRY.keys.tasksFilingSuggestions.storageKey,
@@ -56,9 +56,14 @@ const KEYS = {
   betaFeedbackButton: SETTINGS_REGISTRY.keys.betaFeedbackButton.storageKey,
 } as const;
 
+/** The registry's `legacyStorageKey` for a pref, read while the current key is empty. */
+const LEGACY_KEYS: Partial<Record<string, string>> = {
+  [KEYS.sidebarCounts]: SETTINGS_REGISTRY.keys.sidebarCounts.legacyStorageKey,
+};
+
 function readBool(key: string, fallback: boolean): boolean {
   try {
-    const v = localStorage.getItem(key);
+    const v = localStorage.getItem(key) ?? (LEGACY_KEYS[key] ? localStorage.getItem(LEGACY_KEYS[key]) : null);
     if (v === "true") return true;
     if (v === "false") return false;
   } catch {
@@ -103,6 +108,8 @@ export function loadWebPrefs(): WebDisplayPrefs {
 export function saveWebPref<K extends keyof WebDisplayPrefs>(key: K, value: WebDisplayPrefs[K]): void {
   try {
     localStorage.setItem(KEYS[key], String(value));
+    const legacy = LEGACY_KEYS[KEYS[key]];
+    if (legacy) localStorage.removeItem(legacy);
   } catch {
     // Ignore storage access errors.
   }

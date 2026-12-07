@@ -14,9 +14,9 @@ final class SeptenaKitDo {
   static let shared = SeptenaKitDo()
 
   /// The current Do, or where it shows, changed.
-  static let changed = Notification.Name("septaskKit.do.changed")
+  static let changed = Notification.Name("septenaKit.do.changed")
   /// The minute a surface shows changed.
-  static let ticked = Notification.Name("septaskKit.do.ticked")
+  static let ticked = Notification.Name("septenaKit.do.ticked")
 
   /// Agent requests that came in while the last Do was open: the one line
   /// after an exit. 0 when there is nothing to say.

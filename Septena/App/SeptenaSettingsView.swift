@@ -8,7 +8,7 @@ import SwiftData
 @MainActor
 enum SeptenaSettingsLink {
   static var pending: String?
-  static let didRequest = Notification.Name("septask.settings.openPage")
+  static let didRequest = Notification.Name("septena.settings.openPage")
 
   static func request(_ pageID: String) {
     pending = pageID

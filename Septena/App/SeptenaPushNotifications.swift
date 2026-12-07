@@ -45,9 +45,9 @@ enum AgentQuestionNotification {
 final class SeptenaPushNotifications {
   static let shared = SeptenaPushNotifications()
 
-  private static let lastTokenKey = "septask.apns.lastHexToken"
-  private static let lastSandboxKey = "septask.apns.lastSandbox"
-  private static let uploadedTokenKey = "septask.apns.uploadedHexToken"
+  private static let lastTokenKey = "septena.apns.lastHexToken"
+  private static let lastSandboxKey = "septena.apns.lastSandbox"
+  private static let uploadedTokenKey = "septena.apns.uploadedHexToken"
 
   private var started = false
 

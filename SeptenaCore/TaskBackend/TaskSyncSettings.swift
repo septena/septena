@@ -26,7 +26,7 @@ enum SeptenaSyncedSettings {
   static let keys = RegistrySettings.syncedKeys
 
   /// The blob. `v1`: the shape is `AppSettings`' own JSON.
-  static let storeKey = "septask.syncedSettings.v1"
+  static let storeKey = "septena.syncedSettings.v1"
 
   // MARK: Blob
 
@@ -313,7 +313,7 @@ enum SeptenaSyncedSettings {
 
   // MARK: One-time seed
 
-  private static let seededKey = "septask.syncedSettings.seeded"
+  private static let seededKey = "septena.syncedSettings.seeded"
 
   /// First run of a CloudKit-free Septena: start the blob from the values
   /// the shared `SettingsEntity` row holds (what CloudKit last synced to this
@@ -332,5 +332,5 @@ enum SeptenaSyncedSettings {
 extension Notification.Name {
   /// A pull changed Septena's synced settings. `SettingsStore` reloads and
   /// copies the values into the device-local mirrors.
-  static let septenaSettingsPulled = Notification.Name("septask.settingsPulled")
+  static let septenaSettingsPulled = Notification.Name("septena.settingsPulled")
 }

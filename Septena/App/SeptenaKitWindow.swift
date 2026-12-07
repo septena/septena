@@ -113,7 +113,7 @@ final class SeptenaKitWindowController: NSWindowController, NSWindowDelegate {
       // The selected task is the open one, for support diagnostics.
       SupportContext.openTaskID = task?.id
     }
-    split.splitView.autosaveName = "SeptaskKitSplit"
+    split.splitView.autosaveName = "SeptenaKitSplit"
     // Same path Quick Find uses: steer the sidebar, which drives the list —
     // so a group-header click always leaves the two in agreement.
     list.onNavigate = { [weak sidebar] destination in sidebar?.select(destination) }
@@ -124,7 +124,7 @@ final class SeptenaKitWindowController: NSWindowController, NSWindowDelegate {
 
     let window = KitShellWindow(contentViewController: split)
     window.title = String(localized: "Septena",
-                          comment: "SeptaskKit: window title")
+                          comment: "SeptenaKit: window title")
     // Full-size content view, so the list scrolls UNDER the title bar and the
     // sidebar runs the whole window height — plus a toolbar, which is what
     // gives that bar its MATERIAL. The toolbar frosts the band and adds the
@@ -134,7 +134,7 @@ final class SeptenaKitWindowController: NSWindowController, NSWindowDelegate {
     // over the list), which a bare `titlebarAppearsTransparent` bar cannot do.
     // The toolbar carries no items on purpose: it exists for the title, the
     // material, and the drag region.
-    let toolbar = NSToolbar(identifier: "SeptaskKitToolbar")
+    let toolbar = NSToolbar(identifier: "SeptenaKitToolbar")
     toolbar.displayMode = .iconOnly
     toolbar.allowsUserCustomization = false
     window.toolbar = toolbar
@@ -166,7 +166,7 @@ final class SeptenaKitWindowController: NSWindowController, NSWindowDelegate {
     window.styleMask.insert(.fullSizeContentView)
     window.setContentSize(NSSize(width: 980, height: 700))
     window.center()
-    window.setFrameAutosaveName("SeptaskKitWindow")
+    window.setFrameAutosaveName("SeptenaKitWindow")
     super.init(window: window)
     window.delegate = self
     self.list = list
@@ -856,16 +856,16 @@ final class KitShellWindow: NSWindow {
 /// and non-isolated so the SwiftUI menu's `@AppStorage` can name them.
 enum SeptenaKitStateKey {
   /// `KitSidebarDestination.key` of the last list shown — restored at launch.
-  static let lastDestination = "septaskKitLastDestination"
+  static let lastDestination = "septenaKitLastDestination"
   /// Mirror of the sidebar split item's collapsed state, so View ▸
   /// Show/Hide Sidebar can name the action it will take.
-  static let sidebarHidden = "septaskKitSidebarHidden"
+  static let sidebarHidden = "septenaKitSidebarHidden"
   /// The Do screen collapsed the sidebar: it opens again when the screen goes.
-  static let doHidSidebar = "septaskKitDoHidSidebar"
+  static let doHidSidebar = "septenaKitDoHidSidebar"
   /// Mirrors of the shell's Back / Forward history (#849), so Go ▸ Back and
   /// Go ▸ Forward turn off at either end. A new shell starts with none.
-  static let canGoBack = "septaskKitCanGoBack"
-  static let canGoForward = "septaskKitCanGoForward"
+  static let canGoBack = "septenaKitCanGoBack"
+  static let canGoForward = "septenaKitCanGoForward"
 }
 
 /// Hosts the middle split pane's child (the task list) with manual

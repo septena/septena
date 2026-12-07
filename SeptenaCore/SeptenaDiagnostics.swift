@@ -7,10 +7,16 @@ import Foundation
 /// period and a pending batch file.
 @MainActor
 public enum SeptenaDiagnosticsCoordinator {
-    public static let enabledKey = "septask.diagnostics.enabled"
+    public static let enabledKey = "septena.diagnostics.enabled"
 
-    private static let lastSubmittedPeriodKey = "septask.diagnostics.lastSubmittedPeriod"
-    private static let installIDKey = "septask.diagnostics.installID"
+    /// What a build before the `septena` key names left behind.
+    private static let legacyKeys = [
+        "septask.diagnostics.enabled",
+        "septask.diagnostics.lastSubmittedPeriod",
+        "septask.diagnostics.installID",
+    ]
+    private static let lastSubmittedPeriodKey = "septena.diagnostics.lastSubmittedPeriod"
+    private static let installIDKey = "septena.diagnostics.installID"
     private static let pendingFilename = "pending-weekly-diagnostics.json"
 
     /// Kept for the launch call sites. Any value clears the retired state:
@@ -20,6 +26,7 @@ public enum SeptenaDiagnosticsCoordinator {
         defaults.removeObject(forKey: enabledKey)
         defaults.removeObject(forKey: lastSubmittedPeriodKey)
         defaults.removeObject(forKey: installIDKey)
+        for key in legacyKeys { defaults.removeObject(forKey: key) }
         guard let root = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else {
             return
         }

@@ -50,7 +50,7 @@ enum SeptenaSupportWindow {
     window.isReleasedWhenClosed = false
     window.setContentSize(NSSize(width: 520, height: 640))
     window.center()
-    window.setFrameAutosaveName("SeptaskSupportWindow")
+    window.setFrameAutosaveName("SeptenaSupportWindow")
     let windowController = NSWindowController(window: window)
     controller = windowController
     windowController.window?.makeKeyAndOrderFront(nil)

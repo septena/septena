@@ -82,7 +82,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
   private let referencesView = KitReferencesView()
   private let addReferenceButton = NSButton()
   private let placeholder = NSTextField(labelWithString: String(localized: "No Selection",
-                                                                 comment: "SeptaskKit: inspector empty"))
+                                                                 comment: "SeptenaKit: inspector empty"))
   private let form = NSStackView()
   /// Views of the blocks the review depth leaves out, keyed by block kind.
   /// A task waiting for the user to accept it hides them (ADR 0029 `review`).
@@ -232,8 +232,8 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
       button.action = action
       button.alignment = .left
     }
-    addChecklistButton.title = String(localized: "Add Checklist…", comment: "SeptaskKit: inspector add checklist")
-    attachFileButton.title = String(localized: "Attach File…", comment: "SeptaskKit: inspector attach file")
+    addChecklistButton.title = String(localized: "Add Checklist…", comment: "SeptenaKit: inspector add checklist")
+    attachFileButton.title = String(localized: "Attach File…", comment: "SeptenaKit: inspector attach file")
     let historyAttr = RegistrySurfaces.taskAttribute(.history)
     historyButton.title = historyAttr.label
     historyButton.image = NSImage(systemSymbolName: historyAttr.sfSymbol, accessibilityDescription: nil)
@@ -315,7 +315,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     placeholder.translatesAutoresizingMaskIntoConstraints = false
 
     let closeLabel = String(localized: "Close Inspector",
-                            comment: "SeptaskKit: inspector close button")
+                            comment: "SeptenaKit: inspector close button")
     closeButton.translatesAutoresizingMaskIntoConstraints = false
     closeButton.isBordered = false
     closeButton.bezelStyle = .inline
@@ -1067,7 +1067,7 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
       : starTitles["addTitle"] ?? starLabel
     let resolvedTags = LocalCache.resolvedTags(for: next, tagsByID: LocalCache.tagsByID(in: context))
     tagsButton.title = resolvedTags.isEmpty
-      ? String(localized: "Add Tags…", comment: "SeptaskKit: inspector add tags")
+      ? String(localized: "Add Tags…", comment: "SeptenaKit: inspector add tags")
       : Self.field(.tags, resolvedTags.map(\.name).joined(separator: ", "))
   }
 
@@ -1135,21 +1135,21 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
       let glyph = ProjectGlyph(project, ratios: LocalCache.projectCompletionRatios(in: context))
       listButton.image = KitGlyph.project(glyph, tint: SeptenaKitTheme.inkSecondary, diameter: 12)
       listButton.title = String(localized: "In \(project.title)",
-                                comment: "SeptaskKit: inspector list affiliation")
+                                comment: "SeptenaKit: inspector list affiliation")
       return
     }
     if let id = task.area,
        let area = snapshot.areas.first(where: { $0.id == id }) {
       listButton.image = KitGlyph.area(emoji: area.emoji, diameter: 14)
       listButton.title = String(localized: "In \(area.title)",
-                                comment: "SeptaskKit: inspector list affiliation")
+                                comment: "SeptenaKit: inspector list affiliation")
       return
     }
     listButton.image = KitGlyph.symbol(RegistrySurfaces.taskAttribute(.list).sfSymbol,
                                        color: SeptenaKitTheme.iconMuted,
                                        cacheTag: "iconMuted",
                                        size: 14)
-    listButton.title = String(localized: "No list", comment: "SeptaskKit: inspector list affiliation")
+    listButton.title = String(localized: "No list", comment: "SeptenaKit: inspector list affiliation")
   }
 
   // MARK: - Commits
@@ -1417,8 +1417,8 @@ final class SeptenaKitInspectorController: NSViewController, NSTextViewDelegate,
     let count = attachmentsView.attachmentCount
     attachmentsLabel.isHidden = count == 0
     attachFileButton.title = count == 0
-      ? String(localized: "Attach File…", comment: "SeptaskKit: inspector attach file")
-      : String(localized: "Attach Another File…", comment: "SeptaskKit: inspector attach another file")
+      ? String(localized: "Attach File…", comment: "SeptenaKit: inspector attach file")
+      : String(localized: "Attach Another File…", comment: "SeptenaKit: inspector attach another file")
   }
 }
 

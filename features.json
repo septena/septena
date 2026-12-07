@@ -736,6 +736,27 @@
       ]
     },
     {
+      "id": "sharing-app-links",
+      "name": "Invite links open the app (universal links, Android app links)",
+      "area": "Sharing",
+      "owner": "backend/src/api/appLinks.ts, SeptenaCore/TasksWidgetWire.swift",
+      "surfaces": {
+        "ios": "ships",
+        "ipad": "ships",
+        "mac": "ships",
+        "web": "no",
+        "android": "ships",
+        "windows": "planned",
+        "linux": "planned",
+        "watch": "no"
+      },
+      "refs": [
+        "septena#560",
+        "septena#136",
+        "septena#773"
+      ]
+    },
+    {
       "id": "capture-share-target",
       "name": "Share into Inbox",
       "area": "Capture",

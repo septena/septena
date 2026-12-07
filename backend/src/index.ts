@@ -4,6 +4,7 @@ import { MARK_SVG } from "./generated/brand.js";
 import { api } from "./api/routes.js";
 import { plusContinue, plusLanding, plusStart } from "./api/plusLinks.js";
 import { joinLanding } from "./api/shares.js";
+import { appleAppSiteAssociationRoute, assetLinksRoute } from "./api/appLinks.js";
 import { admin } from "./admin/routes.js";
 import { runScheduled } from "./scheduled.js";
 import { betaAnswerPage, betaAnswerSave, betaStoryPage, betaStorySave } from "./api/beta.js";
@@ -111,6 +112,9 @@ app.get("/onboard.md", (c) =>
 // client registration, and the app-pairing authorize flow (src/shadow/oauth.ts).
 app.get("/.well-known/oauth-authorization-server", oauth.authServerMetadata);
 app.get("/.well-known/oauth-protected-resource", oauth.protectedResourceMetadata);
+// App links: an invite link (/join/<token>) opens the installed app (#560).
+app.get("/.well-known/apple-app-site-association", appleAppSiteAssociationRoute);
+app.get("/.well-known/assetlinks.json", assetLinksRoute);
 // OpenAI apps directory domain verification (docs/CONNECTOR_DIRECTORY_SUBMISSION.md).
 app.get("/.well-known/openai-apps-challenge", (c) =>
   c.env.OPENAI_APPS_CHALLENGE

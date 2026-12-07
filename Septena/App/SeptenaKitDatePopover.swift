@@ -753,7 +753,7 @@ private final class KitRepeatBoard: NSView {
     intervalField.placeholderString = "—"
     intervalField.widthAnchor.constraint(equalToConstant: 46).isActive = true
     intervalField.setAccessibilityTitle(String(localized: "Repeat every",
-                                               comment: "SeptaskKit: repeat interval a11y"))
+                                               comment: "SeptenaKit: repeat interval a11y"))
 
     intervalStepper.minValue = 1
     intervalStepper.maxValue = 99
@@ -1714,7 +1714,7 @@ private final class KitDateBoard: NSView {
       topRow.alignment = .centerY
       topRow.spacing = 8
 
-      let lbl = NSTextField(labelWithString: String(localized: "Time", comment: "SeptaskKit: start time label"))
+      let lbl = NSTextField(labelWithString: String(localized: "Time", comment: "SeptenaKit: start time label"))
       lbl.font = .systemFont(ofSize: SeptenaTypeScale.size(.footnote), weight: .medium)
       lbl.textColor = .labelColor
 
@@ -1727,7 +1727,7 @@ private final class KitDateBoard: NSView {
       let clearTimeBtn = NSButton()
       clearTimeBtn.isBordered = false
       clearTimeBtn.bezelStyle = .inline
-      clearTimeBtn.title = String(localized: "Clear", comment: "SeptaskKit: clear start time")
+      clearTimeBtn.title = String(localized: "Clear", comment: "SeptenaKit: clear start time")
       clearTimeBtn.font = .systemFont(ofSize: SeptenaTypeScale.size(.caption1))
       clearTimeBtn.contentTintColor = SeptenaKitTheme.inkSecondary
       clearTimeBtn.target = self
@@ -1878,7 +1878,7 @@ private final class KitDateBoard: NSView {
 
   private func refreshSetCell() {
     let title = String(format: String(localized: "Set %@",
-                                      comment: "SeptaskKit: date popover commit row"),
+                                      comment: "SeptenaKit: date popover commit row"),
                        Self.setFormatter.string(from: calendarDate))
     setCell?.updateRow(symbol: "checkmark.circle", title: title)
   }
@@ -2081,12 +2081,12 @@ private final class KitDateBoard: NSView {
     if typed.isEmpty {
       typedLabel.textColor = SeptenaKitTheme.inkSecondary
       typedLabel.stringValue = String(localized: "Type a date: tomorrow, fri, +3, dec 4",
-                                      comment: "SeptaskKit: date popover typed-entry hint")
+                                      comment: "SeptenaKit: date popover typed-entry hint")
       return
     }
     typedLabel.textColor = SeptenaKitTheme.inkPrimary
     let meaning = typedDate.map { Self.setFormatter.string(from: $0) }
-      ?? String(localized: "Not a date", comment: "SeptaskKit: date popover typed-entry no match")
+      ?? String(localized: "Not a date", comment: "SeptenaKit: date popover typed-entry no match")
     typedLabel.stringValue = "\(typed)  →  \(meaning)"
   }
 }
@@ -2370,7 +2370,7 @@ private final class KitTagBoard: NSView, NSTextFieldDelegate {
     translatesAutoresizingMaskIntoConstraints = false
 
     searchField.placeholderString = String(localized: "Filter or create tag…",
-                                           comment: "SeptaskKit: tag popover search/create field")
+                                           comment: "SeptenaKit: tag popover search/create field")
     searchField.font = .systemFont(ofSize: SeptenaTypeScale.size(.callout))
     searchField.isBordered = true
     searchField.bezelStyle = .roundedBezel
@@ -2402,7 +2402,7 @@ private final class KitTagBoard: NSView, NSTextFieldDelegate {
 
     manageButton.isBordered = false
     manageButton.bezelStyle = .inline
-    manageButton.title = String(localized: "Manage Tags…", comment: "SeptaskKit: manage tags button")
+    manageButton.title = String(localized: "Manage Tags…", comment: "SeptenaKit: manage tags button")
     manageButton.font = .systemFont(ofSize: SeptenaTypeScale.size(.footnote))
     manageButton.contentTintColor = SeptenaKitTheme.inkSecondary
     manageButton.target = self
@@ -2492,7 +2492,7 @@ private final class KitTagBoard: NSView, NSTextFieldDelegate {
       createBtn.bezelStyle = .inline
       createBtn.alignment = .left
       createBtn.font = .systemFont(ofSize: SeptenaTypeScale.size(.callout), weight: .medium)
-      createBtn.title = String(localized: "Create \"\(query)\"", comment: "SeptaskKit: create tag option")
+      createBtn.title = String(localized: "Create \"\(query)\"", comment: "SeptenaKit: create tag option")
       createBtn.contentTintColor = NSColor.labelColor
       createBtn.target = self
       createBtn.action = #selector(createFromSearch)
@@ -2504,7 +2504,7 @@ private final class KitTagBoard: NSView, NSTextFieldDelegate {
 
     if matches.isEmpty && query.isEmpty {
       emptyLabel.stringValue = String(localized: "Type a name and press Return to create a tag.",
-                                      comment: "SeptaskKit: empty tag popover hint")
+                                      comment: "SeptenaKit: empty tag popover hint")
       emptyLabel.isHidden = false
     } else {
       emptyLabel.isHidden = true

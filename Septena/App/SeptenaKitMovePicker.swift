@@ -40,7 +40,7 @@ final class SeptenaKitMovePicker {
       size: NSSize(width: 420, height: 340),
       a11yTitle: RegistryActions.title(.taskMove, .short),
       fieldA11yTitle: String(localized: "Filter destinations",
-                             comment: "SeptaskKit: move picker search field a11y"))
+                             comment: "SeptenaKit: move picker search field a11y"))
     surface.rowCount = { [weak self] in self?.rows.count ?? 0 }
     surface.rowView = { [weak self] row in self?.cell(for: row) }
     surface.onQueryChanged = { [weak self] in self?.reloadRows() }

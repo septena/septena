@@ -7,20 +7,20 @@ import SwiftUI
 extension NSPasteboard.PasteboardType {
   /// Dragged task rows carry their stable task id — the same identity every
   /// wire and mutator speaks (docs/IDENTIFIERS.md).
-  static let septenaTask = NSPasteboard.PasteboardType("com.septena.septask.task-id")
+  static let septenaTask = NSPasteboard.PasteboardType("com.septena.task-id")
   /// Dragged SIDEBAR STRUCTURE rows (area/project reordering) — carries the
   /// node's `key` ("area:<id>" / "project:<id>"), distinct from
   /// `.septenaTask` so the sidebar's single drop handler can tell "reorder
   /// the sidebar itself" apart from "file a dragged task".
-  static let septenaStructureItem = NSPasteboard.PasteboardType("com.septena.septask.structure-item")
+  static let septenaStructureItem = NSPasteboard.PasteboardType("com.septena.structure-item")
   /// Dragged special smart-list rows (sidebar smart-list reordering) — carries
   /// the canonical `RegistryDestination.id`, distinct from `.septenaStructureItem`
   /// so smart lists can only reorder within their own top cluster and never mix
   /// with areas or projects below.
-  static let septenaSmartListItem = NSPasteboard.PasteboardType("com.septena.septask.smart-list-item")
+  static let septenaSmartListItem = NSPasteboard.PasteboardType("com.septena.smart-list-item")
   /// Dragged Magic Plus button from the sidebar footer — drops a new Area (at
   /// area level) or a new Project (inside an area or loose projects zone).
-  static let septenaMagicPlus = NSPasteboard.PasteboardType("com.septena.septask.magic-plus")
+  static let septenaMagicPlus = NSPasteboard.PasteboardType("com.septena.magic-plus")
 }
 
 /// Shared by the list (reorder/re-file drops) and the sidebar (file/schedule
@@ -1408,7 +1408,7 @@ final class SeptenaKitTaskListController: NSViewController {
       let listsHeader: [Row] = classified.isEmpty ? [] : [
         .header(id: Self.flatListsHeaderId,
                 title: String(localized: "Lists",
-                              comment: "SeptaskKit: flat Today divider above tasks filed in an area or project"),
+                              comment: "SeptenaKit: flat Today divider above tasks filed in an area or project"),
                 icon: .symbol("list.bullet"), count: classified.count)
       ]
       newRows = titleRows + noticeRows(pool) + agenda() + triageBand(rawTriage)
@@ -1465,7 +1465,7 @@ final class SeptenaKitTaskListController: NSViewController {
             ? LocalCache.projectOpenCounts(in: context) : [:]
           projectRows = [.header(id: "area-projects-\(areaID)",
                                  title: String(localized: "Projects",
-                                               comment: "SeptaskKit: area page section"),
+                                               comment: "SeptenaKit: area page section"),
                                  icon: .symbol("folder"),
                                  count: areaProjects.count)]
             + areaProjects.map {
@@ -1808,7 +1808,7 @@ final class SeptenaKitTaskListController: NSViewController {
                       time: KitDayFormat.eventTime(event, on: filter)))
     }
     return [.header(id: "agenda",
-                    title: String(localized: "Agenda", comment: "SeptaskKit: Today calendar group"),
+                    title: String(localized: "Agenda", comment: "SeptenaKit: Today calendar group"),
                     icon: .symbol("calendar"),
                     count: events.count)] + rows
   }
@@ -2432,7 +2432,7 @@ final class SeptenaKitTaskListController: NSViewController {
     // Apple Reminders: re-creating it there would be a write to another
     // app's data on the user's behalf.
     TaskUndo.recordCreate(
-      name: String(localized: "Import Reminder", comment: "SeptaskKit: undo action"),
+      name: String(localized: "Import Reminder", comment: "SeptenaKit: undo action"),
       ids: [created.id], mutator: mutator,
       rebuild: { [mutator] in
         [mutator.create(title: pair.view.title,
@@ -2460,7 +2460,7 @@ final class SeptenaKitTaskListController: NSViewController {
     bulkImportingReminders = false
     TaskNotices.completeStep(.importTasks)
     TaskUndo.recordCreate(
-      name: String(localized: "Import Reminders", comment: "SeptaskKit: undo action"),
+      name: String(localized: "Import Reminders", comment: "SeptenaKit: undo action"),
       ids: createdIDs, mutator: mutator,
       rebuild: { [mutator] in
         pairs.map { pair in
@@ -3417,7 +3417,7 @@ final class SeptenaKitTaskListController: NSViewController {
     // Re-create rather than un-purge on redo: a purge is a real delete, so
     // there is no row left to restore.
     let mutator = self.mutator
-    recordCreateUndo(name: String(localized: "Paste Tasks", comment: "SeptaskKit: undo action"),
+    recordCreateUndo(name: String(localized: "Paste Tasks", comment: "SeptenaKit: undo action"),
                      ids: created,
                      rebuild: {
                        titles.reversed().map { title in
@@ -3456,7 +3456,7 @@ final class SeptenaKitTaskListController: NSViewController {
     let ids = originals.map { mutator.duplicate($0).id }
     reload()
     recordCreateUndo(name: String(localized: "Duplicate Task",
-                                  comment: "SeptaskKit: undo action"),
+                                  comment: "SeptenaKit: undo action"),
                      ids: ids,
                      rebuild: { originals.map { mutator.duplicate($0).id } })
   }
@@ -3565,7 +3565,7 @@ final class SeptenaKitTaskListController: NSViewController {
     let title = single
       ? RegistryActions.title(.taskMove, .short)
       : String(localized: "Move \(selection.count) Tasks",
-               comment: "SeptaskKit: Move picker title (plural)")
+               comment: "SeptenaKit: Move picker title (plural)")
     let current = single ? currentMoveDestination(for: selection[0]) : nil
     pendingMoveIDs = selection.map(\.id)
     movePicker.show(current: current, title: title,
@@ -3605,7 +3605,7 @@ final class SeptenaKitTaskListController: NSViewController {
       }
       self.reload()
       self.recordScheduleUndo(name: String(localized: "Change Reminder",
-                                           comment: "SeptaskKit: undo action"),
+                                           comment: "SeptenaKit: undo action"),
                               before: before)
       self.onStoreChanged?()
     }
@@ -3756,7 +3756,7 @@ final class SeptenaKitTaskListController: NSViewController {
       }
       self.reload()
       self.recordScheduleUndo(name: String(localized: "Change Repeat",
-                                           comment: "SeptaskKit: undo action"),
+                                           comment: "SeptenaKit: undo action"),
                               before: before)
       self.onStoreChanged?()
     }
@@ -3951,7 +3951,7 @@ final class SeptenaKitTaskListController: NSViewController {
   private func restoreTasks(_ ids: [String]) {
     guard !ids.isEmpty else { return }
     let mutator = self.mutator
-    recordUndo(name: String(localized: "Restore Task", comment: "SeptaskKit: undo action"),
+    recordUndo(name: String(localized: "Restore Task", comment: "SeptenaKit: undo action"),
               undo: { for id in ids { mutator.delete(id: id) } },
               redo: { for id in ids { mutator.restore(id: id) } })
     // Restore is `moved` to the task's list (docs/TASK_LEAVE_MOTION_SPEC.md
@@ -4100,8 +4100,8 @@ final class SeptenaKitTaskListController: NSViewController {
     let reopenedIds = reopening.map(\.id).filter { mutator.uncomplete(id: $0) }
     if !completedIds.isEmpty || !reopenedIds.isEmpty {
       recordUndo(name: completedIds.isEmpty
-                    ? String(localized: "Reopen Task", comment: "SeptaskKit: undo action")
-                    : String(localized: "Complete Task", comment: "SeptaskKit: undo action"),
+                    ? String(localized: "Reopen Task", comment: "SeptenaKit: undo action")
+                    : String(localized: "Complete Task", comment: "SeptenaKit: undo action"),
                 undo: {
                   for id in completedIds { mutator.uncomplete(id: id) }
                   for id in reopenedIds { mutator.complete(id: id) }
@@ -4265,7 +4265,7 @@ final class SeptenaKitTaskListController: NSViewController {
         }
         self.reload()
         self.recordScheduleUndo(
-          name: String(localized: "Change Time", comment: "SeptaskKit: undo action"),
+          name: String(localized: "Change Time", comment: "SeptenaKit: undo action"),
           before: before)
         self.onStoreChanged?()
       } : nil,
@@ -4323,8 +4323,8 @@ final class SeptenaKitTaskListController: NSViewController {
       self.showDeferredToast(deferredTo)
       self.recordScheduleUndo(
         name: kind == .when
-          ? String(localized: "Change When", comment: "SeptaskKit: undo action")
-          : String(localized: "Change Deadline", comment: "SeptaskKit: undo action"),
+          ? String(localized: "Change When", comment: "SeptenaKit: undo action")
+          : String(localized: "Change Deadline", comment: "SeptenaKit: undo action"),
         before: before)
       if saved { onSaved?() }
       // The inspector shows the new date when it opened this picker.
@@ -4426,7 +4426,7 @@ final class SeptenaKitTaskListController: NSViewController {
     }
     reload()
     recordScheduleUndo(name: String(localized: "Clear Dates",
-                                    comment: "SeptaskKit: undo action"),
+                                    comment: "SeptenaKit: undo action"),
                        before: before)
   }
 
@@ -4557,7 +4557,7 @@ final class SeptenaKitTaskListController: NSViewController {
                                      position: existing.position, mutator: mutator)
       } else if !landed {
         SeptenaLog.error(
-          "[SeptaskKit] title for new heading id=\(id) did not land — no undo entry registered", nil)
+          "[SeptenaKit] title for new heading id=\(id) did not land — no undo entry registered", nil)
       }
     } else if wasNew, let existing = LocalCache.task(id: id, in: context),
               let match = headingPrefixForNewTask(title: trimmed, task: existing) {
@@ -4575,7 +4575,7 @@ final class SeptenaKitTaskListController: NSViewController {
         recordNewTaskUndo(id: id)
       } else {
         SeptenaLog.error(
-          "[SeptaskKit] title for new task id=\(id) did not land — no undo entry registered", nil)
+          "[SeptenaKit] title for new task id=\(id) did not land — no undo entry registered", nil)
       }
     } else if let task = LocalCache.task(id: id, in: context),
               !trimmed.isEmpty, trimmed != task.title {
@@ -4586,7 +4586,7 @@ final class SeptenaKitTaskListController: NSViewController {
       // title that was never replaced.
       let previousTitle = task.title
       guard mutator.update(id: id, title: trimmed) else {
-        SeptenaLog.error("[SeptaskKit] rename of id=\(id) did not land — title unchanged", nil)
+        SeptenaLog.error("[SeptenaKit] rename of id=\(id) did not land — title unchanged", nil)
         reload()
         view.window?.makeFirstResponder(tableView)
         return
@@ -5161,7 +5161,7 @@ final class SeptenaKitTaskListController: NSViewController {
       }
       if !nothingTyped, nothingStored {
         SeptenaLog.error(
-          "[SeptaskKit] new task id=\(taskId) was typed but the store shows no title — keeping the row rather than purging it",
+          "[SeptenaKit] new task id=\(taskId) was typed but the store shows no title — keeping the row rather than purging it",
           nil)
       }
       recordNewTaskUndo(id: taskId)
@@ -5710,7 +5710,7 @@ final class SeptenaKitTaskListController: NSViewController {
     return [RegistryMenuEntry.slot(
       id: "fileSuggested",
       title: String(localized: "Move to \(suggestion.title)",
-                    comment: "SeptaskKit: row menu, move an Inbox task to its suggested list"),
+                    comment: "SeptenaKit: row menu, move an Inbox task to its suggested list"),
       sfSymbol: suggestion.kind == .project ? "number" : "folder") { [weak self] in
         self?.applyFilingSuggestion(taskID: task.id, suggestion: suggestion)
       }]
@@ -5838,7 +5838,7 @@ final class SeptenaKitTaskListController: NSViewController {
     return RegistryMenuEntry.slot(
       id: "suggested",
       title: String(localized: "Suggested: \(suggestion.title)",
-                    comment: "SeptaskKit: Move submenu, the filing suggestion"),
+                    comment: "SeptenaKit: Move submenu, the filing suggestion"),
       sfSymbol: suggestion.kind == .project ? "number" : "folder") { [weak self] in
         self?.applyFilingSuggestion(taskID: task.id, suggestion: suggestion)
       }
@@ -6908,7 +6908,7 @@ extension SeptenaKitTaskListController: NSTableViewDataSource, NSTableViewDelega
     }
     if rescheduled {
       TaskUndo.recordScheduleChange(
-        name: String(localized: "Change When", comment: "SeptaskKit: undo action"),
+        name: String(localized: "Change When", comment: "SeptenaKit: undo action"),
         before: scheduleBefore, context: context, mutator: mutator)
     }
     TaskUndo.recordReorder(positionsBefore, context: context, mutator: mutator)
@@ -9632,7 +9632,7 @@ final class KitImportAllRemindersCell: NSTableCellView {
 
   func configure(count: Int, importing: Bool) {
     let title = importing
-      ? String(localized: "Importing…", comment: "SeptaskKit: reminders import in flight")
+      ? String(localized: "Importing…", comment: "SeptenaKit: reminders import in flight")
       : RegistrySettings.copy("reminders_inbox",
                               RemindersBridge.shared.removeAfterImport ? "importAllRemoving" : "importAll")
           .replacingOccurrences(of: "{count}", with: "\(count)")
@@ -9767,7 +9767,7 @@ final class KitReminderCell: NSTableCellView {
     hit.isEnabled = !importing
     alphaValue = importing ? 0.5 : 1
     kitA11yButton(label: String(localized: "Import “\(item.title)” from Reminders",
-                                comment: "SeptaskKit: reminder row accessibility label"))
+                                comment: "SeptenaKit: reminder row accessibility label"))
     window?.invalidateCursorRects(for: self)
   }
 
@@ -10223,7 +10223,7 @@ enum KitDayFormat {
     guard let start = event.startDate else { return "" }
     if event.isAllDay {
       return filter == .today
-        ? String(localized: "All day", comment: "SeptaskKit: calendar event time")
+        ? String(localized: "All day", comment: "SeptenaKit: calendar event time")
         : dayOnly.string(from: start)
     }
     return filter == .today ? clock.string(from: start) : dayAndClock.string(from: start)
@@ -10671,7 +10671,7 @@ private final class KitTagFilterBarCell: NSTableCellView {
       let clear = NSButton()
       clear.isBordered = false
       clear.bezelStyle = .inline
-      clear.title = String(localized: "Clear", comment: "SeptaskKit: clear tag filter")
+      clear.title = String(localized: "Clear", comment: "SeptenaKit: clear tag filter")
       clear.font = .systemFont(ofSize: SeptenaTypeScale.size(.caption1))
       clear.contentTintColor = SeptenaKitTheme.inkSecondary
       clear.target = self

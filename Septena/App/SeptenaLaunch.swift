@@ -124,7 +124,7 @@ enum SeptenaLaunch {
 /// iOS only: `MXAppLaunchMetric` does not exist on macOS.
 final class SeptenaLaunchMetrics: NSObject, @unchecked Sendable {
   static let shared = SeptenaLaunchMetrics()
-  static let lastSummaryKey = "septask.launchMetrics.lastSummary"
+  static let lastSummaryKey = "septena.launchMetrics.lastSummary"
 
   /// Call once at launch. Idempotent (MetricKit keeps one entry per object).
   func start() {
@@ -192,7 +192,7 @@ extension SeptenaLaunchMetrics: MXMetricManagerSubscriber {
 /// `.nudgeOwner` in `group.com.septena.cloud`) stay: Septena still reads them.
 @MainActor
 enum SeptenaLegacyClaudeCleanup {
-  private static let doneKey = "septask.legacyClaudeGatewayCleanup.v1"
+  private static let doneKey = "septena.legacyClaudeGatewayCleanup.v1"
   /// `ClaudeReconnectNudge.notificationID` — literal, the type is not compiled here.
   private static let nudgeNotificationID = "septena.claude.connectionNudge"
   /// `ClaudeGatewayProvider.tokenKeychainAccount`.
@@ -314,6 +314,17 @@ final class SeptenaMacAppDelegate: NSObject, NSApplicationDelegate {
     for url in urls {
       SeptenaDeepLinkRouter.handleMac(url)
     }
+  }
+
+  /// A universal link (`https://api.septena.app/join/<token>`, issue #560).
+  /// AppKit hands it over as a browsing activity, not through `open urls`.
+  func application(_ application: NSApplication, continue userActivity: NSUserActivity,
+                   restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void) -> Bool {
+    guard userActivity.activityType == NSUserActivityTypeBrowsingWeb,
+          let url = userActivity.webpageURL,
+          TasksWidgetDeepLink.parse(url) != nil else { return false }
+    SeptenaDeepLinkRouter.handleMac(url)
+    return true
   }
 }
 #endif
