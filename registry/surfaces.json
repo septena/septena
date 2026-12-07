@@ -696,7 +696,7 @@
           {
             "icon": "action.checklist",
             "title": "Things to try",
-            "detail": "A short checklist of parts to try. Open it from the card at the top of Today, or any time from Settings ▸ Beta.",
+            "detail": "A short checklist of parts to try, on a card at the top of Today.",
             "platforms": ["web"]
           },
           {

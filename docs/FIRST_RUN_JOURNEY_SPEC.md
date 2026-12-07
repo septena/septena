@@ -340,7 +340,8 @@ Each row is pass or fail.
    Reduce Motion stops the motion.
 2. The code mail is in the inbox, and the code fills in one tap.
 3. The Account page shows your name and avatar.
-4. No "Septena beta" project in the list. Settings ▸ Beta shows the checklist.
+4. No "Septena beta" project in the list. The beta card on Today shows the
+   checklist.
 5. Connect Claude from the first run: no copy, no second device, the app says
    Connected.
 6. Connect Claude from Settings ▸ Agents on a second account: same result.

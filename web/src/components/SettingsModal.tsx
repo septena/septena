@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ComponentType } from "react";
 import { LocalModeCard } from "./LocalModeCard";
-import { BetaChecklist, type BetaController } from "./BetaCard";
+import { BetaCardRestore, type BetaController } from "./BetaCard";
 import { localMoment, localMomentForSettingsPage } from "@/lib/localMode";
 import {
   Activity,
@@ -127,7 +127,7 @@ interface SettingsModalProps {
   supportUnread: number;
   /** The account holds a beta tester's grant: shows the Beta tab (SUPPORT_SPEC §11.2). */
   betaTester: boolean;
-  /** The beta state, load status and tick action behind the Beta page's checklist (ADR 0079). */
+  /** The beta state behind Settings ▸ Beta ▸ Checklist, which brings a closed Today card back (ADR 0079). */
   beta: BetaController;
   /** Opens Contact Support in beta mode (the `beta_feedback` surface). */
   onOpenBetaFeedback: () => void;
@@ -2859,7 +2859,7 @@ export function SettingsModal({
         );
 
       case "beta_checklist":
-        return <BetaChecklist controller={beta} />;
+        return <BetaCardRestore controller={beta} detail={item.detail ? registryText(item.detail, lang) : undefined} />;
 
       case "beta_feedback":
         return (

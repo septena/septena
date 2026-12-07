@@ -348,10 +348,11 @@ export const BETA_ITEM_IDS = BETA_CHECKLIST.items.map((i) => i.id);
 /// the checklist as a project: it seeds the project once.
 export const zBetaQuery = z.object({ platform: z.enum(BETA_PLATFORMS), checklist: z.literal("page").optional() }).strict();
 
-/// The welcome card on Today was closed for good, or the tester ticked or
-/// unticked one checklist item by hand on the Beta page (ADR 0079).
+/// The card on Today was closed (`dismissCard: true`) or brought back from
+/// Settings ▸ Beta (`false`), or the tester ticked or unticked one checklist
+/// item by hand (ADR 0079; the checklist sits on the card since 2026-12-07).
 export const zBetaProgressBody = z.union([
-  z.object({ dismissCard: z.literal(true) }).strict(),
+  z.object({ dismissCard: z.boolean() }).strict(),
   z.object({ item: z.enum(BETA_ITEM_IDS as [string, ...string[]]), ticked: z.boolean() }).strict(),
 ]);
 
@@ -543,8 +544,8 @@ export async function seedOpenBeta(env: Env, userId: string, now = Date.now(), p
   }
 }
 
-/// The Today card copy, the same for every member. An app with the Beta
-/// page (ADR 0079) gets the card that opens the page.
+/// The Today card copy, the same for every member. An app that sends
+/// `checklist=page` (ADR 0079) shows the checklist on the card itself.
 function cardCopy(page: boolean) {
   const { cardTitle, cardBody, cardOpen, cardDismiss, cardBodyPage, cardOpenPage } = BETA_CHECKLIST.copy;
   return page
@@ -627,7 +628,7 @@ async function openBetaState(env: Env, userId: string, page: boolean) {
 export async function betaProgress(env: Env, userId: string, body: z.infer<typeof zBetaProgressBody>): Promise<boolean> {
   const accounts = accountStoreFor(env);
   if (!accounts) return false;
-  if ("dismissCard" in body) return accounts.betaDismissCard(userId);
+  if ("dismissCard" in body) return body.dismissCard ? accounts.betaDismissCard(userId) : accounts.betaRestoreCard(userId);
   return accounts.betaSetTick(userId, body.item, body.ticked);
 }
 

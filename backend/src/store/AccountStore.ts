@@ -921,6 +921,11 @@ export class AccountStore extends DurableObject<Env> {
     return this.beta.dismissCard(userId, now);
   }
 
+  /// Brings the Today card back (Settings ▸ Beta ▸ Show on Today).
+  betaRestoreCard(userId: string): boolean {
+    return this.beta.restoreCard(userId);
+  }
+
   /// The Beta page's hand ticks (ADR 0079): item id to ticked.
   betaTicks(userId: string): Record<string, boolean> {
     return this.beta.ticks(userId);

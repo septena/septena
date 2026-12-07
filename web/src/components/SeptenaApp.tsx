@@ -635,7 +635,7 @@ export function SeptenaApp() {
   const [supportUnread, setSupportUnread] = useState(0);
   // The beta Today card (docs/BETA_ONBOARDING_SPEC.md §7): testers only, read at sign-in.
   const betaController = useBeta(api, bootPhase === "signed_in");
-  const { beta, dismissCard: dismissBetaCard, clear: clearBeta } = betaController;
+  const { beta, clear: clearBeta } = betaController;
   // A failed read keeps the Beta tab, so its page can say why and offer Try again (every new account is
   // in the beta, ADR 0078).
   const betaTester = beta !== null || betaController.status === "failed";
@@ -991,6 +991,12 @@ export function SeptenaApp() {
   const accentHex = isDark ? activeFruit.dark : activeFruit.light;
   const accentCheckHex = isDark ? activeFruit.checkDark : activeFruit.checkLight;
   const isColorfulAccent = activeFruit.multicolor;
+  // The beta feedback button is a Jabuticaba disc on every accent, so testers find it and it never
+  // competes with Magic Plus (Persimmon) or the user's accent.
+  const betaButtonFruit =
+    DESIGN_TOKENS.fruitAccents.find((f) => f.id === "jabuticaba") ?? DESIGN_TOKENS.fruitAccents[0];
+  const betaButtonFill = isDark ? betaButtonFruit.dark : betaButtonFruit.light;
+  const betaButtonInk = isDark ? betaButtonFruit.checkDark : betaButtonFruit.checkLight;
 
   const canvasTexture = (
     typeof syncState.snapshot.settings.canvasTexture === "string"
@@ -6267,18 +6273,11 @@ export function SeptenaApp() {
               />
             )}
 
-            {/* The beta welcome card (docs/BETA_ONBOARDING_SPEC.md §7): once, at
-                the top of Today, until either button closes it for good. */}
+            {/* The beta card (docs/BETA_ONBOARDING_SPEC.md §7.7): at the top of
+                Today with the checklist inside, until Not now closes it. */}
             {destination.kind === "smart" && destination.id === "today" && beta && beta.cardDismissedAt == null && (
               <Arrival live={arrivalsLive}>
-                <BetaCard
-                  beta={beta}
-                  onDismiss={dismissBetaCard}
-                  onOpenChecklist={() => {
-                    setSettingsTab("beta");
-                    setSettingsOpen(true);
-                  }}
-                />
+                <BetaCard controller={betaController} />
               </Arrival>
             )}
 
@@ -7194,9 +7193,10 @@ export function SeptenaApp() {
             }}
             title={supportCopy("betaButtonLabel", lang)}
             aria-label={supportCopy("betaButtonLabel", lang)}
-            className="fixed right-4 bottom-4 z-20 flex h-9 w-9 items-center justify-center rounded-full border border-[var(--border-subtle)] bg-[var(--bg-elevated)] text-[var(--text-secondary)] shadow-lg hover:text-[var(--text-primary)]"
+            style={{ backgroundColor: betaButtonFill, color: betaButtonInk }}
+            className="fixed right-4 bottom-4 z-20 flex h-10 w-10 items-center justify-center rounded-full shadow-lg transition-transform hover:scale-105"
           >
-            <RegistryIcon token="settings.feedback" className="h-4 w-4" />
+            <RegistryIcon token="settings.feedback" className="h-[18px] w-[18px]" />
           </button>
         )}
 

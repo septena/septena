@@ -2952,7 +2952,7 @@
                     "type": "object",
                     "properties": {
                       "dismissCard": {
-                        "const": true
+                        "type": "boolean"
                       }
                     },
                     "required": [
