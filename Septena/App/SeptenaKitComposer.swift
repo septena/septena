@@ -591,7 +591,9 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     isFolding = false
     titleView.textContainer?.maximumNumberOfLines = 0
     titleView.textContainer?.lineBreakMode = .byWordWrapping
+    // A pooled cell must not carry the last task's connect-first line over.
     if configuredTaskID != task.id { revealedKinds = [] }
+    conversationView.notice = nil
     configuredTaskID = task.id
     committedTitle = task.title
     committedNotes = Self.normalizedNotes(task.notes)
@@ -757,6 +759,8 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   func refreshConversation(notify: Bool = true) {
     guard let taskID = configuredTaskID,
           let task = LocalCache.task(id: taskID, in: LocalStore.shared.container.mainContext) else { return }
+    // Once the conversation has started, its turns replace the notice.
+    if task.conversation.hasStarted { conversationView.notice = nil }
     let started = task.conversation.hasStarted || conversationView.notice != nil
     let inBlocks = RegistrySurfaces.taskPageBlocks(.inline, on: RegistryPlatform.current,
                                                    conversationStarted: started)
