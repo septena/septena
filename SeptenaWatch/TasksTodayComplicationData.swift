@@ -16,7 +16,7 @@ struct TasksTodayComplicationData: Codable {
 
   static let userDefaultsKey = "septask.complication.today"
   static let appGroupSuite = "group.com.septena.cloud"
-  static let progressWidgetKind = "SeptaskTodayProgress"
+  static let progressWidgetKind = "SeptenaTodayProgress"
 
   static let placeholder = TasksTodayComplicationData(
     remaining: 4, done: 3, firstTitle: "Book dentist", secondTitle: "Send invoice", day: nil, updatedAt: .now)

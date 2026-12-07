@@ -195,10 +195,10 @@ enum RegistryWidgets {
   static let listPlaces: [String] = ["project", "area"]
   static let defaultListDestination: String = "today"
   static let kinds: [RegistryWidgetKind] = [
-    RegistryWidgetKind(id: .tasks, featureId: "widgets.tasks", appleKind: "SeptaskTasksWidget", title: RegistryL10n.t("Tasks"), detail: RegistryL10n.t("Check off tasks from any list."), options: [.list, .tag, .density, .showCompleted, .hideSubtitle]),
-    RegistryWidgetKind(id: .todayProgress, featureId: "widgets.tasks", appleKind: "SeptaskTodayProgressWidget", title: RegistryL10n.t("Today Progress"), detail: RegistryL10n.t("A ring that fills as you finish today's tasks."), options: []),
-    RegistryWidgetKind(id: .quickAdd, featureId: "widgets.quickAdd", appleKind: "SeptaskQuickAddWidget", title: RegistryL10n.t("Quick Add"), detail: RegistryL10n.t("Add a task in one tap."), options: []),
-    RegistryWidgetKind(id: .do, featureId: "widgets.do", appleKind: "SeptaskDoWidget", title: RegistryL10n.t("Do"), detail: RegistryL10n.t("The task you do now."), options: []),
+    RegistryWidgetKind(id: .tasks, featureId: "widgets.tasks", appleKind: "SeptenaTasksWidget", title: RegistryL10n.t("Tasks"), detail: RegistryL10n.t("Check off tasks from any list."), options: [.list, .tag, .density, .showCompleted, .hideSubtitle]),
+    RegistryWidgetKind(id: .todayProgress, featureId: "widgets.tasks", appleKind: "SeptenaTodayProgressWidget", title: RegistryL10n.t("Today Progress"), detail: RegistryL10n.t("A ring that fills as you finish today's tasks."), options: []),
+    RegistryWidgetKind(id: .quickAdd, featureId: "widgets.quickAdd", appleKind: "SeptenaQuickAddWidget", title: RegistryL10n.t("Quick Add"), detail: RegistryL10n.t("Add a task in one tap."), options: []),
+    RegistryWidgetKind(id: .do, featureId: "widgets.do", appleKind: "SeptenaDoWidget", title: RegistryL10n.t("Do"), detail: RegistryL10n.t("The task you do now."), options: []),
   ]
   static let options: [RegistryWidgetOption] = [
     RegistryWidgetOption(id: .list, type: "list", title: RegistryL10n.t("List"), detail: nil, defaultValue: "smart:today", values: []),

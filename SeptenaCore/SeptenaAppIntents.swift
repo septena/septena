@@ -33,7 +33,7 @@ enum SeptenaIntentError: Error, CustomLocalizedStringResourceConvertible {
 
 // MARK: - App Entities
 
-public struct SeptaskTaskEntity: AppEntity, Identifiable, Hashable, Sendable {
+public struct SeptenaTaskEntity: AppEntity, Identifiable, Hashable, Sendable {
   public static var typeDisplayRepresentation: TypeDisplayRepresentation {
     TypeDisplayRepresentation(
       name: "Task",
@@ -41,7 +41,7 @@ public struct SeptaskTaskEntity: AppEntity, Identifiable, Hashable, Sendable {
     )
   }
 
-  public static var defaultQuery = SeptaskTaskEntityQuery()
+  public static var defaultQuery = SeptenaTaskEntityQuery()
 
   public let id: String
 
@@ -173,14 +173,14 @@ public struct SeptaskTaskEntity: AppEntity, Identifiable, Hashable, Sendable {
   }
 
   @MainActor
-  static func from(task: SeptenaTask, in context: ModelContext) -> SeptaskTaskEntity {
+  static func from(task: SeptenaTask, in context: ModelContext) -> SeptenaTaskEntity {
     let structure = StructureCache.snapshot(in: context)
     let areaTitles = Dictionary(uniqueKeysWithValues: structure.areas.map { ($0.id, $0.title) })
     let projectTitles = Dictionary(uniqueKeysWithValues: structure.projects.map { ($0.id, $0.title) })
-    return SeptaskTaskEntity(task: task, areaTitles: areaTitles, projectTitles: projectTitles)
+    return SeptenaTaskEntity(task: task, areaTitles: areaTitles, projectTitles: projectTitles)
   }
 
-  public static func == (lhs: SeptaskTaskEntity, rhs: SeptaskTaskEntity) -> Bool {
+  public static func == (lhs: SeptenaTaskEntity, rhs: SeptenaTaskEntity) -> Bool {
     lhs.id == rhs.id
   }
 
@@ -189,12 +189,12 @@ public struct SeptaskTaskEntity: AppEntity, Identifiable, Hashable, Sendable {
   }
 }
 
-public struct SeptaskTaskEntityQuery: EntityStringQuery {
+public struct SeptenaTaskEntityQuery: EntityStringQuery {
   private static let maxResults = 25
 
   public init() {}
 
-  public func entities(for identifiers: [String]) async throws -> [SeptaskTaskEntity] {
+  public func entities(for identifiers: [String]) async throws -> [SeptenaTaskEntity] {
     guard !identifiers.isEmpty else { return [] }
     return await MainActor.run {
       let context = LocalStore.shared.container.mainContext
@@ -204,12 +204,12 @@ public struct SeptaskTaskEntityQuery: EntityStringQuery {
       let fetched = LocalCache.liveTasks(ids: identifiers, in: context)
       let byID = Dictionary(uniqueKeysWithValues: fetched.map { ($0.id, $0) })
       return identifiers.compactMap { id in
-        byID[id].map { SeptaskTaskEntity(task: $0, areaTitles: areaTitles, projectTitles: projectTitles) }
+        byID[id].map { SeptenaTaskEntity(task: $0, areaTitles: areaTitles, projectTitles: projectTitles) }
       }
     }
   }
 
-  public func entities(matching string: String) async throws -> [SeptaskTaskEntity] {
+  public func entities(matching string: String) async throws -> [SeptenaTaskEntity] {
     let query = string.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !query.isEmpty else { return try await suggestedEntities() }
     return await MainActor.run {
@@ -242,12 +242,12 @@ public struct SeptaskTaskEntityQuery: EntityStringQuery {
       }
 
       return ranked.prefix(Self.maxResults).map {
-        SeptaskTaskEntity(task: $0, areaTitles: areaTitles, projectTitles: projectTitles)
+        SeptenaTaskEntity(task: $0, areaTitles: areaTitles, projectTitles: projectTitles)
       }
     }
   }
 
-  public func suggestedEntities() async throws -> [SeptaskTaskEntity] {
+  public func suggestedEntities() async throws -> [SeptenaTaskEntity] {
     await MainActor.run {
       let context = LocalStore.shared.container.mainContext
       let structure = StructureCache.snapshot(in: context)
@@ -271,13 +271,13 @@ public struct SeptaskTaskEntityQuery: EntityStringQuery {
       }
 
       return ordered.map {
-        SeptaskTaskEntity(task: $0, areaTitles: areaTitles, projectTitles: projectTitles)
+        SeptenaTaskEntity(task: $0, areaTitles: areaTitles, projectTitles: projectTitles)
       }
     }
   }
 }
 
-public struct SeptaskAreaEntity: AppEntity, Identifiable, Hashable, Sendable {
+public struct SeptenaAreaEntity: AppEntity, Identifiable, Hashable, Sendable {
   public static var typeDisplayRepresentation: TypeDisplayRepresentation {
     TypeDisplayRepresentation(
       name: "Area",
@@ -285,7 +285,7 @@ public struct SeptaskAreaEntity: AppEntity, Identifiable, Hashable, Sendable {
     )
   }
 
-  public static var defaultQuery = SeptaskAreaEntityQuery()
+  public static var defaultQuery = SeptenaAreaEntityQuery()
 
   public let id: String
 
@@ -312,7 +312,7 @@ public struct SeptaskAreaEntity: AppEntity, Identifiable, Hashable, Sendable {
     self.init(id: area.id, title: area.title, emoji: area.emoji)
   }
 
-  public static func == (lhs: SeptaskAreaEntity, rhs: SeptaskAreaEntity) -> Bool {
+  public static func == (lhs: SeptenaAreaEntity, rhs: SeptenaAreaEntity) -> Bool {
     lhs.id == rhs.id
   }
 
@@ -321,37 +321,37 @@ public struct SeptaskAreaEntity: AppEntity, Identifiable, Hashable, Sendable {
   }
 }
 
-public struct SeptaskAreaEntityQuery: EntityStringQuery {
+public struct SeptenaAreaEntityQuery: EntityStringQuery {
   public init() {}
 
-  public func entities(for identifiers: [String]) async throws -> [SeptaskAreaEntity] {
+  public func entities(for identifiers: [String]) async throws -> [SeptenaAreaEntity] {
     guard !identifiers.isEmpty else { return [] }
     return await MainActor.run {
       let areas = StructureCache.snapshot(in: LocalStore.shared.container.mainContext).areas
       let byID = Dictionary(uniqueKeysWithValues: areas.map { ($0.id, $0) })
-      return identifiers.compactMap { byID[$0].map(SeptaskAreaEntity.init) }
+      return identifiers.compactMap { byID[$0].map(SeptenaAreaEntity.init) }
     }
   }
 
-  public func entities(matching string: String) async throws -> [SeptaskAreaEntity] {
+  public func entities(matching string: String) async throws -> [SeptenaAreaEntity] {
     let query = string.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !query.isEmpty else { return try await suggestedEntities() }
     return await MainActor.run {
       StructureCache.snapshot(in: LocalStore.shared.container.mainContext).areas
         .filter { $0.title.localizedStandardContains(query) }
-        .map(SeptaskAreaEntity.init)
+        .map(SeptenaAreaEntity.init)
     }
   }
 
-  public func suggestedEntities() async throws -> [SeptaskAreaEntity] {
+  public func suggestedEntities() async throws -> [SeptenaAreaEntity] {
     await MainActor.run {
       StructureCache.snapshot(in: LocalStore.shared.container.mainContext).areas
-        .map(SeptaskAreaEntity.init)
+        .map(SeptenaAreaEntity.init)
     }
   }
 }
 
-public struct SeptaskProjectEntity: AppEntity, Identifiable, Hashable, Sendable {
+public struct SeptenaProjectEntity: AppEntity, Identifiable, Hashable, Sendable {
   public static var typeDisplayRepresentation: TypeDisplayRepresentation {
     TypeDisplayRepresentation(
       name: "Project",
@@ -359,7 +359,7 @@ public struct SeptaskProjectEntity: AppEntity, Identifiable, Hashable, Sendable 
     )
   }
 
-  public static var defaultQuery = SeptaskProjectEntityQuery()
+  public static var defaultQuery = SeptenaProjectEntityQuery()
 
   public let id: String
 
@@ -397,7 +397,7 @@ public struct SeptaskProjectEntity: AppEntity, Identifiable, Hashable, Sendable 
     )
   }
 
-  public static func == (lhs: SeptaskProjectEntity, rhs: SeptaskProjectEntity) -> Bool {
+  public static func == (lhs: SeptenaProjectEntity, rhs: SeptenaProjectEntity) -> Bool {
     lhs.id == rhs.id
   }
 
@@ -406,22 +406,22 @@ public struct SeptaskProjectEntity: AppEntity, Identifiable, Hashable, Sendable 
   }
 }
 
-public struct SeptaskProjectEntityQuery: EntityStringQuery {
+public struct SeptenaProjectEntityQuery: EntityStringQuery {
   public init() {}
 
-  public func entities(for identifiers: [String]) async throws -> [SeptaskProjectEntity] {
+  public func entities(for identifiers: [String]) async throws -> [SeptenaProjectEntity] {
     guard !identifiers.isEmpty else { return [] }
     return await MainActor.run {
       let structure = StructureCache.snapshot(in: LocalStore.shared.container.mainContext)
       let areaTitles = Dictionary(uniqueKeysWithValues: structure.areas.map { ($0.id, $0.title) })
       let byID = Dictionary(uniqueKeysWithValues: structure.projects.map { ($0.id, $0) })
       return identifiers.compactMap { id in
-        byID[id].map { SeptaskProjectEntity($0, areaTitles: areaTitles) }
+        byID[id].map { SeptenaProjectEntity($0, areaTitles: areaTitles) }
       }
     }
   }
 
-  public func entities(matching string: String) async throws -> [SeptaskProjectEntity] {
+  public func entities(matching string: String) async throws -> [SeptenaProjectEntity] {
     let query = string.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !query.isEmpty else { return try await suggestedEntities() }
     return await MainActor.run {
@@ -435,17 +435,17 @@ public struct SeptaskProjectEntityQuery: EntityStringQuery {
           if lhsActive != rhsActive { return lhsActive }
           return lhs.position < rhs.position
         }
-        .map { SeptaskProjectEntity($0, areaTitles: areaTitles) }
+        .map { SeptenaProjectEntity($0, areaTitles: areaTitles) }
     }
   }
 
-  public func suggestedEntities() async throws -> [SeptaskProjectEntity] {
+  public func suggestedEntities() async throws -> [SeptenaProjectEntity] {
     await MainActor.run {
       let structure = StructureCache.snapshot(in: LocalStore.shared.container.mainContext)
       let areaTitles = Dictionary(uniqueKeysWithValues: structure.areas.map { ($0.id, $0.title) })
       return structure.projects
         .filter { $0.status == .active && $0.deletedAt == nil }
-        .map { SeptaskProjectEntity($0, areaTitles: areaTitles) }
+        .map { SeptenaProjectEntity($0, areaTitles: areaTitles) }
     }
   }
 }
@@ -469,10 +469,10 @@ public struct AddTaskIntent: AppIntent {
   public var scheduledDate: Date?
 
   @Parameter(title: "Project")
-  public var project: SeptaskProjectEntity?
+  public var project: SeptenaProjectEntity?
 
   @Parameter(title: "Area")
-  public var area: SeptaskAreaEntity?
+  public var area: SeptenaAreaEntity?
 
   @Parameter(title: "Notes")
   public var notes: String?
@@ -501,8 +501,8 @@ public struct AddTaskIntent: AppIntent {
     taskTitle: String,
     addToToday: Bool = false,
     scheduledDate: Date? = nil,
-    project: SeptaskProjectEntity? = nil,
-    area: SeptaskAreaEntity? = nil,
+    project: SeptenaProjectEntity? = nil,
+    area: SeptenaAreaEntity? = nil,
     notes: String? = nil,
     assignToClaude: Bool = false,
     agentNote: String? = nil
@@ -518,7 +518,7 @@ public struct AddTaskIntent: AppIntent {
   }
 
   @MainActor
-  public func perform() async throws -> some IntentResult & ReturnsValue<SeptaskTaskEntity> & ProvidesDialog {
+  public func perform() async throws -> some IntentResult & ReturnsValue<SeptenaTaskEntity> & ProvidesDialog {
     await SeptenaServices.shared.start()
 
     guard let parsed = IntentTaskText.split(rawTitle: taskTitle, rawNotes: notes) else {
@@ -558,7 +558,7 @@ public struct AddTaskIntent: AppIntent {
 
     let context = LocalStore.shared.container.mainContext
     let saved = LocalCache.liveTasks(ids: [created.id], in: context).first ?? created
-    let entity = SeptaskTaskEntity.from(task: saved, in: context)
+    let entity = SeptenaTaskEntity.from(task: saved, in: context)
 
     let dialog: IntentDialog
     if shouldAssign {
@@ -593,7 +593,7 @@ public struct CompleteTaskIntent: AppIntent {
   public static var openAppWhenRun: Bool = false
 
   @Parameter(title: "Task", requestValueDialog: "Which task would you like to complete?")
-  public var task: SeptaskTaskEntity
+  public var task: SeptenaTaskEntity
 
   public static var parameterSummary: some ParameterSummary {
     Summary("Complete \(\.$task)")
@@ -601,12 +601,12 @@ public struct CompleteTaskIntent: AppIntent {
 
   public init() {}
 
-  public init(task: SeptaskTaskEntity) {
+  public init(task: SeptenaTaskEntity) {
     self.task = task
   }
 
   @MainActor
-  public func perform() async throws -> some IntentResult & ReturnsValue<SeptaskTaskEntity> & ProvidesDialog {
+  public func perform() async throws -> some IntentResult & ReturnsValue<SeptenaTaskEntity> & ProvidesDialog {
     await SeptenaServices.shared.start()
 
     let context = LocalStore.shared.container.mainContext
@@ -616,7 +616,7 @@ public struct CompleteTaskIntent: AppIntent {
 
     // A checked Checklist row is finished too: completing it again is a no-op.
     if current.status.isFinished {
-      let existing = SeptaskTaskEntity.from(task: current, in: context)
+      let existing = SeptenaTaskEntity.from(task: current, in: context)
       return .result(value: existing, dialog: "“\(current.title)” is already completed.")
     }
 
@@ -625,7 +625,7 @@ public struct CompleteTaskIntent: AppIntent {
     await TaskSyncEngine.shared.flushForBackgroundIntent()
 
     let updated = LocalCache.liveTasks(ids: [current.id], in: context).first ?? current
-    let entity = SeptaskTaskEntity.from(task: updated, in: context)
+    let entity = SeptenaTaskEntity.from(task: updated, in: context)
     return .result(value: entity, dialog: "Completed “\(current.title)”.")
   }
 }
@@ -651,7 +651,7 @@ public struct OpenTaskConversationIntent: AppIntent {
   public static var openAppWhenRun: Bool = true
 
   @Parameter(title: "Task", requestValueDialog: "Which task conversation would you like to open?")
-  public var task: SeptaskTaskEntity
+  public var task: SeptenaTaskEntity
 
   public static var parameterSummary: some ParameterSummary {
     Summary("Open conversation for \(\.$task)")
@@ -659,7 +659,7 @@ public struct OpenTaskConversationIntent: AppIntent {
 
   public init() {}
 
-  public init(task: SeptaskTaskEntity) {
+  public init(task: SeptenaTaskEntity) {
     self.task = task
   }
 
@@ -685,7 +685,7 @@ public struct AssignTaskToAgentIntent: AppIntent {
   public static var openAppWhenRun: Bool = false
 
   @Parameter(title: "Task", requestValueDialog: "Which task should be assigned to Claude?")
-  public var task: SeptaskTaskEntity
+  public var task: SeptenaTaskEntity
 
   @Parameter(title: "Note")
   public var note: String?
@@ -698,13 +698,13 @@ public struct AssignTaskToAgentIntent: AppIntent {
 
   public init() {}
 
-  public init(task: SeptaskTaskEntity, note: String? = nil) {
+  public init(task: SeptenaTaskEntity, note: String? = nil) {
     self.task = task
     self.note = note
   }
 
   @MainActor
-  public func perform() async throws -> some IntentResult & ReturnsValue<SeptaskTaskEntity> & ProvidesDialog {
+  public func perform() async throws -> some IntentResult & ReturnsValue<SeptenaTaskEntity> & ProvidesDialog {
     await SeptenaServices.shared.start()
 
     let context = LocalStore.shared.container.mainContext
@@ -731,7 +731,7 @@ public struct AssignTaskToAgentIntent: AppIntent {
     await TaskSyncEngine.shared.flushForBackgroundIntent()
 
     let updated = LocalCache.liveTasks(ids: [current.id], in: context).first ?? current
-    let entity = SeptaskTaskEntity.from(task: updated, in: context)
+    let entity = SeptenaTaskEntity.from(task: updated, in: context)
     return .result(value: entity, dialog: "Assigned “\(current.title)” to Claude.")
   }
 }
@@ -740,7 +740,7 @@ public struct AssignTaskToAgentIntent: AppIntent {
 
 /// The single `AppShortcutsProvider` for Septena (iOS & macOS).
 /// Every phrase MUST include `\(.applicationName)` per Apple's AppIntents rules.
-public struct SeptaskAppShortcuts: AppShortcutsProvider {
+public struct SeptenaAppShortcuts: AppShortcutsProvider {
   public static var shortcutTileColor: ShortcutTileColor { .orange }
 
   public static var appShortcuts: [AppShortcut] {

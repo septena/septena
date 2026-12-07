@@ -4,10 +4,10 @@
   "maxItemsPerList": 16,
   "push": { "coalesceSeconds": 30, "fallbackRefreshMinutes": 30, "staleAfterMinutes": 15 },
   "kinds": [
-    { "id": "tasks", "featureId": "widgets.tasks", "appleKind": "SeptaskTasksWidget", "title": "Tasks", "description": "Check off tasks from any list.", "options": ["list", "tag", "density", "showCompleted", "hideSubtitle"] },
-    { "id": "todayProgress", "featureId": "widgets.tasks", "appleKind": "SeptaskTodayProgressWidget", "title": "Today Progress", "description": "A ring that fills as you finish today's tasks.", "options": [] },
-    { "id": "quickAdd", "featureId": "widgets.quickAdd", "appleKind": "SeptaskQuickAddWidget", "title": "Quick Add", "description": "Add a task in one tap.", "options": [] },
-    { "id": "do", "featureId": "widgets.do", "appleKind": "SeptaskDoWidget", "title": "Do", "description": "The task you do now.", "options": [] }
+    { "id": "tasks", "featureId": "widgets.tasks", "appleKind": "SeptenaTasksWidget", "title": "Tasks", "description": "Check off tasks from any list.", "options": ["list", "tag", "density", "showCompleted", "hideSubtitle"] },
+    { "id": "todayProgress", "featureId": "widgets.tasks", "appleKind": "SeptenaTodayProgressWidget", "title": "Today Progress", "description": "A ring that fills as you finish today's tasks.", "options": [] },
+    { "id": "quickAdd", "featureId": "widgets.quickAdd", "appleKind": "SeptenaQuickAddWidget", "title": "Quick Add", "description": "Add a task in one tap.", "options": [] },
+    { "id": "do", "featureId": "widgets.do", "appleKind": "SeptenaDoWidget", "title": "Do", "description": "The task you do now.", "options": [] }
   ],
   "options": [
     { "id": "list", "type": "list", "title": "List", "default": "smart:today" },

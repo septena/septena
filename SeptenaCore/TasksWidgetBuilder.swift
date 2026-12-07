@@ -482,7 +482,7 @@ final class TasksWidgetSnapshotPublisher {
       guard let infos = try? await WidgetCenter.shared.currentConfigurations() else { return }
       var next = PlacedWidgetConfiguration.none
       for info in infos where info.kind == TasksWidgetKind.tasks {
-        guard let intent = info.widgetConfigurationIntent(of: SeptaskWidgetConfigurationIntent.self) else { continue }
+        guard let intent = info.widgetConfigurationIntent(of: SeptenaWidgetConfigurationIntent.self) else { continue }
         if let tagID = intent.resolvedTagID {
           next.listTags.insert(.init(listID: intent.resolvedListID, tagID: tagID))
         }
