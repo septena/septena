@@ -188,8 +188,8 @@ targetTemplates:
         CFBundleURLTypes:
           - CFBundleURLName: com.septena.tasks
             CFBundleURLSchemes:
-              - septask
               - septena
+              - septask
     postBuildScripts:
       # Version and build number from VERSION and the git commit count, on every build (scripts/stamp-built-plist.sh).
       - name: Stamp version and build number
@@ -344,8 +344,8 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.septena.tasks
             CFBundleURLSchemes:
-              - septask
               - septena
+              - septask
     postBuildScripts:
       # Version and build number from VERSION and the git commit count, on every build (scripts/stamp-built-plist.sh).
       - name: Stamp version and build number
