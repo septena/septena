@@ -181,7 +181,7 @@ failures:
    No drag capability may depend on a provider store.
 
 **Verification gate:** after any change here, build **and launch** all four
-schemes — `Septena`, `SeptenaMac`, `Septena`, `SeptenaMac`. The compiler catches
+schemes — `Septena`, `SeptenaMac`, `SeptenaMacStore`, `SeptenaWatch`. The compiler catches
 type seams; only a launch catches a missing injection.
 
 ---

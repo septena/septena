@@ -46,7 +46,7 @@ Extend `DateParser` with a pure, range-preserving extractor `TitleTokenParser.pa
 ## 5. Verification
 
 - Conformance tests pass (0 false positives on tricky-title matrix).
-- `SeptenaMac` + `SeptenaMac` builds green.
+- `SeptenaMac` builds green.
 
 ## 6. Open questions
 

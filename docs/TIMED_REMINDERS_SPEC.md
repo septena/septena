@@ -118,7 +118,7 @@ Add golden conformance fixtures in `registry/conformance/reminders.json` tested 
 
 - `node scripts/gen-registries.mjs --check` passes.
 - `backend` typecheck (`tsc --noEmit`) + `conformance.test.ts` (including `reminders.json`) pass.
-- `scripts/build.sh SeptenaMac 'platform=macOS'` and `scripts/build.sh SeptenaMac 'platform=macOS'` both green.
+- `scripts/build.sh SeptenaMac 'platform=macOS'` green.
 - Manual test by mz: set a 1-minute reminder on Mac and iPhone, verify notification fires, test Snooze 15m and Complete from banner, verify completion on one device clears the banner on the other, verify unacknowledged agent proposal does not fire.
 
 ## 10. Open questions

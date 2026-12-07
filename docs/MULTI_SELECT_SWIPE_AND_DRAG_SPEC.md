@@ -224,7 +224,7 @@ Behavior:
 
 ### 7.3 Shared-app parity (iOS and Mac)
 
-- All swipe, touch-selection, stacked preview, `AreaDetailView` project drop, and `SidebarTaskDrop` code lives in shared folders (`Septena/Shell/Tasks`, `Septena/Shell/Sidebar`, `Septena/Shell/UI`, `SeptenaCore`). Both `Septena` and `Septena` inherit it automatically.
+- All swipe, touch-selection, stacked preview, `AreaDetailView` project drop, and `SidebarTaskDrop` code lives in shared folders (`Septena/Shell/Tasks`, `Septena/Shell/Sidebar`, `Septena/Shell/UI`, `SeptenaCore`). Both the iOS and Mac apps inherit it automatically.
 - `NavigationState.isTaskMultiSelectActive` lives on `NavigationState` (already injected in both app roots), so `SeptenaRootView` hides `MagicPlusOrb` with zero new `@Environment` launch-crash risk.
 
 ---

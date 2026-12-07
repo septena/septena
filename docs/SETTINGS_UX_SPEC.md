@@ -307,8 +307,8 @@ Sequenced so each issue is small, independently verifiable, and leaves `main` gr
 
 ## 7. Verification
 
-- **S0:** `node scripts/gen-registries.mjs --check`, `scripts/lint-design.sh`, `npm test` in `backend/`, and `scripts/build.sh SeptenaMac 'platform=macOS'` + `scripts/build.sh SeptenaMac 'platform=macOS'`.
-- **S1 & S2:** `scripts/lint-design.sh`, `scripts/build.sh SeptenaMac 'platform=macOS'`, `scripts/build.sh SeptenaMac 'platform=macOS'` (plus iOS build when watchOS runtime matches), and manual device walkthrough by mz on iPhone, iPad, and Mac:
+- **S0:** `node scripts/gen-registries.mjs --check`, `scripts/lint-design.sh`, `npm test` in `backend/`, and `scripts/build.sh SeptenaMac 'platform=macOS'`.
+- **S1 & S2:** `scripts/lint-design.sh`, `scripts/build.sh SeptenaMac 'platform=macOS'` (plus iOS build when watchOS runtime matches), and manual device walkthrough by mz on iPhone, iPad, and Mac:
   - Fresh signed-out user opens Settings on iPhone → sees live status, Connect Claude, Calendar/Reminders/Import, and everyday List/Appearance toggles with zero folder-of-folders.
   - Tapping Connect Claude while signed out offers inline Sign in with Apple instead of a disabled button.
   - Get Started steps ("Connect AI", "Import tasks") land directly on Claude pairing and Import & Export.

@@ -57,7 +57,7 @@ Note: Delete remains available as a trailing secondary action unless the user se
 
 ## 6. Verification
 
-- `scripts/build.sh SeptenaMac 'platform=macOS'` and `scripts/build.sh SeptenaMac 'platform=macOS'` both green (`#if os(iOS)` guards clean on macOS, no broken shared signatures).
+- `scripts/build.sh SeptenaMac 'platform=macOS'` green (`#if os(iOS)` guards clean on macOS, no broken shared signatures).
 - Manual test by mz on iPhone/iPad: swipe right on Inbox/Project/Today tasks, swipe left to Move or Delete, shake/tap Undo, verify multi-select disables swipe, verify Recently Deleted offers Restore.
 
 ## 7. Open questions

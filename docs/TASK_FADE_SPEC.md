@@ -395,7 +395,7 @@ a year).
 P1 must land on the backend schema first if the cutover (M1) has happened,
 else on the local model with the backend fields specified for the cutover.
 
-Each phase touches shared task code: build all four schemes (`AGENTS.md`,
+Each phase touches shared task code: build `Septena`, `SeptenaMac`, `SeptenaMacStore` and `SeptenaWatch` (`AGENTS.md`,
 "The Septena targets"). Any new MCP field lands in `backend/`, the one MCP
 server (the in-app server was removed on 2026-11-21).
 

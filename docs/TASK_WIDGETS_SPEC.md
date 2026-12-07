@@ -58,7 +58,7 @@ and the watch as a complication (docs/WATCH.md).
 
 ## 6. Verification
 
-- `xcodegen generate` clean; `scripts/build.sh SeptenaMac 'platform=macOS'` and `SeptenaMac` green.
+- `xcodegen generate` clean; `scripts/build.sh SeptenaMac 'platform=macOS'` green.
 - Manual test by mz on Mac and iPhone: add Today widget, check off a task from the widget without opening the app, verify sync to other device, tap Quick Add deep link, verify Lock Screen count updates at midnight.
 
 ## 7. Open questions

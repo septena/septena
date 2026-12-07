@@ -146,7 +146,7 @@ adds its platform to the setting's `platforms` list. The hold comes from
 | Septena Life | none | Out of scope. It shares `TaskListView`; the code path is the same, so no per-app gate is needed. |
 
 Put the trigger rule (§2) in one shared helper that both shells call, so the
-iOS and Mac rules cannot drift. Shared code: build all four Apple schemes.
+iOS and Mac rules cannot drift. Shared code: build `Septena`, `SeptenaMac`, `SeptenaMacStore` and `SeptenaWatch`.
 
 ## 9. Done when
 
@@ -156,7 +156,7 @@ iOS and Mac rules cannot drift. Shared code: build all four Apple schemes.
 - Turning the setting off stops the motion and the extra haptic, and keeps the
   VoiceOver announcement.
 - Reduce Motion stops the symbol effects.
-- `scripts/lint-design.sh` passes and all four Apple schemes compile.
+- `scripts/lint-design.sh` passes and `Septena`, `SeptenaMac`, `SeptenaMacStore` and `SeptenaWatch` compile.
 - The feature map row for the Inbox (Starlings Docs
   `/product/feature-map-septena-task-app`) mentions the setting.
 

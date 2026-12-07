@@ -44,7 +44,7 @@ stay as history.
   CloudKit task types (it reads that key, unchanged).
 - **Signed out:** Septena works on the local store and queues every edit in
   the sync outbox. It asks for Sign in with Apple on the welcome, at the top
-  of Today (SwiftUI on `TaskListNotice`, AppKit `KitNoticeCell`) and
+  of Today (SwiftUI: the `.signIn` notice in `TaskNotices`, drawn by `TaskListNotice`; AppKit: `KitNoticeCell`) and
   in Settings ▸ Account. One flow: `Septena/App/SeptenaSignIn.swift`.
 - **Settings:** the account-wide ones (name, usage-data level, hidden
   calendars, rolled-in dismissal, home time zone) sync as the backend's

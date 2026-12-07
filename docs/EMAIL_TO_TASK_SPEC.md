@@ -39,7 +39,7 @@ Give every signed-in user a personal, revocable forwarding email address (e.g. `
 ## 5. Verification
 
 - `.eml` parser unit tests (multipart/alternative, UTF-8/base64 subjects, Fwd/Re stripping, attachment gating, oversized/malformed MIME).
-- `backend` typecheck + tests green; `SeptenaMac` + `SeptenaMac` builds green.
+- `backend` typecheck + tests green; `SeptenaMac` builds green.
 
 ## 6. Open questions
 

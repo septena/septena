@@ -104,7 +104,7 @@ Add `checklistItem` to `entities`:
 
 - `node scripts/gen-registries.mjs --check` passes.
 - `backend` typecheck + store/MCP tests (including concurrent check-off + rename merge and recurring task checklist reset/convergence) pass.
-- `scripts/build.sh SeptenaMac 'platform=macOS'` and `scripts/build.sh SeptenaMac 'platform=macOS'` both green.
+- `scripts/build.sh SeptenaMac 'platform=macOS'` green.
 - Manual test by mz: add 3 steps with `⇧⌘C` + Return, reorder by drag, undo with `⌘Z`, complete recurring task and verify next occurrence has 3 unchecked steps, verify Things import preserves checked state.
 
 ## 9. Open questions

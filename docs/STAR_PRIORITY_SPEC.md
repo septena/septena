@@ -52,7 +52,7 @@ Add one column to `entities.task.columns` in `registry/entities.json` and run `n
 
 ## 6. Verification
 
-- `node scripts/gen-registries.mjs --check`, `backend` conformance tests, `SeptenaMac` + `SeptenaMac` green builds.
+- `node scripts/gen-registries.mjs --check`, `backend` conformance tests, `SeptenaMac` green builds.
 
 ## 7. Open questions
 

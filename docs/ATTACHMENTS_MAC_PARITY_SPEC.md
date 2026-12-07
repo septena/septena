@@ -39,7 +39,7 @@ Per `docs/SYNC_SUBSCRIPTION_SPEC.md` §3.2 and `docs/adr/0010-free-server-tier-w
 
 ## 5. Verification
 
-- `scripts/build.sh SeptenaMac 'platform=macOS'` and `scripts/build.sh SeptenaMac 'platform=macOS'` both green.
+- `scripts/build.sh SeptenaMac 'platform=macOS'` green.
 - Manual test by mz on Mac: drag a PDF and a screenshot onto a task row, press Space for Quick Look, delete and `⌘Z` undo, verify file syncs on Paid and shows local-only placeholder on Free.
 
 ## 6. Open questions
