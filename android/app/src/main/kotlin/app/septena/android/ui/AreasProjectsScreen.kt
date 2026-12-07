@@ -43,6 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
@@ -1112,6 +1114,7 @@ private fun PlaceSectionHeader(
 ) {
     var menuOpen by remember(section.id) { mutableStateOf(false) }
     val mutedInk = MaterialTheme.colorScheme.onSurfaceVariant
+    val lineColor = MaterialTheme.colorScheme.outlineVariant
     val destructiveRed = app.septena.ui.overdueRed(isDark)
     val menuBg = if (isDark) MaterialTheme.colorScheme.surfaceContainerHigh else Color(0xF7FFFFFF)
 
@@ -1148,6 +1151,17 @@ private fun PlaceSectionHeader(
                 onDrop = onReorderHeadings,
             )
             .headingReorderDragSource(headingId = section.id, title = section.title)
+            // A hairline under the heading, card width (DesignSpec §3 "Project headings").
+            .drawBehind {
+                val inset = TaskCardMetrics.Margin.toPx()
+                val y = size.height - 0.5.dp.toPx()
+                drawLine(
+                    color = lineColor,
+                    start = Offset(inset, y),
+                    end = Offset(size.width - inset, y),
+                    strokeWidth = 1.dp.toPx() / 2f,
+                )
+            }
             .padding(
                 start = TaskCardMetrics.HeaderLeading,
                 end = TaskCardMetrics.Margin,

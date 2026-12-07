@@ -70,7 +70,7 @@ The canonical row (see `HabitRow`, `SupplementRow`, `ChoreRow` in [NextItemsSect
 - **Title**: `.septenaTaskTitle`.
 - **Trailing accessory**: time, status badge, or overdue indicator in `.septenaMeta` / `StatusBadge`.
 
-**Project headings** (mz, 2026-12-07): a project heading carries a hairline under its title, a full-width line in the divider tone, so a section reads as a section also when it holds no tasks. Other list headers (smart-list groups, Review groups) have no line. Web first; the other shells follow after the web review.
+**Project headings** (mz, 2026-12-07): a project heading carries a hairline under its title, a full-width line in the divider tone, so a section reads as a section also when it holds no tasks. Other list headers (smart-list groups, Review groups) have no line. Every shell draws it: `--border-subtle` (web), `Theme.divider` (SwiftUI), `.separatorColor` (AppKit), `outlineVariant` = `surface.line` (Android).
 
 **Area pages** (mz, 2026-11-28, every platform): an area page lists only the area's own tasks (`project` is nil). A task in one of the area's projects shows on that project's page, never on the area page. Above the tasks, the page draws the project card under the `placesScreen` "Projects" heading: one row per active project in sidebar order (progress ring, title, open count, chevron) that opens the project, then the `area.newProject` "New Project" line at its foot, also when the area has no projects yet. Up/Down walk the card rows and then the task rows in screen order; Return on a project opens it, on "New Project" starts the create (#850, #864). The logged and faded footers follow the same split.
 
