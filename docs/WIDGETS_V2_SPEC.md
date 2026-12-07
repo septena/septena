@@ -79,8 +79,8 @@ SwiftUI `invalidatableContent()`. Nothing here needs Xcode 27.
 - The app mints the widget session once per install with `POST /v1/auth/device`
   (`TaskBackendClient.mintDeviceSession`), after sign-in, and again when the
   stored one is missing or refused with `invalid_grant`.
-- Client name (`X-Septena-Client`): `septask-ios-widgets`, `septask-mac-widgets`,
-  `septask-watch-widgets`.
+- Client name (`X-Septena-Client`): `septena-ios-widgets`, `septena-mac-widgets`,
+  `septena-watch-widgets` (`septask-*-widgets` before #1448).
 - The mint sends `{"kind": "widgets"}`. The backend records the calling
   session as the parent (#1119, mz 2026-12-01). A session minted with an
   empty body (apps from before #1119) counts as widgets when its client name
