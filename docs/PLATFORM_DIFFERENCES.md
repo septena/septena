@@ -48,7 +48,7 @@ iPhone; it compiles no local task database.
     `account.avatar`, `account.sign-in-apple`, `account.sign-in-google`,
     `account.sign-in-microsoft`, `account.sign-in-email`,
     `account.sign-in-device` (the Watch receives a rotated device session from
-    the paired iPhone via `Septask/WatchBridge.swift`).
+    the paired iPhone via `Septena/App/WatchBridge.swift`).
   - **Calendar, import/export, system & appearance:** `calendar.events`,
     `calendar.feed`, `import.reminders`, `sync.reminders`, `import.things`,
     `import.todoist`, `data.import-export`, `data.open-formats`,
@@ -69,7 +69,7 @@ iPhone; it compiles no local task database.
 | Capability | Ships / Planned | `no` (`not_applicable`) | Why |
 |---|---|---|---|
 | `mac.keyboard` (Keyboard-first shortcuts) | `ipad`, `mac`, `web`, `android` (ships), `windows`, `linux` (planned) | `ios`, `watch` | iPhone uses a touch-first single navigation stack with no hardware-keyboard focus model; Watch has no keyboard. |
-| `mac.updates` (In-app updates / Sparkle) | `mac` (ships on Developer ID), `windows`, `linux` (planned) | `ios`, `ipad`, `web`, `android`, `watch` | Web updates on reload; iOS, iPadOS, watchOS, Android, and Mac App Store builds update through their OS stores. Only direct desktop downloads self-update in-app (`Septask/SeptenaUpdater.swift`). |
+| `mac.updates` (In-app updates / Sparkle) | `mac` (ships on Developer ID), `windows`, `linux` (planned) | `ios`, `ipad`, `web`, `android`, `watch` | Web updates on reload; iOS, iPadOS, watchOS, Android, and Mac App Store builds update through their OS stores. Only direct desktop downloads self-update in-app (`Septena/App/SeptenaUpdater.swift`). |
 
 ### Widgets & system search
 
@@ -114,7 +114,7 @@ OS plumbing to match native platform conventions:
   `focusedSceneValue` crashes (`AGENTS.md`, "Known traps").
 - **Mac (`mac`):** Native AppKit shell (`NSSplitViewController`, `NSTableView`,
   `KitHostingWindow`, inspector pane, popovers, menu bar commands, and global
-  Quick Entry panel in `Septask/SeptenaKitQuickEntry.swift`).
+  Quick Entry panel in `Septena/App/SeptenaKitQuickEntry.swift`).
 - **Web, Windows, Linux:** Persistent sidebar + detail workspace (`web/src/`,
   `desktop/src/`). Linux sets WM class and XDG directories (`LinuxWindowClass`,
   `XdgDesktopPaths`).
@@ -168,6 +168,6 @@ per-OS differences:
 
 - **iPhone & Watch:** CoreHaptics / UIKit / WatchKit feedback (`SeptenaCore/Haptics.swift`).
 - **Android:** Platform haptic feedback (`android/ui/src/commonMain/kotlin/app/septena/ui/TaskHaptics.kt`).
-- **Mac:** Trackpad haptics (`Septask/SeptenaKitHaptics.swift`) only at pointer
+- **Mac:** Trackpad haptics (`Septena/App/SeptenaKitHaptics.swift`) only at pointer
   gestures (drag snap, drop, checkbox click).
 - **Web, Windows, Linux:** No haptic actuator; verbs are no-ops.

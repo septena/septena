@@ -11,7 +11,7 @@ options:
   defaultConfig: Release
 
 # Sparkle is linked only by the direct-distribution macOS target below;
-# RevenueCat is linked only by the App Store targets (Septask and SeptaskMacStore).
+# RevenueCat is linked only by the App Store targets (Septena and SeptenaMacStore).
 packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
@@ -67,11 +67,11 @@ settings:
 # adds only its channel's differences: entitlements, Info.plist path, the
 # Sparkle link and `MAC_APP_STORE`. Add Mac sources HERE, never to one target.
 targetTemplates:
-  SeptaskMacWidgetsBase:
+  SeptenaMacWidgetsBase:
     type: app-extension
     platform: macOS
     sources:
-      - path: SeptaskWidgets
+      - path: SeptenaWidgets
         excludes:
           - "**/.DS_Store"
           - "**/*.entitlements"
@@ -120,11 +120,11 @@ targetTemplates:
         PRODUCT_BUNDLE_IDENTIFIER: com.septena.tasks.widgets
         GENERATE_INFOPLIST_FILE: NO
 
-  SeptaskMacBase:
+  SeptenaMacBase:
     type: application
     platform: macOS
     sources:
-      - path: Septask
+      - path: Septena/App
         excludes:
           - "**/.DS_Store"
           - "**/*.entitlements"
@@ -147,7 +147,7 @@ targetTemplates:
       - path: Septena/Shell/Settings/SettingsStore.swift
       - path: Septena/Shell/Settings/ConnectedAppsDetails.swift
       # Shared string catalog — localizes the whole reused task UI (already
-      # translated) and collects Septask-only strings for translation.
+      # translated) and collects app-only strings for translation.
       - path: Septena/Localizable.xcstrings
       - path: Septena/Shell/Capture/AddInfo/AddInfoRouter.swift
       - path: Septena/Shell/Capture/AddInfo/AddInfoRow.swift
@@ -157,7 +157,7 @@ targetTemplates:
       - path: Septena/Shell/Intelligence/OnDeviceAI.swift
       - path: Septena/Shell/Intelligence/Components/FlowLayout.swift
       # A pre-built icns, so the corner rounding matches the Mac alpha mask.
-      - path: Septask/AppIcon.icns
+      - path: Septena/App/AppIcon.icns
         type: file
     dependencies:
       - sdk: FoundationModels.framework
@@ -204,8 +204,7 @@ targetTemplates:
       Release: Config/Base.xcconfig
     settings:
       base:
-        # Target name stays `SeptaskMac` internally; the shipped app bundle
-        # is `Septena.app` (ADR 0007).
+        # The shipped app bundle is `Septena.app` (ADR 0007).
         PRODUCT_NAME: Septena
         # Same bundle ID as iOS: one App Store record per product, one purchase
         # on both platforms (ADR 0007). Was com.septena.tasks.mac until 2026-11-19.
@@ -216,15 +215,13 @@ targetTemplates:
 
 
 targets:
-  # The iOS task app, Septena (docs/SEPTENA.md). The target keeps its working
-  # name. Septask.entitlements is hand-maintained.
-  # `SEPTASK` is set for every app target and no source branches on its absence:
-  # the life OS left in ADR 0017. Do not add new `#if SEPTASK` switches.
-  Septask:
+  # The iOS task app, Septena (docs/SEPTENA.md). Septena.entitlements is
+  # hand-maintained.
+  Septena:
     type: application
     platform: iOS
     sources:
-      - path: Septask
+      - path: Septena/App
         excludes:
           - "**/.DS_Store"
           - "**/*.entitlements"
@@ -245,7 +242,7 @@ targets:
       - path: Septena/Shell/Settings/SettingsStore.swift
       - path: Septena/Shell/Settings/ConnectedAppsDetails.swift
       # Shared string catalog — localizes the whole reused task UI (already
-      # translated) and collects Septask-only strings for translation.
+      # translated) and collects app-only strings for translation.
       - path: Septena/Localizable.xcstrings
       - path: Septena/Shell/Capture/AddInfo/AddInfoRouter.swift
       - path: Septena/Shell/Capture/AddInfo/AddInfoRow.swift
@@ -260,24 +257,24 @@ targets:
       - package: SeptenaSharedCore
       - package: RevenueCat
         product: RevenueCat
-      - target: SeptaskShare
+      - target: SeptenaShare
         embed: true
         codeSign: true
-      - target: SeptaskWidgets
+      - target: SeptenaWidgets
         embed: true
         codeSign: true
       # The Septena watch app (docs/WATCH.md). If the installed watchOS
       # simulator runtimes don't match this Xcode's SDK, the iOS scheme can't
-      # resolve a watch destination: build SeptaskMac / SeptaskWatch to verify
+      # resolve a watch destination: build SeptenaMac / SeptenaWatch to verify
       # instead, or comment these three lines out locally (never commit that —
       # an archive made without them ships no watch app).
-      - target: SeptaskWatch
+      - target: SeptenaWatch
         embed: true
         codeSign: true
       # On-device reasoning (Shell/Intelligence).
       - sdk: FoundationModels.framework
     info:
-      path: Septask/Info.plist
+      path: Septena/App/Info.plist
       properties:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -297,7 +294,7 @@ targets:
         # The floating Do (docs/DO_SPEC.md §4.2).
         NSSupportsLiveActivities: true
         # A blank launch screen: only the system background (white / black,
-        # Septask/Assets.xcassets/LaunchBackground). No glyph, so the first
+        # Septena/App/Assets.xcassets/LaunchBackground). No glyph, so the first
         # frame replaces an empty screen instead of a logo (docs/LAUNCH_PERF.md).
         UILaunchScreen:
           UIColorName: LaunchBackground
@@ -370,17 +367,17 @@ targets:
         # No global accent: controls, toggles, selection and menus use the
         # platform accent (the user's System Settings accent on macOS).
         GENERATE_INFOPLIST_FILE: NO
-        CODE_SIGN_ENTITLEMENTS: Septask/Septask.entitlements
+        CODE_SIGN_ENTITLEMENTS: Septena/App/Septena.entitlements
       configs:
         # DEBUG must be restated: overriding SWIFT_ACTIVE_COMPILATION_CONDITIONS
         # replaces Xcode's Debug default rather than appending to it, and
         # DemoSeedMode gates on `#if DEBUG`.
         Debug:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG SEPTASK REVENUECAT"
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG REVENUECAT"
         Release:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SEPTASK REVENUECAT"
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "REVENUECAT"
 
-  SeptaskShare:
+  SeptenaShare:
     type: app-extension
     platform: iOS
     sources:
@@ -392,7 +389,7 @@ targets:
       # The key grammar of a shared link (TASK_REFERENCES_SPEC.md §6.4).
       - package: SeptenaSharedCore
     info:
-      path: ShareExtension/SeptaskShare-Info.plist
+      path: ShareExtension/SeptenaShare-Info.plist
       properties:
         CFBundleDisplayName: Septena
         CFBundleName: Septena
@@ -428,18 +425,22 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.septena.tasks.share
+        # Product and module name keep the pre-rename value, so the built
+        # SeptaskShare.appex and its Swift module do not change for installed
+        # copies (#1447). Widget kinds and intents move in #1450.
+        PRODUCT_NAME: SeptaskShare
         GENERATE_INFOPLIST_FILE: NO
-        CODE_SIGN_ENTITLEMENTS: ShareExtension/SeptaskShare.entitlements
+        CODE_SIGN_ENTITLEMENTS: ShareExtension/SeptenaShare.entitlements
         SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SHARE_EXTENSION"
 
   # Home Screen & Lock Screen widgets for Septena iOS (docs/TASK_WIDGETS_SPEC.md, #161).
-  # Shares sources in lockstep with SeptaskMacWidgets; compiles only pure-Foundation
+  # Shares sources in lockstep with SeptenaMacWidgets; compiles only pure-Foundation
   # widget wire/store/intents so extension memory stays well below WidgetKit's cap.
-  SeptaskWidgets:
+  SeptenaWidgets:
     type: app-extension
     platform: iOS
     sources:
-      - path: SeptaskWidgets
+      - path: SeptenaWidgets
         excludes:
           - "**/.DS_Store"
           - "**/*.entitlements"
@@ -457,7 +458,7 @@ targets:
       - path: SeptenaCore/KeychainStore.swift
       - path: SeptenaCore/Generated/RegistryConstants.swift
     info:
-      path: SeptaskWidgets/Info-iOS.plist
+      path: SeptenaWidgets/Info-iOS.plist
       properties:
         CFBundleDisplayName: Septena
         CFBundleName: Septena
@@ -488,57 +489,69 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.septena.tasks.widgets
+        # Product and module name keep the pre-rename value, so the built
+        # SeptaskWidgets.appex and its Swift module do not change for installed
+        # copies (#1447). Widget kinds and intents move in #1450.
+        PRODUCT_NAME: SeptaskWidgets
         GENERATE_INFOPLIST_FILE: NO
-        CODE_SIGN_ENTITLEMENTS: SeptaskWidgets/SeptaskWidgets.entitlements
+        CODE_SIGN_ENTITLEMENTS: SeptenaWidgets/SeptenaWidgets.entitlements
       configs:
         Debug:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG WIDGET_EXTENSION SEPTASK"
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG WIDGET_EXTENSION"
         Release:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "WIDGET_EXTENSION SEPTASK"
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "WIDGET_EXTENSION"
 
-  # Desktop & Notification Center widgets for SeptaskMac (docs/TASK_WIDGETS_SPEC.md, #161).
-  # Kept in lockstep with SeptaskWidgets through SeptaskMacWidgetsBase.
-  SeptaskMacWidgets:
-    templates: [SeptaskMacWidgetsBase]
+  # Desktop & Notification Center widgets for SeptenaMac (docs/TASK_WIDGETS_SPEC.md, #161).
+  # Kept in lockstep with SeptenaWidgets through SeptenaMacWidgetsBase.
+  SeptenaMacWidgets:
+    templates: [SeptenaMacWidgetsBase]
     info:
-      path: SeptaskWidgets/Info-Mac.plist
+      path: SeptenaWidgets/Info-Mac.plist
     settings:
       base:
-        CODE_SIGN_ENTITLEMENTS: SeptaskWidgets/SeptaskMacWidgets.entitlements
+        CODE_SIGN_ENTITLEMENTS: SeptenaWidgets/SeptenaMacWidgets.entitlements
+        # Product and module name keep the pre-rename value, so the built
+        # SeptaskMacWidgets.appex and its Swift module do not change for installed
+        # copies (#1447). Widget kinds and intents move in #1450.
+        PRODUCT_NAME: SeptaskMacWidgets
       configs:
         Debug:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG WIDGET_EXTENSION SEPTASK"
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG WIDGET_EXTENSION"
         Release:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "WIDGET_EXTENSION SEPTASK"
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "WIDGET_EXTENSION"
 
   # The same widgets for the Mac App Store build: the app group in place of
   # the shared-preference exception (docs/MAC_APP_STORE_SPEC.md).
-  SeptaskMacStoreWidgets:
-    templates: [SeptaskMacWidgetsBase]
+  SeptenaMacStoreWidgets:
+    templates: [SeptenaMacWidgetsBase]
     info:
-      path: SeptaskWidgets/Info-MacStore.plist
+      path: SeptenaWidgets/Info-MacStore.plist
     settings:
       base:
-        CODE_SIGN_ENTITLEMENTS: SeptaskWidgets/SeptaskMacStoreWidgets.entitlements
+        CODE_SIGN_ENTITLEMENTS: SeptenaWidgets/SeptenaMacStoreWidgets.entitlements
+        # Product and module name keep the pre-rename value, so the built
+        # SeptaskMacStoreWidgets.appex and its Swift module do not change for installed
+        # copies (#1447). Widget kinds and intents move in #1450.
+        PRODUCT_NAME: SeptaskMacStoreWidgets
         PROVISIONING_PROFILE_SPECIFIER: $(SEPTENA_MAS_PROFILE_WIDGETS)
       configs:
         Debug:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG WIDGET_EXTENSION SEPTASK MAC_APP_STORE"
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG WIDGET_EXTENSION MAC_APP_STORE"
         Release:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "WIDGET_EXTENSION SEPTASK MAC_APP_STORE"
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "WIDGET_EXTENSION MAC_APP_STORE"
 
   # The Mac download: Developer ID, notarized, Sparkle updates from GitHub
-  # Releases (docs/RELEASING-MAC.md). Same source list as Septask, through
-  # SeptaskMacBase — keep the two in lockstep when adding inclusions.
-  SeptaskMac:
-    templates: [SeptaskMacBase]
+  # Releases (docs/RELEASING-MAC.md). Same source list as Septena, through
+  # SeptenaMacBase — keep the two in lockstep when adding inclusions.
+  SeptenaMac:
+    templates: [SeptenaMacBase]
     dependencies:
-      - target: SeptaskMacWidgets
+      - target: SeptenaMacWidgets
         embed: true
         codeSign: true
       - package: Sparkle
     info:
-      path: Septask/Info-Mac.plist
+      path: Septena/App/Info-Mac.plist
       properties:
         SUFeedURL: https://septena.app/mac/appcast.xml
         SeptenaMicrosoftImportClientID: $(MICROSOFT_IMPORT_CLIENT_ID)
@@ -548,46 +561,44 @@ targets:
         SUAutomaticallyUpdate: false
     settings:
       base:
-        CODE_SIGN_ENTITLEMENTS: Septask/SeptaskMac.entitlements
+        CODE_SIGN_ENTITLEMENTS: Septena/App/SeptenaMac.entitlements
       configs:
         Debug:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG SEPTASK"
-        Release:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SEPTASK"
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG"
 
   # The Mac App Store and Mac TestFlight build: sandboxed, no Sparkle (App
   # Review Guideline 2.4.5), sells Plus through StoreKit
   # (docs/MAC_APP_STORE_SPEC.md, #266). Never build it in the same build as
-  # SeptaskMac: both products are Septena.app.
-  SeptaskMacStore:
-    templates: [SeptaskMacBase]
+  # SeptenaMac: both products are Septena.app.
+  SeptenaMacStore:
+    templates: [SeptenaMacBase]
     dependencies:
-      - target: SeptaskMacStoreWidgets
+      - target: SeptenaMacStoreWidgets
         embed: true
         codeSign: true
       - package: RevenueCat
         product: RevenueCat
     info:
-      path: Septask/Info-MacStore.plist
+      path: Septena/App/Info-MacStore.plist
       properties:
         RevenueCatAppleAPIKey: $(REVENUECAT_APPLE_API_KEY)
         SeptenaMicrosoftImportClientID: $(MICROSOFT_IMPORT_CLIENT_ID)
     settings:
       base:
-        CODE_SIGN_ENTITLEMENTS: Septask/SeptaskMacStore.entitlements
+        CODE_SIGN_ENTITLEMENTS: Septena/App/SeptenaMacStore.entitlements
         # Empty everywhere but the Mac TestFlight job, which signs manually
         # with an API-made Mac App Store profile (testflight-macos.yml).
         PROVISIONING_PROFILE_SPECIFIER: $(SEPTENA_MAS_PROFILE_APP)
       configs:
         Debug:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG SEPTASK MAC_APP_STORE REVENUECAT"
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG MAC_APP_STORE REVENUECAT"
         Release:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SEPTASK MAC_APP_STORE REVENUECAT"
-  SeptaskWatch:
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "MAC_APP_STORE REVENUECAT"
+  SeptenaWatch:
     type: application
     platform: watchOS
     sources:
-      - path: SeptaskWatch
+      - path: SeptenaWatch
         excludes:
           - "**/.DS_Store"
           - "**/*.entitlements"
@@ -599,11 +610,11 @@ targets:
       - path: SeptenaCore/Generated/RegistryConstants.swift
       - path: Septena/Localizable.xcstrings
     dependencies:
-      - target: SeptaskWatchComplication
+      - target: SeptenaWatchComplication
         embed: true
         codeSign: true
     info:
-      path: SeptaskWatch/Info.plist
+      path: SeptenaWatch/Info.plist
       properties:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -637,24 +648,22 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.septena.tasks.watchkitapp
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: NO
-        CODE_SIGN_ENTITLEMENTS: SeptaskWatch/SeptaskWatch.entitlements
+        CODE_SIGN_ENTITLEMENTS: SeptenaWatch/SeptenaWatch.entitlements
       configs:
         Debug:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG SEPTASK"
-        Release:
-          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "SEPTASK"
+          SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG"
 
-  SeptaskWatchComplication:
+  SeptenaWatchComplication:
     type: app-extension
     platform: watchOS
     sources:
-      - path: SeptaskWatchComplication
+      - path: SeptenaWatchComplication
         excludes:
           - "**/.DS_Store"
           - "**/*.entitlements"
       - path: Septena/Localizable.xcstrings
-      - path: SeptaskWatch/TasksTodayComplicationData.swift
-      - path: SeptaskWidgets/TodayProgressRing.swift
+      - path: SeptenaWatch/TasksTodayComplicationData.swift
+      - path: SeptenaWidgets/TodayProgressRing.swift
       - path: SeptenaCore/SeptenaAppGroup.swift
       - path: SeptenaCore/WidgetSession.swift
       - path: SeptenaCore/WidgetBackendClient.swift
@@ -662,7 +671,7 @@ targets:
       - path: SeptenaCore/KeychainStore.swift
       - path: SeptenaCore/Generated/RegistryConstants.swift
     info:
-      path: SeptaskWatchComplication/Info.plist
+      path: SeptenaWatchComplication/Info.plist
       properties:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
@@ -693,8 +702,12 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.septena.tasks.watchkitapp.today
+        # Product and module name keep the pre-rename value, so the built
+        # SeptaskWatchComplication.appex and its Swift module do not change for installed
+        # copies (#1447). Widget kinds and intents move in #1450.
+        PRODUCT_NAME: SeptaskWatchComplication
         GENERATE_INFOPLIST_FILE: NO
-        CODE_SIGN_ENTITLEMENTS: SeptaskWatchComplication/SeptaskWatchComplication.entitlements
+        CODE_SIGN_ENTITLEMENTS: SeptenaWatchComplication/SeptenaWatchComplication.entitlements
 
   # Hermetic unit tests for pure SeptenaCore logic. SeptenaCore is NOT a
   # framework — it's source compiled into each app target — so there's nothing
@@ -751,17 +764,17 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         PRODUCT_BUNDLE_IDENTIFIER: com.septena.cloud.coretests
 
-  # Septask marketing-screenshot capture (App Store viz pipeline, septena/studio appstore/,
+  # Septena marketing-screenshot capture (App Store viz pipeline, septena/studio appstore/,
   # SEPTENA_APP=septask). Task-only sidebar navigation; see the test file.
-  SeptaskUITests:
+  SeptenaUITests:
     type: bundle.ui-testing
     platform: iOS
     sources:
-      - path: SeptaskUITests
+      - path: SeptenaUITests
         excludes:
           - "**/.DS_Store"
     dependencies:
-      - target: Septask
+      - target: Septena
     configFiles:
       Debug: Config/Base.xcconfig
       Release: Config/Base.xcconfig
@@ -769,17 +782,17 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.septena.tasks.uitests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_TARGET_NAME: Septask
+        TEST_TARGET_NAME: Septena
 
-  SeptaskMacUITests:
+  SeptenaMacUITests:
     type: bundle.ui-testing
     platform: macOS
     sources:
-      - path: SeptaskMacUITests
+      - path: SeptenaMacUITests
         excludes:
           - "**/.DS_Store"
     dependencies:
-      - target: SeptaskMac
+      - target: SeptenaMac
     configFiles:
       Debug: Config/Base.xcconfig
       Release: Config/Base.xcconfig
@@ -787,7 +800,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.septena.tasks.macuitests
         GENERATE_INFOPLIST_FILE: YES
-        TEST_TARGET_NAME: SeptaskMac
+        TEST_TARGET_NAME: SeptenaMac
 
 # Run actions build **Release**, deliberately.
 #
@@ -805,10 +818,10 @@ targets:
 # App Store screenshot pipeline runs against `DemoSeedMode` (`-SeptenaSeed`),
 # which is compiled out of Release.
 schemes:
-  Septask:
+  Septena:
     build:
       targets:
-        Septask: all
+        Septena: all
     run:
       config: Release
       debugEnabled: false
@@ -822,7 +835,7 @@ schemes:
     test:
       config: Debug
       targets:
-        - SeptaskUITests
+        - SeptenaUITests
     profile:
       config: Release
     analyze:
@@ -830,13 +843,13 @@ schemes:
     archive:
       config: Release
 
-  SeptaskMac:
+  SeptenaMac:
     build:
       targets:
-        SeptaskMac: all
+        SeptenaMac: all
     run:
       config: Release
-      # Same local StoreKit testing as the Septask scheme (ADR 0026: the
+      # Same local StoreKit testing as the Septena scheme (ADR 0026: the
       # Mac sells through the Mac App Store).
       storeKitConfiguration: Config/Septena.storekit
       environmentVariables:
@@ -844,7 +857,7 @@ schemes:
     test:
       config: Debug
       targets:
-        - SeptaskMacUITests
+        - SeptenaMacUITests
     profile:
       config: Release
     analyze:
@@ -853,10 +866,10 @@ schemes:
       config: Release
 
   # The Mac App Store and Mac TestFlight build (docs/MAC_APP_STORE_SPEC.md).
-  SeptaskMacStore:
+  SeptenaMacStore:
     build:
       targets:
-        SeptaskMacStore: all
+        SeptenaMacStore: all
     run:
       config: Release
       storeKitConfiguration: Config/Septena.storekit
@@ -869,10 +882,10 @@ schemes:
     archive:
       config: Release
 
-  SeptaskWatch:
+  SeptenaWatch:
     build:
       targets:
-        SeptaskWatch: all
+        SeptenaWatch: all
     run:
       config: Release
     profile:

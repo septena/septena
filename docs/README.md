@@ -45,8 +45,7 @@ MCP at `api.septena.app/mcp`).
 New specs design for the backend only. Docs that assume CloudKit is the
 product are stale on that point, even when the rest still holds.
 
-This repo is the task app, ***Septena** (the code targets still use the working
-name `Septask` until #856 renames them), with a paid sync
+This repo is the task app, ***Septena**, with a paid sync
 subscription. The life OS left on 2026-11-21 ([ADR 0017](adr/0017-move-septena-life-out-of-repo.md)).
 See [ADR 0007](adr/0007-septena-is-the-task-app.md).
 

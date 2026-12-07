@@ -4,7 +4,7 @@ import Foundation
 // Widget configuration and interactive task completion AppIntents
 // (docs/TASK_WIDGETS_SPEC.md §2 & §5, #160).
 //
-// Compiled into both the host apps (Septask / SeptaskMac) and the WidgetKit
+// Compiled into both the host apps (Septena / SeptenaMac) and the WidgetKit
 // extensions (`WIDGET_EXTENSION`). Progressive disclosure: the default
 // configuration has `list == nil` -> Today; long-pressing "Edit Widget" lets
 // the user choose Today, Upcoming, Anytime, Starred, or any Project / Area.

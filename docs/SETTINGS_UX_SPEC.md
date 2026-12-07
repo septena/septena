@@ -43,7 +43,7 @@
 
 ## 1. Goal & first principles
 
-Today's task-app Settings (`Septask/SeptenaSettingsView.swift`, `TaskSettingsSections.swift`, `AISettingsPane.swift`, and the initial taxonomy in `registry/settings.json`) inherited Septena Life's multi-domain root and grew incrementally. For a new user, it feels haphazard:
+Today's task-app Settings (`Septena/App/SeptenaSettingsView.swift`, `TaskSettingsSections.swift`, `AISettingsPane.swift`, and the initial taxonomy in `registry/settings.json`) inherited Septena Life's multi-domain root and grew incrementally. For a new user, it feels haphazard:
 
 - **Folder-of-folders on iOS:** opening Settings shows 6 links and **zero controls**; every everyday tweak requires 1–3 taps.
 - **Legacy wrappers & buried flagship actions:** `"Tasks"` is a subpage inside a task app; **Connect Claude** (Septena's core differentiating setup, and the only MCP path after local MCP removal in `7b101882`) lives inside a pane titled **"Task backend"** under `About ▸ Advanced`.
@@ -67,7 +67,7 @@ Today's task-app Settings (`Septask/SeptenaSettingsView.swift`, `TaskSettingsSec
 
 ## 2. Canonical inventory & disposition of every current function
 
-Every setting and custom surface currently in `Septask/` and shared `Septena/Shell/` panes, mapped to its single canonical home in `registry/settings.json`:
+Every setting and custom surface currently in `Septena/App/` and shared `Septena/Shell/` panes, mapped to its single canonical home in `registry/settings.json`:
 
 ### Depth 0 — Top-level (inline on mobile root; primary sidebar tabs on desktop)
 
@@ -285,10 +285,10 @@ Allowed values for `visibility`: `"always"` *(default)*, `"signedIn"`, `"signedO
 4. **Fix stale copy leaks (guarded `#if SEPTASK` where shared with Septena Life):**
    - `Septena/Shell/Settings/AISettingsPane.swift` lines 270–276: remove *"Coaches, exercises, and the welcome line"* → task-app copy (*"Task conversations and filing help run privately on this device"*).
    - `Septena/Shell/Tasks/ConversationCard.swift` line 320 (`AIExplainerView`): remove *"Your tasks live only in your private iCloud"* → accurate `api.septena.app` / local-first copy.
-   - `Septask/SeptenaSettingsView.swift` line 412 (`SeptenaPrivacyPane`): remove *"You pair Claude in About, under Advanced ▸ Task backend"* → *"You pair Claude under AI & Agents."*
+   - `Septena/App/SeptenaSettingsView.swift` line 412 (`SeptenaPrivacyPane`): remove *"You pair Claude in About, under Advanced ▸ Task backend"* → *"You pair Claude under AI & Agents."*
    - `Septena/Shell/Tasks/TaskSettingsSections.swift` line 234: remove *"The accent is shared with Septena Life. Changing it here recolors Tasks there too."* → clean Septena task-app caption (or omit footer).
 5. **Update Get Started deep links:**
-   - `Septask/SeptenaKitTaskList.swift` (line 1254) and `Septena/Shell/Tasks/TaskListView.swift` (line 1712): `.connectAI` → `RegistrySettingsPageID.claudePairing` (macOS selects `ai_agents` tab); `.importTasks` → `RegistrySettingsPageID.importExport` (macOS selects `connections_data` tab).
+   - `Septena/App/SeptenaKitTaskList.swift` (line 1254) and `Septena/Shell/Tasks/TaskListView.swift` (line 1712): `.connectAI` → `RegistrySettingsPageID.claudePairing` (macOS selects `ai_agents` tab); `.importTasks` → `RegistrySettingsPageID.importExport` (macOS selects `connections_data` tab).
 
 ---
 

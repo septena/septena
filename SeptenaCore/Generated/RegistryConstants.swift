@@ -424,7 +424,7 @@ enum RegistryIcons {
 }
 
 /// A connected agent's mark (`icons.json` `agentLogos`). The vector is the
-/// template image `asset` in Septask/Assets.xcassets, generated with this file.
+/// template image `asset` in Septena/App/Assets.xcassets, generated with this file.
 struct RegistryAgentLogo: Sendable, Hashable {
   let id: String
   let name: String
@@ -456,7 +456,7 @@ enum RegistryAgentLogos {
 }
 
 /// A signed-in device's mark (`icons.json` `deviceLogos`). The vector is the
-/// template image `asset` in Septask/Assets.xcassets, generated with this file.
+/// template image `asset` in Septena/App/Assets.xcassets, generated with this file.
 struct RegistryDeviceLogo: Sendable, Hashable {
   let id: String
   let name: String
@@ -485,7 +485,7 @@ enum RegistryDeviceLogos {
 }
 
 /// A sign-in provider's own mark (`icons.json` `signInMarks`), keyed by icon token.
-/// The vector is the image `asset` in Septask/Assets.xcassets, generated with this
+/// The vector is the image `asset` in Septena/App/Assets.xcassets, generated with this
 /// file: a template image when every layer is `ink`, else the original colors.
 struct RegistrySignInMark: Sendable, Hashable {
   let token: String

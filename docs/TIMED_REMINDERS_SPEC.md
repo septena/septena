@@ -2,7 +2,7 @@
 
 **Status:** proposal (2026-11-21). Defaults in §10 stand unless mz overrules.
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md), [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0008](adr/0008-agent-loop-rules-live-in-the-store.md), [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md).
-**Builds on:** `registry/entities.json`, `backend/src/store/TaskStore.ts`, `SeptenaCore/Models.swift`, `SeptenaCore/Persistence.swift`, `SeptenaCore/Outbox.swift`, `SeptenaCore/TaskBackend/`, `Septask/SeptenaLaunch.swift`, `Septask/SeptenaKitDatePopover.swift`, `Septena/Shell/Tasks/TaskPickerSheets.swift`.
+**Builds on:** `registry/entities.json`, `backend/src/store/TaskStore.ts`, `SeptenaCore/Models.swift`, `SeptenaCore/Persistence.swift`, `SeptenaCore/Outbox.swift`, `SeptenaCore/TaskBackend/`, `Septena/App/SeptenaLaunch.swift`, `Septena/App/SeptenaKitDatePopover.swift`, `Septena/Shell/Tasks/TaskPickerSheets.swift`.
 **Tracking issue:** [#97](https://github.com/septena/septena/issues/97).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 

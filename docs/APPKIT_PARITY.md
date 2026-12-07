@@ -6,7 +6,7 @@ owns:
 
 # Septena AppKit shell — parity backlog
 
-What the AppKit shell (`Septask/SeptenaKit*.swift`) still lacks versus the
+What the AppKit shell (`Septena/App/SeptenaKit*.swift`) still lacks versus the
 SwiftUI task surface it replaced on macOS. **This file is only the gap list.**
 
 - Context, the decision, the working rules, and the AppKit hazards that cost a
@@ -110,11 +110,11 @@ Areas, projects and headings are fully manageable from the shell. What's left:
 ## Working on this
 
 - **Build/verify loop**: `xcodegen generate`, then
-  `scripts/build.sh SeptaskMac 'platform=macOS'`. That compile is the ONLY
+  `scripts/build.sh SeptenaMac 'platform=macOS'`. That compile is the ONLY
   green gate — nobody tests by running the app (root `CLAUDE.md`). Run
   `scripts/lint-design.sh` before calling something done.
 - **Every `SeptenaKit*.swift` file starts with `#if os(macOS)`** and compiles
-  into `SeptaskMac` only — don't expect these types to exist when building the
-  `Septask` (iOS) scheme.
+  into `SeptenaMac` only — don't expect these types to exist when building the
+  `Septena` (iOS) scheme.
 - Keep this file current as items land: strike what shipped, and put the
   reasoning in the commit message rather than back into this file.

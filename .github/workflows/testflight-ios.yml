@@ -1,6 +1,6 @@
 name: Septena iOS TestFlight
 
-# Archives the Septask iOS scheme (ships as "Septena", com.septena.tasks) and
+# Archives the Septena iOS scheme (ships as "Septena", com.septena.tasks) and
 # uploads it to App Store Connect. TestFlight picks the build up after Apple
 # finishes processing it.
 #
@@ -19,7 +19,7 @@ name: Septena iOS TestFlight
 # external TestFlight promotion is manual on the Tuesday/Friday cadence in
 # docs/TESTFLIGHT_RELEASES.md, with a manual hotfix path.
 #
-# Watch: project.yml has the SeptaskWatch embed commented out
+# Watch: project.yml has the SeptenaWatch embed commented out
 # (WATCH_EMBED_DISABLED), so these builds ship WITHOUT the watch app.
 #
 # Secrets:
@@ -226,10 +226,10 @@ jobs:
           MARKETING: ${{ steps.stamp.outputs.marketing_version }}
         run: |
           xcodebuild archive \
-            -scheme Septask \
+            -scheme Septena \
             -configuration Release \
             -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/Septask.xcarchive" \
+            -archivePath "$RUNNER_TEMP/Septena.xcarchive" \
             -allowProvisioningUpdates \
             -authenticationKeyPath "$ASC_KEY_PATH" \
             -authenticationKeyID "$APPLE_API_KEY_ID" \
@@ -249,7 +249,7 @@ jobs:
         run: |
           KEYCHAIN="$RUNNER_TEMP/septena-ios.keychain-db"
           DIST_CERT_SERIAL=$(security find-certificate -c "Apple Distribution" -p "$KEYCHAIN" | openssl x509 -noout -serial | cut -d= -f2)
-          BUNDLE_IDS=$(find "$RUNNER_TEMP/Septask.xcarchive/Products" \( -name '*.app' -o -name '*.appex' \) -maxdepth 8 \
+          BUNDLE_IDS=$(find "$RUNNER_TEMP/Septena.xcarchive/Products" \( -name '*.app' -o -name '*.appex' \) -maxdepth 8 \
             -exec /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' {}/Info.plist \; 2>/dev/null | sort -u | tr '\n' ' ')
           echo "Bundle ids: $BUNDLE_IDS"
           DIST_CERT_SERIAL="$DIST_CERT_SERIAL" BUNDLE_IDS="$BUNDLE_IDS" PROFILES_PLIST="$RUNNER_TEMP/profiles.plist" \
@@ -281,7 +281,7 @@ jobs:
           </plist>
           PLIST
           xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/Septask.xcarchive" \
+            -archivePath "$RUNNER_TEMP/Septena.xcarchive" \
             -exportOptionsPlist "$OPTIONS" \
             -exportPath "$RUNNER_TEMP/export" \
             -allowProvisioningUpdates \

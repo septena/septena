@@ -80,7 +80,7 @@ export function swiftIcons(lines, bundle, ctx) {
   lines.push("}");
   lines.push("");
   lines.push("/// A connected agent's mark (`icons.json` `agentLogos`). The vector is the");
-  lines.push("/// template image `asset` in Septask/Assets.xcassets, generated with this file.");
+  lines.push("/// template image `asset` in Septena/App/Assets.xcassets, generated with this file.");
   lines.push("struct RegistryAgentLogo: Sendable, Hashable {");
   lines.push("  let id: String");
   lines.push("  let name: String");
@@ -105,7 +105,7 @@ export function swiftIcons(lines, bundle, ctx) {
   lines.push("}");
   lines.push("");
   lines.push("/// A signed-in device's mark (`icons.json` `deviceLogos`). The vector is the");
-  lines.push("/// template image `asset` in Septask/Assets.xcassets, generated with this file.");
+  lines.push("/// template image `asset` in Septena/App/Assets.xcassets, generated with this file.");
   lines.push("struct RegistryDeviceLogo: Sendable, Hashable {");
   lines.push("  let id: String");
   lines.push("  let name: String");
@@ -130,7 +130,7 @@ export function swiftIcons(lines, bundle, ctx) {
   lines.push("}");
   lines.push("");
   lines.push("/// A sign-in provider's own mark (`icons.json` `signInMarks`), keyed by icon token.");
-  lines.push("/// The vector is the image `asset` in Septask/Assets.xcassets, generated with this");
+  lines.push("/// The vector is the image `asset` in Septena/App/Assets.xcassets, generated with this");
   lines.push("/// file: a template image when every layer is `ink`, else the original colors.");
   lines.push("struct RegistrySignInMark: Sendable, Hashable {");
   lines.push("  let token: String");

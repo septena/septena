@@ -2,14 +2,14 @@
 verified: 2026-12-01
 owns:
   - backend/src/api/tasksRest.ts
-  - Septask/WatchBridge.swift
+  - Septena/App/WatchBridge.swift
   - SeptenaCore/TasksWatchWire.swift
-  - SeptaskWidgets/TodayProgressRing.swift
+  - SeptenaWidgets/TodayProgressRing.swift
 ---
 
 # Septena for Apple Watch
 
-The watch app (`SeptaskWatch` + `SeptaskWatchComplication`, ships as
+The watch app (`SeptenaWatch` + `SeptenaWatchComplication`, ships as
 "Septena") is a **thin client of the task backend**. It has no task store and
 compiles no task model: it reads ready-made views and sends verbs.
 
@@ -29,7 +29,7 @@ api.septena.app  ◀────────────────────
   `SeptenaCore`). Writes are credited `app:septask-watch`, never the agent.
 - **Own session.** Refresh tokens are single-use and rotate, so the watch
   can't share the phone's. The phone calls `POST /v1/auth/device` and hands
-  the new session over with `transferUserInfo` (`Septask/WatchBridge.swift`).
+  the new session over with `transferUserInfo` (`Septena/App/WatchBridge.swift`).
   This happens when the watch asks (`requestSession`) and once per account
   when a watch app is installed. An unused handoff expires after 7 days, and
   the watch ends the session a new handoff replaces. Sign-out / account switch sends `signedOut`;
@@ -64,7 +64,7 @@ api.septena.app  ◀────────────────────
   Sync Now, and in DEBUG a *Sample data* toggle.
 - **Complications.** Today Progress (circular, corner, rectangular,
   inline): one ring of done / (done + left), drawn by the shared
-  `SeptaskWidgets/TodayProgressRing.swift` (same views as the iPhone Lock
+  `SeptenaWidgets/TodayProgressRing.swift` (same views as the iPhone Lock
   Screen widget). A small north glyph (`SeptenaNorthGlyph`) sits above the
   count. Only the arc and the glyph are accentable; the count stays
   white (primary) at the ring's center. Rectangular: "Today", "3 of 7 done", a bar; inline: one

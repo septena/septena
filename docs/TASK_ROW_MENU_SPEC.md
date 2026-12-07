@@ -3,7 +3,7 @@ verified: 2026-12-06
 owns:
   - registry/actions.json
   - Septena/Shell/Tasks/TaskListContextMenu.swift
-  - Septask/SeptenaKitTaskList.swift
+  - Septena/App/SeptenaKitTaskList.swift
   - web/src/components/SeptenaApp.tsx
   - SeptenaCore/Models.swift
 ---
@@ -21,7 +21,7 @@ This spec sets which actions the task row context menu shows, in which
 order, and where every other task action lives. The registry menu
 `task.row` in `registry/actions.json` is the source of truth. The shells
 render it: SwiftUI (`Septena/Shell/Tasks/TaskListContextMenu.swift`),
-AppKit (`Septask/SeptenaKitTaskList.swift`) and the web
+AppKit (`Septena/App/SeptenaKitTaskList.swift`) and the web
 (`web/src/components/SeptenaApp.tsx`, the same Move submenu in the same
 order; the web's Move… opens its type-to-filter picker).
 

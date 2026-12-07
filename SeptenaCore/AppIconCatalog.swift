@@ -7,7 +7,7 @@ import CoreGraphics
 #endif
 
 /// Canonical 23-icon prebaked App Icon system (1 Default + 22 Alternates)
-/// for Septena (`Septask/Assets.xcassets/AppIcon*.appiconset` on iOS, live
+/// for Septena (`Septena/App/Assets.xcassets/AppIcon*.appiconset` on iOS, live
 /// CoreGraphics Dock + bundle icon on macOS).
 ///
 /// Generated from `scripts/dial-svg.mjs` via `scripts/generate-app-icons.mjs`.
@@ -141,7 +141,7 @@ enum AppIconCatalog {
     (finish == .framed && color == .mono) ? .obsidian : finish
   }
 
-  /// Exact `.appiconset` asset name in `Septask/Assets.xcassets`.
+  /// Exact `.appiconset` asset name in `Septena/App/Assets.xcassets`.
   static func assetName(finish: AppIconFinish, color: AppIconColor) -> String {
     let eff = effectiveFinish(finish: finish, color: color)
     if eff == .obsidian && color == .persimmon {

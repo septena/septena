@@ -1,7 +1,7 @@
 ---
 verified: 2026-12-02
 owns:
-  - Septask/SeptenaKitConversation.swift
+  - Septena/App/SeptenaKitConversation.swift
   - SeptenaCore/TaskConvo.swift
   - Septena/Shell/Tasks/ConversationCard.swift
   - SeptenaCore/Models.swift
@@ -14,7 +14,7 @@ owns:
 `docs/APPKIT_PARITY.md` for what shipped and the one deliberate
 deviation (no `acknowledge` on inspector open — the inspector's peek contract
 wins over this plan's instruction, which predates it). The code is
-`Septask/SeptenaKitConversation.swift` plus the inspector and composer wiring.
+`Septena/App/SeptenaKitConversation.swift` plus the inspector and composer wiring.
 This document is kept as the reasoning record, not as an open task list.
 
 This was the plan for §2 of `docs/APPKIT_PARITY.md`,

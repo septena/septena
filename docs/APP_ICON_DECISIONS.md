@@ -5,7 +5,7 @@ owns:
   - registry/settings.json
   - scripts/generate-app-icons.mjs
   - scripts/dial-svg.mjs
-  - Septask/AppIcon.icns
+  - Septena/App/AppIcon.icns
 ---
 
 # Septena App Icon & Appearance Decisions
@@ -40,13 +40,13 @@ The only Septena mark, on every app surface.
 - **Bundle & OS Light/Dark behavior:**
   - **iOS:** 23 `.appiconset` bundles (`1 Default + 22 Alternates`, `ASSETCATALOG_COMPILER_INCLUDE_ALL_APPICON_ASSETS: YES`), each with explicit 1024px Light OS + Dark OS (`luminosity: dark`) opaque RGB PNGs. Primary `AppIcon` stays 8-bit pristine; 22 alternates use 5-bit/channel (32-level) quantization with an 8×8 ordered (Bayer) dither. The plain cut (2026-11-21) shrank `Assets.car` from 96.8 MB to 24.7 MB universal but banded the dial's gradients. The dither (2026-11-22) removes the banding at Home Screen sizes for 37.9 MB universal (18.9 MB thinned for iPhone 17,1) with 30 alternates. Measured alternatives: 64 levels without dither 41.3 MB (faint bands), 64 levels with dither 55.1 MB. `ICON_QUANT_LEVELS` and `ICON_DITHER=0` in `scripts/generate-app-icons.mjs` rerun the comparison. Without Stealth (22 alternates): 27.9 MB universal, 13.9 MB thinned for iPhone 17,1.
   - **macOS:** Live CoreGraphics Retina `NSImage` rendering into `NSApp.applicationIconImage` + `dockTile` (reacts to Light/Dark appearance switches) while the app runs. It never writes the icon into the bundle: `NSWorkspace.setIcon(_:forFile:)` left a resource fork that fails `codesign --strict` (#598).
-- **Single generator source of truth:** `scripts/dial-svg.mjs` → `scripts/generate-app-icons.mjs` (outputs all 23 iOS `.appiconset`s, macOS `Septask/AppIcon.icns`, and watchOS `AppIcon-1024.png`).
+- **Single generator source of truth:** `scripts/dial-svg.mjs` → `scripts/generate-app-icons.mjs` (outputs all 23 iOS `.appiconset`s, macOS `Septena/App/AppIcon.icns`, and watchOS `AppIcon-1024.png`).
 
 ## 3. Where the mark is drawn
 
 - **iOS Launch Screen:** Blank, system background only (`LaunchBackground`). The glyph launch screen was removed on 2026-11-23.
 - **Settings & About (`SeptenaIconTile`):** Live `SeptenaCompassIconView` mirroring the user's active icon finish & color.
-- **macOS & watchOS:** `Septask/AppIcon.icns` and `SeptaskWatch/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`.
+- **macOS & watchOS:** `Septena/App/AppIcon.icns` and `SeptenaWatch/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png`.
 
 ## 4. Related UX & Performance Decisions Locked in the Same Session
 

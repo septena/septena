@@ -5,10 +5,9 @@
       "name": "iPhone",
       "job": "Run the app in a pocket. Capture, Today, Review and every task action, with widgets and the share sheet.",
       "paths": [
-        "Septask/**",
         "Septena/**",
         "ShareExtension/**",
-        "SeptaskWidgets/**"
+        "SeptenaWidgets/**"
       ]
     },
     {
@@ -16,10 +15,9 @@
       "name": "iPad",
       "job": "Run the full app on a larger screen, with the same screens as the phone.",
       "paths": [
-        "Septask/**",
         "Septena/**",
         "ShareExtension/**",
-        "SeptaskWidgets/**"
+        "SeptenaWidgets/**"
       ]
     },
     {
@@ -27,9 +25,8 @@
       "name": "Mac",
       "job": "Run the full app at a desk. Keyboard first, with the Quick Entry panel and in-app updates.",
       "paths": [
-        "Septask/**",
         "Septena/**",
-        "SeptaskWidgets/**"
+        "SeptenaWidgets/**"
       ]
     },
     {
@@ -69,8 +66,8 @@
       "name": "Watch",
       "job": "Look at Today and check off a task from the wrist. Nothing else.",
       "paths": [
-        "SeptaskWatch/**",
-        "SeptaskWatchComplication/**",
+        "SeptenaWatch/**",
+        "SeptenaWatchComplication/**",
         "SeptenaWatchComplication/**"
       ]
     }
@@ -762,7 +759,7 @@
       "id": "capture-quick-entry",
       "name": "Quick Entry global panel",
       "area": "Capture",
-      "owner": "registry/actions.json, Septask/SeptenaKitQuickEntry.swift",
+      "owner": "registry/actions.json, Septena/App/SeptenaKitQuickEntry.swift",
       "surfaces": {
         "ios": "no",
         "ipad": "no",
@@ -924,7 +921,7 @@
       "id": "mac-updates",
       "name": "In-app updates (Sparkle)",
       "area": "Mac",
-      "owner": "Septask/SeptenaUpdater.swift",
+      "owner": "Septena/App/SeptenaUpdater.swift",
       "surfaces": {
         "ios": "no",
         "ipad": "no",
@@ -1526,7 +1523,7 @@
       "id": "watch-app",
       "name": "Apple Watch app",
       "area": "Watch",
-      "owner": "SeptaskWatch/SeptenaWatchApp.swift, SeptenaCore/TasksWatchWire.swift, backend/src/api/tasksRest.ts",
+      "owner": "SeptenaWatch/SeptenaWatchApp.swift, SeptenaCore/TasksWatchWire.swift, backend/src/api/tasksRest.ts",
       "surfaces": {
         "ios": "no",
         "ipad": "no",

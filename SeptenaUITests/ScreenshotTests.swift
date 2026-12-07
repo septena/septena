@@ -3,9 +3,9 @@ import XCTest
 /// Captures App Store / marketing screenshots for **Septena** (the focused tasks
 /// app) from the demo-seeded build. Run via `SEPTENA_APP=septask
 /// appstore/capture.sh iphone69` (in septena/studio), or:
-///   xcodebuild test -scheme Septask \
+///   xcodebuild test -scheme Septena \
 ///     -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max,OS=26.0' \
-///     -only-testing:SeptaskUITests
+///     -only-testing:SeptenaUITests
 ///
 /// On compact iPhone there is no tab bar (ADR 0024): the list is the root of
 /// one navigation stack and the app opens on Today. Navigation goes Back to

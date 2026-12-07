@@ -3,7 +3,7 @@
 //
 //   swift scripts/gen-android-icon.swift
 //
-// Source: Septask/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png.
+// Source: Septena/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png.
 // Foreground: the dial, cut out of the source with a circle mask, sized so
 // it fills the launcher mask as it fills the iOS squircle (the 72dp visible
 // area of the 108dp layer maps to the full 1024 source).
@@ -12,7 +12,7 @@
 import AppKit
 
 let repo = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-let source = repo.appendingPathComponent("Septask/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png")
+let source = repo.appendingPathComponent("Septena/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png")
 let res = repo.appendingPathComponent("android/app/src/main/res")
 
 guard let image = NSImage(contentsOf: source),

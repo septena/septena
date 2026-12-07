@@ -8,7 +8,7 @@ import UIKit
 
 // Task references (docs/TASK_REFERENCES_SPEC.md §8): the gestures both shells
 // share, and the SwiftUI References block and Add Reference sheet. The AppKit
-// shell draws the same rows in `Septask/SeptenaKitReferences.swift`.
+// shell draws the same rows in `Septena/App/SeptenaKitReferences.swift`.
 
 // MARK: - Gestures
 

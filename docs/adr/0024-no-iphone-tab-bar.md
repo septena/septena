@@ -48,8 +48,8 @@ On iPhone (compact width), Septena has **no tab bar**.
 - Today ↔ Upcoming costs two taps (Back, then tap) instead of one. Things
   makes the same trade. Back swipe and opening on Today soften it.
 - `SeptaskTab`, the tab-to-path sync and the fold route translation are
-  deleted (`Septask/SeptaskRootView.swift`).
+  deleted (`Septena/App/SeptaskRootView.swift`).
 - Septena Life's `RootTabView` is a different app and is not affected.
 - The site's task mock (`septena-site` `components/task-ui`) draws no
   `task-tabbar`, and the App Store iPhone set renders from it.
-- `SeptaskUITests/ScreenshotTests` navigates through the list, not tabs.
+- `SeptenaUITests/ScreenshotTests` navigates through the list, not tabs.
