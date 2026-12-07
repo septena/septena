@@ -55,7 +55,7 @@ private func resource(_ text: String) -> LocalizedStringResource {
 }
 
 struct SeptenaQuickAddControl: ControlWidget {
-  static let kind = "SeptaskQuickAddControl"
+  static let kind = "SeptenaQuickAddControl"
 
   var body: some ControlWidgetConfiguration {
     let control = RegistryWidgets.control(.quickAdd)
@@ -70,7 +70,7 @@ struct SeptenaQuickAddControl: ControlWidget {
 }
 
 struct SeptenaTodayControl: ControlWidget {
-  static let kind = "SeptaskTodayControl"
+  static let kind = "SeptenaTodayControl"
 
   var body: some ControlWidgetConfiguration {
     let control = RegistryWidgets.control(.today)
@@ -85,7 +85,7 @@ struct SeptenaTodayControl: ControlWidget {
 
 /// The Do control's label shows the title of the Do that is open.
 struct SeptenaDoControl: ControlWidget {
-  static let kind = "SeptaskDoControl"
+  static let kind = "SeptenaDoControl"
 
   struct Value: Sendable {
     var title: String?

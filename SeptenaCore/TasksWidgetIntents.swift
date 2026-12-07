@@ -9,12 +9,12 @@ import Foundation
 // configuration has `list == nil` -> Today; long-pressing "Edit Widget" lets
 // the user choose Today, Upcoming, Anytime, Starred, or any Project / Area.
 
-public struct SeptaskWidgetListEntity: AppEntity, Identifiable, Hashable, Sendable {
+public struct SeptenaWidgetListEntity: AppEntity, Identifiable, Hashable, Sendable {
   public static var typeDisplayRepresentation: TypeDisplayRepresentation {
     TypeDisplayRepresentation(name: "Task List")
   }
 
-  public static var defaultQuery = SeptaskWidgetListQuery()
+  public static var defaultQuery = SeptenaWidgetListQuery()
 
   public let id: String
   public let title: String
@@ -35,48 +35,48 @@ public struct SeptaskWidgetListEntity: AppEntity, Identifiable, Hashable, Sendab
 
   /// A smart list choice from the registry: its title (`destinations.json`)
   /// and symbol, never a literal.
-  static func smart(_ destination: RegistryDestinationID) -> SeptaskWidgetListEntity {
-    SeptaskWidgetListEntity(
+  static func smart(_ destination: RegistryDestinationID) -> SeptenaWidgetListEntity {
+    SeptenaWidgetListEntity(
       id: "smart:\(destination.rawValue)",
       title: TasksWidgetListSummary.registryTitle(destination),
       symbol: TasksWidgetListSummary.registrySymbol(destination)
     )
   }
 
-  public static var todayDefault: SeptaskWidgetListEntity {
+  public static var todayDefault: SeptenaWidgetListEntity {
     smart(RegistryDestinationID(rawValue: RegistryWidgets.defaultListDestination) ?? .today)
   }
 
   /// The choices before the app has published a snapshot: the registry's
   /// smart lists (`widgets.json` `lists.destinations`). Never Inbox: it is a
   /// band on Today (docs/WIDGETS_V2_SPEC.md §7.2).
-  static var builtInDefaults: [SeptaskWidgetListEntity] {
+  static var builtInDefaults: [SeptenaWidgetListEntity] {
     RegistryWidgets.listDestinations.compactMap { RegistryDestinationID(rawValue: $0).map(smart) }
   }
 }
 
-public struct SeptaskWidgetListQuery: EntityQuery {
+public struct SeptenaWidgetListQuery: EntityQuery {
   public init() {}
 
-  public func entities(for identifiers: [String]) async throws -> [SeptaskWidgetListEntity] {
+  public func entities(for identifiers: [String]) async throws -> [SeptenaWidgetListEntity] {
     let all = allOptions()
     return identifiers.compactMap { id in all.first(where: { $0.id == id }) }
   }
 
-  public func suggestedEntities() async throws -> [SeptaskWidgetListEntity] {
+  public func suggestedEntities() async throws -> [SeptenaWidgetListEntity] {
     allOptions()
   }
 
-  public func defaultResult() async -> SeptaskWidgetListEntity? {
+  public func defaultResult() async -> SeptenaWidgetListEntity? {
     .todayDefault
   }
 
   /// Only the lists `RegistryWidgets` offers: the smart lists of
   /// `lists.destinations`, every project, every area. A list the snapshot
   /// carries for a tag is the same choice as its base list.
-  private func allOptions() -> [SeptaskWidgetListEntity] {
+  private func allOptions() -> [SeptenaWidgetListEntity] {
     guard let snapshot = TasksWidgetSnapshotStore.load(), !snapshot.lists.isEmpty else {
-      return SeptaskWidgetListEntity.builtInDefaults
+      return SeptenaWidgetListEntity.builtInDefaults
     }
     var seen = Set<String>()
     let offered = snapshot.lists.filter { list in
@@ -88,18 +88,18 @@ public struct SeptaskWidgetListQuery: EntityQuery {
       case .area: return RegistryWidgets.listPlaces.contains("area")
       }
     }
-    guard !offered.isEmpty else { return SeptaskWidgetListEntity.builtInDefaults }
-    return offered.map { SeptaskWidgetListEntity(id: $0.id, title: $0.title, symbol: $0.symbol) }
+    guard !offered.isEmpty else { return SeptenaWidgetListEntity.builtInDefaults }
+    return offered.map { SeptenaWidgetListEntity(id: $0.id, title: $0.title, symbol: $0.symbol) }
   }
 }
 
 /// A tag a widget can filter by (`snapshot.tags`, spec §7.1).
-public struct SeptaskWidgetTagEntity: AppEntity, Identifiable, Hashable, Sendable {
+public struct SeptenaWidgetTagEntity: AppEntity, Identifiable, Hashable, Sendable {
   public static var typeDisplayRepresentation: TypeDisplayRepresentation {
     TypeDisplayRepresentation(name: "Tag")
   }
 
-  public static var defaultQuery = SeptaskWidgetTagQuery()
+  public static var defaultQuery = SeptenaWidgetTagQuery()
 
   public let id: String
   public let title: String
@@ -114,25 +114,25 @@ public struct SeptaskWidgetTagEntity: AppEntity, Identifiable, Hashable, Sendabl
   }
 }
 
-public struct SeptaskWidgetTagQuery: EntityQuery {
+public struct SeptenaWidgetTagQuery: EntityQuery {
   public init() {}
 
-  public func entities(for identifiers: [String]) async throws -> [SeptaskWidgetTagEntity] {
+  public func entities(for identifiers: [String]) async throws -> [SeptenaWidgetTagEntity] {
     let all = allTags()
     return identifiers.compactMap { id in all.first(where: { $0.id == id }) }
   }
 
-  public func suggestedEntities() async throws -> [SeptaskWidgetTagEntity] {
+  public func suggestedEntities() async throws -> [SeptenaWidgetTagEntity] {
     allTags()
   }
 
-  private func allTags() -> [SeptaskWidgetTagEntity] {
-    (TasksWidgetSnapshotStore.load()?.tags ?? []).map { SeptaskWidgetTagEntity(id: $0.id, title: $0.title) }
+  private func allTags() -> [SeptenaWidgetTagEntity] {
+    (TasksWidgetSnapshotStore.load()?.tags ?? []).map { SeptenaWidgetTagEntity(id: $0.id, title: $0.title) }
   }
 }
 
 /// The density choices are the ids of `registry/widgets.json` `density`.
-public enum SeptaskWidgetDensity: String, AppEnum, Sendable {
+public enum SeptenaWidgetDensity: String, AppEnum, Sendable {
   case compact
   case roomy
 
@@ -142,7 +142,7 @@ public enum SeptaskWidgetDensity: String, AppEnum, Sendable {
 
   // AppIntents reads these at build time, so they are literals. They equal
   // the `density.values` titles of `registry/widgets.json`.
-  public static var caseDisplayRepresentations: [SeptaskWidgetDensity: DisplayRepresentation] {
+  public static var caseDisplayRepresentations: [SeptenaWidgetDensity: DisplayRepresentation] {
     [
       .compact: DisplayRepresentation(title: "Compact"),
       .roomy: DisplayRepresentation(title: "Roomy"),
@@ -152,7 +152,7 @@ public enum SeptaskWidgetDensity: String, AppEnum, Sendable {
   var registryID: RegistryWidgetDensityID { RegistryWidgetDensityID(rawValue: rawValue) ?? .roomy }
 }
 
-public struct SeptaskWidgetConfigurationIntent: WidgetConfigurationIntent {
+public struct SeptenaWidgetConfigurationIntent: WidgetConfigurationIntent {
   public static var title: LocalizedStringResource = "Septena Tasks"
   public static var description = IntentDescription("Choose which list to show in the widget. Defaults to Today.")
 
@@ -160,13 +160,13 @@ public struct SeptaskWidgetConfigurationIntent: WidgetConfigurationIntent {
   // parameter titles at build time, so they are literals that equal the
   // registry titles (`RegistryWidgets.option(_:).title`).
   @Parameter(title: "List")
-  public var list: SeptaskWidgetListEntity?
+  public var list: SeptenaWidgetListEntity?
 
   @Parameter(title: "Tag")
-  public var tag: SeptaskWidgetTagEntity?
+  public var tag: SeptenaWidgetTagEntity?
 
   @Parameter(title: "Density", default: .roomy)
-  public var density: SeptaskWidgetDensity
+  public var density: SeptenaWidgetDensity
 
   @Parameter(title: "Show completed today", default: false)
   public var showCompleted: Bool
@@ -177,9 +177,9 @@ public struct SeptaskWidgetConfigurationIntent: WidgetConfigurationIntent {
   public init() {}
 
   public init(
-    list: SeptaskWidgetListEntity?,
-    tag: SeptaskWidgetTagEntity? = nil,
-    density: SeptaskWidgetDensity = .roomy,
+    list: SeptenaWidgetListEntity?,
+    tag: SeptenaWidgetTagEntity? = nil,
+    density: SeptenaWidgetDensity = .roomy,
     showCompleted: Bool = false,
     hideSubtitle: Bool = true
   ) {

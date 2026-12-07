@@ -1162,7 +1162,7 @@ private struct SeptenaSmartListsPane: View {
 
 // MARK: - Siri & Shortcuts (Depth 2, Connections ▸ Siri & Shortcuts)
 
-/// Explains that Septena's App Intents (`SeptaskAppShortcuts`) work in Siri
+/// Explains that Septena's App Intents (`SeptenaAppShortcuts`) work in Siri
 /// and the Shortcuts app, and opens the Shortcuts app. Apple platforms only: the row and page carry
 /// `platforms` with the reason "system Shortcuts API" in the registry.
 private struct SeptenaShortcutsPane: View {

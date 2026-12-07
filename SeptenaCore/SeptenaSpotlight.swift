@@ -14,7 +14,7 @@ import SwiftData
 
 // MARK: - Indexed entities
 
-extension SeptaskTaskEntity: IndexedEntity {
+extension SeptenaTaskEntity: IndexedEntity {
   public var attributeSet: CSSearchableItemAttributeSet {
     let set = defaultAttributeSet
     set.title = title
@@ -31,15 +31,15 @@ extension SeptaskTaskEntity: IndexedEntity {
   }
 }
 
-extension SeptaskProjectEntity: IndexedEntity {}
-extension SeptaskAreaEntity: IndexedEntity {}
+extension SeptenaProjectEntity: IndexedEntity {}
+extension SeptenaAreaEntity: IndexedEntity {}
 
 // The OS 27 SDK holds `IndexedEntityQuery`. CI and the release machine build
 // with an Xcode that may not have it.
 #if compiler(>=6.4)
 /// macOS 27 asks the app to rebuild its entries after an index loss.
 @available(iOS 27.0, macOS 27.0, *)
-extension SeptaskTaskEntityQuery: IndexedEntityQuery {
+extension SeptenaTaskEntityQuery: IndexedEntityQuery {
   public func reindexEntities(for identifiers: [String],
                               indexDescription: CSSearchableIndexDescription) async throws {
     await SeptenaSpotlightIndexer.shared.rebuild(forgetting: identifiers.map { "task:\($0)" })
@@ -160,17 +160,18 @@ final class SeptenaSpotlightIndexer {
     }.value
     guard let snapshot = loadedSnapshot else { return }
 
-    var manifest = Self.readManifest()
     let index = CSSearchableIndex(name: Self.indexName)
+    await Self.dropLegacyIndexIfNeeded(index)
+    var manifest = Self.readManifest()
     do {
       let gone = manifest.keys.filter { snapshot.fingerprints[$0] == nil }
       if !gone.isEmpty {
         try await index.deleteAppEntities(identifiedBy: Self.ids("task:", in: gone),
-                                          ofType: SeptaskTaskEntity.self)
+                                          ofType: SeptenaTaskEntity.self)
         try await index.deleteAppEntities(identifiedBy: Self.ids("project:", in: gone),
-                                          ofType: SeptaskProjectEntity.self)
+                                          ofType: SeptenaProjectEntity.self)
         try await index.deleteAppEntities(identifiedBy: Self.ids("area:", in: gone),
-                                          ofType: SeptaskAreaEntity.self)
+                                          ofType: SeptenaAreaEntity.self)
         for key in gone { manifest[key] = nil }
         Self.writeManifest(manifest)
       }
@@ -190,12 +191,12 @@ final class SeptenaSpotlightIndexer {
       let projects = snapshot.projects.filter { changed["project:\($0.id)"] != nil }
       if !projects.isEmpty {
         try await index.indexAppEntities(
-          projects.map { SeptaskProjectEntity($0, areaTitles: snapshot.areaTitles) })
+          projects.map { SeptenaProjectEntity($0, areaTitles: snapshot.areaTitles) })
         for project in projects { manifest["project:\(project.id)"] = changed["project:\(project.id)"] }
       }
       let areas = snapshot.areas.filter { changed["area:\($0.id)"] != nil }
       if !areas.isEmpty {
-        try await index.indexAppEntities(areas.map { SeptaskAreaEntity($0) })
+        try await index.indexAppEntities(areas.map { SeptenaAreaEntity($0) })
         for area in areas { manifest["area:\(area.id)"] = changed["area:\(area.id)"] }
       }
       Self.writeManifest(manifest)
@@ -310,9 +311,9 @@ final class SeptenaSpotlightIndexer {
     }
 
     @MainActor
-    func taskEntities(ids: [String], in context: ModelContext) -> [SeptaskTaskEntity] {
+    func taskEntities(ids: [String], in context: ModelContext) -> [SeptenaTaskEntity] {
       LocalCache.liveTasks(ids: ids, in: context).map { task in
-        var entity = SeptaskTaskEntity(task: task, areaTitles: areaTitles,
+        var entity = SeptenaTaskEntity(task: task, areaTitles: areaTitles,
                                        projectTitles: projectTitles)
         entity.searchSteps = steps[task.id] ?? []
         entity.searchKeywords = keywords[task.id] ?? []
@@ -340,7 +341,27 @@ final class SeptenaSpotlightIndexer {
       .urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return nil }
     let name = Bundle.main.bundleIdentifier ?? "septena"
     return support.appendingPathComponent(name, isDirectory: true)
-      .appendingPathComponent("spotlight-index.json")
+      .appendingPathComponent("spotlight-index-v2.json")
+  }
+
+  /// The manifest before the entity types were renamed to `Septena*` (#1450).
+  /// Entries written then carry the old types, which no query or delete reaches.
+  private static var legacyManifestURL: URL? {
+    manifestURL?.deletingLastPathComponent().appendingPathComponent("spotlight-index.json")
+  }
+
+  /// Clears the index once when the old manifest exists, so every entry is
+  /// written again under the new entity types.
+  private static func dropLegacyIndexIfNeeded(_ index: CSSearchableIndex) async {
+    guard let legacy = legacyManifestURL,
+          FileManager.default.fileExists(atPath: legacy.path) else { return }
+    do {
+      try await index.deleteAllSearchableItems()
+      try? FileManager.default.removeItem(at: legacy)
+      writeManifest([:])
+    } catch {
+      SeptenaLog.error("[Spotlight] clearing the old index failed", error)
+    }
   }
 
   private static func readManifest() -> [String: String] {

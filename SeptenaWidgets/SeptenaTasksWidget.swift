@@ -7,7 +7,7 @@ import UIKit
 
 struct SeptenaTasksEntry: TimelineEntry {
   let date: Date
-  let configuration: SeptaskWidgetConfigurationIntent
+  let configuration: SeptenaWidgetConfigurationIntent
   let snapshot: TasksWidgetSnapshot
   let list: TasksWidgetListSummary
   /// False when the app has never written a snapshot (not signed in yet).
@@ -16,23 +16,23 @@ struct SeptenaTasksEntry: TimelineEntry {
 
 struct SeptenaTasksTimelineProvider: AppIntentTimelineProvider {
   typealias Entry = SeptenaTasksEntry
-  typealias Intent = SeptaskWidgetConfigurationIntent
+  typealias Intent = SeptenaWidgetConfigurationIntent
 
   func placeholder(in context: Context) -> SeptenaTasksEntry {
     let snap = TasksWidgetSnapshot.sample
     return SeptenaTasksEntry(
       date: Date(),
-      configuration: SeptaskWidgetConfigurationIntent(),
+      configuration: SeptenaWidgetConfigurationIntent(),
       snapshot: snap,
       list: snap.todayList
     )
   }
 
-  func snapshot(for configuration: SeptaskWidgetConfigurationIntent, in context: Context) async -> SeptenaTasksEntry {
+  func snapshot(for configuration: SeptenaWidgetConfigurationIntent, in context: Context) async -> SeptenaTasksEntry {
     makeEntry(for: configuration, isPreview: context.isPreview)
   }
 
-  func timeline(for configuration: SeptaskWidgetConfigurationIntent, in context: Context) async -> Timeline<SeptenaTasksEntry> {
+  func timeline(for configuration: SeptenaWidgetConfigurationIntent, in context: Context) async -> Timeline<SeptenaTasksEntry> {
     let entry = makeEntry(for: configuration, isPreview: context.isPreview)
     // Refresh automatically at next local midnight so Today / Lock Screen counts
     // roll over cleanly even if the host app did not launch.
@@ -47,15 +47,15 @@ struct SeptenaTasksTimelineProvider: AppIntentTimelineProvider {
 
   /// Smart Stack: the windows of `RegistryWidgets.relevance` for every placed
   /// Tasks widget (a timed task soon, the morning on Today), from the snapshot.
-  func relevance() async -> WidgetRelevance<SeptaskWidgetConfigurationIntent> {
+  func relevance() async -> WidgetRelevance<SeptenaWidgetConfigurationIntent> {
     guard let snapshot = TasksWidgetSnapshotStore.load(),
           let infos = try? await WidgetCenter.shared.currentConfigurations() else {
       return WidgetRelevance([])
     }
     let now = Date()
-    var attributes: [WidgetRelevanceAttribute<SeptaskWidgetConfigurationIntent>] = []
+    var attributes: [WidgetRelevanceAttribute<SeptenaWidgetConfigurationIntent>] = []
     for info in infos where info.kind == TasksWidgetKind.tasks {
-      guard let intent = info.widgetConfigurationIntent(of: SeptaskWidgetConfigurationIntent.self) else { continue }
+      guard let intent = info.widgetConfigurationIntent(of: SeptenaWidgetConfigurationIntent.self) else { continue }
       let windows = TasksWidgetRelevanceRules.windows(
         kind: .tasks, listID: intent.resolvedListID, snapshot: snapshot, now: now)
       for window in windows {
@@ -68,7 +68,7 @@ struct SeptenaTasksTimelineProvider: AppIntentTimelineProvider {
     return WidgetRelevance(attributes)
   }
 
-  private func makeEntry(for configuration: SeptaskWidgetConfigurationIntent, isPreview: Bool) -> SeptenaTasksEntry {
+  private func makeEntry(for configuration: SeptenaWidgetConfigurationIntent, isPreview: Bool) -> SeptenaTasksEntry {
     if let live = TasksWidgetSnapshotStore.load() {
       return entry(configuration, live, hasData: true)
     }
@@ -82,7 +82,7 @@ struct SeptenaTasksTimelineProvider: AppIntentTimelineProvider {
   /// The list the widget shows: its list, filtered by its tag. A list that
   /// is gone (a deleted project) falls back to Today.
   private func entry(
-    _ configuration: SeptaskWidgetConfigurationIntent,
+    _ configuration: SeptenaWidgetConfigurationIntent,
     _ snapshot: TasksWidgetSnapshot,
     hasData: Bool
   ) -> SeptenaTasksEntry {
@@ -128,7 +128,7 @@ struct SeptenaTasksWidget: Widget {
   var body: some WidgetConfiguration {
     AppIntentConfiguration(
       kind: kind,
-      intent: SeptaskWidgetConfigurationIntent.self,
+      intent: SeptenaWidgetConfigurationIntent.self,
       provider: SeptenaTasksTimelineProvider()
     ) { entry in
       SeptenaTasksWidgetEntryView(entry: entry)
