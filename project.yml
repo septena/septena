@@ -729,6 +729,7 @@ targets:
       - path: SeptenaCore/WidgetWriteQueue.swift
       - path: SeptenaCore/TaskBackend/TaskBackendLimits.swift
       - path: SeptenaCore/TaskBackend/TaskBackendWire.swift
+      - path: SeptenaCore/TaskBackend/BackendRules.swift
       - path: SeptenaCore/TaskBackend/TaskSyncSettings.swift
       - path: SeptenaCore/TaskBackend/PlusAccountOwnership.swift
       - path: SeptenaCore/TaskBackend/PlusRevenueCatPolicy.swift

@@ -20,27 +20,23 @@ enum TaskSyncRepair {
     guard let tasks = try? context.fetch(FetchDescriptor<TaskEntity>()) else { return [] }
     var repairs: [Repair] = []
     var taken = Set(tasks.map(\.id))
-    var renamed: [String: String] = [:]
 
     for t in tasks where t.createdAt != .distantPast
-      && !TaskBackendMapping.hasValidStampPrefix(TaskBackendMapping.stamp(t.createdAt)) {
+      && BackendRules.createdAtField(t.createdAt) == .null {
       t.createdAt = .distantPast
       repairs.append(Repair(field: .createdAt, oldID: t.id, newID: t.id))
     }
 
-    for t in tasks where !TaskBackendMapping.isValidID(t.id) {
-      let old = t.id
-      var fresh = newID()
-      while taken.contains(fresh) || !TaskBackendMapping.isValidID(fresh) { fresh = newID() }
-      taken.insert(fresh)
-      renamed[old] = fresh
+    let renamed = TaskIDRepairPlan.renames(ids: tasks.map(\.id), newID: newID)
+    for t in tasks {
+      guard let fresh = renamed[t.id] else { continue }
+      repairs.append(Repair(field: .id, oldID: t.id, newID: fresh))
       t.id = fresh
-      repairs.append(Repair(field: .id, oldID: old, newID: fresh))
     }
 
     if !renamed.isEmpty {
       for t in tasks {
-        if let h = t.heading, let to = renamed[h] { t.heading = to }
+        if let h = t.heading { t.heading = TaskIDRepairPlan.follow(h, renamed) }
         var convo = t.conversation
         if convo.subtasks.contains(where: { renamed[$0] != nil }) {
           convo.subtasks = convo.subtasks.map { renamed[$0] ?? $0 }
@@ -48,20 +44,20 @@ enum TaskSyncRepair {
         }
       }
       for row in (try? context.fetch(FetchDescriptor<TaskChecklistItemEntity>())) ?? [] {
-        if let to = renamed[row.taskID] { row.taskID = to }
-        if !TaskBackendMapping.isValidID(row.id) { row.id = fresh(&taken, newID) }
+        row.taskID = TaskIDRepairPlan.follow(row.taskID, renamed)
+        if !BackendRules.isValidID(row.id) { row.id = fresh(&taken, newID) }
       }
       for row in (try? context.fetch(FetchDescriptor<TaskAttachmentEntity>())) ?? [] {
-        if let to = renamed[row.taskID] { row.taskID = to }
-        if !TaskBackendMapping.isValidID(row.id) { row.id = fresh(&taken, newID) }
+        row.taskID = TaskIDRepairPlan.follow(row.taskID, renamed)
+        if !BackendRules.isValidID(row.id) { row.id = fresh(&taken, newID) }
       }
       for row in (try? context.fetch(FetchDescriptor<TaskRefEntity>())) ?? [] {
-        if let to = renamed[row.taskID] { row.taskID = to }
-        if !TaskBackendMapping.isValidID(row.id) { row.id = fresh(&taken, newID) }
+        row.taskID = TaskIDRepairPlan.follow(row.taskID, renamed)
+        if !BackendRules.isValidID(row.id) { row.id = fresh(&taken, newID) }
       }
       for row in (try? context.fetch(FetchDescriptor<DoSessionEntity>())) ?? [] {
-        if let to = renamed[row.taskID] { row.taskID = to }
-        if !TaskBackendMapping.isValidID(row.id) { row.id = fresh(&taken, newID) }
+        row.taskID = TaskIDRepairPlan.follow(row.taskID, renamed)
+        if !BackendRules.isValidID(row.id) { row.id = fresh(&taken, newID) }
       }
     }
 
@@ -73,7 +69,7 @@ enum TaskSyncRepair {
 
   private static func fresh(_ taken: inout Set<String>, _ newID: () -> String) -> String {
     var id = newID()
-    while taken.contains(id) || !TaskBackendMapping.isValidID(id) { id = newID() }
+    while taken.contains(id) || !BackendRules.isValidID(id) { id = newID() }
     taken.insert(id)
     return id
   }
