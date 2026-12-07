@@ -1613,6 +1613,9 @@
         "submitTitle": "Submit",
         "answeredToast": "Answered",
         "editTaskTitle": "Edit Task",
+        "turnFromOnDevice": "From the on-device model",
+        "turnFromClaude": "From your Claude",
+        "turnFromCloud": "From Private Cloud Compute",
         "leadsAt": [
           "review"
         ],

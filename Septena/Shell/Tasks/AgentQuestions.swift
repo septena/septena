@@ -163,6 +163,8 @@ final class AgentAnswerHold {
     let mutator = SeptenaServices.shared.taskMutator
     mutator.appendConvoTurn(id: taskID, turn)
     mutator.touch(id: taskID)
+    // The model asks, the person answers, the model takes its next step.
+    ConversationEngine.continueAfterAnswer(taskID: taskID)
   }
 }
 

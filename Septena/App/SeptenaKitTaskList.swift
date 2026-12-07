@@ -5461,14 +5461,17 @@ final class SeptenaKitTaskListController: NSViewController {
       guard let self else { return }
       switch action {
       case .discuss:
-        // Local on-device kickoff (`ConversationEngine.advance`), the same call
-        // SwiftUI's Discuss pill makes — no gateway in the loop, which is why
-        // the pill can exist here at all. The reload afterwards is what puts
-        // the first turn on screen in the inspector.
+        // `ConversationEngine.discuss`, the same call SwiftUI's Discuss pill
+        // makes: the on-device model answers here, or the task goes to the
+        // user's Claude when one is connected. The first turn shows in this
+        // open row.
         cell.setDiscussWorking(true)
+        cell.setDiscussNotice(nil)
         Task { @MainActor [weak self] in
-          _ = await ConversationEngine.advance(task: task)
+          let outcome = await ConversationEngine.discuss(task: task)
           cell.setDiscussWorking(false)
+          // The first turn shows in the open row, not only in the inspector.
+          cell.setDiscussNotice(outcome.problemLine)
           self?.reload()
         }
       case .toggleComplete:

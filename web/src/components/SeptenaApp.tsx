@@ -231,7 +231,7 @@ import {
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import { reflectionShown, weeklyReflection, type WeeklyReflection } from "@/lib/reflection";
 import { LogbookRhythmCard } from "./LogbookRhythmCard";
-import { taskPageBlockText } from "@/lib/taskPage";
+import { claudeConnected, taskPageBlockText } from "@/lib/taskPage";
 import type { InlineReveal } from "./TaskRowItem";
 import { AnswerHold, answerTurnInput, tapAnswers, turnQuestions, type HeldAnswer } from "@/lib/agentQuestions";
 
@@ -4510,6 +4510,15 @@ export function SeptenaApp() {
       fileSyncInPlan: fileSyncInPlan(effectiveEntitlement, bootPhase === "signed_in"),
       attachmentsAllowed: attachmentsAllowed(effectiveEntitlement),
       onAssignToAgent: (assignee) => void engine.assignTaskToAgent(task.id, assignee),
+      onDiscussStart: async () => {
+        // The web has no on-device model: only the user's Claude can answer, and only when the
+        // AI mode lets it in and an agent is connected (the same rule as Android).
+        if (prefs.aiMode === "onDeviceOnly") return "connectFirst";
+        const access = await api.getAccessSummary();
+        if (!claudeConnected(access)) return "connectFirst";
+        await engine.assignTaskToAgent(task.id, "claude");
+        return "handed";
+      },
       onAnswerQuestion: (questionTurn, answers, hold) => {
         const input = answerTurnInput(questionTurn, answers);
         if (hold && tapAnswers(turnQuestions(questionTurn))) {

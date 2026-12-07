@@ -1,5 +1,5 @@
 ---
-verified: 2026-11-30
+verified: 2026-12-07
 owns:
   - registry/surfaces.json
 ---
@@ -82,3 +82,20 @@ by. The list (area › project) shows as one read-only line under the title.
 stamps it each time `endState` changes. The apps read it, never write it.
 "{ago}" is a relative time from it. A task handed to Review before this field
 existed has no stamp and shows no "{ago}".
+
+## Who wrote a turn
+
+Under each provider turn, and above the open question card, one line names
+the model: the registry strings `turnFromOnDevice`, `turnFromClaude` and
+`turnFromCloud` in `taskPage.conversation`. A turn with no model or an unknown
+provider shows no line. Discuss never hides which model answers.
+
+## Discuss hand-off
+
+Discuss routes by the AI mode (Settings, Where AI runs). "Claude connected"
+means the account has at least one agent connection (`GET /v1/access`), the
+same rule on every platform. The Apple apps pass it to
+`ConversationEngine.advance` (no default) and advance one step after the
+person answers a question of the on-device model. With no model able to
+answer, Discuss shows `taskDetail.controls.conversationConnectFirst` where it
+was tapped.

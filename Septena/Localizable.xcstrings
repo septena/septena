@@ -13806,6 +13806,10 @@
       "comment" : "Generated from registry plans.benefits.plus.agents.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Connect Claude in Settings first, then tap Discuss." : {
+      "comment" : "Generated from registry surfaces.taskDetail.controls.conversationConnectFirst. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Connect Claude or another agent to your list. It asks before it acts, and you can stop it at any time." : {
       "comment" : "Generated from registry plans.outcomes.agents.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -15339,6 +15343,10 @@
     },
     "Could not reach Septena. Your stats stay as they are." : {
       "comment" : "Generated from registry surfaces.weeklyReflection.clearFailed. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Could not reach your account. Check your connection and try again." : {
+      "comment" : "Generated from registry surfaces.taskDetail.controls.conversationCheckFailed. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "Could not remove sign-in method." : {
@@ -21953,6 +21961,10 @@
         }
       }
     },
+    "From Private Cloud Compute" : {
+      "comment" : "Generated from registry surfaces.taskPage.blocks.taskPage.conversation.turnFromCloud. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "From Reminders" : {
       "localizations" : {
         "pt-BR" : {
@@ -21992,6 +22004,14 @@
           }
         }
       }
+    },
+    "From the on-device model" : {
+      "comment" : "Generated from registry surfaces.taskPage.blocks.taskPage.conversation.turnFromOnDevice. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "From your Claude" : {
+      "comment" : "Generated from registry surfaces.taskPage.blocks.taskPage.conversation.turnFromClaude. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
     },
     "Frozen" : {
       "comment" : "Generated from registry surfaces.checklistProjects.groups.frozen. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",

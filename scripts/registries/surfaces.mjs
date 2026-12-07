@@ -78,7 +78,7 @@ export function validateSurfaces(surfaces, icons, caps, plans) {
     // The agent prompt copy (docs/AGENT_PROMPT_SPEC.md): the kickers, the
     // question when a hand-off has no note, and the line after Accept.
     if (b.kind === "conversation") {
-      for (const k of ["askKicker", "reviewKicker", "reviewFallback", "acceptedLabel", "recommendedLabel", "submitTitle", "answeredToast", "editTaskTitle"]) {
+      for (const k of ["askKicker", "reviewKicker", "reviewFallback", "acceptedLabel", "recommendedLabel", "submitTitle", "answeredToast", "editTaskTitle", "turnFromOnDevice", "turnFromClaude", "turnFromCloud"]) {
         assert(typeof b[k] === "string" && b[k].length > 0, `surfaces.json: taskPage block ${b.id} needs ${k}`);
       }
     }
@@ -389,9 +389,14 @@ export function swiftSurfaces(lines, bundle, ctx) {
   lines.push(`  static let provenanceAgentSymbol: String = ${swiftStr(icons.icons[prov.icon].sfSymbol)}`);
   const convoBlock = surfaces.taskPage.blocks.find((b) => b.kind === "conversation");
   lines.push("  /// Agent prompt copy (`taskPage.conversation`, docs/AGENT_PROMPT_SPEC.md).");
-  for (const k of ["askKicker", "reviewKicker", "reviewFallback", "acceptedLabel", "recommendedLabel", "submitTitle", "answeredToast", "editTaskTitle"]) {
+  for (const k of ["askKicker", "reviewKicker", "reviewFallback", "acceptedLabel", "recommendedLabel", "submitTitle", "answeredToast", "editTaskTitle", "turnFromOnDevice", "turnFromClaude", "turnFromCloud"]) {
     lines.push(`  static let agentPrompt${k[0].toUpperCase()}${k.slice(1)}: String = ${L(convoBlock[k], convoBlock, k)}`);
   }
+  const detailControls = surfaces.taskDetail.controls;
+  lines.push("  /// Discuss with no way to answer: no on-device model and no connected Claude (`taskDetail.controls`).");
+  lines.push(`  static let conversationConnectFirst: String = ${L(detailControls.conversationConnectFirst, detailControls, "conversationConnectFirst")}`);
+  lines.push("  /// Discuss could not read the account to see whether Claude is connected (`taskDetail.controls`).");
+  lines.push(`  static let conversationCheckFailed: String = ${L(detailControls.conversationCheckFailed, detailControls, "conversationCheckFailed")}`);
   lines.push("  /// The weekly fade sweep's title (`surfaces.json` `fadeSweep`).");
   lines.push(`  static let fadeSweepTitle: String = ${L(surfaces.fadeSweep.title, surfaces.fadeSweep, "title")}`);
   lines.push("  /// The sweep's closing line after Let the rest go (#711, a permission line).");

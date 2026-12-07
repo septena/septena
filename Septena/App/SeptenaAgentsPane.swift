@@ -39,12 +39,15 @@ final class AgentRoster {
     guard TaskSyncEngine.shared.signedIn else {
       access = nil
       lastError = nil
+      AgentAccess.shared.update(nil)
       return
     }
     loading = true
     defer { loading = false }
     do {
       access = try await TaskBackendClient.shared.access()
+      // Every agent added, renamed or removed in Settings lands here.
+      AgentAccess.shared.update(access)
       lastError = nil
       limitUpsellID = nil
     } catch {

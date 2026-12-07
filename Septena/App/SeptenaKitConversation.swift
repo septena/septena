@@ -73,6 +73,10 @@ final class KitConversationView: NSView {
 
   required init?(coder: NSCoder) { fatalError("KitConversationView is code-only") }
 
+  /// One line under the transcript when Discuss found nobody to answer. It
+  /// shows the block even before a conversation exists.
+  var notice: String?
+
   /// Point this at a task. Returns false when there is nothing worth showing,
   /// so the host can hide the whole section rather than leave an empty header.
   @discardableResult
@@ -98,7 +102,7 @@ final class KitConversationView: NSView {
     } else {
       flow = nil
     }
-    guard convo.hasStarted else {
+    guard convo.hasStarted || notice != nil else {
       isHidden = true
       return false
     }
@@ -154,9 +158,19 @@ final class KitConversationView: NSView {
     // Everything except the current open question, which renders as the title.
     let history = open.map { q in convo.thread.filter { $0.seq != q.seq } } ?? convo.thread
     for turn in history {
-      if let row = transcriptRow(turn) { stack.addArrangedSubview(row) }
+      guard let row = transcriptRow(turn) else { continue }
+      if let line = turn.providerLine {
+        let pair = column([row, caption(line)], spacing: 2)
+        stack.addArrangedSubview(pair)
+      } else {
+        stack.addArrangedSubview(row)
+      }
     }
-    if let open { stack.addArrangedSubview(questionBlock(open)) }
+    if let open {
+      if let line = open.providerLine { stack.addArrangedSubview(caption(line)) }
+      stack.addArrangedSubview(questionBlock(open))
+    }
+    if let notice { stack.addArrangedSubview(label(notice)) }
     if let meta = metaRow() { stack.addArrangedSubview(meta) }
     if convo.needsHumanReview || (convo.endState == .agentAssistedDone && !isTaskOpen) {
       stack.addArrangedSubview(reviewBlock())
@@ -413,6 +427,15 @@ final class KitConversationView: NSView {
     actions.distribution = .fillEqually
     actions.spacing = 6
     block.addArrangedSubview(actions)
+  }
+
+  /// The line under a provider turn that names who wrote it.
+  private func caption(_ text: String) -> NSTextField {
+    let field = label(text)
+    field.font = SeptenaKitTheme.meta
+    field.drawsBackground = false
+    field.isBordered = false
+    return field
   }
 
   private func label(_ text: String) -> NSTextField {

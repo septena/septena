@@ -85,6 +85,9 @@ enum SeptenaLaunch {
     // The plan, fresh for Today's upsell notices (spec §3.2). The server
     // judges it; a change posts `.septenaTasksChanged`.
     Task { @MainActor in await PlanStatus.shared.refresh() }
+    // Who is connected, fresh at launch and on every foreground: Discuss
+    // hands a task to Claude only when an agent is connected.
+    Task { @MainActor in await AgentAccess.shared.refresh() }
     // The beta Today card (testers only, ADR 0064).
     Task { @MainActor in await BetaCenter.shared.refresh() }
     // Opened after midnight (or after a few days away): a backgrounded app
