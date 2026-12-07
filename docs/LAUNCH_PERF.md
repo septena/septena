@@ -130,6 +130,25 @@ only while it has no rows and the account's first pull has not landed
 account: the normal empty Today. Never a spinner on Today. The rows pulse
 slowly; with Reduce Motion on they stay still.
 
+## Android: Today keeps its size while it opens
+
+Android reads Today in one pass (`TaskHomeViewModel.load`): the rows, the
+Inbox band, tags, checklist counts and `from` marks arrive in the same
+emission, so they need no snapshot. Two parts came later and moved the
+list:
+
+- **The calendar agenda** is a separate read in `TaskHomeScaffold`. The
+  first rows wait for the first calendar read (`listReady`), at most
+  `CALENDAR_FIRST_READ_WAIT_MS` (400 ms); after that the rows show and a
+  late agenda fades in. Today's agenda rows carry `taskListMotion()`.
+- **The header cards** (beta, plan notice, Do notice, Needs you, weekly
+  sweep) read the network or other stores. The list header in
+  `TaskHomeContent` animates its size (`animateContentSize`), keyed on the
+  list, so a card grows in and the rows slide. A list switch does not
+  animate the header.
+
+The system "Remove animations" setting turns both motions off.
+
 ## Record a cold launch
 
 1. Build the `Septask` scheme in **Release** for the device (Product ▸
