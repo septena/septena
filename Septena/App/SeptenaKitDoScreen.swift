@@ -209,7 +209,7 @@ final class SeptenaKitDoScreenController: NSViewController {
     isDiscussing = true
     refreshAround()
     Task { @MainActor [weak self] in
-      _ = await ConversationEngine.advance(task: task)
+      _ = await ConversationEngine.discuss(task: task)
       self?.isDiscussing = false
       self?.refresh()
     }

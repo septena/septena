@@ -57,9 +57,11 @@ import {
   referencePlaceholder,
   taskAttributeLabel,
   taskPageAttributes,
+  taskDetailControl,
   taskPageBlockText,
   taskPageBlocks,
   taskPageDepth,
+  turnProviderLine,
   type TaskAttributeId,
   type TaskPageAttribute,
   type TaskPageBlock,
@@ -203,6 +205,11 @@ export interface TaskRowItemProps {
   fileSyncInPlan?: boolean | null;
   attachmentsAllowed?: boolean;
   onAssignToAgent: (assignee: "claude" | "me") => void;
+  /**
+   * Discuss on a task with no conversation yet. Hands the task to the user's Claude when the
+   * AI mode admits it and an agent is connected; "connectFirst" when it cannot.
+   */
+  onDiscussStart: () => Promise<"handed" | "connectFirst">;
   /**
    * Answers the open question (docs/AGENT_QUESTIONS_SPEC.md §4). `hold`: a
    * one-tap answer that waits `answerUndoSeconds` for Undo before it is written.
@@ -589,6 +596,9 @@ export function TaskDetailEditor({
   // the one attribute control open under the bar, the When or Deadline picker,
   // and the ⋯ menu.
   const [revealed, setRevealed] = useState<ReadonlySet<TaskPageBlockKind>>(new Set());
+  /** Discuss found nobody to answer, or could not reach the account: the line under the conversation. */
+  const [discussProblem, setDiscussProblem] = useState<string | null>(null);
+  const [discussWorking, setDiscussWorking] = useState(false);
   const [openPanel, setOpenPanel] = useState<TaskAttributeId | null>(null);
   const [board, setBoard] = useState<{ attribute: "when" | "deadline"; anchor: DateBoardAnchor } | null>(null);
   const [moreMenu, setMoreMenu] = useState<ContextMenuState | null>(null);
@@ -607,6 +617,7 @@ export function TaskDetailEditor({
     setEditRequested(false);
     setAnswerMenuOpen(false);
     setRevealed(new Set());
+    setDiscussProblem(null);
     setOpenPanel(null);
     setBoard(null);
     setMoreMenu(null);
@@ -622,6 +633,22 @@ export function TaskDetailEditor({
 
   const revealBlock = (kind: TaskPageBlockKind) =>
     setRevealed((prev) => (prev.has(kind) ? prev : new Set([...prev, kind])));
+
+  /** Discuss: hands the task to the user's Claude, or says to connect one first. */
+  const startDiscuss = () => {
+    if (discussWorking || convoState?.hasStarted || convo?.assignee === "claude") return;
+    setDiscussProblem(null);
+    setDiscussWorking(true);
+    props
+      .onDiscussStart()
+      .then((result) => {
+        if (result === "connectFirst") {
+          setDiscussProblem(taskDetailControl("conversationConnectFirst", lang));
+        }
+      })
+      .catch(() => setDiscussProblem(taskDetailControl("conversationCheckFailed", lang)))
+      .finally(() => setDiscussWorking(false));
+  };
 
   /** Opens one attribute's control in the quick editor. `anchor`: where a picker hangs from. */
   const revealAttribute = (id: InlineReveal, anchor?: DateBoardAnchor) => {
@@ -640,6 +667,7 @@ export function TaskDetailEditor({
         break;
       case "discuss":
         revealBlock("conversation");
+        startDiscuss();
         break;
       case "references":
         revealBlock("references");
@@ -1599,6 +1627,12 @@ export function TaskDetailEditor({
               </div>
             </div>
 
+            {discussProblem && <p className="text-[11px] text-[var(--text-secondary)]">{discussProblem}</p>}
+
+            {openQuestionTurn && turnProviderLine(openQuestionTurn.provider, lang) && (
+              <p className="text-[10px] text-[var(--text-secondary)]">{turnProviderLine(openQuestionTurn.provider, lang)}</p>
+            )}
+
             {openQuestionTurn && (
               <QuestionCard
                 turn={openQuestionTurn}
@@ -1710,7 +1744,7 @@ export function TaskDetailEditor({
                       }`}
                     >
                       <div className="mb-0.5 flex items-center justify-between text-[10px] text-[var(--text-secondary)]">
-                        <span className="font-medium">{isUser ? selfLabel : (turn.provider || agentFallbackName)}</span>
+                        <span className="font-medium">{isUser ? selfLabel : (turnProviderLine(turn.provider, lang) || turn.provider || agentFallbackName)}</span>
                         <span className="font-mono-tabular">#{turn.seq}</span>
                       </div>
                       {asked.length > 1 || (asked.length === 1 && asked[0].header) ? (

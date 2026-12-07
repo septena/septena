@@ -1483,6 +1483,12 @@
       "settings.copy.ai_explainer.confirmTitle.label"
     ]
   },
+  "Connect Claude in Settings first, then tap Discuss.": {
+    "text": "Connect Claude in Settings first, then tap Discuss.",
+    "paths": [
+      "surfaces.taskDetail.controls.conversationConnectFirst"
+    ]
+  },
   "Connect Claude or another agent to your list. It asks before it acts, and you can stop it at any time. Share projects with the people you work with.": {
     "text": "Connect Claude or another agent to your list. It asks before it acts, and you can stop it at any time. Share projects with the people you work with.",
     "paths": [
@@ -1729,6 +1735,12 @@
     "text": "Could not reach Septena. Your stats stay as they are.",
     "paths": [
       "surfaces.weeklyReflection.clearFailed"
+    ]
+  },
+  "Could not reach your account. Check your connection and try again.": {
+    "text": "Could not reach your account. Check your connection and try again.",
+    "paths": [
+      "surfaces.taskDetail.controls.conversationCheckFailed"
     ]
   },
   "Could not remove sign-in method.": {
@@ -2679,6 +2691,24 @@
     "paths": [
       "surfaces.taskDetail.weekdays.4.title",
       "surfaces.taskDetail.calendarWeekdays.5.title"
+    ]
+  },
+  "From Private Cloud Compute": {
+    "text": "From Private Cloud Compute",
+    "paths": [
+      "surfaces.taskPage.blocks.taskPage.conversation.turnFromCloud"
+    ]
+  },
+  "From the on-device model": {
+    "text": "From the on-device model",
+    "paths": [
+      "surfaces.taskPage.blocks.taskPage.conversation.turnFromOnDevice"
+    ]
+  },
+  "From your Claude": {
+    "text": "From your Claude",
+    "paths": [
+      "surfaces.taskPage.blocks.taskPage.conversation.turnFromClaude"
     ]
   },
   "Frozen": {

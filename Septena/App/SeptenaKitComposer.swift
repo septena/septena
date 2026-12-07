@@ -757,7 +757,7 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   func refreshConversation(notify: Bool = true) {
     guard let taskID = configuredTaskID,
           let task = LocalCache.task(id: taskID, in: LocalStore.shared.container.mainContext) else { return }
-    let started = task.conversation.hasStarted
+    let started = task.conversation.hasStarted || conversationView.notice != nil
     let inBlocks = RegistrySurfaces.taskPageBlocks(.inline, on: RegistryPlatform.current,
                                                    conversationStarted: started)
       .contains { $0.kind == .conversation }
@@ -881,10 +881,9 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
     attachmentsView.reload()
     syncAttachmentsHeight(notify: true)
 
-    // Same gate as SwiftUI's `showsDiscuss`: it starts a conversation only
-    // before one exists, and only when a local model can answer. The icon
-    // stays in place (rule 3) and dims when it can start nothing.
-    discussStartable = !task.conversation.hasStarted && OnDeviceAI.isAvailable
+    // It starts a conversation only before one exists. With nobody to answer,
+    // a press shows the connect-first line. The icon stays in place (rule 3).
+    discussStartable = !task.conversation.hasStarted
     updateDiscussIcon()
   }
 
@@ -900,6 +899,13 @@ final class KitComposerCell: NSTableCellView, NSTextViewDelegate {
   /// True while `ConversationEngine.advance` is in flight — the pill says so
   /// rather than looking inert, since the first turn can take a moment.
   private var discussWorking = false
+
+  /// The line under Discuss when nobody can answer (nil clears it). The
+  /// conversation block carries it and the row resizes with it.
+  func setDiscussNotice(_ text: String?) {
+    conversationView.notice = text
+    refreshConversation()
+  }
 
   func setDiscussWorking(_ working: Bool) {
     discussWorking = working

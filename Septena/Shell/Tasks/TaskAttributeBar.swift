@@ -182,6 +182,8 @@ struct TaskAttributeBar: View {
   @State private var editRevision = 0
   @State private var discussStarted: Bool
   @State private var discussWorking = false
+  /// Discuss found nobody to answer: the connect-first line shows under it.
+  @State private var discussProblem: String?
   /// The Add Reference sheet, from the References block.
   @State private var addingReference = false
   /// The links of the draft's text that are not references yet.
@@ -354,6 +356,13 @@ struct TaskAttributeBar: View {
           .transition(.opacity.combined(with: .move(edge: .top)))
       }
 
+      if attr == .discuss, discussProblem != nil {
+        discussProblemLine
+          .frame(maxWidth: .infinity, alignment: .leading)
+          .padding(.horizontal, 12)
+          .padding(.bottom, 10)
+      }
+
       if attr == .discuss, showsConversation, let task = discussTask, discussStarted {
         Divider()
           .padding(.horizontal, 12)
@@ -470,6 +479,8 @@ struct TaskAttributeBar: View {
           moreMenu(edit: edit)
         }
       }
+
+      discussProblemLine
 
       inlineEditor
     }
@@ -648,7 +659,18 @@ struct TaskAttributeBar: View {
   }
 
   private var showsDiscuss: Bool {
-    discussTask != nil && !discussStarted && OnDeviceAI.isAvailable
+    discussTask != nil && !discussStarted
+      && (OnDeviceAI.isAvailable || (AIPolicy.modeAdmitsClaude && TaskSyncEngine.shared.signedIn))
+  }
+
+  /// The line under Discuss when no model can answer (`conversationConnectFirst`).
+  @ViewBuilder private var discussProblemLine: some View {
+    if let discussProblem {
+      Text(discussProblem)
+        .font(.caption)
+        .foregroundStyle(Theme.inkSecondary)
+        .transition(.opacity)
+    }
   }
 
   /// The block `kind` exists at this depth (before the quick editor hides
@@ -959,12 +981,33 @@ struct TaskAttributeBar: View {
   }
 
   private func startDiscuss() {
-    guard let task = discussTask, showsDiscuss, !discussWorking else { return }
+    guard let task = discussTask, !discussWorking else { return }
+    guard showsDiscuss else {
+      // No on-device model, and the mode keeps Claude out: say what to do.
+      if !discussStarted {
+        a11yAnimate(.snappy(duration: 0.22)) {
+          discussProblem = RegistrySurfaces.conversationConnectFirst
+          revealedKinds.remove(.conversation)
+        }
+      }
+      return
+    }
     focus = .pill(.discuss)
     discussWorking = true
+    discussProblem = nil
     Task {
-      _ = await ConversationEngine.advance(task: task)
+      let route = await ConversationEngine.discuss(task: task)
       discussWorking = false
+      // The first turn shows where Discuss was tapped: the conversation block
+      // opens in place. With nobody to answer, it closes again and a line says why.
+      a11yAnimate(.snappy(duration: 0.22)) {
+        if route == .noProvider {
+          discussProblem = RegistrySurfaces.conversationConnectFirst
+          revealedKinds.remove(.conversation)
+        } else {
+          revealedKinds.insert(.conversation)
+        }
+      }
       reloadDiscussState()
     }
   }

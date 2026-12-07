@@ -22,6 +22,18 @@ final class AgentRoster {
 
   var agents: [BackendAccess.Connection] { access?.connections ?? [] }
 
+  /// Claude counts as connected when the account has at least one agent
+  /// (the backend cannot tell which one is Claude). The same rule as Android's
+  /// Discuss. False until the server answered.
+  var claudeConnected: Bool { !agents.isEmpty }
+
+  /// Reads the account fresh, then answers `claudeConnected`. A failed read
+  /// keeps the last answer. Signed out: false.
+  func refreshedClaudeConnected() async -> Bool {
+    await refresh()
+    return claudeConnected
+  }
+
   /// "3 agents" for the Settings row; nil until the server answered.
   var statusLine: String? {
     guard let access else { return nil }
