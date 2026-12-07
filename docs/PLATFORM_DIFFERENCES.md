@@ -20,7 +20,7 @@ surfaces: **iPhone** (`ios`), **iPad** (`ipad`), **Mac** (`mac`), **Web**
 ### Apple Watch (`watchos` / `watch`)
 
 Watch's surface job is: *"Look at Today and check off a task from the wrist.
-Nothing else."* (`docs/WATCH.md`). `SeptaskWatch` is a thin REST client backed
+Nothing else."* (`docs/WATCH.md`). `SeptenaWatch` is a thin REST client backed
 by `backend/src/api/tasksRest.ts` and `WatchConnectivity` from the paired
 iPhone; it compiles no local task database.
 
@@ -75,7 +75,7 @@ iPhone; it compiles no local task database.
 
 | Capability | Ships / Planned | `no` (`not_applicable`) | Why |
 |---|---|---|---|
-| `widgets.tasks`, `widgets.do` | `ios`, `ipad`, `mac`, `android` (ships/planned), `windows`, `linux` (planned) | `web`, `watch` | Browsers have no OS widget host. Watch renders Today via its complication (`SeptaskWatchComplication`), not list/Do home-screen widgets. |
+| `widgets.tasks`, `widgets.do` | `ios`, `ipad`, `mac`, `android` (ships/planned), `windows`, `linux` (planned) | `web`, `watch` | Browsers have no OS widget host. Watch renders Today via its complication (`SeptenaWatchComplication`), not list/Do home-screen widgets. |
 | `widgets.controls`, `widgets.quickAdd` | `ios`, `ipad`, `mac`, `android`, `windows`, `linux`, `watch` (planned) | `web` | Browsers lack OS control-center / home-screen widget surfaces. |
 | `system.spotlight` (System search) | `ios`, `ipad`, `mac` (ships), `android`, `windows`, `linux` (planned) | `web`, `watch` | Web apps cannot index into a local OS launcher database (`SeptenaCore/SeptenaSpotlight.swift`); Watch relies on the paired iPhone's index. |
 | `sharing.app-links` (Invite links open the app) | `ios`, `ipad`, `mac`, `android` (ships), `windows`, `linux` (planned) | `web`, `watch` | On the web the invite link already opens the join page in the browser, so there is no app to hand it to. The watch has no Join. |

@@ -181,7 +181,7 @@ failures:
    No drag capability may depend on a provider store.
 
 **Verification gate:** after any change here, build **and launch** all four
-schemes — `Septena`, `SeptenaMac`, `Septask`, `SeptaskMac`. The compiler catches
+schemes — `Septena`, `SeptenaMac`, `SeptenaMacStore`, `SeptenaWatch`. The compiler catches
 type seams; only a launch catches a missing injection.
 
 ---
@@ -267,7 +267,7 @@ both. **The two paths must converge on this table.**
   the price is that auto-scroll and a11y (gaps 6, 7) must be added by hand.
 - **Don't branch on device/app.** Every conditional in the drag path should read
   `usesPushNavigation` (co-visibility) or a capability of the target — never
-  `#if SEPTASK` and never `UIDevice.idiom`.
+  a per-app compile condition and never `UIDevice.idiom`.
 
 ---
 

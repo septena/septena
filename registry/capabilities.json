@@ -878,9 +878,9 @@
       "title": "Invite links open the app (universal links, Android app links)",
       "owner": "backend/src/api/appLinks.ts, SeptenaCore/TasksWidgetWire.swift",
       "agent": "none",
-      "docs": {
-        "pending": "https://github.com/septena/site/issues/322"
-      },
+      "docs": [
+        "shared-projects"
+      ],
       "ios": "ships",
       "ipados": "ships",
       "macos": "ships",

@@ -741,7 +741,7 @@ the `Transaction.updates` listener from launch, Restore Purchases, finish
 only after the server answered), the Plus sheet (`Septena/App/SeptenaPlusSheet.swift`)
 with its registry `paywall` copy, the plan states in `PlanStatus` (trial,
 lapsed, source), and a local StoreKit file (`Config/Septena.storekit`) on
-the `Septask` and `SeptaskMac` schemes. Upsell moments built in the app
+the `Septena` and `SeptenaMac` schemes. Upsell moments built in the app
 (2026-11-22): `second_device` and `trial_end` as Today notices (at most one
 at a time, trial_end first), `history_edge` as a quiet last line under a
 task's history (`/v1/changes` sends `upsell: "history_edge"` only on the

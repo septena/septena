@@ -85,8 +85,8 @@ AppKit-friendly notes:
 | `SeptenaKitQuickFind.swift` | Search placeholder |
 | `SeptenaKitQuickEntry.swift` | Placeholder + shortcut legend |
 | `SeptenaKitPrompt.swift` | Default Cancel / Delete button titles if hardcoded |
-| `SeptaskKitMoveModal.swift` | Panel chrome |
-| `SeptenaKitWindow.swift` / `SeptenaKitSettings.swift` / `SeptaskKitNext.swift` | Likely little/none — still grep |
+| `SeptenaKitMoveModal.swift` | Panel chrome |
+| `SeptenaKitWindow.swift` / `SeptenaKitSettings.swift` / `SeptenaKitNext.swift` | Likely little/none — still grep |
 
 Rough size: ~90 unique user-facing candidates across the kit (many are
 one-liners that already exist in the catalog under the same English key).

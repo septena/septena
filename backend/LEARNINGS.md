@@ -4,9 +4,9 @@ Hard-won context on how Claude reads/writes a user's **private** Septena
 (CloudKit) data via the MCP gateway. Read this before changing the auth/token
 design — several "obvious" approaches are dead ends, proven empirically.
 
-## 2026-11-19: Septask settings on the backend (`setting` entity)
+## 2026-11-19: Septena settings on the backend (`setting` entity)
 
-Septask is now CloudKit-free, so the few account-wide settings it used to
+Septena is now CloudKit-free, so the few account-wide settings it used to
 read from the CloudKit `Settings` record sync through the task backend.
 
 - **Shape:** table `settings`, one row per key, `value` = JSON. Allowed keys
@@ -76,7 +76,7 @@ the devices are on the backend.
 The read-only test connector at `https://api.septena.app/mcp` (`src/shadow/`)
 reads the user's TaskStore. Its OAuth needs a user id, and web Sign in with
 Apple needs a Services ID (developer-portal work we chose not to do). So the
-authorize page shows a short code and the signed-in Septask Mac app approves
+authorize page shows a short code and the signed-in Septena Mac app approves
 it (`POST /v1/pair/approve`), like a TV device code.
 
 - **Pairing state lives in a Durable Object (`PairingStore`), one per code,

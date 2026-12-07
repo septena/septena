@@ -44,7 +44,7 @@ Real-use numbers come from MetricKit (`SeptenaLaunchMetrics` in
 payload a day. Each payload logs a line `MetricKit launch: …` (time to first
 draw, optimized time to first draw, resume time: count, p50, p90) to the
 `Launch` category, and the last summary stays on the device in
-`UserDefaults` key `septask.launchMetrics.lastSummary`. It is not sent
+`UserDefaults` key `septena.launchMetrics.lastSummary`. It is not sent
 anywhere.
 
 ## What runs when (iOS cold launch)

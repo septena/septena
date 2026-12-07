@@ -35,11 +35,11 @@ Per `docs/SYNC_SUBSCRIPTION_SPEC.md` §3.2 and `docs/adr/0010-free-server-tier-w
 | Phase | Scope | Depends on |
 |---|---|---|
 | **AT0 — Plan-table attachment sync gate & cross-device placeholder** | Wire client-side check against server limits (`attachmentsSyncEnabled` / `attachmentsQuotaBytes`), keep local-only attachments working signed-out and on Free, and render the calm `"N files on <device>"` placeholder when remote bytes are not synced. | `#44` (backend entitlement row) |
-| **AT1 — Mac task-row, composer, inspector & Quick Look parity** | Add trailing paperclip indicator on `SeptenaKitRowViews`, drag-and-drop / paste / file-picker attach + Quick Look + undoable delete in `SeptaskKitComposer` and `SeptenaKitInspector`. | None (can ship UI ahead of AT0 gate enforcement) |
+| **AT1 — Mac task-row, composer, inspector & Quick Look parity** | Add trailing paperclip indicator on `SeptenaKitRowViews`, drag-and-drop / paste / file-picker attach + Quick Look + undoable delete in `SeptenaKitComposer` and `SeptenaKitInspector`. | None (can ship UI ahead of AT0 gate enforcement) |
 
 ## 5. Verification
 
-- `scripts/build.sh SeptenaMac 'platform=macOS'` and `scripts/build.sh SeptaskMac 'platform=macOS'` both green.
+- `scripts/build.sh SeptenaMac 'platform=macOS'` green.
 - Manual test by mz on Mac: drag a PDF and a screenshot onto a task row, press Space for Quick Look, delete and `⌘Z` undo, verify file syncs on Paid and shows local-only placeholder on Free.
 
 ## 6. Open questions

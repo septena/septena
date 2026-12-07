@@ -17,7 +17,7 @@ Decisions taken in #68:
   `/Users/mz/Dev/septena-mcp-gateway` checkout is frozen; mz archives it after
   a week.
 
-Names in this doc: "task app" = the `Septask*` targets (ships as Septena).
+Names in this doc: "task app" = the `Septask*` targets (ships as Septena; the targets are now named `Septena*`, and the tables below keep the old names as history).
 "Life app" = the `Septena*` targets (ships as Septena Life). Code identifiers
 do not change in this split (ADR 0007: a rename needs its own spec).
 

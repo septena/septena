@@ -125,7 +125,7 @@ needs nothing extra. A native Windows client calls the same endpoint.
 ## 7. Verification
 
 - RFC 5545 validator test on generated `.ics` output (folding 75-octet lines, CRLF, escaping `,`/`;`/`\n`, timezone & all-day dates).
-- `node scripts/gen-registries.mjs --check`, `backend` tests, `SeptenaMac` + `SeptaskMac` builds green.
+- `node scripts/gen-registries.mjs --check`, `backend` tests, `SeptenaMac` builds green.
 
 ## 8. Open questions
 
