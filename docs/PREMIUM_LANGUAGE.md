@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-05
+verified: 2026-12-07
 owns:
   - Septena/Shell/UI/PlanLanguage.swift
   - android/app/src/main/kotlin/app/septena/android/ui/PlanLanguage.kt
@@ -25,14 +25,14 @@ others.
 | **Plan mark** | A rounded-square tile (corner 27% of the side, continuous). Plus: brand fill, ink glyph `plans.plus`. Pro: label-color fill, brand glyph `plans.pro` (infinity). Free has no mark. | `PlanMark` | `PlanMark` | `icons.json` |
 | **Wordmark** | "Septena" in the text color, the plan name in the brand color, same weight. | `PlanWordmark` | `PlanWordmark` | `plans.json` `cards[].title`, `shortName`, `proName` |
 | **Plan head** | Mark, wordmark, one line under it (the plan's card line, or its date: "Pro through …"). | `PlanHead` | `PlanHead` | `cards[].detail`, `status` |
-| **Benefit row** | A 30 pt Settings-style tile in the benefit's own color with a white glyph, a semibold title, one line of detail. Text wraps; it never truncates. | `PlanBenefitRow`, `BenefitTile` | `PlanBenefitRow` | `plans.json` `benefits` |
+| **Benefit row** | A 30 pt rounded tile in a soft brand tint (12% light, 16% dark) with a brand-colored glyph, a semibold title, one line of detail. Text wraps; it never truncates. | `PlanBenefitRow`, `BenefitTile` | `PlanBenefitRow` | `plans.json` `benefits` |
 | **Plan wash** | Procedural `topography` Header Wash (`seed: 7`) behind destination paid surfaces. | `PlanWash` | `PlanWashBackdrop` | `tokens.json` `fruitAccents` |
 
 Code: `Septena/Shell/UI/PlanLanguage.swift`,
 `android/app/src/main/kotlin/app/septena/android/ui/PlanLanguage.kt`,
 `android/app/src/main/kotlin/app/septena/android/ui/HeaderWash.kt`,
 `web/src/components/PlanLanguage.tsx` (with `web/src/lib/plans.ts`; colors as
-CSS variables `--brand`, `--plan-*`). The web reads the words from the
+CSS variables `--brand`, `--brand-ink`, `--brand-tint`). The web reads the words from the
 generated `PLAN_UI`.
 
 ## Color
@@ -40,10 +40,10 @@ generated `PLAN_UI`.
 - **Brand** is the Magic Plus color: Persimmon under Colorful (the default),
   the chosen fruit under any other accent (`magicPlusSwiftUIColor`,
   `LocalMagicPlusColors`). Never system blue for a plan.
-- **Benefit tiles** keep their semantic color under Colorful
-  (`tokens.json` `multicolorGlyphs`: devices blue, agents Persimmon, files
-  teal, history indigo) and take the accent under every other fruit, like
-  the Today sun.
+- **Benefit tiles** use a soft brand tint (`12%` alpha in light mode, `16%`
+  alpha in dark mode) with a brand-colored glyph (Persimmon under Colorful, the
+  chosen fruit under any other accent), keeping the solid `PlanMark` and
+  primary CTA buttons as the strong anchors.
 
 ## Wash
 

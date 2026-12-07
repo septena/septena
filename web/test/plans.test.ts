@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { DESIGN_TOKENS } from "../src/lib/generated/registries.ts";
-import { attachmentsAllowed, fileSyncInPlan, parseApiUpsell, planBrandHex, trialEnded } from "../src/lib/plans.ts";
+import { hexWithAlpha } from "../src/lib/headerWash.ts";
+import { attachmentsAllowed, fileSyncInPlan, parseApiUpsell, planBrandHex, planColors, trialEnded } from "../src/lib/plans.ts";
 import { zChangesResponse, type Entitlement } from "../src/lib/types.ts";
 
 const baseEntitlement = (overrides: Partial<Entitlement> = {}): Entitlement => ({
@@ -86,4 +87,35 @@ test("planBrandHex uses Persimmon under Colorful and chosen fruit otherwise", ()
   assert.equal(planBrandHex(colorful, true), persimmon.dark);
   assert.equal(planBrandHex(yuzu, false), yuzu.light);
   assert.equal(planBrandHex(yuzu, true), yuzu.dark);
+});
+
+test("planColors returns brand, ink, and soft brand tint without --plan-* vars", () => {
+  const colorful = DESIGN_TOKENS.fruitAccents.find((f) => f.id === "colorful")!;
+  const persimmon = DESIGN_TOKENS.fruitAccents.find((f) => f.id === "persimmon")!;
+  const yuzu = DESIGN_TOKENS.fruitAccents.find((f) => f.id === "yuzu")!;
+
+  const colorfulLight = planColors(colorful, false);
+  assert.deepEqual(colorfulLight, {
+    "--brand": persimmon.light,
+    "--brand-ink": persimmon.checkLight,
+    "--brand-tint": hexWithAlpha(persimmon.light, 0.12),
+  });
+  assert.equal(Object.keys(colorfulLight).some((k) => k.startsWith("--plan-")), false);
+
+  assert.deepEqual(planColors(colorful, true), {
+    "--brand": persimmon.dark,
+    "--brand-ink": persimmon.checkDark,
+    "--brand-tint": hexWithAlpha(persimmon.dark, 0.16),
+  });
+
+  assert.deepEqual(planColors(yuzu, false), {
+    "--brand": yuzu.light,
+    "--brand-ink": yuzu.checkLight,
+    "--brand-tint": hexWithAlpha(yuzu.light, 0.12),
+  });
+  assert.deepEqual(planColors(yuzu, true), {
+    "--brand": yuzu.dark,
+    "--brand-ink": yuzu.checkDark,
+    "--brand-tint": hexWithAlpha(yuzu.dark, 0.16),
+  });
 });
