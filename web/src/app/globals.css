@@ -188,6 +188,22 @@ code,
   pointer-events: none;
 }
 
+/* Arrival (lib/arrival.ts, Arrival.tsx): a notice that appears on a list
+   already on screen opens its space and fades in. The child is clipped only
+   while it plays, so focus rings and shadows stay whole at rest. */
+.septena-arrival {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.septena-arrival-inner {
+  min-height: 0;
+}
+
+.septena-arrival[data-arriving="true"] > .septena-arrival-inner {
+  overflow: hidden;
+}
+
 .septena-settle-row-inner {
   overflow: hidden;
   min-height: 0;

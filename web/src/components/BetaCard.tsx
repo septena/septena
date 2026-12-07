@@ -4,16 +4,18 @@
 // card at the top of Today, and the checklist on the Beta page in Settings.
 // The checklist is never a project in the person's list. The card's words
 // come from GET /v1/beta; the items' words come from registry/beta.json and
-// their state (used, ticked) from the server. A non-member or a failed read
-// shows nothing on Today; the Beta page shows why and offers Try again
-// (docs/FIRST_RUN_JOURNEY_SPEC.md §2, no dead ends). Every read stops after
-// BETA_TIMEOUT_MS. Writes are optimistic: a failed tick says so on the page
-// and the state is read again.
+// their state (used, ticked) from the server. A non-member, or a failed read
+// with no earlier answer, shows nothing on Today; the Beta page shows why and
+// offers Try again (docs/FIRST_RUN_JOURNEY_SPEC.md §2, no dead ends). Every
+// read stops after BETA_TIMEOUT_MS. Writes are optimistic: a failed tick says
+// so on the page and the state is read again. The last answer stays on this
+// device, so the card is in place when Today first draws and never drops in
+// after the read. A failed read keeps that answer.
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, FlaskConical, Loader2 } from "lucide-react";
 import type { SeptenaApiClient } from "@/lib/api/client";
-import type { BetaMember } from "@/lib/types";
+import { zBetaMember, type BetaMember } from "@/lib/types";
 import { BETA_CHECKLIST } from "@/lib/generated/registries";
 
 /** A read of GET /v1/beta that takes longer than this counts as failed. */
@@ -35,6 +37,38 @@ function withTimeout<T>(promise: Promise<T>): Promise<T> {
   });
 }
 
+/** Device copy of the last GET /v1/beta answer, with the account it belongs to. */
+const BETA_CACHE_KEY = "septena.web.beta.v1";
+
+interface BetaCache {
+  userId: string | null;
+  member: BetaMember | null;
+}
+
+function readBetaCache(): BetaCache | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const raw = window.localStorage.getItem(BETA_CACHE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { userId?: unknown; member?: unknown };
+    const member = parsed.member == null ? null : zBetaMember.safeParse(parsed.member);
+    if (member && !member.success) return null;
+    return { userId: typeof parsed.userId === "string" ? parsed.userId : null, member: member ? member.data : null };
+  } catch {
+    return null;
+  }
+}
+
+function writeBetaCache(value: BetaCache | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (value) window.localStorage.setItem(BETA_CACHE_KEY, JSON.stringify(value));
+    else window.localStorage.removeItem(BETA_CACHE_KEY);
+  } catch {
+    // Storage is blocked: the card waits for the read.
+  }
+}
+
 export type BetaLoadStatus = "loading" | "ready" | "failed";
 
 export interface BetaController {
@@ -50,11 +84,16 @@ export interface BetaController {
   dismissCard: () => void;
   /** Ticks or unticks one checklist item by hand. */
   setTick: (item: string, ticked: boolean) => void;
+  /** Forgets the state and its device copy (sign-out). */
+  clear: () => void;
 }
 
-/** Reads GET /v1/beta while `enabled` (signed in). */
+/** Reads GET /v1/beta while `enabled` (signed in). Starts from the device copy of the last answer. */
 export function useBeta(api: SeptenaApiClient, enabled: boolean): BetaController {
-  const [beta, setBeta] = useState<BetaMember | null>(null);
+  const [cachedAtStart] = useState(readBetaCache);
+  const [beta, setBeta] = useState<BetaMember | null>(cachedAtStart?.member ?? null);
+  /** The account the state on hand belongs to. Null: unknown. */
+  const ownerRef = useRef<string | null>(cachedAtStart?.userId ?? null);
   const [status, setStatus] = useState<BetaLoadStatus>("loading");
   const [tickFailed, setTickFailed] = useState(false);
 
@@ -62,12 +101,17 @@ export function useBeta(api: SeptenaApiClient, enabled: boolean): BetaController
   const load = useCallback(
     async (keep: boolean) => {
       if (!keep) setStatus("loading");
+      // A copy from another account never shows.
+      const cached = readBetaCache();
+      if (cached?.userId && api.currentUserId && cached.userId !== api.currentUserId) {
+        writeBetaCache(null);
+        setBeta(null);
+      }
       try {
         const state = await withTimeout(api.getBeta());
         setBeta(state.member ? state : null);
         setStatus("ready");
       } catch {
-        if (!keep) setBeta(null);
         setStatus(keep ? "ready" : "failed");
       }
     },
@@ -76,12 +120,25 @@ export function useBeta(api: SeptenaApiClient, enabled: boolean): BetaController
 
   useEffect(() => {
     if (!enabled) {
-      setBeta(null);
       setStatus("loading");
       return;
     }
     void load(false);
   }, [enabled, load]);
+
+  // Keep the device copy current: reads, the card's dismissal and ticks.
+  useEffect(() => {
+    if (!enabled) return;
+    ownerRef.current = api.currentUserId;
+    writeBetaCache({ userId: api.currentUserId, member: beta });
+  }, [api, beta, enabled]);
+
+  const clear = useCallback(() => {
+    ownerRef.current = null;
+    writeBetaCache(null);
+    setBeta(null);
+    setStatus("loading");
+  }, []);
 
   const reload = useCallback(() => {
     setTickFailed(false);
@@ -108,7 +165,10 @@ export function useBeta(api: SeptenaApiClient, enabled: boolean): BetaController
     [api, load],
   );
 
-  return { beta, status, tickFailed, reload, dismissCard, setTick };
+  // Signed out, still booting, or a copy from another account: no beta state shows.
+  const owner = ownerRef.current;
+  const shown = enabled && !(owner && api.currentUserId && owner !== api.currentUserId);
+  return { beta: shown ? beta : null, status, tickFailed, reload, dismissCard, setTick, clear };
 }
 
 interface BetaCardProps {
