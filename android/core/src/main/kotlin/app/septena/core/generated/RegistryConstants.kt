@@ -1890,10 +1890,10 @@ object RegistryWidgets {
     val LIST_PLACES: List<String> = listOf("project", "area")
     const val DEFAULT_LIST_DESTINATION: String = "today"
     val KINDS: List<RegistryWidgetKind> = listOf(
-        RegistryWidgetKind("tasks", "widgets.tasks", "SeptaskTasksWidget", "Tasks", "Check off tasks from any list.", listOf("list", "tag", "density", "showCompleted", "hideSubtitle")),
-        RegistryWidgetKind("todayProgress", "widgets.tasks", "SeptaskTodayProgressWidget", "Today Progress", "A ring that fills as you finish today's tasks.", listOf()),
-        RegistryWidgetKind("quickAdd", "widgets.quickAdd", "SeptaskQuickAddWidget", "Quick Add", "Add a task in one tap.", listOf()),
-        RegistryWidgetKind("do", "widgets.do", "SeptaskDoWidget", "Do", "The task you do now.", listOf()),
+        RegistryWidgetKind("tasks", "widgets.tasks", "SeptenaTasksWidget", "Tasks", "Check off tasks from any list.", listOf("list", "tag", "density", "showCompleted", "hideSubtitle")),
+        RegistryWidgetKind("todayProgress", "widgets.tasks", "SeptenaTodayProgressWidget", "Today Progress", "A ring that fills as you finish today's tasks.", listOf()),
+        RegistryWidgetKind("quickAdd", "widgets.quickAdd", "SeptenaQuickAddWidget", "Quick Add", "Add a task in one tap.", listOf()),
+        RegistryWidgetKind("do", "widgets.do", "SeptenaDoWidget", "Do", "The task you do now.", listOf()),
     )
     val OPTIONS: List<RegistryWidgetOption> = listOf(
         RegistryWidgetOption("list", "list", "List", null, "smart:today", listOf()),

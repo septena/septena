@@ -10,8 +10,8 @@ import Foundation
 // hermetically.
 
 public enum TasksWidgetKind {
-  public static let tasks = "SeptaskTasksWidget"
-  public static let todayProgress = "SeptaskTodayProgressWidget"
+  public static let tasks = "SeptenaTasksWidget"
+  public static let todayProgress = "SeptenaTodayProgressWidget"
   public static let pendingCompletionDarwinNotification = "com.septena.widget.pendingCompletion"
 }
 

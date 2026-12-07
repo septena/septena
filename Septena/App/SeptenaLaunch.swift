@@ -43,7 +43,7 @@ enum SeptenaLaunch {
       SeptenaPushNotifications.shared.start()
       TasksWidgetSnapshotPublisher.shared.drainPendingCompletions(using: services.taskMutator)
       TasksWidgetSnapshotPublisher.shared.start()
-      SeptaskAppShortcuts.updateAppShortcutParameters()
+      SeptenaAppShortcuts.updateAppShortcutParameters()
       SeptenaSpotlightIndexer.shared.start()
       #if os(iOS)
       // The next cold launch draws Today from this file (#82). macOS draws
