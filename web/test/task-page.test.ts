@@ -146,3 +146,9 @@ test("taskDetailControl reads the connect-first and check-failed lines", async (
   assert.match(taskDetailControl("conversationCheckFailed"), /Could not reach your account/);
   assert.equal(taskDetailControl("noSuchControl"), "");
 });
+
+test("claudeConnected counts connections, not the 30-day agent count", async () => {
+  const { claudeConnected } = await import("../src/lib/taskPage.ts");
+  assert.equal(claudeConnected({ connections: [] }), false);
+  assert.equal(claudeConnected({ connections: [{ id: "a" }] }), true);
+});

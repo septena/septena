@@ -31,4 +31,5 @@ test("surfaces: Swift emits the turn lines and the connect-first line (#552)", (
   assert.match(swift, /agentPromptTurnFromClaude/);
   assert.match(swift, /agentPromptTurnFromCloud/);
   assert.match(swift, /conversationConnectFirst/);
+  assert.match(swift, /conversationCheckFailed/);
 });

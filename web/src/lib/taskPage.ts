@@ -226,6 +226,15 @@ export function taskPageBlockText(kind: TaskPageBlockKind, field: string, lang =
   return typeof value === "string" ? registryText(value, lang) : "";
 }
 
+/**
+ * Claude counts as connected when the account has at least one agent connection (the
+ * backend cannot tell which one is Claude): the rule on every platform. `agents.count`
+ * is not used: it only counts agents used in the last 30 days.
+ */
+export function claudeConnected(access: { connections: readonly unknown[] }): boolean {
+  return access.connections.length > 0;
+}
+
 /** A line of the task detail controls (`taskDetail.controls`, for example `conversationConnectFirst`), localized. */
 export function taskDetailControl(key: string, lang = "en"): string {
   const controls = (SURFACES_CATALOG.taskDetail as { controls: Record<string, string> }).controls;

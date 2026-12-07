@@ -40,4 +40,13 @@ import Testing
       #"{"devices":[],"connections":[{"id":"abcdefgh","clientName":"Claude","scope":"tasks","createdAt":1,"lastUsed":2}]}"#.utf8))
     #expect(one.hasConnectedAgent)
   }
+
+  @Test func aFailedReadIsUnknownNotDisconnected() throws {
+    #expect(DiscussAccess(read: nil) == .unknown)
+    let none = try JSONDecoder().decode(BackendAccess.self, from: Data(#"{"devices":[],"connections":[]}"#.utf8))
+    #expect(DiscussAccess(read: none) == .notConnected)
+    let one = try JSONDecoder().decode(BackendAccess.self, from: Data(
+      #"{"devices":[],"connections":[{"id":"abcdefgh","clientName":"Claude","scope":"tasks","createdAt":1,"lastUsed":2}]}"#.utf8))
+    #expect(DiscussAccess(read: one) == .connected)
+  }
 }

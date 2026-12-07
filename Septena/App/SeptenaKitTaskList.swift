@@ -5468,10 +5468,10 @@ final class SeptenaKitTaskListController: NSViewController {
         cell.setDiscussWorking(true)
         cell.setDiscussNotice(nil)
         Task { @MainActor [weak self] in
-          let route = await ConversationEngine.discuss(task: task)
+          let outcome = await ConversationEngine.discuss(task: task)
           cell.setDiscussWorking(false)
           // The first turn shows in the open row, not only in the inspector.
-          cell.setDiscussNotice(route == .noProvider ? RegistrySurfaces.conversationConnectFirst : nil)
+          cell.setDiscussNotice(outcome.problemLine)
           self?.reload()
         }
       case .toggleComplete:

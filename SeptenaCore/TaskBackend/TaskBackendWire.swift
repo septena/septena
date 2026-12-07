@@ -459,6 +459,18 @@ struct BackendAccess: Decodable, Sendable, Equatable {
   var agentCount: Int { agents?.count ?? connections.count }
 }
 
+/// What Discuss knows about Claude after reading the account: connected, not
+/// connected, or unknown because the read failed (offline, server error).
+enum DiscussAccess: Equatable, Sendable {
+  case connected, notConnected, unknown
+
+  /// `read` is the account, or nil when the read failed.
+  init(read: BackendAccess?) {
+    guard let read else { self = .unknown; return }
+    self = read.hasConnectedAgent ? .connected : .notConnected
+  }
+}
+
 // MARK: - Project & area notes history (GET /v1/notes/history, #123)
 
 struct BackendNoteRevision: Decodable, Identifiable, Hashable, Sendable {

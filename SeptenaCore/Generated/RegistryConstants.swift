@@ -2691,6 +2691,8 @@ enum RegistrySurfaces {
   static let agentPromptTurnFromCloud: String = RegistryL10n.t("From Private Cloud Compute")
   /// Discuss with no way to answer: no on-device model and no connected Claude (`taskDetail.controls`).
   static let conversationConnectFirst: String = RegistryL10n.t("Connect Claude in Settings first, then tap Discuss.")
+  /// Discuss could not read the account to see whether Claude is connected (`taskDetail.controls`).
+  static let conversationCheckFailed: String = RegistryL10n.t("Could not reach your account. Check your connection and try again.")
   /// The weekly fade sweep's title (`surfaces.json` `fadeSweep`).
   static let fadeSweepTitle: String = RegistryL10n.t("Faded Tasks")
   /// The sweep's closing line after Let the rest go (#711, a permission line).

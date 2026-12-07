@@ -231,7 +231,7 @@ import {
 import { useEscapeToClose } from "@/lib/useEscapeToClose";
 import { reflectionShown, weeklyReflection, type WeeklyReflection } from "@/lib/reflection";
 import { LogbookRhythmCard } from "./LogbookRhythmCard";
-import { taskPageBlockText } from "@/lib/taskPage";
+import { claudeConnected, taskPageBlockText } from "@/lib/taskPage";
 import type { InlineReveal } from "./TaskRowItem";
 import { AnswerHold, answerTurnInput, tapAnswers, turnQuestions, type HeldAnswer } from "@/lib/agentQuestions";
 
@@ -4515,7 +4515,7 @@ export function SeptenaApp() {
         // AI mode lets it in and an agent is connected (the same rule as Android).
         if (prefs.aiMode === "onDeviceOnly") return "connectFirst";
         const access = await api.getAccessSummary();
-        if ((access.agents?.count ?? access.connections.length) === 0) return "connectFirst";
+        if (!claudeConnected(access)) return "connectFirst";
         await engine.assignTaskToAgent(task.id, "claude");
         return "handed";
       },

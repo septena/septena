@@ -9,6 +9,24 @@ import Foundation
 // the router already prefers it over Claude when `AIPolicy` admits it. On the
 // 26 toolchain the guarded line vanishes and nothing else changes.
 
+/// What a Discuss tap did.
+enum DiscussOutcome: Equatable {
+  case advanced(ReasoningRoute)
+  /// No model can answer: connect Claude first.
+  case connectFirst
+  /// The account could not be read, so Claude may be connected.
+  case checkFailed
+
+  /// The line under Discuss for an outcome that needs one.
+  var problemLine: String? {
+    switch self {
+    case .advanced: return nil
+    case .connectFirst: return RegistrySurfaces.conversationConnectFirst
+    case .checkFailed: return RegistrySurfaces.conversationCheckFailed
+    }
+  }
+}
+
 @MainActor
 enum ConversationEngine {
   private static var syncProviders: [AIProviderKind: any ReasoningProvider] {
@@ -62,9 +80,12 @@ enum ConversationEngine {
   /// advances one step. Every Discuss control calls this, so none can forget
   /// the flag.
   @discardableResult
-  static func discuss(task: SeptenaTask) async -> ReasoningRoute {
-    let connected = await AgentAccess.shared.refresh()
-    return await advance(task: task, claudeConnected: connected)
+  static func discuss(task: SeptenaTask) async -> DiscussOutcome {
+    let access = await AgentAccess.shared.refresh()
+    let route = await advance(task: task, claudeConnected: access == .connected)
+    guard route == .noProvider else { return .advanced(route) }
+    // Nobody answered: say so, or say the account could not be read.
+    return access == .unknown ? .checkFailed : .connectFirst
   }
 
   /// The next step after the person answered a question of the on-device

@@ -987,13 +987,13 @@ struct TaskAttributeBar: View {
     discussWorking = true
     discussProblem = nil
     Task {
-      let route = await ConversationEngine.discuss(task: task)
+      let outcome = await ConversationEngine.discuss(task: task)
       discussWorking = false
       // The first turn shows where Discuss was tapped: the conversation block
       // opens in place. With nobody to answer, it closes again and a line says why.
       a11yAnimate(.snappy(duration: 0.22)) {
-        if route == .noProvider {
-          discussProblem = RegistrySurfaces.conversationConnectFirst
+        if let line = outcome.problemLine {
+          discussProblem = line
           revealedKinds.remove(.conversation)
         } else {
           revealedKinds.insert(.conversation)

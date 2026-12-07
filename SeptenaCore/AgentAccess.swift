@@ -2,7 +2,7 @@ import Foundation
 
 /// The cached "Claude connected" signal for Discuss (`AIPolicy`). Claude counts
 /// as connected when the account has at least one agent (`GET /v1/access`), the
-/// same rule as Android; the backend cannot tell which agent is Claude.
+/// same rule as Android and web; the backend cannot tell which agent is Claude.
 /// Settings ▸ Agents feeds it after every change (`update`); launch, foreground
 /// and every Discuss tap call `refresh`.
 @MainActor
@@ -20,15 +20,16 @@ final class AgentAccess {
     claudeConnected = access?.hasConnectedAgent ?? false
   }
 
-  /// Reads the account fresh, then answers `claudeConnected`. A failed read
-  /// keeps the last answer. Signed out: false.
+  /// Reads the account fresh. A failed read is `.unknown` (never "not
+  /// connected") and keeps the cached value. Signed out: not connected.
   @discardableResult
-  func refresh() async -> Bool {
+  func refresh() async -> DiscussAccess {
     guard TaskSyncEngine.shared.signedIn else {
       claudeConnected = false
-      return false
+      return .notConnected
     }
-    if let access = try? await TaskBackendClient.shared.access() { update(access) }
-    return claudeConnected
+    let read = try? await TaskBackendClient.shared.access()
+    if let read { update(read) }
+    return DiscussAccess(read: read)
   }
 }
