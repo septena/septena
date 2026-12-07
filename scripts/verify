@@ -13,7 +13,8 @@
 # Areas:
 #   lint       lint-design.sh (nine lints, registry literals, gen-registries --check),
 #              the registry module tests (scripts/registries/*.test.mjs),
-#              English copy, changelog --check, docs freshness
+#              English copy, the retired app name guard (lint-retired-name.mjs),
+#              changelog --check, docs freshness
 #   changelog  changelog --check, and --require when SEPTENA_CHANGELOG_BASE is set (a PR)
 #   docs       docs freshness (scripts/check-docs.mjs)
 #   secrets    gitleaks
@@ -96,6 +97,7 @@ area_lint() {
   step "registry-tests" "node --test scripts/registries/*.test.mjs" "node --test scripts/registries/*.test.mjs"
   step "changelog-format" "node vendor/factory/changelog.mjs --check" "node vendor/factory/changelog.mjs --check"
   step "feature-map" "node vendor/factory/features.mjs --check" "node vendor/factory/features.mjs --check"
+  step "retired-name" "rename the old app name to Septena, or add the file with a reason to the allowlist named in lint-retired-name.mjs" "node scripts/lint-retired-name.mjs"
   area_docs
 }
 
