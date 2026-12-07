@@ -65,7 +65,7 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0058](0058-admin-growth-from-daily-snapshots-then-an-event-stream.md) | Admin growth comes from daily snapshots now, and from an event stream at scale (amends 0043) | accepted |
 | [0059](0059-pro-sells-like-plus.md) | Pro sells like Plus, one subscription group (amends 0045, 0052) | accepted |
 | [0060](0060-revenuecat-subscriptions-and-pinned-currencies.md) | Standardize on RevenueCat across stores and pin EUR, USD and GBP currencies (amends 0026) | accepted |
-| [0061](0061-seven-year-plus-pass.md) | Offer a 7-year one-time Plus pass at half the annual rate (amends 0023, 0060) | accepted |
+| [0061](0061-seven-year-plus-pass.md) | Offer a 7-year one-time Plus pass at half the annual rate (amends 0023, 0060) | superseded by 0088 |
 | [0062](0062-native-linux-app-shares-the-desktop-shell.md) | Build the native Linux app on the shared Compose desktop shell (extends 0013, 0025) | accepted |
 | [0063](0063-user-stats-are-content-free-daily-counts.md) | User stats are content-free daily counts, never streaks (extends 0006, 0025, 0043, 0058) | proposed |
 | [0064](0064-beta-by-invite-code-tied-to-email.md) | The beta is by invite code, and the thank-you follows the email (extends 0043, 0045, 0047) | accepted, decision 1 amended by 0076, amended by 0078 (every new account in the beta), decision 5 amended 2026-12-06 (the year starts at the App Store 1.0 release) |
@@ -89,8 +89,9 @@ a new ADR and set the old one to `superseded by NNNN`.
 | [0083](0083-system-list-and-swipe-on-task-rows.md) | Task lists use the system list on iPhone and iPad; task rows swipe to select or delete | accepted |
 | [0084](0084-restore-revives-a-deleted-task.md) | A restore revives a deleted task on the backend | accepted |
 | [0085](0085-webmcp-on-the-web-app.md) | Expose page-aware tools on the web app through WebMCP, generated from the connector schemas (extends 0050, 0082) | proposed |
-| [0086](0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) | Set Septena Plus launch pricing to €35 a year and €105 for the 7-Year Pass, keeping Pro at €140 a year (amends 0060, 0061, 0075) | accepted |
+| [0086](0086-plus-launch-pricing-35-annual-105-seven-year-pass.md) | Set Septena Plus launch pricing to €35 a year and €105 for the 7-Year Pass, keeping Pro at €140 a year (amends 0060, 0061, 0075) | accepted, one-time pass amended by 0088 |
 | [0087](0087-onboarding-shape-tour-on-every-device.md) | Onboarding: a shape tour on every device (amends 0076, 0078, 0079) | accepted, web first |
+| [0088](0088-plus-pay-once-99.md) | Replace the €105 7-Year Pass with €99 Pay once for Plus (supersedes 0061, amends 0060, 0086) | accepted |
 
 ## Template
 

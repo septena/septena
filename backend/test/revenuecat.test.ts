@@ -290,19 +290,17 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
     assert.equal((await h.getEntitlement()).plan, "plus");
   });
 
-  it("computes +7y UTC expiry for 7-Year Plus Pass, preserves on replay, stacks extensions, revokes on refund, and supports RC_BILLING", async () => {
+  it("grants non-expiring Plus (expiresAt: null) for one-time Plus purchase, preserves on replay, supports Pro fallback, revokes on refund, and supports RC_BILLING", async () => {
     const h = await makeHarness();
     const t0 = Date.now();
-    const expectedEnd = new Date(t0);
-    expectedEnd.setUTCFullYear(expectedEnd.getUTCFullYear() + 7);
 
-    // 1. Initial 7-Year Pass via RC_BILLING (Stripe product id mapped via entitlement_ids)
+    // 1. Initial one-time Plus via RC_BILLING (Stripe/Web Billing product id mapped via entitlement_ids)
     await h.postWebhook({
       id: "evt-pass-1",
       type: "NON_RENEWING_PURCHASE",
       period_type: "NON_RENEWING",
       app_user_id: USER_ID,
-      product_id: "rcb_plus_7year_eur",
+      product_id: "rcb_plus_once_eur",
       entitlement_ids: ["plus"],
       store: "RC_BILLING",
       environment: "PRODUCTION",
@@ -315,15 +313,15 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
     let ent = await h.getEntitlement();
     assert.equal(ent.plan, "plus");
     assert.equal(ent.entitlements[0].source, "stripe");
-    assert.equal(ent.entitlements[0].expiresAt, expectedEnd.getTime());
+    assert.equal(ent.entitlements[0].expiresAt, null);
 
-    // 2. Duplicate/replay preserves exact expiry
+    // 2. Duplicate/replay preserves non-expiring state
     await h.postWebhook({
       id: "evt-pass-1-replay",
       type: "NON_RENEWING_PURCHASE",
       period_type: "NON_RENEWING",
       app_user_id: USER_ID,
-      product_id: "rcb_plus_7year_eur",
+      product_id: "rcb_plus_once_eur",
       entitlement_ids: ["plus"],
       store: "RC_BILLING",
       environment: "PRODUCTION",
@@ -334,17 +332,15 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       original_transaction_id: "pi_pass_1",
     });
     ent = await h.getEntitlement();
-    assert.equal(ent.entitlements[0].expiresAt, expectedEnd.getTime());
+    assert.equal(ent.entitlements[0].expiresAt, null);
 
-    // 3. Second 7-Year Pass stacks +7y on top of existing pass expiry
-    const stackedEnd = new Date(expectedEnd.getTime());
-    stackedEnd.setUTCFullYear(stackedEnd.getUTCFullYear() + 7);
+    // 3. Canonical App Store one-time Plus product also grants non-expiring Plus (expiresAt: null)
     await h.postWebhook({
       id: "evt-pass-2",
       type: "NON_RENEWING_PURCHASE",
       period_type: "NON_RENEWING",
       app_user_id: USER_ID,
-      product_id: "com.septena.tasks.sync.plus.7year",
+      product_id: "com.septena.tasks.sync.plus.once",
       entitlement_ids: ["plus"],
       store: "APP_STORE",
       environment: "PRODUCTION",
@@ -355,9 +351,9 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       original_transaction_id: "otx-pass-2",
     });
     ent = await h.getEntitlement();
-    assert.equal(ent.entitlements.find((r) => r.id === "apple:otx-pass-2")?.expiresAt, stackedEnd.getTime());
+    assert.equal(ent.entitlements.find((r) => r.id === "apple:otx-pass-2")?.expiresAt, null);
 
-    // 4. Pro subscription on top wins while active, then cancelling/expiring Pro falls back to 7-Year Pass
+    // 4. Pro subscription on top wins while active, then cancelling/expiring Pro falls back to one-time Plus
     await h.postWebhook({
       id: "evt-pro-on-top",
       type: "INITIAL_PURCHASE",
@@ -395,7 +391,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       type: "CANCELLATION",
       cancel_reason: "CUSTOMER_SUPPORT",
       app_user_id: USER_ID,
-      product_id: "rcb_plus_7year_eur",
+      product_id: "rcb_plus_once_eur",
       entitlement_ids: ["plus"],
       store: "RC_BILLING",
       environment: "PRODUCTION",
@@ -408,7 +404,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       type: "CANCELLATION",
       cancel_reason: "CUSTOMER_SUPPORT",
       app_user_id: USER_ID,
-      product_id: "com.septena.tasks.sync.plus.7year",
+      product_id: "com.septena.tasks.sync.plus.once",
       entitlement_ids: ["plus"],
       store: "APP_STORE",
       environment: "PRODUCTION",
@@ -520,7 +516,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
                 },
               },
               non_subscriptions: {
-                rcb_plus_7year_usd: [
+                rcb_plus_once_usd: [
                   {
                     id: "rc-non-sub-1",
                     store: "rc_billing",
@@ -532,7 +528,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
               },
               entitlements: {
                 pro: { product_identifier: "com.septena.tasks.sync.pro.annual" },
-                plus: { product_identifier: "rcb_plus_7year_usd" },
+                plus: { product_identifier: "rcb_plus_once_usd" },
               },
             },
           }),
@@ -947,29 +943,25 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
     assert.equal(macEnt.entitlements[0].environment, "Sandbox");
   });
 
-  it("reconciles 7-Year Plus Pass without store_transaction_id cleanly across Restore, provisional adoption, stacking, Pro fallback, and refund", async () => {
+  it("reconciles one-time Plus purchase without store_transaction_id cleanly across Restore, provisional adoption, Pro fallback, and refund", async () => {
     const h = await makeHarness();
     const t0 = Date.now();
-    const expectedEnd1 = new Date(t0);
-    expectedEnd1.setUTCFullYear(expectedEnd1.getUTCFullYear() + 7);
-    const expectedEnd2 = new Date(expectedEnd1.getTime());
-    expectedEnd2.setUTCFullYear(expectedEnd2.getUTCFullYear() + 7);
 
-    // Part A: Canonical Apple 7-Year Pass followed by REST v1 Restore WITHOUT store_transaction_id
+    // Part A: Canonical Apple one-time Plus purchase followed by REST v1 Restore WITHOUT store_transaction_id
     await h.postWebhook({
-      id: "evt-pass7-1",
+      id: "evt-pass-once-1",
       type: "NON_RENEWING_PURCHASE",
       period_type: "NON_RENEWING",
       app_user_id: USER_ID,
-      product_id: "com.septena.tasks.sync.plus.7year",
+      product_id: "com.septena.tasks.sync.plus.once",
       entitlement_ids: ["plus"],
       store: "APP_STORE",
       environment: "SANDBOX",
       purchased_at_ms: t0,
       expiration_at_ms: null,
       event_timestamp_ms: t0,
-      transaction_id: "tx-pass7-1",
-      original_transaction_id: "otx-pass7-1",
+      transaction_id: "tx-pass-once-1",
+      original_transaction_id: "otx-pass-once-1",
     });
 
     await syncRevenueCatSubscriber(
@@ -981,7 +973,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
             subscriber: {
               subscriptions: {},
               non_subscriptions: {
-                "com.septena.tasks.sync.plus.7year": [
+                "com.septena.tasks.sync.plus.once": [
                   {
                     id: "cadba0c81b",
                     store: "app_store",
@@ -991,7 +983,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
                 ],
               },
               entitlements: {
-                plus: { product_identifier: "com.septena.tasks.sync.plus.7year" },
+                plus: { product_identifier: "com.septena.tasks.sync.plus.once" },
               },
             },
           }),
@@ -1002,8 +994,8 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
     let ent = await h.getEntitlement();
     assert.equal(ent.plan, "plus");
     assert.equal(ent.entitlements.length, 1, "Restore without store_transaction_id must not create a duplicate row");
-    assert.equal(ent.entitlements[0].id, "apple:otx-pass7-1");
-    assert.equal(ent.entitlements[0].expiresAt, expectedEnd1.getTime());
+    assert.equal(ent.entitlements[0].id, "apple:otx-pass-once-1");
+    assert.equal(ent.entitlements[0].expiresAt, null);
 
     // Part B: Reverse order — REST v1 Restore without store_transaction_id arrives BEFORE webhook
     const raceUser = `u_${"h".repeat(43)}`;
@@ -1016,7 +1008,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
             subscriber: {
               subscriptions: {},
               non_subscriptions: {
-                "com.septena.tasks.sync.plus.7year": [
+                "com.septena.tasks.sync.plus.once": [
                   {
                     id: "rc-non-first",
                     store: "app_store",
@@ -1026,7 +1018,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
                 ],
               },
               entitlements: {
-                plus: { product_identifier: "com.septena.tasks.sync.plus.7year" },
+                plus: { product_identifier: "com.septena.tasks.sync.plus.once" },
               },
             },
           }),
@@ -1037,44 +1029,29 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
     let raceEnt = await h.getEntitlement(raceUser);
     assert.equal(raceEnt.plan, "plus");
     assert.equal(raceEnt.entitlements[0].id, "rcnon:apple:rc-non-first");
-    assert.equal(raceEnt.entitlements[0].expiresAt, expectedEnd1.getTime());
+    assert.equal(raceEnt.entitlements[0].expiresAt, null);
 
     await h.postWebhook({
-      id: "evt-pass7-late",
+      id: "evt-pass-once-late",
       type: "NON_RENEWING_PURCHASE",
       period_type: "NON_RENEWING",
       app_user_id: raceUser,
-      product_id: "com.septena.tasks.sync.plus.7year",
+      product_id: "com.septena.tasks.sync.plus.once",
       entitlement_ids: ["plus"],
       store: "APP_STORE",
       environment: "SANDBOX",
       purchased_at_ms: t0 + 2000,
       expiration_at_ms: null,
       event_timestamp_ms: t0 + 2000,
-      transaction_id: "otx-pass7-late",
-      original_transaction_id: "otx-pass7-late",
+      transaction_id: "otx-pass-once-late",
+      original_transaction_id: "otx-pass-once-late",
     });
     raceEnt = await h.getEntitlement(raceUser);
     assert.equal(raceEnt.entitlements.length, 1, "Canonical webhook replaces provisional rcnon row");
-    assert.equal(raceEnt.entitlements[0].id, "apple:otx-pass7-late");
-    assert.equal(raceEnt.entitlements[0].expiresAt, expectedEnd1.getTime(), "Adopts +7y without stacking to +14y");
+    assert.equal(raceEnt.entitlements[0].id, "apple:otx-pass-once-late");
+    assert.equal(raceEnt.entitlements[0].expiresAt, null);
 
-    // Part C: Early 2nd 7-Year Pass stacks to +14y, and Restore with 2 omitted store_transaction_ids preserves exact 2 rows
-    await h.postWebhook({
-      id: "evt-pass7-2",
-      type: "NON_RENEWING_PURCHASE",
-      period_type: "NON_RENEWING",
-      app_user_id: USER_ID,
-      product_id: "com.septena.tasks.sync.plus.7year",
-      entitlement_ids: ["plus"],
-      store: "APP_STORE",
-      environment: "SANDBOX",
-      purchased_at_ms: t0 + 5000,
-      expiration_at_ms: null,
-      event_timestamp_ms: t0 + 5000,
-      transaction_id: "tx-pass7-2",
-      original_transaction_id: "otx-pass7-2",
-    });
+    // Part C: Repeated REST v1 Restore stays idempotent
     await syncRevenueCatSubscriber(
       h.env,
       USER_ID,
@@ -1084,9 +1061,8 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
             subscriber: {
               subscriptions: {},
               non_subscriptions: {
-                "com.septena.tasks.sync.plus.7year": [
+                "com.septena.tasks.sync.plus.once": [
                   { id: "cadba0c81b", store: "app_store", is_sandbox: true, purchase_date: new Date(t0).toISOString() },
-                  { id: "cadba0c81c", store: "app_store", is_sandbox: true, purchase_date: new Date(t0 + 5000).toISOString() },
                 ],
               },
             },
@@ -1096,13 +1072,12 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       t0 + 6000,
     );
     ent = await h.getEntitlement();
-    assert.equal(ent.entitlements.length, 2);
-    assert.equal(ent.entitlements.find((r) => r.id === "apple:otx-pass7-1")?.expiresAt, expectedEnd1.getTime());
-    assert.equal(ent.entitlements.find((r) => r.id === "apple:otx-pass7-2")?.expiresAt, expectedEnd2.getTime());
+    assert.equal(ent.entitlements.length, 1);
+    assert.equal(ent.entitlements[0].expiresAt, null);
 
-    // Part D: Pro Monthly on top wins, expiring Pro falls back to active 7-Year Pass, then refund revokes passes
+    // Part D: Pro Monthly on top wins, expiring Pro falls back to active one-time Plus, then refund revokes
     await h.postWebhook({
-      id: "evt-pass7-pro",
+      id: "evt-pass-once-pro",
       type: "INITIAL_PURCHASE",
       app_user_id: USER_ID,
       product_id: "com.septena.tasks.sync.pro.monthly",
@@ -1112,13 +1087,13 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       purchased_at_ms: t0 + 7000,
       expiration_at_ms: t0 + 30 * 86_400_000,
       event_timestamp_ms: t0 + 7000,
-      transaction_id: "tx-pass7-pro",
-      original_transaction_id: "otx-pass7-pro",
+      transaction_id: "tx-pass-once-pro",
+      original_transaction_id: "otx-pass-once-pro",
     });
     assert.equal((await h.getEntitlement()).plan, "pro");
 
     await h.postWebhook({
-      id: "evt-pass7-pro-exp",
+      id: "evt-pass-once-pro-exp",
       type: "EXPIRATION",
       app_user_id: USER_ID,
       product_id: "com.septena.tasks.sync.pro.monthly",
@@ -1127,8 +1102,8 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
       environment: "SANDBOX",
       expiration_at_ms: t0 + 8000,
       event_timestamp_ms: t0 + 8000,
-      transaction_id: "tx-pass7-pro",
-      original_transaction_id: "otx-pass7-pro",
+      transaction_id: "tx-pass-once-pro",
+      original_transaction_id: "otx-pass-once-pro",
     });
     assert.equal((await h.getEntitlement()).plan, "plus");
 
@@ -1142,7 +1117,7 @@ describe("RevenueCat webhook and subscriber sync (#726)", () => {
             subscriber: {
               subscriptions: {},
               non_subscriptions: {
-                "com.septena.tasks.sync.plus.7year": [
+                "com.septena.tasks.sync.plus.once": [
                   {
                     id: "rc-non-first",
                     store: "app_store",

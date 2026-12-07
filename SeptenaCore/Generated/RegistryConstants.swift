@@ -3329,12 +3329,12 @@ struct RegistryPlanPrice: Sendable, Hashable, Identifiable {
   let detail: String
 }
 
-/// One-time non-renewing pass for Plus (ADR 0061).
+/// One-time pass for Plus (ADR 0088).
 struct RegistryPlanPass: Sendable, Hashable, Identifiable {
   let id: String
   let plan: String
   let productId: String
-  let years: Int
+  let years: Int?
   let amountMinor: Int
   let currency: String
   let title: String
@@ -3410,8 +3410,8 @@ enum RegistryPlans {
     RegistryPlanPrice(id: "pro_annual", productId: "com.septena.tasks.sync.pro.annual", amountMinor: 13999, currency: "EUR", interval: "year", highlighted: true, label: RegistryL10n.t("€140 a year"), detail: RegistryL10n.t("Two months free. You save €28 against paying monthly.")),
     RegistryPlanPrice(id: "pro_monthly", productId: "com.septena.tasks.sync.pro.monthly", amountMinor: 1400, currency: "EUR", interval: "month", highlighted: false, label: RegistryL10n.t("€14 a month"), detail: RegistryL10n.t("Cancel at any time.")),
   ] }
-  /// The 7-Year Plus Pass (ADR 0061): one-time Non-Renewing Subscription, Plus only.
-  static var pass: RegistryPlanPass { RegistryPlanPass(id: "plus_7year", plan: "plus", productId: "com.septena.tasks.sync.plus.7year", years: 7, amountMinor: 10499, currency: "EUR", title: RegistryL10n.t("Pay once for seven years of Plus"), detail: RegistryL10n.t("If you prefer not to keep a subscription, one payment covers seven years of Septena Plus across your devices, for the price of three annual years. When the seven years end, your tasks stay on your devices, and you can extend, move to a free account, or export everything. Support for running the open-source sync server on your own Cloudflare account is on the roadmap."), label: RegistryL10n.t("€105 once"), rateDetail: RegistryL10n.t("€15 a year for 7 years. Pay for 3 years, get 7."), action: RegistryL10n.t("Get 7-Year Pass")) }
+  /// One-time Plus purchase (ADR 0088): Non-Consumable, Plus only.
+  static var pass: RegistryPlanPass { RegistryPlanPass(id: "plus_once", plan: "plus", productId: "com.septena.tasks.sync.plus.once", years: nil, amountMinor: 9900, currency: "EUR", title: RegistryL10n.t("Pay once for Plus"), detail: RegistryL10n.t("Prefer not to keep a subscription? One payment covers Septena Plus on every device, with no recurring bill. Includes hosted sync for as long as we run Septena, plus free JSON export and open-source self-hosting so your tasks are never locked in."), label: RegistryL10n.t("€99 once"), rateDetail: RegistryL10n.t("Pay once, no subscription."), action: RegistryL10n.t("Get Plus Once")) }
   static var plusBenefits: [RegistryPlanBenefit] { [
     RegistryPlanBenefit(id: "devices", icon: "plans.devices", title: RegistryL10n.t("Every device, always current"), detail: RegistryL10n.t("Your list on all your devices, updated as you type.")),
     RegistryPlanBenefit(id: "memory", icon: "plans.history", title: RegistryL10n.t("A year of memory"), detail: RegistryL10n.t("You and your agents see a year of finished tasks, changes and conversations.")),
@@ -3524,7 +3524,7 @@ enum RegistryPlans {
     static var choosePlan: String { RegistryL10n.t("Choose a plan") }
     static func youGet(plan: String) -> String { RegistryL10n.format("With %@", english: "With %@", args: [plan]) }
     static var upgradeNote: String { RegistryL10n.t("Pro starts right away. The App Store refunds the unused part of your Plus.") }
-    static var upgradeFromPassNote: String { RegistryL10n.t("Pro starts right away. Upgrading to Pro does not refund a 7-Year Pass. If you cancel Pro later, you return to the time remaining on your pass.") }
+    static var upgradeFromPassNote: String { RegistryL10n.t("Pro starts right away. Upgrading to Pro does not refund a one-time Plus purchase. If you cancel Pro later, you return to Plus.") }
     static var upgradeElsewhere: String { RegistryL10n.t("To move to Pro, change your plan in the store where you bought Plus.") }
     static var yourPlanIncludes: String { RegistryL10n.t("Your plan includes") }
     static var compareAll: String { RegistryL10n.t("Compare every plan") }

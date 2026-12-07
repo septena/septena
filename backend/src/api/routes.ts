@@ -1236,9 +1236,9 @@ api.post("/entitlement/device", async (c) => {
   return c.json({ syncing: true });
 });
 
-/// For a fixed-duration non-renewing pass (ADR 0061), preserve an existing
-/// transaction's computed expiry on restore/replay (including any provisional
-/// REST-sync `rcnon:` row), or stack a new pass on top of any active Plus expiry.
+/// For a one-time pass (ADR 0088), preserve an existing transaction's computed
+/// expiry on restore/replay (including any provisional REST-sync `rcnon:` row),
+/// or stack a fixed-year pass on top of any active Plus expiry.
 function passOptionsAndProvisional(
   existing: EntitlementRow[],
   rowId: string,
@@ -1250,8 +1250,11 @@ function passOptionsAndProvisional(
 ): { passOpts: { existingExpiresAt?: number | null; stackFrom?: number }; provisionalId?: string } {
   if (!hasExpiry && isPass && !existing.some((r) => r.id === rowId)) {
     const provisional = findProvisionalPassRow(existing, source, productId);
-    if (provisional && provisional.expiresAt !== null) {
-      return { passOpts: { existingExpiresAt: provisional.expiresAt }, provisionalId: provisional.id };
+    if (provisional) {
+      return {
+        passOpts: provisional.expiresAt !== null ? { existingExpiresAt: provisional.expiresAt } : {},
+        provisionalId: provisional.id,
+      };
     }
   }
   return { passOpts: passOptionsFromRows(existing, rowId, hasExpiry, isPass, now) };

@@ -89,6 +89,10 @@
         }
       }
     },
+    "€99 once" : {
+      "comment" : "Generated from registry plans.pass.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "€15 a year for 7 years. Pay for 3 years, get 7." : {
       "comment" : "Generated from registry plans.pass.rateDetail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
@@ -22035,6 +22039,10 @@
         }
       }
     },
+    "Get Plus Once" : {
+      "comment" : "Generated from registry plans.pass.action. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Get Septena on every device" : {
       "comment" : "Generated from registry signIn.stage.getApps. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -35753,8 +35761,16 @@
       "comment" : "Generated from registry settings.copy.reminders_sync.paused.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
+    "Pay once for Plus" : {
+      "comment" : "Generated from registry plans.pass.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Pay once for seven years of Plus" : {
       "comment" : "Generated from registry plans.pass.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Pay once, no subscription." : {
+      "comment" : "Generated from registry plans.pass.rateDetail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },
     "People you share with" : {
@@ -36497,6 +36513,10 @@
 
       }
     },
+    "Prefer not to keep a subscription? One payment covers Septena Plus on every device, with no recurring bill. Includes hosted sync for as long as we run Septena, plus free JSON export and open-source self-hosting so your tasks are never locked in." : {
+      "comment" : "Generated from registry plans.pass.detail. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
     "Prefer your connected Claude for reasoning (your account, your data). %@ still never runs AI on your tasks." : {
       "comment" : "Generated from registry settings.copy.aiMode.useMyClaude.label. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",
@@ -37040,6 +37060,10 @@
       "extractionState" : "manual"
     },
     "Pro starts right away. Upgrading to Pro does not refund a 7-Year Pass. If you cancel Pro later, you return to the time remaining on your pass." : {
+      "comment" : "Generated from registry plans.paywall.upgradeFromPassNote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
+      "extractionState" : "manual"
+    },
+    "Pro starts right away. Upgrading to Pro does not refund a one-time Plus purchase. If you cancel Pro later, you return to Plus." : {
       "comment" : "Generated from registry plans.paywall.upgradeFromPassNote. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual"
     },

@@ -472,7 +472,7 @@ private fun canBuyHere(plans: PlanSettingsModel): Boolean {
     return checkoutOpen && signedIn && (PlayBilling.available(context) || !PlayBilling.installedFromPlay(context))
 }
 
-/** One button per price of [tier], and the 7-Year Pass under Plus (ADR 0061). */
+/** One button per price of [tier], and the one-time pass under Plus (ADR 0088). */
 @Composable
 private fun PlanBuyButtons(plans: PlanSettingsModel, document: JsonValue.ObjectValue, tier: PlanTier, languageTag: String) {
     if (!canBuyHere(plans)) return
@@ -515,7 +515,7 @@ private fun PlanBuyButtons(plans: PlanSettingsModel, document: JsonValue.ObjectV
     }
 }
 
-/** What one plan costs (`prices` for Plus, `proPrices` for Pro): the highlighted price strong, the other after it, and the 7-Year Pass for Plus (ADR 0061). */
+/** What one plan costs (`prices` for Plus, `proPrices` for Pro): the highlighted price strong, the other after it, and the one-time pass for Plus (ADR 0088). */
 @Composable
 private fun PlanPrices(document: JsonValue.ObjectValue, key: String, languageTag: String, showPass: Boolean = false, last: Boolean) {
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
