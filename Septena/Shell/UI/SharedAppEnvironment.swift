@@ -2,7 +2,7 @@ import SwiftUI
 
 // The one place that lists the environment values every SHARED view depends on.
 //
-// Why this exists: `Septena` and `Septask` are separate composition roots over
+// Why this exists: the iOS and Mac apps are separate composition roots over
 // the same `Shell/` sources. A shared view that starts reading a new
 // `@Environment(X.self)` compiles fine in both apps and then CRASHES AT LAUNCH
 // in whichever root forgot to inject it — there is no compile-time link between
@@ -15,8 +15,8 @@ import SwiftUI
 // until they supply it. That's the whole point — do not give these parameters
 // default values, and do not let a root inject a shared dependency on its own.
 //
-// App-SPECIFIC values stay with their root (Septena's training draft, support
-// store, and app lock; Septena's iPad chrome). Only things a `Shell/` view can
+// App-SPECIFIC values stay with their root (the training draft, support
+// store, and app lock; the iPad chrome). Only things a `Shell/` view can
 // reach belong here.
 
 extension View {

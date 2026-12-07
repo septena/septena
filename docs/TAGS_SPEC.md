@@ -45,7 +45,7 @@ Add lightweight **tags** to tasks for cross-cutting context (`@errands`, `@waiti
   - Zero chrome when a task has no tags.
   - When tagged: render compact, quiet hairline tag capsules (max 2–3 inline on narrow mobile rows with `+N` overflow) using muted secondary styling so titles remain primary.
 - **Assigning tags:**
-  - **Mac (`SeptaskKitComposer`, `SeptenaKitInspector`, `SeptenaKitTaskList`):** `⇧⌘T` (or Tag pill in composer) opens a lightweight inline type-to-filter token popover: type a tag name and press Return to toggle an existing tag or create a new one on the fly. Works on multi-selection too.
+  - **Mac (`SeptenaKitComposer`, `SeptenaKitInspector`, `SeptenaKitTaskList`):** `⇧⌘T` (or Tag pill in composer) opens a lightweight inline type-to-filter token popover: type a tag name and press Return to toggle an existing tag or create a new one on the fly. Works on multi-selection too.
   - **iPhone & iPad (`TaskComposer`, edit sheet, context menu):** Compact `Tags` row with tap-to-toggle chips + inline `"New tag…"` field.
 - **Managing tags:**
   - Lightweight **"Manage Tags"** sheet in Settings ▸ Tasks (and reachable from the tag popover) for rename, merge (merging Tag A into Tag B rewrites tasks referencing A → B and deletes A), color, and delete.

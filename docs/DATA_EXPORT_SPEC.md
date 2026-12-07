@@ -70,7 +70,7 @@ Turn Septena's existing local JSON export (`Septena/App/SeptenaDataTransfer.swif
 
 - Round-trip test: export → import in empty in-memory SwiftData container preserves 100% of fields.
 - RFC 4180 CSV test (commas, quotes, newlines, emoji, non-ASCII).
-- `scripts/build.sh SeptenaMac 'platform=macOS'` and `scripts/build.sh SeptaskMac 'platform=macOS'` both green.
+- `scripts/build.sh SeptenaMac 'platform=macOS'` green.
 
 ## 8. Open questions
 

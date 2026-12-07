@@ -22,7 +22,7 @@ Web project links (P5) follow the native-sharing work per
 **Names:** this doc was written when the task app had the working name
 Septask and "Septena" meant the life OS. It now uses the current names (ADR
 0007): Septena is the task app, Septena Life is the life OS (moved out in ADR
-0017). The Naming section below keeps the old names as history.
+0017). The Naming section and the dated findings keep the old names (`Septask`, `SEPTASK`) as history.
 
 **macOS is moving to AppKit** for the task surfaces — see "AppKit shell on
 macOS" below before touching `SeptenaMac`.
@@ -44,7 +44,7 @@ stay as history.
   CloudKit task types (it reads that key, unchanged).
 - **Signed out:** Septena works on the local store and queues every edit in
   the sync outbox. It asks for Sign in with Apple on the welcome, at the top
-  of Today (SwiftUI `SeptaskSignInNotice` on `TaskListNotice`, AppKit `KitNoticeCell`) and
+  of Today (SwiftUI: the `.signIn` notice in `TaskNotices`, drawn by `TaskListNotice`; AppKit: `KitNoticeCell`) and
   in Settings ▸ Account. One flow: `Septena/App/SeptenaSignIn.swift`.
 - **Settings:** the account-wide ones (name, usage-data level, hidden
   calendars, rolled-in dismissal, home time zone) sync as the backend's
@@ -270,8 +270,8 @@ Septena Studio uses Pitaya.
   timer — extract private helpers together), and `SkillCopy`
   (`Shell/UI/SkillCopy.swift`).
 - **Septena-local shell** (`Septena/App/`): `SeptenaSettingsView` (composition
-  only) and `SeptaskWelcome` (gate + view, completion under
-  `septask.welcome.completed`).
+  only) and the welcome (gate + view, completion under
+  `septena.welcome.completed`).
 - **Accent is the shared `SectionEntity.color`** via
   `SettingsMirror.setSectionColor("tasks")` + `theme.setColor` — changing it
   in Septena recolors Septena Life's Tasks surfaces, by design.

@@ -510,7 +510,7 @@ struct TaskListView: View {
   @State private var suppressActivationAfterSelectionCloseId: String?
 
   /// True between this list's `onAppear` and `onDisappear`. Several task lists
-  /// stay mounted at once (Septask's iPhone tabs, a list under a pushed one), so
+  /// stay mounted at once (Septena's iPhone tabs, a list under a pushed one), so
   /// the app-global one-shots (`nav.shouldStartCreating`,
   /// `nav.pendingTaskReveal`) are consumed only by the list on screen. A hidden
   /// list used to eat them.
@@ -2558,7 +2558,7 @@ struct TaskListView: View {
       }
   }
 
-  /// On Septask iPhone/iPad the Starred filter is a toolbar toggle
+  /// On Septena iPhone/iPad the Starred filter is a toolbar toggle
   /// (`StarFilterToolbarButton`), never a chip: Today, Anytime and the
   /// embedded area / project pages all publish it into the nav bar. macOS has
   /// no slot there, so the SwiftUI Mac shell keeps the chip.
@@ -5659,7 +5659,7 @@ struct TaskListView: View {
     let pool = base.filter { $0.status == .open || model.settle.isSettling($0.id) }
     // Sidebar order, not due-first: flat drops the headers, not the sequence
     // (`TaskListOrder.byList`, shared with `groupedOpenItems`' emission order
-    // and Septask's AppKit list).
+    // and Septena's AppKit list).
     // A sorted flat Today is one sorted list (docs/LIST_SORT_SPEC.md §4):
     // `items` already arrives in that order.
     let filed = pool.filter { $0.project != nil || $0.area != nil }
@@ -6767,7 +6767,7 @@ struct TaskListView: View {
   /// Other still-mounted tab panes must leave the one-shot alone for the active
   /// destination to consume.
   private func consumePendingTaskReveal() {
-    // On-screen only: Septask's iPhone tabs keep a second list for the same
+    // On-screen only: Septena's iPhone tabs keep a second list for the same
     // route mounted (a hidden copy must leave the reveal to the visible one).
     // A list whose own task page covers it is off screen but still active: a
     // reference on that page can point at another of its tasks.

@@ -139,7 +139,7 @@ init() {
 func start() {
     // Septena is CloudKit-free (docs/SEPTENA_BACKEND.md §9, phase 4): no
     // engine, no zone fetch, no push registration.
-    SeptenaLog.info("[CKEngine] start skipped: Septask does not use CloudKit")
+    SeptenaLog.info("[CKEngine] start skipped: Septena does not use CloudKit")
     return
   }
 

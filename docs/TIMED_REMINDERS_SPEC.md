@@ -111,14 +111,14 @@ Add golden conformance fixtures in `registry/conformance/reminders.json` tested 
 |---|---|---|
 | **TR0 — Schema, registry & conformance** | Add `reminderAt`, `reminderMode`, `reminderSnoozedUntil`, `reminderDismissedAt` to `registry/entities.json`, regenerate Swift/TS constants, update `backend/src/store/columns.ts`, `TaskStore`, `recurrence` spawn handoff, MCP tools (`taskShared.ts`, `writeTasks.ts`), `SeptenaCore/Models.swift`, `Persistence.swift`, `Outbox.swift`, `TaskBackendMapping.swift`, `TaskSyncApply.swift`, `TaskHistory.swift`, `TaskUndo.swift`, `SeptenaDataTransfer.swift`, and `registry/conformance/reminders.json` tests. | None |
 | **TR1 — Local notification scheduler & action handling** | Build `TaskReminderScheduler` (`UNUserNotificationCenter` reconcile with 50-item window, `septena.task.reminder` category, Complete / Snooze 15m / 1h / Tomorrow 9am background handlers, timezone/foreground/sync reconcile, suppress unacknowledged proposals, clean cancel on complete/delete/sync). Wire into `SeptenaLaunch.swift` (iOS + macOS delegates). | TR0 |
-| **TR2 — Mac & iOS UI (progressive disclosure)** | Add collapsed "Add reminder" control & presets to Mac (`SeptenaKitDatePopover`, `SeptaskKitComposer`, `SeptenaKitInspector`, `SeptenaKitRowViews`) and iOS/iPadOS (`TaskPickerSheets`, `TaskComposer`, `TaskComponents`), lazy permission prompt + denied-permission banner, and `TaskUndo` wiring. | TR1 |
+| **TR2 — Mac & iOS UI (progressive disclosure)** | Add collapsed "Add reminder" control & presets to Mac (`SeptenaKitDatePopover`, `SeptenaKitComposer`, `SeptenaKitInspector`, `SeptenaKitRowViews`) and iOS/iPadOS (`TaskPickerSheets`, `TaskComposer`, `TaskComponents`), lazy permission prompt + denied-permission banner, and `TaskUndo` wiring. | TR1 |
 | **TR3 — Importer fidelity (Things & Reminders)** | Wire `ThingsImport` and `RemindersBridge` to map existing reminder times into `reminderAt` and surface unsupported alarm types cleanly. | TR0 |
 
 ## 9. Verification
 
 - `node scripts/gen-registries.mjs --check` passes.
 - `backend` typecheck (`tsc --noEmit`) + `conformance.test.ts` (including `reminders.json`) pass.
-- `scripts/build.sh SeptenaMac 'platform=macOS'` and `scripts/build.sh SeptaskMac 'platform=macOS'` both green.
+- `scripts/build.sh SeptenaMac 'platform=macOS'` green.
 - Manual test by mz: set a 1-minute reminder on Mac and iPhone, verify notification fires, test Snooze 15m and Complete from banner, verify completion on one device clears the banner on the other, verify unacknowledged agent proposal does not fire.
 
 ## 10. Open questions

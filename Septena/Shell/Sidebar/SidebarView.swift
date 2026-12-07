@@ -706,7 +706,7 @@ struct SidebarRootView: View {
       }
     }
     .frame(maxWidth: .infinity)
-    // Septask draws no floating chrome bar above the sidebar (iPadBarHeight == 0),
+    // Septena draws no floating chrome bar above the sidebar (iPadBarHeight == 0),
     // so on the two-column iPad canvas the 2×2 would sit flush to the top edge.
     // Give it a top margin matching its own left/right inset (the insetGrouped
     // gutter) so the grid is symmetric. iPhone/compact keeps its nav-bar spacing.
@@ -718,7 +718,7 @@ struct SidebarRootView: View {
   #endif
 
   /// Septena Life's iPad split view publishes "+" from the sidebar into the
-  /// window-level overlay (`RootTabView.iPadTopBar`). Septask has no overlay
+  /// window-level overlay (`RootTabView.iPadTopBar`). Septena has no overlay
   /// bar — its detail column owns "+" in its own nav bar so it stays visible
   /// even when the sidebar collapses on unfolded iPhone Duo / iPad.
   private var sidebarAddAction: PageAdd? {
@@ -1753,7 +1753,7 @@ private struct IOSSidebarListChrome: ViewModifier {
       .listSectionSpacing(IOSSidebarListMetrics.sectionSpacing)
       // iOS 26 soft scroll-edge: content blurs/fades as it scrolls under the top
       // instead of a hard cutoff — matching the task lists (SelectableScrollList)
-      // and home pages (SeptenaPage). Especially visible on Septask iPad, where
+      // and home pages (SeptenaPage). Especially visible on Septena iPad, where
       // the grid now sits at the top with no floating bar above it.
       .scrollEdgeEffectStyle(.soft, for: .top)
   }

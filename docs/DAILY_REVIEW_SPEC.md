@@ -185,7 +185,7 @@ when they have Today.
 | DR3 | MCP `view = "day_review"`, skill briefs. | DR0 |
 | DR4 | Stuck section and "Worked on, not finished". | DR1, #55, #520 |
 
-Each phase touches shared task code: build `Septask` and `SeptaskMac`, and
+Each phase touches shared task code: build `Septena` and `SeptenaMac`, and
 the Android workflow.
 
 ## 11. Open questions for mz

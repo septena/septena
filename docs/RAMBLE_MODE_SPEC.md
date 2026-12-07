@@ -55,7 +55,7 @@ Appends structured context (cleaned prose/bullets and optional checklist items) 
 |---|---|---|
 | **iPhone / iPad Task Page & Drawer** (`TaskComposerCard` `.page` / `.drawer`) | Mic button in the Notes card header / keyboard accessory bar (`TaskMarkdownNotesEditor`) | Visible in edit mode (`editingTask != nil`); hidden in review depth (`pageDepth == .review`, ADR 0029). |
 | **iPhone / iPad inline editor** (`TaskComposerCard` `.inline`) | Mic button in the notes keyboard accessory bar (`NotesTextView.inputAccessoryView`) | Opens the same compact Ramble recording + append review sheet over the list; commits to the open draft + store cleanly. |
-| **Mac (`SeptenaKitInspector`, `SeptaskKitComposer`)** | Mic button trailing the `"Notes"` header in `SeptenaKitInspectorController` (`Septena/App/SeptenaKitInspector.swift`) and in `KitComposerCell` when notes are focused; menu action when a single task is open/selected | Flushes any unsaved typed notes before opening Ramble so the append preview shows the true current text. |
+| **Mac (`SeptenaKitInspector`, `SeptenaKitComposer`)** | Mic button trailing the `"Notes"` header in `SeptenaKitInspectorController` (`Septena/App/SeptenaKitInspector.swift`) and in `KitComposerCell` when notes are focused; menu action when a single task is open/selected | Flushes any unsaved typed notes before opening Ramble so the append preview shows the true current text. |
 
 ### 2.3 Recording interaction — tap-to-toggle AND hold-to-speak
 
@@ -101,7 +101,7 @@ ADR 0035 requires push-to-talk on a desk orb. Phones and Macs support longer ram
 
 ### 3.1 Transcription layer (`RambleTranscriber`)
 
-Lives in a new `SeptenaCore/Voice/` folder (compiled into `Septask` and `SeptaskMac`; `Speech.framework` and `AVFAudio.framework` linked in `project.yml`).
+Lives in a new `SeptenaCore/Voice/` folder (compiled into `Septena` and `SeptenaMac`; `Speech.framework` and `AVFAudio.framework` linked in `project.yml`).
 
 1. **Primary engine (iOS/iPadOS/macOS 26.0+): `SpeechAnalyzer` + `SpeechTranscriber`**
    - Deployment target is already 26.0 (`project.yml`), so `SpeechAnalyzer` is available without legacy OS forks.
@@ -317,7 +317,7 @@ Before shell UI lands, declare the vocabulary once in `registry/` and regenerate
 
 ## 7. Phased build breakdown
 
-Each phase is scoped as one or more follow-up GitHub issues, gated on clean builds (`scripts/build.sh SeptaskMac 'platform=macOS'` + `Septask` when watch runtime matches) and `SeptenaCoreTests`.
+Each phase is scoped as one or more follow-up GitHub issues, gated on clean builds (`scripts/build.sh SeptenaMac 'platform=macOS'` + `Septena` when watch runtime matches) and `SeptenaCoreTests`.
 
 | Phase | Scope | Key files | Depends on |
 |---|---|---|---|
@@ -334,7 +334,7 @@ Each phase is scoped as one or more follow-up GitHub issues, gated on clean buil
 - **Privacy audit:** Static check / unit test asserting `requiresOnDeviceRecognition == true` on every `SFSpeechAudioBufferRecognitionRequest`, zero file writes under `SeptenaCore/Voice/`, and zero transcript strings in `SeptenaLog` calls.
 - **Undo tests (`SeptenaCoreTests`):** Multi-task Ramble commit undoes all N created tasks in one `TaskUndo.undo()` and recreates them on `redo()`; in-task enrichment undo restores exact `beforeNotes` and removes added checklist items without disturbing pre-existing checklist items.
 - **Structurer & fallback tests (`SeptenaCoreTests`):** Rung 2 deterministic fallback handles short titles, long prose, date phrases relative to a fixed `DayClock.today`, and `#project`/`@area` hints; post-pass drops hallucinated project names not present in `LocalCache`.
-- **Builds:** `scripts/build.sh SeptaskMac 'platform=macOS'` green (and `Septask` iOS when matching watchOS runtime is present), plus `node scripts/gen-registries.mjs --check` and `scripts/lint-design.sh` green.
+- **Builds:** `scripts/build.sh SeptenaMac 'platform=macOS'` green (and `Septena` iOS when matching watchOS runtime is present), plus `node scripts/gen-registries.mjs --check` and `scripts/lint-design.sh` green.
 - **Manual device testing (by mz):** Test on real iPhone and Mac — airplane mode (offline speech + FM), Apple Intelligence disabled (Rung 2 fallback), incoming call interruption during ramble, VoiceOver + Reduce Motion, and Magic Plus drag regression check.
 
 ---

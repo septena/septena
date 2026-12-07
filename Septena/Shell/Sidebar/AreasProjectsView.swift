@@ -920,7 +920,7 @@ struct ProjectDetailView: View {
   /// Project actions overflow. On Septena Life's iPad regular canvas the
   /// window-level chrome owns the trailing buttons (a detail-page nav-bar "···"
   /// would float behind the global "+"), so the overflow renders only in the
-  /// iPhone compact nav bar there. Septask has no window-level overlay bar, so
+  /// iPhone compact nav bar there. Septena has no window-level overlay bar, so
   /// it keeps the overflow in the detail nav bar on iPad and unfolded iPhone Duo
   /// just like macOS.
   @ToolbarContentBuilder
@@ -1161,7 +1161,7 @@ struct ProjectDetailView: View {
     let projects = projectsMutator
     // The process-wide mutator, not a new `@Environment(TaskMutator.self)`:
     // this view is shared, and an environment read that one app forgot to
-    // inject crashes at launch (CLAUDE.md, Septask).
+    // inject crashes at launch (CLAUDE.md, Septena).
     let tasks = SeptenaServices.shared.taskMutator
     Task {
       do {
