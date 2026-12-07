@@ -92,6 +92,10 @@ if [[ "$ONLY" != "" ]]; then
   git rev-parse -q --verify "refs/tags/$TAG" >/dev/null || die "$TAG does not exist; run the whole cut first"
   NEXT="$CURRENT"
   REF="$TAG"
+  if [[ "$SHIP" -eq 0 ]]; then
+    echo "Dry run. Would run only the $ONLY step for $TAG. Nothing changed. Run with --ship to do it."
+    exit 0
+  fi
 elif [[ "$WAITING" -eq 1 ]]; then
   if [[ -n "$NAMED" ]]; then
     NEXT="$NAMED"
