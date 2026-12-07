@@ -80,6 +80,15 @@ list without `TaskListView`, so on macOS the launch work runs as before.
 The two-pass `load()`, the deferred Reminders mirror and the deferred
 draft sweep apply on both platforms.
 
+On macOS the first window frame already has its final layout: the shell
+(`SeptenaKitWindowController.show`) shows the list before it orders the
+window front, and `SeptenaKitTaskListController.reload` reads the agenda,
+tags, checklist counts and `from` kinds synchronously with the rows. Rows
+that come later (pending Reminders, the first pull, the Do line, notices)
+go through the animated diff in `apply`: inserts and removals slide, and a
+height change on a kept row animates. Reduce Motion makes each change
+instant.
+
 ## Launch screen
 
 The iOS launch screen (`UILaunchScreen` in `project.yml`, `Septask` target)
