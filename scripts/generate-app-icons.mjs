@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Generates all 23 prebaked Septena Upright Compass iOS App Icon asset sets
-// (1 Default `AppIcon` + 22 Alternates) inside `Septask/Assets.xcassets/`.
+// (1 Default `AppIcon` + 22 Alternates) inside `Septena/App/Assets.xcassets/`.
 //
 // Source of truth: `scripts/dial-svg.mjs`.
 // Each `.appiconset` ships explicit 1024x1024 opaque RGB PNGs for both Light OS
@@ -18,7 +18,7 @@ import { FRUIT_PALETTES, appIconSets, renderDialSVG } from './dial-svg.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const repoRoot = path.resolve(__dirname, '..');
-const assetsDir = path.join(repoRoot, 'Septask', 'Assets.xcassets');
+const assetsDir = path.join(repoRoot, 'Septena', 'App', 'Assets.xcassets');
 
 // The finish x colour matrix is shared with the website's brand page
 // (septena-site scripts/sync-brand.mjs), so it lives in dial-svg.mjs.
@@ -194,13 +194,13 @@ for path in args {
   }
 
   // 5. Also update watchOS AppIcon (1024px opaque full-bleed Default Compass)
-  const watchIconPath = path.join(repoRoot, 'SeptaskWatch', 'Assets.xcassets', 'AppIcon.appiconset', 'AppIcon-1024.png');
+  const watchIconPath = path.join(repoRoot, 'SeptenaWatch', 'Assets.xcassets', 'AppIcon.appiconset', 'AppIcon-1024.png');
   if (fs.existsSync(path.dirname(watchIconPath))) {
     fs.copyFileSync(path.join(assetsDir, 'AppIcon.appiconset', 'AppIcon-1024.png'), watchIconPath);
     console.log(`Updated watchOS icon -> ${path.relative(repoRoot, watchIconPath)}`);
   }
 
-  // 6. Also generate macOS `Septask/AppIcon.icns` (squircle-clipped Default Compass)
+  // 6. Also generate macOS `Septena/App/AppIcon.icns` (squircle-clipped Default Compass)
   const macSvgPath = path.join(tmpDir, 'MacAppIcon.svg');
   const macSvg = renderDialSVG('septena-compass', paletteById.persimmon, {
     shellMode: 'black',
@@ -230,7 +230,7 @@ for path in args {
   for (const [fname, px] of macSizes) {
     execFileSync('sips', ['-z', String(px), String(px), mac1024Png, '--out', path.join(iconsetDir, fname)], { stdio: 'ignore' });
   }
-  const macIcnsPath = path.join(repoRoot, 'Septask', 'AppIcon.icns');
+  const macIcnsPath = path.join(repoRoot, 'Septena', 'App', 'AppIcon.icns');
   execFileSync('iconutil', ['-c', 'icns', iconsetDir, '-o', macIcnsPath], { stdio: 'inherit' });
   console.log(`Updated macOS icon -> ${path.relative(repoRoot, macIcnsPath)}`);
 

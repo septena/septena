@@ -349,7 +349,7 @@ manual order breaks ties.
 
 This lives in the Next feed builder behind the runtime profile. Septena runs
 `RuntimeProfile.tasksOnly` with no provider stores, so it keeps manual order.
-Do not copy the feed file into `Septask/`.
+Do not copy the feed file into `Septena/App/`.
 
 ### 9.2 Memory and resurfacing
 

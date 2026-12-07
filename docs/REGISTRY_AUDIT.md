@@ -5,13 +5,13 @@ owns:
   - registry/README.md
   - scripts/gen-registries.mjs
   - SeptenaCore/Generated/RegistryConstants.swift
-  - Septask/SeptenaSettingsView.swift
+  - Septena/App/SeptenaSettingsView.swift
 ---
 
 # Registry audit: hard-coded structure and copy (2026-11-21)
 
 - Status: audit, no code moved
-- Scope: Septena the task app (`Septask/`, `Septena/Shell/`, `SeptenaCore/`)
+- Scope: Septena the task app (`Septena/App/`, `Septena/Shell/`, `SeptenaCore/`)
 - Rests on: ADR 0015 (`docs/adr/0015-shared-registries-for-cross-platform-clients.md`),
   `registry/README.md`, `scripts/gen-registries.mjs`
 - Base commit: `dd7813f7`, rechecked against `origin/main` at `85764c4f`
@@ -55,8 +55,8 @@ existed before this audit were not re-filed.
 ## Summary
 
 The registries R0 to R4 exist and generate `SeptenaCore/Generated/RegistryConstants.swift`.
-Two surfaces render fully from them: Settings (`Septask/SeptenaSettingsView.swift`)
-and the first run (`Septask/SeptenaFirstRun.swift`). Most other surfaces still
+Two surfaces render fully from them: Settings (`Septena/App/SeptenaSettingsView.swift`)
+and the first run (`Septena/App/SeptenaFirstRun.swift`). Most other surfaces still
 hold their own copy and structure in Swift.
 
 Five findings matter more than the per-file list:

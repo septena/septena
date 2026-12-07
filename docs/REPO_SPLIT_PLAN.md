@@ -202,7 +202,7 @@ Rule: these become per-repo files. septena-life is a full-history copy
 `#if SEPTASK` branches after the split. *(default)*
 
 - `Septena/Shell/Tasks/*`, `Septena/Shell/Sidebar/*`: stay here (move to
-  `Septask/Tasks/`, `Septask/Sidebar/` in step 5). Life deletes them.
+  `Septena/App/Tasks/`, `Septena/App/Sidebar/` in step 5). Life deletes them.
 - `Septena/App/ContentView.swift`, `NavigationState.swift`,
   `ShortcutAction.swift`, `SeptenaTab.swift`, `OpenNewTaskRouting.swift`:
   each repo keeps its own.
@@ -227,7 +227,7 @@ Rule: these become per-repo files. septena-life is a full-history copy
 | Path | Goes to |
 |---|---|
 | `Septena/` (rest), `SeptenaWatch/`, `SeptenaWatchComplication/`, `SeptenaWidgets/`, `SeptenaLiveActivitiesExtension/`, `SeptenaUITests/`, `SeptenaMacUITests/` | septena-life |
-| `Septask/`, `SeptaskWatch/`, `SeptaskWatchComplication/`, `SeptaskUITests/`, `SeptaskMacUITests/`, `ShareExtension/` | stays |
+| `Septena/App/`, `SeptenaWatch/`, `SeptenaWatchComplication/`, `SeptenaUITests/`, `SeptenaMacUITests/`, `ShareExtension/` | stays |
 | `SeptenaCoreTests/` | life tests (Fasting, IntakeModel, Gut, Exercise, Training*, WakingDay, ConsumableContainer, SuggestionBlocks) go; ThingsImport tests stay as `SeptaskCoreTests`; DateParser and Logging tests move to `SeptenaKitTests` |
 | `Septena/Resources/changelog.json` | septena-life (only the life app bundles it). The task app gets its own changelog later. |
 | `reports-worker/` | septena-life (practitioner reports are life) *(default)*. Never moved; deleted 2026-12 (#1207). |
@@ -251,7 +251,7 @@ Nothing user-visible or registered changes. ADR 0007 holds:
 - Bundle ids stay as in §1. Each repo signs only its own ids, same team
   (`SEPTENA_DEVELOPMENT_TEAM`).
 - iCloud container `iCloud.com.septena.cloud`: life only. The task app already
-  has no iCloud entitlement (`Septask/Septask.entitlements`).
+  has no iCloud entitlement (`Septena/App/Septena.entitlements`).
 - App group `group.com.septena.cloud`: both apps keep it. *(default)* Reason:
   ADR 0007 says app groups do not change; `TaskStoreMode` and
   `SharedTaskCapture` ride it. After step 1 neither app shares store files
@@ -358,7 +358,7 @@ build of the named schemes. Gates use the Mac schemes (watchOS runtime gap,
    that used them (widgets and watch included). Gate: `swift build`,
    `SeptaskMac`, `SeptenaMac`.
 5. **Separate the rest by folder.** Move task-only `SeptenaCore` files to
-   `TasksCore/`, `Septena/Shell/Tasks` and `Sidebar` to `Septask/`, cut the
+   `TasksCore/`, `Septena/Shell/Tasks` and `Sidebar` to `Septena/App/`, cut the
    mixed files (§2.2 table). After this, `project.yml` lists no path that both
    app families compile, except the package. Gate: `swift build`,
    `SeptaskMac`, `SeptenaMac`.

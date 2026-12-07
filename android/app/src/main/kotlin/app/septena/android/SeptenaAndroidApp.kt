@@ -146,7 +146,7 @@ class AndroidAppGraph(application: Application) {
     val appearance = AppearanceStore(deviceSettings, syncedSettings, syncedSettingsMutator, sync, clock, appScope)
     val firstRun = FirstRunState(application, taskStore, syncedSettings, syncedSettingsMutator, clock)
 
-    /** One-shot OIDC callback from `septask://auth/callback?oidc_code=...` (ADR 0047). */
+    /** One-shot OIDC callback from `septena://auth/callback?oidc_code=...` (ADR 0047). */
     data class OidcCallback(val code: String?, val error: String?)
     val pendingOidcCallback = kotlinx.coroutines.flow.MutableStateFlow<OidcCallback?>(null)
 

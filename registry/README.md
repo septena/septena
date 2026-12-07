@@ -94,7 +94,7 @@ Generated outputs (checked in, never hand-edited):
   entry that gains a reader fails too.
 - **Literals.** `scripts/lint-design.sh` runs `scripts/lint-registry-literals.py`
   (`registry-owned-literal`): a Swift string literal in `Septena/Shell/` or
-  `Septask/` that equals a registry string fails the build. Read the
+  `Septena/App/` that equals a registry string fails the build. Read the
   generated value instead (`RegistryActions.title(id, .add)`,
   `TaskFilter.today.title`, `RegistryPrompts.textPrompt(id).title`, ...). Known
   leftovers are in `scripts/registry-literal-allowlist.json`, each with the

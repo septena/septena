@@ -151,7 +151,7 @@ export function buildIcalFeed(input: BuildIcalFeedInput): string {
 
     const rawTitle = (task.title ?? "").trim() || "Untitled task";
     const notes = (task.notes ?? "").trim();
-    const deepLink = `septask://task/${task.id}`;
+    const deepLink = `septena://task/${task.id}`;
     const description = notes ? `${notes}\n\n${deepLink}` : deepLink;
     const sequence = Math.max(0, Math.trunc(task.rev ?? 0));
 

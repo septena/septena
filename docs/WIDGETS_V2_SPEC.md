@@ -16,7 +16,7 @@ owns:
 [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md), [ADR 0028](adr/0028-registry-owns-vocabulary-platforms-own-interaction.md),
 [ADR 0068](adr/0068-task-row-anatomy-is-a-registry.md), [ADR 0041](adr/0041-do-is-one-task-now-on-every-screen.md).
 **Builds on:** `SeptenaCore/TasksWidgetWire.swift`, `TasksWidgetSnapshotStore.swift`, `TasksWidgetBuilder.swift`, `TasksWidgetIntents.swift`,
-`SeptaskWidgets/*`, `SeptaskWatchComplication/*`, `android/app/src/main/kotlin/app/septena/android/widgets/*`,
+`SeptenaWidgets/*`, `SeptenaWatchComplication/*`, `android/app/src/main/kotlin/app/septena/android/widgets/*`,
 `backend/src/api/tasksRest.ts`, `backend/src/api/apns.ts`, `docs/DO_SPEC.md`, `docs/DesignSpec.md`, `docs/HAPTICS_SPEC.md`.
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)* and collected in §11.
 
@@ -43,7 +43,7 @@ Windows and Linux widgets stay `planned` and have their own issue (§10).
 |---|---|
 | **Widget** | A Home Screen, Lock Screen, StandBy, Notification Center, desktop or Smart Stack view drawn by WidgetKit or an Android app widget |
 | **Control** | A one-tap button in Control Center, on the Lock Screen or on the Action button (`ControlWidget`), or an Android Quick Settings tile |
-| **Extension** | The WidgetKit extension process (`SeptaskWidgets`, `SeptaskMacWidgets`, `SeptaskMacStoreWidgets`, `SeptaskWatchComplication`) |
+| **Extension** | The WidgetKit extension process (`SeptenaWidgets`, `SeptenaMacWidgets`, `SeptenaMacStoreWidgets`, `SeptenaWatchComplication`) |
 | **Snapshot** | The JSON the widgets draw (`TasksWidgetSnapshot`), in the app group |
 | **Widget session** | The separate backend session the extension holds (ADR 0073 §1) |
 | **Widget push** | A data-free "content changed" push to a widget token (ADR 0073 §4) |
@@ -79,8 +79,8 @@ SwiftUI `invalidatableContent()`. Nothing here needs Xcode 27.
 - The app mints the widget session once per install with `POST /v1/auth/device`
   (`TaskBackendClient.mintDeviceSession`), after sign-in, and again when the
   stored one is missing or refused with `invalid_grant`.
-- Client name (`X-Septena-Client`): `septask-ios-widgets`, `septask-mac-widgets`,
-  `septask-watch-widgets`.
+- Client name (`X-Septena-Client`): `septena-ios-widgets`, `septena-mac-widgets`,
+  `septena-watch-widgets` (`septask-*-widgets` before #1448).
 - The mint sends `{"kind": "widgets"}`. The backend records the calling
   session as the parent (#1119, mz 2026-12-01). A session minted with an
   empty body (apps from before #1119) counts as widgets when its client name
@@ -155,7 +155,7 @@ In the app process (`!WIDGET_EXTENSION`), the intent keeps today's path:
 
 ### 4.5 Mac Developer ID build
 
-`SeptaskMacWidgets` has no app group today (it uses the
+`SeptenaMacWidgets` has no app group today (it uses the
 `com.septena.shared` preference exception). If the Developer ID profile cannot
 carry a Keychain access group the app and extension share, that build keeps
 the queue-only path, and WV3 records the gap in `docs/MAC_APP_STORE_SPEC.md`
@@ -504,7 +504,7 @@ user-visible phase writes its `changelog/updates/` entry. WV11 flips the
 ### Verification an agent runs
 
 `node scripts/gen-registries.mjs --check`, `scripts/lint-design.sh`,
-`xcodegen generate`, `remote-build "xcodegen generate && SEPTENA_NO_SIGNING=1 ./scripts/build.sh SeptaskMac 'platform=macOS'"`,
+`xcodegen generate`, `remote-build "xcodegen generate && SEPTENA_NO_SIGNING=1 ./scripts/build.sh SeptenaMac 'platform=macOS'"`,
 `SeptenaCoreTests`, backend `pnpm test` and `pnpm run gen:contract --check`,
 Android `:app:compileDebugKotlin` (CI or `remote-build`), and the PR's CI. No UI
 driving. The iOS scheme needs a matching watchOS runtime (AGENTS.md): gate on

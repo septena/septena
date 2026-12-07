@@ -43,7 +43,7 @@ export interface SessionGrant {
 /// What a companion session is for, as the minting app says (#1119).
 export type CompanionKind = "widgets";
 
-/// A client name a widget extension sends (`septask-ios-widgets`, …).
+/// A client name a widget extension sends (`septena-ios-widgets`, or `septask-ios-widgets` from older builds).
 export const isWidgetClient = (client: string | null | undefined): boolean => !!client && client.endsWith("-widgets");
 
 export type RenewResult =

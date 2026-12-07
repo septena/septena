@@ -2,7 +2,7 @@
 
 **Status:** proposal (2026-11-21). Defaults in §6 stand unless mz overrules.
 **Decisions:** [ADR 0002](adr/0002-own-backend-replaces-icloud.md), [ADR 0007](adr/0007-septena-is-the-task-app.md), [ADR 0010](adr/0010-free-server-tier-with-limits.md), [ADR 0015](adr/0015-shared-registries-for-cross-platform-clients.md).
-**Builds on:** `docs/SYNC_SUBSCRIPTION_SPEC.md`, `SeptenaCore/TaskAttachments.swift`, `Septena/Shell/Tasks/TaskAttachmentsPanel.swift`, `Septask/SeptenaKitRowViews.swift`, `Septask/SeptenaKitComposer.swift`, `Septask/SeptenaKitInspector.swift`.
+**Builds on:** `docs/SYNC_SUBSCRIPTION_SPEC.md`, `SeptenaCore/TaskAttachments.swift`, `Septena/Shell/Tasks/TaskAttachmentsPanel.swift`, `Septena/App/SeptenaKitRowViews.swift`, `Septena/App/SeptenaKitComposer.swift`, `Septena/App/SeptenaKitInspector.swift`.
 **Tracking issue:** [#131](https://github.com/septena/septena/issues/131).
 **Owner of decisions:** mz. Defaults chosen by the author are marked *(default)*.
 
@@ -22,7 +22,7 @@ Per `docs/SYNC_SUBSCRIPTION_SPEC.md` §3.2 and `docs/adr/0010-free-server-tier-w
 - **Paid (Plus / reverse trial):**
   - Automatic background R2 upload on attach + lazy on-demand download + local cache on other devices, enforcing the 25 MB per-file and 10 GB per-account limits with clear inline error copy if exceeded.
 
-## 3. Mac UI parity (`Septask/SeptenaKit*.swift`)
+## 3. Mac UI parity (`Septena/App/SeptenaKit*.swift`)
 
 1. **Task rows (`SeptenaKitRowViews.swift`):**
    - Trailing quiet paperclip glyph (plus count when > 1) only when `attachmentCount > 0`.

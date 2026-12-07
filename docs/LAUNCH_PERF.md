@@ -2,8 +2,8 @@
 verified: 2026-12-07
 owns:
   - SeptenaCore/Logging.swift
-  - Septask/SeptenaLaunch.swift
-  - Septask/Assets.xcassets
+  - Septena/App/SeptenaLaunch.swift
+  - Septena/App/Assets.xcassets
   - SeptenaCore/TodaySnapshot.swift
 ---
 
@@ -40,7 +40,7 @@ created the process.
 | `sync.firstPull` | interval | `TaskSyncEngine.runSync` | The first backend pull of the process |
 
 Real-use numbers come from MetricKit (`SeptenaLaunchMetrics` in
-`Septask/SeptenaLaunch.swift`, iOS only). The system delivers at most one
+`Septena/App/SeptenaLaunch.swift`, iOS only). The system delivers at most one
 payload a day. Each payload logs a line `MetricKit launch: …` (time to first
 draw, optimized time to first draw, resume time: count, p50, p90) to the
 `Launch` category, and the last summary stays on the device in
@@ -91,9 +91,9 @@ instant.
 
 ## Launch screen
 
-The iOS launch screen (`UILaunchScreen` in `project.yml`, `Septask` target)
+The iOS launch screen (`UILaunchScreen` in `project.yml`, `Septena` target)
 is blank: only the system background, `LaunchBackground` in
-`Septask/Assets.xcassets` (white / black). It shows no glyph, so the first
+`Septena/App/Assets.xcassets` (white / black). It shows no glyph, so the first
 frame replaces an empty screen, not a logo. Decided 2026-11-23; the glyph
 launch screen and its render script were removed.
 
@@ -160,7 +160,7 @@ The system "Remove animations" setting turns both motions off.
 
 ## Record a cold launch
 
-1. Build the `Septask` scheme in **Release** for the device (Product ▸
+1. Build the `Septena` scheme in **Release** for the device (Product ▸
    Profile, ⌘I, builds Release by default).
 2. In Instruments pick the **App Launch** template.
 3. Before each run, kill the app and wait about 10 s, so the launch is cold.

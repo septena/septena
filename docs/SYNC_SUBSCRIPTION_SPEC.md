@@ -738,7 +738,7 @@ on every device.
 (a `trial` entitlement row written once at the first sign-in, `trialEndsAt`
 on `GET /v1/entitlement`), `PlusStore` (purchase with `appAccountToken`,
 the `Transaction.updates` listener from launch, Restore Purchases, finish
-only after the server answered), the Plus sheet (`Septask/SeptenaPlusSheet.swift`)
+only after the server answered), the Plus sheet (`Septena/App/SeptenaPlusSheet.swift`)
 with its registry `paywall` copy, the plan states in `PlanStatus` (trial,
 lapsed, source), and a local StoreKit file (`Config/Septena.storekit`) on
 the `Septask` and `SeptaskMac` schemes. Upsell moments built in the app

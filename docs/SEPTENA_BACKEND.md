@@ -394,7 +394,7 @@ records; the files above remain in Septena Life until Septena Life drops tasks.
 into either task-app target. `CloudKit/TaskRecord.swift`, `AreaRecord.swift`,
 `ProjectRecord.swift`, `TaskAttachmentRecord.swift` (CKRecord encode/decode)
 and `CloudKit/Migration.swift` (the CloudKit `TasksMigrator` and its
-snapshots) are excluded from `Septask` and `SeptaskMac`. Their shared halves
+snapshots) are excluded from `Septena` and `SeptenaMac`. Their shared halves
 moved to their own files, which both apps compile: `TaskRecordNames.swift`
 (record type and record-name scheme, plain strings, used by
 `TaskStoreMode`'s freeze and the sync engine's ledger),

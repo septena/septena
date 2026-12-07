@@ -149,7 +149,7 @@ jobs:
         run: |
           desktop/packaging/linux/build-appimage.sh \
             desktop/build/compose/binaries/main/app/Septena \
-            Septask/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png \
+            Septena/App/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png \
             desktop/build/appimage
 
       - name: Verify the AppImage

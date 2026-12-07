@@ -11,10 +11,10 @@ The Mac app ships on two channels (ADR 0026):
 
 - **The download:** a Developer ID signed and Apple-notarized app on GitHub
   Releases. It updates itself with Sparkle. This page is about this channel.
-- **The Mac App Store and Mac TestFlight:** the `SeptaskMacStore` target
+- **The Mac App Store and Mac TestFlight:** the `SeptenaMacStore` target
   (`docs/MAC_APP_STORE_SPEC.md`, #266). It sells Plus through Apple. The download cannot, and honors a Plus bought anywhere else.
 
-**Mac TestFlight** gets the Mac App Store build (`SeptaskMacStore`,
+**Mac TestFlight** gets the Mac App Store build (`SeptenaMacStore`,
 sandboxed, no Sparkle) from `testflight-macos.yml`, in the same `Public beta`
 group and public link as iOS (`docs/TESTFLIGHT_RELEASES.md`). Keep "iPhone
 and iPad Apps on Apple Silicon Macs" off in App Store Connect: nobody tests
