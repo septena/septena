@@ -86,11 +86,11 @@ enum SeptenaSignIn {
 // MARK: - Web OIDC via ASWebAuthenticationSession (ADR 0047, #639)
 
 /// Runs a system browser authentication sheet (`ASWebAuthenticationSession`)
-/// returning the `oidc_code` from `septask://auth/callback?oidc_code=...`.
+/// returning the `oidc_code` from `septena://auth/callback?oidc_code=...`.
 @MainActor
 final class SeptenaOidcBrowser: NSObject, ASWebAuthenticationPresentationContextProviding {
-  static let callbackScheme = "septask"
-  static let callbackURL = "septask://auth/callback"
+  static let callbackScheme = "septena"
+  static let callbackURL = "septena://auth/callback"
 
   private var session: ASWebAuthenticationSession?
 

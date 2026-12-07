@@ -35,7 +35,7 @@ Add three nullable columns to `entities.task.columns` in `registry/entities.json
 - **Token management:** User enables `"Calendar Feed (iCal)"` in Settings ▸ Connections (progressive disclosure — disabled by default). One tap creates an unguessable 32-byte base64url token and copies the `webcal://api.septena.app/v1/ical/<token>.ics` URL; one tap rotates/revokes it.
 - **Mapping (RFC 5545):**
   - Default scope: open tasks with a `scheduled` date or `deadline` within `[today - 30d, today + 365d]` (configurable: `Timed tasks only` vs. `All dated tasks`, default `All dated tasks`).
-  - Timed task (`scheduled` + `startTime`): `VEVENT` with `DTSTART`/`DTEND` (default 30 min if `durationMinutes == null`), `SUMMARY`, `DESCRIPTION` (notes + `septask://task/<id>` deep link), `UID: <taskId>@septena.app`, `SEQUENCE` from task `rev`.
+  - Timed task (`scheduled` + `startTime`): `VEVENT` with `DTSTART`/`DTEND` (default 30 min if `durationMinutes == null`), `SUMMARY`, `DESCRIPTION` (notes + `septena://task/<id>` deep link), `UID: <taskId>@septena.app`, `SEQUENCE` from task `rev`.
   - Date-only task (`scheduled` or `deadline`, no `startTime`): all-day `VEVENT` (`VALUE=DATE`), prefixed cleanly (e.g. `⚑ <title>` for deadlines).
   - Caching: `ETag` keyed by `TaskStore` current `rev` + `Cache-Control: private, max-age=300` so calendar apps poll cheaply.
 

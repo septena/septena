@@ -55,11 +55,11 @@ public actor WidgetBackendClient {
   public static let baseURL = URL(string: "https://api.septena.app")!
   /// Sent as `X-Septena-Client`. Devices & Access lists the session by it.
   #if os(macOS)
-  public static let defaultClientName = "septask-mac-widgets"
+  public static let defaultClientName = "septena-mac-widgets"
   #elseif os(watchOS)
-  public static let defaultClientName = "septask-watch-widgets"
+  public static let defaultClientName = "septena-watch-widgets"
   #else
-  public static let defaultClientName = "septask-ios-widgets"
+  public static let defaultClientName = "septena-ios-widgets"
   #endif
   /// An extension has a few seconds. A write that takes longer is queued.
   public static let timeout: TimeInterval = 8

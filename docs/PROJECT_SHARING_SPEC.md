@@ -75,7 +75,7 @@ Code: `backend/src/store/ProjectStore.ts`, `store/shares.ts`,
 Short ids are unique in one account only. The ProjectStore names a row by a
 shared id that is unique everywhere; `share_ids` maps it to the local id. The
 member who made the row keeps its id, so the owner's links and references
-hold. Other members' replicas use the shared id. A `septask://task/` link is
+hold. Other members' replicas use the shared id. A `septena://task/` link (or the older `septask://task/`) is
 therefore valid for its own account only.
 
 ## 5. Members, invites, ends
@@ -89,7 +89,7 @@ therefore valid for its own account only.
   and a lookup would let strangers send invites. Mailing an invite can follow
   #169.
 - `GET /join/<token>` shows who invites and to what, and opens the app
-  (`septask://join/<token>`). It accepts nothing. The app shows the same and
+  (`septena://join/<token>`; every app also opens `septask://join/`). It accepts nothing. The app shows the same and
   asks for a name before Join.
 - **Leave:** the project and its replica leave that account.
 - **Stop sharing** (owner): members lose the project; the owner keeps it.

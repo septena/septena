@@ -45,9 +45,9 @@ actor TaskBackendClient {
   static let baseURL = URL(string: "https://api.septena.app")!
   /// Sent as `X-Septena-Client`; the server logs writes as `app:<this>`.
   #if os(macOS)
-  static let clientName = "septask-mac"
+  static let clientName = "septena-mac"
   #else
-  static let clientName = "septask-ios"
+  static let clientName = "septena-ios"
   #endif
   /// Sent as `X-Septena-Version`, so support can see which build a device runs.
   static let clientVersion: String = {

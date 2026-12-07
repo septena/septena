@@ -26,7 +26,7 @@ api.septena.app  ◀────────────────────
 - **Views and verbs run the MCP tools' code** (`backend/src/api/tasksRest.ts`
   → `listTasks`, `runWriteTool`). Today on the wrist, in Claude and on the
   phone use the same rules (`tools/taskShared.ts`, mirrored from
-  `SeptenaCore`). Writes are credited `app:septask-watch`, never the agent.
+  `SeptenaCore`). Writes are credited `app:septena-watch` (`app:septask-watch` before #1448), never the agent.
 - **Own session.** Refresh tokens are single-use and rotate, so the watch
   can't share the phone's. The phone calls `POST /v1/auth/device` and hands
   the new session over with `transferUserInfo` (`Septena/App/WatchBridge.swift`).

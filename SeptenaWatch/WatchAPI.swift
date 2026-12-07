@@ -29,7 +29,7 @@ actor WatchAPI {
   static let shared = WatchAPI()
 
   static let baseURL = URL(string: "https://api.septena.app")!
-  static let clientName = "septask-watch"
+  static let clientName = "septena-watch"
   /// Sent as `X-Septena-Version`, the same "<marketing> (<build>)" form as
   /// `TaskBackendClient.clientVersion` on iPhone and Mac.
   static let clientVersion: String = {
