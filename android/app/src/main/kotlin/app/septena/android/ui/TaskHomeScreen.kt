@@ -1441,13 +1441,22 @@ private fun TaskHomeScaffold(
     val deviceSettingsVersion by graph.deviceSettings.changes.collectAsStateWithLifecycle()
     var calendarRefreshTick by remember { mutableIntStateOf(0) }
     var calendarEvents by remember { mutableStateOf<List<CalendarAgendaRow>>(emptyList()) }
+    // The first rows wait for the first calendar read, so the agenda arrives with them and
+    // never pushes the list down a beat later (docs/LAUNCH_PERF.md, "Android"). The wait has
+    // an exit: after CALENDAR_FIRST_READ_WAIT_MS the rows show, and a late agenda animates in.
+    var calendarSettled by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(CALENDAR_FIRST_READ_WAIT_MS)
+        calendarSettled = true
+    }
+    val listReady = state.hasLoaded && calendarSettled
     val isDark = LocalSeptenaDarkTheme.current
     val appearance = LocalAppearance.current
     val selecting = state.selectedIds.isNotEmpty()
     val destinationId = (state.location as? TaskHomeLocation.SmartList)?.destinationId
     val betaSignedIn by graph.credentials.signedIn.collectAsStateWithLifecycle()
     val inboxHeaderMotion = rememberInboxZeroMotion(graph, homeViewModel, state, destinationId)
-    val todaySettleIn = rememberTodaySettleIn(graph, state, destinationId)
+    val todaySettleIn = rememberTodaySettleIn(graph, if (listReady) state else state.copy(hasLoaded = false), destinationId)
     // The beta card (ADR 0064) reads the beta state each time Today opens.
     LaunchedEffect(destinationId == RegistryDestinationIds.TODAY, betaSignedIn) {
         if (destinationId == RegistryDestinationIds.TODAY) graph.beta.refresh(betaSignedIn)
@@ -1552,6 +1561,7 @@ private fun TaskHomeScaffold(
             destinationId == RegistryDestinationIds.UPCOMING
         if (!isTodayOrUpcoming || !AndroidCalendarReader.hasPermission(context)) {
             calendarEvents = emptyList()
+            calendarSettled = true
             return@LaunchedEffect
         }
         calendarEvents = withContext(Dispatchers.IO) {
@@ -1583,6 +1593,7 @@ private fun TaskHomeScaffold(
                 )
             }
         }
+        calendarSettled = true
     }
     BackHandler(enabled = selecting) { homeViewModel.clearSelection() }
 
@@ -2153,7 +2164,7 @@ private fun TaskHomeScaffold(
                                 isDarkTheme = isDark,
                                 hasActiveTexture = appearance.hasActiveTexture,
                                 headerContent = sectionHeader,
-                                hasLoaded = state.hasLoaded,
+                                hasLoaded = listReady,
                                 isToday = isTodayList,
                                 isUpcoming = isUpcomingList,
                                 upcomingDayLabelForIso = if (isUpcomingList) {
@@ -2164,8 +2175,8 @@ private fun TaskHomeScaffold(
                                             ?: iso
                                     }
                                 } else null,
-                                inboxTasks = state.inboxTasks,
-                                tasks = displayedTasks,
+                                inboxTasks = if (listReady) state.inboxTasks else emptyList(),
+                                tasks = if (listReady) displayedTasks else emptyList(),
                                 calendarEvents = calendarEvents,
                                 canQuickAdd = state.canQuickAdd,
                                 canComplete = state.canComplete,
@@ -2886,3 +2897,9 @@ private fun rememberInboxZeroMotion(
 
 /** The empty tray shows this long before the header leaves (Apple: 350 ms). */
 private const val INBOX_ZERO_SETTLE_MS = 350L
+
+/**
+ * How long the first Today rows wait for the first calendar read (a local provider query that
+ * takes a few milliseconds). A slower read lets the rows show; the agenda then animates in.
+ */
+private const val CALENDAR_FIRST_READ_WAIT_MS = 400L
