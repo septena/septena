@@ -340,13 +340,15 @@ struct RemindersInboxSection: View {
 
   private func reload() async {
     SeptenaLog.info("Reminders reload: access=\(bridge.access) sourceID=\(sourceListID ?? "nil") sourceList=\(sourceList?.title ?? "nil")")
+    // The section reads EventKit after Today is on screen, so its rows
+    // arrive and leave with motion, never as a jump.
     guard bridge.access == .granted, let cal = sourceList else {
-      pairs = []
+      a11yAnimate(Theme.Motion.expand) { pairs = [] }
       return
     }
     let fetched = await bridge.pendingReminders(in: cal)
     SeptenaLog.info("Reminders reload: fetched \(fetched.count) pending from '\(cal.title)'")
-    pairs = fetched.map { ($0, ImportedReminder($0)) }
+    a11yAnimate(Theme.Motion.expand) { pairs = fetched.map { ($0, ImportedReminder($0)) } }
   }
 
   private func importOne(_ pair: (reminder: EKReminder, view: ImportedReminder)) async {

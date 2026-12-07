@@ -1171,11 +1171,11 @@ struct TaskListView: View {
     // Calendar, a remote calendar sync). Re-read so the woven agenda stays live
     // without leaving and returning to the list. A plain re-fetch — no task load.
     .onReceive(NotificationCenter.default.publisher(for: .EKEventStoreChanged)) { _ in
-      refreshCalendarEvents()
+      refreshCalendarEvents(animated: true)
     }
     // Flipping the opt-in in Settings should land immediately — fetch on, clear
     // off — without waiting for the next load.
-    .onChange(of: showCalendarEvents) { _, _ in refreshCalendarEvents() }
+    .onChange(of: showCalendarEvents) { _, _ in refreshCalendarEvents(animated: true) }
     .onChange(of: showFadedInLists) { _, _ in Task { await load() } }
     .onChange(of: clock.today) { _, _ in
       guard filter == .today else { return }
@@ -6725,9 +6725,12 @@ struct TaskListView: View {
         }
       }
     }
-    // A synced dismissal from another device lands on the next read.
-    noticeEpoch &+= 1
-    refreshTodayNotices()
+    // A synced dismissal from another device lands on the next read. A notice
+    // that comes or goes with a load animates, as a dismissal does.
+    motion.run(.easeOut(duration: 0.2)) {
+      noticeEpoch &+= 1
+      refreshTodayNotices()
+    }
     // Filing suggestions and the calendar agenda come one frame after the
     // rows (scheduleDecorationPass, docs/LAUNCH_PERF.md).
     consumePendingTaskReveal()
@@ -6748,8 +6751,10 @@ struct TaskListView: View {
       // Rebuild the Inbox filing-suggestion snapshot (the "→ Suggested"
       // capsule). The engine's model build is memoized, so a reload that
       // changed nothing does not retrain it.
-      refreshFilingSuggestions()
-      refreshCalendarEvents()
+      // Animated: whatever these change on screen (a filing capsule, the
+      // Agenda card) moves into place rather than popping.
+      motion.run(Theme.Motion.quick) { refreshFilingSuggestions() }
+      refreshCalendarEvents(animated: true)
     }
   }
 
@@ -6832,10 +6837,18 @@ struct TaskListView: View {
   /// Pull the day's calendar events for the lists that weave them in. Owned by
   /// `TaskListModel`; kept as a one-line forwarder because several call sites
   /// (appear, filter swap, EventKit change) refresh it synchronously.
-  private func refreshCalendarEvents() {
-    model.refreshCalendarEvents(filter: filter, enabled: showCalendarEvents)
-    // The live read owns the agenda from now on (also when it is empty).
-    if launchAgenda != nil { launchAgenda = nil }
+  ///
+  /// `animated`: the read can change what is on screen (a calendar change,
+  /// the decoration pass after a load), so the Agenda card grows, shrinks or
+  /// arrives with motion instead of jumping. The synchronous reads on appear
+  /// and on a filter swap stay unanimated: they set the first frame.
+  private func refreshCalendarEvents(animated: Bool = false) {
+    let apply = {
+      model.refreshCalendarEvents(filter: filter, enabled: showCalendarEvents)
+      // The live read owns the agenda from now on (also when it is empty).
+      if launchAgenda != nil { launchAgenda = nil }
+    }
+    if animated { motion.run(Theme.Motion.expand, apply) } else { apply() }
   }
 
   /// Rebuild the per-row filing-suggestion snapshot (the Inbox "→ Suggested"
