@@ -60,7 +60,7 @@ describe("Private read-only iCal feed (IC1 #166)", () => {
     assert.ok(unfolded.includes("SUMMARY:Meet Alice\\, Bob\\; check C:\\\\plan\r\n"));
     assert.ok(
       unfolded.includes(
-        "DESCRIPTION:Line one\\nLine two\\, with\\; punctuation\\n\\nseptask://task/t-escape\r\n",
+        "DESCRIPTION:Line one\\nLine two\\, with\\; punctuation\\n\\nseptena://task/t-escape\r\n",
       ),
     );
     assert.ok(unfolded.includes("SEQUENCE:7\r\n"));

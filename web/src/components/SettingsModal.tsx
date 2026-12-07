@@ -272,13 +272,13 @@ function DeviceMark({ client }: { client?: string | null }) {
 /** A device's `X-Septena-Client` name, in words (matches Apple/Android `deviceName`). */
 function deviceName(client: string | null | undefined, lang: string): string {
   const lower = (client ?? "").toLowerCase();
-  if (client === "septask-ios" || lower.includes("ios") || lower.includes("iphone") || lower.includes("ipad")) {
+  if (client === "septena-ios" || client === "septask-ios" || lower.includes("ios") || lower.includes("iphone") || lower.includes("ipad")) {
     return settingsCopy("access_devices", "deviceApplePhone", lang);
   }
-  if (client === "septask-mac" || lower.includes("mac")) {
+  if (client === "septena-mac" || client === "septask-mac" || lower.includes("mac")) {
     return settingsCopy("access_devices", "deviceMac", lang);
   }
-  if (client === "septask-watch" || lower.includes("watch")) {
+  if (client === "septena-watch" || client === "septask-watch" || lower.includes("watch")) {
     return settingsCopy("access_devices", "deviceWatch", lang);
   }
   if (lower.includes("android")) return settingsCopy("access_devices", "deviceAndroid", lang);

@@ -71,8 +71,9 @@ it. The pages work at phone width.
 - **Week**: Monday 00:00 UTC.
 - **Version**: what a device sends in `X-Septena-Version`, `<marketing> (<build>)`,
   read from the build on every client (#764). The client name in
-  `X-Septena-Client` is fixed per platform (`septask-ios`, `septask-mac`,
-  `septask-watch`, `septena-android`, `septena-web`); older Android and web
+  `X-Septena-Client` is fixed per platform (`septena-ios`, `septena-mac`,
+  `septena-watch`, `septena-android`, `septena-web`; Apple builds before #1448
+  sent `septask-ios`, `septask-mac`, `septask-watch`); older Android and web
   builds put the version in the name, and the server still reads that. A
   device with no version runs a build from before the header ("older
   build"). The server keeps every version a device ran for 90 days
