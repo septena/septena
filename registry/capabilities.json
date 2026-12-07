@@ -874,6 +874,27 @@
         "septena#773"
       ]
     },
+    "sharing.app-links": {
+      "title": "Invite links open the app (universal links, Android app links)",
+      "owner": "backend/src/api/appLinks.ts, SeptenaCore/TasksWidgetWire.swift",
+      "agent": "none",
+      "docs": {
+        "pending": "https://github.com/septena/site/issues/322"
+      },
+      "ios": "ships",
+      "ipados": "ships",
+      "macos": "ships",
+      "web": "not_applicable",
+      "android": "ships",
+      "windows": "planned",
+      "linux": "planned",
+      "watchos": "not_applicable",
+      "refs": [
+        "septena#560",
+        "septena#136",
+        "septena#773"
+      ]
+    },
     "capture.share-target": {
       "title": "Share into Inbox",
       "owner": "registry/destinations.json, registry/surfaces.json",

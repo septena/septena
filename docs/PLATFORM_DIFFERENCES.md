@@ -78,6 +78,7 @@ iPhone; it compiles no local task database.
 | `widgets.tasks`, `widgets.do` | `ios`, `ipad`, `mac`, `android` (ships/planned), `windows`, `linux` (planned) | `web`, `watch` | Browsers have no OS widget host. Watch renders Today via its complication (`SeptaskWatchComplication`), not list/Do home-screen widgets. |
 | `widgets.controls`, `widgets.quickAdd` | `ios`, `ipad`, `mac`, `android`, `windows`, `linux`, `watch` (planned) | `web` | Browsers lack OS control-center / home-screen widget surfaces. |
 | `system.spotlight` (System search) | `ios`, `ipad`, `mac` (ships), `android`, `windows`, `linux` (planned) | `web`, `watch` | Web apps cannot index into a local OS launcher database (`SeptenaCore/SeptenaSpotlight.swift`); Watch relies on the paired iPhone's index. |
+| `sharing.app-links` (Invite links open the app) | `ios`, `ipad`, `mac`, `android` (ships), `windows`, `linux` (planned) | `web`, `watch` | On the web the invite link already opens the join page in the browser, so there is no app to hand it to. The watch has no Join. |
 
 ### Apple-ecosystem-only integrations
 
