@@ -86,6 +86,14 @@ enum TaskBackendMapping {
     return true
   }
 
+  /// A created date the stamp rule refuses (a year past 9999) goes as null, so
+  /// it never blocks the whole task (#547).
+  static func createdAtField(_ date: Date) -> BackendJSON {
+    if date == .distantPast { return .null }
+    let s = stamp(date)
+    return hasValidStampPrefix(s) ? .string(s) : .null
+  }
+
   /// UTC ISO-8601 without fractions, e.g. `2026-11-19T10:00:00Z`. Passes both
   /// the stamp columns and the turn `ts` rule (`datetime({ offset: true })`).
   static func stamp(_ date: Date) -> String {
@@ -252,7 +260,7 @@ enum TaskBackendMapping {
       "addedVia": TaskAddedVia.wireValue(t.addedVia).map { .string($0) } ?? .null,
       "acknowledgedAt": t.acknowledgedAt.map { .string(stamp($0)) } ?? .null,
       // `.distantPast` marks a row from before the field existed: unknown.
-      "createdAt": t.createdAt == .distantPast ? .null : .string(stamp(t.createdAt)),
+      "createdAt": createdAtField(t.createdAt),
       // Fade (docs/TASK_FADE_SPEC.md §3). Only the app writes these.
       "touchedAt": t.touchedAt.map { .string(stamp($0)) } ?? .null,
       "deferCount": .int(Int64(max(0, t.deferCount))),
