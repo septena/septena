@@ -77,7 +77,7 @@ private val OIDC_PROVIDER_IDS = setOf(
     RegistrySignInMethodIds.APPLE,
     RegistrySignInMethodIds.MICROSOFT,
 )
-internal const val ANDROID_OIDC_CALLBACK_URL = "septask://auth/callback"
+internal const val ANDROID_OIDC_CALLBACK_URL = "septena://auth/callback"
 
 /** An answer from `GET /v1/auth/methods` later than this counts as a failure: device approval only. */
 private const val METHODS_TIMEOUT_MS = 10_000L
@@ -184,7 +184,7 @@ internal fun SignInMethodsPanel(
         methods = visibleSignInMethodsFromEntries(signInRegistryOrder(), entries)
     }
 
-    // Redeem `septask://auth/callback?oidc_code=...` when returning from the browser.
+    // Redeem `septena://auth/callback?oidc_code=...` when returning from the browser.
     LaunchedEffect(pendingOidc) {
         val cb = pendingOidc ?: return@LaunchedEffect
         graph.pendingOidcCallback.value = null

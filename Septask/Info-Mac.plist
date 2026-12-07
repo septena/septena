@@ -37,8 +37,8 @@
 			<string>com.septena.tasks</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>septask</string>
 				<string>septena</string>
+				<string>septask</string>
 			</array>
 		</dict>
 	</array>
