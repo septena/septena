@@ -91,6 +91,13 @@ therefore valid for its own account only.
 - `GET /join/<token>` shows who invites and to what, and opens the app
   (`septena://join/<token>`; every app also opens `septask://join/`). It accepts nothing. The app shows the same and
   asks for a name before Join.
+- **The invite link opens the app (#560).** With the app installed, a tap on
+  `https://api.septena.app/join/<token>` opens Join in the app, not the page:
+  a universal link on iPhone, iPad and Mac
+  (`applinks:api.septena.app`, `/.well-known/apple-app-site-association`)
+  and a verified app link on Android (`/.well-known/assetlinks.json`). The
+  backend serves both from `backend/src/api/appLinks.ts`. Without the app,
+  the page above stays the path.
 - **Leave:** the project and its replica leave that account.
 - **Stop sharing** (owner): members lose the project; the owner keeps it.
 - **Account deletion:** a member leaves. When the owner's account goes, every
@@ -194,7 +201,7 @@ therefore valid for its own account only.
 |---|---|---|
 | S0 (#10) | ProjectStore, replicas, invites, plan gate | built |
 | S1 (#11) | Share, invite, join, leave, stop, assign on iPhone, iPad, Mac and Android | built; mz tests with a second person |
-| S1b | Owner lapse, take over, rename yourself, files, https links that open the app | next |
+| S1b | Owner lapse, take over, rename yourself, files, https links that open the app | next; https links built (#560) |
 | S2 (#17) | Viewer role, recent changes, push on assignment | |
 | S3 (#18) | Agent permissions on shared projects, linked + shared | |
 | S4 (#469) | Public links | |
