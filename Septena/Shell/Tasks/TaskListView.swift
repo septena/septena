@@ -152,6 +152,7 @@ struct TaskListView: View {
       ?? StructureCache.snapshot(in: LocalStore.shared.container.mainContext)
     _areas = State(initialValue: structure.areas)
     _projects = State(initialValue: structure.projects)
+    seedLaunchDecorations(filter: filter, embedded: embedded)
   }
 
   init(
@@ -168,6 +169,7 @@ struct TaskListView: View {
       ?? StructureCache.snapshot(in: LocalStore.shared.container.mainContext)
     _areas = State(initialValue: structure.areas)
     _projects = State(initialValue: structure.projects)
+    seedLaunchDecorations(filter: filter, embedded: embedded)
   }
 
   private var items: [SeptenaTask] {
@@ -281,6 +283,19 @@ struct TaskListView: View {
   private var launchSnapshot: TodaySnapshotStore.Rows? {
     guard filter == .today, !embedded, storageFilter != filter else { return nil }
     return TodaySnapshotStore.launchRows(day: clock.today)
+  }
+
+  /// The parts of a Today row and header that `load()` reads after the rows
+  /// (tag chips, checklist counts, the `from` glyph, the agenda). On the
+  /// launch frame they come from the snapshot too, so the first frame has its
+  /// final layout and nothing shifts when the live reads land.
+  private mutating func seedLaunchDecorations(filter: TaskFilter, embedded: Bool) {
+    guard filter == .today, !embedded,
+          let rows = TodaySnapshotStore.launchRows(day: SeptenaDate.today) else { return }
+    _tagsByID = State(initialValue: rows.tagsByID)
+    _checklistCounts = State(initialValue: rows.checklistCounts)
+    _fromRefKinds = State(initialValue: rows.fromKinds)
+    _launchAgenda = State(initialValue: rows.agenda)
   }
 
   /// `init` runs before the environment exists, so it checks the day with
@@ -623,6 +638,9 @@ struct TaskListView: View {
   @State private var tagsByID: [String: TaskTag] = [:]
   @State private var checklistCounts: [String: (done: Int, total: Int)] = [:]
   @State private var fromRefKinds: [String: String] = [:]
+  /// Today's agenda from the launch snapshot, held until the first live
+  /// calendar read (`refreshCalendarEvents`). nil everywhere else.
+  @State private var launchAgenda: [CalendarAgendaItem]?
   /// Review ▸ Tracked: each tracked task's link (`LocalCache.trackedLinkRefs`).
   @State private var trackedLinks: [String: TaskRefRow] = [:]
   /// The task whose Add Reference sheet is open (row menu).
@@ -6040,7 +6058,7 @@ struct TaskListView: View {
 
   /// Stable agenda order for a day's events: all-day items first (they frame the
   /// day), then timed events by start. Used by both Today and each Upcoming day.
-  private func sortedEvents(_ events: [EKEvent]) -> [EKEvent] {
+  private func sortedEvents(_ events: [CalendarAgendaItem]) -> [CalendarAgendaItem] {
     events.sorted { a, b in
       if a.isAllDay != b.isAllDay { return a.isAllDay }   // all-day first
       return a.startDate < b.startDate
@@ -6052,9 +6070,9 @@ struct TaskListView: View {
   /// per-event rows balloon into a very airy block. As one row the internal
   /// spacing is ours, giving the calm, dense Things-style strip.
   @ViewBuilder
-  private func calendarEventsBlock(_ events: [EKEvent]) -> some View {
+  private func calendarEventsBlock(_ events: [CalendarAgendaItem]) -> some View {
     VStack(alignment: .leading, spacing: 0) {
-      ForEach(sortedEvents(events), id: \.calendarRowID) { event in
+      ForEach(sortedEvents(events), id: \.id) { event in
         CalendarEventRow(event: event)
       }
     }
@@ -6087,17 +6105,26 @@ struct TaskListView: View {
     return keys
   }
 
+  /// The agenda Today draws. On the cold-launch frame EventKit is not open
+  /// yet, so the agenda comes from the Today snapshot; the decoration pass
+  /// then reads the live events (docs/LAUNCH_PERF.md). Without this the
+  /// Agenda card arrived a beat after the rows and pushed them down.
+  private var todayAgenda: [CalendarAgendaItem] {
+    launchAgenda ?? model.calendarEvents.map(CalendarAgendaItem.init)
+  }
+
   /// Today's calendar agenda — an "Agenda" group header over one solo card,
   /// the same anatomy as every other Today group, each Upcoming day's events,
   /// and the Mac Today list (`SeptenaKitTaskList.agenda()`). It used to sit as
   /// bare text on the gray canvas, which read as floating between the cards.
   @ViewBuilder
   private var todayCalendarRow: some View {
-    if filter == .today, showCalendarEvents, !model.calendarEvents.isEmpty {
+    let agenda = todayAgenda
+    if filter == .today, showCalendarEvents, !agenda.isEmpty {
       groupHeader(icon: "calendar",
                   title: String(localized: "Agenda", comment: "SeptaskKit: Today calendar group"))
         .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
-      calendarEventsBlock(model.calendarEvents)
+      calendarEventsBlock(agenda)
         .taskCardChrome(.solo)
         .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
     }
@@ -6119,7 +6146,7 @@ struct TaskListView: View {
       // The day's calendar events frame it first (the agenda), then the tasks
       // scheduled for that day — matching Today, where the agenda sits on top.
       if !bucket.events.isEmpty {
-        calendarEventsBlock(bucket.events)
+        calendarEventsBlock(bucket.events.map(CalendarAgendaItem.init))
           .taskCardChrome(.solo)
           .inlineEditDimmed(isInlineEditing, onDismiss: collapseEdit)
       }
@@ -6807,6 +6834,8 @@ struct TaskListView: View {
   /// (appear, filter swap, EventKit change) refresh it synchronously.
   private func refreshCalendarEvents() {
     model.refreshCalendarEvents(filter: filter, enabled: showCalendarEvents)
+    // The live read owns the agenda from now on (also when it is empty).
+    if launchAgenda != nil { launchAgenda = nil }
   }
 
   /// Rebuild the per-row filing-suggestion snapshot (the Inbox "→ Suggested"
