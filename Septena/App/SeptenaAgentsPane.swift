@@ -22,18 +22,6 @@ final class AgentRoster {
 
   var agents: [BackendAccess.Connection] { access?.connections ?? [] }
 
-  /// Claude counts as connected when the account has at least one agent
-  /// (the backend cannot tell which one is Claude). The same rule as Android's
-  /// Discuss. False until the server answered.
-  var claudeConnected: Bool { !agents.isEmpty }
-
-  /// Reads the account fresh, then answers `claudeConnected`. A failed read
-  /// keeps the last answer. Signed out: false.
-  func refreshedClaudeConnected() async -> Bool {
-    await refresh()
-    return claudeConnected
-  }
-
   /// "3 agents" for the Settings row; nil until the server answered.
   var statusLine: String? {
     guard let access else { return nil }
@@ -51,12 +39,15 @@ final class AgentRoster {
     guard TaskSyncEngine.shared.signedIn else {
       access = nil
       lastError = nil
+      AgentAccess.shared.update(nil)
       return
     }
     loading = true
     defer { loading = false }
     do {
       access = try await TaskBackendClient.shared.access()
+      // Every agent added, renamed or removed in Settings lands here.
+      AgentAccess.shared.update(access)
       lastError = nil
       limitUpsellID = nil
     } catch {

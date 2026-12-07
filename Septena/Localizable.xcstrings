@@ -8281,18 +8281,6 @@
         }
       }
     },
-    "Answered by Private Cloud Compute" : {
-      "comment" : "Generated from registry surfaces.taskPage.blocks.taskPage.conversation.answeredByCloud. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
-    "Answered by the on-device model" : {
-      "comment" : "Generated from registry surfaces.taskPage.blocks.taskPage.conversation.answeredByOnDevice. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
-    "Answered by your Claude" : {
-      "comment" : "Generated from registry surfaces.taskPage.blocks.taskPage.conversation.answeredByClaude. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
-      "extractionState" : "manual"
-    },
     "Any other agent" : {
       "comment" : "Generated from registry surfaces.firstRun.steps.connectAgent.choices.other.title. Edit registry/*.json or registry/l10n; Xcode edits are overwritten.",
       "extractionState" : "manual",

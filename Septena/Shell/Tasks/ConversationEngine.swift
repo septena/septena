@@ -63,7 +63,7 @@ enum ConversationEngine {
   /// the flag.
   @discardableResult
   static func discuss(task: SeptenaTask) async -> ReasoningRoute {
-    let connected = await AgentRoster.shared.refreshedClaudeConnected()
+    let connected = await AgentAccess.shared.refresh()
     return await advance(task: task, claudeConnected: connected)
   }
 
