@@ -228,3 +228,26 @@ struct CompanionDayBlockPayload: Codable, Equatable, Sendable {
   let endMin: Int
   let color: String
 }
+
+/// One agenda line as Today draws it: the parts of an `EKEvent` that
+/// `CalendarEventRow` reads. A value, so the Today launch snapshot can store
+/// the day's agenda and the first frame draws it without EventKit
+/// (docs/LAUNCH_PERF.md).
+struct CalendarAgendaItem: Codable, Hashable, Identifiable, Sendable {
+  /// Same identity as `EKEvent.calendarRowID`: the event id plus its start,
+  /// so each occurrence of a recurring event stays distinct.
+  var id: String
+  var title: String
+  var isAllDay: Bool
+  var startDate: Date
+  var endDate: Date
+
+  init(_ event: EKEvent) {
+    let start = event.startDate ?? Date()
+    id = "\(event.eventIdentifier ?? "evt")@\(start.timeIntervalSince1970)"
+    title = event.title ?? ""
+    isAllDay = event.isAllDay
+    startDate = start
+    endDate = event.endDate ?? start
+  }
+}

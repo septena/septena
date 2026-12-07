@@ -1,5 +1,5 @@
 ---
-verified: 2026-12-04
+verified: 2026-12-07
 owns:
   - SeptenaCore/Logging.swift
   - Septask/SeptenaLaunch.swift
@@ -94,18 +94,28 @@ A cold launch draws its first Today frame without a SwiftData fetch
 (`SeptenaCore/TodaySnapshot.swift`):
 
 - **File:** `Application Support/TodaySnapshot.json`, excluded from
-  backup. Versioned JSON: the day, the Today rows, the Inbox rows (full
-  row DTOs, notes cut to 80 characters), and the areas and projects in
-  sidebar order. At most 150 rows, a size guard only.
+  backup. Versioned JSON (version 2): the day, the Today rows, the Inbox
+  rows (full row DTOs, notes cut to 80 characters), the areas and projects
+  in sidebar order, and the row and header decorations that `load()` reads
+  after the rows: the rows' tags, checklist counts and `from` kinds, and
+  the day's remaining calendar agenda (`CalendarAgendaItem`, only when the
+  agenda is on and access is granted). At most 150 rows, a size guard only.
+  Without the decorations the first frame had its rows but not its final
+  layout: the Agenda card and the chips arrived a beat later and the list
+  jumped.
 - **Writer:** `TodaySnapshotWriter`, iOS task app only, started with the
   deferred launch work. It rewrites the file 2 s after a burst of
   `.septenaTasksChanged` / `.septenaStructureChanged`
-  posts and at day rollover. An empty Today
-  removes the file. Signed out: no write.
+  posts, `.EKEventStoreChanged` and at day rollover. A Today with no
+  rows, no Inbox and no agenda removes the file. Signed out: no write.
 - **Reader:** `TaskListView` on standalone Today, before its first
   `load()`, and only until `LaunchPhase` reports the first frame. The rows
   feed the same view, so the first `load()` swaps to the live rows with no
   layout change. The list ignores taps while it shows snapshot rows.
+  `TaskListView.init` seeds the tag, checklist and `from` maps from the
+  snapshot; the snapshot agenda stays until the first live calendar read
+  (`refreshCalendarEvents`, in the decoration pass), and the reader drops
+  events that ended since the write.
 - **Invalidation:** sign-out, account switch and account delete remove the
   file (`TaskSyncEngine`). A snapshot from another day than
   `DayClock.today` is never used.
