@@ -451,6 +451,10 @@ struct BackendAccess: Decodable, Sendable, Equatable {
   /// The agents. The wire keeps the name `connections`.
   let connections: [Connection]
   let agents: AgentCount?
+  /// Claude counts as connected when the account has at least one agent
+  /// (the backend cannot tell which one is Claude): the rule Discuss uses on
+  /// every platform.
+  var hasConnectedAgent: Bool { !connections.isEmpty }
   /// The agent count: the server's, else the list length.
   var agentCount: Int { agents?.count ?? connections.count }
 }

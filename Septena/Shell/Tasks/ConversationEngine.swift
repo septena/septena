@@ -75,9 +75,7 @@ enum ConversationEngine {
       let context = LocalStore.shared.container.mainContext
       guard let task = LocalCache.task(id: taskID, in: context), task.status == .open else { return }
       let convo = task.conversation
-      guard convo.assignee != .claude, convo.stoppedAt == nil,
-            let asked = convo.thread.last(where: { $0.role == .provider }),
-            asked.provider == .onDevice || asked.provider == .applePCC else { return }
+      guard convo.continuesOnDeviceAfterAnswer else { return }
       await discuss(task: task)
     }
   }

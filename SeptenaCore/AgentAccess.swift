@@ -17,7 +17,7 @@ final class AgentAccess {
 
   /// Records the account's agents after a read.
   func update(_ access: BackendAccess?) {
-    claudeConnected = !(access?.connections.isEmpty ?? true)
+    claudeConnected = access?.hasConnectedAgent ?? false
   }
 
   /// Reads the account fresh, then answers `claudeConnected`. A failed read
