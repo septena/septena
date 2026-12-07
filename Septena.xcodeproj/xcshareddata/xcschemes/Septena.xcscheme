@@ -15,9 +15,9 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "51A3B15DE3F705B5E2134553"
-               BuildableName = "Septask.app"
-               BlueprintName = "Septask"
+               BlueprintIdentifier = "FD752EC978FED2E2D676DE2D"
+               BuildableName = "Septena.app"
+               BlueprintName = "Septena"
                ReferencedContainer = "container:Septena.xcodeproj">
             </BuildableReference>
          </BuildActionEntry>
@@ -32,9 +32,9 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "51A3B15DE3F705B5E2134553"
-            BuildableName = "Septask.app"
-            BlueprintName = "Septask"
+            BlueprintIdentifier = "FD752EC978FED2E2D676DE2D"
+            BuildableName = "Septena.app"
+            BlueprintName = "Septena"
             ReferencedContainer = "container:Septena.xcodeproj">
          </BuildableReference>
       </MacroExpansion>
@@ -44,9 +44,9 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "D376ECA460FF2B1C93DD79C1"
-               BuildableName = "SeptaskUITests.xctest"
-               BlueprintName = "SeptaskUITests"
+               BlueprintIdentifier = "82DED0A5735C22C10D7212B5"
+               BuildableName = "SeptenaUITests.xctest"
+               BlueprintName = "SeptenaUITests"
                ReferencedContainer = "container:Septena.xcodeproj">
             </BuildableReference>
          </TestableReference>
@@ -68,9 +68,9 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "51A3B15DE3F705B5E2134553"
-            BuildableName = "Septask.app"
-            BlueprintName = "Septask"
+            BlueprintIdentifier = "FD752EC978FED2E2D676DE2D"
+            BuildableName = "Septena.app"
+            BlueprintName = "Septena"
             ReferencedContainer = "container:Septena.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
@@ -97,9 +97,9 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "51A3B15DE3F705B5E2134553"
-            BuildableName = "Septask.app"
-            BlueprintName = "Septask"
+            BlueprintIdentifier = "FD752EC978FED2E2D676DE2D"
+            BuildableName = "Septena.app"
+            BlueprintName = "Septena"
             ReferencedContainer = "container:Septena.xcodeproj">
          </BuildableReference>
       </BuildableProductRunnable>
