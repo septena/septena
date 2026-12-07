@@ -740,7 +740,7 @@ enum RegistryTokens {
   ]
   /// Icon id → hex for icons that keep their semantic color under the
   /// multicolor fruit (`multicolorGlyphs`); other fruits tint them with the accent.
-  static let multicolorGlyphHex: [String: String] = ["list.today": "#F5C721", "plans.devices": "#007AFF", "plans.agents": "#E05212", "plans.files": "#30B0C7", "plans.history": "#5856D6"]
+  static let multicolorGlyphHex: [String: String] = ["list.today": "#F5C721"]
   static let textures: [RegistryTextureOption] = [
     RegistryTextureOption(id: "none", name: RegistryL10n.t("Pure Canvas"), tag: RegistryL10n.t("Baseline")),
     RegistryTextureOption(id: "topography", name: RegistryL10n.t("Topography"), tag: RegistryL10n.t("Height Map")),
@@ -3374,7 +3374,7 @@ struct RegistryPlanOutcome: Sendable, Hashable, Identifiable {
 /// One benefit of a paid plan (`benefits` in plans.json, docs/PREMIUM_LANGUAGE.md).
 struct RegistryPlanBenefit: Sendable, Hashable, Identifiable {
   let id: String
-  /// Registry icon id (icons.json); its tile color is `AppearancePreferences.glyphSwiftUIColor`.
+  /// Registry icon id (icons.json); drawn in a soft brand-tinted tile (`BenefitTile`).
   let icon: String
   let title: String
   let detail: String

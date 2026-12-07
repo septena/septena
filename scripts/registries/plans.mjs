@@ -242,7 +242,7 @@ export function swiftPlans(lines, bundle, ctx) {
   lines.push("/// One benefit of a paid plan (`benefits` in plans.json, docs/PREMIUM_LANGUAGE.md).");
   lines.push("struct RegistryPlanBenefit: Sendable, Hashable, Identifiable {");
   lines.push("  let id: String");
-  lines.push("  /// Registry icon id (icons.json); its tile color is `AppearancePreferences.glyphSwiftUIColor`.");
+  lines.push("  /// Registry icon id (icons.json); drawn in a soft brand-tinted tile (`BenefitTile`).");
   lines.push("  let icon: String");
   lines.push("  let title: String");
   lines.push("  let detail: String");
