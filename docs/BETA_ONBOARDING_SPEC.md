@@ -125,8 +125,8 @@ Blocks, in order:
 4. **Give it a real week.**
 5. **What I’d like you to try**: the checklist from `registry/beta.json`
    without the `codeOnly` items, the same list a new account gets.
-6. **Tell me what you find**: the feedback button, Settings ▸ Beta, the web
-   form.
+6. **Tell me what you find**: the feedback button, Send Beta Feedback in
+   Settings ▸ Beta, the web form.
 7. **If you have a code**: “A code from me adds a year of Pro. The year
    starts the day Septena 1.0 comes out on the App Store. Until then, your
    Pro has no end date. It belongs to the email you join with, so any account
@@ -337,11 +337,15 @@ not tick the checklist's connect-agent and second-device tasks. `POST /v1/beta/p
   `did` is when the account first used that part (code testers: the stored
   measurement; open beta: read on the call). `ticked` is the hand tick, or
   for an older seeded project its task being done. The card copy is
-  `cardBodyPage` / `cardOpenPage`; Open goes to the Beta page.
+  `cardBodyPage` / `cardOpenPage` / `cardHidePage`; the toggle shows the
+  checklist inside the card (amendment 1 of ADR 0079, 2026-12-07).
 - **Hand tick:** `POST /v1/beta/progress { item, ticked }` writes one row in
   `beta_progress` (`at = 0` keeps an untick). 404 for a non-member.
-- **The page:** Settings ▸ Beta, surface `beta_checklist` above Send Beta
-  Feedback. Each row: the registry title (links to septena.app), the `try`
+- **The checklist:** inside the Today card, shown and hidden by the card's
+  toggle. Not now closes the card (`{ dismissCard: true }`). Settings ▸ Beta,
+  surface `beta_checklist` above Send Beta Feedback, says where the checklist
+  is and, while the card is closed, offers Show on Today (`page.restore`,
+  `{ dismissCard: false }`; a failure shows `page.restoreFailed`). Each row: the registry title (links to septena.app), the `try`
   line, "You used it" when `did` is set. A row reads done when it is ticked
   or used. Copy: `beta.json` `page`.
 - **No dead ends** (docs/FIRST_RUN_JOURNEY_SPEC.md §2): a read waits at most
@@ -350,8 +354,8 @@ not tick the checklist's connect-agent and second-device tasks. `POST /v1/beta/p
   stays so the person can reach it. A tick the server refuses or does not
   answer shows `page.tickFailed` and the state is read again.
 - **First-run screen:** the beta step (`surfaces.json` `firstRun`, step
-  `beta`) names the feedback button and says the checklist is in Settings ▸
-  Beta. It names no project.
+  `beta`) names the feedback button and says the checklist is on a card at
+  the top of Today. It names no project.
 - **No top-up:** registry items added later reach the page only; a seeded
   project keeps the tasks it has.
 
@@ -459,7 +463,8 @@ for an open-beta account (§7.6) alike. `projectId` is null
 only while the seed has not run. `platform` is still required; the answer no
 longer depends on it.
 
-`POST /v1/beta/progress` takes only `{ dismissCard: true }` and answers 204,
+`POST /v1/beta/progress` takes `{ dismissCard: true }` (and since ADR 0079
+`{ dismissCard: false }` and `{ item, ticked }`) and answers 204,
 or 404 for a non-tester. The item ticks, “I tried it” and “I used it this
 week” are gone: ticking is the task's own checkbox.
 

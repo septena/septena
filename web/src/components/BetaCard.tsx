@@ -1,8 +1,9 @@
 "use client";
 
-// The beta on web (docs/BETA_ONBOARDING_SPEC.md §7, ADR 0079): a one-time
-// card at the top of Today, and the checklist on the Beta page in Settings.
-// The checklist is never a project in the person's list. The card's words
+// The beta on web (docs/BETA_ONBOARDING_SPEC.md §7, ADR 0079): a card at the
+// top of Today that holds the checklist (mz, 2026-12-07: the checklist lives on
+// Today, not in Settings). Not now closes the card; Settings ▸ Beta brings it
+// back. The checklist is never a project in the person's list. The card's words
 // come from GET /v1/beta; the items' words come from registry/beta.json and
 // their state (used, ticked) from the server. A non-member, or a failed read
 // with no earlier answer, shows nothing on Today; the Beta page shows why and
@@ -80,8 +81,12 @@ export interface BetaController {
   tickFailed: boolean;
   /** Reads the state again (Try again). */
   reload: () => void;
-  /** Closes the card for good (POST /v1/beta/progress {dismissCard:true}). */
+  /** Closes the card (POST /v1/beta/progress {dismissCard:true}). */
   dismissCard: () => void;
+  /** Brings the card back to Today (POST /v1/beta/progress {dismissCard:false}). */
+  restoreCard: () => void;
+  /** True after Show on Today failed, until the next try or reload. */
+  restoreFailed: boolean;
   /** Ticks or unticks one checklist item by hand. */
   setTick: (item: string, ticked: boolean) => void;
   /** Forgets the state and its device copy (sign-out). */
@@ -96,6 +101,7 @@ export function useBeta(api: SeptenaApiClient, enabled: boolean): BetaController
   const ownerRef = useRef<string | null>(cachedAtStart?.userId ?? null);
   const [status, setStatus] = useState<BetaLoadStatus>("loading");
   const [tickFailed, setTickFailed] = useState(false);
+  const [restoreFailed, setRestoreFailed] = useState(false);
 
   // `keep`: a reload after a failed write keeps the rows on screen while it reads.
   const load = useCallback(
@@ -151,6 +157,19 @@ export function useBeta(api: SeptenaApiClient, enabled: boolean): BetaController
     api.postBetaProgress({ dismissCard: true }).catch(() => void load(true));
   }, [api, load]);
 
+  const restoreCard = useCallback(() => {
+    let prevAt: number | null = null;
+    setBeta((prev) => {
+      prevAt = prev?.cardDismissedAt ?? null;
+      return prev ? { ...prev, cardDismissedAt: null } : prev;
+    });
+    setRestoreFailed(false);
+    withTimeout(api.postBetaProgress({ dismissCard: false })).catch(() => {
+      setBeta((prev) => (prev ? { ...prev, cardDismissedAt: prevAt ?? Date.now() } : prev));
+      setRestoreFailed(true);
+    });
+  }, [api]);
+
   const setTick = useCallback(
     (item: string, ticked: boolean) => {
       setBeta((prev) =>
@@ -168,46 +187,85 @@ export function useBeta(api: SeptenaApiClient, enabled: boolean): BetaController
   // Signed out, still booting, or a copy from another account: no beta state shows.
   const owner = ownerRef.current;
   const shown = enabled && !(owner && api.currentUserId && owner !== api.currentUserId);
-  return { beta: shown ? beta : null, status, tickFailed, reload, dismissCard, setTick, clear };
+  return { beta: shown ? beta : null, status, tickFailed, reload, dismissCard, restoreCard, restoreFailed, setTick, clear };
 }
 
-interface BetaCardProps {
-  beta: BetaMember;
-  /** Opens the checklist on the Beta page in Settings. */
-  onOpenChecklist: () => void;
-  onDismiss: () => void;
-}
-
-/** Open goes to the checklist and closes the card; Not now only closes it. */
-export function BetaCard({ beta, onOpenChecklist, onDismiss }: BetaCardProps) {
+/**
+ * The card on Today. Its toggle shows the checklist inside the card; Not now
+ * closes the card (Settings ▸ Beta brings it back).
+ */
+export function BetaCard({ controller }: { controller: BetaController }) {
+  const { beta, dismissCard } = controller;
+  const [open, setOpen] = useState(false);
+  if (!beta) return null;
   const { copy } = beta;
   return (
-    <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/90 px-4 py-2.5 text-xs">
-      <div className="flex min-w-0 items-center gap-2.5">
-        <FlaskConical className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
-        <span className="text-[var(--text-secondary)]">
-          <strong className="font-medium text-[var(--text-primary)]">{copy.cardTitle}</strong> {copy.cardBody}
-        </span>
+    <div className="mb-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-elevated)]/90 px-4 py-2.5 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <FlaskConical className="h-4 w-4 shrink-0 text-[var(--text-secondary)]" />
+          <span className="text-[var(--text-secondary)]">
+            <strong className="font-medium text-[var(--text-primary)]">{copy.cardTitle}</strong> {copy.cardBody}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={() => setOpen((v) => !v)}
+            className="rounded-md bg-[var(--bg-selected)] px-2.5 py-1 font-medium text-[var(--text-primary)]"
+          >
+            {open ? BETA_CHECKLIST.copy.cardHidePage : copy.cardOpen}
+          </button>
+          <button
+            type="button"
+            onClick={dismissCard}
+            className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
+          >
+            {copy.cardDismiss}
+          </button>
+        </div>
       </div>
-      <div className="flex items-center gap-2">
+      {/* Grows open and shut (grid-rows 0fr ↔ 1fr), never jumps. */}
+      <div
+        className={`grid transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none ${
+          open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+        }`}
+      >
+        <div className="min-h-0 overflow-hidden" inert={!open}>
+          <div className="mt-2 border-t border-[var(--border-subtle)] pt-1">
+            <BetaChecklist controller={controller} />
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Settings ▸ Beta ▸ Checklist (settings surface `beta_checklist`): the checklist sits on
+ * Today, so this row only brings a closed card back.
+ */
+export function BetaCardRestore({ controller, detail }: { controller: BetaController; detail?: string }) {
+  const { beta, restoreCard, restoreFailed } = controller;
+  if (!beta) return null;
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-3 py-2 text-xs">
+      {detail && <span className="text-[var(--text-secondary)]">{detail}</span>}
+      {beta.cardDismissedAt != null && (
         <button
           type="button"
-          onClick={() => {
-            onDismiss();
-            onOpenChecklist();
-          }}
+          onClick={restoreCard}
           className="rounded-md bg-[var(--bg-selected)] px-2.5 py-1 font-medium text-[var(--text-primary)]"
         >
-          {copy.cardOpen}
+          {BETA_CHECKLIST.page.restore}
         </button>
-        <button
-          type="button"
-          onClick={onDismiss}
-          className="text-[var(--text-secondary)] hover:text-[var(--text-primary)]"
-        >
-          {copy.cardDismiss}
-        </button>
-      </div>
+      )}
+      {restoreFailed && (
+        <p role="alert" className="w-full text-[11px] text-[var(--overdue-red)]">
+          {BETA_CHECKLIST.page.restoreFailed}
+        </p>
+      )}
     </div>
   );
 }
@@ -241,7 +299,7 @@ function TitleWithLinks({ title }: { title: string }) {
 }
 
 /**
- * The checklist on the Beta page (settings surface `beta_checklist`, ADR 0079): one row per item the
+ * The checklist inside the Today card (ADR 0079): one row per item the
  * server lists, in registry order. An item reads as done when the person ticked it or the server
  * measured that they used that part of the app.
  */

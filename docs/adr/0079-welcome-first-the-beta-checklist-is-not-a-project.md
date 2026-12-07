@@ -62,6 +62,18 @@ is a tester, so every new account lost the welcome.
   server (`POST /v1/beta/progress` gains a per-item hand tick).
 - Measurement (did it, ticked it) does not change.
 
+## Amendment 1 (mz, 2026-12-07): the checklist lives on Today
+
+The Today card said "Your checklist is in Settings ▸ Beta" next to a button
+that opened it there. mz: why point to Settings when the card is already in
+the app, and should a checklist be in Settings at all? Decision: the
+checklist sits inside the Today card. The card's toggle (`cardOpenPage`,
+`cardHidePage`) grows it open and shut. Not now closes the card; Settings ▸
+Beta keeps one row (`beta_checklist`) that brings a closed card back
+(`page.restore`, `POST /v1/beta/progress { dismissCard: false }`).
+Settings ▸ Beta is otherwise feedback only. Web first; Apple, Android and
+Windows follow after mz reviews web.
+
 ## Links
 
 Issues: #810 (Onboarding v2), #812 (starter project), #954 (beta feedback

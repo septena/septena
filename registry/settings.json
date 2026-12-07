@@ -2929,7 +2929,7 @@
               "label": "Checklist",
               "icon": "settings.beta",
               "featureId": "support.contact",
-              "detail": "The parts of the app the beta asks you to try. Tick each one when you have tried it."
+              "detail": "The checklist sits on a card at the top of Today."
             }
           ]
         },

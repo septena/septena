@@ -324,6 +324,10 @@ describe("The checklist in the app", () => {
     assert.equal(await betaProgress(h.env, userId(1), { dismissCard: true }), true);
     const after = await betaState(h.env, userId(1));
     assert.ok(after.member && after.cardDismissedAt);
+    assert.equal(await betaProgress(h.env, userId(1), { dismissCard: false }), true, "Show on Today");
+    const back = await betaState(h.env, userId(1));
+    assert.ok(back.member && back.cardDismissedAt === null);
+    assert.equal(await betaProgress(h.env, userId(9), { dismissCard: false }), false);
     assert.equal(zBetaProgressBody.safeParse({ item: "do", tried: true }).success, false, "ticks are tasks now");
   });
 
@@ -685,7 +689,7 @@ describe("The Beta page (ADR 0079)", () => {
     assert.ok(s.member && "items" in s);
     assert.equal(s.projectId, null);
     assert.equal(await projectCount(h, 5), 0, "the server seeds nothing");
-    assert.match(s.copy.cardBody, /Settings ▸ Beta/);
+    assert.match(s.copy.cardBody, /tick it here/);
     assert.equal(s.copy.cardOpen, BETA_CHECKLIST.copy.cardOpenPage);
     assert.deepEqual(s.items.map((i) => i.id), openIds);
     assert.ok(s.items.every((i) => i.did === null && i.ticked === false));
