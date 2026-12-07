@@ -119,7 +119,7 @@ struct SeptenaPlusSheet: View {
   /// StoreKit's subscription store for the picked plan, with the pitch on
   /// top. It is rebuilt when the plan changes, so it lists only that plan's
   /// two prices. For Plus (non-upgrade), the pitch also includes a compact
-  /// StoreKit ProductView for the non-renewing 7-Year Pass (ADR 0061).
+  /// StoreKit ProductView for the one-time Plus pass (ADR 0088).
   private func storeView(upgrade: Bool) -> some View {
     SubscriptionStoreView(productIDs: selection.wrappedValue.productIDs) {
       PlanPitch(
@@ -414,7 +414,7 @@ private struct PlusOwnedView: View {
       }
       // A grant can sit on top of a paid App Store subscription (Pro on a
       // paid Plus). The subscription still renews, so Manage stays here. A
-      // non-renewing 7-Year Pass has no recurring subscription to manage.
+      // one-time Plus pass has no recurring subscription to manage.
       if PlanStatus.shared.hasAppleSubscription {
         ManageSubscriptionButton().buttonStyle(.borderedProminent)
       }

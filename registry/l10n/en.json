@@ -2682,8 +2682,8 @@
       "actions.shortcutsSheet.general.title"
     ]
   },
-  "Get 7-Year Pass": {
-    "text": "Get 7-Year Pass",
+  "Get Plus Once": {
+    "text": "Get Plus Once",
     "paths": [
       "plans.pass.action"
     ]
@@ -2933,12 +2933,6 @@
     "text": "If this agent takes the place of one you connected before, pick it. That agent stops working.",
     "paths": [
       "surfaces.prompts.items.agentReplaces.message"
-    ]
-  },
-  "If you prefer not to keep a subscription, one payment covers seven years of Septena Plus across your devices, for the price of three annual years. When the seven years end, your tasks stay on your devices, and you can extend, move to a free account, or export everything. Support for running the open-source sync server on your own Cloudflare account is on the roadmap.": {
-    "text": "If you prefer not to keep a subscription, one payment covers seven years of Septena Plus across your devices, for the price of three annual years. When the seven years end, your tasks stay on your devices, and you can extend, move to a free account, or export everything. Support for running the open-source sync server on your own Cloudflare account is on the roadmap.",
-    "paths": [
-      "plans.pass.detail"
     ]
   },
   "If you subscribe during the trial, billing starts on the day you subscribe.": {
@@ -4562,10 +4556,16 @@
       "settings.copy.reminders_sync.paused.label"
     ]
   },
-  "Pay once for seven years of Plus": {
-    "text": "Pay once for seven years of Plus",
+  "Pay once for Plus": {
+    "text": "Pay once for Plus",
     "paths": [
       "plans.pass.title"
+    ]
+  },
+  "Pay once, no subscription.": {
+    "text": "Pay once, no subscription.",
+    "paths": [
+      "plans.pass.rateDetail"
     ]
   },
   "People you share with": {
@@ -4678,6 +4678,12 @@
       "surfaces.prompts.items.scanSignInCode.message"
     ]
   },
+  "Prefer not to keep a subscription? One payment covers Septena Plus on every device, with no recurring bill. Includes hosted sync for as long as we run Septena, plus free JSON export and open-source self-hosting so your tasks are never locked in.": {
+    "text": "Prefer not to keep a subscription? One payment covers Septena Plus on every device, with no recurring bill. Includes hosted sync for as long as we run Septena, plus free JSON export and open-source self-hosting so your tasks are never locked in.",
+    "paths": [
+      "plans.pass.detail"
+    ]
+  },
   "Prefer your connected Claude for reasoning (your account, your data). {app} still never runs AI on your tasks.": {
     "text": "Prefer your connected Claude for reasoning (your account, your data). {app} still never runs AI on your tasks.",
     "placeholders": [
@@ -4762,8 +4768,8 @@
       "plans.paywall.upgradeNote"
     ]
   },
-  "Pro starts right away. Upgrading to Pro does not refund a 7-Year Pass. If you cancel Pro later, you return to the time remaining on your pass.": {
-    "text": "Pro starts right away. Upgrading to Pro does not refund a 7-Year Pass. If you cancel Pro later, you return to the time remaining on your pass.",
+  "Pro starts right away. Upgrading to Pro does not refund a one-time Plus purchase. If you cancel Pro later, you return to Plus.": {
+    "text": "Pro starts right away. Upgrading to Pro does not refund a one-time Plus purchase. If you cancel Pro later, you return to Plus.",
     "paths": [
       "plans.paywall.upgradeFromPassNote"
     ]
@@ -8314,12 +8320,6 @@
       "plans.cards.free.priceLabel"
     ]
   },
-  "€105 once": {
-    "text": "€105 once",
-    "paths": [
-      "plans.pass.label"
-    ]
-  },
   "€14 a month": {
     "text": "€14 a month",
     "paths": [
@@ -8339,12 +8339,6 @@
       "plans.levels.pro.detail"
     ]
   },
-  "€15 a year for 7 years. Pay for 3 years, get 7.": {
-    "text": "€15 a year for 7 years. Pay for 3 years, get 7.",
-    "paths": [
-      "plans.pass.rateDetail"
-    ]
-  },
   "€35 a year": {
     "text": "€35 a year",
     "paths": [
@@ -8361,6 +8355,12 @@
     "text": "€7 a month",
     "paths": [
       "plans.prices.monthly.label"
+    ]
+  },
+  "€99 once": {
+    "text": "€99 once",
+    "paths": [
+      "plans.pass.label"
     ]
   }
 }

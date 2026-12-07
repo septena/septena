@@ -11,7 +11,7 @@ import Testing
     "com.septena.tasks.sync.monthly",
     "com.septena.tasks.sync.pro.annual",
     "com.septena.tasks.sync.pro.monthly",
-    "com.septena.tasks.sync.plus.7year",
+    "com.septena.tasks.sync.plus.once",
   ]
 
   @Test func shouldConfigureRequiresSignedInStoreBuildAndExpandedKey() {
@@ -94,7 +94,7 @@ import Testing
   @Test func canonicalPricesMatchAppStoreConnectGrid() {
     #expect(RegistryPlans.prices.first?.amountMinor == 3500)
     #expect(RegistryPlans.proPrices.first?.amountMinor == 13999)
-    #expect(RegistryPlans.pass.amountMinor == 10499)
+    #expect(RegistryPlans.pass.amountMinor == 9900)
     #expect(RegistryPlans.checkoutOpen == false)
   }
 }
