@@ -36,13 +36,13 @@ struct BetaFeedbackButton: View {
           open()
         } label: {
           Image(systemName: RegistryIcons.sfSymbol(for: "settings.feedback"))
-            .font(.system(size: 15, weight: .semibold))
-            .foregroundStyle(.primary)
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(AppearancePreferences.betaButtonInkSwiftUIColor)
             .frame(width: 40, height: 40)
-            // Opaque, as on web and Android: glass let the list show through.
-            .background(Theme.cardSurface, in: Circle())
-            .overlay(Circle().strokeBorder(Color.primary.opacity(0.12), lineWidth: 1))
-            .shadow(color: .black.opacity(0.15), radius: 4, y: 2)
+            // A filled Jabuticaba disc, as on web and Android: the grey disc
+            // was too easy to miss (testing session, 2026-12-04).
+            .background(AppearancePreferences.betaButtonSwiftUIColor, in: Circle())
+            .shadow(color: .black.opacity(0.2), radius: 5, y: 2)
             .contentShape(Circle())
         }
         .buttonStyle(.plain)

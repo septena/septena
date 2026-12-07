@@ -1,7 +1,6 @@
 package app.septena.android.ui
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -45,6 +44,7 @@ import app.septena.core.JsonValue
 import app.septena.core.RegistryCatalog
 import app.septena.core.generated.RegistrySettingKeys
 import app.septena.core.stringValue
+import app.septena.ui.FruitAccents
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -178,14 +178,16 @@ internal fun BetaFeedbackButton(
 
     val label = supportCopy(SupportCopy.betaButtonLabel, languageTag)
     Box(modifier = modifier.alpha(if (capturing) 0f else 1f)) {
-        // An opaque disc with a hairline, as on web and Apple. The press shows no highlight: a
-        // ripple drew a lit square around the circle.
+        // A filled Jabuticaba disc, as on web and Apple: the grey disc was too easy to miss
+        // (testing session, 2026-12-04). The press shows no highlight: a ripple drew a lit
+        // square around the circle.
+        val dark = LocalSeptenaDarkTheme.current
+        val fruit = FruitAccents.resolve("jabuticaba")
         Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            shadowElevation = 3.dp,
+            color = fruit.color(dark),
+            contentColor = fruit.check(dark),
+            shadowElevation = 4.dp,
             modifier = Modifier
                 .size(40.dp)
                 .clip(CircleShape)
