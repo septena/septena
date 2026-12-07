@@ -457,6 +457,13 @@ export class BetaInvites {
     return tester || open;
   }
 
+  restoreCard(userId: string): boolean {
+    if (!this.testerForUser(userId) && !this.openForUser(userId)) return false;
+    this.sql.exec("UPDATE beta_testers SET cardDismissedAt = NULL WHERE grantedUserId = ?", userId);
+    this.sql.exec("UPDATE beta_open SET cardDismissedAt = NULL WHERE userId = ?", userId);
+    return true;
+  }
+
   // ---- the open beta (ADR 0078): every new account, no code ----
 
   /// The open-beta row of an account, or null.

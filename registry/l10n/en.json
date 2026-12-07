@@ -170,8 +170,8 @@
       "widgets.kinds.todayProgress.description"
     ]
   },
-  "A short checklist of parts to try. Open it from the card at the top of Today, or any time from Settings ▸ Beta.": {
-    "text": "A short checklist of parts to try. Open it from the card at the top of Today, or any time from Settings ▸ Beta.",
+  "A short checklist of parts to try, on a card at the top of Today.": {
+    "text": "A short checklist of parts to try, on a card at the top of Today.",
     "paths": [
       "surfaces.firstRun.steps.beta.points.0.detail"
     ]
@@ -6641,6 +6641,12 @@
       "settings.pages.agents.sections.skills.items.0.detail"
     ]
   },
+  "The checklist sits on a card at the top of Today.": {
+    "text": "The checklist sits on a card at the top of Today.",
+    "paths": [
+      "settings.pages.beta.sections.checklist.items.0.detail"
+    ]
+  },
   "The code expired.": {
     "text": "The code expired.",
     "paths": [
@@ -6687,12 +6693,6 @@
     "text": "The other members lose this project. You keep it and its tasks.",
     "paths": [
       "surfaces.sharing.copy.stopDetail.label"
-    ]
-  },
-  "The parts of the app the beta asks you to try. Tick each one when you have tried it.": {
-    "text": "The parts of the app the beta asks you to try. Tick each one when you have tried it.",
-    "paths": [
-      "settings.pages.beta.sections.checklist.items.0.detail"
     ]
   },
   "The photo did not upload. Try again.": {

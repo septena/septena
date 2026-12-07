@@ -635,7 +635,7 @@ export function SeptenaApp() {
   const [supportUnread, setSupportUnread] = useState(0);
   // The beta Today card (docs/BETA_ONBOARDING_SPEC.md §7): testers only, read at sign-in.
   const betaController = useBeta(api, bootPhase === "signed_in");
-  const { beta, dismissCard: dismissBetaCard, clear: clearBeta } = betaController;
+  const { beta, clear: clearBeta } = betaController;
   // A failed read keeps the Beta tab, so its page can say why and offer Try again (every new account is
   // in the beta, ADR 0078).
   const betaTester = beta !== null || betaController.status === "failed";
@@ -6267,18 +6267,11 @@ export function SeptenaApp() {
               />
             )}
 
-            {/* The beta welcome card (docs/BETA_ONBOARDING_SPEC.md §7): once, at
-                the top of Today, until either button closes it for good. */}
+            {/* The beta card (docs/BETA_ONBOARDING_SPEC.md §7.7): at the top of
+                Today with the checklist inside, until Not now closes it. */}
             {destination.kind === "smart" && destination.id === "today" && beta && beta.cardDismissedAt == null && (
               <Arrival live={arrivalsLive}>
-                <BetaCard
-                  beta={beta}
-                  onDismiss={dismissBetaCard}
-                  onOpenChecklist={() => {
-                    setSettingsTab("beta");
-                    setSettingsOpen(true);
-                  }}
-                />
+                <BetaCard controller={betaController} />
               </Arrival>
             )}
 
