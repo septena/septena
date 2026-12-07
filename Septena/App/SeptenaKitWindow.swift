@@ -287,7 +287,7 @@ final class SeptenaKitWindowController: NSWindowController, NSWindowDelegate {
     // ever defers loading a collapsed sidebar (as it does the inspector).
     sidebar.loadViewIfNeeded()
     // Restore the list that was showing last time; Today when it is gone.
-    // That fallback also covers a saved "next" from before Septask's Next
+    // That fallback also covers a saved "next" from before Septena's Next
     // page was removed (2026-11-19): no row has that key any more.
     if let key = UserDefaults.standard.string(forKey: SeptenaKitStateKey.lastDestination),
        sidebar.select(key: key) {
@@ -869,7 +869,7 @@ enum SeptenaKitStateKey {
 }
 
 /// Hosts the middle split pane's child (the task list) with manual
-/// containment. It swapped between the list and the Next page until Septask's
+/// containment. It swapped between the list and the Next page until Septena's
 /// Next was removed (2026-11-19); kept as the seam for any future second pane.
 @MainActor
 private final class KitDetailPaneController: NSViewController {

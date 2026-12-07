@@ -125,7 +125,7 @@ Both `SeptenaCore/DateParser.swift` (`RecurrenceDateCalculator.nextDate`) and `b
 
 - `node scripts/gen-registries.mjs --check` passes.
 - `node --test backend/test/conformance.test.ts` and `cd backend && ./node_modules/.bin/tsc --noEmit` pass.
-- `scripts/build.sh SeptenaMac 'platform=macOS'` and `scripts/build.sh SeptaskMac 'platform=macOS'` both green.
+- `scripts/build.sh SeptenaMac 'platform=macOS'` and `scripts/build.sh SeptenaMac 'platform=macOS'` both green.
 - Manual test by mz: create "Weekdays", "Every 2 weeks Mon/Thu", "Last Friday of month", "Yearly on Feb 29", complete each and confirm spawned next date matches preview.
 
 ## 9. Open questions

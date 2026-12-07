@@ -6,7 +6,7 @@ import SwiftData
 // Prefix with `>` to filter to commands only.
 
 struct QuickFindView: View {
-  /// Hosted as a real Search TAB (Septask's iOS 26 separated trailing slot)
+  /// Hosted as a real Search TAB (Septena's iOS 26 separated trailing slot)
   /// rather than a modal Command Bar: drop the Cancel button and don't
   /// `dismiss()` on activation — routing to a result just switches tabs.
   /// Default `false` keeps the modal (⌘K / ⇧⌘F / menu) Command Bar everywhere.
@@ -42,7 +42,7 @@ struct QuickFindView: View {
   /// Two hosting contracts for the SAME UI:
   ///  • Modal Command Bar (⌘K / ⇧⌘F / menu): the search bar is pinned in the
   ///    nav-bar drawer and focus is forced on appear, so it opens type-ready.
-  ///  • Search TAB (Septask's iOS 26 detached slot): the tab morphs into the
+  ///  • Search TAB (Septena's iOS 26 detached slot): the tab morphs into the
   ///    system's own search field, which requires `.searchable` on the
   ///    `NavigationStack` with DEFAULT placement. Forcing `.navigationBarDrawer`
   ///    + on-appear focus inside a `role: .search` tab collides with that

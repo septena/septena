@@ -222,9 +222,9 @@ Behavior:
 - After a successful local batch move/complete/delete or drop that moves tasks out of the current list (including cross-view `SidebarTaskDrop` or `AreaDetailView` project drop), clear `selection = []` and `isTouchSelecting = false` so the user lands back in normal browse mode instead of looking at an empty selection bar.
 - **Reorder drop within the same list (`handleReorderDrop` / `handleGroupedTaskDrop`):** Keep selection intact on macOS/iPad pointer (standard desktop behavior so you can immediately reorder again or press a shortcut), OR clear `isTouchSelecting` on touch *(default: keep selection on pointer, clear after reorder on touch — see §10)*.
 
-### 7.3 Shared-app parity (`Septena` & `Septask`)
+### 7.3 Shared-app parity (iOS and Mac)
 
-- All swipe, touch-selection, stacked preview, `AreaDetailView` project drop, and `SidebarTaskDrop` code lives in shared folders (`Septena/Shell/Tasks`, `Septena/Shell/Sidebar`, `Septena/Shell/UI`, `SeptenaCore`). Both `Septena` and `Septask` inherit it automatically.
+- All swipe, touch-selection, stacked preview, `AreaDetailView` project drop, and `SidebarTaskDrop` code lives in shared folders (`Septena/Shell/Tasks`, `Septena/Shell/Sidebar`, `Septena/Shell/UI`, `SeptenaCore`). Both `Septena` and `Septena` inherit it automatically.
 - `NavigationState.isTaskMultiSelectActive` lives on `NavigationState` (already injected in both app roots), so `SeptenaRootView` hides `MagicPlusOrb` with zero new `@Environment` launch-crash risk.
 
 ---
@@ -243,7 +243,7 @@ Behavior:
 ## 9. Verification
 
 Build verification (per `AGENTS.md`):
-- `scripts/build.sh SeptaskMac 'platform=macOS'` (and iOS schemes when watchOS runtime matches, or Xcode.app on device).
+- `scripts/build.sh SeptenaMac 'platform=macOS'` (and iOS schemes when watchOS runtime matches, or Xcode.app on device).
 - `scripts/lint-design.sh` green (no raw `withAnimation`, no white-on-accent-fill, no row dead zones).
 
 Manual test checklist for mz (iPhone + iPad + Mac):

@@ -97,14 +97,14 @@ Add `checklistItem` to `entities`:
 | Phase | Scope | Depends on |
 |---|---|---|
 | **CL0 — Registry, backend store & SwiftData model** | Add `checklistItem` entity to `registry/entities.json`, regenerate Swift/TS constants, wire `backend/src/store/columns.ts`, `TaskStore` cascade delete + recurring-task deterministic copy, MCP tools (`taskShared.ts`, `taskTools.ts`, `writeTasks.ts`), `TaskChecklistItemEntity` in `Persistence.swift`, `TaskMutator` / `Outbox.swift`, `TaskBackendMapping.swift`, `TaskSyncApply.swift`, `TaskUndo.swift`, and `SeptenaDataTransfer.swift`. | None |
-| **CL1 — Mac & iOS Checklist UI (progressive disclosure)** | Collapsed row progress pill (`2/5`), keyboard-fast checklist editor in Mac `SeptaskKitComposer` & `SeptenaKitInspector` (`⇧⌘C`, Return-to-add, Backspace-on-empty, drag reorder, paste lines) and iOS/iPadOS `TaskComposer` / edit sheet, VoiceOver & Dynamic Type support. | CL0 |
+| **CL1 — Mac & iOS Checklist UI (progressive disclosure)** | Collapsed row progress pill (`2/5`), keyboard-fast checklist editor in Mac `SeptenaKitComposer` & `SeptenaKitInspector` (`⇧⌘C`, Return-to-add, Backspace-on-empty, drag reorder, paste lines) and iOS/iPadOS `TaskComposer` / edit sheet, VoiceOver & Dynamic Type support. | CL0 |
 | **CL2 — Importer fidelity & convert-to-task** | Wire `ThingsImport` (`TMChecklistItem`) and migration engine hooks (#99), plus `"Convert to Task"` context action on checklist items. | CL1 |
 
 ## 8. Verification
 
 - `node scripts/gen-registries.mjs --check` passes.
 - `backend` typecheck + store/MCP tests (including concurrent check-off + rename merge and recurring task checklist reset/convergence) pass.
-- `scripts/build.sh SeptenaMac 'platform=macOS'` and `scripts/build.sh SeptaskMac 'platform=macOS'` both green.
+- `scripts/build.sh SeptenaMac 'platform=macOS'` and `scripts/build.sh SeptenaMac 'platform=macOS'` both green.
 - Manual test by mz: add 3 steps with `⇧⌘C` + Return, reorder by drag, undo with `⌘Z`, complete recurring task and verify next occurrence has 3 unchecked steps, verify Things import preserves checked state.
 
 ## 9. Open questions

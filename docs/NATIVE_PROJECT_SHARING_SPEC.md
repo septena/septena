@@ -72,7 +72,7 @@ UI should distinguish native sharing from web links:
 
 ```text
 Share with iCloud users
-Invite people to collaborate in Septask.
+Invite people to collaborate in Septena.
 
 Create web link
 Let anyone with the link view or update this project.

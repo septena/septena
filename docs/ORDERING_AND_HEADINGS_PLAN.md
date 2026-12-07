@@ -187,5 +187,5 @@ Area/Project); Today "Project — Heading" breadcrumbs; independent Today order.
 - **CloudKit is additive-only in prod**; new fields only, conditional writes,
   document in `docs/CloudKitSchema.md` in the same change.
 - **After shared-code changes build all four schemes** (`Septena`,
-  `SeptenaMac`, `Septask`, `SeptaskMac`) via `scripts/build.sh`.
+  `SeptenaMac`, `Septena`, `SeptenaMac`) via `scripts/build.sh`.
 - `sortIndex` stays untouched (legacy, slated for separate cleanup).

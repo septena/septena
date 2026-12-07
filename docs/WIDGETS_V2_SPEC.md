@@ -184,7 +184,7 @@ list (CD2) gets the route.
 ### 5.2 Push registration (Apple)
 
 - Each widget configuration (`AppIntentConfiguration`,
-  `StaticConfiguration`) gets `.pushHandler(SeptaskWidgetPushHandler.self)`.
+  `StaticConfiguration`) gets `.pushHandler(SeptenaWidgetPushHandler.self)`.
 - `pushTokenDidChange` registers the token with the widget session:
   `platform` = `ios-widgets`, `macos-widgets` or `watchos-widgets`,
   `sandbox` from the build, `deviceId` = the widget session id.
@@ -329,7 +329,7 @@ From `registry/widgets.json` `options`; every platform renders this list.
 | `showCompleted` | bool | false | Done-today items at the end, with a checked box; a tap reopens |
 | `hideSubtitle` | bool | false | No area or project line |
 
-Apple: `@Parameter`s on `SeptaskWidgetConfigurationIntent`; titles from the
+Apple: `@Parameter`s on `SeptenaWidgetConfigurationIntent`; titles from the
 registry (`RegistryWidgets.option(.tag).title`). The tag picker lists
 `snapshot.tags`. Android: a configure activity (`android:configure` in the
 widget info) with the same five rows, reached again by long press,
@@ -415,10 +415,10 @@ large family.
   "maxItemsPerList": 16,
   "push": { "coalesceSeconds": 30, "fallbackRefreshMinutes": 30, "staleAfterMinutes": 15 },
   "kinds": [
-    { "id": "tasks", "featureId": "widgets.tasks", "appleKind": "SeptaskTasksWidget", "title": "Tasks", "description": "Check off tasks from any list.", "options": ["list", "tag", "density", "showCompleted", "hideSubtitle"] },
-    { "id": "todayProgress", "featureId": "widgets.tasks", "appleKind": "SeptaskTodayProgressWidget", "title": "Today Progress", "description": "A ring that fills as you finish today's tasks.", "options": [] },
-    { "id": "quickAdd", "featureId": "widgets.quickAdd", "appleKind": "SeptaskQuickAddWidget", "title": "Quick Add", "description": "Add a task in one tap.", "options": [] },
-    { "id": "do", "featureId": "widgets.do", "appleKind": "SeptaskDoWidget", "title": "Do", "description": "The task you do now.", "options": [] }
+    { "id": "tasks", "featureId": "widgets.tasks", "appleKind": "SeptenaTasksWidget", "title": "Tasks", "description": "Check off tasks from any list.", "options": ["list", "tag", "density", "showCompleted", "hideSubtitle"] },
+    { "id": "todayProgress", "featureId": "widgets.tasks", "appleKind": "SeptenaTodayProgressWidget", "title": "Today Progress", "description": "A ring that fills as you finish today's tasks.", "options": [] },
+    { "id": "quickAdd", "featureId": "widgets.quickAdd", "appleKind": "SeptenaQuickAddWidget", "title": "Quick Add", "description": "Add a task in one tap.", "options": [] },
+    { "id": "do", "featureId": "widgets.do", "appleKind": "SeptenaDoWidget", "title": "Do", "description": "The task you do now.", "options": [] }
   ],
   "options": [
     { "id": "list", "type": "list", "title": "List", "default": "smart:today" },

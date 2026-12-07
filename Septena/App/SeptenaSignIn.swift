@@ -56,7 +56,7 @@ enum SeptenaSignIn {
             let token = String(data: data, encoding: .utf8),
             let rawNonce else {
         return .error(String(localized: "Apple sign-in couldn’t be completed.",
-                             comment: "Septask sign-in: Apple returned no identity token"))
+                             comment: "Septena sign-in: Apple returned no identity token"))
       }
       do {
         try await TaskSyncEngine.shared.signIn(identityToken: token, rawNonce: rawNonce)
@@ -868,7 +868,7 @@ struct SeptenaSyncAccountSection: View {
   private var signedOutLine: String {
     if sync.hadAccount, sync.pendingOps > 0 {
       return String(localized: "Not signed in. \(sync.pendingOps) changes are waiting on this device and sync when you sign in.",
-                    comment: "Septask sync: signed out with queued edits")
+                    comment: "Septena sync: signed out with queued edits")
     }
     if offered.contains(where: { RegistrySignIn.method($0)?.createsAccount == true }) {
       return RegistrySignIn.Copy.subheading
